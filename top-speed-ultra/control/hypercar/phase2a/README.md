@@ -40,3 +40,19 @@ Stop salvaging the per-face TRELLIS surface. Build a clean outer shell instead:
 4. Assign materials by region rules (body, lower aero, canopy) rather than texture sampling.
 
 The 2b modeled parts (intake, lamps, side intake, rear fascia, wing, wheels, glass canopy) then sit on that shell.
+
+## Attempt v2, voxel remesh (2026-11-29, ~3:00 PM PT): rejected
+
+Script and renders are in `attempt_v2_remesh/`. The .blend was not kept because the result is worse.
+
+- **First try:** wheels cut out as four separate placeholder objects with pivots at the hubs (that part works). A
+  convex-hull canopy closed the open frame. The voxel remesh at 0.0025 units made one shell and dropped 205 hidden
+  cavity shells. Result: **pitted surface** (the double shell's inconsistent inside/outside gives voxel sign errors)
+  and **black speckle** (colour sampled from dark inner layers).
+- **Repair (1 of 1):** a coarse remesh to close the pits, a fine remesh, then a shrinkwrap back onto the source, plus
+  inward-ray colour sampling. Result: **much worse**. The shrinkwrap pulled the surface onto inner layers and carved
+  deep cavities.
+
+**Conclusion.** This TRELLIS mesh (a thick, folded double shell, with about 60 % hidden layers) defeats automated
+surface rebuilding. The untouched source surface with its own texture still looks best. A truly clean production
+body needs manual retopology in Blender, which is flagged as manual modeling.
