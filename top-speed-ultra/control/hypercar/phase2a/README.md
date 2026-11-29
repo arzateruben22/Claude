@@ -1,58 +1,39 @@
-# Phase 2a: body cleanup (2026-11-29, ~2:35 PM PT): work in progress, not accepted
+# Phase 2a: body base (2026-11-29). Result: v3, keep and improve (~3:45 PM PT)
 
-`OC_Hypercar_P2a.blend` is built by `scripts/build_p2a.py` from a copy of `source/OC_Hypercar_Master.blend`. The
-master is untouched. Renders are 960×540 EEVEE and Workbench, with the same studio lighting for before and after:
-`p2a_compare.jpg` (reference / before / after) and `p2a_clay.jpg`.
+`OC_Hypercar_P2a_v3.blend` (16 MB) is built by `scripts/build_p2a3.py` from a copy of `source/OC_Hypercar_Master.blend`.
+The master is untouched. Renders are 960×540 EEVEE and Workbench, with the same studio lighting for before and after:
+`p2a3_compare.jpg` (reference / before / after) and `p2a3_clay.jpg`. Single views are in `renders/` (`v3_*`; the
+source is `before_*`).
 
-## Done (measured)
+## What v3 is
 
-- **Real scale:** 4.71 m long, body 2.02 m wide (the game's physics width; 2.12 m with mirrors), 1.16 m tall.
-  Ground is at z=0 and the front points to −Y.
-- **Exact symmetry:** the +X (driver) half is mirrored.
-- **Triangles:** 297k down to 97.6k (body) plus 2.4k (glass shell pieces).
-- **Cleanup:** UV-seam splits welded and 945 debris verts removed.
-- **Materials:** the TRELLIS atlas is replaced by procedural PBR materials: pearl silver (clearcoat, facing tint),
-  gloss black, carbon twill (box-projected; baking for glTF is in Phase 5), smoked glass, tyre, forged black rim,
-  Alcantara interior, and ice blue emissive (kept for the 2b parts).
-- **Repair round (1 of 1):** panel smoothing before decimation, a majority filter on the material classes, and a
-  softer paint.
+| Object | Tris | Notes |
+| --- | --- | --- |
+| `OC_Hypercar_Body` | 230,001 | The source TRELLIS surface, unchanged in shape. Scaled to the game: 4.72 m long, body 2.02 m wide (the physics width; 2.11 m with mirrors), 1.09 m tall, ground at z=0, front toward −Y. |
+| `OC_Wheel_FL/FR/RL/RR` | 15.5k–17.6k each | Cut out of the body into four separate objects. The origin sits at each hub (front ±0.827, −1.255, 0.349; rear ±0.827, 1.462, 0.363 m), with custom properties `hub_m`, `spin_axis` X and `steers`. They are placeholders until 2b rebuilds them as forged rims with blue calipers. |
+| `OC_Hypercar_Glass` | 18,400 | A new smoked-glass canopy (convex hull of the greenhouse, smoothed, 6 mm proud) that closes the TRELLIS open frame. The triangle count is high; Phase 5 reduces it. |
+
+Material `OC_Body_TexGuided`:
+- The TRELLIS texture is now only a mask, so its crisp edges are kept.
+- White becomes pearl silver: clearcoat, a facing tint toward ice blue, metallic 0.35, roughness 0.28.
+- Dark becomes gloss black, or carbon twill in the lower aero (under 0.26 m), the wing and the diffuser zones. The
+  dark roughness comes from the original metal/roughness map.
+- `OC_Emissive_IceBlue` is stored for the 2b lights. The carbon is box-projected; it gets baked for glTF in Phase 5.
 
 ## Judged from the renders
 
-- **Better:** the paint reads as pearl silver rather than matte white, and the bonnet and front panels are smoother.
-- **Not better, or worse:**
-  - the side and door areas are blotchy where the per-face material classes meet;
-  - the rear relief is still noisy;
-  - in the clay renders the body is still lumpy compared with the source;
-  - the cabin interior shows light grey through the canopy.
-- **Found:**
-  - The TRELLIS canopy is an open frame with no glass, so a glass canopy has to be modeled.
-  - About 60 % of the source triangles are hidden inner layers of a thick, folded shell (a ray test from each face
-    in six directions: only 38 % see out).
+- **Better:** the canopy is closed and black like the reference, where the source shows an open ring. The paint reads
+  as pearl silver, and the black/silver edges are crisp. The wheels are separate.
+- **Unchanged (Phase 2b), manual modeling:** the front intake (no five blades), the headlamp and accent light
+  blades, the single triangular side intake, the noisy rear fascia, the tail blades, the three exhausts, the
+  diffuser fins, the tall wing on swan necks, the rims and blue calipers, and the light lines.
+- The surface lumps baked into the TRELLIS mesh remain. A truly clean production body needs manual retopology,
+  flagged as manual modeling.
 
-## Recommendation for the next attempt (needs the owner's go)
+## Rejected attempts (kept as records)
 
-Stop salvaging the per-face TRELLIS surface. Build a clean outer shell instead:
-
-1. Delete the wheel volumes, which are rebuilt in 2b.
-2. Voxel-remesh the body. This fills the canopy, drops the hidden inner layers and gives clean manifold panels.
-3. Smooth it, decimate it, then mirror it.
-4. Assign materials by region rules (body, lower aero, canopy) rather than texture sampling.
-
-The 2b modeled parts (intake, lamps, side intake, rear fascia, wing, wheels, glass canopy) then sit on that shell.
-
-## Attempt v2, voxel remesh (2026-11-29, ~3:00 PM PT): rejected
-
-Script and renders are in `attempt_v2_remesh/`. The .blend was not kept because the result is worse.
-
-- **First try:** wheels cut out as four separate placeholder objects with pivots at the hubs (that part works). A
-  convex-hull canopy closed the open frame. The voxel remesh at 0.0025 units made one shell and dropped 205 hidden
-  cavity shells. Result: **pitted surface** (the double shell's inconsistent inside/outside gives voxel sign errors)
-  and **black speckle** (colour sampled from dark inner layers).
-- **Repair (1 of 1):** a coarse remesh to close the pits, a fine remesh, then a shrinkwrap back onto the source, plus
-  inward-ray colour sampling. Result: **much worse**. The shrinkwrap pulled the surface onto inner layers and carved
-  deep cavities.
-
-**Conclusion.** This TRELLIS mesh (a thick, folded double shell, with about 60 % hidden layers) defeats automated
-surface rebuilding. The untouched source surface with its own texture still looks best. A truly clean production
-body needs manual retopology in Blender, which is flagged as manual modeling.
+- `attempt_v1_decimate/`: decimate the mesh, mirror it, and assign materials by sampling each face's texture colour.
+  Result: blotchy material edges and a lumpy surface. The .blend was not kept.
+- `attempt_v2_remesh/`: voxel remesh, then a shrinkwrap back onto the source. Result: pitted surface, then deep
+  cavities. About 60 % of the source triangles are hidden inner layers of a thick, folded shell, and they defeat
+  automated surface rebuilding.
