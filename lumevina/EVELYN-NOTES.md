@@ -899,3 +899,5 @@ New photos for the GlyMed Mega Cream Cleanser, the Factor Five Eye/Lash Cream, a
 
 ## Nov 29, 2026: the services section
 The four big featured treatment cards that were dealt one after another as you scroll are gone. "Explore Every Service" took their look: each group (Facials, ProCell Microchanneling, Peels, Acne Bootcamp, Consultations, Waxing) is now a card in the same black, taupe, linen and stone, with the edges of three cards peeking out behind it, a tag, the name, and the corner cut away for "from $" and an Open button. Tap one and its menu unfolds below as before; the button says Close while it's open.
+
+Nov 29: the Factor Five products looked blank. Both are on the shop (Eye/Lash Cream with its photo, Lash/Brow Growth Serum with no photo yet), but the brands added Nov 20 had no label colour, so a product with no photo showed an empty box. Factor Five, KRX, Dermathod and SIV now each have a soft tint. The Lash/Brow Growth Serum still needs a photo from Evelyn.

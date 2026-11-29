@@ -6221,6 +6221,11 @@ html:not(.has-app) [data-feature~="app"] { display: none !important; }
 .sh-gm { --brand-wash: rgba(var(--sage-rgb), 0.12); --brand-ink: var(--sage); }
 .sh-mx { --brand-wash: rgba(var(--gold-rgb), 0.15); --brand-ink: var(--cocoa); }   /* cocoa, not sand: sand on the card was 3.0:1, under the 4.5:1 for small text */
 .sh-ci { --brand-wash: rgba(var(--line-rgb), 0.07); --brand-ink: var(--ink-60); }
+/* the brands added Nov 20: a soft tint each, so a product with no photo yet still reads as a card, not a blank */
+.sh-ff { --brand-wash: rgba(94, 138, 148, 0.16); --brand-ink: #3C5961; }
+.sh-krx { --brand-wash: rgba(var(--accent-rgb), 0.18); --brand-ink: var(--cocoa); }
+.sh-dm { --brand-wash: rgba(var(--shadow-rgb), 0.1); --brand-ink: var(--espresso); }
+.sh-siv { --brand-wash: rgba(var(--sage-rgb), 0.1); --brand-ink: var(--sage); }
 .sh-label {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.25rem;
   aspect-ratio: 5 / 4; padding: 2.4rem 1rem 0.95rem; background: var(--brand-wash, var(--surface-2));

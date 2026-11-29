@@ -21,7 +21,7 @@
   var INV = window.LumevinaInventory;
   if (!INV) return;
 
-  var BRAND_KEY = { "Face Reality": "fr", "GlyMed Plus": "gm", "Mixi Skincare": "mx", "Circadia": "ci" };
+  var BRAND_KEY = { "Face Reality": "fr", "GlyMed Plus": "gm", "Mixi Skincare": "mx", "Circadia": "ci", "Factor Five": "ff", "KRX": "krx", "Dermathod": "dm", "SIV": "siv" };
   var STATUS_ORDER = { "in": 0, "low": 1, "ask": 2, "out": 3 };
 
   var money = function (n) { return "$" + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(Math.round(n))); };
