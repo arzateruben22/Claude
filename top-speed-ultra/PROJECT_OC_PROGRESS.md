@@ -4,6 +4,35 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-29: claude/retro-speed merged and verified; main link v36 (Retro Low flicker, the lag near 200 mph)
+
+claude/retro-speed (eb27fee) merged cleanly into claude/tender-fermat-sk9rby over v35 (3ecdeb9), then measured against v35
+(231dfed) built side by side. Headless Chromium, SwiftShader, 393x852 CSS px at DPR 3, touch; Retro Low drawing buffer 786x1704.
+Scripts and frames: the session scratchpad `probe.mjs`, `out-before/`, `out-after/`; the sheet `oc-review/flicker-sheet.png` on
+claude/focused-hopper-iw55uw.
+- **Flicker** (seat view on I-405 North at 111 mph under Auto-drive; the cabin band, lower 45 % x middle 90 % of the frame, read
+  after each draw; share of pixels whose luma jumps > 40 between consecutive frames over 40 frames, median v35 -> merged): GT
+  1.60 % -> 0.31 %, Brio 1.18 -> 0.34, Corsa 1.35 -> 0.35, Vela E 1.02 -> 0.26, OC Hypercar 1.84 -> 0.99. The p90 is the same in
+  both (the world through the band, deterministic). Frames: v35's toothed black shapes on the wheel boss, footwells and dash flip
+  frame to frame; merged, none. Left: the hypercar's whole cabin brightens and darkens evenly between frames in both builds (not
+  investigated; a candidate for the owner's eye), and one soft shadow under the Brio's and Vela's wheel moves a little.
+- **Frame time vs speed** (OC Hypercar, seat view, 120 frames each; the game's own work per frame (JS in the loop), since
+  SwiftShader draws only ~2 fps (Retro Low) / ~1 fps (High) at this size: v35 -> merged, median / worst / frames > 50 ms):
+  Retro Low 100 mph 13.8/45.8/0 -> 11.0/69.5/2; 150 14.1/26.6/0 -> 10.8/20.7/0; 200 13.5/54.7/1 -> 10.8/29.8/0; 230 (v35 reached
+  only 197 mph) 14.9/28.0/0 -> 12.7/57.0/1. High 100 19.8/37.5/0 -> 14.0/43.9/0; 150 21.9/69.7/2 -> 16.7/33.6/0; 200 20.6/41.0/0
+  -> 17.5/46.6/0; 230 22.2/73.2/1 -> 17.5/34.8/0. Medians lower at every speed; at ~2 fps the car covers ~45 m a frame at 230 mph,
+  far more streaming per frame than a phone at 30-60 fps, so single spikes are weak evidence. Not measured: a real iPhone.
+- **Suite** `--only=boot,render,progression,phone` on fd2ee73 (the merge plus the launch-build commit): 90/96. Failures: the merge's
+  own Retro seat-view check (its "back on standard, > 80 % of the cabin casts" was wrong: v35 casts 7 of 47 cabin meshes on
+  standard, Low and High; rewritten to compare with what the style turned off: passes alone, 11 of 11 cast again, 0 layers in all
+  five cars); "the Founder Edition's lights wake" (known flake; passes alone); "cluster ... no redraw while nothing changes"
+  (passes alone on both builds); "Go to lists all twenty" and "Go to: navigation line ..." (timed out in the full run, the
+  handoff's open item; pass alone in 7.5 s and 15 s); "sleeves from the seat on a phone" (known). One run alone also showed the
+  Vela E's wheel Nappa band at 3 rays (the check's layer threshold), 0 rays in four wheel poses by a probe and in the other runs:
+  a seam, not changed.
+- Phone screenshots through the menu (Start run): `oc-review/v36-phone-retro.png`. Published as main link **v36** with the
+  `downloads` capability declared (the run card saves through the viewer's prompt).
+
 ## 2026-11-24: Ultra fits a phone's graphics memory (owner, iPhone, v32: a mid-drive switch to Ultra "just keeps loading and refreshing")
 
 Branch `claude/ultra-ios-crash` on v32 (5df1a74), not pushed, not published (the live link is on v31 meanwhile). Cause, as

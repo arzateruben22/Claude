@@ -7,19 +7,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 
-- **Main link:** v35 (2026-11-24 5:30 PM PT) = claude/tender-fermat-sk9rby at 4dc66e5: the Ultra warm-up, the iPhone
-  Ultra memory fix (owner-tested on his iPhone), the Paint tab fix, the Rossini Corsa without its wing.
-  `--only=progression,render,phone` 75/76 (the known sleeve check). The suite's run-alone checks now start from the menu
-  (ensureMenu).
-- **Next, unverified:** `claude/retro-speed` on origin (eb27fee, one commit off 1a6b267, before v35): Retro Low flicker at
-  the source (cabin and low trims cast no hard shadow, the shadow box snapped to the light's texel grid, far lane dots
-  without the slope offset, Nappa bands proud), streaming one chunk build a frame (the lag near 200 mph), traffic/pole
-  material and window fixes, new suite checks. Its job was stopped by a container restart before its after-captures,
-  perf runs and suite finished, so: merge it into claude/tender-fermat-sk9rby (resolve against v35), then verify it:
-  before/after Retro Low flicker captures for the GT, Brio, Corsa, Vela E and hypercar seat views in motion (the
-  owner's frames: control/owner-shots/2026-11-24-retro-*.png), frame time vs speed at 100/150/200/230 mph on Retro Low
-  and High at 393x852@3 (hitches > 50 ms), then `--only=boot,render,progression,phone`; one repair round at most; show
-  the owner phone screenshots; publish to the main link.
+- **Main link:** v36 (2026-11-29 ~4:00 PM PT) = claude/tender-fermat-sk9rby: v35 + claude/retro-speed (Retro Low flicker at
+  the source, one streaming build a frame), verified (progress log 2026-11-29), `downloads` capability declared.
+- **In flight:** the public launch build (`npm run build:public`, tests/public-build.mjs) and the full suite once.
 - **Owner's goal:** launch a playable game this week, then keep updating and build a community.
 - **Owed before launch:** the full suite once; "Go to: navigation line ... Clear route hides them" times out the same
   way before and after recent changes (check it); a public build with owner mode off and no "TEST BUILD" badge; the
