@@ -214,15 +214,13 @@ export async function shareRunCard(r: Result, name: string): Promise<'shared' | 
     try { await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra' }); return 'shared'; } catch { /* cancelled or refused: save it instead */ }
   }
   const host = (window as unknown as { claude?: HostRuntime }).claude;
+  // inside the claude.ai viewer a plain <a download> is blocked (it warns and saves nothing), so the save prompt is the
+  // only way: no prompt in this view, or the save refused, reads as "could not save", never a silent dead link
   if (host?.use) {
     const dl = await host.use('downloads').catch(() => null);
-    if (dl) {
-      try { await dl.save({ filename: file.name, data: blob }); return 'saved'; } catch (e) {
-        const code = (e as { code?: string })?.code;
-        if (code === 'declined') return 'declined';
-        if (code !== 'unavailable' && code !== 'not_granted') return 'failed';
-        /* no save prompt in this view: try a plain download below */
-      }
+    if (!dl) return 'failed';
+    try { await dl.save({ filename: file.name, data: blob }); return 'saved'; } catch (e) {
+      return (e as { code?: string })?.code === 'declined' ? 'declined' : 'failed';
     }
   }
   const url = URL.createObjectURL(blob);

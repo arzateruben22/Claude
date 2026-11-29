@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Game } from '../game/Game';
-import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY } from '../game/settings';
+import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
@@ -17,7 +17,7 @@ export const SET_SECTIONS: [string, string, string][] = [
   ['world', 'World', 'The sky over your drive.'],
   ['driving', 'Driving', 'Tune the feel of your next run.'],
   ['sound', 'Sound', 'The mix: radio, engine, road.'],
-  ['testing', 'Testing', 'For test builds.'],
+  ...(ownerAllowed() ? [['testing', 'Testing', 'For test builds.'] as [string, string, string]] : []),
 ];
 
 // Settings' live line under the presets: the preset the player chose ("Ultra · auto" while the governor runs it) and

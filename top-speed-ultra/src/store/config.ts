@@ -19,6 +19,9 @@ export interface StoreConfig {
   why: string;
   // a live build opened from disk (file://) can't come back from Stripe's page or a sign-in link
   canRedirect: boolean;
+  // the public launch build (VITE_PUBLIC_BUILD=true) before live mode: the store is a preview, every item "coming
+  // soon", no Buy, no demo card form and no test sign-in (nothing is sold, or pre-sold, before payments are live)
+  preview: boolean;
 }
 
 function read(): StoreConfig {
@@ -36,7 +39,8 @@ function read(): StoreConfig {
   }
   const live = !why;
   const proto = typeof location === 'object' ? location.protocol : '';
-  return { live, supabaseUrl: live ? url : '', anonKey: live ? anonKey : '', why, canRedirect: proto === 'https:' || proto === 'http:' };
+  const preview = !live && String(env.VITE_PUBLIC_BUILD ?? '').trim() === 'true';
+  return { live, supabaseUrl: live ? url : '', anonKey: live ? anonKey : '', why, canRedirect: proto === 'https:' || proto === 'http:', preview };
 }
 
 export const CONFIG: StoreConfig = read();

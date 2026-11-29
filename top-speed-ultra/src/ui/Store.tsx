@@ -107,14 +107,16 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
         <div className="panel wide store-panel" aria-labelledby="store-title">
           <p className="eyebrow">OC Ultra</p>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
-          {CONFIG.live
+          {CONFIG.preview
+            ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet, and everything in the game today stays free.</span></div>
+            : CONFIG.live
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}
           {hyperShown
             ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the Rossini Corsa everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 500 Road Points by Dec 31, 2026). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
             : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
 
-          <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />
+          {!CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
           {note && <p className={'store-note ' + note.kind} role="status">{note.text}</p>}
           <ReturnNotice ret={ret} onDismiss={() => setRet({ kind: 'none' })} />
           {account.authError() && <p className="store-note bad" role="alert">{account.authError()}</p>}
@@ -198,6 +200,7 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
 function Action({ item, locked, onBuy }: { item: Sku; locked: string | null; onBuy: (sku: string) => void }) {
   if (item.kind !== 'tip' && ownsSku(item.sku)) return <p className="store-act"><em className="store-owned">Owned</em></p>;
   if (locked) return <p className="store-act"><em className="store-locked">{locked}</em></p>;
+  if (CONFIG.preview) return <p className="store-act"><em className="store-soon">Coming soon</em></p>;
   const label = item.kind === 'tip' ? 'Choose an amount' : item.mode === 'subscription' ? 'Join' : `Buy · ${money(item.price_cents)}`;
   return <p className="store-act"><button className="btn primary" onClick={() => onBuy(item.sku)} aria-label={`${item.kind === 'tip' ? 'Support' : 'Buy'} ${item.name}, ${priceLine(item)}`}>{label}</button></p>;
 }

@@ -308,12 +308,17 @@ export function ownerFromHash(): boolean | null {
 // says live payments; and a build whose store is live (src/store/config.ts) ignores the mark. #owner=0, or the Settings
 // toggle, turns it off for that visit.
 export function ownerTestBuild(): boolean {
-  if (CONFIG.live) return false;
+  if (CONFIG.live || CONFIG.preview) return false;
   try { return document.getElementById('root')?.dataset.build === 'owner-test'; } catch { return false; }
 }
 
+// owner mode exists in test builds only: never in the public launch build (VITE_PUBLIC_BUILD) or a live-store build,
+// where #owner, a saved switch and the Settings row are all ignored
+export const ownerAllowed = (): boolean => !CONFIG.live && !CONFIG.preview;
+
 export function loadSettings(): Settings {
-  const { s, migrated } = readSettings(), hash = ownerFromHash();
+  const { s, migrated } = readSettings(), hash = ownerAllowed() ? ownerFromHash() : null;
+  if (!ownerAllowed()) s.owner = false;
   if (migrated) saveSettings(s);                                  // the move to SETTINGS_V happens once, and is kept
   if (hash !== null && hash !== s.owner) { s.owner = hash; saveSettings(s); }
   else if (hash === null && ownerTestBuild()) s.owner = true;   // for this visit; what the device saved is left as it was

@@ -14,7 +14,8 @@
     "store:sync": "node tools/store-sync-catalog.mjs",
     "store:check": "node tools/store-check-catalog.mjs && node tools/store-sync-catalog.mjs --check",
     "test:progress": "node --experimental-strip-types --no-warnings tests/progress.mjs",
-    "test:story": "node --experimental-strip-types --no-warnings tests/story.mjs"
+    "test:story": "node --experimental-strip-types --no-warnings tests/story.mjs",
+    "build:public": "VITE_OWNER_TEST_BUILD=false VITE_PUBLIC_BUILD=true npm run build"
   },
   "dependencies": {
     "react": "18.3.1",

@@ -14,11 +14,11 @@ import { skuById } from '../store/catalog';
 import { CAST_PACK, playable, CastEntry } from '../onfoot/cast';
 
 /** a test-mode build: the TEST unlock is offered (never in a live build) */
-export const packTestOffered = (): boolean => !CONFIG.live;
+export const packTestOffered = (): boolean => !CONFIG.live && !CONFIG.preview;   // test builds only, never the public build
 /** the store's entitlement for the pack's two characters (a purchase; none can be made today) */
 export const packOwned = (): boolean => has(CAST_PACK.entitlement);
 export function packUnlocked(s: { packTest?: boolean } | null | undefined): boolean {
-  return packOwned() || (!CONFIG.live && s?.packTest === true);
+  return packOwned() || (packTestOffered() && s?.packTest === true);
 }
 /** the character a save plays as: null for no character, or for a pack character while the pack is locked */
 export const playableCharacter = (s: { character?: string; packTest?: boolean }): CastEntry | null => playable(s.character, packUnlocked(s));
