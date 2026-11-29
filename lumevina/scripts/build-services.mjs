@@ -52,17 +52,25 @@ ${rows(items).join("\n")}
               </ul>
             </div>`;
 
-const TINTS = { facials: 1, procell: 4, peels: 3, acne: 7, consult: 2, waxing: 8 };
 const count = (g) => (g.subs ? g.subs.flatMap((x) => x.items) : g.items).filter((s) => !s.addon || g.key === "waxing");
-/* GIFTS and FEATURED name bookable ids; a parent with options shows its "from" price */
-const sectorBtn = (g) => {
+/* GIFTS names bookable ids; a parent with options shows its "from" price */
+const TONES = ["ink", "sand", "linen", "stone", "ink", "sand"];   // the deck's four tones, in order along the grid
+const CHEV = `<svg class="sector-chev" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const sectorBtn = (g, i) => {
   const list = count(g), n = list.length;
   const low = Math.min(...list.map((s) => s.price));
   const word = g.key === "waxing" || g.key === "facials" ? "services" : g.key === "consult" ? "options" : "treatments";
-  return `            <button class="sector-btn panel-tint-${TINTS[g.key] || 1}" type="button" data-sector="${g.key}" aria-expanded="false">
-              <span class="sector-name">${esc(g.group)}</span>
-              <span class="sector-sub">${n} ${n === 1 ? word.replace(/s$/, "") : word} · from ${money(low)}</span>
-              <svg class="sector-chev" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  /* a card like the deck's: three edges of the cards behind it, a tag, the name, and the corner cut away for the price and the open button */
+  return `            <button class="sector-btn" data-tone="${TONES[i % TONES.length]}" type="button" data-sector="${g.key}" aria-expanded="false">
+              <span class="sl sl3" aria-hidden="true"></span><span class="sl sl2" aria-hidden="true"></span><span class="sl sl1" aria-hidden="true"></span>
+              <span class="sector-face">
+                <span class="sector-tag">${n} ${n === 1 ? word.replace(/s$/, "") : word}</span>
+                <span class="sector-name">${esc(g.group)}</span>
+              </span>
+              <span class="sector-notch">
+                <span class="sector-price">from ${money(low)}</span>
+                <span class="sector-open"><span class="t-open">Open</span><span class="t-close">Close</span> ${CHEV}</span>
+              </span>
             </button>`;
 };
 const panel = (g) => g.subs
@@ -75,37 +83,6 @@ ${g.subs.map((sg) => group(sg.group, sg.items)).join("\n\n")}
   : `            <div class="sector-panel" data-sector="${g.key}" hidden>
 ${group(g.group, g.items)}
             </div>`;
-
-// ── the featured cards: a scroll-dealt deck of the four treatments (js/service-deck.js), type only, no photos ──
-// Each card is a plain list item without the script. The Book control sits in the corner cut out of the card; js/booking.js
-// swaps the .add-to-cart button for a Book link (to GlossGenius) or button, so the markup keeps .product-foot > .add-to-cart.
-const FEATURED = [
-  { id: "ageless-grace-facial", badge: "Signature", tone: "ink" },
-  { id: "procell-microchanneling", badge: "New", tone: "sand" },
-  { id: "lumevina-custom-facial", badge: "Returning clients", tone: "linen" },
-  { id: "brazilian-wax-mini-vajacial", badge: "Waxing · 2 in 1", tone: "stone" },
-];
-const card = (f) => {
-  const s = S.get(f.id);
-  return `          <article class="svc-card" data-service="${s.id}" data-tone="${f.tone}">
-            <div class="svc-lift"><div class="svc-shape">
-              <div class="svc-face">
-                <span class="svc-badge">${esc(f.badge)}</span>
-                <h3 class="svc-name"><button class="svc-open" type="button" aria-label="${esc(s.name)}: full details">${esc(s.name)}</button></h3>
-                <p class="svc-desc">${esc(s.desc)}</p>
-                <p class="svc-meta">${esc(meta(s))}</p>
-                <span class="svc-dim" aria-hidden="true"></span>
-              </div>
-            </div></div>
-            <div class="svc-notch">
-              <div class="product-foot">
-                <span class="product-price">${priceLabel(s)}</span>
-                <button class="btn btn-solid add-to-cart" type="button"
-                  data-id="${s.id}" data-name="${esc(s.name)}" data-price="${s.price}" data-dur="${s.block}" data-deposit="${s.deposit}"${s.from ? ' data-from="1"' : ""}>Add to cart</button>
-              </div>
-            </div>
-          </article>`;
-};
 
 // ── the gift certificate: a dollar amount toward any treatment ──
 /* preset amounts, or a custom one ($25 to $1,000); js/cart.js keeps the
@@ -143,13 +120,6 @@ ${GIFT_AMOUNTS.map((n) => `                <button class="gift-amt" type="button
 `;
 
 const menuHtml = `        <!-- MENU:START (generated by scripts/build-services.mjs from js/services.js; edit those, not this) -->
-        <!-- the featured treatments, dealt one after another as you scroll (css: "The featured treatments"; js/service-deck.js) -->
-        <div class="svc-deck" id="svc-deck" style="--n: ${FEATURED.length}">
-          <div class="svc-stage">
-${FEATURED.map(card).join("\n\n")}
-          </div>
-        </div>
-
 ${giftHtml}
         <!-- ─── The Full Menu (complete catalog) ─── -->
         <div class="wax-menu">

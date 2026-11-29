@@ -6943,99 +6943,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 }
 
 
-/* ─── The featured treatments (js/service-deck.js) ───
-   Four cards dealt one after another as you scroll: the next rises from below,
-   leaning toward you and out of focus, and flattens and sharpens as it lands;
-   the cards beneath lean back, sink and dim. The bottom-right corner of each
-   card is cut away to hold the price and the Book button. Text only: the photos
-   live in the service sheet. The deal and its spring are after the "Project
-   Deck" component by Aakash Mehra (21st.dev), redone here in plain CSS and JS.
-   Without JS, or with reduced motion, it is a plain list of the same cards. */
-.svc-deck { --R: 18px; --r: 20px; margin: var(--space-5) 0 var(--space-6); }
-.svc-stage { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.svc-card {
-  position: relative;
-  min-width: 0;
-  cursor: pointer;
-  --tone-bg: var(--linen); --tone-fg: var(--ink); --tone-soft: var(--ink-60); --tone-line: var(--ink-15);
-}
-.svc-card[data-tone="ink"]   { --tone-bg: #171717; --tone-fg: #FBFAF7; --tone-soft: rgba(251, 250, 247, 0.74); --tone-line: rgba(251, 250, 247, 0.26); }
-.svc-card[data-tone="sand"]  { --tone-bg: #9A8E82; --tone-fg: #171717; --tone-soft: #25221F; --tone-line: rgba(23, 23, 23, 0.3); }
-.svc-card[data-tone="linen"] { --tone-bg: #F1EEE8; --tone-fg: #171717; --tone-soft: #403D39; --tone-line: rgba(64, 61, 57, 0.28); }
-.svc-card[data-tone="stone"] { --tone-bg: #D8D4CD; --tone-fg: #171717; --tone-soft: #2E2B28; --tone-line: rgba(23, 23, 23, 0.3); }
-
-.svc-lift { display: block; }
-.svc-shape {
-  position: relative; overflow: hidden; border-radius: 24px; background: var(--tone-bg); color: var(--tone-fg);
-  /* a plain shadow, painted once (a filter's shadow is redone every frame the card moves) */
-  box-shadow: inset 0 0 0 1px var(--tone-line), 0 30px 50px -28px rgba(var(--shadow-rgb), 0.45), 0 12px 24px -16px rgba(var(--shadow-rgb), 0.3);
-}
-.svc-face {
-  display: flex; flex-direction: column; align-items: flex-start;
-  min-height: 24rem; padding: clamp(1.3rem, 3vw, 2.3rem);
-}
-.svc-badge {
-  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.38rem 0.8rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--tone-line);
-}
-.svc-name { margin: clamp(1.4rem, 5vw, 2.4rem) 0 0.9rem; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.9rem, 4.4vw, 3.3rem); line-height: 1.02; letter-spacing: -0.038em; text-wrap: balance; }
-.svc-card .svc-open { border-radius: 6px; }                 /* (the base .svc-open, for the service sheet, resets the button) */
-.svc-card .svc-open:hover { text-decoration: underline; text-underline-offset: 0.14em; text-decoration-thickness: 1px; }
-.svc-card .svc-open:focus-visible { outline-offset: 4px; }
-.svc-desc { margin: 0; max-width: 32rem; font-size: 1.02rem; line-height: 1.55; color: var(--tone-soft); }
-.svc-card .svc-meta { margin: auto 0 0; padding-top: 1.4rem; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.02em; color: var(--tone-soft); }
-.svc-dim { position: absolute; inset: 0; background: #0A0A0A; opacity: 0; pointer-events: none; }
-
-/* the cut-away corner: a piece of the section's own ground, with its top-left corner
-   rounded and a quarter-round ear where it meets the card's edges */
-.svc-notch {
-  position: absolute; right: 0; bottom: 0; z-index: 2;
-  background: var(--porcelain); border-top-left-radius: var(--r);
-  padding: 0.85rem 0 0 1.4rem; cursor: default;
-}
-.svc-notch::before, .svc-notch::after {
-  content: ""; position: absolute; width: var(--R); height: var(--R); pointer-events: none;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--R) - 0.5px), var(--porcelain) var(--R));
-}
-.svc-notch::before { right: 0; bottom: 100%; }
-.svc-notch::after { right: 100%; bottom: 0; }
-.svc-notch .product-foot { margin: 0; flex-wrap: nowrap; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 1.1rem; }
-.svc-notch .product-price { font-size: 1.3rem; font-weight: 600; color: var(--ink); }
-.svc-notch .btn { padding: 0.7rem 1.3rem; white-space: nowrap; }
-.svc-notch .book-btn::after { content: "\2192"; margin-left: 0.5em; display: inline-block; transition: transform 200ms ease; }
-.svc-notch .book-btn:hover::after { transform: translateX(3px); }
-
-/* the dealt deck: JS adds .is-deck, then sets each card's transform as you scroll */
-.svc-deck.is-deck {
-  --stage-h: calc(100svh - var(--nav-bottom, 4.6rem));
-  height: calc(var(--n) * var(--stage-h)); margin-bottom: var(--space-5);
-}
-.is-deck .svc-stage {
-  position: sticky; top: var(--nav-bottom, 4.6rem); height: var(--stage-h);
-  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 0;
-  overflow: hidden; overflow: clip; perspective: 1800px;
-}
-.is-deck .svc-card {
-  grid-area: 1 / 1; width: min(100%, 60rem); margin-top: 3svh;
-  transform-origin: 50% 25%; will-change: transform;
-  transform: translate3d(0, 108svh, 0);                    /* before the script's first frame, so nothing flashes */
-  -webkit-backface-visibility: hidden; backface-visibility: hidden;
-}
-.is-deck .svc-card:first-child { transform: none; }
-.is-deck .svc-dim { will-change: opacity; }                /* its own layer: the dim changes without repainting the card */
-.is-deck .svc-face { min-height: min(27rem, calc(var(--stage-h) - 14svh)); }
-
-@media (max-width: 760px) {
-  .svc-stage { grid-template-columns: minmax(0, 1fr); }
-  .svc-face { min-height: 22rem; }
-  .svc-notch { padding: 0.7rem 0 0 1rem; }
-  .svc-notch .product-foot { gap: 0.8rem; }
-  .svc-notch .product-price { font-size: 1.15rem; }
-  .svc-notch .btn { padding: 0.62rem 1.05rem; font-size: 0.9rem; }
-  .is-deck .svc-face { min-height: min(24rem, calc(var(--stage-h) - 12svh)); }
-}
-@media (prefers-reduced-motion: reduce) { .svc-lift { filter: none; } }
-
 /* ─── Pay over time (Klarna, Afterpay, Affirm): js/site-config.js → payLater ─── */
 .no-pay-later [data-pay-later] { display: none !important; }
 .cart-later { font-size: 0.8125rem; line-height: 1.45; color: var(--ink-60); margin: 0 0 var(--space-2); }
@@ -7130,21 +7037,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .booking-modal.is-classic .bk-back, .booking-modal.is-classic .bk-next, .booking-modal.is-classic .bk-or,
 .booking-modal.is-classic .bk-wait, .booking-modal.is-classic .bk-more, .booking-modal.is-classic .bk-wait-box { display: none; }
 .bk-cat .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-/* ─── Services deck, on a touch screen: a plain sticky stack ───
-   A phone scrolls on its own thread and a script can't keep cards in step with it (they trail the
-   finger), so there the cards are just sticky: each one sticks a little lower than the one before and the next
-   slides over it. The browser does all of it, with no script, no filter and no 3D. */
-.svc-deck.is-stack { margin-bottom: var(--space-5); }
-.is-stack .svc-stage { display: flex; flex-direction: column; gap: 6svh; padding-bottom: 4svh; }
-.is-stack .svc-card {
-  position: sticky; width: min(100%, 60rem); margin-inline: auto;
-  top: calc(var(--nav-bottom, 4.6rem) + 0.8rem + var(--i, 0) * 0.9rem);
-}
-.is-stack .svc-card:nth-child(1) { --i: 0; } .is-stack .svc-card:nth-child(2) { --i: 1; }
-.is-stack .svc-card:nth-child(3) { --i: 2; } .is-stack .svc-card:nth-child(4) { --i: 3; }
-.is-stack .svc-card:nth-child(5) { --i: 4; } .is-stack .svc-card:nth-child(6) { --i: 5; }
-.is-stack .svc-face { min-height: min(24rem, 58svh); }
 
 /* a live backdrop blur redraws under the header and the chat button every frame the page moves: on a phone
    they are plain, nearly solid instead */
@@ -7284,3 +7176,58 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 /* the serif step headline already says "Your service" */
 .bk-panel[data-panel="your"] .bk-h { display: none; }
 @media (prefers-reduced-motion: reduce) { .bk-caption.is-in, .bk-panel:not([hidden]), .bk-card { animation: none; } }
+
+/* ─── Explore Every Service: the group cards, in the look of the featured deck (Nov 29) ───
+   The deck itself is gone; its cards live on here. Each group is a card in one of the four tones (black, taupe,
+   linen, stone) with the edges of three cards peeking out behind it, a tag, the name, and the bottom-right
+   corner cut away to hold "from $" and the Open button. Tapping it still unfolds that group's menu below
+   (js/sectors.js); the markup is written by scripts/build-services.mjs. */
+.sector-grid { row-gap: 3.5rem; column-gap: var(--space-3); padding-top: 1.9rem; }
+.sector-grid .sector-btn {
+  --tone-bg: #D8D4CD; --tone-fg: #171717; --tone-soft: #2E2B28; --tone-line: rgba(23, 23, 23, 0.3);
+  --l1: #D0CEC8; --l2: #736A60; --l3: #151413; --R: 14px; --r: 18px;
+  display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 0; isolation: isolate;
+}
+.sector-grid .sector-btn:hover { box-shadow: none; }
+.sector-grid .sector-btn[data-tone="ink"]   { --tone-bg: #171717; --tone-fg: #FBFAF7; --tone-soft: rgba(251, 250, 247, 0.74); --tone-line: rgba(251, 250, 247, 0.26); --l1: #4A453F; --l2: #8F867B; --l3: #D0CEC8; }
+.sector-grid .sector-btn[data-tone="sand"]  { --tone-bg: #9A8E82; --tone-fg: #171717; --tone-soft: #25221F; --tone-line: rgba(23, 23, 23, 0.3); --l1: #877B6F; --l2: #5A524A; --l3: #171717; }
+.sector-grid .sector-btn[data-tone="linen"] { --tone-bg: #F1EEE8; --tone-fg: #171717; --tone-soft: #403D39; --tone-line: rgba(64, 61, 57, 0.28); --l1: #D8D4CD; --l2: #9A8E82; --l3: #171717; }
+.sector-grid .sl { position: absolute; height: 3rem; border-radius: 18px 18px 0 0; pointer-events: none; }
+.sector-grid .sl1 { left: 0.9rem; right: 0.9rem; top: -0.5rem; background: var(--l1); z-index: 2; }
+.sector-grid .sl2 { left: 1.8rem; right: 1.8rem; top: -1rem; background: var(--l2); z-index: 1; }
+.sector-grid .sl3 { left: 2.7rem; right: 2.7rem; top: -1.5rem; background: var(--l3); z-index: 0; }
+.sector-face {
+  position: relative; z-index: 3; display: flex; flex-direction: column; align-items: flex-start;
+  min-height: 12rem; padding: 1.3rem 1.4rem 1.4rem; border-radius: 22px; background: var(--tone-bg); color: var(--tone-fg);
+  box-shadow: inset 0 0 0 1px var(--tone-line), 0 26px 44px -30px rgba(var(--shadow-rgb), 0.45), 0 10px 20px -14px rgba(var(--shadow-rgb), 0.3);
+  transition: box-shadow 220ms ease;
+}
+.sector-btn.active .sector-face { box-shadow: inset 0 0 0 2px var(--tone-fg), 0 26px 44px -30px rgba(var(--shadow-rgb), 0.5), 0 10px 20px -14px rgba(var(--shadow-rgb), 0.35); }
+.sector-tag { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.34rem 0.75rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--tone-line); }
+.sector-grid .sector-name { margin: 1.5rem 0 0; font-size: clamp(1.5rem, 2.2vw, 2.05rem); font-weight: 700; line-height: 1.04; letter-spacing: -0.034em; color: var(--tone-fg); text-wrap: balance; padding-right: 0; }
+.sector-notch {
+  position: absolute; right: 0; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 0.9rem;
+  background: var(--porcelain); border-top-left-radius: var(--r); padding: 0.7rem 0 0 1.1rem;
+}
+.sector-notch::before, .sector-notch::after {
+  content: ""; position: absolute; width: var(--R); height: var(--R); pointer-events: none;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--R) - 0.5px), var(--porcelain) var(--R));
+}
+.sector-notch::before { right: 0; bottom: 100%; }
+.sector-notch::after { right: 100%; bottom: 0; }
+.sector-price { font-size: 1.02rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.sector-open { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.05rem 0.6rem 1.15rem; border-radius: 999px; background: var(--ink); color: var(--on-accent); font-size: 0.9rem; font-weight: 500; white-space: nowrap; }
+.sector-grid .sector-chev { position: static; width: 12px; height: 12px; color: inherit; flex: none; transition: transform 300ms ease; }
+.sector-open .t-close, .sector-btn.active .sector-open .t-open { display: none; }
+.sector-btn.active .sector-open .t-close { display: inline; }
+.sector-btn:focus-visible .sector-face { outline: 2px solid var(--ink); outline-offset: 4px; }
+@media (max-width: 900px) {
+  .sector-grid { row-gap: 3rem; column-gap: 0.7rem; }
+  .sector-face { min-height: 10.5rem; padding: 1.1rem 1.1rem 1.2rem; }
+  .sector-grid .sector-name { margin-top: 1.1rem; font-size: clamp(1.15rem, 5vw, 1.5rem); }
+  .sector-grid .sl1 { left: 0.6rem; right: 0.6rem; } .sector-grid .sl2 { left: 1.2rem; right: 1.2rem; } .sector-grid .sl3 { left: 1.8rem; right: 1.8rem; }
+  .sector-price { display: none; }
+  .sector-notch { padding: 0.55rem 0 0 0.8rem; }
+  .sector-open { padding: 0.5rem 0.9rem 0.5rem 1rem; font-size: 0.84rem; }
+}
+@media (prefers-reduced-motion: reduce) { .sector-face, .sector-grid .sector-chev { transition: none; } }
