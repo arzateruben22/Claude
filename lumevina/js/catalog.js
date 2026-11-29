@@ -129,7 +129,7 @@
     P(DM, "Dermathod Med Shield E…", 64, 5, "More", { draft: true, inv: "DERMATHOD MED SHIELD E…", slug: "med-shield-e" }),
     P(DM, "Dermathod Priming Peel…", 50, 4, "More", { draft: true, inv: "DERMATHOD PRIMING PEEL…", slug: "priming-peel" }),
     P(SV, "SIV Biome Balancing Ser…", 79, 2, "More", { draft: true, inv: "SIV BIOME BALANCING SER…", slug: "biome-balancing-ser" }),
-    P(CI, "Lip Renewing Hydrator - Hibiscus", 16, 4, "More", { inv: "LIP RENEWING HYDRATOR - HIBISCUS", slug: "lip-renewing-hydrator-hibiscus", checked: "Evelyn gave the name (Hibiscus) and the count, Nov 28." }),
+    P(CI, "Lip Renewing Hydrator - Hibiscus", 16, 4, "More", { inv: "LIP RENEWING HYDRATOR - HIBISCUS", slug: "lip-renewing-hydrator-hibiscus", photo: "img/products/circadia-lip-renewing-hydrator-hibiscus.webp", photos: ["img/products/circadia-lip-renewing-hydrator-hibiscus-2.webp", "img/products/circadia-lip-renewing-hydrator-hibiscus-3.webp"], size: "0.4 fl oz / 12 ml", checked: "Evelyn gave the name (Hibiscus) and the count, Nov 28." }),
     P(CI, "Lip Renewing Hydrator - Naked", 16, 2, "More", { inv: "LIP RENEWING HYDRATOR - NAKED", slug: "lip-renewing-hydrator-naked", checked: "Evelyn gave the name (Naked) and the count, Nov 28." }),
 
     /* ── Lumevina: the Personalized Skin Consultation, online or in person, $75 (a service; the shop shows it as a card after the first group of products, not as a product) ── */
