@@ -3921,8 +3921,8 @@ await group('render', async (use) => {
         st?.unstyle(c.root); c.configure({ ...c.config, car }); st?.restyle(c.root);
         g.camBlend = 1; g.updateCamera?.(0); c.root.updateMatrixWorld(true); g.camera.updateMatrixWorld(true);
         // casters inside the cabin and the arms
-        let cast = 0, cabin = 0;
-        for (const root of [c.interior.group, c.arms?.group].filter(Boolean)) root.traverse((o) => { if (o.isMesh) { cabin++; if (o.castShadow) cast++; } });
+        let cast = 0, cabin = 0, marked = 0;
+        for (const root of [c.interior.group, c.arms?.group].filter(Boolean)) root.traverse((o) => { if (o.isMesh) { cabin++; if (o.castShadow) cast++; if (o.userData.retroCast) marked++; } });
         const RC = g.env.flareRay.constructor, V3 = g.camera.position.constructor, rc = new RC(); rc.near = 0; rc.far = 6;
         const solid = (m) => m && m.visible && !m.transparent && m.depthWrite && m.colorWrite;
         const meshes = [];
@@ -3966,13 +3966,17 @@ await group('render', async (use) => {
       const f = (v) => { const q = v / texel; return Math.abs(q - Math.round(q)); };
       return { x: f(s.target.position.dot(ax)), y: f(s.target.position.dot(ay)), texel };
     });
+    // back on standard: every part the style stopped casting casts again, and none is left marked. (Most of the cabin
+    // never casts on standard either: 7 of 47-57 meshes on v35, Low and High alike; the check compares with what the
+    // style itself turned off, on the last car, not with the cabin's size.)
+    const lastMarked = await game(page, () => { const c = window.__game.car; let m = 0; for (const root of [c.interior.group, c.arms?.group].filter(Boolean)) root.traverse((o) => { if (o.isMesh && o.userData.retroCast) m++; }); return m; });
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, style: 'standard' }); });
     await frames(page, 2, 400000);
-    const back = await game(page, () => { const g = window.__game, c = g.car; let cast = 0, n = 0; c.interior.group.traverse((o) => { if (o.isMesh) { n++; if (o.castShadow) cast++; } }); c.configure({ ...c.config, car: 'rossini-gt' }); g.setCam('chase'); return { cast, n }; });
+    const back = await game(page, () => { const g = window.__game, c = g.car; let cast = 0, n = 0, left = 0; for (const root of [c.interior.group, c.arms?.group].filter(Boolean)) root.traverse((o) => { if (o.isMesh) { n++; if (o.castShadow) cast++; if (o.userData.retroCast) left++; } }); c.configure({ ...c.config, car: 'rossini-gt' }); g.setCam('chase'); return { cast, n, left }; });
     expect(bad.length === 0, `Retro seat view: ${bad.join('; ')}`);
     expect(grid.x < 0.02 && grid.y < 0.02, `the shadow box off the light's texel grid: ${JSON.stringify(grid)}`);
-    expect(back.cast > back.n * 0.8, `back on standard the cabin casts again: ${back.cast} of ${back.n}`);
-    return `${out.join('; ')}; shadow box on the light's grid (${fmt(grid.x)}, ${fmt(grid.y)} of a ${fmt(grid.texel * 100)} cm texel); standard: ${back.cast} of ${back.n} cabin meshes cast`;
+    expect(lastMarked > 0 && back.left === 0 && back.cast >= lastMarked, `back on standard: ${back.cast} of ${back.n} cast, the style had turned off ${lastMarked}, ${back.left} left marked`);
+    return `${out.join('; ')}; shadow box on the light's grid (${fmt(grid.x)}, ${fmt(grid.y)} of a ${fmt(grid.texel * 100)} cm texel); standard: ${back.cast} of ${back.n} cabin meshes cast again (the style had turned off ${lastMarked})`;
   });
   // last, because the first frames after a switch compile new shaders and take minutes here
   await check(`High and Ultra presets rebuild mid-drive${slow ? ' and render' : ' (rebuild only; --slow renders them)'}`, async () => {
