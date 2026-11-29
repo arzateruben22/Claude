@@ -178,6 +178,22 @@
     var bigImg = big.querySelector("img");
     if (bigImg) { bigImg.loading = "eager"; bigImg.alt = p.name + " by " + p.brand; }
     pic.appendChild(big);
+    /* more than one photo of the product: small pictures along the bottom, tap one to see it large */
+    var more = p.photo && p.photos && p.photos.length ? [p.photo].concat(p.photos) : null;
+    if (more && bigImg) {
+      var strip = el("span", "pd-thumbs");
+      more.forEach(function (src, i) {
+        var tb = el("button", "pd-thumb"); tb.type = "button";
+        tb.setAttribute("aria-label", "Photo " + (i + 1) + " of " + more.length); tb.setAttribute("aria-pressed", String(i === 0));
+        var ti = el("img"); ti.src = src; ti.alt = ""; ti.width = 56; ti.height = 56; tb.appendChild(ti);
+        tb.addEventListener("click", function () {
+          bigImg.src = src;
+          [].forEach.call(strip.children, function (x) { x.setAttribute("aria-pressed", String(x === tb)); });
+        });
+        strip.appendChild(tb);
+      });
+      pic.appendChild(strip);
+    }
     sheet.querySelector(".pd-brand").textContent = p.brand + " · " + p.cat;
     sheet.querySelector(".pd-name").textContent = p.name;
     var size = sheet.querySelector(".pd-size");

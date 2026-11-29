@@ -6503,7 +6503,12 @@ html:not(.has-app) [data-feature~="app"] { display: none !important; }
 .pd::backdrop { background: rgba(var(--line-rgb), 0.45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 html.pd-open { overflow: hidden; }
 .pd-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.pd-pic { min-width: 0; }
+.pd-pic { min-width: 0; position: relative; }
+.pd-thumbs { position: absolute; left: 0.9rem; bottom: 0.9rem; z-index: 2; display: flex; gap: 0.45rem; }
+.pd-thumb { width: 3.4rem; height: 3.4rem; padding: 0; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--panel-edge); background: var(--photo-ground, #FCF7F2); cursor: pointer; }
+.pd-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.pd-thumb[aria-pressed="true"] { border-color: var(--ink); }
+.pd-thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pd-pic .sh-label { height: 100%; padding: 2.4rem 2rem 2rem; }
 .pd-pic .sh-label.has-photo { padding: 0; }
 .pd-pic .sh-brand { top: 1.4rem; left: 1.6rem; }

@@ -893,3 +893,6 @@ Later on Nov 28, she answered the open questions from the inventory:
 - **GlyMed Plus Barrier Repair Cream:** $104 is the retail price (the $83.20 was the old guide price) and her cost is $52. The price stays $104; $52 is saved as her cost for the books' margin.
 
 Nov 28: Evelyn saw the old counts. The cause was in the shop's code, not her list: after any sale or edit a browser saved every product's count, and those saved counts then covered the catalog's newer count. Fixed: a new count now always wins over an older saved one, and a count she types in the dashboard after it still sticks. If a page still shows old numbers, close it and open it again.
+
+## Nov 29, 2026: five product photos
+New photos for the GlyMed Mega Cream Cleanser, the Factor Five Eye/Lash Cream, and the Mixi Dew Drop, Hydroxi and Mineral SPF 50 (the Hydroxi photo replaces one with a lavender background). All sit on the same background as the other products. The Mega Cream Cleanser's size and the Eye/Lash Cream's wording are as printed on their labels. A product can now show more than one photo on its page (small pictures to tap); add the extra files and list them under `photos` in js/catalog.js.

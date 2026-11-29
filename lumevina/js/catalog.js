@@ -23,6 +23,8 @@
  *                 product (face-reality-11-mandelic-serum.webp). To add
  *                 one, drop the file there and add photo: "…" to its line.
  *   size, about   As printed on the product's own label in its photo.
+ *   photos        More pictures of the same product (a list of paths, after the main photo). The product's
+ *                 page shows them as small pictures to tap; the cards keep the main one.
  *   inv           The title in her GlossGenius inventory, when the label's
  *                 full name differs (the name clients see comes from the
  *                 label: "Brilliant Defense SPF 50", not "Brilliant Defense 50").
@@ -106,7 +108,7 @@
     P(GM, "Vitamin C Cleanser", 47, 0, "Cleansers", { photo: "img/products/glymed-plus-vitamin-c-cleanser.webp", size: "6.75 fl oz / 200 ml", about: "Step 1 of the GlyMed Plus routine: cleanse." }),
     P(GM, "Fulvic Elixir", 69, 0, "More", { inv: "FULVIC ELIXIR", slug: "fulvic-elixir" }),
     P(GM, "Hydrating Lip Balm", 17, 0, "More", { inv: "HYDRATING LIP BALM", slug: "hydrating-lip-balm" }),
-    P(GM, "Mega Cream Cleanser", 43, 0, "Cleansers", { inv: "MEGA CREAM CLEANSER", slug: "mega-cream-cleanser" }),
+    P(GM, "Mega Cream Cleanser", 43, 0, "Cleansers", { inv: "MEGA CREAM CLEANSER", slug: "mega-cream-cleanser", photo: "img/products/glymed-plus-mega-cream-cleanser.webp", size: "6.75 fl oz / 200 ml", about: "Step 1 of the GlyMed Plus routine: cleanse." }),
     /* from her Nov 20 inventory: name, brand, price and count only (no photo, size or label facts yet) */
 
     /* ── Mixi Skincare: 3 entries ── */
@@ -120,7 +122,7 @@
     /* ── Brands new to the shelf on her Nov 20 inventory (name, brand, price and count only; no photo, size or
        label facts yet). Names the screenshots cut off stay as drafts ("…"): clients don't see them until she
        confirms the full name. ── */
-    P(FF, "Eye/Lash Cream", 120, 5, "Eye care", { inv: "Eye/Lash Cream", slug: "eye-lash-cream" }),
+    P(FF, "Eye/Lash Cream", 120, 5, "Eye care", { inv: "Eye/Lash Cream", slug: "eye-lash-cream", photo: "img/products/factor-five-eye-lash-cream.webp", about: "Eye and lash cream with human stem cell factors." }),
     P(FF, "Lash/Brow Growth Serum", 79, 2, "Serums", { inv: "LASH/BROW GROWTH SERUM", slug: "lash-brow-growth-serum" }),
     P(KX, "All Day Glow Vitamin Ser…", 41, 0, "More", { draft: true, inv: "ALL DAY GLOW VITAMIN SER…", slug: "all-day-glow-vitamin-ser" }),
     P(KX, "CICA Home Care Sheet Ma…", 60, 4, "More", { draft: true, inv: "CICA HOME CARE SHEET MA…", slug: "cica-home-care-sheet-ma" }),

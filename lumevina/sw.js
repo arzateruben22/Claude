@@ -5,7 +5,7 @@
  *   • fonts and images  — cache first (they never change in place)
  * Bump VERSION when an offline-page or caching rule changes. */
 
-var VERSION = "lumevina-v3";
+var VERSION = "lumevina-v4";
 var SHELL = [
   "./",
   "index.html",
