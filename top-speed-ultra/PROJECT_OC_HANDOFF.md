@@ -7,7 +7,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 
-- **Main link:** v36 (2026-11-29 ~4:00 PM PT) = claude/tender-fermat-sk9rby: v35 + claude/retro-speed (Retro Low flicker at
+- **Main link:** v36 (2026-11-29 3:37 PM PT) = claude/tender-fermat-sk9rby: v35 + claude/retro-speed (Retro Low flicker at
   the source, one streaming build a frame), verified (progress log 2026-11-29), `downloads` capability declared.
 - **In flight:** the public launch build (`npm run build:public`, tests/public-build.mjs) and the full suite once.
 - **Owner's goal:** launch a playable game this week, then keep updating and build a community.
