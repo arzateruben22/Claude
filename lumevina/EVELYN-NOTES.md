@@ -958,3 +958,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: 21 of 54 products now answered in Shelf Questions (all of Face Reality through Mineral Matte SPF 28), and on their product pages: when to use it, skin types, and her pro tips. She revised the first five (no more "Pregnancy safe"; pro tips instead). To check with her: the 11% L-Mandelic Serum has no "when" picked, and the HydraCalm Mask says morning and night but her tip says weekly.
 
 - 2026-11-30: FAQ & Policies condensed: one card with thin dividers and shorter rows instead of ten separate boxes (about a third shorter on a phone). Same questions and answers.
+
+- 2026-11-30: FAQ & Policies condensed further: the questions are now short chips a few to a line (What to book, Hours, Deposits, Pay over time, Shipping & returns, Cancelling, Late & refunds, Before & after, Location, Products & gifts). Tap one and its answer opens in a card below; tap again to close. About 166 px tall on a phone when closed, down from about 1,450. Same answers.

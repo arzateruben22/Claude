@@ -7335,3 +7335,16 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .fp-list .policy[open] { border-color: var(--panel-edge-soft); background: rgba(var(--accent-rgb), 0.03); }
 .fp-list .policy summary { padding: 0.72rem 1rem; font-size: 0.95rem; }
 .fp-list .policy-body { padding: 0 1rem 0.85rem; font-size: 0.9rem; }
+
+/* ── FAQ & Policies as chips (js/faq-chips.js): questions wrap a few to a line, one answer open below ── */
+.fp-list.fp-chipped { background: none; border: 0; box-shadow: none; border-radius: 0; overflow: visible; display: block; max-width: 46rem; }
+.fp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; }
+.fp-chip { font: inherit; font-size: 0.86rem; font-weight: 500; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--panel-edge-soft); background: var(--field); color: var(--ink); cursor: pointer; transition: background-color 180ms ease, color 180ms ease; }
+.fp-chip:hover { border-color: rgba(var(--accent-rgb), 0.45); }
+.fp-chip[aria-expanded="true"] { background: var(--ink); color: var(--porcelain); border-color: var(--ink); }
+.fp-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.fp-chipped .policy { display: none; }
+.fp-chipped .policy[open] { display: block; margin-top: 0.9rem; background: var(--field); border: 1px solid var(--panel-edge-soft); border-radius: 14px; box-shadow: 0 2px 12px rgba(var(--shadow-rgb), 0.05); }
+.fp-chipped .policy summary { display: none; }
+.fp-chipped .policy-body { padding: 1rem 1.1rem; }
+@media (max-width: 600px) { .fp-chip { font-size: 0.82rem; padding: 0.45rem 0.8rem; } .fp-chips { gap: 0.4rem; } }
