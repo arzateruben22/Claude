@@ -11,10 +11,11 @@ the rig and into the game's three tier files, with the head work of the likeness
 field fit it; the head is rigid anyway). What each tier gets:
 
   Ultra  chad_L0.glb  the body's whole visible surface, P5's 4096 texture (repaired, below), its materials (skin, hair, wool,
-                      cotton, polished shoes) as separate draws; the curls at half their triangles; sunglasses; studs
-  HD     chad_L1.glb  the body at ~28,000 triangles, vertex-coloured from the same texture (the atlas does not survive
-                      simplification: 05_Rig_Skinning_Runtime.md); curls ~5,000; sunglasses; studs
-  Low    chad_L2.glb  the body at ~7,000, vertex-coloured; curls ~1,000; the sunglasses simplified; studs
+                      cotton, polished shoes) as separate draws, the face on its own 2048 texture; 135 curl locks;
+                      sunglasses; studs
+  HD     chad_L1.glb  the body at ~25,000 triangles, vertex-coloured from the same texture (the atlas does not survive
+                      simplification: 05_Rig_Skinning_Runtime.md) with the face on its texture; 50 curl locks; sunglasses; studs
+  Low    chad_L2.glb  the body at ~7,000, the same way, the face's texture at 1024; 24 curl locks; sunglasses; studs
 
 The head work (each is a number on the command line, so a pass can be compared and undone):
   --face      how much of P5's head reshaping to keep (1 as P5, 0 the original V2 head). The owner judged P5's jaw and
@@ -26,6 +27,9 @@ The head work (each is a number on the command line, so a pass can be compared a
   --mouth     the mouth redrawn in paint at the photos' size (the model's lips are about 28 mm tall with next to no upper
               lip above them): the band from under the nose to the chin's crease brought to the skin's colour, then an
               upper lip, a fuller lower lip and the line between them at the model's own mouth line (0 leaves P5's).
+  --face-texture  the face unrolled into its own texture (pixels square; 0 none), worn by every tier: see face_chart.
+  --fair      rounds of smoothing on the face's surface. OFF (0): at 8 the Ultra cheeks are cleaner, but HD's simplified
+              face creases from the mouth's corner to the jaw (open edges stay pinned and the simplifier folds there).
   --brows     eyebrows painted over the frames, in the hair's dark brown (0 none: the model has no brows, the baked
               sunglasses covered them).
   --ringlets  locks: curl locks built here (coiled tubes rooted in the hair, a fringe of them down the forehead to above
@@ -197,6 +201,43 @@ def face_paint(A, pos, m_skin, m_brow, skin_col, notes, chin_y, head_z, line, br
         sm = sk * np.clip(np.maximum(w, 0.8 * side), 0, 1) * (1 - lip); grain = 0.5 * noise(0.0035, 7.0) + 0.5 * noise(0.0009, 8.0)
         k = (sm * stubble * (0.7 + 0.6 * grain))[:, None]; col = col * (1 - k) + (col * np.array([0.40, 0.39, 0.42]) + np.array([10, 9, 11])) * k
     A[sel] = np.clip(col, 0, 255).astype(A.dtype)
+
+
+def fair_face(P, N, I, skinF, chin_y, head_z, rounds):
+    """The face's surface faired. TRELLIS left it lumpy at the scale of its triangles (2 to 3 mm), which the game's lights
+    show as a faceted cheek, and the nostrils ragged. Every vertex that only skin faces use, on the front of the head (not
+    the ears), is smoothed without shrinking (Taubin: half-way to its neighbours' mean, then 0.53 back, `rounds` times),
+    which takes out lumps of that size and leaves the nose, lips and jaw where they are; the nose's underside gets six
+    plain rounds more. New normals for what moved. Vertices are matched by position, so the texture's seams stay shut.
+    Returns (P, N, the largest move in metres, how many vertices moved)."""
+    _u, uid = np.unique(np.round(P / 2e-5).astype(np.int64), axis=0, return_inverse=True); uid = uid.ravel(); F = uid[I]; sF, oF = F[skinF], F[~skinF]
+    pos = np.zeros((uid.max() + 1, 3)); pos[uid] = P; start = pos.copy()
+    free = np.zeros(len(pos), bool); free[np.setdiff1d(np.unique(sF), np.unique(oF))] = True
+    # (the visible surface has open edges where hidden triangles were culled: nostrils, the mouth's slit, round the baked
+    # sunglasses. A vertex on one, or next to one, stays: smoothing slides an open edge along itself, 15 mm in one place)
+    ed = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1); ue, ec = np.unique(ed, axis=0, return_counts=True)
+    rim = np.zeros(len(pos), bool); rim[ue[ec == 1].ravel()] = True; near = rim.copy(); near[ue[rim[ue].any(1)].ravel()] = True; free &= ~near
+    X = np.abs(pos[:, 0]); Y = pos[:, 1] - chin_y; z = pos[:, 2]
+    w = free * smooth(head_z + 0.02, head_z + 0.055, z) * smooth(-0.02, 0.0, Y) * (1 - smooth(0.066, 0.078, X) * (z < head_z + 0.05))
+    f0 = np.cross(pos[F[:, 1]] - pos[F[:, 0]], pos[F[:, 2]] - pos[F[:, 0]]); v0 = np.zeros_like(pos)
+    for k in range(3): np.add.at(v0, F[:, k], f0)
+    v0 /= np.linalg.norm(v0, axis=1, keepdims=True) + 1e-20
+    # (the nose's UNDERSIDE only, where the ragged nostrils are: plain smoothing pulls a surface in, and on the whole nose
+    # it shortened the nose by 15 mm)
+    wn = w * (v0[:, 1] < -0.35) * (X < 0.026) * smooth(0.060, 0.066, Y) * (1 - smooth(0.084, 0.090, Y)) * (z > head_z + 0.09)
+    e = np.concatenate([sF[:, [0, 1]], sF[:, [1, 2]], sF[:, [2, 0]]]); e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0); e = e[w[e[:, 0]] > 0]
+    cnt = np.zeros(len(pos)); np.add.at(cnt, e[:, 0], 1); cnt = np.maximum(cnt, 1)[:, None]
+
+    def lap():
+        acc = np.zeros_like(pos); np.add.at(acc, e[:, 0], pos[e[:, 1]]); return acc / cnt - pos
+    for _ in range(rounds):
+        pos += 0.5 * w[:, None] * lap(); pos -= 0.53 * w[:, None] * lap()
+    for _ in range(6 if rounds else 0): pos += 0.5 * wn[:, None] * lap()
+    fn = np.cross(pos[F[:, 1]] - pos[F[:, 0]], pos[F[:, 2]] - pos[F[:, 0]]); vn = np.zeros_like(pos)
+    for k in range(3): np.add.at(vn, F[:, k], fn)
+    vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-20; m = (w > 0)[uid]
+    P2 = P.copy(); N2 = N.copy(); P2[m] = pos[uid[m]]; N2[m] = vn[uid[m]]; d = np.linalg.norm(pos - start, axis=1)
+    return P2.astype(P.dtype), N2.astype(N.dtype), float(d.max()), int((d > 1e-4).sum())
 
 
 # The face's own texture. P5's atlas is thousands of tiny charts at about a texel a millimetre: it cannot hold a lip line or
@@ -598,7 +639,7 @@ def main():
     ap.add_argument('--src', required=True); ap.add_argument('--visible', required=True); ap.add_argument('--work', required=True); ap.add_argument('--v2', help='the original V2 GLB (for --face under 1)')
     ap.add_argument('--dest', default=os.path.join(GAME, 'src', 'onfoot', 'assets', 'cast', 'chad')); ap.add_argument('--report', default=os.path.join(HERE, '..', 'rig', 'export.json'))
     ap.add_argument('--curls', default='0.5,0.07,0.016', help='the curls\' triangle ratio at Ultra, HD, Low'); ap.add_argument('--body', default='1,0.33,0.092', help='the body\'s ratio at Ultra, HD, Low')
-    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.35); ap.add_argument('--face-texture', type=int, default=2048, help='the face\'s own texture, pixels square at Ultra and HD (half at Low); 0: none, HD and Low vertex-coloured only'); ap.add_argument('--brows', type=float, default=0.85); ap.add_argument('--mouth', type=float, default=0.85)
+    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.35); ap.add_argument('--face-texture', type=int, default=2048, help='the face\'s own texture, pixels square at Ultra and HD (half at Low); 0: none, HD and Low vertex-coloured only'); ap.add_argument('--fair', type=int, default=0, help='rounds of smoothing on the face\'s surface (0 none)'); ap.add_argument('--brows', type=float, default=0.85); ap.add_argument('--mouth', type=float, default=0.85)
     ap.add_argument('--ringlets', choices=['keep', 'none', 'locks'], default='locks'); ap.add_argument('--locks', default='135:4:8:1,50:4:8:1.12,24:3:4:1.3', help='the curl locks at Ultra, HD, Low: count:sides:segments a turn:thickness'); ap.add_argument('--only', default='0,1,2', help='which tiers to write')
     ap.add_argument('--glasses-y', type=float, default=0.003, help='raise the wayfarers by this (m)'); ap.add_argument('--glasses-z', type=float, default=0.0); ap.add_argument('--glasses-scale', type=float, default=1.0)
     a = ap.parse_args()
@@ -696,6 +737,13 @@ def main():
     off = np.cumsum([0] + [len(p['P']) for p in pieces])
     Pall = np.concatenate([p['P'] for p in pieces]); Iall = np.concatenate([p['I'] + off[k] for k, p in enumerate(pieces)]); Nall = np.concatenate([p['N'] for p in pieces]); UVall = np.concatenate([p['UV'] for p in pieces])
     assert abs(Pall[:, 1].min()) < 0.01 and abs(Pall[:, 1].max() - R.H_GAME) < 0.02, 'P5 is not in the game frame'
+    foff = np.cumsum([0] + [len(p['I']) for p in pieces]); skinF = np.zeros(len(Iall), bool)
+    for k, p in enumerate(pieces):
+        if p['src_material']['name'] == 'Chad_Skin': skinF[foff[k]:foff[k + 1]] = True
+    if a.fair > 0:
+        Pall, Nall, far, nmoved = fair_face(Pall, Nall, Iall, skinF, chin_y, head_z, a.fair)
+        for k, p in enumerate(pieces): p['P'], p['N'] = Pall[off[k]:off[k + 1]], Nall[off[k]:off[k + 1]]
+        print(f'face faired: {nmoved} vertices moved, at most {far * 1000:.1f} mm')
     j4, w4, st = R.skin_weights(Pall, Iall, F)
     for k, p in enumerate(pieces): p['j4'], p['w4'], p['material'] = j4[off[k]:off[k + 1]], w4[off[k]:off[k + 1]], clean_material(p['src_material'], True)
     print(f'visible body: {len(Iall)} of {len(vis)} triangles in {len(pieces)} pieces; skin {st}')
@@ -730,9 +778,7 @@ def main():
     # meet along a UV seam, which the simplifier keeps closed
     face = None
     if a.face_texture:
-        T = a.face_texture; foff = np.cumsum([0] + [len(p['I']) for p in pieces]); skinF = np.zeros(len(Iall), bool)
-        for k, p in enumerate(pieces):
-            if p['src_material']['name'] == 'Chad_Skin': skinF[foff[k]:foff[k + 1]] = True
+        T = a.face_texture
         top_y = (float(line.max()) if line is not None else chin_y + 0.225) + 0.012
         chartF = face_chart(Pall, Nall, Iall, skinF, chin_y, head_z, top_y); UVc = chart_uv(Pall, chin_y, head_z, top_y)
         for k, p in enumerate(pieces): p['UVc'] = UVc[off[k]:off[k + 1]]
@@ -816,7 +862,7 @@ def main():
         rows.append({'tier': tier, 'file': f'chad_L{n}.glb', 'bytes': os.path.getsize(out), 'triangles': tb + sum(ta.values()), 'body': tb, **ta, 'body_draws': len({json.dumps(p['material'], sort_keys=True) for p in bprims}), 'texture': ' + '.join(([f'{tex.shape[1]}x{tex.shape[0]} atlas'] if n == 0 else ['vertex colours']) + ([f'{face["size"][n]}x{face["size"][n]} face'] if face else []))})
         print(json.dumps(rows[-1]))
     if len(rows) == 3:
-        json.dump({'source': os.path.basename(a.src), 'visible_body_triangles': int(len(Iall)), 'head': {'face': a.face, 'glasses': a.glasses, 'stubble': a.stubble, 'brows': a.brows, 'mouth': a.mouth, 'face_texture': a.face_texture, 'ringlets': a.ringlets, 'locks': a.locks if lock_specs else None}, 'tiers': rows}, open(a.report, 'w'), indent=1)
+        json.dump({'source': os.path.basename(a.src), 'visible_body_triangles': int(len(Iall)), 'head': {'face': a.face, 'glasses': a.glasses, 'stubble': a.stubble, 'brows': a.brows, 'mouth': a.mouth, 'face_texture': a.face_texture, 'fair': a.fair, 'ringlets': a.ringlets, 'locks': a.locks if lock_specs else None}, 'tiers': rows}, open(a.report, 'w'), indent=1)
 
 
 if __name__ == '__main__':

@@ -339,6 +339,8 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
 - The visible inner linings (hem underside, cuffs) are skin-coloured in the texture.
 - What is left of the baked sunglasses' arms in front of each ear is a flattened, skin-painted patch with a slightly
   ragged edge; the new temples cover most of it. A few dark flecks remain where hair meets the ear.
+- Tried and left off (`chad_p5.py --fair 8`): smoothing the face's surface. Ultra's cheeks come out cleaner, but
+  HD's simplified face then creases from the mouth's corner to the jaw. The option is in the script, default 0.
 - The curl locks do not move (rigid on the head bone) and are sparser on HD and Low; from behind the hair mass shows
   between them.
 - HD and Low are vertex-coloured outside the face; the baked LODs are unfinished. At Low the simplified face creases
