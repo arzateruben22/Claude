@@ -5420,7 +5420,13 @@ await group('phone', async (use) => {
       const nav = await game(page, `({ turn: ${shown('turn')}, next: ${shown('next')}, dest: ${shown('dest')}, hudTurn: window.__lastHud.turn, hudNext: window.__lastHud.nextDist })`);
       expect(nav.turn === 'left' || nav.turn === 'right' || nav.turn === 'ahead', `${car}: the next turn "${nav.turn}"`);
       // paused, nothing changes: no display draws again
+      // (the hypercar's console screen takes one last sample of its speed trace up to a second after the car stops
+      // covering ground: car-dash consolePainter, "a sample a second". That is the car's last move reaching the graph,
+      // not a redraw with nothing changing, so the count starts after it: at 3 frames alone the check raced it
+      // whenever the frames were quick, as on 2026-11-30, 63 -> 64 on the console, and the four checks after it
+      // then ran on a paused drive with a route left on)
       await game(page, () => window.__game.setPaused(true));
+      await page.waitForTimeout(1200);
       await frames(page, 3);
       const draws = () => game(page, () => { const d = window.__game.car.interior.group.userData.dash; return Object.values(d).map((p) => p.draws).join(','); });
       const d0 = await draws(); await frames(page, 6); const d1 = await draws();
