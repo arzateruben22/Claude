@@ -123,6 +123,10 @@ finished: the bake, the renders and the screenshots against the owner's referenc
   code-built car back. Run alone here (`--only=render '--check=GLB car'`): 4/4 on a build with the asset (tier 2: 41,261
   triangles, 62 draw calls, 4.01 MB on the GPU, loaded in 0.9 s, longest decode slice 3.4 ms) and 4/4 on the default
   build (no asset: the flag leaves the code-built car).
+- **Decided the same evening** (the owner handed over section 13.7's three questions; `PROJECT_OC_DECISIONS.md`): the
+  public page doesn't carry the car yet (a test link will, once the bake is proven); no hybrid with the code-built
+  cabin, the car ships whole after a canopy trim panel and Fable prompt C; Retro Low and standard Low keep the
+  code-built car, so tier 2 is dropped. The tier rule's one-line change is the Opus queue's first step (docs only here).
 - **Not run here** (Opus queue): `npm test -- --only=boot,render,phone`, a desktop tier 0 run, the before/after
   screenshots against the references, the artifact page with the flag (whether the viewer lets WebAssembly compile).
 

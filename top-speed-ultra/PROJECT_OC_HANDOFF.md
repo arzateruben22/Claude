@@ -357,6 +357,10 @@ in PROJECT_OC_PROGRESS.md, put the remaining steps under "Opus queue" in PROJECT
 Done on `claude/hypercar-3d` (progress log, 2026-11-30; the design is `PROJECT_OC_HYPERCAR.md` section 14). Don't run
 it again. What it left is under "Opus queue" ("OC Hypercar: the modelled cabin, after Fable prompt C"). It ran at the
 same time as prompt H in another chat and was merged with it: the GLB car (section 13) wears the cabin's live parts.
+It was run before the Opus queue's "OC Hypercar GLB" entry rather than after it (the two prompts were pasted into two
+chats the same evening). Nothing here goes against the decisions of 2026-11-30 (`PROJECT_OC_DECISIONS.md`): the GLB car
+still ships whole and only after the seat view is right. The raw-export hook (`Game.useGlbCabin`, the cabin inside the
+code-built body) is the suite's and the proof's, not a hybrid to ship.
 
 #### Fable prompt K: OC Chad, a GLB character with rig and integration
 
@@ -1027,6 +1031,11 @@ control/hypercar/source/OC_Hypercar_Master.blend or any phase's .blend; work on 
 usage; times in Pacific), PROJECT_OC_HYPERCAR.md section 13 and control/hypercar/phase5/README.md. The GLB car's
 runtime is done (src/game/vehicle/car3d/, flag ?car3d=1, off by default); do the routine rest, in this order, one
 reviewer and one repair at most:
+0. The decisions are made (PROJECT_OC_DECISIONS.md, 2026-11-30): don't ask the owner again. Apply the third: in
+   src/game/vehicle/car3d/budget.ts make car3dTier return null for Retro Low and standard Low (Game already reads null
+   as "the code-built car"); in tests/regression.mjs's second GLB check, set quality medium / style standard before
+   the flag goes on so tier 1 is worn; in tests/gpu-mem-car.mjs the Retro Low steps expect the code-built car (not
+   worn) and the Ultra step the GLB car. Export and pack tiers 0 and 1 only from here on.
 1. Suite, default build (no public/car3d): npm run build && npm test -- --only=boot,render,phone. The two new render
    checks ("the GLB car ...") must pass; compare the rest with the last logged run (the known sleeve check).
 2. The bake (section 13.5 steps 3-4), replacing probe_body_textures in control/hypercar/phase5/scripts/export_glb.py:
@@ -1034,7 +1043,11 @@ reviewer and one repair at most:
    PNG) with the paint mask in its alpha, INVERTED (1 keeps the baked colour, 0 is paint); ORM (JPEG) and tangent
    normals for tiers 0 and 1; box-projected UVs and the two tiling images for carbon and hex on the modeled parts.
    Add the pinhole guard (the Phase 3 collision hull scaled 0.97, matte black, joined into OC_Static). Merge the
-   cabin's flat materials: 62 draw calls today, aim for 45 or fewer on tiers 1 and 2.
+   cabin's flat materials: 62 draw calls today, aim for 45 or fewer on tier 1.
+   Also a trim panel inside the cabin over the A-pillars and the windscreen header (black, scripted like the Phase 4
+   parts, on a copy): its numbers and its acceptance test are item 7 of "OC Hypercar: the modelled cabin, after Fable
+   prompt C" above, with the rest of what the cabin's model owes (do those in the same export). The game no longer
+   draws the TRELLIS frame's inner side from the seat, so the panel frames the glass rather than hiding the frame.
 3. Renders, 960x540 EEVEE, each tier beside Phase 4 and the owner's references (control/hypercar/owner-ref-*), back
    faces shown, looking for holes in the shell. Judge them; don't claim a match that isn't there.
 4. node control/hypercar/phase5/scripts/pack.mjs <export> control/hypercar/phase5/out; copy the tiers and manifest to
@@ -1046,13 +1059,16 @@ reviewer and one repair at most:
    the GLB (?car3d=1), set beside the owner's references. tests/gpu-mem-car.mjs --shots writes them to tests/out/.
 7. One load of the artifact page with ?car3d=1 and report window.__game.car3d (state and why): it shows whether the
    viewer lets WebAssembly compile. If not, say so; the code-built car is what plays there.
-Log results in PROJECT_OC_PROGRESS.md and the phase5 README. Then ask the owner the three decisions in section 13.7
-(ship it in the page, the seat view, Retro Low). Free tools only. Don't touch the physics.
+Log results in PROJECT_OC_PROGRESS.md and the phase5 README. Don't commit public/car3d and don't publish the asset to
+the main link: once step 5 passes, publish that build to a test link for the owner's phone and say so. Fable prompt C
+(displays, seat camera) is done and merged, so next after this is the owner's look. Free tools only. Don't touch the
+physics.
 ```
 
-Known at hand-off: the seat view shows the canopy frame's crumpled inner side (Phase 4's leftover; needs a trim panel
-or hand modeling); the cluster is blank and the HUD keeps its speed (Fable prompt C); the probe's body textures are a
-stand-in and must not be shown to the owner as the car.
+Known at hand-off: the probe's body textures are a stand-in and must not be shown to the owner as the car. (Updated
+with Fable prompt C's merge, 2026-11-30: the canopy frame's crumpled inner side is no longer drawn from the seat and
+the cluster and the centre screen are live on the GLB car; what the seat view still lacks is the cabin's own model
+work, listed in the entry above.)
 
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 

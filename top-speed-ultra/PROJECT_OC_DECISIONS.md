@@ -112,3 +112,37 @@ Given by the owner in chat on 2026-10-19 (about 22:10 UTC), while the lanes were
 - **Facts it was made on.** The weekly limit read 0 at 23:43 UTC on Oct 20 after hitting 1.0 at about 15:30; the machine
   has 4 cores shared by all the workflows' Playwright renders; the five-hour and weekly limits, not the number of lanes,
   set the total amount of work per day, so more lanes trade depth for breadth.
+
+## 2026-11-30: the GLB hypercar (PROJECT_OC_HYPERCAR.md section 13.7)
+
+The owner handed all three to the session that built the loader ("For all 3, whatever decision you think is best",
+2026-11-30). They are the session's calls on the measurements in section 13, and the owner can overturn any of them.
+
+### 1. Does the page carry the car?
+
+- **Not the public page, yet.** The main link keeps the default build: no asset, 6.14 MB, the flag does nothing.
+- Once the bake has passed its proof, a build with the asset goes to a **test link only**, for the owner's phone.
+- The main link carries the car when the flag goes on by default (decision 2). Tier 0 stays out of the single-file
+  page until the game has a server to fetch it from.
+- Why: the car isn't baked, and 2.45 MB on every player's download for a feature that is switched off buys nothing in
+  a launch week.
+
+### 2. The seat view: ship outside views first, or hold the car back?
+
+- **Hold it back and ship it whole. No hybrid.** Order: the bake; a trim panel over the canopy frame's inner side;
+  Fable prompt C (live displays, the seat camera); the owner's look at the test link; then the flag on by default.
+- Why: the game is first-person first, so a car that is only right from outside isn't shippable. A hybrid (GLB outside,
+  code-built cabin from the seat) either keeps both cars on the GPU, which gives back the memory the GLB car saves
+  (about 318 + 12 MB on a phone on Ultra, against 263 MB), or swaps cars on every View press; and the two cabins
+  were shaped to different bodies and don't line up.
+
+### 3. Retro Low
+
+- **Retro Low keeps the code-built car.** The GLB car is for Ultra and High (tier 1 on a phone, tier 0 on a desktop)
+  and a desktop on Medium. Standard Low keeps the code-built car too.
+- So tier 2 isn't built or inlined. With tier 1 alone the page would be about 7.7 MB, not 8.59 MB.
+- Why: Retro Low is where new players and most phones start, and its look was tuned by hand, car by car. The memory
+  it would save there is 10 MB on a page at 118 MB of 350. And tier 2 is where the decimated body is weakest (about
+  1 cm off at the 95th percentile).
+- Not in the code yet: `car3dTier` still gives tier 2 there. With the flag off nobody sees it; the change and its
+  test updates are the Opus queue's first step.

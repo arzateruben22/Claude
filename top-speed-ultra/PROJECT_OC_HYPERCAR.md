@@ -1469,7 +1469,11 @@ replace the probe textures with the bake; render each tier beside Phase 4 and th
 cut the draw calls; run `tests/gpu-mem-car.mjs --glb` again on the baked tiers (phone and desktop); take the
 before/after in-game screenshots; ask the owner whether the page should carry the car.
 
-**For the owner to decide** (none blocks the queue):
+**Decided 2026-11-30** (the owner handed all three to this session; `PROJECT_OC_DECISIONS.md` has the reasons):
+(1) the public page doesn't carry the car yet, a test link does once the bake is proven; (2) no hybrid: the car ships
+whole, after a trim panel over the canopy frame and Fable prompt C; (3) Retro Low and standard Low keep the code-built
+car, so tier 2 is dropped and the page would carry tier 1 only (about 7.7 MB). The tier table in §13.2 and the code
+still show tier 2 on Retro Low until the Opus queue's first step changes the tier rule. The questions as they stood:
 
 1. **Shipping it.** The flag is off and the default build carries no asset. Putting tiers 1 and 2 in the page adds
    about 2.45 MB (6.14 to 8.59 MB) for every player, flag on or off.
