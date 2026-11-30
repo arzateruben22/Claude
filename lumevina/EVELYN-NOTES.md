@@ -923,3 +923,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: KrX Cica Home Care Masks ($60, 4 in stock) is now live with its photo. "30 sheets · 300 ml essence" is read off the tub label.
 
 - 2026-11-30: Dermathod Med Shield Epidermal Cream ($64, 4 in stock) is now live with its photo. The tube says "Hydration, Skin Defend, Skin Repair, Nutrition"; I did not add any of that wording to the page, so tell me if you want a description line.
+
+- 2026-11-30: New product: Dermathod Revive Triple Action Mask, single mask ($5, 4 in stock), with three swipeable photos (the sachet, the flat mask and a treatment photo). I added no description; the sachet says "Soothing · Skin protective barrier · Brightening" if Evelyn wants to use it.
