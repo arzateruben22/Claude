@@ -268,15 +268,18 @@ h1, h2, h3, p { margin: 0; }
 .prod .add.on { background: rgba(50, 215, 75, .16); color: var(--green); }
 
 /* ── book ── */
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border-radius: 9px; background: rgba(118, 118, 128, .24); margin-top: 16px; position: relative; }
-.seg button { position: relative; z-index: 1; border: 0; background: none; padding: 7px 0; font-size: 13.5px; font-weight: 600; color: var(--ink-2); border-radius: 7px; }
-.seg button[aria-pressed="true"] { color: var(--ink); }
-.seg .thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3); border-radius: 7px; background: #636366;
-  box-shadow: 0 3px 8px rgba(63, 57, 51, 0.135); transition: transform .35s var(--spring); }
+.grp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.grp { --tone-bg: #171717; --tone-fg: #FBFAF7; --tone-line: rgba(251, 250, 247, .3); position: relative; display: grid; align-content: space-between; gap: 22px; min-height: 148px; text-align: left; border: 0; border-radius: 22px; padding: 14px; background: var(--tone-bg); color: var(--tone-fg); }
+.grp[data-tone="sand"] { --tone-bg: #9A8E82; --tone-fg: #171717; --tone-line: rgba(23, 23, 23, .3); }
+.grp[data-tone="linen"] { --tone-bg: #F1EEE8; --tone-fg: #171717; --tone-line: rgba(64, 61, 57, .28); box-shadow: inset 0 0 0 1px rgba(64, 61, 57, .22); }
+.grp[data-tone="stone"] { --tone-bg: #D8D4CD; --tone-fg: #171717; --tone-line: rgba(64, 61, 57, .3); }
+.grp-pill { justify-self: start; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--tone-line); }
+.grp-name { font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.grp-open { justify-self: end; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--tone-fg); color: var(--tone-bg); }
+.grp-back { margin-top: 12px; border: 0; background: none; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .svc-list { display: grid; gap: 10px; margin-top: 16px; }
-.svc { display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; border: 0;
-  background: var(--card); border-radius: 18px; padding: 10px; }
-.svc img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
+.svc { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; border: 0;
+  background: var(--card); border-radius: 18px; padding: 14px; }
 /* name, then its length on a line of its own, then the Glow chip */
 .svc .n, .svc .m { display: block; }
 .svc .n { font-weight: 600; font-size: 15.5px; line-height: 1.25; }
@@ -290,10 +293,8 @@ h1, h2, h3, p { margin: 0; }
 .back { position: absolute; z-index: 6; top: 58px; left: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0;
   display: grid; place-items: center; color: #171717; background: rgba(24, 24, 26, .72); }
 .back svg { width: 22px; height: 22px; margin-left: -2px; }
-.hero { position: relative; margin: -58px -16px 0; height: 300px; overflow: hidden; transition: height .5s var(--spring); }
-.hero img { width: 100%; height: 100%; object-fit: cover; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(63, 57, 51, 0.279) 0%, rgba(63, 57, 51, 0.068) 32%, transparent 50%, #000 100%); }
-.d-name { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: -30px; position: relative; }
+.hero { position: relative; margin: -58px -16px 0; height: 150px; overflow: hidden; display: flex; align-items: flex-end; padding: 0 16px 18px; background: var(--tone-bg, #171717); color: var(--tone-fg, #FBFAF7); transition: height .5s var(--spring); }
+.d-name { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: 16px; position: relative; }
 .d-meta { color: var(--ink-2); margin-top: 6px; }
 .d-cover:empty { display: none; }
 .d-cover { margin-top: 10px; }
@@ -301,6 +302,10 @@ h1, h2, h3, p { margin: 0; }
   transition: max-height .45s var(--spring), margin-top .45s var(--spring), opacity .25s ease; }
 /* the month calendar opens: the photo slims to a band and the description folds away, so the whole
    month, the times and the button fit on one screen */
+.hero[data-tone="sand"] { --tone-bg: #9A8E82; --tone-fg: #171717; }
+.hero[data-tone="linen"] { --tone-bg: #F1EEE8; --tone-fg: #171717; }
+.hero[data-tone="stone"] { --tone-bg: #D8D4CD; --tone-fg: #171717; }
+.hero span { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
 .detail.cal-open .hero { height: 150px; }
 .detail.cal-open .d-blurb { max-height: 0; margin-top: 0; opacity: 0; }
 /* four weeks out, one swipeable page per week, seven days in a row on each */
@@ -669,21 +674,17 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
               <div class="page list">
                 <div class="navbar">Book</div>
                 <div class="scroll">
-                  <p class="kick">Open Tuesday to Saturday</p>
-                  <h1 class="title">Book</h1>
-                  <div class="seg" id="seg" role="group" aria-label="Service type">
-                    <span class="thumb" aria-hidden="true"></span>
-                    <button type="button" data-cat="facials" aria-pressed="true">Facials</button>
-                    <button type="button" data-cat="acne" aria-pressed="false">Acne</button>
-                    <button type="button" data-cat="waxing" aria-pressed="false">Waxing</button>
-                  </div>
+                  <p class="kick" id="book-kick">Open Tuesday to Saturday</p>
+                  <h1 class="title" id="book-title">Explore every service</h1>
+                  <button class="grp-back" type="button" id="grp-back" hidden>&larr; All services</button>
+                  <div class="grp-grid" id="grp-grid"></div>
                   <div class="svc-list" id="svc-list"></div>
                 </div>
               </div>
               <div class="page detail" id="detail">
                 <button class="back" type="button" id="back" aria-label="Back to Book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
                 <div class="scroll" style="padding-bottom:140px">
-                  <div class="hero"><img id="d-img" src="" alt=""></div>
+                  <div class="hero" id="d-hero" data-tone="ink"><span id="d-group"></span></div>
                   <h2 class="d-name" id="d-name"></h2>
                   <p class="d-meta" id="d-meta"></p>
                   <p class="d-cover" id="d-cover"></p>
@@ -920,40 +921,61 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* each treatment's photo, the same as the website's (js/services.js: one photo per kind of treatment) */
-  var IMG = { custom: "{{S_CUSTOM}}", ageless: "{{S_AGELESS}}", newclient: "{{S_NEWCLIENT}}", acne: "{{S_ACNE}}",
-              brazilian: "{{S_BRAZIL}}", body: "{{S_BODY}}" };
-
-  /* the menu, from the website (js/services.js). covered: the membership that includes it. Sofia is on
+  /* the menu, from the website (js/services.js: all six groups, her own words and times, no photos). covered: the membership that includes it. Sofia is on
      Glow (the Custom Facial or the Monthly Acne Treatment); Ageless covers any of the facials, up to the
      Ageless Grace. deposit: what a non-member pays to book; members book with no deposit. */
   var SERVICES = {
     facials: [
-      { id: "custom", name: "Lumevina Custom Facial", mins: 60, price: 200, deposit: 0, img: "custom", covered: "glow",
-        blurb: "The returning-client facial: customized actives, extractions, LED therapy and cryo globes." },
-      { id: "derma", name: "Custom Facial + Dermaplaning", mins: 60, price: 230, deposit: 0, img: "custom", covered: "ageless",
-        blurb: "The Lumevina custom facial finished with dermaplaning. Glass-smooth, extra glow." },
-      { id: "ageless", name: "Ageless Grace Facial", mins: 75, price: 240, deposit: 0, img: "ageless", covered: "ageless",
-        blurb: "Our signature lifting facial: peptides, sculpting massage and LED light therapy." },
-      { id: "consult", name: "New Clients Start Here", mins: 60, price: 220, deposit: 0, img: "newclient", covered: false,
-        blurb: "Your first visit: a consultation, a review of your current routine, and a fully customized facial. For non-acne skin." }
+      {"id": "consult", "name": "New Clients Start Here", "mins": 60, "price": 220, "deposit": 0, "covered": false, "blurb": "Consultation, a review of your current routine, and a fully customized facial. For non-acne skin; for acne, start with the Acne Bootcamp."},
+      {"id": "new-client-dermaplaning", "name": "New Client Treatment + Dermaplaning", "mins": 80, "price": 260, "deposit": 0, "covered": false, "blurb": "Consultation, a review of your current routine, and a fully customized facial. For non-acne skin; for acne, start with the Acne Bootcamp."},
+      {"id": "custom", "name": "Lumevina Custom Facial", "mins": 60, "price": 200, "deposit": 0, "covered": "glow", "blurb": "Double cleanse, enzyme or gentle acid exfoliation, extractions as needed, targeted mask, massage, LED and cryo globes."},
+      {"id": "derma", "name": "Custom Facial + Dermaplaning", "mins": 60, "price": 230, "deposit": 0, "covered": "ageless", "blurb": "Double cleanse, enzyme or gentle acid exfoliation, extractions as needed, targeted mask, massage, LED and cryo globes."},
+      {"id": "ageless", "name": "Ageless Grace Facial", "mins": 75, "price": 240, "deposit": 0, "covered": "ageless", "blurb": "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow."},
+      {"id": "ageless-grace-dermaplaning", "name": "Ageless Grace Facial + Dermaplaning", "mins": 85, "price": 280, "deposit": 0, "covered": false, "blurb": "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow."},
+      {"id": "ageless-grace-peel", "name": "Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", "mins": 95, "price": 310, "deposit": 0, "covered": false, "blurb": "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow."}
+    ],
+    procell: [
+      {"id": "procell-microchanneling", "name": "Custom ProCell Microchanneling", "mins": 70, "price": 350, "deposit": 0, "covered": false, "blurb": "Collagen stimulation paired with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture. Includes numbing, LED and aftercare."},
+      {"id": "procell-acne-scars-1", "name": "Custom ProCell for Acne Scars · Option 1", "mins": 70, "price": 450, "deposit": 0, "covered": false, "blurb": "Microchanneling, then a customized booster peel and an in-studio exosome mask, for acne scars, dark spots, uneven texture and fine lines."},
+      {"id": "procell-acne-scars-2", "name": "Custom ProCell for Acne Scars · Option 2", "mins": 70, "price": 550, "deposit": 0, "covered": false, "blurb": "Microchanneling, then a customized booster peel and an in-studio exosome mask, for acne scars, dark spots, uneven texture and fine lines."},
+      {"id": "procell-package-signature", "name": "ProCell Package · Signature + Aftercare", "mins": 60, "price": 1300, "deposit": 0, "covered": false, "blurb": "Four collagen-stimulating treatments, saving $300: Signature + Aftercare at $1,300 or Deluxe at $1,700. Ask about payment plans."},
+      {"id": "procell-package-deluxe", "name": "ProCell Package · Deluxe", "mins": 60, "price": 1700, "deposit": 0, "covered": false, "blurb": "Four collagen-stimulating treatments, saving $300: Signature + Aftercare at $1,300 or Deluxe at $1,700. Ask about payment plans."}
+    ],
+    peels: [
+      {"id": "refresh-peel", "name": "No Downtime Peel", "mins": 10, "price": 230, "deposit": 0, "covered": false, "blurb": "Gentle renewal with minimal downtime; maybe 2–3 days of light flaking. A great first peel. Aftercare products required for a series."},
+      {"id": "refresh-peel-dermaplaning", "name": "No Downtime Peel + Dermaplaning", "mins": 15, "price": 270, "deposit": 0, "covered": false, "blurb": "Gentle renewal with minimal downtime; maybe 2–3 days of light flaking. A great first peel. Aftercare products required for a series."},
+      {"id": "corrective-peel", "name": "Medium Chemical Peel", "mins": 60, "price": 240, "deposit": 0, "covered": false, "blurb": "Medium depth, for sun damage, fine lines, wrinkles and acne scars. Peeling up to a week. Prep and a homecare routine come first."},
+      {"id": "corrective-peel-dermaplaning", "name": "Medium Chemical Peel + Dermaplaning", "mins": 60, "price": 270, "deposit": 0, "covered": false, "blurb": "Medium depth, for sun damage, fine lines, wrinkles and acne scars. Peeling up to a week. Prep and a homecare routine come first."}
     ],
     acne: [
-      { id: "acne", name: "Monthly Acne Treatment", mins: 70, price: 200, deposit: 30, img: "acne", covered: "glow",
-        blurb: "Your monthly acne visit on the Face Reality program: extractions, a peel and a routine check." },
-      { id: "acne-new", name: "New Client Consultation + Treatment", mins: 80, price: 220, deposit: 50, img: "acne", covered: false,
-        blurb: "A personalized plan built on Face Reality, the acne line we trust, tailored to your skin." }
+      {"id": "acne-new", "name": "New Client Consultation + Treatment", "mins": 80, "price": 220, "deposit": 50, "covered": false, "blurb": "A personalized plan with Face Reality, voted the #1 acne line, and a regimen made for your skin. Visits every two weeks work best; monthly is fine."},
+      {"id": "acne", "name": "Monthly Acne Treatment", "mins": 70, "price": 200, "deposit": 30, "covered": "glow", "blurb": "Double cleanse, enzyme or chemical exfoliation, extractions, high frequency, custom mask, LED and finishing products."},
+      {"id": "biweekly-acne-treatment", "name": "Bi-Weekly Acne Treatment", "mins": 45, "price": 115, "deposit": 30, "covered": false, "blurb": "Extra support in the first months or while purging. Customized each visit: a peel, hydration-focused care or other corrective care."}
+    ],
+    consult: [
+      {"id": "in-person-consultation", "name": "In-Person Consultation", "mins": 45, "price": 75, "deposit": 30, "covered": false, "blurb": "A deep dive into your skin type, concerns and goals, with a plan and at-home product picks. Start with products, treatments later."}
     ],
     waxing: [
-      { id: "braz", name: "Brazilian Wax", mins: 40, price: 75, deposit: 30, img: "brazilian", covered: false,
-        blurb: "Everything gone, completely smooth, or leave a small strip or triangle." },
-      { id: "brazv", name: "Brazilian Wax + Mini Vajacial", mins: 50, price: 95, deposit: 30, img: "brazilian", covered: false,
-        blurb: "Brazilian, light steam, extractions, ingrown removal and a hydrojelly mask." },
-      { id: "under", name: "Underarm Wax", mins: 20, price: 20, deposit: 0, img: "body", covered: false,
-        blurb: "Quick, clean and smooth." }
+      {"id": "braz", "name": "Brazilian Wax", "mins": 40, "price": 75, "deposit": 30, "covered": false, "blurb": "Everything from the front, sides, labia and between the cheeks, completely smooth, or leave a small strip."},
+      {"id": "wax-wednesday", "name": "Wax Wednesday", "mins": 40, "price": 65, "deposit": 30, "covered": false, "blurb": "$10 off a Brazilian on any Wednesday. Please book it on a Wednesday only."},
+      {"id": "brazv", "name": "Brazilian Wax + Mini Vajacial", "mins": 50, "price": 95, "deposit": 30, "covered": false, "blurb": "A full Brazilian, extractions if needed, ingrown hair removal and a cooling, hydrating mask to soothe and prevent ingrowns."},
+      {"id": "bikini-line-wax", "name": "Bikini Line", "mins": 40, "price": 40, "deposit": 30, "covered": false, "blurb": "Just outside the underwear line, about four fingers out. Doesn’t include the butt strip."},
+      {"id": "under", "name": "Underarm Wax", "mins": 20, "price": 20, "deposit": 0, "covered": false, "blurb": ""},
+      {"id": "full-arm-wax", "name": "Full Arm", "mins": 40, "price": 60, "deposit": 30, "covered": false, "blurb": "All hair on the arm."},
+      {"id": "half-arm-wax", "name": "Half Arm", "mins": 30, "price": 30, "deposit": 20, "covered": false, "blurb": "Half of the arms; your choice of which half."},
+      {"id": "full-back-wax", "name": "Full Back", "mins": 45, "price": 60, "deposit": 30, "covered": false, "blurb": ""},
+      {"id": "half-back-wax", "name": "Half Back", "mins": 25, "price": 30, "deposit": 20, "covered": false, "blurb": ""},
+      {"id": "full-stomach-wax", "name": "Full Stomach Wax", "mins": 45, "price": 35, "deposit": 0, "covered": false, "blurb": "All the hair on the abdomen and between the breasts."},
+      {"id": "full-butt-wax", "name": "Full Butt", "mins": 45, "price": 40, "deposit": 20, "covered": false, "blurb": "The entire area, including the cheeks and between them."},
+      {"id": "brow-wax-tweeze", "name": "Brow Wax + Tweeze", "mins": 30, "price": 25, "deposit": 0, "covered": false, "blurb": ""},
+      {"id": "brow-underarm-wax", "name": "Brow Wax + Underarm Wax", "mins": 30, "price": 45, "deposit": 0, "covered": false, "blurb": ""},
+      {"id": "upper-lip-wax", "name": "Upper Lip", "mins": 10, "price": 10, "deposit": 0, "covered": false, "blurb": ""},
+      {"id": "nostril-wax", "name": "Nostril Wax", "mins": 15, "price": 10, "deposit": 0, "covered": false, "blurb": "Hair removal from inside the nose."}
     ]
   };
-  var ALL = [].concat(SERVICES.facials, SERVICES.acne, SERVICES.waxing);
+  var GROUP_LIST = [["facials", "Facials", "ink"], ["procell", "ProCell Microchanneling", "sand"], ["peels", "Peels", "linen"], ["acne", "Acne Bootcamp", "stone"], ["consult", "Consultations", "ink"], ["waxing", "Waxing", "sand"]];
+  var ALL = [].concat.apply([], GROUP_LIST.map(function (g) { return SERVICES[g[0]]; }));
+  var groupOf = function (s) { for (var i = 0; i < GROUP_LIST.length; i++) if (SERVICES[GROUP_LIST[i][0]].indexOf(s) > -1) return GROUP_LIST[i][0]; return GROUP_LIST[0][0]; };
   var byId = function (id) { return ALL.filter(function (s) { return s.id === id; })[0]; };
 
   /* this week; closed Sundays and Mondays; one starred time a day is 10% off */
@@ -989,7 +1011,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
     DAYS.forEach(function (d, k) { if (!d.m) d.m = "Sep"; d.date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + k); });
   })();
 
-  var S = { points: 240, credits: 1, cat: "facials", svc: null, day: 0, time: null, useCredit: false,
+  var S = { points: 240, credits: 1, cat: null, svc: null, day: 0, time: null, useCredit: false,
             next: { when: "Sat, Sep 26 · 10:00 AM", what: "Lumevina Custom Facial with Evelyn", chip: "Membership", order: 2.4 } };
 
   var money = function (n) { return "$" + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(Math.round(n))); };
@@ -1238,18 +1260,29 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
     return s.covered === "glow" ? '<span class="chip">Covered by Glow</span>'
       : s.covered === "ageless" ? '<span class="chip ag">Included with Ageless</span>' : "";
   };
+  var grpGrid = $("#grp-grid"), grpBack = $("#grp-back"), listKick = $("#book-kick"), listTitle = $("#book-title");
+  /* the website's "Explore Every Service": tone cards by group, then the group's treatments as plain rows (no photos) */
   var renderList = function () {
-    var cats = ["facials", "acne", "waxing"], i = cats.indexOf(S.cat);
-    $(".thumb", seg).style.transform = "translateX(" + (i * 100) + "%)";
-    $$("button", seg).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cat") === S.cat)); });
+    var open = !!S.cat;
+    grpGrid.hidden = open; svcList.hidden = !open; grpBack.hidden = !open;
+    if (!open) {
+      listTitle.textContent = "Explore every service"; listKick.textContent = "Open Tuesday to Saturday";
+      grpGrid.innerHTML = GROUP_LIST.map(function (g) {
+        var n = SERVICES[g[0]].length;
+        return '<button class="grp press" type="button" data-grp="' + g[0] + '" data-tone="' + g[2] + '"><span class="grp-pill">' + n + (n === 1 ? " treatment" : " treatments") + '</span><span class="grp-name">' + g[1] + '</span><span class="grp-open">Open</span></button>';
+      }).join("");
+      $$("[data-grp]", grpGrid).forEach(function (b) { b.addEventListener("click", function () { S.cat = b.getAttribute("data-grp"); renderList(); $(".scroll", $("#v-book .list")).scrollTop = 0; }); });
+      return;
+    }
+    var g = GROUP_LIST.filter(function (x) { return x[0] === S.cat; })[0];
+    listTitle.textContent = g[1]; listKick.textContent = "Tap one to pick a time";
     svcList.innerHTML = SERVICES[S.cat].map(function (s) {
-      return '<button class="svc press" type="button" data-svc="' + s.id + '"><img src="' + IMG[s.img] + '" alt="">' +
-        '<span><span class="n">' + s.name + '</span><span class="m">' + s.mins + ' min</span>' +
+      return '<button class="svc press" type="button" data-svc="' + s.id + '"><span><span class="n">' + s.name + '</span><span class="m">' + s.mins + ' min' + (s.deposit ? ' \u00b7 $' + s.deposit + ' deposit' : '') + '</span>' +
         coverChip(s) + '</span><span class="pr">' + money(s.price) + '</span></button>';
     }).join("");
     $$("[data-svc]", svcList).forEach(function (b) { b.addEventListener("click", function () { openDetail(b.getAttribute("data-svc"), 0, null); }); });
   };
-  $$("button", seg).forEach(function (b) { b.addEventListener("click", function () { S.cat = b.getAttribute("data-cat"); renderList(); }); });
+  grpBack.addEventListener("click", function () { S.cat = null; renderList(); });
   renderList();
 
   /* ── book: detail ── */
@@ -1258,9 +1291,9 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
   var openDetail = function (id, day, time) {
     var s = byId(id);
     S.svc = s; S.day = day; S.time = time;
-    S.cat = SERVICES.facials.indexOf(s) > -1 ? "facials" : SERVICES.acne.indexOf(s) > -1 ? "acne" : "waxing";
+    S.cat = groupOf(s);
     renderList();
-    $("#d-img").src = IMG[s.img];
+    var gi = GROUP_LIST.filter(function (x) { return x[0] === S.cat; })[0]; $("#d-hero").setAttribute("data-tone", gi[2]); $("#d-group").textContent = gi[1];
     $("#d-name").textContent = s.name;
     $("#d-meta").textContent = s.mins + " min · " + money(s.price) + " · with Evelyn";
     $("#d-blurb").textContent = s.blurb;
@@ -1540,7 +1573,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
   var thread = $("#ask-thread");
   var askScroll = $("#v-ask .scroll");
   /* step by step: prices → facials → one facial → book it */
-  var GROUPS = { facials: "Facials", acne: "Acne program", waxing: "Waxing" };
+  var GROUPS = { facials: "Facials", procell: "ProCell", peels: "Peels", acne: "Acne program", consult: "Consultations", waxing: "Waxing" };
   var NODES = {
     prices: ["Prices for which?", [["Facials", "n:g-facials"], ["Acne program", "n:g-acne"], ["Waxing", "n:g-waxing"], ["Your membership", "n:member"]]],
     before: ["Getting ready. Which part?", [["Retinol and acids", "n:b-ret"], ["Botox or fillers", "n:b-botox"], ["Waxing or shaving", "n:b-wax"], ["A big event", "n:b-event"]]],
@@ -1570,7 +1603,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
   };
   var svcNode = function (sid) {
     var sv = byId(sid);
-    var grp = SERVICES.facials.indexOf(sv) > -1 ? "facials" : SERVICES.acne.indexOf(sv) > -1 ? "acne" : "waxing";
+    var grp = groupOf(sv);
     return [sv.name + " · $" + sv.price + ". " + sv.blurb + (sv.covered === "glow" ? " Covered by your Glow membership." : sv.covered === "ageless" ? " Included with the Ageless membership ($225 a month)." : ""),
       [["Book it", "b:" + sv.id], ["Other " + GROUPS[grp].toLowerCase(), "n:g-" + grp], ["All prices", "n:prices"]]];
   };
@@ -1861,7 +1894,6 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
     var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 200); };
     idle(function () {
       $$("img", app).forEach(function (im) { if (im.decode) im.decode().catch(function () {}); });
-      Object.keys(IMG).forEach(function (k) { var im = new Image(); im.src = IMG[k]; if (im.decode) im.decode().catch(function () {}); });
     });
   };
   if (document.fonts && document.fonts.load) document.fonts.load('600 16px "InterV"').then(boot, boot);
