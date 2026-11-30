@@ -1665,6 +1665,7 @@ Never promise results or say something is "guaranteed" or "cures" anything. Neve
   In Evelyn's routines: Morning, dry or normal skin; Morning, oily or combination skin
   Lasts about: About a month: Evelyn's rule of thumb for a 2 oz sunscreen used properly on the face.
 - Clear Skin Balance (Face Reality, Supplements, 60 softgels): $44. Omega-3 + antioxidants: a multifunctional dietary supplement for breakout-prone skin.
+- Clear Skin Restore (Face Reality, Supplements, 60 capsules): $36. Zinc + probiotic: a microbiome supplement for breakout-prone skin.
 - Cran-Peptide Cream (Face Reality, Moisturizers, 2 fl oz / 60 ml): $33. Rich and restorative. Acne-safe.
   In Evelyn's routines: Morning, dry or normal skin; Night, dry or normal skin
   Lasts about: 2 to 3 months: Evelyn's rule of thumb for a 2 oz moisturizer.

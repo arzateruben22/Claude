@@ -64,7 +64,7 @@
   };
 
   var LIST = [
-    /* ── Face Reality: 30 entries ── */
+    /* ── Face Reality: 31 entries ── */
     P(FR, "11% L-Mandelic Serum", 46, 2, "Serums", { inv: "11% Mandelic Serum", slug: "11pct-mandelic-serum", photo: "img/products/face-reality-11-mandelic-serum.webp", size: "1 fl oz / 30 ml", about: "Exfoliates and brightens." }),
     P(FR, "15% L-Mandelic Serum", 48, 0, "Serums", { inv: "15% Mandelic Serum", slug: "15pct-mandelic-serum", photo: "img/products/face-reality-15-mandelic-serum.webp", size: "1 fl oz / 30 ml", about: "Exfoliates and brightens." }),
     P(FR, "2.5% Advanced Acne Med", 29, 5, "Acne & spot care", { inv: "2.5% ADV Acne Med", slug: "2-5pct-adv-acne-med", photo: "img/products/face-reality-2-5-adv-acne-med.webp", size: "1.5 fl oz / 44 ml", about: "Benzoyl peroxide acne medication." }),
@@ -76,6 +76,7 @@
     P(FR, "Barrier Care Gel Cream", 38, 5, "Moisturizers", { inv: "Barrier Gel Cream", slug: "barrier-gel-cream", photo: "img/products/face-reality-barrier-care-gel-cream.webp", size: "2 fl oz / 60 ml", about: "Repairs, moisturizes and comforts, with Multi-Restore Complex. Acne-safe." }),
     P(FR, "Brilliant Defense SPF 50", 42, 8, "Sun care", { inv: "Brilliant Defense 50", slug: "brilliant-defense-50", photo: "img/products/face-reality-brilliant-defense-spf-50.webp", size: "2 fl oz / 60 ml", about: "Broad-spectrum SPF 50 sunscreen, with BrightShield Complex. Acne-safe." }),
     P(FR, "Clear Skin Balance", 44, 1, "Supplements", { inv: "Clear Skin Balance - SUP…", slug: "clear-skin-balance", photo: "img/products/face-reality-clear-skin-balance.webp", size: "60 softgels", about: "Omega-3 + antioxidants: a multifunctional dietary supplement for breakout-prone skin.", resolved: "Flag [1] answered by the label photo: Clear Skin Balance, softgel dietary supplement, 60 softgels." }),
+    P(FR, "Clear Skin Restore", 36, 0, "Supplements", { slug: "clear-skin-restore", photo: "img/products/face-reality-clear-skin-restore.webp", size: "60 capsules", about: "Zinc + probiotic: a microbiome supplement for breakout-prone skin." }),
     P(FR, "Cran-Peptide Cream", 33, 6, "Moisturizers", { photo: "img/products/face-reality-cran-peptide-cream.webp", size: "2 fl oz / 60 ml", about: "Rich and restorative. Acne-safe." }),
     P(FR, "Daily SPF 30 Plus", 36, 0, "Sun care", { inv: "Daily SPF 30", slug: "daily-spf-30", photo: "img/retail/daily-spf-30.webp", size: "2 fl oz / 60 ml", about: "Broad-spectrum SPF 30 sunscreen. Acne-safe." }),
     P(FR, "Ultra Gentle Gel Cleanser (travel size)", 14, 0, "Cleansers", { inv: "Gentle Gel Cleanser - TR…", slug: "gentle-gel-cleanser", photo: "img/products/face-reality-ultra-gentle-gel-cleanser-2oz.webp", size: "2 fl oz / 60 ml", about: "A daily antioxidant wash. Acne-safe.", resolved: "Flag [2] confirmed by Evelyn (Oct 19): the travel size of the Ultra Gentle Gel Cleanser, 2 fl oz / 60 ml." }),
@@ -141,7 +142,7 @@
     asOf: "2026-11-28",
     /* the moment this count was entered: a count a browser saved before it is the previous recount and gives way to this
        one; one typed after it stands (js/inventory.js). Set it to now whenever the counts here change. */
-    countedAt: "2026-11-30T01:19:39Z",
+    countedAt: "2026-11-30T04:18:58Z",
     brands: [FR, GM, MX, CI, FF, KX, DM, SV],
     /* in routine order: cleanse, tone, treat, moisturize, protect */
     categories: ["Cleansers", "Toners & mists", "Serums", "Acne & spot care", "Moisturizers", "Eye care", "Sun care", "Masks", "Supplements", "More"],

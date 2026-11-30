@@ -272,13 +272,16 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "when": "Morning and night",
-    "desc": "An omega-3 and antioxidant supplement for breakout-prone skin, with a proprietary Antioxidant Skin Defense Blend that may help clear, balance and brighten skin while supporting overall wellness. These statements have not been evaluated by the FDA; it is not intended to diagnose, treat, cure or prevent any disease.",
+    "desc": "Made for breakout-prone skin, Clear Skin Balance combines omega-3s with an antioxidant blend to support clearer, brighter-looking skin and overall wellness.*",
     "points": [
-      "Omega-3s + Antioxidant Skin Defense Blend",
-      "A dietary supplement",
+      "Omega-3s + antioxidant blend",
       "For breakout-prone skin",
+      "Dietary supplement",
       "60 softgels"
-    ]
+    ],
+    "lead": "Clear Skin Balance · Omega-3 + Antioxidant Supplement",
+    "note": "Pro tip 🤍 Pair it with a consistent at-home skincare routine between facials.",
+    "disclaimer": "* These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease."
   },
   "fr-cran-peptide-cream": {
     "skin": [
@@ -817,5 +820,17 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Medical-grade sunscreen",
       "2 fl oz"
     ]
+  },
+  "fr-clear-skin-restore": {
+    "desc": "Made for breakout-prone skin, Clear Skin Restore combines zinc with a probiotic blend to support clearer-looking skin and overall wellness.*",
+    "points": [
+      "Zinc + probiotic blend",
+      "Microbiome supplement for breakout-prone skin",
+      "Dietary supplement",
+      "60 capsules"
+    ],
+    "lead": "Clear Skin Restore · Zinc + Probiotic Supplement",
+    "note": "Pro tip 🤍 Pair it with a consistent at-home skincare routine between facials.",
+    "disclaimer": "* These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease."
   }
 };

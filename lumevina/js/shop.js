@@ -222,6 +222,7 @@
         D.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
         dd.appendChild(ul);
       }
+      if (D.disclaimer) dd.appendChild(el("p", "pd-block-t pd-disclaimer", D.disclaimer));
       facts.appendChild(dd);
     }
     var aboutEl = sheet.querySelector(".pd-about");

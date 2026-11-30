@@ -7327,6 +7327,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .pd-skin-chip { font-size: 0.85rem; padding: 0.3rem 0.75rem; border-radius: 999px; border: 1.5px solid rgba(104, 98, 92, 0.4); }
 .pd-note { margin-top: 0.3rem; }
 .pd-lead { font-weight: 600; margin-bottom: 0.35rem; }
+.pd-disclaimer { font-size: 0.78rem; opacity: 0.75; margin-top: 0.6rem; }
 
 /* ── FAQ & Policies, condensed: one card, thin dividers, tighter rows ── */
 .fp-list { max-width: 46rem; gap: 0; background: var(--field); border: 1px solid var(--panel-edge-soft); border-radius: 16px; box-shadow: 0 2px 12px rgba(var(--shadow-rgb), 0.05); overflow: hidden; }
