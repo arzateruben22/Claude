@@ -232,19 +232,8 @@ const PACK_IDENTITIES: CastEntry[] = [
     id: 'chad', ref: 'P01', name: 'Chad', first: 'Chad', presentation: 'm', age: 28, heightCm: 188, build: 'tall, athletic',
     from: 'Newport Beach; pack character (working name)', unlock: 'pack', portrait: 'cast/chad.webp', sheets: PACK_SHEETS('chad', 'png'),
     body: { ...baseBody('m'), age: 28, height: 1.88, heads: 7.5, fat: 0.2, muscle: 0.85, bulk: 0.22, chestFlat: 1, apple: 0, shoulders: 2.4, hips: -0.1, waist: -0.35, legs: 0.2, soft: 0.03 },   // (repair 2026-11-16: broader shoulders, a flat chest in profile, a leaner waist: the sheet's V; he read slim and narrow with a bust under the jacket)
-    // (2026-11-30, likeness pass against control/chad/OC_Chad_Development/02_Original_References, front, three-quarter and
-    // profile side by side at each step: 04_Output/06_Likeness_CodeBuilt.md) He read boxy, pale and doll-eyed under a
-    // swept-back pompadour; the photos show loose dark curls over the forehead and ears, tanned skin, a day's stubble,
-    // heavy straight brows over narrow hooded eyes and a defined jaw that is not wider than the cheekbones. Was: width
-    // 1.07, jaw 1.2, chin 1.18, cheeks 0.92, noseLen 0.97, noseW 1.04, noseBridge 1.1, lipUpper 1.08, lipLower 1.14,
-    // eyeSize 1.0, eyeTilt 0.05, hooded 0.35, brow 1.45, cheekFill 0.55, noseProj 0.8, jawRise 0.45, jawSquare 0.8 (the
-    // 2026-11-16 repairs: at jawSquare 0.8 the lower face bulged past the cheekbones; under 0.3 it ran in a V to the chin
-    // with a crease beside it, which jawSoft fills)
-    face: { ...defaultFace('m'), width: 1.04, length: 1.0, jaw: 1.13, chin: 1.12, chinLen: 1.0, cheekbones: 1.14, cheeks: 0.88, noseLen: 1.02, noseW: 1.12, noseBridge: 1.15, noseTip: 1.08, lipUpper: 1.2, lipLower: 1.3, mouthW: 1.05, eyeSize: 0.9, eyeTilt: 0.02, hooded: 0.75, brow: 1.5, earSize: 0.92, earOut: -0.3, cheekFill: 0.7, noseProj: 1.0, jawRise: 0.75, jawSquare: 0.4, jawSoft: 1 },
-    // (hair: the builder's medium curls, not the swept-back wavy side part of the 2026-11-16 hero test; the skin tanned and
-    // less orange under the game's lights, was 0xd6a886; the hair near-black brown with brown tips, was 0x1d130d / 0x4e3521;
-    // stubbleShade: the soft shadow under the stubble's dots, which alone read as pepper; browThick was 1.7)
-    look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xb5846a, iris: 0x4b2e17, hair: 'curlsMedium', hairColor: 0x140d09, hairTips: 0x3d2a1b, facialHair: 'stubble', stubbleAmt: 0.84, stubbleShade: 0.45, browThick: 2.0 },
+    face: { ...defaultFace('m'), width: 1.07, jaw: 1.2, chin: 1.18, chinLen: 1.0, cheekbones: 1.1, cheeks: 0.92, noseLen: 0.97, noseW: 1.04, noseBridge: 1.1, lipUpper: 1.08, lipLower: 1.14, eyeSize: 1.0, eyeTilt: 0.05, hooded: 0.35, brow: 1.45, earSize: 0.92, earOut: -0.3, cheekFill: 0.55, noseProj: 0.8, jawRise: 0.45, jawSquare: 0.8 },   // (cast r2: a wider face and jaw, a wider chin, a shorter, broader nose, less fill under the cheekbones so the jaw's line shows (at jaw 1.24 and jawSquare 1.3 it bulged into jowls); by day he read narrow, long-nosed and doll-like. Was width 1.04, jaw 1.14, chin 1.16, chinLen 1.02, noseLen 1.03, noseW 1.02, eyeSize 1.02, cheekFill 0.7, jawSquare 0.9)   // (repair 2026-11-16, second: a broad square jaw, jawSquare, a wider chin, the angle lower; the outline ran in a V to a narrow chin, a shield)   // (repair 2026-11-16: a wider, squarer jaw and heavier brow, as the sheet; it read narrow and doll-like)
+    look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xd6a886, iris: 0x4b2e17, hair: 'sweptWavy', hairColor: 0x1d130d, hairTips: 0x4e3521, facialHair: 'stubble', stubbleAmt: 0.84, browThick: 1.7 },   // (repair: the light stubble didn't show at LOD 0; the sheet's day of growth is the builder's 'stubble')
     wardrobe: {
       // (the builder's 'fitted' shell with a collar, the top buttons undone: its looser 'shirt' drape would push through the jacket)
       top: { kind: 'fitted', color: WHITE, fabric: 'cotton', sleeve: 1, neck: 'collar', unbutton: 1.15, tailored: 1, fitK: 0.3, drapeK: 0.5 },   // (cut inside the jacket's own cut, so the far levels of detail never show it through the jacket)

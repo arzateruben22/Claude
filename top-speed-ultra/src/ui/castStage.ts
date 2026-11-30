@@ -8,12 +8,8 @@ import { buildPerson, Person } from '../onfoot/people';
 import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK } from '../onfoot/cast';
 import { packUnlocked, packOwned, packTestOffered, packOffer } from '../game/castPack';
 import { saleState, skuById, forSale } from '../store/catalog';
-import { buildCastPerson, preloadCastGlb, glbTierFor, glbCastOn, warmCastGlb, castGlbReport } from '../onfoot/castGlb';
-import { deviceClass } from '../game/render/budget';
 
-export interface Stage { show(id: CastId): void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null; glb: string | null;
-  /** for the checks: the GLB cast's report, a bone's place on the stage (metres), and an animation to play */
-  glbReport(): unknown; bone(name: string): number[] | null; play(anim: 'idle' | 'walk' | 'sit' | 'talk'): void } }
+export interface Stage { show(id: CastId): void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null } }
 
 export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' = 'phone'): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -38,12 +34,8 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
   });
   // (turn: the turntable's angle in radians, 0 = facing the camera; hold: a test sets it to stop the turntable at that
   // angle, null turns as usual. The picker's regression grab uses both)
-  // (glb: the GLB character's asset key while the authored character is on the stage, src/onfoot/castGlb.ts; null for the code-built one)
+  const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null };
   let person: Person | null = null, raf = 0, last = performance.now(), upgrade = 0, dead = false;
-  const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null, glb: null as string | null,
-    glbReport: () => ({ ...castGlbReport(), person: person?.group.userData.glbInfo ?? null }),
-    bone: (name: string) => { const b = person?.group.getObjectByName(name); if (!b) return null; person!.group.updateMatrixWorld(true); const v = person!.group.worldToLocal(b.getWorldPosition(new THREE.Vector3())); return [v.x, v.y, v.z]; },
-    play: (anim: 'idle' | 'walk' | 'sit' | 'talk') => { person?.play(anim); } };
   // reduced motion: the character stands still, three-quarter on, instead of turning
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -77,7 +69,7 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
     const h = p.options.body.height;
     camera.position.set(0, h * 0.62, h * 2.35); camera.lookAt(0, h * 0.52, 0);
-    Object.assign(state, { id, lod: 1, tris: p.stats().tris, ms: Math.round(performance.now() - t0), glb: null });
+    Object.assign(state, { id, lod: 1, tris: p.stats().tris, ms: Math.round(performance.now() - t0) });
     // the close-up body a moment later (it takes a few seconds on a phone: the patio body stays up meanwhile)
     upgrade = window.setTimeout(() => {
       if (dead || person !== p) return;
@@ -87,34 +79,11 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
       Object.assign(state, { lod: 0, tris: p.stats().tris, ms: Math.round(performance.now() - t1) });
     }, 400);
   };
-  // (2026-11-30, the GLB cast behind its flag, off by default) the authored character takes the code-built one's place
-  // once its file has loaded, its textures are on the GPU and its shaders are compiled; until then, and if anything
-  // fails, the code-built character stays, exactly as without the flag
-  const showCodeBuilt = show;
-  const showWithGlb = (id: CastId) => {
-    const was = state.id;
-    showCodeBuilt(id);
-    if (was === id || !glbCastOn()) return;
-    const choice = glbTierFor(quality, deviceClass().phone), o = { ...castPerson(id), quality, lod: 0 as const };
-    void preloadCastGlb(o, choice).then(async (ok) => {
-      if (!ok || dead || state.id !== id) return;
-      const g = buildCastPerson(o, choice);
-      if (!g.group.userData.glb) { g.dispose(); return; }
-      const t1 = performance.now();
-      g.group.visible = false; turn.add(g.group);
-      try { await warmCastGlb(renderer, g.group, camera, scene); } catch { /* shown without the warm-up */ }
-      if (dead || state.id !== id) { turn.remove(g.group); g.dispose(); return; }
-      clearTimeout(upgrade);
-      if (person) { turn.remove(person.group); person.dispose(); }
-      g.group.visible = true; g.play('idle'); person = g;
-      Object.assign(state, { lod: 0, tris: g.stats().tris, ms: Math.round(performance.now() - t1), glb: String(g.group.userData.glb) });
-    });
-  };
   size();
   addEventListener('resize', size);
   raf = requestAnimationFrame(frame);
   return {
-    show: showWithGlb, state,
+    show, state,
     dispose() {
       dead = true; cancelAnimationFrame(raf); clearTimeout(upgrade); removeEventListener('resize', size);
       if (person) person.dispose();

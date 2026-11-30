@@ -9,4 +9,3 @@ tools/anaheim/data/
 server/supabase/.env
 server/supabase/.temp/
 server/supabase/.branches/
-dist-glb/
