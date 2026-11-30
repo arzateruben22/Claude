@@ -7348,3 +7348,5 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .fp-chipped .policy summary { display: none; }
 .fp-chipped .policy-body { padding: 1rem 1.1rem; }
 @media (max-width: 600px) { .fp-chip { font-size: 0.82rem; padding: 0.45rem 0.8rem; } .fp-chips { gap: 0.4rem; } }
+.pd-facts .pd-desc { border-top: 1px solid var(--edge, rgba(104,98,92,0.3)); border-bottom: 1px solid var(--edge, rgba(104,98,92,0.3)); }
+.pd-points { margin: 0.6rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.93rem; line-height: 1.45; }

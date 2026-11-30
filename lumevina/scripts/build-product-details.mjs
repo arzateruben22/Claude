@@ -22,6 +22,8 @@ const CAT = globalThis.window.LUMEVINA_CATALOG;
 
 const clip = (t, n) => String(t || "").replace(/\s+\n/g, "\n").trim().slice(0, n);
 const out = {};
+// the descriptions (knowledge/product-descriptions.json): written from each label and Evelyn's answers
+const descs = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "knowledge/product-descriptions.json"), "utf8")).products || {}; } catch { return {}; } })();
 // her quick answers from the Shelf Questions page (knowledge/shelf-answers.json): the
 // skin types she tapped plus her note, and when; a Playbook answer for the same product wins
 const quick = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "knowledge/shelf-answers.json"), "utf8")).answers || {}; } catch { return {}; } })();
@@ -31,6 +33,9 @@ for (const [id, a] of Object.entries(quick)) {
   if (a.note) d.note = clip(a.note, 200);
   if (a.when) d.when = clip(a.when, 400);
   if (Object.keys(d).length) out[id] = d;
+}
+for (const [id, x] of Object.entries(descs)) {
+  out[id] = { ...(out[id] || {}), desc: clip(x.desc, 700), points: (x.points || []).map((t) => clip(t, 120)).slice(0, 6) };
 }
 for (const p of CAT.products) {
   const f = path.join(root, "knowledge/products", p.id + ".md");

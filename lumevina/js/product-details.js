@@ -6,13 +6,27 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     "skin": [
       "All skin types"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "Circadia's Lip Renewing Hydrator in the Hibiscus shade, in a slim squeeze tube.",
+    "points": [
+      "Lip hydrator",
+      "Hibiscus shade",
+      "Morning and night",
+      "0.4 fl oz / 12 ml"
+    ]
   },
   "ci-lip-renewing-hydrator-naked": {
     "skin": [
       "All skin types"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "Circadia's Lip Renewing Hydrator in the Naked shade, in a slim squeeze tube.",
+    "points": [
+      "Lip hydrator",
+      "Naked shade",
+      "Morning and night",
+      "0.4 fl oz / 12 ml"
+    ]
   },
   "ci-vitamin-veil-cleanser": {
     "skin": [
@@ -23,7 +37,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Mature"
     ],
     "note": "Pro tip: use this if you struggle with dry or aging skin that needs more hydration or to remove makeup more thoroughly",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A cleansing oil from Circadia. Evelyn suggests it for dry or aging skin that needs more hydration, or to remove makeup more thoroughly.",
+    "points": [
+      "Cleansing oil",
+      "For dry, dehydrated and mature skin",
+      "Morning and night",
+      "6.7 fl oz / 198 ml"
+    ]
   },
   "dm-med-shield-e": {
     "skin": [
@@ -31,7 +52,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro tip: our most hydrating moisturizer. Use this if you struggle with dry skin or are currently on advanced treatments that require extra hydration while healing",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "Dermathod Expert Med Shield Epidermal Cream. The tube lists hydration, skin defense, skin repair and nutrition, and Evelyn calls it her most hydrating moisturizer, for dry skin and skin on advanced treatments.",
+    "points": [
+      "Hydration, skin defend, skin repair, nutrition",
+      "Evelyn's most hydrating moisturizer",
+      "Morning and night",
+      "Dermathod Expert"
+    ]
   },
   "dm-priming-peel": {
     "skin": [
@@ -39,34 +67,69 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro tip: use these on nights where you want a lighter exfoliation or have an event. The glow is unreal.",
-    "when": "A few nights a week"
+    "when": "A few nights a week",
+    "desc": "Derma Priming Peel Booster: PHA and LHA peeling pads, each sealed on its own. Evelyn uses them on nights when you want a lighter exfoliation, or before an event.",
+    "points": [
+      "PHA + LHA",
+      "Individually wrapped pads",
+      "A few nights a week",
+      "30 pads"
+    ]
   },
   "dm-revive-triple-action-mask": {
     "skin": [
       "All skin types"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "Derma Revive Triple Action Mask: a single 100% pure cotton gauze sheet mask, with an extra sheet for any spot that needs intensive care. The pack lists soothing, skin protective barrier and brightening.",
+    "points": [
+      "100% pure cotton gauze sheet",
+      "Extra sheet for spot care",
+      "Soothing, barrier, brightening",
+      "Single mask"
+    ]
   },
   "ff-eye-lash-cream": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro tip: use this in combination with lash/brow serum for best results.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "An eye and lash cream made with human stem cell factors. Evelyn's tip: pair it with the Lash/Brow Growth Serum.",
+    "points": [
+      "Human stem cell factors",
+      "Eye area and lashes",
+      "Morning and night",
+      "Pairs with the Lash/Brow Serum"
+    ]
   },
   "ff-lash-brow-growth-serum": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro tip: use this in combination with lash/brow cream for best results.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A lash and brow growth serum made with human stem cell factors, with a fine brush applicator. Evelyn's tip: pair it with the Eye/Lash Cream.",
+    "points": [
+      "Human stem cell factors",
+      "Brush applicator",
+      "Morning and night",
+      "Pairs with the Eye/Lash Cream"
+    ]
   },
   "fr-11pct-mandelic-serum": {
     "skin": [
       "All skin types",
       "Acne-prone"
     ],
-    "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation."
+    "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+    "desc": "The 11% strength of Face Reality's L-Mandelic Serum, for skin that has worked up from the lower strengths. It exfoliates and brightens, and Evelyn uses it for post-breakout marks too.",
+    "points": [
+      "11% L-mandelic acid",
+      "Exfoliates and brightens",
+      "For acne-prone and all skin types",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-15pct-mandelic-serum": {
     "skin": [
@@ -74,7 +137,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "The strongest L-Mandelic Serum in the range. Evelyn moves clients to 15% once their skin is used to mandelic acid. It exfoliates and brightens.",
+    "points": [
+      "15% L-mandelic acid",
+      "Exfoliates and brightens",
+      "Morning and night, as Evelyn directs",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-2-5pct-adv-acne-med": {
     "skin": [
@@ -82,14 +152,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
-    "when": "Night"
+    "when": "Night",
+    "desc": "Face Reality's benzoyl peroxide acne medication at 2.5%. It's the gentler of the two strengths and goes on at night.",
+    "points": [
+      "2.5% benzoyl peroxide",
+      "An acne medication",
+      "A night step",
+      "1.5 fl oz / 44 ml"
+    ]
   },
   "fr-5pct-adv-acne-med": {
     "skin": [
       "Acne-prone"
     ],
     "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
-    "when": "Night"
+    "when": "Night",
+    "desc": "The 5% strength of Face Reality's benzoyl peroxide acne medication, for acne-prone skin that's ready for more than 2.5%. It's used at night.",
+    "points": [
+      "5% benzoyl peroxide",
+      "An acne medication",
+      "A night step",
+      "1.5 fl oz / 44 ml"
+    ]
   },
   "fr-5pct-mandelic-serum": {
     "skin": [
@@ -97,7 +181,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "The gentlest strength of Face Reality's L-Mandelic Serum, made to exfoliate and brighten. It's where Evelyn starts many clients on mandelic acid, in the morning routine.",
+    "points": [
+      "5% L-mandelic acid",
+      "Exfoliates and brightens",
+      "A morning step in Evelyn's routines",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-8pct-mandelic-serum": {
     "skin": [
@@ -105,14 +196,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "Face Reality's L-Mandelic Serum at 8%: the next step up when skin is ready for a little more. Like every strength in the range, it exfoliates and brightens.",
+    "points": [
+      "8% L-mandelic acid",
+      "Exfoliates and brightens",
+      "Used in the morning",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-antioxidant-eye-gel": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro Tip: can be worn at the same time as Acne Med.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "An antioxidant peptide gel for the eye area that smooths and visibly depuffs. Evelyn's tip: it can be worn alongside Acne Med.",
+    "points": [
+      "Antioxidants and peptides",
+      "Smooths and visibly depuffs",
+      "Morning and night",
+      "0.4 fl oz / 12 ml"
+    ]
   },
   "fr-barrier-cream-cleanser": {
     "skin": [
@@ -121,7 +226,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive"
     ],
     "note": "Pro Tip: Use this to remove your makeup!",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A creamy, calming daily wash that's acne-safe. Evelyn suggests it for dry and sensitive skin, and it removes makeup too.",
+    "points": [
+      "Creamy cleanser texture",
+      "Calming and acne-safe",
+      "Morning and night",
+      "6 fl oz / 180 ml"
+    ]
   },
   "fr-barrier-gel-cream": {
     "skin": [
@@ -130,20 +242,41 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Combination",
       "Sensitive"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A gel cream that repairs, moisturizes and comforts, made with Face Reality's Multi-Restore Complex. It's acne-safe and works for dry, combination and sensitive skin.",
+    "points": [
+      "Multi-Restore Complex",
+      "Repairs, moisturizes and comforts",
+      "Acne-safe",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-brilliant-defense-50": {
     "skin": [
       "All skin types",
       "Pigmentation"
     ],
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "Broad-spectrum SPF 50 with Face Reality's BrightShield Complex. It's acne-safe, and Evelyn chooses it for skin working on pigmentation.",
+    "points": [
+      "Broad-spectrum SPF 50",
+      "BrightShield Complex",
+      "Acne-safe",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-clear-skin-balance": {
     "skin": [
       "Acne-prone"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A dietary supplement for breakout-prone skin: omega-3s with antioxidants, in softgels.",
+    "points": [
+      "Omega-3 + antioxidants",
+      "A multifunctional dietary supplement",
+      "For acne-prone skin",
+      "60 softgels"
+    ]
   },
   "fr-cran-peptide-cream": {
     "skin": [
@@ -151,13 +284,27 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dry",
       "Acne-prone"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A rich, restorative moisturizer that's still acne-safe. Evelyn reaches for it for dry and acne-prone skin.",
+    "points": [
+      "Cran-Peptide formula",
+      "Rich and restorative",
+      "Acne-safe",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-daily-spf-30": {
     "skin": [
       "All skin types"
     ],
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "Face Reality's everyday broad-spectrum SPF 30. It's acne-safe and goes on as the last step of the morning routine.",
+    "points": [
+      "Broad-spectrum SPF 30",
+      "Acne-safe",
+      "Every morning",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-gentle-gel-cleanser": {
     "skin": [
@@ -167,14 +314,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive",
       "Acne-prone"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "The travel size of the Ultra Gentle Gel Cleanser: a daily antioxidant wash that's acne-safe, for oily, combination, sensitive and acne-prone skin.",
+    "points": [
+      "Daily antioxidant gel wash",
+      "Acne-safe",
+      "Morning and night",
+      "2 fl oz / 60 ml travel size"
+    ]
   },
   "fr-glowtone-corrective": {
     "skin": [
       "All skin types",
       "Pigmentation"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A corrective serum that targets discoloration, made with Face Reality's Hexa-Bright Complex. Evelyn uses it for skin working on pigmentation.",
+    "points": [
+      "Hexa-Bright Complex",
+      "Targets discoloration",
+      "Morning and night",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-hydrabalance-gel": {
     "skin": [
@@ -183,7 +344,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: use before and after active serums to reduce dryness. Unless directed otherwise.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A gel moisturizer that hydrates and balances oil, and it's acne-safe. Evelyn layers it before and after active serums to keep dryness down.",
+    "points": [
+      "Gel moisturizer",
+      "Hydrates and balances oil",
+      "Acne-safe",
+      "1.7 fl oz / 50 ml"
+    ]
   },
   "fr-hydraremedy-gel-serum": {
     "skin": [
@@ -194,7 +362,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: Apply hydraRemedy Gel Serum underneath moisturizer in the morning and underneath Advanced Acne Med in the evening.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A gel serum that hydrates, repairs and soothes, made with Face Reality's Tri-Recovery Complex. It's acne-safe and goes under moisturizer in the morning and under Acne Med at night.",
+    "points": [
+      "Tri-Recovery Complex",
+      "Hydrates, repairs and soothes",
+      "Acne-safe",
+      "1.7 fl oz / 50 ml"
+    ]
   },
   "fr-hydrcalm-mask": {
     "skin": [
@@ -203,14 +378,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: use weekly to hydrate dry, acne prone skin and reduce inflammation.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A mask that soothes and boosts hydration. Evelyn suggests it weekly for dry, acne-prone skin.",
+    "points": [
+      "Soothes and boosts hydration",
+      "For dry and acne-prone skin",
+      "A weekly treat",
+      "2.5 fl oz / 73 ml"
+    ]
   },
   "fr-invisiclear": {
     "skin": [
       "All skin types",
       "Acne-prone"
     ],
-    "when": "As a spot treatment"
+    "when": "As a spot treatment",
+    "desc": "Professional-grade hydrocolloid patches that visibly flatten and drain breakouts, while covering and protecting them.",
+    "points": [
+      "Hydrocolloid spot patches",
+      "Translucent",
+      "A spot treatment, day or night",
+      "24 patches"
+    ]
   },
   "fr-mandelic-face-and-body": {
     "skin": [
@@ -221,7 +410,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone",
       "Pigmentation"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "An L-mandelic acid wash for face and body that cleanses and brightens. It's acne-safe, and Evelyn uses it for oily, combination, sensitive and acne-prone skin, and for pigmentation.",
+    "points": [
+      "L-mandelic acid",
+      "Cleanses and brightens",
+      "Face and body",
+      "6 fl oz / 180 ml"
+    ]
   },
   "fr-mineral-matte-spf-28": {
     "skin": [
@@ -229,7 +425,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone",
       "Sensitive"
     ],
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "A mineral broad-spectrum SPF 28 with a matte finish. It's acne-safe and suits oily, acne-prone and sensitive skin.",
+    "points": [
+      "Broad-spectrum SPF 28",
+      "Mineral, matte finish",
+      "Acne-safe",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-moisture-balance-toner-14": {
     "skin": [
@@ -238,7 +441,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Combination"
     ],
     "note": "Pro Tip: use on dehydrated skin to combat dryness from active acne products.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "The smaller size of Moisture Balance Toner, which hydrates and replenishes. It's good for offsetting dryness from active acne products.",
+    "points": [
+      "Hydrates and replenishes",
+      "Morning and night",
+      "Pairs with active acne products",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-moisture-balance-toner": {
     "skin": [
@@ -247,7 +457,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Combination"
     ],
     "note": "Pro Tip: use on dehydrated skin to combat dryness from active acne products.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A toner that hydrates and replenishes. Evelyn uses it on dehydrated skin to offset dryness from active acne products.",
+    "points": [
+      "Hydrates and replenishes",
+      "Morning and night",
+      "Pairs with active acne products",
+      "6 fl oz / 180 ml"
+    ]
   },
   "fr-omni-clear-mist": {
     "skin": [
@@ -256,7 +473,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive",
       "Redness or rosacea"
     ],
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "Stabilized hypochlorous acid in a mist, with patented Microcyn technology. It's professional grade and dermatologist tested.",
+    "points": [
+      "Hypochlorous acid",
+      "Microcyn technology",
+      "Professional grade, dermatologist tested",
+      "3.4 fl oz / 100 ml"
+    ]
   },
   "fr-powdermineral-spf-50": {
     "skin": [
@@ -265,7 +489,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Redness or rosacea",
       "Sensitive"
     ],
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "Broad-spectrum mineral SPF 50 with Face Reality's CalmShield Complex. It's acne-safe, and Evelyn suggests it for sensitive and redness-prone skin.",
+    "points": [
+      "Broad-spectrum SPF 50",
+      "CalmShield Complex",
+      "Acne-safe",
+      "2 fl oz / 60 ml"
+    ]
   },
   "fr-retinal-b3-serum": {
     "skin": [
@@ -273,7 +504,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Add for aging skin",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A retinal and vitamin B3 serum that gently corrects and renews. It's acne-safe, and Evelyn adds it for aging skin.",
+    "points": [
+      "Retinal + vitamin B3",
+      "Gently corrects and renews",
+      "Acne-safe",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-retinol-peptide-serum": {
     "skin": [
@@ -281,7 +519,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Add for aging skin",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A retinol and peptide serum that intensely corrects and renews. It's the stronger of Face Reality's two renewing serums, and Evelyn adds it for aging skin.",
+    "points": [
+      "Retinol + peptides",
+      "Intensely corrects and renews",
+      "Added for aging skin",
+      "1 fl oz / 30 ml"
+    ]
   },
   "fr-soothing-radiance-toner": {
     "skin": [
@@ -292,7 +537,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive",
       "Dehydrated"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A toner that calms and nourishes. Evelyn uses it for dry, combination, sensitive, dehydrated and acne-prone skin.",
+    "points": [
+      "Calms and nourishes",
+      "Morning and night",
+      "Suits sensitive skin",
+      "6 fl oz / 180 ml"
+    ]
   },
   "fr-sulfur-spot-treatment": {
     "skin": [
@@ -300,14 +552,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: take this secret weapon on the go—it can be used throughout the day and night!",
-    "when": "As a spot treatment"
+    "when": "As a spot treatment",
+    "desc": "A 6% sulfur acne treatment, made for spots. Evelyn calls it a secret weapon to keep with you: it can be used day or night.",
+    "points": [
+      "6% sulfur",
+      "An acne spot treatment",
+      "Day or night, on the go",
+      "1.5 fl oz / 44 ml"
+    ]
   },
   "fr-ultra-gentle-cleanser": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro Tip: you can use this as your first cleanse to remove makeup.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A daily antioxidant gel wash that's acne-safe and works for all skin types. Evelyn's tip: use it as your first cleanse to take off makeup.",
+    "points": [
+      "Daily antioxidant gel wash",
+      "Acne-safe",
+      "Morning and night",
+      "6 fl oz / 180 ml"
+    ]
   },
   "gm-barrier-repair-cream": {
     "skin": [
@@ -315,7 +581,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "All skin types",
       "Sensitive"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A barrier repair cream with amino acids, from the GlyMed Plus Elite line. It's step 3 of the GlyMed routine, balance, and Evelyn suggests it for dry and sensitive skin.",
+    "points": [
+      "Amino acids",
+      "GlyMed Plus Elite line",
+      "Step 3: balance",
+      "4 fl oz / 118 ml"
+    ]
   },
   "gm-cell-protection-balm": {
     "skin": [
@@ -323,27 +596,55 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dry"
     ],
     "note": "Pro tip: use this as an occlusive at night to lock in hydration and moisture. Suggested for dehydrated or dry skin or whose skin is going through advanced treatments like chemical peels or microchanne",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A balm that's step 3 of the GlyMed Plus routine, balance. Evelyn uses it at night as an occlusive to lock in hydration, especially for dry skin or skin healing after peels or microchanneling.",
+    "points": [
+      "Step 3: balance",
+      "Evelyn's pick as a night occlusive",
+      "For dry and dehydrated skin",
+      "2 fl oz / 59 ml"
+    ]
   },
   "gm-eye-calm": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro tip: choose this eye cream if you struggle with dry eyes.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "An eye cream from the GlyMed Plus balance step. Evelyn's pick for clients who struggle with dry eyes.",
+    "points": [
+      "Step 3: balance",
+      "Eye area",
+      "Morning and night",
+      "0.3 fl oz / 10 ml"
+    ]
   },
   "gm-firming-eye-cream": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro tip: use this if you would like to focus on tightening and firming under the eyes.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "An eye cream from the GlyMed Plus Elite line. Evelyn chooses it when the focus is tightening and firming under the eyes.",
+    "points": [
+      "GlyMed Plus Elite line",
+      "Step 3: balance",
+      "Morning and night",
+      "0.3 oz / 10 ml"
+    ]
   },
   "gm-firming-serum": {
     "skin": [
       "All skin types"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A firming serum from the GlyMed Plus Elite line. It's step 2 of the routine, treat.",
+    "points": [
+      "GlyMed Plus Elite line",
+      "Step 2: treat",
+      "Morning and night",
+      "1 oz / 30 ml"
+    ]
   },
   "gm-fulvic-elixir": {
     "skin": [
@@ -351,7 +652,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dry",
       "Combination"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "GlyMed Plus Restoring Fulvic Elixir, step two of the routine: treat. It comes in a pump, and Evelyn uses it for dry and combination skin.",
+    "points": [
+      "Fulvic elixir",
+      "Step 2: treat",
+      "Morning and night",
+      "1.0 fl oz / 30 ml"
+    ]
   },
   "gm-glycolic-cleanser": {
     "skin": [
@@ -359,13 +667,27 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Combination"
     ],
     "note": "Pro tip: use this as a deeper exfoliating cleanse.",
-    "when": "A few nights a week"
+    "when": "A few nights a week",
+    "desc": "A facial cleanser with 10% glycolic acid, step 1 of the GlyMed Plus routine. Evelyn uses it a few nights a week as a deeper exfoliating cleanse for oily and combination skin.",
+    "points": [
+      "10% glycolic acid",
+      "Step 1: cleanse",
+      "A few nights a week",
+      "8 fl oz / 236 ml"
+    ]
   },
   "gm-hydrating-lip-balm": {
     "skin": [
       "All skin types"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "GlyMed Plus Hydrating Lip Balm, step three of the routine: balance. It comes in an easy squeeze tube.",
+    "points": [
+      "Lip balm",
+      "Step 3: balance",
+      "Morning and night",
+      "0.5 fl oz / 15 ml"
+    ]
   },
   "gm-mega-cream-cleanser": {
     "skin": [
@@ -375,7 +697,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive",
       "Acne-prone"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A cream cleanser, step 1 of the GlyMed Plus routine. Evelyn uses it for dry, combination, sensitive and acne-prone skin.",
+    "points": [
+      "Cream cleanser",
+      "Step 1: cleanse",
+      "Morning and night",
+      "6.75 fl oz / 200 ml"
+    ]
   },
   "gm-revitalizing-essence-nadplus": {
     "skin": [
@@ -384,14 +713,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dehydrated",
       "Mature"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A revitalizing essence with NAD+, from the GlyMed Plus Elite line. It's step 2, treat, and Evelyn uses it for dry, dehydrated and mature skin.",
+    "points": [
+      "NAD+",
+      "GlyMed Plus Elite line",
+      "Step 2: treat",
+      "1.35 oz / 40 ml"
+    ]
   },
   "gm-skin-recovery-mist": {
     "skin": [
       "All skin types",
       "Dry"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A recovery mist, step 2 of the GlyMed Plus routine. Evelyn suggests it for dry skin, morning and night.",
+    "points": [
+      "Facial mist",
+      "Step 2: treat",
+      "Morning and night",
+      "4 fl oz / 118 ml"
+    ]
   },
   "gm-vitamin-c-cleanser": {
     "skin": [
@@ -400,14 +743,28 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive",
       "Redness or rosacea"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A vitamin C cleanser, step 1 of the GlyMed Plus routine. Evelyn suggests it for dry, sensitive and redness-prone skin.",
+    "points": [
+      "Vitamin C",
+      "Step 1: cleanse",
+      "Morning and night",
+      "6.75 fl oz / 200 ml"
+    ]
   },
   "krx-cica-home-care-sheet-ma": {
     "skin": [
       "All skin types"
     ],
     "note": "Pro tip: use these if you consistently use actives at home and need a boost of hydration at home in between facials.",
-    "when": "Once or twice a week"
+    "when": "Once or twice a week",
+    "desc": "KrX Home Care Sheet Mask Pack in Cica: 30 sheets in 300 ml of concentrated essence. Evelyn suggests them once or twice a week for anyone using actives who needs extra hydration between facials.",
+    "points": [
+      "Cica",
+      "30 sheets",
+      "300 ml concentrated essence",
+      "Once or twice a week"
+    ]
   },
   "mx-dew-drops": {
     "skin": [
@@ -416,7 +773,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Redness or rosacea",
       "Dehydrated"
     ],
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "Silky, smooth hydration with beta-glucan, and it's non-pore-clogging. Evelyn uses it for acne-prone, redness-prone and dehydrated skin.",
+    "points": [
+      "Beta-glucan",
+      "Non-pore-clogging",
+      "Morning and night",
+      "1 fl oz"
+    ]
   },
   "mx-hydroxi": {
     "skin": [
@@ -426,7 +790,14 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Redness or rosacea"
     ],
     "note": "Pro tip: use this if you struggle with rosacea or close comedones.",
-    "when": "Morning and night"
+    "when": "Morning and night",
+    "desc": "A hydrogen peroxide acne cream from Mixi. Evelyn's pick for clients with rosacea or closed comedones.",
+    "points": [
+      "Hydrogen peroxide",
+      "An acne cream",
+      "Suits sensitive skin",
+      "1.7 fl oz"
+    ]
   },
   "mx-spf-50-mineral-spf": {
     "skin": [
@@ -435,6 +806,13 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone",
       "Combination"
     ],
-    "when": "Morning"
+    "when": "Morning",
+    "desc": "A medical-grade mineral sunscreen with UVA/UVB protection. Evelyn uses it for dry, combination and acne-prone skin.",
+    "points": [
+      "Mineral SPF 50",
+      "UVA/UVB protection",
+      "Medical-grade sunscreen",
+      "2 fl oz"
+    ]
   }
 };

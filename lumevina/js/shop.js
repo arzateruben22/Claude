@@ -211,6 +211,20 @@
       }
       if (D.who) w.appendChild(el("p", "pd-block-t", D.who));
     }
+    /* the description: a paragraph and its points, open to start with (like a shop's product page) */
+    if (D.desc) {
+      var dd = el("details", "pd-acc pd-desc"); dd.open = true;
+      dd.appendChild(el("summary", "", "Description"));
+      dd.appendChild(el("p", "pd-block-t", D.desc));
+      if (D.points && D.points.length) {
+        var ul = el("ul", "pd-points");
+        D.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+        dd.appendChild(ul);
+      }
+      facts.appendChild(dd);
+    }
+    var aboutEl = sheet.querySelector(".pd-about");
+    if (aboutEl && D.desc) aboutEl.hidden = true;
     [["Ingredients", p.ingredients]].forEach(function (x) {
       if (!x[1]) return;
       var d = el("details", "pd-acc"); d.appendChild(el("summary", "", x[0])); d.appendChild(el("p", "pd-block-t", x[1])); more.appendChild(d);

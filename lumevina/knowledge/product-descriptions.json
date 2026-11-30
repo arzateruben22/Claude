@@ -1,0 +1,491 @@
+{
+  "source": "Written from each product's own label and packaging, its name and size, and Evelyn's Shelf Questions answers. No claims beyond those. Evelyn should read them before launch.",
+  "products": {
+    "fr-5pct-mandelic-serum": {
+      "desc": "The gentlest strength of Face Reality's L-Mandelic Serum, made to exfoliate and brighten. It's where Evelyn starts many clients on mandelic acid, in the morning routine.",
+      "points": [
+        "5% L-mandelic acid",
+        "Exfoliates and brightens",
+        "A morning step in Evelyn's routines",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-8pct-mandelic-serum": {
+      "desc": "Face Reality's L-Mandelic Serum at 8%: the next step up when skin is ready for a little more. Like every strength in the range, it exfoliates and brightens.",
+      "points": [
+        "8% L-mandelic acid",
+        "Exfoliates and brightens",
+        "Used in the morning",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-11pct-mandelic-serum": {
+      "desc": "The 11% strength of Face Reality's L-Mandelic Serum, for skin that has worked up from the lower strengths. It exfoliates and brightens, and Evelyn uses it for post-breakout marks too.",
+      "points": [
+        "11% L-mandelic acid",
+        "Exfoliates and brightens",
+        "For acne-prone and all skin types",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-15pct-mandelic-serum": {
+      "desc": "The strongest L-Mandelic Serum in the range. Evelyn moves clients to 15% once their skin is used to mandelic acid. It exfoliates and brightens.",
+      "points": [
+        "15% L-mandelic acid",
+        "Exfoliates and brightens",
+        "Morning and night, as Evelyn directs",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-2-5pct-adv-acne-med": {
+      "desc": "Face Reality's benzoyl peroxide acne medication at 2.5%. It's the gentler of the two strengths and goes on at night.",
+      "points": [
+        "2.5% benzoyl peroxide",
+        "An acne medication",
+        "A night step",
+        "1.5 fl oz / 44 ml"
+      ]
+    },
+    "fr-5pct-adv-acne-med": {
+      "desc": "The 5% strength of Face Reality's benzoyl peroxide acne medication, for acne-prone skin that's ready for more than 2.5%. It's used at night.",
+      "points": [
+        "5% benzoyl peroxide",
+        "An acne medication",
+        "A night step",
+        "1.5 fl oz / 44 ml"
+      ]
+    },
+    "fr-antioxidant-eye-gel": {
+      "desc": "An antioxidant peptide gel for the eye area that smooths and visibly depuffs. Evelyn's tip: it can be worn alongside Acne Med.",
+      "points": [
+        "Antioxidants and peptides",
+        "Smooths and visibly depuffs",
+        "Morning and night",
+        "0.4 fl oz / 12 ml"
+      ]
+    },
+    "fr-barrier-cream-cleanser": {
+      "desc": "A creamy, calming daily wash that's acne-safe. Evelyn suggests it for dry and sensitive skin, and it removes makeup too.",
+      "points": [
+        "Creamy cleanser texture",
+        "Calming and acne-safe",
+        "Morning and night",
+        "6 fl oz / 180 ml"
+      ]
+    },
+    "fr-barrier-gel-cream": {
+      "desc": "A gel cream that repairs, moisturizes and comforts, made with Face Reality's Multi-Restore Complex. It's acne-safe and works for dry, combination and sensitive skin.",
+      "points": [
+        "Multi-Restore Complex",
+        "Repairs, moisturizes and comforts",
+        "Acne-safe",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-brilliant-defense-50": {
+      "desc": "Broad-spectrum SPF 50 with Face Reality's BrightShield Complex. It's acne-safe, and Evelyn chooses it for skin working on pigmentation.",
+      "points": [
+        "Broad-spectrum SPF 50",
+        "BrightShield Complex",
+        "Acne-safe",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-clear-skin-balance": {
+      "desc": "A dietary supplement for breakout-prone skin: omega-3s with antioxidants, in softgels.",
+      "points": [
+        "Omega-3 + antioxidants",
+        "A multifunctional dietary supplement",
+        "For acne-prone skin",
+        "60 softgels"
+      ]
+    },
+    "fr-cran-peptide-cream": {
+      "desc": "A rich, restorative moisturizer that's still acne-safe. Evelyn reaches for it for dry and acne-prone skin.",
+      "points": [
+        "Cran-Peptide formula",
+        "Rich and restorative",
+        "Acne-safe",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-daily-spf-30": {
+      "desc": "Face Reality's everyday broad-spectrum SPF 30. It's acne-safe and goes on as the last step of the morning routine.",
+      "points": [
+        "Broad-spectrum SPF 30",
+        "Acne-safe",
+        "Every morning",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-gentle-gel-cleanser": {
+      "desc": "The travel size of the Ultra Gentle Gel Cleanser: a daily antioxidant wash that's acne-safe, for oily, combination, sensitive and acne-prone skin.",
+      "points": [
+        "Daily antioxidant gel wash",
+        "Acne-safe",
+        "Morning and night",
+        "2 fl oz / 60 ml travel size"
+      ]
+    },
+    "fr-ultra-gentle-cleanser": {
+      "desc": "A daily antioxidant gel wash that's acne-safe and works for all skin types. Evelyn's tip: use it as your first cleanse to take off makeup.",
+      "points": [
+        "Daily antioxidant gel wash",
+        "Acne-safe",
+        "Morning and night",
+        "6 fl oz / 180 ml"
+      ]
+    },
+    "fr-glowtone-corrective": {
+      "desc": "A corrective serum that targets discoloration, made with Face Reality's Hexa-Bright Complex. Evelyn uses it for skin working on pigmentation.",
+      "points": [
+        "Hexa-Bright Complex",
+        "Targets discoloration",
+        "Morning and night",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-hydrabalance-gel": {
+      "desc": "A gel moisturizer that hydrates and balances oil, and it's acne-safe. Evelyn layers it before and after active serums to keep dryness down.",
+      "points": [
+        "Gel moisturizer",
+        "Hydrates and balances oil",
+        "Acne-safe",
+        "1.7 fl oz / 50 ml"
+      ]
+    },
+    "fr-hydraremedy-gel-serum": {
+      "desc": "A gel serum that hydrates, repairs and soothes, made with Face Reality's Tri-Recovery Complex. It's acne-safe and goes under moisturizer in the morning and under Acne Med at night.",
+      "points": [
+        "Tri-Recovery Complex",
+        "Hydrates, repairs and soothes",
+        "Acne-safe",
+        "1.7 fl oz / 50 ml"
+      ]
+    },
+    "fr-hydrcalm-mask": {
+      "desc": "A mask that soothes and boosts hydration. Evelyn suggests it weekly for dry, acne-prone skin.",
+      "points": [
+        "Soothes and boosts hydration",
+        "For dry and acne-prone skin",
+        "A weekly treat",
+        "2.5 fl oz / 73 ml"
+      ]
+    },
+    "fr-invisiclear": {
+      "desc": "Professional-grade hydrocolloid patches that visibly flatten and drain breakouts, while covering and protecting them.",
+      "points": [
+        "Hydrocolloid spot patches",
+        "Translucent",
+        "A spot treatment, day or night",
+        "24 patches"
+      ]
+    },
+    "fr-mandelic-face-and-body": {
+      "desc": "An L-mandelic acid wash for face and body that cleanses and brightens. It's acne-safe, and Evelyn uses it for oily, combination, sensitive and acne-prone skin, and for pigmentation.",
+      "points": [
+        "L-mandelic acid",
+        "Cleanses and brightens",
+        "Face and body",
+        "6 fl oz / 180 ml"
+      ]
+    },
+    "fr-mineral-matte-spf-28": {
+      "desc": "A mineral broad-spectrum SPF 28 with a matte finish. It's acne-safe and suits oily, acne-prone and sensitive skin.",
+      "points": [
+        "Broad-spectrum SPF 28",
+        "Mineral, matte finish",
+        "Acne-safe",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-moisture-balance-toner": {
+      "desc": "A toner that hydrates and replenishes. Evelyn uses it on dehydrated skin to offset dryness from active acne products.",
+      "points": [
+        "Hydrates and replenishes",
+        "Morning and night",
+        "Pairs with active acne products",
+        "6 fl oz / 180 ml"
+      ]
+    },
+    "fr-moisture-balance-toner-14": {
+      "desc": "The smaller size of Moisture Balance Toner, which hydrates and replenishes. It's good for offsetting dryness from active acne products.",
+      "points": [
+        "Hydrates and replenishes",
+        "Morning and night",
+        "Pairs with active acne products",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-omni-clear-mist": {
+      "desc": "Stabilized hypochlorous acid in a mist, with patented Microcyn technology. It's professional grade and dermatologist tested.",
+      "points": [
+        "Hypochlorous acid",
+        "Microcyn technology",
+        "Professional grade, dermatologist tested",
+        "3.4 fl oz / 100 ml"
+      ]
+    },
+    "fr-powdermineral-spf-50": {
+      "desc": "Broad-spectrum mineral SPF 50 with Face Reality's CalmShield Complex. It's acne-safe, and Evelyn suggests it for sensitive and redness-prone skin.",
+      "points": [
+        "Broad-spectrum SPF 50",
+        "CalmShield Complex",
+        "Acne-safe",
+        "2 fl oz / 60 ml"
+      ]
+    },
+    "fr-retinal-b3-serum": {
+      "desc": "A retinal and vitamin B3 serum that gently corrects and renews. It's acne-safe, and Evelyn adds it for aging skin.",
+      "points": [
+        "Retinal + vitamin B3",
+        "Gently corrects and renews",
+        "Acne-safe",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-retinol-peptide-serum": {
+      "desc": "A retinol and peptide serum that intensely corrects and renews. It's the stronger of Face Reality's two renewing serums, and Evelyn adds it for aging skin.",
+      "points": [
+        "Retinol + peptides",
+        "Intensely corrects and renews",
+        "Added for aging skin",
+        "1 fl oz / 30 ml"
+      ]
+    },
+    "fr-soothing-radiance-toner": {
+      "desc": "A toner that calms and nourishes. Evelyn uses it for dry, combination, sensitive, dehydrated and acne-prone skin.",
+      "points": [
+        "Calms and nourishes",
+        "Morning and night",
+        "Suits sensitive skin",
+        "6 fl oz / 180 ml"
+      ]
+    },
+    "fr-sulfur-spot-treatment": {
+      "desc": "A 6% sulfur acne treatment, made for spots. Evelyn calls it a secret weapon to keep with you: it can be used day or night.",
+      "points": [
+        "6% sulfur",
+        "An acne spot treatment",
+        "Day or night, on the go",
+        "1.5 fl oz / 44 ml"
+      ]
+    },
+    "gm-barrier-repair-cream": {
+      "desc": "A barrier repair cream with amino acids, from the GlyMed Plus Elite line. It's step 3 of the GlyMed routine, balance, and Evelyn suggests it for dry and sensitive skin.",
+      "points": [
+        "Amino acids",
+        "GlyMed Plus Elite line",
+        "Step 3: balance",
+        "4 fl oz / 118 ml"
+      ]
+    },
+    "gm-cell-protection-balm": {
+      "desc": "A balm that's step 3 of the GlyMed Plus routine, balance. Evelyn uses it at night as an occlusive to lock in hydration, especially for dry skin or skin healing after peels or microchanneling.",
+      "points": [
+        "Step 3: balance",
+        "Evelyn's pick as a night occlusive",
+        "For dry and dehydrated skin",
+        "2 fl oz / 59 ml"
+      ]
+    },
+    "gm-eye-calm": {
+      "desc": "An eye cream from the GlyMed Plus balance step. Evelyn's pick for clients who struggle with dry eyes.",
+      "points": [
+        "Step 3: balance",
+        "Eye area",
+        "Morning and night",
+        "0.3 fl oz / 10 ml"
+      ]
+    },
+    "gm-firming-eye-cream": {
+      "desc": "An eye cream from the GlyMed Plus Elite line. Evelyn chooses it when the focus is tightening and firming under the eyes.",
+      "points": [
+        "GlyMed Plus Elite line",
+        "Step 3: balance",
+        "Morning and night",
+        "0.3 oz / 10 ml"
+      ]
+    },
+    "gm-firming-serum": {
+      "desc": "A firming serum from the GlyMed Plus Elite line. It's step 2 of the routine, treat.",
+      "points": [
+        "GlyMed Plus Elite line",
+        "Step 2: treat",
+        "Morning and night",
+        "1 oz / 30 ml"
+      ]
+    },
+    "gm-glycolic-cleanser": {
+      "desc": "A facial cleanser with 10% glycolic acid, step 1 of the GlyMed Plus routine. Evelyn uses it a few nights a week as a deeper exfoliating cleanse for oily and combination skin.",
+      "points": [
+        "10% glycolic acid",
+        "Step 1: cleanse",
+        "A few nights a week",
+        "8 fl oz / 236 ml"
+      ]
+    },
+    "gm-mega-cream-cleanser": {
+      "desc": "A cream cleanser, step 1 of the GlyMed Plus routine. Evelyn uses it for dry, combination, sensitive and acne-prone skin.",
+      "points": [
+        "Cream cleanser",
+        "Step 1: cleanse",
+        "Morning and night",
+        "6.75 fl oz / 200 ml"
+      ]
+    },
+    "gm-vitamin-c-cleanser": {
+      "desc": "A vitamin C cleanser, step 1 of the GlyMed Plus routine. Evelyn suggests it for dry, sensitive and redness-prone skin.",
+      "points": [
+        "Vitamin C",
+        "Step 1: cleanse",
+        "Morning and night",
+        "6.75 fl oz / 200 ml"
+      ]
+    },
+    "gm-revitalizing-essence-nadplus": {
+      "desc": "A revitalizing essence with NAD+, from the GlyMed Plus Elite line. It's step 2, treat, and Evelyn uses it for dry, dehydrated and mature skin.",
+      "points": [
+        "NAD+",
+        "GlyMed Plus Elite line",
+        "Step 2: treat",
+        "1.35 oz / 40 ml"
+      ]
+    },
+    "gm-skin-recovery-mist": {
+      "desc": "A recovery mist, step 2 of the GlyMed Plus routine. Evelyn suggests it for dry skin, morning and night.",
+      "points": [
+        "Facial mist",
+        "Step 2: treat",
+        "Morning and night",
+        "4 fl oz / 118 ml"
+      ]
+    },
+    "gm-fulvic-elixir": {
+      "desc": "GlyMed Plus Restoring Fulvic Elixir, step two of the routine: treat. It comes in a pump, and Evelyn uses it for dry and combination skin.",
+      "points": [
+        "Fulvic elixir",
+        "Step 2: treat",
+        "Morning and night",
+        "1.0 fl oz / 30 ml"
+      ]
+    },
+    "gm-hydrating-lip-balm": {
+      "desc": "GlyMed Plus Hydrating Lip Balm, step three of the routine: balance. It comes in an easy squeeze tube.",
+      "points": [
+        "Lip balm",
+        "Step 3: balance",
+        "Morning and night",
+        "0.5 fl oz / 15 ml"
+      ]
+    },
+    "mx-dew-drops": {
+      "desc": "Silky, smooth hydration with beta-glucan, and it's non-pore-clogging. Evelyn uses it for acne-prone, redness-prone and dehydrated skin.",
+      "points": [
+        "Beta-glucan",
+        "Non-pore-clogging",
+        "Morning and night",
+        "1 fl oz"
+      ]
+    },
+    "mx-hydroxi": {
+      "desc": "A hydrogen peroxide acne cream from Mixi. Evelyn's pick for clients with rosacea or closed comedones.",
+      "points": [
+        "Hydrogen peroxide",
+        "An acne cream",
+        "Suits sensitive skin",
+        "1.7 fl oz"
+      ]
+    },
+    "mx-spf-50-mineral-spf": {
+      "desc": "A medical-grade mineral sunscreen with UVA/UVB protection. Evelyn uses it for dry, combination and acne-prone skin.",
+      "points": [
+        "Mineral SPF 50",
+        "UVA/UVB protection",
+        "Medical-grade sunscreen",
+        "2 fl oz"
+      ]
+    },
+    "ci-vitamin-veil-cleanser": {
+      "desc": "A cleansing oil from Circadia. Evelyn suggests it for dry or aging skin that needs more hydration, or to remove makeup more thoroughly.",
+      "points": [
+        "Cleansing oil",
+        "For dry, dehydrated and mature skin",
+        "Morning and night",
+        "6.7 fl oz / 198 ml"
+      ]
+    },
+    "ci-lip-renewing-hydrator-hibiscus": {
+      "desc": "Circadia's Lip Renewing Hydrator in the Hibiscus shade, in a slim squeeze tube.",
+      "points": [
+        "Lip hydrator",
+        "Hibiscus shade",
+        "Morning and night",
+        "0.4 fl oz / 12 ml"
+      ]
+    },
+    "ci-lip-renewing-hydrator-naked": {
+      "desc": "Circadia's Lip Renewing Hydrator in the Naked shade, in a slim squeeze tube.",
+      "points": [
+        "Lip hydrator",
+        "Naked shade",
+        "Morning and night",
+        "0.4 fl oz / 12 ml"
+      ]
+    },
+    "ff-eye-lash-cream": {
+      "desc": "An eye and lash cream made with human stem cell factors. Evelyn's tip: pair it with the Lash/Brow Growth Serum.",
+      "points": [
+        "Human stem cell factors",
+        "Eye area and lashes",
+        "Morning and night",
+        "Pairs with the Lash/Brow Serum"
+      ]
+    },
+    "ff-lash-brow-growth-serum": {
+      "desc": "A lash and brow growth serum made with human stem cell factors, with a fine brush applicator. Evelyn's tip: pair it with the Eye/Lash Cream.",
+      "points": [
+        "Human stem cell factors",
+        "Brush applicator",
+        "Morning and night",
+        "Pairs with the Eye/Lash Cream"
+      ]
+    },
+    "krx-cica-home-care-sheet-ma": {
+      "desc": "KrX Home Care Sheet Mask Pack in Cica: 30 sheets in 300 ml of concentrated essence. Evelyn suggests them once or twice a week for anyone using actives who needs extra hydration between facials.",
+      "points": [
+        "Cica",
+        "30 sheets",
+        "300 ml concentrated essence",
+        "Once or twice a week"
+      ]
+    },
+    "dm-med-shield-e": {
+      "desc": "Dermathod Expert Med Shield Epidermal Cream. The tube lists hydration, skin defense, skin repair and nutrition, and Evelyn calls it her most hydrating moisturizer, for dry skin and skin on advanced treatments.",
+      "points": [
+        "Hydration, skin defend, skin repair, nutrition",
+        "Evelyn's most hydrating moisturizer",
+        "Morning and night",
+        "Dermathod Expert"
+      ]
+    },
+    "dm-priming-peel": {
+      "desc": "Derma Priming Peel Booster: PHA and LHA peeling pads, each sealed on its own. Evelyn uses them on nights when you want a lighter exfoliation, or before an event.",
+      "points": [
+        "PHA + LHA",
+        "Individually wrapped pads",
+        "A few nights a week",
+        "30 pads"
+      ]
+    },
+    "dm-revive-triple-action-mask": {
+      "desc": "Derma Revive Triple Action Mask: a single 100% pure cotton gauze sheet mask, with an extra sheet for any spot that needs intensive care. The pack lists soothing, skin protective barrier and brightening.",
+      "points": [
+        "100% pure cotton gauze sheet",
+        "Extra sheet for spot care",
+        "Soothing, barrier, brightening",
+        "Single mask"
+      ]
+    }
+  }
+}
