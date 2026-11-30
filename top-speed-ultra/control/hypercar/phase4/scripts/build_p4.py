@@ -70,7 +70,7 @@ cab = bpy.data.objects.new('cockpit', None); coll.objects.link(cab); cab.parent 
 
 # ---------- tub, bulkhead ----------
 rbox('cockpit_floor', (0, -0.15, 0.17), (1.08, 1.6, 0.03), CARBON, bevel=0.01, parent=cab)
-rbox('cockpit_bulkhead', (0, 0.60, 0.55), (1.06, 0.04, 0.80), ALC, bevel=0.01, parent=cab)
+rbox('cockpit_bulkhead', (0, 0.66, 0.55), (1.06, 0.04, 0.80), ALC, bevel=0.01, parent=cab)
 rbox('cockpit_sill_L', (0.53, -0.15, 0.30), (0.06, 1.5, 0.26), CARBON, bevel=0.015, parent=cab)
 rbox('cockpit_sill_R', (-0.53, -0.15, 0.30), (0.06, 1.5, 0.26), CARBON, bevel=0.015, parent=cab)
 
@@ -91,8 +91,8 @@ tube('cockpit_dash_ambient', [(x, -0.51, 0.655) for x in np.linspace(-0.53, 0.53
 rbox('cockpit_dash_carbon_trim', (0, -0.505, 0.70), (1.06, 0.012, 0.035), CARBON, bevel=0.004, parent=cab)
 
 # ---------- cluster binnacle + blank display slots ----------
-rbox('cockpit_binnacle_hood', (DX, -0.60, 0.865), (0.36, 0.16, 0.025), CARBON, bevel=0.01, rot=(-8, 0, 0), parent=cab)
-cl = quad('display_cluster', [(DX - 0.16, -0.55, 0.775), (DX + 0.16, -0.55, 0.775), (DX + 0.16, -0.585, 0.855), (DX - 0.16, -0.585, 0.855)], SCR_CL, cab)
+rbox('cockpit_binnacle_hood', (DX, -0.545, 0.892), (0.36, 0.13, 0.022), CARBON, bevel=0.01, rot=(-8, 0, 0), parent=cab)
+cl = quad('display_cluster', [(DX - 0.15, -0.492, 0.795), (DX + 0.15, -0.492, 0.795), (DX + 0.15, -0.522, 0.875), (DX - 0.15, -0.522, 0.875)], SCR_CL, cab)
 cl['slot'] = 'cluster'; cl['px'] = (1024, 320); cl['shows'] = 'speed, rpm, gear (live, game canvas)'
 # portrait centre screen on the console face, tilted toward the driver
 ce = quad('display_centre', [(-0.09, -0.555, 0.50), (0.09, -0.555, 0.50), (0.09, -0.51, 0.69), (-0.09, -0.51, 0.69)], SCR_CE, cab)
@@ -117,12 +117,12 @@ rbox('cockpit_start_button', (0.0, -0.47, 0.455), (0.03, 0.03, 0.012), STITCH, b
 
 # ---------- bucket seats: black Alcantara centres, white bolsters, blue stitching ----------
 for sx, nm in ((DX, 'L'), (-DX, 'R')):
-    s = bpy.data.objects.new(f'seat_{nm}', None); coll.objects.link(s); s.parent = cab; s.location = (sx, 0.28, 0.20)
+    s = bpy.data.objects.new(f'seat_{nm}', None); coll.objects.link(s); s.parent = cab; s.location = (sx, 0.12, 0.20)
     rbox(f'seat_{nm}_cushion', (0, 0, 0.07), (0.40, 0.46, 0.09), ALC, bevel=0.03, parent=s)
     for side in (-1, 1):
         rbox(f'seat_{nm}_cushion_bolster', (side * 0.20, 0.0, 0.11), (0.07, 0.46, 0.13), WHITE, bevel=0.03, parent=s)
     back = bpy.data.objects.new(f'seat_{nm}_back', None); coll.objects.link(back); back.parent = s; back.location = (0, 0.22, 0.10)
-    back.rotation_euler = (math.radians(-22), 0, 0)
+    back.rotation_euler = (math.radians(-17), 0, 0)
     rbox(f'seat_{nm}_back_centre', (0, 0.03, 0.33), (0.36, 0.08, 0.62), ALC, bevel=0.03, parent=back)
     for side in (-1, 1):
         rbox(f'seat_{nm}_back_wing', (side * 0.20, -0.01, 0.30), (0.08, 0.14, 0.56), WHITE, bevel=0.035, parent=back)
@@ -150,14 +150,14 @@ for sgn, sd in ((1, 'L'), (-1, 'R')):
         mw = o.matrix_world.copy(); o.parent = hinge; o.matrix_parent_inverse = hinge.matrix_world.inverted(); o.matrix_world = mw
 
 # ---------- steering wheel (owner-ref-2026-11-23/wheel.png), a separate steerable object ----------
-col = O['steer_column']; col.location = (DX, -0.38, 0.74); col.rotation_mode = 'ZXY'; col.rotation_euler = (math.radians(-68), 0, math.radians(180))   # local Z = the column axis, toward the driver
+col = O['steer_column']; col.location = (DX, -0.38, 0.72); col.rotation_mode = 'ZXY'; col.rotation_euler = (math.radians(-68), 0, math.radians(180))   # local Z = the column axis, toward the driver
 col['axis'] = 'local Z (column)'; col['note'] = 'the game turns this about its local Z by the drawn wheel angle'
 sw = bpy.data.objects.new('steering_wheel', None); coll.objects.link(sw); sw.parent = col
 def squircle(t, ax, ay, p=3.2):
     c, s_ = math.cos(t), math.sin(t)
     return ax * math.copysign(abs(c) ** (2 / p), c), ay * math.copysign(abs(s_) ** (2 / p), s_)
 ts = np.linspace(0, 2 * math.pi, 97)
-rim = [(*squircle(t, 0.175, 0.150), 0.0) for t in ts]
+rim = [(*squircle(t, 0.190, 0.142), 0.0) for t in ts]
 top = [p for p, t in zip(rim, ts) if math.radians(55) < t < math.radians(125)]
 bot = [p for p, t in zip(rim, ts) if math.radians(245) < t < math.radians(295)]
 leather = [p for p, t in zip(rim, ts) if not (math.radians(55) < t < math.radians(125) or math.radians(245) < t < math.radians(295))]
@@ -167,20 +167,20 @@ R1 = [p for p, t in zip(rim, ts) if t >= math.radians(295) or t <= math.radians(
 R1 = [p for p, t in zip(rim, ts) if t >= math.radians(295)] + [p for p, t in zip(rim, ts) if t <= math.radians(55)]
 tube('steering_rim_leather_L', L1, LEATHER, 0.019, sw); tube('steering_rim_leather_R', R1, LEATHER, 0.019, sw)
 tube('steering_rim_carbon_top', top, CARBON, 0.0195, sw); tube('steering_rim_carbon_bottom', bot, CARBON, 0.0195, sw)
-tube('steering_stripe_12', [(0, 0.150 - 0.004, 0.012), (0, 0.150 + 0.004, 0.012)], AMB, 0.0075, sw)
+tube('steering_stripe_12', [(0, 0.142 - 0.004, 0.012), (0, 0.142 + 0.004, 0.012)], AMB, 0.0075, sw)
 for k in range(6):   # shift-light dashes on the carbon top
-    t = math.radians(70 + k * 8 if k < 3 else 86 + (k - 2) * 8); x, y = squircle(t, 0.175, 0.150)
+    t = math.radians(70 + k * 8 if k < 3 else 86 + (k - 2) * 8); x, y = squircle(t, 0.190, 0.142)
     if abs(x) > 0.01: tube(f'steering_shiftlight_{k}', [(x * 0.97, y * 0.97, 0.018), (x * 1.0, y * 1.0, 0.018)], AMB, 0.003, sw)
 tube('steering_stitch_L', [(p[0] * 0.995, p[1] * 0.995, 0.0185) for p in L1[::2]], STITCH, 0.0012, sw)
 tube('steering_stitch_R', [(p[0] * 0.995, p[1] * 0.995, 0.0185) for p in R1[::2]], STITCH, 0.0012, sw)
 # hexagonal hub and three gloss spokes with chrome edges
-hx = [(0.065 * math.cos(math.radians(30 + 60 * i)) * 1.2, 0.065 * math.sin(math.radians(30 + 60 * i)), 0) for i in range(6)]
+hx = [(0.050 * math.cos(math.radians(30 + 60 * i)) * 1.25, 0.046 * math.sin(math.radians(30 + 60 * i)), 0) for i in range(6)]
 bmh = bmesh.new(); vs = [bmh.verts.new(p) for p in hx]; fc = bmh.faces.new(vs)
 ext = bmesh.ops.extrude_face_region(bmh, geom=[fc]); bmesh.ops.translate(bmh, verts=[e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)], vec=(0, 0, 0.035))
 meh = bpy.data.meshes.new('steering_hub'); bmh.to_mesh(meh); bmh.free()
 hub = obj('steering_hub', meh, LEATHER, sw); hub.location.z = -0.01
 for ang in (0, 180, 270):
-    t = math.radians(ang); x0, y0 = 0.07 * math.cos(t), 0.065 * math.sin(t); x1, y1 = squircle(t, 0.160, 0.137)
+    t = math.radians(ang); x0, y0 = 0.058 * math.cos(t), 0.044 * math.sin(t); x1, y1 = squircle(t, 0.176, 0.130)
     tube(f'steering_spoke_{ang}', [(x0, y0, 0.01), (x1, y1, 0.0)], GLOSS, 0.014, sw, res=1)
     tube(f'steering_spoke_{ang}_chrome', [(x0, y0 + 0.012, 0.022), (x1, y1 + 0.010, 0.012)], CHROME, 0.0025, sw)
 # the owner's emblem: a chrome three-pointed blade (tall centre spike, two swept side points)
@@ -189,15 +189,35 @@ bme = bmesh.new(); vs = [bme.verts.new((x, y, 0.0275)) for x, y in em]; fc = bme
 ext = bmesh.ops.extrude_face_region(bme, geom=[fc]); bmesh.ops.translate(bme, verts=[e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)], vec=(0, 0, 0.004))
 mee = bpy.data.meshes.new('steering_emblem'); bme.to_mesh(mee); bme.free()
 obj('steering_emblem', mee, CHROME, sw)
-tube('steering_hub_lightring', [(0.075 * math.cos(t) * 1.15, 0.072 * math.sin(t), -0.012) for t in np.linspace(0, 2 * math.pi, 37)], AMB, 0.0025, sw)
+tube('steering_hub_lightring', [(0.060 * math.cos(t) * 1.2, 0.052 * math.sin(t), -0.012) for t in np.linspace(0, 2 * math.pi, 37)], AMB, 0.0025, sw)
 for side in (-1, 1):   # button pads and blue-ringed knobs
-    rbox(f'steering_pad_{side}', (side * 0.105, 0.012, 0.022), (0.045, 0.032, 0.008), GLOSS, bevel=0.004, parent=sw)
+    rbox(f'steering_pad_{side}', (side * 0.100, 0.010, 0.022), (0.045, 0.032, 0.008), GLOSS, bevel=0.004, parent=sw)
     tube(f'steering_knob_ring_{side}', [(side * 0.085 + 0.012 * math.cos(t), -0.050 + 0.012 * math.sin(t), 0.024) for t in np.linspace(0, 2 * math.pi, 17)], AMB, 0.002, sw)
     rbox(f'steering_paddle_{side}', (side * 0.14, 0.04, -0.035), (0.09, 0.05, 0.006), ALU, bevel=0.003, rot=(0, 0, side * -18), parent=sw)
 rbox('steering_column_shroud', (0, 0, -0.12), (0.06, 0.06, 0.20), CARBON, bevel=0.015, parent=col)
 
+# ---------- headliner: follows the roof's underside, behind the windscreen header ----------
+from mathutils.bvhtree import BVHTree
+dg_ = bpy.context.evaluated_depsgraph_get(); tb_ = BVHTree.FromObject(body, dg_); tg_ = BVHTree.FromObject(O['OC_Hypercar_Glass'], dg_)
+nx_, ny_ = 22, 16; hv, hf = [], []
+for i in range(nx_ + 1):
+    for j in range(ny_ + 1):
+        x = -0.54 + 1.08 * i / nx_; y = -0.18 + 0.82 * j / ny_
+        zs = [t.ray_cast(Vector((x, y, 0.85)), Vector((0, 0, 1)), 1.0)[0] for t in (tb_, tg_)]
+        zs = [h.z for h in zs if h is not None and h.z > 0.9]
+        hv.append((x, y, (min(zs) if zs else 1.05) - 0.02))
+for i in range(nx_):
+    for j in range(ny_):
+        a_ = i * (ny_ + 1) + j; hf.append((a_, a_ + 1, a_ + ny_ + 2, a_ + ny_ + 1))
+hz = np.array([v[2] for v in hv]).reshape(nx_ + 1, ny_ + 1)
+for _ in range(3): hz[1:-1, 1:-1] = (hz[:-2, 1:-1] + hz[2:, 1:-1] + hz[1:-1, :-2] + hz[1:-1, 2:] + hz[1:-1, 1:-1]) / 5
+hv = [(v[0], v[1], float(hz.ravel()[k])) for k, v in enumerate(hv)]
+hme = bpy.data.meshes.new('cockpit_headliner'); hme.from_pydata(hv, [], hf); hme.update()
+obj('cockpit_headliner', hme, ALC, cab, smooth=True)
+tube('cockpit_headliner_ambient', [(x, -0.17, hz[int(round((x + 0.54) / 1.08 * nx_)), 0] - 0.004) for x in np.linspace(-0.5, 0.5, 24)], AMB, 0.003, cab)
+
 # ---------- eye at the seat ----------
-eye = O['eye']; eye.location = (DX, 0.06, 0.955); eye['note'] = 'driver eye; game axes (-0.30, 0.955, 0.06)'
+eye = O['eye']; eye.location = (DX, -0.02, 0.955); eye['note'] = 'driver eye; game axes (-0.30, 0.955, -0.02)'
 # glass: dark from outside, nearly clear from inside (backfacing)
 gm = M['OC_Glass_Smoked']; gt = gm.node_tree; gbs = gt.nodes['Principled BSDF']
 geo = gt.nodes.new('ShaderNodeNewGeometry'); mixa = gt.nodes.new('ShaderNodeMapRange')

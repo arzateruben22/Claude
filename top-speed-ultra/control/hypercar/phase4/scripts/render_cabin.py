@@ -12,10 +12,10 @@ try: sc.eevee.use_raytracing = True
 except Exception: pass
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 w = bpy.data.worlds.new('Day'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']
-bg.inputs['Color'].default_value = (0.62, 0.72, 0.85, 1); bg.inputs['Strength'].default_value = 1.6
-sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 3.5; so = bpy.data.objects.new('Sun', sun); sc.collection.objects.link(so)
+bg.inputs['Color'].default_value = (0.62, 0.72, 0.85, 1); bg.inputs['Strength'].default_value = 0.9
+sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 3.0; so = bpy.data.objects.new('Sun', sun); sc.collection.objects.link(so)
 so.rotation_euler = (math.radians(40), 0, math.radians(160))
-fill = bpy.data.lights.new('Fill', 'AREA'); fill.energy = 25; fill.size = 0.8
+fill = bpy.data.lights.new('Fill', 'AREA'); fill.energy = 5; fill.size = 0.8
 fo = bpy.data.objects.new('Fill', fill); sc.collection.objects.link(fo); fo.location = (0.0, 0.1, 1.0)
 bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); g = bpy.context.active_object
 gm = bpy.data.materials.new('G'); gm.use_nodes = True; gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.08, 0.08, 0.09, 1); g.data.materials.append(gm)
@@ -43,8 +43,8 @@ if demo and 'display_cluster' in bpy.data.objects:
         nt = m.node_tree; b = nt.nodes['Principled BSDF']; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img(slot + '_demo', size, fn)
         nt.links.new(t.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 2.5
 camd = bpy.data.cameras.new('C'); cam = bpy.data.objects.new('C', camd); sc.collection.objects.link(cam); sc.camera = cam
-V = {'refpov': ((0.10, 0.62, 1.04), (0.10, -0.70, 0.70), 14), 'eye': ((0.30, 0.06, 0.955), (0.30, -1.2, 0.84), 18),
-     'wheel': ((0.30, -0.02, 0.88), (0.30, -0.40, 0.74), 32), 'console': ((-0.25, 0.25, 0.95), (0.0, -0.40, 0.50), 20)}
+V = {'refpov': ((0.02, 0.50, 1.00), (0.10, -0.75, 0.66), 14), 'eye': ((0.30, -0.02, 0.955), (0.30, -1.2, 0.84), 18),
+     'wheel': ((0.30, -0.06, 0.88), (0.30, -0.40, 0.75), 30), 'console': ((-0.25, 0.25, 0.95), (0.0, -0.40, 0.50), 20)}
 for v in views:
     p, t, lens = V[v]; cam.location = p; camd.lens = lens; camd.clip_start = 0.01
     d = (Vector(t) - Vector(p)); cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
