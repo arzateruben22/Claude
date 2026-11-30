@@ -123,11 +123,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
-    "desc": "The 11% strength of Face Reality's L-Mandelic Serum, for skin that has worked up from the lower strengths. It exfoliates and brightens, and Evelyn uses it for post-breakout marks too.",
+    "desc": "A gentle yet powerful 11% L-Mandelic exfoliating serum that improves the texture and tone of dull-looking skin. It gradually sweeps away dead skin cells for clearer, brighter-looking skin with minimal irritation. For skin that has worked up from the lower strengths.",
     "points": [
       "11% L-mandelic acid",
-      "Exfoliates and brightens",
-      "For acne-prone and all skin types",
+      "Exfoliates gradually, minimal irritation",
+      "Smooths texture, brightens tone",
       "1 fl oz / 30 ml"
     ]
   },
@@ -138,11 +138,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
     "when": "Morning and night",
-    "desc": "The strongest L-Mandelic Serum in the range. Evelyn moves clients to 15% once their skin is used to mandelic acid. It exfoliates and brightens.",
+    "desc": "A gentle yet powerful 15% L-Mandelic exfoliating serum that improves the texture and tone of dull-looking skin. It gradually sweeps away dead skin cells for clearer, brighter-looking skin with minimal irritation. The strongest in the range, used as Evelyn directs.",
     "points": [
       "15% L-mandelic acid",
-      "Exfoliates and brightens",
-      "Morning and night, as Evelyn directs",
+      "Exfoliates gradually, minimal irritation",
+      "Smooths texture, brightens tone",
       "1 fl oz / 30 ml"
     ]
   },
@@ -153,11 +153,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
     "when": "Night",
-    "desc": "Face Reality's benzoyl peroxide acne medication at 2.5%. It's the gentler of the two strengths and goes on at night.",
+    "desc": "A 2.5% benzoyl peroxide acne medication that penetrates pores to target the source of acne. It clears and controls existing blemishes and helps prevent new breakouts. The gentler of the two strengths.",
     "points": [
       "2.5% benzoyl peroxide",
-      "An acne medication",
-      "A night step",
+      "Targets acne at the source",
+      "Helps prevent new breakouts",
       "1.5 fl oz / 44 ml"
     ]
   },
@@ -167,11 +167,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
     "when": "Night",
-    "desc": "The 5% strength of Face Reality's benzoyl peroxide acne medication, for acne-prone skin that's ready for more than 2.5%. It's used at night.",
+    "desc": "A 5% benzoyl peroxide acne medication that penetrates pores to target the source of acne. It clears and controls existing blemishes and helps prevent new breakouts. The stronger of the two strengths.",
     "points": [
       "5% benzoyl peroxide",
-      "An acne medication",
-      "A night step",
+      "Targets acne at the source",
+      "Helps prevent new breakouts",
       "1.5 fl oz / 44 ml"
     ]
   },
@@ -182,11 +182,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
     "when": "Morning",
-    "desc": "The gentlest strength of Face Reality's L-Mandelic Serum, made to exfoliate and brighten. It's where Evelyn starts many clients on mandelic acid, in the morning routine.",
+    "desc": "A gentle yet powerful 5% L-Mandelic exfoliating serum that improves the texture and tone of dull-looking skin. It gradually sweeps away dead skin cells for clearer, brighter-looking skin with minimal irritation. The gentlest strength, where most routines start.",
     "points": [
       "5% L-mandelic acid",
-      "Exfoliates and brightens",
-      "A morning step in Evelyn's routines",
+      "Exfoliates gradually, minimal irritation",
+      "Smooths texture, brightens tone",
       "1 fl oz / 30 ml"
     ]
   },
@@ -197,11 +197,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
     "when": "Morning",
-    "desc": "Face Reality's L-Mandelic Serum at 8%: the next step up when skin is ready for a little more. Like every strength in the range, it exfoliates and brightens.",
+    "desc": "A gentle yet powerful 8% L-Mandelic exfoliating serum that improves the texture and tone of dull-looking skin. It gradually sweeps away dead skin cells for clearer, brighter-looking skin with minimal irritation. The next step up once skin is used to 5%.",
     "points": [
       "8% L-mandelic acid",
-      "Exfoliates and brightens",
-      "Used in the morning",
+      "Exfoliates gradually, minimal irritation",
+      "Smooths texture, brightens tone",
       "1 fl oz / 30 ml"
     ]
   },
@@ -211,11 +211,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: can be worn at the same time as Acne Med.",
     "when": "Morning and night",
-    "desc": "An antioxidant peptide gel for the eye area that smooths and visibly depuffs. Evelyn's tip: it can be worn alongside Acne Med.",
+    "desc": "An age-defying eye gel with antioxidants and nourishing ingredients that help diminish the look of dark circles, puffiness and fine lines, for smoother, younger-looking skin. For all skin types.",
     "points": [
-      "Antioxidants and peptides",
-      "Smooths and visibly depuffs",
-      "Morning and night",
+      "Antioxidants + peptides",
+      "Dark circles, puffiness, fine lines",
+      "All skin types",
       "0.4 fl oz / 12 ml"
     ]
   },
@@ -345,11 +345,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: use before and after active serums to reduce dryness. Unless directed otherwise.",
     "when": "Morning and night",
-    "desc": "A gel moisturizer that hydrates and balances oil, and it's acne-safe. Evelyn layers it before and after active serums to keep dryness down.",
+    "desc": "A cooling, lightweight hydrating gel that absorbs quickly to quench skin while balancing oil, supporting clearer-looking skin. Ideal for oily and combination skin.",
     "points": [
-      "Gel moisturizer",
+      "Cooling, lightweight gel",
       "Hydrates and balances oil",
-      "Acne-safe",
+      "For oily and combination skin",
       "1.7 fl oz / 50 ml"
     ]
   },
@@ -411,11 +411,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Pigmentation"
     ],
     "when": "Morning and night",
-    "desc": "An L-mandelic acid wash for face and body that cleanses and brightens. It's acne-safe, and Evelyn uses it for oily, combination, sensitive and acne-prone skin, and for pigmentation.",
+    "desc": "A lightly exfoliating, sulfate-free wash for face and body that smooths and brightens without leaving skin feeling stripped of moisture.",
     "points": [
       "L-mandelic acid",
-      "Cleanses and brightens",
-      "Face and body",
+      "Lightly exfoliates, smooths and brightens",
+      "Sulfate-free, face and body",
       "6 fl oz / 180 ml"
     ]
   },
@@ -426,10 +426,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive"
     ],
     "when": "Morning",
-    "desc": "A mineral broad-spectrum SPF 28 with a matte finish. It's acne-safe and suits oily, acne-prone and sensitive skin.",
+    "desc": "An acne-safe, broad-spectrum physical sunscreen that protects against UVA and UVB rays with a no-shine, mattifying finish, so daily sun protection is easy.",
     "points": [
-      "Broad-spectrum SPF 28",
-      "Mineral, matte finish",
+      "Broad-spectrum mineral SPF 28",
+      "No-shine, matte finish",
       "Acne-safe",
       "2 fl oz / 60 ml"
     ]
@@ -505,11 +505,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Add for aging skin",
     "when": "Morning and night",
-    "desc": "A retinal and vitamin B3 serum that gently corrects and renews. It's acne-safe, and Evelyn adds it for aging skin.",
+    "desc": "An acne-safe retinoid serum for all ages that works on several concerns at once: blemishes, fine lines and wrinkles, enlarged pores, uneven texture and discoloration.",
     "points": [
       "Retinal + vitamin B3",
-      "Gently corrects and renews",
-      "Acne-safe",
+      "Blemishes, lines, pores, texture, tone",
+      "Acne-safe, for all ages",
       "1 fl oz / 30 ml"
     ]
   },
@@ -520,11 +520,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Add for aging skin",
     "when": "Morning and night",
-    "desc": "A retinol and peptide serum that intensely corrects and renews. It's the stronger of Face Reality's two renewing serums, and Evelyn adds it for aging skin.",
+    "desc": "An advanced retinol and peptide serum that targets visible signs of aging while clarifying the complexion. It deeply renews skin and reduces the look of fine lines and wrinkles, loss of firmness, uneven texture and discoloration.",
     "points": [
       "Retinol + peptides",
-      "Intensely corrects and renews",
-      "Added for aging skin",
+      "Lines, firmness, texture and tone",
+      "Clarifies the complexion",
       "1 fl oz / 30 ml"
     ]
   },
@@ -538,11 +538,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dehydrated"
     ],
     "when": "Morning and night",
-    "desc": "A toner that calms and nourishes. Evelyn uses it for dry, combination, sensitive, dehydrated and acne-prone skin.",
+    "desc": "A restorative toner that bridges cleansing and treatment, prepping skin so what follows works better. It minimizes the look of redness and restores natural radiance. Non-comedogenic and made with acne-prone skin in mind.",
     "points": [
-      "Calms and nourishes",
-      "Morning and night",
-      "Suits sensitive skin",
+      "Preps skin for treatment",
+      "Calms redness, restores radiance",
+      "Non-comedogenic",
       "6 fl oz / 180 ml"
     ]
   },
