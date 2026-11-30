@@ -27,7 +27,7 @@ import { esc, money, page, sendEmail } from "./mail.ts";
 import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
-import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
+import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, REVIEW_RATE, reviewAvailable, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, EXTRAS_OFF, covers, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { depositCents, loadServiceSettings } from "./service-settings.ts";
@@ -90,7 +90,7 @@ const monthEnd = (date: string) => { const [y, m] = date.split("-").map(Number);
 export type Priced = {
   ok: true; services: string[]; dur_min: number; list_cents: number; total_cents: number; deposit_cents: number;
   flash: boolean; referral: string | null; member: any | null; covered: string | null; covered_cents: number; extras_off_cents: number;
-  reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null; reward_cents: number;
+  reward: "flash" | "referral" | "welcome" | "birthday" | "member" | "review" | null; reward_cents: number;
   offer: { id: string; label: string; cents: number } | null;
 } | { ok: false; reason: string };
 
@@ -138,7 +138,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   total -= extras;
 
   // one reward (a flash time already is the visit's promo)
-  let referral: string | null = null, reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null = flash ? "flash" : extras ? "member" : null, rewardCents = extras;
+  let referral: string | null = null, reward: "flash" | "referral" | "welcome" | "birthday" | "member" | "review" | null = flash ? "flash" : extras ? "member" : null, rewardCents = extras;
   const want = String(o.reward ?? "");
   if (!flash && !extras && o.signedIn && want !== "points" && want !== "none") {
     const c = await getContact(db, o.email);
@@ -153,6 +153,8 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     if (!reward && (want === "birthday" || !want) && birthdayAvailable(c, o.date) && services.includes(BIRTHDAY_FACIAL) && coveredId !== BIRTHDAY_FACIAL) {
       reward = "birthday"; rewardCents = Math.min(Math.max(0, CATALOG[BIRTHDAY_FACIAL].price_cents - CATALOG[BIRTHDAY_BASE].price_cents), total);
     }
+    // the review thank-you: 10% off, once (chosen, or the last of the rewards when nothing else applies)
+    if (!reward && (want === "review" || !want) && reviewAvailable(c) && total > 0) { reward = "review"; rewardCents = Math.round(total * REVIEW_RATE); }
     total -= rewardCents;
   }
   if (reward === "member") rewardCents = extras;   // already taken off above
@@ -302,6 +304,7 @@ export async function cancelBooking(db: any, b: any, by: "client" | "evelyn", o:
   const email = norm(b.guest_email);
   // the database hands back the points it earned; a reward it used comes back too (not after a late cancellation)
   if (kind !== "late" && b.reward === "welcome") await db.from("contacts").update({ welcome_used_at: null }).eq("email", email);
+  if (kind !== "late" && b.reward === "review") await db.from("contacts").update({ review_used_at: null }).eq("email", email);
   if (kind !== "late" && b.reward === "birthday") await db.from("contacts").update({ birthday_claimed_year: null }).eq("email", email);
   // the membership facial comes back unless it's a late cancellation
   if (b.membership_id && kind !== "late") {

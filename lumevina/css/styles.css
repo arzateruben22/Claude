@@ -7438,3 +7438,22 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .booking-forms[hidden] { display: none; }
 .booking-forms p { margin: 0; font-size: 0.9rem; line-height: 1.5; }
 .shop-head .book-doors { justify-content: center; }
+
+/* client reviews (js/reviews.js) */
+.section-reviews { background: var(--porcelain); }
+.rv-head { max-width: 40rem; display: grid; gap: 0.6rem; justify-items: start; }
+.rv-summary { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; font-size: 0.95rem; color: var(--ink-60); }
+.rv-avg { font-size: 2rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rv-stars, .rv-card-stars { color: var(--cocoa, #6b5d52); letter-spacing: 0.08em; }
+.rv-perk { margin: 0; font-size: 0.85rem; color: var(--ink-60); }
+.rv-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.rv-card { display: grid; gap: 0.45rem; align-content: start; padding: 1.1rem 1.2rem; background: #fff; border-radius: 16px; border: 1px solid rgba(104, 98, 92, 0.25); }
+.rv-card-stars { margin: 0; font-size: 1rem; }
+.rv-text { margin: 0; font-size: 0.95rem; line-height: 1.55; }
+.rv-who { margin: 0; font-size: 0.8rem; color: var(--ink-60); }
+.rv-reply { margin: 0; padding: 0.55rem 0.7rem; font-size: 0.85rem; line-height: 1.45; border-radius: 10px; background: rgba(var(--accent-rgb), 0.07); }
+.rv-disclose { margin: 0; font-size: 0.72rem; color: var(--ink-60); font-style: italic; }
+.rv-rate { display: flex; gap: 0.2rem; }
+.rv-star { border: 0; background: none; font-size: 1.9rem; line-height: 1; padding: 0.1rem; color: var(--cocoa, #6b5d52); cursor: pointer; }
+.rv-modal select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid rgba(var(--accent-rgb), 0.28); border-radius: 10px; padding: 0.55rem 0.7rem; }
+.rv-modal input[type="email"] { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid rgba(var(--accent-rgb), 0.28); border-radius: 10px; padding: 0.6rem 0.75rem; width: 100%; box-sizing: border-box; }

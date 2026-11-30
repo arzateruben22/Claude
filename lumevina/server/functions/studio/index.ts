@@ -31,6 +31,8 @@
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
 // POST { action: "service_settings_set", value }   her deposits per service and her forms (site_settings →
 //                                                    js/service-settings.js; functions/book charges the deposits)
+// POST { action: "reviews" } → { reviews }  every website review, hidden ones too
+// POST { action: "review_reply", id, reply } / { action: "review_hide", id, hidden, reason }  (hide only for spam, abuse or private details)
 // POST { action: "openings_set", value }           This Week's Openings: on, banner and each opening (site_settings "openings")
 // POST { action: "fulfillment_set", value }        drop shipping by brand and product (site_settings "fulfillment")
 // POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
@@ -301,6 +303,19 @@ Deno.serve(async (req) => {
       const value = cleanServiceSettings(body.value);
       await db.from("site_settings").upsert({ key: "service_settings", value, updated_at: new Date().toISOString() });
       return json({ value });
+    }
+    case "reviews": {
+      const { data } = await db.from("reviews").select("*").order("created_at", { ascending: false }).limit(200);
+      return json({ reviews: data ?? [] });
+    }
+    case "review_reply": {
+      const { data } = await db.from("reviews").update({ reply: String(body.reply ?? "").trim().slice(0, 600) || null }).eq("id", String(body.id ?? "")).select("*").maybeSingle();
+      return data ? json({ review: data }) : json({ reason: "not_found" }, 404);
+    }
+    case "review_hide": {
+      const hidden = !!body.hidden;
+      const { data } = await db.from("reviews").update({ hidden, hide_reason: hidden ? String(body.reason ?? "").slice(0, 80) || "spam" : null }).eq("id", String(body.id ?? "")).select("*").maybeSingle();
+      return data ? json({ review: data }) : json({ reason: "not_found" }, 404);
     }
     case "openings_set": {
       const value = cleanOpenings(body.value);

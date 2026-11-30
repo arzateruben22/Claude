@@ -468,6 +468,9 @@
     .inv-alerts-h { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
     .inv-alerts ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; display: grid; gap: 0.25rem; }
     .inv-alerts small { color: var(--ink-45); }
+    .rvd-text { margin: 0; font-size: 0.9rem; line-height: 1.5; }
+    .rvd-hidden { opacity: 0.6; }
+    .or-acts select { font: inherit; font-size: 0.82rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.35rem 0.55rem; }
     /* Online orders (js/studio-orders.js) */
     .or-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0 0.4rem; }
     .or-tab { font: inherit; font-size: 0.8rem; color: var(--ink); background: none; border: 1px solid var(--edge); border-radius: 999px; padding: 0.4rem 0.85rem; cursor: pointer; }
@@ -908,6 +911,15 @@
         <div class="dsec-head">
           <p class="eyebrow">Clients</p>
           <h2 class="display" id="clients-h">Every client, <em>one tap from checkout.</em></h2>
+        </div>
+
+        <!-- ── Reviews from the website (js/studio-reviews.js) ── -->
+        <div class="card" id="reviews-card">
+          <h2>Reviews</h2>
+          <p class="sub">What verified clients wrote on your website. Each honest review, any rating, earns them 10% off once (and the review says so). Reply to any of them; hide one only for spam, abuse or private details, never for its rating. Google reviews are asked for in the after-visit email, with no reward (Google doesn't allow it).</p>
+          <p class="sub rvd-sum"></p>
+          <p class="st-status rvd-msg" role="status"></p>
+          <ul class="or-list rvd-list"></ul>
         </div>
 
         <!-- ── Client CRM ── -->
@@ -1392,6 +1404,7 @@
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>
+  <script src="js/studio-reviews.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>
   <script>

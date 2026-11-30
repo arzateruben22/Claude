@@ -51,7 +51,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   if (memberExtras && svc > 0) { const off = Math.round(svc * EXTRAS_OFF); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }
   if (b.referral_code && svc > 0) { const off = Math.min(REFERRAL_OFF_CENTS, svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }
   // the reward chosen when booking (one per visit)
-  if ((b.reward === "welcome" || b.reward === "birthday") && b.reward_cents > 0 && svc > 0) {
+  if ((b.reward === "welcome" || b.reward === "birthday" || b.reward === "review") && b.reward_cents > 0 && svc > 0) {
     const off = Math.min(b.reward_cents, svc);
     lines.push({ label: b.reward === "welcome" ? "Welcome reward" : "Birthday treat: dermaplaning on us", cents: -off }); svc -= off;
   }

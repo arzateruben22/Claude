@@ -59,6 +59,9 @@ export async function addPoints(db: any, email: string, delta: number, label: st
 
 /** The welcome is still there to use (a profile is a signed-in client). */
 export const welcomeAvailable = (c: any) => !c?.welcome_used_at;
+/** The review thank-you (10% off once, for an honest website review: functions/reviews) is earned and not used yet. */
+export const REVIEW_RATE = 0.10;
+export const reviewAvailable = (c: any) => !!c?.review_reward_at && !c?.review_used_at;
 
 /** Their birthday month, and this year's treat not used yet. */
 export function birthdayAvailable(c: any, date?: string) {
@@ -70,6 +73,7 @@ export function birthdayAvailable(c: any, date?: string) {
 /** Marks a reward as used (welcome once ever, the birthday treat once a year). */
 export async function useReward(db: any, email: string, reward: string | null | undefined, date?: string) {
   if (reward === "welcome") await db.from("contacts").update({ welcome_used_at: new Date().toISOString() }).eq("email", norm(email));
+  if (reward === "review") await db.from("contacts").update({ review_used_at: new Date().toISOString() }).eq("email", norm(email));
   if (reward === "birthday") await db.from("contacts").update({ birthday_claimed_year: Number((date ?? new Date().toISOString()).slice(0, 4)) }).eq("email", norm(email));
 }
 

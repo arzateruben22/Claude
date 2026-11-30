@@ -14,7 +14,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getContact, norm, refCodeFor, upsertContact } from "../_shared/contacts.ts";
-import { balance, legacyLeft, welcomeAvailable } from "../_shared/points.ts";
+import { balance, legacyLeft, reviewAvailable, welcomeAvailable } from "../_shared/points.ts";
 import { site } from "../_shared/bookings.ts";
 
 Deno.serve(async (req) => {
@@ -51,6 +51,7 @@ Deno.serve(async (req) => {
       ref_code: code, share_link: code ? `${site()}/?ref=${code}` : "",
       birth_month: c?.birth_month ?? null, birthday_claimed_year: c?.birthday_claimed_year ?? null,
       legacy: await legacyLeft(db, email), welcome_used: !welcomeAvailable(c),
+      review_earned: !!c?.review_reward_at, review_used: !!c?.review_used_at && !reviewAvailable(c),
     });
   }
   return json({ error: "unknown action" }, 400);

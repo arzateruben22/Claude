@@ -817,3 +817,37 @@ alter table bookings add column if not exists offer_id text;
 alter table bookings add column if not exists offer_label text;
 alter table bookings add column if not exists offer_cents int not null default 0;
 create index if not exists bookings_offer on bookings (offer_id) where offer_id is not null;
+
+-- ── Website reviews with a thank-you (Nov 30 2026) ──
+-- Verified clients only (functions/reviews: a completed visit or a paid order,
+-- proven by their sign-in or their booking's link). Every honest review, any
+-- rating, earns a one-time 10% off a visit or skincare order (contacts.review_reward_at,
+-- spent: review_used_at), and the review is marked rewarded so the website
+-- discloses it. Published straight away; Evelyn can reply, and hide one only for
+-- spam, abuse or private details. Google reviews are never rewarded.
+create table if not exists reviews (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  display_name text not null,                   -- first name and last initial
+  rating int not null check (rating between 1 and 5),
+  body text not null,
+  about text,                                   -- the treatment or product it's for
+  booking_id uuid references bookings (id) on delete set null,
+  rewarded boolean not null default false,
+  reply text,
+  hidden boolean not null default false,
+  hide_reason text,
+  created_at timestamptz not null default now()
+);
+create index if not exists reviews_recent on reviews (created_at desc) where not hidden;
+alter table reviews enable row level security;
+create or replace view public_reviews as
+  select id, display_name, rating, body, about, rewarded, reply, created_at from reviews where not hidden;
+grant select on public_reviews to anon, authenticated;
+alter table contacts add column if not exists review_reward_at timestamptz;
+alter table contacts add column if not exists review_used_at timestamptz;
+-- 'review' joins the rewards a booking or an order can use
+alter table bookings drop constraint if exists bookings_reward_check;
+alter table bookings add constraint bookings_reward_check check (reward in ('flash', 'referral', 'welcome', 'birthday', 'points', 'member', 'review'));
+alter table orders drop constraint if exists orders_reward_check;
+alter table orders add constraint orders_reward_check check (reward in ('welcome', 'birthday', 'member', 'review'));

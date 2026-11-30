@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
   // ── review requests, the day after ──
   const review = Deno.env.get("REVIEW_URL");
   if (review) {
-    const { data: done } = await db.from("bookings").select("id, guest_email, guest_name, completed_at")
+    const { data: done } = await db.from("bookings").select("id, guest_email, guest_name, completed_at, manage_token")
       .eq("status", "completed").gte("completed_at", new Date(Date.now() - 7 * 864e5).toISOString()).lte("completed_at", new Date(Date.now() - 20 * 36e5).toISOString());
     for (const b of done ?? []) {
       const email = norm(b.guest_email);
@@ -82,7 +82,10 @@ Deno.serve(async (req) => {
       const first = String(b.guest_name ?? "").split(" ")[0];
       if (await sendEmail(email, "How was your visit?", page(`Thank you${first ? ", " + esc(first) : ""}.`,
         `<p style="font-size:15px;line-height:1.55">It was lovely to see you. If you have a minute, a few words on Google help other people find the studio, and they mean a lot to me.</p>` +
-        btn(review, "Leave a review") + `<p style="font-size:15px">— Evelyn</p>` + await footer(email)), Deno.env.get("OWNER_EMAIL") ?? undefined)) sent.review++;
+        btn(review, "Review us on Google") +
+        // the website review is separate from Google's: it's the one with the thank-you (Google doesn't allow rewards)
+        `<p style="font-size:14px;line-height:1.55;color:#4A342A">You can also review your visit on my website. Every honest website review, whatever the rating, gets 10% off your next visit or skincare order: <a href="${esc(site())}/?review=${b.manage_token}#reviews" style="color:#161412">write one here</a>.</p>` +
+        `<p style="font-size:15px">— Evelyn</p>` + await footer(email)), Deno.env.get("OWNER_EMAIL") ?? undefined)) sent.review++;
     }
   }
 
@@ -97,7 +100,7 @@ Deno.serve(async (req) => {
     if (!(await claim("rebook", `${c.email}:${c.last_visit}`, c.email))) continue;
     const first = String(c.name ?? "").split(" ")[0];
     if (await sendEmail(c.email, "Time for your next facial?", page(`Hi${first ? " " + esc(first) : ""},`,
-      `<p style="font-size:15px;line-height:1.55">It's been about four weeks since your last visit, which is when skin starts asking for the next one. Book within the next week and you earn 25 extra Glow Points for keeping the rhythm.</p>` +
+      `<p style="font-size:15px;line-height:1.55">It's been about four weeks since your last visit, which is when skin starts asking for the next one.</p>` +
       btn(`${site()}/#book`, "See open times") + `<p style="font-size:15px">— Evelyn</p>` + await footer(c.email)), Deno.env.get("OWNER_EMAIL") ?? undefined)) sent.rebook++;
   }
 
