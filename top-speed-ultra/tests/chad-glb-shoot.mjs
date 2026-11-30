@@ -4,6 +4,8 @@
 //   node tests/chad-glb-shoot.mjs [--tier=ultra|hd|low] [--phone=0|1] [--poses=rest,T,A,idle,walk,walk2,sit,talk,drive,cheer,look]
 //                                 [--views=front,three,side,back] [--code=1]  (code: the code-built Chad beside it)
 //                                 [--suffix=-try] [--close=1]  (close: the review's joint close-ups, CLOSE below)
+//                                 [--cams=name:x,y,z,tx,ty,tz,fov;name2:...]  (your own cameras, 900 x 900; a far camera with a
+//                                 narrow field, e.g. front:0,1.7,8,0,1.7,0,3.2, is as good as orthographic: for measuring outlines)
 // Prints the loader's report (file, triangles, texture sizes, GPU megabytes) for the tier.
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -18,6 +20,7 @@ const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--$
 const tier = arg('tier', 'ultra'), phone = arg('phone', '0'), code = arg('code', '0'), suffix = arg('suffix', ''), close = arg('close', '0') === '1';
 const poses = arg('poses', 'rest,T,A,idle,walk,walk2,sit,talk,drive').split(','), views = arg('views', 'front,three,side,back').split(',');
 const PORT = arg('port', '5767');
+const CAMS = arg('cams', '').split(';').filter(Boolean).map((c) => { const [name, v] = c.split(':'); return { name, cam: v.split(',').map(Number) }; });
 const server = spawn(path.join(ROOT, 'node_modules', '.bin', 'vite'), ['--config', 'src/onfoot/vite.config.ts', '--port', PORT, '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: { ...process.env, VITE_GLB_CAST: '1', VITE_GLB_CAST_ULTRA: '1' } });
 await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('vite did not start')), 120000); server.stdout.on('data', (d) => { if (/Local:/.test(String(d))) { clearTimeout(t); res(); } }); });
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -55,6 +58,12 @@ try {
     for (const a of views) {
       await page.evaluate((a) => window.__cast.shot(a), a);
       await page.screenshot({ path: path.join(OUT, `${tier}-${ps}-${a}${suffix}.png`) });
+    }
+    for (const c of CAMS) {
+      await page.setViewportSize({ width: 900, height: 900 });
+      await page.evaluate((v) => window.__cast.cam(...v), c.cam);
+      await page.screenshot({ path: path.join(OUT, `${tier}-${ps}-${c.name}${suffix}.png`) });
+      await page.setViewportSize({ width: code === '1' ? 900 : 600, height: 900 });
     }
     if (close) for (const [name, c] of Object.entries(CLOSE)) {
       if (c.poses && !c.poses.includes(ps)) continue;

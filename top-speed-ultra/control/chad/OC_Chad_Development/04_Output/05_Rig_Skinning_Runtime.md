@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 96,845: body 77,053 (P5's visible surface, five materials, and the face as a sixth part), curl locks 18,852 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.38 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 33,180: body 25,272, curl locks 6,968 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 894 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
-| Low | `chad_L2.glb` | 9,054: body 6,788, curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 224 KB | 0.15 MB + 5.3 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 97,341: body 77,061 (P5's visible surface, five materials, and the face as a sixth part), curl locks 19,340 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 33,418: body 25,342, curl locks 7,136 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
+| Low | `chad_L2.glb` | 9,107: body 6,841 (**HD's face kept whole, 1,645; the rest 5,196**), curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -209,11 +209,58 @@ each can be compared or undone; the values below are its defaults. `rig/export.j
 | Eyebrows | The model has none (the baked sunglasses covered them). Painted over the frames in the hair's dark brown: thick at the nose, a low arch, a thinner dropping tail | `--brows 0.85` |
 | **The face's own texture** | P5's atlas is thousands of tiny charts at about one texel a millimetre: it cannot hold a lip line or a brow, and it does not survive simplification, which is why HD and Low had only a colour per vertex and a blur for a face. The face (3,482 faces: forehead to chin, 66° each way from straight ahead; not the undersides of the chin and nose) is unrolled from a cylinder about the head's vertical axis into one clean chart, 6 to 7 texels a millimetre at 2048². Each texel takes its colour from where its point on the head was in the healed atlas, blurred over about a millimetre (the atlas gives every triangle its own tone: a mosaic at this size), and then the hairline, mouth, brows and stubble are painted at the new resolution, by each texel's place on the head (`face_paint`, the same function that paints the atlas). One chart survives simplification, so **every tier wears it** | `--face-texture 2048` (0: none, as before) |
 
+**The head fitted to the photos by measurement (2026-11-30, night; the owner: "keep rendering to closely match our
+provided reference image").** `photo_warp` in `chad_p5.py` (`--warp 1`, `--outline fit`). The photos' landmarks were
+read off a pixel grid and scaled by the eye-line-to-chin distance (112 mm on the model, taken as the same on the
+photos); the model's were measured on shots with no perspective (`tests/chad-glb-shoot.mjs --cams`, an 8 m camera with
+a 3.2° field). `likeness/glb_p5_photo_overlay.jpg` is the front photo laid over the model at that scale.
+
+| Measure (mm) | Photo | Model before | Model now |
+| --- | --- | --- | --- |
+| Top of the hair above the eye line | 130 (front photo) to 148 (profile) | 164 (the hair's mass), 180 with locks | 148 |
+| Hair's width | about 220 | 264 | 225 |
+| Mouth line above the chin | 47 (both photos) | 55 | 47 |
+| Outline's half-width 80 above the chin (cheeks) | 66 | 73.8 | 67.5 |
+| ... 63 above | 65 | 69.8 | 64.8 |
+| ... 47 above (mouth) | 61 | 68.5 | 59.6 |
+| ... 33 above (jaw's corner on the photo) | 57 | 67.8 | 53.1 |
+| ... 22 above | 46 | 67.3 | 47.2 |
+| ... 10 above (the neck shows beside the chin) | 43 | 72.0 | 46.4 |
+| Upper lip behind the nose's tip (profile) | 7 | 19 | 11 |
+| Lower lip behind it | 9 | 21 | 12 |
+| Fold under the lower lip behind it | 18 | 25 | 21 |
+| Chin's front behind it | 15 | 25 | 17 |
+
+The five moves, each a smooth function of a point's place on the head, so parts that share a position move alike and
+the studs, locks and sunglasses follow:
+1. The head above the brow squashed to 72 % (slope eased in over 2 cm): the model's forehead was 79 mm from brow to
+   hairline (a real one is about 60) and its hair far too tall.
+2. The hair's overhang past the skull's side pulled in to 80 %.
+3. The mouth lowered 7 mm, the nose's base and the chin staying.
+4. The front outline. Scaling the whole lower face across to the photo's outline made a snout of it. The model's
+   fault was a jaw whose corners sit 2 cm too low with a neck as wide as the jaw under them. So the face keeps its
+   planes (0.90 to 0.93 across) and whatever lies outside the photo's jawline at its height is pulled in to 30 % of
+   its overhang; under the chin the neck narrows whole, the shoulders left out.
+5. The profile below the nose: three quarters of the measured difference, across the whole front of the lower face
+   (the full difference on the lips alone made a muzzle), with the fold under the lip kept so the chin has a front.
+
+Also from the photos: the skin's tone brought to the front photo's cheek (203, 137, 120; one gain a channel over all
+skin, `--skin`), the lips to its lips (193, 109, 105), the stubble lighter on the chin's middle than along the jaw
+(`--stubble 0.19`); the wayfarers a trapezoid with a straight top edge, tilted 10°, brass rivets, at 0.93 of their
+size (the model's lens centres were 82 mm apart); locks hang over the tops of the ears and the temples' arms.
+
+Two things the fit needed from the texture step: where two sheets of the surface land on the same texels of the face
+chart (lips folding into the mouth, a nostril's rim) the outer one is kept, not a patchwork of both; and the paint is
+placed by the chart's own height and angle, which are exact in the gaps between the chart's pieces, where the
+triangles' interpolated positions made a line painted by height (the mouth's) zigzag.
+
 **How HD and Low wear the face texture in one draw.** Their body is one welded mesh. The face's vertices carry the
 chart's UVs and white as their colour; every other vertex carries its colour and a UV in the texture's white corner
 block. One material (base colour texture times vertex colour) then draws both. The two sets meet along a UV seam, which
 the simplifier (gltfpack `-si`, vertices welded by position) keeps closed. `likeness/glb_p5_face_texture.jpg` is the
-texture; `likeness/glb_p5_tiers.jpg` the tiers, with HD as a phone loads it.
+texture; `likeness/glb_p5_tiers.jpg` the tiers, with HD as a phone loads it. **Low keeps HD's face whole** and thins
+only the rest of HD's body with its border vertices locked (`-slb`), so their seam stays stitched: thinned whole to
+7,000 triangles the face creased from nose to jaw.
 
 - The curl locks, the sunglasses and the ear studs are rigid meshes on the head bone (`attachments: acc_curls,
   acc_sunglasses, acc_studs`). The sunglasses sit over what is left of the baked pair.
@@ -233,10 +280,10 @@ texture; `likeness/glb_p5_tiers.jpg` the tiers, with HD as a phone loads it.
   refuse). Ultra keeps meshopt. **Since the face texture, HD and Low do carry one embedded WebP image**, which three's
   loader reads through a blob address; if a host refuses that, the load fails and the code-built Chad stays (untested
   on the artifact host, as before for Ultra).
-- Loading, on this machine through the dev server: Ultra 24 ms to fetch and 231 ms to parse; HD 16 + 65 ms; Low 11 + 30 ms;
-  a phone's HD 15 + 63 ms and 19 ms to shrink the texture.
+- Loading, on this machine through the dev server: Ultra 24 ms to fetch and 226 ms to parse; HD 13 + 59 ms; Low 11 + 32 ms;
+  a phone's HD 14 + 57 ms and 19 ms to shrink the texture.
 - Page weight: the default single-file page is 6.02 MB with or without this work. The GLB build (`dist-glb/`) with
-  HD and Low folded in is 7.62 MB (7.17 before the face texture).
+  HD and Low folded in is 7.75 MB (7.17 before the face texture).
 - Renders from the game's runtime: `likeness/glb_p5_in_game.jpg` (head and whole figure beside the references) and
   `likeness/glb_p5_tiers.jpg` (the three tiers).
 
@@ -304,7 +351,15 @@ double-breasted suit", which is a match of outfit and silhouette, not of a perso
 - What scripting cannot reach: eyes and brows, the nose and lips, skin detail, hair that reads as curls. That is a
   **manual sculpt and texture paint, or a new head generated from the no-glasses references and grafted at the
   collar**. Until then this is a fixed-eyewear stand-in and should be labelled as one.
-- **After the head pass (2026-11-30, late; `likeness/glb_p5_in_game.jpg`).** Closer in the things a player sees
+- **After the fit to the photos' measurements (2026-11-30, night; the table in section 4;
+  `likeness/glb_p5_in_game.jpg` at one scale, `likeness/glb_p5_photo_overlay.jpg`).** The head's proportions are now
+  the photos' to within a few millimetres where they were measured: the height and width of the hair, the fringe down
+  to the frames, the outline from cheek to chin, the mouth's height, the profile of lips and chin. Laid over the
+  photo, the outline, nose, mouth and chin coincide. **What a measurement fit cannot give, and so is still not a
+  likeness in close-up:** the nose's own shape (short, with ragged nostrils), the cheeks' planes and the folds from
+  nose to mouth, any skin detail, hair that reads as hair (the locks are coils), and eyes (there is nothing under the
+  lenses). In the game's bright test light the skin reads pinker than the photo's.
+- **After the head pass (2026-11-30, late).** Closer in the things a player sees
   first: the hair now reads as dark curls with a fringe over a lower hairline, the sunglasses are the photos'
   wayfarers, the jaw is narrower, there is a stubble shadow, brows show above the frames, the mouth is the photos'
   size with defined lips, and at walking distance the figure matches the full-body photo's outfit and silhouette well.
@@ -343,7 +398,8 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
   HD's simplified face then creases from the mouth's corner to the jaw. The option is in the script, default 0.
 - The curl locks do not move (rigid on the head bone) and are sparser on HD and Low; from behind the hair mass shows
   between them.
-- HD and Low are vertex-coloured outside the face; the baked LODs are unfinished. At Low the simplified face creases
-  across the nose and cheek in close-up (6,800 triangles for the whole body).
+- HD and Low are vertex-coloured outside the face; the baked LODs are unfinished.
+- The fit moved the head's top down 3.4 cm: the GLB Chad stands about 3 cm shorter than the code-built one. The
+  model's neck is now slimmer than its collar, which stands a little off it at the sides.
 - A small nub on the left shoe's toe (in the source).
 - The artifact host and a real phone are untested.

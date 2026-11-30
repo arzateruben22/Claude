@@ -860,6 +860,12 @@ the flag (`04_Output/likeness/glb_p5_in_game.jpg`; `scripts/chad_p5.py`; progres
   `05_Rig_Skinning_Runtime.md` "The head pass" (every item is an option with its default).
 - **Then (same night):** the face got its own texture, which every tier wears (HD and Low had a blur for a face),
   plus painted eyebrows and a redrawn mouth. Progress log, top entry.
+- **Then (later that night): the head was fitted to the photos by measurement** (`photo_warp`; the table in
+  `05_Rig_Skinning_Runtime.md`; `likeness/glb_p5_photo_overlay.jpg`). To carry on in the same way: shoot
+  `node tests/chad-glb-shoot.mjs --tier=ultra --poses=rest --cams="ofront:0,1.70,8,0,1.70,0,3.2;oside:-8,1.70,0.02,0,1.70,0.02,3.2"`,
+  measure the outline per row against the photo's (0.497 mm a pixel), change `photo_warp`'s numbers, shoot again.
+  Judge faces from a portrait distance (`--cams="pfront:0,1.70,2.4,0,1.70,0,11"`): the test page's `head` view is as
+  close as a selfie and makes any mouth a muzzle.
 - **Opus:** the sports bar with the flag on; an owner toggle in Settings; one look at the GLB build on the owner's
   test link and phone (HD and Low now embed a WebP image; if the host refuses it the code-built Chad stays, and that
   needs seeing); if the owner wants more of the same kind of tuning, the options to turn are `--locks` (count,

@@ -4,6 +4,43 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~11:25 PM PT on Nov 29): the 3D-file Chad's head fitted to the reference photos by measurement (owner: "keep rendering to closely match our provided reference image")
+
+Branch `claude/chad-3d`, not published; behind the flag as before. `scripts/chad_p5.py` (`photo_warp`) and the three
+tier files; the only code outside it is `tests/chad-glb-shoot.mjs --cams` (your own cameras; a far, narrow one is as
+good as no perspective, for measuring). Photos beside the game at one scale: `04_Output/likeness/glb_p5_in_game.jpg`;
+the front photo laid over the model: `likeness/glb_p5_photo_overlay.jpg`; the tiers: `likeness/glb_p5_tiers.jpg`.
+- **Method.** Landmarks read off the photos on a pixel grid, scaled by the eye-line-to-chin distance (112 mm on the
+  model); the model measured on no-perspective shots; five smooth moves of the head to close the differences. The
+  table is in `05_Rig_Skinning_Runtime.md`, section 4.
+- **Before to now, against the photos** (mm): the hair's top above the eye line 164-180 to 148 (photo 130-148); the
+  hair's width 264 to 225 (220); the mouth above the chin 55 to 47 (47); the outline's half-width at the cheeks 73.8
+  to 67.5 (66), at the mouth 68.5 to 59.6 (61), 22 above the chin 67.3 to 47.2 (46), 10 above it 72 to 46.4 (43); in
+  profile the lips 19-21 behind the nose's tip to 11-12 (7-9), the chin 25 to 17 (15).
+- **What did not work and was changed.** Scaling the whole lower face across to the photo's outline made a snout
+  (rejected on the renders): the jaw is now pulled in only OUTSIDE the photo's jawline. Bringing the lips forward the
+  full measured amount made a muzzle: three quarters, across the whole lower face. Thinned whole to 7,000 triangles
+  the Low face creased: Low now keeps HD's face (1,645 triangles) and thins only the rest.
+- **Also from the photos:** skin, lip and stubble colours sampled from the front photo; trapezoid wayfarers with brass
+  rivets at 0.93 size; locks over the ears and the temples' arms; the fringe down to the frames.
+- **Texture fixes the fit exposed:** where two sheets of the surface share texels of the face chart the outer one is
+  kept; the paint is placed by the chart's own height and angle (the mouth line zigzagged across the chart's gaps).
+- Tiers: Ultra 97,341 triangles, 2.46 MB, 2.8 + 106.7 MB on the GPU, 11 draws; HD 33,418, 937 KB, 0.7 + 21.3 MB (a
+  phone 5.3); Low 9,107, 278 KB, 0.2 + 5.3 MB.
+Verified: `npm run build` and `npm run build:glb` clean (default page 6.02 MB, unchanged; the GLB build 7.75 MB);
+every tier and the phone's HD loaded by the game's runtime and shot, no page errors;
+`npm test -- --only=onfoot` 12/12 on those builds: the picker shows `cast/chad/hd@2048` (33,418 triangles, a 2048
+texture, 0.69 + 21.33 MB on the GPU), the builder's walk moves him (left foot lifts 16 cm, swings 57 cm; head at
+1.64 m), the Lot 57 avatar is `cast/chad/low@1024` (9,107), a phone gets the texture at 1024 (0.69 + 5.33 MB), and an
+unreadable file leaves the code-built Chad in place. Not run: `boot` and `phone` (no game code changed), the sports
+bar with the flag on, a real phone, the artifact host.
+(An earlier run on the same fit before the mouth's texture fix was also 12/12.)
+Honest state: the head's PROPORTIONS are the photos' to within a few millimetres where measured, and the overlay
+shows the outline, nose, mouth and chin coinciding. It is still not a likeness in close-up: the nose's own shape
+(short, ragged nostrils), the cheeks' planes, skin detail, hair that reads as hair, and eyes are beyond a measurement
+fit. He now stands about 3 cm shorter than the code-built Chad (the hair's top came down). The landmarks were read by
+eye off the photos, to perhaps 2 mm; the photos themselves disagree by 18 mm on the hair's height.
+
 ## 2026-11-30 (logged ~10:45 PM PT on Nov 29): the 3D-file Chad gets a face on every tier: its own face texture, eyebrows, a redrawn mouth (owner: "keep rendering Chad")
 
 Branch `claude/chad-3d`, not published; behind the flag as before. `scripts/chad_p5.py` only, plus the three tier
