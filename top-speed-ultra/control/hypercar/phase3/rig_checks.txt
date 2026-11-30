@@ -1,0 +1,26 @@
+CHECK PASS FL: tyre < spin < steer, caliper < steer
+CHECK PASS FL: tyre centred on its pivot (0 mm)
+CHECK PASS FR: tyre < spin < steer, caliper < steer
+CHECK PASS FR: tyre centred on its pivot (0 mm)
+CHECK PASS RL: tyre < spin < steer, caliper < steer
+CHECK PASS RL: tyre centred on its pivot (0 mm)
+CHECK PASS RR: tyre < spin < steer, caliper < steer
+CHECK PASS RR: tyre centred on its pivot (0 mm)
+CHECK PASS object headL exists
+CHECK PASS object headR exists
+CHECK PASS object tailL exists
+CHECK PASS object tailR exists
+CHECK PASS object brakeGlow exists
+CHECK PASS object sigL exists
+CHECK PASS object sigR exists
+CHECK PASS object reverse exists
+CHECK PASS object drl exists
+CHECK PASS object eye exists
+CHECK PASS object steer_column exists
+CHECK PASS object door_L_hinge exists
+CHECK PASS object door_R_hinge exists
+CHECK PASS object collision_hull exists
+CHECK PASS object collision_box exists
+CHECK PASS collision hull 188 tris <= 300
+CHECK PASS collision box 4.72 x 2.04 m (cars.ts)
+ALL PASS
