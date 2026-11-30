@@ -41,7 +41,11 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   const coveredId = m ? services.find((id: string) => covers(m, id)) : null;
   let svc = servicesCents;
   if (coveredId) { lines.push({ label: `Membership facial (${PLANS[m.plan].name})`, cents: -CATALOG[coveredId].price_cents }); svc -= CATALOG[coveredId].price_cents; }
-  if (b.flash && svc > 0) { const off = Math.round(svc * FLASH_OFF); lines.push({ label: "Flash opening, 10% off", cents: -off }); svc -= off; }
+  if (b.flash && svc > 0) {
+    // one of This Week's Openings: the amount it was priced at when booked (older bookings: 10% off)
+    const off = b.offer_id ? Math.min(svc, Number(b.offer_cents) || 0) : Math.round(svc * FLASH_OFF);
+    if (off > 0) { lines.push({ label: b.offer_label ? `This week's opening, ${b.offer_label}` : "Flash opening, 10% off", cents: -off }); svc -= off; }
+  }
   // the member's 15% is the visit's one discount: not with a flash time or another reward
   const memberExtras = !!coveredId && !b.flash && (b.reward === "member" || b.reward == null);
   if (memberExtras && svc > 0) { const off = Math.round(svc * EXTRAS_OFF); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }

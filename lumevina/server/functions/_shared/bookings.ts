@@ -31,6 +31,7 @@ import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REF
 import { BANK_CAP, EXTRAS_OFF, covers, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { depositCents, loadServiceSettings } from "./service-settings.ts";
+import { offerCents, offerLabel, usableOffer } from "./openings.ts";
 
 export const TZ = "America/Los_Angeles";
 /** Her policy (Nov 30, 2026): a late cancellation or move, and a no-show, are each 50% of the service price. */
@@ -44,7 +45,6 @@ export const noShowFeeCents = lateFeeCents;
 export const CANCEL_HOURS = 24;
 /** Her policy: a client can move a booking online once. */
 export const MAX_MOVES = 1;
-const FLASH_OFF = 0.10;
 
 export const site = () => (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
 export const manageUrl = (b: { manage_token: string }) => `${site()}/?manage=${b.manage_token}`;
@@ -91,6 +91,7 @@ export type Priced = {
   ok: true; services: string[]; dur_min: number; list_cents: number; total_cents: number; deposit_cents: number;
   flash: boolean; referral: string | null; member: any | null; covered: string | null; covered_cents: number; extras_off_cents: number;
   reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null; reward_cents: number;
+  offer: { id: string; label: string; cents: number } | null;
 } | { ok: false; reason: string };
 
 /**
@@ -103,7 +104,7 @@ export type Priced = {
  * the deposit are the other choice, so book/index.ts only takes them when this
  * returns no reward.
  */
-export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; refCode?: string; useMember?: boolean; reward?: string }): Promise<Priced> {
+export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; offer?: string; refCode?: string; useMember?: boolean; reward?: string }): Promise<Priced> {
   const services = o.services.filter((id, i) => o.services.indexOf(id) === i).slice(0, 6);
   if (!services.length) return { ok: false, reason: "services" };
   let list = 0, dur = 0, deposit = 0;
@@ -121,11 +122,14 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   const covered = coveredId ? CATALOG[coveredId].price_cents : 0;
   let total = list - covered;
 
-  let flash = false;
-  if (o.flash) {
-    const { data: fs } = await db.from("flash_slots").select("start_min, claimed_by").eq("date", o.date).maybeSingle();
-    flash = !!fs && fs.start_min === o.start && !fs.claimed_by;
-    if (flash) total -= Math.round(total * FLASH_OFF);
+  // one of This Week's Openings (_shared/openings.ts): its own incentive, checked here, never trusted from the page
+  let flash = false, offer: { id: string; label: string; cents: number } | null = null;
+  const op = o.offer ? await usableOffer(db, String(o.offer), o.date, o.start, services, o.email) : null;
+  if (op) {
+    flash = op.incentive.type !== "none";   // just the time (no incentive) leaves their other rewards free to use
+    const cents = offerCents(op, total);
+    offer = { id: op.id, label: offerLabel(op), cents };
+    total -= cents;
   }
   // a member's 15% off the rest of the visit counts as the visit's one discount: it applies
   // unless a flash time or another reward was picked instead (Evelyn, Nov 30: nothing combines)
@@ -158,7 +162,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     ok: true, services, dur_min: dur, list_cents: list, total_cents: total,
     deposit_cents: memberNow ? 0 : Math.min(deposit, total),
     flash, referral, member: m, covered: coveredId, covered_cents: covered, extras_off_cents: extras,
-    reward, reward_cents: rewardCents,
+    reward, reward_cents: rewardCents, offer,
   };
 }
 
@@ -213,7 +217,6 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
     label: `Booking · ${names(b.services)}`, fullPrice: !b.reward && !b.flash && !(b.points_redeemed > 0), booking_id: b.id,
   });
   await db.from("bookings").update({ points_earned: got.points, prev_last_visit: c?.last_visit ?? null, first_bonus: false }).eq("id", b.id);
-  if (b.flash) await db.from("flash_slots").update({ claimed_by: b.id }).eq("date", b.date);
   await db.from("waitlist").update({ status: "booked" }).eq("email", email).eq("date", b.date).in("status", ["waiting", "offered"]);
 
   // her calendar (GlossGenius reads it), never blocking the rest

@@ -31,6 +31,7 @@
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
 // POST { action: "service_settings_set", value }   her deposits per service and her forms (site_settings →
 //                                                    js/service-settings.js; functions/book charges the deposits)
+// POST { action: "openings_set", value }           This Week's Openings: on, banner and each opening (site_settings "openings")
 // POST { action: "fulfillment_set", value }        drop shipping by brand and product (site_settings "fulfillment")
 // POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
 //                                                    picked_up, packed, ordered, shipped (needs tracking), delivered, cancelled;
@@ -55,6 +56,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanServiceSettings } from "../_shared/service-settings.ts";
 import { cleanFulfillment } from "../_shared/fulfillment.ts";
+import { cleanOpenings } from "../_shared/openings.ts";
 import { notifyOwner, pushAll } from "../_shared/notify.ts";
 import { priorities } from "../_shared/priorities.ts";
 import { studioOk } from "../_shared/studio.ts";
@@ -298,6 +300,11 @@ Deno.serve(async (req) => {
     case "service_settings_set": {
       const value = cleanServiceSettings(body.value);
       await db.from("site_settings").upsert({ key: "service_settings", value, updated_at: new Date().toISOString() });
+      return json({ value });
+    }
+    case "openings_set": {
+      const value = cleanOpenings(body.value);
+      await db.from("site_settings").upsert({ key: "openings", value, updated_at: new Date().toISOString() });
       return json({ value });
     }
     case "fulfillment_set": {

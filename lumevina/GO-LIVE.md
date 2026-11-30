@@ -164,3 +164,8 @@ Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_po
 - Run the new block at the end of `server/schema.sql` (order columns, `contacts.ship_address`, the `shelf` view with brand).
 - Deploy `create-checkout`, `stripe-webhook`, `studio` and `ask` again (they share `_shared/orders.ts`, `_shared/lookups.ts` and the new `_shared/fulfillment.ts`).
 - Shipping is $6 now (create-checkout and js/cart.js). Evelyn's drop-ship brands are saved from the dashboard's Inventory with her studio key; until then Face Reality, GlyMed Plus and Kin Aesthetics drop ship.
+
+## This Week's Openings and forms at booking (Nov 30 2026)
+- Run the new block at the end of `server/schema.sql` (bookings.offer_id, offer_label, offer_cents).
+- Deploy `book`, `studio`, `studio-book` and `stripe-webhook` again (`_shared/bookings.ts`, `_shared/visits.ts` and the new `_shared/openings.ts`).
+- Evelyn's openings save to site_settings "openings" from the dashboard with her studio key; `flash_slots` is no longer used.

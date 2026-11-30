@@ -10,7 +10,10 @@
 // nothing due, is confirmed right away.
 //
 // POST { action: "create", services, date, start_min, name, email, phone?, sms_ok?, note?,
-//        consent: { signature }, flash?, ref_code?, points?, gift_code?, use_member?, returnUrl }
+//        consent: { signature }, flash?, offer?, ref_code?, points?, gift_code?, use_member?, returnUrl,
+//        forms?: [{ form_id, answers, signed_name?, signature_png? }] }
+//   offer: one of This Week's Openings (its incentive is checked and priced here, _shared/openings.ts);
+//   forms: Evelyn's forms for these services, filled in at the consent step, saved with the booking
 //   → { url } (Stripe) or { confirmed: true, booking } or { reason }
 //     reasons: services, time, hours, members_first, slot_taken, email, consent, payment_unavailable
 //     (an extra Monday is for members until the Friday before: members_first)
@@ -44,6 +47,7 @@ import { blocksUnder } from "../_shared/points.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
+import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
 import {
   CANCEL_HOURS, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
@@ -78,6 +82,36 @@ const view = (b: any) => ({
   moves_left: movesLeft(b), late: b.status === "held" && isLate(b),
   service_cents: serviceCents(b), late_fee_cents: lateFeeCents(b), fee_cents: b.fee_cents ?? null,
 });
+
+/** A client's answers to Evelyn's forms, checked against each form as it is now: the rows to save, or the form that's missing something. */
+const formRows = (b: any, forms: any[], responses: any[]) => {
+  const rows: any[] = [];
+  for (const f of forms) {
+    const r = responses.find((x: any) => String(x?.form_id ?? "") === f.id);
+    if (!r) return { ok: false as const, form_id: f.id };
+    const answers: Record<string, unknown> = {};
+    for (const q of f.questions) {
+      const a = r?.answers?.[q.id];
+      const v = q.type === "multi" ? (Array.isArray(a) ? a.map((x: unknown) => clip(x, 200)).filter((x: string) => q.options?.includes(x)) : [])
+        : q.type === "agree" ? a === true
+        : q.type === "yesno" ? (a === "yes" || a === "no" ? a : "")
+        : q.type === "choice" ? (q.options?.includes(String(a)) ? String(a) : "")
+        : clip(a, q.type === "long" ? 4000 : 400);
+      const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
+      if (q.required && empty) return { ok: false as const, form_id: f.id };
+      answers[q.id] = v;
+    }
+    const signedName = clip(r?.signed_name, 120), png = String(r?.signature_png ?? "");
+    if (f.sign && !signedName) return { ok: false as const, form_id: f.id };
+    rows.push({
+      booking_id: b.id, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
+      form_version: f.version ?? 1, questions: f.questions, answers, signed_name: signedName || null,
+      signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null,
+      signed_at: new Date().toISOString(),
+    });
+  }
+  return { ok: true as const, rows };
+};
 
 Deno.serve(async (req) => {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
@@ -119,7 +153,7 @@ Deno.serve(async (req) => {
 
       const price = await priceVisit(db, {
         services: Array.isArray(body.services) ? body.services.map(String) : [], date, start, email,
-        signedIn: !!signedIn, flash: !!body.flash, refCode: body.ref_code, useMember: body.use_member !== false,
+        signedIn: !!signedIn, flash: !!body.flash, offer: clip(body.offer, 40), refCode: body.ref_code, useMember: body.use_member !== false,
         reward: clip(body.reward, 20),
       });
       if (!price.ok) return json({ reason: price.reason }, 400);
@@ -163,6 +197,7 @@ Deno.serve(async (req) => {
         date, start_min: start, dur_min: price.dur_min, services: price.services,
         total_cents: price.total_cents, deposit_cents: price.deposit_cents, points_redeemed: points,
         flash: price.flash, referral_code: price.referral, source: body.source === "app" ? "app" : "web",
+        offer_id: price.offer?.id ?? null, offer_label: price.offer?.label ?? null, offer_cents: price.offer?.cents ?? 0,
         reward: points > 0 ? "points" : price.reward, reward_cents: price.reward_cents,
         membership_id: m?.id ?? null, gift_code: giftCode, gift_applied_cents: gift, credit_applied_cents: credit,
       }).select("*").single();
@@ -170,6 +205,18 @@ Deno.serve(async (req) => {
         const taken = String(error.message ?? "").includes("no_overlap") || error.code === "23P01";
         if (!taken) console.error("booking", error);
         return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
+      }
+
+      // Evelyn's forms for these services, filled in at the consent step: every required one, checked against her form now
+      const fs = formsForServices(await loadServiceSettings(db), price.services);
+      if (fs.length) {
+        const rows = formRows(b, fs, Array.isArray(body.forms) ? body.forms : []);
+        if (!rows.ok) {
+          await db.from("bookings").update({ status: "cancelled" }).eq("id", b.id).eq("status", "pending");
+          return json({ reason: "forms", form_id: rows.form_id }, 400);
+        }
+        const { error: fe } = await db.from("form_responses").upsert(rows.rows, { onConflict: "booking_id,form_id" });
+        if (fe) console.error("forms", fe);
       }
 
       // nothing due and a card already on file (a member's, or theirs when signed in): booked now
@@ -250,6 +297,8 @@ Deno.serve(async (req) => {
       const hours = await loadHours(db);
       if (!fitsHours(hours, date, start, b.dur_min)) return json({ reason: "hours" }, 409);
       if (await membersOnly(db, hours, date, norm(b.guest_email))) return json({ reason: "members_first" }, 409);
+      // an existing appointment can't be moved into one of This Week's Openings
+      if (await onOpening(db, date, start, b.dur_min)) return json({ reason: "opening" }, 409);
       try {
         if (b.google_event_id) await removeBooking(b.google_event_id);   // its own time shouldn't count against it
         if (await isBusy(date, start - 30, b.dur_min + 60)) {

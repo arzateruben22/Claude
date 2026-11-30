@@ -94,7 +94,9 @@
   };
 
   var open = function (o) {
-    var list = pending(o.services, o.ref, o.done);
+    /* collect: true (the booking's consent step): every form for these services, handed back with
+       onCollect(rows) instead of being saved, so they're saved with the booking once it's made */
+    var list = o.collect ? formsFor(o.services) : pending(o.services, o.ref, o.done), collected = [];
     if (!list.length) { if (o.onDone) o.onDone(0); return; }
     var last = document.activeElement, i = 0, sent = 0;
     var back = el("div", "vf-overlay"), box = el("div", "vf-modal");
@@ -144,13 +146,18 @@
           questions: f.questions, answers: answers, signed_name: signedName || null, signature_png: sig ? sig.png() : "",
           name: o.name || signedName || "", email: o.email || "", services: o.services || [], signed_at: new Date().toISOString() };
         var next = function () {
+          if (o.collect) {
+            collected.push(row2); sent++;
+            if (++i < list.length) show(); else { if (o.onCollect) o.onCollect(collected); close(); }
+            return;
+          }
           var all = saved().filter(function (r) { return !(r.ref && r.ref === row2.ref && r.form_id === row2.form_id); });
           all.push(row2); keep(all); sent++;
           document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
           if (++i < list.length) show(); else { box.textContent = ""; box.appendChild(el("h2", "vf-title", "All set")); box.appendChild(el("p", "vf-intro", "Thank you. Evelyn has your forms for this visit."));
             var ok = el("button", "btn btn-solid", "Done"); ok.type = "button"; ok.addEventListener("click", close); box.appendChild(ok); ok.focus(); }
         };
-        if (!LIVE || !o.token) { next(); return; }
+        if (!LIVE || !o.token || o.collect) { next(); return; }
         go.disabled = true; msg.textContent = "Saving…";
         fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", {
           method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
@@ -179,7 +186,7 @@
       var b = all[all.length - 1] || {};
       services = b.services || []; ref = b.order || ("b" + Date.now()); name = b.name || ""; email = b.email || "";
     }
-    if (ref === lastRef) return;
+    if (ref === lastRef || d.formsDone) return;
     lastRef = ref;
     setTimeout(function () {
       var view = document.querySelector(".booking-success");

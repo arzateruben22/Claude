@@ -447,7 +447,15 @@
     .st-status.is-bad { color: var(--bad); } .st-status.is-ok { color: var(--good); }
     .fl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.7rem; align-items: end; margin: 0.8rem 0 0.4rem; }
     .fl-form label { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
+    .fl-form label[hidden] { display: none; }
     .fl-form input, .fl-form select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
+    .fl-switches { display: grid; gap: 0.35rem; margin: 0.6rem 0 0.2rem; }
+    .fl-form--open .fl-svcs-wrap { grid-column: 1 / -1; }
+    .fl-svcs-h { margin: 0 0 0.35rem; font-size: 0.8rem; color: var(--ink-60); }
+    .fl-svcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem; }
+    .fl-svc-group { border: 1px solid var(--edge); border-radius: 12px; padding: 0.45rem 0.7rem; margin: 0; display: grid; gap: 0.25rem; font-size: 0.85rem; }
+    .fl-svc-group legend { font-size: 0.78rem; font-weight: 600; padding: 0 0.3rem; }
+    .fl-svc-group label { display: flex !important; align-items: center; gap: 0.35rem; color: var(--ink) !important; font-size: 0.85rem !important; }
     .fl-row { display: flex !important; justify-content: space-between; align-items: center; gap: 0.7rem; }
     /* drop shipping and stock alerts (Inventory) */
     .inv-drop { margin: 0.8rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--edge); border-radius: 14px; }
@@ -1275,15 +1283,33 @@
           <ul class="st-feed" id="st-feed"></ul>
         </div>
 
-        <!-- ── Flash openings: slow-week gaps, each with a free add-on (js/flash.js) ── -->
+        <!-- ── This week's openings: last-minute availability to fill gaps (js/flash.js) ── -->
         <div class="card" id="flash-openings">
-          <h2>Flash openings</h2>
-          <p class="sub">Slow week? Pick a time you'd like to fill. It goes on the website at 10% off until someone books it.</p>
-          <form id="flash-form" class="fl-form">
+          <h2>This week&rsquo;s openings</h2>
+          <p class="sub">Slow week or a cancellation? Add the times you'd like to fill. They show above the booking calendar on the website, each with the incentive you choose, and disappear once booked or past. Existing appointments can't be moved into them.</p>
+          <div class="fl-switches">
+            <label class="ss-check"><input type="checkbox" id="fl-on"> Show This Week&rsquo;s Openings on the website</label>
+            <label class="ss-check"><input type="checkbox" id="fl-banner"> Homepage banner (&ldquo;A few appointments are available this week&rdquo;)</label>
+          </div>
+          <form id="flash-form" class="fl-form fl-form--open">
             <label>Day<input type="date" id="fl-day"></label>
             <label>Time<select id="fl-time"></select></label>
-            <label>Treatment<select id="fl-svc"></select></label>
-            <button class="bk-export" type="submit">Add flash opening</button>
+            <label>Incentive<select id="fl-inc">
+              <option value="percent">Percent off</option>
+              <option value="dollar">Dollars off</option>
+              <option value="addon">Complimentary add-on</option>
+              <option value="price">Special price</option>
+              <option value="none">No incentive (just the time)</option>
+            </select></label>
+            <label>Percent off <input type="number" id="fl-inc-val" min="0" step="1" inputmode="decimal"></label>
+            <label hidden>The add-on<input type="text" id="fl-inc-label" maxlength="120" placeholder="Complimentary dermaplaning upgrade"></label>
+            <label>For<select id="fl-aud">
+              <option value="all">New and returning clients</option>
+              <option value="new">New clients only</option>
+              <option value="returning">Returning clients only</option>
+            </select></label>
+            <div class="fl-svcs-wrap"><p class="fl-svcs-h">Treatments this opening is for</p><div class="fl-svcs" id="fl-svcs"></div></div>
+            <button class="bk-export" type="submit">Add opening</button>
           </form>
           <p class="st-status" id="fl-msg" role="status"></p>
           <ul class="st-feed" id="fl-list"></ul>

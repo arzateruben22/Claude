@@ -807,3 +807,13 @@ alter table orders add column if not exists save_address boolean not null defaul
 alter table contacts add column if not exists ship_address jsonb;
 create or replace view shelf as select p.id, p.stock, p.price_cents, p.hidden, p.kind, p.consult, p.brand from products p;
 grant select on shelf to anon, authenticated;
+
+-- ── This Week's Openings (Nov 30 2026) ──
+-- Evelyn's openings are site_settings "openings" (_shared/openings.ts), replacing
+-- flash_slots (kept, unused, for old rows). A booking made through one keeps which
+-- opening (offer_id), the incentive in words and what it took off; an opening with
+-- a pending, held or completed booking on it is taken.
+alter table bookings add column if not exists offer_id text;
+alter table bookings add column if not exists offer_label text;
+alter table bookings add column if not exists offer_cents int not null default 0;
+create index if not exists bookings_offer on bookings (offer_id) where offer_id is not null;

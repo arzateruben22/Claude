@@ -7,6 +7,12 @@
  * deposit. Same rules as the sheet, from the same engine: Evelyn's
  * hours (js/hours.js), her days off and extra days, and what's booked.
  *
+ * New or returning (Evelyn, Nov 30 2026): the client says which first, then
+ * picks the treatment and any enhancements (a dermaplaning upgrade, a waxing
+ * add-on) before the month shows, so the open days and times are worked out
+ * for the whole appointment, add-ons and cleaning time included. A time that's
+ * one of This Week's Openings is marked with its perk.
+ *
  * When booking runs on GlossGenius (js/site-config.js), the calendar
  * steps aside for a single link to her GlossGenius page.
  */
@@ -89,7 +95,48 @@
   };
   buildSelect();
 
-  var state = { svc: "new-client-consultation", day: null, slot: null, month: null };
+  var state = { svc: "new-client-consultation", day: null, slot: null, month: null, addons: [], client: null };
+  var addonsEl = root.querySelector(".bkl-addons"), clientEls = root.querySelectorAll("[data-client]");
+  /* enhancements for a treatment: its upgraded version (e.g. with dermaplaning) or an add-on from the same menu */
+  var enhancements = function (id) {
+    var s = SVx && SVx.get(id);
+    if (!s) return [];
+    var out = [];
+    if (s.parent) SVx.all.forEach(function (o) {
+      if (o.parent === s.parent && o.id !== s.id && o.price > s.price && B.service(o.id)) out.push({ kind: "swap", id: o.id, label: (o.short || o.name).replace(/^With /, "Add "), extra: o.price - s.price });
+    });
+    SVx.all.forEach(function (o) {
+      if (o.addon && !o.ask && o.sector === s.sector && o.id !== "after-hours-facial" && B.service(o.id)) out.push({ kind: "add", id: o.id, label: o.name, extra: o.price });
+    });
+    return out;
+  };
+  var SVx = window.LUMEVINA_SERVICES;
+  var base = null;   /* the treatment picked before an upgrade swapped it */
+  var paintAddons = function () {
+    if (!addonsEl) return;
+    var list = enhancements(base || state.svc);
+    addonsEl.textContent = "";
+    addonsEl.hidden = !list.length;
+    if (!list.length) return;
+    var h = document.createElement("p"); h.className = "bkl-addons-h"; h.textContent = "Enhance your treatment (optional)";
+    addonsEl.appendChild(h);
+    list.forEach(function (e) {
+      var l = document.createElement("label"), c = document.createElement("input");
+      c.type = "checkbox";
+      c.checked = e.kind === "swap" ? state.svc === e.id : state.addons.indexOf(e.id) !== -1;
+      c.addEventListener("change", function () {
+        if (e.kind === "swap") {
+          if (c.checked) { base = base || state.svc; state.svc = e.id; } else { state.svc = base || state.svc; base = null; }
+        } else {
+          state.addons = c.checked ? state.addons.concat(e.id) : state.addons.filter(function (x) { return x !== e.id; });
+        }
+        state.slot = null;
+        paintAddons(); renderAll();
+      });
+      l.append(c, document.createTextNode(" " + e.label + " · +" + money(e.extra)));
+      addonsEl.appendChild(l);
+    });
+  };
   try { var saved = sessionStorage.getItem("lumevina_book_svc"); if (saved && B.service(saved)) state.svc = saved; } catch (e) { /* storage blocked */ }
   if (!B.service(state.svc) && select.options.length) state.svc = select.options[0].value;
   select.value = state.svc;
@@ -98,7 +145,7 @@
   var firstOpen = function () {
     var d = startOfDay(new Date());
     for (var i = 0; i <= B.ahead; i++) {
-      var info = B.day(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i), state.svc);
+      var info = B.day(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i), state.svc, state.addons);
       if (bookable(info)) return info.key;
     }
     return null;
@@ -205,7 +252,7 @@
     var days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     var focusable = null;
     for (var n = 1; n <= days; n++) {
-      var info = B.day(new Date(m.getFullYear(), m.getMonth(), n), state.svc);
+      var info = B.day(new Date(m.getFullYear(), m.getMonth(), n), state.svc, state.addons);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "cal-day is-" + info.state + (info.extra && info.state !== "out" ? " is-extra" : "") +
@@ -241,7 +288,7 @@
       for (var i = 0; i < 62; i++) {
         d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + step);
         if (d < startOfDay(new Date()) || d > lastDay()) return;
-        if (!bookable(B.day(d, state.svc))) continue;
+        if (!bookable(B.day(d, state.svc, state.addons))) continue;
         var key = keyOf(d);
         if (d.getMonth() !== state.month.getMonth()) { moveMonth(d > state.month ? 1 : -1, key); return; }
         var t = grid.querySelector('.cal-day[data-key="' + key + '"]');
@@ -279,15 +326,15 @@
       return;
     }
     whenEl.textContent = dateOf(state.day).toLocaleDateString("en-US", LONG);
-    var free = B.times(state.day, state.svc).filter(function (t) { return t.free; });
+    var free = B.times(state.day, state.svc, state.addons).filter(function (t) { return t.free; });
     if (state.slot !== null && !free.some(function (t) { return t.slot === state.slot; })) state.slot = null;
     free.forEach(function (t) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "slot-btn" + (t.flash ? " flash" : "") + (t.slot === state.slot ? " selected" : "");
-      btn.textContent = (t.flash ? "⚡ " : "") + t.time;
+      btn.textContent = (t.flash ? "✦ " : "") + t.time;
       btn.setAttribute("aria-pressed", String(t.slot === state.slot));
-      if (t.flash) btn.title = "Flash opening: 10% off this time";
+      if (t.flash) btn.title = "This week's opening" + (t.offer ? ": " + t.offer : "");
       btn.addEventListener("click", function () {
         state.slot = state.slot === t.slot ? null : t.slot;
         renderTimes();
@@ -299,7 +346,7 @@
     var note = document.createElement("p");
     note.className = "booking-open-note";
     note.textContent = free.length + (free.length === 1 ? " time" : " times") + " open" +
-      (free.some(function (t) { return t.flash; }) ? " · ⚡ the starred time is 10% off" : "");
+      (free.some(function (t) { return t.flash; }) ? " · ✦ marks one of this week's openings" + (free.filter(function (t) { return t.flash; })[0].offer ? " (" + free.filter(function (t) { return t.flash; })[0].offer + ")" : "") : "");
     timesEl.appendChild(note);
     paintGo();
   };
@@ -307,7 +354,7 @@
   var paintGo = function () {
     var inner = goBtn;
     if (state.day && state.slot !== null) {
-      var t = B.times(state.day, state.svc).filter(function (x) { return x.slot === state.slot; })[0];
+      var t = B.times(state.day, state.svc, state.addons).filter(function (x) { return x.slot === state.slot; })[0];
       goBtn.disabled = false;
       inner.textContent = "Book " + dateOf(state.day).toLocaleDateString("en-US", SHORT) + " at " + (t ? t.time : "");
     } else {
@@ -330,7 +377,7 @@
   /* everything again: on load, a new treatment, a new booking, new hours */
   var renderAll = function () {
     paintMeta();
-    if (state.day && !bookable(B.day(dateOf(state.day), state.svc))) state.day = null;
+    if (state.day && !bookable(B.day(dateOf(state.day), state.svc, state.addons))) state.day = null;
     if (!state.day) { state.day = firstOpen(); state.slot = null; }
     var sel = state.day ? dateOf(state.day) : new Date();
     if (!state.month) state.month = new Date(sel.getFullYear(), sel.getMonth(), 1);
@@ -344,13 +391,40 @@
   };
   var chooseService = function (id) {
     if (!B.service(id)) return;
-    state.svc = id;
+    state.svc = id; base = null; state.addons = [];
     select.value = id;
     try { sessionStorage.setItem("lumevina_book_svc", state.svc); } catch (e) { /* storage blocked */ }
     state.month = null;
     paintNew();
+    paintAddons();
     renderAll();
   };
+  /* new or returning: a sensible first treatment, and who the visit is for (openings can be for one or the other) */
+  var paintClient = function () { clientEls.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-client") === state.client)); }); };
+  var setClient = function (who) {
+    state.client = who;
+    paintClient();
+    if (who === "new") chooseService("new-client-consultation");
+    else if (/^new-client/.test(state.svc)) chooseService("lumevina-custom-facial");
+  };
+  clientEls.forEach(function (b) { b.addEventListener("click", function () { setClient(b.getAttribute("data-client")); }); });
+  /* signed in, or booked here before: a returning client already */
+  try { if ((window.LumevinaAccount && window.LumevinaAccount.current()) || B.hasBooked()) { state.client = "returning"; paintClient(); } } catch (e) { /* not ready */ }
+  /* returning and not signed in: a nudge to sign in so the details fill themselves */
+  var signin = root.querySelector(".bkl-signin"), ACC = window.LumevinaAccount;
+  var paintSignin = function () { if (signin) signin.hidden = !(state.client === "returning" && ACC && !ACC.current()); };
+  if (signin) signin.querySelector(".bkl-signin-go").addEventListener("click", function () { if (ACC && ACC.open) ACC.open(); });
+  var setClient0 = setClient;
+  setClient = function (who) { setClient0(who); paintSignin(); };
+  /* the two doors at the top of the booking area: first visit, or straight to the calendar */
+  document.querySelectorAll("[data-door]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      setClient(a.getAttribute("data-door"));
+      root.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  });
+  window.LumevinaBookSection = { client: setClient, focus: function () { root.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } };
   select.addEventListener("change", function () { chooseService(select.value); });
   newChips.forEach(function (b) {
     b.addEventListener("click", function () { chooseService(b.getAttribute("data-new")); });
@@ -363,7 +437,7 @@
 
   goBtn.addEventListener("click", function () {
     if (!state.day || state.slot === null) return;
-    B.open(state.svc, { dayKey: state.day, slot: state.slot });
+    B.open(state.svc, { dayKey: state.day, slot: state.slot, addons: state.addons, clientType: state.client || "" });
   });
 
   /* after-hours: she confirms those herself, so the ask goes to the Contact form */
@@ -405,5 +479,6 @@
   document.addEventListener("lumevina:availability", function () { renderAll(); });
 
   paintNew();
+  paintAddons();
   renderAll();
 })();

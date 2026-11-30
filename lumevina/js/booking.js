@@ -220,13 +220,16 @@
     return state.services.reduce(function (a, s) { return a + s.price; }, 0);
   };
 
-  /* ── Flash opening: one starred time per day at 10% off ──
-     On the site it's the ⚡ slot below; in the app the same freed
-     slots go out as push notifications (see Glow Rewards). */
+  /* ── This Week's Openings (js/flash.js) ──
+     Evelyn sets each opening by hand: a day, a time, the treatments, an
+     incentive and who it's for. The calendar no longer stars a time by
+     itself (Evelyn, Nov 30 2026: openings are hers to switch on). */
   var FLASH_OFF = 0.10;
+  var autoFlash = false;   /* the old automatic starred time, kept off */
 
   /* the day's one starred time for a session of this length, or null */
   var flashFor = function (dayKey, dur) {
+    if (!autoFlash) return null;
     var todayKey = dateKey(new Date());
     var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(dayKey);
@@ -248,12 +251,21 @@
     return flashFor(state.dayKey, totalDur());
   };
 
-  /* a flash opening Evelyn set by hand (js/flash.js) is 10% off too: it
-     holds only for the exact day and time she offered */
-  var manualFlash = function () {
-    var f = state.flashPick;
-    return !!f && f.dayKey === state.dayKey && f.slot === state.slot;
+  /* new or returning: what they chose in the Book section, else whether they've booked before (null: not known) */
+  var isNewClient = function () {
+    if (state.clientType === "new") return true;
+    if (state.clientType === "returning") return false;
+    return loadBookings().length > 0 ? false : null;
   };
+  /* the opening for this exact day and time that fits these treatments and this client:
+     its incentive applies by itself, from its card or from the regular calendar */
+  var currentOffer = function () {
+    var F = window.LumevinaFlash;
+    if (!F || rescheduleMode || state.slot === null || !state.dayKey) return null;
+    return F.match(state.dayKey, state.slot, state.services.map(function (s) { return s.id; }), isNewClient());
+  };
+  /* an opening with a perk is the visit's one promo; one with no incentive leaves their rewards free */
+  var manualFlash = function () { var o = currentOffer(); return !!o && o.incentive.type !== "none"; };
 
   var flashActive = function () {
     return state.slot !== null && (state.slot === flashStart() || manualFlash());
@@ -286,10 +298,11 @@
   var payablePrice = function () { return totalPrice() - memberCovered(); };
 
   var flashDiscount = function () {
-    return flashActive()
-      ? Math.round(payablePrice() * FLASH_OFF * 100) / 100
-      : 0;
+    var o = currentOffer();
+    if (o) return window.LumevinaFlash.discount(o, payablePrice());
+    return flashActive() ? Math.round(payablePrice() * FLASH_OFF * 100) / 100 : 0;
   };
+  var offerLabel = function () { var o = currentOffer(); return o ? window.LumevinaFlash.label(o) : ""; };
 
   /* the member's 15% off the rest of the visit: it counts as the visit's one discount
      (Evelyn, Nov 30: members earn points and use rewards, but nothing combines) */
@@ -418,6 +431,9 @@
 
   var cellSeedBusy = function (dayKey, cell) {
     if (AV) return false;   /* live: real bookings only, no sample busy times */
+    /* the demo's sample busy times never cover one of Evelyn's openings: she opened that time on purpose */
+    var F = window.LumevinaFlash;
+    if (F && F.near && F.near(dayKey, cell)) return false;
     var str = dayKey + ":c:" + cell;
     var h = 0;
     for (var i = 0; i < str.length; i++) {
@@ -495,6 +511,8 @@
   var blockFree = function (dayKey, start, dur, userSet) {
     var h = hoursOf(dayKey);
     if (!h || start < h.open || start + dur > h.close) return false;
+    /* an existing appointment can't be moved into one of This Week's Openings */
+    if (rescheduleMode && window.LumevinaFlash && window.LumevinaFlash.holds(dayKey, start, dur)) return false;
     if (overlapsLunch(start, dur, h) || overlapsBlock(dayKey, start, dur) || liveTaken(dayKey, start, dur)) return false;
     /* the appointment, plus her cleaning time before (after the last client)
        and after (before the next one) */
@@ -981,14 +999,18 @@
        scrolled to this summary (from the homepage's Start here card) */
     addRow(keyDate(state.dayKey).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }),
       fmtTime(state.slot), "sc-when");
-    state.services.forEach(function (s) {
-      addRow(s.name, pay.money(s.price));
+    state.services.forEach(function (s, i) {
+      var info = window.LUMEVINA_SERVICES && window.LUMEVINA_SERVICES.get(s.id);
+      addRow((i && info && info.addon ? "Add-on · " : "") + s.name, pay.money(s.price));
     });
+    addRow("Appointment length", totalDur() + " min", "sc-len");
     if (memberActive()) {
       addRow("Membership facial — included", "−" + pay.money(memberCovered()), "sc-member");
     }
     if (flashDiscount() > 0) {
-      addRow("⚡ Flash opening — 10% off", "−" + pay.money(flashDiscount()), "sc-flash");
+      addRow("This week’s opening — " + offerLabel(), "−" + pay.money(flashDiscount()), "sc-flash");
+    } else if (currentOffer() && offerLabel()) {
+      addRow("This week’s opening — " + offerLabel(), "Included", "sc-flash");
     }
     if (memberExtrasOff() > 0) {
       addRow("Member 15% off the rest of this visit", "−" + pay.money(memberExtrasOff()), "sc-member");
@@ -1034,7 +1056,7 @@
       if (!opts.length) { rewardsBox.hidden = true; return; }
       var n = document.createElement("p");
       n.className = "bk-rewards-note";
-      n.textContent = "This flash time is already 10% off, so your other rewards wait for your next visit.";
+      n.textContent = "This opening already has its own perk (" + (offerLabel() || "a special") + "), so your other rewards wait for your next visit.";
       rewardsBox.appendChild(n);
       return;
     }
@@ -1533,6 +1555,9 @@
     saveCardCheck.checked = false;
     if (serviceId && byId[serviceId]) {
       state.services = [byId[serviceId]];
+      /* add-ons picked in the Book section before the times showed */
+      ((pick && pick.addons) || []).forEach(function (id) { if (byId[id] && state.services.indexOf(byId[id]) === -1) state.services.push(byId[id]); });
+      state.clientType = pick && pick.clientType ? pick.clientType : null;
     } else {
       /* generic "Book now" — start empty so the client picks a service first,
          instead of defaulting to the New Client Consultation */
@@ -1545,7 +1570,8 @@
       if (typeof pick.slot === "number" &&
           blockFree(pick.dayKey, pick.slot, totalDur(), userBusyCells(pick.dayKey))) state.slot = pick.slot;
     }
-    state.flashPick = pick && pick.flash && state.slot !== null && state.slot === pick.slot && state.dayKey === pick.dayKey
+    collectedForms = null;
+    state.flashPick = pick && (pick.flash || pick.offer) && state.slot !== null && state.slot === pick.slot && state.dayKey === pick.dayKey
       ? { dayKey: pick.dayKey, slot: pick.slot } : null;
     statusEl.textContent = "";
     payStatus.textContent = "";
@@ -1895,6 +1921,7 @@
           r.j.reason === "late" ? "It's less than 24 hours away now, so moving it is charged 50% of the service. Close this and open Move it again to see the amount." :
           r.j.reason === "limit" ? "This appointment was already moved once, which is the limit online. Reply to your confirmation email and Evelyn will help." :
           r.j.reason === "saturday" ? "Saturday appointments can't be moved (see policies)." :
+          r.j.reason === "opening" ? "That time is one of this week's openings, which are for new bookings only. Pick another time." :
           r.j.reason === "hours" ? "That time isn't open. Pick another." : "It didn't move. Check your connection and try again.";
         if (r.j.reason === "slot_taken") pullBusy();
       }, function () { confirmBtn.disabled = false; statusEl.textContent = "It didn't move. Check your connection and try again."; });
@@ -1943,7 +1970,7 @@
       rows.push(["Membership facial — included", "−" + pay.money(memberCovered())]);
     }
     if (flashDiscount() > 0) {
-      rows.push(["⚡ Flash opening — 10% off", "−" + pay.money(flashDiscount())]);
+      rows.push(["This week’s opening — " + offerLabel(), "−" + pay.money(flashDiscount())]);
     }
     if (memberExtrasOff() > 0) {
       rows.push(["Member 15% off the rest of this visit", "−" + pay.money(memberExtrasOff())]);
@@ -2009,9 +2036,46 @@
     cardInput.focus();
   });
 
+  /* Evelyn's forms for these services (dashboard → Forms, js/visit-forms.js): filled in
+     here, before the deposit, and saved with the booking */
+  var collectedForms = null;
+  var formsBox = document.createElement("div");
+  formsBox.className = "booking-forms";
+  formsBox.hidden = true;
+  consentContinue.parentNode.insertBefore(formsBox, consentContinue);
+  var formsNeeded = function () {
+    var VF = window.LumevinaVisitForms;
+    return VF ? VF.formsFor(state.services.map(function (s) { return s.id; })) : [];
+  };
+  var paintForms = function () {
+    var need = formsNeeded();
+    formsBox.textContent = "";
+    formsBox.hidden = !need.length;
+    if (!need.length) return;
+    var done = collectedForms && collectedForms.length >= need.length;
+    var p = document.createElement("p");
+    p.textContent = done ? "✓ Your " + (need.length === 1 ? "form is" : need.length + " forms are") + " filled in: " + need.map(function (f) { return f.title; }).join(", ") + "."
+      : "Evelyn asks for " + (need.length === 1 ? "one form" : need.length + " forms") + " with this treatment: " + need.map(function (f) { return f.title; }).join(", ") + ".";
+    formsBox.appendChild(p);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = done ? "linklike" : "btn btn-ghost booking-forms-go";
+    b.textContent = done ? "Look over or change them" : "Fill in " + (need.length === 1 ? "the form" : "the forms");
+    b.addEventListener("click", function () {
+      window.LumevinaVisitForms.open({ services: state.services.map(function (s) { return s.id; }), collect: true,
+        name: nameInput.value.trim(), email: emailInput.value.trim(),
+        onCollect: function (rows) { collectedForms = rows; paintForms(); consentStatus.textContent = ""; } });
+    });
+    formsBox.appendChild(b);
+  };
+  /* show them whenever the consent step opens */
+  new MutationObserver(function () { if (!consentView.hidden) paintForms(); }).observe(consentView, { attributes: true, attributeFilter: ["hidden"] });
+
   /* consent gate → deposit */
   consentContinue.addEventListener("click", function () {
     var problems = [];
+    var needForms = formsNeeded();
+    if (needForms.length && !(collectedForms && collectedForms.length >= needForms.length)) problems.push("fill in your " + (needForms.length === 1 ? "form" : "forms") + " (above)");
     if (!consentTerms.checked) problems.push("agree to the treatment & policies");
     if (!consentCovid.checked) problems.push("confirm the health screening");
     var sig = consentSign.value.trim();
@@ -2133,7 +2197,17 @@
            full clinical intake is completed before the visit) */
         consent: { signature: consentSignature, signedAt: new Date().toISOString() }
       });
-      document.dispatchEvent(new CustomEvent("lumevina:booked"));
+      /* the opening is taken now; the forms filled in at the consent step belong to this booking */
+      var usedOffer = currentOffer();
+      if (usedOffer && window.LumevinaFlash) window.LumevinaFlash.claim(usedOffer.id, result.id);
+      if (collectedForms && collectedForms.length) {
+        try {
+          var fr = JSON.parse(localStorage.getItem("lumevina_form_responses")) || [];
+          collectedForms.forEach(function (r) { r.ref = result.id; r.email = emailInput.value.trim(); r.name = nameInput.value.trim(); fr.push(r); });
+          localStorage.setItem("lumevina_form_responses", JSON.stringify(fr.slice(-300)));
+        } catch (e) { /* private mode */ }
+      }
+      document.dispatchEvent(new CustomEvent("lumevina:booked", { detail: { formsDone: !!(collectedForms && collectedForms.length) } }));
       summaryEl.textContent = sessionName() + " · " + whenText() + " · " +
         fmtTime(state.slot) + " – " + fmtTime(state.slot + totalDur());
       var fiveAddon = false;
@@ -2359,6 +2433,7 @@
   };
   var REASONS = {
     slot_taken: "That time was just taken. Go back and pick another.",
+    forms: "One of the forms for this treatment is missing an answer. Go back to the sign-off step and fill it in.",
     hours: "That time isn't open any more. Go back and pick another.",
     members_first: "That Monday is for members until the Friday before. Pick another day, or book it from then.",
     time: "That time can't be booked online (it's too soon or too far ahead). Go back and pick another.",
@@ -2376,7 +2451,9 @@
       services: state.services.map(function (x) { return x.id; }),
       name: nameInput.value.trim(), email: emailInput.value.trim(),
       phone: phoneInput ? phoneInput.value.trim() : "", sms_ok: !!(smsCheck && smsCheck.checked),
-      consent: { signature: consentSignature }, flash: flashActive(), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
+      consent: { signature: consentSignature }, flash: flashActive(), offer: currentOffer() ? currentOffer().id : "",
+      client_type: state.clientType || "",
+      forms: (collectedForms || []).map(function (r) { return { form_id: r.form_id, answers: r.answers, signed_name: r.signed_name || "", signature_png: r.signature_png || "" }; }), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,
       gift_code: giftCode || "", use_member: memberUse,
       returnUrl: location.href.split(/[?#]/)[0]
@@ -2430,7 +2507,7 @@
     formView.hidden = true; consentView.hidden = true; payView.hidden = true; repickView.hidden = true;
     successView.hidden = false;
     if (window.LumevinaFX) window.LumevinaFX.burst(successView.querySelector(".success-glyph"));
-    document.dispatchEvent(new CustomEvent("lumevina:booked", { detail: { live: true, booking: v } }));
+    document.dispatchEvent(new CustomEvent("lumevina:booked", { detail: { live: true, booking: v, formsDone: !!(collectedForms && collectedForms.length) } }));
     modal.querySelector(".booking-done").focus();
   };
 
@@ -2507,14 +2584,18 @@
       return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet);
     });
   };
-  var publicDay = function (d, serviceId) {
+  /* a session's length with any add-ons picked before the times show (the Book section) */
+  var withAddons = function (s, addons) {
+    return s ? s.dur + (addons || []).reduce(function (a, id) { return a + (byId[id] ? byId[id].dur : 0); }, 0) : 0;
+  };
+  var publicDay = function (d, serviceId, addons) {
     var s = byId[serviceId];
     var kind = extraKind(d);
     var info = { date: d, key: dateKey(d), extra: !!kind, kind: kind, locked: false, count: 0, state: "open" };
     if (d < startOfDay(new Date()) || d > lastBookable()) { info.state = "out"; return info; }
     if (!hoursOf(info.key)) { info.state = "closed"; return info; }
     info.locked = kind === "monday" && lockedForVisitor(d);
-    info.count = s ? startsOpen(info.key, s.dur).length : 0;
+    info.count = s ? startsOpen(info.key, withAddons(s, addons)).length : 0;
     info.state = info.count === 0 ? "full" : info.count <= FEW_LEFT ? "few" : "open";
     return info;
   };
@@ -2526,12 +2607,14 @@
     ahead: BOOK_AHEAD_DAYS,
     day: publicDay,
     /* every start the day's hours allow, each marked free or taken */
-    times: function (key, serviceId) {
+    times: function (key, serviceId, addons) {
       var s = byId[serviceId];
       if (!s) return [];
-      var free = startsOpen(key, s.dur), fs = flashFor(key, s.dur);
-      return candidateStarts(s.dur, key).map(function (t) {
-        return { slot: t, time: fmtTime(t), free: free.indexOf(t) !== -1, flash: t === fs };
+      var dur = withAddons(s, addons), free = startsOpen(key, dur), F = window.LumevinaFlash;
+      return candidateStarts(dur, key).map(function (t) {
+        /* one of This Week's Openings at this time, for this treatment */
+        var o = F && F.match(key, t, [serviceId], null);
+        return { slot: t, time: fmtTime(t), free: free.indexOf(t) !== -1, flash: !!o, offer: o ? F.label(o) : "" };
       });
     },
     closedLabel: function () { return H ? H.closedLabel() : "Closed Sundays and Mondays"; },
