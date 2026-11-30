@@ -1142,3 +1142,182 @@ never sold"). Draft wording:
 4. **The Free Drive earnings cap** (§5.5, item 10). Recommended, so a paid car doesn't earn faster.
 5. **Owner mode in public builds** (§8, M0). Compiled out or account-gated before any real sale.
 6. **The founder window's length** if the launch calendar moves (the store doc's same question for the Founder Pack).
+
+## 13. The modelled cabin: live displays, the wheel, the seat camera, what the seat draws (Fable prompt C, 2026-11-30)
+
+The Phase 4 cockpit (`control/hypercar/phase4/OC_Hypercar_P4.blend`) bound to the game. The code is
+`src/preview/cabin-glb.ts` (`bindCabin`); it loads nothing and takes a loaded glTF scene, so the GLB car's loader
+(Phases 5 and 6, Fable prompt H) calls it with the scene it has. Until that loader exists, `src/game/vehicle/glb.ts`
+parses a `.glb` (three's GLTFLoader as an on-demand chunk) and `Game.useGlbCabin(bytes, { exterior })` attaches it:
+the proof's and the suite's way in. The code-built cockpit stays the default and the fallback
+(`PlayerCar.attachCabin(null)`). Every number below was measured from the model by `tools/cabin-probe.mjs` (rays from
+the eye, a bare three.js page) or in the built game by `tools/cabin-shots.mjs`.
+
+### 13.1 The names the game needs
+
+Kept by name through any mesh merging at export (gltfpack `-kn`); everything else may merge by material.
+
+| Node | What the game does with it |
+| --- | --- |
+| `display_cluster`, `display_centre` | Blank meshes, 0..1 UVs, extras `px`. Given a live canvas as the emissive map. |
+| `steer_column` | Turned about its column axis (the node's local +y in glTF: Blender's local Z). Children named `*shroud*` are counter-turned and stay still. |
+| `steering_rim_*` | Measured at bind, to seat the hands. |
+| `steering_shiftlight_N` | Three banks from the middle out, lit with the revs. |
+| `eye` | The seat camera's place. |
+| `OC_Hypercar_Body*` | Its triangles in the greenhouse are left out of the seat's draw (13.5). |
+| Materials named `*Glass*`, `*Ambient*`; extras `outside_only` | Not drawn from the seat; ambient strips' level by day and night; anything else to hide from the seat. |
+| Root extras `cabin_rev` | Which fit applies (13.6). Absent means 1. |
+
+### 13.2 The displays
+
+**Canvas textures, not render targets.** The readout is text and thin arcs. A 2D canvas draws it with the page's fonts
+in 0.1 to 0.2 ms here; a render target would need a glyph atlas, its own shaders and two more passes a tick, more
+programs for Ultra's warm-up to cover, and a second copy of `car-dash.ts`, all to save an upload of a third of a
+megabyte. The drawings are the code-built car's own (`hyperSlotCluster`, `hyperSlotCentre`: `hyperDash`'s 1024 × 256
+design and `hyperConsole`'s 512 × 768 screen), fitted inside each slot with square units on the real mesh, so a slot
+remodelled wider or taller never stretches the figures (the cluster mesh is 0.300 × 0.085 m, 3.51:1, for a 3.2:1
+canvas; the centre mesh 0.180 × 0.195 m, nearly square, for a 2:3 screen: it is pillarboxed until remodelled).
+
+| | High | Phone build (Low, Medium, Retro) |
+| --- | --- | --- |
+| Cluster canvas | 1024 × 320, mipmaps, 8× anisotropy | 512 × 160, bilinear, no mipmaps |
+| Centre canvas | 512 × 768, mipmaps | 256 × 384, bilinear, no mipmaps |
+| GPU memory, both | 3.8 MB | 0.7 MB (the code-built hypercar's two: 3.4 MB) |
+| Cluster looked at | 15 times a second | 8 |
+| Centre looked at | 7.5 | 4 |
+| Most uploaded | 31.5 MB/s (code-built: 45.3) | 4.2 MB/s (code-built: 18.6) |
+
+- **Redrawn only on change.** Each painter quantises what it shows (the speed in whole mph, the revs in 20 or 40 steps,
+  the tank in percent, and so on) and compares it with what it last drew.
+- **Never two in a frame.** The centre screen is looked at only on a tick the cluster is not drawn.
+- **Never from outside the seat.** `setSeatView(false)` stops both (from the chase camera they are a few pixels behind
+  dark glass). The code-built cockpit redraws from every camera; this one does not.
+- **Enough pixels.** At 393 × 852 the cluster covers 242 × 69 CSS px. Standard Low draws at pixel ratio 1 there (242
+  px across), High and Ultra at their phone cap of 1.5 (363 px): under the 512-px canvas either way, with no mipmap
+  chain to rebuild on each upload.
+- **Cost, measured here** (headless Chromium, SwiftShader, the phone sizes): a cluster redraw 0.1 to 0.2 ms median (0.8
+  max) and its upload 0.2 to 0.4 ms (1.2 max); the centre screen 0.1 to 0.2 ms and 0.4 ms (0.8 max). That is software
+  GL on a desktop CPU, not a phone. **Not measured:** a real iPhone, and the High sizes.
+- **If a phone shows an upload hitch:** upload only what changed (`renderer.copyTextureToTexture` from a small canvas:
+  the speed's box is about 31 KB at the phone size), before thinking of a render target. Not built; nothing measured
+  asks for it.
+- **The slots are modelled facing the windscreen.** Both meshes' faces point away from the driver and their UVs run
+  right to left as the driver sees them (the demo image in `p4_cluster_fix.jpg` reads mirrored). The binder puts the
+  UVs right on the four vertices and draws the displays two-sided, and reports it (`slots.*.fixed`: `u`, `back`). The
+  model should be corrected (13.6).
+
+### 13.3 The wheel and the hands
+
+- **The column.** `steer(angle)` turns `steer_column` by PlayerCar's drawn wheel angle (the steering ratio up to
+  `WHEEL_KNEE` 0.8 rad, easing into `WHEEL_MAX` 1.05), positive to the left. The axis is checked against the eye at
+  bind (it points at the driver here: 0.98 along the line from the hub to the eye); a model with it reversed is turned the other way. Measured in the game:
+  0.585 rad asked, 0.585 turned, both ways; the shroud's world rotation unchanged.
+- **The hands.** They are meshed round `spec.ts`'s rim and grip it at 32° and 148°. The modelled rim is a 0.38 × 0.28 m
+  squircle and does not pass there: under each hand it runs 13 mm further out (11.3 mm across, 6.7 mm up, 1.6 mm toward
+  the driver) and is turned 9.7°. `bindCabin` measures that from the rim meshes' vertices (the centreline and its
+  direction about each grip's angle) and `buildDriverArms({ grip })` moves and turns each hand to it (`GripFit`,
+  `hands.ts`: the bind pose is untouched, so the skin is the same mesh). The arms' group goes where the model's hub and
+  tilt put `spec.ts`'s wheel (0.070, −0.078, 0.043 m and 0.2° here).
+- **What the fit cannot do.** The rim's section under the hands is 20.4 × 19.0 mm (half thickness, across × along the
+  axis); the fingers are curled round 20.0 × 25.0. So the thumb lies 6 mm over the rim's face and the fingertips 6 mm
+  behind it: not seen from the seat, seen from a close camera. The model's rim should take the hands' section at the
+  grips (13.6).
+
+### 13.4 The seat camera
+
+The model's eye is (−0.30, 0.955, −0.02) m in the game's axes. The code-built hypercar's is (−0.27, 1.01, 0.0) with a
+nudge of (0, 0.01, −0.12): 5.5 cm higher, 3 cm nearer the centre, and its wheel's hub 0.36 m under the camera where the
+model's is 0.235 m under its eye. The modelled cabin was built round its own eye, so the game uses it:
+`PlayerCar.attachCabin` takes the eye from the model and the nudge, landscape pitch, field of view and near plane from
+the model's fit (`CABIN_FITS`), in place of `car-shape`'s `seatOffset`, `eyeNudge`, `seatPitchL` and `seatFov`; they come
+back when the cabin is dropped.
+
+**The cluster.** How much of it the eye sees (rays from the eye to a 32 × 12 grid on the display):
+
+| | Seen | What covers the rest |
+| --- | --- | --- |
+| As modelled | 37 % | The rim's carbon top lies across its middle. |
+| Raised 2 cm with its hood (the README's first option) | 45 % | Its lower half is still behind the rim. |
+| The code-built camera's nudge, 1 cm up and 12 cm forward (the second option) | 35 % | Nearer the wheel, the rim covers more. |
+| Both | 53 % | |
+| **7 cm down and 1.7 cm toward the driver, no hood (the fit)** | **86 %** | The paddles over its lower corners, the rim's corners over its top corners. |
+| The wheel 5.6 cm lower instead | 92 % | Only its hood. |
+
+Neither of the two options offered works, and no eye does: the cluster would be clear over the rim only from 1.40 m,
+above the roof. It sits 7.7 cm above the line from the eye through the wheel's upper opening and 4.5 cm below the line
+over the rim. **Decision: lower the cluster into the wheel's upper opening**, where both of the owner's references show
+it (`interior.png` and `wheel.png` read it through the wheel, between the rim's top and the hub, the paddles at its
+lower corners). Lowering the wheel instead shows a little more, but puts the cluster over the rim, which is not the
+reference. The cluster then stands 1.1 cm over the column's shroud and 2.5 cm proud of the dash's face; the dash's roll
+behind it is its brow, so the hood goes.
+
+**The nudge: none.** Forward loses the cluster again. Up, there is no room: the headliner's nearest point is 8.5 cm from
+the eye (up and to the left), and 3 cm higher it would be 5.6 cm. A near plane's corner is near × √(1 + tan²(v/2)(1 +
+aspect²)) from the camera: at the game's 0.05 m that is 7.6 cm on a phone held upright (a 92° view) and 9.2 cm on a 16:9
+screen (74°), so a view tipped up at the roof would cut into the headliner there. The modelled cabin's near plane is
+0.045 m (6.8 and 8.3 cm). The landscape pitch (−0.24 rad) and field of view (+3°) are the code-built
+hypercar's: the hub sits whole in the frame and the horizon about a third of the way down (`proof/seat_desktop.jpg`).
+
+**The centre screen** is inside its own bezel's box and behind the dash's skin as modelled: 0 % seen from anywhere. 7 cm
+toward the driver it stands 1.6 cm proud of the dash at its top edge and the driver sees 70 % of it (the rest is behind
+the wheel's right side).
+
+### 13.5 What the seat draws: occlusion and the near plane
+
+From the eye, as modelled, the windscreen is a slit from 6° below the horizon to 4 to 7° above it. The "crumpled canopy
+frame" is the TRELLIS body's open ring under the Phase 2a glass hull: double-walled, its inner faces front-facing to
+the driver and 0.19 to 0.45 m from the eye, from 7° above the horizon up. No near plane removes it (the rim is 0.42 m
+away, the cluster 0.5 m), and back-face culling does not either.
+
+The rules, all from the seat only (`setSeatView(true)`; the chase, hood and film cameras draw the car whole):
+
+1. **The canopy glass is not drawn** (as the code-built car's is not).
+2. **The seat cut.** The body's triangles whose centres lie in the greenhouse (|x| < 0.85 m, above 0.80 m, from the
+   cowl at z −0.86 to the bulkhead at 0.80) and in the footwell's far end are left out of the draw range: 16,268 of
+   183,688. The index buffer is reordered once at bind, kept triangles first, so the body is one draw call from
+   outside as before and one shorter draw call from the seat; no shader, no clipping planes, nothing compiled. The
+   windscreen then opens from the dash to the headliner's front edge, about 20° above the horizon ahead.
+3. **The liner.** The cabin is not a closed shell, and from inside the body's outer skin is back-facing and culled, so
+   every gap showed the road going by. From the seat the cut body is drawn once more, back faces only, unlit
+   near-black: whatever the trim leaves open shows the dark inside of the body. One more draw call of that mesh from
+   the seat; with LODs it is the smallest one's job (apply `seatCut` to that mesh too).
+4. **Panels where the model has none** (the fit's `panels`): the footwell's front, a wall behind the pedals and a lid
+   up to the dash's lower edge. Flat black; to be modelled.
+5. **The trim's share of the sky's reflection is 0.3.** Glossy black a hand's width from the eye mirrored the sky and
+   the ground as blue and tan bands (the code-built cabin's rough trim is turned down by day the same way).
+6. **The near plane is the cabin's fit's** (`PlayerCar.seatNear`, 0.045 m here; the other cars keep 0.05), and the
+   rule for any change to the eye or the headliner: nothing nearer the seat camera than the near plane's corner at the
+   widest seat view (13.4's formula: 6.8 cm on a phone held upright and 8.3 cm on a 16:9 screen at 0.045).
+
+**What still shows** (frames in `control/hypercar/phase4/proof/`): there are no A-pillars or header from the seat, only
+the headliner's edge and its side curtains; jagged body leftovers by the left A-pillar's foot and at the right edge of
+a 16:9 frame; the door mirror is the TRELLIS one. Those are modelling (13.6).
+
+### 13.6 The fit, and what the model owes (cabin_rev 2)
+
+`CABIN_FITS[1]` is the list of what the binder does to the model as accepted on 2026-11-30. Each line is to be done in
+the model (`build_p4.py`), after which the root carries `cabin_rev = 2` and rev 2's fit moves and hides nothing:
+
+1. `display_cluster` 7 cm down, 1.7 cm toward the driver; `cockpit_binnacle_hood` removed (or made a low brow on the
+   dash's roll).
+2. Both display meshes turned to face the driver, their UVs left to right as the driver reads.
+3. `display_centre` out of the dash (7 cm toward the driver, or the dash recessed round it), 2:3 (0.13 × 0.195 m), its
+   bezel round it, not over it.
+4. `cockpit_mirror` up out of the road (it hangs 1 cm above eye height on the horizon), or none, as the code-built
+   hypercar has none.
+5. The rim's section at the grips (32° ± 16° and 148° ± 16°) 40 × 50 mm, across × along the axis (`spec.ts` `rimA`,
+   `rimB`); its path is free, the hands follow it.
+6. A firewall and footwell front; A-pillar and header trim (13.5, specified under "Opus queue" in the handoff).
+7. The body's greenhouse ring split off as its own object with `outside_only = 1` (then the seat cut's boxes go).
+
+### 13.7 For Phase 6 (Fable prompt H)
+
+- Call `car.attachCabin(scene, { exterior: true })` once the GLB is in; it rebinds by itself when the car is rebuilt
+  (a quality change) and lets go on another car. `bindCabin` is safe to call again on the same scene.
+- With `exterior`, the code-built body and wheels are only hidden. Nothing spins or steers the model's wheels or
+  drives its lamps: that is H's coupling. The sun's shade on the arms still uses the code-built cabin's openings.
+- `glb.ts` is the loader's place: add the meshopt decoder, the cache and the LODs there. The loader chunk is 43 KB,
+  loaded on first use; the page's entry script grew 45 KB (4,125 to 4,170 KB), most of it three's classes the
+  loader imports.
+- Draw calls: the dev export keeps every object (about 200 nodes). Merge by material at export and keep the names in
+  13.1; the cockpit's budget is 90 calls (`spec.ts`).

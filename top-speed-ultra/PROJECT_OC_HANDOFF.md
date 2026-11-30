@@ -339,6 +339,8 @@ Fable's job, the design plus the hard code:
     -Z, Y up). The collision box equals cars.ts halfL 2.36 / halfW 1.02.
 (4) The export recipe: bake the procedural materials (texture-guided body paint, carbon box projection, hex mesh) to
     glTF PBR textures, then gltfpack (free, npm) with meshopt.
+The cabin half exists (Fable prompt C, done 2026-11-30): read PROJECT_OC_HYPERCAR.md section 13 first, 13.1 (the names to
+keep through gltfpack) and 13.7 (attachCabin, glb.ts as the loader's place, the seat cut and liner on each LOD) above all.
 Write the design with numbers into PROJECT_OC_HYPERCAR.md, then implement (2) and (3) in code. Hand the bake, the LOD
 export scripts, renders, Playwright phone/desktop screenshots and suite runs to an 'opus' agent or the Opus queue.
 Proof: the gpu-mem run on the exported LODs; npm run build && npm test -- --only=boot,render,phone; before/after
@@ -348,30 +350,12 @@ in PROJECT_OC_PROGRESS.md, put the remaining steps under "Opus queue" in PROJECT
 "Fable part done: switch back to Opus 5.5 (new chat)", and stop. No further Fable turns or agents.
 ```
 
-#### Fable prompt C: the hypercar cockpit, live displays and seat camera
+#### Fable prompt C: the hypercar cockpit, live displays and seat camera (done 2026-11-30)
 
-```
-Project OC, top-speed-ultra/, branch claude/hypercar-3d. Read CLAUDE.md and control/hypercar/phase4/README.md (the
-cockpit's leftovers list) and phase3/README.md. Prerequisite: Fable prompt H's loader path exists, or design this to
-plug into it.
-Fable's job:
-(1) Live instruments with nothing baked. Draw the display_cluster (1024x320) and display_centre (512x768) slots as
-    CanvasTexture or render-target emissive maps from the existing instrument code (src/game/vehicle/Instruments.ts,
-    Cockpit.ts, the CockpitState feed: speed, rpm, gear, limiter, handling, tank, tcs/abs). Redraw only on change, at a
-    capped rate. Budget it on the phone.
-(2) The steering wheel: drive steer_column about its local Z with PlayerCar's drawn wheel angle (WHEEL_KNEE/WHEEL_MAX),
-    and the driver's hands on the new rim (src/preview/hands*.ts).
-(3) The seat camera: reconcile the GLB eye (0.30, -0.02, 0.955 in Blender, which is (-0.30, 0.955, -0.02) in game axes)
-    with car-shape's seatOffset/eyeNudge/seatPitchL. Decide between raising the cluster about 2 cm and the camera
-    nudge, so the cluster shows over the rim top as in owner-ref-2026-11-15/interior.png.
-(4) Occlusion and near-plane rules for the cabin: the crumpled TRELLIS canopy frame seen through the windscreen. Either
-    specify a black trim panel for an Opus agent to model, or flag it as manual modeling.
-Proof: Playwright seat-view screenshots at 393x852@3 and desktop against interior.png and wheel.png, the displays
-updating at speed, and npm test -- --only=boot,render,phone. Free tools only.
-STOP RULE: when this is done, or the rest is routine or Fable isn't needed: log in PROJECT_OC_PROGRESS.md, put the
-remaining steps under "Opus queue" in PROJECT_OC_HANDOFF.md, tell me in one line "Fable part done: switch back to
-Opus 5.5 (new chat)", and stop. No further Fable turns or agents.
-```
+Done on `claude/hypercar-3d` (progress log, 2026-11-30; the design is `PROJECT_OC_HYPERCAR.md` section 13). Don't run
+it again. What it left is under "Opus queue" ("OC Hypercar: the modelled cabin, after Fable prompt C"). It ran before
+prompt H, so it carries the least of H's loader it needed (`src/game/vehicle/glb.ts`, `Game.useGlbCabin`,
+`PlayerCar.attachCabin`): prompt H builds on those (section 13.7) rather than beside them.
 
 #### Fable prompt K: OC Chad, a GLB character with rig and integration
 
@@ -962,6 +946,68 @@ PROJECT_OC_PROGRESS.md.
 ```
 
 ## Opus queue (routine items waiting for a daytime session)
+
+### OC Hypercar: the modelled cabin, after Fable prompt C (2026-11-30; branch `claude/hypercar-3d`)
+
+Read `PROJECT_OC_HYPERCAR.md` section 13 and `control/hypercar/phase4/README.md` ("In the game") first. The cabin binds
+and runs in the game behind `Game.useGlbCabin` (dev and suite only; the code-built cockpit is the default). What is
+left is modelling to numbers, and routine checks. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
+`control/hypercar/source/OC_Hypercar_Master.blend`.
+
+**1. The model, to cabin_rev 2** (`control/hypercar/phase4/scripts/build_p4.py`, then a new blend beside P4; Blender
+axes: +X the driver's side, front at −Y, Z up; game (x, y, z) = Blender (−x, z, y)):
+1. `display_cluster`: 7 cm down and 1.7 cm toward the driver (Blender: z −0.07, y +0.017), so its corners are
+   (0.15 / 0.45, −0.475, 0.725) and (0.15 / 0.45, −0.505, 0.805). Remove `cockpit_binnacle_hood`, or make it a brow no
+   higher than the dash's roll behind the cluster.
+2. Both display quads facing the driver (normal toward +Y) with UV (0,0) at the driver's lower left: build each as
+   left-bottom, right-bottom, right-top, left-top **as the driver sees it** (the driver's left is Blender +X).
+3. `display_centre`: 2:3, 0.13 × 0.195 m, proud of the dash's skin by at least 5 mm over its whole face (as modelled it
+   is behind the dash and inside its bezel; the game moves it 7 cm toward the driver meanwhile). Its bezel a frame
+   round it, behind its face.
+4. `cockpit_mirror`: off the horizon. From the eye (0.30, −0.02, 0.955) its lower edge must be at least 12° above
+   level, or leave it out (the code-built hypercar has none).
+5. The rim: at the grips (wheel-frame angles 16° to 48° and 132° to 164° from 3 o'clock) an elliptical section
+   40 mm across (in the wheel's plane) by 50 mm along the column's axis (`src/preview/spec.ts` `rimA`, `rimB`), blended
+   into the present 38 mm round tube elsewhere. The path stays as it is; the hands follow it.
+6. Close the cabin: a firewall behind the pedals (about y −1.02, floor to z 0.46, |x| ≤ 0.56) and a lid from its top
+   back up to the dash's lower edge (y −0.83, z 0.40); panels beside the door cards down to the sills.
+7. **The windscreen's trim** (black Alcantara, `OC_Alcantara_Black`; objects `cockpit_header`, `cockpit_pillar_L`,
+   `cockpit_pillar_R` under `cockpit`; at most 600 triangles together). The game no longer draws the body's ring from
+   the seat, so the trim is what frames the glass:
+   - Header: a rail across the cabin on the headliner's front edge (y −0.18), 10 mm inside the glass hull
+     (`OC_Hypercar_Glass`), 50 to 60 mm deep fore and aft, with the ice-blue strip (`cockpit_headliner_ambient`) on its
+     lower edge. From the eye its lowest point must be at least 20° above level everywhere within 30° of straight ahead.
+   - A-pillars: one each side from the dash's top corner at the cowl to the header's end, its centreline 10 mm inside
+     the glass hull's side edge at twelve stations along y (take the hull's outermost point at each station's height
+     on the straight line between the two ends), 35 to 45 mm wide, rounded.
+   - Accept with `node tools/cabin-probe.mjs --glb=<full export>` (the fan: each pillar at most 4° of azimuth wide at
+     any elevation; nothing but glass within 15° of straight ahead from 3° below level to 18° above) and the frames
+     from `node tools/cabin-shots.mjs --glb=<full export>` beside `owner-ref-2026-11-15/interior.png`.
+8. Split the body's greenhouse ring into its own object with the custom property `outside_only = 1` (faces of
+   `OC_Hypercar_Body` whose centres are inside |x| < 0.85, z > 0.80, y from −0.86 to 0.80, Blender axes), and delete
+   the TRELLIS leftovers in the footwell (|x| < 0.56, z 0.15 to 0.84, y −1.02 to −0.78).
+9. Set `OC_Hypercar['cabin_rev'] = 2`. In `src/preview/cabin-glb.ts`, `CABIN_FITS[2]` then keeps only what still holds
+   (no moves, no hides, no panels; drop the cut boxes once step 8 is in the export). Re-export
+   (`scripts/export_dev.py`), replace `tests/fixtures/oc-hypercar-p4-cabin.glb`, and update the suite check's `rev`.
+10. Already on this list from the first pass: thinner or dimmer door-card ambient strips; seat and wheel detail.
+
+**2. Checks** (after 1, and once now for the record where marked):
+- `npm run build && npm test -- --only=render --check="modelled cabin"`; then `--only=boot,render,phone`.
+- `node tools/cabin-shots.mjs --glb=<full export>`: new sheets into `control/hypercar/phase4/proof/` (the sheet
+  script is in the progress entry). Show the owner the phone frame beside `interior.png`.
+- Not measured yet: a redraw's cost at the High sizes (1024 × 320, 512 × 768: run cabin-shots with quality High saved);
+  `tests/gpu-mem.mjs` with the whole car attached; **the owner's iPhone** (frame rate with the cabin, and whether a
+  display upload hitches: section 13.2 says what to do if it does).
+
+**3. Small code, routine** (`src/game/vehicle/PlayerCar.ts`, `src/preview/cabin-glb.ts`):
+- The sun's shade on the arms still uses the code-built cabin's glass openings (`buildSunOccluder`): give a modelled
+  cabin its own quads (the windscreen, the side windows) from the glass hull.
+- The arms' `room` (0.14 m) is the code-built tub's: the modelled door card's face is 0.24 m from the driver's
+  centreline; check the left elbow at full lock in `proof/steer.jpg`'s view and set it.
+- The suite's phone group has no modelled-cabin check yet: add the render group's check at 390 × 844 once rev 2 is in.
+
+**Fable-class, not for this list:** how the GLB car's body, wheels and lamps couple to PlayerCar, the LODs and the
+loader (Fable prompt H). The cabin's side of it is written down in section 13.7.
 
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 

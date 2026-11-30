@@ -24,6 +24,7 @@ import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './worl
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
+import { parseGlb } from './vehicle/glb';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
@@ -2556,7 +2557,8 @@ export class Game {
       this.camera.quaternion.slerpQuaternions(this.camFrom.q, this.wantQ, t);
     } else { this.camera.position.copy(this.wantP); this.camera.quaternion.copy(this.wantQ); }
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
-    this.camera.near = (view === 'chase' || view === 'cinematic') && !lookBack ? 0.15 : 0.05;
+    // (the seat's near plane is the car's: a modelled cabin's fit may bring it in, cabin-glb CABIN_FITS)
+    this.camera.near = (view === 'chase' || view === 'cinematic') && !lookBack ? 0.15 : (view === 'cockpit' || view === 'free') && !lookBack ? this.car.seatNear : 0.05;
   }
 
   // the top safe area as a fraction of the stage's height, from the --sa-t the HUD lays itself out by (styles.css; the
@@ -2600,6 +2602,16 @@ export class Game {
   private skyCopies = 0;
   skyCheck = '';                       // what checkSkyCopy found ('' before the third copy), for tests
   get skyMode(): 'copy' | 'direct' { return this.skyDirect ? 'direct' : 'copy'; }
+  // The OC Hypercar's modelled cabin from a .glb's bytes: the proof's and the suite's way in until the GLB car's own
+  // loader lands (PROJECT_OC_HYPERCAR.md, Phase 6; vehicle/glb.ts is its seam). The code-built cockpit stays the default
+  // and comes back with null. exterior: the file carries the whole car, shown in place of the code-built body (static
+  // wheels and lamps: proof frames only). Resolves to whether a modelled cabin is on.
+  async useGlbCabin(buf: ArrayBuffer | null, o: { exterior?: boolean } = {}) {
+    if (!buf) { this.car.attachCabin(null); return false; }
+    const scene = await parseGlb(buf);
+    return this.car.attachCabin(scene, o) && !!this.car.cabinInfo;
+  }
+
   // the fallback on or off; also the test hook (window.__game.setSkyFallback(true), or ?skyfallback=1 at load). The stage
   // carries data-sky="direct" so the frame turns see-through and square for it (styles.css)
   setSkyFallback(on: boolean) {

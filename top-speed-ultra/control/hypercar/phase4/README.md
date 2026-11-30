@@ -40,3 +40,33 @@ close).
   a black trim panel over the A-pillars and header.
 - The ambient strips on the door cards read thick and bright; thin them or lower their emission.
 - Manual modeling flagged: seat and wheel detail (hand-sculpted bolsters, rim grip shaping) for close-ups.
+
+## In the game (2026-11-30, Fable prompt C): bound, with findings for the model
+
+The cabin is bound to the game by `src/preview/cabin-glb.ts`; the design and every number are in
+`PROJECT_OC_HYPERCAR.md`, section 13. Proof frames are in `proof/` (the game's seat view at 393 × 852 @3 and on a
+desktop beside `interior.png` and `wheel.png`, the cluster live at two speeds, the wheel turned both ways).
+`scripts/export_dev.py` is the dev export (no bake, no LODs); `tests/fixtures/oc-hypercar-p4-cabin.glb` is its
+cabin-only output, the suite's fixture.
+
+**The two leftovers that were decisions:**
+- *The cluster behind the rim's top.* Neither option works: raised 2 cm the eye sees 45 % of it, with the camera
+  nudge 35 %, with both 53 % (37 % as modelled). Lowered 7 cm and brought 1.7 cm toward the driver it reads through
+  the wheel's upper opening, 86 % seen, the paddles over its lower corners, as both references show it. The game does
+  that at bind time until the model does.
+- *The crumpled canopy frame.* It is the TRELLIS body's open ring under the glass hull, and as modelled it leaves a
+  windscreen 10 to 13° tall from the eye. From the seat the game leaves that ring's triangles out of the draw and lines
+  the body's inside in black; a trim panel is specified in the handoff's Opus queue.
+
+**Found while binding (the model's to correct; the game works round each for now, `CABIN_FITS[1]`):**
+1. Both display meshes face the windscreen, with UVs right to left as the driver reads (the demo image above is
+   mirrored in `p4_cluster_fix.jpg`).
+2. `display_centre` is inside its bezel's box and behind the dash's skin: not seen from any seat. Its mesh is
+   0.18 × 0.195 m for a 2:3 screen.
+3. `cockpit_mirror` hangs 1 cm above eye height, on the horizon across the road to the right.
+4. The cabin is not closed: nothing ahead of the pedals, no A-pillars or header, gaps beside the door cards.
+5. The rim's tube is 38 mm round; the driver's hands are curled round 40 × 50 mm.
+6. The eye is 0.43 m from the wheel's hub and 0.25 to 0.30 m ahead of where a driver in that seat would have his eyes
+   (the seat's back is at y 0.34 to 0.45 at shoulder height). It works as a game camera; the seats could come forward.
+7. The glass exports opaque: the "clear from inside" is a Blender node the glTF exporter drops. The game hides the
+   glass from the seat.

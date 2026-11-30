@@ -4001,6 +4001,79 @@ await group('render', async (use) => {
     expect(end.n === drove, `${end.n - drove} programs compiled on the View cycle (${cams.join(', ')}): ${JSON.stringify(end.after)}`);
     return `loading ${fmt(loadS)} s (warm-up ${at.warm.ms} ms: ${at.warm.textures} textures, programs ${at.warm.programs.join(' → ')}, views ${at.warm.views.join(', ')}); ${at.n} programs before control, 0 in ${end.f - at.f} frames after it (to ${end.mph} mph, View: ${cams.join(', ')})`;
   });
+
+  // The OC Hypercar's modelled cabin (src/preview/cabin-glb.ts), bound from the fixture (the cabin alone, a dev export of
+  // control/hypercar/phase4/OC_Hypercar_P4.blend: phase4/scripts/export_dev.py), inside the code-built body. The code-built
+  // cockpit is the default and the fallback: the check ends on it.
+  await check('modelled cabin (GLB): the two display slots show the live readout the right way round, redrawn on change at a capped rate and never from outside; the column turns with the wheel; the hands are fitted to its rim; the code-built cockpit comes back', async () => {
+    const b64 = readFileSync(path.join(ROOT, 'tests', 'fixtures', 'oc-hypercar-p4-cabin.glb')).toString('base64');
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
+    const r = await game(page, async (b64) => {
+      const g = window.__game, V = g.camera.position.constructor, out = {};
+      g.setPaused(false); g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit'); g.fastForward(4, {}, 30);
+      const before = { eye: g.car.eye.position.toArray(), dash: !!g.car.interior.group.userData.dash.main };
+      const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      out.on = await g.useGlbCabin(u8.buffer);
+      const c = g.car.cabinInfo; if (!c) return out;
+      const phone = g.car.config.quality !== 'high', k = phone ? 0.5 : 1;
+      out.rev = c.rev; out.eye = g.car.eye.position.toArray().map((v) => +v.toFixed(3)); out.px = [c.slots.cluster?.px, c.slots.centre?.px]; out.want = [[1024 * k, 320 * k], [512 * k, 768 * k]];
+      out.fixed = [c.slots.cluster?.fixed.join('+'), c.slots.centre?.fixed.join('+')];
+      // the right way round, measured on the mesh, not asked of the binder: seen from the eye, u runs to the right and
+      // v (glTF: down the image) runs down, on both slots
+      out.round = Object.values(c.slots).map((s) => {
+        const p = s.mesh.geometry.attributes.position, uv = s.mesh.geometry.attributes.uv, pts = [];
+        s.mesh.updateWorldMatrix(true, false);
+        for (let i = 0; i < p.count; i++) pts.push({ w: new V().fromBufferAttribute(p, i).applyMatrix4(s.mesh.matrixWorld), u: uv.getX(i), v: uv.getY(i) });
+        const eye = g.car.eye.getWorldPosition(new V()), mid = pts.reduce((a, q) => a.add(q.w), new V()).multiplyScalar(1 / pts.length);
+        const up = new V(0, 1, 0).transformDirection(g.car.body.matrixWorld), right = mid.clone().sub(eye).cross(up).normalize();
+        let su = 0, sv = 0;
+        for (const q of pts) { const d = q.w.clone().sub(mid); su += d.dot(right) * (q.u - 0.5); sv += d.dot(up) * (q.v - 0.5); }
+        return su > 0 && sv < 0;
+      });
+      // the readout: what the cluster shows against the physics, through the game's own frame feed (one step of each)
+      g.sendHud(); g.car.updateCockpit(1, { delta: 0, rpm: g.phys.rpm, gear: g.phys.gear, auto: true, limiter: false, speed: Math.abs(g.phys.vx), throttle: 0.4, brake: 0, tank: g.hyper.tank, tcs: g.phys.tc, abs: g.phys.abs });
+      const sh = g.car.interior.group.userData.dash.main.shown, p = g.phys;
+      out.shown = { mph: sh.mph, gear: sh.gear }; out.phys = { mph: String(Math.round(Math.abs(p.vx) * 2.236936)), gear: p.gear < 0 ? 'R' : p.gear === 0 ? 'N' : String(p.gear) };
+      // the cap: two seconds of 60 Hz frames with the speed changing every frame. The cluster at most `rate` times a
+      // second, the centre screen at most half that, never both in one frame; nothing at all with the readout held,
+      // or from outside the seat
+      g.setPaused(true);
+      const rate = phone ? 8 : 15, d = () => [c.slots.cluster.painter.draws, c.slots.centre.painter.draws];
+      const run = (n, vary) => { const d0 = d(); let both = 0; for (let i = 0; i < n; i++) { const a = d(); if (vary) c.setInstruments({ mph: 40 + i, tripMi: i / 10, rpmFrac: (i % 40) / 50, kw: i * 7, kwMax: 1500 }); c.update(1 / 60); const b = d(); if (b[0] - a[0] + b[1] - a[1] > 1) both++; } const d1 = d(); return { cluster: d1[0] - d0[0], centre: d1[1] - d0[1], both }; };
+      out.rate = rate; out.live = run(120, true); out.held = run(120, false);
+      c.setSeatView(false); out.outside = run(120, true); c.setSeatView(true);
+      // the column: half a radian to the left, read off the 12 o'clock stripe about the axis; the shroud doesn't turn
+      const turnOf = () => {
+        const col = c.wheel, st = col.getObjectByName('steering_stripe_12'); if (!st) return null;
+        col.updateWorldMatrix(true, true); st.geometry.computeBoundingBox();
+        const inv = c.group.matrixWorld.clone().invert(), q = st.geometry.boundingBox.getCenter(new V()).applyMatrix4(st.matrixWorld).applyMatrix4(inv).sub(c.hub);
+        const x = new V(0, 1, 0).cross(c.axis).normalize(), y = c.axis.clone().cross(x);
+        return Math.atan2(-q.dot(x), q.dot(y));
+      };
+      const shroud = c.wheel.getObjectByName('steering_column_shroud'), Q = c.wheel.quaternion.constructor, sq = () => { c.wheel.updateWorldMatrix(true, true); return shroud ? shroud.getWorldQuaternion(new Q()).toArray().map((v) => +v.toFixed(4)).join(',') : ''; };
+      const s0 = sq(), t0 = turnOf(); c.steer(0.5); out.turn = +(turnOf() - t0).toFixed(3); out.shroudStill = sq() === s0; c.steer(0);
+      out.axisToDriver = +c.axis.dot(c.eye.clone().sub(c.hub).normalize()).toFixed(2);
+      // the hands: a fit per hand, mirrored, the grip moved outward by under 3 cm and turned by under 20 degrees
+      out.grip = c.grip && { dx: [c.grip.right.dx, c.grip.left.dx].map((v) => +v.toFixed(4)), dy: +c.grip.right.dy.toFixed(4), turn: [c.grip.right.turn, c.grip.left.turn].map((v) => +v.toFixed(3)) };
+      out.armsAtHub = +g.car.arms.group.position.distanceTo(c.armsAt).toFixed(4);
+      // and back
+      await g.useGlbCabin(null);
+      out.back = { cabin: !!g.car.cabinInfo, dash: !!g.car.interior.group.userData.dash.main, shown: g.car.interior.group.visible, eye: g.car.eye.position.toArray().every((v, i) => Math.abs(v - before.eye[i]) < 1e-6), arms: g.car.arms.group.quaternion.w === 1 };
+      g.setPaused(false);
+      return out;
+    }, b64);
+    expect(r.on && r.rev === 1, `the cabin did not bind: ${JSON.stringify(r)}`);
+    expect(JSON.stringify(r.px) === JSON.stringify(r.want), `the slots' canvases ${JSON.stringify(r.px)}, expected ${JSON.stringify(r.want)}`);
+    expect(r.round.length === 2 && r.round.every(Boolean), `a display reads mirrored or upside down from the eye: ${JSON.stringify(r.round)} (the binder fixed ${JSON.stringify(r.fixed)})`);
+    expect(r.shown.mph === r.phys.mph && r.shown.gear === r.phys.gear, `the cluster shows ${JSON.stringify(r.shown)}, the car is at ${JSON.stringify(r.phys)}`);
+    expect(r.live.cluster >= 4 && r.live.cluster <= r.rate * 2 + 1 && r.live.centre >= 2 && r.live.centre <= r.rate + 1 && r.live.both === 0, `2 s of changing speed: ${JSON.stringify(r.live)} at a cap of ${r.rate}/s`);
+    expect(r.held.cluster + r.held.centre <= 1 && r.outside.cluster + r.outside.centre === 0, `redraws with nothing changing ${JSON.stringify(r.held)}, from outside ${JSON.stringify(r.outside)}`);
+    expect(Math.abs(r.turn - 0.5) < 0.01 && r.shroudStill && r.axisToDriver > 0.5, `the column: 0.5 rad asked, ${r.turn} turned, shroud still ${r.shroudStill}, axis to the driver ${r.axisToDriver}`);
+    expect(r.grip && r.grip.dx[0] > 0 && Math.abs(r.grip.dx[0] + r.grip.dx[1]) < 1e-3 && Math.hypot(r.grip.dx[0], r.grip.dy) < 0.03 && Math.abs(r.grip.turn[0]) < 0.35 && Math.abs(r.grip.turn[0] + r.grip.turn[1]) < 1e-2 && r.armsAtHub < 1e-6, `the hands' fit: ${JSON.stringify(r.grip)}, arms off the hub frame by ${r.armsAtHub} m`);
+    expect(Math.abs(r.eye[0] + 0.3) < 0.002 && Math.abs(r.eye[1] - 0.955) < 0.002 && Math.abs(r.eye[2] + 0.02) < 0.002, `the seat camera at ${JSON.stringify(r.eye)}, the model's eye is (-0.30, 0.955, -0.02)`);
+    expect(!r.back.cabin && r.back.dash && r.back.shown && r.back.eye && r.back.arms, `the code-built cockpit did not come back whole: ${JSON.stringify(r.back)}`);
+    return `rev ${r.rev}, slots ${JSON.stringify(r.px)} (the binder fixed ${r.fixed.join(' / ')}); shows ${r.shown.mph} mph gear ${r.shown.gear}; 2 s changing: cluster ${r.live.cluster}, centre ${r.live.centre} draws (cap ${r.rate}/s), held ${r.held.cluster + r.held.centre}, outside 0; column ${r.turn} rad for 0.5; grip ${(Math.hypot(r.grip.dx[0], r.grip.dy) * 1000).toFixed(1)} mm out, ${(r.grip.turn[0] * 180 / Math.PI).toFixed(1)} deg`;
+  });
 });
 
 // The condensed HUD (HUD_POV_SPEC 5): what the driving HUD covers and where, in the page. HUD_SEL are the readouts and
