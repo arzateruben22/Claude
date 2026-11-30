@@ -909,3 +909,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: Factor Five Lash/Brow Growth Serum now has its product photo plus the ingredients infographic as a second photo. The infographic carries Factor Five's own wording (e.g. "supports the appearance of stronger, thicker lashes", "prostaglandin-free · hypoallergenic · dermatologist tested"), so Evelyn should approve it before launch.
 
 - 2026-11-30: Added product photos for GlyMed Plus Restoring Fulvic Elixir and Hydrating Lip Balm (both still out of stock).
+
+- 2026-11-30: Booking section trimmed: removed the intro paragraphs, the GlossGenius/new-client notice box and the "New here? Start with" chips. The heading, treatment picker, calendar and times are unchanged.
