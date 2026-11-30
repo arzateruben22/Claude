@@ -10321,3 +10321,17 @@ the OC family body.
   - M2b, the oxblood/ivory/bronze cabin, the two-tone wheel, dials and toggles;
   - butterfly door pivots (a new system for the code-built cars), queued;
   - M2c, the pack's store-car entry.
+
+## 2026-11-30 ~1:30 AM PT: Scarlatta Crimson, a body of its own (WIP, not accepted)
+
+The owner, on M2a: "It looks similar to our OC hypercar". The Crimson is moved onto the Corsa's coupé body (lower
+roof, roof in paint, slim lamps, a bigger side intake, a rounder tail and nose, fuller haunches), keeping the big wing,
+twin centre tips, paint, bronze wheels, pinstripes and Y lamps. `car-body.ts` gets a shared `yLampPods` helper for
+both tails; the GT and the Corsa are unchanged.
+
+- **Judged from the renders** (`control/scarlatta/m2a-repair-wip/`): it no longer reads as the OC Hypercar, but on
+  the code-built body it looks like a boxy 1990s supercar (slab sides, a box-cut side intake, a square nose), not the
+  Crimson's sculpted shape. The options are in that folder's README; the recommendation is a real 3D model through
+  the GLB pipeline (Fable prompt H).
+- **Tests:** `npm run build` passed, then `npm test -- --only=render`: 1 FAIL, the Founder Edition light-wake sweep
+  (frame timing under load). It passes alone (`--check=wake`: 2/2). The hypercar's code path is unchanged.
