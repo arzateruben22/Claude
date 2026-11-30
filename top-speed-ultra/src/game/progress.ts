@@ -347,6 +347,10 @@ export class Progress {
 
   // ------------------------------------------------------------------ cash spent
   hasAccess(venue: string) { return !MEMBERSHIPS[venue] || this.s.access.includes(venue); }
+  /** a members-only venue's guest pass (owner, 2026-11-29): your first visit is free, so you see what the membership buys;
+   *  the passport counts the visit as you walk in, so the second time the door asks. A guest earns no marketer cash */
+  guestPass(venue: string) { return !!MEMBERSHIPS[venue] && !this.s.access.includes(venue) && this.pass(venue).visits === 0; }
+  canEnter(venue: string) { return this.hasAccess(venue) || this.guestPass(venue); }
   /** join a venue that asks for cash (once): why-not text, or null */
   buyAccess(venue: string): string | null {
     const m = MEMBERSHIPS[venue]; if (!m) return 'No membership there';

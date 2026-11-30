@@ -117,10 +117,11 @@ export function VenueMembership({ game, venue, onChange }: { game: Game; venue: 
   useTick();
   const m = MEMBERSHIPS[venue], pr = game.progress; const [msg, setMsg] = useState('');
   if (!m || game.ownerMode || pr.hasAccess(venue)) return null;
-  const cash = Math.floor(game.profile.p.credits), can = cash >= m.price;
+  const cash = Math.floor(game.profile.p.credits), can = cash >= m.price, guest = pr.guestPass(venue);
   return (
-    <div className="pg" data-pg="membership" role="group" aria-label={`${m.name} membership`}>
+    <div className="pg" data-pg="membership" data-guest={guest ? 'true' : undefined} role="group" aria-label={`${m.name} membership`}>
       <h3>{m.name}: members only</h3>
+      {guest && <small><b>Your first visit is free</b>: a guest pass for tonight. Get out and walk in; after that, entry is the membership.</small>}
       <small>One-time entry, {m.price.toLocaleString()} cash, yours for good. You have {cash.toLocaleString()} cash. Cash is earned by driving; it is never sold.</small>
       <button type="button" className="pg-btn" disabled={!can} onClick={() => { const e = pr.buyAccess(venue); setMsg(e ?? `Welcome to ${m.name}`); game.profile.save(); onChange?.(); }}>Join · {m.price.toLocaleString()} cash</button>
       {!can && <small>{(m.price - cash).toLocaleString()} more cash to go.</small>}

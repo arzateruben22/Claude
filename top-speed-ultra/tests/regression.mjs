@@ -7466,10 +7466,16 @@ await group('economy-hyper', async (use) => {
 // Vega & Vinnie's: the cash membership at Get out, then the passport while you walk (a page of its own: a venue's build is slow)
 await group('economy-venue', async (use) => {
   const { page } = await use({ settings: { start: 'I-405 North', time: 'sunset' } });
-  await check('economy: Vega & Vinnie\'s asks a 1,200 cash membership before Get out (Join takes the cash once)', async () => {
+  await check('economy: Vega & Vinnie\'s asks a 1,200 cash membership before Get out (the first visit a free guest pass; Join takes the cash once)', async () => {
     await drive(page, 'Free Drive');
     await game(page, () => { const g = window.__game; g.profile.p.credits = 1000; g.placeCar(g.net.paths[124], 200, 0, 0); window.__arr = g.arriveVenue(); });
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
+    // never visited: the guest pass (owner, 2026-11-29): the panel says the first visit is free and Get out may go ahead
+    const guest = await game(page, () => { const g = window.__game, pr = g.progress, m = document.querySelector('[data-pg="membership"]'); return { visits: pr.pass('stoppage').visits, guest: pr.guestPass('stoppage'), enter: pr.canEnter('stoppage'), member: pr.hasAccess('stoppage'), flag: m?.dataset.guest, free: /first visit is free/.test(m?.textContent ?? '') }; });
+    expect(guest.visits === 0 && guest.guest && guest.enter && !guest.member && guest.flag === 'true' && guest.free, `the guest pass: ${JSON.stringify(guest)}`);
+    // the guest pass used (one visit on the passport): the door asks for the membership
+    await game(page, () => { window.__game.progress.pass('stoppage').visits = 1; });
+    await page.waitForFunction(() => !document.querySelector('[data-pg="membership"]')?.dataset.guest, null, { timeout: 20000 });
     const gate = await game(page, () => { const g = window.__game, m = document.querySelector('[data-pg="membership"]'); return { arrived: window.__arr, member: !!m, text: m?.textContent ?? '', join: m?.querySelector('button')?.disabled, venue: g.venue()?.name }; });
     expect(gate.arrived && gate.member && /members only/.test(gate.text) && /1,200 cash/.test(gate.text) && gate.join === true && /200 more cash/.test(gate.text), JSON.stringify(gate));
     await page.waitForTimeout(3000);
@@ -7478,13 +7484,13 @@ await group('economy-venue', async (use) => {
     expect(said.toasts === 0 && said.notes === 1, `the arrival note is not shown once: ${JSON.stringify(said)}`);
     await ECON_VIEW(page, 'econ-membership-1280x720.png');
     const refused = await page.evaluate(() => window.__game.getOut());
-    expect(refused === false, 'Get out went ahead without a membership');
-    await game(page, () => { window.__game.profile.p.credits = 1500; });
+    expect(refused === false, 'Get out went ahead without a membership after the guest visit');
+    await game(page, () => { const g = window.__game; g.progress.pass('stoppage').visits = 0; g.profile.p.credits = 1500; });   // (the next check counts this visit as the first)
     await page.waitForFunction(() => { const b = document.querySelector('[data-pg="membership"] button'); return b && !b.disabled; }, null, { timeout: 20000 });
     await page.locator('[data-pg="membership"] button').click();
     const joined = await game(page, () => ({ cash: window.__game.profile.p.credits, has: window.__game.progress.hasAccess('stoppage'), gone: !document.querySelector('[data-pg="membership"]') }));
     expect(joined.has && joined.cash === 300, JSON.stringify(joined));
-    return `refused at 1,000 ("200 more cash"), Get out refused; at 1,500 Join took 1,200 once (300 left), member ${joined.has}`;
+    return `guest pass on the first visit ("first visit is free"); after it, refused at 1,000 ("200 more cash"), Get out refused; at 1,500 Join took 1,200 once (300 left), member ${joined.has}`;
   });
   await check('economy: at Vega & Vinnie\'s the passport stamps the first visit, each spot, sitting and ordering, counts only active time, and pays Road Points and marketer cash', async () => {
     const out = await page.evaluate(() => window.__game.getOut());

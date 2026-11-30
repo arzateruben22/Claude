@@ -3105,12 +3105,15 @@ export class Game {
   async getOut(): Promise<boolean> {
     const vs = this.venueState;
     if (!vs || vs.phase !== 'parked' || this.paused) return false;
-    // Vega & Vinnie's asks a one-time cash membership (owner mode skips it); the HUD's Join button buys it
-    if (!this.settings.owner && !this.progress.hasAccess(vs.vr.venue.id)) {
+    // Vega & Vinnie's asks a one-time cash membership (owner mode skips it; the first visit is a free guest pass); the
+    // HUD's Join button buys it
+    const vid = vs.vr.venue.id, guest = !this.settings.owner && this.progress.guestPass(vid);
+    if (!this.settings.owner && !this.progress.canEnter(vid)) {
       const m = MEMBERSHIPS[vs.vr.venue.id];
       this.ev.toast(`${m.name} is members only: ${m.price.toLocaleString()} cash for a lifetime entry. Join from the Get out panel`, 'info');
       return false;
     }
+    if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info'); }
     vs.phase = 'leaving'; this.navNow();
     this.audio.thump(3);                                          // the door
     await fade(true);
