@@ -127,7 +127,7 @@
     P(KX, "All Day Glow Vitamin Ser…", 41, 0, "More", { draft: true, inv: "ALL DAY GLOW VITAMIN SER…", slug: "all-day-glow-vitamin-ser" }),
     P(KX, "CICA Home Care Sheet Ma…", 60, 4, "More", { draft: true, inv: "CICA HOME CARE SHEET MA…", slug: "cica-home-care-sheet-ma" }),
     P(DM, "Dermathod Med Shield E…", 64, 5, "More", { draft: true, inv: "DERMATHOD MED SHIELD E…", slug: "med-shield-e" }),
-    P(DM, "Dermathod Priming Peel…", 50, 4, "More", { draft: true, inv: "DERMATHOD PRIMING PEEL…", slug: "priming-peel" }),
+    P(DM, "Dermathod Priming Peel Booster", 50, 3, "More", { inv: "DERMATHOD PRIMING PEEL…", slug: "priming-peel", photo: "img/products/dermathod-priming-peel-booster.webp", photos: ["img/products/dermathod-priming-peel-booster-2.webp", "img/products/dermathod-priming-peel-booster-3.webp"], size: "30 individual pads", about: "PHA & LHA peeling pads." }),
     P(SV, "SIV Biome Balancing Ser…", 79, 2, "More", { draft: true, inv: "SIV BIOME BALANCING SER…", slug: "biome-balancing-ser" }),
     P(CI, "Lip Renewing Hydrator - Hibiscus", 16, 4, "More", { inv: "LIP RENEWING HYDRATOR - HIBISCUS", slug: "lip-renewing-hydrator-hibiscus", photo: "img/products/circadia-lip-renewing-hydrator-hibiscus.webp", photos: ["img/products/circadia-lip-renewing-hydrator-hibiscus-2.webp", "img/products/circadia-lip-renewing-hydrator-hibiscus-3.webp"], size: "0.4 fl oz / 12 ml", checked: "Evelyn gave the name (Hibiscus) and the count, Nov 28." }),
     P(CI, "Lip Renewing Hydrator - Naked", 16, 2, "More", { inv: "LIP RENEWING HYDRATOR - NAKED", slug: "lip-renewing-hydrator-naked", photo: "img/products/circadia-lip-renewing-hydrator-naked.webp", photos: ["img/products/circadia-lip-renewing-hydrator-naked-2.webp", "img/products/circadia-lip-renewing-hydrator-naked-3.webp"], size: "0.4 fl oz / 12 ml", checked: "Evelyn gave the name (Naked) and the count, Nov 28." }),
@@ -140,7 +140,7 @@
     asOf: "2026-11-28",
     /* the moment this count was entered: a count a browser saved before it is the previous recount and gives way to this
        one; one typed after it stands (js/inventory.js). Set it to now whenever the counts here change. */
-    countedAt: "2026-11-28T03:27:10Z",
+    countedAt: "2026-11-30T01:17:30Z",
     brands: [FR, GM, MX, CI, FF, KX, DM, SV],
     /* in routine order: cleanse, tone, treat, moisturize, protect */
     categories: ["Cleansers", "Toners & mists", "Serums", "Acne & spot care", "Moisturizers", "Eye care", "Sun care", "Masks", "Supplements", "More"],
