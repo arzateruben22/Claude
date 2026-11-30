@@ -26,7 +26,7 @@ import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
 import type { CarBody } from '../../preview/car-body';
 import { CarId, shapeFor, rearR, seatOffset } from '../../preview/car-shape';
-import { EYE, WHEEL_AT } from '../../preview/spec';
+import { EYE, WHEEL_AT, WHEEL_TILT } from '../../preview/spec';
 import type { Car3dModel } from './car3d/model';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
@@ -105,6 +105,10 @@ export class PlayerCar {
   private cabin: GlbCabin | null = null;
   private built: Cockpit | null = null;
   private cabinSrc: { root: THREE.Object3D; exterior: boolean } | null = null;
+  // the game's own steering wheel on a modelled cabin's column (owner, 2026-11-30: the original wheel looks better than
+  // the modelled one): the code-built cockpit it is borrowed from (the one kept hidden under the cabin, or one built
+  // only to lend it: `owned`, freed with the cabin), where its mount stood there, and its paddles
+  private wheelDonor: { ck: Cockpit; owned: boolean; at: THREE.Vector3; paddles: THREE.Object3D | null } | null = null;
   private arms: DriverArms | null = null;
   private mats: Record<string, THREE.Material> = {};
   private outsideParts: THREE.Object3D[] = [];
@@ -225,9 +229,10 @@ export class PlayerCar {
   private bindCabinNow(c: CarConfig) {
     const src = this.cabinSrc;
     if (!src || !this.interior || this.model || shapeFor(c.car).interior !== 'hyper') return false;
-    const cab = bindCabin(src.root, { quality: c.quality });
+    const donor = this.interior;
+    const cab = bindCabin(src.root, { quality: c.quality, gameWheel: this.lendWheel(donor, false) });
     this.restoreCabinLight();
-    this.built = this.interior; this.built.group.visible = false;
+    this.built = donor; this.built.group.visible = false;
     for (const m of this.built.mirrors) m.active = false;
     this.cabin = cab; this.interior = cab; this.body.add(src.root);
     if (src.exterior) { if (this.exterior) this.exterior.visible = false; for (const w of this.wheels) w.steer.visible = false; }
@@ -238,10 +243,24 @@ export class PlayerCar {
     cab.steer(this.wheelAngle);
     return true;
   }
+  // the code-built cockpit's steering wheel (its mount and its paddles), handed to a modelled cabin's binder
+  private lendWheel(ck: Cockpit, owned: boolean) {
+    const paddles = ck.group.getObjectByName('paddleW') ?? null, at = ck.wheel.position.clone();
+    this.wheelDonor = { ck, owned, at, paddles };
+    return { wheel: ck.wheel, paddles, frame: new THREE.Matrix4().makeRotationX(WHEEL_TILT).setPosition(at) };
+  }
+  // ...and taken back when the cabin goes: onto its own cockpit as it stood, or freed with a cockpit built to lend it
+  private returnWheel() {
+    const d = this.wheelDonor; this.wheelDonor = null;
+    if (!d) return;
+    if (d.owned) { disposeGeometry(d.ck.wheel); if (d.paddles) disposeGeometry(d.paddles); disposeGeometry(d.ck.group); return; }
+    d.ck.group.add(d.ck.wheel); d.ck.wheel.position.copy(d.at); d.ck.wheel.rotation.set(WHEEL_TILT, 0, this.wheelAngle);
+    if (d.paddles) { d.paddles.matrix.identity(); d.paddles.matrixAutoUpdate = true; d.paddles.position.set(0, 0, 0); d.paddles.quaternion.identity(); d.paddles.scale.set(1, 1, 1); d.ck.group.add(d.paddles); }
+  }
   private dropCabin() {
     const cab = this.cabin;
     if (!cab) return false;
-    cab.dispose(); this.cabin = null;
+    cab.dispose(); this.cabin = null; this.returnWheel();
     if (this.model) { this.interior = this.model.cockpit; return true; }   // (the GLB car's own cabin: the model stays on)
     cab.group.parent?.remove(cab.group);
     this.interior = this.built; this.built = null;
@@ -318,11 +337,15 @@ export class PlayerCar {
     // bind is driven as modelled: blank displays, the HUD keeping its speed and gear.
     this.seatNear = 0.05;
     try {
-      const cab = bindCabin(m.body, { quality: c.quality, wheel: m.cockpit.wheel });
+      // (the game's own wheel on its column: a code-built cockpit is built for its wheel alone and never shown; the
+      // rest of it is never drawn, so nothing of it reaches the GPU)
+      const lender = buildCockpit({ car: c.car, paint: c.paint, quality: c.quality, mirrors: 'env', body: false, edition: c.edition });
+      lender.group.visible = false;
+      const cab = bindCabin(m.body, { quality: c.quality, wheel: m.cockpit.wheel, gameWheel: this.lendWheel(lender, true) });
       this.cabin = cab; this.interior = cab;
       this.eyeNudge.set(...cab.fit.eyeNudge); this.eye.position.copy(m.eye).add(this.eyeNudge);
       this.seatPitchL = cab.fit.seatPitchL; this.seatFov = cab.fit.seatFov; this.seatNear = cab.fit.near;
-    } catch (e) { this.cabin = null; this.interior = m.cockpit; console.warn('car3d: the cabin is drawn as modelled', e); }
+    } catch (e) { this.cabin = null; this.interior = m.cockpit; this.returnWheel(); console.warn('car3d: the cabin is drawn as modelled', e); }
     this.stats.carMs = Math.round(performance.now() - t); this.stats.cockpitMs = 0;
   }
 
@@ -725,6 +748,8 @@ export class PlayerCar {
       d.gx = -(s.ay ?? 0) / 9.81; d.gy = (s.ax ?? 0) / 9.81;
       this.interior.setInstruments?.(d);
       this.interior.update?.(dt);
+      // (a modelled cabin with the game's wheel: the wheel's dials and shift lights run from the cockpit it came from)
+      if (this.cabin && this.wheelDonor) { this.wheelDonor.ck.setInstruments?.(d); this.wheelDonor.ck.update?.(dt); }
     }
     this.arms?.setWheelAngle(this.wheelAngle, s.paused ? 0 : dt);
   }

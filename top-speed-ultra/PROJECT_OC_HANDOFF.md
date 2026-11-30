@@ -960,26 +960,28 @@ and runs in the game: inside the GLB car when its flag is on (section 13), and f
 to numbers, and routine checks. Do it with, or after, the GLB car's own queue entry below: both end in a new export. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
 `control/hypercar/source/OC_Hypercar_Master.blend`.
 
-**Stop: the owner's verdict on the modelled cockpit (2026-11-30, late, after seeing revision 2 on the test link):** "tbh
-it looks garbage and our original cockpit / steering wheel was looking better". He is right about what it is: the
-modelled cabin is a block model (about 20,000 triangles of boxes and tubes), and the code-built cockpit and luxury wheel
-(`src/preview/cockpit.ts`, `wheel-sport.ts`) were tuned to the same references over weeks. **Do no more modelling on this
-cabin until he has answered what he wants instead** (asked the same night; `PROJECT_OC_DECISIONS.md`, 2026-11-30,
-decision 2 is reopened by this). The game itself never changed: the main link plays the original cockpit.
+**The owner's verdict on the modelled cockpit (2026-11-30, late, shown revision 2 on the test link):** "tbh it looks
+garbage and our original cockpit / steering wheel was looking better". Asked what he wanted, he chose **keep improving
+the model**. Done the same night (`PROJECT_OC_HYPERCAR.md` 14.8; the phase 4 README, "Revision 3"): the game's own
+steering wheel and trim materials on the modelled cabin, and the seat's geometry brought to the original's. The test
+link is at that state (version 4). **Next is his look at it**; don't model further before he has said what still
+bothers him.
 
 **The owner's test link for this:** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB ("OC Hypercar Cockpit Test"), first
-published 2026-11-30 at his request and republished the same night with revision 2. To republish it after a change:
+published 2026-11-30 at his request and republished the same night up to revision 3. To republish it after a change:
 export and pack the tiers (`control/hypercar/phase5/scripts/export_glb.py <blend> <dir> --tiers 1,2`, then `pack.mjs
-<dir> <out>`; revision 2's are kept in `control/hypercar/phase5/probe-r2/`), copy the manifest and the `.glb` files to
+<dir> <out>`; revision 3's are kept in `control/hypercar/phase5/probe-r3/`), copy the manifest and the `.glb` files to
 `public/car3d`, run `VITE_CAR3D_DEFAULT=1 npm run build`, give `dist/artifact.html` the title "OC Hypercar Cockpit
 Test", publish to that link, then take `public/car3d` out and rebuild. Never to the main link. Ask him whether the new
-cockpit showed there (an oval wheel with a three-point star): if it was the old one, the viewer refused WebAssembly
-and the GLB car fell back (`window.__game.car3d.why` says).
+cockpit showed there (a header arc with an ice-blue line across the top of the windscreen, an A-pillar at the left):
+if it was the old cockpit, the viewer refused WebAssembly and the GLB car fell back (`window.__game.car3d.why` says).
 
-**1. The model.** Revision 2 is done (`control/hypercar/phase4/OC_Hypercar_P4r2.blend`, `scripts/build_p4r2.py`; the
-phase's README, "Revision 2"): the cluster and the centre screen re-seated and facing the driver, no hood or mirror, a
-firewall, a header and seat-only A-pillars, white leather, the rim's section, `cabin_rev = 2`, the suite's fixture.
-**Work from `OC_Hypercar_P4r2.blend` now**, including the GLB car's bake below. What is left, after the owner has
+**1. The model.** Revisions 2 and 3 are done (`control/hypercar/phase4/OC_Hypercar_P4r3.blend`; `scripts/build_p4r2.py`
+then `build_p4r3.py`; the phase's README): the cluster and the centre screen re-seated and facing the driver, no hood
+or mirror, a firewall, a header and seat-only A-pillars, white leather, a smooth headliner, the seat's geometry as the
+original cockpit's, `cabin_rev = 3`, the suite's fixture. **Work from `OC_Hypercar_P4r3.blend` now**, including the
+GLB car's bake below. In the game the wheel and the trim's materials are the game's own (14.8), so the model's wheel
+and its materials' looks no longer matter; its wheel can leave the export. What is left, after the owner has
 looked at the test link (ask him which of these matter to him before modelling):
 1. The dash: the reference's two-tier shape, its ice-blue line under the top roll running into the doors, the white
    leather flowing in from the door cards (today a plain loft with a white wing each end).

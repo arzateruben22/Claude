@@ -5,10 +5,20 @@
 // steering wheel is already on a pivot (o.wheel); and PlayerCar.attachCabin, a raw export inside the code-built car
 // (the suite's fixture and the proof frames).
 //
-//   bindCabin(root, { quality, wheel? }): GlbCabin      a Cockpit (cockpit.ts) and the seat's facts
+//   bindCabin(root, { quality, wheel?, gameWheel? }): GlbCabin      a Cockpit (cockpit.ts) and the seat's facts
 //     wheel: a pivot whose rotation.z steers, inside a mount at the hub with the wheel's frame (x right, y up in the
 //       wheel's plane, z along the column toward the driver): car3d/model.ts makes one and moves the wheel's meshes
 //       under it. Without it the model's own steer_column node is turned
+//     gameWheel: the game's own steering wheel in place of the model's (owner, 2026-11-30, of the modelled cockpit:
+//       "our original cockpit / steering wheel was looking better"): the code-built luxury wheel's mount (cockpit.ts:
+//       rim, hub, spokes, thumb pads, the two live dials, the shift lights) and its paddles, lent by PlayerCar from a
+//       code-built cockpit. It goes on the model's column, the model's own wheel is not drawn, and the hands hold it
+//       as they were made to (no fit).
+//
+// The trim's materials are the game's too (TRIM below): the model's flat exported colours give way, by material name, to
+// the same Alcantara, carbon weave, leathers and metals the code-built hypercar's cabin wears (car-mats, the same
+// cached materials and textures), with the box-projected UVs and the baked occlusion attribute those materials read
+// written onto the model's meshes at bind.
 //
 // What it binds, and the names it needs kept through any mesh merging at export (gltfpack -kn):
 //   display_cluster, display_centre   blank flat meshes (extras px: [w, h]; the node itself or the first mesh under it).
@@ -54,6 +64,7 @@
 // And the fit's panels: flat black quads where the model has none yet (rev 1: the footwell's front).
 import * as THREE from 'three';
 import * as DS from './car-dash';
+import * as M from './car-mats';
 import { GRIP, WHEEL_AT, WHEEL_TILT, rimAt, rimA, rimB } from './spec';
 import type { Cockpit } from './cockpit';
 import type { GripFit } from './hands';
@@ -174,7 +185,39 @@ export function seatCut(mesh: THREE.Mesh, boxes: Box[], frame: THREE.Object3D) {
   return { kept: nk / 3, cut: nd / 3, set: (seat: boolean) => g.setDrawRange(0, seat ? nk : Infinity) };
 }
 
-export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high'; wheel?: THREE.Object3D } = {}): GlbCabin {
+/** the game's steering wheel lent to a modelled cabin: its mount (the wheel's frame; its children turn), its paddles (a
+ *  mesh in the lender's car frame, fixed to the car) and `frame`, the mount's place in that car frame */
+export interface GameWheel { wheel: THREE.Object3D; paddles: THREE.Object3D | null; frame: THREE.Matrix4 }
+// The trim, by the model's material names: the code-built hypercar cabin's own materials (cockpit.ts 'hyper': the same
+// arguments, so the same cached materials). Ambient lines and stitch tubes keep the model's own emissive materials.
+const TRIM: [RegExp, (q: 'phone' | 'high') => THREE.Material, boolean][] = [
+  [/alcantara/i, (q) => M.alcantara(q, 0x2c2c2f), true],
+  [/carbon/i, (q) => M.carbon(q, 0.04, { tint: 0x5a6068, env: 0.22, cc: 0.22, weave: 3 }), true],
+  [/leather_white/i, (q) => M.leather(q, 0xd4d7dc, { tile: 0.12, sheen: 0.45 }), true],
+  [/leather_black/i, (q) => M.leather(q, 0x2f2f32, { perforated: true, tile: 0.09, worn: true }), false],
+  [/glossblack/i, () => M.gloss(), false],
+  [/alumini?um/i, (q) => M.brushed(q, 0xc6cace), false],
+  [/chrome/i, () => M.chrome(0.08), false],
+];
+// what those materials read from a mesh: UVs box-projected in the car's frame (10 cm a unit, car-kit boxUV) and a
+// baked occlusion float per vertex. The occlusion here is a plain one for a cabin: darker toward the floor and
+// forward under the dash, lighter up by the glass.
+function trimAttributes(mesh: THREE.Mesh, m: THREE.Matrix4) {
+  const g = mesh.geometry, p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute | undefined;
+  if (!p || !n) return false;
+  const uv = new Float32Array(p.count * 2), ao = new Float32Array(p.count), P = new THREE.Vector3(), N = new THREE.Vector3();
+  const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    P.fromBufferAttribute(p, i).applyMatrix4(m); N.fromBufferAttribute(n, i).transformDirection(m);
+    const ax = Math.abs(N.x), ay = Math.abs(N.y), az = Math.abs(N.z);
+    if (ax >= ay && ax >= az) { uv[i * 2] = P.z / 0.1; uv[i * 2 + 1] = P.y / 0.1; } else if (ay >= az) { uv[i * 2] = P.x / 0.1; uv[i * 2 + 1] = P.z / 0.1; } else { uv[i * 2] = P.x / 0.1; uv[i * 2 + 1] = P.y / 0.1; }
+    ao[i] = (0.42 + 0.58 * sm(0.2, 0.8, P.y)) * (0.75 + 0.25 * sm(-1.0, -0.55, P.z)) * (0.88 + 0.12 * Math.max(0, N.y));
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
+  return true;
+}
+
+export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high'; wheel?: THREE.Object3D; gameWheel?: GameWheel | null } = {}): GlbCabin {
   const q = o.quality ?? 'high', high = q === 'high';
   root.updateMatrixWorld(true);
   const named = (n: string) => root.getObjectByName(n) ?? null;
@@ -207,7 +250,9 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
   if (!pivot && eye && axis.dot(eye.clone().sub(hub)) < 0) { sign = -1; axis.negate(); }
   const fixed = pivot ? [] : col.children.filter((c) => /shroud/i.test(c.name) || c.userData?.fixed).map((c) => ({ o: c, p: c.position.clone(), q: c.quaternion.clone() }));
   const tq = new THREE.Quaternion();
+  let host: THREE.Object3D | null = null;                       // what turns the game's own wheel, when one is lent (below)
   const steer = (a: number) => {
+    if (host) { host.rotation.z = a; return; }
     if (pivot) { pivot.rotation.z = a; return; }
     col.quaternion.copy(q0).multiply(tq.setFromAxisAngle(AX, sign * a));
     tq.invert();
@@ -271,7 +316,9 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
     }
     return { fit: { dx: c.x - g.x, dy: c.y - g.y, dz: c.z, turn }, section: [(r1 - r0) / 2, (z1 - z0) / 2] };
   };
-  const gR = gripOf(GRIP.right.deg), gL = gripOf(GRIP.left.deg);
+  // (with the game's own wheel on the column the hands hold what they were made for: no fit, nothing measured)
+  const gw = o.gameWheel ?? null;
+  const gR = gw ? null : gripOf(GRIP.right.deg), gL = gw ? null : gripOf(GRIP.left.deg);
   const grip = gR && gL ? { right: gR.fit, left: gL.fit } : null;
   const rim = gR && gL ? { section: { right: gR.section, left: gL.section }, spec: [rimA(GRIP.right.deg * D), rimB(GRIP.right.deg * D)] as [number, number] } : null;
 
@@ -336,17 +383,31 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
       if (!c2) { c2 = mm.clone(); c2.name = mm.name; const sm = c2 as THREE.MeshStandardMaterial; if ('envMapIntensity' in sm) sm.envMapIntensity *= fit.env; copies.set(mm, c2); mats.push(c2); }
       return c2;
     };
+    // the game's own trim for a material name it knows (shared, cached: never changed or disposed here), with what it
+    // reads written on the mesh; else the model's material, as above
+    const lib = new Map<string, THREE.Material | null>();
+    const trimFor = (mm: THREE.Material) => {
+      if (lib.has(mm.name)) return lib.get(mm.name)!;
+      const hit = TRIM.find(([re]) => re.test(mm.name));
+      const made = hit ? hit[1](q) : null;
+      if (made && hit![2]) made.side = THREE.DoubleSide;           // (lofted sheets: the dash, the headliner; the code-built cabin sets the same)
+      lib.set(mm.name, made); return made;
+    };
+    const dress = (m: THREE.Mesh) => {
+      lent.push({ mesh: m, was: m.material });
+      const one = (mm: THREE.Material) => { const t = trimFor(mm); return t && trimAttributes(m, rel(m, root)) ? t : copy(mm); };
+      m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
+    };
     const seen = new Set<THREE.Mesh>();
     root.traverse((c) => {
       if (!fit.trim.test(c.name)) return;
       c.traverse((x) => {
         const m = x as THREE.Mesh; if (!m.isMesh || seen.has(m) || /^live-/.test((m.material as THREE.Material).name ?? '')) return;
-        seen.add(m); lent.push({ mesh: m, was: m.material });
-        m.material = Array.isArray(m.material) ? m.material.map(copy) : copy(m.material);
+        seen.add(m); dress(m);
       });
     });
     // (the wheel's meshes, when a caller's pivot carries them outside the model's own column node)
-    if (pivot) pivot.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh || seen.has(m)) return; seen.add(m); lent.push({ mesh: m, was: m.material }); m.material = Array.isArray(m.material) ? m.material.map(copy) : copy(m.material); });
+    if (pivot) pivot.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh || seen.has(m)) return; seen.add(m); dress(m); });
   }
 
   // ---- the shift lights: three banks from the middle out
@@ -402,6 +463,24 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
     root.add(pm); made.push(pm);
   }
 
+  // ---- the game's own steering wheel on this column (o.gameWheel): the model's wheel is not drawn; the lent mount goes
+  // on the caller's pivot, or on one made here at the hub with the wheel's frame; its paddles, a mesh in the lender's car
+  // frame, are carried from the lender's column onto this one
+  const unseen: THREE.Object3D[] = [];
+  let ownMount: THREE.Object3D | null = null;
+  if (gw) {
+    if (pivot) { host = pivot; unseen.push(...pivot.children); }
+    else {
+      ownMount = new THREE.Group(); ownMount.name = 'cabin-wheel-mount'; mWheel.decompose(ownMount.position, ownMount.quaternion, ownMount.scale);
+      host = new THREE.Group(); host.name = 'cabin-wheel-pivot'; ownMount.add(host); root.add(ownMount);
+      const own = col.getObjectByName('steering_wheel');
+      if (own) unseen.push(own); else unseen.push(...col.children.filter((c) => !fixed.some((f) => f.o === c)));
+    }
+    for (const u of unseen) u.visible = false;
+    gw.wheel.position.set(0, 0, 0); gw.wheel.rotation.set(0, 0, 0); host.add(gw.wheel);
+    if (gw.paddles) { gw.paddles.matrixAutoUpdate = false; gw.paddles.matrix.copy(mWheel).multiply(gw.frame.clone().invert()); root.add(gw.paddles); }
+  }
+
   // ---- the live readout
   const dash = DS.dashReadout();
   const dashEvery = high ? 1 / 15 : 1 / 8;
@@ -434,12 +513,14 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
   };
   setLight(1); setSeatView(true);
   return {
-    group: root as THREE.Group, wheel: col, update, setInstruments, mirrors: [],
+    group: root as THREE.Group, wheel: host ?? col, update, setInstruments, mirrors: [],
     rev, fit, eye, hub, axis, armsAt, armsQuat, grip, rim, steer, setSeatView, setLight,
     slots: { cluster, centre }, cuts,
     // (the painters' textures are car-dash's caches, shared with the next cabin: only this cabin's own materials go)
     dispose() {
       steer(0); setSeatView(false);
+      // (the lent wheel and paddles come off; whoever lent them puts them back where they were)
+      if (gw) { gw.wheel.removeFromParent(); gw.paddles?.removeFromParent(); for (const u of unseen) u.visible = true; ownMount?.removeFromParent(); }
       for (const l of lent) l.mesh.material = l.was;
       for (const x of made) { x.parent?.remove(x); if (!seatOnly.includes(x)) (x as THREE.Mesh).geometry.dispose(); }
       for (const m of mats) m.dispose();

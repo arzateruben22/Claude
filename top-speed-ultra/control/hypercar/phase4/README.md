@@ -76,10 +76,11 @@ cabin-only output, the suite's fixture.
 
 ## Revision 2 (2026-11-30, the owner: "keep rendering to make it more similar")
 
-`OC_Hypercar_P4r2.blend` is built from `OC_Hypercar_P4.blend` by `scripts/build_p4r2.py` (the source is not written). Its
+`OC_Hypercar_P4r2.blend` is built from `OC_Hypercar_P4.blend` by `scripts/build_p4r2.py` (the source is not written; the
+blend itself is not kept in the repo since revision 3: run the script, 30 s). Its
 root carries `cabin_rev = 2`, and the game's binder corrects nothing on it (`CABIN_FITS[2]` in
 `src/preview/cabin-glb.ts`). Frames beside the references: `proof/rev2_desktop.jpg`, `proof/rev2_phone.jpg`,
-`proof/rev2_wheel.jpg`. The packed tiers 1 and 2 of it are in `../phase5/probe-r2/` (the test link's asset).
+`proof/rev2_wheel.jpg`.
 
 **Changed:**
 - The cluster is in the wheel's upper opening (7 cm down, 1.7 cm toward the driver), facing the driver, in a slim
@@ -107,3 +108,28 @@ triangles and 63 draw calls in the game (lines 42,000 and 55 with 15 % slack), t
 - The dash is a plain loft with a white wing each end; the reference's is two-tier and sculpted, its white leather
   running in from the doors. The door cards are flat boxes. The hub has no icons on its pads and no knob displays.
 - Seats, pedals and the door cards' lower halves only show in a wide shot; unchanged.
+
+## Revision 3 (2026-11-30, after the owner's verdict: the original cockpit and steering wheel look better)
+
+He chose to keep improving the model. Two things closed most of the gap, and neither is modelling:
+- **In the game, the wheel is the original one.** The code-built luxury wheel (rim, hub, blade emblem, thumb pads, the
+  two live dials, shift lights, paddles) is put on this model's column, and the model's own block wheel is not drawn
+  (`src/preview/cabin-glb.ts`, `gameWheel`). The hands hold it as they were made to.
+- **In the game, the trim is the original's.** By material name the cabin takes the game's Alcantara, carbon weave,
+  leathers and metals in place of the exported flat colours (`TRIM` in the same file).
+
+And one that is: `OC_Hypercar_P4r3.blend`, built from revision 2 by `scripts/build_p4r3.py` (`cabin_rev = 3`).
+- **The seat's geometry is the original cockpit's.** The column is 7 cm lower (hub at 0.65 m) and the eye 8 cm back
+  (0.30, 0.06, 0.955): the hub is 0.305 m under the eye and 0.535 m from it (revision 2: 0.235 and 0.43; the code-built
+  car: 0.37 and 0.545). The wheel no longer fills the frame and the road shows over it.
+- The cluster sits on the dash's face, in the wheel's upper opening as that eye sees it (5.5 cm lower).
+- The driver's swell on the dash's top is gone (it was for the first pass's hood).
+- The headliner is a smooth sheet 25 mm under the glass hull (10.6 cm over the eye), with the ice-blue line under the
+  header rail. The first pass's followed the TRELLIS leftovers under the roof and zig-zagged across the top of the view.
+
+Frames: `proof/rev3_phone.jpg` (the original cockpit, revision 2, revision 3, the test link) and `proof/rev3_desktop.jpg`
+(the reference, revision 2, revision 3). Packed tiers 1 and 2: `../phase5/probe-r3/` (the test link's asset).
+
+**Still unlike the original and the reference:** the outside (the TRELLIS fender leftovers and door mirror, the probe's
+stand-in textures: the bake); the dash's and the door cards' shapes; the view over the dash (5° down, set by the body's
+cowl; the original's low dash shows the bonnet). The model's own wheel is still in the file, unseen.

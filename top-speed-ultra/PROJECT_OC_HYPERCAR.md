@@ -1703,3 +1703,32 @@ inside its budget, wheels and lamps driven) and both checks pass on the default 
 
 Still the GLB car's own work: the model's wheels and lamps are H's; the sun's shade on the arms still uses the
 code-built cabin's openings; the dev export keeps every object (about 200 nodes), the packed tiers merge by material.
+
+### 14.8 The game's own wheel and trim on the modelled cabin (2026-11-30, late)
+
+The owner, shown revision 2: "it looks garbage and our original cockpit / steering wheel was looking better"; asked
+what he wanted, he chose to keep improving the model. What made the original better was not its shapes alone: its
+wheel is a detailed part with live dials, and its trim is textured. Both are the game's own code, so the modelled cabin
+now borrows them.
+
+- **The wheel** (`bindCabin`'s `gameWheel`). A code-built cockpit lends its steering wheel's mount and its paddles
+  (`PlayerCar.lendWheel`): the one kept hidden under the cabin when a raw export is attached, or, on the GLB car, one
+  built only for this and never shown (`buildFromModel`; nothing of it but the wheel is drawn, so nothing else of it
+  reaches the GPU; its build is the swap's cost, at a safe moment). The mount goes on the model's column (the GLB car's
+  pivot, or one made at the hub), the model's own wheel is hidden, the paddles are carried from the lender's column to
+  this one. The lender still runs the dials and the shift lights (`updateCockpit`), and a cockpit that is not shown
+  redraws no display (`cockpit.ts`). The hands need no fit: 14.3's `GripFit` is for a model's own rim, and is unused
+  while the game's wheel is on. Dropping the cabin gives the wheel back, or frees a lender built for it.
+- **The trim** (`TRIM`). By the model's material names (Alcantara, Carbon, Leather_White, Leather_Black, GlossBlack,
+  Aluminium, Chrome) the cabin's meshes take the code-built hypercar cabin's own materials: the same `car-mats` calls,
+  so the same cached materials and textures. Those read box-projected UVs and a baked occlusion float per vertex, which
+  the binder writes on each mesh at bind (UVs in the car's frame, 10 cm a unit; a plain occlusion, darker toward the
+  floor and under the dash). Ambient lines and stitch tubes keep the model's own. On the GLB car this adds the trim's
+  textures to what the page holds while that car is on (256 px maps on the phone build), outside the asset's own
+  `gpuMB` line: to be counted in the phone memory run.
+- **The seat** is revision 3's (the phase's README): the hub 0.305 m under the eye and 0.535 m from it, as in the
+  code-built car (0.37 and 0.545), so the wheel sits in the frame as the original's does.
+
+Checked in the game: the suite's cabin check (the lent wheel turns 0.5 rad for 0.5, the code-built cockpit and its wheel
+come back whole); `tools/cabin-shots.mjs` on a phone and a desktop with the dev export, and the test link's page as a
+new phone on the packed tier 2: revision 3 binds, the cluster follows the car from 101 to 159 mph, no page errors.

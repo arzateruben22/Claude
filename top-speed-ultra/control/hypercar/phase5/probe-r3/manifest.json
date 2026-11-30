@@ -7,16 +7,16 @@
   {
    "tier": 1,
    "file": "oc-hyper-lod1.glb",
-   "bytes": 1178552,
-   "tris": 63169,
-   "sha256": "33e20c0f69bea92747e661e535831a939384edfd98bfbee512d3354205af0104"
+   "bytes": 1178328,
+   "tris": 63128,
+   "sha256": "410b2fd1049794fc02704cc886238e5ef3bcfa8dafef2292d11f5ebf8afc1183"
   },
   {
    "tier": 2,
    "file": "oc-hyper-lod2.glb",
-   "bytes": 662396,
-   "tris": 41877,
-   "sha256": "dbf10501e5912c188460b091f4566c2f6df906dde49cf43b3cb80d8d1b17ff4a"
+   "bytes": 662256,
+   "tris": 41853,
+   "sha256": "bd179304d7f04dd6946d71c3e9219a36ca2536faefd7b91ffddeb51ac7f5a548"
   }
  ]
 }

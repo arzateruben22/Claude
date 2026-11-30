@@ -4,6 +4,36 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: the modelled cockpit after the owner's verdict: the original wheel and trim on it, the seat as the original's (revision 3)
+
+Branch `claude/hypercar-3d`. The owner, shown revision 2 on the test link: "tbh it looks garbage and our original
+cockpit / steering wheel was looking better". Asked which way to go, he chose to keep improving the model.
+
+- **The game's own steering wheel on the modelled column** (`cabin-glb.ts` `gameWheel`, `PlayerCar.lendWheel`): the
+  code-built luxury wheel with its dials, shift lights and paddles; the model's block wheel is not drawn; the hands hold
+  it without a fit. **The game's own trim** on the cabin by material name (`TRIM`: Alcantara, carbon weave, leathers,
+  metals), with the UVs and occlusion those materials read written at bind. `PROJECT_OC_HYPERCAR.md` 14.8.
+- **Revision 3 of the model** (`control/hypercar/phase4/OC_Hypercar_P4r3.blend`, `scripts/build_p4r3.py`): the column 7 cm
+  lower and the eye 8 cm back (the hub 0.305 m under the eye and 0.535 m from it; the code-built car's 0.37 and 0.545),
+  the cluster on the dash's face in the wheel's opening, no swell on the dash's top, a smooth headliner under the glass
+  with the ice-blue line under the header.
+- **The test link** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB is at this state (version 4; packed tiers in
+  `control/hypercar/phase5/probe-r3/`).
+- **Checked** (headless Chromium, SwiftShader): the suite's "modelled cabin (GLB)" check on the revision 3 fixture
+  (the lent wheel turns 0.5 rad for 0.5, the displays as before, the code-built cockpit and its wheel come back whole)
+  and the GLB car's two, on the default build: 5/5. On a build with the tiers and the flag on by default: the GLB car's
+  second check passes (tier 2: 41,577 triangles, 63 draw calls, wheels and lamps driven); the first fails there as it
+  must (it asserts the flag is off by default). `tools/cabin-shots.mjs`, phone and desktop, dev export: revision 3
+  binds, the cluster "101" and "4" at 101 mph and follows to 158, the wheel 0.585 rad for 0.585, no page errors. The
+  test link's page as a new phone (Retro Low): the GLB car live on tier 2 (41,553 triangles, 63 draw calls), revision
+  3, the cluster "101" and "4", no page errors. `npx tsc --noEmit -p .` and `npm run build` clean.
+- The phone group whole, on this default build (the shipping cockpit's file was touched: a hidden cockpit redraws no
+  display): running when this was committed; its result is the line added under this one.
+- **Frames:** `control/hypercar/phase4/proof/rev3_phone.jpg` (the original cockpit, revision 2, revision 3, the test
+  link) and `rev3_desktop.jpg` (the reference, revision 2, revision 3).
+- **Not measured:** the phone memory run with the trim's textures and the lender's build time on the GLB car's swap;
+  a real phone; the page inside the artifact viewer.
+
 ## 2026-11-30: the OC Hypercar's cockpit, revision 2 (owner: "keep rendering to make it more similar"); the test link carries it
 
 Branch `claude/hypercar-3d`. The cockpit's model itself was revised toward `interior.png` and `wheel.png`

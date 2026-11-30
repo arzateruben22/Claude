@@ -143,6 +143,11 @@ body (the hybrid this decision ruled out: its memory cost and the two cabins' fi
 the original car kept whole; or a properly modelled cabin, by hand. Until he answers, no more work on the modelled
 cabin, and the flag stays off.
 
+**His answer, the same night: keep improving the model.** Done since: the original steering wheel and the original
+trim's materials on the modelled cabin (the game lends them: `PROJECT_OC_HYPERCAR.md` 14.8), and the seat's geometry
+brought to the original's (revision 3). So decision 2 stands as written (ship it whole, no hybrid of two cabins), with
+the wheel and the materials shared between the two. The flag stays off until he has looked at the test link again.
+
 ### 3. Retro Low
 
 - **Retro Low keeps the code-built car.** The GLB car is for Ultra and High (tier 1 on a phone, tier 0 on a desktop)

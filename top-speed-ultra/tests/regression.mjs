@@ -4003,9 +4003,9 @@ await group('render', async (use) => {
   });
 
   // The OC Hypercar's modelled cabin (src/preview/cabin-glb.ts), bound from the fixture (the cabin alone, a dev export of
-  // control/hypercar/phase4/OC_Hypercar_P4r2.blend, cabin_rev 2: phase4/scripts/export_dev.py), inside the code-built body. The code-built
+  // control/hypercar/phase4/OC_Hypercar_P4r3.blend, cabin_rev 3: phase4/scripts/export_dev.py), inside the code-built body. The code-built
   // cockpit is the default and the fallback: the check ends on it.
-  await check('modelled cabin (GLB): the two display slots show the live readout the right way round, redrawn on change at a capped rate and never from outside; the column turns with the wheel; the hands are fitted to its rim; the code-built cockpit comes back', async () => {
+  await check('modelled cabin (GLB): the two display slots show the live readout the right way round, redrawn on change at a capped rate and never from outside; the game\'s own wheel turns on its column; the code-built cockpit comes back', async () => {
     const b64 = readFileSync(path.join(ROOT, 'tests', 'fixtures', 'oc-hypercar-p4-cabin.glb')).toString('base64');
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     const r = await game(page, async (b64) => {
@@ -4044,35 +4044,40 @@ await group('render', async (use) => {
       c.setSeatView(false); out.outside = run(120, true); c.setSeatView(true);
       // the column: half a radian to the left, read off the 12 o'clock stripe about the axis; the shroud doesn't turn
       const turnOf = () => {
-        const col = c.wheel, st = col.getObjectByName('steering_stripe_12'); if (!st) return null;
+        // (the game's own wheel on the model's column: its 12 o'clock stripe)
+        const col = c.wheel, st = col.getObjectByName('wheel-stripe') ?? col.getObjectByName('steering_stripe_12'); if (!st) return null;
         col.updateWorldMatrix(true, true); st.geometry.computeBoundingBox();
         const inv = c.group.matrixWorld.clone().invert(), q = st.geometry.boundingBox.getCenter(new V()).applyMatrix4(st.matrixWorld).applyMatrix4(inv).sub(c.hub);
         const x = new V(0, 1, 0).cross(c.axis).normalize(), y = c.axis.clone().cross(x);
         return Math.atan2(-q.dot(x), q.dot(y));
       };
-      const shroud = c.wheel.getObjectByName('steering_column_shroud'), Q = c.wheel.quaternion.constructor, sq = () => { c.wheel.updateWorldMatrix(true, true); return shroud ? shroud.getWorldQuaternion(new Q()).toArray().map((v) => +v.toFixed(4)).join(',') : ''; };
+      const shroud = c.group.getObjectByName('steering_column_shroud'), Q = c.wheel.quaternion.constructor, sq = () => { c.group.updateWorldMatrix(true, true); return shroud ? shroud.getWorldQuaternion(new Q()).toArray().map((v) => +v.toFixed(4)).join(',') : ''; };
       const s0 = sq(), t0 = turnOf(); c.steer(0.5); out.turn = +(turnOf() - t0).toFixed(3); out.shroudStill = sq() === s0; c.steer(0);
       out.axisToDriver = +c.axis.dot(c.eye.clone().sub(c.hub).normalize()).toFixed(2);
-      // the hands: a fit per hand, mirrored, the grip moved outward by under 3 cm and turned by under 20 degrees
-      out.grip = c.grip && { dx: [c.grip.right.dx, c.grip.left.dx].map((v) => +v.toFixed(4)), dy: +c.grip.right.dy.toFixed(4), turn: [c.grip.right.turn, c.grip.left.turn].map((v) => +v.toFixed(3)) };
+      // the wheel is the game's own (the code-built luxury wheel, lent to the cabin), the model's is not drawn, and the
+      // hands hold it as they were made to: no fit, the arms' frame on this hub
+      const own = c.group.getObjectByName('steering_wheel');
+      out.gameWheel = !!c.wheel.getObjectByName('wheel-stripe') && !!c.wheel.getObjectByName('wheel-dial-left') && !!own && !own.visible;
+      out.grip = c.grip;
       out.armsAtHub = +g.car.arms.group.position.distanceTo(c.armsAt).toFixed(4);
       // and back
       await g.useGlbCabin(null);
-      out.back = { cabin: !!g.car.cabinInfo, dash: !!g.car.interior.group.userData.dash.main, shown: g.car.interior.group.visible, eye: g.car.eye.position.toArray().every((v, i) => Math.abs(v - before.eye[i]) < 1e-6), arms: g.car.arms.group.quaternion.w === 1 };
+      out.back = { cabin: !!g.car.cabinInfo, dash: !!g.car.interior.group.userData.dash.main, shown: g.car.interior.group.visible, eye: g.car.eye.position.toArray().every((v, i) => Math.abs(v - before.eye[i]) < 1e-6), arms: g.car.arms.group.quaternion.w === 1,
+        wheel: g.car.interior.wheel.parent === g.car.interior.group && !!g.car.interior.wheel.getObjectByName('wheel-stripe') && g.car.interior.group.getObjectByName('paddleW')?.parent === g.car.interior.group };
       g.setPaused(false);
       return out;
     }, b64);
-    expect(r.on && r.rev === 2 && r.fixed.every((f) => f === ''), `the cabin did not bind as revision 2, or the binder had a display to put right: ${JSON.stringify(r)}`);
+    expect(r.on && r.rev === 3 && r.fixed.every((f) => f === ''), `the cabin did not bind as revision 3, or the binder had a display to put right: ${JSON.stringify(r)}`);
     expect(JSON.stringify(r.px) === JSON.stringify(r.want), `the slots' canvases ${JSON.stringify(r.px)}, expected ${JSON.stringify(r.want)}`);
     expect(r.round.length === 2 && r.round.every(Boolean), `a display reads mirrored or upside down from the eye: ${JSON.stringify(r.round)} (the binder fixed ${JSON.stringify(r.fixed)})`);
     expect(r.shown.mph === r.phys.mph && r.shown.gear === r.phys.gear, `the cluster shows ${JSON.stringify(r.shown)}, the car is at ${JSON.stringify(r.phys)}`);
     expect(r.live.cluster >= 4 && r.live.cluster <= r.rate * 2 + 1 && r.live.centre >= 2 && r.live.centre <= r.rate + 1 && r.live.both === 0, `2 s of changing speed: ${JSON.stringify(r.live)} at a cap of ${r.rate}/s`);
     expect(r.held.cluster + r.held.centre <= 1 && r.outside.cluster + r.outside.centre === 0, `redraws with nothing changing ${JSON.stringify(r.held)}, from outside ${JSON.stringify(r.outside)}`);
     expect(Math.abs(r.turn - 0.5) < 0.01 && r.shroudStill && r.axisToDriver > 0.5, `the column: 0.5 rad asked, ${r.turn} turned, shroud still ${r.shroudStill}, axis to the driver ${r.axisToDriver}`);
-    expect(r.grip && r.grip.dx[0] > 0 && Math.abs(r.grip.dx[0] + r.grip.dx[1]) < 1e-3 && Math.hypot(r.grip.dx[0], r.grip.dy) < 0.03 && Math.abs(r.grip.turn[0]) < 0.35 && Math.abs(r.grip.turn[0] + r.grip.turn[1]) < 1e-2 && r.armsAtHub < 1e-6, `the hands' fit: ${JSON.stringify(r.grip)}, arms off the hub frame by ${r.armsAtHub} m`);
-    expect(Math.abs(r.eye[0] + 0.3) < 0.002 && Math.abs(r.eye[1] - 0.955) < 0.002 && Math.abs(r.eye[2] + 0.02) < 0.002, `the seat camera at ${JSON.stringify(r.eye)}, the model's eye is (-0.30, 0.955, -0.02)`);
-    expect(!r.back.cabin && r.back.dash && r.back.shown && r.back.eye && r.back.arms, `the code-built cockpit did not come back whole: ${JSON.stringify(r.back)}`);
-    return `rev ${r.rev}, slots ${JSON.stringify(r.px)} (the binder fixed ${r.fixed.join(' / ')}); shows ${r.shown.mph} mph gear ${r.shown.gear}; 2 s changing: cluster ${r.live.cluster}, centre ${r.live.centre} draws (cap ${r.rate}/s), held ${r.held.cluster + r.held.centre}, outside 0; column ${r.turn} rad for 0.5; grip ${(Math.hypot(r.grip.dx[0], r.grip.dy) * 1000).toFixed(1)} mm out, ${(r.grip.turn[0] * 180 / Math.PI).toFixed(1)} deg`;
+    expect(r.gameWheel && r.grip === null && r.armsAtHub < 1e-6, `the game's wheel on the column ${r.gameWheel}, a grip fit ${JSON.stringify(r.grip)} (none expected), arms off the hub frame by ${r.armsAtHub} m`);
+    expect(Math.abs(r.eye[0] + 0.3) < 0.002 && Math.abs(r.eye[1] - 0.955) < 0.002 && Math.abs(r.eye[2] - 0.06) < 0.002, `the seat camera at ${JSON.stringify(r.eye)}, the model's eye is (-0.30, 0.955, 0.06)`);
+    expect(!r.back.cabin && r.back.dash && r.back.shown && r.back.eye && r.back.arms && r.back.wheel, `the code-built cockpit did not come back whole: ${JSON.stringify(r.back)}`);
+    return `rev ${r.rev}, slots ${JSON.stringify(r.px)} (the binder fixed ${r.fixed.join(' / ')}); shows ${r.shown.mph} mph gear ${r.shown.gear}; 2 s changing: cluster ${r.live.cluster}, centre ${r.live.centre} draws (cap ${r.rate}/s), held ${r.held.cluster + r.held.centre}, outside 0; column ${r.turn} rad for 0.5; the game's own wheel on it, given back after`;
   });
 });
 
