@@ -4,6 +4,20 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-29 (~8:50 PM PT): main link v37 = v36 + Pursuit (replaces the timed runs) + the Vega & Vinnie's guest pass
+
+- Owner decisions (2026-11-29): Pursuit replaces Easy/Medium/Extreme (the menu is Free Drive + Pursuit, heat Easy/Medium/
+  Extreme sets the starting heat); Free Drive stays; launch moves to about Wed Dec 2. Venues: cash membership with a free
+  first visit.
+- claude/pursuit merged into claude/tender-fermat-sk9rby without conflicts; tsc clean; owner build published as v37.
+- Pursuit, step 1: Coast Patrol units spawn 120-180 m behind, close, box you in and ram; the heat rises every 40 s; stopped
+  within 15 m of a unit for 3 s = Busted; a crash still ends the run. One reviewer, one repair round (6 findings fixed).
+- Tests on the merged build: --only=pursuit,survival 12/12 (units within 33 m by 30 s at Heat 2, heat 2 -> 3 at 40 s,
+  busted in 3.0 s, no page errors). Modes checks rewritten for the two-mode menu (run in progress at publish).
+- Phone screenshots: oc-review/v37-pursuit-phone.png (menu, chase, seat, busted).
+- Known roughness for step 2 (Monday): cops behind aren't on the corner map; no roadblocks, spike strips or sirens yet; the
+  end card still leads with Fastest Minute; first contact takes 25-30 s.
+
 ## 2026-11-29: claude/retro-speed merged and verified; main link v36 (Retro Low flicker, the lag near 200 mph)
 
 claude/retro-speed (eb27fee) merged cleanly into claude/tender-fermat-sk9rby over v35 (3ecdeb9), then measured against v35

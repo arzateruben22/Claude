@@ -7,8 +7,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 
-- **Main link:** v36 (2026-11-29 3:37 PM PT) = claude/tender-fermat-sk9rby: v35 + claude/retro-speed (Retro Low flicker at
-  the source, one streaming build a frame), verified (progress log 2026-11-29), `downloads` capability declared.
+- **Main link:** v37 (2026-11-29 ~8:50 PM PT) = claude/tender-fermat-sk9rby: v36 + Pursuit (replaces the timed runs; menu is
+  Free Drive + Pursuit) + the venue guest pass. v36 = v35 + claude/retro-speed. `downloads` capability declared.
+- **Launch:** about Wed Dec 2 with Pursuit (owner, 2026-11-29). Pursuit step 2 Monday (map dots, roadblocks, sirens, end card).
 - **In flight:** the public launch build (`npm run build:public`, tests/public-build.mjs) and the full suite once.
 - **Owner's goal:** launch a playable game this week, then keep updating and build a community.
 - **Owed before launch:** the full suite once; "Go to: navigation line ... Clear route hides them" times out the same
@@ -824,7 +825,7 @@ PROJECT_OC_PROGRESS.md.
 
 ## Opus queue (routine items waiting for a daytime session)
 
-### First after launch: Pursuit mode (owner, 2026-11-29 ~4:10 PM PT)
+### Pursuit mode (owner, 2026-11-29 ~4:10 PM PT; later that evening: built for launch, replacing the timed runs; v37)
 
 The owner: "what if we switch the game mode entirely and have it be where you get chased by the cops until you crash?
 Kind of like a subway surfers type of model or something different but similar?" Decided in session: not a replacement
