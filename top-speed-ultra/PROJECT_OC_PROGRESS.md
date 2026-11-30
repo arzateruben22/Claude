@@ -4,6 +4,39 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: the cleaned-up 3D-file Chad in the game: tan skin, clean suit, brown curls, chunky sunglasses, ear studs (owner: "this is dog shit", then "why is the other Chad better")
+
+Branch `claude/chad-3d`, not published. The owner rejected the code-built Chad's likeness pass (next entry) and pointed
+at this chat's renders of the 3D-file Chad as the better one. So the other pass's cleaned-up model
+(`control/chad/OC_Chad_Development/04_Output/exports/OC_Chad_V2_P5.glb`) now goes through the rig and into the game's
+tier files (`scripts/chad_p5.py`). In-game renders beside the sunglasses references:
+`04_Output/likeness/glb_p5_in_game.jpg`; the three tiers: `likeness/glb_p5_tiers.jpg`. Still behind the flag; the
+code-built Chad is still the default and the fallback. Whether the 3D-file Chad becomes the default is the owner's call.
+- P5's body is V2's in the same frame (bounding boxes equal to 0.1 mm), so the skeleton and bind field fit unchanged.
+  77,419 of its 293,378 body triangles are visible (128 rays).
+- Ultra: 121,754 triangles (body 77,419 in seven materials, curls 42,479, sunglasses 1,816, studs 40), P5's 4096
+  texture, 2.54 MB, 3.1 + 85.3 MB on the GPU. Over the pack's 60-100k suggestion; the code-built Chad is 200k at that
+  quality. HD: 34,736, vertex colours, 641 KB, 0.6 MB on the GPU. Low: 8,583, vertex colours, 139 KB.
+- Curls, sunglasses and studs ride the head bone as rigid meshes. A GLB person's level of detail can now hold several
+  material parts (`glbPerson.ts`).
+- Changed for the game's renderer: the visible hair was near black in P5's texture (sRGB mean 15, 9, 9) and is lifted
+  to dark brown; the 80 % of the atlas no visible triangle uses is filled from its neighbours (pale specks bled onto
+  the suit); hair roughness 0.85; the studs a bright bead.
+- HD and Low are quantised but not meshopt-compressed, so the files a phone or the artifact host gets need no
+  WebAssembly decoder. A preview build can start with the flag on (`VITE_GLB_CAST_DEFAULT=1`).
+Verified: `npx tsc --noEmit -p .` clean; `npm run build` and `npm run build:glb` clean (default page 6.02 MB, unchanged;
+the GLB build 7.17 MB). `npm test -- --only=onfoot`: 12/12 on the meshopt-packed files; after HD and Low were
+repacked without meshopt the run was 10/10 up to the fallback group, which stopped on the test's own fault (its
+`atob` fault injection also broke the game's boot); with the fault switched on only after boot that group passes
+(`--check="can't be decoded"`, 5/5). In those runs: the picker shows `cast/chad/hd@2048` (34,736 triangles, 0.6 MB on
+the GPU), the builder's walk moves him, the Lot 57 avatar is `cast/chad/low@1024` (8,583), a phone takes 0.6 MB, and
+an unreadable file leaves the code-built Chad in place. Not run: `boot` and `phone` again (no game code outside the
+GLB path changed since their 66/67), the sports bar with the flag on, a real phone, the artifact host.
+Honest state: he reads as the photo's man in a suit and sunglasses from game distance. Up close the face under the
+glasses is still not the photo's (wide jaw, heavy lips), the fringe curls are zigzag ribbons, the sunglasses are
+chunkier than the photo's wayfarers, and there are no eyes under them. Arm raises past about 60 degrees and the seated
+jacket front still deform badly (the rig entry below).
+
 ## 2026-11-30: the in-game Chad toward the photos: curls, tanned skin, stubble, a narrower jaw (owner: "Chad still needs to keep looking closer")
 
 Branch `claude/chad-3d`, not published. The code-built Chad (`src/onfoot/cast.ts`), the one the owner chose to keep.

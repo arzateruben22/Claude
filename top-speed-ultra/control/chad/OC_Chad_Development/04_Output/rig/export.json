@@ -1,5 +1,42 @@
-[
-{"tier": "ultra", "file": "chad_L0.glb", "bytes": 7923620, "triangles": 77508, "source_triangles": 77510, "draws": 1, "geometry_bytes": 874768, "image_bytes": 7042392, "skin": {"vertices": 84638, "off_field": 0, "rigid_head": 56746, "max_influences": 4, "mean_influences": 1.42}},
-{"tier": "hd", "file": "chad_L1.glb", "bytes": 166708, "triangles": 27874, "source_triangles": 77493, "draws": 1, "geometry_bytes": 160810, "image_bytes": 0, "skin": {"vertices": 84638, "off_field": 0, "rigid_head": 56746, "max_influences": 4, "mean_influences": 1.42}},
-{"tier": "low", "file": "chad_L2.glb", "bytes": 46328, "triangles": 7648, "source_triangles": 77493, "draws": 1, "geometry_bytes": 40458, "image_bytes": 0, "skin": {"vertices": 84638, "off_field": 0, "rigid_head": 56746, "max_influences": 4, "mean_influences": 1.42}}
-]
+{
+ "source": "OC_Chad_V2_P5.glb",
+ "visible_body_triangles": 77419,
+ "tiers": [
+  {
+   "tier": "ultra",
+   "file": "chad_L0.glb",
+   "bytes": 2542892,
+   "triangles": 121754,
+   "body": 77419,
+   "acc_curls": 42479,
+   "acc_sunglasses": 1816,
+   "acc_studs": 40,
+   "body_draws": 7,
+   "texture": "4096x4096"
+  },
+  {
+   "tier": "hd",
+   "file": "chad_L1.glb",
+   "bytes": 640944,
+   "triangles": 34736,
+   "body": 27597,
+   "acc_curls": 5283,
+   "acc_sunglasses": 1816,
+   "acc_studs": 40,
+   "body_draws": 1,
+   "texture": "vertex colours"
+  },
+  {
+   "tier": "low",
+   "file": "chad_L2.glb",
+   "bytes": 139244,
+   "triangles": 8583,
+   "body": 6945,
+   "acc_curls": 1066,
+   "acc_sunglasses": 532,
+   "acc_studs": 40,
+   "body_draws": 1,
+   "texture": "vertex colours"
+  }
+ ]
+}

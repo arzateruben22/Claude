@@ -849,6 +849,18 @@ a flag. Fable prompt K's work is logged in `PROJECT_OC_PROGRESS.md` (2026-11-30)
 for the hypercar), and a GLB character path that is off by default and falls back to the code-built Chad. No Mixamo
 or any other upload was made.
 
+**A00. Latest (2026-11-30, evening): the owner prefers the 3D-file Chad.** He called the code-built likeness pass
+"dog shit" and pointed at the GLB Chad's renders as the better one. The cleaned-up P5 model now runs in the game behind
+the flag (`04_Output/likeness/glb_p5_in_game.jpg`; `scripts/chad_p5.py`; progress log). Open, in order:
+- **Owner's call: make the 3D-file Chad the default Chad?** Today the code-built one is the default and the fallback.
+  A preview build with him switched on: `VITE_GLB_CAST=1 VITE_GLB_CAST_DEFAULT=1` (see `npm run build:glb`).
+- **Opus:** sunglasses closer to the photos' wayfarers (P5's read as a tall visor; the fit box is in
+  `rig/chad_skeleton.json`), swapped in through `chad_p5.py`'s attachments; the sports bar with the flag on; an owner
+  toggle in Settings.
+- **Needs an artist or a new head, not scripting:** the face under the glasses, and a glasses-off Chad.
+- The code-built pass below stays in the catalog (he is the fallback), but nobody should spend more on it unless the
+  owner asks.
+
 **A0. Done 2026-11-30, and what follows from it.** The owner then said "Chad still needs to keep looking closer", so
 the in-game Chad had a likeness pass: curls, tanned skin, a stubble shadow, a jaw inside the cheekbones, hooded eyes
 (`04_Output/06_Likeness_CodeBuilt.md`, `likeness/codebuilt_before_after.jpg`). Closer, not a match. Next, in order:
@@ -896,7 +908,7 @@ the rest under "Opus queue", say "Fable part done: switch back to Opus 5.5 (new 
 
 **C. Parked: the GLB Chad. Only if the owner picks it up again** (a new head or a manual sculpt would be the reason):
 
-1. Feed the other session's fixed textures through the tier pipeline. `exports/OC_Chad_V2_P5.glb` has the corrected
+1. (DONE 2026-11-30 evening, `scripts/chad_p5.py`: see A00.) Feed the other session's fixed textures through the tier pipeline. `exports/OC_Chad_V2_P5.glb` has the corrected
    base colour (blotches out, brown hair, warm skin), per-part materials, ear studs and separate sunglasses, but it was
    built on the whole 293k stack plus 85k of curls (380k triangles). The game's tiers must come from the visible
    surface: `chad_visible.py`, `chad_rig.py cull`, then `chad_export.sh`. The tier files in

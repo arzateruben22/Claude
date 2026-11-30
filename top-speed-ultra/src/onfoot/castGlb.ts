@@ -5,7 +5,9 @@
 // Two switches, both off by default:
 //   - the build: VITE_GLB_CAST=1 compiles the Low and HD files in (VITE_GLB_CAST_ULTRA=1 adds the Ultra file). Without
 //     it the imports below are dead code and no GLB byte ships (the single-file page stays the size it was);
-//   - the player: ?glb=1 on the address, or localStorage tsu.glbCast = '1' (?glb=0 turns it off for one visit).
+//   - the player: ?glb=1 on the address, or localStorage tsu.glbCast = '1' (?glb=0 turns it off for one visit). A build
+//     with VITE_GLB_CAST_DEFAULT=1 as well (a preview link, where the address can't carry ?glb=1) starts with it on;
+//     ?glb=0 or tsu.glbCast = '0' still turns it off.
 //
 // Which file a page asks for (PROJECT_OC budgets: LOW 5-10k triangles, HD 20-35k, ULTRA 60-100k, and the phone's
 // texture cap of 1024, src/game/render/budget.ts PHONE_CAP):
@@ -27,6 +29,7 @@ export type GlbTier = 'low' | 'hd' | 'ultra';
 type Files = Partial<Record<GlbTier, () => Promise<string>>>;
 
 const BUILT = import.meta.env.VITE_GLB_CAST === '1', BUILT_ULTRA = BUILT && import.meta.env.VITE_GLB_CAST_ULTRA === '1';
+const DEFAULT_ON = BUILT && import.meta.env.VITE_GLB_CAST_DEFAULT === '1';
 // (each condition is a build-time constant, so a build without the switch drops the import and its file)
 const CHAD: Files = {};
 if (BUILT) {
@@ -48,8 +51,9 @@ export function glbCastOn(): boolean {
     const q = new URLSearchParams(location.search).get('glb');
     if (q === '1') return true;
     if (q === '0') return false;
-    return localStorage.getItem('tsu.glbCast') === '1';
-  } catch { return false; }
+    const saved = localStorage.getItem('tsu.glbCast');
+    return saved === '1' || (DEFAULT_ON && saved !== '0');
+  } catch { return DEFAULT_ON; }
 }
 
 export interface GlbChoice { tier: GlbTier; maxTexture: number }

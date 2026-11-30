@@ -1,5 +1,10 @@
 # OC Chad: the in-game (code-built) Chad toward the photos (2026-11-30)
 
+**Owner's verdict on this pass: rejected ("this is dog shit").** He then pointed at the 3D-file Chad's renders as the
+better Chad, and that model now runs in the game behind the flag (`05_Rig_Skinning_Runtime.md`, "Tier files";
+`likeness/glb_p5_in_game.jpg`). This document is kept as the record of what the builder can and cannot reach; the
+catalog change stays because the code-built Chad is the fallback.
+
 The owner, after the GLB Chad was parked: "Chad still needs to keep looking closer." This pass is on the Chad the game
 actually uses: the people builder's `chad` in `src/onfoot/cast.ts`. Nothing here touches the GLB files.
 

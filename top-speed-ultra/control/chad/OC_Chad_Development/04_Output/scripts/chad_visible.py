@@ -5,7 +5,7 @@ The V2 export is a stack of nested thin shells (an outer wall, its inner twin 2-
 shell under the clothes). A face is kept if any of N rays cast from just above it, over the hemisphere round its own
 normal, escapes without a hit. Needs Blender's mathutils (the `bpy` wheel). The input is only read.
 
-  python3 chad_visible.py <source.glb> <out.npy> [rays=32]     -> a bool per triangle (file order), True = visible
+  python3 chad_visible.py <source.glb> <out.npy> [rays=32] [--part=<object>]   -> a bool per triangle (file order), True = visible
 
 Use 128 rays for the mesh that ships: with 32, curls and collar crevices that only a narrow cone of directions can see
 are dropped and leave pinholes.
@@ -16,19 +16,28 @@ import bpy  # noqa: F401  (the wheel bundles mathutils)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-src, out = sys.argv[1], sys.argv[2]; K = int(sys.argv[3]) if len(sys.argv) > 3 else 32
-b = open(src, 'rb').read(); o = 12; ch = []
-while o < len(b):
-    cl, _ = struct.unpack('<II', b[o:o + 8]); ch.append(b[o + 8:o + 8 + cl]); o += 8 + cl
-j = json.loads(ch[0]); prim = j['meshes'][0]['primitives'][0]
+args = [a for a in sys.argv[1:] if not a.startswith('--')]; part = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--part=')), None)
+src, out = args[0], args[1]; K = int(args[2]) if len(args) > 2 else 32
+if part:
+    # (--part=<top-level object>: a file of several objects and materials, e.g. the P5 Chad's Chad_Body; the mask is in the
+    # order chad_rig.read_scene gives that object's triangles, primitive after primitive)
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import chad_rig
+    ps = [p for p in chad_rig.read_scene(src)['parts'] if p['top'] == part]; off = np.cumsum([0] + [len(p['P']) for p in ps])
+    P = np.concatenate([p['P'] for p in ps]); I = np.concatenate([p['I'].astype(np.int64) + off[k] for k, p in enumerate(ps)])
+else:
+    b = open(src, 'rb').read(); o = 12; ch = []
+    while o < len(b):
+        cl, _ = struct.unpack('<II', b[o:o + 8]); ch.append(b[o + 8:o + 8 + cl]); o += 8 + cl
+    j = json.loads(ch[0]); prim = j['meshes'][0]['primitives'][0]
 
-
-def acc(i, dt, n):
-    a = j['accessors'][i]; bv = j['bufferViews'][a['bufferView']]
-    return np.frombuffer(ch[1], dt, a['count'] * n, bv.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, n)
-P = acc(prim['attributes']['POSITION'], np.float32, 3).astype(np.float64)
-ia = j['accessors'][prim['indices']]
-I = acc(prim['indices'], {5125: np.uint32, 5123: np.uint16}[ia['componentType']], 1).reshape(-1, 3).astype(np.int64)
+    def acc(i, dt, n):
+        a = j['accessors'][i]; bv = j['bufferViews'][a['bufferView']]
+        return np.frombuffer(ch[1], dt, a['count'] * n, bv.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, n)
+    P = acc(prim['attributes']['POSITION'], np.float32, 3).astype(np.float64)
+    ia = j['accessors'][prim['indices']]
+    I = acc(prim['indices'], {5125: np.uint32, 5123: np.uint16}[ia['componentType']], 1).reshape(-1, 3).astype(np.int64)
 size = P[:, 1].max() - P[:, 1].min()
 A, B, C = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]
 n = np.cross(B - A, C - A); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-20

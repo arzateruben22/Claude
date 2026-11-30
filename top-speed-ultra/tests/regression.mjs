@@ -8435,16 +8435,18 @@ await group('onfoot', async (use) => {
 });
 await group('onfoot', async (use) => {
   if (!existsSync(GLB_GAME)) return;
-  // the file can't be decoded (no WebAssembly for the meshopt decoder, as under a strict content policy): the code-built Chad stays
-  const { page, errors } = await use({ html: GLB_GAME, size: [1280, 720], settings: { character: 'chad', packTest: true }, init: () => { try { Object.defineProperty(window, 'WebAssembly', { value: undefined, configurable: true }); } catch { /* fine */ } } });
+  // the file can't be decoded (here the page's embedded copy: atob refuses anything that long): the code-built Chad stays.
+  // (The HD and Low files need no WebAssembly since 2026-11-30, so taking that away no longer breaks them)
+  const { page, errors } = await use({ html: GLB_GAME, size: [1280, 720], settings: { character: 'chad', packTest: true }, init: () => { const real = window.atob.bind(window); window.atob = (s) => { if (window.__breakAtob && s.length > 50000) throw new Error('test: the embedded file is unreadable'); return real(s); }; } });
   await check('onfoot: GLB build, flag on, the file can\'t be decoded: the code-built Chad stays and the reason is reported', async () => {
-    await game(page, () => localStorage.setItem('tsu.glbCast', '1'));
+    // (switched on only now: the game's own boot decodes long strings with atob too)
+    await game(page, () => { window.__breakAtob = true; localStorage.setItem('tsu.glbCast', '1'); });
     await pickChad(page);
     await page.waitForFunction(() => !!window.__castStage?.glb || window.__castStage.glbReport().failed.length > 0, null, { timeout: 600000 });
     const st = await game(page, () => ({ glb: window.__castStage.glb, id: window.__castStage.id, lod: window.__castStage.lod, tris: window.__castStage.tris, rep: window.__castStage.glbReport() }));
     expect(st.glb === null && st.id === 'chad' && st.tris > 0 && st.rep.failed.length === 1 && !!st.rep.lastError, JSON.stringify(st).slice(0, 400));
     // the refusal is logged as a warning, not an error; drop the loader's own console line so the group's page-error check reads the game's
-    for (let i = errors.length - 1; i >= 0; i--) if (/meshopt|WebAssembly|GLB cast/i.test(errors[i])) errors.splice(i, 1);
+    for (let i = errors.length - 1; i >= 0; i--) if (/meshopt|WebAssembly|GLB cast|unreadable/i.test(errors[i])) errors.splice(i, 1);
     return `fell back to the code-built Chad (LOD ${st.lod}, ${st.tris} tris): ${st.rep.lastError.slice(0, 140)}`;
   });
 });

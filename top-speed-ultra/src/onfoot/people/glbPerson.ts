@@ -79,9 +79,12 @@ export function buildGlbPerson(o: PersonOptions, asset: GlbAsset): Person | null
   const source: THREE.SkinnedMesh[] = [];
   root.traverse((m) => { if ((m as THREE.SkinnedMesh).isSkinnedMesh) source.push(m as THREE.SkinnedMesh); });
   if (!source.length) { console.warn(`glb person ${asset.key}: no skinned mesh; using the code-built person`); return null; }
-  // levels by the _L<k> suffix (a file with one mesh is one level)
-  const levelOf = (m: THREE.Object3D) => { const k = /_L(\d)$/.exec(m.name); return k ? Number(k[1]) : 0; };
-  source.sort((a, b) => levelOf(a) - levelOf(b));
+  // levels by the _L<k> suffix; a level is every skinned mesh that carries it (a body of several materials loads as
+  // several meshes: skin, hair, wool, shoes). A file whose meshes have no suffix is one level
+  const levelOf = (m: THREE.Object3D) => { for (let o: THREE.Object3D | null = m; o && o !== root; o = o.parent) { const k = /_L(\d)(?:_\d+)?$/.exec(o.name); if (k) return Number(k[1]); } return 0; };
+  const byLevel = new Map<number, THREE.SkinnedMesh[]>();
+  for (const m of source) { const k = levelOf(m); byLevel.set(k, [...(byLevel.get(k) ?? []), m]); }
+  const levels = [...byLevel.keys()].sort((x, y) => x - y).map((k) => byLevel.get(k)!);
   const group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`;
   group.userData.glb = asset.key;
@@ -100,13 +103,17 @@ export function buildGlbPerson(o: PersonOptions, asset: GlbAsset): Person | null
   const skeleton = source[0].skeleton;
   const lods: (THREE.Group | null)[] = [null, null, null];
   const buildLod = (n: number) => {
-    const src = source[Math.min(n, source.length - 1)];
     const g = new THREE.Group(); g.name = 'glb-lod' + n;
-    const m = new THREE.SkinnedMesh(src.geometry, src.material);
-    m.name = n === 0 ? 'glb-body' : 'lod' + n;
-    m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
-    g.add(m); group.add(g);
-    m.bind(skeleton, src.bindMatrix);
+    // (the first mesh of a far level is named lod1 / lod2, as the builder's one far mesh is: the venues look the avatar's
+    // shadow caster up by that name)
+    levels[Math.min(n, levels.length - 1)].forEach((src, i) => {
+      const m = new THREE.SkinnedMesh(src.geometry, src.material);
+      m.name = n === 0 ? 'glb-body' + (i ? '-' + i : '') : 'lod' + n + (i ? '-' + i : '');
+      m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
+      g.add(m);
+      m.bind(skeleton, src.bindMatrix);
+    });
+    group.add(g);
     return g;
   };
   for (const s of source) s.removeFromParent();
@@ -115,7 +122,7 @@ export function buildGlbPerson(o: PersonOptions, asset: GlbAsset): Person | null
   const eyeLocal = eye ? new THREE.Vector3(eye[0] - J[B.head][0], eye[1] - J[B.head][1], eye[2] - J[B.head][2]) : new THREE.Vector3(0, 0.085 * rig.s, 0.09 * rig.s);
   retainGlb(asset);
   const buildMs: Record<string, number> = { glb: Math.round(performance.now() - t0), fetch: asset.ms.fetch, parse: asset.ms.parse };
-  const info: GlbPersonInfo = { asset: asset.key, levels: source.length, fileBytes: asset.fileBytes, geometryMB: +(asset.geometryBytes / 1048576).toFixed(2), textureMB: +(asset.textureBytes / 1048576).toFixed(2), armAngleDeg: +(rig.armAngle * 180 / Math.PI).toFixed(2), legAngleDeg: +(rig.legAngle * 180 / Math.PI).toFixed(2), attachments: attachments.map((a) => a.name) };
+  const info: GlbPersonInfo = { asset: asset.key, levels: levels.length, fileBytes: asset.fileBytes, geometryMB: +(asset.geometryBytes / 1048576).toFixed(2), textureMB: +(asset.textureBytes / 1048576).toFixed(2), armAngleDeg: +(rig.armAngle * 180 / Math.PI).toFixed(2), legAngleDeg: +(rig.legAngle * 180 / Math.PI).toFixed(2), attachments: attachments.map((a) => a.name) };
   group.userData.glbInfo = info;
   let dead = false;
   const p: Person = {

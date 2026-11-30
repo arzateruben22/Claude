@@ -17,10 +17,10 @@ What exists now, and how each was checked:
 | --- | --- | --- |
 | A 26-bone skeleton fitted to V2, same bones and rest rule as the people builder | built | `rig/chad_skeleton.json`; the runtime refuses a file that breaks the rule |
 | Skin weights for the fused mesh (a geodesic voxel binding with six clothing rules) | built | test-pose renders in the game's own runtime (`rig/previews/`) |
-| Skinned, meshopt-packed tier files (Ultra / HD / Low) | built from V2's visible surface with V2's **original** texture (section 4, "Tier files") | `rig/export.json`, the suite's `onfoot` group |
+| Skinned, packed tier files (Ultra / HD / Low) | built from the other pass's cleaned-up P5 model: textures, curls, sunglasses, studs (section 4, "Tier files") | `rig/export.json`, the suite's `onfoot` group, `likeness/glb_p5_in_game.jpg` |
 | Baked LODs with new UVs and normal maps (`scripts/chad_lods.py`) | **not finished** (`lods/README.md`) | — |
 | One GLB loader shared with Fable prompt H, a GLB person behind a flag, code-built Chad as default and fallback | built | `npm test -- --only=boot,onfoot,phone`: 66/67, the one failure the known phone sleeves check; the new `onfoot` group 11/11 (`PROJECT_OC_PROGRESS.md`); in-game frames in `rig/previews/in_game.jpg` |
-| Sunglasses as a separate mesh on the head bone | the attachment path works, proven with a box proxy; the other chat's modelled frames (P4) have not been exported through it | `rig/previews/sunglasses_proxy.jpg` |
+| Sunglasses, curls and ear studs as separate meshes on the head bone | in the tier files (the other pass's P4/P5 frames, curls and studs) | `likeness/glb_p5_in_game.jpg` |
 | Facial likeness | **not achieved** (see "Likeness") | `rig/previews/likeness.jpg` |
 
 ## 1. A finding the audit missed: V2 is a stack of nested shells
@@ -179,26 +179,39 @@ a 20 s timeout or a broken rig leaves the code-built Chad in place and records t
 
 ### Tier files (what is in `src/onfoot/assets/cast/chad/` today; `rig/export.json`)
 
+**Since the evening of 2026-11-30 the tier files are built from the other pass's cleaned-up model**
+(`exports/OC_Chad_V2_P5.glb`: corrected texture, per-part materials, 268 curl ringlets, chunky sunglasses, ear studs),
+by `scripts/chad_p5.py`. P5's body is V2's body in the same frame, so the skeleton and the bind field above fit it
+unchanged. The owner had seen the 3D-file Chad in this chat's renders and preferred it to the code-built one.
+
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 77,508 (the whole visible surface, undecimated) | V2's own textures: base colour 4096², metal-roughness 2048² | 7.92 MB | 2.8 MB geometry + 106.7 MB textures |
-| HD | `chad_L1.glb` | 27,874 | **vertex colours, no texture** | 167 KB | 0.5 MB |
-| Low | `chad_L2.glb` | 7,648 | **vertex colours, no texture** | 46 KB | 0.1 MB |
+| Ultra | `chad_L0.glb` | 121,754: body 77,419 (P5's whole visible surface, seven materials), curls 42,479, sunglasses 1,816, studs 40 | P5's 4096² texture | 2.54 MB, meshopt | 3.1 MB geometry + 85.3 MB texture, 12 draws |
+| HD | `chad_L1.glb` | 34,736: body 27,597, curls 5,283, sunglasses 1,816, studs 40 | **vertex colours, no texture** | 641 KB | 0.6 MB, 6 draws |
+| Low | `chad_L2.glb` | 8,583: body 6,945, curls 1,066, sunglasses 532, studs 40 | **vertex colours, no texture** | 139 KB | 0.1 MB, 6 draws |
 
-- All three are skinned from the same field, meshopt-compressed and quantised by gltfpack (`-cc -kn -ke`).
-- **Why HD and Low have no texture.** Two textured routes were tried and rejected on renders
-  (`rig/previews/tiers_textured_rejected.jpg`): gltfpack's simplifier on the source atlas smears the face at 31k and
-  shreds everything at 8k, because the atlas is thousands of tiny charts; and the baked-LOD route (new UVs, a normal
-  map) stopped at UV packing for the same reason (`lods/README.md`). A colour per vertex, taken from the texture and
-  welded across the seams, survives any simplification. It costs the lapel, button and lens edges their sharpness
-  (`rig/previews/tiers.jpg`) and uses one matt roughness for everything. Good enough to prove the path and for a
-  phone; a shipped HD tier wants the baked LOD.
-- V2's texture is untouched in all three: the trouser blotches, grey skin and glossy hair are still there (the other
-  chat's corrected texture, P3 to P5, was built on the whole 293k stack and has not been through this pipeline).
-- Loading, on this machine through the dev server: Ultra 54 ms to fetch and 376 ms to parse; HD and Low 8 ms each.
-  The parse is partly on the main thread; it runs while the code-built Chad is on screen.
+- **Ultra is over the pack's 60-100k suggestion** (the body alone is 77k and the curls need about 40k to stay curls
+  rather than zigzags). The code-built Chad is 200k at the same quality, so this is still lighter than what it replaces.
+- The curls, the sunglasses and the ear studs are rigid meshes on the head bone (`attachments: acc_curls,
+  acc_sunglasses, acc_studs`). The sunglasses sit over the baked pair.
+- Three things were changed for the game's renderer, not left as P5 had them: (1) the hair the player can SEE was
+  near black in P5's texture (sRGB mean 15, 9, 9; its colour pass had averaged over the hidden walls), so it is lifted
+  to the photos' dark brown; (2) the 80 % of the atlas that no visible triangle uses is filled from its nearest used
+  texel, which removes the pale specks that bled onto the suit at chart edges; (3) hair roughness 0.85 (at 0.5 it was
+  black vinyl) and the studs as a bright bead (a perfect mirror read as a black dot). The look-dev extensions (sheen,
+  clearcoat) are dropped: the game draws standard materials.
+- **Why HD and Low have no texture.** Simplifying on the source atlas smears the face at 31k and shreds everything at
+  8k, because the atlas is thousands of tiny charts (`rig/previews/tiers_textured_rejected.jpg`); the baked-LOD route
+  stopped at UV packing for the same reason (`lods/README.md`). A colour per vertex, taken from the texture and welded
+  across the seams, survives any simplification, at the cost of soft lapel, button and lens edges
+  (`likeness/glb_p5_tiers.jpg`).
+- HD and Low are only quantised, not meshopt-compressed: they are the files folded into the single-file page, and
+  without meshopt they need no WebAssembly decoder (which a phone browser's or the artifact host's content policy may
+  refuse). Ultra keeps meshopt.
+- Loading, on this machine through the dev server: Ultra 26 ms to fetch and 255 ms to parse; HD and Low about 12 ms.
 - Page weight: the default single-file page is 6.02 MB with or without this work. The GLB build (`dist-glb/`) with
-  HD and Low folded in is 6.42 MB (+0.39 MB, most of it the loader). Ultra is never folded in by default.
+  HD and Low folded in is 7.17 MB.
+- Renders from the game's runtime: `likeness/glb_p5_in_game.jpg` (beside the sunglasses references).
 
 ### Tiers, levels of detail and the phone's memory (the design; the numbers above are today's files)
 
@@ -275,7 +288,9 @@ W=<a scratch folder>                                                            
 python3 chad_visible.py ../../01_Source_GLB/OC_Chad_Base_V2.glb $W/v2_visible.npy 128      # 4 minutes
 python3 chad_rig.py field --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/v2_visible.npy --work $W --skeleton-out ../rig/chad_skeleton.json
 python3 chad_rig.py cull --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/v2_visible.npy --out $W/chad_visible.glb
-bash chad_export.sh $W $W/chad_visible.glb $W/chad_visible.glb $W/chad_visible.glb game "1 0.361 0.103a"   # skin, pack, copy into the game
+python3 chad_visible.py ../exports/OC_Chad_V2_P5.glb $W/p5_visible.npy 128 --part=Chad_Body # the cleaned-up model's body, 4 minutes
+python3 chad_p5.py --src ../exports/OC_Chad_V2_P5.glb --visible $W/p5_visible.npy --work $W   # skin, pack, copy into the game
+# (chad_export.sh did the same from V2's own surface and texture, before P5 was used)
 cd ../../../../.. && npm run build && npm run build:glb && npm test -- --only=boot,onfoot,phone
 node tests/chad-glb-shoot.mjs --tier=ultra --close=1 --poses=rest,T,A,idle,walk,walk2,sit,talk,drive,cheer,look --views=front,three,side,back,head,headThree,headSide
 python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/out/chad-glb control/chad/OC_Chad_Development/04_Output/rig/previews

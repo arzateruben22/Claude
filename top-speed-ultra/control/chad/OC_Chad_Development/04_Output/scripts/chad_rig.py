@@ -80,6 +80,58 @@ def read_glb(path):
     }
 
 
+def _node_matrix(n):
+    if 'matrix' in n: return np.array(n['matrix'], float).reshape(4, 4).T
+    M = np.eye(4)
+    if 'scale' in n: M = M @ np.diag(list(n['scale']) + [1.0])
+    if 'rotation' in n:
+        x, y, z, w = n['rotation']
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        Rm = np.eye(4); Rm[:3, :3] = R; M = Rm @ M
+    if 'translation' in n: T = np.eye(4); T[:3, 3] = n['translation']; M = T @ M
+    return M
+
+
+def read_scene(path):
+    """every primitive of every mesh node of a GLB, in world space (node transforms applied), as a list of parts:
+    {node, top (the scene-level ancestor's name), material (its json), P, N, UV, COL, I}. For files with several objects and
+    materials (the P5 Chad: a body of seven materials, curls, sunglasses, ear studs); read_glb is the one-primitive case."""
+    b = open(path, 'rb').read(); o, chunks = 12, []
+    while o < len(b):
+        cl, _ct = struct.unpack('<II', b[o:o + 8]); chunks.append(b[o + 8:o + 8 + cl]); o += 8 + cl
+    j = json.loads(chunks[0]); bin_ = chunks[1]
+
+    def acc(i):
+        a = j['accessors'][i]; bv = j['bufferViews'][a['bufferView']]
+        dt = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}[a['componentType']]
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]; size = np.dtype(dt).itemsize * n
+        off = bv.get('byteOffset', 0) + a.get('byteOffset', 0); st = bv.get('byteStride', 0) or size
+        raw = np.frombuffer(bin_, np.uint8, st * (a['count'] - 1) + size, off)
+        arr = np.frombuffer(np.lib.stride_tricks.as_strided(raw, (a['count'], size), (st, 1)).tobytes(), dt).reshape(-1, n)
+        if a.get('normalized'): arr = arr.astype(np.float32) / {np.uint8: 255, np.uint16: 65535, np.int8: 127, np.int16: 32767}[dt]
+        return arr[:, 0] if n == 1 else arr
+    images = []
+    for im in j.get('images', []):
+        bv = j['bufferViews'][im['bufferView']]; images.append((bin_[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']], im.get('mimeType', 'image/png')))
+    parts = []
+
+    def walk(i, M, top):
+        n = j['nodes'][i]; M = M @ _node_matrix(n); top = top or n.get('name', f'node{i}')
+        if 'mesh' in n:
+            Nm = np.linalg.inv(M[:3, :3]).T
+            for pr in j['meshes'][n['mesh']]['primitives']:
+                at = pr['attributes']; P = acc(at['POSITION']).astype(np.float64) @ M[:3, :3].T + M[:3, 3]
+                N = None
+                if 'NORMAL' in at: N = acc(at['NORMAL']).astype(np.float64) @ Nm.T; N = (N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-20)).astype(np.float32)
+                I = acc(pr['indices']).astype(np.uint32).reshape(-1, 3) if 'indices' in pr else np.arange(len(P), dtype=np.uint32).reshape(-1, 3)
+                if np.linalg.det(M[:3, :3]) < 0: I = I[:, ::-1]
+                parts.append({'node': n.get('name', f'node{i}'), 'top': top, 'material': j['materials'][pr['material']] if 'material' in pr else None, 'P': P, 'N': N,
+                              'UV': acc(at['TEXCOORD_0']).astype(np.float32) if 'TEXCOORD_0' in at else None, 'COL': acc(at['COLOR_0']).astype(np.float32)[:, :3] if 'COLOR_0' in at else None, 'I': I})
+        for c in n.get('children', []): walk(c, M, top)
+    for r in j['scenes'][j.get('scene', 0)]['nodes']: walk(r, np.eye(4), None)
+    return {'json': j, 'parts': parts, 'images': images}
+
+
 def to_game(P_raw):
     s = H_GAME / (P_raw[:, 1].max() - P_raw[:, 1].min())
     P = P_raw * s; P[:, 1] -= P[:, 1].min()
