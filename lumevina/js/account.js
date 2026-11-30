@@ -1,7 +1,7 @@
 /* Lumevina — My Lumevina account panel
    Demo-backed sign-in that gathers everything the site already
    tracks under one roof: Glow Points, upcoming appointments (with
-   the 48-hour cancellation rule), and your referral code.
+   the 24-hour cancellation rule), and your referral code.
 
    The sign-in is a MAGIC LINK. Connected (js/site-config.js → shop),
    "Send my sign-in link" asks Supabase to email a one-tap link; it
@@ -19,7 +19,7 @@
 
   var STORAGE_KEY = "lumevina_account";
   var BOOKINGS_KEY = "lumevina_bookings";
-  var CANCEL_WINDOW_MS = 48 * 60 * 60 * 1000;
+  var CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;   /* her policy: js/policy.js */
 
   /* ── Session ── */
   var session = null;
@@ -294,15 +294,20 @@
       var cancel = document.createElement("button");
       cancel.type = "button";
       cancel.className = "acct-bk-cancel";
-      /* her policy: cancelling 48+ hours ahead (not a Saturday) is free; later than that keeps the deposit and charges the $43 cancellation / rescheduling fee */
+      /* her policy (js/policy.js): 24+ hours ahead (not a Saturday) is free; later than that is charged 50% of the service, less the deposit kept */
       var inTime = x.start.getTime() - now > CANCEL_WINDOW_MS && x.start.getDay() !== 6;
+      var P = window.LumevinaPolicy;
+      var svcPrice = P ? P.priceOf(b.services) : 0, paid = Number(b.deposit || 0), lateFee = P ? P.fee(svcPrice, paid) : 0;
       cancel.textContent = "Cancel";
       cancel.addEventListener("click", function () {
+        if (!inTime && P && cancel.dataset.arm !== "1") {
+          P.confirmLate({ action: "cancel", names: what.textContent, when: when.textContent, service: svcPrice, paid: paid, fee: lateFee,
+            onConfirm: function () { cancel.dataset.arm = "1"; cancel.click(); } });
+          return;
+        }
         if (cancel.dataset.arm !== "1") {
           cancel.dataset.arm = "1";
-          cancel.textContent = inTime
-            ? "Tap again to confirm: the deposit is non-refundable" + (b.points ? " and its " + b.points + " Glow Points go back" : "")
-            : "Tap again to cancel: the deposit is kept and a $43 cancellation / rescheduling fee is charged to your card on file";
+          cancel.textContent = "Tap again to confirm: the deposit is non-refundable" + (b.points ? " and its " + b.points + " Glow Points go back" : "");
           return;
         }
         var all = loadBookings();
@@ -316,7 +321,7 @@
         var back = gone && window.LumevinaRewards ? window.LumevinaRewards.reverse(gone) : 0;
         renderBookings();
         var said = [];
-        if (!inTime) said.push("Cancelled. As the policy says, the deposit is kept and a $43 cancellation / rescheduling fee was charged to your card on file. (This is a demo: nothing real is charged.)");
+        if (!inTime) said.push("Cancelled. As the policy says, " + (paid ? "the deposit is kept and " : "") + (lateFee > 0 ? (P ? P.money(lateFee) : "50% of the service") + " (50% of the service" + (paid ? ", less the deposit" : "") + ") was charged to your card on file." : "it covers the 50%.") + " (This is a demo: nothing real is charged.)");
         if (back) said.push((inTime ? "Cancelled. " : "") + "The " + back + " Glow Points from that booking were returned.");
         if (said.length) {
           var note = document.createElement("li");

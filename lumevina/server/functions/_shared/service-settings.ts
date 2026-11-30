@@ -1,0 +1,60 @@
+// Lumevina — Evelyn's per-service settings on the server (site_settings key
+// "service_settings", edited in the dashboard: js/service-settings.js and
+// js/studio-services.js, saved through functions/studio → service_settings_set).
+//
+//   deposits  { serviceId: dollars }  her deposit for a service (0 = none),
+//             overriding catalog.ts; a service not listed keeps catalog.ts's
+//   forms     her intake questions, waivers and consent forms
+//   formsFor  { serviceId: [formId] } which forms go with each service
+
+// deno-lint-ignore-file no-explicit-any
+import { CATALOG } from "./catalog.ts";
+
+export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[] };
+export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[] };
+export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]> };
+
+const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date"];
+const KINDS = ["intake", "waiver", "consent"];
+const txt = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+const id = (v: unknown) => txt(v, 60).replace(/[^\w-]/g, "");
+
+/** What the dashboard sent, kept to known services, sane amounts and the question types the website can show. */
+export function cleanServiceSettings(v: any): ServiceSettings {
+  const deposits: Record<string, number> = {};
+  for (const [k, d] of Object.entries(v?.deposits ?? {})) {
+    const n = Number(d);
+    if (CATALOG[k] && isFinite(n) && n >= 0 && n <= 5000) deposits[k] = Math.round(n * 100) / 100;
+  }
+  const forms: Form[] = (Array.isArray(v?.forms) ? v.forms : []).slice(0, 40).map((f: any) => ({
+    id: id(f?.id), title: txt(f?.title, 120), kind: KINDS.includes(f?.kind) ? f.kind : "intake",
+    intro: txt(f?.intro, 4000), sign: !!f?.sign, version: Math.max(1, Math.round(Number(f?.version) || 1)),
+    questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 80).map((q: any) => ({
+      id: id(q?.id), type: TYPES.includes(q?.type) ? q.type : "short", label: txt(q?.label, 2000), required: !!q?.required,
+      options: (Array.isArray(q?.options) ? q.options : []).slice(0, 20).map((o: unknown) => txt(o, 200)).filter(Boolean),
+    })).filter((q: Question) => q.id && q.label),
+  })).filter((f: Form) => f.id && f.title);
+  const known = new Set(forms.map((f) => f.id));
+  const formsFor: Record<string, string[]> = {};
+  for (const [k, ids] of Object.entries(v?.formsFor ?? {})) {
+    if (!CATALOG[k] || !Array.isArray(ids)) continue;
+    const list = (ids as unknown[]).map(id).filter((x) => known.has(x));
+    if (list.length) formsFor[k] = [...new Set(list)];
+  }
+  return { deposits, forms, formsFor };
+}
+
+export async function loadServiceSettings(db: any): Promise<ServiceSettings> {
+  const { data } = await db.from("site_settings").select("value").eq("key", "service_settings").maybeSingle();
+  return cleanServiceSettings(data?.value ?? {});
+}
+
+/** Her deposit for a service, in cents. */
+export const depositCents = (s: ServiceSettings, serviceId: string) =>
+  Object.prototype.hasOwnProperty.call(s.deposits, serviceId) ? Math.round(s.deposits[serviceId] * 100) : (CATALOG[serviceId]?.deposit_cents ?? 0);
+
+/** The forms that go with a visit's services (each once). */
+export const formsForServices = (s: ServiceSettings, services: string[]) => {
+  const ids = new Set(services.flatMap((sid) => s.formsFor[sid] ?? []));
+  return s.forms.filter((f) => ids.has(f.id));
+};

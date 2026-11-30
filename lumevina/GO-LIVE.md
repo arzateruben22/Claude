@@ -153,3 +153,9 @@ The gift section (after About) offers the three facials plus a custom amount. A 
 ## Glow Points update (Nov 30 2026)
 
 Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_points`, `contacts.welcome_used_at`, and `reward` / `reward_cents` on bookings and orders). Run its `update contacts ... legacy_points` line once, on the day the update goes live, so every client's balance that day keeps its old value (100 = $10). Then redeploy `book`, `studio-book`, `create-checkout`, `rewards`, `studio` and the Stripe webhook (they all use `_shared/points.ts`). Shop rewards are applied as a one-time Stripe coupon; when one applies, Stripe's promotion-code box is turned off for that order (one reward or promo per transaction).
+
+## Deposits, forms and the 24-hour policy (Nov 30 2026)
+- Run the new block at the end of `server/schema.sql` (the `form_responses` table).
+- Deploy `book`, `studio`, `studio-book` and `client-reminders` again (they share `_shared/bookings.ts` and the new `_shared/service-settings.ts`).
+- Evelyn sets her deposits and forms in the dashboard (Settings → Deposits, Settings → Forms) with her studio key; until she does, the menu's deposits stand and no forms are asked for.
+- The late charge is now 50% of the service (less the deposit kept), charged automatically when a client cancels or moves less than 24 hours ahead. Stripe's page and the sign-off box say so. If she still books through GlossGenius, set the same policy there.

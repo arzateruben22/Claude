@@ -29,6 +29,9 @@
 // POST { action: "invite", dry? }                  → { count } or { sent }: "book with me on the website now",
 //                                                    to imported clients who haven't booked here or been invited
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
+// POST { action: "service_settings_set", value }   her deposits per service and her forms (site_settings →
+//                                                    js/service-settings.js; functions/book charges the deposits)
+// POST { action: "form_responses", email?, limit? } → { responses }  what clients filled in and signed
 // POST { action: "extra_mondays_set", every: 0 | 1 | 2 }  extra Mondays (site_settings → js/extra-days.js)
 // POST { action: "members" }                       → { members }  every membership with its facials and billing
 // POST { action: "client_profile", email }         → { profile, updated_at, memories }  what a client told us, and the chat
@@ -46,6 +49,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { cleanServiceSettings } from "../_shared/service-settings.ts";
 import { notifyOwner, pushAll } from "../_shared/notify.ts";
 import { priorities } from "../_shared/priorities.ts";
 import { studioOk } from "../_shared/studio.ts";
@@ -285,6 +289,17 @@ Deno.serve(async (req) => {
       const value = cleanHours(body.value);
       await db.from("site_settings").upsert({ key: "hours", value, updated_at: new Date().toISOString() });
       return json({ value });
+    }
+    case "service_settings_set": {
+      const value = cleanServiceSettings(body.value);
+      await db.from("site_settings").upsert({ key: "service_settings", value, updated_at: new Date().toISOString() });
+      return json({ value });
+    }
+    case "form_responses": {
+      let q = db.from("form_responses").select("*").order("signed_at", { ascending: false }).limit(Math.min(500, Number(body.limit) || 200));
+      if (body.email) q = q.eq("email", String(body.email).trim().toLowerCase());
+      const { data } = await q;
+      return json({ responses: data ?? [] });
     }
     case "extra_mondays_set": {
       const every = cleanMondays({ every: body.every });

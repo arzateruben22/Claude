@@ -760,3 +760,31 @@ alter table orders add column if not exists reward_cents int not null default 0;
 -- run once, the day the update goes live: snapshot everyone's balance as legacy points
 update contacts c set legacy_points = b.points
   from reward_balances b where b.email = c.email and c.legacy_points is null and b.points > 0;
+
+-- ── Evelyn's forms and the 24-hour policy (Nov 30 2026) ──
+-- Her deposits per service and her forms live in site_settings ("service_settings",
+-- _shared/service-settings.ts). What a client fills in and signs for a booking is one
+-- row here: the form as it was when they signed it (title, version, questions), their
+-- answers keyed by question id, and the signature (their typed name, and the drawn
+-- one as a small PNG data URL). Written only by functions/book (forms_submit, with the
+-- booking's link token); Evelyn reads them through functions/studio (form_responses).
+-- A late cancellation or move is now 50% of the service, less a deposit kept
+-- (_shared/bookings.ts → lateFeeCents); fee_kind stays 'late_cancel' for both.
+create table if not exists form_responses (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid references bookings (id) on delete set null,
+  email text not null,
+  name text not null,
+  form_id text not null,
+  form_title text not null,
+  form_kind text not null check (form_kind in ('intake', 'waiver', 'consent')),
+  form_version int not null default 1,
+  questions jsonb not null,
+  answers jsonb not null,
+  signed_name text,
+  signature_png text,
+  signed_at timestamptz not null default now(),
+  unique (booking_id, form_id)
+);
+create index if not exists form_responses_email on form_responses (email, signed_at desc);
+alter table form_responses enable row level security;

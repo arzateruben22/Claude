@@ -97,6 +97,10 @@
   });
   if (!services.length) return;
   services.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  /* Evelyn's deposits (dashboard → Deposits, js/service-settings.js): kept current while the page is open */
+  if (window.LumevinaServiceSettings) window.LumevinaServiceSettings.onChange(function () {
+    services.forEach(function (s) { s.deposit = window.LumevinaServiceSettings.deposit(s.id); });
+  });
 
   /* ── Modal elements ── */
   var overlay = document.querySelector(".booking-overlay");
@@ -189,7 +193,7 @@
   var repickList = modal.querySelector(".repick-list");
   var rescheduleMode = false;
   var rescheduleIndex = -1;
-  var CANCEL_WINDOW_MS = 48 * 60 * 60 * 1000;
+  var CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;   /* her policy: js/policy.js */
 
   /* gift certificate redemption (applied against the deposit) */
   var giftToggle = modal.querySelector(".gift-redeem-toggle");
@@ -1613,8 +1617,8 @@
 
   /* ── Reschedule entry point (from the "Reschedule it instead" link) ──
      Finds the client's upcoming appointment(s) on this device and routes:
-     none → a gentle notice · one → straight into the move (48-hour rule
-     enforced) · several → a small picker so they choose which to move. */
+     none → a gentle notice · one → straight into the move (inside 24 hours,
+     a warning with the 50% charge first) · several → a small picker so they choose which to move. */
   var bookingStartOf = function (b) {
     var d = new Date(b.date + "T00:00:00");
     d.setMinutes(b.time);
@@ -1632,12 +1636,16 @@
     }
   };
 
-  var tooCloseNotice = function () {
-    showNotice("Too close to reschedule online",
-      "Appointments can't be moved online within 48 hours of your visit — this is " +
-      "part of our cancellation policy. Cancelling or rescheduling inside this window keeps the deposit " +
-      "and charges a $43 cancellation / rescheduling fee to your card on file. Please call or DM " +
-      "us and we'll do our best to help.");
+  /* inside 24 hours: the warning with the exact charge, then the move (this device's demo booking) */
+  var demoLateMove = false;
+  var lateMoveWarning = function (booking, go) {
+    var P = window.LumevinaPolicy;
+    if (!P) { go(); return; }
+    var service = P.priceOf(booking.services), paid = Number(booking.deposit || 0);
+    P.confirmLate({ action: "reschedule", service: service, paid: paid, fee: P.fee(service, paid),
+      names: (booking.services || []).map(function (id) { return (byId[id] && byId[id].name) || id; }).join(" + "),
+      when: bookingStartOf(booking).toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+      onConfirm: function () { demoLateMove = true; go(); } });
   };
 
   /* her policy: an appointment can be moved online once (the server counts it; the demo counts on the saved booking) */
@@ -1648,12 +1656,13 @@
   };
 
   var beginReschedule = function (booking, index) {
-    if (bookingStartOf(booking).getTime() - Date.now() <= CANCEL_WINDOW_MS) {
-      tooCloseNotice();
-      return;
-    }
+    demoLateMove = false;
     if ((booking.moves || 0) >= 1) {
       moveLimitNotice();
+      return;
+    }
+    if (bookingStartOf(booking).getTime() - Date.now() <= CANCEL_WINDOW_MS) {
+      lateMoveWarning(booking, function () { openReschedule(booking, index); });
       return;
     }
     openReschedule(booking, index);
@@ -1870,18 +1879,20 @@
       var mv = liveMove;
       confirmBtn.disabled = true;
       statusEl.textContent = "Moving it…";
-      bookApi({ action: "reschedule", token: mv.token, date: state.dayKey, start_min: state.slot }).then(function (r) {
+      bookApi({ action: "reschedule", token: mv.token, date: state.dayKey, start_min: state.slot, accept_late: !!mv.acceptLate }).then(function (r) {
         confirmBtn.disabled = false;
         if (r.j.booking) {
           statusEl.textContent = "";
           liveMove = null;
           closeModal();
-          showNotice("Appointment moved", r.j.booking.names + " is now " + r.j.booking.when + ". Your deposit came with it; a new confirmation is on its way. That was your one online move: to change it again, reply to your confirmation email and Evelyn will help.");
+          var feeSaid = r.j.fee && r.j.fee.ok ? " As the policy says for a change less than 24 hours ahead, $" + (r.j.fee.cents / 100).toFixed(r.j.fee.cents % 100 ? 2 : 0) + " (50% of the service" + (r.j.booking.paid_cents ? ", less your deposit" : "") + ") was charged to " + (r.j.fee.card || "your card on file") + "."
+            : r.j.fee ? " The 50% late-change charge couldn't go through on your card, so Evelyn will be in touch." : "";
+          showNotice("Appointment moved", r.j.booking.names + " is now " + r.j.booking.when + ". Your deposit came with it; a new confirmation is on its way." + feeSaid + " That was your one online move: to change it again, reply to your confirmation email and Evelyn will help.");
           if (mv.done) mv.done(r.j.booking);
           return;
         }
         statusEl.textContent = r.j.reason === "slot_taken" ? "That time was just taken. Pick another." :
-          r.j.reason === "late" ? "It's within 48 hours now, so it can't be moved online. Reply to your confirmation email and Evelyn will help." :
+          r.j.reason === "late" ? "It's less than 24 hours away now, so moving it is charged 50% of the service. Close this and open Move it again to see the amount." :
           r.j.reason === "limit" ? "This appointment was already moved once, which is the limit online. Reply to your confirmation email and Evelyn will help." :
           r.j.reason === "saturday" ? "Saturday appointments can't be moved (see policies)." :
           r.j.reason === "hours" ? "That time isn't open. Pick another." : "It didn't move. Check your connection and try again.";
@@ -1903,7 +1914,7 @@
     closeModal();
     showNotice("Appointment moved",
       sessionName() + " is now " + whenText() + " at " + fmtTime(state.slot) +
-      ". Your deposit carried over — nothing more to pay. That was your one online move: " +
+      ". Your deposit carried over" + (demoLateMove ? ". As the policy says for a move less than 24 hours ahead, 50% of the service was charged to your card on file (this is a demo: nothing real is charged)" : " — nothing more to pay") + ". That was your one online move: " +
       "to change it again, reply to your confirmation email and Evelyn will help.");
   };
 
@@ -2400,7 +2411,7 @@
     } else earnedEl.hidden = true;
     refNoteEl.hidden = true;
     var sub = modal.querySelector(".booking-success-sub");
-    if (sub) sub.textContent = "A confirmation email is on its way, with a link to move it once or cancel it, up to 48 hours before. The balance is due at your visit.";
+    if (sub) sub.textContent = "A confirmation email is on its way, with a link to move it once or cancel it. Up to 24 hours before, there's no charge. The balance is due at your visit.";
     lastBooking = { title: F_NAME + " — " + v.names, start: v.date, startMin: v.start_min, durMin: v.dur_min,
       name: v.name || nameInput.value.trim(), email: emailInput.value.trim() };
     if (gcalLink) {
@@ -2451,7 +2462,7 @@
   var openLiveMove = function (v, done) {
     if (v.moves_left === 0) { moveLimitNotice(); return; }
     openReschedule({ services: v.services }, -1);
-    liveMove = { token: v.token, done: done };
+    liveMove = { token: v.token, done: done, acceptLate: !!v.accept_late };
     rescheduleNote.textContent = "Moving " + v.names + " (now " + v.when + "). Pick a new day and time: your deposit comes with it. An appointment can be moved online once.";
   };
 

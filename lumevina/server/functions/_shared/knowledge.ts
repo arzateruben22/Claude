@@ -82,7 +82,7 @@ ask first.
 
 ## Deposits & payment
 Some treatments take a non-refundable deposit when you book (the menu shows each one).
-It holds your spot, goes toward your total, and with 48 hours' notice moves to a new date in the same month.
+It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
 Pay the rest at your visit: cash preferred, card with a fee, or Klarna, Affirm or Afterpay.
 
 ## Can I pay over time?
@@ -101,13 +101,13 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 
 ## Cancelling & rescheduling
-- Change or cancel at least 48 hours ahead, from the link in your confirmation.
+- Change or cancel at least 24 hours ahead, from the link in your confirmation.
 
-- Same-day changes: the deposit is kept, a $43 fee goes to the card on file, and rebooking takes a new deposit.
+- Less than 24 hours ahead: the deposit is kept and 50% of the service price is charged to the card on file (the deposit counts toward it).
 
 - No-shows are charged 50% of the service and may not be able to rebook.
 
-- Saturdays can't be moved or cancelled. Moving one takes a new deposit; cancelling forfeits it and adds a fee.
+- Saturdays can't be moved or cancelled. Moving one takes a new deposit; cancelling one is charged 50% of the service.
 
 Need to reschedule?
 Move an appointment →
@@ -325,7 +325,7 @@ ask first.
 
 ## Deposits & payment
 Some treatments take a non-refundable deposit when you book (the menu shows each one).
-It holds your spot, goes toward your total, and with 48 hours' notice moves to a new date in the same month.
+It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
 Pay the rest at your visit: cash preferred, card with a fee, or Klarna, Affirm or Afterpay.
 
 ## Can I pay over time?
@@ -336,7 +336,7 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 
 - Treatments: pay the rest at your visit from the link Evelyn sends to your phone.
 
-- A deposit is paid by card when you book, because it also keeps your card on file for the cancellation / rescheduling fee. Memberships are billed monthly by card.
+- A deposit is paid by card when you book, because it also keeps your card on file for a late cancellation or reschedule. Memberships are billed monthly by card.
 
 ## Shipping, returns & the actives
 - Shipping is $8 an order, or pick up free at your visit. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
@@ -346,15 +346,15 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 
 ## Cancelling & rescheduling
-- Move or cancel up to 48 hours ahead, from the link in your confirmation. Your deposit moves with you to a new date in the same month.
+- Move or cancel up to 24 hours ahead, from the link in your confirmation. Your deposit moves with you to a new date in the same month.
 
 - An appointment can be moved once online. To change it again, reply to your confirmation email.
 
-- Cancelling or rescheduling within 48 hours keeps the deposit and charges a $43 cancellation / rescheduling fee to your card on file, automatically. Rebooking takes a new deposit.
+- Cancelling or rescheduling less than 24 hours ahead charges 50% of the service price to your card on file, automatically. A deposit you paid is kept and counts toward it. Before you confirm, you'll see the exact amount.
 
 - No-shows are charged 50% of the service and may not be able to rebook.
 
-- Saturdays can't be moved. Cancelling a Saturday appointment keeps the deposit and charges the same fee.
+- Saturdays can't be moved. Cancelling a Saturday appointment is charged the same 50%.
 
 Need to reschedule?
 Move an appointment →

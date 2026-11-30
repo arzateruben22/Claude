@@ -16,10 +16,16 @@
 //     (an extra Monday is for members until the Friday before: members_first)
 // POST { action: "get", token }                       → { booking }   (the link in every email)
 // POST { action: "cancel", token }                    → { kind: in_time | late, booking, fee? }
-//   late (inside 48 hours, or a Saturday): the deposit is kept and the $43 fee is charged to the card on file
+//   late (less than 24 hours ahead, or a Saturday): the deposit is kept and 50% of the service, less that deposit,
+//   is charged to the card on file (get → late_fee_cents is the exact amount the website shows before they confirm)
 //   (fee: { ok, cents, card } or { ok: false, reason }); reason "past" once the appointment time has passed
-// POST { action: "reschedule", token, date, start_min } → { booking } or { reason }
-//   (48 hours ahead or more, never a Saturday, and once per booking: the policy; reason "limit" after that)
+// POST { action: "reschedule", token, date, start_min, accept_late? } → { booking, fee? } or { reason }
+//   (never a Saturday, and once per booking: reason "limit" after that). Less than 24 hours ahead it needs
+//   accept_late: true (reason "late" with late_fee_cents otherwise), and then 50% of the service is charged.
+// POST { action: "forms", token }                     → { forms, done }  the forms that go with this booking's
+//   services (Evelyn's, dashboard → Forms) and the ones already signed
+// POST { action: "forms_submit", token, responses: [{ form_id, answers, signed_name?, signature_png? }] } → { saved }
+//   each checked against her form as it is now (required answers, a signature when it asks for one)
 // POST { action: "release", token }   back from Stripe without finishing: frees the time
 // POST { action: "waitlist", date, services, name, email, phone?, sms_ok? }
 // POST { action: "mine" }  + the client's sign-in → { bookings } upcoming and recent
@@ -37,14 +43,15 @@ import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
 import { blocksUnder } from "../_shared/points.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { notifyOwner } from "../_shared/notify.ts";
+import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { tooMany } from "../_shared/guard.ts";
 import {
-  CANCEL_HOURS, LATE_FEE_CENTS, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
+  CANCEL_HOURS, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
 
 /** What Stripe's page says beside the button: the policy the client agrees to (the cancellation / rescheduling fee is charged automatically). */
-const POLICY_AT_PAYMENT = `Your card stays on file for this visit. Move or cancel up to 48 hours ahead and your deposit moves with you; an appointment can be moved once. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $${LATE_FEE_CENTS / 100} cancellation / rescheduling fee to this card automatically.`;
-const POLICY_AT_CARD = `Nothing is charged now. Your card holds the time. An appointment can be moved once, up to 48 hours ahead. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, charges a $${LATE_FEE_CENTS / 100} cancellation / rescheduling fee to this card automatically; a missed appointment is charged 50% of the service.`;
+const POLICY_AT_PAYMENT = `Your card stays on file for this visit. Move or cancel up to 24 hours ahead and your deposit moves with you; an appointment can be moved once. Cancelling or rescheduling less than 24 hours ahead, or cancelling a Saturday appointment, charges 50% of the service price to this card automatically (your deposit counts toward it).`;
+const POLICY_AT_CARD = `Nothing is charged now. Your card holds the time. An appointment can be moved once. Cancelling or rescheduling less than 24 hours ahead, or cancelling a Saturday appointment, charges 50% of the service price to this card automatically; a missed appointment is charged 50% of the service.`;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TOKEN = /^[0-9a-f]{32}$/;
 const AHEAD_DAYS = 62;
@@ -68,7 +75,8 @@ const view = (b: any) => ({
   cancel_kind: b.cancel_kind ?? null,
   free_change: b.status === "held" && hoursUntil(b.date, b.start_min) >= CANCEL_HOURS && !isSaturday(b.date),
   saturday: isSaturday(b.date),
-  moves_left: movesLeft(b), late_fee_cents: LATE_FEE_CENTS, fee_cents: b.fee_cents ?? null,
+  moves_left: movesLeft(b), late: b.status === "held" && isLate(b),
+  service_cents: serviceCents(b), late_fee_cents: lateFeeCents(b), fee_cents: b.fee_cents ?? null,
 });
 
 Deno.serve(async (req) => {
@@ -232,8 +240,9 @@ Deno.serve(async (req) => {
     case "reschedule": {
       const b = await byToken();
       if (!b) return json({ reason: "not_found" }, 404);
-      const blocked = moveBlock(b);   // status, saturday, late, or limit (moved once already)
-      if (blocked) return json({ reason: blocked }, 409);
+      const blocked = moveBlock(b, { acceptLate: body.accept_late === true });   // status, saturday, limit, or late (not accepted yet)
+      if (blocked) return json({ reason: blocked, late_fee_cents: lateFeeCents(b) }, 409);
+      const lateMove = isLate(b);
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
       if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 30) return json({ reason: "time" }, 400);
       const lead = hoursUntil(date, start);
@@ -265,9 +274,59 @@ Deno.serve(async (req) => {
         const id = await addBooking({ id: b.id, date, start_min: start, dur_min: b.dur_min, title: `${names(b.services)} · ${b.guest_name}`, note: b.note ?? "" });
         if (id) await db.from("bookings").update({ google_event_id: id }).eq("id", b.id);
       } catch (e) { console.error("google", String(e)); }
-      await sendBookingMessage(db, moved, "moved", { from });
+      // a move less than 24 hours ahead: 50% of the service (less the deposit), as they agreed on the warning
+      let fee: any = null;
+      if (lateMove && lateFeeCents(b) >= 50) {
+        fee = await chargeFee(db, moved, "late_cancel", lateFeeCents(b), "auto").catch((e) => { console.error("late move charge", String(e)); return { ok: false, reason: "failed" }; });
+      }
+      await sendBookingMessage(db, moved, "moved", { from, fee });
       await notifyOwner(db, { kind: "booking", url: "dashboard.html#appointments", title: `Moved: ${b.guest_name}`, body: `${names(b.services)}: ${from} → ${fmtWhen(date, start)}.` }).catch(() => {});
-      return json({ booking: view(moved) });
+      return json({ booking: view(moved), fee: fee ? (fee.ok ? { ok: true, cents: fee.cents, card: fee.card } : { ok: false, reason: fee.reason }) : null });
+    }
+
+    case "forms": {
+      const b = await byToken();
+      if (!b) return json({ reason: "not_found" }, 404);
+      const forms = formsForServices(await loadServiceSettings(db), b.services ?? []);
+      const { data: had } = await db.from("form_responses").select("form_id").eq("booking_id", b.id);
+      return json({ forms, done: (had ?? []).map((r: any) => r.form_id) });
+    }
+
+    case "forms_submit": {
+      const b = await byToken();
+      if (!b) return json({ reason: "not_found" }, 404);
+      if (await tooMany(db, req, "forms", 20, 60)) return json({ reason: "slow_down" }, 429);
+      const forms = formsForServices(await loadServiceSettings(db), b.services ?? []);
+      const rows: any[] = [];
+      for (const r of (Array.isArray(body.responses) ? body.responses : []).slice(0, 20)) {
+        const f = forms.find((x) => x.id === String(r?.form_id ?? ""));
+        if (!f) continue;
+        const answers: Record<string, unknown> = {};
+        for (const q of f.questions) {
+          const a = r?.answers?.[q.id];
+          const v = q.type === "multi" ? (Array.isArray(a) ? a.map((x: unknown) => clip(x, 200)).filter((x: string) => q.options?.includes(x)) : [])
+            : q.type === "agree" ? a === true
+            : q.type === "yesno" ? (a === "yes" || a === "no" ? a : "")
+            : q.type === "choice" ? (q.options?.includes(String(a)) ? String(a) : "")
+            : clip(a, q.type === "long" ? 4000 : 400);
+          const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
+          if (q.required && empty) return json({ reason: "required", form_id: f.id, question: q.id }, 400);
+          answers[q.id] = v;
+        }
+        const signedName = clip(r?.signed_name, 120);
+        const png = String(r?.signature_png ?? "");
+        if (f.sign && !signedName) return json({ reason: "signature", form_id: f.id }, 400);
+        rows.push({
+          booking_id: b.id, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
+          form_version: f.version ?? 1, questions: f.questions, answers, signed_name: signedName || null,
+          signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null,
+          signed_at: new Date().toISOString(),
+        });
+      }
+      if (!rows.length) return json({ reason: "nothing" }, 400);
+      const { error } = await db.from("form_responses").upsert(rows, { onConflict: "booking_id,form_id" });
+      if (error) { console.error("forms", error); return json({ reason: "failed" }, 500); }
+      return json({ saved: rows.map((r) => r.form_id) });
     }
 
     case "waitlist": {

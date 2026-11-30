@@ -449,6 +449,43 @@
     .fl-form label { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
     .fl-form input, .fl-form select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
     .fl-row { display: flex !important; justify-content: space-between; align-items: center; gap: 0.7rem; }
+    /* Deposits and Forms (js/studio-services.js) */
+    .ss-group { border-top: 1px solid var(--edge); padding: 0.55rem 0; }
+    .ss-group > summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; padding: 0.2rem 0; }
+    .ss-dep-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.5rem 0.8rem; align-items: center; padding: 0.55rem 0; border-top: 1px dashed var(--edge); }
+    .ss-dep-name { display: grid; gap: 0.1rem; min-width: 0; }
+    .ss-dep-name strong { font-size: 0.9rem; font-weight: 600; }
+    .ss-dep-name span { font-size: 0.78rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
+    .ss-tog, .ss-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer; }
+    .ss-amt { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; }
+    .ss-amt input { width: 5.5rem; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.45rem 0.6rem; font-variant-numeric: tabular-nums; }
+    .ss-amt input:disabled { opacity: 0.45; }
+    @media (max-width: 560px) { .ss-dep-row { grid-template-columns: 1fr auto auto; } .ss-dep-name { grid-column: 1 / -1; } }
+    .ss-forms, .ss-responses { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.5rem; }
+    .ss-form-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.7rem 0.8rem; border: 1px solid var(--edge); border-radius: 14px; }
+    .ss-form-row div:first-child { display: grid; gap: 0.15rem; min-width: 0; }
+    .ss-form-row span, .ss-none { font-size: 0.8rem; color: var(--ink-60); }
+    .ss-row-actions, .ss-new, .ss-actions, .ss-q-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .ss-editor { margin: 0.9rem 0; padding: 1rem; border: 1px solid var(--edge); border-radius: 16px; display: grid; gap: 0.7rem; }
+    .ss-h3 { font-size: 0.95rem; margin: 0.9rem 0 0.2rem; }
+    .ss-h4 { font-size: 0.85rem; margin: 0.4rem 0 0; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-60); }
+    .ss-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.7rem; }
+    .ss-editor label:not(.ss-check) { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
+    .ss-editor input[type="text"], .ss-editor select, .ss-editor textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; width: 100%; box-sizing: border-box; }
+    .ss-qs { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.7rem; }
+    .ss-q { display: grid; gap: 0.4rem; }
+    .ss-q-line { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; gap: 0.5rem; }
+    @media (max-width: 560px) { .ss-q-line { grid-template-columns: 1fr; } }
+    .ss-svcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
+    .ss-svc-group { border: 1px solid var(--edge); border-radius: 12px; padding: 0.5rem 0.7rem; display: grid; gap: 0.3rem; margin: 0; }
+    .ss-svc-group legend { font-size: 0.8rem; font-weight: 600; padding: 0 0.3rem; }
+    .ss-err { margin: 0; min-height: 1.1em; font-size: 0.85rem; color: var(--alt); }
+    .ss-res details { border: 1px solid var(--edge); border-radius: 12px; padding: 0.55rem 0.8rem; }
+    .ss-res summary { cursor: pointer; font-size: 0.88rem; }
+    .ss-answers { margin: 0.6rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.8rem; font-size: 0.85rem; }
+    .ss-answers dt { color: var(--ink-60); } .ss-answers dd { margin: 0; }
+    .ss-signed { font-size: 0.82rem; margin: 0.5rem 0 0.3rem; }
+    .ss-sig { max-width: 16rem; width: 100%; background: #fff; border-radius: 8px; }
     .fl-past { opacity: 0.5; }
     .fl-none { color: var(--ink-60); font-size: 0.86rem; }
     .st-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
@@ -1203,6 +1240,30 @@
           <ul class="st-feed" id="fl-list"></ul>
         </div>
 
+        <!-- ── Deposits: which services take one, and how much (js/studio-services.js) ── -->
+        <div class="card" id="deposits-card">
+          <h2>Deposits</h2>
+          <p class="sub">Choose which services take a deposit when clients book online, and how much. Change it any time: the website charges the new amount from then on. Open a group to edit it.</p>
+          <div class="ss-dep"></div>
+          <p class="st-status ss-msg" role="status"></p>
+        </div>
+
+        <!-- ── Forms: intake questions, waivers and consent forms, per service (js/studio-services.js) ── -->
+        <div class="card" id="forms-card">
+          <h2>Forms</h2>
+          <p class="sub">Write your intake questions, waivers and consent forms, and choose which services each one goes with. Clients who book those services fill them in, and sign where you ask, right after booking.</p>
+          <ul class="ss-forms"></ul>
+          <div class="ss-new">
+            <button class="bk-export" type="button" data-new-form="intake">New intake questions</button>
+            <button class="crm-plan-btn" type="button" data-new-form="waiver">New waiver</button>
+            <button class="crm-plan-btn" type="button" data-new-form="consent">New consent form</button>
+          </div>
+          <p class="st-status ss-msg" role="status"></p>
+          <div class="ss-editor" hidden></div>
+          <h3 class="ss-h3">Filled in by clients</h3>
+          <ul class="ss-responses"></ul>
+        </div>
+
         <!-- ── Calendar sync ── -->
         <div class="card">
           <div class="crm-head">
@@ -1243,6 +1304,7 @@
   <script src="js/skin-plans.js"></script>
   <script src="js/inventory.js"></script>
   <script src="js/services.js"></script>
+  <script src="js/service-settings.js"></script>
   <script src="js/payments.js"></script>
   <script src="js/studio-appointments.js"></script>
   <script src="js/studio-sale.js"></script>
@@ -1253,6 +1315,7 @@
   <script src="js/save-file.js"></script>
   <script src="js/extra-days.js"></script>
   <script src="js/flash.js"></script>
+  <script src="js/studio-services.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>
   <script>

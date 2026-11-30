@@ -4,13 +4,14 @@
  * it opens the site with ?manage=<token>, and this window shows that one
  * booking (functions/book → get), with what the policy allows right now:
  *
- *   48 hours or more ahead (not a Saturday): Move it, once (the booking
+ *   24 hours or more ahead (not a Saturday): Move it, once (the booking
  *   calendar, js/booking.js → moveLive), or Cancel it, and the deposit
  *   carries over to a new date that month. After the one move, only Cancel
  *   is offered; another change is done with Evelyn.
- *   Later than that, or a Saturday: Cancel it, which keeps the deposit and
- *   charges the $43 cancellation / rescheduling fee to the card on file (the server does it, by
- *   itself, when they confirm). Moving is done with Evelyn.
+ *   Less than 24 hours ahead: Move it or Cancel it first shows a warning
+ *   (js/policy.js → confirmLate) with the exact amount: 50% of the service
+ *   price, less a deposit already paid, charged to the card on file by the
+ *   server when they confirm. A Saturday can't be moved; cancelling one is late.
  *
  * My Lumevina (js/account.js) opens the same window for a signed-in
  * client's appointments: LumevinaManage.open(token).
@@ -59,13 +60,16 @@
     current = v;
     var held = v.status === "held";
     var paid = v.member ? "Your membership facial" : v.paid_cents ? "Deposit paid: " + money(v.paid_cents) + " (it goes toward your total)" : "";
-    var fee = money(v.late_fee_cents || 4300);
+    var feeC = v.late_fee_cents != null ? v.late_fee_cents : 0, fee = money(feeC);
     var left = v.moves_left == null ? 1 : v.moves_left;          /* an older server doesn't say: the move is there */
-    var canMove = held && v.free_change && !v.saturday && left > 0;
-    var rule = !held ? "" : v.saturday ? "Saturday appointments can't be moved. Cancelling one keeps the deposit and charges a " + fee + " cancellation / rescheduling fee to your card on file."
-      : v.free_change ? (left > 0 ? "You can move this appointment once, or cancel it, up to 48 hours before, and your deposit comes with you."
-        : "You've already used your one online move. You can still cancel up to 48 hours before; to change the time again, reply to your confirmation email and Evelyn will help.")
-      : "It's within 48 hours now, so it can't be moved online. Cancelling or rescheduling keeps the deposit and charges a " + fee + " cancellation / rescheduling fee to your card on file. To change it, reply to your confirmation email and Evelyn will help.";
+    var late = held && !v.free_change;                            /* less than 24 hours ahead, or a Saturday */
+    var canMove = held && !v.saturday && left > 0;
+    var P = window.LumevinaPolicy;
+    var amount = P && v.service_cents ? P.amountLine({ service: v.service_cents / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100 }) : "";
+    var rule = !held ? "" : v.saturday ? "Saturday appointments can't be moved online. Cancelling one is charged 50% of the service price. " + amount
+      : v.free_change ? (left > 0 ? "You can move this appointment once, or cancel it, up to 24 hours before, and your deposit comes with you. Less than 24 hours before, a change is charged 50% of the service price."
+        : "You've already used your one online move. You can still cancel up to 24 hours before at no charge; to change the time again, reply to your confirmation email and Evelyn will help.")
+      : "It's less than 24 hours away, so cancelling or rescheduling now is charged 50% of the service price. " + amount;
     box.innerHTML =
       '<button class="mg-x" type="button" aria-label="Close">&times;</button>' +
       '<p class="mg-pill is-' + esc(v.status) + '">' + esc(STATUS[v.status] || v.status) + '</p>' +
@@ -78,6 +82,7 @@
       '<div class="mg-actions">' +
         (canMove ? '<button type="button" class="btn btn-solid mg-move">Move it</button>' : "") +
         (held ? '<button type="button" class="btn btn-ghost mg-cancel">Cancel it</button>' : "") +
+        (held ? '<button type="button" class="btn btn-ghost mg-forms" hidden>Fill in your forms</button>' : "") +
         (held ? '<a class="btn btn-ghost mg-gcal" target="_blank" rel="noopener">Add to Google Calendar</a>' : "") +
         (v.status === "cancelled" ? '<a class="btn btn-solid" href="#book" data-mg-close>Book another time</a>' : "") +
       '</div>';
@@ -90,17 +95,38 @@
     }
     box.querySelector(".mg-x").addEventListener("click", close);
     box.querySelectorAll("[data-mg-close]").forEach(function (a) { a.addEventListener("click", close); });
+    /* Evelyn's forms for these services (dashboard → Forms) still to fill in */
+    var fm = box.querySelector(".mg-forms");
+    if (fm && window.LumevinaVisitForms) api({ action: "forms", token: v.token }).then(function (r) {
+      var left = window.LumevinaVisitForms.pending(v.services, v.token, r.done || []);
+      if (!left.length) return;
+      fm.hidden = false;
+      fm.textContent = "Fill in your forms (" + left.length + ")";
+      fm.addEventListener("click", function () {
+        window.LumevinaVisitForms.open({ services: v.services, ref: v.token, token: v.token, name: v.name, done: r.done || [],
+          onDone: function () { var n = window.LumevinaVisitForms.pending(v.services, v.token, r.done || []).length; fm.hidden = !n; fm.textContent = "Fill in your forms (" + n + ")"; } });
+      });
+    });
     var mv = box.querySelector(".mg-move");
     if (mv) mv.addEventListener("click", function () {
       if (!window.LumevinaBooking || !window.LumevinaBooking.moveLive) return;
-      close();
-      window.LumevinaBooking.moveLive(v, function (moved) { document.dispatchEvent(new CustomEvent("lumevina:booking-changed", { detail: moved })); });
+      var go = function () {
+        close();
+        window.LumevinaBooking.moveLive(late ? Object.assign({}, v, { accept_late: true }) : v, function (moved) { document.dispatchEvent(new CustomEvent("lumevina:booking-changed", { detail: moved })); });
+      };
+      if (!late || !P) { go(); return; }
+      P.confirmLate({ action: "reschedule", names: v.names, when: v.when, service: (v.service_cents || 0) / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100, onConfirm: go });
     });
     var cx = box.querySelector(".mg-cancel");
     if (cx) cx.addEventListener("click", function () {
+      if (late && P && cx.dataset.arm !== "1") {
+        P.confirmLate({ action: "cancel", names: v.names, when: v.when, service: (v.service_cents || 0) / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100,
+          onConfirm: function () { cx.dataset.arm = "1"; cx.click(); } });
+        return;
+      }
       if (cx.dataset.arm !== "1") {
         cx.dataset.arm = "1";
-        cx.textContent = v.free_change && !v.saturday ? "Tap again to cancel (deposit carries over)" : "Tap again to cancel and pay the " + fee + " fee";
+        cx.textContent = "Tap again to cancel (deposit carries over)";
         return;
       }
       cx.disabled = true;
@@ -113,9 +139,9 @@
         var kept = v.paid_cents ? "the " + money(v.paid_cents) + " deposit is kept and " : "";
         paint(r.booking, r.kind === "in_time"
           ? (v.paid_cents ? "Cancelled. Your " + money(v.paid_cents) + " deposit carries over: it comes off automatically when you book again this month with the same email." : "Cancelled. Nothing was charged.") + (v.member ? " Your membership facial is back on your account." : "")
-          : r.fee && r.fee.ok ? "Cancelled. As the policy says, " + kept + "a " + money(r.fee.cents) + " cancellation / rescheduling fee was charged to " + (r.fee.card || "your card on file") + "."
-          : r.fee && r.fee.reason !== "already" ? "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept. " : "") + "The " + fee + " cancellation / rescheduling fee couldn't be charged to your card, so Evelyn will be in touch."
-          : "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept." : "a cancellation / rescheduling fee applies, and Evelyn will be in touch."));
+          : r.fee && r.fee.ok ? "Cancelled. As the policy says, " + kept + money(r.fee.cents) + " (50% of the service" + (v.paid_cents ? ", less the deposit" : "") + ") was charged to " + (r.fee.card || "your card on file") + "."
+          : r.fee && r.fee.reason !== "already" ? "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept. " : "") + "The " + fee + " charge (50% of the service) couldn't go through on your card, so Evelyn will be in touch."
+          : "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept" + (feeC ? "." : " and covers the 50%.") : "50% of the service applies, and Evelyn will be in touch."));
         document.dispatchEvent(new CustomEvent("lumevina:booking-changed", { detail: r.booking }));
       }, function () { paint(v, "It didn't cancel. Check your connection and try again."); });
     });

@@ -1,0 +1,283 @@
+/* Lumevina — dashboard: Deposits and Forms (Settings)
+ *
+ * Deposits   every bookable service, grouped like the menu: switch a deposit
+ *            on or off and set its amount. Saved as she types (on change), and
+ *            the website charges it from then on. "Menu amount" puts back the
+ *            deposit from js/services.js.
+ * Forms      her intake questions, waivers and consent forms: a title, the
+ *            kind, an intro (the waiver or consent wording), questions (short
+ *            answer, paragraph, yes/no, one choice, several choices, a tick to
+ *            agree, a date; each can be required), and whether it asks for a
+ *            signature. She picks which services each form goes with. Below,
+ *            what clients filled in and signed, newest first.
+ *
+ * Everything is stored by js/service-settings.js (this browser in the demo;
+ * the site_settings row "service_settings" once live).
+ */
+(function () {
+  "use strict";
+
+  var ST = window.LumevinaServiceSettings, SV = window.LUMEVINA_SERVICES;
+  var depCard = document.getElementById("deposits-card"), formCard = document.getElementById("forms-card");
+  if (!ST || !SV || (!depCard && !formCard)) return;
+  var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+  var LIVE = ST.live;
+
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  var money = function (d) { d = Number(d) || 0; return "$" + (d % 1 ? d.toFixed(2) : d); };
+  var KIND = { intake: "Intake questions", waiver: "Waiver", consent: "Consent form" };
+  var TYPES = [["short", "Short answer"], ["long", "Paragraph"], ["yesno", "Yes / no"], ["choice", "One choice"], ["multi", "Several choices"], ["agree", "Tick to agree"], ["date", "Date"]];
+
+  /* the bookable services, grouped like the menu */
+  var groups = function () {
+    var out = [];
+    SV.menu.forEach(function (g) {
+      var items = SV.all.filter(function (s) { return s.sector === g.key; });
+      if (items.length) out.push({ name: g.group, items: items });
+    });
+    return out;
+  };
+  var saveNote = function (node) {
+    var s = ST.saveStatus();
+    node.textContent = !LIVE ? "Saved on this device (demo)." : s === "saving" ? "Saving…" : s === "saved" ? "Saved. The website uses it now." :
+      s === "no_key" ? "Add your studio key (Lumevina Studio, above) to save this for the website." : s === "failed" ? "Didn't save. Check the connection and change it again." : "";
+  };
+
+  /* ═══ Deposits ═══ */
+  if (depCard) {
+    var depMsg = depCard.querySelector(".ss-msg"), depList = depCard.querySelector(".ss-dep");
+    var paintDeposits = function () {
+      depList.textContent = "";
+      groups().forEach(function (g) {
+        var sec = el("details", "ss-group"); sec.open = false;
+        var on = g.items.filter(function (s) { return ST.deposit(s.id) > 0; }).length;
+        sec.appendChild(el("summary", "", g.name + " · " + (on ? on + " with a deposit" : "no deposits")));
+        g.items.forEach(function (s) {
+          var row = el("div", "ss-dep-row"), dep = ST.deposit(s.id), menu = ST.menuDeposit(s.id);
+          var name = el("div", "ss-dep-name");
+          name.appendChild(el("strong", "", s.name));
+          name.appendChild(el("span", "", money(s.price) + (s.from ? "+" : "") + (s.min ? " · " + s.min + " min" : "") + (ST.isCustom(s.id) ? " · menu deposit " + money(menu) : "")));
+          var tog = el("label", "ss-tog"), cb = el("input"); cb.type = "checkbox"; cb.checked = dep > 0;
+          tog.append(cb, el("span", "", "Deposit"));
+          var amt = el("label", "ss-amt"), inp = el("input");
+          inp.type = "number"; inp.min = "0"; inp.step = "1"; inp.inputMode = "decimal"; inp.value = dep > 0 ? String(dep) : ""; inp.placeholder = "0";
+          inp.disabled = !cb.checked; inp.setAttribute("aria-label", "Deposit for " + s.name + ", in dollars");
+          amt.append(el("span", "", "$"), inp);
+          cb.addEventListener("change", function () {
+            if (cb.checked) { var v = Number(inp.value) || menu || 20; inp.value = String(v); inp.disabled = false; ST.setDeposit(s.id, v); inp.focus(); }
+            else { inp.disabled = true; ST.setDeposit(s.id, 0); }
+          });
+          inp.addEventListener("change", function () {
+            var v = Math.max(0, Math.min(5000, Number(inp.value) || 0));
+            if (v > s.price) v = s.price;
+            inp.value = v ? String(v) : "";
+            if (!v) { cb.checked = false; inp.disabled = true; }
+            ST.setDeposit(s.id, v);
+          });
+          row.append(name, tog, amt);
+          if (ST.isCustom(s.id)) {
+            var r = el("button", "crm-plan-btn ss-reset", "Menu amount"); r.type = "button";
+            r.title = "Put back the menu's deposit (" + money(menu) + ")";
+            r.addEventListener("click", function () { ST.resetDeposit(s.id); });
+            row.appendChild(r);
+          }
+          sec.appendChild(row);
+        });
+        depList.appendChild(sec);
+      });
+    };
+    var openGroups = function () { return [].map.call(depList.querySelectorAll("details"), function (d) { return d.open; }); };
+    var repaint = function () { var o = openGroups(); paintDeposits(); [].forEach.call(depList.querySelectorAll("details"), function (d, i) { if (o[i]) d.open = true; }); saveNote(depMsg); };
+    paintDeposits();
+    ST.onChange(repaint);
+  }
+
+  /* ═══ Forms ═══ */
+  if (formCard) {
+    var listEl = formCard.querySelector(".ss-forms"), editor = formCard.querySelector(".ss-editor"), resEl = formCard.querySelector(".ss-responses");
+    var formMsg = formCard.querySelector(".ss-msg");
+    var editing = null;
+
+    var countFor = function (f) {
+      var n = 0; SV.all.forEach(function (s) { if (ST.formIdsFor(s.id).indexOf(f.id) !== -1) n++; }); return n;
+    };
+    var paintList = function () {
+      listEl.textContent = "";
+      var forms = ST.forms();
+      if (!forms.length) { listEl.appendChild(el("li", "ss-none", "No forms yet. Start one below: intake questions, a waiver or a consent form.")); return; }
+      forms.forEach(function (f) {
+        var li = el("li", "ss-form-row"), t = el("div");
+        t.appendChild(el("strong", "", f.title));
+        var n = countFor(f);
+        t.appendChild(el("span", "", (KIND[f.kind] || "Form") + " · " + (f.questions || []).length + " question" + ((f.questions || []).length === 1 ? "" : "s") +
+          (f.sign ? " · signature" : "") + " · " + (n ? "goes with " + n + " service" + (n === 1 ? "" : "s") : "not on any service yet")));
+        var ed = el("button", "crm-plan-btn", "Edit"); ed.type = "button"; ed.addEventListener("click", function () { edit(f); });
+        var rm = el("button", "crm-plan-btn", "Delete"); rm.type = "button";
+        rm.addEventListener("click", function () {
+          if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to delete"; return; }
+          if (editing && editing.id === f.id) { editing = null; editor.hidden = true; }
+          ST.removeForm(f.id);
+        });
+        var act = el("div", "ss-row-actions"); act.append(ed, rm);
+        li.append(t, act); listEl.appendChild(li);
+      });
+    };
+
+    /* the editor: one form at a time */
+    var STARTS = {
+      intake: { title: "Intake questions", kind: "intake", sign: false, intro: "", questions: [
+        { type: "long", label: "What would you like help with?", required: true },
+        { type: "yesno", label: "Are you pregnant or breastfeeding?", required: true },
+        { type: "long", label: "List any allergies or medications.", required: false }] },
+      waiver: { title: "Waiver", kind: "waiver", sign: true, intro: "Write your waiver here.", questions: [
+        { type: "agree", label: "I have read and understand this waiver.", required: true }] },
+      consent: { title: "Consent form", kind: "consent", sign: true, intro: "Write what the client consents to here.", questions: [
+        { type: "agree", label: "I consent to this treatment.", required: true }] }
+    };
+    var edit = function (f) {
+      editing = JSON.parse(JSON.stringify(f));
+      editing.questions = editing.questions || [];
+      editing.services = SV.all.filter(function (s) { return f.id && ST.formIdsFor(s.id).indexOf(f.id) !== -1; }).map(function (s) { return s.id; });
+      paintEditor();
+      editor.hidden = false;
+      editor.scrollIntoView({ behavior: "smooth", block: "start" });
+      var t = editor.querySelector(".ss-title"); if (t) t.focus();
+    };
+    var paintEditor = function () {
+      var f = editing;
+      editor.textContent = "";
+      editor.appendChild(el("h3", "ss-h3", f.id ? "Edit form" : "New form"));
+      var top = el("div", "ss-grid");
+      var tl = el("label", "", "Title"), ti = el("input", "ss-title"); ti.type = "text"; ti.value = f.title || ""; ti.maxLength = 120;
+      ti.addEventListener("input", function () { f.title = ti.value; }); tl.appendChild(ti);
+      var kl = el("label", "", "Kind"), ks = el("select");
+      Object.keys(KIND).forEach(function (k) { var o = el("option", "", KIND[k]); o.value = k; if (f.kind === k) o.selected = true; ks.appendChild(o); });
+      ks.addEventListener("change", function () { f.kind = ks.value; }); kl.appendChild(ks);
+      top.append(tl, kl); editor.appendChild(top);
+      var il = el("label", "ss-wide", "Intro or wording (shown at the top; for a waiver or consent, the full text)"), ia = el("textarea"); ia.rows = 5; ia.value = f.intro || "";
+      ia.addEventListener("input", function () { f.intro = ia.value; }); il.appendChild(ia); editor.appendChild(il);
+      var sl = el("label", "ss-check"), sc = el("input"); sc.type = "checkbox"; sc.checked = !!f.sign;
+      sc.addEventListener("change", function () { f.sign = sc.checked; });
+      sl.append(sc, el("span", "", "Ask for a signature (typed name and drawn signature)")); editor.appendChild(sl);
+
+      editor.appendChild(el("h4", "ss-h4", "Questions"));
+      var ql = el("ol", "ss-qs");
+      f.questions.forEach(function (q, i) {
+        var li = el("li", "ss-q");
+        var lab = el("input", "ss-q-label"); lab.type = "text"; lab.value = q.label || ""; lab.placeholder = "The question"; lab.setAttribute("aria-label", "Question " + (i + 1));
+        lab.addEventListener("input", function () { q.label = lab.value; });
+        var ty = el("select"); ty.setAttribute("aria-label", "Answer type");
+        TYPES.forEach(function (t) { var o = el("option", "", t[1]); o.value = t[0]; if (q.type === t[0]) o.selected = true; ty.appendChild(o); });
+        ty.addEventListener("change", function () { q.type = ty.value; paintEditor(); });
+        var rq = el("label", "ss-check"), rc = el("input"); rc.type = "checkbox"; rc.checked = !!q.required;
+        rc.addEventListener("change", function () { q.required = rc.checked; }); rq.append(rc, el("span", "", "Required"));
+        var up = el("button", "crm-plan-btn", "↑"), dn = el("button", "crm-plan-btn", "↓"), rm = el("button", "crm-plan-btn", "Remove");
+        up.type = dn.type = rm.type = "button"; up.setAttribute("aria-label", "Move up"); dn.setAttribute("aria-label", "Move down");
+        up.disabled = i === 0; dn.disabled = i === f.questions.length - 1;
+        up.addEventListener("click", function () { f.questions.splice(i - 1, 0, f.questions.splice(i, 1)[0]); paintEditor(); });
+        dn.addEventListener("click", function () { f.questions.splice(i + 1, 0, f.questions.splice(i, 1)[0]); paintEditor(); });
+        rm.addEventListener("click", function () { f.questions.splice(i, 1); paintEditor(); });
+        var line = el("div", "ss-q-line"); line.append(lab, ty);
+        var tools = el("div", "ss-q-tools"); tools.append(rq, up, dn, rm);
+        li.append(line);
+        if (q.type === "choice" || q.type === "multi") {
+          var op = el("textarea", "ss-q-opts"); op.rows = 3; op.placeholder = "One choice per line"; op.value = (q.options || []).join("\n");
+          op.setAttribute("aria-label", "Choices, one per line");
+          op.addEventListener("input", function () { q.options = op.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); });
+          li.appendChild(op);
+        }
+        li.appendChild(tools); ql.appendChild(li);
+      });
+      editor.appendChild(ql);
+      var add = el("button", "crm-plan-btn", "+ Add a question"); add.type = "button";
+      add.addEventListener("click", function () { f.questions.push({ type: "short", label: "", required: false }); paintEditor(); var all = editor.querySelectorAll(".ss-q-label"); all[all.length - 1].focus(); });
+      editor.appendChild(add);
+
+      editor.appendChild(el("h4", "ss-h4", "Goes with these services"));
+      var svc = el("div", "ss-svcs");
+      groups().forEach(function (g) {
+        var fs = el("fieldset", "ss-svc-group"); fs.appendChild(el("legend", "", g.name));
+        g.items.forEach(function (s) {
+          var l = el("label", "ss-check"), c = el("input"); c.type = "checkbox"; c.checked = f.services.indexOf(s.id) !== -1;
+          c.addEventListener("change", function () {
+            var i = f.services.indexOf(s.id);
+            if (c.checked && i === -1) f.services.push(s.id); else if (!c.checked && i !== -1) f.services.splice(i, 1);
+          });
+          l.append(c, el("span", "", s.name)); fs.appendChild(l);
+        });
+        svc.appendChild(fs);
+      });
+      editor.appendChild(svc);
+
+      var msg = el("p", "ss-err"); msg.setAttribute("role", "status");
+      var save = el("button", "bk-export", "Save form"), cancel = el("button", "crm-plan-btn", "Cancel");
+      save.type = cancel.type = "button";
+      cancel.addEventListener("click", function () { editing = null; editor.hidden = true; });
+      save.addEventListener("click", function () {
+        if (!String(f.title || "").trim()) { msg.textContent = "Give the form a title."; return; }
+        var qs = f.questions.filter(function (q) { return String(q.label || "").trim(); });
+        var bad = qs.filter(function (q) { return (q.type === "choice" || q.type === "multi") && !(q.options && q.options.length >= 2); })[0];
+        if (bad) { msg.textContent = "“" + bad.label + "” needs at least two choices."; return; }
+        if (!qs.length && !f.sign) { msg.textContent = "Add a question or ask for a signature."; return; }
+        var services = f.services.slice();
+        var saved = ST.saveForm({ id: f.id, title: f.title.trim(), kind: f.kind, intro: f.intro || "", sign: !!f.sign, version: f.version, questions: qs.map(function (q) {
+          return { id: q.id, type: q.type, label: q.label.trim(), required: !!q.required, options: q.type === "choice" || q.type === "multi" ? q.options : undefined };
+        }) });
+        SV.all.forEach(function (s) {
+          var ids = ST.formIdsFor(s.id), has = ids.indexOf(saved.id) !== -1, want = services.indexOf(s.id) !== -1;
+          if (want && !has) ST.setFormsFor(s.id, ids.concat(saved.id));
+          if (!want && has) ST.setFormsFor(s.id, ids.filter(function (x) { return x !== saved.id; }));
+        });
+        editing = null; editor.hidden = true;
+        formMsg.textContent = "Saved “" + saved.title + "”." + (services.length ? " Clients booking those services are asked to fill it in." : " Pick its services (Edit) so clients get it.");
+      });
+      var row = el("div", "ss-actions"); row.append(save, cancel);
+      editor.append(msg, row);
+    };
+
+    formCard.querySelectorAll("[data-new-form]").forEach(function (b) {
+      b.addEventListener("click", function () { edit(STARTS[b.getAttribute("data-new-form")]); });
+    });
+
+    /* what clients filled in */
+    var studioKey = function () { try { return localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { return ""; } };
+    var paintResponses = function (rows) {
+      resEl.textContent = "";
+      if (!rows.length) { resEl.appendChild(el("li", "ss-none", "Nothing filled in yet. When a client books a service with a form, their answers show here.")); return; }
+      rows.slice(0, 60).forEach(function (r) {
+        var li = el("li", "ss-res"), d = el("details");
+        var when = new Date(r.signed_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        d.appendChild(el("summary", "", (r.name || r.email || "A client") + " · " + r.form_title + " · " + when));
+        var dl = el("dl", "ss-answers");
+        (r.questions || []).forEach(function (q) {
+          var a = (r.answers || {})[q.id];
+          var txt = Array.isArray(a) ? a.join(", ") : a === true ? "Agreed" : a === false ? "Not ticked" : a === "yes" ? "Yes" : a === "no" ? "No" : (a || "—");
+          dl.append(el("dt", "", q.label), el("dd", "", txt));
+        });
+        d.appendChild(dl);
+        if (r.signed_name) d.appendChild(el("p", "ss-signed", "Signed: " + r.signed_name + (r.email ? " · " + r.email : "")));
+        if (r.signature_png && /^data:image\/png;base64,/.test(r.signature_png)) { var img = el("img", "ss-sig"); img.src = r.signature_png; img.alt = "Signature of " + (r.signed_name || "the client"); d.appendChild(img); }
+        li.appendChild(d); resEl.appendChild(li);
+      });
+    };
+    var loadResponses = function () {
+      if (!LIVE) {
+        var rows = []; try { rows = JSON.parse(localStorage.getItem("lumevina_form_responses")) || []; } catch (e) { /* private mode */ }
+        paintResponses(rows.slice().reverse());
+        return;
+      }
+      if (!studioKey()) { resEl.textContent = ""; resEl.appendChild(el("li", "ss-none", "Add your studio key (Lumevina Studio, above) to see what clients filled in.")); return; }
+      fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/studio", {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": studioKey() },
+        body: JSON.stringify({ action: "form_responses" })
+      }).then(function (r) { return r.json(); }).then(function (j) { paintResponses(j.responses || []); }, function () {
+        resEl.textContent = ""; resEl.appendChild(el("li", "ss-none", "Couldn't load them. Check the connection."));
+      });
+    };
+
+    paintList(); loadResponses();
+    ST.onChange(function () { paintList(); saveNote(formMsg); });
+    window.addEventListener("storage", function (e) { if (e.key === "lumevina_form_responses") loadResponses(); });
+    document.addEventListener("lumevina:studio-key", loadResponses);
+  }
+})();

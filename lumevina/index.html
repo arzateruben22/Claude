@@ -855,7 +855,7 @@
             </summary>
             <div class="policy-body">
               <p>Some treatments take a <strong>non-refundable deposit</strong> when you book (the menu shows each one).
-              It holds your spot, goes toward your total, and with 48 hours' notice moves to a new date in the same month.
+              It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
               Pay the rest at your visit: <strong>cash preferred</strong>, card with a fee, or Klarna, Affirm or Afterpay.</p>
             </div>
           </details>
@@ -873,7 +873,7 @@
               <ul class="only-site">
                 <li>Shop products and gift certificates: choose one on the payment page, next to card, Apple Pay and Google Pay.</li>
                 <li>Treatments: pay the rest at your visit from the link Evelyn sends to your phone.</li>
-                <li>A deposit is paid by card when you book, because it also keeps your card on file for the cancellation / rescheduling fee. Memberships are billed monthly by card.</li>
+                <li>A deposit is paid by card when you book, because it also keeps your card on file for a late cancellation or reschedule. Memberships are billed monthly by card.</li>
               </ul>
             </div>
           </details>
@@ -896,18 +896,18 @@
             <div class="policy-body">
               <!-- while booking runs on GlossGenius (js/site-config.js) -->
               <ul class="only-gg">
-                <li>Change or cancel at least <strong>48 hours</strong> ahead, from the link in your confirmation.</li>
-                <li>Same-day changes: the deposit is kept, a <strong>$43 fee</strong> goes to the card on file, and rebooking takes a new deposit.</li>
+                <li>Change or cancel at least <strong>24 hours</strong> ahead, from the link in your confirmation.</li>
+                <li>Less than 24 hours ahead: the deposit is kept and <strong>50% of the service price</strong> is charged to the card on file (the deposit counts toward it).</li>
                 <li>No-shows are charged <strong>50% of the service</strong> and may not be able to rebook.</li>
-                <li><strong>Saturdays can't be moved or cancelled.</strong> Moving one takes a new deposit; cancelling forfeits it and adds a fee.</li>
+                <li><strong>Saturdays can't be moved or cancelled.</strong> Moving one takes a new deposit; cancelling one is charged 50% of the service.</li>
               </ul>
               <!-- booking on this website: one move, and the cancellation / rescheduling fee charged by itself (functions/book) -->
               <ul class="only-site">
-                <li><strong>Move or cancel up to 48 hours ahead</strong>, from the link in your confirmation. Your deposit moves with you to a new date in the same month.</li>
+                <li><strong>Move or cancel up to 24 hours ahead</strong>, from the link in your confirmation. Your deposit moves with you to a new date in the same month.</li>
                 <li><strong>An appointment can be moved once</strong> online. To change it again, reply to your confirmation email.</li>
-                <li><strong>Cancelling or rescheduling within 48 hours</strong> keeps the deposit and charges a <strong>$43 cancellation / rescheduling fee</strong> to your card on file, automatically. Rebooking takes a new deposit.</li>
+                <li><strong>Cancelling or rescheduling less than 24 hours ahead</strong> charges <strong>50% of the service price</strong> to your card on file, automatically. A deposit you paid is kept and counts toward it. Before you confirm, you'll see the exact amount.</li>
                 <li>No-shows are charged <strong>50% of the service</strong> and may not be able to rebook.</li>
-                <li><strong>Saturdays can't be moved.</strong> Cancelling a Saturday appointment keeps the deposit and charges the same fee.</li>
+                <li><strong>Saturdays can't be moved.</strong> Cancelling a Saturday appointment is charged the same 50%.</li>
               </ul>
               <p class="policy-resched">Need to reschedule?
                 <button class="linklike policy-resched-start" type="button">Move an appointment →</button></p>
@@ -1199,17 +1199,17 @@
         <p class="booking-demo-note">Just the essentials to hold your spot — your full
         pre-visit form comes right after, before your appointment.</p>
 
-        <!-- her cancellation policy, in plain words, where they agree to it: the cancellation / rescheduling fee is charged by itself -->
+        <!-- her cancellation policy, in plain words, where they agree to it: the late charge is made by itself (js/policy.js, functions/book) -->
         <p class="booking-policy-box"><strong>Cancellation policy.</strong> You can move an appointment once, and move or
-        cancel it up to 48 hours ahead; your deposit comes with you. Cancelling or rescheduling within 48 hours, or cancelling a Saturday
-        appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to your card on file. A missed appointment is
-        charged 50% of the service.</p>
+        cancel it up to 24 hours ahead; your deposit comes with you. Cancelling or rescheduling less than 24 hours before your appointment,
+        or cancelling a Saturday appointment, charges 50% of the service price to your card on file (a deposit you paid counts toward it).
+        A missed appointment is charged 50% of the service.</p>
 
         <label class="intake-consent">
           <input type="checkbox" class="consent-terms">
           <span>I consent to the treatment and agree to Lumevina Aesthetics Spa's
-          <a class="inline-link" href="#policies">policies</a> (deposits, cancellation and the
-          $43 cancellation / rescheduling fee charged to my card on file, aftercare), and I'll disclose any allergies,
+          <a class="inline-link" href="#policies">policies</a> (deposits, cancellation, and 50% of the
+          service price charged to my card on file if I cancel or reschedule less than 24 hours ahead, aftercare), and I'll disclose any allergies,
           medications, or conditions on my pre-visit form.</span>
         </label>
         <label class="intake-consent">
@@ -2167,6 +2167,7 @@
   <script src="js/shipping.js"></script>
   <script src="js/rewards.js"></script>
   <script src="js/skin-plans.js"></script>
+  <script src="js/policy.js"></script>
   <script src="js/account.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/membership.js"></script>
@@ -2187,8 +2188,10 @@
   <script src="js/extra-days.js"></script>
   <script src="js/hours.js"></script>
   <script src="js/services.js"></script>
+  <script src="js/service-settings.js"></script>
   <script src="js/booking.js"></script>
   <script src="js/manage.js"></script>
+  <script src="js/visit-forms.js"></script>
   <script src="js/service-sheet.js"></script>
   <script src="js/book-section.js"></script>
   <script src="js/flash.js"></script>

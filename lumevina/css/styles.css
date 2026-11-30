@@ -6844,6 +6844,58 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .mg-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
 .mg-actions:empty { display: none; }
 
+/* the 24-hour warning before a late cancel or move (js/policy.js) */
+.pol-overlay { position: fixed; inset: 0; z-index: 120; background: rgba(var(--shadow-rgb), 0.45); }
+.pol-modal {
+  position: fixed; z-index: 121; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(28rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 1.5rem 1.4rem 1.3rem; border-radius: 22px; color: var(--ink); display: grid; gap: 0.55rem;
+  background: rgba(var(--glass-rgb), 0.99); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.24), 0 30px 80px rgba(var(--shadow-rgb), 0.3);
+}
+.pol-modal:focus { outline: none; }
+.pol-kick { margin: 0; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mauve); }
+.pol-title { margin: 0; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.pol-what { margin: 0; font-size: 0.95rem; }
+.pol-body { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-60); }
+.pol-amount { margin: 0.2rem 0; padding: 0.75rem 0.9rem; border-radius: 14px; font-size: 1rem; font-weight: 600; line-height: 1.45;
+  font-variant-numeric: tabular-nums; background: rgba(var(--accent-rgb), 0.1); }
+.pol-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* Evelyn's forms for a visit (js/visit-forms.js) */
+.vf-cta { display: grid; gap: 0.6rem; justify-items: start; margin: 0.8rem 0; padding: 0.9rem 1rem; border-radius: 14px;
+  background: rgba(var(--accent-rgb), 0.08); border: 1px solid rgba(var(--accent-rgb), 0.2); text-align: left; }
+.vf-cta p { margin: 0; font-size: 0.92rem; line-height: 1.5; }
+.vf-overlay { position: fixed; inset: 0; z-index: 130; background: rgba(var(--shadow-rgb), 0.45); }
+.vf-modal {
+  position: fixed; z-index: 131; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  padding: 1.5rem 1.3rem 1.3rem; border-radius: 22px; color: var(--ink); display: grid; gap: 0.6rem;
+  background: rgba(var(--glass-rgb), 0.99); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.22), 0 30px 80px rgba(var(--shadow-rgb), 0.3);
+}
+.vf-modal:focus { outline: none; }
+.vf-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1;
+  color: var(--ink-60); background: var(--surface-2); cursor: pointer; }
+.vf-kick { margin: 0; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mauve); }
+.vf-title { margin: 0 2rem 0 0; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.vf-intro { margin: 0; font-size: 0.9rem; line-height: 1.55; color: var(--ink-60); white-space: pre-line; }
+.vf-form { display: grid; gap: 0.9rem; margin-top: 0.4rem; }
+.vf-q { display: grid; gap: 0.35rem; }
+.vf-label { margin: 0; font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
+.vf-q input[type="text"], .vf-q input[type="date"], .vf-q textarea, .vf-sign input {
+  font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface-1, #fff); border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-radius: 10px; padding: 0.6rem 0.75rem; width: 100%; box-sizing: border-box; }
+.vf-opts { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; }
+.vf-opt, .vf-agree { display: inline-flex; align-items: flex-start; gap: 0.45rem; font-size: 0.92rem; line-height: 1.4; cursor: pointer; }
+.vf-agree input, .vf-opt input { margin-top: 0.2rem; accent-color: var(--mauve); }
+.vf-sign { display: grid; gap: 0.45rem; padding-top: 0.6rem; border-top: 1px solid rgba(var(--accent-rgb), 0.18); }
+.vf-pad { position: relative; }
+.vf-pad canvas { display: block; width: 100%; height: auto; aspect-ratio: 10 / 3; border-radius: 12px; background: #fff;
+  border: 1px dashed rgba(var(--accent-rgb), 0.45); touch-action: none; cursor: crosshair; }
+.vf-pad-clear { position: absolute; right: 8px; bottom: 8px; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--ink-60); cursor: pointer; text-decoration: underline; }
+.vf-fine { margin: 0; font-size: 0.78rem; color: var(--ink-60); line-height: 1.45; }
+.vf-msg { margin: 0; min-height: 1.2em; font-size: 0.88rem; color: var(--mauve); }
+.vf-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 /* ── the consult gate (js/consult.js): an active Evelyn checks first ── */
 .sh-consult { border-style: dashed; }
 .sh-consult.is-waiting { opacity: .72; cursor: default; }

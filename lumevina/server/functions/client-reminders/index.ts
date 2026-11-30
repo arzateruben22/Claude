@@ -7,7 +7,7 @@
 //
 //   reminder       email, 3 days before: the details, the pre-visit form if
 //                  it's missing, prep notes, and the link to move or cancel
-//                  while that's still free (48 hours ahead)
+//                  while that's still free (24 hours ahead)
 //   text_reminder  a text the day before, to clients who said yes to texts
 //   review         the day after a visit: a short thank-you and Evelyn's
 //                  Google review link (REVIEW_URL), at most once in 90 days

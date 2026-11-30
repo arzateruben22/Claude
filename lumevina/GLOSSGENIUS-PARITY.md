@@ -12,7 +12,7 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 | Service menu with descriptions, prices, times | ✅ | Same menu as GlossGenius, with a full-description pop-up. |
 | Deposits per service | ✅ v3 | `functions/book` + Stripe Checkout. Members pay none. |
 | Card on file | ✅ v3 | Saved by Stripe when booking (or on its own when nothing is due); Evelyn can email a card link. |
-| No-show and cancellation / rescheduling fees | ✅ v3 | A late cancellation (inside 48 hours, or a Saturday visit) is charged $43 to the card on file **automatically** when the client cancels; Evelyn can refund it from Appointments. A no-show is 50% of the service (a deposit already kept counts toward it), charged from Appointments. GlossGenius can't charge a late-cancellation fee by itself. |
+| No-show and cancellation / rescheduling fees | ✅ v3 | A late cancellation or move (less than 24 hours ahead, or cancelling a Saturday visit) is charged 50% of the service, less the deposit, to the card on file **automatically** when the client cancels; Evelyn can refund it from Appointments. A no-show is 50% of the service (a deposit already kept counts toward it), charged from Appointments. GlossGenius can't charge a late-cancellation fee by itself. |
 | Clients cancel or move online | ✅ v3 | The link in every email and My Lumevina, with her 48-hour and Saturday rules, and **one move per booking** (GlossGenius has no limit on moves). |
 | Cancellation policy shown everywhere | ✅ | FAQ & Policies, booking, every confirmation. |
 | Automated waitlist for cancelled slots | ✅ v3 | A full day offers the waitlist; a cancellation emails the first person waiting. |
@@ -74,3 +74,6 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 ## Still open
 
 Two-way texting, a campaign builder, birthday emails, private client notes and before/after photos, package tracking, and a card reader at the studio. None of these keep a client on GlossGenius: booking, paying, reminders, cancelling and rebooking all work on the website in v3.
+
+| Custom deposits per service | ✅ v3 | Dashboard → Settings → Deposits: on/off and amount per service, any time. |
+| Custom forms (intake, waivers, consent) | ✅ v3 | Dashboard → Settings → Forms: her own questions and wording, a signature where she asks, chosen per service; clients fill them in after booking. |

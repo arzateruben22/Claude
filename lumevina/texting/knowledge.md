@@ -32,7 +32,7 @@ ask first.
 
 ## Deposits & payment
 Some treatments take a non-refundable deposit when you book (the menu shows each one).
-It holds your spot, goes toward your total, and with 48 hours' notice moves to a new date in the same month.
+It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
 Pay the rest at your visit: cash preferred, card with a fee, or Klarna, Affirm or Afterpay.
 
 ## Can I pay over time?
@@ -51,13 +51,13 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 
 ## Cancelling & rescheduling
-- Change or cancel at least 48 hours ahead, from the link in your confirmation.
+- Change or cancel at least 24 hours ahead, from the link in your confirmation.
 
-- Same-day changes: the deposit is kept, a $43 fee goes to the card on file, and rebooking takes a new deposit.
+- Less than 24 hours ahead: the deposit is kept and 50% of the service price is charged to the card on file (the deposit counts toward it).
 
 - No-shows are charged 50% of the service and may not be able to rebook.
 
-- Saturdays can't be moved or cancelled. Moving one takes a new deposit; cancelling forfeits it and adds a fee.
+- Saturdays can't be moved or cancelled. Moving one takes a new deposit; cancelling one is charged 50% of the service.
 
 Need to reschedule?
 Move an appointment →
