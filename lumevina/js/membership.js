@@ -23,11 +23,12 @@
  * Two plans, not three: clear-skin clients join Glow and pick the acne
  * treatment. Records saved under the old "clear" plan read as Glow.
  *
- * Both plans: 10% off skincare from the shelf (free shipping on skincare
- * orders), no deposits for eligible appointments (the card on file holds the
- * booking), a home routine from Evelyn refreshed each season, and priority
- * support with her own reply within 24 hours. Glow also takes 15% off add-ons
- * and other services booked with the membership facial (extras), ProCell excluded.
+ * Both plans: free shipping on skincare orders, 15% off add-ons and other
+ * services booked with the membership facial (ProCell excluded), no deposits for
+ * eligible appointments (the card on file holds the booking), a home routine
+ * from Evelyn refreshed each season, her own reply within 24 hours, and 24-hour
+ * early access to new openings (js/flash.js) and extra days. Skincare: 10% off
+ * with Glow, 15% with Glow Premium (the old Ageless rate).
  *
  * Founding Five: the first five members, on any plan, get a welcome
  * skincare kit (GlyMed+ Glycolic Facial Cleanser + Face Reality Daily SPF
@@ -85,10 +86,11 @@
       perks: ["One facial every month: the Lumevina Custom Facial or the Monthly Acne Treatment",
               "15% off eligible add-ons and additional services booked for the same visit (ProCell excluded)",
               "10% off skincare from the Lumevina shelf, plus free shipping on skincare orders",
+              "Early access: This Week's Openings 24 hours before everyone else, and extra days until the Friday before",
               "No booking deposits for eligible appointments: your card on file holds your booking",
               "A personalized home skincare routine from Evelyn, refreshed each season",
               "Priority skincare support with a personal reply from Evelyn within 24 hours"] },
-    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 310, retail: 0.10, extras: 0, gift: true,
+    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 310, retail: 0.15, extras: 0.15, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",
@@ -96,7 +98,9 @@
       perks: ["One fully customized 90-minute facial every month, tailored to your skin that day",
               "A hydrating sheet mask and LED therapy, plus the upgrades Evelyn chooses for your skin, included",
               "A surprise skincare welcome gift, hand-picked by Evelyn, at your first Glow Premium facial",
-              "10% off skincare from the Lumevina shelf, plus free shipping on skincare orders",
+              "15% off skincare from the Lumevina shelf, plus free shipping on skincare orders",
+              "15% off eligible add-ons and additional services booked for the same visit (ProCell excluded)",
+              "Early access: This Week's Openings 24 hours before everyone else, and extra days until the Friday before",
               "No booking deposits for eligible appointments: your card on file holds your booking",
               "A personalized home skincare routine from Evelyn, refreshed each season",
               "Priority skincare support with a personal reply from Evelyn within 24 hours"] }

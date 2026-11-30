@@ -1012,3 +1012,10 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - The plan's internal id stays "ageless" so existing members, Stripe subscriptions and the database keep working; clients only ever see "Glow Premium".
 
 - Correction (Ruben): the Glow Premium Facial is normally **$310**, not $290, so Glow Premium saves **$70** a visit. Updated on the card, the menu, the gift certificates, the chat and the server. (The Glow Premium Facial is also now giftable as a certificate, like the other facials on the gift list.)
+
+## Nov 30 2026: membership perks, tiered (Ruben asked for my best judgment)
+- **Skincare:** Glow 10% off, Glow Premium **15% off** (back to the old Ageless rate). Free shipping on skincare orders for both.
+- **15% off add-ons and other services** booked the same visit now applies to **both** plans again (ProCell excluded). It moved into the shared perks.
+- **Early access (new):** a new opening in This Week's Openings goes to members only for its first **24 hours** ("Members first" box in the dashboard, on by default; untick it for an opening that should go out to everyone at once). Extra days stay members-only until the Friday before, as before. The server applies the same rule.
+- **Kept for both:** no booking deposits, the seasonal home routine, and her personal reply within 24 hours.
+- Glow Premium's extras on top: the 90-minute facial with its upgrades included, the welcome gift and the higher skincare discount.

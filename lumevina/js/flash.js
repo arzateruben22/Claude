@@ -16,6 +16,10 @@
  * small banner on the homepage ("A few appointments are available this week")
  * can point to it.
  *
+ * Members first (Nov 30 2026): a new opening can go to Glow and Glow Premium
+ * members for its first 24 hours (her "Members first" box, on by default);
+ * everyone else sees it after that. The server holds the same line.
+ *
  * Openings live on the same calendar as every other booking
  * (js/booking.js): a booked opening's time is taken like any other, so it
  * disappears; a past one is dropped. Booking that time (from the card, or
@@ -52,7 +56,9 @@
     if (["percent", "dollar", "price", "addon", "none"].indexOf(inc.type) === -1) inc = { type: "none" };
     return { id: o.id || "f" + o.dayKey + o.slot, dayKey: o.dayKey, slot: o.slot, services: services,
       incentive: { type: inc.type, value: Number(inc.value) || 0, label: String(inc.label || "").slice(0, 120) },
-      audience: o.audience === "new" || o.audience === "returning" ? o.audience : "all", claimed: o.claimed || null };
+      audience: o.audience === "new" || o.audience === "returning" ? o.audience : "all", claimed: o.claimed || null,
+      /* members see and book a new opening first: everyone else from this moment (ISO), or at once when absent */
+      membersUntil: typeof o.membersUntil === "string" ? o.membersUntil : null };
   };
   var read = function () {
     var s = null;
@@ -110,12 +116,21 @@
     var d = dateOf(o.dayKey); d.setMinutes(o.slot);
     return d.getTime() > Date.now();
   };
+  /* members' 24-hour head start on a new opening (both memberships) */
+  var MEMBERS_FIRST_MS = 24 * 36e5;
+  var isMember = function () {
+    var LM = window.LumevinaMembership, a = window.LumevinaAccount && window.LumevinaAccount.current();
+    var email = a && a.email;
+    return !!(LM && email && LM.isMember(LM.get(email)));
+  };
+  var membersOnlyNow = function (o) { return !!o.membersUntil && Date.parse(o.membersUntil) > Date.now(); };
+  var visibleTo = function (o) { return !membersOnlyNow(o) || isMember(); };
   /* the opening for this day and time that fits these treatments and this client, if any */
   var match = function (dayKey, slot, serviceIds, isNew) {
     var st = read();
     if (!st.on) return null;
     return st.offers.filter(function (o) {
-      if (o.claimed || o.dayKey !== dayKey || o.slot !== slot || !future(o)) return false;
+      if (o.claimed || o.dayKey !== dayKey || o.slot !== slot || !future(o) || !visibleTo(o)) return false;
       if (o.audience === "new" && isNew === false) return false;
       if (o.audience === "returning" && isNew === true) return false;
       return !o.services.length || (serviceIds || []).some(function (id) { return o.services.indexOf(id) !== -1; });
@@ -137,7 +152,8 @@
     add: function (o) {
       var s = read();
       var c = clean({ id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), dayKey: o.dayKey, slot: o.slot,
-        services: o.services, incentive: o.incentive, audience: o.audience });
+        services: o.services, incentive: o.incentive, audience: o.audience,
+        membersUntil: o.membersFirst ? new Date(Date.now() + MEMBERS_FIRST_MS).toISOString() : null });
       if (c) { s.offers.push(c); write(s); }
       return c;
     },
@@ -159,7 +175,7 @@
   if (section && list && B && !B.external) {
     /* still bookable: in the future, and at least one of its treatments fits that time */
     var bookableFor = function (o) {
-      if (o.claimed || !future(o)) return null;
+      if (o.claimed || !future(o) || !visibleTo(o)) return null;
       var ids = o.services.length ? o.services : B.list().filter(function (x) { return !x.addon; }).map(function (x) { return x.id; }).slice(0, 1);
       return ids.filter(function (id) {
         return B.service(id) && B.times(o.dayKey, id).some(function (t) { return t.slot === o.slot && t.free; });
@@ -185,7 +201,12 @@
         when.className = "flash-when";
         when.textContent = dateOf(o.dayKey).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
         top.appendChild(when);
-        if (audienceLine[o.audience]) {
+        if (membersOnlyNow(o)) {
+          var mf = document.createElement("span");
+          mf.className = "flash-aud flash-members";
+          mf.textContent = "Members first";
+          top.appendChild(mf);
+        } else if (audienceLine[o.audience]) {
           var aud = document.createElement("span");
           aud.className = "flash-aud";
           aud.textContent = audienceLine[o.audience];
@@ -281,7 +302,8 @@
         var gone = o.claimed ? " · booked" : !future(o) ? " · passed" : "";
         t.textContent = dateOf(o.dayKey).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) +
           ", " + fmt(o.slot) + " · " + (o.services.length ? o.services.map(svcName).join(", ") : "Any treatment") +
-          " · " + (label(o) || "No incentive") + " · " + audName[o.audience] + gone;
+          " · " + (label(o) || "No incentive") + " · " + audName[o.audience] +
+          (membersOnlyNow(o) ? " · members first until " + new Date(o.membersUntil).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "") + gone;
         if (gone) t.className = "fl-past";
         var rm = document.createElement("button");
         rm.type = "button"; rm.className = "crm-plan-btn"; rm.textContent = "Remove";
@@ -300,7 +322,8 @@
       if ((t === "percent" || t === "dollar" || t === "price") && !(v > 0)) { msg.textContent = "Add the amount for the incentive."; incVal.focus(); return; }
       if (t === "percent" && v > 100) { msg.textContent = "A percentage can't be more than 100."; return; }
       if (t === "addon" && !incLabel.value.trim()) { msg.textContent = "Write the complimentary add-on, e.g. Complimentary dermaplaning upgrade."; incLabel.focus(); return; }
-      F.add({ dayKey: day.value, slot: Number(time.value), services: services, audience: aud.value,
+      var mfBox = document.getElementById("fl-members");
+      F.add({ dayKey: day.value, slot: Number(time.value), services: services, audience: aud.value, membersFirst: !!(mfBox && mfBox.checked),
         incentive: { type: t, value: v || 0, label: incLabel.value.trim() } });
       msg.textContent = read().on ? "Added. It shows in This Week's Openings while that time is free, and disappears once it's booked or past." : "Added. Switch the section on (above) to show it on the website.";
       [].forEach.call(svcBox.querySelectorAll("input:checked"), function (c) { c.checked = false; });

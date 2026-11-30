@@ -12,8 +12,9 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { norm } from "./contacts.ts";
+import { isLive, memberFor } from "./membership.ts";
 
-export type Offer = { id: string; dayKey: string; slot: number; services: string[]; audience: "all" | "new" | "returning";
+export type Offer = { id: string; dayKey: string; slot: number; services: string[]; audience: "all" | "new" | "returning"; membersUntil: string | null;
   incentive: { type: "percent" | "dollar" | "price" | "addon" | "none"; value: number; label: string } };
 export type Openings = { on: boolean; banner: boolean; offers: Offer[] };
 
@@ -29,6 +30,7 @@ export function cleanOpenings(v: any): Openings {
       slot: Math.round(Number(o?.slot)),
       services: (Array.isArray(o?.services) ? o.services : []).map((x: unknown) => String(x).slice(0, 80)).slice(0, 30),
       audience: o?.audience === "new" || o?.audience === "returning" ? o.audience : "all",
+      membersUntil: typeof o?.membersUntil === "string" && !isNaN(Date.parse(o.membersUntil)) ? o.membersUntil : null,
       incentive: { type: t, value: Math.min(value, 5000), label: String(o?.incentive?.label ?? "").slice(0, 120) },
     } as Offer;
   }).filter((o: Offer) => o.id && o.dayKey && o.slot >= 0 && o.slot < 1440 && o.slot % 30 === 0);
@@ -59,6 +61,8 @@ export async function usableOffer(db: any, id: string, date: string, start: numb
   const o = s.on ? s.offers.find((x) => x.id === id) : null;
   if (!o || o.dayKey !== date || o.slot !== start) return null;
   if (o.services.length && !services.some((x) => o.services.includes(x))) return null;
+  // members' 24-hour head start on a new opening (Glow and Glow Premium)
+  if (o.membersUntil && Date.parse(o.membersUntil) > Date.now() && !isLive(await memberFor(db, email))) return null;
   if (o.audience !== "all") {
     const { count } = await db.from("bookings").select("id", { count: "exact", head: true })
       .eq("guest_email", norm(email)).in("status", ["held", "completed", "no_show"]);
