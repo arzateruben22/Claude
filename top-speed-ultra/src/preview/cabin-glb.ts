@@ -32,6 +32,8 @@
 //   eye                               the driver's eye; the seat camera is it plus the fit's nudge
 //   *Glass* materials, extras outside_only, and the body's triangles inside the fit's seatCut boxes: hidden from the
 //       seat (setSeatView(true)). See 'Occlusion' below
+//   extras seat_only                  drawn from the seat alone: trim that frames the driver's view where the body's
+//       own frame is not drawn from there (rev 2's A-pillars, which would stand through the body seen from outside)
 //
 // The fit (CABIN_FITS, by the model's revision: root extras cabin_rev, 1 if absent). The first-pass cockpit was accepted
 // with leftovers (phase4/README.md); the ones that are numbers are applied here at bind time and listed for the model:
@@ -101,7 +103,9 @@ const REV1: CabinFit = {
   eyeNudge: [0, 0, 0], seatPitchL: -0.24, seatFov: [3, 3], near: 0.045,
   // the greenhouse (above the door cards' tops, from the cowl to the bulkhead), and the footwell's far end (the nose's
   // inner walls between the old interior's cut at z -0.80 and the firewall panel below)
-  cut: { meshes: /^OC_Hypercar_Body/, boxes: [[-0.85, 0.85, 0.8, 1.3, -0.86, 0.8], [-0.56, 0.56, 0.15, 0.84, -1.02, -0.78]], liner: true },
+  // and a strip each side just inside the door cards (the old interior was cut out to 0.53 m; what was left between
+  // there and the cards, 0.52 to 0.55 m out, showed as white shards beside the footwell)
+  cut: { meshes: /^OC_Hypercar_Body/, boxes: [[-0.85, 0.85, 0.8, 1.3, -0.86, 0.8], [-0.56, 0.56, 0.15, 0.84, -1.02, -0.78], [-0.6, -0.5, 0.15, 0.8, -1.05, 0.75], [0.5, 0.6, 0.15, 0.8, -1.05, 0.75]], liner: true },
   // the footwell's front: the model has a floor, sills and a rear bulkhead but nothing ahead of the pedals, so the seat
   // looked into the nose (the TRELLIS wheel wells' inner walls). A wall behind the pedals and a lid up to the dash's
   // lower edge
@@ -112,6 +116,9 @@ const REV1: CabinFit = {
   amb: [2.6, 1.8], screen: [1.0, 1.25],
   env: 0.3, trim: /^(cockpit|steer_column|door_[LR]_hinge)$/,
 };
+// Rev 2: OC_Hypercar_P4r2.blend (phase4/scripts/build_p4r2.py). The cluster and the centre screen are where rev 1's
+// moves put them, facing the driver; the hood and the mirror are gone; the footwell has its wall. Nothing is moved,
+// hidden or added here; the seat cut, the liner and the seat camera are rev 1's.
 export const CABIN_FITS: Record<number, CabinFit> = { 1: REV1, 2: { ...REV1, moves: {}, hide: [], panels: [] } };
 
 export interface GlbCabin extends Cockpit {
@@ -367,9 +374,11 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
   const panelMat = new THREE.MeshStandardMaterial({ name: 'cabin-panel', color: 0x050506, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
   mats.push(dark, panelMat);
   const cutMeshes: THREE.Mesh[] = [];
+  const seatNodes: THREE.Object3D[] = [];                        // the model's own seat-only parts (not made here: they stay on dispose)
   root.traverse((c) => {
     const m = c as THREE.Mesh;
     if (c.userData?.outside_only) { outside.push(c); return; }
+    if (c.userData?.seat_only) { seatNodes.push(c); return; }
     if (!m.isMesh) return;
     const mm = Array.isArray(m.material) ? m.material[0] : m.material;
     if (/glass/i.test(mm?.name ?? '')) outside.push(m);
@@ -411,10 +420,11 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high';
     else if (centre && tCon >= dashEvery * 2) { tCon = 0; centre.painter.update(dash, !high); }
   };
   const setSeatView = (s: boolean) => {
-    if (s === seat && outside.every((x) => x.visible === !s) && seatOnly.every((x) => x.visible === s)) return;
+    if (s === seat && outside.every((x) => x.visible === !s) && seatOnly.every((x) => x.visible === s) && seatNodes.every((x) => x.visible === s)) return;
     seat = s;
     for (const x of outside) x.visible = !s;
     for (const x of seatOnly) x.visible = s;
+    for (const x of seatNodes) x.visible = s;
     for (const set of cutSets) set(s);
   };
   const setLight = (day: number) => {

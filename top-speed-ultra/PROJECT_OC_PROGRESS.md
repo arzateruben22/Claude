@@ -4,6 +4,33 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: the OC Hypercar's cockpit, revision 2 (owner: "keep rendering to make it more similar"); the test link carries it
+
+Branch `claude/hypercar-3d`. The cockpit's model itself was revised toward `interior.png` and `wheel.png`
+(`control/hypercar/phase4/OC_Hypercar_P4r2.blend`, built by `scripts/build_p4r2.py`; the phase's README, "Revision 2",
+lists every change): the cluster in the wheel's opening facing the driver, no hood slab, no mirror, the centre screen
+2:3 and proud of the dash, a firewall, a header rail and A-pillars, white leather on the door cards and the dash's
+ends, a rim with the hands' section, slimmer paddles and twin lower spokes. The game's binder now corrects nothing on
+it; the body's leftover shards beside the footwell are cut from the seat view too.
+
+- **The test link** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB is republished with it (version 2): the packed
+  tiers 1 and 2 of revision 2 (`control/hypercar/phase5/probe-r2/`, 1,151 and 647 KB), the flag on by default.
+- **Checked** (headless Chromium, SwiftShader): `tools/cabin-shots.mjs` with the dev export on a phone (393 × 852 @3)
+  and a desktop: revision 2 binds, both displays' `fixed` lists are empty, the cluster shows "101" and "4" at 101 mph
+  and follows to 159, the wheel turns 0.585 rad for 0.585, no page errors. The test link's page as a new phone
+  (nothing saved, Retro Low): the GLB car live on tier 2 (41,577 triangles, 63 draw calls), the cabin revision 2, the
+  cluster "101" and "4" from the seat, no page errors. The suite's "modelled cabin (GLB)" check runs on the revision 2
+  fixture and passes (the binder fixed nothing; grip 15.2 mm out, 10.7°); the GLB car's two pass on the default build.
+  `npx tsc --noEmit -p .` and `npm run build` clean. The three suite groups were not run again: nothing in the default
+  build's path changed but the seat cut's boxes, which only a modelled cabin uses.
+- **Frames:** `control/hypercar/phase4/proof/rev2_desktop.jpg`, `rev2_phone.jpg`, `rev2_wheel.jpg` (the reference,
+  revision 1, revision 2).
+- **Still unlike the reference:** the windscreen's height and width (the body's roof and cowl set them), the outside's
+  look (the bake), the dash's and the door cards' sculpting, the hub's detail. Not checked: the page inside the
+  artifact viewer, and a real phone.
+- Two stray files were left at the container's root by a shell slip (`/build11.log`, `/r2b.log`); removing them was
+  refused by the safety check, and they are not in the repo.
+
 ## 2026-11-30: the OC Hypercar's modelled cabin bound to the game (Fable prompt C): live displays, the wheel and the hands, the seat camera, what the seat draws
 
 Branch `claude/hypercar-3d`. The Phase 4 cockpit runs in the built game from the driver's seat: inside the GLB car when

@@ -175,7 +175,7 @@ def build(tier):
         for c in loose:
             mw = c.matrix_world.copy(); c.parent = cockpit or root; c.matrix_world = mw
     if cockpit:
-        keep = {'display_cluster', 'display_centre'}
+        keep = {'display_cluster', 'display_centre'} | {o.name for o in descendants(cockpit) if o.get('seat_only')}   # (seat-only trim: the game draws it from the seat alone, so it stays its own node)
         m = join([o for o in descendants(cockpit) if o.name not in keep], 'cockpit_static', cockpit); decimate(m, T['parts'])
         for o in list(descendants(cockpit)):
             if o.type == 'EMPTY': bpy.data.objects.remove(o)

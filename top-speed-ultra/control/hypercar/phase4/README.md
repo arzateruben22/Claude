@@ -73,3 +73,37 @@ cabin-only output, the suite's fixture.
    (the seat's back is at y 0.34 to 0.45 at shoulder height). It works as a game camera; the seats could come forward.
 7. The glass exports opaque: the "clear from inside" is a Blender node the glTF exporter drops. The game hides the
    glass from the seat.
+
+## Revision 2 (2026-11-30, the owner: "keep rendering to make it more similar")
+
+`OC_Hypercar_P4r2.blend` is built from `OC_Hypercar_P4.blend` by `scripts/build_p4r2.py` (the source is not written). Its
+root carries `cabin_rev = 2`, and the game's binder corrects nothing on it (`CABIN_FITS[2]` in
+`src/preview/cabin-glb.ts`). Frames beside the references: `proof/rev2_desktop.jpg`, `proof/rev2_phone.jpg`,
+`proof/rev2_wheel.jpg`. The packed tiers 1 and 2 of it are in `../phase5/probe-r2/` (the test link's asset).
+
+**Changed:**
+- The cluster is in the wheel's upper opening (7 cm down, 1.7 cm toward the driver), facing the driver, in a slim
+  gloss housing. The hood slab is gone.
+- The centre screen is 2:3 (0.13 × 0.195 m), leaning on the console's front, proud of the dash, with a bezel and a
+  carbon spine behind it. The toggles and the start button moved clear of its foot.
+- No mirror: under this roof it hung on the horizon.
+- A firewall behind the pedals and a lid up to the dash's lower edge.
+- A header rail inside the glass, and an A-pillar each side at the cabin's corners (one object, `cockpit_pillars`,
+  marked `seat_only`: the game draws it from the seat alone). The glass hull is a narrow teardrop whose edge at the
+  cowl is 0.31 m out, straight ahead of the driver; a pillar along it would have crossed the road.
+- White leather: the door cards' pads, and a wing each end of the dash's face with a stitch line.
+- The wheel: the rim's section is the hands' (measured in the game: 21.3 × 25.0 mm half thickness, the hands are
+  curled round 20.0 × 25.0), slimmer paddles, twin lower spokes, finer light lines. Ambient lines everywhere are finer.
+
+**Measured in the game** (the dev export, `tools/cabin-shots.mjs`; and the packed tier 2 on the test link's page): the
+binder had nothing to put right on either display; the hands sit 15.2 mm out and 10.7° round; the cluster shows the
+car's speed and gear at 101 and 159 mph; the wheel turns 0.585 rad for 0.585; no page errors. Tier 2 of it is 41,577
+triangles and 63 draw calls in the game (lines 42,000 and 55 with 15 % slack), tier 1 63,169 triangles.
+
+**Still unlike the reference, and why:**
+- The windscreen is lower and narrower. That is the body: its roof is 9 cm over the eye and its cowl 7 cm under it,
+  so the driver sees from 6° below level to about 20° above. The reference's tall screen needs another body.
+- The outside (the fenders, the door mirror) is the TRELLIS shell with the probe's stand-in textures until the bake.
+- The dash is a plain loft with a white wing each end; the reference's is two-tier and sculpted, its white leather
+  running in from the doors. The door cards are flat boxes. The hub has no icons on its pads and no knob displays.
+- Seats, pedals and the door cards' lower halves only show in a wide shot; unchanged.

@@ -960,53 +960,31 @@ and runs in the game: inside the GLB car when its flag is on (section 13), and f
 to numbers, and routine checks. Do it with, or after, the GLB car's own queue entry below: both end in a new export. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
 `control/hypercar/source/OC_Hypercar_Master.blend`.
 
-**The owner's test link for this:** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB ("OC Hypercar Cockpit Test"), published
-2026-11-30 at his request: the probe tiers in the page and the GLB car's flag on by default. To republish it after a
-change: copy `control/hypercar/phase5/probe/{manifest.json,*.glb}` (or the baked tiers) to `public/car3d`, run
-`VITE_CAR3D_DEFAULT=1 npm run build`, give `dist/artifact.html` the title "OC Hypercar Cockpit Test", publish to that
-link, then take `public/car3d` out and rebuild. Never to the main link. Ask him whether the new cockpit showed there
-(an oval wheel with a three-point star): if it was the old one, the viewer refused WebAssembly and the GLB car fell
-back (`window.__game.car3d.why` says).
+**The owner's test link for this:** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB ("OC Hypercar Cockpit Test"), first
+published 2026-11-30 at his request and republished the same night with revision 2. To republish it after a change:
+export and pack the tiers (`control/hypercar/phase5/scripts/export_glb.py <blend> <dir> --tiers 1,2`, then `pack.mjs
+<dir> <out>`; revision 2's are kept in `control/hypercar/phase5/probe-r2/`), copy the manifest and the `.glb` files to
+`public/car3d`, run `VITE_CAR3D_DEFAULT=1 npm run build`, give `dist/artifact.html` the title "OC Hypercar Cockpit
+Test", publish to that link, then take `public/car3d` out and rebuild. Never to the main link. Ask him whether the new
+cockpit showed there (an oval wheel with a three-point star): if it was the old one, the viewer refused WebAssembly
+and the GLB car fell back (`window.__game.car3d.why` says).
 
-**1. The model, to cabin_rev 2** (`control/hypercar/phase4/scripts/build_p4.py`, then a new blend beside P4; Blender
-axes: +X the driver's side, front at −Y, Z up; game (x, y, z) = Blender (−x, z, y)):
-1. `display_cluster`: 7 cm down and 1.7 cm toward the driver (Blender: z −0.07, y +0.017), so its corners are
-   (0.15 / 0.45, −0.475, 0.725) and (0.15 / 0.45, −0.505, 0.805). Remove `cockpit_binnacle_hood`, or make it a brow no
-   higher than the dash's roll behind the cluster.
-2. Both display quads facing the driver (normal toward +Y) with UV (0,0) at the driver's lower left: build each as
-   left-bottom, right-bottom, right-top, left-top **as the driver sees it** (the driver's left is Blender +X).
-3. `display_centre`: 2:3, 0.13 × 0.195 m, proud of the dash's skin by at least 5 mm over its whole face (as modelled it
-   is behind the dash and inside its bezel; the game moves it 7 cm toward the driver meanwhile). Its bezel a frame
-   round it, behind its face.
-4. `cockpit_mirror`: off the horizon. From the eye (0.30, −0.02, 0.955) its lower edge must be at least 12° above
-   level, or leave it out (the code-built hypercar has none).
-5. The rim: at the grips (wheel-frame angles 16° to 48° and 132° to 164° from 3 o'clock) an elliptical section
-   40 mm across (in the wheel's plane) by 50 mm along the column's axis (`src/preview/spec.ts` `rimA`, `rimB`), blended
-   into the present 38 mm round tube elsewhere. The path stays as it is; the hands follow it.
-6. Close the cabin: a firewall behind the pedals (about y −1.02, floor to z 0.46, |x| ≤ 0.56) and a lid from its top
-   back up to the dash's lower edge (y −0.83, z 0.40); panels beside the door cards down to the sills.
-7. **The windscreen's trim** (black Alcantara, `OC_Alcantara_Black`; objects `cockpit_header`, `cockpit_pillar_L`,
-   `cockpit_pillar_R` under `cockpit`; at most 600 triangles together). The game no longer draws the body's ring from
-   the seat, so the trim is what frames the glass:
-   - Header: a rail across the cabin on the headliner's front edge (y −0.18), 10 mm inside the glass hull
-     (`OC_Hypercar_Glass`), 50 to 60 mm deep fore and aft, with the ice-blue strip (`cockpit_headliner_ambient`) on its
-     lower edge. From the eye its lowest point must be at least 20° above level everywhere within 30° of straight ahead.
-   - A-pillars: one each side from the dash's top corner at the cowl to the header's end, its centreline 10 mm inside
-     the glass hull's side edge at twelve stations along y (take the hull's outermost point at each station's height
-     on the straight line between the two ends), 35 to 45 mm wide, rounded.
-   - Accept with `node tools/cabin-probe.mjs --glb=<full export>` (the fan: each pillar at most 4° of azimuth wide at
-     any elevation; nothing but glass within 15° of straight ahead from 3° below level to 18° above) and the frames
-     from `node tools/cabin-shots.mjs --glb=<full export>` beside `owner-ref-2026-11-15/interior.png`.
-8. Split the body's greenhouse ring into its own object with the custom property `outside_only = 1` (faces of
-   `OC_Hypercar_Body` whose centres are inside |x| < 0.85, z > 0.80, y from −0.86 to 0.80, Blender axes), and delete
-   the TRELLIS leftovers in the footwell (|x| < 0.56, z 0.15 to 0.84, y −1.02 to −0.78).
-   The packed tiers (`control/hypercar/phase5/scripts/export_glb.py`) join the cockpit into one mesh, so until the
-   model drops `cockpit_binnacle_hood` and moves `cockpit_mirror` (1 and 4), keep those two out of the join there, and
-   keep `steering_shiftlight_N` apart from the wheel's mesh so the game can light them with the revs.
-9. Set `OC_Hypercar['cabin_rev'] = 2`. In `src/preview/cabin-glb.ts`, `CABIN_FITS[2]` then keeps only what still holds
-   (no moves, no hides, no panels; drop the cut boxes once step 8 is in the export). Re-export
-   (`scripts/export_dev.py`), replace `tests/fixtures/oc-hypercar-p4-cabin.glb`, and update the suite check's `rev`.
-10. Already on this list from the first pass: thinner or dimmer door-card ambient strips; seat and wheel detail.
+**1. The model.** Revision 2 is done (`control/hypercar/phase4/OC_Hypercar_P4r2.blend`, `scripts/build_p4r2.py`; the
+phase's README, "Revision 2"): the cluster and the centre screen re-seated and facing the driver, no hood or mirror, a
+firewall, a header and seat-only A-pillars, white leather, the rim's section, `cabin_rev = 2`, the suite's fixture.
+**Work from `OC_Hypercar_P4r2.blend` now**, including the GLB car's bake below. What is left, after the owner has
+looked at the test link (ask him which of these matter to him before modelling):
+1. The dash: the reference's two-tier shape, its ice-blue line under the top roll running into the doors, the white
+   leather flowing in from the door cards (today a plain loft with a white wing each end).
+2. The door cards: sculpted, with the reference's pull and switch pack (today flat boxes with a white pad).
+3. The wheel's hub: icons on the two pads, the two knob displays, the rim's grip shaping. In the packed tiers, keep
+   `steering_shiftlight_N` apart from the wheel's mesh so the game can light them with the revs.
+4. Split the body's greenhouse ring into its own object with `outside_only = 1` and delete the TRELLIS leftovers
+   inside the cabin (the faces the game's seat cut leaves out: `CABIN_FITS` in `src/preview/cabin-glb.ts` has the four
+   boxes, in the game's axes); then drop the boxes from the fit.
+5. From the first pass's list: seat detail, for close-ups.
+Not possible in the cabin alone: the reference's tall, wide windscreen. The body's roof is 9 cm over the eye and its
+cowl 7 cm under it (section 14.5).
 
 **2. Checks** (after 1, and once now for the record where marked):
 - `npm run build && npm test -- --only=render --check="modelled cabin"`; then `--only=boot,render,phone`.

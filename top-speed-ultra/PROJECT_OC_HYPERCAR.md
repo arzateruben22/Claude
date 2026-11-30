@@ -1513,6 +1513,7 @@ Kept by name through any mesh merging at export (gltfpack `-kn`); everything els
 | `eye` | The seat camera's place. |
 | `OC_Hypercar_Body*` | Its triangles in the greenhouse are left out of the seat's draw (14.5): the mesh so named, or the mesh under the node so named. |
 | Materials named `*Glass*`, `*Ambient*`; extras `outside_only` | Not drawn from the seat; ambient strips' level by day and night; anything else to hide from the seat. |
+| Extras `seat_only` | Drawn from the seat alone (revision 2's A-pillars). The tier export keeps such parts as their own nodes. |
 | Root extras `cabin_rev` | Which fit applies (14.6). Absent means 1. |
 
 ### 14.2 The displays
@@ -1653,6 +1654,13 @@ the headliner's edge and its side curtains; jagged body leftovers by the left A-
 a 16:9 frame; the door mirror is the TRELLIS one. Those are modelling (14.6).
 
 ### 14.6 The fit, and what the model owes (cabin_rev 2)
+
+**Done the same day** (`control/hypercar/phase4/OC_Hypercar_P4r2.blend`, `scripts/build_p4r2.py`; the phase's README,
+"Revision 2"): items 1 to 6 below are in the model, the binder corrects nothing on it, and the suite's fixture and the
+test link's tiers are revision 2. Item 7 is not: the seat cut's boxes still do that job. One thing changed on the
+way: the A-pillars do not follow the glass hull. The hull is a narrow teardrop whose edge at the cowl is 0.31 m out,
+straight ahead of the driver, so a pillar along it would run across the road; they stand at the cabin's corners and
+carry `seat_only`, which the binder draws from the seat alone (14.1's `outside_only`, the other way round).
 
 `CABIN_FITS[1]` is the list of what the binder does to the model as accepted on 2026-11-30. Each line is to be done in
 the model (`build_p4.py`), after which the root carries `cabin_rev = 2` and rev 2's fit moves and hides nothing:

@@ -4003,7 +4003,7 @@ await group('render', async (use) => {
   });
 
   // The OC Hypercar's modelled cabin (src/preview/cabin-glb.ts), bound from the fixture (the cabin alone, a dev export of
-  // control/hypercar/phase4/OC_Hypercar_P4.blend: phase4/scripts/export_dev.py), inside the code-built body. The code-built
+  // control/hypercar/phase4/OC_Hypercar_P4r2.blend, cabin_rev 2: phase4/scripts/export_dev.py), inside the code-built body. The code-built
   // cockpit is the default and the fallback: the check ends on it.
   await check('modelled cabin (GLB): the two display slots show the live readout the right way round, redrawn on change at a capped rate and never from outside; the column turns with the wheel; the hands are fitted to its rim; the code-built cockpit comes back', async () => {
     const b64 = readFileSync(path.join(ROOT, 'tests', 'fixtures', 'oc-hypercar-p4-cabin.glb')).toString('base64');
@@ -4062,7 +4062,7 @@ await group('render', async (use) => {
       g.setPaused(false);
       return out;
     }, b64);
-    expect(r.on && r.rev === 1, `the cabin did not bind: ${JSON.stringify(r)}`);
+    expect(r.on && r.rev === 2 && r.fixed.every((f) => f === ''), `the cabin did not bind as revision 2, or the binder had a display to put right: ${JSON.stringify(r)}`);
     expect(JSON.stringify(r.px) === JSON.stringify(r.want), `the slots' canvases ${JSON.stringify(r.px)}, expected ${JSON.stringify(r.want)}`);
     expect(r.round.length === 2 && r.round.every(Boolean), `a display reads mirrored or upside down from the eye: ${JSON.stringify(r.round)} (the binder fixed ${JSON.stringify(r.fixed)})`);
     expect(r.shown.mph === r.phys.mph && r.shown.gear === r.phys.gear, `the cluster shows ${JSON.stringify(r.shown)}, the car is at ${JSON.stringify(r.phys)}`);
