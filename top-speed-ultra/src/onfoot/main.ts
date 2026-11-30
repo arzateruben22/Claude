@@ -13,7 +13,9 @@ import { Environment } from '../game/env/Environment';
 import { configureTextures } from '../game/textures';
 import * as Props from '../game/road/props';
 import { board as localBoard } from '../game/records';
-import { buildPerson, Person } from './people';
+import { Person } from './people';
+import { buildCastPerson, preloadCastGlb, castGlbReady, glbTierFor, glbCastOn } from './castGlb';
+import { deviceClass } from '../game/render/budget';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
@@ -207,10 +209,18 @@ async function main() {
   let person: Person | null = null;
   let g1: THREE.Object3D | null = null, lod0Ready = false, lod0Pending = false, avatarLod = 1, avatarKey = -1;
   const wantsLod0 = (qq: Quality) => qq !== 'low';
+  // (2026-11-30, the GLB cast behind its flag, src/onfoot/castGlb.ts; off by default) which file a preset asks for; a
+  // preset whose file isn't loaded yet shows the code-built avatar and swaps when it arrives
+  const glbFor = (qq: Quality) => (glbCastOn() ? glbTierFor(qq, deviceClass().phone) : null);
+  const glbLater = (qq: Quality) => {
+    const c = glbFor(qq);
+    if (!c || castGlbReady(personOpts, c)) return;
+    void preloadCastGlb(personOpts, c).then((ok) => { if (ok && quality === qq && !embed?.dead && !person?.group.userData.glb) { buildAvatar(qq); player.person = person; if (wantsLod0(qq)) buildLod0(); } });
+  };
   const buildAvatar = (qq: Quality) => {
     if (person) { scene.remove(person.group); person.dispose(); }
     const o = { ...personOpts, quality: PRESET[qq].people, lod: 1 as const };
-    person = buildPerson(o);
+    person = buildCastPerson(o, glbFor(qq));     // (the GLB character when its flag is on and its file is loaded; else the code-built person, as before)
     g1 = person.group.getObjectByName('lod1')?.parent ?? null;
     scene.add(person.group);
     lod0Ready = false; avatarLod = 1; avatarKey = -1;
@@ -221,6 +231,7 @@ async function main() {
     p.setLod(0); p.setLod(1);
     lod0Ready = true; avatarKey = -1;
   };
+  if (glbFor(quality)) await preloadCastGlb(personOpts, glbFor(quality)!, 12000);
   buildAvatar(quality);
   await stage();
   if (wantsLod0(quality)) buildLod0();
@@ -382,7 +393,7 @@ async function main() {
       scene.remove(crowd.root); crowd.dispose();
       // (no progress callback: the build runs straight through, so the new crowd is in place before the next frame)
       void makeCrowd(qq).then((c) => { crowd = c; crowd.setCrowd(open, share, night > 0.5, clock.hour, true); if (qq === 'ultra') crowd.buildCloseUps(); refreshDynamic(); });
-      buildAvatar(qq); player.person = person;
+      buildAvatar(qq); player.person = person; glbLater(qq);
       for (const o of [...world.children]) if (o.name === 'trees') world.remove(o);
       plantTrees(world, trees, qq);
     }
@@ -721,7 +732,7 @@ async function main() {
     buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
-    cast() { const pool = crowd.castPool(); return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: crowd.npcs.filter((n) => n.rep !== 'off').map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), rep: n.rep, lod: n.lod, pose: n.pose, face: G(n.x + Math.sin(n.p.group.rotation.y), n.z + Math.cos(n.p.group.rotation.y)) })), you: person ? { lod: avatarLod } : null }; },
+    cast() { const pool = crowd.castPool(); return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: crowd.npcs.filter((n) => n.rep !== 'off').map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), rep: n.rep, lod: n.lod, pose: n.pose, face: G(n.x + Math.sin(n.p.group.rotation.y), n.z + Math.cos(n.p.group.rotation.y)) })), you: person ? { lod: avatarLod, tris: person.stats().tris, glb: (person.group.userData.glb as string | undefined) ?? null } : null }; },
     attribution: DATA_ATTRIBUTION,
     /** set the simulated clock: day 0-6 (Sunday 0) or a name, hour 0-24; `ms` is how long setting it took (the crowd
      *  settling, posed at once) */
