@@ -48,7 +48,9 @@
       }
       if (!item.length) return;
       var progress = (time % DURATION) / DURATION * item.length;
-      var pt = item.rect.getPointAtLength(progress);
+      var pt;
+      /* the button can be hidden after it was measured (a checkout step closing): measure again when it's back */
+      try { pt = item.rect.getPointAtLength(progress); } catch (err) { item.length = 0; return; }
       item.glow.style.transform =
         "translate(" + pt.x + "px," + pt.y + "px) translate(-50%,-50%)";
     });
