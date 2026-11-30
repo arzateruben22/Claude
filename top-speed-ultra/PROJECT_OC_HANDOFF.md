@@ -854,10 +854,17 @@ or any other upload was made.
 the flag (`04_Output/likeness/glb_p5_in_game.jpg`; `scripts/chad_p5.py`; progress log). Open, in order:
 - **Owner's call: make the 3D-file Chad the default Chad?** Today the code-built one is the default and the fallback.
   A preview build with him switched on: `VITE_GLB_CAST=1 VITE_GLB_CAST_DEFAULT=1` (see `npm run build:glb`).
-- **Opus:** sunglasses closer to the photos' wayfarers (P5's read as a tall visor; the fit box is in
-  `rig/chad_skeleton.json`), swapped in through `chad_p5.py`'s attachments; the sports bar with the flag on; an owner
-  toggle in Settings.
-- **Needs an artist or a new head, not scripting:** the face under the glasses, and a glasses-off Chad.
+- **Done since (2026-11-30, late; owner: "keep rendering Chad"):** the head pass in `chad_p5.py`: curl locks in place
+  of the zigzag ringlets, wayfarers to the photos with swept temples, the hairline painted lower, three quarters of
+  P5's jaw widening undone, stubble. All three tiers are inside the pack's triangle budgets now. Progress log, and
+  `05_Rig_Skinning_Runtime.md` "The head pass" (every item is an option with its default).
+- **Opus:** the sports bar with the flag on; an owner toggle in Settings; if the owner wants more of the same kind of
+  tuning, the options to turn are `--locks` (count, thickness), `--stubble`, `--face`, `--glasses-scale` and
+  `--glasses-y`: export one tier with `--only 0`, shoot with `node tests/chad-glb-shoot.mjs --tier=ultra --poses=idle
+  --views=head,headThree,headSide`, compare with the references, then export all tiers and run `--only=onfoot`.
+- **Needs an artist or a new head, not scripting:** the face in close-up (nose, mouth, cheeks, skin detail, brows) and
+  a glasses-off Chad. The owner chose "you try building one" for a new head from his photos (he confirmed the photos
+  are of him or someone who agreed); not attempted yet. That is Fable-class.
 - The code-built pass below stays in the catalog (he is the fallback), but nobody should spend more on it unless the
   owner asks.
 

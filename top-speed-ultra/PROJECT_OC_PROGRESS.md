@@ -4,6 +4,38 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~10:15 PM PT on Nov 29): the 3D-file Chad's head pass: curl locks, wayfarers, a lower hairline, a narrower jaw, stubble (owner: "keep rendering Chad")
+
+Branch `claude/chad-3d`, not published. Still behind the flag; the code-built Chad is still the default and the
+fallback. All of it is in `control/chad/OC_Chad_Development/04_Output/scripts/chad_p5.py`, each item an option whose
+default is what shipped (`rig/export.json`; the table in `05_Rig_Skinning_Runtime.md`, "The head pass"). No game code
+changed: only the three tier files in `src/onfoot/assets/cast/chad/`. Photos beside the game:
+`04_Output/likeness/glb_p5_in_game.jpg`; the three tiers: `likeness/glb_p5_tiers.jpg`.
+- **Curl locks** replace P5's ringlet ribbons (which read as zigzags and cost 42k triangles): 135 coiled tubes along
+  guide paths that stay on the head's surface, a third of them a fringe down the forehead to just above the
+  sunglasses; the lower tiers get the first 50 and 24 of the same locks.
+- **Hairline** painted 14 mm lower at the middle of the forehead (P5's forehead is about 75 mm tall there, the photos'
+  about 60); the hair's colour contrast halved (it read as camouflage).
+- **Wayfarers** built to the photos in place of P5's visor-like frames, with temples swept along the head's side.
+  The baked pair under them: front painted in the nearest clean skin's colour; free-standing arm blades dropped (366
+  faces); the part fused into the head (196 faces) kept, flattened and painted skin, so there is no hole by the ear.
+- **Jaw**: three quarters of P5's widening undone (its head vertices matched back to V2's by UV; 10,174 vertices, at
+  most 14 mm). **Stubble** painted on the jaw, chin and upper lip at 0.35.
+- Tiers, all inside the pack's budgets now: Ultra 96,845 triangles (was 121,754), 2.21 MB, 2.8 + 85.3 MB on the GPU,
+  10 draws; HD 33,235, 619 KB, 0.6 MB, 6 draws; Low 9,134, 159 KB.
+Verified: `npm run build` and `npm run build:glb` clean (default page 6.02 MB, unchanged; the GLB build 7.17 MB);
+each tier loaded by the game's own runtime on the cast test page and shot (`tests/chad-glb-shoot.mjs`), no page errors;
+`npm test -- --only=onfoot` 12/12 on those builds: the default build carries no GLB bytes; with the flag on the picker
+shows `cast/chad/hd@2048` (33,235 triangles, 0.58 MB on the GPU, rest arms 10.34 degrees), the builder's walk moves him
+(left foot lifts 15 cm, swings 57 cm), the Lot 57 avatar is `cast/chad/low@1024` (9,134), a phone takes 0.58 MB, and an
+unreadable file leaves the code-built Chad in place. Not run: `boot` and `phone` (no game code changed), the sports
+bar with the flag on, a real phone, the artifact host.
+Honest state: closer in what a player sees first (dark curls with a fringe, the photos' sunglasses, a narrower jaw,
+stubble; at walking distance the figure matches the full-body photo's outfit and silhouette). Not a likeness in
+close-up: the nose, mouth and cheeks are still the TRELLIS head's, the skin has no detail, the locks are tubes that
+read as modelled curls, there are no brows above the frames and nothing under the lenses. The locks are rigid and
+sparser on HD and Low. Arm raises past about 60 degrees and the seated jacket front still deform badly.
+
 ## 2026-11-30: the cleaned-up 3D-file Chad in the game: tan skin, clean suit, brown curls, chunky sunglasses, ear studs (owner: "this is dog shit", then "why is the other Chad better")
 
 Branch `claude/chad-3d`, not published. The owner rejected the code-built Chad's likeness pass (next entry) and pointed

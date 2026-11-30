@@ -17,10 +17,10 @@ What exists now, and how each was checked:
 | --- | --- | --- |
 | A 26-bone skeleton fitted to V2, same bones and rest rule as the people builder | built | `rig/chad_skeleton.json`; the runtime refuses a file that breaks the rule |
 | Skin weights for the fused mesh (a geodesic voxel binding with six clothing rules) | built | test-pose renders in the game's own runtime (`rig/previews/`) |
-| Skinned, packed tier files (Ultra / HD / Low) | built from the other pass's cleaned-up P5 model: textures, curls, sunglasses, studs (section 4, "Tier files") | `rig/export.json`, the suite's `onfoot` group, `likeness/glb_p5_in_game.jpg` |
+| Skinned, packed tier files (Ultra / HD / Low) | built from the other pass's cleaned-up P5 model, with this chat's head pass on top: curl locks, wayfarers, a lower hairline, a narrower jaw, stubble (section 4, "Tier files") | `rig/export.json`, the suite's `onfoot` group, `likeness/glb_p5_in_game.jpg` |
 | Baked LODs with new UVs and normal maps (`scripts/chad_lods.py`) | **not finished** (`lods/README.md`) | — |
 | One GLB loader shared with Fable prompt H, a GLB person behind a flag, code-built Chad as default and fallback | built | `npm test -- --only=boot,onfoot,phone`: 66/67, the one failure the known phone sleeves check; the new `onfoot` group 11/11 (`PROJECT_OC_PROGRESS.md`); in-game frames in `rig/previews/in_game.jpg` |
-| Sunglasses, curls and ear studs as separate meshes on the head bone | in the tier files (the other pass's P4/P5 frames, curls and studs) | `likeness/glb_p5_in_game.jpg` |
+| Sunglasses, curls and ear studs as separate meshes on the head bone | in the tier files: wayfarers and curl locks built by `scripts/chad_p5.py`, the other pass's studs | `likeness/glb_p5_in_game.jpg` |
 | Facial likeness | **not achieved** (see "Likeness") | `rig/previews/likeness.jpg` |
 
 ## 1. A finding the audit missed: V2 is a stack of nested shells
@@ -186,14 +186,28 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 121,754: body 77,419 (P5's whole visible surface, seven materials), curls 42,479, sunglasses 1,816, studs 40 | P5's 4096² texture | 2.54 MB, meshopt | 3.1 MB geometry + 85.3 MB texture, 12 draws |
-| HD | `chad_L1.glb` | 34,736: body 27,597, curls 5,283, sunglasses 1,816, studs 40 | **vertex colours, no texture** | 641 KB | 0.6 MB, 6 draws |
-| Low | `chad_L2.glb` | 8,583: body 6,945, curls 1,066, sunglasses 532, studs 40 | **vertex colours, no texture** | 139 KB | 0.1 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 96,845: body 77,053 (P5's visible surface, five materials), curl locks 18,852 (135 locks), sunglasses 900, studs 40 | P5's 4096² texture, repaired | 2.21 MB, meshopt | 2.8 MB geometry + 85.3 MB texture, 10 draws |
+| HD | `chad_L1.glb` | 33,235: body 25,327, curl locks 6,968 (50 locks), sunglasses 900, studs 40 | **vertex colours, no texture** | 619 KB | 0.6 MB, 6 draws |
+| Low | `chad_L2.glb` | 9,134: body 6,868, curl locks 1,326 (24 locks), sunglasses 900, studs 40 | **vertex colours, no texture** | 159 KB | 0.1 MB, 6 draws |
 
-- **Ultra is over the pack's 60-100k suggestion** (the body alone is 77k and the curls need about 40k to stay curls
-  rather than zigzags). The code-built Chad is 200k at the same quality, so this is still lighter than what it replaces.
-- The curls, the sunglasses and the ear studs are rigid meshes on the head bone (`attachments: acc_curls,
-  acc_sunglasses, acc_studs`). The sunglasses sit over the baked pair.
+- All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
+  it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
+
+**The head pass (2026-11-30, late; the owner: "keep rendering Chad").** Every item is an option of `chad_p5.py`, so
+each can be compared or undone; the values below are its defaults. `rig/export.json` records what was used.
+
+| What | How | Option |
+| --- | --- | --- |
+| Curl locks instead of P5's ringlet ribbons | 135 coiled tubes (loop 14-22 mm across, strand 6-9 mm, 1.4 to 3 turns), each along a guide path that leaves the hair at a root, runs away from the crown, sags, and stays on the surface it crosses; a third are the fringe, rooted along the front hairline and hanging down the forehead to just above the sunglasses. A lock that would run onto an ear, the neck or the glasses is not made. The lower tiers get the first 50 and 24 of the same locks, a little thicker. Smooth normals, a dark brown per lock, one in six lighter | `--ringlets locks`, `--locks count:sides:segments:thickness` a tier |
+| Hairline | P5's forehead is about 75 mm from the sunglasses to the hair at its middle, the photos' about 60. The top 14 mm is painted in the hair's colour with a soft uneven edge (nothing at the temples), under the fringe | with `locks` |
+| Hair colour | Lifted from near black as before, then its contrast halved about the median: lifted whole, the light and dark patches read as camouflage | always |
+| Sunglasses | Wayfarers built to the photos: two rounded, top-heavy lenses each in its own rim, a high bridge, wings with a silver rivet, and temples swept along the head's side (eight stations from hinge to ear, 0.8 mm off the surface). 900 triangles, the same mesh on every tier | `--glasses wayfarer` (`p5`: the other pass's frames) |
+| The baked pair under them | Its front is painted skin, each point in the colour of the clean skin nearest it. Its temple arms are spread over three of P5's materials (it classed by colour). Where an arm stands off the head as a blade (the head's own surface is behind it: 366 faces) it is dropped; where it is fused into the head (196 faces: dropping those opens a hole in front of the ear) it stays, flattened to the membrane between its edges and painted skin. Dark texels the pair left on the nose and temples are healed the same way | with `wayfarer` |
+| Jaw | P5 widened the jaw and chin; the owner judged that unlike the photo. P5's head vertices are matched back to V2's by their UVs and moved three quarters of the way back (10,174 vertices, at most 14 mm). The studs follow the ears | `--face 0.25` (1 as P5, 0 as V2) |
+| Stubble | A day's growth painted on the jaw, chin and upper lip, soft-edged, the lips left clear | `--stubble 0.35` |
+
+- The curl locks, the sunglasses and the ear studs are rigid meshes on the head bone (`attachments: acc_curls,
+  acc_sunglasses, acc_studs`). The sunglasses sit over what is left of the baked pair.
 - Three things were changed for the game's renderer, not left as P5 had them: (1) the hair the player can SEE was
   near black in P5's texture (sRGB mean 15, 9, 9; its colour pass had averaged over the hidden walls), so it is lifted
   to the photos' dark brown; (2) the 80 % of the atlas that no visible triangle uses is filled from its nearest used
@@ -208,10 +222,11 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 - HD and Low are only quantised, not meshopt-compressed: they are the files folded into the single-file page, and
   without meshopt they need no WebAssembly decoder (which a phone browser's or the artifact host's content policy may
   refuse). Ultra keeps meshopt.
-- Loading, on this machine through the dev server: Ultra 26 ms to fetch and 255 ms to parse; HD and Low about 12 ms.
+- Loading, on this machine through the dev server: Ultra 26 ms to fetch and 226 ms to parse; HD and Low about 13 ms.
 - Page weight: the default single-file page is 6.02 MB with or without this work. The GLB build (`dist-glb/`) with
   HD and Low folded in is 7.17 MB.
-- Renders from the game's runtime: `likeness/glb_p5_in_game.jpg` (beside the sunglasses references).
+- Renders from the game's runtime: `likeness/glb_p5_in_game.jpg` (head and whole figure beside the references) and
+  `likeness/glb_p5_tiers.jpg` (the three tiers).
 
 ### Tiers, levels of detail and the phone's memory (the design; the numbers above are today's files)
 
@@ -241,8 +256,8 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 `chad_rig.py skin --attach head=<file.glb>` parents a static mesh to a joint; the runtime keeps anything parented to a
 bone and reports it (`attachments: ['acc_sunglasses']`). Proven with a 60-triangle box proxy that follows the head
 through the look pose. **The proxy is not in the shipped tier files**: it is uglier than the baked glasses. The
-other chat modelled chunky acetate frames as their own object (P4, `scripts/chad_glasses.py`); exporting those as the
-attachment is on the handoff's parked list. The fit box measured on V2 is in `rig/chad_skeleton.json`
+other chat modelled chunky acetate frames as their own object (P4, `scripts/chad_glasses.py`). **The shipped pair is
+neither: it is the wayfarers `chad_p5.py` builds (the head pass above), placed from the baked pair's own position.** The fit box measured on V2 is in `rig/chad_skeleton.json`
 (`landmarks.eyewear`, approximate: the hair overlaps the brow line).
 
 ### Not verified here
@@ -277,6 +292,13 @@ double-breasted suit", which is a match of outfit and silhouette, not of a perso
 - What scripting cannot reach: eyes and brows, the nose and lips, skin detail, hair that reads as curls. That is a
   **manual sculpt and texture paint, or a new head generated from the no-glasses references and grafted at the
   collar**. Until then this is a fixed-eyewear stand-in and should be labelled as one.
+- **After the head pass (2026-11-30, late; `likeness/glb_p5_in_game.jpg`).** Closer in the things a player sees
+  first: the hair now reads as dark curls with a fringe over a lower hairline, the sunglasses are the photos'
+  wayfarers, the jaw is narrower, there is a stubble shadow, and at walking distance the figure matches the full-body
+  photo's outfit and silhouette well. **Still not a likeness in close-up**: the nose, mouth and cheeks are the TRELLIS
+  head's (flat cheeks, a heavy shapeless mouth, a blunt nose), the skin has no detail, the curl locks are tubes that
+  read as modelled curls rather than hair, there are no brows above the frames, and there is nothing under the
+  lenses. That remains a sculpt or a new head.
 - The audit's open question stands: the references look photographic. The owner should confirm Chad is an original
   character before he ships.
 
@@ -289,7 +311,7 @@ python3 chad_visible.py ../../01_Source_GLB/OC_Chad_Base_V2.glb $W/v2_visible.np
 python3 chad_rig.py field --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/v2_visible.npy --work $W --skeleton-out ../rig/chad_skeleton.json
 python3 chad_rig.py cull --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/v2_visible.npy --out $W/chad_visible.glb
 python3 chad_visible.py ../exports/OC_Chad_V2_P5.glb $W/p5_visible.npy 128 --part=Chad_Body # the cleaned-up model's body, 4 minutes
-python3 chad_p5.py --src ../exports/OC_Chad_V2_P5.glb --visible $W/p5_visible.npy --work $W   # skin, pack, copy into the game
+python3 chad_p5.py --src ../exports/OC_Chad_V2_P5.glb --v2 ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/p5_visible.npy --work $W   # the head pass, skin, pack, copy into the game
 # (chad_export.sh did the same from V2's own surface and texture, before P5 was used)
 cd ../../../../.. && npm run build && npm run build:glb && npm test -- --only=boot,onfoot,phone
 node tests/chad-glb-shoot.mjs --tier=ultra --close=1 --poses=rest,T,A,idle,walk,walk2,sit,talk,drive,cheer,look --views=front,three,side,back,head,headThree,headSide
@@ -302,8 +324,10 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
 - No facial animation on a GLB person (no morphs).
 - Arm raises past about 60°, the seated front skirt, a gripping hand: corrective shapes or retopology.
 - The visible inner linings (hem underside, cuffs) are skin-coloured in the texture.
-- The trouser blotches, hair gloss and skin tone are untouched in the game's tier files (the other chat fixed them on
-  the full V2 stack; that texture has not been through the tier pipeline).
+- What is left of the baked sunglasses' arms in front of each ear is a flattened, skin-painted patch with a slightly
+  ragged edge; the new temples cover most of it. A few dark flecks remain where hair meets the ear.
+- The curl locks do not move (rigid on the head bone) and are sparser on HD and Low; from behind the hair mass shows
+  between them.
 - The HD and Low tiers are vertex-coloured stand-ins; the baked LODs are unfinished.
 - A small nub on the left shoe's toe (in the source).
 - The artifact host and a real phone are untested.

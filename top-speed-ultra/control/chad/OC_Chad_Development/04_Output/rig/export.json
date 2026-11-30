@@ -1,27 +1,34 @@
 {
  "source": "OC_Chad_V2_P5.glb",
- "visible_body_triangles": 77419,
+ "visible_body_triangles": 77053,
+ "head": {
+  "face": 0.25,
+  "glasses": "wayfarer",
+  "stubble": 0.35,
+  "ringlets": "locks",
+  "locks": "135:4:8:1,50:4:8:1.12,24:3:4:1.3"
+ },
  "tiers": [
   {
    "tier": "ultra",
    "file": "chad_L0.glb",
-   "bytes": 2542892,
-   "triangles": 121754,
-   "body": 77419,
-   "acc_curls": 42479,
-   "acc_sunglasses": 1816,
+   "bytes": 2212056,
+   "triangles": 96845,
+   "body": 77053,
+   "acc_curls": 18852,
+   "acc_sunglasses": 900,
    "acc_studs": 40,
-   "body_draws": 7,
+   "body_draws": 5,
    "texture": "4096x4096"
   },
   {
    "tier": "hd",
    "file": "chad_L1.glb",
-   "bytes": 640944,
-   "triangles": 34736,
-   "body": 27597,
-   "acc_curls": 5283,
-   "acc_sunglasses": 1816,
+   "bytes": 618632,
+   "triangles": 33235,
+   "body": 25327,
+   "acc_curls": 6968,
+   "acc_sunglasses": 900,
    "acc_studs": 40,
    "body_draws": 1,
    "texture": "vertex colours"
@@ -29,11 +36,11 @@
   {
    "tier": "low",
    "file": "chad_L2.glb",
-   "bytes": 139244,
-   "triangles": 8583,
-   "body": 6945,
-   "acc_curls": 1066,
-   "acc_sunglasses": 532,
+   "bytes": 159176,
+   "triangles": 9134,
+   "body": 6868,
+   "acc_curls": 1326,
+   "acc_sunglasses": 900,
    "acc_studs": 40,
    "body_draws": 1,
    "texture": "vertex colours"

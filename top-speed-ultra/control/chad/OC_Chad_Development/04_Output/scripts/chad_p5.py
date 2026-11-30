@@ -1,22 +1,37 @@
 #!/usr/bin/env python3
-"""OC Chad: the cleaned-up P5 model (the other pass's corrected texture, per-part materials, curls, chunky sunglasses,
-ear studs) through the rig and into the game's three tier files.
+"""OC Chad: the cleaned-up P5 model (the other pass's corrected texture, per-part materials, curls, ear studs) through
+the rig and into the game's three tier files, with the head work of the likeness passes on top.
 
   python3 chad_visible.py ../exports/OC_Chad_V2_P5.glb <work>/p5_visible.npy 128 --part=Chad_Body      # 4 minutes
-  python3 chad_p5.py --src ../exports/OC_Chad_V2_P5.glb --visible <work>/p5_visible.npy --work <work> [--dest <dir>]
+  python3 chad_p5.py --src ../exports/OC_Chad_V2_P5.glb --v2 ../../01_Source_GLB/OC_Chad_Base_V2.glb \\
+          --visible <work>/p5_visible.npy --work <work> [--face 0.35] [--glasses wayfarer|p5] [--stubble 0.4]
+          [--ringlets locks|keep|none] [--only 0] [--dest <dir>]
 
 <work> holds field.npz from `chad_rig.py field` (P5's body is V2's body in the same frame, so V2's skeleton and bind
-field fit it; the head it reshaped is rigid anyway). What each tier gets:
+field fit it; the head is rigid anyway). What each tier gets:
 
-  Ultra  chad_L0.glb  the body's whole visible surface, P5's 4096 texture (its unused texels filled, so nothing bleeds at
-                      the charts' edges), its materials (skin, hair, wool, cotton, polished shoes) as separate draws; the
-                      curls at half their triangles; the sunglasses and studs
-  HD     chad_L1.glb  the body at ~28,000 triangles, vertex-coloured from P5's texture (the atlas does not survive
-                      simplification: 05_Rig_Skinning_Runtime.md); curls ~6,000; sunglasses; studs
-  Low    chad_L2.glb  the body at ~7,000, vertex-coloured; curls ~1,300; the sunglasses simplified; studs
+  Ultra  chad_L0.glb  the body's whole visible surface, P5's 4096 texture (repaired, below), its materials (skin, hair, wool,
+                      cotton, polished shoes) as separate draws; the curls at half their triangles; sunglasses; studs
+  HD     chad_L1.glb  the body at ~28,000 triangles, vertex-coloured from the same texture (the atlas does not survive
+                      simplification: 05_Rig_Skinning_Runtime.md); curls ~5,000; sunglasses; studs
+  Low    chad_L2.glb  the body at ~7,000, vertex-coloured; curls ~1,000; the sunglasses simplified; studs
+
+The head work (each is a number on the command line, so a pass can be compared and undone):
+  --face      how much of P5's head reshaping to keep (1 as P5, 0 the original V2 head). The owner judged P5's jaw and
+              facial structure unlike the photo; P5's vertices are matched back to V2's by their UVs and blended.
+  --glasses   wayfarer: sunglasses built here to the photos (rounded lenses in separate rims, a bridge with the nose
+              showing under it, wings, thick temples); p5: the other pass's chunky frames. With wayfarer the BAKED pair
+              in the body is painted skin-coloured, so nothing dark shows round the new frames.
+  --stubble   a day's growth painted into the texture on the jaw, chin and upper lip (0 none).
+  --ringlets  locks: curl locks built here (coiled tubes rooted in the hair, a fringe of them down the forehead to above
+              the sunglasses), the same locks thinned for the lower tiers; keep: P5's ringlet ribbons (at the game's
+              triangle counts they read as zigzags); none.
+The texture repairs that always apply: the hair the player can SEE lifted from near black to the photos' dark brown, and
+every texel no visible triangle uses filled from its nearest used one (no pale specks at chart edges).
 
 The curls, the sunglasses and the studs are rigid meshes on the head bone. Simplification is gltfpack's, on the static
-parts before they are skinned; the final files are quantised, and Ultra meshopt-compressed as well. The inputs are only read; nothing is uploaded.
+parts before they are skinned; the final files are quantised, and Ultra meshopt-compressed as well. The inputs are only
+read; nothing is uploaded.
 """
 import argparse, io, json, os, subprocess, sys
 import numpy as np
@@ -26,6 +41,7 @@ import chad_rig as R
 
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 B = R.B
+smooth = lambda a, b_, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b_ - a), 0, 1))
 
 
 def gltfpack(args):
@@ -46,38 +62,396 @@ def clean_material(m, textured, double_sided=False):
     return o
 
 
-def dilate_texture(img_bytes, UV, I, hair_I=None):
-    """the atlas with every texel that no visible triangle covers filled from the nearest covered one. The source atlas
-    is thousands of tiny charts on a background of other colours; at the charts' edges and in the mip levels that
-    background bleeds onto the suit as pale specks. Returns WebP bytes."""
-    from PIL import Image, ImageDraw
-    from scipy import ndimage as ndi
-    im = Image.open(io.BytesIO(img_bytes)).convert('RGB'); W, H = im.size
-    mask = Image.new('L', (W, H), 0); d = ImageDraw.Draw(mask)
-    tri = (UV[I] * [W, H]).reshape(-1, 6)
-    for t in tri: d.polygon([(t[0], t[1]), (t[2], t[3]), (t[4], t[5])], fill=255, outline=255)
-    cov = np.asarray(mask) > 0
-    A = np.asarray(im).copy()
-    if hair_I is not None and len(hair_I):
-        # the hair that can be SEEN is near black in P5's texture (sRGB mean 15, 9, 9: its colour pass averaged over the
-        # hidden walls too), which the game draws as a black cap. Lifted to the photos' dark brown with lighter curls:
-        # lightness to the power 0.51, tinted (the darkest stay dark, the top tenth reaches about 110, 75, 57)
-        hm = Image.new('L', (W, H), 0); hd = ImageDraw.Draw(hm)
-        for t in (UV[hair_I] * [W, H]).reshape(-1, 6): hd.polygon([(t[0], t[1]), (t[2], t[3]), (t[4], t[5])], fill=255, outline=255)
-        hm = np.asarray(hm) > 0
-        L = (A[hm].astype(np.float32).mean(1) / 255) ** 0.51
-        A[hm] = np.clip(L[:, None] * np.array([1.02, 0.70, 0.53]) * 255, 0, 255).astype(np.uint8)
-    _, idx = ndi.distance_transform_edt(~cov, return_indices=True)
-    out = A[idx[0], idx[1]]
-    buf = io.BytesIO(); Image.fromarray(out).save(buf, 'WEBP', quality=92, method=6)
-    return buf.getvalue(), float(cov.mean())
-
-
 def compact(P, N, UV, COL, I):
     used = np.unique(I); remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
     return P[used], (N[used] if N is not None else None), (UV[used] if UV is not None else None), (COL[used] if COL is not None else None), remap[I].astype(np.uint32)
 
 
+# ------------------------------------------------------------------------------------------------ the texture
+HAIR_TINT = np.array([1.02, 0.70, 0.53])
+
+
+def raster_mask(UV, I, W, H):
+    from PIL import Image, ImageDraw
+    m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
+    for t in (UV[I] * [W, H]).reshape(-1, 6): d.polygon([(t[0], t[1]), (t[2], t[3]), (t[4], t[5])], fill=255, outline=255)
+    return np.asarray(m) > 0
+
+
+def raster_weights(UV, I, wv, W, H):
+    """a per-vertex weight drawn into the atlas, interpolated across each triangle (the stubble's soft edge)"""
+    out = np.zeros((H, W), np.float32)
+    for tri in I:
+        w3 = wv[tri]
+        if w3.max() <= 0: continue
+        p = UV[tri] * [W, H]; x0, y0 = np.floor(p.min(0)).astype(int) - 1; x1, y1 = np.ceil(p.max(0)).astype(int) + 1
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
+        if x1 < x0 or y1 < y0: continue
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        (ax, ay), (bx, by), (cx, cy) = p
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-9: continue
+        l0 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / den; l1 = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / den; l2 = 1 - l0 - l1
+        inside = (l0 >= -0.35) & (l1 >= -0.35) & (l2 >= -0.35)          # a texel of slack: the charts are tiny
+        v = np.clip(l0, 0, 1) * w3[0] + np.clip(l1, 0, 1) * w3[1] + np.clip(l2, 0, 1) * w3[2]
+        blk = out[y0:y1 + 1, x0:x1 + 1]; blk[inside] = np.maximum(blk[inside], v[inside])
+    return out
+
+
+def raster_colour(A, UV, I, colv):
+    """a colour per vertex drawn into the image, interpolated across each triangle"""
+    H, W = A.shape[:2]
+    for tri in I:
+        p = UV[tri] * [W, H]; x0, y0 = np.floor(p.min(0)).astype(int) - 1; x1, y1 = np.ceil(p.max(0)).astype(int) + 1
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
+        if x1 < x0 or y1 < y0: continue
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        (ax, ay), (bx, by), (cx, cy) = p
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-9: l0 = l1 = l2 = np.full(xs.shape, 1 / 3)
+        else: l0 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / den; l1 = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / den; l2 = 1 - l0 - l1
+        inside = (l0 >= -0.35) & (l1 >= -0.35) & (l2 >= -0.35)
+        w = np.stack([np.clip(l0, 0, 1), np.clip(l1, 0, 1), np.clip(l2, 0, 1)], -1); w /= w.sum(-1, keepdims=True) + 1e-9
+        A[y0:y1 + 1, x0:x1 + 1][inside] = (w @ colv[tri])[inside]
+
+
+def repair_texture(img_bytes, UV, I, P, hair_I, glasses_I, skin_I, stubble, chin_y, head_z, line=None, brows=0.0, brow_y=None, mouth=0.0):
+    """P5's atlas made fit for the game. Returns (WebP bytes, the share of texels in use, notes)."""
+    from PIL import Image
+    from scipy import ndimage as ndi
+    im = Image.open(io.BytesIO(img_bytes)).convert('RGB'); W, H = im.size
+    A = np.asarray(im).copy(); notes = {}
+    cov = raster_mask(UV, I, W, H)
+    if len(hair_I):
+        # the hair that can be SEEN is near black in P5's texture (sRGB mean 15, 9, 9: its colour pass averaged over the
+        # hidden walls too), which the game draws as a black cap. Lifted to the photos' dark brown with lighter curls:
+        # lightness to the power 0.51, tinted (the darkest stay dark, the top tenth reaches about 110, 75, 57)
+        hm = raster_mask(UV, hair_I, W, H)
+        L = (A[hm].astype(np.float32).mean(1) / 255) ** 0.51
+        # (and its contrast halved about the median: lifted whole, the texture's dark and light patches read as camouflage)
+        Lm = float(np.median(L)); L = (Lm + (L - Lm) * 0.5) * 0.92; notes['hair_lum'] = round(Lm * 0.92, 3)
+        A[hm] = np.clip(L[:, None] * HAIR_TINT * 255, 0, 255).astype(np.uint8)
+    if len(skin_I):
+        c = P[skin_I].mean(1); uvc = UV[skin_I].mean(1)
+        cheek = (c[:, 1] > chin_y + 0.035) & (c[:, 1] < chin_y + 0.085) & (c[:, 2] > head_z + 0.08) & (np.abs(c[:, 0]) > 0.025) & (np.abs(c[:, 0]) < 0.06)
+        px = A[np.clip((uvc[cheek, 1] * H).astype(int), 0, H - 1), np.clip((uvc[cheek, 0] * W).astype(int), 0, W - 1)].astype(np.float32)
+        skin_col = np.median(px, 0) if len(px) else np.array([170, 115, 90], np.float32); notes['cheek_srgb'] = [int(x) for x in skin_col]
+        if len(glasses_I):
+            # The baked sunglasses painted as skin, each point in the colour of the clean skin nearest it on the head (the
+            # dozen nearest faces that are not dark): with separate frames worn over them nothing dark shows round the new
+            # pair, and what is left of the baked temple arms reads as the head's own surface
+            from scipy.spatial import cKDTree
+            pxa = A[np.clip((uvc[:, 1] * H).astype(int), 0, H - 1), np.clip((uvc[:, 0] * W).astype(int), 0, W - 1)].astype(np.float32)
+            good = pxa.mean(1) > 0.72 * skin_col.mean(); tree = cKDTree(c[good]); gv = np.unique(glasses_I)
+            _d, ii = tree.query(P[gv], k=12); colv = np.zeros((len(P), 3), np.float32); colv[gv] = pxa[good][ii].mean(1)
+            healed = A.astype(np.float32); raster_colour(healed, UV, glasses_I, colv)
+            gm = raster_mask(UV, glasses_I, W, H); A[gm] = np.clip(healed[gm], 0, 255).astype(np.uint8)
+            # and the dark texels the pair left on the skin beside it (the nose pads on the bridge of the nose, the arms'
+            # edges along the temples), the same way
+            near = skin_I[((np.abs(c[:, 0]) < 0.024) & (c[:, 1] > chin_y + 0.08) & (c[:, 1] < chin_y + 0.14) & (c[:, 2] > head_z + 0.10)) |
+                          ((np.abs(c[:, 0]) > 0.058) & (c[:, 1] > chin_y + 0.092) & (c[:, 1] < chin_y + 0.145) & (c[:, 2] > head_z - 0.002) & (c[:, 2] < head_z + 0.112))]
+            if len(near):
+                nv = np.unique(near); _d, ii = tree.query(P[nv], k=12); colv[nv] = pxa[good][ii].mean(1)
+                healed = A.astype(np.float32); raster_colour(healed, UV, near, colv)
+                dark = raster_mask(UV, near, W, H) & (A.astype(np.float32).mean(2) < 0.66 * skin_col.mean())
+                A[dark] = np.clip(healed[dark], 0, 255).astype(np.uint8); notes['healed_texels'] = int(dark.sum())
+        if line is not None and len(hair_I):
+            # the hairline painted lower: the top of the forehead in the hair's colour under the fringe's locks, its edge
+            # uneven and soft
+            x, y = P[:, 0], P[:, 1]; edge = hairline_at(line, x) - hairline_drop(x) + 0.004 * np.sin(x * 310 + 1) + 0.003 * np.sin(x * 730 + 2)
+            wv = np.zeros(len(P), np.float32); used = np.unique(skin_I)
+            wv[used] = (smooth(-0.004, 0.004, y - edge) * (P[:, 2] > head_z + 0.03) * (hairline_drop(x) > 1e-4))[used]
+            hw = raster_weights(UV, skin_I, wv, W, H)[..., None]; rng = np.random.default_rng(5)
+            hc = (notes['hair_lum'] * 0.9 + 0.05 * (rng.random((H, W, 1)).astype(np.float32) - 0.5)) * HAIR_TINT * 255
+            A = np.clip(A * (1 - hw) + hc * hw, 0, 255).astype(np.uint8); notes['hairline_texels'] = int((hw > 0.05).sum())
+        lipmap = None
+
+        def texels(faces):
+            """each texel's place on the head (metres), for paint finer than the mesh, and which texels those are"""
+            pos = np.zeros((H, W, 3), np.float32); raster_colour(pos, UV, faces, P.astype(np.float32)); return pos, raster_mask(UV, faces, W, H)
+        if mouth > 0:
+            # The mouth redrawn smaller. The model's lips are about 28 mm tall with next to no upper lip above them (the
+            # photos' are about 16 with a clear philtrum): the whole band from under the nose to the chin's crease is
+            # brought to the skin's colour (its own shading kept), and a mouth of the photos' size painted at the model's
+            # own mouth line: an upper lip with a cupid's bow, a fuller lower lip, a dark line between them
+            zone = skin_I[(np.abs(c[:, 0]) < 0.045) & (c[:, 1] > chin_y + 0.02) & (c[:, 1] < chin_y + 0.08) & (c[:, 2] > head_z + 0.06)]
+            pos, m = texels(zone); X = np.abs(pos[..., 0]); Y = pos[..., 1] - chin_y; lum = A.astype(np.float32).mean(2)
+            rows = np.arange(0.040, 0.062, 0.002); dark = [lum[m & (X < 0.018) & (Y >= r) & (Y < r + 0.002)].mean() if (m & (X < 0.018) & (Y >= r) & (Y < r + 0.002)).any() else 255 for r in rows]
+            ml = float(rows[int(np.argmin(dark))] + 0.001); notes['mouth_line_mm'] = round(ml * 1000, 1)
+            half = 0.0255; e = np.clip(1 - (X / half) ** 2, 0, 1); d = Y - ml + 0.0010 * (X / half) ** 2
+            up = 0.0060 * e ** 0.55 * (1 - 0.16 * (1 - smooth(0.0, 0.006, X))); lo = 0.0088 * e ** 0.7
+            lip_u = smooth(-0.0004, 0.0009, d) * (1 - smooth(up - 0.0009, up + 0.0009, d)) * (e > 0)
+            lip_l = (1 - smooth(-0.0009, 0.0004, d)) * smooth(-lo - 0.0011, -lo + 0.0011, d) * (e > 0)
+            seam = np.exp(-(d / 0.0009) ** 2) * (X < half + 0.002)
+            band = m * smooth(-0.024, -0.016, Y - ml) * (1 - smooth(0.013, 0.019, Y - ml)) * (1 - smooth(0.034, 0.042, X)) * mouth
+            Af = A.astype(np.float32); shade = np.clip((0.5 * lum + 0.5 * skin_col.mean()) / skin_col.mean(), 0.6, 1.15)[..., None]
+            Af = Af * (1 - band[..., None]) + skin_col * shade * band[..., None]
+            lipc = skin_col * np.array([0.90, 0.70, 0.72])
+            for wgt, col in ((lip_l, lipc), (lip_u, lipc * 0.84), (seam, lipc * 0.42)):
+                k = (m * wgt * mouth)[..., None]; Af = Af * (1 - k) + col * shade * k
+            A = np.clip(Af, 0, 255).astype(np.uint8); lipmap = np.clip(m * np.maximum(np.maximum(lip_u, lip_l), seam), 0, 1); notes['lip_texels'] = int((lipmap > 0.3).sum())
+        if brows > 0 and brow_y is not None:
+            # eyebrows over the frames (the model has none: the baked pair covered them): thick at the nose, a low arch,
+            # the tail thinner and dropping, in the hair's dark brown with a little grain
+            allI = np.concatenate([skin_I, glasses_I]); ca = P[allI].mean(1)
+            zone = allI[(np.abs(ca[:, 0]) < 0.07) & (ca[:, 1] > brow_y - 0.008) & (ca[:, 1] < brow_y + 0.018) & (ca[:, 2] > head_z + 0.06)]
+            pos, m = texels(zone); X = np.abs(pos[..., 0]); u = np.clip((X - 0.011) / 0.048, 0, 1)
+            centre = brow_y + 0.0045 + 0.0035 * np.sin(u * np.pi * 0.7) - 0.0045 * smooth(0.72, 1.0, u); half = 0.0040 * (1 - 0.5 * u)
+            wgt = m * (1 - smooth(half * 0.55, half * 1.2, np.abs(pos[..., 1] - centre))) * smooth(0.009, 0.014, X) * (1 - smooth(0.055, 0.061, X))
+            rng = np.random.default_rng(3); k = (wgt * brows * (0.72 + 0.28 * rng.random((H, W)).astype(np.float32)))[..., None]
+            A = np.clip(A * (1 - k) + (0.10 * HAIR_TINT * 255) * k, 0, 255).astype(np.uint8); notes['brow_texels'] = int((wgt > 0.3).sum())
+        if stubble > 0:
+            # a day's growth: the jaw, the chin and the upper lip, soft at its edges, the lips left clear; a cool dark
+            # tint with a fine grain. By position on the head, so it is the same on every tier
+            vy, vz, vx = P[:, 1], P[:, 2], np.abs(P[:, 0])
+            w = smooth(chin_y - 0.022, chin_y - 0.004, vy) * (1 - smooth(chin_y + 0.058, chin_y + 0.074, vy)) * smooth(head_z + 0.005, head_z + 0.05, vz) * (1 - smooth(0.062, 0.082, vx))
+            side = smooth(0.04, 0.07, vx) * smooth(chin_y - 0.01, chin_y + 0.02, vy) * (1 - smooth(chin_y + 0.075, chin_y + 0.10, vy)) * smooth(head_z + 0.0, head_z + 0.03, vz)     # along the jaw toward the ear
+            lips = (1 - smooth(0.022, 0.034, vx)) * smooth(chin_y + 0.027, chin_y + 0.033, vy) * (1 - smooth(chin_y + 0.048, chin_y + 0.054, vy)) * smooth(head_z + 0.11, head_z + 0.125, vz)
+            wv = np.zeros(len(P), np.float32); used = np.unique(skin_I)
+            wv[used] = np.clip(np.maximum(w, 0.8 * side) * (1 - (lips if lipmap is None else 0)), 0, 1)[used]
+            sm = raster_weights(UV, skin_I, wv, W, H)
+            rng = np.random.default_rng(7); grain = ndi.zoom(rng.random((H // 4, W // 4)).astype(np.float32), 4, order=1) * 0.5 + rng.random((H, W)).astype(np.float32) * 0.5
+            if lipmap is not None: sm = sm * (1 - lipmap)
+            k = (sm * stubble * (0.7 + 0.6 * grain))[..., None]
+            A = np.clip(A * (1 - k) + (A * np.array([0.40, 0.39, 0.42]) + np.array([10, 9, 11])) * k, 0, 255).astype(np.uint8)
+            notes['stubble_texels'] = int((sm > 0.05).sum())
+    # every texel that no visible triangle covers, from the nearest covered one: the atlas is thousands of tiny charts on a
+    # background of other colours, which bleeds onto the suit as pale specks at the charts' edges and in the mip levels
+    _, idx = ndi.distance_transform_edt(~cov, return_indices=True)
+    out = A[idx[0], idx[1]]
+    buf = io.BytesIO(); Image.fromarray(out).save(buf, 'WEBP', quality=92, method=6)
+    return buf.getvalue(), float(cov.mean()), notes
+
+
+# ------------------------------------------------------------------------------------------------ sunglasses
+def behind_x(o, tris, reach=0.04):
+    """for each point: is one of the triangles between it and the head's middle plane (straight along x), within reach"""
+    a, b_, c = tris[:, 0], tris[:, 1], tris[:, 2]; out = np.zeros(len(o), bool)
+    v0, v1 = (b_ - a)[None, :, 1:], (c - a)[None, :, 1:]; den = v0[..., 0] * v1[..., 1] - v1[..., 0] * v0[..., 1]; den = np.where(np.abs(den) < 1e-14, 1e-14, den)
+    for s_ in range(0, len(o), 256):
+        q = o[s_:s_ + 256]; v2 = q[:, None, 1:] - a[None, :, 1:]
+        u = (v2[..., 0] * v1[..., 1] - v1[..., 0] * v2[..., 1]) / den; v = (v0[..., 0] * v2[..., 1] - v2[..., 0] * v0[..., 1]) / den
+        x = a[None, :, 0] + u * (b_ - a)[None, :, 0] + v * (c - a)[None, :, 0]; gap = (q[:, None, 0] - x) * np.sign(q[:, 0])[:, None]
+        out[s_:s_ + 256] = ((u >= 0) & (v >= 0) & (u + v <= 1) & (gap > 0.0015) & (gap < reach)).any(1)
+    return out
+
+
+def wayfarer(cy, front_z, scale=1.0, side=None, back_z=None):
+    """Black acetate wayfarers to the owner's photos, in the game frame (metres; +x his left, +z his front): two rounded,
+    slightly top-heavy lenses each in its own rim, a bridge high between them with the nose showing under it, wings at
+    the outer top corners with a silver rivet, thick temples back to the ears. `cy` the lenses' centre height,
+    `front_z` the rims' front face. `side` = (z, x): how far out the head's surface is along the temples' line, so the
+    arms run just outside it (over what is left of the baked arms) and end at `back_z`, at the top of the ear.
+    Returns [{P, N, I, material}] (frame, lenses, rivets)."""
+    s = scale
+    lw, lh, rim, top, depth = 0.053 * s, 0.037 * s, 0.0042 * s, 0.0066 * s, 0.008 * s
+    gap = 0.021 * s; cx = gap / 2 + rim + lw / 2                  # the lens's centre off the nose
+    tilt, wrap = np.radians(7), np.radians(7)
+
+    def loop(w, h, n=40, grow=0.0, grow_top=0.0):
+        """a rounded shape, wider at the top (a superellipse whose half-width grows with height)"""
+        t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        c, sn = np.cos(t), np.sin(t); ex = np.where(sn > 0, 5.0, 2.7)       # a squarer top edge, a rounder bottom
+        x = np.sign(c) * np.abs(c) ** (2 / ex) * (w / 2 + grow); y = np.sign(sn) * np.abs(sn) ** (2 / ex) * (h / 2 + grow + np.where(sn > 0, grow_top, 0))
+        x = x * (1 + 0.10 * (y / (h / 2)))                          # top-heavy: wider at the brow than at the cheek
+        return np.stack([x, y], 1)
+    V, F = [], []
+
+    def add(verts, faces):
+        base = len(V); V.extend(verts); F.extend([[base + a, base + b_, base + c] for a, b_, c in faces])
+
+    def rim_mesh(sign):
+        inner, outer = loop(lw, lh), loop(lw, lh, grow=rim, grow_top=top - rim); n = len(inner)
+        ring = lambda L, z: [[p[0], p[1], z] for p in L]
+        vs = ring(outer, 0) + ring(inner, 0) + ring(outer, -depth) + ring(inner, -depth); fs = []
+        for i in range(n):
+            j = (i + 1) % n; o0, o1, i0, i1 = i, j, n + i, n + j; bo0, bo1, bi0, bi1 = 2 * n + i, 2 * n + j, 3 * n + i, 3 * n + j
+            fs += [[o0, o1, i1], [o0, i1, i0], [bo0, bi1, bo1], [bo0, bi0, bi1], [o0, bo1, o1], [o0, bo0, bo1], [i0, i1, bi1], [i0, bi1, bi0]]
+        return np.array(vs), fs, inner
+
+    def place(v, sign):
+        """a rim's own frame to the head: mirrored for his right, wrapped back at the outer side, tilted, moved out"""
+        v = np.array(v, float).copy(); v[:, 0] *= sign
+        cw, sw = np.cos(sign * wrap), np.sin(sign * wrap)
+        x = v[:, 0] * cw + v[:, 2] * sw; z = -v[:, 0] * sw + v[:, 2] * cw; v[:, 0], v[:, 2] = x, z
+        ct, st = np.cos(tilt), np.sin(tilt)
+        y = v[:, 1] * ct - v[:, 2] * st; z = v[:, 1] * st + v[:, 2] * ct; v[:, 1], v[:, 2] = y, z
+        return v + [sign * cx, cy, front_z - abs(cx) * np.sin(wrap) * 0.0]
+
+    def box(c, half, yaw=0.0, taper=1.0):
+        c = np.asarray(c, float); vs, fs = [], []
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1): vs.append([sx * half[0], sy * half[1] * (taper if sz < 0 else 1), sz * half[2]])
+        vs = np.array(vs); cs, sn = np.cos(yaw), np.sin(yaw)
+        x = vs[:, 0] * cs + vs[:, 2] * sn; z = -vs[:, 0] * sn + vs[:, 2] * cs; vs[:, 0], vs[:, 2] = x, z
+        q = lambda a, b_, c2, d: [[a, b_, c2], [a, c2, d]]
+        fs = q(0, 1, 3, 2) + q(4, 6, 7, 5) + q(0, 4, 5, 1) + q(2, 3, 7, 6) + q(0, 2, 6, 4) + q(1, 5, 7, 3)
+        return (vs + c).tolist(), fs
+    frame_V, frame_F, lens_V, lens_F, riv_V, riv_F = [], [], [], [], [], []
+
+    def into(Vl, Fl, vs, fs, flip=False):
+        base = len(Vl); Vl.extend(np.asarray(vs).tolist()); Fl.extend([[base + (c if flip else a), base + b_, base + (a if flip else c)] for a, b_, c in fs])
+    for sign in (1, -1):
+        vs, fs, inner = rim_mesh(sign)
+        into(frame_V, frame_F, place(vs, sign), fs, flip=sign < 0)
+        n = len(inner); lv = [[0, 0, -depth * 0.45]] + [[p[0], p[1], -depth * 0.45] for p in inner]
+        into(lens_V, lens_F, place(lv, sign), [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)], flip=sign < 0)
+        # the wing at the outer top corner, the hinge block behind it, the temple back to the ear, the rivet
+        ox = sign * (cx + lw / 2 + rim); wy = cy + lh * 0.30
+        v, f = box([ox + sign * 0.0035 * s, wy, front_z - 0.012 * s], [0.0045 * s, 0.0075 * s, 0.006 * s]); into(frame_V, frame_F, v, f)
+        tx0 = ox + sign * 0.005 * s; tz0 = front_z - 0.016 * s
+        if side is None:
+            tz1 = front_z - 0.118 * s; tx1 = tx0 - sign * 0.004 * s
+            mid = [(tx0 + tx1) / 2, wy - 0.002 * s, (tz0 + tz1) / 2]; ln = (tz0 - tz1) / 2
+            v, f = box(mid, [0.0022 * s, 0.0065 * s, ln], yaw=np.arctan2(tx0 - tx1, tz0 - tz1) * 1.0, taper=0.6); into(frame_V, frame_F, v, f)
+        else:
+            # swept: eight stations from the hinge to the ear, a 3.6 mm slab 13.6 mm tall at the hinge and 8.8 at the ear,
+            # its inner face 0.8 mm off the head's side (never inside the hinge's own line)
+            zs = np.linspace(tz0, back_z, 8); u = (tz0 - zs) / (tz0 - back_z)
+            xc = np.maximum(np.interp(zs, side[0], side[1]) + 0.0026, abs(tx0) - 0.003 * u); xc[0] = abs(tx0)
+            hh = (0.0068 - 0.0024 * u) * s; yc = wy - 0.002 * s - 0.002 * u
+            vs = []
+            for k in range(8): vs += [[sign * (xc[k] - 0.0018), yc[k] - hh[k], zs[k]], [sign * (xc[k] + 0.0018), yc[k] - hh[k], zs[k]], [sign * (xc[k] + 0.0018), yc[k] + hh[k], zs[k]], [sign * (xc[k] - 0.0018), yc[k] + hh[k], zs[k]]]
+            fs = [[0, 1, 2], [0, 2, 3], [28, 30, 29], [28, 31, 30]]
+            for k in range(7):
+                for j in range(4):
+                    a0, a1, b0, b1 = 4 * k + j, 4 * k + (j + 1) % 4, 4 * k + 4 + j, 4 * k + 4 + (j + 1) % 4
+                    fs += [[a0, b0, b1], [a0, b1, a1]]
+            into(frame_V, frame_F, vs, fs, flip=sign < 0)
+        v, f = box([ox - sign * 0.004 * s, wy + 0.001 * s, front_z + 0.0006], [0.0022 * s, 0.0011 * s, 0.0008]); into(riv_V, riv_F, v, f)
+    # the bridge: high between the rims, the nose showing under it
+    v, f = box([0, cy + lh * 0.22, front_z - depth * 0.55], [gap / 2 + rim * 0.6, 0.0052 * s, depth * 0.42]); into(frame_V, frame_F, v, f)
+
+    def prim(Vl, Fl, mat):
+        Pm = np.array(Vl, float); Im = np.array(Fl, np.uint32)
+        # flat normals (hard acetate edges): one vertex a corner
+        Pf = Pm[Im].reshape(-1, 3); n = np.cross(Pm[Im[:, 1]] - Pm[Im[:, 0]], Pm[Im[:, 2]] - Pm[Im[:, 0]]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-20
+        return {'P': Pf, 'N': np.repeat(n, 3, 0).astype(np.float32), 'COL': None, 'I': np.arange(len(Pf), dtype=np.uint32).reshape(-1, 3), 'material': mat}
+    acetate = {'name': 'Chad_Glasses_BlackAcetate', 'pbrMetallicRoughness': {'baseColorFactor': [0.012, 0.012, 0.014, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.22}, 'doubleSided': True}
+    lens = {'name': 'Chad_Glasses_SmokeLens', 'pbrMetallicRoughness': {'baseColorFactor': [0.02, 0.022, 0.027, 1], 'metallicFactor': 0.55, 'roughnessFactor': 0.1}, 'doubleSided': True}
+    rivet = {'name': 'Chad_Glasses_SilverRivet', 'pbrMetallicRoughness': {'baseColorFactor': [0.85, 0.86, 0.88, 1], 'metallicFactor': 1.0, 'roughnessFactor': 0.25}, 'doubleSided': True}
+    return [prim(frame_V, frame_F, acetate), prim(lens_V, lens_F, lens), prim(riv_V, riv_F, rivet)]
+
+
+# ------------------------------------------------------------------------------------------------ curl locks
+
+
+def front_hairline(P, N, I, hairv, head_z):
+    """the front hairline: the lowest hair in each 8 mm column across the forehead (22 columns from x = -0.088)"""
+    hf = I[hairv[I].all(1)]; c = P[hf].mean(1); fn = N[hf].sum(1); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+    front = (c[:, 2] > head_z + 0.045) & (fn[:, 2] > 0.15) & (np.abs(c[:, 0]) < 0.088)
+    cols = np.floor((c[:, 0] + 0.088) / 0.008).astype(int); line = np.full(22, np.nan)
+    for k in range(22):
+        m = front & (cols == k)
+        if m.sum() > 8: line[k] = np.percentile(c[m, 1], 6)
+    ok = ~np.isnan(line); return np.interp(np.arange(22), np.arange(22)[ok], line[ok])
+
+
+hairline_at = lambda line, x: np.interp(x, -0.088 + (np.arange(22) + 0.5) * 0.008, line)
+# how far the PAINTED hairline comes down the forehead below the mesh's (the model's forehead is some 75 mm from the
+# sunglasses to the hair at its middle, the photos' about 60), nothing at the temples
+hairline_drop = lambda x: 0.014 * (1 - smooth(0.045, 0.07, np.abs(x)))
+
+
+def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
+    """Where the curls go. Each lock is a GUIDE: a path that leaves the hair's surface at a root, runs along the head
+    (away from the crown, sagging with gravity, wandering a little) and stays on the surface it crosses. A quarter of
+    them are the fringe: rooted along the front hairline and hanging down the forehead, stopping above the sunglasses.
+    A guide that runs onto skin anywhere but the forehead ends there. Returns the locks' specs, fringe and the rest
+    interleaved, so the first n of them are a fair thinner head of curls (the lower tiers)."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(seed)
+    head = np.where(P[:, 1] > chin_y + 0.02)[0]; tree = cKDTree(P[head]); Ph, Nh, Hh = P[head], N[head], hairv[head].astype(np.float64)
+
+    def surf(q):
+        d, ii = tree.query(q, k=6); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True)
+        p0 = (Ph[ii] * w[..., None]).sum(1); n0 = (Nh[ii] * w[..., None]).sum(1); n0 /= np.linalg.norm(n0, axis=1, keepdims=True) + 1e-12
+        return p0, n0, ((q - p0) * n0).sum(1), (Hh[ii] * w).sum(1)
+    unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
+    hf = I[hairv[I].all(1)]; c = P[hf].mean(1); fn = unit(N[hf].sum(1))
+    area = np.linalg.norm(np.cross(P[hf[:, 1]] - P[hf[:, 0]], P[hf[:, 2]] - P[hf[:, 0]]), axis=1) / 2
+    top_y = float(np.percentile(c[:, 1], 99.5)); crown = np.array([0.0, top_y, head_z - 0.03]); down = np.array([0.0, -1.0, 0.0])
+    # the fringe's roots: the band of hair just above the front hairline, more of them over the middle of the forehead
+    front = (c[:, 2] > head_z + 0.045) & (fn[:, 2] > 0.15) & (np.abs(c[:, 0]) < 0.088)
+    fringe_w = np.where(front & (c[:, 1] < hairline_at(line, c[:, 0]) + 0.018), area * (1 + 1.5 * (1 - smooth(0.03, 0.07, np.abs(c[:, 0])))), 0.0)
+    rest_w = area * smooth(chin_y + 0.10, chin_y + 0.14, c[:, 1])
+    n_try = count * 3; n_fr = int(n_try * 0.36)
+    pick = np.concatenate([rng.choice(len(hf), n_fr, p=fringe_w / fringe_w.sum()), rng.choice(len(hf), n_try - n_fr, p=rest_w / rest_w.sum())])
+    is_fr = np.arange(n_try) < n_fr
+    root, n_root = c[pick], fn[pick]
+    # (to the photos: a curl's loop is 17 to 21 mm across, its strand 6 to 9 mm)
+    R_ = rng.uniform(0.0068, 0.0108, n_try); rho = rng.uniform(0.0031, 0.0044, n_try); pitch = rng.uniform(0.014, 0.020, n_try)
+    turns = np.where(is_fr, rng.uniform(2.0, 3.0, n_try), rng.uniform(1.4, 2.5, n_try)); L = turns * pitch
+    sit = np.where(is_fr, 1.0, rng.uniform(0.15, 0.6, n_try)); lift = rng.uniform(0.0, 0.004, n_try)       # how far the coil's axis rides off the surface (of its radius)
+    tang = lambda v, n: v - (v * n).sum(1, keepdims=True) * n
+    flow = unit(tang(root - crown, n_root)); rnd = unit(tang(rng.normal(size=(n_try, 3)), n_root))
+    d = np.where(is_fr[:, None], unit(tang(down + 0.22 * rng.normal(size=(n_try, 3)), n_root)), unit(tang(0.8 * flow + 0.6 * down + 0.75 * rnd, n_root)))
+    ds = 0.0015; g = root - n_root * 0.002; path = [g.copy()]; alive = np.ones(n_try, bool); steps = np.zeros(n_try, int)
+    for k in range(int(L.max() / ds) + 1):
+        d = unit(d + 0.05 * down + 0.10 * rng.normal(size=(n_try, 3)))
+        q = g + d * ds; p0, n0, sd, hair = surf(q); t = np.clip((k + 1) * ds / L, 0, 1)
+        h = -0.002 + (sit * R_ + rho * 0.5 + 0.002) * smooth(0.0, 0.22, t) + lift * t
+        q = q + n0 * np.maximum(h - sd, 0)[:, None] - n0 * (np.maximum(sd - h - 0.004, 0) * 0.5)[:, None]
+        d = unit(d - n0 * np.minimum((d * n0).sum(1), 0)[:, None])
+        forehead = (q[:, 2] > head_z + 0.05) & (np.abs(q[:, 0]) < 0.075)
+        stop = ((k + 1) * ds >= L) | ((hair < 0.5) & ~forehead) | (forehead & (q[:, 1] < brow_y + R_ + rho + 0.002)) | (q[:, 1] < chin_y + np.where(q[:, 2] > head_z - 0.04, 0.105, 0.075))
+        alive &= ~stop; g = np.where(alive[:, None], q, g); steps += alive; path.append(g.copy())
+    path = np.stack(path, 1)
+    specs = {True: [], False: []}
+    for i in range(n_try):
+        if steps[i] * ds < 0.6 * L[i]: continue                     # cut short by an ear, the neck or the sunglasses: not a curl
+        gp = path[i, :steps[i] + 1].copy()
+        for _ in range(2): gp[1:-1] = (gp[:-2] + 2 * gp[1:-1] + gp[2:]) / 4
+        lum = rng.uniform(0.25, 0.33) if rng.random() < 0.16 else rng.uniform(0.11, 0.20)
+        specs[bool(is_fr[i])].append({'guide': gp, 'n0': n_root[i], 'turns': float(turns[i] * steps[i] * ds / L[i]), 'R': float(R_[i]), 'rho': float(rho[i]),
+                                      'hand': 1 if rng.random() < 0.5 else -1, 'phase': float(rng.uniform(0, 2 * np.pi)), 'lum': float(lum), 'fringe': bool(is_fr[i])})
+    out, fr, rs = [], specs[True], specs[False]
+    while len(out) < count and (fr or rs):
+        if fr and len(out) % 3 == 0: out.append(fr.pop(0))
+        elif rs: out.append(rs.pop(0))
+        else: out.append(fr.pop(0))
+    return out, {'hairline_y': [round(float(line.min()), 3), round(float(line.max()), 3)], 'crown_y': round(top_y, 3), 'brow_y': round(float(brow_y), 3), 'fringe': sum(s_['fringe'] for s_ in out), 'locks': len(out)}
+
+
+def lock_mesh(specs, sides, seg_turn, fat=1.0):
+    """the locks as tubes: each a coil round its guide (the radius grown from nothing at the root), the strand thinning to
+    a closed tip; smooth normals; a dark brown per lock, lighter toward the tip, one lock in six sun-lightened"""
+    Ps, Ns, Cs, Is = [], [], [], []; base = 0
+    unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
+
+    def transport(T, u0):
+        out = np.zeros_like(T); u = u0
+        for k in range(len(T)): u = unit(u - (u @ T[k]) * T[k]); out[k] = u
+        return out
+    al = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    for s in specs:
+        g = s['guide']; arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=1))])
+        K = max(4, int(np.ceil(s['turns'] * seg_turn))) + 1; t = np.linspace(0, 1, K)
+        gi = np.stack([np.interp(t * arc[-1], arc, g[:, a]) for a in range(3)], 1)
+        T = unit(np.gradient(gi, axis=0)); U = transport(T, s['n0'] + 1e-3); V = np.cross(T, U)
+        r = s['R'] * fat * smooth(0.0, 0.18, t) * (1 - 0.2 * t); th = s['phase'] + 2 * np.pi * s['turns'] * t * s['hand']
+        c = gi + r[:, None] * (np.cos(th)[:, None] * U + np.sin(th)[:, None] * V)
+        Tc = unit(np.gradient(c, axis=0)); A = transport(Tc, U[0] + 1e-3); Bv = np.cross(Tc, A)
+        rho = s['rho'] * fat * (0.7 + 0.3 * smooth(0.0, 0.12, t)) * (1 - 0.62 * smooth(0.55, 1.0, t))
+        rad = np.cos(al)[None, :, None] * A[:, None, :] + np.sin(al)[None, :, None] * Bv[:, None, :]
+        ring = c[:, None, :] + rho[:, None, None] * rad
+        P = np.concatenate([ring.reshape(-1, 3), [c[-1] + Tc[-1] * rho[-1] * 1.3]]); Nn = np.concatenate([rad.reshape(-1, 3), [Tc[-1]]])
+        lum = s['lum'] * (0.8 + 0.36 * t); col = np.clip(lum[:, None] * HAIR_TINT, 0, 1); col = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
+        C = np.concatenate([np.repeat(col, sides, 0), col[-1:]])
+        f = []
+        for k in range(K - 1):
+            for j in range(sides):
+                a0, a1, b0, b1 = k * sides + j, k * sides + (j + 1) % sides, (k + 1) * sides + j, (k + 1) * sides + (j + 1) % sides
+                f += [[a0, a1, b1], [a0, b1, b0]]
+        tip = K * sides
+        for j in range(sides): f.append([(K - 1) * sides + j, (K - 1) * sides + (j + 1) % sides, tip])
+        Ps.append(P); Ns.append(Nn); Cs.append(C); Is.append(np.array(f, np.uint32) + base); base += len(P)
+    mat = {'name': 'Chad_Hair_Curls', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'doubleSided': False}
+    return [{'P': np.concatenate(Ps), 'N': np.concatenate(Ns).astype(np.float32), 'COL': np.concatenate(Cs).astype(np.float32), 'I': np.concatenate(Is), 'material': mat}]
+
+
+# ------------------------------------------------------------------------------------------------ parts and files
 def write_static(path, prims):
     """static parts (P, N, optional COL, I) as one GLB, one node a primitive, for gltfpack to simplify"""
     w = R.GlbWriter(); nodes = []
@@ -137,6 +511,7 @@ def write_character(path, name, body, J, attachments, eyes, image=None):
     w.j['meshes'].append({'name': name, 'primitives': [prim(pr, True) for pr in body]})
     mesh_node = w.node(name=name, mesh=0, skin=0)
     for bone, nm, prims in attachments:
+        if not prims: continue
         w.j['meshes'].append({'name': nm, 'primitives': [prim(pr, False) for pr in prims]})
         an = w.node(name=nm, mesh=len(w.j['meshes']) - 1, translation=[float(-x) for x in J[B[bone]]])
         w.j['nodes'][joints[B[bone]]].setdefault('children', []).append(an)
@@ -147,32 +522,126 @@ def write_character(path, name, body, J, attachments, eyes, image=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--src', required=True); ap.add_argument('--visible', required=True); ap.add_argument('--work', required=True)
+    ap.add_argument('--src', required=True); ap.add_argument('--visible', required=True); ap.add_argument('--work', required=True); ap.add_argument('--v2', help='the original V2 GLB (for --face under 1)')
     ap.add_argument('--dest', default=os.path.join(GAME, 'src', 'onfoot', 'assets', 'cast', 'chad')); ap.add_argument('--report', default=os.path.join(HERE, '..', 'rig', 'export.json'))
-    ap.add_argument('--curls', default='0.5,0.07,0.016', help='the curls\' triangle ratio at Ultra, HD, Low'); ap.add_argument('--body', default='1,0.36,0.092', help='the body\'s ratio at Ultra, HD, Low')
+    ap.add_argument('--curls', default='0.5,0.07,0.016', help='the curls\' triangle ratio at Ultra, HD, Low'); ap.add_argument('--body', default='1,0.33,0.092', help='the body\'s ratio at Ultra, HD, Low')
+    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.35); ap.add_argument('--brows', type=float, default=0.0); ap.add_argument('--mouth', type=float, default=0.0)
+    ap.add_argument('--ringlets', choices=['keep', 'none', 'locks'], default='locks'); ap.add_argument('--locks', default='135:4:8:1,50:4:8:1.12,24:3:4:1.3', help='the curl locks at Ultra, HD, Low: count:sides:segments a turn:thickness'); ap.add_argument('--only', default='0,1,2', help='which tiers to write')
+    ap.add_argument('--glasses-y', type=float, default=0.003, help='raise the wayfarers by this (m)'); ap.add_argument('--glasses-z', type=float, default=0.0); ap.add_argument('--glasses-scale', type=float, default=1.0)
     a = ap.parse_args()
     from PIL import Image
+    from scipy.spatial import cKDTree
     sc = R.read_scene(a.src); F = R.load_field(a.work); J = F['J']; vis = np.load(a.visible)
     body = [p for p in sc['parts'] if p['top'] == 'Chad_Body']
     assert sum(len(p['I']) for p in body) == len(vis), 'the visibility mask is for another mesh'
-    img = sc['images'][0]; tex = np.asarray(Image.open(io.BytesIO(img[0])).convert('RGB')).astype(np.float32) / 255
+    chin_y, head_z = float(F['cut_chin']), float(F['head_z'])
+    # ---- the head between P5's reshaping and the original V2 (the same vertices, found again by their UVs)
+    delta_tree = None
+    if a.face < 1:
+        assert a.v2, '--face under 1 needs --v2'
+        v2 = R.read_glb(a.v2); Pv, _ = R.to_game(v2['P']); tu = cKDTree(v2['UV'].astype(np.float64)); moved = 0
+        allP, allD = [], []
+        for p in body:
+            d, I6 = tu.query(p['UV'].astype(np.float64), k=6); cand = Pv[I6]; pd = np.linalg.norm(cand - p['P'][:, None, :], axis=2); pd[d > 2e-5] = 9
+            best = np.argmin(pd, 1); dist = pd[np.arange(len(best)), best]; src = cand[np.arange(len(best)), best]
+            ok = (dist < 0.025) & (p['P'][:, 1] > 1.45)                    # P5 moved head and neck vertices by at most 18.6 mm
+            dl = np.where(ok[:, None], (src - p['P']) * (1 - a.face), 0.0); moved += int((np.linalg.norm(dl, axis=1) > 2e-4).sum())
+            allP.append(p['P'].copy()); allD.append(dl); p['P'] = p['P'] + dl
+        allP, allD = np.concatenate(allP), np.concatenate(allD); delta_tree = (cKDTree(allP), allD)
+        print(f'head: {a.face:.2f} of P5\'s reshaping kept ({moved} vertices moved back toward V2, at most {np.linalg.norm(allD, axis=1).max() * 1000:.1f} mm)')
+    img = sc['images'][0]
     # ---- the visible body, one piece per material; the weights from the shared field, once, over the whole surface
     pieces, o = [], 0
     for p in body:
         m = vis[o:o + len(p['I'])]; o += len(p['I'])
         if not m.any(): continue
         P, N, UV, _c, I = compact(p['P'], p['N'], p['UV'], None, p['I'][m]); pieces.append({'P': P, 'N': N, 'UV': UV, 'I': I, 'src_material': p['material']})
+    skin_mat = next(p['src_material'] for p in pieces if p['src_material']['name'] == 'Chad_Skin')
+    if a.glasses == 'wayfarer':
+        # The baked pair's temple arms. Their faces are spread over three of the other pass's materials (it classed by
+        # colour: eyewear, and dark "hair" and dark "skin" along the arm). Where an arm stands off the head as a thin blade
+        # (the head's own surface is behind it) its faces are dropped: painted skin they read as horns. Where it is fused
+        # into the head (nothing behind: it IS the surface there) they stay, painted skin, under the new temples: dropping
+        # those opens a hole in front of the ear. The baked front stays, painted skin, behind the new frames
+        raw = np.asarray(Image.open(io.BytesIO(sc['images'][0][0])).convert('RGB')).astype(np.float32).mean(2)
+        arm_y = float(np.mean([np.percentile(p['P'][p['I']].mean(1)[:, 1], 80) for p in pieces if 'Sunglasses_Acetate' in p['src_material']['name']]))
+        marks = []
+        for p in pieces:
+            c = p['P'][p['I']].mean(1); uvc = p['UV'][p['I']].mean(1); nm = p['src_material']['name']
+            lum = raw[np.clip((uvc[:, 1] * raw.shape[0]).astype(int), 0, raw.shape[0] - 1), np.clip((uvc[:, 0] * raw.shape[1]).astype(int), 0, raw.shape[1] - 1)]
+            zone = (np.abs(c[:, 0]) > 0.060) & (c[:, 1] > arm_y - 0.034) & (c[:, 1] < arm_y + 0.012) & (c[:, 2] < head_z + 0.105)
+            if 'Sunglasses' in nm: arm = c[:, 2] <= head_z + 0.105
+            elif nm == 'Chad_Skin': arm = zone & (lum < 70) & (c[:, 2] > head_z + 0.0)
+            elif 'Hair' in nm: arm = zone & (lum < 70) & (c[:, 2] > head_z + 0.02)
+            else: arm = np.zeros(len(c), bool)
+            marks.append(arm)
+        solid = np.concatenate([p['P'][p['I'][~m]] for p, m in zip(pieces, marks)]); sc_ = solid.mean(1)
+        solid = solid[(np.abs(sc_[:, 0]) > 0.03) & (sc_[:, 1] > arm_y - 0.06) & (sc_[:, 1] < arm_y + 0.04)]
+        blades = [np.zeros(len(m), bool) for m in marks]
+        for p, arm, bl in zip(pieces, marks, blades):
+            if arm.any(): bl[arm] = behind_x(p['P'][p['I'][arm]].mean(1), solid)
+        # the fused part is a ridge on the temple: flattened to the membrane between its edges (every vertex only the kept
+        # arm faces use moves to the mean of its neighbours, 40 times; the vertices shared with the head stay), with new
+        # normals, so under the new temple the head's side is smooth
+        offs = np.cumsum([0] + [len(p['P']) for p in pieces]); allP = np.concatenate([p['P'] for p in pieces])
+        _u, uid = np.unique(np.round(allP / 2e-5).astype(np.int64), axis=0, return_inverse=True); uid = uid.ravel()
+        stayF = np.concatenate([uid[p['I'][m & ~b_].astype(np.int64) + offs[k]] for k, (p, m, b_) in enumerate(zip(pieces, marks, blades))])
+        otherF = np.concatenate([uid[p['I'][~m].astype(np.int64) + offs[k]] for k, (p, m) in enumerate(zip(pieces, marks))])
+        pos = np.zeros((uid.max() + 1, 3)); pos[uid] = allP
+        isfree = np.zeros(len(pos), bool); isfree[np.setdiff1d(np.unique(stayF), np.unique(otherF))] = True
+        e = np.concatenate([stayF[:, [0, 1]], stayF[:, [1, 2]], stayF[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); e = e[isfree[e[:, 0]]]
+        for _ in range(40):
+            acc = np.zeros_like(pos); cnt = np.zeros(len(pos)); np.add.at(acc, e[:, 0], pos[e[:, 1]]); np.add.at(cnt, e[:, 0], 1)
+            pos[isfree] = acc[isfree] / np.maximum(cnt[isfree], 1)[:, None]
+        allF = np.concatenate([stayF, otherF]); fnrm = np.cross(pos[allF[:, 1]] - pos[allF[:, 0]], pos[allF[:, 2]] - pos[allF[:, 0]]); vn = np.zeros_like(pos)
+        for k in range(3): np.add.at(vn, allF[:, k], fnrm)
+        touched = np.zeros(len(pos), bool); touched[np.unique(stayF)] = True
+        for k, p in enumerate(pieces):
+            u = uid[offs[k]:offs[k + 1]]; m = touched[u]
+            if m.any(): p['P'] = p['P'].copy(); p['N'] = p['N'].copy(); p['P'][m] = pos[u[m]]; p['N'][m] = vn[u[m]] / (np.linalg.norm(vn[u[m]], axis=1, keepdims=True) + 1e-12)
+        extra, dropped, fused = [], 0, 0
+        for p, arm, blade in zip(pieces, marks, blades):
+            glasses_piece = 'Sunglasses' in p['src_material']['name']
+            if arm.any():
+                stay = arm & ~blade; dropped += int(blade.sum()); fused += int(stay.sum())
+                if not glasses_piece and stay.any():
+                    P2, N2, UV2, _c, I2 = compact(p['P'], p['N'], p['UV'], None, p['I'][stay]); extra.append({'P': P2, 'N': N2, 'UV': UV2, 'I': I2, 'src_material': skin_mat, 'baked_glasses': True})
+                p['P'], p['N'], p['UV'], _c, p['I'] = compact(p['P'], p['N'], p['UV'], None, p['I'][~blade if glasses_piece else ~arm])
+            if glasses_piece: p['baked_glasses'] = True; p['src_material'] = skin_mat
+        pieces = pieces + extra
+        print(f'baked temple arms (y about {arm_y:.3f}): {dropped} blade faces dropped, {fused} fused into the head kept, flattened ({int(isfree.sum())} vertices) and painted skin')
+        # and the few dark faces the other pass's classing left on the nose's bridge between the lenses (hair or suit by
+        # colour): skin too
+        extra = []
+        for p in pieces:
+            if p.get('baked_glasses') or p['src_material']['name'] in ('Chad_Skin', 'Chad_Shirt_Cotton'): continue
+            c = p['P'][p['I']].mean(1); zone = (np.abs(c[:, 0]) < 0.022) & (c[:, 1] > chin_y + 0.085) & (c[:, 1] < chin_y + 0.135) & (c[:, 2] > head_z + 0.11)
+            if zone.any():
+                P2, N2, UV2, _c, I2 = compact(p['P'], p['N'], p['UV'], None, p['I'][zone]); extra.append({'P': P2, 'N': N2, 'UV': UV2, 'I': I2, 'src_material': skin_mat, 'baked_glasses': True})
+                p['P'], p['N'], p['UV'], _c, p['I'] = compact(p['P'], p['N'], p['UV'], None, p['I'][~zone])
+        pieces = [p for p in pieces + extra if len(p['I'])]
     off = np.cumsum([0] + [len(p['P']) for p in pieces])
     Pall = np.concatenate([p['P'] for p in pieces]); Iall = np.concatenate([p['I'] + off[k] for k, p in enumerate(pieces)]); Nall = np.concatenate([p['N'] for p in pieces]); UVall = np.concatenate([p['UV'] for p in pieces])
     assert abs(Pall[:, 1].min()) < 0.01 and abs(Pall[:, 1].max() - R.H_GAME) < 0.02, 'P5 is not in the game frame'
     j4, w4, st = R.skin_weights(Pall, Iall, F)
     for k, p in enumerate(pieces): p['j4'], p['w4'], p['material'] = j4[off[k]:off[k + 1]], w4[off[k]:off[k + 1]], clean_material(p['src_material'], True)
-    print(f'visible body: {len(Iall)} of {len(vis)} triangles in {len(pieces)} materials; skin {st}')
-    hair_I = np.concatenate([p['I'] + off[k] for k, p in enumerate(pieces) if 'Hair' in p['src_material']['name']] or [np.zeros((0, 3), np.int64)])
-    data, covered = dilate_texture(img[0], UVall, Iall, hair_I); img = (data, 'image/webp')
-    tex = np.asarray(Image.open(io.BytesIO(data)).convert('RGB')).astype(np.float32) / 255
-    print(f'atlas: {covered * 100:.1f} % of its texels are on visible triangles; the rest filled from their nearest neighbours ({len(data)} bytes)')
-    # ---- a colour per welded vertex from P5's texture (the HD and Low bodies)
+    print(f'visible body: {len(Iall)} of {len(vis)} triangles in {len(pieces)} pieces; skin {st}')
+    sel = lambda test: np.concatenate([p['I'] + off[k] for k, p in enumerate(pieces) if test(p)] or [np.zeros((0, 3), np.int64)]).astype(np.int64)
+    hairv = np.zeros(len(Pall), bool)
+    for k, p in enumerate(pieces):
+        if 'Hair' in p['src_material']['name']: hairv[off[k]:off[k + 1]] = True
+    line = front_hairline(Pall, Nall, Iall, hairv, head_z) if a.ringlets == 'locks' else None
+    gy = gz = brow_y = None
+    if a.glasses == 'wayfarer':
+        baked = Pall[np.unique(sel(lambda p: p.get('baked_glasses')))]
+        lens_front = baked[(np.abs(baked[:, 0]) > 0.02) & (np.abs(baked[:, 0]) < 0.055)]
+        gy = float((np.percentile(lens_front[:, 1], 3) + np.percentile(lens_front[:, 1], 97)) / 2); gz = float(np.percentile(lens_front[:, 2], 98))
+        brow_y = gy + a.glasses_y + 0.026 * a.glasses_scale
+    data, covered, notes = repair_texture(img[0], UVall, Iall, Pall, sel(lambda p: 'Hair' in p['src_material']['name']), sel(lambda p: p.get('baked_glasses')),
+                                          sel(lambda p: p['src_material']['name'] == 'Chad_Skin' and not p.get('baked_glasses')), a.stubble, chin_y, head_z, line, a.brows, brow_y, a.mouth)
+    img = (data, 'image/webp'); tex = np.asarray(Image.open(io.BytesIO(data)).convert('RGB')).astype(np.float32) / 255
+    print(f'atlas: {covered * 100:.1f} % of its texels are on visible triangles; repaired ({len(data)} bytes) {notes}')
+    # ---- a colour per welded vertex from the repaired texture (the HD and Low bodies)
     uvc = UVall[Iall].mean(1); Cf = tex[np.clip((uvc[:, 1] * tex.shape[0]).astype(int), 0, tex.shape[0] - 1), np.clip((uvc[:, 0] * tex.shape[1]).astype(int), 0, tex.shape[1] - 1)]
     Cf = np.where(Cf <= 0.04045, Cf / 12.92, ((Cf + 0.055) / 1.055) ** 2.4)
     key = np.round(Pall / 2e-5).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
@@ -182,6 +651,7 @@ def main():
     Nu = np.zeros((len(first), 3)); np.add.at(Nu, inv, Nall); Nu /= np.linalg.norm(Nu, axis=1, keepdims=True) + 1e-12
     Iw = inv[Iall].astype(np.uint32); Iw = Iw[(Iw[:, 0] != Iw[:, 1]) & (Iw[:, 1] != Iw[:, 2]) & (Iw[:, 0] != Iw[:, 2])]
     welded = {'P': Pall[first], 'N': Nu.astype(np.float32), 'COL': C.astype(np.float32), 'I': Iw}
+
     # ---- what rides on the head bone
     def merged(top, double_sided):
         by = {}
@@ -192,17 +662,40 @@ def main():
             out.append({'P': np.concatenate([p['P'] for p in ps]), 'N': np.concatenate([p['N'] for p in ps]), 'COL': np.concatenate([p['COL'] for p in ps]) if ps[0]['COL'] is not None else None,
                         'I': np.concatenate([p['I'] + o2[k] for k, p in enumerate(ps)]).astype(np.uint32), 'material': json.loads(mk)})
         return out
-    curls = merged('Chad_Hair_Curls', True); glasses = merged('Chad_Sunglasses', True); studs = merged('Chad_EarStud_L', False) + merged('Chad_EarStud_R', False)
+    curls = merged('Chad_Hair_Curls', True) if a.ringlets == 'keep' else []
+    lock_specs = None
+    studs = merged('Chad_EarStud_L', False) + merged('Chad_EarStud_R', False)
+    if delta_tree is not None:                # the studs follow the ears they sit on
+        for s_ in studs:
+            _, ii = delta_tree[0].query(s_['P']); s_['P'] = s_['P'] + delta_tree[1][ii]
+    if a.glasses == 'wayfarer':
+        # the head's side along the temples' line (the widest of the two sides, so the pair is symmetric; held from just
+        # ahead of the ear back, where the ear itself flares out)
+        ty = gy + a.glasses_y + 0.0091 * a.glasses_scale; zs = np.linspace(head_z - 0.03, gz + 0.01, 18); xs = np.zeros(18)
+        for k, z in enumerate(zs):
+            m = (np.abs(Pall[:, 2] - max(z, head_z + 0.03)) < 0.006) & (np.abs(Pall[:, 1] - ty) < 0.009) & (np.abs(Pall[:, 0]) > 0.04)
+            xs[k] = max([np.percentile(np.abs(Pall[m & (Pall[:, 0] * sg > 0), 0]), 96) for sg in (1, -1) if (m & (Pall[:, 0] * sg > 0)).sum() > 3] or [0.07])
+        xs = np.convolve(np.pad(xs, 1, mode='edge'), [0.25, 0.5, 0.25], mode='valid')
+        glasses = wayfarer(gy + a.glasses_y, gz + 0.0085 + a.glasses_z, a.glasses_scale, (zs, xs), head_z + 0.018)
+        print('temples: the head\'s side along them', ' '.join(f'{x * 1000:.0f}' for x in xs), 'mm from z', round(float(zs[0]), 3), 'to', round(float(zs[-1]), 3))
+        print(f'wayfarers: lenses centred at y {gy + a.glasses_y:.4f}, front at z {gz + 0.0085 + a.glasses_z:.4f} (the baked pair: y {baked[:, 1].min():.3f}-{baked[:, 1].max():.3f}, x +-{np.abs(baked[:, 0]).max():.3f}, front z {baked[:, 2].max():.3f}); {sum(len(g["I"]) for g in glasses)} triangles')
+    else: glasses = merged('Chad_Sunglasses', True); brow_y = float(max(g['P'][:, 1].max() for g in glasses))
+    lk = [x.split(':') for x in a.locks.split(',')]
+    if a.ringlets == 'locks':
+        lock_specs, ln = lock_guides(Pall, Nall, Iall, hairv, line, chin_y, head_z, brow_y, int(lk[0][0])); print(f'curl locks: {ln}')
     cr = [float(x) for x in a.curls.split(',')]; br = [float(x) for x in a.body.split(',')]
     os.makedirs(a.dest, exist_ok=True); rows = []
     for n, tier in enumerate(('ultra', 'hd', 'low')):
+        if str(n) not in a.only.split(','): continue
         if n == 0: bprims, image = pieces, img
         else:
             s = simplify(welded, br[n], a.work, f'body{n}', aggressive=n == 2)
             bj, bw, _ = R.skin_weights(s['P'], s['I'], F)
             bprims, image = [{**s, 'j4': bj, 'w4': bw, 'material': {'name': 'chad_vertex_colour', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.8}, 'doubleSided': False}}], None
-        att = [('head', 'acc_curls', [simplify(c, cr[n], a.work, f'curls{n}', aggressive=n >= 1) for c in curls]),
-               ('head', 'acc_sunglasses', [simplify(g, 0.3, a.work, f'glasses{k}', aggressive=True) for k, g in enumerate(glasses)] if n == 2 else glasses), ('head', 'acc_studs', studs)]
+        low_glasses = a.glasses == 'p5' and n == 2
+        tier_curls = lock_mesh(lock_specs[:int(lk[n][0])], int(lk[n][1]), float(lk[n][2]), float(lk[n][3])) if lock_specs else [simplify(c, cr[n], a.work, f'curls{n}', aggressive=n >= 1) for c in curls]
+        att = [('head', 'acc_curls', tier_curls),
+               ('head', 'acc_sunglasses', [simplify(g, 0.3, a.work, f'glasses{k}', aggressive=True) for k, g in enumerate(glasses)] if low_glasses else glasses), ('head', 'acc_studs', studs)]
         raw = os.path.join(a.work, f'chad_p5_L{n}.glb'); out = os.path.join(a.dest, f'chad_L{n}.glb')
         write_character(raw, f'chad_L{n}', bprims, J, att, F['eyes'], image)
         # (Ultra is meshopt-compressed: it is fetched on a desktop. HD and Low are only quantised: they are the files folded
@@ -210,9 +703,10 @@ def main():
         # without it they need no decoder at all)
         gltfpack(['-i', raw, '-o', out, '-kn', '-ke', '-km', '-vp', '15', '-vt', '13'] + (['-cc', '-ce', 'ext'] if n == 0 else []))
         tb = sum(len(p['I']) for p in bprims); ta = {nm: sum(len(p['I']) for p in ps) for _b, nm, ps in att}
-        rows.append({'tier': tier, 'file': f'chad_L{n}.glb', 'bytes': os.path.getsize(out), 'triangles': tb + sum(ta.values()), 'body': tb, **ta, 'body_draws': len(bprims), 'texture': f'{tex.shape[1]}x{tex.shape[0]}' if image else 'vertex colours'})
+        rows.append({'tier': tier, 'file': f'chad_L{n}.glb', 'bytes': os.path.getsize(out), 'triangles': tb + sum(ta.values()), 'body': tb, **ta, 'body_draws': len({json.dumps(p['material'], sort_keys=True) for p in bprims}), 'texture': f'{tex.shape[1]}x{tex.shape[0]}' if image else 'vertex colours'})
         print(json.dumps(rows[-1]))
-    json.dump({'source': os.path.basename(a.src), 'visible_body_triangles': int(len(Iall)), 'tiers': rows}, open(a.report, 'w'), indent=1)
+    if len(rows) == 3:
+        json.dump({'source': os.path.basename(a.src), 'visible_body_triangles': int(len(Iall)), 'head': {'face': a.face, 'glasses': a.glasses, 'stubble': a.stubble, 'brows': a.brows, 'mouth': a.mouth, 'ringlets': a.ringlets, 'locks': a.locks if lock_specs else None}, 'tiers': rows}, open(a.report, 'w'), indent=1)
 
 
 if __name__ == '__main__':
