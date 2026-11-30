@@ -38,7 +38,7 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // how hard the patrol cars chase (Game sets it from Pursuit's heat): `close`, m/s over your speed while they catch up;
 // `top`, their own top speed (m/s); `ramEvery`, seconds between a cop's bumper taps
 export interface CopTuning { close: number; top: number; ramEvery: number }
-const COP_PAINT = 0xf2f4f7;
+const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
 const A = IDM.accel, B = IDM.comfort;
 
@@ -80,9 +80,9 @@ export class Traffic {
       this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, trimM, cap) : null });
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops)
-    const barGeo = new THREE.BoxGeometry(0.62, 0.12, 0.3);
-    const mkBar = (c: THREE.Color) => { const im = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), 12); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im; };
-    this.bars = { red: mkBar(new THREE.Color(3.2, 0.12, 0.08)), blue: mkBar(new THREE.Color(0.12, 0.45, 3.4)) };
+    const barGeo = new THREE.BoxGeometry(0.7, 0.18, 0.42);
+    const mkBar = (c: THREE.Color) => { const im = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), 12); im.count = 0; im.userData.retroSkip = true;   // (Retro's toon pass keeps its pure red and blue) im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im; };
+    this.bars = { red: mkBar(new THREE.Color(1, 0.02, 0.02)), blue: mkBar(new THREE.Color(0.05, 0.25, 1)) };
     this.group.name = 'traffic';
   }
   get cops() { return this.cars.filter((c) => c.cop); }
@@ -435,8 +435,8 @@ export class Traffic {
       });
       if (c.cop && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
-        this.w4.compose(V.set(-0.33, cl.height + 0.06, -0.1), IDQ, flash ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));
-        this.w4.compose(V.set(0.33, cl.height + 0.06, -0.1), IDQ, flash ? ZERO : ONE); this.bars.blue.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        this.w4.compose(V.set(-0.36, cl.height + 0.09, -0.1), IDQ, flash ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        this.w4.compose(V.set(0.36, cl.height + 0.09, -0.1), IDQ, flash ? ZERO : ONE); this.bars.blue.setMatrixAt(nb, this.w4.premultiply(this.m4));
         nb++;
       }
       const hazards = c.stopT > 0;

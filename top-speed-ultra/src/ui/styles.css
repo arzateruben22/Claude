@@ -2054,3 +2054,4 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .net.heat-pick { grid-template-columns: repeat(3, 1fr); }
 .net.heat-pick button[aria-checked="true"] { color: var(--ink); background: var(--cyan-wash); box-shadow: inset 0 0 0 1px var(--cyan-line); }
 :root[data-theme="light"] .themed .mode-cell.on .net.heat-pick button[aria-checked="true"] { color: var(--ice-deep-2); background: #fff; }
+.net.heat-pick button { padding: 0 2px; letter-spacing: 0.06em; font-size: 10.5px; }
