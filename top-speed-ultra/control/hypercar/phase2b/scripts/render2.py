@@ -43,7 +43,8 @@ camd = bpy.data.cameras.new('C'); cam = bpy.data.objects.new('C', camd); sc.coll
 tgt = bpy.data.objects.new('T', None); sc.collection.objects.link(tgt); tgt.location = (ctr.x, ctr.y, mn.z + (mx.z - mn.z) * 0.38)
 con = cam.constraints.new('TRACK_TO'); con.target = tgt; con.track_axis = 'TRACK_NEGATIVE_Z'; con.up_axis = 'UP_Y'
 P = {'front': (180, 5, 1.15), 'front34': (138, 7, 1.45), 'side': (90, 4, 1.7), 'rear34': (42, 9, 1.5), 'rear': (0, 6, 1.2), 'top': (0, 89, 2.0),
-     'frontclose': (165, 6, 0.62, 0, -1.6, 0.4), 'wheelFL': (120, 4, 0.36, 0.83, -1.255, 0.35)}
+     'frontclose': (165, 6, 0.62, 0, -1.6, 0.4), 'wheelFL': (120, 4, 0.36, 0.83, -1.255, 0.35),
+     'rearclose': (15, 8, 0.62, 0, 1.9, 0.55), 'sideclose': (80, 3, 0.62, 0.9, 0.35, 0.5)}
 for v in views:
     pv = P[v]; az, el, R = pv[:3]; R *= L; az, el = math.radians(az), math.radians(el)
     tgt.location = Vector(pv[3:6]) if len(pv) > 3 else Vector((ctr.x, ctr.y, mn.z + (mx.z - mn.z) * 0.38))
