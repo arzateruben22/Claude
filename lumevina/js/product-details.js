@@ -227,10 +227,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: Use this to remove your makeup!",
     "when": "Morning and night",
-    "desc": "A creamy, calming daily wash that's acne-safe. Evelyn suggests it for dry and sensitive skin, and it removes makeup too.",
+    "desc": "A gentle, creamy cleanser that cleanses, calms and hydrates, leaving skin soft and clean. It supports a healthy moisture barrier and microbiome, both key to clearing skin and keeping it clear.",
     "points": [
-      "Creamy cleanser texture",
-      "Calming and acne-safe",
+      "Cleanses, calms and hydrates",
+      "Supports the moisture barrier and microbiome",
       "Morning and night",
       "6 fl oz / 180 ml"
     ]
@@ -243,11 +243,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive"
     ],
     "when": "Morning and night",
-    "desc": "A gel cream that repairs, moisturizes and comforts, made with Face Reality's Multi-Restore Complex. It's acne-safe and works for dry, combination and sensitive skin.",
+    "desc": "A lightweight gel cream that helps the skin barrier recover. Its Multi-Restore Complex gives back what the barrier has lost (ceramides, squalane and essential lipids, in ratios skin recognizes) and locks in moisture so skin stays balanced and resilient.",
     "points": [
       "Multi-Restore Complex",
-      "Repairs, moisturizes and comforts",
-      "Acne-safe",
+      "Ceramides, squalane and essential lipids",
+      "Lightweight, locks in moisture",
       "2 fl oz / 60 ml"
     ]
   },
@@ -257,11 +257,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Pigmentation"
     ],
     "when": "Morning",
-    "desc": "Broad-spectrum SPF 50 with Face Reality's BrightShield Complex. It's acne-safe, and Evelyn chooses it for skin working on pigmentation.",
+    "desc": "Broad-spectrum UVA and UVB protection with BrightShield Complex, a brightening blend that boosts radiance and hydration while helping minimize discoloration and signs of aging. Lightweight, acne-safe and made for every skin tone.",
     "points": [
       "Broad-spectrum SPF 50",
-      "BrightShield Complex",
-      "Acne-safe",
+      "BrightShield Complex brightens",
+      "Acne-safe, for every skin tone",
       "2 fl oz / 60 ml"
     ]
   },
@@ -270,11 +270,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "when": "Morning and night",
-    "desc": "A dietary supplement for breakout-prone skin: omega-3s with antioxidants, in softgels.",
+    "desc": "An omega-3 and antioxidant supplement for breakout-prone skin, with a proprietary Antioxidant Skin Defense Blend that may help clear, balance and brighten skin while supporting overall wellness. These statements have not been evaluated by the FDA; it is not intended to diagnose, treat, cure or prevent any disease.",
     "points": [
-      "Omega-3 + antioxidants",
-      "A multifunctional dietary supplement",
-      "For acne-prone skin",
+      "Omega-3s + Antioxidant Skin Defense Blend",
+      "A dietary supplement",
+      "For breakout-prone skin",
       "60 softgels"
     ]
   },
@@ -285,10 +285,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "when": "Morning and night",
-    "desc": "A rich, restorative moisturizer that's still acne-safe. Evelyn reaches for it for dry and acne-prone skin.",
+    "desc": "An ultra-rich, restorative moisturizer for dry skin. Peptides and antioxidants soothe and deeply nourish without a greasy feel, and it's acne-safe.",
     "points": [
-      "Cran-Peptide formula",
-      "Rich and restorative",
+      "Peptides + antioxidants",
+      "Rich but not greasy",
       "Acne-safe",
       "2 fl oz / 60 ml"
     ]
@@ -298,11 +298,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "All skin types"
     ],
     "when": "Morning",
-    "desc": "Face Reality's everyday broad-spectrum SPF 30. It's acne-safe and goes on as the last step of the morning routine.",
+    "desc": "A lightweight, acne-safe broad-spectrum SPF 30 made for clearer, healthier skin, with ingredients that add acne-clearing support. The last step of every morning routine.",
     "points": [
       "Broad-spectrum SPF 30",
-      "Acne-safe",
-      "Every morning",
+      "Acne-clearing support",
+      "Lightweight and acne-safe",
       "2 fl oz / 60 ml"
     ]
   },
@@ -315,10 +315,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "when": "Morning and night",
-    "desc": "The travel size of the Ultra Gentle Gel Cleanser: a daily antioxidant wash that's acne-safe, for oily, combination, sensitive and acne-prone skin.",
+    "desc": "The travel size of Face Reality's #1 best-selling cleanser: a sulfate-free antioxidant gel that removes makeup and impurities and leaves skin nourished.",
     "points": [
-      "Daily antioxidant gel wash",
-      "Acne-safe",
+      "Sulfate-free antioxidant gel",
+      "Removes makeup and impurities",
       "Morning and night",
       "2 fl oz / 60 ml travel size"
     ]
@@ -329,11 +329,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Pigmentation"
     ],
     "when": "Morning and night",
-    "desc": "A corrective serum that targets discoloration, made with Face Reality's Hexa-Bright Complex. Evelyn uses it for skin working on pigmentation.",
+    "desc": "A brightening serum for dark spots, age spots and uneven tone. Its Hexa-Bright Complex, a blend of actives, visibly brightens safely for all skin types and tones.",
     "points": [
       "Hexa-Bright Complex",
-      "Targets discoloration",
-      "Morning and night",
+      "For dark spots and uneven tone",
+      "All skin types and tones",
       "1 fl oz / 30 ml"
     ]
   },
@@ -363,10 +363,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: Apply hydraRemedy Gel Serum underneath moisturizer in the morning and underneath Advanced Acne Med in the evening.",
     "when": "Morning and night",
-    "desc": "A gel serum that hydrates, repairs and soothes, made with Face Reality's Tri-Recovery Complex. It's acne-safe and goes under moisturizer in the morning and under Acne Med at night.",
+    "desc": "A deeply hydrating, acne-safe gel serum that calms and soothes. It reduces the look of redness and irritation and supports a healthy skin barrier. For all skin types, especially dry and sensitive.",
     "points": [
-      "Tri-Recovery Complex",
-      "Hydrates, repairs and soothes",
+      "Deeply hydrating",
+      "Calms redness and irritation",
       "Acne-safe",
       "1.7 fl oz / 50 ml"
     ]
@@ -379,11 +379,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: use weekly to hydrate dry, acne prone skin and reduce inflammation.",
     "when": "Morning and night",
-    "desc": "A mask that soothes and boosts hydration. Evelyn suggests it weekly for dry, acne-prone skin.",
+    "desc": "An intensely hydrating mask for dry skin that needs relief. Its ultra-soothing ingredients restore moisture, boost hydration and calm the skin.",
     "points": [
-      "Soothes and boosts hydration",
-      "For dry and acne-prone skin",
-      "A weekly treat",
+      "Intensely hydrating",
+      "Ultra-soothing, calms skin",
+      "For dry skin",
       "2.5 fl oz / 73 ml"
     ]
   },
@@ -393,11 +393,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "when": "As a spot treatment",
-    "desc": "Professional-grade hydrocolloid patches that visibly flatten and drain breakouts, while covering and protecting them.",
+    "desc": "Professional-grade, transparent hydrocolloid patches that drain and absorb fluid and flatten pimples. They also help stop picking and protect spots from dirt and debris.",
     "points": [
-      "Hydrocolloid spot patches",
-      "Translucent",
-      "A spot treatment, day or night",
+      "Hydrocolloid, transparent",
+      "Drains and flattens pimples",
+      "Helps stop picking",
       "24 patches"
     ]
   },
@@ -442,11 +442,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: use on dehydrated skin to combat dryness from active acne products.",
     "when": "Morning and night",
-    "desc": "The smaller size of Moisture Balance Toner, which hydrates and replenishes. It's good for offsetting dryness from active acne products.",
+    "desc": "The smaller size of Moisture Balance Toner: a skin-conditioning toner that replenishes hydration right away, helps hold in moisture and soothes dry skin.",
     "points": [
-      "Hydrates and replenishes",
+      "Replenishes hydration",
+      "Soothes dry skin",
       "Morning and night",
-      "Pairs with active acne products",
       "2 fl oz / 60 ml"
     ]
   },
@@ -458,11 +458,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: use on dehydrated skin to combat dryness from active acne products.",
     "when": "Morning and night",
-    "desc": "A toner that hydrates and replenishes. Evelyn uses it on dehydrated skin to offset dryness from active acne products.",
+    "desc": "A skin-conditioning toner that replenishes hydration right away, helps hold in moisture and soothes dry skin.",
     "points": [
-      "Hydrates and replenishes",
+      "Replenishes hydration",
+      "Soothes dry skin",
       "Morning and night",
-      "Pairs with active acne products",
       "6 fl oz / 180 ml"
     ]
   },
@@ -474,11 +474,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Redness or rosacea"
     ],
     "when": "Morning",
-    "desc": "Stabilized hypochlorous acid in a mist, with patented Microcyn technology. It's professional grade and dermatologist tested.",
+    "desc": "A professional-grade, stabilized hypochlorous acid mist with patented Microcyn Technology. Unlike many hypochlorous sprays it doesn't break down quickly, so it works the same from first spray to last, keeping skin clean and balanced wherever you need it.",
     "points": [
-      "Hypochlorous acid",
-      "Microcyn technology",
-      "Professional grade, dermatologist tested",
+      "Stabilized hypochlorous acid",
+      "Patented Microcyn Technology",
+      "Stays effective to the last spray",
       "3.4 fl oz / 100 ml"
     ]
   },
@@ -490,11 +490,11 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive"
     ],
     "when": "Morning",
-    "desc": "Broad-spectrum mineral SPF 50 with Face Reality's CalmShield Complex. It's acne-safe, and Evelyn suggests it for sensitive and redness-prone skin.",
+    "desc": "A 100% mineral SPF 50 with CalmShield Complex, which soothes and supports the skin barrier while adding hydration. Lightweight and acne-safe, it protects skin that's in the middle of clearing.",
     "points": [
-      "Broad-spectrum SPF 50",
-      "CalmShield Complex",
-      "Acne-safe",
+      "100% mineral, SPF 50",
+      "CalmShield Complex soothes",
+      "Acne-safe and lightweight",
       "2 fl oz / 60 ml"
     ]
   },
@@ -553,10 +553,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: take this secret weapon on the go—it can be used throughout the day and night!",
     "when": "As a spot treatment",
-    "desc": "A 6% sulfur acne treatment, made for spots. Evelyn calls it a secret weapon to keep with you: it can be used day or night.",
+    "desc": "Face Reality's best-selling blemish fix, effective yet gentle. The 6% sulfur formula helps reduce inflamed pimples, calm breakouts and minimize redness.",
     "points": [
       "6% sulfur",
-      "An acne spot treatment",
+      "Reduces inflamed pimples and redness",
       "Day or night, on the go",
       "1.5 fl oz / 44 ml"
     ]
@@ -567,10 +567,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro Tip: you can use this as your first cleanse to remove makeup.",
     "when": "Morning and night",
-    "desc": "A daily antioxidant gel wash that's acne-safe and works for all skin types. Evelyn's tip: use it as your first cleanse to take off makeup.",
+    "desc": "Face Reality's #1 best-selling cleanser: a sulfate-free antioxidant gel that's soft on skin. It removes makeup and impurities every day and leaves skin nourished.",
     "points": [
-      "Daily antioxidant gel wash",
-      "Acne-safe",
+      "Sulfate-free antioxidant gel",
+      "Removes makeup and impurities",
       "Morning and night",
       "6 fl oz / 180 ml"
     ]
