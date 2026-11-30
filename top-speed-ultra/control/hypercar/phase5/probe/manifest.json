@@ -1,0 +1,29 @@
+{
+ "v": 1,
+ "car": "oc-hyper",
+ "built": "2026-11-30",
+ "source": "control/hypercar/phase4/OC_Hypercar_P4.blend",
+ "lods": [
+  {
+   "tier": 0,
+   "file": "oc-hyper-lod0.glb",
+   "bytes": 2237556,
+   "tris": 109866,
+   "sha256": "7e74bf32ecd84164071adcbbf45f1d34321dea020d50fc9594452bf62f1f51ec"
+  },
+  {
+   "tier": 1,
+   "file": "oc-hyper-lod1.glb",
+   "bytes": 1176108,
+   "tris": 62613,
+   "sha256": "df5cb9641a6096c43afad0f4533aec271bf0f597850044072825957bcfb088d3"
+  },
+  {
+   "tier": 2,
+   "file": "oc-hyper-lod2.glb",
+   "bytes": 660436,
+   "tris": 41561,
+   "sha256": "4a1e8ac95403c7bdaba5f3367e81fa09d0273f87c1a4108d8e2e64c1f458cad1"
+  }
+ ]
+}

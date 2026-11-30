@@ -4,6 +4,53 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: the OC Hypercar can be drawn from its GLB asset, behind a flag (Fable prompt H: budget, loader, coupling, export)
+
+Branch `claude/hypercar-3d`, ~7 PM PT (the container's clock). The design with every number is `PROJECT_OC_HYPERCAR.md`
+section 13. The code-built car is still the default and the fallback; the flag (`?car3d=1`) is off. Measured with a
+**probe** asset: the Phase 4 model's real geometry with stand-in body textures. Nothing here says the car looks
+finished: the bake, the renders and the screenshots against the owner's references are in the Opus queue.
+
+- **Measured first.** The Phase 4 `.blend` (bpy 5.3, opened in memory): 231,606 triangles plus 96 curves; the TRELLIS
+  body is 183,688. Ray casts from every face (48 directions): 47% of the welded body can't be seen from outside.
+  Decimating the seen shell: within 2 mm (95th percentile) at 60,000 triangles, about 4 mm at 40,000, 9 mm at 25,000,
+  and it can't go under about 10,000 (21,500 open edges). `control/hypercar/phase5/lod_probe.json`.
+- **The code-built hypercar on a phone** (393 x 852 @3, `tests/gpu-mem-car.mjs`): 158,808 triangles and 113 draw calls
+  on Retro Low (page 118.1 MB); 281,298 triangles, 16.3 MB of geometry and 56.6 MB of textures on Ultra (page 318.3 MB
+  of the 350 MB budget).
+- **The budget** (`src/game/vehicle/car3d/budget.ts`): tier 0 (desktop Ultra/High) 110k triangles, 64 MB; tier 1 (phone
+  Ultra/High, desktop Medium) 60k, 16 MB; tier 2 (Retro Low, Low) 42k, 5 MB. The loader refuses a file over its tier
+  and caps textures at decode. Decision: decimation after removing the hidden layers for all three tiers; a body under
+  about 20k triangles, clean reflections, and the canopy frame's inner side need manual modeling (flagged).
+- **The runtime** (`car3d/`): GLTFLoader + MeshoptDecoder in a 76 KB lazy chunk; the asset as inert base64 data blocks
+  in the single-file page (the page was 6.02 MB; 6.14 MB with the loader's code and no asset, which is the default
+  build; 8.59 MB with tiers 1 and 2 inlined); textures decoded by
+  the game (no blob: URLs, no workers); the car changes only at a safe moment (menu, pause, the Preparing sheet) and
+  frees the old car before uploading the new one.
+- **The coupling:** PlayerCar's own steer and spin groups at the asset's hubs, lamps by the same names, eye, steering
+  mount, a paint shader driven by the garage's colours and finishes. The physics is untouched; the asset's collision
+  box must equal cars.ts halfL 2.36 / halfW 1.02 or the asset is refused.
+- **Verified** (headless Chromium, SwiftShader): tsc clean; build with and without the asset; the GLB car live in the
+  game on the menu and in a run with 4 wheels and 9 lamps bound and nothing missing; screenshots
+  `tests/out/car3d-glb-phone-{retro-low,ultra}-{chase,cockpit}.png` (inspected: the exterior drives and reads as the
+  car from the chase camera on Retro Low and Ultra; the seat view shows the wheel, the hands and the known crumpled
+  canopy frame).
+- **The phone memory sequence with the GLB car** (probe tiers; same steps as the suite's check):
+
+| Step | Code-built | GLB car |
+| --- | --- | --- |
+| Retro Low | 118.1 MB; car 158,808 tris, 113 calls | 108.5 MB (122.2 at boot); car 83,888 tris (42.6k are the arms), 65 calls |
+| Ultra, switched mid-drive | 318.3 MB peak | **263.2 MB peak and steady**; car 138,251 tris, 67 calls |
+| Retro Low again | 129.5 MB | 112.6 MB |
+
+- **New suite checks** (`render` group): the flag off leaves the code-built car; the flag on puts the GLB car on inside
+  its budget, rolls and steers its wheels and lights its lamps through `PlayerCar.update`, and off again brings the
+  code-built car back. Run alone here (`--only=render '--check=GLB car'`): 4/4 on a build with the asset (tier 2: 41,261
+  triangles, 62 draw calls, 4.01 MB on the GPU, loaded in 0.9 s, longest decode slice 3.4 ms) and 4/4 on the default
+  build (no asset: the flag leaves the code-built car).
+- **Not run here** (Opus queue): `npm test -- --only=boot,render,phone`, a desktop tier 0 run, the before/after
+  screenshots against the references, the artifact page with the flag (whether the viewer lets WebAssembly compile).
+
 ## 2026-11-24: Ultra fits a phone's graphics memory (owner, iPhone, v32: a mid-drive switch to Ultra "just keeps loading and refreshing")
 
 Branch `claude/ultra-ios-crash` on v32 (5df1a74), not pushed, not published (the live link is on v31 meanwhile). Cause, as

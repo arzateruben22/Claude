@@ -317,6 +317,10 @@ isn't needed, the session:
 
 #### Fable prompt H: OC Hypercar GLB in the game (Phases 5–6 core)
 
+**Done 2026-11-30 (~7 PM PT), the Fable part.** Don't paste this prompt again. The design with numbers is
+`PROJECT_OC_HYPERCAR.md` section 13; the code is `src/game/vehicle/car3d/` with the PlayerCar, Game and single-file
+changes; what is left is routine and is under "Opus queue" below ("OC Hypercar GLB"). The prompt is kept for the record.
+
 ```
 Project OC, top-speed-ultra/, branch claude/hypercar-3d (never main; never overwrite
 control/hypercar/source/OC_Hypercar_Master.blend; work on copies). Read CLAUDE.md (Lean usage, Model policy, triage;
@@ -962,6 +966,45 @@ PROJECT_OC_PROGRESS.md.
 ```
 
 ## Opus queue (routine items waiting for a daytime session)
+
+### OC Hypercar GLB: the bake, the renders and the proof runs (from Fable prompt H, 2026-11-30 ~7 PM PT)
+
+The loader, the budget, the coupling and the export pipeline are built and measured with a probe asset (real
+geometry, stand-in body textures). Branch `claude/hypercar-3d`. Read `PROJECT_OC_HYPERCAR.md` section 13 and
+`control/hypercar/phase5/README.md` first; nothing below needs Fable.
+
+```
+Opus prompt. Project OC, top-speed-ultra/, branch claude/hypercar-3d (never main; never overwrite
+control/hypercar/source/OC_Hypercar_Master.blend or any phase's .blend; work on copies in memory). Read CLAUDE.md (Lean
+usage; times in Pacific), PROJECT_OC_HYPERCAR.md section 13 and control/hypercar/phase5/README.md. The GLB car's
+runtime is done (src/game/vehicle/car3d/, flag ?car3d=1, off by default); do the routine rest, in this order, one
+reviewer and one repair at most:
+1. Suite, default build (no public/car3d): npm run build && npm test -- --only=boot,render,phone. The two new render
+   checks ("the GLB car ...") must pass; compare the rest with the last logged run (the known sleeve check).
+2. The bake (section 13.5 steps 3-4), replacing probe_body_textures in control/hypercar/phase5/scripts/export_glb.py:
+   new UVs on the decimated shell (doors in the same atlas); Cycles CPU bakes from the Phase 4 body: base colour (sRGB
+   PNG) with the paint mask in its alpha, INVERTED (1 keeps the baked colour, 0 is paint); ORM (JPEG) and tangent
+   normals for tiers 0 and 1; box-projected UVs and the two tiling images for carbon and hex on the modeled parts.
+   Add the pinhole guard (the Phase 3 collision hull scaled 0.97, matte black, joined into OC_Static). Merge the
+   cabin's flat materials: 62 draw calls today, aim for 45 or fewer on tiers 1 and 2.
+3. Renders, 960x540 EEVEE, each tier beside Phase 4 and the owner's references (control/hypercar/owner-ref-*), back
+   faces shown, looking for holes in the shell. Judge them; don't claim a match that isn't there.
+4. node control/hypercar/phase5/scripts/pack.mjs <export> control/hypercar/phase5/out; copy the tiers and manifest to
+   public/car3d (not committed until the owner says the page carries the car); npm run build.
+5. Proof on the baked tiers: node tests/gpu-mem-car.mjs --glb --shots (phone; every step under 350 MB, the car3d state
+   live) and --glb --device=desktop --only=ultra with VITE_CAR3D_TIERS=0,1,2 in the build (tier 0). Then
+   npm test -- --only=boot,render,phone on that build.
+6. Before/after in-game screenshots, phone 393x852 and desktop 1280x720, chase and seat, code-built (?car3d=0) against
+   the GLB (?car3d=1), set beside the owner's references. tests/gpu-mem-car.mjs --shots writes them to tests/out/.
+7. One load of the artifact page with ?car3d=1 and report window.__game.car3d (state and why): it shows whether the
+   viewer lets WebAssembly compile. If not, say so; the code-built car is what plays there.
+Log results in PROJECT_OC_PROGRESS.md and the phase5 README. Then ask the owner the three decisions in section 13.7
+(ship it in the page, the seat view, Retro Low). Free tools only. Don't touch the physics.
+```
+
+Known at hand-off: the seat view shows the canopy frame's crumpled inner side (Phase 4's leftover; needs a trim panel
+or hand modeling); the cluster is blank and the HUD keeps its speed (Fable prompt C); the probe's body textures are a
+stand-in and must not be shown to the owner as the car.
 
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 

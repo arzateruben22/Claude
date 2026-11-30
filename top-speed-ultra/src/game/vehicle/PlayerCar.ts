@@ -25,7 +25,8 @@ import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
 import type { CarBody } from '../../preview/car-body';
 import { CarId, shapeFor, rearR, seatOffset } from '../../preview/car-shape';
-import { EYE } from '../../preview/spec';
+import { EYE, WHEEL_AT } from '../../preview/spec';
+import type { Car3dModel } from './car3d/model';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -45,7 +46,9 @@ export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { car: CarId; paint: number; finish?: PaintFinish | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard' }
+// model: the car drawn from a GLB asset instead of the code-built one (car3d/: the OC Hypercar behind a flag); null or
+// absent, the code-built car. A model that doesn't fit is given back (onModelRejected) and the code-built car is built.
+export interface CarConfig { car: CarId; paint: number; finish?: PaintFinish | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; model?: Car3dModel | null }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -103,6 +106,12 @@ export class PlayerCar {
   /** what the driver's arms show now: the look they were built with and the tone set on them (tests) */
   get armsLook() { return this.cfg ? { ...this.cfg.look, tone: this.armsTone, presentation: this.cfg.presentation, nails: this.cfg.nails } : null; }
   private wheels: { steer: THREE.Group; spin: THREE.Group; front: boolean; r: number }[] = [];   // r: the tyre's radius
+  // the GLB car this one wears now (car3d/model.ts), or null for the code-built car
+  private model: Car3dModel | null = null;
+  /** a model given to configure() that could not be worn (the host tells the loader; the code-built car was built) */
+  onModelRejected: ((m: Car3dModel, why: string) => void) | null = null;
+  /** whether the car is drawn from a GLB asset now */
+  get usesModel() { return !!this.model; }
   // the OC Hypercar's Thrust Hop jets: its two diffuser nozzles (markers on the sprung body, for the jets) and the
   // compressed-air pressure gauge on its dash (a small canvas display, redrawn only when what it shows changes)
   private nozzles: THREE.Object3D[] = [];
@@ -163,7 +172,7 @@ export class PlayerCar {
   // build what changed
   configure(c: CarConfig) {
     const o = this.cfg;
-    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
+    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.model ?? null) !== (c.model ?? null);
     const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
     const wheelsChanged = !carChanged && o!.wheel !== c.wheel;
     // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
@@ -172,7 +181,7 @@ export class PlayerCar {
     const toneChanged = !handsChanged && o!.look.skin !== c.look.skin;
     this.cfg = c;
     const t0 = performance.now();
-    if (carChanged) { this.buildCarAndCockpit(c); if (c.finish) this.setPaint(c.paint, c.finish); }
+    if (carChanged) { this.buildCarAndCockpit(c); if (c.finish && !this.model) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
@@ -189,10 +198,74 @@ export class PlayerCar {
     rv.hide = own.filter((o): o is THREE.Object3D => !!o);
   }
 
-  private buildCarAndCockpit(c: CarConfig) {
-    if (this.exterior) disposeGeometry(this.exterior);
+  // take the car off: the code-built one's geometry is freed (its materials are shared caches), a GLB model is
+  // disposed whole (its geometry, materials and textures are its own)
+  private clearCar() {
     this.restoreCabinLight();
+    if (this.model) {
+      const m = this.model; this.model = null;
+      this.wheels = [];                                            // (the model's own groups: its dispose takes them off the root)
+      m.dispose();
+      this.exterior = null; this.interior = null; this.mats = {}; this.outsideParts = [];
+      return;
+    }
+    if (this.exterior) disposeGeometry(this.exterior);
     if (this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
+    this.exterior = null; this.interior = null;
+  }
+
+  // The car from a GLB model (car3d/model.ts) in place of buildCar and buildCockpit. Nothing in the physics or in
+  // update() knows the difference: the model's wheels are steer and spin groups of the same kind as buildWheels makes
+  // (on the root, unsprung), its lamps answer to the same names (sigL, sigR, reverse, brakeGlow), its lamp and tail
+  // materials take the same levels, and its steering wheel is a mount whose rotation.z steers. What differs is said
+  // here: the eye and the hands sit where the asset puts them, with no seat-camera nudge (that was tuned to the
+  // code-built header); there are no live mirrors and no pressure-gauge pod; and the cluster is a blank slot until
+  // the game draws it (Fable prompt C), so the HUD keeps its speed and gear (liveCluster is false).
+  private buildFromModel(c: CarConfig, m: Car3dModel) {
+    const t = performance.now(), B = bodyFor(c.car), P = shapeFor(c.car);
+    this.model = m;
+    this.exterior = m.body; this.body.add(m.body);
+    this.mats = m.mats;
+    this.outsideParts = m.outsideOnly;
+    this.interior = m.cockpit;
+    m.cockpit.wheel.rotation.z = this.wheelAngle;
+    this.buildSunOccluder(B, m.cockpit);                           // (the code-built cabin's openings: close enough for the flare and the arms' sun)
+    this.seatPitchL = P.seatPitchL ?? -0.085;
+    this.seatFov = P.seatFov ?? [0, 0];
+    this.eyeNudge.set(0, 0, 0); this.eye.position.copy(m.eye); this.hood.position.set(0, P.hoodY ?? 1.0, -1.45);
+    this.beams.forEach((b, i) => { const s = i ? 1 : -1; b.position.set(s * m.beamAt.x, m.beamAt.y, m.beamAt.z); b.target.position.set(s * m.beamAt.x, 0.9, -70); });
+    const ice = !!P.led && c.edition !== 'standard';
+    const beamC = ice ? 0xd4e8ff : 0xfff4e6, poolC = ice ? [0.86, 0.94, 1.0] : [1, 1, 1];
+    for (const b of this.beams) b.color.setHex(beamC);
+    (this.pool.material as THREE.MeshBasicMaterial).color.setRGB(POOL_LEVEL * poolC[0], POOL_LEVEL * poolC[1], POOL_LEVEL * poolC[2]);
+    this.lamps = { L: m.body.getObjectByName('sigL') ?? null, R: m.body.getObjectByName('sigR') ?? null, rev: m.body.getObjectByName('reverse') ?? null, glow: m.body.getObjectByName('brakeGlow') ?? null };
+    for (const k of SWITCHED_LAMPS) { const o = m.body.getObjectByName(k); if (o) o.visible = false; }
+    // the hands hold the wheel where the asset has it (they are made round the shared frame's hub, spec WHEEL_AT)
+    this.armsAt.copy(m.wheelAt).sub(WHEEL_AT);
+    if (this.arms) this.arms.group.position.copy(this.armsAt);
+    for (const n of this.nozzles) n.parent?.remove(n);
+    this.nozzles = B.thrusters.map((th) => { const o = new THREE.Object3D(); o.position.copy(th); o.add(jetCone()); this.body.add(o); return o; });
+    this.buildGauge(false, m.cockpit, c.quality === 'phone');
+    for (const w of this.wheels) { disposeGeometry(w.steer); w.steer.parent?.remove(w.steer); }
+    this.wheels = m.wheels;
+    for (const w of this.wheels) this.root.add(w.steer);
+    m.setEdition(c.edition === 'standard' ? 'standard' : 'founder');
+    m.setPaint(c.paint, c.finish ?? null);
+    this.stats.carMs = Math.round(performance.now() - t); this.stats.cockpitMs = 0;
+  }
+
+  private buildCarAndCockpit(c: CarConfig) {
+    this.clearCar();
+    if (c.model) {
+      const m = c.model;
+      try { this.buildFromModel(c, m); return; }
+      catch (e) {
+        // the model didn't fit: off it comes, the host hears why, and the code-built car is built below
+        this.clearCar();
+        this.cfg = c = { ...c, model: null };
+        this.onModelRejected?.(m, e instanceof Error ? e.message : String(e));
+      }
+    }
     let t = performance.now();
     const ext = buildCar({ car: c.car, paint: c.paint, quality: c.quality, cabin: 'full', wheels: false, edition: c.edition });
     this.stats.carMs = Math.round(performance.now() - t);
@@ -231,6 +304,7 @@ export class PlayerCar {
   // wheels: the preview builds them rigid into the body; here each gets its own groups so it spins, and the fronts
   // steer. The calipers stay on the hub (the non-spinning kit); the tyre, rim and disc turn.
   private buildWheels(c: CarConfig) {
+    if (this.model) return;                                        // a GLB car's wheels are the asset's own
     for (const w of this.wheels) { disposeGeometry(w.steer); w.steer.parent?.remove(w.steer); }
     this.wheels = [];
     const B = bodyFor(c.car), P = shapeFor(c.car), A = B.AXLE;
@@ -344,6 +418,7 @@ export class PlayerCar {
   // matters because materials are cached by colour: recolouring the factory one in place would leave the next car
   // built in that factory colour wearing this paint.
   setPaint(hex: number, finish: PaintFinish | null = null) {
+    if (this.model) { this.model.setPaint(hex, finish); return; }   // a GLB car's paint is a colour in its skin's shader
     const old = this.mats.paint, c = this.cfg;
     if (!old || !c) return;
     const next = carPaint(hex, c.quality, c.car, finish);
@@ -380,7 +455,7 @@ export class PlayerCar {
 
   // The hypercar's display shows the live speed and gear (cockpit.ts setInstruments), so from the seat the HUD needn't
   // repeat them; the other cars' clusters have static digital windows (car-gauges.ts) and keep the HUD's speed.
-  get liveCluster() { return !!this.cfg && shapeFor(this.cfg.car).interior === 'hyper'; }
+  get liveCluster() { return !!this.cfg && !this.model && shapeFor(this.cfg.car).interior === 'hyper'; }
 
   // The hypercar's cabin by day and night, with no new lights: Game calls this every frame from the seat with the sky's
   // daylight (0 night .. 1 day). The ambient line glows harder at night and still reads by day, the display is a touch

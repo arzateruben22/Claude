@@ -1,0 +1,49 @@
+{
+ "tier": 1,
+ "body_source_tris": 183688,
+ "body_seen_shell_tris": 115042,
+ "tris": 62613,
+ "meshes": {
+  "brakeGlow": 572,
+  "cockpit_static": 6962,
+  "display_centre": 2,
+  "display_cluster": 2,
+  "door_L_mesh": 1340,
+  "door_R_mesh": 1385,
+  "drl_mesh": 4172,
+  "headL": 476,
+  "headR": 476,
+  "OC_Hypercar_Body": 32000,
+  "OC_Hypercar_Glass": 800,
+  "OC_Static": 4788,
+  "reverse": 20,
+  "sigL_mesh": 172,
+  "sigR_mesh": 172,
+  "steering_wheel_mesh": 2054,
+  "tailL": 352,
+  "tailR": 284,
+  "wheel_FL_caliper": 84,
+  "wheel_FL_mesh": 1562,
+  "wheel_FR_caliper": 84,
+  "wheel_FR_mesh": 1562,
+  "wheel_RL_caliper": 84,
+  "wheel_RL_mesh": 1562,
+  "wheel_RR_caliper": 84,
+  "wheel_RR_mesh": 1562
+ },
+ "textures": {
+  "base": "oc_body_base.png",
+  "orm": "oc_body_orm.jpg"
+ },
+ "target": {
+  "body": 32000,
+  "door": 0.6,
+  "glass": 800,
+  "parts": 0.6,
+  "wheel": 0.6,
+  "bevel": 1,
+  "res": 6,
+  "base": 1024,
+  "orm": 512
+ }
+}
