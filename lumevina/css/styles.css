@@ -7326,3 +7326,12 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .pd-skin { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
 .pd-skin-chip { font-size: 0.85rem; padding: 0.3rem 0.75rem; border-radius: 999px; border: 1.5px solid rgba(104, 98, 92, 0.4); }
 .pd-note { margin-top: 0.3rem; }
+
+/* ── FAQ & Policies, condensed: one card, thin dividers, tighter rows ── */
+.fp-list { max-width: 46rem; gap: 0; background: var(--field); border: 1px solid var(--panel-edge-soft); border-radius: 16px; box-shadow: 0 2px 12px rgba(var(--shadow-rgb), 0.05); overflow: hidden; }
+@media (min-width: 900px) { .fp-list { grid-template-columns: 1fr; gap: 0; } }
+.fp-list .policy { background: transparent; border: 0; border-bottom: 1px solid var(--panel-edge-soft); border-radius: 0; box-shadow: none; }
+.fp-list .policy:last-child { border-bottom: 0; }
+.fp-list .policy[open] { border-color: var(--panel-edge-soft); background: rgba(var(--accent-rgb), 0.03); }
+.fp-list .policy summary { padding: 0.72rem 1rem; font-size: 0.95rem; }
+.fp-list .policy-body { padding: 0 1rem 0.85rem; font-size: 0.9rem; }
