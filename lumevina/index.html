@@ -37,8 +37,8 @@
     <a class="nav-brand" href="#top"><span class="nav-word">Lum<em class="nav-ev">ev</em>ina</span><span class="nav-brand-sub">Aesthetics Spa</span></a>
     <nav class="nav-links" aria-label="Main">
       <a href="#shop">Shop</a>
-      <a href="#book">Book</a>
       <a href="#services">Services</a>
+      <a href="#book">Book</a>
       <a href="#about">About</a>
       <a href="#app" data-feature="app">App</a>
       <a href="#policies">FAQ</a>
@@ -64,8 +64,8 @@
     <!-- every section, in page order (numbers match each section's eyebrow) -->
     <nav class="mm-links" aria-label="Menu">
       <a href="#shop" style="--i:0"><span class="mm-num" aria-hidden="true">01</span>Shop</a>
-      <a href="#book" style="--i:1"><span class="mm-num" aria-hidden="true">02</span>Book a facial</a>
-      <a href="#services" style="--i:2"><span class="mm-num" aria-hidden="true">03</span>Services</a>
+      <a href="#services" style="--i:1"><span class="mm-num" aria-hidden="true">02</span>Services</a>
+      <a href="#book" style="--i:2"><span class="mm-num" aria-hidden="true">03</span>Book a facial</a>
       <a href="#about" style="--i:3"><span class="mm-num" aria-hidden="true">04</span>About Evelyn</a>
       <a href="#policies" style="--i:4"><span class="mm-num" aria-hidden="true">05</span>FAQ &amp; Policies</a>
       <a href="#contact" style="--i:5"><span class="mm-num" aria-hidden="true">06</span>Contact</a>
@@ -248,62 +248,6 @@
                 data-lp-title="Beautology Lab" data-lp-desc="Professional face tools" data-lp-tint="3">Shop Beautology Lab <span aria-hidden="true">→</span></a>
             </article>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════ BOOK (js/book-section.js) ═══════════════
-         Every opening on one calendar, right on the page: pick a treatment,
-         a day and a time, then the booking sheet opens on that time for a
-         name and the deposit. The days come from Evelyn's own hours
-         (js/hours.js), which she sets in the dashboard. -->
-    <section class="section section-book" id="book">
-      <div class="section-inner">
-        <div class="book-head" data-reveal>
-          <!-- one heading per way of booking (js/site-config.js decides which shows) -->
-          <div class="bk-head-site">
-            <p class="eyebrow">Book a facial</p>
-            <h2 class="display" data-blur-text>Every opening, <em>at a glance.</em></h2>
-          </div>
-          <div class="bk-head-gg">
-            <p class="eyebrow">Lumevina Aesthetics Spa</p>
-            <h2 class="display" data-blur-text>Book a <em>facial</em></h2>
-          </div>
-        </div>
-
-        <div class="bkl" data-reveal>
-          <div class="bkl-side">
-            <div class="field bkl-field">
-              <label for="bkl-svc">Treatment</label>
-              <!-- the phone's own picker, dressed as a card: a texture swatch for the
-                   kind of treatment, its name, and time, price and deposit (js/book-section.js) -->
-              <div class="bkl-pick">
-                <span class="bkl-pick-swatch" aria-hidden="true"><img alt="" decoding="async" width="56" height="56"></span>
-                <span class="bkl-pick-text" aria-hidden="true"><span class="bkl-pick-name"></span><span class="bkl-pick-meta"></span></span>
-                <select id="bkl-svc" class="bkl-select"></select>
-              </div>
-            </div>
-            <p class="bkl-meta" aria-live="polite"></p>
-            <p class="booking-label bkl-when" id="bkl-when">Pick a day</p>
-            <div class="bkl-times" role="group" aria-labelledby="bkl-when"></div>
-            <button class="btn btn-solid bkl-go" type="button" disabled>Pick a time to continue</button>
-            <p class="bkl-fine">Booking more than one treatment? Add it in the next step and they book back to back.</p>
-            <p class="bkl-after">Need a time outside these hours, or a day she's closed? Evelyn takes after-hours
-              visits for an extra $50. <button class="linklike bkl-after-ask" type="button">Ask about after-hours</button></p>
-          </div>
-          <div class="bkl-cal"></div>
-
-          <!-- shown until the calendar loads, and if it can't -->
-          <p class="bkl-fallback">To book, email
-            <a class="inline-link" href="mailto:Lumevina.aesthetics@gmail.com">Lumevina.aesthetics@gmail.com</a>
-            or DM <a class="inline-link" href="https://www.instagram.com/lumevina" target="_blank" rel="noopener">@lumevina</a>
-            with the treatment and a few days that work for you.</p>
-        </div>
-
-        <!-- when booking runs on GlossGenius (js/site-config.js), this replaces the calendar -->
-        <div class="bkl-gg" data-reveal>
-          <a class="btn btn-solid bkl-gg-go" href="https://lumevina.glossgenius.com/" target="_blank" rel="noopener">View services &amp; book &rarr;</a>
-          <p class="bkl-gg-fine">First visit? Look for &lsquo;New Clients Start Here&rsquo; or &lsquo;Acne Bootcamp&rsquo; when booking.</p>
         </div>
       </div>
     </section>
@@ -567,6 +511,77 @@
         <p class="shop-note" data-reveal>Certificates can be applied to any
         treatment. Prefer a date on the books right away?
         <a class="inline-link" data-open-booking href="#services">Book with Evelyn</a>.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════ FLASH OPENINGS (js/flash.js) ═══════════════
+         Evelyn's slow-week gaps: specific times, each with a free add-on.
+         She sets them in the dashboard (Settings → Flash openings). The
+         section stays hidden when there are none. -->
+    <section class="section section-flash" id="flash" hidden>
+      <div class="section-inner">
+        <div class="flash-head" data-reveal>
+          <p class="eyebrow">Flash openings</p>
+          <h2 class="display" data-blur-text>Open this week, <em>with a little extra.</em></h2>
+          <p class="section-sub">A few times Evelyn is holding for you, each with a free add-on. Tap one and it's held for you.</p>
+        </div>
+        <ul class="flash-list" id="flash-list"></ul>
+      </div>
+    </section>
+
+    <!-- ═══════════════ BOOK (js/book-section.js) ═══════════════
+         Every opening on one calendar, right on the page: pick a treatment,
+         a day and a time, then the booking sheet opens on that time for a
+         name and the deposit. The days come from Evelyn's own hours
+         (js/hours.js), which she sets in the dashboard. -->
+    <section class="section section-book" id="book">
+      <div class="section-inner">
+        <div class="book-head" data-reveal>
+          <!-- one heading per way of booking (js/site-config.js decides which shows) -->
+          <div class="bk-head-site">
+            <p class="eyebrow">Book a facial</p>
+            <h2 class="display" data-blur-text>Every opening, <em>at a glance.</em></h2>
+          </div>
+          <div class="bk-head-gg">
+            <p class="eyebrow">Lumevina Aesthetics Spa</p>
+            <h2 class="display" data-blur-text>Book a <em>facial</em></h2>
+          </div>
+        </div>
+
+        <div class="bkl" data-reveal>
+          <div class="bkl-side">
+            <div class="field bkl-field">
+              <label for="bkl-svc">Treatment</label>
+              <!-- the phone's own picker, dressed as a card: a texture swatch for the
+                   kind of treatment, its name, and time, price and deposit (js/book-section.js) -->
+              <div class="bkl-pick">
+                <span class="bkl-pick-swatch" aria-hidden="true"><img alt="" decoding="async" width="56" height="56"></span>
+                <span class="bkl-pick-text" aria-hidden="true"><span class="bkl-pick-name"></span><span class="bkl-pick-meta"></span></span>
+                <select id="bkl-svc" class="bkl-select"></select>
+              </div>
+            </div>
+            <p class="bkl-meta" aria-live="polite"></p>
+            <p class="booking-label bkl-when" id="bkl-when">Pick a day</p>
+            <div class="bkl-times" role="group" aria-labelledby="bkl-when"></div>
+            <button class="btn btn-solid bkl-go" type="button" disabled>Pick a time to continue</button>
+            <p class="bkl-fine">Booking more than one treatment? Add it in the next step and they book back to back.</p>
+            <p class="bkl-after">Need a time outside these hours, or a day she's closed? Evelyn takes after-hours
+              visits for an extra $50. <button class="linklike bkl-after-ask" type="button">Ask about after-hours</button></p>
+          </div>
+          <div class="bkl-cal"></div>
+
+          <!-- shown until the calendar loads, and if it can't -->
+          <p class="bkl-fallback">To book, email
+            <a class="inline-link" href="mailto:Lumevina.aesthetics@gmail.com">Lumevina.aesthetics@gmail.com</a>
+            or DM <a class="inline-link" href="https://www.instagram.com/lumevina" target="_blank" rel="noopener">@lumevina</a>
+            with the treatment and a few days that work for you.</p>
+        </div>
+
+        <!-- when booking runs on GlossGenius (js/site-config.js), this replaces the calendar -->
+        <div class="bkl-gg" data-reveal>
+          <a class="btn btn-solid bkl-gg-go" href="https://lumevina.glossgenius.com/" target="_blank" rel="noopener">View services &amp; book &rarr;</a>
+          <p class="bkl-gg-fine">First visit? Look for &lsquo;New Clients Start Here&rsquo; or &lsquo;Acne Bootcamp&rsquo; when booking.</p>
+        </div>
       </div>
     </section>
 
@@ -2111,6 +2126,7 @@
   <script src="js/manage.js"></script>
   <script src="js/service-sheet.js"></script>
   <script src="js/book-section.js"></script>
+  <script src="js/flash.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/main.js"></script>
   <script src="js/cart.js"></script>

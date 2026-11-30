@@ -141,3 +141,7 @@ Needs the live address: `sitemap.xml`, the full web address on the sharing-previ
 Needs a decision: terms of service (drafted from the FAQ's deposit, cancellation and returns rules, for Evelyn to approve), which analytics (a cookieless one keeps the site free of a cookie banner), error monitoring, and whether the database plan includes backups (check in the Supabase dashboard).
 
 When an outside service is added (analytics, say), add its address to the Content-Security-Policy in `_headers`, or the browser will block it.
+
+## Flash openings (slow-week offers)
+
+`js/flash.js` keeps Evelyn's flash openings in the browser (`lumevina_flash`), like her hours did in the demo. Before launch they need the same treatment as hours: a `site_settings` row `flash` that the site reads, plus a save action in `functions/studio` (studio key), and `functions/book` should accept and store the `perk` text it already receives with a booking. Until then, clients on other devices would not see her offers. The two sample openings only appear when no offers are saved and the site is not live.

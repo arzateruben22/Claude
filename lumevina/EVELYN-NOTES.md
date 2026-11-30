@@ -911,3 +911,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: Added product photos for GlyMed Plus Restoring Fulvic Elixir and Hydrating Lip Balm (both still out of stock).
 
 - 2026-11-30: Booking section trimmed: removed the intro paragraphs, the GlossGenius/new-client notice box and the "New here? Start with" chips. The heading, treatment picker, calendar and times are unchanged.
+
+- 2026-11-30: Home page order is now Shop, Services, Flash openings, Book. New "Flash openings" section for slow weeks: in the dashboard (Settings → Flash openings) Evelyn picks a day, time, treatment and a free add-on; it shows on the website until the time is booked, and the booking sheet and saved booking carry "free <add-on>" so she can give it at the visit. No money comes off the price. Until she saves her own, the site shows two clearly marked samples. For the live site the offers must be saved on the server (see GO-LIVE.md); right now they live in the browser she saves them in. Please confirm the add-ons she wants to offer.

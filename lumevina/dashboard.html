@@ -445,6 +445,12 @@
     .st-row .bk-export:disabled { opacity: 0.45; cursor: not-allowed; }
     .st-status { font-size: 0.82rem; color: var(--ink-60); flex-basis: 100%; min-height: 1.2em; }
     .st-status.is-bad { color: var(--bad); } .st-status.is-ok { color: var(--good); }
+    .fl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.7rem; align-items: end; margin: 0.8rem 0 0.4rem; }
+    .fl-form label { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
+    .fl-form input, .fl-form select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
+    .fl-row { display: flex !important; justify-content: space-between; align-items: center; gap: 0.7rem; }
+    .fl-past { opacity: 0.5; }
+    .fl-none { color: var(--ink-60); font-size: 0.86rem; }
     .st-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
     .st-feed li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: baseline; padding: 0.6rem 0; border-top: 1px solid var(--edge); font-size: 0.86rem; }
     .st-feed .k { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(74, 52, 42, 0.112); color: var(--ink-70); }
@@ -1183,6 +1189,22 @@
           <ul class="st-feed" id="st-feed"></ul>
         </div>
 
+        <!-- ── Flash openings: slow-week gaps, each with a free add-on (js/flash.js) ── -->
+        <div class="card" id="flash-openings">
+          <h2>Flash openings</h2>
+          <p class="sub">Slow week? Pick a time you'd like to fill and a free add-on to go with it. It shows on the website under Services until someone books it.</p>
+          <form id="flash-form" class="fl-form">
+            <label>Day<input type="date" id="fl-day"></label>
+            <label>Time<select id="fl-time"></select></label>
+            <label>Treatment<select id="fl-svc"></select></label>
+            <label>Free add-on<input type="text" id="fl-perk" list="fl-perks" maxlength="60" placeholder="e.g. brow wax" autocomplete="off"></label>
+            <datalist id="fl-perks"></datalist>
+            <button class="bk-export" type="submit">Add flash opening</button>
+          </form>
+          <p class="st-status" id="fl-msg" role="status"></p>
+          <ul class="st-feed" id="fl-list"></ul>
+        </div>
+
         <!-- ── Calendar sync ── -->
         <div class="card">
           <div class="crm-head">
@@ -1232,6 +1254,7 @@
   <script src="js/giftcards.js"></script>
   <script src="js/save-file.js"></script>
   <script src="js/extra-days.js"></script>
+  <script src="js/flash.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>
   <script>
