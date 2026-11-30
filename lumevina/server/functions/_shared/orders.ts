@@ -88,6 +88,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
       const card = await issueGift(db, {
         amountCents: g.amount_cents, recipientName: g.recipient_name, recipientEmail: g.recipient_email,
         buyerEmail: order.email, message: g.message, deliverToBuyer: g.to_buyer, sendDate: g.send_date, source: "sale", paymentIntent: pi ?? undefined,
+        ...(g.service_id ? { kind: "service" as const, serviceId: g.service_id, label: g.label } : {}),
       });
       codes.push(card.code);
       if (!card.send_date || card.send_date <= today()) {

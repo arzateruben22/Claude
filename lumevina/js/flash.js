@@ -1,21 +1,19 @@
 /* Lumevina — flash openings
  *
- * Evelyn's tool for slow weeks: she picks a day, a time, a treatment and a
- * free add-on (Dashboard → Settings → Flash openings). The home page's
- * "Open this week, with a little extra" section lists the ones still free;
- * tapping one opens the booking sheet on that exact time with the free
- * add-on shown in the summary and saved on the booking, so she knows to
- * give it at the visit. No discount is taken off the price (the add-on is
- * the offer). The section stays hidden when there are none.
+ * Evelyn's tool for slow weeks: she picks a day, a time and a treatment
+ * (Dashboard → Settings → Flash openings) and that time is 10% off. The
+ * home page's "Open this week, 10% off" section lists the ones still free;
+ * tapping one opens the booking sheet on that exact time with the 10% off
+ * taken in the summary. The section stays hidden when there are none.
  *
- * Not the same as the starred 10%-off time in the calendar (js/booking.js),
- * which is picked automatically; these are hers, by hand.
+ * Besides the one starred 10%-off time the calendar picks by itself each
+ * day (js/booking.js), these are hers, by hand.
  *
  * DEMO: saved in this browser (lumevina_flash), like her hours. Until she
  * has saved her own, the site shows two sample openings (marked "Sample")
- * so the section can be seen. LIVE: needs a site_settings row "flash" and
- * a save action in functions/studio (see GO-LIVE.md); until then the live
- * site shows only what is saved on the device that reads it.
+ * so the section can be seen. LIVE: needs the flash_slots table filled from
+ * the dashboard (see GO-LIVE.md); until then the live site shows only what
+ * is saved on the device that reads it.
  */
 (function () {
   "use strict";
@@ -44,8 +42,7 @@
   window.addEventListener("storage", function (e) { if (e.key === KEY) listeners.forEach(function (f) { f(); }); });
 
   var clean = function (o) {
-    return o && /^\d{4}-\d{2}-\d{2}$/.test(o.dayKey) && typeof o.slot === "number" && o.serviceId &&
-      typeof o.perk === "string" && o.perk.trim();
+    return o && /^\d{4}-\d{2}-\d{2}$/.test(o.dayKey) && typeof o.slot === "number" && o.serviceId;
   };
 
   var F = window.LumevinaFlash = {
@@ -54,7 +51,7 @@
     add: function (o) {
       var offers = F.all();
       offers.push({ id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-        dayKey: o.dayKey, slot: o.slot, serviceId: o.serviceId, perk: String(o.perk).trim().slice(0, 60) });
+        dayKey: o.dayKey, slot: o.slot, serviceId: o.serviceId });
       write(offers);
     },
     remove: function (id) { write(F.all().filter(function (o) { return o.id !== id; })); },
@@ -82,8 +79,7 @@
         var k = keyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
         var t = B.times(k, svc).filter(function (x) { return x.free; });
         if (!t.length) continue;
-        out.push({ id: "sample" + out.length, dayKey: k, slot: t[Math.floor(t.length / 2)].slot, serviceId: svc,
-          perk: out.length ? "lip wax" : "brow wax", sample: true });
+        out.push({ id: "sample" + out.length, dayKey: k, slot: t[Math.floor(t.length / 2)].slot, serviceId: svc, sample: true });
       }
       return out;
     };
@@ -110,12 +106,12 @@
         what.textContent = ((SV && SV.get(o.serviceId) || {}).name || s.name);
         var perk = document.createElement("p");
         perk.className = "flash-perk";
-        perk.textContent = "Free " + o.perk;
+        perk.textContent = "10% off";
         var go = document.createElement("button");
         go.type = "button";
         go.className = "btn btn-solid flash-go";
         go.textContent = "Book this time";
-        go.addEventListener("click", function () { B.open(o.serviceId, { dayKey: o.dayKey, slot: o.slot, perk: o.perk }); });
+        go.addEventListener("click", function () { B.open(o.serviceId, { dayKey: o.dayKey, slot: o.slot, flash: true }); });
         li.append(when, time, what, perk, go);
         if (o.sample) {
           var tag = document.createElement("span");
@@ -136,8 +132,7 @@
   if (form) {
     var SVC = window.LUMEVINA_SERVICES;
     var day = document.getElementById("fl-day"), time = document.getElementById("fl-time"),
-        svcSel = document.getElementById("fl-svc"), perkIn = document.getElementById("fl-perk"),
-        perks = document.getElementById("fl-perks"), rows = document.getElementById("fl-list"),
+        svcSel = document.getElementById("fl-svc"), rows = document.getElementById("fl-list"),
         msg = document.getElementById("fl-msg");
     var todayKey = keyOf(new Date());
     day.min = todayKey;
@@ -153,11 +148,6 @@
       var o = document.createElement("option");
       o.value = s.id; o.textContent = s.name;
       svcSel.appendChild(o);
-    });
-    all.filter(function (s) { return s.addon && !s.ask; }).forEach(function (s) {
-      var o = document.createElement("option");
-      o.value = s.name.replace(/ add[- ]?on$/i, "");
-      perks.appendChild(o);
     });
     var nameOf = function (id) { return (SVC && SVC.get(id) || {}).name || id; };
     var paintRows = function () {
@@ -175,7 +165,7 @@
         li.className = "fl-row";
         var t = document.createElement("span");
         t.textContent = dateOf(o.dayKey).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) +
-          ", " + fmt(o.slot) + " · " + nameOf(o.serviceId) + " · free " + o.perk;
+          ", " + fmt(o.slot) + " · " + nameOf(o.serviceId) + " · 10% off";
         if (o.dayKey < todayKey) t.className = "fl-past";
         var rm = document.createElement("button");
         rm.type = "button"; rm.className = "crm-plan-btn"; rm.textContent = "Remove";
@@ -186,11 +176,10 @@
     };
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!day.value || !svcSel.value || !perkIn.value.trim()) { msg.textContent = "Pick a day, a treatment and the free add-on."; return; }
+      if (!day.value || !svcSel.value) { msg.textContent = "Pick a day and a treatment."; return; }
       if (day.value < todayKey) { msg.textContent = "Pick today or a day ahead."; return; }
-      F.add({ dayKey: day.value, slot: Number(time.value), serviceId: svcSel.value, perk: perkIn.value });
-      perkIn.value = "";
-      msg.textContent = "Added. It shows on the website while that time is still open.";
+      F.add({ dayKey: day.value, slot: Number(time.value), serviceId: svcSel.value });
+      msg.textContent = "Added. It shows on the website at 10% off while that time is still open.";
     });
     F.onChange(paintRows);
     paintRows();

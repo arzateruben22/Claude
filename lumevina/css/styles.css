@@ -7256,3 +7256,10 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 /* swiping between a product's photos (js/shop.js) */
 .pd-label.pd-swipe { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .pd-label.pd-swipe img { -webkit-user-drag: none; pointer-events: none; }
+
+/* gift certificate: a facial each, plus one custom amount (js/cart.js) */
+.section-gift .gift-zone { margin-top: 0; }
+.gift-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.5rem; }
+.gift-amt.gift-svc, .gift-amt.gift-amt-custom { display: grid; gap: 0.1rem; text-align: left; justify-items: start; height: auto; padding: 0.65rem 0.9rem; }
+.gift-amt-name { font-weight: 600; line-height: 1.2; }
+.gift-amt-price { font-size: 0.85rem; opacity: 0.7; font-weight: 500; }

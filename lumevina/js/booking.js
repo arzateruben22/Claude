@@ -244,15 +244,15 @@
     return flashFor(state.dayKey, totalDur());
   };
 
-  /* a flash opening Evelyn set by hand carries a free add-on (js/flash.js):
-     it holds only for the exact day and time it was offered on */
-  var perkNow = function () {
-    var f = state.flashPerk;
-    return f && f.dayKey === state.dayKey && f.slot === state.slot ? f.text : "";
+  /* a flash opening Evelyn set by hand (js/flash.js) is 10% off too: it
+     holds only for the exact day and time she offered */
+  var manualFlash = function () {
+    var f = state.flashPick;
+    return !!f && f.dayKey === state.dayKey && f.slot === state.slot;
   };
 
   var flashActive = function () {
-    return state.slot !== null && state.slot === flashStart();
+    return state.slot !== null && (state.slot === flashStart() || manualFlash());
   };
 
   /* ── Glow Membership: a banked facial covers its plan's treatment, and
@@ -942,9 +942,6 @@
     if (flashDiscount() > 0) {
       addRow("⚡ Flash opening — 10% off", "−" + pay.money(flashDiscount()), "sc-flash");
     }
-    if (perkNow()) {
-      addRow("🎁 Flash opening — free " + perkNow(), "Free", "sc-flash");
-    }
     if (memberExtrasOff() > 0) {
       addRow("Member 15% off the rest of this visit", "−" + pay.money(memberExtrasOff()), "sc-member");
     }
@@ -1452,8 +1449,8 @@
       if (typeof pick.slot === "number" &&
           blockFree(pick.dayKey, pick.slot, totalDur(), userBusyCells(pick.dayKey))) state.slot = pick.slot;
     }
-    state.flashPerk = pick && pick.perk && state.slot !== null && state.slot === pick.slot && state.dayKey === pick.dayKey
-      ? { dayKey: pick.dayKey, slot: pick.slot, text: String(pick.perk).slice(0, 80) } : null;
+    state.flashPick = pick && pick.flash && state.slot !== null && state.slot === pick.slot && state.dayKey === pick.dayKey
+      ? { dayKey: pick.dayKey, slot: pick.slot } : null;
     statusEl.textContent = "";
     payStatus.textContent = "";
     /* referral code: first visit only, filled in when they came from a shared link */
@@ -2013,7 +2010,6 @@
         giftPrepaid: giftIsService,
         giftValue: giftIsService ? sessionTotal() : 0,
         flash: flashActive(),
-        perk: perkNow(),
         /* stamp where the booking came from — 'app' inside the
            Capacitor shell, 'homescreen' when installed from the
            browser, 'web' otherwise. Powers the app-vs-web
@@ -2266,7 +2262,7 @@
       services: state.services.map(function (x) { return x.id; }),
       name: nameInput.value.trim(), email: emailInput.value.trim(),
       phone: phoneInput ? phoneInput.value.trim() : "", sms_ok: !!(smsCheck && smsCheck.checked),
-      consent: { signature: consentSignature }, flash: flashActive(), perk: perkNow(), ref_code: referralCode() || "",
+      consent: { signature: consentSignature }, flash: flashActive(), ref_code: referralCode() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,
       gift_code: giftCode || "", use_member: memberUse,
       returnUrl: location.href.split(/[?#]/)[0]

@@ -144,4 +144,8 @@ When an outside service is added (analytics, say), add its address to the Conten
 
 ## Flash openings (slow-week offers)
 
-`js/flash.js` keeps Evelyn's flash openings in the browser (`lumevina_flash`), like her hours did in the demo. Before launch they need the same treatment as hours: a `site_settings` row `flash` that the site reads, plus a save action in `functions/studio` (studio key), and `functions/book` should accept and store the `perk` text it already receives with a booking. Until then, clients on other devices would not see her offers. The two sample openings only appear when no offers are saved and the site is not live.
+`js/flash.js` keeps Evelyn's flash openings (a day, a time and a treatment, each 10% off) in the browser (`lumevina_flash`), like her hours did in the demo. Before launch they need the same treatment as hours: her dashboard should write each one to the `flash_slots` table (one row per day: `date`, `start_min`), which `functions/book` already checks before taking the 10% off, and the site should read those rows. Until then, clients on other devices would not see her offers, and the server would charge full price for a flash time that is not in `flash_slots`. The two sample openings only appear when no offers are saved and the site is not live.
+
+## Gift certificates for one facial
+
+The gift section (after About) offers the three facials plus a custom amount. A facial certificate is sent to `functions/create-checkout` as `serviceId`; the server takes the price and name from its own catalog (only `new-client-consultation`, `lumevina-custom-facial`, `ageless-grace-facial` are accepted) and `functions/_shared/orders.ts` issues it as a one-treatment certificate. Redeploy `create-checkout` and the order webhook with this change.

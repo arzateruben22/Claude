@@ -27,6 +27,10 @@ import { isLive, memberFor, PLANS } from "../_shared/membership.ts";
 import { approvedFor, mayBuy } from "../_shared/consults.ts";
 import { tooMany } from "../_shared/guard.ts";
 import { payLaterOn } from "../_shared/paylater.ts";
+import { CATALOG } from "../_shared/catalog.ts";
+
+// the facials that can be given as a certificate for that treatment (the website lists the same three)
+const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "ageless-grace-facial"];
 
 // $8 an order; members ship free. FREE_OVER_CENTS = 0: no free-shipping line
 // (Evelyn, Nov 11). Same rule as js/cart.js.
@@ -86,13 +90,17 @@ Deno.serve(async (req) => {
   const physical = items.filter((i) => !services.has(i.id));
   const gifts: any[] = [];
   for (const g of Array.isArray(body.gifts) ? body.gifts.slice(0, 10) : []) {
-    const amount = Math.round(Number(g?.amount));
+    // a certificate for one facial: the price and name come from the server's own list, never the page
+    const svc = clip(g?.serviceId, 80);
+    if (svc && !GIFT_FACIALS.includes(svc)) return json({ reason: "gift_service" }, 400);
+    const amount = svc ? Math.round(CATALOG[svc].price_cents / 100) : Math.round(Number(g?.amount));
     if (!(amount >= GIFT_MIN && amount <= GIFT_MAX)) return json({ reason: "gift_amount" }, 400);
     const toBuyer = !!g?.toBuyer;
     const recipientEmail = clip(g?.recipientEmail, 200).toLowerCase();
     if (!toBuyer && !EMAIL.test(recipientEmail)) return json({ reason: "gift_email" }, 400);
     gifts.push({
       amount_cents: amount * 100, to_buyer: toBuyer,
+      ...(svc ? { service_id: svc, label: CATALOG[svc].name } : {}),
       recipient_name: toBuyer ? null : clip(g?.recipientName, 120) || null,
       recipient_email: toBuyer ? null : recipientEmail,
       message: clip(g?.message, 500) || null,

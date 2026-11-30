@@ -48,6 +48,8 @@
   var giftCodesEl = modal.querySelector(".gift-codes");
 
   var isGiftId = function (id) { return id.indexOf("gift-") === 0; };
+  /* "gift-any-75" is a dollar amount; "gift-ageless-grace-facial" is that treatment */
+  var serviceGiftId = function (id) { var raw = id.replace(/^gift-/, ""); return /^any(-|$)/.test(raw) ? "" : raw; };
   var cartHasGift = function () {
     return Object.keys(cart).some(isGiftId);
   };
@@ -364,7 +366,7 @@
   overlay.addEventListener("click", closeDrawer);
   emptyMsg.querySelector("a").addEventListener("click", closeDrawer);
 
-  /* ── Gift certificate: $50, $100, $200, $400 or a custom amount ── */
+  /* ── Gift certificate: one of her facials, or a custom amount ── */
   var giftZone = document.getElementById("gift");
   var giftAddBtn = giftZone && giftZone.querySelector(".gift-add");
   if (giftAddBtn) {
@@ -398,7 +400,14 @@
       var custom = b.dataset.amount === "custom";
       customBox.hidden = !custom;
       if (custom) { readCustom(); customIn.focus(); }
-      else setGift(Number(b.dataset.amount));
+      else if (b.dataset.svc) {
+        /* a facial: the certificate covers that treatment, at its price */
+        giftAddBtn.disabled = false;
+        giftAddBtn.textContent = "Add " + b.dataset.name + " gift to cart";
+        giftAddBtn.dataset.id = "gift-" + b.dataset.svc;
+        giftAddBtn.dataset.price = b.dataset.amount;
+        giftAddBtn.dataset.name = "Gift Card · " + b.dataset.name;
+      } else setGift(Number(b.dataset.amount));
     });
     customIn.addEventListener("input", readCustom);
   }
@@ -758,7 +767,7 @@
       if (id.indexOf("retail-") === 0) items.push({ id: id.replace("retail-", ""), qty: item.qty });
       else if (isGiftId(id)) {
         for (var i = 0; i < item.qty; i++) gifts.push({
-          amount: item.price, toBuyer: toMe,
+          amount: item.price, toBuyer: toMe, serviceId: serviceGiftId(id),
           recipientName: toMe ? "" : giftNameInput.value.trim(),
           recipientEmail: toMe ? "" : giftEmailInput.value.trim(),
           message: (modal.querySelector("#co-gift-msg").value || "").trim(),
