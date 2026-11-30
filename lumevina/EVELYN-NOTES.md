@@ -931,3 +931,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: KrX Cica Home Care Masks and Dermathod Revive Triple Action Mask moved to the Masks group on the shelf.
 
 - 2026-11-30: Removed the numbers: the "01 / 02 / 03" before each section heading (website and dashboard) and the numbers in the phone menu.
+
+- 2026-11-30: App sample: the Glow Rewards list now starts with the 100 points for a first booking on the website (it was missing), and the flash opening note says Evelyn holds those times for slower days (100ff).
