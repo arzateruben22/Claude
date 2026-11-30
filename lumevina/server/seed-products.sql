@@ -50,7 +50,7 @@ insert into products (id, name, brand, category, price_cents, stock, hidden, kin
   ('ff-lash-brow-growth-serum', 'Lash/Brow Growth Serum', 'Factor Five', 'Serums', 7900, 2, false, 'product', false),
   ('krx-all-day-glow-vitamin-ser', 'All Day Glow Vitamin Ser…', 'KRX', 'More', 4100, 0, true, 'product', false),
   ('krx-cica-home-care-sheet-ma', 'KrX Cica Home Care Masks', 'KRX', 'More', 6000, 4, false, 'product', false),
-  ('dm-med-shield-e', 'Dermathod Med Shield E…', 'Dermathod', 'More', 6400, 5, true, 'product', false),
+  ('dm-med-shield-e', 'Dermathod Med Shield Epidermal Cream', 'Dermathod', 'More', 6400, 4, false, 'product', false),
   ('dm-priming-peel', 'Dermathod Priming Peel Booster', 'Dermathod', 'More', 5000, 3, false, 'product', false),
   ('siv-biome-balancing-ser', 'SIV Biome Balancing Ser…', 'SIV', 'More', 7900, 2, true, 'product', false),
   ('ci-lip-renewing-hydrator-hibiscus', 'Lip Renewing Hydrator - Hibiscus', 'Circadia', 'More', 1600, 4, false, 'product', false),
