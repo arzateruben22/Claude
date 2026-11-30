@@ -1,0 +1,163 @@
+/* Layout: the prompt crawler's console in Vice City colors. A status line, the crew as tabs, the
+   crawler's web as one big zooming scene (the agent at work named in its corner), then six readouts.
+   One deliberate dark look: it's a night desk. */
+:root {
+  --night: #0d0619;
+  --panel: #170c2e;
+  --panel-hi: #211042;
+  --line: #3a2466;
+  --ink: #f7efff;
+  --ink-soft: #cbbbec;
+  --ink-dim: #a08fcb;
+  --pink: #ff3ea5;     /* the brand: wordmark, spider, headings */
+  --cyan: #2fe6f0;     /* the crawler's threads, watching, focus */
+  --violet: #b56cff;   /* the judge and the night sky: the third neon beside pink and blue */
+  --blue: #7aa8ff;     /* the scan */
+  --up: #4dffb4;       /* gains, holding */
+  --down: #ff6a3d;     /* losses, stomped: sunset orange-red, never brand pink */
+  --gold: #ffd36e;     /* sold, paper money */
+  --warn: #ffc24d;
+  --neon-line: linear-gradient(90deg, #ff3ea5 0%, #b56cff 50%, #3a7bf2 100%);
+  --f-neon: "Mr Dafoe", "Brush Script MT", "Segoe Script", cursive;
+  --f-display: "Audiowide", "Chakra Petch", "Arial Black", system-ui, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+html { background: var(--night); }
+body { margin: 0; background: var(--night); color: var(--ink); font: 12px/1.45 var(--f-data); }
+a { color: var(--cyan); }
+button { font: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.up { color: var(--up); } .down { color: var(--down); } .gold { color: var(--gold); } .violet { color: var(--violet); }
+.cyan { color: var(--cyan); } .pink { color: var(--pink); } .dim { color: var(--ink-dim); } .warn { color: var(--warn); }
+
+.app { min-height: 100%; max-width: 1680px; margin: 0 auto; display: grid; gap: 6px;
+       grid-template-rows: auto auto minmax(400px, 1fr) auto auto; padding-inline: 16px; padding-block: 6px 12px; }
+
+/* -- status line ------------------------------------------------------------ */
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding-bottom: 6px;
+          border-bottom: 2px solid transparent; border-image: var(--neon-line) 1; }
+.brand { margin: 0; font: 400 30px/1 var(--f-neon); color: var(--pink); letter-spacing: .01em;
+         text-shadow: 0 0 6px rgba(255, 62, 165, .9), 0 0 16px rgba(255, 62, 165, .5); }
+.stats { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 11px; }
+.stats div { display: flex; gap: 6px; align-items: baseline; }
+.stats dt { color: var(--ink-dim); text-transform: uppercase; letter-spacing: .06em; }
+.stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.status .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.badge { font: 400 10px/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; padding: 5px 8px;
+         border-radius: 3px; border: 1px solid rgba(255, 211, 110, .5); color: var(--gold); }
+.utc { border: 1px solid var(--cyan); border-radius: 4px; padding: 4px 8px; font: 600 15px/1 var(--f-data);
+       color: var(--cyan); font-variant-numeric: tabular-nums; box-shadow: 0 0 12px rgba(47, 230, 240, .25); }
+
+/* -- the crew as tabs -------------------------------------------------------- */
+.tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.tabs button { position: relative; background: var(--panel); color: var(--ink-dim); border: 0; border-radius: 2px;
+               height: 24px; font-size: 11px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs button:hover { color: var(--ink); }
+.tabs button .n { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: .8; }
+.tabs button.busy { color: var(--ink); box-shadow: inset 0 -2px 0 var(--c); }
+.tabs button[aria-current="true"] { background: var(--c); color: var(--night); font-weight: 600; box-shadow: none; }
+.tabs button[aria-pressed="true"]::after { content: ""; position: absolute; top: 3px; right: 4px; width: 5px; height: 5px;
+                                           border-radius: 50%; background: currentColor; }
+
+/* -- the web ----------------------------------------------------------------- */
+.stage { position: relative; overflow: hidden; border-radius: 4px; min-height: 400px;
+         background: radial-gradient(120% 90% at 50% 100%, #2a0d4d 0%, #170833 45%, #0d0619 100%); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.heading { position: absolute; top: 12px; left: 12px; padding-left: 10px; border-left: 3px solid var(--c, var(--cyan));
+           pointer-events: none; max-width: min(48ch, 70%); }
+.heading h2 { margin: 0; font: 400 22px/1.15 var(--f-display); letter-spacing: .06em; text-transform: uppercase; }
+.heading .h-role { margin: 2px 0 0; color: var(--c, var(--cyan)); font-size: 12px; }
+.heading .h-status { margin: 4px 0 0; color: var(--ink-soft); font-size: 12px; text-shadow: 0 1px 2px var(--night);
+                     overflow-wrap: anywhere; }
+.legend { position: absolute; left: 14px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0;
+          list-style: none; font-size: 11px; color: var(--ink-soft); pointer-events: none; max-width: 70%; }
+.legend li::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px;
+                     background: var(--c); }
+
+/* -- readouts ------------------------------------------------------------------ */
+.panels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.panel { min-width: 0; height: 310px; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
+         background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel h3 { margin: 0; font: 400 11px/1.3 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.panel > header > span { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+                         overflow: hidden; text-overflow: ellipsis; }
+.panel p { margin: 0; }
+
+.log { list-style: none; margin: 0; padding: 0; font-size: 11px; line-height: 1.6; overflow: hidden; }
+.log li { display: grid; grid-template-columns: 40px 58px minmax(0, 1fr); white-space: nowrap; }
+.log .tm { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.log .ag { color: var(--c); text-transform: lowercase; }
+.log li span:last-child { overflow: hidden; text-overflow: ellipsis; }
+
+.book { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 11px; }
+.book li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.book .sym { font-weight: 600; }
+.book .why { color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book .num { font-variant-numeric: tabular-nums; text-align: right; }
+.book .empty { display: block; color: var(--ink-dim); }
+.sub-h { color: var(--ink-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; margin-top: 4px !important; }
+
+.radar { width: 100%; height: 160px; display: block; }
+.kinds, .counts { margin: 0; display: grid; gap: 3px; font-size: 11px; }
+.kinds div, .counts div { display: flex; justify-content: space-between; gap: 8px; }
+.kinds dt, .counts dt { color: var(--ink-soft); }
+.kinds dd, .counts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.heat { display: grid; gap: 4px; }
+.heat div { display: grid; grid-template-columns: 46px repeat(12, minmax(0, 10px)); gap: 3px; align-items: center; }
+.heat span { color: var(--ink-dim); font-size: 10px; letter-spacing: .04em; overflow: hidden; }
+.heat i { display: block; aspect-ratio: 1; background: #2a1650; border-radius: 1px; }
+.heat i.on { background: var(--down); box-shadow: 0 0 6px rgba(255, 106, 61, .45); }
+.lbl { color: var(--ink-soft); font-size: 11px; margin-top: auto !important; }
+.big { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.wave { width: 100%; height: 56px; display: block; }
+.gauge { position: relative; height: 128px; }
+.gauge canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.score { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.score b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.score span { color: var(--ink-dim); font-size: 10.5px; margin-top: 2px; }
+#p-limit { font-size: 11px; font-weight: 600; margin-top: auto; }
+#p-pf { font-size: 11px; }
+
+.code { margin: 0; flex: 1; min-height: 0; overflow: auto; font: 10.5px/1.5 var(--f-data); color: var(--ink-soft);
+        white-space: pre; scrollbar-width: thin; }
+.code .c { color: var(--ink-dim); }
+.code .k { color: var(--violet); }
+.code .r { color: var(--cyan); }
+.code .v { color: var(--ink); }
+.code .ok { color: var(--up); }
+.code .no { color: var(--down); font-weight: 600; }
+.code .no-line .r, .code .no-line .v { color: var(--down); }
+
+.foot { color: var(--ink-dim); font-size: 11px; display: grid; gap: 4px; }
+.foot p { margin: 0; max-width: 100ch; }
+.notes { color: var(--warn); }
+
+@media (max-width: 1180px) {
+  .panels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .app { grid-template-rows: auto auto auto auto auto; }
+  .stage { height: 64vh; height: 64svh; min-height: 400px; }
+  .tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 0 0 auto; min-width: 86px; padding-inline: 8px; }
+  .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { height: auto; min-height: 0; }
+  .panel:nth-child(5), .panel:last-child { grid-column: 1 / -1; }
+  .legend { display: none; }
+  .code { max-height: 300px; }
+  .heading h2 { font-size: 18px; }
+  .heading .h-status { display: none; }
+  .stats .wide, .status .badge { display: none; }
+  .brand { font-size: 26px; }
+}
+@media (pointer: coarse) {
+  .tabs button { height: 36px; }
+}

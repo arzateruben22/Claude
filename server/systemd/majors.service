@@ -1,0 +1,15 @@
+[Unit]
+Description=Majors Desk: paper trading on BTC, ETH, SOL, XRP, ADA, DOGE (Coinbase prices)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=PYTHONUNBUFFERED=1
+User=@USER@
+WorkingDirectory=@DIR@/majors-desk
+ExecStart=@DIR@/.venv/bin/python -m majors run
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
