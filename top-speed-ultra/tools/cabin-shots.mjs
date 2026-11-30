@@ -4,6 +4,7 @@
 // seat view leaves out). Software rendering (SwiftShader): the costs are this machine's, not a phone's.
 //
 //   npm run build && node tools/cabin-shots.mjs [--glb=path/to/car-or-cabin.glb] [--out=dir] [--only=phone|desktop]
+//   --quality=low|medium|high --style=standard|retro    the graphics the page is saved with (default low, standard)
 //   node tools/cabin-shots.mjs --car3d          the GLB car itself (the flag, src/game/vehicle/car3d), on a build that
 //                                               carries its asset (public/car3d: copy control/hypercar/phase5/probe there,
 //                                               build, and take it out again): the cabin as that car binds it
@@ -39,7 +40,7 @@ const VIEWS = [
 for (const view of VIEWS) {
   const ctx = await browser.newContext(view.ctx);
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html')) localStorage.setItem('tsu.settings', JSON.stringify(s)); },
-    { quality: 'low', style: 'standard', v: 6, adaptive: false, density: 'none', time: 'day', weather: 'clear', handling: 0.35, owner: true });
+    { quality: arg('quality', 'low'), style: arg('style', 'standard'), v: 6, adaptive: false, density: 'none', time: 'day', weather: 'clear', handling: 0.35, owner: true });
   const page = await ctx.newPage(); page.setDefaultTimeout(240000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.goto(pathToFileURL(WARM).href); await page.goto(pathToFileURL(GAME).href);

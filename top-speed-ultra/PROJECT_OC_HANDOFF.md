@@ -960,6 +960,14 @@ and runs in the game: inside the GLB car when its flag is on (section 13), and f
 to numbers, and routine checks. Do it with, or after, the GLB car's own queue entry below: both end in a new export. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
 `control/hypercar/source/OC_Hypercar_Master.blend`.
 
+**The owner's test link for this:** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB ("OC Hypercar Cockpit Test"), published
+2026-11-30 at his request: the probe tiers in the page and the GLB car's flag on by default. To republish it after a
+change: copy `control/hypercar/phase5/probe/{manifest.json,*.glb}` (or the baked tiers) to `public/car3d`, run
+`VITE_CAR3D_DEFAULT=1 npm run build`, give `dist/artifact.html` the title "OC Hypercar Cockpit Test", publish to that
+link, then take `public/car3d` out and rebuild. Never to the main link. Ask him whether the new cockpit showed there
+(an oval wheel with a three-point star): if it was the old one, the viewer refused WebAssembly and the GLB car fell
+back (`window.__game.car3d.why` says).
+
 **1. The model, to cabin_rev 2** (`control/hypercar/phase4/scripts/build_p4.py`, then a new blend beside P4; Blender
 axes: +X the driver's side, front at −Y, Z up; game (x, y, z) = Blender (−x, z, y)):
 1. `display_cluster`: 7 cm down and 1.7 cm toward the driver (Blender: z −0.07, y +0.017), so its corners are

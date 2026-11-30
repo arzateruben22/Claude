@@ -46,13 +46,18 @@ export function car3dTier(s: Pick<Settings, 'quality' | 'style'>, dev: DeviceCla
 }
 
 // The flag. Off unless asked for: `?car3d=1` on the address (or `?car3d=0` to force it off), else the device's saved
-// choice (localStorage tsu.car3d = '1'; Game.setCar3d writes it). A build without the asset ignores it.
+// choice (localStorage tsu.car3d = '1' or '0'; Game.setCar3d writes it), else the build's own default. A build without
+// the asset ignores it.
+// The build's default is off. VITE_CAR3D_DEFAULT=1 at build time makes a page whose flag starts on: a test link for the
+// owner's phone, where the artifact viewer gives no way to put ?car3d=1 on the game's own address (the page that
+// carries public/car3d, never the main link: PROJECT_OC_DECISIONS.md, 2026-11-30).
 const KEY = 'tsu.car3d';
+const DEFAULT_ON = (() => { try { return String((import.meta.env as unknown as Record<string, unknown>).VITE_CAR3D_DEFAULT ?? '').trim() === '1'; } catch { return false; } })();
 export function car3dFlag(): boolean {
   try {
     const q = new URLSearchParams(location.search).get('car3d');
     if (q === '1' || q === '0') return q === '1';
   } catch { /* no query */ }
-  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
+  try { const v = localStorage.getItem(KEY); return v === '1' || (v !== '0' && DEFAULT_ON); } catch { return DEFAULT_ON; }
 }
-export function saveCar3dFlag(on: boolean) { try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch { /* storage off */ } }
+export function saveCar3dFlag(on: boolean) { try { if (on) localStorage.setItem(KEY, '1'); else if (DEFAULT_ON) localStorage.setItem(KEY, '0'); else localStorage.removeItem(KEY); } catch { /* storage off */ } }

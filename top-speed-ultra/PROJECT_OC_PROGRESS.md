@@ -80,6 +80,17 @@ frames and sheets in `control/hypercar/phase4/proof/`)
     stops: a race in the check, in code this work did not change (the trace's logic was moved, not edited). Run again
     whole, the group passed all of them; the check now waits out that second before it counts, and passes alone.
 
+**A test link** (the owner asked for a live link to play it, 2026-11-30 ~9 PM PT): https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB
+("OC Hypercar Cockpit Test"; private to the owner; not the main link, which is untouched). It is this branch's build with
+the probe tiers 1 and 2 in the page (`public/car3d` copied from `control/hypercar/phase5/probe`, not committed) and the
+GLB car's flag on by default (`VITE_CAR3D_DEFAULT=1`, new: the artifact viewer gives no way to put `?car3d=1` on the
+game's address), 8.4 MB. Decision 1 of 2026-11-30 had the test link wait for the bake; the owner asked first, so the body
+on it is the probe's stand-in, and he was told so. Checked before publishing, as a new phone (393 × 852 @3, nothing
+saved, so Retro Low): owner mode on, the OC Hypercar chosen, the GLB car live (tier 2, 41,261 triangles), the cabin
+bound, the cluster "101" and "4" at 101 mph in 4th from the seat, no page errors. Not checked: the page inside the
+artifact viewer itself. If the viewer refuses WebAssembly (the meshopt decoder), the code-built car plays there and the
+cockpit is the old one.
+
 **Not measured:** a real phone (frame rate with the cabin, upload hitches); the High canvas sizes' cost; the phone memory
 sequence with the cabin's liner (one more draw call from the seat, no new buffers or textures beyond 0.7 MB of
 displays). **Not done, and not this prompt's:** the model's look (the bake, section 13) and the model's own corrections.
