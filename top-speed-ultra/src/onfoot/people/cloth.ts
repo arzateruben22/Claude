@@ -12,7 +12,7 @@ export const FABRIC_ID: Record<Fabric, number> = { satin: 0, cotton: 1, denim: 2
 
 export interface ClothMaterial extends THREE.MeshPhysicalMaterial { uniformsRef: Record<string, THREE.IUniform> }
 
-export function clothMaterial(color: number, fabric: Fabric, quality: Quality, accent = 0xf2f2f0, /** (f6) the inner face's tone as a share of the outer's, 0.3 when unset (as before): a shirt worn open shows its inside round the neck, which is the shirt's own cloth, not a dark lining. 1 or more also leaves the baked shade off the inner face */ inside?: number): ClothMaterial {
+export function clothMaterial(color: number, fabric: Fabric, quality: Quality, accent = 0xf2f2f0): ClothMaterial {
   const high = quality === 'high';
   const f = FABRIC_ID[fabric];
   const P: Record<Fabric, Partial<THREE.MeshPhysicalMaterialParameters>> = {
@@ -38,7 +38,7 @@ export function clothMaterial(color: number, fabric: Fabric, quality: Quality, a
   m.shadowSide = THREE.BackSide;
   const u: Record<string, THREE.IUniform> = { uCol: { value: base }, uAcc: { value: new THREE.Color(accent) } };
   m.uniformsRef = u;
-  m.customProgramCacheKey = () => `cloth-${f}-${quality}` + (inside !== undefined ? '-in' + inside : '');
+  m.customProgramCacheKey = () => `cloth-${f}-${quality}`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     const dbg = (globalThis as { __clothDbg?: number }).__clothDbg;
@@ -128,7 +128,7 @@ if (edge < 10.0) {
 c = mix(c, pow(uAcc, vec3(1.0)) * (0.92 + 0.08 * vnoise(hp * 0.2)), acc);
 if (acc > 0.5) rough = 0.75;
 c *= mix(1.0, ao, 0.7);
-if (!gl_FrontFacing) c *= ${(inside ?? 0.3).toFixed(2)}${inside !== undefined && inside >= 1 ? ' / mix(1.0, ao, 0.7)' : ''};   // (f6, inside 1 or more: the inner face without the baked shade either; it is in the garment's own shadow already)
+if (!gl_FrontFacing) c *= 0.3;
 diffuseColor.rgb = c;
 #ifdef CLOTH_DBG
 diffuseColor.rgb = CLOTH_DBG == 1 ? vec3(ao) : CLOTH_DBG == 2 ? vec3(fw) : vec3(0.5 + H);

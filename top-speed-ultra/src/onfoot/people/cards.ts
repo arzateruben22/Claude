@@ -130,7 +130,7 @@ export function hairLights(strength = 1) {
 export interface CardMaterial extends THREE.MeshStandardMaterial { uniformsRef: Record<string, THREE.IUniform> }
 
 /** strand-card material; `grey` mixes grey strands in by a per-strand hash */
-export function cardMaterial(color: number, tex: THREE.Texture, quality: Quality, o: { grey?: number; greyColor?: number; alphaTest?: number; kk?: boolean; shift?: number; sheen?: number; /** (pack) a lighter colour toward the tips; null or unset: none */ tips?: number | null; /** (cast r2) alpha-to-coverage with the alpha sharpened to about a pixel (no 2- or 4-level coverage dither at a distance): the feathered styles' cards. Unset: exactly as before */ sharp?: boolean; /** (cast r2) the strands' tone evened out (no dark strands between light ones aliasing into stripes), times this (the cap's sheen lifts very dark hair more than its cards). Unset: as before */ even?: number; /** (hero test) the highlight's strand direction taken along the card's length (v); unset: as before */ along?: boolean; /** (hero test) how dark the card is at its root, 0.7 when unset (as before) */ root?: number; /** (f6) with `even`: how much of `tips` a card takes on toward its end, 0.25 when unset (as before) */ tipK?: number; /** (f6) coiled locks: the lighter colour and the tone come from the geometry's aTint attribute (x: the share of `tips`, y: the tone), and a ribbon's inner face is this much darker. Unset: as before */ coil?: number } = {}): CardMaterial {
+export function cardMaterial(color: number, tex: THREE.Texture, quality: Quality, o: { grey?: number; greyColor?: number; alphaTest?: number; kk?: boolean; shift?: number; sheen?: number; /** (pack) a lighter colour toward the tips; null or unset: none */ tips?: number | null; /** (cast r2) alpha-to-coverage with the alpha sharpened to about a pixel (no 2- or 4-level coverage dither at a distance): the feathered styles' cards. Unset: exactly as before */ sharp?: boolean; /** (cast r2) the strands' tone evened out (no dark strands between light ones aliasing into stripes), times this (the cap's sheen lifts very dark hair more than its cards). Unset: as before */ even?: number; /** (hero test) the highlight's strand direction taken along the card's length (v); unset: as before */ along?: boolean; /** (hero test) how dark the card is at its root, 0.7 when unset (as before) */ root?: number } = {}): CardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide, alphaTest: o.alphaTest ?? 0.42, transparent: false }) as CardMaterial;
   m.map = tex;
   const u: Record<string, THREE.IUniform> = {
@@ -142,12 +142,11 @@ export function cardMaterial(color: number, tex: THREE.Texture, quality: Quality
   const sharp = !!o.sharp && quality === 'high';
   if (sharp) m.alphaTest = 0.002;   // (the cut is in the sharpened alpha itself, below)
   const kk = o.kk ?? true;
-  m.customProgramCacheKey = () => `card-${quality}-${kk ? 1 : 0}-${o.sheen ?? 1}` + (o.sharp ? '-sharp' : '') + (o.even ? '-even' + o.even + (o.tipK !== undefined ? 't' + o.tipK : '') : '') + (o.along ? '-al' : '') + (o.root !== undefined ? '-r' + o.root : '') + (o.coil !== undefined ? '-coil' + o.coil : '');
+  m.customProgramCacheKey = () => `card-${quality}-${kk ? 1 : 0}-${o.sheen ?? 1}` + (o.sharp ? '-sharp' : '') + (o.even ? '-even' + o.even : '') + (o.along ? '-al' : '') + (o.root !== undefined ? '-r' + o.root : '');
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    if (o.coil !== undefined) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTint; varying vec2 vTint;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = aTint;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uCol; uniform float uGrey; uniform vec3 uGreyCol; uniform float uShift; uniform vec3 uTipCol; uniform float uTip;' + (o.coil !== undefined ? '\nvarying vec2 vTint;' : ''))
+      .replace('#include <common>', '#include <common>\nuniform vec3 uCol; uniform float uGrey; uniform vec3 uGreyCol; uniform float uShift; uniform vec3 uTipCol; uniform float uTip;')
       .replace('#include <lights_physical_pars_fragment>', kk ? hairLights(0.8) : THREE.ShaderChunk.lights_physical_pars_fragment)
       .replace('#include <map_fragment>', /* glsl */ `
 vec4 st = texture2D( map, vMapUv );
@@ -162,13 +161,10 @@ hc = mix(hc, uGreyCol * (0.7 + 0.4 * st.r), gStep);
 // darker toward the roots
 hc *= ${(o.root ?? 0.7).toFixed(1)} + ${(1 - (o.root ?? 0.7)).toFixed(1)} * smoothstep(0.0, 0.35, vMapUv.y);
 diffuseColor.rgb = hc;
-diffuseColor.a = st.a;${o.coil !== undefined ? `
-// (f6) a coiled lock: the lighter colour on its outer turns (more on some strands than others), the tone from the geometry,
-// its inner face darker (the far side of the spring, seen between the turns)
-diffuseColor.rgb = mix(uCol, uTipCol, clamp(vTint.x * (0.55 + 0.75 * hsh) * (0.7 + 0.4 * st.r), 0.0, 1.0)) * (0.82 + 0.26 * st.r) * vTint.y * (gl_FrontFacing ? 1.0 : ${o.coil.toFixed(3)});` : ''}${o.even ? `
+diffuseColor.a = st.a;${o.even ? `
 // (cast r2) a feathered style's cards: the strands' tone evened out (dark strands between light ones aliased into stripes
 // down a tail) and the shade toward the roots lighter, so a card reads as the cap's hair
-diffuseColor.rgb = mix(uCol, uTipCol, uTip * (0.12 + ${(o.tipK ?? 0.25).toFixed(2)} * smoothstep(0.3, 0.95, vMapUv.y))) * (0.86 + 0.18 * st.r) * (0.88 + 0.12 * smoothstep(0.0, 0.35, vMapUv.y)) * ${(o.even ?? 1).toFixed(3)};` : ''}${sharp ? `
+diffuseColor.rgb = mix(uCol, uTipCol, uTip * (0.12 + 0.25 * smoothstep(0.3, 0.95, vMapUv.y))) * (0.86 + 0.18 * st.r) * (0.88 + 0.12 * smoothstep(0.0, 0.35, vMapUv.y)) * ${(o.even ?? 1).toFixed(3)};` : ''}${sharp ? `
 // (cast r2) alpha-to-coverage with the alpha sharpened to about one pixel (Golus): an anti-aliased cut, no coverage dither
 diffuseColor.a = (st.a - ${(o.alphaTest ?? 0.42).toFixed(3)}) / max(fwidth(st.a), 1e-4) + 0.5;` : ''}`)
       .replace('#include <lights_fragment_end>', o.even || o.sharp ? '#include <lights_fragment_end>\nreflectedLight.directSpecular = clamp(reflectedLight.directSpecular, 0.0, 8.0);   // (cast r2) never negative: on thin cards it went below zero and drew them black' : '#include <lights_fragment_end>')
@@ -179,7 +175,7 @@ diffuseColor.a = (st.a - ${(o.alphaTest ?? 0.42).toFixed(3)}) / max(fwidth(st.a)
   vec3 t = ${o.along ? 'dpy * dux.x - dpx * duy.x' : 'dpx * duy.y - dpy * dux.y'};
   gHairT = normalize( t - normal * dot( t, normal ) + 1e-6 );
   gHairSpec = mix( vec3(1.0, 0.95, 0.9), diffuseColor.rgb * 3.0, 0.55 ) * ${(o.sheen ?? 1).toFixed(3)};
-  gHairShift = uShift;${o.coil !== undefined ? '\n  gHairS2 = 0.35;   // (f6, coiled locks: the broad coloured lobe lit every turn of every coil at once, a tan glow over dark hair)' : ''}
+  gHairShift = uShift;
 }
 #include <lights_fragment_begin>`);
   };

@@ -106,7 +106,7 @@ export function buildPerson(o: PersonOptions): Person {
   const male = o.body.sex === 'm';
   const fh = o.look.facialHair;
   const beardAmt = !male ? 0 : fh === 'beard' || fh === 'fullBeard' ? 1 : fh === 'goatee' || fh === 'moustache' ? 0.9 : fh === 'stubble' ? Math.min(0.84, o.look.stubbleAmt ?? 0.75) : fh === 'lightStubble' ? 0.42 : 0.22 * (o.look.beardShadow ?? 1);
-  const skinLook = { tone: o.look.skin, lipstick: o.look.lipstick, blush: o.look.blush, beard: beardAmt, beardColor: o.look.hairColor, liner: o.look.liner, hairColor: o.look.hairColor, freckles: o.look.freckles, age: o.body.age, male, soft: o.look.softShade ?? 0, softHair: (() => { const sp = hairSpec(o.look.hair, male); return !!sp?.soft && (!sp.ring || !!sp.coils); })() };   // (f6: and under coiled locks)   // (cast fx5 r1: a feathered style's soft hairline on the skin)
+  const skinLook = { tone: o.look.skin, lipstick: o.look.lipstick, blush: o.look.blush, beard: beardAmt, beardColor: o.look.hairColor, liner: o.look.liner, hairColor: o.look.hairColor, freckles: o.look.freckles, age: o.body.age, male, soft: o.look.softShade ?? 0, softHair: (() => { const sp = hairSpec(o.look.hair, male); return !!sp?.soft && !sp.ring; })() };   // (cast fx5 r1: a feathered style's soft hairline on the skin)
   let bodyMat: SkinMaterial | null = null, faceMat: SkinMaterial | null = null;
   const mats: THREE.Material[] = [];
   const getBodyMat = () => (bodyMat ??= skinMaterial(skinLook, quality, 'body'));
@@ -215,22 +215,13 @@ export function buildPerson(o: PersonOptions): Person {
         // (and where the top stands outside the outer layer's own surface, inside its region, it is hidden: the tee's shoulders came through an open shirt's fronts beside the collar)
         const poke = !!o.look.cleanLod && over.g.kind !== 'suitJacket';
         const collarY = rig.joints[B.neck][1] - 0.08 * rig.s;
-        // (f6) but the top's own neck band stays, the two centimetres round the base of the neck at the front and the sides, where it lies
-        // under the shirt's surface: it is what shows between the neck and the collar's band. Cut away with the rest, it left the
-        // inside of the shirt's shoulder showing there, in shade: a black wedge at each inner corner of the collar
-        const nkR = rig.limb.neckR + 0.024 * rig.ws, nkZ = rig.limb.neckBase[2] + 0.004 * rig.s;
-        const nearNeck = (v: number) => poke && !!over.g.open && P[v * 3 + 1] > collarY && P[v * 3 + 2] > nkZ - 0.025 * rig.s && Math.hypot(P[v * 3], P[v * 3 + 2] - nkZ) < nkR;
-        for (let v = 0; v < nv; v++) { const kv = over.keep(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]), nk = nearNeck(v); gone[v] = (kv < mIn && !nk) || (poke && kv < -0.0015 && (over.sdf.eval(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], null, 0) > -0.002 || (!!over.g.open && P[v * 3 + 1] > collarY && !nk))) ? 1 : 0; }   // (and round the collar, where the collar's leaves lie over the fronts, nothing of the top inside the shirt's region shows)
+        for (let v = 0; v < nv; v++) { const kv = over.keep(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); gone[v] = kv < mIn || (poke && kv < -0.0015 && (over.sdf.eval(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], null, 0) > -0.002 || (!!over.g.open && P[v * 3 + 1] > collarY))) ? 1 : 0; }   // (and round the collar, where the collar's leaves lie over the fronts, nothing of the top inside the shirt's region shows)
         idx = dropTris(idx, gone);
       }
     }
     const geo = buildGeometry(P, NR, idx, si, sw, { aCloth: { a: aCloth, n: 4 }, aFold: { a: aFold, n: 4 } });
     const sole = lightSole(gb.g.kind) ? (gb.g.accent ?? 0xf2f2f0) : new THREE.Color(gb.g.color).multiplyScalar(0.55).getHex();
-    // (f6) a shirt worn open over a top (the cast's overshirts): its inner face is the shirt's own cloth, drawn at 1.15 of the outer
-    // face's tone without the baked shade (it is in the collar's and the chin's shadow already). At the usual 0.3 (a lining in
-    // the dark) the inside of the shirt's back, seen from the front between the neck, the top's shoulder and the collar's leaf,
-    // was a black wedge at each inner corner of the collar
-    const mat = clothMaterial(gb.g.color, gb.g.fabric, quality, isShoe(gb.g.kind) ? sole : (gb.g.accent ?? gb.g.color), gb.g.kind === 'overshirt' && gb.g.open && o.look.cleanLod ? 1.15 : undefined);
+    const mat = clothMaterial(gb.g.color, gb.g.fabric, quality, isShoe(gb.g.kind) ? sole : (gb.g.accent ?? gb.g.color));
     mats.push(mat);
     const m = new THREE.SkinnedMesh(geo.geo, mat);
     m.name = 'cloth-' + gb.g.kind;
@@ -301,7 +292,7 @@ export function buildPerson(o: PersonOptions): Person {
     }
     const geo = buildGeometry(cl.pos, cl.nrm, cl.idx, si, sw, capAttr);
     // (a feathered edge: the cap dissolves into strands over the last centimetre above its hairline, not over 3 mm)
-    if (hb.sp.soft) { const e = geo.geo.getAttribute('aEdge') as THREE.BufferAttribute, P = geo.geo.getAttribute('position') as THREE.BufferAttribute; const A = geo.geo.getAttribute('aAo') as THREE.BufferAttribute; for (let v = 0; v < e.count; v++) { let se = hb.sdf.softEdge(P.getX(v), P.getY(v), P.getZ(v), hb.sp.coils ? 0.013 : hb.sp.ring ? 0.028 : 0.018);   // (f6, coiled locks: a shorter ramp; the locks hang over the edge and the skin carries the soft hairline)
+    if (hb.sp.soft) { const e = geo.geo.getAttribute('aEdge') as THREE.BufferAttribute, P = geo.geo.getAttribute('position') as THREE.BufferAttribute; const A = geo.geo.getAttribute('aAo') as THREE.BufferAttribute; for (let v = 0; v < e.count; v++) { let se = hb.sdf.softEdge(P.getX(v), P.getY(v), P.getZ(v), hb.sp.ring ? 0.028 : 0.018);
       // (flowing hair: feathered across the forehead only. Beside the temples the hair stands off the head, and a feathered cut there let the background through in holes)
       const sideK = hb.sp.flowing ? smooth(0.04, 0.058, Math.abs(hf.toLocal([P.getX(v), P.getY(v), P.getZ(v)])[0])) : 0; se = Math.max(se, sideK);
       e.setX(v, Math.max(Math.min(e.getX(v), se), 0.8 * sideK)); if (!hb.sp.ring) A.setX(v, Math.min(A.getX(v), 0.999) + 2 * Math.round(se * 100)); } }   // (repair: the hairline's own ramp rides in the occlusion attribute's whole part, as the curls' tips do, so the ends of hanging hair and tails keep the hair's colour)
@@ -325,11 +316,8 @@ export function buildPerson(o: PersonOptions): Person {
     const cw = hairWeights(hb, cards.pos);
     cg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(cw.si, 4));
     cg.setAttribute('skinWeight', new THREE.BufferAttribute(cw.sw, 4));
-    // (f6, coiled locks) the lighter colour's share and the tone, a vertex
-    const cardT = (cards as { tint?: Float32Array }).tint;
-    if (cardT) cg.setAttribute('aTint', new THREE.BufferAttribute(cardT, 2));
     const cmat = hb.sp.wavy ? cardMaterial(o.look.hairColor, hairTexture('lock'), quality, { grey: o.look.grey, kk: true, alphaTest: 0.36, sheen: 1.2, tips: o.look.hairTips != null ? new THREE.Color(o.look.hairColor).lerp(new THREE.Color(o.look.hairTips), 0.55).getHex() : null, along: true, root: 0.8 })
-      : cardMaterial(o.look.hairColor, hairTexture(hb.sp.tex), quality, { grey: o.look.grey, kk: true, alphaTest: 0.4, sheen: hb.sp.tex === 'curl' ? 0.3 : hb.sp.soft && !hb.sp.ring ? 0.6 : 1, tips: o.look.hairTips ?? null, sharp: !!hb.sp.soft, even: hb.sp.layers ? 1.5 : undefined, tipK: hb.sp.layers ? 0.06 : undefined, coil: cardT ? 0.7 : undefined });   // (f6, layered locks: hardly lighter at their ends; in the light past the fall's side ends they were tan patches)   // (cast r2, the feathered styles: an anti-aliased cut with no coverage dither, an even tone and a softer sheen; the bright stripes down Jas's tail and the speckle over Chad's forehead by day. Was sheen 1.3)
+      : cardMaterial(o.look.hairColor, hairTexture(hb.sp.tex), quality, { grey: o.look.grey, kk: true, alphaTest: 0.4, sheen: hb.sp.tex === 'curl' ? 0.3 : hb.sp.soft && !hb.sp.ring ? 0.6 : 1, tips: o.look.hairTips ?? null, sharp: !!hb.sp.soft, even: hb.sp.layers ? 1.5 : undefined });   // (cast r2, the feathered styles: an anti-aliased cut with no coverage dither, an even tone and a softer sheen; the bright stripes down Jas's tail and the speckle over Chad's forehead by day. Was sheen 1.3)
     mats.push(cmat);
     const cm = new THREE.SkinnedMesh(cg, cmat);
     cm.name = 'hair-cards';
