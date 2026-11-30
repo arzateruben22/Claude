@@ -41,8 +41,9 @@ await check('the store is a "coming soon" preview: no Buy, no card form, no test
     return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', buy: [...p.querySelectorAll('button')].filter((b) => /^(Buy|Join|Choose an amount)/.test(b.textContent.trim())).length,
       soon: p.querySelectorAll('.store-soon').length, test: /4242|Test mode/.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
-  expect(/Coming soon/.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
-  await page.keyboard.press('Escape');
+  expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
+  await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.waitForSelector('.store-panel', { state: 'detached' });
   return `${r.soon} items coming soon, 0 Buy buttons`;
 });
 await check('no TEST switch or TEST unlock for the character pack', async () => {
