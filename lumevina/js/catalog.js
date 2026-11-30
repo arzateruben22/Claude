@@ -106,8 +106,8 @@
     P(GM, "Revitalizing Essence with NAD+", 50, 0, "Serums", { inv: "Revitalizing Essence NAD+", slug: "revitalizing-essence-nadplus", photo: "img/products/glymed-plus-revitalizing-essence-nad.webp", size: "1.35 oz / 40 ml", about: "Part of the GlyMed Plus Elite line; step 2 of its routine: treat." }),
     P(GM, "Skin Recovery Mist", 46, 0, "Toners & mists", { photo: "img/products/glymed-plus-skin-recovery-mist.webp", size: "4 fl oz / 118 ml", about: "Step 2 of the GlyMed Plus routine: treat." }),
     P(GM, "Vitamin C Cleanser", 47, 0, "Cleansers", { photo: "img/products/glymed-plus-vitamin-c-cleanser.webp", size: "6.75 fl oz / 200 ml", about: "Step 1 of the GlyMed Plus routine: cleanse." }),
-    P(GM, "Fulvic Elixir", 69, 0, "More", { inv: "FULVIC ELIXIR", slug: "fulvic-elixir" }),
-    P(GM, "Hydrating Lip Balm", 17, 0, "More", { inv: "HYDRATING LIP BALM", slug: "hydrating-lip-balm" }),
+    P(GM, "Fulvic Elixir", 69, 0, "More", { inv: "FULVIC ELIXIR", slug: "fulvic-elixir", photo: "img/products/glymed-plus-restoring-fulvic-elixir.webp" }),
+    P(GM, "Hydrating Lip Balm", 17, 0, "More", { inv: "HYDRATING LIP BALM", slug: "hydrating-lip-balm", photo: "img/products/glymed-plus-hydrating-lip-balm.webp" }),
     P(GM, "Mega Cream Cleanser", 43, 0, "Cleansers", { inv: "MEGA CREAM CLEANSER", slug: "mega-cream-cleanser", photo: "img/products/glymed-plus-mega-cream-cleanser.webp", size: "6.75 fl oz / 200 ml", about: "Step 1 of the GlyMed Plus routine: cleanse." }),
     /* from her Nov 20 inventory: name, brand, price and count only (no photo, size or label facts yet) */
 

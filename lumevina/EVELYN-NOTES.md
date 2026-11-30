@@ -907,3 +907,5 @@ Nov 29: the Circadia Lip Renewing Hydrator - Hibiscus now shows three photos on 
 Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients picture, on its page. It is Factor Five's own image, so it carries their wording (for example "supports the appearance of stronger, thicker lashes" and "hypoallergenic, dermatologist tested"); Evelyn should be happy with that wording before launch. The small pictures now sit under the photo, so they never cover its text.
 
 - 2026-11-30: Factor Five Lash/Brow Growth Serum now has its product photo plus the ingredients infographic as a second photo. The infographic carries Factor Five's own wording (e.g. "supports the appearance of stronger, thicker lashes", "prostaglandin-free · hypoallergenic · dermatologist tested"), so Evelyn should approve it before launch.
+
+- 2026-11-30: Added product photos for GlyMed Plus Restoring Fulvic Elixir and Hydrating Lip Balm (both still out of stock).
