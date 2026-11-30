@@ -122,7 +122,7 @@
     /* ── Brands new to the shelf on her Nov 20 inventory (name, brand, price and count only; no photo, size or
        label facts yet). Names the screenshots cut off stay as drafts ("…"): clients don't see them until she
        confirms the full name. ── */
-    P(FF, "Eye/Lash Cream", 120, 5, "Eye care", { inv: "Eye/Lash Cream", slug: "eye-lash-cream", photo: "img/products/factor-five-eye-lash-cream.webp", about: "Eye and lash cream with human stem cell factors." }),
+    P(FF, "Eye/Lash Cream", 120, 5, "Eye care", { inv: "Eye/Lash Cream", slug: "eye-lash-cream", photo: "img/products/factor-five-eye-lash-cream.webp", photos: ["img/products/factor-five-eye-lash-cream-2.webp"], about: "Eye and lash cream with human stem cell factors." }),
     P(FF, "Lash/Brow Growth Serum", 79, 2, "Serums", { inv: "LASH/BROW GROWTH SERUM", slug: "lash-brow-growth-serum" }),
     P(KX, "All Day Glow Vitamin Ser…", 41, 0, "More", { draft: true, inv: "ALL DAY GLOW VITAMIN SER…", slug: "all-day-glow-vitamin-ser" }),
     P(KX, "CICA Home Care Sheet Ma…", 60, 4, "More", { draft: true, inv: "CICA HOME CARE SHEET MA…", slug: "cica-home-care-sheet-ma" }),

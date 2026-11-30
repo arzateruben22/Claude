@@ -187,7 +187,7 @@
         tb.setAttribute("aria-label", "Photo " + (i + 1) + " of " + more.length); tb.setAttribute("aria-pressed", String(i === 0));
         var ti = el("img"); ti.src = src; ti.alt = ""; ti.width = 56; ti.height = 56; tb.appendChild(ti);
         tb.addEventListener("click", function () {
-          bigImg.src = src;
+          bigImg.src = src; big.classList.toggle("pd-alt", i > 0);   /* the brand tag would sit on the text of an infographic */
           [].forEach.call(strip.children, function (x) { x.setAttribute("aria-pressed", String(x === tb)); });
         });
         strip.appendChild(tb);
