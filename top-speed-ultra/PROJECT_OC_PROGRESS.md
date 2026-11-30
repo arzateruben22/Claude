@@ -69,7 +69,16 @@ frames and sheets in `control/hypercar/phase4/proof/`)
   asset: the flag changes nothing) and on the build with the probe asset (tier 2 inside its budget, wheels and lamps
   driven); the second one's expectation of a blank cluster is now a live one.
 - `npx tsc --noEmit -p .` clean, `npm run build` clean.
-- `npm test -- --only=boot,render,phone` on the merged build: running when this was committed; the result is in the line added under this one.
+- `npm test -- --only=boot,render,phone` on the merged build (the default build, no GLB asset in it): boot 18/18, render 26/26 over its
+  two groups (the new cabin check and the GLB car's two among them), phone 36/37 on a clean run of the group, the
+  one failure the known "sleeves from the seat on a phone" (straight R: detail 2.26; full lock R: luminance spread 25,
+  detail 2.18).
+  - The first run of the three groups read 75/81. Besides the sleeves, the phone group's cluster check failed on "the
+    cluster redrew with nothing changing (87,63 -> 87,64)", and four checks after it failed on what it left behind (a
+    paused drive with a route on: Go To's two, the compass, the sky camera). That check counted redraws 3 frames after
+    pausing, and the hypercar's console screen takes one last sample of its speed trace up to a second after the car
+    stops: a race in the check, in code this work did not change (the trace's logic was moved, not edited). Run again
+    whole, the group passed all of them; the check now waits out that second before it counts, and passes alone.
 
 **Not measured:** a real phone (frame rate with the cabin, upload hitches); the High canvas sizes' cost; the phone memory
 sequence with the cabin's liner (one more draw call from the seat, no new buffers or textures beyond 0.7 MB of
