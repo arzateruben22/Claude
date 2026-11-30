@@ -106,7 +106,7 @@ export function buildPerson(o: PersonOptions): Person {
   const male = o.body.sex === 'm';
   const fh = o.look.facialHair;
   const beardAmt = !male ? 0 : fh === 'beard' || fh === 'fullBeard' ? 1 : fh === 'goatee' || fh === 'moustache' ? 0.9 : fh === 'stubble' ? Math.min(0.84, o.look.stubbleAmt ?? 0.75) : fh === 'lightStubble' ? 0.42 : 0.22 * (o.look.beardShadow ?? 1);
-  const skinLook = { tone: o.look.skin, lipstick: o.look.lipstick, blush: o.look.blush, beard: beardAmt, beardColor: o.look.hairColor, liner: o.look.liner, hairColor: o.look.hairColor, freckles: o.look.freckles, age: o.body.age, male, soft: o.look.softShade ?? 0, softHair: (() => { const sp = hairSpec(o.look.hair, male); return !!sp?.soft && !sp.ring; })() };   // (cast fx5 r1: a feathered style's soft hairline on the skin)
+  const skinLook = { tone: o.look.skin, lipstick: o.look.lipstick, blush: o.look.blush, beard: beardAmt, beardColor: o.look.hairColor, liner: o.look.liner, hairColor: o.look.hairColor, freckles: o.look.freckles, age: o.body.age, male, soft: o.look.softShade ?? 0, stub: o.look.stubbleShade ?? 0, softHair: (() => { const sp = hairSpec(o.look.hair, male); return !!sp?.soft && !sp.ring; })() };   // (cast fx5 r1: a feathered style's soft hairline on the skin)
   let bodyMat: SkinMaterial | null = null, faceMat: SkinMaterial | null = null;
   const mats: THREE.Material[] = [];
   const getBodyMat = () => (bodyMat ??= skinMaterial(skinLook, quality, 'body'));

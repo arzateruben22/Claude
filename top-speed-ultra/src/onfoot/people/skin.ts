@@ -64,6 +64,8 @@ export function sssLights() {
 export interface SkinLook {
   tone: number; lipstick: number | null; blush: number; beard: number; beardColor: number; liner: number;
   hairColor: number; freckles: number; age: number; male: boolean; tattooInk?: number;
+  /** (2026-11-30) Look.stubbleShade; unset: 0, as before */
+  stub?: number;
   /** (graphics pass) Look.softShade; unset: 0, as before */
   soft?: number;
   /** (cast fx5 r1) a feathered hair style (HairSpec.soft, not ringlets): the skin's hairline is a smooth gradient; unset: as before */
@@ -88,7 +90,7 @@ export function skinMaterial(o: SkinLook, quality: Quality, detail: 'face' | 'bo
   const u: Record<string, THREE.IUniform> = {
     uTone: { value: new THREE.Color(o.tone) }, uDark: { value: darkness(o.tone) },
     uLip: { value: new THREE.Color(o.lipstick ?? 0x000000) }, uLipAmt: { value: o.lipstick === null ? 0 : 1 },
-    uBlush: { value: o.blush }, uBeard: { value: o.beard }, uBeardCol: { value: new THREE.Color(o.beardColor) },
+    uBlush: { value: o.blush }, uBeard: { value: o.beard }, uBeardCol: { value: new THREE.Color(o.beardColor) }, uStub: { value: o.stub ?? 0 },
     uLiner: { value: o.liner }, uHair: { value: new THREE.Color(o.hairColor) }, uFreckles: { value: o.freckles },
     uAge: { value: THREE.MathUtils.clamp((o.age - 25) / 50, 0, 1) }, uMale: { value: o.male ? 1 : 0 },
     uInk: { value: new THREE.Color(o.tattooInk ?? 0x1a2230) },
@@ -124,7 +126,7 @@ vExpr = vec4(morphTargetInfluences[${MI.smileL}], morphTargetInfluences[${MI.smi
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', /* glsl */ `#include <common>
 varying vec3 vRest; varying vec4 vSkin; varying vec4 vFace; varying vec4 vMisc; varying vec4 vExpr;
-uniform vec3 uTone; uniform float uDark; uniform vec3 uLip; uniform float uLipAmt; uniform float uBlush; uniform float uBeard; uniform vec3 uBeardCol;
+uniform vec3 uTone; uniform float uDark; uniform vec3 uLip; uniform float uLipAmt; uniform float uBlush; uniform float uBeard; uniform vec3 uBeardCol; uniform float uStub;
 uniform float uLiner; uniform vec3 uHair; uniform float uFreckles; uniform float uAge; uniform float uMale; uniform vec3 uInk;
 uniform vec3 uHeadO; uniform vec3 uHeadS; uniform vec4 uLipP; uniform vec4 uFaceP; uniform vec4 uEyeP; uniform float uSoft; uniform float uSoftHair;
 ${NOISE}`)
@@ -224,7 +226,7 @@ float stub = 0.0;
 if (beard * uBeard > 0.001) {   // (women and the skin outside the beard's mask skip the cell search)
   vec2 sc = cells(hp * 2.2);
   float dots = smoothstep(0.32, 0.1, sc.x);
-  stub = beard * uBeard * (0.45 + 0.55 * dots * mid);
+  stub = beard * uBeard * (0.45 + uStub + 0.55 * dots * mid);   // (uStub: Look.stubbleShade, 0 for everyone but Chad)
   // under a beard, goatee or moustache (strand cards over it) the base is full and nearer the hair's own colour, so the
   // hair reads as one dense mass between the cards instead of as dark tufts on skin. Its edge keeps the mask's soft
   // few-mm ramp, broken up by noise (3 mm patches drawn out along the hair's fall, finer ones where they resolve), so it

@@ -159,6 +159,12 @@ async function main() {
     if (q.get('grey')) o.look = { ...o.look, grey: Number(q.get('grey')) };
     if (q.get('fh')) o.look = { ...o.look, facialHair: q.get('fh') as typeof o.look.facialHair };
     if (q.get('hair')) o.look = { ...o.look, hair: q.get('hair') as typeof o.look.hair };
+    // (2026-11-30) &face=jaw:1.05,width:1.0 and &look=skin:0xc08a66,stubbleAmt:0.84 and &body=shoulders:1.6 try other
+    // numbers on the same character without touching the catalog (the likeness passes' quick comparisons)
+    const over = (k: string) => Object.fromEntries((q.get(k) ?? '').split(',').filter(Boolean).map((kv) => { const [n, v] = kv.split(':'); return [n, v === 'null' ? null : Number(v)]; }));
+    if (q.get('face')) o.face = { ...o.face, ...over('face') };
+    if (q.get('look')) o.look = { ...o.look, ...over('look') };
+    if (q.get('body')) o.body = { ...o.body, ...over('body') };
     if (q.get('glb') === '1') {
       glbChoice = glbTierFor((q.get('tier') ?? 'ultra') as 'low' | 'hd' | 'ultra', q.get('phone') === '1');
       await preloadCastGlb(o, glbChoice);

@@ -4,6 +4,27 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: the in-game Chad toward the photos: curls, tanned skin, stubble, a narrower jaw (owner: "Chad still needs to keep looking closer")
+
+Branch `claude/chad-3d`, not published. The code-built Chad (`src/onfoot/cast.ts`), the one the owner chose to keep.
+Photo / before / now: `control/chad/OC_Chad_Development/04_Output/likeness/codebuilt_before_after.jpg`; the changes,
+the four variants tried and what is still different: `04_Output/06_Likeness_CodeBuilt.md`. Closer, not a match: he
+reads as the same kind of man as the photos now, not as the same face.
+- Hair `sweptWavy` to the builder's `curlsMedium` (the largest gain), darker brown; skin `0xd6a886` to `0xb5846a`; the
+  jaw inside the cheekbones (jaw 1.2 to 1.13, jawSquare 0.8 to 0.4, jawSoft 1); narrower hooded eyes under thicker
+  brows; a stronger nose; fuller lips.
+- New optional `Look.stubbleShade` (a soft shadow under the stubble's dots; 0 for everyone else, so no other face
+  changes).
+- The cast test page and `tests/cast-shoot.mjs` take face, look and body numbers on the command line, for the next
+  pass's comparisons.
+- Measured on a phone: close-up 84,601 triangles (limit 90,000), patio 13,588, far 2,246.
+Verified: `npx tsc --noEmit -p .` clean, `npm run build` clean, `npm test -- --only=cast-pack` 9/9 (chad
+2,246 / 13,588 / 84,601 triangles at the far, patio and close-up levels, 21 calls). Not run: the venues with the new
+look (`cast-pack-venues`), a real phone.
+Still different, in order of payoff: the curls (tight springs, thin edge, no height, ears covered), the eye region
+(brows too high, doll-like eyes), the jacket's boxy shoulders against a small head, thin pale lips. The first two are
+builder geometry (queued for Fable); the body and lips are catalog numbers (Opus queue).
+
 ## 2026-11-30: OC Chad as a GLB character: skeleton, skin weights, a shared GLB loader, behind a flag (Fable prompt K)
 
 Branch `claude/chad-3d`, not published; the default build is unchanged in behaviour and carries none of this. **Read

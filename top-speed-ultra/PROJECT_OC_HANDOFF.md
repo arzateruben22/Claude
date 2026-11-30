@@ -849,6 +849,29 @@ a flag. Fable prompt K's work is logged in `PROJECT_OC_PROGRESS.md` (2026-11-30)
 for the hypercar), and a GLB character path that is off by default and falls back to the code-built Chad. No Mixamo
 or any other upload was made.
 
+**A0. Done 2026-11-30, and what follows from it.** The owner then said "Chad still needs to keep looking closer", so
+the in-game Chad had a likeness pass: curls, tanned skin, a stubble shadow, a jaw inside the cheekbones, hooded eyes
+(`04_Output/06_Likeness_CodeBuilt.md`, `likeness/codebuilt_before_after.jpg`). Closer, not a match. Next, in order:
+- **Opus:** the body against the full-body photo (`body.shoulders` is 2.4: the jacket's shoulders are wide and boxy
+  and the head looks small on them), then fuller, darker lips. Compare with `node tests/cast-shoot.mjs chad
+  --views=front,side,head,headThree,headSide --body=shoulders:1.6 --face=lipLower:1.4` before editing the catalog;
+  `npm test -- --only=cast-pack` after.
+- **Fable (builder geometry; ready-to-paste):**
+
+```
+Fable prompt. Project OC, top-speed-ultra/, branch claude/chad-3d (never main). The in-game Chad's hair and eye
+region toward the owner's photos. Read CLAUDE.md, control/chad/OC_Chad_Development/04_Output/06_Likeness_CodeBuilt.md
+(what was done and what is still different), src/onfoot/cast.ts (chad), src/onfoot/people/hair.ts (curlsMedium:
+ring, ringlets, fringe), face.ts and head.ts (brows, lids). Fable's job: (1) curls like the photos: bigger, softer
+curls, more height on top, a full edge that is not see-through, the ears and their studs showing, inside the phone
+budget (close-up 90,000 triangles; he is at 84,601); (2) the eye region: brows lower over the eyes, an upper-lid
+fold with its shadow, a smaller iris, as optional numbers that leave every other face as it is. Compare at each step
+with node tests/cast-shoot.mjs chad --views=head,headThree,headSide (it takes --face= --look= --hair=) beside
+02_Original_References. Proof: a photo / before / now sheet, npm run build && npm test -- --only=cast-pack. Never
+claim a likeness that isn't there. STOP RULE: when done, or the rest is routine: log in PROJECT_OC_PROGRESS.md, queue
+the rest under "Opus queue", say "Fable part done: switch back to Opus 5.5 (new chat)", and stop.
+```
+
 **A. What the decision asks for next (Opus-class unless marked):**
 
 1. **Black square sunglasses on the code-built Chad**, as an accessory. The builder already has glasses
