@@ -354,6 +354,9 @@ in PROJECT_OC_PROGRESS.md, put the remaining steps under "Opus queue" in PROJECT
 
 #### Fable prompt C: the hypercar cockpit, live displays and seat camera
 
+Run it after the Opus queue's "OC Hypercar GLB" (the bake and the canopy trim panel). The GLB car ships whole, after
+this prompt, not as a hybrid with the code-built cabin (PROJECT_OC_DECISIONS.md, 2026-11-30).
+
 ```
 Project OC, top-speed-ultra/, branch claude/hypercar-3d. Read CLAUDE.md and control/hypercar/phase4/README.md (the
 cockpit's leftovers list) and phase3/README.md. Prerequisite: Fable prompt H's loader path exists, or design this to
@@ -979,6 +982,11 @@ control/hypercar/source/OC_Hypercar_Master.blend or any phase's .blend; work on 
 usage; times in Pacific), PROJECT_OC_HYPERCAR.md section 13 and control/hypercar/phase5/README.md. The GLB car's
 runtime is done (src/game/vehicle/car3d/, flag ?car3d=1, off by default); do the routine rest, in this order, one
 reviewer and one repair at most:
+0. The decisions are made (PROJECT_OC_DECISIONS.md, 2026-11-30): don't ask the owner again. Apply the third: in
+   src/game/vehicle/car3d/budget.ts make car3dTier return null for Retro Low and standard Low (Game already reads null
+   as "the code-built car"); in tests/regression.mjs's second GLB check, set quality medium / style standard before
+   the flag goes on so tier 1 is worn; in tests/gpu-mem-car.mjs the Retro Low steps expect the code-built car (not
+   worn) and the Ultra step the GLB car. Export and pack tiers 0 and 1 only from here on.
 1. Suite, default build (no public/car3d): npm run build && npm test -- --only=boot,render,phone. The two new render
    checks ("the GLB car ...") must pass; compare the rest with the last logged run (the known sleeve check).
 2. The bake (section 13.5 steps 3-4), replacing probe_body_textures in control/hypercar/phase5/scripts/export_glb.py:
@@ -986,7 +994,10 @@ reviewer and one repair at most:
    PNG) with the paint mask in its alpha, INVERTED (1 keeps the baked colour, 0 is paint); ORM (JPEG) and tangent
    normals for tiers 0 and 1; box-projected UVs and the two tiling images for carbon and hex on the modeled parts.
    Add the pinhole guard (the Phase 3 collision hull scaled 0.97, matte black, joined into OC_Static). Merge the
-   cabin's flat materials: 62 draw calls today, aim for 45 or fewer on tiers 1 and 2.
+   cabin's flat materials: 62 draw calls today, aim for 45 or fewer on tier 1.
+   Also a trim panel inside the cabin over the A-pillars and the windscreen header (black, scripted like the Phase 4
+   parts, on a copy), so the TRELLIS frame's crumpled inner side isn't seen from the eye; render from the eye before
+   and after, and flag it if it doesn't cover.
 3. Renders, 960x540 EEVEE, each tier beside Phase 4 and the owner's references (control/hypercar/owner-ref-*), back
    faces shown, looking for holes in the shell. Judge them; don't claim a match that isn't there.
 4. node control/hypercar/phase5/scripts/pack.mjs <export> control/hypercar/phase5/out; copy the tiers and manifest to
@@ -998,8 +1009,9 @@ reviewer and one repair at most:
    the GLB (?car3d=1), set beside the owner's references. tests/gpu-mem-car.mjs --shots writes them to tests/out/.
 7. One load of the artifact page with ?car3d=1 and report window.__game.car3d (state and why): it shows whether the
    viewer lets WebAssembly compile. If not, say so; the code-built car is what plays there.
-Log results in PROJECT_OC_PROGRESS.md and the phase5 README. Then ask the owner the three decisions in section 13.7
-(ship it in the page, the seat view, Retro Low). Free tools only. Don't touch the physics.
+Log results in PROJECT_OC_PROGRESS.md and the phase5 README. Don't commit public/car3d and don't publish the asset to
+the main link: once step 5 passes, publish that build to a test link for the owner's phone and say so. Next after this
+is Fable prompt C (displays, seat camera), then the owner's look. Free tools only. Don't touch the physics.
 ```
 
 Known at hand-off: the seat view shows the canopy frame's crumpled inner side (Phase 4's leftover; needs a trim panel
