@@ -919,3 +919,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: Gift certificates moved to their own section right after About. The choices are now her three facials (New Clients Start Here $220, Lumevina Custom Facial $200, Ageless Grace Facial $240, each a certificate for that treatment) and one Custom amount button ($25 to $1,000, toward any treatment). The fixed $50/$100/$200/$400 buttons are gone. Flash openings are now just 10% off for the time she picks, with no free add-on.
 
 - 2026-11-30: Dermathod Priming Peel Booster ($50, 3 in stock) is now live with three swipeable photos. The product name on the page is "Dermathod Priming Peel Booster"; the "30 individual pads" and "PHA & LHA peeling pads" lines come from the box and sachet in the photos.
+
+- 2026-11-30: KrX Cica Home Care Masks ($60, 4 in stock) is now live with its photo. "30 sheets · 300 ml essence" is read off the tub label.

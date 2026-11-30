@@ -125,7 +125,7 @@
     P(FF, "Eye/Lash Cream", 120, 5, "Eye care", { inv: "Eye/Lash Cream", slug: "eye-lash-cream", photo: "img/products/factor-five-eye-lash-cream.webp", photos: ["img/products/factor-five-eye-lash-cream-2.webp"], about: "Eye and lash cream with human stem cell factors." }),
     P(FF, "Lash/Brow Growth Serum", 79, 2, "Serums", { inv: "LASH/BROW GROWTH SERUM", slug: "lash-brow-growth-serum", photo: "img/products/factor-five-lash-brow-growth-serum.webp", photos: ["img/products/factor-five-lash-brow-growth-serum-2.webp"], about: "Growth serum with human stem cell factors." }),
     P(KX, "All Day Glow Vitamin Ser…", 41, 0, "More", { draft: true, inv: "ALL DAY GLOW VITAMIN SER…", slug: "all-day-glow-vitamin-ser" }),
-    P(KX, "CICA Home Care Sheet Ma…", 60, 4, "More", { draft: true, inv: "CICA HOME CARE SHEET MA…", slug: "cica-home-care-sheet-ma" }),
+    P(KX, "KrX Cica Home Care Masks", 60, 4, "More", { inv: "CICA HOME CARE SHEET MA…", slug: "cica-home-care-sheet-ma", photo: "img/products/krx-cica-home-care-masks.webp", size: "30 sheets · 300 ml essence" }),
     P(DM, "Dermathod Med Shield E…", 64, 5, "More", { draft: true, inv: "DERMATHOD MED SHIELD E…", slug: "med-shield-e" }),
     P(DM, "Dermathod Priming Peel Booster", 50, 3, "More", { inv: "DERMATHOD PRIMING PEEL…", slug: "priming-peel", photo: "img/products/dermathod-priming-peel-booster.webp", photos: ["img/products/dermathod-priming-peel-booster-2.webp", "img/products/dermathod-priming-peel-booster-3.webp"], size: "30 individual pads", about: "PHA & LHA peeling pads." }),
     P(SV, "SIV Biome Balancing Ser…", 79, 2, "More", { draft: true, inv: "SIV BIOME BALANCING SER…", slug: "biome-balancing-ser" }),
@@ -140,7 +140,7 @@
     asOf: "2026-11-28",
     /* the moment this count was entered: a count a browser saved before it is the previous recount and gives way to this
        one; one typed after it stands (js/inventory.js). Set it to now whenever the counts here change. */
-    countedAt: "2026-11-30T01:17:30Z",
+    countedAt: "2026-11-30T01:18:15Z",
     brands: [FR, GM, MX, CI, FF, KX, DM, SV],
     /* in routine order: cleanse, tone, treat, moisturize, protect */
     categories: ["Cleansers", "Toners & mists", "Serums", "Acne & spot care", "Moisturizers", "Eye care", "Sun care", "Masks", "Supplements", "More"],
