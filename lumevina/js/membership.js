@@ -9,7 +9,7 @@
  *   Glow          $175/mo  the Lumevina Custom Facial or the Monthly Acne
  *                          Treatment ($200 booked on its own: saves $25)
  *   Glow Premium  $240/mo  the Glow Premium Facial: a fully customized 90-minute
- *                          facial, its upgrades included ($290 on its own: saves $50),
+ *                          facial, its upgrades included ($310 on its own: saves $70),
  *                          and a skincare welcome gift Evelyn hand-picks, given at
  *                          the first Premium facial (record.gift: "owed" → "given")
  *   (Nov 30 2026: Glow Premium replaces Ageless; its plan id stays "ageless" so
@@ -88,7 +88,7 @@
               "No booking deposits for eligible appointments: your card on file holds your booking",
               "A personalized home skincare routine from Evelyn, refreshed each season",
               "Priority skincare support with a personal reply from Evelyn within 24 hours"] },
-    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 290, retail: 0.10, extras: 0, gift: true,
+    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 310, retail: 0.10, extras: 0, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",

@@ -1010,3 +1010,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - **Welcome gift:** set up when someone joins Glow Premium; in the dashboard's Members list it shows "Welcome gift to give · mark given" until she hands it over (she can note which product).
 - **To check:** Glow Premium's card doesn't list the 15% off add-ons (its upgrades are included), so the 15% now applies to Glow members only, as the copy reads. Say if Premium should keep it too. Premium's shelf discount is 10% (Ageless had 15%), as in the shared perks.
 - The plan's internal id stays "ageless" so existing members, Stripe subscriptions and the database keep working; clients only ever see "Glow Premium".
+
+- Correction (Ruben): the Glow Premium Facial is normally **$310**, not $290, so Glow Premium saves **$70** a visit. Updated on the card, the menu, the gift certificates, the chat and the server. (The Glow Premium Facial is also now giftable as a certificate, like the other facials on the gift list.)

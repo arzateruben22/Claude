@@ -16,7 +16,7 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
   "ageless-grace-facial": { name: "Ageless Grace Facial", price_cents: 24000, dur_min: 90, deposit_cents: 0, offered: true },
   "ageless-grace-dermaplaning": { name: "Ageless Grace Facial + Dermaplaning", price_cents: 28000, dur_min: 90, deposit_cents: 0, offered: true },
   "ageless-grace-peel": { name: "Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", price_cents: 31000, dur_min: 120, deposit_cents: 0, offered: true },
-  "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 29000, dur_min: 90, deposit_cents: 0, offered: true },
+  "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 31000, dur_min: 90, deposit_cents: 0, offered: true },
   "after-hours-facial": { name: "After-Hours Add-On", price_cents: 5000, dur_min: 0, deposit_cents: 0, offered: false },
   "procell-microchanneling": { name: "Custom ProCell Microchanneling", price_cents: 35000, dur_min: 90, deposit_cents: 0, offered: true },
   "procell-acne-scars-1": { name: "Custom ProCell for Acne Scars · Option 1", price_cents: 45000, dur_min: 90, deposit_cents: 0, offered: true },
