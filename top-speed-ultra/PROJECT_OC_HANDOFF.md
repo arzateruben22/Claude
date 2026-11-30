@@ -305,6 +305,135 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### Fable prompts, 3D assets and chat (queued 2026-11-30 ~6:30 PM PT; one chat each, in this order)
+
+Every prompt below ends with the same **stop rule**. Fable is for the hard core only. When the task is complete, or
+as soon as the remaining work is routine (Opus-class: renders, screenshots, suite runs, UI, content, docs), or Fable
+isn't needed, the session:
+1. logs what it did in PROJECT_OC_PROGRESS.md;
+2. puts the remaining routine steps under "Opus queue" in this file;
+3. tells the owner in one line "Fable part done: switch this work back to Opus 5.5 (new chat)";
+4. **stops**. No further Fable turns, no Fable agents left running, no scheduled check-ins.
+
+#### Fable prompt H: OC Hypercar GLB in the game (Phases 5–6 core)
+
+```
+Project OC, top-speed-ultra/, branch claude/hypercar-3d (never main; never overwrite
+control/hypercar/source/OC_Hypercar_Master.blend; work on copies). Read CLAUDE.md (Lean usage, Model policy, triage;
+times in Pacific), control/hypercar/source/BRIEF.md, control/hypercar/audit-phase1/AUDIT.md and the READMEs in
+control/hypercar/phase2a, phase2b, phase3 and phase4. The current asset is control/hypercar/phase4/OC_Hypercar_P4.blend
+(about 252k tris; Blender front at -Y, Z up; root empty OC_Hypercar; wheel_XX_steer > wheel_XX_spin; calipers under
+the steer group; lights headL/headR/tailL/tailR/brakeGlow/sigL/sigR/reverse/drl; door hinges; eye, steer_column;
+collision_hull, 188 tris; collision_box 4.72 x 2.04 m; blank display slots display_cluster and display_centre). Today
+the game's hypercar is code-built (src/preview/car-body.ts, car-shape.ts, cockpit.ts, wheel-sport.ts; physics in
+src/game/cars.ts and PlayerCar.ts), and nothing in src/ loads a GLB.
+Fable's job, the design plus the hard code:
+(1) The phone/desktop budget: LOD0/1/2 triangle and texture targets for Ultra/HD/Low that fit tests/gpu-mem.mjs
+    (350 MB peak) with the world loaded. Decide whether the TRELLIS body is decimated or needs retopology (flag manual
+    work honestly).
+(2) The runtime path: GLTFLoader plus MeshoptDecoder (three 0.160.1) inlined into the single-file build
+    (dist/top-speed-ultra.html, dist/artifact.html) behind a flag. The code-built car stays the default and the
+    fallback. Cover caching and async load with no frame hitch.
+(3) Coupling without changing the physics: map the GLB nodes onto PlayerCar's own steer/spin groups, lamps
+    (sigL/sigR/reverse/brakeGlow lookups), eye and wheel angle. Turn the root 180° about Z at export (the game faces
+    -Z, Y up). The collision box equals cars.ts halfL 2.36 / halfW 1.02.
+(4) The export recipe: bake the procedural materials (texture-guided body paint, carbon box projection, hex mesh) to
+    glTF PBR textures, then gltfpack (free, npm) with meshopt.
+Write the design with numbers into PROJECT_OC_HYPERCAR.md, then implement (2) and (3) in code. Hand the bake, the LOD
+export scripts, renders, Playwright phone/desktop screenshots and suite runs to an 'opus' agent or the Opus queue.
+Proof: the gpu-mem run on the exported LODs; npm run build && npm test -- --only=boot,render,phone; before/after
+in-game screenshots against the owner's references. Free tools only; buy nothing.
+STOP RULE: when this is done, or the rest is routine (bake, renders, screenshots, suites) or Fable isn't needed: log
+in PROJECT_OC_PROGRESS.md, put the remaining steps under "Opus queue" in PROJECT_OC_HANDOFF.md, tell me in one line
+"Fable part done: switch back to Opus 5.5 (new chat)", and stop. No further Fable turns or agents.
+```
+
+#### Fable prompt C: the hypercar cockpit, live displays and seat camera
+
+```
+Project OC, top-speed-ultra/, branch claude/hypercar-3d. Read CLAUDE.md and control/hypercar/phase4/README.md (the
+cockpit's leftovers list) and phase3/README.md. Prerequisite: Fable prompt H's loader path exists, or design this to
+plug into it.
+Fable's job:
+(1) Live instruments with nothing baked. Draw the display_cluster (1024x320) and display_centre (512x768) slots as
+    CanvasTexture or render-target emissive maps from the existing instrument code (src/game/vehicle/Instruments.ts,
+    Cockpit.ts, the CockpitState feed: speed, rpm, gear, limiter, handling, tank, tcs/abs). Redraw only on change, at a
+    capped rate. Budget it on the phone.
+(2) The steering wheel: drive steer_column about its local Z with PlayerCar's drawn wheel angle (WHEEL_KNEE/WHEEL_MAX),
+    and the driver's hands on the new rim (src/preview/hands*.ts).
+(3) The seat camera: reconcile the GLB eye (0.30, -0.02, 0.955 in Blender, which is (-0.30, 0.955, -0.02) in game axes)
+    with car-shape's seatOffset/eyeNudge/seatPitchL. Decide between raising the cluster about 2 cm and the camera
+    nudge, so the cluster shows over the rim top as in owner-ref-2026-11-15/interior.png.
+(4) Occlusion and near-plane rules for the cabin: the crumpled TRELLIS canopy frame seen through the windscreen. Either
+    specify a black trim panel for an Opus agent to model, or flag it as manual modeling.
+Proof: Playwright seat-view screenshots at 393x852@3 and desktop against interior.png and wheel.png, the displays
+updating at speed, and npm test -- --only=boot,render,phone. Free tools only.
+STOP RULE: when this is done, or the rest is routine or Fable isn't needed: log in PROJECT_OC_PROGRESS.md, put the
+remaining steps under "Opus queue" in PROJECT_OC_HANDOFF.md, tell me in one line "Fable part done: switch back to
+Opus 5.5 (new chat)", and stop. No further Fable turns or agents.
+```
+
+#### Fable prompt K: OC Chad, a GLB character with rig and integration
+
+```
+Project OC, top-speed-ultra/, branch claude/chad-3d (never main). Read CLAUDE.md, then the whole of
+control/chad/OC_Chad_Development/CLAUDE.md and 04_Output/01_Audit.md (V2 chosen; the sunglasses are baked in with no
+eyes underneath; a fixed-eyewear variant comes first; glasses-off needs a new owner-generated head; the trouser
+blotches are in the base colour). Chad already exists as the code-built cast character 'chad'
+(src/onfoot/cast.ts, people builder src/onfoot/people/, 26-bone skeleton src/onfoot/people/skeleton.ts, clips
+src/onfoot/engine/sim/clips.ts and people/anim.ts). Never overwrite the input GLBs.
+Fable's job, the hard core only:
+(1) Skeleton design: a humanoid skeleton for the GLB that maps 1:1 onto the people builder's 26 bones, so the
+    existing idle/walk/sit/talk clips and the driving pose drive it. Write down the bone map and the A-pose/rest
+    rules.
+(2) Skinning and deformation: weights for a TRELLIS single-surface mesh (suit, shirt, skin and hair fused). Review
+    shoulders, elbows, fingers, hips, knees, neck, lapels and jacket hem, and specify fixes (corrective shapes, weight
+    smoothing, or flagged manual retopology).
+(3) Runtime: share Fable prompt H's GLTF and meshopt loader. Add a skinned GLB character path behind a flag, with the
+    code-built Chad as the default and fallback. Cover LOD selection (Ultra 60–100k, HD 20–35k, Low 5–10k tris, per
+    the pack's CLAUDE.md), caching, the phone memory budget, and the sunglasses as a separate mesh on the head bone.
+(4) Likeness honesty: check matched views against 02_Original_References. Recommend manual sculpting where scripting
+    can't reach the face, and never claim likeness that isn't there.
+Hand the texture fixes, procedural sunglasses, renders, test poses, exports and suite runs to an 'opus' agent or the
+Opus queue. No Mixamo or other uploads without the owner's approval. Free tools only.
+Proof: test-pose renders (T/A pose, walk, sit, driving) beside the references; the GLB loaded in the game behind the
+flag; npm test -- --only=boot,onfoot,phone. Log in PROJECT_OC_PROGRESS.md and 04_Output/.
+STOP RULE: when this is done, or the rest is routine or Fable isn't needed: log in PROJECT_OC_PROGRESS.md, put the
+remaining steps under "Opus queue" in PROJECT_OC_HANDOFF.md, tell me in one line "Fable part done: switch back to
+Opus 5.5 (new chat)", and stop. No further Fable turns or agents.
+```
+
+#### Fable prompt V: live proximity voice and text chat
+
+```
+Project OC, top-speed-ultra/. Read CLAUDE.md (honesty: multiplayer is roadmap only until it really works; never ask
+for keys in chat) and, in PROJECT_OC_HANDOFF.md, the two full prompts "Fable prompt: live proximity voice chat"
+(2026-11-16) and "Fable prompt: proximity text chat with AI NPCs that play along" (2026-11-16, with the owner's
+version A/B decision). Run those as written, in this order:
+(1) live presence first (one room, server-validated positions, anonymous tickets), if it isn't built;
+(2) the voice design in PROJECT_OC_VOICE.md, for the owner to approve before any provider account or spend;
+(3) the text-chat AI reply service design, version B, in PROJECT_OC_CHAT.md.
+Fable owns the design, security, privacy, safety and cost rules, plus the hard server/token code. The UI, controls,
+bubbles, filter UI, screenshots and Playwright runs go to an 'opus' agent or the Opus queue. Nothing in the game,
+store or marketing claims voice or multiplayer until it is live and tested. The owner provides accounts and keys only
+through the environment's secure form. Buy nothing without approval.
+STOP RULE: when this is done, or the rest is routine or Fable isn't needed: log in PROJECT_OC_PROGRESS.md, put the
+remaining steps under "Opus queue" in PROJECT_OC_HANDOFF.md, tell me in one line "Fable part done: switch back to
+Opus 5.5 (new chat)", and stop. No further Fable turns or agents.
+```
+
+#### Fable prompt R: adversarial review of today's 3D work (optional, short)
+
+```
+Project OC, top-speed-ultra/. Adversarially review the 2026-11-29/30 3D work: claude/hypercar-3d (control/hypercar/
+audit-phase1, phase2a, phase2b, phase3, phase4) and claude/chad-3d (control/chad/OC_Chad_Development/04_Output). Check
+every claim in the READMEs against the renders and scripts. Find over-claims, wrong measurements, and the next
+highest-value fixes. Write the findings to PROJECT_OC_REVIEW_NOTES.md, ranked. One pass only; no rebuilding.
+STOP RULE: when the review is written, log it in PROJECT_OC_PROGRESS.md, put the fixes under "Opus queue" in
+PROJECT_OC_HANDOFF.md, tell me in one line "Fable part done: switch back to Opus 5.5 (new chat)", and stop.
+```
+
+
 - Review and finish the drift physics (`tsu-drift` worktree, `src/game/vehicle/Physics.ts`); see the overnight
   prompt above.
 - Specs: finger rig for the anatomical hands; expression system coupling cheeks, eyes and the nasolabial fold to
