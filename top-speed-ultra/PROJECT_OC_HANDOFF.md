@@ -563,12 +563,6 @@ Log it in `PROJECT_OC_PROGRESS.md` and `PROJECT_OC_CAST.md`.
 
 ### Fable prompt: the cast judges' people-builder defects (queued 2026-11-16 by the fourth pass's repair)
 
-(2026-11-30, f6: **TAKEN and done** on `claude/cast` after the owner's call of 2026-11-29 that Chad stays the
-code-built model. Chad's curls and face, Chadaline's crease, temples and side ends, Jas's and Kate's tails, Danny's
-collar, Marcus's chest, limbs and sandals and Leila's notch were worked. The proof is the progress log's entry of
-2026-11-30; what is still short is in `PROJECT_OC_CAST.md`, KNOWN GAPS, "Status after f6". The routine remainder is
-under "Opus queue" below. Nothing more is queued here for this prompt.)
-
 (2026-11-16, fifth pass: most of this list was worked in `src/onfoot/people/*`; what is still open is in
 `PROJECT_OC_CAST.md`, KNOWN GAPS, "Status after the fifth pass". The hands' sleeve item is the one that needs another session.)
 
@@ -640,33 +634,6 @@ person, the picker at 390x844 DPR 3. Log in PROJECT_OC_PROGRESS.md and PROJECT_O
 ```
 
 ## Opus queue (routine items waiting for a daytime session)
-
-**From the cast's f6 pass (2026-11-30, branch `claude/cast`; read `PROJECT_OC_CAST.md` "What the f6 pass added" and
-KNOWN GAPS "Status after f6" first). One Playwright process at a time; targeted groups only:**
-1. The sheets: put the owner's `owner/pack/chadaline/{body,face}-sheet.webp` where `tests/cast-sheets.py --pack` can read
-   them (they are not on origin; Chad's are on `claude/chad-3d` under `control/chad/OC_Chad_Development/02_Original_References`,
-   the six's on `claude/cast-ref-mateo` under `control/characters`), then `node tests/cast-shoot.mjs chadaline
-   --views=front,side,back,yaw0,yaw45,yaw-45,yaw90 --suffix=-f6` and `python3 tests/cast-sheets.py --pack <folder> -f6`,
-   and look at `pack-chadaline-{head,body}-f6.png`.
-2. Suites not run in f6: `npm test -- --only=cast-seat`, then `cast-pack-seat`, `cast-seat-phone`, `cast-pack-seat-phone`,
-   `cast-venues`, `cast-pack-venues`, `venues`, `boot`, each alone. Chad's skin tone and Marcus's forearms changed, and
-   the cockpit arms read the catalog's skin: check the seat frames.
-3. Frames by day in both venues (Sat 13:00, High, third person, 2 m): as Chad and as Chadaline
-   (`tests/cast-pack-venues-shoot.mjs`), and the crowd within 3 m (`tests/cast-near-crowd-shoot.mjs`): the coils and the
-   card tails at LOD 0, and what LOD 1 shows of Chad's hair and of Jas's and Kate's tails (their thin cores).
-4. The picker at 390x844 DPR 3 with each of the eight (the turntable), and new portraits only if the owner asks.
-5. The sunglasses accessory for Chad (owner, 2026-11-29: "later we can add the sunglasses"): black square frames as an
-   `Accessories` value on the people builder's existing glasses, on the face (not pushed up), with its own check in the
-   `cast-pack` group.
-6. Small look items, Opus-class: buckles on Marcus's straps; the tails' cores a little fuller at LOD 1 if the venue frames
-   show thin tails; a phone-tier cost pair (`tests/cast-lod-cost.mjs`) on a quiet machine.
-7. Re-make the frames (they were in the f6 session's container, not in the repository): `node tests/cast-shoot.mjs
-   --suffix=-f6` (the six), `node tests/cast-shoot.mjs chad,chadaline --views=front,side,back,yaw0,yaw45,yaw-45,yaw90
-   --suffix=-f6`, `python3 tests/cast-sheets.py <characters folder> -f6` and `--pack <pack folder> -f6` (for 01, the folder
-   `<characters folder>/../owner/npc-refs/01-mateo-2026-11-15`; for Chad, `chad/body-sheet.png` is the four-view sheet and
-   `chad/face-sheet.png` a 1536x1024 grid of 768x512 cells: front top left, three-quarter top right, profile bottom right).
-   Show the owner `pack-chad-head-f6.png`, `compare-<id>-{head,body}-f6.png` and the LOD 1 strip as phone-sized images, and
-   ask for the judges' one review (one reviewer, one repair round at most).
 
 - Everything in the daytime prompt above, in order.
 - When the owner resumes pushes: merge claude/realism-2, claude/store, claude/hypercar (and claude/drift once F1
