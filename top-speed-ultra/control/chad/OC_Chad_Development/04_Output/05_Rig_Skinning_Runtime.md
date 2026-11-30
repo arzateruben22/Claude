@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 97,341: body 77,061 (P5's visible surface, five materials, and the face as a sixth part), curl locks 19,340 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 33,418: body 25,342, curl locks 7,136 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
-| Low | `chad_L2.glb` | 9,107: body 6,841 (**HD's face kept whole, 1,645; the rest 5,196**), curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 97,405: body 77,061 (P5's visible surface, five materials, and the face as a sixth part), curl locks 19,404 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 33,465: body 25,333, curl locks 7,192 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
+| Low | `chad_L2.glb` | 9,173: body 6,907 (**HD's face kept whole, 1,674; the rest 5,233**), curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -221,11 +221,12 @@ a 3.2° field). `likeness/glb_p5_photo_overlay.jpg` is the front photo laid over
 | Hair's width | about 220 | 264 | 225 |
 | Mouth line above the chin | 47 (both photos) | 55 | 47 |
 | Outline's half-width 80 above the chin (cheeks) | 66 | 73.8 | 67.5 |
-| ... 63 above | 65 | 69.8 | 64.8 |
-| ... 47 above (mouth) | 61 | 68.5 | 59.6 |
-| ... 33 above (jaw's corner on the photo) | 57 | 67.8 | 53.1 |
-| ... 22 above | 46 | 67.3 | 47.2 |
-| ... 10 above (the neck shows beside the chin) | 43 | 72.0 | 46.4 |
+| ... 63 above | 65 | 69.8 | 64.3 |
+| ... 47 above (mouth) | 61 | 68.5 | 60.8 |
+| Jaw's edge from the middle, 30 above the chin | 57 | 46 (after the first fit: see the correction) | 57 |
+| ... 20 above | 50 | 40 | 48 |
+| ... 10 above | 37 | 33 | 35 |
+| Neck's half-width under the jaw | 58 | 62 to 72 | 59 to 61 |
 | Upper lip behind the nose's tip (profile) | 7 | 19 | 11 |
 | Lower lip behind it | 9 | 21 | 12 |
 | Fold under the lower lip behind it | 18 | 25 | 21 |
@@ -237,12 +238,22 @@ the studs, locks and sunglasses follow:
    hairline (a real one is about 60) and its hair far too tall.
 2. The hair's overhang past the skull's side pulled in to 80 %.
 3. The mouth lowered 7 mm, the nose's base and the chin staying.
-4. The front outline. Scaling the whole lower face across to the photo's outline made a snout of it. The model's
-   fault was a jaw whose corners sit 2 cm too low with a neck as wide as the jaw under them. So the face keeps its
-   planes (0.90 to 0.93 across) and whatever lies outside the photo's jawline at its height is pulled in to 30 % of
-   its overhang; under the chin the neck narrows whole, the shoulders left out.
+4. The width. The head and the neck narrow by a plain factor at each height (0.86 to 0.93; not the shoulders).
+   **Correction (the owner: "and his jawline still").** The first fit read the photo's JAW EDGE as its outline and so
+   slimmed the neck to 46 mm and pulled the jaw in to a V. Under a millimetre grid (`likeness/glb_p5_jaw.jpg`) the
+   photo's neck is 58 mm from the middle, nearly the jaw's own width; the jaw's edge is seen against it only because
+   the skin under the jaw is in shadow. That fit is undone; the jaw is move 6.
 5. The profile below the nose: three quarters of the measured difference, across the whole front of the lower face
    (the full difference on the lips alone made a muzzle), with the fold under the lip kept so the chin has a front.
+6. **The jaw.** Its lower border is a line set by depth (`JAW_Y`: 2 mm above the chin's bottom at the chin, 10 at a
+   third of the way back, 19, 28, and 32 at the jaw's corner 120 mm behind the nose's tip, where it turns up to the
+   ear). The model's side wall tucked in up to 18 mm over its last 15 mm above that line, so its jaw cut in early with
+   no corner under the ear and ran flush into the neck. Along the line: the 2 cm of jaw above it come out sideways to
+   the photo's half-width at each depth (58 mm at the corner, 51, 38.5, 27, 14 at the chin), only the wall, not the
+   face's front; what is just under it goes in up to 4 mm. **And the shadow is painted** (`--jaw 1`, `face_paint`): on
+   the photo the skin just under the jaw is about half as bright as the cheek (107, 74, 56 against 201, 134, 117) and
+   back to nine tenths 4 cm down the neck. The game casts no shadow on a face, so that shadow, with a hard top edge
+   on the line, is what makes the jaw read on every tier.
 
 Also from the photos: the skin's tone brought to the front photo's cheek (203, 137, 120; one gain a channel over all
 skin, `--skin`), the lips to its lips (193, 109, 105), the stubble lighter on the chin's middle than along the jaw
@@ -354,7 +365,8 @@ double-breasted suit", which is a match of outfit and silhouette, not of a perso
 - **After the fit to the photos' measurements (2026-11-30, night; the table in section 4;
   `likeness/glb_p5_in_game.jpg` at one scale, `likeness/glb_p5_photo_overlay.jpg`).** The head's proportions are now
   the photos' to within a few millimetres where they were measured: the height and width of the hair, the fringe down
-  to the frames, the outline from cheek to chin, the mouth's height, the profile of lips and chin. Laid over the
+  to the frames, the width from cheek to mouth, the jaw's edge and corner and the neck under it, the mouth's height,
+  the profile of lips and chin. Laid over the
   photo, the outline, nose, mouth and chin coincide. **What a measurement fit cannot give, and so is still not a
   likeness in close-up:** the nose's own shape (short, with ragged nostrils), the cheeks' planes and the folds from
   nose to mouth, any skin detail, hair that reads as hair (the locks are coils), and eyes (there is nothing under the
@@ -399,7 +411,7 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
 - The curl locks do not move (rigid on the head bone) and are sparser on HD and Low; from behind the hair mass shows
   between them.
 - HD and Low are vertex-coloured outside the face; the baked LODs are unfinished.
-- The fit moved the head's top down 3.4 cm: the GLB Chad stands about 3 cm shorter than the code-built one. The
-  model's neck is now slimmer than its collar, which stands a little off it at the sides.
+- The fit moved the head's top down 3.4 cm: the GLB Chad stands about 3 cm shorter than the code-built one.
+- The jaw's corner is harder-edged than the photo's (the mesh there is 6 to 7 mm triangles: an edge follows them).
 - A small nub on the left shoe's toe (in the source).
 - The artifact host and a real phone are untested.

@@ -866,6 +866,10 @@ the flag (`04_Output/likeness/glb_p5_in_game.jpg`; `scripts/chad_p5.py`; progres
   measure the outline per row against the photo's (0.497 mm a pixel), change `photo_warp`'s numbers, shoot again.
   Judge faces from a portrait distance (`--cams="pfront:0,1.70,2.4,0,1.70,0,11"`): the test page's `head` view is as
   close as a selfie and makes any mouth a muzzle.
+- **Then the jawline** (owner: "and his jawline still"): the first fit had mistaken the jaw's edge for the outline
+  and slimmed the neck; corrected. The jaw now has the photo's width and corner, and the shadow under it is painted
+  (`--jaw`). `likeness/glb_p5_jaw.jpg`; the progress log's top entry. A photo's EDGE and its OUTLINE are different
+  things: measure on a millimetre grid (`tests/chad-glb-shoot.mjs --cams` gives the model's side of it).
 - **Opus:** the sports bar with the flag on; an owner toggle in Settings; one look at the GLB build on the owner's
   test link and phone (HD and Low now embed a WebP image; if the host refuses it the code-built Chad stays, and that
   needs seeing); if the owner wants more of the same kind of tuning, the options to turn are `--locks` (count,

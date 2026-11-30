@@ -4,6 +4,38 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~10:15 AM PT): the 3D-file Chad's jawline (owner: "and his jawline still"), and a correction to the entry below
+
+Branch `claude/chad-3d`, not published; behind the flag. `scripts/chad_p5.py` (`photo_warp` moves 4 and 6, `face_paint`
+`--jaw`) and the three tier files. The jaw, photos beside the game and on a millimetre grid:
+`04_Output/likeness/glb_p5_jaw.jpg`.
+- **Correction.** The fit below read the front photo's JAW EDGE as its outline, so it slimmed the neck to 46 mm from
+  the middle and pulled the jaw into a V. Under a millimetre grid the photo's neck is 58 mm, nearly the jaw's width;
+  the jaw's edge is only seen against it because the skin under the jaw is in shadow. That narrowing is undone (the
+  head and neck now narrow by a plain 0.86 to 0.93 across).
+- **The jaw's shape.** The model's side wall tucked in up to 18 mm over its last 15 mm, so its jaw cut in early, had
+  no corner under the ear and ran flush into the neck. Along the photos' jaw line (set by depth: 10 mm above the
+  chin's bottom a third of the way back, 19, 28, and 32 at the corner 120 mm behind the nose's tip) the wall above
+  the line comes out to the photo's half-width (58 mm at the corner) and what is just under it goes in up to 4 mm.
+  Jaw's edge from the middle, model before to now against the photo: 30 mm above the chin 46 to 57 (57); 20 above 40
+  to 48 (50); 10 above 33 to 35 (37); the neck 59 to 61 (58).
+- **The shadow under it is painted** (the game casts none on a face): about half the cheek's brightness just under
+  the line, as sampled on the photo (107, 74, 56 against 201, 134, 117), back to nine tenths 4 cm down. On the face's
+  own texture, so every tier has it.
+- Two tries that were wrong on the renders and replaced: a line set by angle round the head (it landed 1 cm inside
+  the photo's, the model's jaw being narrow there), and a widening over 5 cm of cheek (a bulge at mouth height).
+- Tiers: Ultra 97,405 triangles, 2.46 MB, 2.8 + 106.7 MB on the GPU; HD 33,465, 936 KB, 0.7 + 21.3 MB (a phone
+  5.3); Low 9,173, 279 KB, 0.2 + 5.3 MB.
+Verified: `npm run build` and `npm run build:glb` clean; every tier and the phone's HD loaded by the game's runtime and
+shot, no page errors;
+`npm test -- --only=onfoot` 12/12 on those builds (the picker `cast/chad/hd@2048`, 33,465 triangles, 0.69 + 21.33 MB;
+the walk moves him; the Lot 57 avatar `cast/chad/low@1024`, 9,173; a phone 0.69 + 5.33 MB; an unreadable file falls
+back). Not run: `boot` and `phone` (no game code changed), the sports bar with the flag on, a real phone, the
+artifact host.
+Honest state: the jaw is now wide with corners, edged against the neck from chin to ear in all three views, and its
+edge is within 2 mm of the photo's where measured. Its corner is harder than the photo's (6 to 7 mm triangles there).
+The rest of the close-up gap stands: the nose's shape, skin detail, hair that reads as hair, eyes.
+
 ## 2026-11-30 (logged ~11:25 PM PT on Nov 29): the 3D-file Chad's head fitted to the reference photos by measurement (owner: "keep rendering to closely match our provided reference image")
 
 Branch `claude/chad-3d`, not published; behind the flag as before. `scripts/chad_p5.py` (`photo_warp`) and the three
