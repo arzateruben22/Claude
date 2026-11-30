@@ -7263,3 +7263,18 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .gift-amt.gift-svc, .gift-amt.gift-amt-custom { display: grid; gap: 0.1rem; text-align: left; justify-items: start; height: auto; padding: 0.65rem 0.9rem; }
 .gift-amt-name { font-weight: 600; line-height: 1.2; }
 .gift-amt-price { font-size: 0.85rem; opacity: 0.7; font-weight: 500; }
+
+/* product page: when to use it, who it's for, how to use it, ingredients (js/shop.js) */
+.pd-facts:empty, .pd-more:empty { display: none; }
+.pd-facts { display: grid; gap: 0.9rem; margin: 0.9rem 0 0.4rem; }
+.pd-block-k { margin: 0 0 0.35rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-60); }
+.pd-block-t { margin: 0; font-size: 0.95rem; line-height: 1.5; white-space: pre-line; }
+.pd-ampm { display: flex; gap: 1.2rem; margin-bottom: 0.3rem; }
+.pd-ap { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+.pd-more { margin-top: 1rem; border-top: 1px solid var(--edge, rgba(104,98,92,0.3)); }
+.pd-acc { border-bottom: 1px solid var(--edge, rgba(104,98,92,0.3)); padding: 0.85rem 0; }
+.pd-acc summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
+.pd-acc summary::-webkit-details-marker { display: none; }
+.pd-acc summary::after { content: "+"; font-weight: 400; font-size: 1.2rem; line-height: 1; }
+.pd-acc[open] summary::after { content: "\2212"; }
+.pd-acc .pd-block-t { margin-top: 0.6rem; }

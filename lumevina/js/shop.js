@@ -143,8 +143,10 @@
           '<h2 class="pd-name" id="pd-name"></h2>' +
           '<p class="pd-size"></p>' +
           '<p class="pd-about"></p>' +
+          '<div class="pd-facts"></div>' +
           '<div class="pd-buy"><span class="pd-price"></span><span class="pd-stock"></span></div>' +
           '<div class="pd-action"></div>' +
+          '<div class="pd-more"></div>' +
           '<ul class="pd-notes" role="list">' +
             '<li class="pd-consult" hidden>Evelyn checks this one with you first: a two-minute note about your skin, and she unlocks it for you, usually within a day.</li>' +
             '<li class="pd-lesson" hidden>From Skin School: <a class="inline-link pd-lesson-link" href="school.html"></a></li>' +
@@ -168,6 +170,38 @@
       if (e.target.closest && e.target.closest(".add-to-cart")) sheet.close();
     }, true);
   };
+  /* When to use it (AM / PM), who it's for, and how to use it: only what Evelyn
+     answered in her Playbook (js/product-details.js), plus a label's ingredient
+     list when one is in the catalog. Nothing shows for a product she hasn't done. */
+  var SUN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  var paintDetails = function (p) {
+    var D = (window.LUMEVINA_PRODUCT_DETAILS || {})[p.id] || {};
+    var facts = sheet.querySelector(".pd-facts"), more = sheet.querySelector(".pd-more");
+    facts.textContent = ""; more.textContent = "";
+    var block = function (parent, title) {
+      var b = el("div", "pd-block"); b.appendChild(el("p", "pd-block-k", title)); parent.appendChild(b); return b;
+    };
+    if (D.when) {
+      var b = block(facts, "When to use it");
+      var am = /morning|\bam\b/i.test(D.when), pm = /night|evening|bedtime|\bpm\b/i.test(D.when);
+      if (am || pm) {
+        var row = el("div", "pd-ampm");
+        [[am, SUN, "AM"], [pm, MOON, "PM"]].forEach(function (x) {
+          if (!x[0]) return;
+          var i = el("span", "pd-ap"); i.innerHTML = x[1]; i.appendChild(el("span", "", x[2])); row.appendChild(i);
+        });
+        b.appendChild(row);
+      }
+      b.appendChild(el("p", "pd-block-t", D.when));
+    }
+    if (D.who) block(facts, "Skin types + concerns").appendChild(el("p", "pd-block-t", D.who));
+    [["How to use it", D.how], ["Ingredients", p.ingredients]].forEach(function (x) {
+      if (!x[1]) return;
+      var d = el("details", "pd-acc"); d.appendChild(el("summary", "", x[0])); d.appendChild(el("p", "pd-block-t", x[1])); more.appendChild(d);
+    });
+  };
+
   var showDetail = function (p, opener) {
     if (!sheet) buildSheet();
     lastOpener = opener || null;
@@ -220,6 +254,7 @@
     var about = sheet.querySelector(".pd-about");
     about.textContent = p.about || "";
     about.hidden = !p.about;
+    paintDetails(p);
     sheet.querySelector(".pd-price").textContent = money(p.price);
     var st = sheet.querySelector(".pd-stock");
     st.textContent = stockText(p);
