@@ -824,6 +824,21 @@ PROJECT_OC_PROGRESS.md.
 
 ## Opus queue (routine items waiting for a daytime session)
 
+### First after launch: Pursuit mode (owner, 2026-11-29 ~4:10 PM PT)
+
+The owner: "what if we switch the game mode entirely and have it be where you get chased by the cops until you crash?
+Kind of like a subway surfers type of model or something different but similar?" Decided in session: not a replacement
+before launch; a new mode right after it. Our own police (no real agency's livery or name), our cars and freeways; the
+endless-runner loop (short runs, instant retry, rising difficulty), not any existing game's content or look.
+- Mixed triage. Opus: the mode tile, the run and its end on one real crash (reuse Speed Survival's), heat levels over time
+  (more units, then spike strips and roadblocks laid on the lanes ahead, a helicopter spotlight at night), near-miss and
+  clean-dodge points, score = survival time + distance, the run card ("Escaped 4:12 at Heat 5"), HUD heat meter, sirens
+  (original audio). Fable (or a fable agent): the pursuit driving itself if a basic chase brain (traffic + Auto-drive's
+  steering, closing from behind, boxing in) isn't believable: ramming/PIT within the physics, no rubber-banding cheats.
+- Proof: npx tsc --noEmit; npm run build; --only=modes,survival,phone plus new checks (cops spawn behind and close; a
+  crash ends the run; heat rises on schedule; roadblocks sit on drivable lanes; phone HUD cover inside budget); phone
+  screenshots at 393x852@3 on Retro Low and Ultra. Log in PROJECT_OC_PROGRESS.md.
+
 ### OC Hypercar 3D upgrade from the owner's Blender master: scheduled for Sunday (after the usage reset)
 
 Branch `claude/hypercar-3d` (on origin) holds `top-speed-ultra/control/hypercar/source/OC_Hypercar_Master.blend` (16 MB,
