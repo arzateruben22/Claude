@@ -202,7 +202,13 @@
         D.skin.forEach(function (t) { chips.appendChild(el("span", "pd-skin-chip", t)); });
         w.appendChild(chips);
       }
-      if (D.note) w.appendChild(el("p", "pd-block-t pd-note", D.note));
+      if (D.note) {
+        /* her notes start "Pro Tip:" — the label in bold, the tip in her words */
+        var nt = el("p", "pd-block-t pd-note"), m = /^pro tip:\s*/i.exec(D.note);
+        if (m) { nt.appendChild(el("strong", "", "Pro tip: ")); nt.appendChild(document.createTextNode(D.note.slice(m[0].length))); }
+        else nt.textContent = D.note;
+        w.appendChild(nt);
+      }
       if (D.who) w.appendChild(el("p", "pd-block-t", D.who));
     }
     [["Ingredients", p.ingredients]].forEach(function (x) {

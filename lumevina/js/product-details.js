@@ -7,36 +7,169 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "All skin types",
       "Acne-prone"
     ],
-    "note": "Pregnancy safe",
-    "when": "Morning"
+    "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation."
   },
   "fr-15pct-mandelic-serum": {
     "skin": [
       "All skin types",
       "Acne-prone"
     ],
-    "note": "Pregnancy safe",
+    "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
     "when": "Morning and night"
   },
   "fr-2-5pct-adv-acne-med": {
     "skin": [
+      "All skin types",
       "Acne-prone"
     ],
-    "note": "Pregnancy safe",
+    "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
     "when": "Night"
   },
   "fr-5pct-adv-acne-med": {
     "skin": [
       "Acne-prone"
     ],
-    "note": "Pregnancy safe",
+    "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
     "when": "Night"
   },
   "fr-5pct-mandelic-serum": {
     "skin": [
+      "All skin types",
       "Acne-prone"
     ],
-    "note": "Pregnancy safe",
-    "when": "Night"
+    "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+    "when": "Morning"
+  },
+  "fr-8pct-mandelic-serum": {
+    "skin": [
+      "All skin types",
+      "Acne-prone"
+    ],
+    "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+    "when": "Morning"
+  },
+  "fr-antioxidant-eye-gel": {
+    "skin": [
+      "All skin types"
+    ],
+    "note": "Pro Tip: can be worn at the same time as Acne Med.",
+    "when": "Morning and night"
+  },
+  "fr-barrier-cream-cleanser": {
+    "skin": [
+      "All skin types",
+      "Dry",
+      "Sensitive"
+    ],
+    "note": "Pro Tip: Use this to remove your makeup!",
+    "when": "Morning and night"
+  },
+  "fr-barrier-gel-cream": {
+    "skin": [
+      "All skin types",
+      "Dry",
+      "Combination",
+      "Sensitive"
+    ],
+    "when": "Morning and night"
+  },
+  "fr-brilliant-defense-50": {
+    "skin": [
+      "All skin types",
+      "Pigmentation"
+    ],
+    "when": "Morning"
+  },
+  "fr-clear-skin-balance": {
+    "skin": [
+      "Acne-prone"
+    ],
+    "when": "Morning and night"
+  },
+  "fr-cran-peptide-cream": {
+    "skin": [
+      "All skin types",
+      "Dry",
+      "Acne-prone"
+    ],
+    "when": "Morning and night"
+  },
+  "fr-daily-spf-30": {
+    "skin": [
+      "All skin types"
+    ],
+    "when": "Morning"
+  },
+  "fr-gentle-gel-cleanser": {
+    "skin": [
+      "All skin types",
+      "Oily",
+      "Combination",
+      "Sensitive",
+      "Acne-prone"
+    ],
+    "when": "Morning and night"
+  },
+  "fr-glowtone-corrective": {
+    "skin": [
+      "All skin types",
+      "Pigmentation"
+    ],
+    "when": "Morning and night"
+  },
+  "fr-hydrabalance-gel": {
+    "skin": [
+      "Combination",
+      "All skin types",
+      "Acne-prone"
+    ],
+    "note": "Pro Tip: use before and after active serums to reduce dryness. Unless directed otherwise.",
+    "when": "Morning and night"
+  },
+  "fr-hydraremedy-gel-serum": {
+    "skin": [
+      "All skin types",
+      "Dry",
+      "Combination",
+      "Sensitive",
+      "Acne-prone"
+    ],
+    "note": "Pro Tip: Apply hydraRemedy Gel Serum underneath moisturizer in the morning and underneath Advanced Acne Med in the evening.",
+    "when": "Morning and night"
+  },
+  "fr-hydrcalm-mask": {
+    "skin": [
+      "All skin types",
+      "Dry",
+      "Acne-prone"
+    ],
+    "note": "Pro Tip: use weekly to hydrate dry, acne prone skin and reduce inflammation.",
+    "when": "Morning and night"
+  },
+  "fr-invisiclear": {
+    "skin": [
+      "All skin types",
+      "Acne-prone"
+    ],
+    "when": "As a spot treatment"
+  },
+  "fr-mandelic-face-and-body": {
+    "skin": [
+      "All skin types",
+      "Oily",
+      "Combination",
+      "Sensitive",
+      "Acne-prone",
+      "Pigmentation"
+    ],
+    "when": "Morning and night"
+  },
+  "fr-mineral-matte-spf-28": {
+    "skin": [
+      "Oily",
+      "Acne-prone",
+      "Sensitive"
+    ],
+    "when": "Morning"
   }
 };

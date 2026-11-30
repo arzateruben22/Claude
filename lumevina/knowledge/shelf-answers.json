@@ -1,14 +1,14 @@
 {
-  "source": "Evelyn's answers in the Shelf Questions questionnaire (when clients use it, who it's for). Her words only.",
+  "source": "Evelyn's answers in the Shelf Questions questionnaire (when clients use it, who it's for, and a note or pro tip). Her words only.",
   "answers": {
     "fr-11pct-mandelic-serum": {
-      "when": "Morning",
+      "when": "",
       "skin": [
         "All skin types",
         "Acne-prone"
       ],
-      "note": "Pregnancy safe",
-      "at": "2026-11-30T02:50:42.053Z"
+      "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+      "at": "2026-11-30T03:06:09.203Z"
     },
     "fr-15pct-mandelic-serum": {
       "when": "Morning and night",
@@ -16,32 +16,192 @@
         "All skin types",
         "Acne-prone"
       ],
-      "note": "Pregnancy safe",
-      "at": "2026-11-30T02:52:37.954Z"
+      "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+      "at": "2026-11-30T03:06:34.573Z"
     },
     "fr-2-5pct-adv-acne-med": {
       "when": "Night",
       "skin": [
+        "All skin types",
         "Acne-prone"
       ],
-      "note": "Pregnancy safe",
-      "at": "2026-11-30T02:57:47.203Z"
+      "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
+      "at": "2026-11-30T03:07:11.837Z"
     },
     "fr-5pct-adv-acne-med": {
       "when": "Night",
       "skin": [
         "Acne-prone"
       ],
-      "note": "Pregnancy safe",
-      "at": "2026-11-30T03:02:42.453Z"
+      "note": "Pro Tip: can be used as a spot treatment to fight pesky cysts.",
+      "at": "2026-11-30T03:07:41.179Z"
     },
     "fr-5pct-mandelic-serum": {
-      "when": "Night",
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+      "at": "2026-11-30T03:08:03.846Z"
+    },
+    "fr-8pct-mandelic-serum": {
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pro Tip: this can help reduce post-inflammatory erythema and post-inflammatory hyperpigmentation.",
+      "at": "2026-11-30T03:08:16.363Z"
+    },
+    "fr-antioxidant-eye-gel": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro Tip: can be worn at the same time as Acne Med.",
+      "at": "2026-11-30T03:08:45.266Z"
+    },
+    "fr-barrier-cream-cleanser": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Sensitive"
+      ],
+      "note": "Pro Tip: Use this to remove your makeup!",
+      "at": "2026-11-30T03:09:17.927Z"
+    },
+    "fr-barrier-gel-cream": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Combination",
+        "Sensitive"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:09:49.790Z"
+    },
+    "fr-brilliant-defense-50": {
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Pigmentation"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:10:20.204Z"
+    },
+    "fr-clear-skin-balance": {
+      "when": "Morning and night",
       "skin": [
         "Acne-prone"
       ],
-      "note": "Pregnancy safe",
-      "at": "2026-11-30T03:03:22.830Z"
+      "note": "",
+      "at": "2026-11-30T03:10:34.990Z"
+    },
+    "fr-cran-peptide-cream": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Acne-prone"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:10:45.757Z"
+    },
+    "fr-daily-spf-30": {
+      "when": "Morning",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:11:20.327Z"
+    },
+    "fr-gentle-gel-cleanser": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Oily",
+        "Combination",
+        "Sensitive",
+        "Acne-prone"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:11:34.028Z"
+    },
+    "fr-glowtone-corrective": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Pigmentation"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:12:04.982Z"
+    },
+    "fr-hydrabalance-gel": {
+      "when": "Morning and night",
+      "skin": [
+        "Combination",
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pro Tip: use before and after active serums to reduce dryness. Unless directed otherwise.",
+      "at": "2026-11-30T03:13:12.330Z"
+    },
+    "fr-hydraremedy-gel-serum": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Combination",
+        "Sensitive",
+        "Acne-prone"
+      ],
+      "note": "Pro Tip: Apply hydraRemedy Gel Serum underneath moisturizer in the morning and underneath Advanced Acne Med in the evening.",
+      "at": "2026-11-30T03:13:53.683Z"
+    },
+    "fr-hydrcalm-mask": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Acne-prone"
+      ],
+      "note": "Pro Tip: use weekly to hydrate dry, acne prone skin and reduce inflammation.",
+      "at": "2026-11-30T03:14:14.643Z"
+    },
+    "fr-invisiclear": {
+      "when": "As a spot treatment",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:14:29.058Z"
+    },
+    "fr-mandelic-face-and-body": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Oily",
+        "Combination",
+        "Sensitive",
+        "Acne-prone",
+        "Pigmentation"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:15:10.862Z"
+    },
+    "fr-mineral-matte-spf-28": {
+      "when": "Morning",
+      "skin": [
+        "Oily",
+        "Acne-prone",
+        "Sensitive"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:15:21.828Z"
     }
   }
 }
