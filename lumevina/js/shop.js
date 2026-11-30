@@ -181,16 +181,34 @@
     /* more than one photo of the product: small pictures along the bottom, tap one to see it large */
     var more = p.photo && p.photos && p.photos.length ? [p.photo].concat(p.photos) : null;
     if (more && bigImg) {
-      var strip = el("span", "pd-thumbs");
+      var strip = el("span", "pd-thumbs"), cur = 0;
+      var show = function (i) {
+        cur = (i + more.length) % more.length;
+        bigImg.src = more[cur]; big.classList.toggle("pd-alt", cur > 0);   /* the brand tag would sit on the text of an infographic */
+        [].forEach.call(strip.children, function (x, k) { x.setAttribute("aria-pressed", String(k === cur)); });
+      };
       more.forEach(function (src, i) {
         var tb = el("button", "pd-thumb"); tb.type = "button";
         tb.setAttribute("aria-label", "Photo " + (i + 1) + " of " + more.length); tb.setAttribute("aria-pressed", String(i === 0));
         var ti = el("img"); ti.src = src; ti.alt = ""; ti.width = 56; ti.height = 56; tb.appendChild(ti);
-        tb.addEventListener("click", function () {
-          bigImg.src = src; big.classList.toggle("pd-alt", i > 0);   /* the brand tag would sit on the text of an infographic */
-          [].forEach.call(strip.children, function (x) { x.setAttribute("aria-pressed", String(x === tb)); });
-        });
+        tb.addEventListener("click", function () { show(i); });
         strip.appendChild(tb);
+      });
+      /* swipe the big photo left or right (a mostly sideways drag), or use the arrow keys */
+      big.classList.add("pd-swipe");
+      var x0 = null, y0 = 0;
+      big.addEventListener("pointerdown", function (e) { x0 = e.clientX; y0 = e.clientY; });
+      big.addEventListener("pointercancel", function () { x0 = null; });
+      big.addEventListener("pointerup", function (e) {
+        if (x0 === null) return;
+        var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1));
+      });
+      big.tabIndex = 0;
+      big.setAttribute("aria-label", "Product photos, " + more.length + " (swipe or use the arrow keys)");
+      big.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); }
+        if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); }
       });
       pic.appendChild(strip);
     }

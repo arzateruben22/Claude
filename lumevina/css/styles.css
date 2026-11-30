@@ -7252,3 +7252,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .flash-perk { margin: 0.5rem 0 0.9rem; justify-self: start; padding: 0.3rem 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--cream, #FCF7F2); background: var(--cocoa, #6b5d52); border-radius: 999px; }
 .flash-go { justify-self: stretch; }
 .flash-sample { position: absolute; top: 0.8rem; right: 0.9rem; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-60); }
+
+/* swiping between a product's photos (js/shop.js) */
+.pd-label.pd-swipe { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.pd-label.pd-swipe img { -webkit-user-drag: none; pointer-events: none; }
