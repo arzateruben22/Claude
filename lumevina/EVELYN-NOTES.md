@@ -960,3 +960,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: FAQ & Policies condensed: one card with thin dividers and shorter rows instead of ten separate boxes (about a third shorter on a phone). Same questions and answers.
 
 - 2026-11-30: FAQ & Policies condensed further: the questions are now short chips a few to a line (What to book, Hours, Deposits, Pay over time, Shipping & returns, Cancelling, Late & refunds, Before & after, Location, Products & gifts). Tap one and its answer opens in a card below; tap again to close. About 166 px tall on a phone when closed, down from about 1,450. Same answers.
+
+- 2026-11-30: Shelf Questions complete: all 54 products answered, and every product page now shows her "When to use it", skin types and pro tip. I fixed four small typos in her notes (Cell Protection Balm, Med Shield, Hydroxi, Firming Eye Cream). The Cell Protection Balm note was cut off at 200 characters by the form (now 500), so it ends at "microchanneling."; she may want to finish it. Still to check: the 11% L-Mandelic Serum has no "when", and the HydraCalm Mask says morning and night while her tip says weekly.

@@ -1,6 +1,76 @@
 {
   "source": "Evelyn's answers in the Shelf Questions questionnaire (when clients use it, who it's for, and a note or pro tip). Her words only.",
   "answers": {
+    "ci-lip-renewing-hydrator-hibiscus": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:27:56.021Z"
+    },
+    "ci-lip-renewing-hydrator-naked": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:28:02.289Z"
+    },
+    "ci-vitamin-veil-cleanser": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Redness or rosacea",
+        "Dehydrated",
+        "Mature"
+      ],
+      "note": "Pro tip: use this if you struggle with dry or aging skin that needs more hydration or to remove makeup more thoroughly",
+      "at": "2026-11-30T03:27:51.372Z"
+    },
+    "dm-med-shield-e": {
+      "when": "Morning and night",
+      "skin": [
+        "Dry",
+        "Acne-prone"
+      ],
+      "note": "Pro tip: our most hydrating moisturizer. Use this if you struggle with dry skin or are currently on advanced treatments that require extra hydration while healing",
+      "at": "2026-11-30T03:30:06.965Z"
+    },
+    "dm-priming-peel": {
+      "when": "A few nights a week",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pro tip: use these on nights where you want a lighter exfoliation or have an event. The glow is unreal.",
+      "at": "2026-11-30T03:31:24.104Z"
+    },
+    "dm-revive-triple-action-mask": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:30:11.431Z"
+    },
+    "ff-eye-lash-cream": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro tip: use this in combination with lash/brow serum for best results.",
+      "at": "2026-11-30T03:28:27.508Z"
+    },
+    "ff-lash-brow-growth-serum": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro tip: use this in combination with lash/brow cream for best results.",
+      "at": "2026-11-30T03:28:39.574Z"
+    },
     "fr-11pct-mandelic-serum": {
       "when": "",
       "skin": [
@@ -202,6 +272,251 @@
       ],
       "note": "",
       "at": "2026-11-30T03:15:21.828Z"
+    },
+    "fr-moisture-balance-toner-14": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Oily",
+        "Combination"
+      ],
+      "note": "Pro Tip: use on dehydrated skin to combat dryness from active acne products.",
+      "at": "2026-11-30T03:16:03.664Z"
+    },
+    "fr-moisture-balance-toner": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Oily",
+        "Combination"
+      ],
+      "note": "Pro Tip: use on dehydrated skin to combat dryness from active acne products.",
+      "at": "2026-11-30T03:15:59.501Z"
+    },
+    "fr-omni-clear-mist": {
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Acne-prone",
+        "Sensitive",
+        "Redness or rosacea"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:16:35.486Z"
+    },
+    "fr-powdermineral-spf-50": {
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Acne-prone",
+        "Redness or rosacea",
+        "Sensitive"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:16:53.169Z"
+    },
+    "fr-retinal-b3-serum": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Add for aging skin",
+      "at": "2026-11-30T03:17:53.175Z"
+    },
+    "fr-retinol-peptide-serum": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Add for aging skin",
+      "at": "2026-11-30T03:18:01.524Z"
+    },
+    "fr-soothing-radiance-toner": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Combination",
+        "Acne-prone",
+        "Sensitive",
+        "Dehydrated"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:18:19.998Z"
+    },
+    "fr-sulfur-spot-treatment": {
+      "when": "As a spot treatment",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pro Tip: take this secret weapon on the go—it can be used throughout the day and night!",
+      "at": "2026-11-30T03:18:46.261Z"
+    },
+    "fr-ultra-gentle-cleanser": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro Tip: you can use this as your first cleanse to remove makeup.",
+      "at": "2026-11-30T03:19:39.485Z"
+    },
+    "gm-barrier-repair-cream": {
+      "when": "Morning and night",
+      "skin": [
+        "Dry",
+        "All skin types",
+        "Sensitive"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:20:20.737Z"
+    },
+    "gm-cell-protection-balm": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry"
+      ],
+      "note": "Pro tip: use this as an occlusive at night to lock in hydration and moisture. Suggested for dehydrated or dry skin or whose skin is going through advanced treatments like chemical peels or microchanneling.",
+      "at": "2026-11-30T03:21:54.726Z"
+    },
+    "gm-eye-calm": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro tip: choose this eye cream if you struggle with dry eyes.",
+      "at": "2026-11-30T03:23:01.482Z"
+    },
+    "gm-firming-eye-cream": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro tip: use this if you would like to focus on tightening and firming under the eyes.",
+      "at": "2026-11-30T03:23:30.584Z"
+    },
+    "gm-firming-serum": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:23:40.103Z"
+    },
+    "gm-fulvic-elixir": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Combination"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:25:24.759Z"
+    },
+    "gm-glycolic-cleanser": {
+      "when": "A few nights a week",
+      "skin": [
+        "Oily",
+        "Combination"
+      ],
+      "note": "Pro tip: use this as a deeper exfoliating cleanse.",
+      "at": "2026-11-30T03:24:10.737Z"
+    },
+    "gm-hydrating-lip-balm": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:25:42.644Z"
+    },
+    "gm-mega-cream-cleanser": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Combination",
+        "Sensitive",
+        "Acne-prone"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:25:49.662Z"
+    },
+    "gm-revitalizing-essence-nadplus": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Dehydrated",
+        "Mature"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:24:32.289Z"
+    },
+    "gm-skin-recovery-mist": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:24:52.174Z"
+    },
+    "gm-vitamin-c-cleanser": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Sensitive",
+        "Redness or rosacea"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:25:02.058Z"
+    },
+    "krx-cica-home-care-sheet-ma": {
+      "when": "Once or twice a week",
+      "skin": [
+        "All skin types"
+      ],
+      "note": "Pro tip: use these if you consistently use actives at home and need a boost of hydration at home in between facials.",
+      "at": "2026-11-30T03:29:17.446Z"
+    },
+    "mx-dew-drops": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Acne-prone",
+        "Redness or rosacea",
+        "Dehydrated"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:26:00.645Z"
+    },
+    "mx-hydroxi": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Sensitive",
+        "Acne-prone",
+        "Redness or rosacea"
+      ],
+      "note": "Pro tip: use this if you struggle with rosacea or close comedones.",
+      "at": "2026-11-30T03:26:28.331Z"
+    },
+    "mx-spf-50-mineral-spf": {
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Dry",
+        "Acne-prone",
+        "Combination"
+      ],
+      "note": "",
+      "at": "2026-11-30T03:26:50.050Z"
     }
-  }
+  },
+  "edits": "Light typo and punctuation fixes on 4 notes (Cell Protection Balm, Med Shield, Hydroxi, Firming Eye Cream); the Cell Protection Balm note was cut off at 200 characters by the form and ends at \"microchanneling.\""
 }
