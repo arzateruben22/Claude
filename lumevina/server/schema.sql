@@ -745,3 +745,18 @@ create index if not exists orders_email on orders (email, paid_at desc);
 alter table bookings add column if not exists reschedule_count int not null default 0;
 alter table bookings add column if not exists fee_charge text;
 alter table bookings add column if not exists fee_waived_at timestamptz;
+
+-- ── Glow Points update (Evelyn, Nov 30 2026) ──
+-- 100 points = $5 now; each client's balance on the day of the change keeps its
+-- old value (100 = $10) and is spent first (_shared/points.ts → legacyLeft).
+-- The welcome ($10 off a first $75+ booking or skincare order, with a profile)
+-- and the birthday treat are used once; one reward or promo per transaction.
+alter table contacts add column if not exists legacy_points int;
+alter table contacts add column if not exists welcome_used_at timestamptz;
+alter table bookings add column if not exists reward text check (reward in ('flash', 'referral', 'welcome', 'birthday', 'points'));
+alter table bookings add column if not exists reward_cents int not null default 0;
+alter table orders add column if not exists reward text check (reward in ('welcome', 'birthday'));
+alter table orders add column if not exists reward_cents int not null default 0;
+-- run once, the day the update goes live: snapshot everyone's balance as legacy points
+update contacts c set legacy_points = b.points
+  from reward_balances b where b.email = c.email and c.legacy_points is null and b.points > 0;

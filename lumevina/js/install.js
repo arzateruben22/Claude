@@ -2,8 +2,10 @@
  *
  * Makes the site installable like an app (icon, full-screen, works offline)
  * without the App Store: registers the service worker, then offers the
- * install at a good moment — right after a booking, or on a return visit —
- * never on someone's first look at the site.
+ * install at a good moment: right after a booking or right after creating a
+ * profile (Evelyn's rewards update, Nov 30 2026), never on someone's first
+ * look at the site. On a phone the card sits above the floating Ask button,
+ * so "Not now" is never under it.
  *
  *   • iPhone Safari   — no install button exists, so we show the two taps
  *                       (Share → Add to Home Screen)
@@ -86,6 +88,8 @@
   var body = function (reason) {
     var lead = reason === "booked"
       ? "Your visit is saved. Keep Lumevina Aesthetics Spa one tap away for rebooking and your Glow Rewards."
+      : reason === "signup"
+      ? "Your profile is ready, with your $10 welcome reward. Keep it one tap away, right from your home screen."
       : "Book, rebook and check your Glow Rewards in one tap, right from your home screen.";
     if (inAppBrowser) {
       return '<p class="install-lead">' + lead + "</p>" +
@@ -161,10 +165,13 @@
     setTimeout(function () { show("booked"); }, 900);
   });
 
-  /* otherwise, a returning visitor who's stayed a little while */
-  if (state.visits >= 2) {
-    setTimeout(function () { show("return"); }, 15000);
-  }
+  /* or they just created their profile (signed in on this page, not a session carried over from before) */
+  var wasIn = !!(window.LumevinaAccount && window.LumevinaAccount.current());
+  document.addEventListener("lumevina:account-changed", function () {
+    var now = !!(window.LumevinaAccount && window.LumevinaAccount.current());
+    if (now && !wasIn) setTimeout(function () { show("signup"); }, 1200);
+    wasIn = now;
+  });
 
   /* for testing / a future "Get the app" link: LumevinaInstall.show() */
   window.LumevinaInstall = { show: function () { show("return"); } };

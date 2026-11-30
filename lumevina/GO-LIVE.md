@@ -149,3 +149,7 @@ When an outside service is added (analytics, say), add its address to the Conten
 ## Gift certificates for one facial
 
 The gift section (after About) offers the three facials plus a custom amount. A facial certificate is sent to `functions/create-checkout` as `serviceId`; the server takes the price and name from its own catalog (only `new-client-consultation`, `lumevina-custom-facial`, `ageless-grace-facial` are accepted) and `functions/_shared/orders.ts` issues it as a one-treatment certificate. Redeploy `create-checkout` and the order webhook with this change.
+
+## Glow Points update (Nov 30 2026)
+
+Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_points`, `contacts.welcome_used_at`, and `reward` / `reward_cents` on bookings and orders). Run its `update contacts ... legacy_points` line once, on the day the update goes live, so every client's balance that day keeps its old value (100 = $10). Then redeploy `book`, `studio-book`, `create-checkout`, `rewards`, `studio` and the Stripe webhook (they all use `_shared/points.ts`). Shop rewards are applied as a one-time Stripe coupon; when one applies, Stripe's promotion-code box is turned off for that order (one reward or promo per transaction).

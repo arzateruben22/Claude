@@ -54,7 +54,7 @@ import { BUCKET } from "../_shared/photos.ts";
 import { esc, page, sendEmail } from "../_shared/mail.ts";
 import { EMAIL, norm, unsubscribeUrl } from "../_shared/contacts.ts";
 import { cleanHours, cleanMondays } from "../_shared/hours.ts";
-import { FIRST_BOOKING_BONUS } from "../_shared/points.ts";
+import { WELCOME_CENTS, WELCOME_MIN_CENTS } from "../_shared/points.ts";
 import { PLANS } from "../_shared/membership.ts";
 import { getProfile, memories } from "../_shared/profiles.ts";
 import { suggestLesson } from "../_shared/learn.ts";
@@ -267,7 +267,7 @@ Deno.serve(async (req) => {
         const first = String(c.name ?? "").split(" ")[0];
         const ok = await sendEmail(c.email, "Book with Evelyn on her new website", page(`Hi${first ? " " + esc(first) : ""},`,
           `<p style="font-size:15px;line-height:1.55">I've moved my booking to my own website. It takes about a minute: pick your treatment, a day and a time, and your card stays on file for next time. Reminders come by email (and text, if you'd like), and you can move or cancel from the link in them.</p>` +
-          `<p style="font-size:15px;line-height:1.55">Your first booking there comes with <strong>${FIRST_BOOKING_BONUS} Glow Points</strong> ($10 off a future visit), and every visit after earns more.</p>` +
+          `<p style="font-size:15px;line-height:1.55">Create your free profile there for <strong>$${WELCOME_CENTS / 100} toward your first $${WELCOME_MIN_CENTS / 100}+ booking</strong> or skincare order, and full-price visits earn Glow Points after that.</p>` +
           `<p style="margin:22px 0 8px"><a href="${esc(site())}/#book" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">Book my next visit</a></p>` +
           `<p style="font-size:14px;line-height:1.5">Already booked on GlossGenius? That appointment stands, nothing to do.</p>` +
           `<p style="font-size:15px">— Evelyn</p>` +

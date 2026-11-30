@@ -293,18 +293,57 @@
     return Math.round((payablePrice() - flashDiscount()) * rate * 100) / 100;
   };
 
-  /* a friend's referral code: $15 off a first visit (the friend who shared it earns
-     150 points, $15, once this visit is done) */
+  /* ── Rewards: one reward or promo per visit (js/rewards.js) ──
+     flash      the time is a flash opening: 10% off, and that's the visit's promo
+     referral   a friend's code: $15 off a first full-price facial booked online
+     welcome    $10 off the first $75+ booking, once, with a profile
+     birthday   in the birthday month: the Custom Facial + Dermaplaning at the Custom Facial's price
+     points     Glow Points on the deposit (chosen on the deposit step)
+     A reward picked by hand wins; otherwise a friend's code, then the welcome,
+     then the birthday treat apply by themselves. */
   var REF_OFF = 15;
+  var rewardChoice = null;   /* null = pick for me; "none" = no reward this time */
+  var isFacial = function (s) { var m = MENU && MENU.get ? MENU.get(s.id) : null; return !!m && m.sector === "facials"; };
   var referralCode = function () {
     var c = refInput.value.trim().toUpperCase();
     return !refField.hidden && /^GLOW-[A-Z0-9]{4}$/.test(c) && !(rw && c === rw.refCode()) ? c : null;
   };
-  var referralOff = function () {
-    return referralCode() ? Math.min(REF_OFF, Math.max(0, payablePrice() - flashDiscount() - memberExtrasOff())) : 0;
+  var birthdayDiff = function () {
+    if (!rw || !rw.birthday) return 0;
+    var hasFacial = state.services.some(function (s) { return s.id === rw.birthday.facial; });
+    var base = byId[rw.birthday.base];
+    var facial = byId[rw.birthday.facial];
+    return hasFacial && base && facial && !(memberActive() && memberService().id === rw.birthday.facial) ? Math.max(0, facial.price - base.price) : 0;
   };
+  /* what each reward could take off right now, before any is applied */
+  var rewardOptions = function () {
+    var out = [];
+    if (!rw || rescheduleMode || giftIsService || !state.services.length) return out;
+    var room = Math.max(0, payablePrice() - memberExtrasOff());
+    if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
+    if (rw.welcome && rw.welcome.eligible(payablePrice())) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: Math.min(rw.welcome.off, room) });
+    if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: dermaplaning on us", off: Math.min(birthdayDiff(), room) });
+    return out;
+  };
+  var activeReward = function () {
+    if (flashActive()) return "flash";
+    if (rewardChoice === "points") return "points";
+    var opts = rewardOptions();
+    var has = function (id) { return opts.some(function (o) { return o.id === id; }); };
+    if (rewardChoice === "none") return null;
+    if (rewardChoice && has(rewardChoice)) return rewardChoice;
+    return has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : null;
+  };
+  var rewardOff = function (id) {
+    if (activeReward() !== id) return 0;
+    var o = rewardOptions().filter(function (x) { return x.id === id; })[0];
+    return o ? o.off : 0;
+  };
+  var referralOff = function () { return rewardOff("referral"); };
+  var welcomeOff = function () { return rewardOff("welcome"); };
+  var birthdayOff = function () { return rewardOff("birthday"); };
 
-  var sessionTotal = function () { return payablePrice() - flashDiscount() - memberExtrasOff() - referralOff(); };
+  var sessionTotal = function () { return payablePrice() - flashDiscount() - memberExtrasOff() - referralOff() - welcomeOff() - birthdayOff(); };
 
   /* a current member books with no deposit: the card on file holds it */
   var visitorMember = function () {
@@ -946,19 +985,66 @@
       addRow("Member 15% off the rest of this visit", "−" + pay.money(memberExtrasOff()), "sc-member");
     }
     if (referralOff() > 0) {
-      addRow("Friend’s referral — $" + REF_OFF + " off your first visit", "−" + pay.money(referralOff()), "sc-flash");
+      addRow("Friend’s code — $" + REF_OFF + " off your first facial", "−" + pay.money(referralOff()), "sc-flash");
+    }
+    if (welcomeOff() > 0) {
+      addRow("Welcome reward — $" + rw.welcome.off + " off", "−" + pay.money(welcomeOff()), "sc-flash");
+    }
+    if (birthdayOff() > 0) {
+      addRow("Birthday treat — dermaplaning on us", "−" + pay.money(birthdayOff()), "sc-flash");
     }
     addRow("Total", pay.money(sessionTotal()), "sc-total");
     addRow(depositDue() > 0 ? "Due now — deposit" : "Due now", depositDue() > 0 ? pay.money(depositDue()) : "Nothing", "sc-due");
     addRow("Due in person at your visit", pay.money(sessionTotal() - depositDue()), "sc-rest");
     if (rw) {
-      var q = rw.quote(depositDue(), {
-        dayKey: state.dayKey, member: visitorIsMember(), booking: true,
-        serviceIds: state.services.map(function (s) { return s.id; })
-      });
+      var q = rw.quote(depositDue(), { fullPrice: !activeReward() });
       /* the rest earns when Evelyn checks the visit out */
-      if (q.points > 0) addRow("✦ Glow Points now" + (q.notes.length ? " — " + q.notes.join(", ") : ""),
-        "+" + q.points + " ✦", "sc-earn");
+      if (q.points > 0) addRow("✦ Glow Points now", "+" + q.points + " ✦", "sc-earn");
+      else if (!q.fullPrice) addRow("✦ Glow Points", "None with a reward or promo", "sc-earn");
+    }
+    paintRewards();
+  };
+
+  /* the one-reward chooser under the summary */
+  var rewardsBox = document.createElement("div");
+  rewardsBox.className = "bk-rewards";
+  rewardsBox.hidden = true;
+  previewEl.parentNode.insertBefore(rewardsBox, previewEl.nextSibling);
+  var paintRewards = function () {
+    rewardsBox.textContent = "";
+    if (previewEl.nextSibling !== rewardsBox) previewEl.parentNode.insertBefore(rewardsBox, previewEl.nextSibling);
+    var opts = rewardOptions();
+    var flash = flashActive();
+    if (!rw || (!opts.length && !flash)) { rewardsBox.hidden = true; return; }
+    rewardsBox.hidden = false;
+    var k = document.createElement("p");
+    k.className = "bk-rewards-k";
+    k.textContent = "One reward or promo per visit";
+    rewardsBox.appendChild(k);
+    if (flash) {
+      if (!opts.length) { rewardsBox.hidden = true; return; }
+      var n = document.createElement("p");
+      n.className = "bk-rewards-note";
+      n.textContent = "This flash time is already 10% off, so your other rewards wait for your next visit.";
+      rewardsBox.appendChild(n);
+      return;
+    }
+    var cur = activeReward();
+    opts.concat([{ id: "none", label: "No reward this time", off: 0 }]).forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "bk-reward";
+      var on = o.id === "none" ? !cur : cur === o.id;
+      b.setAttribute("aria-pressed", String(on));
+      b.textContent = o.label + (o.off ? " · −" + pay.money(o.off) : "");
+      b.addEventListener("click", function () { rewardChoice = o.id; renderAll(); });
+      rewardsBox.appendChild(b);
+    });
+    if (rw.points() >= rw.blockPoints && depositDue() > 0) {
+      var p2 = document.createElement("p");
+      p2.className = "bk-rewards-note";
+      p2.textContent = "Or keep these for later and use Glow Points on the deposit instead (pick “No reward this time”).";
+      rewardsBox.appendChild(p2);
     }
   };
 
@@ -1444,6 +1530,7 @@
       state.services = [];
     }
     state.slot = null;
+    rewardChoice = null;
     if (pick && pick.dayKey && state.services.length) {
       state.dayKey = pick.dayKey;
       if (typeof pick.slot === "number" &&
@@ -1676,7 +1763,7 @@
   };
 
   var rewardsOff = function () {
-    return (rw && redeemCheck.checked) ? pendingBlocks * rw.blockValue : 0;
+    return (rw && redeemCheck.checked) ? rw.blocksValue(pendingBlocks) : 0;
   };
   /* the gift covers whatever's left after points, up to its applied value */
   var giftOff = function () {
@@ -1699,7 +1786,11 @@
     payView.classList.toggle("is-free", free);
   };
 
-  redeemCheck.addEventListener("change", updatePayAmount);
+  redeemCheck.addEventListener("change", function () {
+    /* Glow Points are this visit's one reward */
+    rewardChoice = redeemCheck.checked ? "points" : (rewardChoice === "points" ? "none" : rewardChoice);
+    updatePayAmount();
+  });
 
   /* ── Gift certificate redemption ── */
   var resetGift = function () {
@@ -1856,12 +1947,14 @@
     });
 
     /* Glow Points may cover up to half the deposit */
-    pendingBlocks = rw ? rw.redeemableBlocks(deposit) : 0;
-    redeemCheck.checked = false;
+    /* only when no other reward or promo is on this visit */
+    var otherReward = activeReward() && activeReward() !== "points";
+    pendingBlocks = rw && !otherReward ? rw.redeemableBlocks(deposit) : 0;
+    redeemCheck.checked = rewardChoice === "points" && pendingBlocks > 0;
     redeemRow.hidden = pendingBlocks < 1;
     if (pendingBlocks >= 1) {
       redeemText.textContent = "Use " + (pendingBlocks * rw.blockPoints) +
-        " ✦ for " + pay.money(pendingBlocks * rw.blockValue) +
+        " ✦ for " + pay.money(rw.blocksValue(pendingBlocks)) +
         " off this deposit (you have " + rw.points() + " ✦)";
     }
     updatePayAmount();
@@ -1975,16 +2068,18 @@
       }
       /* what this booking earns, worked out before it's saved, so a cancellation
          in time can hand back exactly these points (js/account.js) */
-      var earnOpts = { dayKey: state.dayKey, member: visitorIsMember(), booking: true, serviceIds: state.services.map(function (s) { return s.id; }) };
+      var usedReward = redeemedPts ? "points" : activeReward();
+      var earnOpts = { dayKey: state.dayKey, fullPrice: !usedReward };
       var earnQ = rw ? rw.quote(charge, earnOpts) : null;
       var prevLastVisit = rw ? rw.lastVisit() : null;
+      var rewardValue = usedReward === "referral" ? referralOff() : usedReward === "welcome" ? welcomeOff()
+        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : 0;
       saveBooking({
-        referral: referralCode(),
+        referral: usedReward === "referral" ? referralCode() : null,
         referralOff: referralOff(),
+        reward: usedReward || null,
+        rewardOff: rewardValue,
         points: earnQ ? earnQ.points : 0,
-        rebookBonus: earnQ && earnQ.streak ? rw.rebookBonus : 0,
-        birthdayBonus: !!(earnQ && earnQ.birthday),
-        firstBonus: !!(earnQ && earnQ.first),
         prevLastVisit: prevLastVisit,
         date: state.dayKey,
         time: state.slot,
@@ -2061,17 +2156,20 @@
       /* Glow Rewards: spend the redemption, earn on what was paid */
       if (rw) {
         if (redeemedPts) rw.spend(redeemedPts, "Redeemed on deposit");
+        if (usedReward === "welcome") rw.welcome.use();
+        if (usedReward === "birthday") rw.birthday.claim(state.dayKey);
         var q = rw.award(charge, earnOpts, "Deposit — " + sessionName());
-        earnedEl.textContent = "✦ +" + q.points + " Glow Points earned" +
-          (q.notes.length ? " (" + q.notes.join(", ") + ")" : "") +
-          " · balance " + rw.points() + " ✦";
+        earnedEl.textContent = q.points
+          ? "✦ +" + q.points + " Glow Points earned · balance " + rw.points() + " ✦"
+          : usedReward && usedReward !== "points"
+          ? "✦ A reward was used on this visit, so it earns no points. Balance " + rw.points() + " ✦"
+          : "✦ Balance " + rw.points() + " Glow Points";
         earnedEl.hidden = false;
       }
       var code = refInput.value.trim().toUpperCase();
-      if (firstVisit && code && rw && code !== rw.refCode()) {
+      if (firstVisit && code && rw && code !== rw.refCode() && usedReward === "referral") {
         refNoteEl.textContent = "✉ Referral code " + code +
-          " applied: $" + REF_OFF + " off this first visit, and your friend earns " + rw.referralBonus +
-          " ✦ ($15) once it's complete.";
+          " applied: $" + REF_OFF + " off this first facial, and your friend gets $15 in Glow Points once it's done.";
         refNoteEl.hidden = false;
       } else {
         refNoteEl.hidden = true;
@@ -2262,7 +2360,7 @@
       services: state.services.map(function (x) { return x.id; }),
       name: nameInput.value.trim(), email: emailInput.value.trim(),
       phone: phoneInput ? phoneInput.value.trim() : "", sms_ok: !!(smsCheck && smsCheck.checked),
-      consent: { signature: consentSignature }, flash: flashActive(), ref_code: referralCode() || "",
+      consent: { signature: consentSignature }, flash: flashActive(), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,
       gift_code: giftCode || "", use_member: memberUse,
       returnUrl: location.href.split(/[?#]/)[0]
@@ -2292,7 +2390,7 @@
       : "Your card holds the time" + (v.card ? " (" + v.card + ")" : "") + ". Nothing was charged.";
     modal.querySelector(".success-order").hidden = true;
     if (v.points_earned) {
-      earnedEl.textContent = "✦ +" + v.points_earned + " Glow Points" + (v.first_bonus ? ", including 100 for your first booking here" : "");
+      earnedEl.textContent = v.points_earned ? "✦ +" + v.points_earned + " Glow Points" : (v.reward ? "✦ A reward was used on this visit, so it earns no points" : "✦ Glow Points land when your visit is checked out");
       earnedEl.hidden = false;
     } else earnedEl.hidden = true;
     refNoteEl.hidden = true;

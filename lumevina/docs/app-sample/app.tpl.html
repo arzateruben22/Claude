@@ -724,19 +724,18 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
                   Share my code · GLOW-SOFI</button>
                 <div class="prog">
-                  <div class="t"><b id="to-next">60 points to your next $10</b><span>100 pts = $10</span></div>
+                  <div class="t"><b id="to-next">60 points to your next $5</b><span>100 pts = $5</span></div>
                   <div class="bar"><i id="bar" style="width:40%"></i></div>
                 </div>
 
                 <div class="sec"><h2>Ways to earn</h2></div>
                 <div class="list">
-                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg></span><span>Your first booking here<span class="sub">Once, whether you're new or have seen Evelyn for years</span></span><span class="r pos">+100</span></div>
-                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span><span>Everything you pay<span class="sub">1 point per $1, online or at the studio</span></span><span class="r pos">1×</span></div>
-                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4" stroke-linecap="round"/></svg></span><span>Rebook within five weeks<span class="sub">Non-members · handed back if you cancel</span></span><span class="r pos">+25</span></div>
-                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span><span>Wednesdays<span class="sub">Double points, and on any Wax Wednesday session</span></span><span class="r pos">2×</span></div>
-                  <button class="li" type="button" data-share><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span><span>Refer a friend<span class="sub">$15 off for them · yours after their visit</span></span><span class="r pos">+150</span></button>
-                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7c-2-4-7-4-7-1s7 1 7 1 5-3 7 0-5 1-7 1"/></svg></span><span>Birthday month</span><span class="r pos">+50</span></div>
+                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14"/></svg></span><span>Welcome reward<span class="sub">Your first $75+ booking or skincare order here, with your free profile</span></span><span class="r pos">$10</span></div>
+                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span><span>Full-price treatments and skincare<span class="sub">1 point per $1, online or at the studio · 100 points = $5</span></span><span class="r pos">1&times;</span></div>
+                  <button class="li" type="button" data-share><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span><span>Give $15, get $15<span class="sub">A friend's first full-price facial · yours after their visit</span></span><span class="r pos">$15</span></button>
+                  <div class="li"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7c-2-4-7-4-7-1s7 1 7 1 5-3 7 0-5 1-7 1"/></svg></span><span>Birthday month<span class="sub">Dermaplaning on us with a Custom Returning Facial, or $10 off skincare over $40</span></span><span class="r pos">1 treat</span></div>
                 </div>
+                <p class="flash-note" style="margin:10px 4px 0">One reward or promo per booking or order. Points you earned before Nov 30 keep their value (Sofia's 240 are still worth $20).</p>
               </div>
             </section>
 
@@ -1211,7 +1210,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
     var ready = Math.floor(S.points / 100) * 10;
     $$("[data-ready]").forEach(function (el) { el.textContent = "$" + ready + " ready to use"; });
     var toNext = 100 - (S.points % 100);
-    $("#to-next").textContent = toNext + " points to your next $10";
+    $("#to-next").textContent = toNext + " points to your next $5";
     $("#bar").style.width = (S.points % 100) + "%";
     $$("[data-credits]").forEach(function (el) { el.textContent = S.credits; });
     $$("[data-credits-label]").forEach(function (el) { el.textContent = S.credits === 1 ? "facial banked" : "facials banked"; });
@@ -1720,7 +1719,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
       "Sofia Ramirez is signed in to the Lumevina Aesthetics Spa iPhone app. She's a Glow member at the founding rate ($175 a month), one of the Founding Five (#2), a client since 2025.",
       "- Banked facials: " + S.credits + " (up to two bank; with two waiting she isn't billed until she books one).",
       "- Next visit: " + S.next.when + ", " + S.next.what + ".",
-      "- Glow Points: " + S.points + " ($" + Math.floor(S.points / 100) * 10 + " ready to use; 100 points = $10).",
+      "- Glow Points: " + S.points + " ($" + Math.floor(S.points / 100) * 10 + " ready to use: points earned before Nov 30 keep their $10 per 100; new points are 100 = $5). Rewards: $10 welcome reward on a first $75+ booking or skincare order with a profile; Give $15, get $15 referrals; a birthday treat; one reward or promo per transaction.",
       "- Her Founding Five welcome kit (GlyMed+ Glycolic Facial Cleanser and Face Reality Daily SPF 30 Plus) is set aside for that visit, with her free LED or dermaplaning add-on.",
       "- As a Glow member: one facial a month (the Lumevina Custom Facial or the Monthly Acne Treatment), no deposits (her card on file holds each booking), 10% off the shelf with free shipping, 15% off add-ons, and Evelyn's own reply within 24 hours.",
       "- Earlier in this chat she said her chin kept breaking out after she switched serums; Evelyn told her to pause the new serum for a week and bring it Saturday.",

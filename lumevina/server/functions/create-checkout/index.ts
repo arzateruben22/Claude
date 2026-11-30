@@ -28,6 +28,9 @@ import { approvedFor, mayBuy } from "../_shared/consults.ts";
 import { tooMany } from "../_shared/guard.ts";
 import { payLaterOn } from "../_shared/paylater.ts";
 import { CATALOG } from "../_shared/catalog.ts";
+import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "../_shared/points.ts";
+import { getContact } from "../_shared/contacts.ts";
+import { stripe } from "../_shared/stripe.ts";
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
 const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "ageless-grace-facial"];
@@ -56,11 +59,11 @@ Deno.serve(async (req) => {
   if (await tooMany(db, req, "checkout", 8, 15, email)) return json({ reason: "slow_down" }, 429);
 
   // a signed-in member buying for themselves: their plan's shelf discount, free shipping
-  let rate = 0;
+  let rate = 0, signedIn = "";
   const jwt = req.headers.get("Authorization")?.replace("Bearer ", "");
   if (jwt && jwt !== Deno.env.get("SUPABASE_ANON_KEY")) {
     const { data } = await db.auth.getUser(jwt);
-    const signedIn = String(data.user?.email ?? "").toLowerCase();
+    signedIn = String(data.user?.email ?? "").toLowerCase();
     const m = signedIn === email ? await memberFor(db, email) : null;
     if (isLive(m)) rate = PLANS[m.plan]?.retail ?? 0;
   }
@@ -116,10 +119,21 @@ Deno.serve(async (req) => {
   const shippingCents = delivery === "ship" && !rate && !freeOver ? SHIP_CENTS : 0;
   const subtotal = retailCents + gifts.reduce((s, g) => s + g.amount_cents, 0);
 
+  // ── one reward on a skincare order (signed in, buying for themselves) ──
+  // welcome: $10 off a first $75+ skincare order; birthday: $10 off skincare over $40 in the birthday month.
+  // A reward takes the order's one discount, so Stripe's promotion-code box is off when one applies.
+  let reward: "welcome" | "birthday" | null = null, rewardCents = 0;
+  const wantReward = clip(body.reward, 20);
+  if ((wantReward === "welcome" || wantReward === "birthday") && signedIn === email && physicalCents > 0) {
+    const c = await getContact(db, email);
+    if (wantReward === "welcome" && welcomeAvailable(c) && physicalCents >= WELCOME_MIN_CENTS) { reward = "welcome"; rewardCents = Math.min(WELCOME_CENTS, physicalCents); }
+    if (wantReward === "birthday" && birthdayAvailable(c) && physicalCents > BIRTHDAY_SHOP_MIN_CENTS) { reward = "birthday"; rewardCents = Math.min(BIRTHDAY_SHOP_CENTS, physicalCents); }
+  }
+
   // ── the pending order ──
   const { data: order, error } = await db.from("orders").insert({
     email, name: clip(body.name, 120) || null, items, gifts, delivery,
-    subtotal_cents: subtotal, shipping_cents: shippingCents,
+    subtotal_cents: subtotal, shipping_cents: shippingCents, reward, reward_cents: rewardCents,
   }).select("id").single();
   if (error || !order) { console.error(error); return json({ reason: "failed" }, 500); }
 
@@ -168,7 +182,15 @@ Deno.serve(async (req) => {
   if (delivery === "pickup") f.set("custom_text[submit][message]", "Pick up at your next visit to the studio in Woodland Hills.");
 
   if (!payLaterOn()) f.set("payment_method_types[0]", "card");   // PAY_LATER=off: no Klarna / Afterpay / Affirm (_shared/paylater.ts)
-  f.set("allow_promotion_codes", "true");       // WELCOME10 and the like, set up in Stripe (marketing/welcome-offer.md); never in an ad
+  if (reward) {
+    // a one-time coupon for this order's reward (one reward or promo per transaction)
+    const cp = await stripe("coupons", { amount_off: rewardCents, currency: "usd", duration: "once", max_redemptions: 1,
+      name: reward === "welcome" ? "Welcome reward" : "Birthday treat" });
+    if (!cp.ok) { console.error("coupon", cp); return json({ reason: "failed" }, 500); }
+    f.set("discounts[0][coupon]", String(cp.data?.id));
+  } else {
+    f.set("allow_promotion_codes", "true");     // WELCOME10 and the like, set up in Stripe (marketing/welcome-offer.md); never in an ad
+  }
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: { Authorization: `Bearer ${Deno.env.get("STRIPE_SECRET_KEY")}`, "Content-Type": "application/x-www-form-urlencoded" },

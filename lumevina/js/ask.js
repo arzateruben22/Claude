@@ -265,7 +265,7 @@
     { id: "where", k: /where|address|locat|park|direction|arriv|get there/, a: function () {
       return "Lumevina Aesthetics Spa is in Woodland Hills. The exact address comes in your confirmation email. There’s a free parking lot; when you arrive, wait in your car and send a text before coming up."; } },
     { id: "refer", k: /\brefer|referral|invite a friend|friend'?s code|code from (a|my) friend|share my code/, a: function () {
-      return "Share your code from Glow Rewards: your friend gets $15 off their first visit, and you get 150 points ($15) once it’s done. Got a friend’s code? Enter it when you book your first visit."; },
+      return "Give $15, get $15: share your link from Glow Rewards. A friend who creates a free profile through it gets $15 off their first full-price facial booked online, and you get $15 in Glow Points once their visit is done. Got a friend’s code? Enter it when you book that first facial."; },
       acts: [["Book", "book"]] },
     { id: "school", k: /\bcourses?\b|\bclass(es)?\b|skin school|teach me|\blessons?\b|tutorial|masterclass/, a: function () {
       return "Evelyn’s Skin School is her online course: 40 short lessons in three levels, from your first routine to acne, dark spots and aging. The first five lessons are free. The full course is $149, with a starter kit $229, or $449 with a 1-on-1 video call with Evelyn. Members get Skin Basics free and 25% off. Prefer in person? Skin School Live is a two-hour class at the studio for $129."; },

@@ -11,7 +11,7 @@ import { issueGift } from "./gifts.ts";
 import { consultPaid, isConsultItem } from "./consults.ts";
 import { esc, money, page, sendEmail } from "./mail.ts";
 import { notifyOwner } from "./notify.ts";
-import { earn } from "./points.ts";
+import { earn, useReward } from "./points.ts";
 import { upsertContact } from "./contacts.ts";
 
 const site = () => (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
@@ -140,10 +140,14 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     `<p style="margin:0 0 12px;font-size:13px;color:#7D5A44">Order number <strong style="color:#161412;letter-spacing:.04em">${esc(order.ref)}</strong></p>` + table +
     (next || track ? `<p style="font-size:15px;line-height:1.5;margin-top:16px">${esc(next)}${track}</p>` : "") + again));
 
-  // Glow Points on the products and gift certificates (not shipping or tax), and her client list
+  // Glow Points on full-price skincare and treatments (not gift certificates, shipping or tax; none when the
+  // order used a reward or a promo code), the reward it used, and her client list
   await upsertContact(db, { email: order.email, name: name || undefined });
-  const earned = order.subtotal_cents > 0
-    ? await earn(db, order.email, order.subtotal_cents, { label: studio ? "At the studio" : "Shop order", order_id: order.id }).catch((e) => { console.error("points", e); return null; })
+  if (order.reward) await useReward(db, order.email, order.reward);
+  const itemsCents = (order.items ?? []).reduce((s: number, i: any) => s + (Number(i.price_cents) || 0) * (Number(i.qty) || 0), 0);
+  const promo = !!order.reward || (session.total_details?.amount_discount ?? 0) > 0;
+  const earned = itemsCents > 0
+    ? await earn(db, order.email, itemsCents, { label: studio ? "At the studio" : "Shop order", fullPrice: !promo, order_id: order.id }).catch((e) => { console.error("points", e); return null; })
     : null;
   if (earned?.points) console.log(JSON.stringify({ order: order.id, points: earned.points }));
 

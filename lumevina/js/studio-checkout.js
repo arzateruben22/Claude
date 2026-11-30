@@ -583,7 +583,7 @@
   var drawPromosMsg = function () {
     var el = layer.querySelector("#gmsg"); if (el) { el.textContent = giftNote(); el.className = "f-t" + (st.gift && st.quote && !st.quote.gift && st.giftTry ? " is-bad" : ""); }
     var pts = layer.querySelector("#pts-row");
-    if (pts && st.quote) { var bal = st.quote.points_balance || 0; pts.hidden = bal < 100 && !st.points; var t = pts.querySelector("span"); if (t) t.textContent = "Use " + (Math.floor(bal / 100) * 100) + " Glow Points ($" + Math.floor(bal / 100) * 10 + " off). They have " + bal + "."; }
+    if (pts && st.quote) { var bal = st.quote.points_balance || 0, val = st.quote.points_value_cents != null ? st.quote.points_value_cents / 100 : Math.floor(bal / 100) * 5; pts.hidden = (bal < 100 || st.quote.promo_on_visit) && !st.points; var t = pts.querySelector("span"); if (t) t.textContent = "Use " + (Math.floor(bal / 100) * 100) + " Glow Points ($" + val + " off). They have " + bal + ". One reward or promo per visit."; }
   };
   var promosSheet = function () {
     var g = st.gdisc;

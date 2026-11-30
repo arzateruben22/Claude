@@ -31,9 +31,26 @@
 
   var money = function (n) { return "$" + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(Math.round(n))); };
 
+  /* the Glow Points section's button: "Create my free profile" with the welcome offer
+     above it when signed out, "See my points" once signed in */
+  var ptsBtn = document.querySelector("#rewards .pts-see"), ptsOffer = document.querySelector("#rewards .pts-offer");
+  if (ptsBtn) {
+    /* a fresh copy: the account panel's own "open me" listener comes off with the old one */
+    ptsBtn.removeAttribute("data-open-account");
+    var fresh = ptsBtn.cloneNode(true);
+    ptsBtn.parentNode.replaceChild(fresh, ptsBtn);
+    ptsBtn = fresh;
+    ptsBtn.addEventListener("click", function () {
+      if (A.current()) { if (window.LumevinaRewards) window.LumevinaRewards.open(); else A.open(); }
+      else { root.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { nameIn.focus({ preventScroll: true }); }, 450); }
+    });
+  }
+
   var paint = function () {
     var s = A.current();
     out.hidden = !!s; inn.hidden = !s;
+    if (ptsBtn) ptsBtn.textContent = s ? "See my points" : "Create my free profile";
+    if (ptsOffer) ptsOffer.hidden = !!s;
     if (!s) return;
     var rw = window.LumevinaRewards, gc = window.LumevinaGiftCards, B = window.LumevinaBooking;
     var first = (s.name || "").split(" ")[0] || "there";
@@ -41,8 +58,16 @@
     var pts = rw ? rw.points() : 0;
     $("my-pts").textContent = String(pts);
     var blocks = rw ? Math.floor(pts / rw.blockPoints) : 0;
-    $("my-ready").textContent = rw ? (blocks ? money(blocks * rw.blockValue) + " ready to use" :
-      (rw.blockPoints - (pts % rw.blockPoints)) + " points to your next " + money(rw.blockValue)) : "";
+    $("my-ready").textContent = rw ? (blocks ? money(rw.readyValue()) + " ready to use" :
+      (rw.blockPoints - (pts % rw.blockPoints)) + " points to your next " + money(rw.blockValue) + " off") : "";
+    var wl = rw && rw.welcome;
+    $("my-welcome").textContent = wl && wl.available() ? money(wl.off) : "Used";
+    $("my-welcome-d").textContent = wl && wl.available() ? "Toward your first $" + wl.min + "+ booking or skincare order" : "Thanks for booking with us";
+    var bd = rw && rw.birthday, bm = bd ? bd.month() : null, sel = $("my-bmonth");
+    if (sel && document.activeElement !== sel) sel.value = bm === null ? "" : String(bm);
+    $("my-bday-d").textContent = bm === null ? "Add it for one treat in your birthday month"
+      : bd.available() ? "It's your month: pick your treat at checkout"
+      : "Dermaplaning on us with a Custom Returning Facial, or $10 off skincare over $40";
     var next = B && B.next ? B.next() : null;
     $("my-next").textContent = next ? next.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "None booked";
     $("my-next-d").textContent = next ? next.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "The calendar is a tap away";
@@ -71,7 +96,9 @@
     }, 150);
   });
 
-  $("my-open").addEventListener("click", function () { A.open(); });
+  $("my-open").addEventListener("click", function () { if (window.LumevinaRewards) window.LumevinaRewards.open(); else A.open(); });
+  var bsel = $("my-bmonth");
+  if (bsel) bsel.addEventListener("change", function () { if (window.LumevinaRewards) window.LumevinaRewards.setBirthMonth(bsel.value === "" ? null : Number(bsel.value)); });
   $("my-book").addEventListener("click", function () { if (window.LumevinaBooking) window.LumevinaBooking.open(); });
   $("my-out-btn").addEventListener("click", function () { if (pOut) pOut.click(); });
 

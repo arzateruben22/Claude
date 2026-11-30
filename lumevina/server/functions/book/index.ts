@@ -34,7 +34,7 @@ import { addBooking, isBusy, removeBooking } from "../_shared/google.ts";
 import { fitsHours, isExtraMonday, loadHours, MEMBERS_FIRST_HOURS, type Hours } from "../_shared/hours.ts";
 import { isLive, memberFor } from "../_shared/membership.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
-import { balance, BLOCK_CENTS, BLOCK_POINTS } from "../_shared/points.ts";
+import { blocksUnder } from "../_shared/points.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { tooMany } from "../_shared/guard.ts";
@@ -64,7 +64,7 @@ const view = (b: any) => ({
   token: b.manage_token, status: b.status, date: b.date, start_min: b.start_min, dur_min: b.dur_min,
   services: b.services, names: names(b.services), when: fmtWhen(b.date, b.start_min),
   name: b.guest_name, deposit_cents: b.deposit_cents, paid_cents: b.paid_cents ?? 0, total_cents: b.total_cents,
-  member: !!b.membership_id, card: b.card_label ?? null, points_earned: b.points_earned ?? 0, first_bonus: !!b.first_bonus,
+  member: !!b.membership_id, card: b.card_label ?? null, points_earned: b.points_earned ?? 0, reward: b.reward ?? null,
   cancel_kind: b.cancel_kind ?? null,
   free_change: b.status === "held" && hoursUntil(b.date, b.start_min) >= CANCEL_HOURS && !isSaturday(b.date),
   saturday: isSaturday(b.date),
@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
       const price = await priceVisit(db, {
         services: Array.isArray(body.services) ? body.services.map(String) : [], date, start, email,
         signedIn: !!signedIn, flash: !!body.flash, refCode: body.ref_code, useMember: body.use_member !== false,
+        reward: clip(body.reward, 20),
       });
       if (!price.ok) return json({ reason: price.reason }, 400);
 
@@ -126,10 +127,11 @@ Deno.serve(async (req) => {
       // what's due now: the deposit, less points (signed in, up to half), a gift and a carried-over deposit
       const contact = await upsertContact(db, { email, name, phone: clip(body.phone, 40), sms_ok: !!body.sms_ok });
       let due = price.deposit_cents, points = 0, gift = 0, giftCode: string | null = null, credit = 0;
-      if (signedIn && Number(body.points) > 0 && due > 0) {
-        const blocks = Math.min(Math.floor(Number(body.points) / BLOCK_POINTS), Math.floor((await balance(db, email)) / BLOCK_POINTS), Math.floor(due / 2 / BLOCK_CENTS));
-        points = Math.max(0, blocks) * BLOCK_POINTS;
-        due -= (points / BLOCK_POINTS) * BLOCK_CENTS;
+      // Glow Points are this visit's one reward: only when nothing else is on it (and up to half the deposit)
+      if (signedIn && Number(body.points) > 0 && due > 0 && !price.reward) {
+        const use = await blocksUnder(db, email, Number(body.points), Math.floor(due / 2));
+        points = use.points;
+        due -= use.cents;
       }
       const code = clip(body.gift_code, 20).toUpperCase();
       if (code) {
@@ -153,6 +155,7 @@ Deno.serve(async (req) => {
         date, start_min: start, dur_min: price.dur_min, services: price.services,
         total_cents: price.total_cents, deposit_cents: price.deposit_cents, points_redeemed: points,
         flash: price.flash, referral_code: price.referral, source: body.source === "app" ? "app" : "web",
+        reward: points > 0 ? "points" : price.reward, reward_cents: price.reward_cents,
         membership_id: m?.id ?? null, gift_code: giftCode, gift_applied_cents: gift, credit_applied_cents: credit,
       }).select("*").single();
       if (error) {

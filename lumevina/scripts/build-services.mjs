@@ -193,6 +193,9 @@ const ts = `// Lumevina — server-side service catalog
 export const CATALOG: Record<string, { name: string; price_cents: number; dur_min: number; deposit_cents: number; offered: boolean }> = {
 ${lines.join("\n")}
 };
+
+// the facials (a friend's referral code is $15 off a first full-price facial)
+export const FACIALS: string[] = ${JSON.stringify(S.all.filter((x) => x.sector === "facials" && !x.addon && !x.ask).map((x) => x.id))};
 `;
 fs.writeFileSync(path.join(root, "server/functions/_shared/catalog.ts"), ts);
 console.log(`menu: ${S.all.length} services in ${S.menu.length} groups → index.html, catalog.ts`);

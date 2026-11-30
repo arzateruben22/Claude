@@ -67,3 +67,6 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
   "full-face-wax-cooling-mask": { name: "Full Face Wax + Cooling Mask", price_cents: 5500, dur_min: 60, deposit_cents: 0, offered: false },
   "procell-package": { name: "ProCell Package · 4 treatments (first 10 clients, $1,100)", price_cents: 110000, dur_min: 60, deposit_cents: 0, offered: false },
 };
+
+// the facials (a friend's referral code is $15 off a first full-price facial)
+export const FACIALS: string[] = ["new-client-consultation","new-client-dermaplaning","lumevina-custom-facial","custom-facial-dermaplaning","ageless-grace-facial","ageless-grace-dermaplaning","ageless-grace-peel"];

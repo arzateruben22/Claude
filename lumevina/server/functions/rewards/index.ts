@@ -6,15 +6,15 @@
 // first-booking 100), the visit's checkout (studio-book), shop orders
 // (_shared/orders.ts). js/rewards.js shows what this returns.
 //
-// POST { action: "status" }        → { points, history, ref_code, share_link, birth_month, first_booked }
-// POST { action: "birthday", month } (0–11) once a year's bonus: 50 points on a booking that month
+// POST { action: "status" }        → { points, legacy, history, ref_code, share_link, birth_month, birthday_claimed_year, welcome_used }
+// POST { action: "birthday", month } (0–11) the month of the yearly birthday treat
 //
 // Deploy: supabase functions deploy rewards --no-verify-jwt
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getContact, norm, refCodeFor, upsertContact } from "../_shared/contacts.ts";
-import { balance } from "../_shared/points.ts";
+import { balance, legacyLeft, welcomeAvailable } from "../_shared/points.ts";
 import { site } from "../_shared/bookings.ts";
 
 Deno.serve(async (req) => {
@@ -49,7 +49,8 @@ Deno.serve(async (req) => {
       points: await balance(db, email),
       history: (rows ?? []).map((r: any) => ({ ts: Date.parse(r.created_at), label: r.label, delta: r.delta })),
       ref_code: code, share_link: code ? `${site()}/?ref=${code}` : "",
-      birth_month: c?.birth_month ?? null, first_booked: !!c?.first_booked_at,
+      birth_month: c?.birth_month ?? null, birthday_claimed_year: c?.birthday_claimed_year ?? null,
+      legacy: await legacyLeft(db, email), welcome_used: !welcomeAvailable(c),
     });
   }
   return json({ error: "unknown action" }, 400);

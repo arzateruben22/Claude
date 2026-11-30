@@ -305,7 +305,7 @@ Contact: the website's Contact form (replies within two days), email Lumevina.ae
 
 Glow Membership (the Membership section; join online, billed monthly). Glow, $185 a month: one facial a month, the Lumevina Custom Facial or the Monthly Acne Treatment (a $200 value); 10% off skincare from her shelf and free shipping; 15% off add-ons and anything else booked the same visit; no deposits; a home routine from Evelyn each season; and Ask Evelyn any time, with her own reply within 24 hours. Ageless, $235 a month: any of the facials up to the Ageless Grace Facial (a $240 value), everything in Glow, plus dermaplaning every other visit and 15% off skincare. Founding members (the first 25) pay $175 and $225 instead, kept for as long as they stay, and the first five also get a skincare kit; the Membership section shows how many founding spots are left. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Lumevina.
 
-Glow Points (for everyone who books here, member or not; shown in My Lumevina): 1 point for every $1 paid on visits, products and gift certificates, on the website or at the studio, and double on a Wednesday or a Wax Wednesday. 100 points take $10 off, and points can cover up to half of a deposit. 100 points for the first booking on this website, whether they're new or have been seeing Evelyn for years. When a friend books their first visit with a client's code, the friend gets $15 off and the client gets 150 points. 50 more in their birthday month (they set it in My Lumevina). Non-members also get 25 when their next visit is within five weeks of the last.
+Glow Points and rewards (Evelyn's update, Nov 30 2026; shown in My Lumevina): Create a free profile (name and email, a sign-in link, no password) to join. Welcome reward: $10 toward the first eligible $75+ booking or skincare order on the website, once; new and existing clients qualify when they create a profile. Points: 1 point for every $1 on full-price treatments and skincare, online or at the studio; 100 points take $5 off; points cover up to half of a deposit. Points earned before the change keep their original value (100 = $10). No points on a visit or order that used a reward or promo, and none on gift certificates. Give $15, get $15: a friend who creates a profile through a client's referral link gets $15 off their first full-price facial booked online, and the client gets $15 in Glow Points after the friend's visit. Birthday: with a birthday month on the profile, one treat during that month: complimentary dermaplaning with a full-price Custom Returning Facial (the Lumevina Custom Facial), or $10 off an online order of full-price skincare over $40, before tax and shipping. One reward or promo per booking or order (a flash opening's 10% off counts as the promo for that visit).
 
 Not offered: lashes, brows, nails, or an online course.
 
@@ -2485,6 +2485,54 @@ export const SHELF: ShelfItem[] = [
   "price": 79,
   "stock": 2,
   "about": "Growth serum with human stem cell factors.",
+  "card": "",
+  "lastsMonths": null
+ },
+ {
+  "id": "krx-cica-home-care-sheet-ma",
+  "name": "KrX Cica Home Care Masks",
+  "brand": "KRX",
+  "type": "Masks",
+  "size": "30 sheets · 300 ml essence",
+  "price": 60,
+  "stock": 4,
+  "about": "",
+  "card": "",
+  "lastsMonths": null
+ },
+ {
+  "id": "dm-med-shield-e",
+  "name": "Dermathod Med Shield Epidermal Cream",
+  "brand": "Dermathod",
+  "type": "More",
+  "size": "",
+  "price": 64,
+  "stock": 4,
+  "about": "",
+  "card": "",
+  "lastsMonths": null
+ },
+ {
+  "id": "dm-revive-triple-action-mask",
+  "name": "Dermathod Revive Triple Action Mask",
+  "brand": "Dermathod",
+  "type": "Masks",
+  "size": "Single mask",
+  "price": 5,
+  "stock": 4,
+  "about": "",
+  "card": "",
+  "lastsMonths": null
+ },
+ {
+  "id": "dm-priming-peel",
+  "name": "Dermathod Priming Peel Booster",
+  "brand": "Dermathod",
+  "type": "More",
+  "size": "30 individual pads",
+  "price": 50,
+  "stock": 3,
+  "about": "PHA & LHA peeling pads.",
   "card": "",
   "lastsMonths": null
  },

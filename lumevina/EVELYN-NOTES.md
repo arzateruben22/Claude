@@ -939,3 +939,14 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: App sample, Book tab now matches the website: no photos, the same six service groups as "Explore Every Service" (Facials, ProCell, Peels, Acne Bootcamp, Consultations, Waxing) as tone cards, then each group's treatments as plain rows with her real names, times, deposits and descriptions from the menu. The treatment page has a plain colour band instead of a photo. The build script (build.py) was not rerun here (its image library is broken in this environment), so the same edits were made in both the template and the built page.
 
 - 2026-11-30: Fixed a console error from the animated border on the booking buttons (it tried to measure a button that had just been hidden). No visible change.
+
+- 2026-11-30: Glow Points updated to Evelyn's new summary, everywhere (website, booking, shop checkout, studio checkout, server, app sample, the chat assistant):
+  - Profile signup: signed-out visitors see "Create my free profile" with the welcome offer above it; signed-in clients see "See my points".
+  - Welcome reward: $10 toward the first $75+ booking or skincare order on the website, once, for new and existing clients with a profile. (Replaces the 100 points for a first booking.)
+  - Points: 1 per $1 on full-price treatments and skincare, online or at the studio. 100 points = $5 off. Points earned before today keep their original value (100 = $10) and are spent first. No points on a visit or order that used a reward or promo, or on gift certificates.
+  - Referrals: Give $15, get $15. A friend who signs up through the link gets $15 off their first full-price facial booked online; the client gets $15 in points (300) after that visit.
+  - Birthday: with a birthday month on the profile, one treat that month: dermaplaning on us with a full-price Custom Returning Facial (the Custom Facial + Dermaplaning at the Custom Facial's $200), or $10 off an online skincare order over $40 before tax and shipping. (Replaces +50 points.)
+  - Checkout: one reward or promo per booking or order. A flash opening's 10% off counts as that visit's promo. Clients pick which reward to use; Glow Points on a deposit count as the reward too.
+  - Add to Home Screen: shows right after creating a profile or booking (not on return visits any more), and on a phone it sits above the chat button so "Not now" is never covered.
+  - Removed because they weren't in the new summary: double points on Wednesdays / Wax Wednesday, and the +25 for rebooking within 5 weeks. Tell me if either should stay.
+  - Assumptions to confirm: the member 10% skincare discount and member pricing don't count as a "promo" (members still earn points and can use rewards); the welcome reward counts toward the visit total, not just the deposit.

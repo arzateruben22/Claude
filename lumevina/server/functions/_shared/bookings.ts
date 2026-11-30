@@ -20,13 +20,13 @@
 //     visit with it, or a cancellation / rescheduling or no-show fee applies.
 
 // deno-lint-ignore-file no-explicit-any
-import { CATALOG } from "./catalog.ts";
+import { CATALOG, FACIALS } from "./catalog.ts";
 import { addBooking, removeBooking } from "./google.ts";
 import { esc, money, page, sendEmail } from "./mail.ts";
 import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
-import { addPoints, earn } from "./points.ts";
+import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, EXTRAS_OFF, covers, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 
@@ -39,7 +39,6 @@ export const CANCEL_HOURS = 48;
 /** Her policy: a client can move a booking online once. */
 export const MAX_MOVES = 1;
 const FLASH_OFF = 0.10;
-const REFERRAL_OFF_CENTS = 1500;
 
 export const site = () => (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
 export const manageUrl = (b: { manage_token: string }) => `${site()}/?manage=${b.manage_token}`;
@@ -83,14 +82,20 @@ const monthEnd = (date: string) => { const [y, m] = date.split("-").map(Number);
 export type Priced = {
   ok: true; services: string[]; dur_min: number; list_cents: number; total_cents: number; deposit_cents: number;
   flash: boolean; referral: string | null; member: any | null; covered: string | null; covered_cents: number; extras_off_cents: number;
+  reward: "flash" | "referral" | "welcome" | "birthday" | null; reward_cents: number;
 } | { ok: false; reason: string };
 
 /**
  * What a visit costs, from the server's own menu. A member's facial (signed
  * in) is covered by their membership, with 15% off the rest of the visit and
- * no deposit. A flash opening is 10% off; a friend's code $15 off a first visit.
+ * no deposit. One reward or promo per visit: a flash opening's 10% off, or one
+ * of a friend's code ($15 off a first full-price facial), the welcome ($10 off a
+ * first $75+ booking) or the birthday treat (the Custom Facial + Dermaplaning at
+ * the Custom Facial's price). Rewards need a profile (signed in). Glow Points on
+ * the deposit are the other choice, so book/index.ts only takes them when this
+ * returns no reward.
  */
-export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; refCode?: string; useMember?: boolean }): Promise<Priced> {
+export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; refCode?: string; useMember?: boolean; reward?: string }): Promise<Priced> {
   const services = o.services.filter((id, i) => o.services.indexOf(id) === i).slice(0, 6);
   if (!services.length) return { ok: false, reason: "services" };
   let list = 0, dur = 0, deposit = 0;
@@ -116,13 +121,23 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   const extras = coveredId ? Math.round(total * EXTRAS_OFF) : 0;
   total -= extras;
 
-  let referral: string | null = null;
-  const code = String(o.refCode ?? "").trim().toUpperCase();
-  if (/^GLOW-[A-Z0-9]{4}$/.test(code)) {
-    const { data: owner } = await db.from("contacts").select("email").eq("ref_code", code).maybeSingle();
-    const { count } = await db.from("bookings").select("id", { count: "exact", head: true })
-      .eq("guest_email", norm(o.email)).in("status", ["held", "completed", "no_show"]);
-    if (owner && owner.email !== norm(o.email) && !count) { referral = code; total -= Math.min(REFERRAL_OFF_CENTS, total); }
+  // one reward (a flash time already is the visit's promo)
+  let referral: string | null = null, reward: "flash" | "referral" | "welcome" | "birthday" | null = flash ? "flash" : null, rewardCents = 0;
+  const want = String(o.reward ?? "");
+  if (!flash && o.signedIn && want !== "points" && want !== "none") {
+    const c = await getContact(db, o.email);
+    const code = String(o.refCode ?? "").trim().toUpperCase();
+    if ((want === "referral" || !want) && /^GLOW-[A-Z0-9]{4}$/.test(code) && services.some((id) => FACIALS.includes(id) && id !== coveredId)) {
+      const { data: owner } = await db.from("contacts").select("email").eq("ref_code", code).maybeSingle();
+      const { count } = await db.from("bookings").select("id", { count: "exact", head: true })
+        .eq("guest_email", norm(o.email)).in("status", ["held", "completed", "no_show"]);
+      if (owner && owner.email !== norm(o.email) && !count) { referral = code; reward = "referral"; rewardCents = Math.min(REFERRAL_OFF_CENTS, total); }
+    }
+    if (!reward && (want === "welcome" || !want) && welcomeAvailable(c) && total >= WELCOME_MIN_CENTS) { reward = "welcome"; rewardCents = Math.min(WELCOME_CENTS, total); }
+    if (!reward && (want === "birthday" || !want) && birthdayAvailable(c, o.date) && services.includes(BIRTHDAY_FACIAL) && coveredId !== BIRTHDAY_FACIAL) {
+      reward = "birthday"; rewardCents = Math.min(Math.max(0, CATALOG[BIRTHDAY_FACIAL].price_cents - CATALOG[BIRTHDAY_BASE].price_cents), total);
+    }
+    total -= rewardCents;
   }
   total = Math.max(0, total);
   const memberNow = isLive(m) && o.signedIn;
@@ -130,6 +145,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     ok: true, services, dur_min: dur, list_cents: list, total_cents: total,
     deposit_cents: memberNow ? 0 : Math.min(deposit, total),
     flash, referral, member: m, covered: coveredId, covered_cents: covered, extras_off_cents: extras,
+    reward, reward_cents: rewardCents,
   };
 }
 
@@ -178,10 +194,12 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
   }
   // points: what they spent, then what the deposit earns
   if (b.points_redeemed > 0) await addPoints(db, email, -b.points_redeemed, "Used on a deposit", { booking_id: b.id });
+  // a reward used on this visit is spent, and the visit earns no points (one reward or promo, full price only)
+  await useReward(db, email, b.reward, b.date);
   const got = await earn(db, email, b.paid_cents ?? 0, {
-    label: `Booking · ${names(b.services)}`, date: b.date, services: b.services, member: !!b.membership_id, firstBooking: opts.firstBooking !== false, booking_id: b.id,
+    label: `Booking · ${names(b.services)}`, fullPrice: !b.reward && !b.flash && !(b.points_redeemed > 0), booking_id: b.id,
   });
-  await db.from("bookings").update({ points_earned: got.points, prev_last_visit: c?.last_visit ?? null, first_bonus: got.first }).eq("id", b.id);
+  await db.from("bookings").update({ points_earned: got.points, prev_last_visit: c?.last_visit ?? null, first_bonus: false }).eq("id", b.id);
   if (b.flash) await db.from("flash_slots").update({ claimed_by: b.id }).eq("date", b.date);
   await db.from("waitlist").update({ status: "booked" }).eq("email", email).eq("date", b.date).in("status", ["waiting", "offered"]);
 
@@ -266,8 +284,9 @@ export async function cancelBooking(db: any, b: any, by: "client" | "evelyn", o:
   if (b.status === "pending") return { ok: true as const, kind: null };   // an unfinished checkout: nothing else happened yet
 
   const email = norm(b.guest_email);
-  // the database hands back the points it earned; the first-booking 100 can be earned again
-  if (b.first_bonus) await db.from("contacts").update({ first_booked_at: null }).eq("email", email);
+  // the database hands back the points it earned; a reward it used comes back too (not after a late cancellation)
+  if (kind !== "late" && b.reward === "welcome") await db.from("contacts").update({ welcome_used_at: null }).eq("email", email);
+  if (kind !== "late" && b.reward === "birthday") await db.from("contacts").update({ birthday_claimed_year: null }).eq("email", email);
   // the membership facial comes back unless it's a late cancellation
   if (b.membership_id && kind !== "late") {
     const { data: m } = await db.from("memberships").select("*").eq("id", b.membership_id).maybeSingle();
@@ -347,7 +366,7 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#161412">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {
-    const pts = extra.points?.points ? `<p style="font-size:14px;color:#7D5A44">✦ ${extra.points.points} Glow Points earned${extra.points.first ? ", including 100 for your first booking here" : ""}. The rest of your visit earns more when you check out.</p>` : "";
+    const pts = extra.points?.points ? `<p style="font-size:14px;color:#7D5A44">✦ ${extra.points.points} Glow Points earned. The rest of your visit earns more when you check out.</p>` : "";
     subject = `You're booked: ${svc}`;
     title = `You're booked${first ? ", " + first : ""}.`;
     body = details + pts + formLine + arrive + manage + policy;

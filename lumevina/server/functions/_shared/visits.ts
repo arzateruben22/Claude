@@ -14,7 +14,7 @@
 import { CATALOG } from "./catalog.ts";
 import { esc, money, page, sendEmail } from "./mail.ts";
 import { getContact, norm } from "./contacts.ts";
-import { addPoints, balance, BLOCK_CENTS, BLOCK_POINTS, earn, REFERRAL_BONUS } from "./points.ts";
+import { addPoints, balance, blocksCents, blocksUnder, earn, REFERRAL_BONUS } from "./points.ts";
 import { EXTRAS_OFF, covers, memberFor, PLANS } from "./membership.ts";
 import { fmtWhen, names } from "./bookings.ts";
 
@@ -44,6 +44,11 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   if (b.flash && svc > 0) { const off = Math.round(svc * FLASH_OFF); lines.push({ label: "Flash opening, 10% off", cents: -off }); svc -= off; }
   if (coveredId && svc > 0) { const off = Math.round(svc * EXTRAS_OFF); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }
   if (b.referral_code && svc > 0) { const off = Math.min(REFERRAL_OFF_CENTS, svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }
+  // the reward chosen when booking (one per visit)
+  if ((b.reward === "welcome" || b.reward === "birthday") && b.reward_cents > 0 && svc > 0) {
+    const off = Math.min(b.reward_cents, svc);
+    lines.push({ label: b.reward === "welcome" ? "Welcome reward" : "Birthday treat: dermaplaning on us", cents: -off }); svc -= off;
+  }
 
   // products from her shelf, members at their plan's discount
   const live = await memberFor(db, email);
@@ -83,16 +88,21 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     }
   }
 
-  // Glow Points, in blocks of 100 ($10)
+  // Glow Points, in blocks of 100 ($5; points from before Nov 30 2026 still $10), only when no
+  // other reward or promo is on this visit (one per transaction)
   let points = 0;
-  if (Number(input.points) > 0 && due > 0) {
-    const blocks = Math.min(Math.floor(Number(input.points) / BLOCK_POINTS), Math.floor((await balance(db, email)) / BLOCK_POINTS), Math.floor(due / BLOCK_CENTS));
-    points = Math.max(0, blocks) * BLOCK_POINTS;
-    if (points) { lines.push({ label: `Glow Points (${points})`, cents: -(points / BLOCK_POINTS) * BLOCK_CENTS }); due -= (points / BLOCK_POINTS) * BLOCK_CENTS; }
+  const promo = !!(b.flash || b.referral_code || (b.reward && b.reward !== "points") || discount);
+  if (Number(input.points) > 0 && due > 0 && !promo) {
+    const use = await blocksUnder(db, email, Number(input.points), due);
+    points = use.points;
+    if (points) { lines.push({ label: `Glow Points (${points})`, cents: -use.cents }); due -= use.cents; }
   }
   const tip = Math.max(0, Math.min(100000, Math.round(Number(input.tip_cents) || 0)));
   return { services, products, lines, due_cents: due, tip_cents: tip, charge_cents: due + tip, gift, points, member_covered: coveredId ?? null,
-    points_balance: await balance(db, email) };
+    full_price: !promo && !points && !(b.points_redeemed > 0),
+    points_balance: await balance(db, email),
+    points_value_cents: await blocksCents(db, email, Math.floor((await balance(db, email)) / 100)),
+    promo_on_visit: promo };
 }
 
 /** Records a paid visit and does everything that follows from it. */
@@ -115,7 +125,7 @@ export async function completeVisit(db: any, b: any, input: VisitInput, pay: { m
     if (error) console.error("gift", error);
   }
   if (q.points) await addPoints(db, email, -q.points, "Used at the visit", { booking_id: b.id });
-  const got = await earn(db, email, q.due_cents, { label: `Visit · ${names(q.services)}`, booking_id: b.id });
+  const got = await earn(db, email, q.due_cents, { label: `Visit · ${names(q.services)}`, fullPrice: q.full_price, booking_id: b.id });
 
   // their record, and a friend's referral on their first completed visit
   const c = await getContact(db, email);
@@ -124,7 +134,7 @@ export async function completeVisit(db: any, b: any, input: VisitInput, pay: { m
     if (!c.last_visit || b.date > c.last_visit) patch.last_visit = b.date;
     if (c.referred_by && !c.referral_credited) {
       const { data: friend } = await db.from("contacts").select("email").eq("ref_code", c.referred_by).maybeSingle();
-      if (friend) await addPoints(db, friend.email, REFERRAL_BONUS, `${b.guest_name || "A friend"}'s first visit (your code)`, { booking_id: b.id });
+      if (friend) await addPoints(db, friend.email, REFERRAL_BONUS, `${b.guest_name || "A friend"}'s first visit (your link): $15 in points`, { booking_id: b.id });
       patch.referral_credited = true;
     }
     await db.from("contacts").update(patch).eq("email", email);

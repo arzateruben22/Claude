@@ -144,7 +144,31 @@
     if (FREE_OVER && retailSubtotal() - memberOff() >= FREE_OVER) return { fee: 0, why: "over" };
     return { fee: SHIP_FEE, why: "" };
   };
-  var orderTotal = function () { return subtotal() - memberOff() + shipping().fee; };
+  /* ── Rewards on a skincare order: one per order (js/rewards.js) ──
+     welcome    $10 off the first $75+ skincare order, once, with a profile
+     birthday   in the birthday month: $10 off full-price skincare over $40
+     (before tax and shipping; gift certificates and the online consult don't count) */
+  var shopChoice = null;   /* null = pick for me; "none" = no reward this time */
+  var skincareSubtotal = function () {
+    return Object.keys(cart).reduce(function (sum, id) {
+      return id.indexOf("retail-") === 0 && id.indexOf("retail-svc-") !== 0 ? sum + cart[id].price * cart[id].qty : sum;
+    }, 0);
+  };
+  var shopRewardOptions = function () {
+    var rw = window.LumevinaRewards, out = [], sk = skincareSubtotal();
+    if (!rw || !rw.welcome) return out;
+    if (rw.welcome.eligible(sk)) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: rw.welcome.off });
+    if (rw.birthday.available() && sk > rw.birthday.shopMin) out.push({ id: "birthday", label: "Birthday treat: $" + rw.birthday.shopOff + " off skincare", off: rw.birthday.shopOff });
+    return out;
+  };
+  var shopReward = function () {
+    var opts = shopRewardOptions();
+    if (shopChoice === "none") return null;
+    var hit = opts.filter(function (o) { return o.id === shopChoice; })[0] || opts[0];
+    return hit || null;
+  };
+  var shopRewardOff = function () { var r = shopReward(); return r ? Math.min(r.off, Math.max(0, skincareSubtotal() - memberOff())) : 0; };
+  var orderTotal = function () { return subtotal() - memberOff() - shopRewardOff() + shipping().fee; };
 
   /* ── The shelf limit: a product can't go in the cart more times than
      Evelyn has it on the shelf (js/inventory.js). Unknown counts aren't
@@ -546,13 +570,16 @@
     linesList.appendChild(li);
   };
   var renderMemberLine = function () {
-    linesList.querySelectorAll(".co-member, .co-ship-line").forEach(function (el) { el.remove(); });
+    linesList.querySelectorAll(".co-member, .co-ship-line, .co-reward-line").forEach(function (el) { el.remove(); });
     var off = memberOff();
     if (off > 0) {
       var LM = window.LumevinaMembership;
       var rate = LM ? LM.retailRate(memberEmail()) : 0;
       addLine("co-member", "Member " + Math.round(rate * 100) + "% off skincare", "−" + money(off));
     }
+    var rwd = shopReward();
+    if (rwd && shopRewardOff() > 0) addLine("co-reward-line", rwd.label.replace(":", " —"), "−" + money(shopRewardOff()));
+    paintShopRewards();
     if (cartHasRetail()) {
       var sh = shipping();
       addLine("co-ship-line", delivery() === "pickup" ? "Pickup at your visit" :
@@ -567,6 +594,31 @@
       note.classList.toggle("is-free", member || over);
     }
     totalEl.textContent = money(orderTotal());
+  };
+  /* the one-reward chooser, above the total */
+  var coRewards = document.createElement("div");
+  coRewards.className = "bk-rewards co-rewards";
+  coRewards.hidden = true;
+  linesList.parentNode.insertBefore(coRewards, linesList.nextSibling);
+  var paintShopRewards = function () {
+    coRewards.textContent = "";
+    var opts = shopRewardOptions();
+    if (!opts.length) { coRewards.hidden = true; return; }
+    coRewards.hidden = false;
+    var k = document.createElement("p");
+    k.className = "bk-rewards-k";
+    k.textContent = "One reward or promo per order";
+    coRewards.appendChild(k);
+    var cur = shopReward();
+    opts.concat([{ id: "none", label: "No reward this time", off: 0 }]).forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "bk-reward";
+      b.setAttribute("aria-pressed", String(o.id === "none" ? !cur : !!cur && cur.id === o.id));
+      b.textContent = o.label;
+      b.addEventListener("click", function () { shopChoice = o.id; renderMemberLine(); });
+      coRewards.appendChild(b);
+    });
   };
   var syncShip = function () {
     shipAddress.hidden = delivery() !== "ship";
@@ -783,7 +835,7 @@
       /* signed in: a member's shelf discount and free shipping are applied by the server too */
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
       body: JSON.stringify({
-        items: items, gifts: gifts, delivery: delivery(),
+        items: items, gifts: gifts, delivery: delivery(), reward: shopReward() ? shopReward().id : "",
         email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
         returnUrl: location.href.split(/[?#]/)[0]
       })
@@ -890,15 +942,22 @@
           localStorage.setItem("lumevina_orders", JSON.stringify(mine.slice(0, 30)));
         } catch (e) { /* private mode */ }
 
-        /* Glow Rewards: gifts & orders earn 1 ✦ per $1 */
+        /* Glow Rewards: 1 ✦ per $1 of full-price skincare (no points with a
+           reward, none on gift certificates); a reward used here is spent */
         var rw = window.LumevinaRewards;
         var earnedEl = modal.querySelector(".rw-earned-cart");
+        var used = shopReward() && shopRewardOff() > 0 ? shopReward().id : null;
+        if (rw && used === "welcome") rw.welcome.use();
+        if (rw && used === "birthday") rw.birthday.claim();
         if (rw && earnedEl) {
-          var q = rw.award(total, {}, "Lumevina Aesthetics Spa order");
-          earnedEl.textContent = "✦ +" + q.points +
-            " Glow Points earned · balance " + rw.points() + " ✦";
+          var q = rw.award(Math.max(0, skincareSubtotal() - memberOff()), { fullPrice: !used }, "Lumevina Aesthetics Spa order");
+          earnedEl.textContent = q.points
+            ? "✦ +" + q.points + " Glow Points earned · balance " + rw.points() + " ✦"
+            : used ? "✦ Your " + (used === "welcome" ? "welcome reward" : "birthday treat") + " was used on this order, so it earns no points."
+            : "✦ Glow Points balance " + rw.points() + " ✦";
           earnedEl.hidden = false;
         }
+        shopChoice = null;
 
         /* retail sold online → drop the shelf count + log the sale (live: the
            Stripe webhook does this server-side; same single source of truth) */

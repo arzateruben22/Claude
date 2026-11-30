@@ -1741,5 +1741,9 @@ Never promise results or say something is "guaranteed" or "cures" anything. Neve
 - Vitamin Veil Cleansing Oil (Circadia, Cleansers, 6.7 fl oz / 198 ml): $40. A cleansing oil.
 - Eye/Lash Cream (Factor Five, Eye care): $120. Eye and lash cream with human stem cell factors.
 - Lash/Brow Growth Serum (Factor Five, Serums): $79. Growth serum with human stem cell factors.
+- KrX Cica Home Care Masks (KRX, Masks, 30 sheets · 300 ml essence): $60
+- Dermathod Med Shield Epidermal Cream (Dermathod, More): $64
+- Dermathod Revive Triple Action Mask (Dermathod, Masks, Single mask): $5
+- Dermathod Priming Peel Booster (Dermathod, More, 30 individual pads): $50. PHA & LHA peeling pads.
 - Lip Renewing Hydrator - Hibiscus (Circadia, More, 0.4 fl oz / 12 ml): $16
 - Lip Renewing Hydrator - Naked (Circadia, More, 0.4 fl oz / 12 ml): $16
