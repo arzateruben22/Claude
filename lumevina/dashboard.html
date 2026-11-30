@@ -1797,9 +1797,8 @@
     /* ── Shared: members, dues and the retail/giveaway log ──
        Used by Bookkeeping (income, costs, profit) and the Glow Membership card
        (launch ledger). Real records when there are any, else a small sample. */
-    /* the sample members are founding members (the first 25 keep $175 /
-       $225; after them it's $185 / $235, js/membership.js) */
-    var MPLANS = { glow: { name: "Glow", price: 175, value: 200 }, ageless: { name: "Ageless", price: 225, value: 240 } };
+    /* the sample members: Glow $175 and Glow Premium $240 (js/membership.js; Glow Premium's id stays "ageless") */
+    var MPLANS = { glow: { name: "Glow", price: 175, value: 200 }, ageless: { name: "Glow Premium", price: 240, value: 290 } };
     MPLANS.clear = MPLANS.glow;   /* the retired Clear Skin plan reads as Glow */
     var dAgo = function (daysAgo) { return new Date(Date.now() - daysAgo * 864e5).toISOString(); };
     var MEM_SAMPLE = [

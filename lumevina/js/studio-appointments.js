@@ -626,12 +626,22 @@
         mem.hidden = false;
         mem.innerHTML = '<h3 class="ap-h">Members (live)</h3>' + (list.length ? '<div class="bk-table-wrap"><table class="bk-table"><thead><tr><th>Member</th><th>Plan</th><th>Facials waiting</th><th>Next billing</th><th>Card</th></tr></thead><tbody>' +
           list.map(function (m) {
-            return "<tr><td>" + esc(m.name || m.email) + (m.five_no ? " · Founding Five #" + m.five_no + (m.five_kit === "given" ? "" : " (kit to give)") : "") + "</td><td>" + esc(m.plan) + " · " + money(m.price_cents) + (m.founding ? " founding" : "") +
+            /* Glow Premium's welcome gift: Evelyn picks a product and hands it over at the first Premium facial */
+            var gift = m.gift === "owed" ? ' · <button type="button" class="crm-plan-btn mem-gift-given" data-email="' + esc(m.email) + '">Welcome gift to give · mark given</button>'
+              : m.gift === "given" ? " · welcome gift given" : "";
+            return "<tr><td>" + esc(m.name || m.email) + (m.five_no ? " · Founding Five #" + m.five_no + (m.five_kit === "given" ? "" : " (kit to give)") : "") + gift + "</td><td>" + esc(m.plan === "ageless" ? "Glow Premium" : m.plan === "glow" || m.plan === "clear" ? "Glow" : m.plan) + " · " + money(m.price_cents) + (m.founding ? " founding" : "") +
               "</td><td>" + m.credits + "</td><td>" + esc(m.status === "cancelled" ? "Ended" : m.status === "cancelling" ? "Ends " + String(m.cancel_at).slice(0, 10) : m.on_hold ? "On hold (2 waiting)" : m.paused_bill_at ? "Paused" : String(m.next_bill_at).slice(0, 10)) +
               "</td><td>" + esc(m.card || "") + "</td></tr>";
           }).join("") + "</tbody></table></div>" : '<p class="cq-empty">No members yet.</p>');
       }, function () { /* the key message shows in Appointments */ });
     };
+    mem.addEventListener("click", function (e) {
+      var b = e.target.closest(".mem-gift-given");
+      if (!b) return;
+      var what = window.prompt("Which product did you give? (optional, for your records)") || "";
+      b.disabled = true;
+      call("studio", { action: "premium_gift", email: b.getAttribute("data-email"), what: what }).then(drawMembers, function () { b.disabled = false; });
+    });
     drawMembers();
     document.addEventListener("lumevina:studio-key", drawMembers);
   }

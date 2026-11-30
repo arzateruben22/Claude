@@ -65,6 +65,10 @@
         ],
         desc: "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow.",
         about: "Lift, firm, and brighten your skin with this advanced age-supporting facial. Featuring oxygen therapy and a professional Tightening Protein Booster, this treatment helps improve circulation, boost hydration, and leave your skin firmer, smoother, and more radiant. Suitable for all skin types. For enhanced results, add dermaplaning and/or a chemical peel to maximize exfoliation, hydration, and glow. I’ll help determine whether one or both add-ons are the best fit for your skin and goals." },
+      /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own at $290 */
+      { id: "glow-premium-facial", name: "Glow Premium Facial", price: 290, min: 90, deposit: 0, note: "90 minutes, fully customized",
+        desc: "A fully customized 90-minute facial, tailored to what your skin needs that day: extra hydration, exfoliation or rejuvenation. Included monthly with Glow Premium.",
+        about: "Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that\u2019s extra hydration, exfoliation, or rejuvenation.\nYour facial includes a hydrating sheet mask and LED therapy. Depending on your skin\u2019s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO\u2082 oxygen mask, a hydro facial or customized chemical peel, and other finishing steps." },
       { id: "after-hours-facial", name: "After-Hours Add-On", price: 50, min: 0, deposit: 0, ask: true, addon: true,
         desc: "A visit outside her hours, or on a closed day. Message Evelyn first and she’ll confirm the time." }
     ] },

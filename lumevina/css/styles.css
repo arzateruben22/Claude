@@ -7457,3 +7457,10 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .rv-star { border: 0; background: none; font-size: 1.9rem; line-height: 1; padding: 0.1rem; color: var(--cocoa, #6b5d52); cursor: pointer; }
 .rv-modal select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid rgba(var(--accent-rgb), 0.28); border-radius: 10px; padding: 0.55rem 0.7rem; }
 .rv-modal input[type="email"] { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid rgba(var(--accent-rgb), 0.28); border-radius: 10px; padding: 0.6rem 0.75rem; width: 100%; box-sizing: border-box; }
+
+/* membership (Nov 30 2026): Glow and Glow Premium, the shared perks and the ProCell note */
+.mem-desc { font-size: 0.92rem; line-height: 1.55; color: var(--ink); margin: 0 0 0.9rem; }
+.mem-shared { max-width: 46rem; margin: 2rem auto 0; padding: 1.3rem 1.4rem; border-radius: 20px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(104, 98, 92, 0.22); }
+.mem-shared-h { margin: 0 0 0.6rem; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
+.mem-shared .mem-perks { border-top: 0; padding-top: 0; }
+.mem-note { margin: 0.9rem 0 0; font-size: 0.82rem; line-height: 1.55; color: var(--ink-60); }

@@ -28,7 +28,7 @@ import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
 import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, REVIEW_RATE, reviewAvailable, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
-import { BANK_CAP, EXTRAS_OFF, covers, isLive, memberFor, PLANS } from "./membership.ts";
+import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { depositCents, loadServiceSettings } from "./service-settings.ts";
 import { offerCents, offerLabel, usableOffer } from "./openings.ts";
@@ -107,12 +107,13 @@ export type Priced = {
 export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; offer?: string; refCode?: string; useMember?: boolean; reward?: string }): Promise<Priced> {
   const services = o.services.filter((id, i) => o.services.indexOf(id) === i).slice(0, 6);
   if (!services.length) return { ok: false, reason: "services" };
-  let list = 0, dur = 0, deposit = 0;
+  let list = 0, dur = 0, deposit = 0, procellDeposit = 0, procellCents = 0;
   const settings = await loadServiceSettings(db);   // her deposits from the dashboard (catalog.ts's when she hasn't set one)
   for (const id of services) {
     const s = CATALOG[id];
     if (!s || !s.offered) return { ok: false, reason: "services" };
     list += s.price_cents; dur += s.dur_min; deposit += depositCents(settings, id);
+    if (excluded(id)) { procellDeposit += depositCents(settings, id); procellCents += s.price_cents; }   // ProCell keeps its deposit and price for members
   }
   dur = Math.max(30, Math.ceil(dur / 30) * 30);
 
@@ -134,7 +135,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   // a member's 15% off the rest of the visit counts as the visit's one discount: it applies
   // unless a flash time or another reward was picked instead (Evelyn, Nov 30: nothing combines)
   const want0 = String(o.reward ?? "");
-  const extras = coveredId && !flash && (want0 === "" || want0 === "member") ? Math.round(total * EXTRAS_OFF) : 0;
+  const extras = coveredId && !flash && (want0 === "" || want0 === "member") ? Math.round(Math.max(0, total - procellCents) * extrasFor(m)) : 0;
   total -= extras;
 
   // one reward (a flash time already is the visit's promo)
@@ -162,7 +163,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   const memberNow = isLive(m) && o.signedIn;
   return {
     ok: true, services, dur_min: dur, list_cents: list, total_cents: total,
-    deposit_cents: memberNow ? 0 : Math.min(deposit, total),
+    deposit_cents: memberNow ? Math.min(procellDeposit, total) : Math.min(deposit, total),
     flash, referral, member: m, covered: coveredId, covered_cents: covered, extras_off_cents: extras,
     reward, reward_cents: rewardCents, offer,
   };

@@ -120,9 +120,9 @@
     var chip = card.querySelector(".mem-nudge-chip");
     chip.hidden = left === 0;
     card.querySelector(".mem-nudge-five").textContent = "Founding rate · " + left + (left === 1 ? " spot" : " spots") + " left";
-    /* a year of facials at today's price against booking them one at a time (Ageless: plus its add-ons) */
+    /* a year of facials at today's price against booking them one at a time */
     var save = Math.max.apply(null, LM.plans.map(function (p) {
-      return (p.value - LM.priceNow(p.id)) * 12 + (p.id === "ageless" ? 6 * LM.ADDON_VALUE : 0);
+      return (p.value - LM.priceNow(p.id)) * 12;
     }));
     card.querySelector(".mem-nudge-b").textContent = "Save up to $" + save + " a year, bank a month you're busy, and book with no deposit" +
       (LM.fiveLeft() > 0 ? ". The first five members get a free skincare kit." : ".");

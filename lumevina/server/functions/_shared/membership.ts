@@ -5,14 +5,22 @@
 import { norm, upsertContact } from "./contacts.ts";
 import { cardLabel, stripe as stripeApi } from "./stripe.ts";
 
-export const PLANS: Record<string, { name: string; price_cents: number; founding_cents: number; value_cents: number; retail: number; covers: string[]; facial: string; primary: string }> = {
-  glow: { name: "Glow", price_cents: 18500, founding_cents: 17500, value_cents: 20000, retail: 0.10,
+// Nov 30 2026: Glow ($175, a $200 facial) and Glow Premium ($240, the 90-minute Glow Premium Facial, $290),
+// which replaces Ageless and keeps its plan id "ageless" (members, subscriptions and the database stay as they
+// are). The founding rate and the Founding Five kit are retired (both caps 0). Glow Premium gives a skincare
+// welcome gift Evelyn hand-picks at the first Premium facial (memberships.gift: owed → given).
+// ProCell is outside both plans: never covered, discounted or deposit-free (excluded()).
+export const PLANS: Record<string, { name: string; price_cents: number; founding_cents: number; value_cents: number; retail: number; extras: number; gift?: boolean; covers: string[]; facial: string; primary: string }> = {
+  glow: { name: "Glow", price_cents: 17500, founding_cents: 17500, value_cents: 20000, retail: 0.10, extras: 0.15,
     covers: ["lumevina-custom-facial", "monthly-acne-treatment"], facial: "Lumevina Custom Facial", primary: "lumevina-custom-facial" },
-  ageless: { name: "Ageless", price_cents: 23500, founding_cents: 22500, value_cents: 24000, retail: 0.15,
-    covers: ["ageless-grace-facial", "monthly-acne-treatment", "lumevina-custom-facial"], facial: "Ageless Grace Facial", primary: "ageless-grace-facial" },
+  ageless: { name: "Glow Premium", price_cents: 24000, founding_cents: 24000, value_cents: 29000, retail: 0.10, extras: 0, gift: true,
+    covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"], facial: "Glow Premium Facial", primary: "glow-premium-facial" },
 };
-export const FOUNDING_CAP = 25, FIVE_CAP = 5, BANK_CAP = 2, MIN_MONTHS = 3, BANK_AFTER_CANCEL_DAYS = 60;
-export const EXTRAS_OFF = 0.15;   // add-ons and anything else booked with a membership facial
+export const FOUNDING_CAP = 0, FIVE_CAP = 0, BANK_CAP = 2, MIN_MONTHS = 3, BANK_AFTER_CANCEL_DAYS = 60;
+export const EXTRAS_OFF = 0.15;   // Glow's: add-ons and anything else booked with a membership facial (PLANS[plan].extras)
+/** ProCell: outside the memberships, always at its regular price and deposit. */
+export const excluded = (serviceId: string) => /^procell/.test(serviceId);
+export const extrasFor = (m: any) => (m && PLANS[m.plan] ? PLANS[m.plan].extras : 0);
 
 /** Their membership, if it's live (or ended less than 60 days ago with facials still banked). */
 export async function memberFor(db: any, email: string) {
@@ -24,7 +32,7 @@ export async function memberFor(db: any, email: string) {
   return m.credits > 0 && Date.now() < until ? m : null;
 }
 export const isLive = (m: any) => !!m && (m.status === "active" || m.status === "cancelling");
-export const covers = (m: any, serviceId: string) => !!m && !!PLANS[m.plan]?.covers.includes(serviceId);
+export const covers = (m: any, serviceId: string) => !!m && !excluded(serviceId) && !!PLANS[m.plan]?.covers.includes(serviceId);
 
 export async function foundingLeft(db: any) {
   const { count } = await db.from("memberships").select("id", { count: "exact", head: true }).eq("founding", true).neq("status", "cancelled");
@@ -60,6 +68,7 @@ export async function ensureMembership(db: any, subscriptionId: string) {
     status: "active", credits: 0, started_at: started.toISOString(), min_ends_at: addMonths(started, MIN_MONTHS),
     next_bill_at: iso(sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end) ?? addMonths(started, 1),
     founding: meta.founding === "1", five_no: five, five_kit: five ? "ready" : null, five_addon: five ? "ready" : null,
+    gift: PLANS[plan].gift ? "owed" : null,
     stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer?.id ?? null,
     stripe_subscription_id: subscriptionId, payment_method: pm, card_label: (await cardLabel(pm)) || null,
   };

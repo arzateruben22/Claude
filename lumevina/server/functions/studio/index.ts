@@ -400,9 +400,15 @@ Deno.serve(async (req) => {
       const { data } = await db.from("memberships").select("*").order("created_at", { ascending: false }).limit(200);
       return json({ members: (data ?? []).map((m: any) => ({
         email: m.email, name: m.name, plan: PLANS[m.plan]?.name ?? m.plan, price_cents: m.price_cents, status: m.status, credits: m.credits,
-        next_bill_at: m.next_bill_at, on_hold: m.on_hold, paused_bill_at: m.paused_bill_at, cancel_at: m.cancel_at, founding: m.founding,
+        next_bill_at: m.next_bill_at, on_hold: m.on_hold, paused_bill_at: m.paused_bill_at, cancel_at: m.cancel_at, founding: m.founding, gift: m.gift ?? null,
         five_no: m.five_no, five_kit: m.five_kit, started_at: m.started_at, card: m.card_label,
       })) });
+    }
+    case "premium_gift": {   // Glow Premium's welcome gift, handed over at the first Premium facial
+      const what = String(body.what ?? "").trim().slice(0, 120);
+      const { data } = await db.from("memberships").update({ gift: "given", gift_note: what || null, gift_at: new Date().toISOString() })
+        .eq("email", norm(body.email)).eq("gift", "owed").select("id").maybeSingle();
+      return data ? json({ ok: true }) : json({ reason: "not_owed" }, 409);
     }
     case "five_kit": {
       await db.from("memberships").update({ five_kit: "given" }).eq("email", norm(body.email)).not("five_no", "is", null);

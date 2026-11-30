@@ -173,3 +173,8 @@ Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_po
 ## Website reviews (Nov 30 2026)
 - Run the new block at the end of `server/schema.sql` (reviews table, public_reviews view, contacts.review_reward_at / review_used_at, 'review' in the reward checks).
 - Deploy the new `reviews` function (`supabase functions deploy reviews --no-verify-jwt`), and `book`, `create-checkout`, `rewards`, `studio`, `client-reminders` again.
+
+## Glow and Glow Premium (Nov 30 2026)
+- Run the new block at the end of `server/schema.sql` (memberships.gift, gift_note, gift_at).
+- Deploy `membership`, `book`, `studio`, `studio-book` and `stripe-webhook` again (`_shared/membership.ts`, `_shared/bookings.ts`, `_shared/visits.ts`, catalog.ts with the Glow Premium Facial).
+- New joins are priced from the plans ($175 / $240); existing subscriptions keep the price they joined at until changed in Stripe.

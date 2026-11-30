@@ -306,10 +306,14 @@
 
   /* the member's 15% off the rest of the visit: it counts as the visit's one discount
      (Evelyn, Nov 30: members earn points and use rewards, but nothing combines) */
+  /* ProCell is outside the memberships (Nov 30 2026): never covered, discounted or deposit-free */
+  var procellOf = function (s) { var LM = window.LumevinaMembership; return !!(LM && LM.excluded && LM.excluded(s.id)); };
   var memberExtrasRaw = function () {
     if (!memberActive() || flashActive()) return 0;
-    var rate = window.LumevinaMembership.extrasRate;
-    return Math.round(payablePrice() * rate * 100) / 100;
+    var LM = window.LumevinaMembership;
+    var rate = LM.extrasFor ? LM.extrasFor(memberRecord()) : LM.extrasRate;   /* Glow's 15%; Glow Premium's upgrades are in the facial */
+    var base = payablePrice() - state.services.filter(procellOf).reduce(function (a, s) { return a + s.price; }, 0);
+    return Math.max(0, Math.round(base * rate * 100) / 100);
   };
   var memberExtrasOff = function () { return activeReward() === "member" ? memberExtrasRaw() : 0; };
 
@@ -378,8 +382,8 @@
   };
   /* her deposit for each service booked (0 for some), never more than the total */
   var depositDue = function () {
-    if (visitorMember()) return 0;
-    var d = state.services.reduce(function (a, s) { return a + (s.deposit || 0); }, 0);
+    /* members book without a deposit, except ProCell, which keeps its usual deposit */
+    var d = state.services.filter(function (s) { return !visitorMember() || procellOf(s); }).reduce(function (a, s) { return a + (s.deposit || 0); }, 0);
     return Math.max(0, Math.min(d, sessionTotal()));
   };
 

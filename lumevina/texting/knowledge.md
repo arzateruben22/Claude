@@ -109,6 +109,11 @@ A customized facial for returning clients that includes a double cleanse, enzyme
 Ageless Grace: $240, 75 min · With dermaplaning: $280, 85 min · With dermaplaning and a peel: $310, 95 min. No deposit.
 Lift, firm, and brighten your skin with this advanced age-supporting facial. Featuring oxygen therapy and a professional Tightening Protein Booster, this treatment helps improve circulation, boost hydration, and leave your skin firmer, smoother, and more radiant. Suitable for all skin types. For enhanced results, add dermaplaning and/or a chemical peel to maximize exfoliation, hydration, and glow. I’ll help determine whether one or both add-ons are the best fit for your skin and goals.
 
+### Glow Premium Facial (90 minutes, fully customized)
+$290, 90 min. No deposit.
+Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that’s extra hydration, exfoliation, or rejuvenation.
+Your facial includes a hydrating sheet mask and LED therapy. Depending on your skin’s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO₂ oxygen mask, a hydro facial or customized chemical peel, and other finishing steps.
+
 ### After-Hours Add-On
 $50. No deposit. Message Evelyn first; she confirms the time. Only alongside another service.
 A visit outside her hours, or on a closed day. Message Evelyn first and she’ll confirm the time.

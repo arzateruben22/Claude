@@ -851,3 +851,12 @@ alter table bookings drop constraint if exists bookings_reward_check;
 alter table bookings add constraint bookings_reward_check check (reward in ('flash', 'referral', 'welcome', 'birthday', 'points', 'member', 'review'));
 alter table orders drop constraint if exists orders_reward_check;
 alter table orders add constraint orders_reward_check check (reward in ('welcome', 'birthday', 'member', 'review'));
+
+-- ── Glow and Glow Premium (Nov 30 2026) ──
+-- Glow Premium replaces Ageless and keeps the plan id 'ageless'. Its welcome gift:
+-- one skincare product Evelyn hand-picks, given at the first Premium facial
+-- (functions/studio → premium_gift marks it given). The founding rate and the
+-- Founding Five kit are retired in code (caps 0); rows that have them keep them.
+alter table memberships add column if not exists gift text check (gift in ('owed', 'given'));
+alter table memberships add column if not exists gift_note text;
+alter table memberships add column if not exists gift_at timestamptz;
