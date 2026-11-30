@@ -42,7 +42,9 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   let svc = servicesCents;
   if (coveredId) { lines.push({ label: `Membership facial (${PLANS[m.plan].name})`, cents: -CATALOG[coveredId].price_cents }); svc -= CATALOG[coveredId].price_cents; }
   if (b.flash && svc > 0) { const off = Math.round(svc * FLASH_OFF); lines.push({ label: "Flash opening, 10% off", cents: -off }); svc -= off; }
-  if (coveredId && svc > 0) { const off = Math.round(svc * EXTRAS_OFF); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }
+  // the member's 15% is the visit's one discount: not with a flash time or another reward
+  const memberExtras = !!coveredId && !b.flash && (b.reward === "member" || b.reward == null);
+  if (memberExtras && svc > 0) { const off = Math.round(svc * EXTRAS_OFF); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }
   if (b.referral_code && svc > 0) { const off = Math.min(REFERRAL_OFF_CENTS, svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }
   // the reward chosen when booking (one per visit)
   if ((b.reward === "welcome" || b.reward === "birthday") && b.reward_cents > 0 && svc > 0) {
@@ -54,6 +56,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   const live = await memberFor(db, email);
   const rate = live && live.status !== "cancelled" ? PLANS[live.plan]?.retail ?? 0 : 0;
   const products: { id: string; name: string; qty: number; price_cents: number }[] = [];
+  let memberShelf = false;
   let shelf = 0;
   const wanted = (input.products ?? []).filter((p) => p && p.id && Number(p.qty) > 0).slice(0, 12);
   if (wanted.length) {
@@ -66,7 +69,10 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
       lines.push({ label: `${r.name} × ${qty}`, cents: r.price_cents * qty });
       shelf += r.price_cents * qty;
     }
-    if (rate && shelf) { const off = Math.round(shelf * rate); lines.push({ label: `Member ${Math.round(rate * 100)}% off skincare`, cents: -off }); shelf -= off; }
+    // the member skincare discount counts as a discount too: only when nothing else is on this visit
+    if (rate && shelf && !b.flash && !b.referral_code && (b.reward == null || b.reward === "member") && !(Number(input.discount_cents) > 0) && !(Number(input.points) > 0)) {
+      const off = Math.round(shelf * rate); lines.push({ label: `Member ${Math.round(rate * 100)}% off skincare`, cents: -off }); shelf -= off; memberShelf = true;
+    }
   }
 
   let due = Math.max(0, svc) + shelf;
@@ -91,7 +97,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   // Glow Points, in blocks of 100 ($5; points from before Nov 30 2026 still $10), only when no
   // other reward or promo is on this visit (one per transaction)
   let points = 0;
-  const promo = !!(b.flash || b.referral_code || (b.reward && b.reward !== "points") || discount);
+  const promo = !!(b.flash || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf);
   if (Number(input.points) > 0 && due > 0 && !promo) {
     const use = await blocksUnder(db, email, Number(input.points), due);
     points = use.points;

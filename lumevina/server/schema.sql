@@ -753,9 +753,9 @@ alter table bookings add column if not exists fee_waived_at timestamptz;
 -- and the birthday treat are used once; one reward or promo per transaction.
 alter table contacts add column if not exists legacy_points int;
 alter table contacts add column if not exists welcome_used_at timestamptz;
-alter table bookings add column if not exists reward text check (reward in ('flash', 'referral', 'welcome', 'birthday', 'points'));
+alter table bookings add column if not exists reward text check (reward in ('flash', 'referral', 'welcome', 'birthday', 'points', 'member'));
 alter table bookings add column if not exists reward_cents int not null default 0;
-alter table orders add column if not exists reward text check (reward in ('welcome', 'birthday'));
+alter table orders add column if not exists reward text check (reward in ('welcome', 'birthday', 'member'));
 alter table orders add column if not exists reward_cents int not null default 0;
 -- run once, the day the update goes live: snapshot everyone's balance as legacy points
 update contacts c set legacy_points = b.points

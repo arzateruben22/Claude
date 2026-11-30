@@ -287,11 +287,14 @@
       : 0;
   };
 
-  var memberExtrasOff = function () {
-    if (!memberActive()) return 0;
+  /* the member's 15% off the rest of the visit: it counts as the visit's one discount
+     (Evelyn, Nov 30: members earn points and use rewards, but nothing combines) */
+  var memberExtrasRaw = function () {
+    if (!memberActive() || flashActive()) return 0;
     var rate = window.LumevinaMembership.extrasRate;
-    return Math.round((payablePrice() - flashDiscount()) * rate * 100) / 100;
+    return Math.round(payablePrice() * rate * 100) / 100;
   };
+  var memberExtrasOff = function () { return activeReward() === "member" ? memberExtrasRaw() : 0; };
 
   /* ── Rewards: one reward or promo per visit (js/rewards.js) ──
      flash      the time is a flash opening: 10% off, and that's the visit's promo
@@ -299,8 +302,9 @@
      welcome    $10 off the first $75+ booking, once, with a profile
      birthday   in the birthday month: the Custom Facial + Dermaplaning at the Custom Facial's price
      points     Glow Points on the deposit (chosen on the deposit step)
-     A reward picked by hand wins; otherwise a friend's code, then the welcome,
-     then the birthday treat apply by themselves. */
+     member     a member's 15% off the rest of the visit (also counts as the one discount)
+     A reward picked by hand wins; otherwise the member discount, a friend's code,
+     the welcome, then the birthday treat apply by themselves. */
   var REF_OFF = 15;
   var rewardChoice = null;   /* null = pick for me; "none" = no reward this time */
   var isFacial = function (s) { var m = MENU && MENU.get ? MENU.get(s.id) : null; return !!m && m.sector === "facials"; };
@@ -319,7 +323,8 @@
   var rewardOptions = function () {
     var out = [];
     if (!rw || rescheduleMode || giftIsService || !state.services.length) return out;
-    var room = Math.max(0, payablePrice() - memberExtrasOff());
+    var room = Math.max(0, payablePrice());
+    if (memberExtrasRaw() > 0) out.push({ id: "member", label: "Member 15% off the rest of this visit", off: memberExtrasRaw() });
     if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
     if (rw.welcome && rw.welcome.eligible(payablePrice())) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: Math.min(rw.welcome.off, room) });
     if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: dermaplaning on us", off: Math.min(birthdayDiff(), room) });
@@ -332,7 +337,7 @@
     var has = function (id) { return opts.some(function (o) { return o.id === id; }); };
     if (rewardChoice === "none") return null;
     if (rewardChoice && has(rewardChoice)) return rewardChoice;
-    return has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : null;
+    return has("member") ? "member" : has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : null;
   };
   var rewardOff = function (id) {
     if (activeReward() !== id) return 0;
@@ -2073,7 +2078,7 @@
       var earnQ = rw ? rw.quote(charge, earnOpts) : null;
       var prevLastVisit = rw ? rw.lastVisit() : null;
       var rewardValue = usedReward === "referral" ? referralOff() : usedReward === "welcome" ? welcomeOff()
-        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : 0;
+        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : usedReward === "member" ? memberExtrasOff() : 0;
       saveBooking({
         referral: usedReward === "referral" ? referralCode() : null,
         referralOff: referralOff(),

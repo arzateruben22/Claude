@@ -106,7 +106,9 @@
     var typed = document.getElementById("co-email");
     return (typed && typed.value.trim()) || (acct && acct.email) || "";
   };
-  var memberOff = function () {
+  /* the member's skincare discount counts as the order's one discount (Evelyn, Nov 30) */
+  var memberOff = function () { var r = shopReward(); return r && r.id === "member" ? memberOffRaw() : 0; };
+  var memberOffRaw = function () {
     var LM = window.LumevinaMembership;
     var rate = LM ? LM.retailRate(memberEmail()) : 0;
     if (!rate) return 0;
@@ -156,6 +158,11 @@
   };
   var shopRewardOptions = function () {
     var rw = window.LumevinaRewards, out = [], sk = skincareSubtotal();
+    var mo = memberOffRaw();
+    if (mo > 0) {
+      var LMx = window.LumevinaMembership, rt = LMx ? LMx.retailRate(memberEmail()) : 0;
+      out.push({ id: "member", label: "Member " + Math.round(rt * 100) + "% off skincare", off: mo });
+    }
     if (!rw || !rw.welcome) return out;
     if (rw.welcome.eligible(sk)) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: rw.welcome.off });
     if (rw.birthday.available() && sk > rw.birthday.shopMin) out.push({ id: "birthday", label: "Birthday treat: $" + rw.birthday.shopOff + " off skincare", off: rw.birthday.shopOff });
@@ -167,7 +174,7 @@
     var hit = opts.filter(function (o) { return o.id === shopChoice; })[0] || opts[0];
     return hit || null;
   };
-  var shopRewardOff = function () { var r = shopReward(); return r ? Math.min(r.off, Math.max(0, skincareSubtotal() - memberOff())) : 0; };
+  var shopRewardOff = function () { var r = shopReward(); return r && r.id !== "member" ? Math.min(r.off, skincareSubtotal()) : 0; };
   var orderTotal = function () { return subtotal() - memberOff() - shopRewardOff() + shipping().fee; };
 
   /* ── The shelf limit: a product can't go in the cart more times than
@@ -578,7 +585,7 @@
       addLine("co-member", "Member " + Math.round(rate * 100) + "% off skincare", "−" + money(off));
     }
     var rwd = shopReward();
-    if (rwd && shopRewardOff() > 0) addLine("co-reward-line", rwd.label.replace(":", " —"), "−" + money(shopRewardOff()));
+    if (rwd && rwd.id !== "member" && shopRewardOff() > 0) addLine("co-reward-line", rwd.label.replace(":", " —"), "−" + money(shopRewardOff()));
     paintShopRewards();
     if (cartHasRetail()) {
       var sh = shipping();
@@ -946,14 +953,14 @@
            reward, none on gift certificates); a reward used here is spent */
         var rw = window.LumevinaRewards;
         var earnedEl = modal.querySelector(".rw-earned-cart");
-        var used = shopReward() && shopRewardOff() > 0 ? shopReward().id : null;
+        var used = shopReward() && (shopRewardOff() > 0 || memberOff() > 0) ? shopReward().id : null;
         if (rw && used === "welcome") rw.welcome.use();
         if (rw && used === "birthday") rw.birthday.claim();
         if (rw && earnedEl) {
           var q = rw.award(Math.max(0, skincareSubtotal() - memberOff()), { fullPrice: !used }, "Lumevina Aesthetics Spa order");
           earnedEl.textContent = q.points
             ? "✦ +" + q.points + " Glow Points earned · balance " + rw.points() + " ✦"
-            : used ? "✦ Your " + (used === "welcome" ? "welcome reward" : "birthday treat") + " was used on this order, so it earns no points."
+            : used ? "✦ Your " + (used === "welcome" ? "welcome reward" : used === "member" ? "member discount" : "birthday treat") + " was used on this order, so it earns no points."
             : "✦ Glow Points balance " + rw.points() + " ✦";
           earnedEl.hidden = false;
         }
@@ -968,7 +975,7 @@
           /* log what was actually paid (after any member discount) and the
              unit cost, so the books show real revenue and product cost */
           var LMr = window.LumevinaMembership;
-          var rate = LMr ? LMr.retailRate(memberEmail()) : 0;
+          var rate = used === "member" && LMr ? LMr.retailRate(memberEmail()) : 0;
           Object.keys(cart).forEach(function (id) {
             if (id.indexOf("retail-") !== 0) return;
             var item = cart[id];

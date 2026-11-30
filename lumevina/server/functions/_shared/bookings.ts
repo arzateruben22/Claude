@@ -82,7 +82,7 @@ const monthEnd = (date: string) => { const [y, m] = date.split("-").map(Number);
 export type Priced = {
   ok: true; services: string[]; dur_min: number; list_cents: number; total_cents: number; deposit_cents: number;
   flash: boolean; referral: string | null; member: any | null; covered: string | null; covered_cents: number; extras_off_cents: number;
-  reward: "flash" | "referral" | "welcome" | "birthday" | null; reward_cents: number;
+  reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null; reward_cents: number;
 } | { ok: false; reason: string };
 
 /**
@@ -118,13 +118,16 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     flash = !!fs && fs.start_min === o.start && !fs.claimed_by;
     if (flash) total -= Math.round(total * FLASH_OFF);
   }
-  const extras = coveredId ? Math.round(total * EXTRAS_OFF) : 0;
+  // a member's 15% off the rest of the visit counts as the visit's one discount: it applies
+  // unless a flash time or another reward was picked instead (Evelyn, Nov 30: nothing combines)
+  const want0 = String(o.reward ?? "");
+  const extras = coveredId && !flash && (want0 === "" || want0 === "member") ? Math.round(total * EXTRAS_OFF) : 0;
   total -= extras;
 
   // one reward (a flash time already is the visit's promo)
-  let referral: string | null = null, reward: "flash" | "referral" | "welcome" | "birthday" | null = flash ? "flash" : null, rewardCents = 0;
+  let referral: string | null = null, reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null = flash ? "flash" : extras ? "member" : null, rewardCents = extras;
   const want = String(o.reward ?? "");
-  if (!flash && o.signedIn && want !== "points" && want !== "none") {
+  if (!flash && !extras && o.signedIn && want !== "points" && want !== "none") {
     const c = await getContact(db, o.email);
     const code = String(o.refCode ?? "").trim().toUpperCase();
     if ((want === "referral" || !want) && /^GLOW-[A-Z0-9]{4}$/.test(code) && services.some((id) => FACIALS.includes(id) && id !== coveredId)) {
@@ -139,6 +142,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     }
     total -= rewardCents;
   }
+  if (reward === "member") rewardCents = extras;   // already taken off above
   total = Math.max(0, total);
   const memberNow = isLive(m) && o.signedIn;
   return {

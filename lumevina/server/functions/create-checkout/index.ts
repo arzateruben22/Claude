@@ -67,6 +67,8 @@ Deno.serve(async (req) => {
     const m = signedIn === email ? await memberFor(db, email) : null;
     if (isLive(m)) rate = PLANS[m.plan]?.retail ?? 0;
   }
+  // the member's skincare discount is the order's one discount: a reward picked instead turns it off
+  if (rate && (body.reward === "welcome" || body.reward === "birthday")) rate = 0;
 
   // ── what's in the cart, priced by the server ──
   const want = new Map<string, number>();
@@ -133,7 +135,7 @@ Deno.serve(async (req) => {
   // ── the pending order ──
   const { data: order, error } = await db.from("orders").insert({
     email, name: clip(body.name, 120) || null, items, gifts, delivery,
-    subtotal_cents: subtotal, shipping_cents: shippingCents, reward, reward_cents: rewardCents,
+    subtotal_cents: subtotal, shipping_cents: shippingCents, reward: reward ?? (rate ? "member" : null), reward_cents: rewardCents,
   }).select("id").single();
   if (error || !order) { console.error(error); return json({ reason: "failed" }, 500); }
 
@@ -182,7 +184,9 @@ Deno.serve(async (req) => {
   if (delivery === "pickup") f.set("custom_text[submit][message]", "Pick up at your next visit to the studio in Woodland Hills.");
 
   if (!payLaterOn()) f.set("payment_method_types[0]", "card");   // PAY_LATER=off: no Klarna / Afterpay / Affirm (_shared/paylater.ts)
-  if (reward) {
+  if (rate && !reward) {
+    // a member's discount is already in the prices: no promotion codes on top
+  } else if (reward) {
     // a one-time coupon for this order's reward (one reward or promo per transaction)
     const cp = await stripe("coupons", { amount_off: rewardCents, currency: "usd", duration: "once", max_redemptions: 1,
       name: reward === "welcome" ? "Welcome reward" : "Birthday treat" });
