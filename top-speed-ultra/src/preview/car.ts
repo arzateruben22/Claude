@@ -42,7 +42,7 @@ export interface PaintFinish { metalness: number; roughness: number; clearcoat: 
 
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
 export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {
-  const P = shapeFor(id), B = bodyFor(id), vela = P.brand === 'vela', oc = P.brand === 'oc';
+  const P = shapeFor(id), B = bodyFor(id), vela = P.brand === 'vela', oc = P.brand === 'oc' || id === 'rossini-scarlatta';   // (the Scarlatta: the hypercar's paint path, its masks and its own finish)
   const flake = oc ? 0.2 : vela ? 0.1 : 0.15, lines = mirror ? [] : B.shutLines(), key = mirror ? id + '-mirror' : id;
   // the OC Hypercar: a bright, cool light silver and its gloss-black two-tone drawn by the paint shader (P.masks, body only)
   const masks = oc && !mirror ? P.masks : undefined;

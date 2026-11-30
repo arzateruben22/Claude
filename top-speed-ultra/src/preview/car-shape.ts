@@ -19,7 +19,9 @@
 import type { PaintMask } from './car-mats';
 import type { WheelStyle } from './car-wheel';
 import { GLACIER_SILVER, FOUNDER_ICE } from '../game/founder';
-export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper';
+export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper' | 'rossini-scarlatta';
+// (the Rossini Scarlatta, the Chad & Chadaline pack's car, is a shape only: not in CAR_IDS, the garage's lineup, until the
+// pack ships it as a store car)
 export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'];
 type K = [number, number][];
 
@@ -530,10 +532,32 @@ function liftNose(P: ShapeParams, dy: number): ShapeParams {
   return { ...P, CC: up(P.CC, 1), FH: up(P.FH, 0.7) };
 }
 
+// The Rossini Scarlatta M1, the Chad car (the owner's sheet, control/scarlatta/owner-ref-2026-11-29/, NOTE.md there):
+// the hypercar's mid-engine layout (its teardrop canopy, fender pods, face, blades, wing on swan necks, red tail bar)
+// in the sheet's deep candy red, with a gloss-black spine from the nose over the canopy to the tail (its TOP view),
+// warm gold accent strips (the sheet's gold-lit intake fins, splitter and diffuser edges; the headlamp blades stay the
+// lamp material's ice white), chrome blade wheels and red calipers. M1: the look on the shared hypercar geometry; its
+// own surfacing (the sheet's rounder intakes, curved fins, the rear light arch) comes in M2.
+export const SCARLATTA_RED = 0x9c0c1a;
+const SCARLATTA: ShapeParams = {
+  ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta M1', brand: 'rossini', paint: SCARLATTA_RED,
+  led: { color: 0xffd9a0, halo: 0xd08a2e, edge: 0x7a4612 },
+  wheel: 'blade', rimColor: 0xe4e6ea, caliper: 0xc8121e,
+  // a candy coat: deep and glossy, no pearl lift
+  paintFinish: { metal: 0.55, rough: 0.16, env: 1.45, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
+  masks: [
+    ...(HYPER.masks ?? []),
+    // the sheet's TOP: a black spine down the bonnet's centre from the badge to the cowl, and on behind the canopy to the tail
+    { plane: 'top', mirror: true, pts: [[-0.03, -2.36], [0.07, -2.3], [0.17, -1.16], [-0.03, -1.16]], soft: 0.006 },
+    { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [0.13, 2.05], [-0.03, 2.05]], soft: 0.006 },
+  ],
+};
+
 export const SHAPES: Record<CarId, ShapeParams> = {
   'rossini-gt': liftNose(GT, 0.075), 'rossini-brio': liftNose(BRIO, 0.07), 'rossini-corsa': liftNose(CORSA, 0.065), 'vela-e': liftNose(VELA, 0.085),
   // the hypercar keeps its nose low (the sheet's nose is about 0.40-0.45 m at the tip): a token lift only
   'oc-hyper': liftNose(HYPER, 0.02),
+  'rossini-scarlatta': liftNose(SCARLATTA, 0.02),
 };
 // the driver's frame for this car, as an offset from the shared one (spec.ts EYE, WHEEL_AT, GRIP): [x, y, z] for
 // the driver's side (the passenger's seat mirrors x). Zero for every car but the hypercar.

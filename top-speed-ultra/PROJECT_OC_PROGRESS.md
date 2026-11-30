@@ -10281,3 +10281,22 @@ paused opening drive; fixed with ensureMenu), not the game; my earlier "passes o
 earlier check that went back to the menu. On ac9b349's build: `--only=progression,render,phone` 75/76 (the known
 sleeve check); the owner's iPhone test of the same code (test link, version 3) worked. Still in flight:
 claude/retro-speed (Retro Low cabin flicker for the four other cars; the lag near 200 mph).
+
+## 2026-11-29 ~11:30 PM PT: Rossini Scarlatta M1, the look (branch claude/scarlatta)
+
+The owner supplied the Scarlatta's reference sheet: "It looked like this". It's saved at
+`control/scarlatta/owner-ref-2026-11-29/` (sheet plus crops, with NOTE.md).
+
+- **Shape:** `src/preview/car-shape.ts` adds `CarId` `'rossini-scarlatta'` and `SCARLATTA`: the OC Hypercar's
+  mid-engine geometry with candy red `0x9c0c1a` (a glossy finish), the sheet's gloss-black spine (bonnet centre;
+  behind the canopy to the tail), gold accent strips, chrome blade wheels with red calipers, and brand Rossini. It's
+  not in `CAR_IDS`, so it isn't in the garage; nothing is on sale.
+- **Paint path:** `src/preview/car.ts` now also takes the hypercar's paint path (masks, finish) for the Scarlatta.
+  Before, it was `brand === 'oc'` only, which silently dropped the masks and finish. Two repairs, both seen in the
+  renders: the spine masks needed to cross the centre line, and the finish's `lift` of 0 had blacked out the base
+  coat; it's now 1.
+- **Proof:** renders in `control/scarlatta/m1/` (the night showroom, `test-car.ts`), with `m1_compare.jpg` beside
+  the sheet. `npm run build` passed, then `npm test -- --only=render,store`: **42/42 passed**.
+- **Next (M2, the Scarlatta's own surfacing):** the twin rounded front intakes with gold-lit curved fins, the rear
+  light arch and vertical gold diffuser fins, the gold-lit side intake, 7-spoke turbine wheels, and the red/black
+  cabin with the luxury wheel. Then the store-car entry for the pack. Owner question: the blade emblem vs the "R".
