@@ -94,6 +94,8 @@
   var onShelf = function (id) {
     var INV = window.LumevinaInventory, p = INV ? INV.get(id) : null;
     if (!p || p.hidden || p.draft) return null;
+    /* on her shelf, or shipped by the supplier (drop shipping): either way it can go in the bag */
+    if (INV.avail) return INV.avail(p) !== "none" ? p : null;
     var st = INV.status(p);
     return st === "in" || st === "low" ? p : null;
   };
@@ -291,7 +293,7 @@
       return "Two plans. Glow, " + memPrice("glow") + " a month: a Custom Facial or the Monthly Acne Treatment every month. Ageless, " + memPrice("ageless") + ": everything in Glow plus the Ageless Grace Facial and dermaplaning every other visit. Members book with no deposit, bank a facial they can’t use, pause once a year, save on the shelf with free shipping, and ask Evelyn anything with a reply within 24 hours." + foundingNote(); },
       acts: [["See memberships", "#membership"]] },
     { id: "shelf", k: /product|serum|cleanser|\bspf\b|sunscreen|moisturi|skincare|\bshop\b|toner|mask|what do you sell/, a: function () {
-      return "Evelyn’s shelf is on this site: Face Reality, GlyMed Plus, Mixi and Circadia, the lines she uses in the room. Shipping is $8 an order, or pick up free at your visit. Not sure what’s right for your skin? Tell me if it’s more dry or oily and I’ll show you her routine for it."; },
+      return "Evelyn’s shelf is on this site: Face Reality, GlyMed Plus, Mixi and Circadia, the lines she uses in the room. Shipping is $6 an order, or pick up free at your visit. Not sure what’s right for your skin? Tell me if it’s more dry or oily and I’ll show you her routine for it."; },
       acts: [["See the shop", "#shop"], ["Show me her routine", "t:Which products should I use for my skin?"]] },
     { id: "lashes", k: /lash|nails?\b|manicure|pedicure|tint|lamination/, a: function () {
       return "Lumevina Aesthetics Spa’s menu is facials, peels and waxing. For lashes, brows and nails, Evelyn is happy to point you to artists she trusts."; } }
@@ -435,11 +437,17 @@
     var lines = list.slice(0, 3).map(function (o) {
       var rec = ships.filter(function (r) { return r.order === o.id; })[0];
       var what = o.items.map(function (i) { return i.qty + " × " + i.name; }).join(", ") || (o.gifts ? "gift certificates" : "your order");
-      var where = o.delivery === "pickup" ? "it’s waiting for you at your next visit."
+      var st = o.status;
+      var where = st === "ready" ? "it’s ready for pickup at Lumevina Aesthetics Spa." : st === "picked_up" ? "you picked it up " + day((o.history || []).slice(-1)[0] ? o.history.slice(-1)[0].at : o.at) + "."
+        : st === "delivered" ? "it was delivered." : st === "cancelled" ? "it was cancelled; Evelyn will be in touch about the refund."
+        : st === "shipped" && o.tracking ? "it shipped" + (o.carrier ? " by " + o.carrier : "") + "."
+        : st === "ordered" ? "it’s been ordered from the supplier and ships straight to you; the tracking number comes by email."
+        : o.delivery === "pickup" ? "it’s being set aside for you at the spa; you’ll get an email when it’s ready."
         : rec && rec.status === "shipped" ? "it shipped " + day(rec.shippedAt) + (rec.carrier ? " by " + rec.carrier : "") + "."
         : rec ? "it’s being packed and ships by " + day(rec.due) + "."
         : o.gifts && !o.items.length ? "the certificates went out by email." : "it’s paid and being packed.";
-      if (rec && rec.status === "shipped" && rec.tracking && SH) acts.push([list.length > 1 ? "Track " + o.id : "Track my package", "go:" + SH.trackUrl(rec.tracking)]);
+      if (st === "shipped" && o.tracking && SH) acts.push([list.length > 1 ? "Track " + o.id : "Track my package", "go:" + SH.trackUrl(o.tracking)]);
+      else if (rec && rec.status === "shipped" && rec.tracking && SH) acts.push([list.length > 1 ? "Track " + o.id : "Track my package", "go:" + SH.trackUrl(rec.tracking)]);
       return o.id + " (" + day(o.at) + ", " + what + "): " + where;
     });
     return { answer: (lines.length > 1 ? "Your latest orders. " : "Order ") + lines.join(" ") + " Anything missing or damaged, Evelyn will sort it out.",
@@ -1180,8 +1188,9 @@
   var MEM_KINDS = ["skin", "concern", "product", "supplement", "treatment", "sensitivity", "goal", "other"];
   var GONE = { not_granted: 1, sampling_disabled: 1, not_declared: 1, capability_disabled: 1, capability_removed: 1 };
   var stockNote = function (id) {
-    var INV = window.LumevinaInventory, it = INV ? INV.get(id) : null, st = it ? INV.status(it) : "";
-    return st === "out" ? " (out of stock; can be requested)" : st === "low" ? " (only a few left)" : "";
+    /* clients never hear a count (Evelyn, Nov 30 2026): only whether it ships from the supplier, or must be requested */
+    var INV = window.LumevinaInventory, it = INV ? INV.get(id) : null, a = it && INV.avail ? INV.avail(it) : "";
+    return a === "none" ? " (not available online right now; can be requested)" : a === "drop" ? " (ships to them from the supplier; shipping only, no pickup)" : "";
   };
   var PROFILE_LABELS = [["morning", "Morning"], ["night", "Night"], ["weekly", "Once or twice a week"], ["supplements", "Supplements"],
     ["treatments", "Treatments they've had"], ["sensitivities", "Reacts to"], ["goal", "Their goal"]];

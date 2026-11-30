@@ -9,6 +9,19 @@
  *   • Online     the cart's checkout confirms → decrement here (js/cart.js)
  *   • In person  she taps Sell in the dashboard → decrement there
  *
+ * Drop shipping (Evelyn, Nov 30 2026): her physical count never stops an
+ * online sale for a product her supplier ships for her. A brand or a single
+ * product can have drop shipping on or off (the dashboard's Inventory); a
+ * product on drop shipping with nothing on the shelf still sells, shipped
+ * straight from the supplier, with no "out of stock" shown. Clients never
+ * see a count: low and zero are for Evelyn only (alerts, below).
+ *
+ *   avail(p, qty)  "shelf" (enough here: pickup or ship from the spa),
+ *                  "drop" (not enough here, the supplier ships it), or
+ *                  "none" (not here and no drop shipping: Request it)
+ *   onShelf(p, qty), dropship(p), setDropshipBrand(brand, on), setDropship(id, on | null)
+ *   alerts()       low and sold-out moments, newest first (her dashboard)
+ *
  * DEMO: saved in this browser (lumevina_inventory), shared with the
  * dashboard when both are opened on the same device.
  * LIVE (js/site-config.js → shop.supabase and shop.key filled in): the
@@ -98,6 +111,56 @@
     if (e.key === KEY) { build(); listeners.forEach(function (fn) { fn(); }); }
   });
 
+  /* ── drop shipping: per brand, and per product over its brand ──
+     The brands that drop ship for her (Evelyn, Nov 30 2026): Face Reality,
+     GlyMed Plus and Kin Aesthetics. DEMO: this browser (lumevina_fulfillment);
+     LIVE: site_settings "fulfillment", saved with her studio key
+     (functions/studio → fulfillment_set), checked again by create-checkout. */
+  var FKEY = "lumevina_fulfillment";
+  var DROP_BRANDS = { "Face Reality": true, "GlyMed Plus": true, "Kin Aesthetics": true };
+  var fread = function () {
+    var f = null;
+    try { f = JSON.parse(localStorage.getItem(FKEY)); } catch (e) { /* private mode */ }
+    f = f && typeof f === "object" ? f : {};
+    var brands = {}; Object.keys(DROP_BRANDS).forEach(function (b) { brands[b] = DROP_BRANDS[b]; });
+    Object.keys(f.brands || {}).forEach(function (b) { brands[b] = !!f.brands[b]; });
+    return { brands: brands, products: f.products && typeof f.products === "object" ? f.products : {} };
+  };
+  var fwrite = function (f) {
+    try { localStorage.setItem(FKEY, JSON.stringify({ brands: f.brands, products: f.products, at: new Date().toISOString() })); } catch (e) { /* private mode */ }
+    listeners.forEach(function (fn) { fn(); });
+    return remote({ action: "fulfillment_set", value: { brands: f.brands, products: f.products } });
+  };
+  var dropship = function (p) {
+    if (!p || p.kind === "consult") return false;
+    var f = fread();
+    if (Object.prototype.hasOwnProperty.call(f.products, p.id)) return !!f.products[p.id];
+    return !!f.brands[p.brand];
+  };
+  /* what's physically here for this many */
+  var onShelf = function (p, qty) {
+    if (!p) return false;
+    if (p.kind === "consult") return true;
+    if (p.stock == null) return notCounting();
+    return num(p.stock) >= Math.max(1, num(qty || 1));
+  };
+  var avail = function (p, qty) {
+    return onShelf(p, qty) ? "shelf" : dropship(p) ? "drop" : "none";
+  };
+
+  /* ── low and sold out: for Evelyn only (the dashboard reads these; live,
+     the Stripe webhook sends her a notification instead) ── */
+  var AKEY = "lumevina_stock_alerts";
+  var alerts = function () { try { return JSON.parse(localStorage.getItem(AKEY)) || []; } catch (e) { return []; } };
+  var alertIf = function (p, before) {
+    if (!p || p.stock == null || before == null) return;
+    var now = num(p.stock);
+    if (now > LOW || (num(before) <= LOW && now !== 0) || (num(before) === 0)) return;   // only when it crosses into low, or reaches zero
+    var list = alerts();
+    list.unshift({ id: p.id, name: p.name, brand: p.brand, stock: now, drop: dropship(p), at: new Date().toISOString() });
+    try { localStorage.setItem(AKEY, JSON.stringify(list.slice(0, 60))); } catch (e) { /* private mode */ }
+  };
+
   var get = function (id) {
     id = String(id).replace(/^retail-/, "");
     return inv.filter(function (p) { return p.id === id; })[0] || null;
@@ -141,7 +204,9 @@
   var decrement = function (id, qty) {
     var p = get(id);
     if (!p || p.stock == null) return;
+    var before = p.stock;
     p.stock = Math.max(0, num(p.stock) - num(qty || 1)); p.stockAt = new Date().toISOString();
+    alertIf(p, before);
     persist();
   };
   /* an in-person sale (the dashboard's Sell) */
@@ -201,6 +266,17 @@
       })
       .catch(function () { /* offline or not set up yet: the catalog's counts stand */ });
   };
+  if (isLive && window.fetch) {
+    fetch(SHOP.supabase.replace(/\/$/, "") + "/rest/v1/site_settings?key=eq.fulfillment&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        var v = rows && rows[0] && rows[0].value;
+        if (!v) return;
+        try { localStorage.setItem(FKEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
+        listeners.forEach(function (fn) { fn(); });
+      }, function () { /* offline: the last copy stands */ });
+  }
+  window.addEventListener("storage", function (e) { if (e.key === FKEY || e.key === AKEY) listeners.forEach(function (fn) { fn(); }); });
   if (isLive) {
     pull();
     document.addEventListener("visibilitychange", function () { if (!document.hidden) pull(); });
@@ -215,6 +291,11 @@
     brands: CAT.brands, categories: CAT.categories, asOf: CAT.asOf,
     all: function () { return inv; },
     live: live, get: get, status: status,
+    avail: avail, onShelf: onShelf, dropship: dropship, dropBrands: function () { return fread().brands; },
+    dropOverride: function (id) { var f = fread(); return Object.prototype.hasOwnProperty.call(f.products, id) ? !!f.products[id] : null; },
+    setDropshipBrand: function (brand, on) { var f = fread(); f.brands[brand] = !!on; return fwrite(f); },
+    setDropship: function (id, on) { var f = fread(); if (on == null) delete f.products[id]; else f.products[id] = !!on; return fwrite(f); },
+    alerts: alerts, clearAlerts: function () { try { localStorage.removeItem(AKEY); } catch (e) { /* private mode */ } listeners.forEach(function (fn) { fn(); }); },
     decrement: decrement, sell: sell, setStock: setStock, setPrice: setPrice,
     confirm: confirm, setHidden: setHidden, setCost: setCost, add: add,
     isLive: isLive, refresh: pull,

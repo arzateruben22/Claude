@@ -94,7 +94,7 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 - Treatments: GlossGenius shows the option on the services it's available for when you book.
 
 ## Shipping, returns & the actives
-- Shipping is $8 an order, or pick up free at your visit. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
+- Shipping is $6 an order, or pick up free at the spa when it’s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren’t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
 
 - Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: email a photo within a few days of delivery.
 
@@ -135,7 +135,7 @@ Woodland Hills, CA; the exact address is in your confirmation email. Park free i
 then wait in your car and text before coming up.
 
 ## Products, virtual visits & gift cards
-Order from the shelf anytime: shipping is $8 an order, or pick up at your visit.
+Order from the shelf anytime: shipping is $6 an order, or pick up free at the spa.
 A Personalized Skin Consultation is $75, online or in person; book it from the shop.
 Gift certificates go toward any treatment, and anything left after a visit stays on them.
 
@@ -339,7 +339,7 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 - A deposit is paid by card when you book, because it also keeps your card on file for a late cancellation or reschedule. Memberships are billed monthly by card.
 
 ## Shipping, returns & the actives
-- Shipping is $8 an order, or pick up free at your visit. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
+- Shipping is $6 an order, or pick up free at the spa when it’s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren’t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
 
 - Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: email a photo within a few days of delivery.
 
@@ -382,7 +382,7 @@ Woodland Hills, CA; the exact address is in your confirmation email. Park free i
 then wait in your car and text before coming up.
 
 ## Products, virtual visits & gift cards
-Order from the shelf anytime: shipping is $8 an order, or pick up at your visit.
+Order from the shelf anytime: shipping is $6 an order, or pick up free at the spa.
 A Personalized Skin Consultation is $75, online or in person; book it from the shop.
 Gift certificates go toward any treatment, and anything left after a visit stays on them.
 

@@ -159,3 +159,8 @@ Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_po
 - Deploy `book`, `studio`, `studio-book` and `client-reminders` again (they share `_shared/bookings.ts` and the new `_shared/service-settings.ts`).
 - Evelyn sets her deposits and forms in the dashboard (Settings → Deposits, Settings → Forms) with her studio key; until she does, the menu's deposits stand and no forms are asked for.
 - The late charge is now 50% of the service (less the deposit kept), charged automatically when a client cancels or moves less than 24 hours ahead. Stripe's page and the sign-off box say so. If she still books through GlossGenius, set the same policy there.
+
+## Drop shipping and order tracking (Nov 30 2026)
+- Run the new block at the end of `server/schema.sql` (order columns, `contacts.ship_address`, the `shelf` view with brand).
+- Deploy `create-checkout`, `stripe-webhook`, `studio` and `ask` again (they share `_shared/orders.ts`, `_shared/lookups.ts` and the new `_shared/fulfillment.ts`).
+- Shipping is $6 now (create-checkout and js/cart.js). Evelyn's drop-ship brands are saved from the dashboard's Inventory with her studio key; until then Face Reality, GlyMed Plus and Kin Aesthetics drop ship.

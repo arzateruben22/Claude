@@ -449,6 +449,41 @@
     .fl-form label { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
     .fl-form input, .fl-form select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
     .fl-row { display: flex !important; justify-content: space-between; align-items: center; gap: 0.7rem; }
+    /* drop shipping and stock alerts (Inventory) */
+    .inv-drop { margin: 0.8rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--edge); border-radius: 14px; }
+    .inv-drop-h { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; }
+    .inv-drop-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+    .inv-drop-b { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; cursor: pointer; }
+    .inv-drop-note { margin: 0.4rem 0 0; }
+    .inv-drop-sel { font: inherit; font-size: 0.8rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 0.25rem 0.4rem; }
+    .inv-alerts { margin: 0 0 0.8rem; padding: 0.7rem 0.9rem; border-radius: 14px; border: 1px solid var(--edge); }
+    .inv-alerts-h { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    .inv-alerts ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; display: grid; gap: 0.25rem; }
+    .inv-alerts small { color: var(--ink-45); }
+    /* Online orders (js/studio-orders.js) */
+    .or-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0 0.4rem; }
+    .or-tab { font: inherit; font-size: 0.8rem; color: var(--ink); background: none; border: 1px solid var(--edge); border-radius: 999px; padding: 0.4rem 0.85rem; cursor: pointer; }
+    .or-tab[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); border-color: var(--ink); }
+    .or-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+    .or-none { font-size: 0.85rem; color: var(--ink-60); }
+    .or-order { border: 1px solid var(--edge); border-radius: 16px; padding: 0.8rem 0.9rem; display: grid; gap: 0.45rem; }
+    .or-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: flex-start; }
+    .or-title { display: grid; gap: 0.1rem; }
+    .or-title strong { font-size: 0.92rem; } .or-title span { font-size: 0.78rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
+    .or-pills { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .or-kind, .or-status, .or-line-k { font-size: 0.7rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--edge); }
+    .or-kind.is-pickup { background: rgba(122, 140, 110, 0.16); }
+    .or-kind.is-spa { background: rgba(180, 140, 110, 0.16); }
+    .or-kind.is-drop { background: rgba(110, 130, 160, 0.18); }
+    .or-status { border-style: dashed; }
+    .or-status.is-new { background: rgba(200, 120, 90, 0.18); border-style: solid; }
+    .or-items { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; display: grid; gap: 0.2rem; }
+    .or-line-k { margin-left: 0.45rem; font-size: 0.62rem; padding: 0.1rem 0.4rem; }
+    .or-addr, .or-track, .or-supplier, .or-hist { margin: 0; font-size: 0.8rem; color: var(--ink-60); }
+    .or-supplier { color: var(--ink); }
+    .or-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .or-ship { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .or-ship select, .or-ship input { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; }
     /* Deposits and Forms (js/studio-services.js) */
     .ss-group { border-top: 1px solid var(--edge); padding: 0.55rem 0; }
     .ss-group > summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; padding: 0.2rem 0; }
@@ -944,10 +979,24 @@
           </form>
           <p class="sub" id="inv-msg" role="status" style="color:var(--bad)"></p>
           <div class="bk-tiles" id="inv-tiles"></div>
+          <!-- drop shipping: these brands' suppliers ship to clients, so your count never stops an online sale (js/inventory.js) -->
+          <div class="inv-drop" id="inv-drop"></div>
+          <!-- low and sold out: for you only; clients never see a count -->
+          <div class="inv-alerts" id="inv-alerts" hidden></div>
           <div class="bk-table-wrap"><table class="bk-table" id="inv-table"></table></div>
           <p class="sub" id="inv-sold" style="margin-top:0.9rem"></p>
-          <p class="sub" style="margin-top:0.4rem">Online sales decrement stock automatically; tap
-          <strong>Sell</strong> to record an in-person sale. Low-stock is flagged at 3 or fewer.</p>
+          <p class="sub" style="margin-top:0.4rem">Sales from your shelf come off the count automatically (online and
+          <strong>Sell</strong>); drop-shipped orders don't touch it. Low stock is flagged here at 3 or fewer, and clients
+          never see a count. <strong>Drop ship</strong>: "Brand" follows the brand switch above; choose On or Off to set one product its own way.</p>
+        </div>
+
+        <!-- ── Online orders, by what each needs: pickup, ship from the spa, drop ship (js/studio-orders.js) ── -->
+        <div class="card" id="orders-card">
+          <h2>Online orders</h2>
+          <p class="sub">Every website order, sorted by what it needs from you: <strong>in-spa pickup</strong>, <strong>ship from the spa</strong> (from your shelf), or <strong>drop ship</strong> (your supplier sends it). Move each one along; the client gets an email when it's ready for pickup, when it ships (with tracking) and when it's delivered.</p>
+          <div class="or-tabs" role="group" aria-label="Show orders"></div>
+          <p class="st-status or-msg" role="status"></p>
+          <ul class="or-list"></ul>
         </div>
 
         <!-- ── Shipping: what's going out by mail (js/shipping.js) ── -->
@@ -1316,6 +1365,7 @@
   <script src="js/extra-days.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
+  <script src="js/studio-orders.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>
   <script>
@@ -2552,7 +2602,26 @@
         document.getElementById("inv-tiles").innerHTML = tiles.map(function (t) {
           return '<div class="bk-tile' + (t.flag ? ' bk-tile--flag' : '') + '"><div class="bk-tv">' +
             t.v + '</div><div class="bk-tl">' + t.l + '</div></div>'; }).join("");
-        var thead = '<thead><tr><th>Product</th><th>Stock</th><th>Cost</th><th>Retail</th><th>Value</th><th>Status</th><th></th></tr></thead>';
+        /* drop shipping, by brand: a switch for each brand on the shelf */
+        var dropEl = document.getElementById("inv-drop");
+        if (dropEl && INV.dropBrands) {
+          var db = INV.dropBrands(), brands = [];
+          list.forEach(function (p) { if (p.brand && brands.indexOf(p.brand) === -1) brands.push(p.brand); });
+          Object.keys(db).forEach(function (b) { if (brands.indexOf(b) === -1) brands.push(b); });
+          dropEl.innerHTML = '<p class="inv-drop-h">Drop shipping by brand</p><div class="inv-drop-list">' + brands.map(function (b) {
+            return '<label class="inv-drop-b"><input type="checkbox" data-drop-brand="' + esc(b) + '"' + (db[b] ? " checked" : "") + '> ' + esc(b) + '</label>';
+          }).join("") + '</div><p class="sub inv-drop-note">On: clients can buy that brand even when your shelf is empty, and it ships straight from the supplier (shipping only, no pickup).</p>';
+        }
+        /* low and sold out, newest first */
+        var alEl = document.getElementById("inv-alerts"), al = INV.alerts ? INV.alerts() : [];
+        if (alEl) {
+          alEl.hidden = !al.length;
+          alEl.innerHTML = al.length ? '<div class="inv-alerts-h"><strong>Stock alerts</strong> <button class="crm-plan-btn" type="button" id="inv-alerts-clear">Clear</button></div><ul>' + al.slice(0, 8).map(function (a) {
+            return '<li><span class="inv-low">' + (a.stock === 0 ? "Sold out on your shelf" : "Low: " + a.stock + " left") + '</span> · ' + esc(a.name) + ' <small>(' + esc(a.brand || "") + (a.drop ? ", still sells by drop ship" : ", now shows Request this product") + ') · ' +
+              new Date(a.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + '</small></li>';
+          }).join("") + '</ul>' : "";
+        }
+        var thead = '<thead><tr><th>Product</th><th>Stock</th><th>Cost</th><th>Retail</th><th>Value</th><th>Status</th><th>Drop ship</th><th></th></tr></thead>';
         var tbody = '<tbody>' + list.map(function (p) {
           var st = p.stock == null ? null : num(p.stock);
           var status = p.hidden ? "Off the site" : st == null ? "Not counted" : st === 0 ? '<span class="inv-low">Sold out</span>' : st <= LOW ? '<span class="inv-low">Low</span>' : "OK";
@@ -2561,6 +2630,12 @@
             '<button class="inv-btn" data-d="1" data-id="' + esc(p.id) + '" aria-label="One more ' + esc(p.name) + '">+</button></span></td>' +
             '<td>' + money(num(p.cost)) + '</td><td>' + money(num(p.price)) + '</td>' +
             '<td>' + (st == null ? "—" : money(st * num(p.price))) + '</td><td>' + status + '</td>' +
+            '<td>' + (function () {
+              var ov = INV.dropOverride ? INV.dropOverride(p.id) : null, bOn = INV.dropBrands ? !!INV.dropBrands()[p.brand] : false;
+              return '<select class="inv-drop-sel" data-id="' + esc(p.id) + '" aria-label="Drop shipping for ' + esc(p.name) + '">' +
+                '<option value="brand"' + (ov === null ? " selected" : "") + '>Brand (' + (bOn ? "on" : "off") + ')</option>' +
+                '<option value="on"' + (ov === true ? " selected" : "") + '>On</option><option value="off"' + (ov === false ? " selected" : "") + '>Off</option></select>';
+            })() + '</td>' +
             '<td>' + (st == null || st > 0 ? '<button class="inv-sell" data-id="' + esc(p.id) + '">Sell</button>' : '—') + '</td></tr>';
         }).join("") + '</tbody>';
         document.getElementById("inv-table").innerHTML = thead + tbody;
@@ -2582,6 +2657,20 @@
       INV.onChange(render);
       render();
 
+      /* drop shipping: a product's own setting, and the brand switches */
+      document.getElementById("inv-table").addEventListener("change", function (e) {
+        var sel = e.target.closest(".inv-drop-sel");
+        if (!sel) return;
+        var r = INV.setDropship(sel.dataset.id, sel.value === "brand" ? null : sel.value === "on");
+        if (r && r.then) r.then(ok, fail);
+      });
+      document.getElementById("inv-drop").addEventListener("change", function (e) {
+        var cb = e.target.closest("[data-drop-brand]");
+        if (!cb) return;
+        var r = INV.setDropshipBrand(cb.getAttribute("data-drop-brand"), cb.checked);
+        if (r && r.then) r.then(ok, fail);
+      });
+      document.getElementById("inv-alerts").addEventListener("click", function (e) { if (e.target.id === "inv-alerts-clear") INV.clearAlerts(); });
       document.getElementById("inv-table").addEventListener("click", function (e) {
         var adj = e.target.closest(".inv-btn");
         if (adj) {

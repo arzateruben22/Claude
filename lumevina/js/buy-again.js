@@ -61,11 +61,12 @@
       .filter(function (p) { return p && !p.hidden && !p.draft && p.kind !== "consult"; }).slice(0, 8);
     if (!list.length) { box.hidden = true; return; }
     box.hidden = false;
-    var addable = list.filter(function (p) { return INV.status(p) !== "out" && !(p.consult && CS && !CS.approved(p.id)); });
+    var gone = function (p) { return INV.avail ? INV.avail(p) === "none" : INV.status(p) === "out"; };   /* drop-shipped products still sell */
+    var addable = list.filter(function (p) { return !gone(p) && !(p.consult && CS && !CS.approved(p.id)); });
     meta.textContent = list.length === 1 ? "from your last order" : "what you’ve bought before";
     card.innerHTML = '<ul class="acct-ag-list" role="list">' + list.map(function (p) {
-      var s = INV.status(p), inBag = CART && CART.has(p.id);
-      var btn = s === "out" ? '<span class="acct-ag-state">Sold out</span>'
+      var inBag = CART && CART.has(p.id);
+      var btn = gone(p) ? '<span class="acct-ag-state">Ask Evelyn</span>'
         : p.consult && CS && !CS.approved(p.id)
           ? '<button type="button" class="linklike acct-ag-ask" data-id="' + esc(p.id) + '">' + (CS.waiting(p.id) ? "Waiting on Evelyn" : "Needs a quick consult") + '</button>'
           : '<button type="button" class="linklike acct-ag-add' + (inBag ? " is-in" : "") + '" data-id="' + esc(p.id) + '">' + (inBag ? "In your cart" : "Add to cart") + '</button>';

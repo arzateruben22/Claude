@@ -31,6 +31,10 @@
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
 // POST { action: "service_settings_set", value }   her deposits per service and her forms (site_settings →
 //                                                    js/service-settings.js; functions/book charges the deposits)
+// POST { action: "fulfillment_set", value }        drop shipping by brand and product (site_settings "fulfillment")
+// POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
+//                                                    picked_up, packed, ordered, shipped (needs tracking), delivered, cancelled;
+//                                                    the client is emailed at ready, shipped and delivered
 // POST { action: "form_responses", email?, limit? } → { responses }  what clients filled in and signed
 // POST { action: "extra_mondays_set", every: 0 | 1 | 2 }  extra Mondays (site_settings → js/extra-days.js)
 // POST { action: "members" }                       → { members }  every membership with its facials and billing
@@ -50,6 +54,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanServiceSettings } from "../_shared/service-settings.ts";
+import { cleanFulfillment } from "../_shared/fulfillment.ts";
 import { notifyOwner, pushAll } from "../_shared/notify.ts";
 import { priorities } from "../_shared/priorities.ts";
 import { studioOk } from "../_shared/studio.ts";
@@ -294,6 +299,39 @@ Deno.serve(async (req) => {
       const value = cleanServiceSettings(body.value);
       await db.from("site_settings").upsert({ key: "service_settings", value, updated_at: new Date().toISOString() });
       return json({ value });
+    }
+    case "fulfillment_set": {
+      const value = cleanFulfillment(body.value);
+      await db.from("site_settings").upsert({ key: "fulfillment", value, updated_at: new Date().toISOString() });
+      return json({ value });
+    }
+    case "order_update": {
+      const STEPS = ["new", "ready", "picked_up", "packed", "ordered", "shipped", "delivered", "cancelled"];
+      const status = String(body.status ?? "");
+      if (!STEPS.includes(status)) return json({ reason: "status" }, 400);
+      const { data: o } = await db.from("orders").select("*").eq("id", String(body.id ?? "")).maybeSingle();
+      if (!o) return json({ reason: "not_found" }, 404);
+      const tracking = String(body.tracking ?? "").replace(/\s+/g, "").slice(0, 60);
+      const carrier = ["USPS", "UPS", "FedEx", "Other"].includes(body.carrier) ? body.carrier : null;
+      if (status === "shipped" && !tracking && !o.tracking) return json({ reason: "tracking" }, 400);
+      const history = [...(o.status_history ?? []), { status, at: new Date().toISOString(), ...(tracking ? { tracking, carrier } : {}) }];
+      const patch: any = { fulfill_status: status, status_history: history };
+      if (tracking) { patch.tracking = tracking; patch.carrier = carrier; }
+      const { data: after } = await db.from("orders").update(patch).eq("id", o.id).select("*").single();
+      // her packing list follows when it ships from the spa
+      if (status === "shipped" && tracking) await db.from("shipments").update({ tracking, carrier: carrier === "UPS" ? "UPS" : "USPS" }).eq("order_ref", o.stripe_payment_intent ?? o.id);
+      // the client hears at the moments that matter to them
+      let emailed = false;
+      const first = String(o.name ?? "").split(" ")[0];
+      const trackUrl = (t: string) => carrier === "UPS" ? `https://www.ups.com/track?tracknum=${encodeURIComponent(t)}` : carrier === "FedEx" ? `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(t)}` : `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(t)}`;
+      const t = tracking || o.tracking;
+      const mail: Record<string, [string, string, string]> = {
+        ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order is waiting for you at the front of Lumevina Aesthetics Spa in Woodland Hills. Pick it up at your next visit, or text Evelyn to stop by.</p>`],
+        shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? `<p style="margin:18px 0"><a href="${esc(trackUrl(t))}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">Track your package</a></p>` : "")],
+        delivered: [`Your order ${o.ref} was delivered`, `Delivered${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shows as delivered. Anything missing or damaged? Reply to this email and Evelyn will make it right.</p>`],
+      };
+      if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#7D5A44">Order number <strong style="color:#161412">${esc(o.ref)}</strong></p>` + mail[status][2]));
+      return json({ order: after, emailed });
     }
     case "form_responses": {
       let q = db.from("form_responses").select("*").order("signed_at", { ascending: false }).limit(Math.min(500, Number(body.limit) || 200));

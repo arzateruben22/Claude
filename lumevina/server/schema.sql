@@ -788,3 +788,22 @@ create table if not exists form_responses (
 );
 create index if not exists form_responses_email on form_responses (email, signed_at desc);
 alter table form_responses enable row level security;
+
+-- ── Drop shipping and order tracking (Nov 30 2026) ──
+-- Each shop line now says how it reaches the client (items[].fulfill): 'pickup'
+-- (her shelf, collected at the spa), 'spa' (her shelf, shipped from the spa) or
+-- 'drop' (the supplier ships it; her count isn't touched). The order's kind for
+-- her Orders card is fulfillment ('pickup', 'spa', 'drop', 'mixed' or 'none'), and
+-- fulfill_status is where it is: new, ready, picked_up, packed, ordered, shipped,
+-- delivered, cancelled (functions/studio → order_update, which emails the client).
+-- Drop shipping by brand and product is site_settings "fulfillment".
+-- contacts.ship_address: the address a signed-in client saved at checkout.
+alter table orders add column if not exists fulfillment text not null default 'none' check (fulfillment in ('pickup', 'spa', 'drop', 'mixed', 'none'));
+alter table orders add column if not exists fulfill_status text not null default 'new' check (fulfill_status in ('new', 'ready', 'picked_up', 'packed', 'ordered', 'shipped', 'delivered', 'cancelled'));
+alter table orders add column if not exists tracking text;
+alter table orders add column if not exists carrier text;
+alter table orders add column if not exists status_history jsonb not null default '[]';
+alter table orders add column if not exists save_address boolean not null default false;
+alter table contacts add column if not exists ship_address jsonb;
+create or replace view shelf as select p.id, p.stock, p.price_cents, p.hidden, p.kind, p.consult, p.brand from products p;
+grant select on shelf to anon, authenticated;

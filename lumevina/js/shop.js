@@ -8,8 +8,11 @@
  *   The shop     search, brand and category, "in stock now", and every
  *                product's price and availability at a glance
  *
- * Out of stock is never a dead end: "Request this product" fills in the Contact
- * form with that product, so Evelyn can order it in.
+ * Clients never see a count or "out of stock" (Evelyn, Nov 30 2026). A product
+ * is "In stock" when it's on her shelf (pickup or shipping), "Ships to you"
+ * when the shelf is empty but its supplier drop ships it (js/inventory.js →
+ * avail), and only a product with neither gets "Request this product", which
+ * fills in the Contact form so Evelyn can order it in.
  *
  * Product cards are labels, not photos, until Evelyn's photos arrive:
  * the brand, the name, and a strength like "11%" set large, which is how
@@ -22,7 +25,9 @@
   if (!INV) return;
 
   var BRAND_KEY = { "Face Reality": "fr", "GlyMed Plus": "gm", "Mixi Skincare": "mx", "Circadia": "ci", "Factor Five": "ff", "KRX": "krx", "Dermathod": "dm", "SIV": "siv" };
-  var STATUS_ORDER = { "in": 0, "low": 1, "ask": 2, "out": 3 };
+  var STATUS_ORDER = { "in": 0, "drop": 1, "out": 2 };
+  /* what a client sees: on the shelf, shipped by the supplier, or not available online */
+  var cs = function (p) { var a = INV.avail ? INV.avail(p) : (INV.status(p) === "in" || INV.status(p) === "low" ? "shelf" : "none"); return a === "shelf" ? "in" : a === "drop" ? "drop" : "out"; };
 
   var money = function (n) { return "$" + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(Math.round(n))); };
   var el = function (tag, cls, text) {
@@ -32,9 +37,8 @@
     return n;
   };
   var stockText = function (p) {
-    var s = INV.status(p);
-    return s === "in" ? "In stock" : s === "low" ? "Only " + p.stock + " left"
-      : s === "ask" ? "Ask about stock" : "Out of stock";
+    var s = cs(p);
+    return s === "in" ? "In stock" : s === "drop" ? "Ships to you" : "Ask Evelyn";
   };
 
   /* "11% Mandelic Serum" → { big: "11%", rest: "Mandelic Serum" } */
@@ -61,10 +65,10 @@
   };
 
   var buyButton = function (p, compact) {
-    var s = INV.status(p);
+    var s = cs(p);
     var CS = window.LumevinaConsult;
     /* an active Evelyn checks first: "Needs a quick consult" until she approves this client's email */
-    if (p.consult && CS && !CS.approved(p.id) && (s === "in" || s === "low")) {
+    if (p.consult && CS && !CS.approved(p.id) && s !== "out") {
       var w = CS.waiting(p.id);
       var g = el("button", "btn btn-ghost sh-consult" + (w ? " is-waiting" : ""));
       g.type = "button";
@@ -73,9 +77,9 @@
       g.addEventListener("click", function () { CS.open(p); });
       return g;
     }
-    var b = el("button", "btn " + (s === "in" || s === "low" ? "btn-solid add-to-cart" : "btn-ghost sh-request"));
+    var b = el("button", "btn " + (s !== "out" ? "btn-solid add-to-cart" : "btn-ghost sh-request"));
     b.type = "button";
-    if (s === "in" || s === "low") {
+    if (s !== "out") {
       b.textContent = compact ? "Add" : "Add to cart";
       b.dataset.id = "retail-" + p.id;
       b.dataset.name = p.brand + " " + p.name;
@@ -107,7 +111,7 @@
 
   /* one product. Tapping its picture opens the detail view. */
   var card = function (p, compact) {
-    var s = INV.status(p);
+    var s = cs(p);
     var c = el("article", "sh-card sh-" + (BRAND_KEY[p.brand] || "x") + (s === "out" ? " is-out" : "") +
       (compact ? " sh-card--compact" : "") + (p.photo ? " sh-card--photo" : ""));
     var open = el("button", "sh-open");
@@ -236,7 +240,7 @@
   var showDetail = function (p, opener) {
     if (!sheet) buildSheet();
     lastOpener = opener || null;
-    var s = INV.status(p);
+    var s = cs(p);
     var pic = sheet.querySelector(".pd-pic");
     pic.textContent = "";
     var big = picture(p, "sh-label pd-label sh-" + (BRAND_KEY[p.brand] || "x"));
@@ -290,6 +294,12 @@
     var st = sheet.querySelector(".pd-stock");
     st.textContent = stockText(p);
     st.className = "pd-stock sh-stock is-" + s;
+    /* how it gets to them: both ways when it's on her shelf, shipping only when the supplier sends it */
+    var how = sheet.querySelector(".pd-how");
+    if (!how) { how = el("p", "pd-how"); sheet.querySelector(".pd-buy").insertAdjacentElement("afterend", how); }
+    how.textContent = s === "in" ? "Free pickup at Lumevina Aesthetics Spa, or direct shipping to your doorstep for $6."
+      : s === "drop" ? "Direct shipping to your doorstep for $6, sent straight from the supplier." : "";
+    how.hidden = s === "out";
     var act = sheet.querySelector(".pd-action");
     act.textContent = "";
     var pc = sheet.querySelector(".pd-consult");
@@ -328,7 +338,7 @@
   var sorted = function (list) {
     var bi = function (b) { var i = INV.brands.indexOf(b); return i === -1 ? 99 : i; };
     return list.slice().sort(function (a, b) {
-      return (STATUS_ORDER[INV.status(a)] - STATUS_ORDER[INV.status(b)]) ||
+      return (STATUS_ORDER[cs(a)] - STATUS_ORDER[cs(b)]) ||
         (bi(a.brand) - bi(b.brand)) || a.name.localeCompare(b.name);
     });
   };
@@ -338,7 +348,7 @@
   var paintRail = function () {
     if (!rail) return;
     rail.textContent = "";
-    var now = sorted(shelf()).filter(function (p) { var s = INV.status(p); return s === "in" || s === "low"; }).slice(0, 8);
+    var now = sorted(shelf()).filter(function (p) { var s = cs(p); return s === "in"; }).slice(0, 8);
     now.forEach(function (p) { var li = el("li"); li.appendChild(card(p, true)); rail.appendChild(li); });
     var wrap = rail.closest(".hero-shelf");
     if (wrap) wrap.hidden = !now.length;
@@ -569,7 +579,7 @@
 
   var matches = function (p) {
     if (state.brand && p.brand !== state.brand) return false;
-    if (state.inStock && !(INV.status(p) === "in" || INV.status(p) === "low")) return false;
+    if (state.inStock && cs(p) !== "in") return false;
     if (state.q) return score(p, state.q) > 0;
     return true;
   };
@@ -591,7 +601,7 @@
       var h = el("h3", "sh-sec-title", g.cat === "More" ? "More from the shelf" : g.cat);
       h.id = sec.id + "-h";
       head.appendChild(h);
-      var inHere = g.items.filter(function (p) { var s = INV.status(p); return s === "in" || s === "low"; }).length;
+      var inHere = g.items.filter(function (p) { var s = cs(p); return s === "in"; }).length;
       head.appendChild(el("span", "sh-sec-n", g.items.length + (g.items.length === 1 ? " product" : " products") +
         (inHere ? " · " + inHere + " in stock" : "")));
       sec.appendChild(head);
@@ -616,7 +626,7 @@
     }
     if (consult && consult.parentNode !== grid) grid.appendChild(consult);   /* nothing matched: it still has a home */
     paintCats(groups);
-    var inNow = list.filter(function (p) { var s = INV.status(p); return s === "in" || s === "low"; }).length;
+    var inNow = list.filter(function (p) { var s = cs(p); return s === "in"; }).length;
     var line = list.length + (list.length === 1 ? " product" : " products") + " · " + inNow + " on the shelf now";
     for (var ci = 0; ci < countEls.length; ci++) countEls[ci].textContent = line;
   };
@@ -677,7 +687,7 @@
       if (norm(query).length < 2) { closePop(); return; }
       var ranked = shelf().map(function (p) { return { p: p, s: score(p, query) }; })
         .filter(function (x) { return x.s > 0; })
-        .sort(function (a, b) { return (b.s - a.s) || (STATUS_ORDER[INV.status(a.p)] - STATUS_ORDER[INV.status(b.p)]) || a.p.name.localeCompare(b.p.name); });
+        .sort(function (a, b) { return (b.s - a.s) || (STATUS_ORDER[cs(a.p)] - STATUS_ORDER[cs(b.p)]) || a.p.name.localeCompare(b.p.name); });
       picks = ranked.slice(0, 6).map(function (x) { return x.p; });
       pop.textContent = "";
       var head = el("p", "sh-sg-head", ranked.length
@@ -697,7 +707,7 @@
         o.appendChild(tx);
         var right = el("span", "sh-sg-right");
         right.appendChild(el("span", "sh-sg-price", money(p.price)));
-        right.appendChild(el("span", "sh-sg-stock sh-stock is-" + INV.status(p), stockText(p)));
+        right.appendChild(el("span", "sh-sg-stock sh-stock is-" + cs(p), stockText(p)));
         o.appendChild(right);
         o.addEventListener("mousedown", function (e) { e.preventDefault(); });
         o.addEventListener("click", function () { closePop(); showDetail(p, q); });

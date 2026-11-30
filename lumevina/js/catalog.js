@@ -30,7 +30,7 @@
  *                 label: "Brilliant Defense SPF 50", not "Brilliant Defense 50").
  *
  * Not in the list on purpose: "Shipping Fee - $6.00" (a checkout setting,
- * not a product: the website charges $8 an order, js/cart.js) and anything not in her inventory.
+ * not a product: the website charges $6 an order, js/cart.js) and anything not in her inventory.
  *
  *   consult: true An active that needs Evelyn's yes first. None since Nov 16,
  *                 when every product went straight to the bag; to bring the

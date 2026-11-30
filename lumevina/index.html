@@ -126,7 +126,7 @@
       <div class="section-inner">
         <div class="shop-head" data-reveal>
           <h2 class="display" data-blur-text>Shop <em>all products</em></h2>
-          <p class="shop-local">Free pickup in Woodland Hills &middot; $8 shipping per order</p>
+          <p class="shop-local">Free pickup in Woodland Hills &middot; $6 shipping per order</p>
         </div>
 
         <!-- the shop console: search and the stock switch, then brands as one
@@ -883,7 +883,7 @@
             </summary>
             <div class="policy-body">
               <ul>
-                <li><strong>Shipping is $8 an order</strong>, or pick up free at your visit. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.</li>
+                <li><strong>Shipping is $6 an order</strong>, or pick up free at the spa when it&rsquo;s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren&rsquo;t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.</li>
                 <li><strong>Returns:</strong> unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: email a photo within a few days of delivery.</li>
                 <li><strong>Not local?</strong> The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.</li>
               </ul>
@@ -952,7 +952,7 @@
               <svg class="policy-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </summary>
             <div class="policy-body">
-              <p>Order from <a class="inline-link" href="#shop">the shelf</a> anytime: shipping is $8 an order, or pick up at your visit.
+              <p>Order from <a class="inline-link" href="#shop">the shelf</a> anytime: shipping is $6 an order, or pick up free at the spa.
               A Personalized Skin Consultation is $75, online or in person; book it from <a class="inline-link" href="#sh-consult">the shop</a>.
               Gift certificates go toward any treatment, and anything left after a visit stays on them.</p>
             </div>
@@ -1719,8 +1719,8 @@
           <div class="ship-details" hidden>
             <p class="checkout-subhead">How should we get it to you?</p>
             <div class="rt-delivery co-ship" role="radiogroup" aria-label="Delivery">
-              <label><input type="radio" name="delivery" value="ship" checked> <span><b>Ship it to me</b><span class="ship-note">$8 an order</span><span class="ship-when">Ships in 1–2 business days, with tracking by email</span></span></label>
-              <label><input type="radio" name="delivery" value="pickup"> <span><b>Pick up at my visit</b>Free, waiting at the front<span class="pickup-when"></span></span></label>
+              <label><input type="radio" name="delivery" value="pickup"> <span><b>Free pickup at Lumevina Aesthetics Spa</b>Waiting for you at the front; we email you when it&rsquo;s ready<span class="pickup-when"></span><span class="pickup-off" hidden></span></span></label>
+              <label><input type="radio" name="delivery" value="ship" checked> <span><b>Direct shipping to your doorstep</b><span class="ship-note">$6</span><span class="ship-when">Tracking by email as soon as it ships</span></span></label>
             </div>
             <div class="ship-address" role="group" aria-label="Shipping address">
               <div class="field">
@@ -1736,6 +1736,7 @@
                 <div class="field"><label for="co-state">State</label><input id="co-state" type="text" autocomplete="shipping address-level1" value="CA" autocapitalize="characters"></div>
                 <div class="field"><label for="co-zip">ZIP</label><input id="co-zip" type="text" inputmode="numeric" autocomplete="shipping postal-code"></div>
               </div>
+              <label class="co-save-addr intake-consent" hidden><input type="checkbox" id="co-save-addr" checked> <span>Save this address to my profile for next time</span></label>
             </div>
             <p class="checkout-subhead checkout-subhead--pay">Payment</p>
           </div>

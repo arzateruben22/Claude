@@ -6264,6 +6264,8 @@ html:not(.has-app) [data-feature~="app"] { display: none !important; }
 .sh-stock.is-in { color: var(--sage); }
 .sh-stock.is-low { color: var(--mauve); }
 .sh-stock.is-out, .sh-stock.is-ask { color: var(--ink-60); }
+.sh-stock.is-drop { color: var(--sage); }
+.pd-how { margin: 0.35rem 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-60); }
 .sh-body .btn { width: 100%; margin-top: 0.4rem; padding: 0.62rem 1rem; font-size: 0.9rem; text-align: center; }
 .sh-body .btn:focus-visible, .sh-chip:focus-visible, .bkl-select:focus-visible { outline: 2px solid var(--mauve); outline-offset: 2px; }
 
@@ -7404,3 +7406,10 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 @media (max-width: 600px) { .fp-chip { font-size: 0.82rem; padding: 0.45rem 0.8rem; } .fp-chips { gap: 0.4rem; } }
 .pd-facts .pd-desc { border-top: 1px solid var(--edge, rgba(104,98,92,0.3)); border-bottom: 1px solid var(--edge, rgba(104,98,92,0.3)); }
 .pd-points { margin: 0.6rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.93rem; line-height: 1.45; }
+
+/* drop shipping (js/cart.js): how each product reaches them, and pickup when it isn't offered */
+.cart-item-how { grid-column: 1 / -1; margin: 0.2rem 0 0; font-size: 0.75rem; color: var(--ink-60); }
+.co-ship label.is-off { opacity: 0.55; cursor: not-allowed; }
+.pickup-off { display: block; margin-top: 0.25rem; font-size: 0.78rem; color: var(--mauve); }
+.co-save-addr { margin-top: 0.4rem; }
+.cart-item.has-thumb .cart-item-how { grid-column: 2 / -1; }

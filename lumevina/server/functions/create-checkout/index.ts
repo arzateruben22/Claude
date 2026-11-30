@@ -10,7 +10,14 @@
 //
 // POST { items: [{ id, qty }], gifts: [{ amount, recipientName?, recipientEmail?,
 //        message?, sendDate?, toBuyer? }], delivery: "ship" | "pickup",
-//        email, name?, returnUrl }
+//        email, name?, save_address?, returnUrl }
+//
+// Drop shipping (Evelyn, Nov 30 2026; _shared/fulfillment.ts): a product her
+// supplier ships sells past her shelf count; each line is marked pickup, spa
+// (shipped from her shelf) or drop (the supplier ships it). Free pickup only
+// when every line is on her shelf (reason "pickup_unavailable" otherwise).
+// Signed in with save_address: Stripe keeps the address they type on their
+// customer and fills it in next time (customer_update[shipping]=auto).
 // → { url }   (the Stripe page)   or { reason } with a 4xx
 //
 // Glow members (v3), signed in (Authorization: Bearer <their token>), get
@@ -30,14 +37,15 @@ import { payLaterOn } from "../_shared/paylater.ts";
 import { CATALOG } from "../_shared/catalog.ts";
 import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "../_shared/points.ts";
 import { getContact } from "../_shared/contacts.ts";
-import { stripe } from "../_shared/stripe.ts";
+import { customerFor, stripe } from "../_shared/stripe.ts";
+import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
 const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "ageless-grace-facial"];
 
-// $8 an order; members ship free. FREE_OVER_CENTS = 0: no free-shipping line
+// $6 an order (Evelyn, Nov 30 2026); members ship free. FREE_OVER_CENTS = 0: no free-shipping line
 // (Evelyn, Nov 11). Same rule as js/cart.js.
-const SHIP_CENTS = 800, FREE_OVER_CENTS = 0;
+const SHIP_CENTS = 600, FREE_OVER_CENTS = 0;
 const GIFT_MIN = 25, GIFT_MAX = 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAX_GOODS = "txcd_99999999", TAX_NONE = "txcd_00000000", TAX_SHIPPING = "txcd_92010001", TAX_SERVICES = "txcd_20030000";   // services: the online consult
@@ -76,20 +84,24 @@ Deno.serve(async (req) => {
     const id = clip(it?.id, 80), qty = Math.round(Number(it?.qty));
     if (id && qty > 0 && qty <= 20) want.set(id, (want.get(id) ?? 0) + qty);
   }
-  const items: { id: string; name: string; qty: number; price_cents: number }[] = [];
+  const items: { id: string; name: string; qty: number; price_cents: number; fulfill?: string }[] = [];
+  const fulfillment = await loadFulfillment(db);
   const services = new Set<string>();
   if (want.size) {
-    const { data: rows } = await db.from("products").select("id, name, price_cents, stock, hidden, kind, consult").in("id", [...want.keys()]);
+    const { data: rows } = await db.from("products").select("id, name, brand, price_cents, stock, hidden, kind, consult").in("id", [...want.keys()]);
     const gated = (rows ?? []).filter((r: any) => r.consult && want.has(r.id));
     const approval = gated.length ? await approvedFor(db, email) : null;
     for (const [id, qty] of want) {
       const p = (rows ?? []).find((r: any) => r.id === id);
       if (!p || p.hidden) return json({ reason: "unavailable", id }, 409);
-      if (p.stock != null && qty > p.stock) return json({ reason: "stock", id, left: p.stock, name: p.name }, 409);
+      // not enough on her shelf: the supplier ships it when the brand or product drop ships, otherwise it can't be sold
+      const short = p.stock != null && qty > p.stock;
+      if (short && !dropships(fulfillment, p)) return json({ reason: "stock", id, left: p.stock, name: p.name }, 409);
       // an active Evelyn checks first: only with her yes for this email (the shop asks before it gets here)
       if (p.consult && approval && !mayBuy(approval, id)) return json({ reason: "consult_needed", id, name: p.name }, 409);
       if (p.kind === "consult") services.add(id);
-      items.push({ id, name: p.name, qty: p.kind === "consult" ? 1 : qty, price_cents: p.kind === "consult" || !rate ? p.price_cents : Math.round(p.price_cents * (1 - rate)) });
+      items.push({ id, name: p.name, qty: p.kind === "consult" ? 1 : qty, price_cents: p.kind === "consult" || !rate ? p.price_cents : Math.round(p.price_cents * (1 - rate)),
+        fulfill: p.kind === "consult" ? "none" : short ? "drop" : "shelf" });
     }
   }
   const physical = items.filter((i) => !services.has(i.id));
@@ -117,6 +129,8 @@ Deno.serve(async (req) => {
   const retailCents = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
   const physicalCents = physical.reduce((s, i) => s + i.price_cents * i.qty, 0);
   const delivery = !physical.length ? "none" : body.delivery === "pickup" ? "pickup" : "ship";
+  if (delivery === "pickup" && physical.some((i) => i.fulfill === "drop")) return json({ reason: "pickup_unavailable" }, 409);
+  for (const i of physical) i.fulfill = delivery === "pickup" ? "pickup" : i.fulfill === "drop" ? "drop" : "spa";
   const freeOver = FREE_OVER_CENTS > 0 && physicalCents >= FREE_OVER_CENTS;
   const shippingCents = delivery === "ship" && !rate && !freeOver ? SHIP_CENTS : 0;
   const subtotal = retailCents + gifts.reduce((s, g) => s + g.amount_cents, 0);
@@ -135,6 +149,7 @@ Deno.serve(async (req) => {
   // ── the pending order ──
   const { data: order, error } = await db.from("orders").insert({
     email, name: clip(body.name, 120) || null, items, gifts, delivery,
+    fulfillment: orderKind(physical), fulfill_status: "new", save_address: delivery === "ship" && !!body.save_address && signedIn === email,
     subtotal_cents: subtotal, shipping_cents: shippingCents, reward: reward ?? (rate ? "member" : null), reward_cents: rewardCents,
   }).select("id").single();
   if (error || !order) { console.error(error); return json({ reason: "failed" }, 500); }
@@ -148,7 +163,17 @@ Deno.serve(async (req) => {
   const tax = Deno.env.get("STRIPE_TAX") === "on";
   const f = new URLSearchParams();
   f.set("mode", "payment");
-  f.set("customer_email", email);
+  // signed in and saving the address: their Stripe customer keeps it and fills it in next time
+  let customer: string | null = null;
+  if (delivery === "ship" && signedIn === email) {
+    const c = await getContact(db, email);
+    if (c?.stripe_customer || body.save_address) customer = await customerFor(email, clip(body.name, 120), c?.stripe_customer);
+    if (customer && !c?.stripe_customer) await db.from("contacts").update({ stripe_customer: customer }).eq("email", email);
+  }
+  if (customer) {
+    f.set("customer", customer);
+    if (body.save_address) f.set("customer_update[shipping]", "auto");
+  } else f.set("customer_email", email);
   f.set("success_url", back + "?order=done&session={CHECKOUT_SESSION_ID}");
   f.set("cancel_url", back + "?order=cancelled#shop");
   f.set("metadata[order_id]", order.id);
@@ -181,7 +206,7 @@ Deno.serve(async (req) => {
     f.set("automatic_tax[enabled]", "true");
     if (delivery !== "ship") f.set("billing_address_collection", "required");   // tax needs an address
   }
-  if (delivery === "pickup") f.set("custom_text[submit][message]", "Pick up at your next visit to the studio in Woodland Hills.");
+  if (delivery === "pickup") f.set("custom_text[submit][message]", "Free pickup at Lumevina Aesthetics Spa in Woodland Hills. We'll email you when it's ready.");
 
   if (!payLaterOn()) f.set("payment_method_types[0]", "card");   // PAY_LATER=off: no Klarna / Afterpay / Affirm (_shared/paylater.ts)
   if (rate && !reward) {

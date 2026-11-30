@@ -189,6 +189,15 @@
     return d.toISOString();
   };
 
+  /* the address a signed-in client chose to keep on their profile (checkout's "Save this address") */
+  var AKEY = "lumevina_saved_addresses";
+  var savedAddress = function (email) {
+    try { var all = JSON.parse(localStorage.getItem(AKEY)) || {}; return all[norm(email)] || null; } catch (e) { return null; }
+  };
+  var saveAddress = function (email, a) {
+    if (!email || !a) return;
+    try { var all = JSON.parse(localStorage.getItem(AKEY)) || {}; all[norm(email)] = a; localStorage.setItem(AKEY, JSON.stringify(all)); } catch (e) { /* private mode */ }
+  };
   var lastAddress = function (email) {
     var list = load().filter(function (s) { return norm(s.email) === norm(email) && s.address; });
     return list.length ? list[list.length - 1].address : null;
@@ -364,7 +373,7 @@
 
   window.LumevinaShip = {
     KEY: KEY, PACKS: PACKS, ORDER: ORDER,
-    readAddress: readAddress, fillAddress: fillAddress, lastAddress: lastAddress, oneLine: oneLine, block: block,
+    readAddress: readAddress, fillAddress: fillAddress, lastAddress: lastAddress, savedAddress: savedAddress, saveAddress: saveAddress, oneLine: oneLine, block: block,
     stateCode: stateCode, zone: zone, estimate: estimate, suggest: suggest, shipBy: shipBy,
     add: add, bookEntry: bookEntry, list: load, update: update, markShipped: markShipped, unship: unship,
     setLabelCost: setLabelCost, apply: apply,

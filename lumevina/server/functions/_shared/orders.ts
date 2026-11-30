@@ -14,6 +14,9 @@ import { notifyOwner } from "./notify.ts";
 import { earn, useReward } from "./points.ts";
 import { upsertContact } from "./contacts.ts";
 
+// a line's way to them (create-checkout sets it; older orders have none): pickup, spa or drop
+const fulfillOf = (o: any, i: any) => i.fulfill ?? (o.delivery === "pickup" ? "pickup" : "spa");
+
 const site = () => (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
 
 const addressOf = (s: any) => {
@@ -72,11 +75,13 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   }).eq("id", id).eq("status", "pending").select("id");
   if (!claimed?.length) return "already handled";
 
-  // the shelf
+  // the shelf: only what leaves her shelf comes off the count (the supplier ships the drop-shipped lines)
   let low: any[] = [];
   const shelf = order.items.filter((i: any) => !i.kind);                 // a studio sale also lists a treatment, a discount or a tip as items
-  if (shelf.length) {
-    const { data, error } = await db.rpc("take_stock", { p_items: shelf.map((i: any) => ({ id: i.id, qty: i.qty })) });
+  const fromShelf = shelf.filter((i: any) => fulfillOf(order, i) !== "drop");
+  const dropped = shelf.filter((i: any) => fulfillOf(order, i) === "drop" && !isConsultItem(i.id));
+  if (fromShelf.length) {
+    const { data, error } = await db.rpc("take_stock", { p_items: fromShelf.map((i: any) => ({ id: i.id, qty: i.qty })) });
     if (error) console.error("take_stock", error);
     low = (data ?? []).filter((r: any) => r.low);
   }
@@ -102,13 +107,17 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const consult = order.items.some((i: any) => isConsultItem(i.id));
   if (consult) await consultPaid(db, order, name).catch((e: unknown) => console.error("consult", e));
 
-  // shipping list (dashboard → Shipping)
-  if (order.delivery === "ship" && address) {
-    const count = order.items.reduce((s: number, i: any) => s + i.qty, 0);
+  // signed in and asked to: the address on their profile for next time (Stripe keeps it on their customer too)
+  if (order.save_address && address) await db.from("contacts").update({ ship_address: address }).eq("email", order.email);
+
+  // shipping list (dashboard → Shipping): what she packs, from her shelf
+  const toPack = order.items.filter((i: any) => !i.kind && fulfillOf(order, i) === "spa" && !isConsultItem(i.id));
+  if (order.delivery === "ship" && address && toPack.length) {
+    const count = toPack.reduce((s: number, i: any) => s + i.qty, 0);
     const { error } = await db.from("shipments").insert({
       order_ref: pi ?? id, source: "shop", client_id: order.client_id, name: name || order.email, email: order.email,
       street: address.street, apt: address.apt || null, city: address.city, state: address.state, zip: address.zip,
-      items: order.items.map((i: any) => ({ id: i.id, name: i.name, qty: i.qty })),
+      items: toPack.map((i: any) => ({ id: i.id, name: i.name, qty: i.qty })),
       package: count > 3 ? "small" : "mailer", weight_oz: Math.max(4, count * 6),
       charged_cents: shipping, est_cents: 900, ship_by: shipBy(),
     });
@@ -120,7 +129,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     ...order.items.map((i: any) => [i.kind ? i.name : `${i.name} × ${i.qty}`, (i.price_cents < 0 ? "−" : "") + money(Math.abs(i.price_cents * i.qty))]),
     ...order.gifts.map((g: any, k: number) => [`Gift certificate${g.recipient_name ? " for " + g.recipient_name : ""}${codes[k] && g.to_buyer ? " · " + codes[k] : ""}`, money(g.amount_cents)]),
     ...(order.delivery === "ship" ? [["Shipping", shipping ? money(shipping) : "Free"]] : []),
-    ...(order.delivery === "pickup" ? [["Pickup at your visit", "Free"]] : []),
+    ...(order.delivery === "pickup" ? [["Free pickup at Lumevina Aesthetics Spa", "Free"]] : []),
     ...(tax ? [["Sales tax", money(tax)]] : []),
   ];
   const table = `<table style="width:100%;border-collapse:collapse;font-size:15px">` +
@@ -128,8 +137,10 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     `<tr><td style="padding:10px 0;font-weight:700">Total</td><td style="padding:10px 0;font-weight:700;text-align:right">${money(total)}</td></tr></table>`;
   const studio = order.source === "studio";
   const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : ""}.`
-    : order.delivery === "ship" ? "It ships within two business days, and the tracking number comes by email."
-    : order.delivery === "pickup" ? "It will be waiting for you at your next visit."
+    : order.delivery === "ship" ? (dropped.length && dropped.length < shelf.length ? "Part of it ships from the spa within two business days and part straight from the supplier; each tracking number comes by email."
+      : dropped.length ? "It ships straight to you from the supplier, and the tracking number comes by email as soon as it's on its way."
+      : "It ships from the spa within two business days, and the tracking number comes by email.")
+    : order.delivery === "pickup" ? "It will be waiting for you at Lumevina Aesthetics Spa. We'll email you when it's ready for pickup."
     : consult ? "Evelyn messages you within two business days to set your consultation, online or at the studio; the details are in the next email."
     : order.gifts.some((g: any) => !g.to_buyer) ? "Each certificate is emailed to its recipient (on the date you chose, if you picked one)." : "";
   const track = shelf.length && !studio ? ` Ask Lumevina on the website${site() ? ` (<a href="${esc(site())}" style="color:#161412">${esc(site().replace(/^https?:\/\//, ""))}</a>)` : ""} can tell you where it is any time with this number and your email.` : "";
@@ -156,8 +167,8 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   if (!studio) await notifyOwner(db, {
     kind: order.gifts.length && !order.items.length ? "gift" : "order",
     title: `New order ${order.ref}: ${money(total)}`,
-    body: `${name || order.email}: ${what}. ${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at their visit." : ""}`,
-    url: "dashboard.html#shipping", email: true,
+    body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at their visit." : ""}`,
+    url: "dashboard.html#orders-card", email: true,
   });
   for (const l of low) {
     await notifyOwner(db, { kind: "low_stock", title: `Low stock: ${l.name}`, body: l.stock === 0 ? "Sold out on the website now." : `${l.stock} left.`, url: "dashboard.html#inventory" });

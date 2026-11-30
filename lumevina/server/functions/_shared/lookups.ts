@@ -40,7 +40,7 @@ export type OrderLookup = {
 export async function lookUpOrder(db: any, signedInEmail: string | null, input: { order_number?: string; email?: string }): Promise<OrderLookup> {
   const ref = orderNumber(input.order_number);
   let q = db.from("orders")
-    .select("id, ref, status, items, gifts, delivery, total_cents, subtotal_cents, created_at, paid_at, stripe_payment_intent")
+    .select("id, ref, status, items, gifts, delivery, total_cents, subtotal_cents, created_at, paid_at, stripe_payment_intent, fulfill_status, tracking, carrier, fulfillment")
     .neq("status", "cancelled").order("created_at", { ascending: false }).limit(5);
   if (signedInEmail) {
     q = q.eq("email", signedInEmail.toLowerCase());
@@ -72,7 +72,17 @@ export async function lookUpOrder(db: any, signedInEmail: string | null, input: 
     let where = "";
     if (o.status === "pending") where = "The payment hasn't finished yet (some bank payments take a few days). Nothing ships until it does.";
     else if (o.status === "refunded") where = "Refunded.";
-    else if (o.delivery === "pickup") where = "Waiting for them at their next visit.";
+    // her Orders card (functions/studio → order_update) says where it is first
+    else if (o.fulfill_status === "cancelled") where = "Cancelled by Evelyn; she'll be in touch about the refund.";
+    else if (o.fulfill_status === "ready") where = "Ready for pickup at Lumevina Aesthetics Spa.";
+    else if (o.fulfill_status === "picked_up") where = "Picked up at the spa.";
+    else if ((o.fulfill_status === "shipped" || o.fulfill_status === "delivered") && o.tracking) {
+      where = `${o.fulfill_status === "delivered" ? "Delivered" : "Shipped"}${o.carrier && o.carrier !== "Other" ? " by " + o.carrier : ""}.`;
+      if (o.carrier !== "Other") links.push({ label: rows.length > 1 ? `Track ${o.ref}` : "Track my package", url: trackingUrl(o.tracking, o.carrier) });
+    }
+    else if (o.fulfill_status === "ordered") where = "Ordered from the supplier, who ships it straight to them; the tracking number comes by email.";
+    else if (o.delivery === "pickup") where = "Being set aside at the spa; they get an email when it's ready for pickup.";
+    else if (o.fulfillment === "drop") where = "Paid. The supplier ships it straight to them; the tracking number comes by email.";
     else if (o.delivery === "ship" && !s) where = "Paid. It's being packed and ships within two business days.";
     else if (s?.status === "to_ship") where = `Being packed. It ships by ${day(s.ship_by)}.`;
     else if (s?.status === "shipped" || s?.status === "delivered") {

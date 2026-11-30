@@ -117,12 +117,12 @@
     }, 0);
     return Math.round(retail * rate * 100) / 100;
   };
-  /* Shipping for shelf products: $8 an order, free for Glow members (v3).
+  /* Shipping for shelf products: $6 an order (Evelyn, Nov 30 2026), free for Glow members (v3).
      Pickup at a visit is always free. FREE_OVER = 0: no free-shipping line
      (Evelyn, Nov 11: free shipping only as a membership perk); a number
      brings one back (free from that subtotal, after any member discount).
      SHIP_COST is what a small box really costs (postage + packaging), for the books. */
-  var SHIP_FEE = 8, FREE_OVER = 0, SHIP_COST = 9;
+  var SHIP_FEE = 6, FREE_OVER = 0, SHIP_COST = 9;
   var retailSubtotal = function () {
     return Object.keys(cart).reduce(function (sum, id) {
       return id.indexOf("retail-") === 0 ? sum + cart[id].price * cart[id].qty : sum;
@@ -134,7 +134,7 @@
   var shipAddress = modal.querySelector(".ship-address");
   var delivery = function () {
     var c = modal.querySelector('input[name="delivery"]:checked');
-    return c ? c.value : "ship";
+    return c && !(c.value === "pickup" && !pickupOk()) ? c.value : "ship";
   };
   var isMember = function () {
     var LM = window.LumevinaMembership;
@@ -178,14 +178,25 @@
   var orderTotal = function () { return subtotal() - memberOff() - shopRewardOff() + shipping().fee; };
 
   /* ── The shelf limit: a product can't go in the cart more times than
-     Evelyn has it on the shelf (js/inventory.js). Unknown counts aren't
-     limited; the shop asks clients to request those instead. ── */
+     Evelyn has it on the shelf (js/inventory.js), unless its supplier drop
+     ships it: then the shelf never limits a sale (Evelyn, Nov 30 2026). ── */
   var INV = window.LumevinaInventory || null;
   var shelfMax = function (id) {
     if (!INV || id.indexOf("retail-") !== 0) return Infinity;
     var p = INV.get(id);
+    if (p && INV.dropship && INV.dropship(p)) return Infinity;
     return p && p.stock != null ? Math.max(0, Number(p.stock) || 0) : Infinity;
   };
+  /* how each shelf product reaches them: "shelf" (Evelyn has enough here: pickup
+     or shipped from the spa) or "drop" (the supplier ships it straight to them) */
+  var fulfillOf = function (id) {
+    if (!INV || !INV.avail) return "shelf";
+    var p = INV.get(id);
+    return p && INV.avail(p, cart[id] ? cart[id].qty : 1) === "drop" ? "drop" : "shelf";
+  };
+  var retailIds = function () { return Object.keys(cart).filter(function (id) { return id.indexOf("retail-") === 0 && id.indexOf("retail-svc-") !== 0; }); };
+  /* free pickup only when every product is on her shelf */
+  var pickupOk = function () { return retailIds().every(function (id) { return fulfillOf(id) === "shelf"; }); };
   var limitNote = {};        /* id → a line shown under that item */
   var noticeEl = document.createElement("p");
   noticeEl.className = "cart-notice";
@@ -194,7 +205,9 @@
   itemsList.parentNode.insertBefore(noticeEl, itemsList);
   /* stock can drop while something waits in the cart (a sale in the
      dashboard, an order in another tab): bring the cart back in line */
+  var paying = false;   /* while a paid order is being written: its own stock change mustn't empty the cart under it */
   var fitToShelf = function () {
+    if (paying) return;
     var gone = [], changed = false;
     Object.keys(cart).forEach(function (id) {
       var max = shelfMax(id);
@@ -303,6 +316,11 @@
         note.className = "cart-item-note";
         note.textContent = limitNote[id];
         li.appendChild(note);
+      } else if (id.indexOf("retail-") === 0 && id.indexOf("retail-svc-") !== 0) {
+        var how = document.createElement("p");
+        how.className = "cart-item-how";
+        how.textContent = fulfillOf(id) === "drop" ? "Ships to your door from the supplier" : "Free pickup at the spa, or shipping";
+        li.appendChild(how);
       }
       itemsList.appendChild(li);
     });
@@ -482,7 +500,8 @@
       if (!p) return { ok: false, reason: "unknown" };
       var s = INV.status(p);
       var name = p.brand + " " + p.name;
-      if (p.hidden || p.draft || (s !== "in" && s !== "low")) return { ok: false, name: name, reason: "unavailable" };
+      var sellable = INV.avail ? INV.avail(p) !== "none" : (s === "in" || s === "low");   /* on her shelf, or drop shipped */
+      if (p.hidden || p.draft || !sellable) return { ok: false, name: name, reason: "unavailable" };
       if (p.consult && window.LumevinaConsult && !window.LumevinaConsult.approved(p.id)) return { ok: false, name: name, reason: "consult" };
       if (!addItem("retail-" + p.id, name, Number(p.price))) return { ok: false, name: name, reason: "max" };
       bump();
@@ -589,13 +608,13 @@
     paintShopRewards();
     if (cartHasRetail()) {
       var sh = shipping();
-      addLine("co-ship-line", delivery() === "pickup" ? "Pickup at your visit" :
-        sh.why === "member" ? "Shipping · free for members" : sh.why === "over" ? "Shipping · free over $" + FREE_OVER : "Shipping",
+      addLine("co-ship-line", delivery() === "pickup" ? "Free pickup at Lumevina Aesthetics Spa" :
+        sh.why === "member" ? "Direct shipping · free for members" : sh.why === "over" ? "Direct shipping · free over $" + FREE_OVER : "Direct shipping to your doorstep",
         sh.fee ? money(sh.fee) : "Free");
       /* the note under "Ship it to me" says what this cart gets */
       var note = modal.querySelector(".ship-note");
       var member = isMember(), over = !!FREE_OVER && retailSubtotal() - off >= FREE_OVER;
-      var base = "$" + SHIP_FEE + (FREE_OVER ? " · free on orders over $" + FREE_OVER : " an order");
+      var base = "$" + SHIP_FEE + (FREE_OVER ? " · free on orders over $" + FREE_OVER : "");
       note.textContent = member ? "Free: a member perk" : over ? "Free on orders over $" + FREE_OVER :
         (window.LumevinaMembership ? base + (FREE_OVER ? ", or free for members" : " · free for members") : base);
       note.classList.toggle("is-free", member || over);
@@ -628,7 +647,22 @@
     });
   };
   var syncShip = function () {
+    /* pickup is offered only when everything is on her shelf; otherwise it ships */
+    var ok = pickupOk(), pick = modal.querySelector('input[name="delivery"][value="pickup"]');
+    var shipR = modal.querySelector('input[name="delivery"][value="ship"]'), why = modal.querySelector(".pickup-off");
+    if (pick) {
+      pick.disabled = !ok;
+      pick.closest("label").classList.toggle("is-off", !ok);
+      if (!ok && pick.checked && shipR) shipR.checked = true;
+    }
+    if (why) {
+      var drops = retailIds().filter(function (id) { return fulfillOf(id) === "drop"; }).map(function (id) { return cart[id].name; });
+      why.hidden = ok;
+      why.textContent = ok ? "" : "Not available for this order: " + drops.join(", ") + (drops.length === 1 ? " ships" : " ship") + " straight to you from the supplier.";
+    }
     shipAddress.hidden = delivery() !== "ship";
+    var saveRow = modal.querySelector(".co-save-addr");
+    if (saveRow) saveRow.hidden = delivery() !== "ship" || !(window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current());
     renderMemberLine();
   };
   var deliveryPicked = false;
@@ -650,7 +684,8 @@
       if (pick) pick.checked = true;
     }
     var SH = window.LumevinaShip, acct = window.LumevinaAccount && window.LumevinaAccount.current();
-    if (SH) SH.fillAddress(modal, "co", SH.lastAddress(memberEmail() || (acct && acct.email)));
+    var who = memberEmail() || (acct && acct.email);
+    if (SH) SH.fillAddress(modal, "co", (SH.savedAddress && SH.savedAddress(who)) || SH.lastAddress(who));
   };
   var coEmail = document.getElementById("co-email");
   /* a returning buyer who isn't signed in: their last shipping address
@@ -843,6 +878,7 @@
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
       body: JSON.stringify({
         items: items, gifts: gifts, delivery: delivery(), reward: shopReward() ? shopReward().id : "",
+        save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
         email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
         returnUrl: location.href.split(/[?#]/)[0]
       })
@@ -864,7 +900,8 @@
       payBtn.disabled = false;
       var j = r.j || {};
       checkoutStatus.textContent =
-        j.reason === "stock" ? (j.left ? "Only " + j.left + " of " + (j.name || "one item") + " left. Lower the amount in your cart and try again." : (j.name || "One item") + " just sold out. Take it out of your cart and try again.")
+        j.reason === "pickup_unavailable" ? "Free pickup isn't available for this order (some of it ships from the supplier). Choose shipping and try again."
+        : j.reason === "stock" ? (j.left ? "Only " + j.left + " of " + (j.name || "one item") + " left. Lower the amount in your cart and try again." : (j.name || "One item") + " just sold out. Take it out of your cart and try again.")
         : j.reason === "unavailable" ? "One item isn't available any more. Take it out of your cart and try again."
         : j.reason === "consult_needed" ? (j.name || "One item") + " needs a quick consult first." + (window.LumevinaConsult && window.LumevinaConsult.email() && window.LumevinaConsult.email() !== checkoutForm.elements.email.value.trim().toLowerCase() ? " Evelyn\u2019s yes is for " + window.LumevinaConsult.email() + ": use that email here." : " Tap \u201cNeeds a quick consult\u201d on it in the shop and Evelyn unlocks it for this email, usually within a day.")
         : j.reason === "slow_down" ? "That's a lot of tries in a row. Give it a few minutes and try again."
@@ -942,10 +979,21 @@
         /* this browser's orders, so Ask Lumevina can say where one is (live: the orders table) */
         try {
           var mine = JSON.parse(localStorage.getItem("lumevina_orders")) || [];
+          var dlv = cartHasRetail() ? delivery() : "none";
+          var lines = Object.keys(cart).filter(function (id) { return id.indexOf("retail-") === 0; }).map(function (id) {
+            var svc = id.indexOf("retail-svc-") === 0, f = svc ? "none" : dlv === "pickup" ? "pickup" : fulfillOf(id) === "drop" ? "drop" : "spa";
+            return { id: id, name: cart[id].name, qty: cart[id].qty, price: cart[id].price, fulfill: f };
+          });
+          var kinds = lines.map(function (l) { return l.fulfill; }).filter(function (f, i, a) { return f !== "none" && a.indexOf(f) === i; });
+          var addrNow = dlv === "ship" && window.LumevinaShip ? window.LumevinaShip.readAddress(modal, "co").address : null;
           mine.unshift({ id: result.id, at: new Date().toISOString(), email: checkoutForm.elements.email.value.trim().toLowerCase(),
-            items: Object.keys(cart).filter(function (id) { return id.indexOf("retail-") === 0; })
-              .map(function (id) { return { id: id, name: cart[id].name, qty: cart[id].qty }; }),
-            gifts: Object.keys(cart).filter(isGiftId).length, delivery: cartHasRetail() ? delivery() : "none", total: total });
+            name: checkoutForm.elements.name.value.trim(), items: lines,
+            gifts: Object.keys(cart).filter(isGiftId).length, delivery: dlv, total: total, shipping: shipping().fee,
+            /* her Orders card (js/studio-orders.js): pickup, shipped from the spa, or drop shipped by the supplier */
+            fulfillment: kinds.length > 1 ? "mixed" : kinds[0] || "none", status: "new", address: addrNow, history: [{ status: "new", at: new Date().toISOString() }] });
+          /* signed in and asked to: this address is saved to their profile for next time */
+          var saveBox = modal.querySelector("#co-save-addr");
+          if (addrNow && saveBox && saveBox.checked && window.LumevinaShip && window.LumevinaShip.saveAddress) window.LumevinaShip.saveAddress(checkoutForm.elements.email.value.trim(), addrNow);
           localStorage.setItem("lumevina_orders", JSON.stringify(mine.slice(0, 30)));
         } catch (e) { /* private mode */ }
 
@@ -966,6 +1014,10 @@
         }
         shopChoice = null;
 
+        /* what this order was, read before the shelf count changes under it */
+        paying = true;
+        var hadRetail = cartHasRetail(), wasPickup = hadRetail && delivery() === "pickup",
+          allDrop = hadRetail && retailIds().every(function (id) { return fulfillOf(id) === "drop"; });
         /* retail sold online → drop the shelf count + log the sale (live: the
            Stripe webhook does this server-side; same single source of truth) */
         if (window.LumevinaInventory) {
@@ -981,7 +1033,8 @@
             var item = cart[id];
             var pid = id.replace("retail-", "");
             var stock = window.LumevinaInventory.get(pid);
-            window.LumevinaInventory.decrement(pid, item.qty);
+            /* only what leaves her shelf comes off the count; the supplier ships the rest */
+            if (fulfillOf(id) !== "drop") window.LumevinaInventory.decrement(pid, item.qty);
             salesLog.push({ id: pid, name: item.name, price: item.price, qty: item.qty,
               paid: Math.round(item.price * (1 - rate) * 100) / 100,
               cost: stock ? Number(stock.cost || 0) : 0,
@@ -996,12 +1049,13 @@
             var shipLabel = shipNow.why === "member" ? "Shipping · member, free" :
               shipNow.why === "over" ? "Shipping · free over $" + FREE_OVER : "Shipping";
             var SH = window.LumevinaShip;
-            if (SH) {
+            /* her packing list gets only what ships from the spa; the supplier sends the drop-shipped items */
+            var fromSpa = Object.keys(cart).filter(function (id) { return id.indexOf("retail-") === 0 && fulfillOf(id) !== "drop"; });
+            if (SH && fromSpa.length) {
               var shipRec = SH.add({ source: "shop", order: result.id, name: checkoutForm.elements.name.value.trim(),
                 email: checkoutForm.elements.email.value.trim(), address: SH.readAddress(modal, "co").address,
                 charged: shipNow.fee,
-                items: Object.keys(cart).filter(function (id) { return id.indexOf("retail-") === 0; })
-                  .map(function (id) { return { id: id, name: cart[id].name, qty: cart[id].qty }; }) });
+                items: fromSpa.map(function (id) { return { id: id, name: cart[id].name, qty: cart[id].qty }; }) });
               salesLog.push(SH.bookEntry(shipRec, shipNow.fee, shipLabel));
             } else {
               salesLog.push({ id: "shipping", name: shipLabel, price: shipNow.fee, qty: 1, paid: shipNow.fee,
@@ -1015,8 +1069,9 @@
         var subEl = modal.querySelector(".success-sub");
         if (subEl) subEl.textContent = cartHasGift()
           ? "Your gift of glow is on its way ✨"
-          : cartHasRetail() && delivery() === "pickup" ? "Your order will be waiting at the front ✨"
-          : cartHasRetail() ? "Your order ships in 1–2 business days. The tracking number comes by email ✨"
+          : wasPickup ? "Your order will be waiting for you at Lumevina Aesthetics Spa. We'll email you when it's ready for pickup ✨"
+          : allDrop ? "It ships straight to your door from the supplier. We'll email you the tracking number as soon as it's on its way ✨"
+          : hadRetail ? "Evelyn packs it within 1–2 business days. We'll email you the tracking number as soon as it ships ✨"
           : "Your order is on its way ✨";
 
         issueGiftCards();
@@ -1033,6 +1088,7 @@
         giftRecipientFields.hidden = false;
         shipAddress.hidden = false;
         clearCart();
+        paying = false;
         modal.querySelector(".checkout-done").focus();
       });
   });
