@@ -407,6 +407,19 @@ replace the earlier ones; the crowd frames are new, `near-*-r1.png`). Working fr
 - **Proof:** the progress log's entry of 2026-11-17, "The cast, fifth pass, repair r1 (continued after the machine
   reset)".
 
+**f6 (2026-11-30; the handoff's Fable prompt "the judges' people-builder defects", after the owner's call that Chad stays code-built):**
+
+- **Chad:** the sheet's curls again, as 270 coiled locks with chestnut on their outer turns over a dark under-mass,
+  hanging over a soft hairline; his face re-proportioned from measurements on the sheet (jaw, chin, nose, eye spacing),
+  low straight brows, a warmer tan. `pack-chad-head-f6.png`.
+- **Chadaline and Leila:** the crease in profile, the step at the temples and Leila's pale notch are gone (one cause:
+  how the scalp's shell ended under the hairline); the tan patches at Chadaline's side ends are gone.
+- **Jas and Kate:** the tails are strand-card volume; the hair lies closer to the head; fine wisps.
+- **Danny:** no black wedges at the collar's inner corners (the shirt's inside is its own cloth; a high crew neck).
+- **Marcus:** pectorals over a flat stomach in profile, heavier arms and legs, sandals as a footbed with two straps.
+- **Proof and what is still short:** the progress log's entry of 2026-11-30, "The cast, f6"; "What the f6 pass added"
+  and KNOWN GAPS ("Status after f6") below.
+
 **In progress:** nothing is half-built.
 
 **Next (in order), as of the third pass:** see "What is still short of the sheets" and "Highest-impact remaining
@@ -820,6 +833,50 @@ values are set only by the cast's styles; the new shader paths compile only for 
   - `test-cast.ts`: the `hair<deg>` shot (long hair's whole length) and the `near<deg>` shot (the head at a metre through
     a wide lens).
 
+## What the f6 pass added (2026-11-30, additive only)
+
+Every preset builds as before: the 16 builder presets, shot from this tree and from `HEAD` (`a0a12ee`), are
+pixel-identical in 48 frames (the progress log's f6 entry). The new values are optional and set only by the cast; the
+new shader paths compile only for them. Three cast hair styles and the cast's `sandals` changed in place.
+
+- `hair.ts`:
+  - `HairSpec.coils`, `coilMass`, `temple` (Chad's `curlsMedium`). **Coiled locks:** each a ribbon of strands wound as
+    a spring (its width along the spring's axis, its face turned out, its normals leaning at the edges so it shades as
+    a round lock), a turn and a bit to nearly three, 15 to 23 mm across. They are spread over the mass by dart throwing
+    (none closer than 13.5 mm), half sunk in it, heading every way round the hair's fall. A second row tumbles over the
+    forehead and a row hangs along the whole hairline, following the skin 3.5 mm off it. Per vertex, `aTint` carries
+    the lighter colour's share (the outer turn; more on about three locks in ten) and the tone. With coils the cap is an
+    under-mass (`-coil` program: tone 0.6, its bands and gloss down) with a 13 mm edge ramp, and the skin takes the soft
+    hairline gradient. `temple` lowers the hairline over the temples. Phone: 162 coils at 8 segments a turn.
+    `ringlets` (the fifth pass's short ribbons) is no longer set by any style; its code is unchanged.
+  - `tailCards`, `tailTop`, `tailLow`, `tailFull`, `tailMess` (`highPonytail`, `lowPonytail`). **A tail as strand-card
+    volume:** a line through the tie and its control points; each card a lock at its own place in the cross-section
+    (half of them the outer layer, evenly round it, faces out; the rest inside), fanning out of the tie to the fullest
+    radius and drawing in to uneven ends, clear of the neck and back. `tailMess` waves the locks and stands some off the
+    tail. The tail's own volume (`tailR`) is a slimmer core under them, and it is what LOD 1 and 2 draw.
+  - `sleek` (the pulled-back cap's sections' depth), `wisps`, `wispLen` (face-framing wisps: two crossed cards on a
+    smoothed line from the temple down in front of the ear), `loose` (loose locks over the head; built, set by no style:
+    on Kate they read as paper scraps).
+  - **Layered flowing hair (`longWaves`, `wavesFlow`):** under the hairline the shell sinks away by 2 mm for each
+    millimetre (9 cm at most) and its blend into the fall closes over 8 mm, in place of a switch to 1 m; what has sunk
+    under the skin is clipped (`keep`); the shell is never thinner than 2.8 mm inside the hairline. This is the fix for
+    Chadaline's profile crease and temple step and Leila's pale notch: the mesher (`mesher.ts`, not edited) leaves a
+    block empty when its centre reads further off than the block reaches, so a field must not jump to a large value
+    next to a surface. The layered locks near the face end on the fall and do not hang past its side ends.
+- `cards.ts`: `cardMaterial` options `coil` (the `aTint` attribute, a darker inner face, a weaker coloured lobe) and
+  `tipK` (how much lighter a layered lock gets toward its end: 0.06 for the layered styles, was 0.25).
+- `person.ts`: wires the above; an open `overshirt` over a top (with `cleanLod`) draws its inner face at 1.15 of the
+  cloth's tone without the baked shade, and the top's neck band within 2.4 cm of the neck is no longer cut away under
+  the collar.
+- `cloth.ts`: `clothMaterial(..., inside)`: the inner face's tone (0.3 when unset, as before).
+- `garments.ts`: the collar's leaf comes down onto the top over its last three columns at the opening;
+  `sandals` are a footbed (the foot's outline plus 12 mm, round ends, 15 mm behind the heel to 15 mm past the toes, its
+  top a centimetre up the foot's side) and two straps 4.8 mm thick over the instep and the toes' base.
+- `body.ts`, `params.ts`: `BodyShape.absFlat` (the abdomen, the waist's and the ribs' depth, the pelvis and the
+  thighs' roots set back; the sternum's fill halved; the pectorals a little higher and tighter) and `BodyShape.limbs`
+  (deltoids, biceps, triceps, forearms, quads, hamstrings, calves). Marcus sets both to 1.
+- `face.ts`, `params.ts`: `Look.browLow`, `Look.browStraight`. Chad sets 2.8 mm and 0.8.
+
 ## The first-person seat view: smooth and glitch-free
 
 - **Full lock, before (2026-11-12).** The drawn wheel turned with the steering ratio up to the old clamp of ±2.2 rad
@@ -901,6 +958,23 @@ Fixed across the graphics passes:
 
 These were open when the third pass stopped. The fourth pass was verification only and did not change them. Most need
 the people builder's geometry (`src/onfoot/people/*`, Fable-class, coordinated with the session that owns it).
+
+**Status after f6 (2026-11-30).** Re-shot this pass (`-f6`; the progress log's f6 entry names the frames). Fixed and out
+of this list: Chad's hard hairline and sponge curls (coiled locks; his hair is `curlsMedium` again); Chadaline's
+jagged crease in profile, the step at her temples and the tan patches at her side ends; Leila's pale notch at the right
+temple; Jas's and Kate's tails (strand-card volume) and the lumps over Jas's head; Danny's black wedges at the collar's
+inner corners; Marcus's chest in profile, his arms and legs, and the sandals as a slab. **Still open:**
+- **Chad:** the fringe locks read as ribbon curls close up; LOD 1 and 2 have no coils (a lumpy dark mass). His face is
+  nearer the sheet's proportions, not a likeness. The suit's shoulders are still a costume's.
+- **Chadaline:** a short notch is left where the crease was (profile, beside the ear); the darker patch on the crown;
+  the back's hanging locks read as ribbons. Her sheets were not on origin, so nothing of hers was set beside a sheet.
+- **Jas and Kate:** the hair on the head is one shaded surface with streaks, the front hairline an M; Kate's is not as
+  loose as the sheet's. The wisps are thin locks, not fine flyaway hair. At LOD 1 and 2 the tails are their thin cores.
+- **Marcus:** the bare toes are one smooth cap; small gaps show the floor between the foot and the footbed beside the
+  straps; he is still slimmer than the sheet. The straps have no buckles.
+- **Danny (and Kate):** the collar's inner corners show the shirt's inside in shade (mid grey).
+- **Leila:** the layered locks' ends at the sides are blunt close up.
+- The phone-tier cost pair, the venues by day and the seat views were not run in f6 (the handoff's Opus queue).
 
 **Status after the r2 repair (2026-11-22/23).** Re-shot this pass (the r2 entry in the progress log names the frames).
 Fixed and out of this list:

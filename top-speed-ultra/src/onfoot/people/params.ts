@@ -28,6 +28,14 @@ export interface BodyShape {
   /** (fifth pass, 2026-11-16) a man's pectorals as plates, 0..1: less deep, set a little higher and back, so a big chest
    *  reads as muscle in profile and not as a bust. 0 or unset: as before */
   chestFlat?: number;
+  /** (f6, 2026-11-30) a muscular man's torso in profile, 0..1: the abdomen flat and set back behind the chest from the ribs
+   *  to the hips (no second bulge at the navel), the ribs under the chest a little shallower, the sternum no further forward
+   *  than the pectorals, and the pectorals fullest high on the chest: pectorals over a flat stomach, not a bust over a
+   *  belly. 0 or unset: as before */
+  absFlat?: number;
+  /** (f6, 2026-11-30) heavier arms and legs on a muscular build, 0..1: the deltoids, biceps, triceps and forearms, the
+   *  thighs' quads and hamstrings and the calves, on top of `muscle` and `bulk`. 0 or unset: as before */
+  limbs?: number;
 }
 
 export interface FaceShape {
@@ -120,6 +128,11 @@ export interface Look {
    *  less red scatter where the light falls off, so the cheek's and the jaw's turn away from the light is a soft tone
    *  and not a dark red-brown patch. 0 or unset: as before */
   softShade?: number;
+  /** (f6, 2026-11-30) the brows set this much lower (m, head-local; about 0.003: low over the eyes). 0 or unset: as before */
+  browLow?: number;
+  /** (f6, 2026-11-30) straight brows, 0..1: no arch, the tail level instead of dropping, and wider out to the tail. 0 or
+   *  unset: as before */
+  browStraight?: number;
 }
 
 export type Fabric = 'satin' | 'cotton' | 'denim' | 'leather' | 'knit' | 'wool' | 'linen'

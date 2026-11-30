@@ -128,7 +128,8 @@ function collarLoft(rig: Rig, shirt: GarmentSdf, open: boolean, polo: boolean, u
     rows[3].push(e);
   }
   // push the leaf (rows 2, 3) out of the shirt
-  for (const r of [2, 3]) for (const p of rows[r]) {
+  for (const r of [2, 3]) for (let ip = 0; ip < rows[r].length; ip++) {
+    const p = rows[r][ip];
     for (let it = 0; it < 3; it++) {
       const d = shirt.shell(p[0], p[1], p[2], null, 0);
       if (d > 0.004) break;
@@ -138,10 +139,13 @@ function collarLoft(rig: Rig, shirt: GarmentSdf, open: boolean, polo: boolean, u
     }
     // (cast fx5 r1) an open outer layer's collar over a top: the leaf lies over the top too (the tee's shoulders beside the neck
     // came through the leaf's outer corners as white patches); unset, as before
+    // (f6) but the leaf comes down onto the top at its inner end, over the opening's last three columns: standing 2 cm proud there too,
+    // it showed its underside from the front, in shade, a black wedge at each inner corner of the collar
+    const endK = Math.min(ip, rows[r].length - 1 - ip), clr = under ? [0.004, 0.009, 0.015][endK] ?? 0.02 : 0.02;
     if (under) for (let it = 0; it < 4; it++) {
       const d = under.shell(p[0], p[1], p[2], null, 0);
-      if (d > 0.019) break;   // (the top's mesh beside the neck stands well off its shell: 5 and 12 mm left patches; 30 mm none)
-      const e = 0.001, n = norm([under.shell(p[0] + e, p[1], p[2], null, 0) - d, under.shell(p[0], p[1] + e, p[2], null, 0) - d, under.shell(p[0], p[1], p[2] + e, null, 0) - d]), k = 0.02 - d;
+      if (d > clr - 0.001) break;   // (the top's mesh beside the neck stands well off its shell: 5 and 12 mm left patches; 30 mm none)
+      const e = 0.001, n = norm([under.shell(p[0] + e, p[1], p[2], null, 0) - d, under.shell(p[0], p[1] + e, p[2], null, 0) - d, under.shell(p[0], p[1], p[2] + e, null, 0) - d]), k = clr - d;
       p[0] += n[0] * k; p[1] += n[1] * k; p[2] += n[2] * k;
     }
   }
@@ -584,7 +588,15 @@ function shoe(rig: Rig, g: Garment): GarmentBuild {
     return Q;
   };
   // the sole: a rounded slab under the foot's outline, in the foot's own (unpitched) frame
-  const sole: Region = (x, y, z) => {
+  // (f6, sandals: a footbed. The foot's own outline and a finger's width round it, narrow at the heel, widest at the ball, its
+  // ends round; it was the other shoes' slab, a board 2 cm wider than the bare foot each side and square at the toe)
+  const sole: Region = k === 'sandals' ? (x, y, z) => {
+    const q = local(x, y, z);
+    const w = 0.043 + 0.012 * smooth(-0.04, 0.09, q[2]) - 0.006 * smooth(0.16, 0.22, q[2]), rc = 0.038;
+    const qx = Math.abs(q[0] - 0.004) - (w - rc), qz = Math.abs(q[2] - 0.07) - (0.16 - rc);   // (from 1.5 cm behind the heel to 1.5 cm past the toes: the slab stopped short of the heel)
+    const d2 = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - rc;
+    return Math.max(d2, -0.079 - soleT / s - q[1], q[1] + 0.068) * s - 0.003;   // (its top a centimetre up the foot's side: the foot sits in the footbed)
+  } : (x, y, z) => {
     const q = local(x, y, z);
     const zz = clamp(q[2], -0.055, 0.2), w = point ? (0.027 + 0.014 * smooth(-0.04, 0.12, zz)) * (1 - 0.92 * Math.pow(smooth(0.13, 0.262, q[2]), 1.3)) : 0.038 + wide + 0.012 * smooth(-0.04, 0.12, zz) - 0.012 * smooth(0.17, 0.215, q[2]);
     const lx = Math.abs(q[0] - 0.004) - w, lz = Math.max(-0.062 - q[2], q[2] - (point ? 0.262 : 0.205));
@@ -624,7 +636,13 @@ function shoe(rig: Rig, g: Garment): GarmentBuild {
     const d = (Math.hypot((q[0] - 0.004) / wx, (q[1] - yc) / hy) - 1) * Math.min(wx, hy);
     return Math.max(d, 0.13 - q[2], q[2] - 0.262) * s;
   } : null;
-  const extra: Region | null = heelX && toeX ? (x, y, z) => Math.min(heelX(x, y, z), toeX(x, y, z)) : heelX ?? toeX;
+  // (f6, sandals) the two straps as leather with body: 4.8 mm over the foot, across the instep and across the toes' base, down
+  // to the footbed at both sides, their edges cut square. (They were the 2 mm shell on the foot, bands painted on it)
+  const strapX: Region | null = k === 'sandals' ? (x, y, z) => {
+    const q = local(x, y, z);
+    return Math.max(A.eval(x, y, z, null, 0) - 0.0048, Math.min(Math.abs(q[2] - 0.06) - 0.018, Math.abs(q[2] - 0.117) - 0.017) * s, (-0.08 - q[1]) * s, (q[1] + 0.012) * s);   // (below the ankle only: the band is by the foot's length, and the shin stands in it)
+  } : null;
+  const extra: Region | null = strapX ?? (heelX && toeX ? (x, y, z) => Math.min(heelX(x, y, z), toeX(x, y, z)) : heelX ?? toeX);
   // the upper's cut, in the foot frame
   const keepUpper: Region = (() => {
     if (k === 'boots') return (_x: number, y: number) => y - (rig.dims.kneeY - 0.13 * s);
@@ -633,8 +651,8 @@ function shoe(rig: Rig, g: Garment): GarmentBuild {
     // (cast) sandals: two broad straps across the instep over the footbed; the toes and heel bare
     if (k === 'sandals') return (x: number, y: number, z: number) => {
       const q = local(x, y, z);
-      const strap = Math.min(Math.abs(q[2] - 0.045) - 0.017, Math.abs(q[2] - 0.098) - 0.016);
-      return Math.max(strap, -0.06 - q[1]) * s;
+      const strap = Math.min(Math.abs(q[2] - 0.06) - 0.0185, Math.abs(q[2] - 0.117) - 0.0175);   // (f6: the straps' own bands, over the instep and over the toes' base, and down to the footbed)
+      return Math.max(strap, -0.082 - q[1], q[1] + 0.01) * s;
     };
     if (k === 'heels' || k === 'flats' || k === 'lowHeels' || k === 'stilettos') return (x: number, y: number, z: number) => {
       const q = local(x, y, z);
@@ -649,7 +667,7 @@ function shoe(rig: Rig, g: Garment): GarmentBuild {
   const keep: Region = keepUpper;
   const sdf = new GarmentSdf(A, t, null, 0.004, keep, null, 0.006 * s, extra ? (x, y, z) => Math.min(sole(x, y, z), extra(x, y, z)) : sole);
   const accent: Region = (x, y, z) => {
-    const a = sole(x, y, z), b = extra ? extra(x, y, z) : 1e9;
+    const a = sole(x, y, z), b = extra && !strapX ? extra(x, y, z) : 1e9;   // (a sandal's straps are the upper's leather, not the sole's)
     return Math.min(a, b) < 0.0015 ? 1 : 0;
   };
   return {

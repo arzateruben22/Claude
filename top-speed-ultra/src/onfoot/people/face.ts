@@ -325,10 +325,12 @@ export function buildBrows(hf: HeadFrame, field: Field, look: Look, quality: Qua
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1);
       const x = lerp(0.011, 0.054, u) * (0.97 + 0.03 * F.eyeSpacing);
-      const yMid = 0.0175 + low + arch * Math.sin(Math.PI * Math.min(1, u / 0.72) * 0.5) * (u < 0.72 ? 1 : 1) - (u > 0.72 ? (u - 0.72) * 0.012 : 0);
+      // (look.browLow, look.browStraight, f6: lower, straighter brows; both unset, exactly as before)
+      const bs = clamp(look.browStraight ?? 0);
+      const yMid = 0.0175 + low - (look.browLow ?? 0) + arch * (1 - bs) * Math.sin(Math.PI * Math.min(1, u / 0.72) * 0.5) * (u < 0.72 ? 1 : 1) - (u > 0.72 ? (u - 0.72) * 0.012 * (1 - 0.7 * bs) : 0) + bs * 0.0022 * (u - 0.35);
       // (look.scar 'browR', 2026-11-12: the right brow parted where the scar crosses it, about 40 % of the way out)
       const gap = look.scar === 'browR' && side < 0 ? 1 - 0.97 * Math.exp(-(((u - 0.4) / 0.045) ** 2)) : 1;
-      const hw = (u < 0.15 ? 0.0042 + 0.004 * (u / 0.15) : 0.0082 * (1 - 0.62 * (u - 0.15) / 0.85)) * thick * gap;
+      const hw = (u < 0.15 ? 0.0042 + 0.004 * (u / 0.15) : 0.0082 * (1 - (0.62 - 0.27 * bs) * (u - 0.15) / 0.85)) * thick * gap;
       for (let j = 0; j < 3; j++) {
         const y = yMid + (j - 1) * hw * 0.62;
         rows[j].push(project([side * x, y, 0.03], 0.0005 + (j === 1 ? 0.0002 : 0)));

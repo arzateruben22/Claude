@@ -51,6 +51,10 @@ def strip(pairs, h, label):
 PACK_CAST = [('chad', 'png', 'yaw-45'), ('chadaline', 'webp', 'yaw45')]   # (his three-quarter is from his left, hers from her right)
 if PACK:
     for cid, ext, three in PACK_CAST:
+        # (2026-11-30) a character whose sheets are not in the folder is skipped, and said so (the sheets are the owner's and not in the repository)
+        if not os.path.exists(os.path.join(SRC, cid, 'body-sheet.' + ext)) or not os.path.exists(os.path.join(SRC, cid, 'face-sheet.' + ext)):
+            print('skipped pack', cid, '(no sheets in', os.path.join(SRC, cid) + ')')
+            continue
         bs = Image.open(os.path.join(SRC, cid, 'body-sheet.' + ext)).convert('RGB')
         fs = Image.open(os.path.join(SRC, cid, 'face-sheet.' + ext)).convert('RGB')
         body = [(bs.crop((x0, 0, x1, 1024)), crop_render(os.path.join(OUT, f'{cid}-{v}{SUF}.png'), True)) for v, (x0, x1) in BODY.items()]

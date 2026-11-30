@@ -4,6 +4,108 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: The cast, f6: the judges' people-builder defects (the handoff's Fable prompt)
+
+The owner's call of 2026-11-29 (~9:30 PM PT; `control/chad/OC_Chad_Development/04_Output/04_Decision_2026-11-29.md` on
+`claude/chad-3d`): Chad stays the code-built model, no GLB face work. This pass worked the six items of the Fable
+prompt in `src/onfoot/people/*`, against the owner's sheets. What changed is under "What the f6 pass added" in
+`PROJECT_OC_CAST.md`; what is still short is in its KNOWN GAPS ("Status after f6"). One chat of about two and a
+half hours, no agents, on `claude/cast`. (The container's clock read 03:10 to about 05:40 UTC on 2026-11-30, which
+does not fit the decision note's time, so no Pacific clock time is given for the session.)
+
+**The sheets used.** They are not in this branch. Chad's: `claude/chad-3d`,
+`control/chad/OC_Chad_Development/02_Original_References/` (the four-view sheet, and the front, three-quarter and profile
+crops, laid into the pack script's 2x2 face grid in the scratchpad). The six's: `claude/cast-ref-mateo`,
+`control/characters/` (and 01's `owner-ref-2026-11-15`). **Chadaline's sheets were not found on origin**: her frames
+were judged against the defect list and her portrait only, and `pack-chadaline-*-f6.png` could not be made
+(`tests/cast-sheets.py --pack` now skips a character whose sheets are missing and says so).
+
+**What was done, item by item** (frames in `tests/out/cast/`, `-f6`; `-base` is the same view before this pass):
+1. **Chad.** His hair is the sheet's curls again (`look.hair: 'curlsMedium'`; `sweptWavy` stays in the builder). The
+   curls are 270 coiled locks (`HairSpec.coils`): ribbons of strands wound as springs 15 to 23 mm across, spread evenly
+   over a darker, quieter under-mass, heading every way, with chestnut on each coil's outer turn (more on about a third
+   of the locks). Along the hairline they hang: two rows over the forehead, then the temples, the ear tops and the nape.
+   The cap's edge is a short soft ramp and the skin carries a smooth gradient under it (no notched cut, no dark teeth).
+   Before, the "ringlets" were 250 short ribbons that read as scattered leaves over a sponge (`chad-yaw0-base.png`).
+   **Face, measured on the sheet's front view in units of the distance between the pupils:** the face 2.07 wide at the
+   cheekbones (ours was 2.41), the jaw 1.77 wide at the mouth's level (2.38), the chin 1.53 below the eyes (1.75), the
+   nose's base 0.63 below them (0.79), the brows 0.21 above them (0.29). Catalog values changed to match (width, jaw,
+   jawSquare, chinLen, noseLen, eyeSpacing, eyeSize, hooded, cheekbones), the brows are low and straight (new
+   `Look.browLow`, `browStraight`), and the skin is a warmer tan (the sheet's forehead reads about 187/127/106 sRGB; ours
+   read 198/174/153). `pack-chad-head-f6.png`, `pack-chad-body-f6.png`, `chad-{yaw0,yaw45,yaw-45,yaw90,near0,game0}-f6.png`.
+2. **Chadaline.** The crease and the temple step had one cause each, both in how the scalp's shell ended under the
+   hairline: a switch to "1 m away". Where the fall passes close by, the switch tore the surface along the hairline
+   (the jagged crease in profile). And the mesher skips a block whose centre reads further off than the block reaches,
+   so a block with its centre just under the hairline was left empty, hair and all: a square bite out of the hair's edge
+   with the forehead showing through. The shell now sinks away gradually under the hairline, its blend into the fall
+   closes over the 8 mm below it, and what has sunk under the skin is clipped. The locks beside the face no longer hang
+   past the fall's side ends (the tan patches) and the layered locks are hardly lighter at their ends.
+   `chadaline-{yaw0,yaw45,yaw-45,yaw90,hair180}-f6.png`.
+3. **Jas and Kate.** The tails are strand-card volume (`HairSpec.tailCards`): 140 locks for Jas from a tie high on the
+   crown, rising over it, fanning out to 10 cm across and falling to the middle of the back with uneven ends; 100 wavy
+   locks for Kate from the nape, some standing off the tail. The hair on the head lies closer to the skull (Jas's stood
+   up to 3 cm off it in lumps: the quiff and the helmet). Wisps: one fine lock each side for Jas, two for Kate.
+   `compare-jas-cruz-{head,body}-f6.png`, `compare-kate-morgan-{head,body}-f6.png`, `<id>-{hair90,hair180,yaw135}-f6.png`.
+4. **Danny.** The wedges were the inside of the shirt's back, seen from the front between the neck, the tee's shoulder
+   and the collar's leaf, drawn at 0.3 of the cloth's tone and in the collar's shadow. An open overshirt's inner face
+   is now its own cloth (1.15, without the baked shade), the tees under the two open shirts are high crew necks (as the
+   sheet), and the tee's neck band is no longer cut away under the collar. Dark pixels (sum of sRGB under 240) in the
+   collar's region of `danny-tran-collar0`: 1,241 before, 92 after. `danny-tran-collar0-f6.png`,
+   `kate-morgan-collar0-f6.png`.
+5. **Marcus.** Measured in the builder (Node probe of the body's field, front of the torso at x = 7 cm): the chest
+   10.4 cm forward at 0.72 to 0.74 H, 7.9 at 0.66 H, 10.8 to 11.3 again at 0.58 to 0.56 H, and the sternum's fill 12.4 at
+   the midline, 2 cm ahead of the pectorals: a keel, a dip and a belly. With `BodyShape.absFlat` the chest is 10.1 at
+   0.74 to 0.76 H, the stomach 7.4 to 8.9 from 0.66 to 0.60 H, and the midline 10.8. With `limbs` the upper arm is 14.5 cm
+   front to back (13.2), the forearm 9.4 (8.1), the thigh 20.9 (19.8), the calf 14.0 (12.4). His henley hangs from the
+   chest (`drapeK` 0.85, was 0.2: clinging under the pectorals it drew them as a bust). The sandals are a footbed fitted
+   to the foot's outline with a raised rim and two leather straps 4.8 mm thick with stitched edges.
+   `compare-marcus-bell-body-f6.png`, `marcus-bell-{bust90,foot30,shoe90}-f6.png`.
+6. **Leila.** The pale notch was the same empty mesher block as Chadaline's temple step; it is gone with the same fix.
+   `compare-leila-farahani-head-f6.png`, `leila-farahani-{yaw0,yaw45}-f6.png`.
+
+**Checked** (headless Chromium under SwiftShader, one Playwright process at a time; the machine was otherwise idle):
+- `npx tsc --noEmit` passes on both configs. `npm run build` passes with one `data-build="owner-test"`, in
+  `dist/artifact.html` (5,599,496 bytes).
+- **Presets unchanged.** All 16 builder presets were shot (`head`, `yaw45` and `front`, 48 frames) from this tree and
+  from `HEAD` (`a0a12ee`, exported to the scratchpad): all 48 are pixel-identical. The new values are set only by the
+  cast's styles, bodies and looks; `sandals` and the three cast hair styles changed in place are used only by the cast.
+- **Budgets, phone quality** (`node tests/cast-shoot.mjs <all eight> --quality=phone --lod=N`; LOD 2 / 1 / 0, limits
+  2,500 / 14,000 / 90,000): mateo-reyes 2064/13193/75861, danny-tran 1908/10875/65845, marcus-bell 2092/11764/68903,
+  leila-farahani 2016/13588/67374, jas-cruz 1970/11513/65937, kate-morgan 2182/12001/67462, chad 2240/13588/84167,
+  chadaline 2066/12143/80461.
+- **The LOD 1 strip:** `lod1-eight-front-f6.png` (and `lod2-eight-front-f6.png`), the eight front-on at phone quality.
+  The coarse levels have no strand cards, so at LOD 1 and 2 Chad's curls are the lumpy under-mass and the tails are
+  their cores.
+- **Suite** on the final build, one run: `npm test -- --only=cast,cast-pack`: **21/21 passed**, no FAIL line.
+  - `cast` 12/12: the six's budgets as above; the picker at 390x844 (turntable LOD 0, 65,937 triangles for Jas); the
+    turntable front-on at DPR 3 shows Leila's face (head box's skin share 0.271); the cockpit arms follow each character;
+    no page errors.
+  - `cast-pack` 9/9: chad 2240/13588/84167, chadaline 2066/12143/80461; locked without the pack; the TEST switch and the
+    store's entitlement unlock both; 2222 cents, 18+, not for sale; no page errors.
+  - The first run stopped before any check: the pinned Playwright found no browser build of its own in this container.
+    `tests/regression.mjs` now falls back to the machine's Chromium, and the second run is the one reported.
+
+**Also changed, outside `people/*`, and why:**
+- `src/onfoot/cast.ts` (catalog values only): Chad's hair style, hair tips, face values, brows and skin; Marcus's
+  `absFlat`, `limbs` and the henley's `drapeK`; Danny's and Kate's tees to `crewHigh`.
+- `tests/cast-sheets.py`: the pack mode skips a character whose sheets are not in the folder.
+- `tests/regression.mjs`: the browser launch falls back to the machine's Chromium (`/opt/pw-browsers/chromium`), as
+  `tests/cast-shoot.mjs` already did; this container has no build for the pinned Playwright.
+
+**Not done, plainly:**
+- The faces are still the builder's stylised faces. Chad's is nearer the sheet in its proportions, not a likeness.
+- Chad's fringe locks read as ribbon curls close up (`chad-yaw0-f6.png`); the far levels have no coils.
+- Jas's and Kate's hair on the head is still one shaded surface with streaks; Kate's is not as loose and messy as the sheet's.
+- Chadaline: a short notch is left of the crease in profile, the darker patch on the crown is unchanged, and the back's
+  hanging locks still read as ribbons. Her sheets were not available.
+- Marcus's bare toes are one smooth cap (the builder's foot has no separate toes); small gaps show the floor between the
+  foot and the footbed beside the straps. He is still slimmer than the sheet's bodybuilder.
+- Danny's collar corners show the shirt's inside in shade (mid grey), not black.
+- No venue frames, no seat views, and only the `cast` and `cast-pack` groups were run (the prompt's proof). The rest is in the
+  handoff's Opus queue.
+- The frames are in this session's container (`tests/out/` is not in the repository). They are re-made by the commands in
+  the handoff's Opus queue; the sheets come from the two branches named above.
+
 ## 2026-11-22/23: The cast, fifth pass, repair r2 (Opus; uncommitted)
 
 The judges rejected r1 (art and code: keep=false): Chadaline's hair was still a shell; Chad's hairline showed a dither
