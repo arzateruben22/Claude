@@ -125,6 +125,9 @@ export interface ShapeParams {
   noseV?: { d: number; x: number; c: number; span: number };
   faceStations?: [number, number, number, number];   // extra skin stations through the face's recess step: z from ZF + [0], to ZF + [1], every [2] m (high) or [3] m (phone)
   deckVents?: { x: [number, number]; z: [number, number]; n: number };   // louvred vents on the rear deck either side of the spine, under the wing
+  // the Scarlatta Crimson's tail lamps (in place of the hypercar's red blades): an oval gloss-black lens each side, centred
+  // cx off the middle, w by h, holding three red Y lights (the tail material, so they brighten on the brakes); amber at its outer end
+  yLamps?: { cx: number; w: number; h: number; dy?: number };
 }
 
 const GT: ShapeParams = {
@@ -532,25 +535,20 @@ function liftNose(P: ShapeParams, dy: number): ShapeParams {
   return { ...P, CC: up(P.CC, 1), FH: up(P.FH, 0.7) };
 }
 
-// The Rossini Scarlatta M1, the Chad car (the owner's sheet, control/scarlatta/owner-ref-2026-11-29/, NOTE.md there):
-// the hypercar's mid-engine layout (its teardrop canopy, fender pods, face, blades, wing on swan necks, red tail bar)
-// in the sheet's deep candy red, with a gloss-black spine from the nose over the canopy to the tail (its TOP view),
-// warm gold accent strips (the sheet's gold-lit intake fins, splitter and diffuser edges; the headlamp blades stay the
-// lamp material's ice white), chrome blade wheels and red calipers. M1: the look on the shared hypercar geometry; its
-// own surfacing (the sheet's rounder intakes, curved fins, the rear light arch) comes in M2.
-export const SCARLATTA_RED = 0x9c0c1a;
+// The Rossini Scarlatta Crimson, the Chad car. The owner's Crimson reference (control/crimson/owner-ref-2026-11-30/, 14 pages;
+// the owner, 2026-11-30: it replaces the first sheet in control/scarlatta/owner-ref-2026-11-29/) on the OC family's mid-engine
+// body, kept distinct from the real production car the Crimson sheet resembles (the owner: "do whatever you think is best"):
+// its signature is the crimson paint, bronze ten-spoke wheels with red calipers, the oval tail lamps with three red Y lights,
+// red wing end plates, the bronze pinstripes and the oxblood, ivory and bronze cabin (M2b).
+export const SCARLATTA_RED = 0xa00e1c;
 const SCARLATTA: ShapeParams = {
-  ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta M1', brand: 'rossini', paint: SCARLATTA_RED,
-  led: { color: 0xffd9a0, halo: 0xd08a2e, edge: 0x7a4612 },
-  wheel: 'blade', rimColor: 0xe4e6ea, caliper: 0xc8121e,
+  ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta Crimson', brand: 'rossini', paint: SCARLATTA_RED,
+  // bronze pinstripes on the splitter, sills and diffuser (the sheet's thin bronze edges: a warm, low glow, not a light show)
+  led: { color: 0xe8b47a, halo: 0x9a5e2a, edge: 0x4a2a10 },
+  wheel: 'cl10', rimColor: 0x8e5a30, caliper: 0xd0121e,
   // a candy coat: deep and glossy, no pearl lift
   paintFinish: { metal: 0.55, rough: 0.16, env: 1.45, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
-  masks: [
-    ...(HYPER.masks ?? []),
-    // the sheet's TOP: a black spine down the bonnet's centre from the badge to the cowl, and on behind the canopy to the tail
-    { plane: 'top', mirror: true, pts: [[-0.03, -2.36], [0.07, -2.3], [0.17, -1.16], [-0.03, -1.16]], soft: 0.006 },
-    { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [0.13, 2.05], [-0.03, 2.05]], soft: 0.006 },
-  ],
+  yLamps: { cx: 0.47, w: 0.40, h: 0.085 },
 };
 
 export const SHAPES: Record<CarId, ShapeParams> = {

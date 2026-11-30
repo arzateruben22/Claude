@@ -1233,7 +1233,31 @@ function makeBody(P: ShapeParams) {
         for (let k = nw; k >= 0; k--) path.push(wrapPt(-1, k));
         for (let k = 0; k <= 32; k++) { const x = -hw + 2 * hw * (k / 32); path.push({ p: v3(x, barY(x) - 0.008 * sstep(hw - 0.06, hw, Math.abs(x)), ZR + 0.005), n: v3(0, 0, 1) }); }
         for (let k = 0; k <= nw; k++) path.push(wrapPt(1, k));
-        if (P.led) for (const sd of [-1, 1]) {
+        if (P.yLamps) {
+          // the Scarlatta Crimson: an oval gloss-black lens each side with three red Y lights in it, amber at its outer end
+          const Y = P.yLamps;
+          for (const sd of [-1, 1]) {
+            const cx = sd * Y.cx, yc = barY(Y.cx) + Y.h * 0.22 + (Y.dy ?? 0);
+            const lens = new THREE.Shape(); lens.absellipse(cx, yc, Y.w / 2, Y.h / 2, 0, Math.PI * 2, false, 0);
+            const lg2 = new THREE.ShapeGeometry(lens, 24); lg2.translate(0, 0, ZR + 0.006); kit.add('trim', lg2, null, 0.1);
+            const rim = new THREE.Shape(); rim.absellipse(cx, yc, Y.w / 2 + 0.008, Y.h / 2 + 0.008, 0, Math.PI * 2, false, 0);
+            rim.holes.push(new THREE.Path().absellipse(cx, yc, Y.w / 2, Y.h / 2, 0, Math.PI * 2, true, 0));
+            const rg = new THREE.ShapeGeometry(rim, 24); rg.translate(0, 0, ZR + 0.0062); kit.add('chrome', rg, null, 0.05);
+            const s = Y.h * 0.78, t = 0.013;
+            for (const k of [-1, 0, 1]) {
+              const x0 = cx + k * Y.w * 0.27, y0 = yc + s * 0.06;
+              // a Y: two arms up and out from its fork, a short stem down (each a thin quad)
+              for (const [ax, ay, len] of [[-0.62, 0.78, 0.52], [0.62, 0.78, 0.52], [0, -1, 0.34]] as [number, number, number][]) {
+                const a0 = v3(x0, y0, ZR + 0.0075), a1 = v3(x0 + ax * s * len, y0 + ay * s * len, ZR + 0.0075);
+                ledStrip([a0, a0.clone().lerp(a1, 0.5), a1], () => v3(0, 0, 1), t, 0.001, 'ledTail');
+              }
+            }
+            // the turn signal: a thin amber arc at the lens's outer end (PlayerCar lights it)
+            const arc: V3[] = [];
+            for (let k = 0; k <= 10; k++) { const a = -Math.PI / 2 + Math.PI * (k / 10); arc.push(v3(cx + sd * (Y.w / 2 - 0.018 + 0.012 * Math.cos(a)), yc + (Y.h / 2 - 0.012) * Math.sin(a), ZR + 0.008)); }
+            ledStrip(arc, () => v3(0, 0, 1), 0.006, 0.001, sd < 0 ? 'sigL' : 'sigR');
+          }
+        } else if (P.led) for (const sd of [-1, 1]) {
           const sel = path.filter((q) => sd * q.p.x > 0.11);
           if (sd < 0) sel.reverse();
           // (red, the owner's pick over the references' ice blue, 2026-11-24: "I like the red"; car.ts ledTail)
@@ -1243,7 +1267,9 @@ function makeBody(P: ShapeParams) {
           if (outer.length > 1) ledStrip(outer.map((q) => q.p), (i) => outer[i].n, Bh + 0.002, 0.003, sd < 0 ? 'sigL' : 'sigR');
         }
         // the stop light's haze (PlayerCar shows it on the brakes): a soft quad 0.11 m tall over the fascia's top
-        const gw = new THREE.PlaneGeometry(hw * 2 + 0.12, 0.11); gw.translate(0, recessTopY(0.4) - 0.01, ZR + 0.008); kit.add('brakeGlow', gw);
+        if (P.yLamps) for (const sd of [-1, 1]) {   // (the Crimson: a haze over each lamp, not across the whole tail)
+          const Y = P.yLamps, gw = new THREE.PlaneGeometry(Y.w + 0.08, Y.h + 0.05); gw.translate(sd * Y.cx, barY(Y.cx) + Y.h * 0.22 + (Y.dy ?? 0), ZR + 0.009); kit.add('brakeGlow', gw);
+        } else { const gw = new THREE.PlaneGeometry(hw * 2 + 0.12, 0.11); gw.translate(0, recessTopY(0.4) - 0.01, ZR + 0.008); kit.add('brakeGlow', gw); }
       } else if (P.tailStyle === 'hyper') {
         // (a hypercar tail without the recess, as before M1b) one thin, full-width red bar under the deck's trailing
         // edge (the tail material, so it brightens on the brakes), tapered at its ends, in a gloss-black channel

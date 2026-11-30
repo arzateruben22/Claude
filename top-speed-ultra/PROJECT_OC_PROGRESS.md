@@ -10300,3 +10300,24 @@ The owner supplied the Scarlatta's reference sheet: "It looked like this". It's 
 - **Next (M2, the Scarlatta's own surfacing):** the twin rounded front intakes with gold-lit curved fins, the rear
   light arch and vertical gold diffuser fins, the gold-lit side intake, 7-spoke turbine wheels, and the red/black
   cabin with the luxury wheel. Then the store-car entry for the pack. Owner question: the blade emblem vs the "R".
+
+## 2026-11-30 ~12:30 AM PT: Rossini Scarlatta Crimson, M2a, exterior identity (branch claude/scarlatta)
+
+The owner: the Crimson PDF (`control/crimson/owner-ref-2026-11-30/`) **is** the Scarlatta and replaces the first sheet;
+on its likeness to a real production car, "do whatever you think is best". The call: keep Crimson's own signature on
+the OC family body.
+
+- **Look:** shown as "Rossini Scarlatta Crimson" (id kept). Crimson paint, no black spine. Bronze ten-spoke wheels
+  with red calipers. The LED strips become bronze pinstripes.
+- **New `ShapeParams.yLamps`** (`car-body.ts`, the recessed-tail branch): oval gloss-black lenses with a chrome rim,
+  three red Y lights each (`ledStrip`, the tail material, so they brighten on the brakes), amber signals at the outer
+  ends, and the brake haze over each lamp. The OC Hypercar keeps its blades.
+- **Bugs found on the way:** a `sigR` merge failure, fixed by building the signal with `ledStrip`; the Ys invisible
+  until drawn with `ledStrip`; thin Ys reading orange, now 13 mm.
+- **Proof:** `control/scarlatta/m2a-crimson/` (the renders plus `c1_compare.jpg` beside the PDF pages). `npm run build`
+  passed, then `npm test -- --only=render,store` **42/42 passed**.
+- **Next:**
+  - the rest of M2a: red wing plates, the owner's emblem, twin oval tips, a honeycomb panel;
+  - M2b, the oxblood/ivory/bronze cabin, the two-tone wheel, dials and toggles;
+  - butterfly door pivots (a new system for the code-built cars), queued;
+  - M2c, the pack's store-car entry.
