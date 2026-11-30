@@ -77,3 +77,30 @@ are unchanged.
 - **Hair premium look:** hair cards or a sculpt (manual).
 - **Rigging (Phase 5):** not started. Skeleton and skinning design is in Fable prompt K (PROJECT_OC_HANDOFF.md, Fable
   queue). Routine rigging and test poses follow on Opus.
+
+## Sunglasses, chunky frames (2026-11-29, ~7:30 PM PT)
+
+The owner said: "Fix the sunglasses if they need fixing". They did: the baked frames are thin and low, where the
+references (`Chad_Original_Full_Body_Sunglasses.png`, `Chad_Profile_Sunglasses.png`,
+`Chad_Three_Quarter_Sunglasses.png`) show chunky square black acetate with thick temples and small silver rivets.
+
+- **New:** `Chad_Sunglasses`, a separate object built by `scripts/chad_glasses.py` (1,816 tris, 9 parts) over the
+  baked frames, so it can go on the head bone at rigging.
+  - The front is a 2D outline with two lens holes, extruded 6.5 mm and bent to the baked frames' wrap (2 mm proud).
+    The end pieces turn back to the hinges.
+  - Trapezoid lenses (wider at the top), a thicker top bar, a dip over the nose, soft corners.
+  - Smoke lenses, thick temples with an ear hook, silver rivets on the front corners.
+- **Files:** `working/OC_Chad_V2_P4.blend` and `exports/OC_Chad_V2_P4.glb`. The export was re-imported in Blender
+  and checked. It replaces the P3 GLB. Renders are in `previews/p4_glasses.jpg`.
+- **Repair log:**
+  1. Build 1 was a grey slab with boxy lenses and a flat front in profile.
+  2. The repair gave the right shape: trapezoid lenses, a thicker top bar, end pieces wrapping back. It still
+     rendered light grey.
+  3. A/B renders (flat shading, matte, then the frame as solid red) showed the grey was the frame's own reflection
+     of the bright, even studio light, not a geometry fault. Lowering the frame's specular (0.18) and coat made it
+     glossy black, like the lenses.
+- **Clipping test:** 67 of 1,160 vertices sit up to a couple of millimetres inside skin: frame 44 (the bottom edge
+  on the cheeks and the nose dip), right lens 6, temples 17 (where they meet the head at the ear). That's invisible
+  at normal distance. Fix at rigging with a 2 mm offset on the head bone.
+- **Still not like the reference:** the frame reads a little wide and heavy head-on. The baked thin frames still
+  exist under it, so the glasses are **not removable** (no eyes under the baked ones).
