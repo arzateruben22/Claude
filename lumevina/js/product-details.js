@@ -81,13 +81,15 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "All skin types"
     ],
     "when": "Morning and night",
-    "desc": "Derma Revive Triple Action Mask: a single 100% pure cotton gauze sheet mask, with an extra sheet for any spot that needs intensive care. The pack lists soothing, skin protective barrier and brightening.",
+    "desc": "A cooling mask for skin that feels warm, dry, or tight. Glacial water and cica help soothe and hydrate, Ceramide NP supports your skin barrier, and sea daffodil extract helps brighten the look of uneven tone.",
     "points": [
-      "100% pure cotton gauze sheet",
-      "Extra sheet for spot care",
-      "Soothing, barrier, brightening",
-      "Single mask"
-    ]
+      "Cooling, for face and neck",
+      "Glacial water + cica soothe and hydrate",
+      "Ceramide NP supports the barrier",
+      "Sea daffodil helps brighten uneven tone"
+    ],
+    "lead": "Revive Triple Action Mask · Face & Neck",
+    "note": "Pro tip 🤍 If you use actives regularly, pop one on whenever your skin needs extra hydration between facials."
   },
   "ff-eye-lash-cream": {
     "skin": [
@@ -756,15 +758,16 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     "skin": [
       "All skin types"
     ],
-    "note": "Pro tip: use these if you consistently use actives at home and need a boost of hydration at home in between facials.",
+    "note": "Pro tip 🤍 If you use actives regularly, pop one on whenever your skin needs extra hydration between facials.",
     "when": "Once or twice a week",
-    "desc": "KrX Home Care Sheet Mask Pack in Cica: 30 sheets in 300 ml of concentrated essence. Evelyn suggests them once or twice a week for anyone using actives who needs extra hydration between facials.",
+    "desc": "Give dry, tight-feeling skin a boost of hydration. These ultra-thin Tencel masks hug your face like a second skin and are soaked in soothing cica (Centella asiatica) essence.",
     "points": [
-      "Cica",
-      "30 sheets",
-      "300 ml concentrated essence",
-      "Once or twice a week"
-    ]
+      "Ultra-thin Tencel sheets",
+      "Soothing cica (Centella asiatica) essence",
+      "Hydrates dry, tight-feeling skin",
+      "30 single-use masks"
+    ],
+    "lead": "Cica Hydrating Sheet Masks · 30 single-use masks"
   },
   "mx-dew-drops": {
     "skin": [

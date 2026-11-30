@@ -36,6 +36,9 @@ for (const [id, a] of Object.entries(quick)) {
 }
 for (const [id, x] of Object.entries(descs)) {
   out[id] = { ...(out[id] || {}), desc: clip(x.desc, 700), points: (x.points || []).map((t) => clip(t, 120)).slice(0, 6) };
+  if (x.lead) out[id].lead = clip(x.lead, 120);   // a caption's first line (name · size)
+  if (x.note) out[id].note = clip(x.note, 300);   // a pro tip given with the caption
+
 }
 for (const p of CAT.products) {
   const f = path.join(root, "knowledge/products", p.id + ".md");

@@ -204,8 +204,8 @@
       }
       if (D.note) {
         /* her notes start "Pro Tip:" — the label in bold, the tip in her words */
-        var nt = el("p", "pd-block-t pd-note"), m = /^pro tip:\s*/i.exec(D.note);
-        if (m) { nt.appendChild(el("strong", "", "Pro tip: ")); nt.appendChild(document.createTextNode(D.note.slice(m[0].length))); }
+        var nt = el("p", "pd-block-t pd-note"), m = /^(pro tip(?:\s*\u{1F90D})?):?\s*/iu.exec(D.note);
+        if (m) { nt.appendChild(el("strong", "", /\u{1F90D}/u.test(m[1]) ? "Pro tip \u{1F90D} " : "Pro tip: ")); nt.appendChild(document.createTextNode(D.note.slice(m[0].length))); }
         else nt.textContent = D.note;
         w.appendChild(nt);
       }
@@ -215,6 +215,7 @@
     if (D.desc) {
       var dd = el("details", "pd-acc pd-desc"); dd.open = true;
       dd.appendChild(el("summary", "", "Description"));
+      if (D.lead) dd.appendChild(el("p", "pd-block-t pd-lead", D.lead));
       dd.appendChild(el("p", "pd-block-t", D.desc));
       if (D.points && D.points.length) {
         var ul = el("ul", "pd-points");
