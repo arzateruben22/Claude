@@ -950,3 +950,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
   - Add to Home Screen: shows right after creating a profile or booking (not on return visits any more), and on a phone it sits above the chat button so "Not now" is never covered.
   - Removed because they weren't in the new summary: double points on Wednesdays / Wax Wednesday, and the +25 for rebooking within 5 weeks. Tell me if either should stay.
   - Assumptions to confirm: the member 10% skincare discount and member pricing don't count as a "promo" (members still earn points and can use rewards); the welcome reward counts toward the visit total, not just the deposit.
+
+- 2026-11-30: Removed "How to use it" from the product pages (and its question from the shelf questionnaire). Product pages keep "When to use it", "Skin types + concerns" and, when there is one, the ingredient list.

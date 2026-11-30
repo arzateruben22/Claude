@@ -170,7 +170,7 @@
       if (e.target.closest && e.target.closest(".add-to-cart")) sheet.close();
     }, true);
   };
-  /* When to use it (AM / PM), who it's for, and how to use it: only what Evelyn
+  /* When to use it (AM / PM) and who it's for: only what Evelyn
      answered in her Playbook (js/product-details.js), plus a label's ingredient
      list when one is in the catalog. Nothing shows for a product she hasn't done. */
   var SUN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>';
@@ -196,7 +196,7 @@
       b.appendChild(el("p", "pd-block-t", D.when));
     }
     if (D.who) block(facts, "Skin types + concerns").appendChild(el("p", "pd-block-t", D.who));
-    [["How to use it", D.how], ["Ingredients", p.ingredients]].forEach(function (x) {
+    [["Ingredients", p.ingredients]].forEach(function (x) {
       if (!x[1]) return;
       var d = el("details", "pd-acc"); d.appendChild(el("summary", "", x[0])); d.appendChild(el("p", "pd-block-t", x[1])); more.appendChild(d);
     });
