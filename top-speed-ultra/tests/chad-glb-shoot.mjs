@@ -1,4 +1,4 @@
-// The GLB Chad's test-pose renders (control/chad/OC_Chad_Development/04_Output/02_Rig_Skinning_Runtime.md): the GLB
+// The GLB Chad's test-pose renders (control/chad/OC_Chad_Development/04_Output/05_Rig_Skinning_Runtime.md): the GLB
 // character loaded by the game's own runtime path (src/onfoot/castGlb.ts behind its flag) on the cast's test page,
 // held in each test pose and shot from the sheet's angles, into tests/out/chad-glb/.
 //   node tests/chad-glb-shoot.mjs [--tier=ultra|hd|low] [--phone=0|1] [--poses=rest,T,A,idle,walk,walk2,sit,talk,drive,cheer,look]

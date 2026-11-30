@@ -55,6 +55,13 @@ const exportsOf = (code) => {
 const handOver = (names) => `{${names.map(([local, out]) => `${JSON.stringify(out)}:${local}`).join(',')}}`;
 function foldChunk(name, code) {
   let rest = code, deps = [], pre = [];
+  // (2026-11-30) A chunk whose own dynamic imports have a stylesheet among their dependencies starts with Vite's list
+  // of them (const __vite__mapDeps=...;) ahead of its imports: here that was the GLB cast's loader, imported from a
+  // chunk and not from the entry. Every stylesheet is already in the page's <style>, so the list is replaced by an
+  // empty one: Vite's preload helper then goes straight to the import (asked for the file, it would fail and take the
+  // import down with it).
+  const md = /^\s*const __vite__mapDeps=[^\n]*?;\s*(?=import[\s{*"'])/.exec(rest);
+  if (md) { rest = rest.slice(md[0].length); pre.push('const __vite__mapDeps=()=>[];'); }
   for (;;) {
     rest = rest.replace(/^\s+/, '');
     let m = /^import\s*\{([^}]*)\}\s*from\s*["']\.\/([^"']+)["']\s*;?/.exec(rest);

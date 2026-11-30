@@ -8375,9 +8375,10 @@ await group('onfoot', async (use) => {
     // the rig: every one of the builder's bones is there by name (the person was built, so the rest rule held)
     const bones = await game(page, () => ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'fingL', 'thumbL', 'clavR', 'armR', 'foreR', 'handR', 'fingR', 'thumbR', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR'].filter((n) => !window.__castStage.bone(n)));
     expect(bones.length === 0, `missing bones: ${bones.join(', ')}`);
-    await page.waitForTimeout(800);
+    await page.locator('canvas[aria-label$=", turning"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(GLB_OUT, 'picker-glb-1280x720.png') });
-    return `${rep.glb}: ${rep.tris} tris, textures ${a.textures.map((t) => `${t.width}x${t.height}`).join(' ')}, GPU ${a.geometryMB} + ${a.textureMB} MB, file ${(a.fileBytes / 1048576).toFixed(2)} MB (fetch ${a.ms.fetch} ms, parse ${a.ms.parse} ms); rest arms ${rep.person.armAngleDeg} deg, legs ${rep.person.legAngleDeg} deg`;
+    return `${rep.glb}: ${rep.tris} tris, ${a.textures.length ? 'textures ' + a.textures.map((t) => `${t.width}x${t.height}`).join(' ') : 'vertex colours, no texture'}, GPU ${a.geometryMB} + ${a.textureMB} MB, file ${(a.fileBytes / 1048576).toFixed(2)} MB (fetch ${a.ms.fetch} ms, parse ${a.ms.parse} ms); rest arms ${rep.person.armAngleDeg} deg, legs ${rep.person.legAngleDeg} deg`;
   });
   await check('onfoot: the builder\'s walk drives the GLB Chad (the feet lift and swing; the head stays up)', async () => {
     if (!rep?.glb) throw new Error('no GLB person to test');
@@ -8418,7 +8419,7 @@ await group('onfoot', async (use) => {
   if (!existsSync(GLB_GAME)) return;
   // a phone: the HD file with its textures capped to 1024, inside the phone's allowance for one character
   const { page } = await use({ html: GLB_GAME, phone: true, settings: { character: 'chad', packTest: true } });
-  await check(`onfoot: on a phone the GLB Chad's textures are capped at 1024 and it takes at most ${GLB_PHONE_MB} MB of GPU memory`, async () => {
+  await check(`onfoot: on a phone the GLB Chad takes at most ${GLB_PHONE_MB} MB of GPU memory (any texture capped at 1024)`, async () => {
     await game(page, () => localStorage.setItem('tsu.glbCast', '1'));
     await pickChad(page);
     await page.waitForFunction(() => !!window.__castStage?.glb || window.__castStage.glbReport().failed.length > 0, null, { timeout: 600000 });
@@ -8426,9 +8427,10 @@ await group('onfoot', async (use) => {
     expect(!!rep.glb, JSON.stringify({ failed: rep.failed, err: rep.lastError }));
     const a = rep.loaded.find((x) => x.key === rep.glb);
     expect(a.textures.every((t) => Math.max(t.width, t.height) <= 1024) && a.geometryMB + a.textureMB <= GLB_PHONE_MB && rep.tris <= GLB_TIER.hd.tris[1], JSON.stringify({ tris: rep.tris, geometryMB: a.geometryMB, textureMB: a.textureMB, textures: a.textures }));
-    await page.waitForTimeout(800);
+    await page.locator('canvas[aria-label$=", turning"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(GLB_OUT, 'picker-glb-phone-390x844.png') });
-    return `${rep.glb}: ${rep.tris} tris, textures ${a.textures.map((t) => `${t.width}x${t.height} (from ${t.from.join('x')})`).join(' ')}, GPU ${a.geometryMB} + ${a.textureMB} MB`;
+    return `${rep.glb}: ${rep.tris} tris, ${a.textures.length ? 'textures ' + a.textures.map((t) => `${t.width}x${t.height} (from ${t.from.join('x')})`).join(' ') : 'vertex colours, no texture'}, GPU ${a.geometryMB} + ${a.textureMB} MB`;
   });
 });
 await group('onfoot', async (use) => {

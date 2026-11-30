@@ -26,10 +26,11 @@ model: routine work to `opus`, hard reasoning to `fable`.
   store in test mode ("coming soon", nothing sold); Online labelled coming soon; the artifact's plain download link
   (the viewer warns it can't work: route it through the `downloads` capability or drop it); a community home (the
   owner picks).
-- **OC Chad as a GLB character (branch `claude/chad-3d`, 2026-11-30):** Fable prompt K is done (skeleton, skin
-  weights, the shared GLB loader, the GLB path behind a flag; the code-built Chad stays the default). The routine rest
-  is in the Opus queue below, "OC Chad (GLB character)". Fable prompt H (the hypercar's GLB) should use the loader
-  this added, `src/assets3d/glb.ts`, not write a second one.
+- **OC Chad (branch `claude/chad-3d`, 2026-11-30):** the owner decided to stay with the code-built Chad and add
+  sunglasses later (`04_Output/04_Decision_2026-11-29.md`). Fable prompt K ran alongside that decision and is done:
+  skeleton, skin weights, the shared GLB loader, a GLB Chad behind a flag that is off by default. What is next, and
+  what is parked, is in the Opus queue below, "OC Chad after Fable prompt K". Fable prompt H (the hypercar's GLB)
+  should use the loader this added, `src/assets3d/glb.ts`, and should check the TRELLIS car for hidden shells first.
 - **Parked:** the 30-second trailer (its own section below and its own chat); the Fable queue.
 
 Ready-to-paste prompt for the next chat (continuing this work):
@@ -838,69 +839,63 @@ PROJECT_OC_PROGRESS.md.
 
 ## Opus queue (routine items waiting for a daytime session)
 
-### OC Chad (GLB character): the routine steps left after Fable prompt K (queued 2026-11-30)
+### OC Chad after Fable prompt K (queued 2026-11-30)
 
-Branch `claude/chad-3d`. Fable's part is done and logged (`PROJECT_OC_PROGRESS.md`, 2026-11-30;
-`control/chad/OC_Chad_Development/04_Output/02_Rig_Skinning_Runtime.md` has the bone map, the rest rules, the skin
-method, the deformation review, the tier budgets and the likeness verdict). The GLB Chad loads in the game behind a
-flag (`npm run build:glb`, then `?glb=1`); the code-built Chad is the default and the fallback. No Mixamo or any
-other upload was made, and none may be made without the owner's say.
+**Read first: the owner's decision of 2026-11-29** (`control/chad/OC_Chad_Development/04_Output/04_Decision_2026-11-29.md`,
+made in another chat while prompt K was running): "let's just stick with the original chad model and then later we can
+add the sunglasses". So **the code-built Chad stays the Chad**, and the TRELLIS/GLB Chad is parked as a preview behind
+a flag. Fable prompt K's work is logged in `PROJECT_OC_PROGRESS.md` (2026-11-30) and in
+`04_Output/05_Rig_Skinning_Runtime.md`. What it leaves in the game: the shared GLB loader (which Fable prompt H needs
+for the hypercar), and a GLB character path that is off by default and falls back to the code-built Chad. No Mixamo
+or any other upload was made.
 
-Ready-to-paste prompt (Opus 5.5, a new chat):
+**A. What the decision asks for next (Opus-class unless marked):**
 
-> Project OC, top-speed-ultra/, branch claude/chad-3d (never main). Read CLAUDE.md (Lean usage), then
-> control/chad/OC_Chad_Development/04_Output/02_Rig_Skinning_Runtime.md and the "OC Chad (GLB character)" list in
-> PROJECT_OC_HANDOFF.md's Opus queue. Work the list in order, one item at a time; after each asset change re-run the
-> pipeline in the doc's "Reproduce" block and look at the sheets before claiming anything. Never overwrite
-> 01_Source_GLB. Free tools only; no uploads. Targeted tests: `npm run build && npm run build:glb && npm test --
-> --only=onfoot` (add `cast-pack` before a merge). Log in PROJECT_OC_PROGRESS.md and 04_Output/.
+1. **Black square sunglasses on the code-built Chad**, as an accessory. The builder already has glasses
+   (`Look.glasses`, Danny) and sunglasses pushed up on the head (`acc.sunglassesUp`, Marcus) in
+   `src/onfoot/people/acc.ts`; this needs a worn, dark-lens variant in chunky black acetate, matched to
+   `02_Original_References` (the other session's `scripts/chad_glasses.py` has the measured proportions). If it turns
+   into new builder geometry rather than a variant of the existing glasses, CLAUDE.md's triage makes it Fable-class.
+   Proof: the picker's turntable and both venues by day, `npm test -- --only=cast-pack` (the LOD 0 budget is 90,000).
+2. **The owner's test of the default build** is unaffected: with no build switch the page has no GLB code or bytes
+   (the suite's `onfoot` group checks it).
 
-The list, in order:
+**B. For Fable prompt H (the hypercar's GLB), two things this work found:**
 
-1. **Texture fixes on V2's own atlas, visible triangles only** (`scripts/chad_visible.py` gives the mask; 78 % of
-   the atlas is hidden walls and must not steer any colour statistics):
-   - the trouser blotches painted out of the base colour;
-   - hair: matt dark brown with lighter curls (the atlas has it near-black at roughness 0.13 and metallic 0.48: raise
-     roughness to about 0.5, metallic to 0);
-   - skin: the warm tone of the references (cast.ts has Chad at `0xd6a886`); it is grey-beige now;
-   - the inner linings that show through openings (under the jacket hem, inside the cuffs and trouser hems, the
-     collar's inner wall) from skin-coloured fill to dark cloth;
-   - ear studs; the nub on the left shoe's toe (geometry).
-   Then `chad_lods.py --basecolor <fixed image>` and `chad_export.sh`, the pose sheets, and the suite's `onfoot` group.
-2. **Sunglasses as their own mesh**: black acetate frames and dark lenses from the character references (the concept
-   image is only a guide), about 600-1,500 triangles, one material. Attach with `chad_rig.py skin --attach
-   head=<file.glb>` (through `chad_export.sh`'s `sg=` argument); the fit box is `rig/chad_skeleton.json`
-   `landmarks.eyewear` (approximate). On today's fixed-eyewear head they sit just proud of the baked pair and hide
-   it; check for clipping at the ears and nose in the look and talk poses. The box proxy
+1. **Use `src/assets3d/glb.ts`.** It is the loader H asked for: `GLTFLoader` + meshopt, a cache, texture caps,
+   GPU-cost accounting, `warmGlb()`. `scripts/single-file.mjs` already folds a referenced `.glb` into the page and now
+   handles a chunk that starts with Vite's dependency list (without that fix every on-demand chunk of a GLB build
+   failed to parse).
+2. **Check the TRELLIS car for hidden shells before budgeting it.** Chad's V2 turned out to be nested thin shells:
+   only 77,510 of 293,386 triangles (26 %) are visible from outside. The hypercar's body came from the same
+   generator, so some of its 252k triangles may be inner walls too. `04_Output/scripts/chad_visible.py` is generic
+   (any single-mesh GLB); run it on the car's TRELLIS parts before deciding between decimation and retopology.
+
+**C. Parked: the GLB Chad. Only if the owner picks it up again** (a new head or a manual sculpt would be the reason):
+
+1. Feed the other session's fixed textures through the tier pipeline. `exports/OC_Chad_V2_P5.glb` has the corrected
+   base colour (blotches out, brown hair, warm skin), per-part materials, ear studs and separate sunglasses, but it was
+   built on the whole 293k stack plus 85k of curls (380k triangles). The game's tiers must come from the visible
+   surface: `chad_visible.py`, `chad_rig.py cull`, then `chad_export.sh`. The tier files in
+   `src/onfoot/assets/cast/chad/` today are V2's visible surface with V2's ORIGINAL colours (blotches and all).
+2. The baked LODs (`scripts/chad_lods.py`) are **not finished**: the cull and the decimation work (L1 28,000, L2
+   8,000 with a hair shell), the UV packing does not (thousands of charts from the hair's open fragments).
+   `04_Output/lods/README.md` has the state. Today's HD and Low tiers are **vertex-coloured stand-ins** instead (27,874
+   and 7,648 triangles, no texture): simplifying on the source's own atlas smeared the face at HD and shredded Low
+   (`rig/previews/tiers_textured_rejected.jpg`). Only the Ultra tier (77,508 triangles) carries V2's texture.
+3. The sunglasses as a rigid mesh on the head bone: the path works (`chad_rig.py skin --attach head=<file.glb>`,
+   `chad_export.sh ... sg=<file.glb>`); P4/P5's acetate frames can be exported as that file. The box proxy
    (`chad_rig.py sunglasses`) only proves the attachment and must not ship.
-3. **The LOD bake's own defects** (`04_Output/lods/README.md` lists them): fix what is routine (seams, bleed, the
-   hair's pinholes), flag the rest.
-4. **Proof sheets after every asset change**: `node tests/chad-glb-shoot.mjs --tier=ultra --close=1
-   --views=front,three,side,back,head,headThree,headSide`, then `scripts/chad_sheets.py`; also `--tier=hd` and
-   `--tier=low` once each.
-5. **The sports bar with the flag on** (the suite's `onfoot` group covers the picker and Lot 57 only): a third-person
-   frame by day at 2 m, the seated pose on a stool and at a table, the shadow caster on HD and Ultra.
-6. **An owner switch**: a toggle in Settings' Testing tab (owner mode only) that writes `tsu.glbCast`, labelled
-   "GLB Chad (preview, fixed sunglasses)". No store or picker copy may call it finished.
-7. **Small animation settings for the GLB Chad**: cap his head yaw near 50 degrees (the neck texture stretches past
-   it); keep him off clips that raise the upper arm past about 60 degrees (cheer, arm-pump, groan) until corrective
-   shapes exist.
-8. **A shoulder corrective driver** (only once someone has sculpted the shapes): morph targets `armUpL/R` at 90 and
-   150 degrees, their influence from the upper arm's elevation each frame in `glbPerson.ts`.
-9. **The owner's own checks** (no agent can do these): the test link on the artifact host with `?glb=1` (does the
-   GLB Chad appear, or does the page fall back? WebAssembly and blob images may be refused there), and his iPhone.
-10. Phase 5's wider motion list (run, sprint, dance, getting in and out of a car) does not exist in the people
-    builder for anyone. New clips are builder work for all characters, not a Chad task; queue them separately.
+4. The inner linings that show through openings (hem underside, cuffs, collar) are skin-coloured fill in the atlas.
+5. The sports bar with the flag on (the suite's `onfoot` group covers the picker and Lot 57 only); an owner-mode
+   toggle for `tsu.glbCast`; a head-yaw cap near 50 degrees and no arm raises past about 60 degrees for the GLB Chad;
+   a shoulder corrective driver once shapes exist. Details: `05_Rig_Skinning_Runtime.md`, sections 3 and 4.
+6. The owner's own checks if it ever ships: the artifact host with `?glb=1` (WebAssembly and blob images may be
+   refused there; the page then falls back) and his iPhone.
 
-Owner decisions this work is waiting on:
-- **The face.** A new head generated from the no-glasses references (the audit's plan) or a manual sculpt. Until one
-  exists there is no likeness and no glasses-off Chad.
-- **Is Chad an original character?** The references look photographic; the project's rule is no real person's
-  likeness.
-- **How the files ship.** Folded into the single-file page the Low and HD files add about 4 MB; a hosted build
-  fetches them only when the flag is on. Ultra (a 4096 base colour) is desktop only either way.
-- **A new base in an A-pose** (arms 30-45 degrees out) would fix the shoulders at the source; the pipeline and the
-  runtime take it without changes.
+Decisions that stay the owner's: whether Chad is an original character (the references look photographic; the audit
+raised it); whether a GLB cast ever ships inside the single-file page (today's vertex-coloured Low and HD files and the loader
+add 0.4 MB; textured tiers would add a few MB) or only in a hosted build.
 
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 

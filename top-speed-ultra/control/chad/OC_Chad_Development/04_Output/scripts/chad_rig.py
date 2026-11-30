@@ -2,15 +2,19 @@
 """OC Chad: skeleton fit, skin weights and skinned-GLB writer for a TRELLIS single-surface mesh.
 
 Pure numpy / scipy / Pillow (no Blender), so the rest pose rules are exact and nothing is re-encoded.
-Design and review: ../02_Rig_Skinning_Runtime.md. The inputs are only read.
+Design and review: ../05_Rig_Skinning_Runtime.md. The inputs are only read.
 
   # 1. fit the skeleton and build the bind field from the full-resolution source (once; cached in --work)
-  python3 chad_visible.py ../../01_Source_GLB/OC_Chad_Base_V2.glb <scratch dir>/v2_visible.npy
+  python3 chad_visible.py ../../01_Source_GLB/OC_Chad_Base_V2.glb <scratch dir>/v2_visible.npy 128      # (128 rays: 32 leave pinholes in the hair)
   python3 chad_rig.py field --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible <scratch dir>/v2_visible.npy --work <scratch dir>
+  # 1b. the visible surface as its own mesh (game frame, the source's UVs and images): what the tiers are made from
+  python3 chad_rig.py cull --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible <scratch dir>/v2_visible.npy --out <scratch dir>/chad_visible.glb
   # 2. skin any mesh of the same character (the source itself, or a LOD in the game frame) with that field
   python3 chad_rig.py skin --mesh <in.glb> --frame raw|game --work <scratch dir> --out <skinned.glb> [--name chad_L1]
           [--attach head=<static.glb>]   a rigid mesh parented to a bone (the sunglasses on the head bone)
-          [--max-texture 2048]           re-encode larger images as WebP at that size (default: bytes untouched)
+          [--max-texture 2048] [--max-texture-other 1024]   re-encode larger images as WebP at that size (the base
+                                         colour, and the rest); default: bytes untouched
+          [--vertex-colour]              no texture or UVs: a colour per vertex from the base colour (the HD and Low tiers)
   # 3. a fit proxy for the separate sunglasses (boxes over the baked eyewear; proves the head-bone attachment)
   python3 chad_rig.py sunglasses --work <scratch dir> --out <sunglasses.glb>
 
@@ -111,14 +115,20 @@ class GlbWriter:
             f.write(struct.pack('<II', len(self.bin), 0x004E4942)); f.write(self.bin)
 
 
-def copy_material(w, src, max_texture=0):
+def copy_material(w, src, max_texture=0, max_other=0):
     """carry the source material and its images over byte for byte (no re-encode), or, with max_texture, re-encode
-    as WebP the images whose longest edge is over it; returns the material index"""
+    as WebP the images whose longest edge is over it (max_other: the cap for every image but the base colour, which
+    carries the detail; default the same); returns the material index"""
     sj = src['json']
     if src['material'] is None: return None
     for key in ('images', 'textures', 'samplers', 'materials'): w.j.setdefault(key, [])
-    img0, tex0, smp0 = len(w.j['images']), len(w.j['textures']), len(w.j['samplers'])
-    for data, mime in src['images']:
+    img0, tex0, smp0 = len(w.j['images']), len(w.j['textures']), len(w.j['samplers']); cap_base = max_texture
+    base_img = -1
+    bt = (src['material'] or {}).get('pbrMetallicRoughness', {}).get('baseColorTexture')
+    if bt:
+        t = sj['textures'][bt['index']]; base_img = t.get('source', next((e['source'] for e in t.get('extensions', {}).values() if isinstance(e, dict) and 'source' in e), -1))
+    for k, (data, mime) in enumerate(src['images']):
+        max_texture = cap_base if k == base_img or not max_other else max_other
         if max_texture:
             from PIL import Image
             im = Image.open(io.BytesIO(data))
@@ -180,6 +190,29 @@ def vertex_classes(src, visible=None):
     gloss = (L < 0.3) & (rough < 0.45)
     cls = np.zeros(n, np.uint8); cls[skin] = 1; cls[gloss & ~skin] = 2; cls[~seen] = 255
     return cls, rough.astype(np.float32)
+
+
+def vertex_colours(src):
+    """a colour per vertex from the mesh's own base colour (sampled at triangle centroids, averaged over the
+    triangles round each welded vertex), LINEAR as glTF's COLOR_0 wants, and the mean roughness. For the tiers whose
+    triangle budget the source's fragmented atlas cannot survive (HD, Low): a simplifier that may not cross a UV seam
+    stalls on it, and one that may tears the texture."""
+    from PIL import Image
+    UV, I, P = src['UV'], src['I'], src['P']; mat = src['material'] or {}; pbr = mat.get('pbrMetallicRoughness', {}); tex = src['json'].get('textures', [])
+
+    def load(ref):
+        t = tex[ref['index']]; s_ = t.get('source', next((e['source'] for e in t.get('extensions', {}).values() if isinstance(e, dict) and 'source' in e), None))
+        return np.asarray(Image.open(io.BytesIO(src['images'][s_][0])).convert('RGB')).astype(np.float32) / 255
+    A = load(pbr['baseColorTexture']); M = load(pbr['metallicRoughnessTexture']) if pbr.get('metallicRoughnessTexture') else None
+    uvc = UV[I].mean(1)
+    samp = lambda T: T[np.clip((uvc[:, 1] * T.shape[0]).astype(int), 0, T.shape[0] - 1), np.clip((uvc[:, 0] * T.shape[1]).astype(int), 0, T.shape[1] - 1)]
+    Cf = samp(A); Cf = np.where(Cf <= 0.04045, Cf / 12.92, ((Cf + 0.055) / 1.055) ** 2.4)            # sRGB -> linear
+    key = np.round(P / 2e-5).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); nu = len(first)
+    C = np.zeros((nu, 3)); cnt = np.zeros(nu)
+    for k in range(3): np.add.at(C, inv[I[:, k]], Cf); np.add.at(cnt, inv[I[:, k]], 1)
+    C /= np.maximum(cnt, 1)[:, None]
+    rough = float(samp(M)[:, 1].mean()) if M is not None else 0.8
+    return C.astype(np.float32), inv, first, rough
 
 
 # ------------------------------------------------------------------------------------------------ skeleton fit
@@ -505,9 +538,11 @@ def skin_weights(P, I, F, cls=None, sigma_scale=1.0, smooth_iters=3, log=print):
 
 
 # ------------------------------------------------------------------------------------------------ the skinned GLB
-def write_skinned(path, name, P, N, UV, I, j4, w4, J, src, attach=(), eyes=None, max_texture=0):
+def write_skinned(path, name, P, N, UV, I, j4, w4, J, src, attach=(), eyes=None, max_texture=0, max_other=0, colours=None, roughness=0.8):
     w = GlbWriter()
-    mat = copy_material(w, src, max_texture)
+    if colours is not None:       # vertex colours, no texture, no UVs
+        w.j['materials'] = [{'name': 'chad_vertex_colour', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0.0, 'roughnessFactor': round(float(roughness), 3)}}]; mat = 0; UV = None
+    else: mat = copy_material(w, src, max_texture, max_other)
     # joints: translation only (the rest rule)
     joint_nodes = []
     for i, b in enumerate(BONES):
@@ -521,6 +556,7 @@ def write_skinned(path, name, P, N, UV, I, j4, w4, J, src, attach=(), eyes=None,
     at = {'POSITION': w.acc(P.astype(np.float32), 5126, 'VEC3', 34962, minmax=True)}
     if N is not None: at['NORMAL'] = w.acc(N.astype(np.float32), 5126, 'VEC3', 34962)
     if UV is not None: at['TEXCOORD_0'] = w.acc(UV.astype(np.float32), 5126, 'VEC2', 34962)
+    if colours is not None: at['COLOR_0'] = w.acc(np.concatenate([np.clip(colours, 0, 1), np.ones((len(colours), 1), np.float32)], 1).astype(np.float32), 5126, 'VEC4', 34962)
     at['JOINTS_0'] = w.acc(j4.astype(np.uint8), 5121, 'VEC4', 34962)
     at['WEIGHTS_0'] = w.acc(w4.astype(np.float32), 5126, 'VEC4', 34962)
     prim = {'attributes': at, 'indices': w.acc(I.astype(np.uint32).reshape(-1), 5125, 'SCALAR', 34963), 'mode': 4}
@@ -544,6 +580,25 @@ def write_skinned(path, name, P, N, UV, I, j4, w4, J, src, attach=(), eyes=None,
         an = w.node(name=nm, mesh=len(w.j['meshes']) - 1, translation=[float(-x) for x in J[B[bone]]])
         w.j['nodes'][joint_nodes[B[bone]]].setdefault('children', []).append(an)
     w.save(path)
+
+
+# ------------------------------------------------------------------------------------------------ the visible surface
+def cmd_cull(a):
+    """the source's visible triangles only (chad_visible.py's mask), in the game frame, with the source's own UVs and
+    images untouched: the mesh every tier is made from (the hidden walls are 3/4 of the file)"""
+    src = read_glb(a.src); vis = np.load(a.visible); I = src['I'][vis]
+    P, _ = to_game(src['P'])
+    used = np.unique(I); remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
+    w = GlbWriter(); mat = copy_material(w, src)
+    at = {'POSITION': w.acc(P[used].astype(np.float32), 5126, 'VEC3', 34962, minmax=True)}
+    if src['N'] is not None: at['NORMAL'] = w.acc(src['N'][used], 5126, 'VEC3', 34962)
+    if src['UV'] is not None: at['TEXCOORD_0'] = w.acc(src['UV'][used], 5126, 'VEC2', 34962)
+    prim = {'attributes': at, 'indices': w.acc(remap[I].astype(np.uint32).reshape(-1), 5125, 'SCALAR', 34963), 'mode': 4}
+    if mat is not None: prim['material'] = mat
+    w.j['meshes'].append({'name': 'chad_visible', 'primitives': [prim]})
+    w.j['scenes'][0]['nodes'] = [w.node(name='chad_visible', mesh=0)]; w.save(a.out)
+    A, Bv, C = P[src['I'][:, 0]], P[src['I'][:, 1]], P[src['I'][:, 2]]; area = np.linalg.norm(np.cross(Bv - A, C - A), axis=1) / 2
+    print(json.dumps({'out': a.out, 'triangles': int(len(I)), 'of': int(len(src['I'])), 'vertices': int(len(used)), 'area_m2': round(float(area[vis].sum()), 2), 'of_area_m2': round(float(area.sum()), 2)}))
 
 
 # ------------------------------------------------------------------------------------------------ sunglasses (a fit proxy)
@@ -604,9 +659,18 @@ def cmd_skin(a):
     else: P = src['P'].copy(); assert abs(P[:, 1].min()) < 0.01 and abs(P[:, 1].max() - H_GAME) < 0.02, f'not in the game frame: y {P[:, 1].min():.3f}..{P[:, 1].max():.3f}'
     j4, w4, st = skin_weights(P, src['I'], F, sigma_scale=a.sigma, smooth_iters=a.smooth)
     attach = [tuple(x.split('=', 1)) for x in (a.attach or [])]
-    write_skinned(a.out, a.name, P, src['N'], src['UV'], src['I'], j4, w4, J, src, attach, eyes=F['eyes'], max_texture=a.max_texture)
+    N, I, col, rough = src['N'], src['I'], None, 0.8
+    if a.vertex_colour:
+        # weld the UV-seam twins (one vertex per place: without UVs nothing keeps them apart, and the simplifier needs a closed surface)
+        Cu, inv, first, rough = vertex_colours(src)
+        Nu = np.zeros((len(first), 3), np.float32); np.add.at(Nu, inv, N if N is not None else 0); Nu /= np.linalg.norm(Nu, axis=1, keepdims=True) + 1e-12
+        P, N, col, j4, w4, I = P[first], Nu, Cu, j4[first], w4[first], inv[I].astype(np.uint32)
+        I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+        st['welded_vertices'] = int(len(first)); st['source_mean_roughness'] = round(rough, 3)
+        rough = 0.85        # one matt value: the suit is most of him, and the source's mean (pulled down by glossy hair and shoes) made the wool shine
+    write_skinned(a.out, a.name, P, N, src['UV'], I, j4, w4, J, src, attach, eyes=F['eyes'], max_texture=a.max_texture, max_other=a.max_texture_other, colours=col, roughness=rough)
     dom = np.bincount(j4[np.arange(len(j4)), np.argmax(w4, 1)], minlength=26)
-    st.update(tris=int(len(src['I'])), out=a.out, bytes=os.path.getsize(a.out), dominant={BONES[i]: int(dom[i]) for i in range(26) if dom[i]})
+    st.update(tris=int(len(I)), out=a.out, bytes=os.path.getsize(a.out), dominant={BONES[i]: int(dom[i]) for i in range(26) if dom[i]})
     print(json.dumps(st))
     if a.stats: json.dump(st, open(a.stats, 'w'), indent=1)
 
@@ -617,7 +681,9 @@ if __name__ == '__main__':
     f = sp.add_parser('field'); f.add_argument('--src', required=True); f.add_argument('--work', required=True); f.add_argument('--skeleton-out'); f.add_argument('--visible', help='chad_visible.py mask (.npy)')
     s = sp.add_parser('skin'); s.add_argument('--mesh', required=True); s.add_argument('--frame', choices=['raw', 'game'], required=True); s.add_argument('--work', required=True)
     s.add_argument('--out', required=True); s.add_argument('--name', default='chad_L0'); s.add_argument('--sigma', type=float, default=1.0); s.add_argument('--smooth', type=int, default=3)
-    s.add_argument('--attach', action='append'); s.add_argument('--stats'); s.add_argument('--max-texture', type=int, default=0, help='re-encode larger images as WebP at this size')
+    s.add_argument('--attach', action='append'); s.add_argument('--stats'); s.add_argument('--max-texture', type=int, default=0, help='re-encode larger images as WebP at this size'); s.add_argument('--max-texture-other', type=int, default=0, help='the cap for images other than the base colour')
+    s.add_argument('--vertex-colour', action='store_true', help='no texture: a colour per vertex from the base colour, the UV-seam twins welded')
     g = sp.add_parser('sunglasses'); g.add_argument('--work', required=True); g.add_argument('--out', required=True)
+    c = sp.add_parser('cull'); c.add_argument('--src', required=True); c.add_argument('--visible', required=True); c.add_argument('--out', required=True)
     a = ap.parse_args()
-    {'field': cmd_field, 'skin': cmd_skin, 'sunglasses': cmd_sunglasses}[a.cmd](a)
+    {'field': cmd_field, 'skin': cmd_skin, 'sunglasses': cmd_sunglasses, 'cull': cmd_cull}[a.cmd](a)

@@ -69,20 +69,20 @@ function pick(id: CastId | null, c: GlbChoice): { key: string; url: () => Promis
 const failed = new Set<string>();
 let lastError: string | null = null;
 /** start (or join) the load of a character's GLB for a tier; resolves true when buildCastPerson would now use it.
- *  Never rejects: a failed load is remembered (the code-built person stays) and reported by castGlbReport() */
-export async function preloadCastGlb(o: Pick<PersonOptions, 'name'>, c: GlbChoice, timeoutMs = 20000): Promise<boolean> {
+ *  `waitMs` bounds the wait, not the load: after it this resolves false and the load carries on (a later call, or
+ *  castGlbReady, sees it once it is in). Never rejects: a load that FAILS is remembered (the code-built person stays
+ *  for the rest of the visit) and reported by castGlbReport() */
+export async function preloadCastGlb(o: Pick<PersonOptions, 'name'>, c: GlbChoice, waitMs = Infinity): Promise<boolean> {
   if (!BUILT || !glbCastOn()) return false;
   const want = pick(castOf(o), c);
   if (!want || failed.has(want.key)) return false;
-  try {
-    const rt = await loadRuntime();
-    await Promise.race([rt.glb.loadGlb(want), new Promise<never>((_r, rej) => setTimeout(() => rej(new Error(`timed out after ${timeoutMs} ms`)), timeoutMs))]);
-    return true;
-  } catch (e) {
+  const load = loadRuntime().then((rt) => rt.glb.loadGlb(want)).then(() => true, (e) => {
     failed.add(want.key); lastError = `${want.key}: ${(e as Error)?.message ?? e}`;
     console.warn(`GLB cast: ${lastError}; keeping the code-built character`);
     return false;
-  }
+  });
+  if (!Number.isFinite(waitMs)) return load;
+  return Promise.race([load, new Promise<boolean>((r) => setTimeout(() => r(false), waitMs))]);
 }
 /** the loaded asset a person of these options would be built from, if the flag is on and it is ready */
 export function castGlbReady(o: Pick<PersonOptions, 'name'>, c: GlbChoice): GlbAsset | null {

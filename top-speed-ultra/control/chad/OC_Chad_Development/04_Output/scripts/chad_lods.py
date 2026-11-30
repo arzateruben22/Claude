@@ -1,22 +1,38 @@
-"""OC Chad: static (unrigged) LOD meshes with re-baked textures.
+"""OC Chad: static (unrigged) LOD meshes with re-baked textures.  STATUS: UNFINISHED (parked 2026-11-30).
 
     python3 chad_lods.py -- --src <OC_Chad_Base_V2.glb> --out <dir> [--basecolor <image>] [--only L0,L1,L2]
                             [--work <scratch dir>] [--fast]
 
-Writes <out>/chad_L0.glb, chad_L1.glb, chad_L2.glb and <out>/lod_stats.json (numbers for the README).
+STATUS (what was actually run; see ../lods/README.md for the numbers):
+  WORKS   load + frame transform (s = 1.882837406286188, bbox matches the frame rule).
+  WORKS   weld + visibility cull (128 hemisphere rays per face, any escape keeps it): 293,378 -> 78,947 visible
+          triangles in ~31-39 s on 4 cores; tiny floating parts dropped -> 78,593.
+  WORKS   close_cracks (boundary-vertex weld + small hole fill), region-weighted collapse decimation to an exact
+          triangle count (L1 28,000 and L2 8,000 reached), L2 hair cap (radial height-field shell replacing the
+          hair, which collapse decimation cannot reduce below ~12k).
+  WORKS   xatlas charting, Cycles selected-to-active bakes (emission base colour / metal-rough, AO, tangent normal),
+          sentinel miss count + nearest fill, direct GLB writer (WebP, EXT_texture_webp, one material 'chad').
+          These ran end to end in earlier --fast test runs, but on UV layouts that were later found broken.
+  BROKEN  UV packing. Blender pack_islands left the UVs mostly empty (coverage 0.006 on L1); the current xatlas
+          UV-mesh repack cannot fit the ~1,800 (L2) / ~6,000 (L1) charts into one atlas with an 8 px margin, so
+          unwrap() raises AssertionError at "xatlas packed into N atlases". The last change (padding = half the
+          margin) was never run. Next step: far fewer charts (remaining cracks split charts; hair fragments).
+  NOT RUN L0 at full settings, any full-sample bake, the README numbers per LOD, chad_lod_previews.py.
+No finished LOD file exists. Do not treat output of this script as verified.
+
+Writes <out>/chad_L0.glb, chad_L1.glb, chad_L2.glb and <out>/lod_stats.json.
 The source GLB is only read. --basecolor swaps in a corrected base-colour image (same UV layout as the source's)
 before baking. --fast lowers bake samples (for testing only).
 
 Frame: raw glTF POSITION is scaled uniformly by s = 1.88 / (ymax - ymin) and lifted so min y = 0 (no x/z shift);
 exported with an identity node, +Y up, facing +Z.
 
-Pipeline: weld (1e-6 raw units) -> visibility cull (keep faces whose front side sees outside: 128 hemisphere rays,
-any escape keeps it; this removes the source's hidden inner shells and all the old floating debris) -> drop floating
-parts under 0.5 cm2 -> (L0: the visible surface as is when it is within budget) region-weighted collapse decimation ignoring old UVs (head/hands/pocket square ~2.5x, shoes/jacket front ~1.5x the
-density of the rest) -> xatlas charts, head/hand charts scaled 1.75x, Blender packing with a pixel margin ->
-Cycles selected-to-active bakes from the welded, culled full-res source (base colour and metal/rough as emission, so no
-lighting is baked; tangent normal; AO) -> unbaked pixels filled from the nearest baked pixel -> GLB written directly
-(WebP images, EXT_texture_webp, one material 'chad').
+Pipeline: weld (1e-6 raw units) -> visibility cull (removes the source's hidden inner shells and all the old
+floating debris; the pocket-square part is entirely hidden, the visible pocket square is part of the jacket shell)
+-> drop floating parts under 0.5 cm2 -> close cracks -> L0: visible surface as is (within 60-100k); L1/L2: crack
+weld (2.5 / 4 mm) + vertex-group-weighted collapse decimation ignoring old UVs (L2 also replaces the hair by a
+radial shell) -> xatlas charts, head/hand charts scaled 1.75x, xatlas repack -> Cycles bakes from the culled
+full-res source -> GLB.
 """
 import bpy, bmesh, sys, os, json, time, struct, argparse, hashlib
 import numpy as np
@@ -32,7 +48,7 @@ LODS = {
 WEIGHTS = {'A': 0.25, 'B': 0.6, 'C': 1.0}  # decimate vertex-group weights (lower = kept denser): head/hands/pocket, shoes/jacket front, rest
 CRACK_WELD = 0.0015                       # metres; boundary-vertex weld that closes hairline cracks
 UV_HEADHAND_SCALE = 1.75                  # linear texel-density multiplier for head/hand charts
-UV_MARGIN_PX = 12                         # gap between charts at the base-colour size (>= 8 required)
+UV_MARGIN_PX = 10                         # target gap between charts at the base-colour size (xatlas pads each chart by half; >= 8 required, verified)
 SENTINEL = (1.0, 0.0, 1.0)                # pre-fill colour: pixels still equal to it after a bake were not hit
 
 
@@ -434,13 +450,13 @@ def unwrap(obj, cls, bc_size):
     while True:
         pa = xatlas.Atlas()
         pa.add_uv_mesh(uv.astype(np.float32), ind.astype(np.uint32))
-        po = xatlas.PackOptions(); po.resolution = bc_size; po.padding = UV_MARGIN_PX // 2 + 1
+        po = xatlas.PackOptions(); po.resolution = bc_size; po.padding = (UV_MARGIN_PX + 1) // 2
         po.texels_per_unit = float(np.sqrt(fill * bc_size * bc_size / a_uv))
         po.bilinear = True; po.rotate_charts = True; po.bruteForce = False
         pa.generate(xatlas.ChartOptions(), po)
         if pa.atlas_count == 1 and pa.width <= bc_size and pa.height <= bc_size:
             break
-        log(f'  xatlas: fill {fill:.2f} -> {pa.atlas_count} atlases {pa.width}x{pa.height}; retry smaller')
+        log(f'  xatlas ({nch} charts): fill {fill:.2f} -> {pa.atlas_count} atlases {pa.width}x{pa.height}; retry smaller')
         fill -= 0.04
         assert fill > 0.2
     pvm, pind, puv = pa[0]

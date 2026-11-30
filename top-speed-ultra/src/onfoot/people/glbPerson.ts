@@ -1,6 +1,6 @@
 // A cast member from an authored GLB instead of the builder's distance fields: the same Person interface, so the
 // picker, the venues and the clip layer take either. The design, the bone map and the rest rules are in
-// control/chad/OC_Chad_Development/04_Output/02_Rig_Skinning_Runtime.md.
+// control/chad/OC_Chad_Development/04_Output/05_Rig_Skinning_Runtime.md.
 //
 // The contract a character GLB must meet (checked here; a file that fails is refused and the caller keeps the
 // code-built person):

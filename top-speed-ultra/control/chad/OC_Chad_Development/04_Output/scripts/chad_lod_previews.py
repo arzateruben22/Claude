@@ -1,4 +1,6 @@
-"""Side-by-side preview sheets: source vs chad_L0/L1/L2, identical cameras and neutral lighting.
+"""STATUS: NEVER RUN (no finished LOD files exist yet; parked 2026-11-30).
+
+Side-by-side preview sheets: source vs chad_L0/L1/L2, identical cameras and neutral lighting.
 
     python3 chad_lod_previews.py -- --src <OC_Chad_Base_V2.glb> --lods <dir with chad_L*.glb> --out <previews dir>
                                     [--work <scratch dir>]

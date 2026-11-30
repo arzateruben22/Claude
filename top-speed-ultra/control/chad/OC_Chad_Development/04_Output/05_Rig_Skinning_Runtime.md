@@ -3,23 +3,34 @@
 Fable prompt K. Branch `claude/chad-3d`. The inputs in `01_Source_GLB/` are unchanged (SHA-256 before and after:
 V1 `cb0a51e5…e533`, V2 `d62db806…26e4`). Free tools only; nothing was uploaded anywhere (no Mixamo).
 
+**Status against the owner's decision.** While this ran, the owner decided in another chat to stay with the
+code-built Chad and add sunglasses later (`04_Decision_2026-11-29.md`), after that chat's texture, sunglasses and head
+passes on V2 (`02_Textures_Materials_Sunglasses.md`, `03_Head_Hair.md`) did not reach the reference's face. This
+document agrees with that decision (section 5) and nothing here changes the game's Chad: the GLB path is off by
+default and the code-built Chad is both default and fallback. What stays useful whatever happens to the GLB Chad:
+the shared loader (the hypercar's GLB needs it), the finding in section 1 (the hypercar's TRELLIS mesh should be
+checked for the same thing), and a rig-and-skin tool that takes any future character mesh in under a minute.
+
 What exists now, and how each was checked:
 
 | Piece | State | Checked by |
 | --- | --- | --- |
 | A 26-bone skeleton fitted to V2, same bones and rest rule as the people builder | built | `rig/chad_skeleton.json`; the runtime refuses a file that breaks the rule |
 | Skin weights for the fused mesh (a geodesic voxel binding with six clothing rules) | built | test-pose renders in the game's own runtime (`rig/previews/`) |
-| Skinned, meshopt-packed tier files (Ultra / HD / Low) | built (see "Tier files") | `export/export.json`, the suite's `onfoot` group |
+| Skinned, meshopt-packed tier files (Ultra / HD / Low) | built from V2's visible surface with V2's **original** texture (section 4, "Tier files") | `rig/export.json`, the suite's `onfoot` group |
+| Baked LODs with new UVs and normal maps (`scripts/chad_lods.py`) | **not finished** (`lods/README.md`) | — |
 | One GLB loader shared with Fable prompt H, a GLB person behind a flag, code-built Chad as default and fallback | built | `npm test -- --only=boot,onfoot,phone` (results in `PROJECT_OC_PROGRESS.md`) |
-| Sunglasses as a separate mesh on the head bone | the attachment path works; only a box proxy exists | `rig/previews/sunglasses_proxy.jpg` |
+| Sunglasses as a separate mesh on the head bone | the attachment path works, proven with a box proxy; the other chat's modelled frames (P4) have not been exported through it | `rig/previews/sunglasses_proxy.jpg` |
 | Facial likeness | **not achieved** (see "Likeness") | `rig/previews/likeness.jpg` |
 
 ## 1. A finding the audit missed: V2 is a stack of nested shells
 
 Measured, not assumed (`scripts/chad_visible.py`, exact ray casts against the mesh):
 
-- Only **65,996 of V2's 293,386 triangles (22.5 %)** can be seen from outside with backface culling on. The visible
-  surface is 2.95 m² of the file's 9.7 m².
+- Only **77,510 of V2's 293,386 triangles (26.4 %)** can be seen from outside with backface culling on (128 rays a
+  face; 32 rays keep 65,996 and leave pinholes in the curls). The visible surface is 3.15 m² of the file's 9.7 m².
+- All 100 floating parts of the welded file are hidden, the "pocket square" part included: the white square the
+  player sees is texture on the jacket's outer wall (found by the LOD pass, `lods/README.md`).
 - On a ray through the left sleeve the layers are: the black outer wall, a black wall facing inward 2–3 mm under it,
   then a skin-coloured shell (facing out, then in) 4–10 mm deeper. About half the faces of any patch face inward.
 - About 40 % of the 4K atlas is skin-coloured fill that belongs to those hidden walls.
@@ -28,6 +39,8 @@ Consequences:
 
 - The triangle budgets apply to the visible surface. **Ultra needs no decimation at all**: the visible surface is
   already inside 60–100k.
+- The visible surface is a patchwork (about 23,000 open edges, most of them in the hair) on an atlas of thousands of
+  tiny charts. That is what broke both attempts at textured lower tiers (section 4).
 - Any tool that samples the texture per vertex reads fill colour a third of the time. The rig tool classifies skin,
   cloth and gloss from visible triangles only.
 - The audit's "101 parts, 5,055 open edges" describes the whole stack, not the surface the player sees.
@@ -42,19 +55,19 @@ Consequences:
 | # | Bone | Parent | Joint (m, game frame) | How it was placed on V2 |
 | --- | --- | --- | --- | --- |
 | 0 | root | — | 0, 0, 0 | the ground between the feet |
-| 1 | hips | root | 0, 0.982, −0.031 | 2 cm above the hip joints |
-| 2 | spine | hips | 0, 1.134, −0.045 | 26.5 % of hips→neck (the builder's own proportion) |
-| 3 | chest | spine | 0, 1.317, −0.051 | 58.2 % of hips→neck |
+| 1 | hips | root | 0, 0.991, −0.031 | 2 cm above the hip joints |
+| 2 | spine | hips | 0, 1.141, −0.045 | 26.5 % of hips→neck (the builder's own proportion) |
+| 3 | chest | spine | 0, 1.321, −0.051 | 58.2 % of hips→neck |
 | 4 | neck | chest | 0, 1.558, −0.056 | 3 cm above the shoulder's top surface, at the neck column's centre |
 | 5 | head | neck | 0, 1.666, −0.042 | 6.2 cm above the measured chin (1.604), as the builder sets it |
 | 6 / 12 | clavL / clavR | chest | ±0.024, 1.493, −0.021 | beside the sternum, 1.5 cm above the shoulder joint |
 | 7 / 13 | armL / armR | clav | ±0.221, 1.478, −0.071 | 6.5 cm inside the jacket's outer shoulder point, 5 cm under its top |
-| 8 / 14 | foreL / foreR | arm | ±0.276, 1.188, −0.076 | 54 % of shoulder→wrist, on the sleeve's centre line (the bend in z is there) |
-| 9 / 15 | handL / handR | fore | ±0.318, 0.942, −0.009 | 2 cm below where the skin goes into the cuff |
-| 10 / 16 | fingL / fingR | hand | ±0.330, 0.852, 0.013 | half way to the fingertips, the four knuckles' middle |
-| 11 / 17 | thumbL / thumbR | hand | ±0.314, 0.907, 0.025 | 3.5 cm down and 3.4 cm forward of the wrist |
-| 18 / 22 | thighL / thighR | hips | ±0.092, 0.962, −0.026 | level with the wrist of the hanging arm + 2 cm; 4.9 % of the height off centre |
-| 19 / 23 | shinL / shinR | thigh | ±0.136, 0.531, −0.043 | half way hip→ankle, on the trouser leg's centre line (the knee is hidden) |
+| 8 / 14 | foreL / foreR | arm | ±0.273, 1.193, −0.076 | 54 % of shoulder→wrist, on the sleeve's centre line (the bend in z is there) |
+| 9 / 15 | handL / handR | fore | ±0.317, 0.951, −0.011 | 2 cm below where the skin goes into the cuff |
+| 10 / 16 | fingL / fingR | hand | ±0.324, 0.857, 0.013 | half way to the fingertips, the four knuckles' middle |
+| 11 / 17 | thumbL / thumbR | hand | ±0.313, 0.916, 0.023 | 3.5 cm down and 3.4 cm forward of the wrist |
+| 18 / 22 | thighL / thighR | hips | ±0.092, 0.971, −0.026 | level with the wrist of the hanging arm + 2 cm; 4.9 % of the height off centre |
+| 19 / 23 | shinL / shinR | thigh | ±0.136, 0.535, −0.042 | half way hip→ankle, on the trouser leg's centre line (the knee is hidden) |
 | 20 / 24 | footL / footR | shin | ±0.159, 0.100, −0.063 | 5.3 % of the height, on the leg's centre line |
 | 21 / 25 | toeL / toeR | foot | ±0.164, 0.035, 0.072 | the ball: 42 % of the shoe's length ahead of the heel |
 
@@ -69,8 +82,8 @@ re-measures everything from the mesh and prints the landmarks it used; `rig/chad
    A bone's local axes are then the body's axes in the rest pose, which is exactly what the builder's clips assume
    (they are rotations about +x left, +y up, +z forward). This is why the tool writes the GLB itself: Blender's glTF
    exporter gives every bone its own rest rotation.
-3. **The rest pose is the mesh's own pose.** V2 stands with the arms **10.7° out** from hanging and the legs **5.8°**
-   apart; the builder's own rest is 42°. The pose is not baked to 42° because that would bend a fused suit 31° at the
+3. **The rest pose is the mesh's own pose.** V2 stands with the arms **10.3° out** from hanging and the legs **5.7°**
+   apart; the builder's own rest is 42°. The pose is not baked to 42° because that would bend a fused suit 32° at the
    shoulder before the first frame. Instead the runtime measures the rest angles from the skeleton and hands them to
    the builder's `Animator`, whose poses are written relative to `rig.armAngle` and `rig.legAngle`. For Chad that is
    lucky: the builder's idle holds the arms 8.5° out, 2° from his rest, so the everyday poses barely deform him.
@@ -102,8 +115,8 @@ re-measures everything from the mesh and prints the landmarks it used; `rig/chad
    to the trunk and not to the arm hanging 4 cm from it. A voxel goes to the bone whose lines are nearest **through
    the solid** (a geodesic distance), never across a gap.
 3. **Six rules a fused clothed surface needs**, from the visible triangles' colour and roughness:
-   - R1 everything above the jaw plane is the head, rigid (face, eyewear, ears, hair): 46,000 of the 70,805 visible
-     vertices. The plane is 3 cm higher at the nape than at the chin.
+   - R1 everything above the jaw plane is the head, rigid (face, eyewear, ears, hair): 56,746 of the 84,638 visible
+     vertices (two thirds of what the player sees of him is hair). The plane is 3 cm higher at the nape than at the chin.
    - R2 cloth at the neck (shirt collar, lapel tops) goes to the chest, never the neck; nape hair stays with the head.
    - R3 matt cloth over the shoe is the trouser hem and goes to the shin; the glossy shoe is the foot.
    - R4 the cuffs are the forearm's, not the hand's.
@@ -115,7 +128,7 @@ re-measures everything from the mesh and prints the landmarks it used; `rig/chad
    own `exp(−(d/σ)²)` with the builder's own σ per bone (`body.ts` `sigma`, scaled to 1.88 m: 2.6 cm default, 3.7 cm
    upper arm and clavicle, 3.5 cm thigh / hips / spine, 1.1 cm hand, 0.8 cm fingers, 1.5 cm foot), so he bends like
    the code-built people do. Then three smoothing passes over the welded mesh, the head re-pinned, the four largest
-   kept and normalised (1.44 influences a vertex on average).
+   kept and normalised (1.42 influences a vertex on average).
 5. **Every tier is skinned from the same field**, so the levels of detail deform alike and a new LOD mesh needs no
    rig work: `chad_rig.py skin --mesh <lod.glb>`.
 
@@ -126,7 +139,7 @@ blend skinning, the same code path the player sees), not Blender.
 
 | Region | What the renders show | Fix | Class |
 | --- | --- | --- | --- |
-| Shoulders | Clean at rest, idle, walk, talk, drive and at the 42° A-pose. At T (79° above rest) the armpit is a sharp wedge and the sleeve head kinks; at the cheer's 150° the sleeve thins by the shoulder. R6 removed the bat-wing web the first pass had. | Short term: keep GLB Chad to clips whose upper arms stay under about 60° (idle, walk, talk, sit, drive, drink, clap are fine; cheer, arm-pump and groan degrade). Proper: two corrective shapes per shoulder (arm at 90° and 150°) driven by the arm's elevation, **or** an A-pose base. A clean armhole needs **manual retopology**. | corrective shapes (Opus can script the driver; the shapes are a sculpt) / manual |
+| Shoulders | Clean at rest, idle, walk, talk, drive and at the 42° A-pose. At T (80° above rest) the armpit is a sharp wedge and the sleeve head kinks; at the cheer's 150° the sleeve thins by the shoulder. R6 removed the bat-wing web the first pass had. | Short term: keep GLB Chad to clips whose upper arms stay under about 60° (idle, walk, talk, sit, drive, drink, clap are fine; cheer, arm-pump and groan degrade). Proper: two corrective shapes per shoulder (arm at 90° and 150°) driven by the arm's elevation, **or** an A-pose base. A clean armhole needs **manual retopology**. | corrective shapes (Opus can script the driver; the shapes are a sculpt) / manual |
 | Elbows | Smooth to the talk pose's ~75° and the drive pose; the cuff and shirt cuff follow the forearm. Not tested past 90° (groan is 142°). | None for the current clips. Past 110° expect a pinch: one corrective shape per elbow, or a half-angle helper joint. | later |
 | Fingers | The four fingers move as one block and the thumb on its own, which is all the builder's 26 bones have. Relaxed hands read well; on the wheel they stay open, not gripping. | A grip needs finger bones (a rig extension for every character, not Chad's alone) or one "grip" shape per hand. | later |
 | Hips | Walk is clean from the side and back; the trouser tops follow the thighs, the seat stays with the hips. | None. | — |
@@ -164,7 +177,30 @@ Fallback: the code-built Chad is built first in every case. The GLB replaces him
 skeleton passed the rest rules, and (in the picker) its textures and shaders are warm. A missing file, a failed decode,
 a 20 s timeout or a broken rig leaves the code-built Chad in place and records the reason in `castGlbReport()`.
 
-### Tiers, levels of detail and the phone's memory
+### Tier files (what is in `src/onfoot/assets/cast/chad/` today; `rig/export.json`)
+
+| Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
+| --- | --- | --- | --- | --- | --- |
+| Ultra | `chad_L0.glb` | 77,508 (the whole visible surface, undecimated) | V2's own textures: base colour 4096², metal-roughness 2048² | 7.92 MB | 2.8 MB geometry + 106.7 MB textures |
+| HD | `chad_L1.glb` | 27,874 | **vertex colours, no texture** | 167 KB | 0.5 MB |
+| Low | `chad_L2.glb` | 7,648 | **vertex colours, no texture** | 46 KB | 0.1 MB |
+
+- All three are skinned from the same field, meshopt-compressed and quantised by gltfpack (`-cc -kn -ke`).
+- **Why HD and Low have no texture.** Two textured routes were tried and rejected on renders
+  (`rig/previews/tiers_textured_rejected.jpg`): gltfpack's simplifier on the source atlas smears the face at 31k and
+  shreds everything at 8k, because the atlas is thousands of tiny charts; and the baked-LOD route (new UVs, a normal
+  map) stopped at UV packing for the same reason (`lods/README.md`). A colour per vertex, taken from the texture and
+  welded across the seams, survives any simplification. It costs the lapel, button and lens edges their sharpness
+  (`rig/previews/tiers.jpg`) and uses one matt roughness for everything. Good enough to prove the path and for a
+  phone; a shipped HD tier wants the baked LOD.
+- V2's texture is untouched in all three: the trouser blotches, grey skin and glossy hair are still there (the other
+  chat's corrected texture, P3 to P5, was built on the whole 293k stack and has not been through this pipeline).
+- Loading, on this machine through the dev server: Ultra 54 ms to fetch and 376 ms to parse; HD and Low 8 ms each.
+  The parse is partly on the main thread; it runs while the code-built Chad is on screen.
+- Page weight: the default single-file page is 6.02 MB with or without this work. The GLB build (`dist-glb/`) with
+  HD and Low folded in is 6.42 MB (+0.39 MB, most of it the loader). Ultra is never folded in by default.
+
+### Tiers, levels of detail and the phone's memory (the design; the numbers above are today's files)
 
 | Page quality | Desktop | Phone | GPU cost of the textures (RGBA8 with mips) |
 | --- | --- | --- | --- |
@@ -175,8 +211,9 @@ a 20 s timeout or a broken rig leaves the code-built Chad in place and records t
 - The phone cap is the game's own (`PHONE_CAP.texture` 1024 in `src/game/render/budget.ts`). **A phone never gets
   the Ultra file**: a 4096 base colour alone is 89.5 MB against a 350 MB page budget that Ultra's world already
   fills to about 300.
-- Budget for one GLB character on a phone: **20 MB of GPU memory** (three 1024 textures are 16.8 MB, plus geometry).
-  The suite checks it.
+- Budget for one GLB character on a phone: **20 MB of GPU memory** (three 1024 textures would be 16.8 MB, plus
+  geometry). The suite checks it. Today's vertex-coloured HD file takes 0.5 MB; the cap itself was measured on an
+  earlier textured HD file (2048² shrunk to 1024² at load: 21.3 MB down to 10.7).
 - Distance LOD: one character GLB is on screen at a time (the player; pack characters never join the crowd), so each
   tier file carries one mesh. `setLod(0|1|2)` keeps the interface: levels 1 and 2 are groups holding a mesh named
   `lod1` / `lod2`, because both venues find the avatar's hidden shadow caster by that name. A file with `_L1` / `_L2`
@@ -191,7 +228,8 @@ a 20 s timeout or a broken rig leaves the code-built Chad in place and records t
 `chad_rig.py skin --attach head=<file.glb>` parents a static mesh to a joint; the runtime keeps anything parented to a
 bone and reports it (`attachments: ['acc_sunglasses']`). Proven with a 60-triangle box proxy that follows the head
 through the look pose. **The proxy is not in the shipped tier files**: it is uglier than the baked glasses. The
-modelled acetate frames are on the Opus queue; the fit box measured on V2 is in `rig/chad_skeleton.json`
+other chat modelled chunky acetate frames as their own object (P4, `scripts/chad_glasses.py`); exporting those as the
+attachment is on the handoff's parked list. The fit box measured on V2 is in `rig/chad_skeleton.json`
 (`landmarks.eyewear`, approximate: the hair overlaps the brow line).
 
 ### Not verified here
@@ -199,6 +237,11 @@ modelled acetate frames are on the Opus queue; the fit box measured on V2 is in 
 - The published artifact host. Two things can be refused there: WebAssembly (the meshopt decoder) and loading the
   GLB's embedded images through blob addresses. Either way the page falls back to the code-built Chad (the suite
   simulates the first). It needs one look on the owner's test link.
+- The sports bar with the flag on. Its avatar code calls the same factory as Lot 57's and typechecks, but only the
+  picker and Lot 57 were run.
+- "No hitch" is a design, not a measurement: textures are uploaded one a frame and shaders compiled before the swap,
+  but software rendering here says nothing about a phone, and where the driver has no parallel shader compile the
+  compile is one long frame (hidden behind the code-built Chad, who is still on screen).
 - A real phone. Every number is from headless Chromium with software rendering.
 
 ## 5. Likeness (honest)
@@ -215,7 +258,9 @@ double-breasted suit", which is a match of outfit and silhouette, not of a perso
   with a nostril artefact; the jaw is squarer and the chin less forward in profile; no ear studs; the hair is glossy
   black vinyl where the reference is matt dark brown with lighter curls.
 - What scripting can reach: skin tone, hair colour and roughness, the trouser blotches, ear studs, a few millimetres
-  of jaw and chin in profile.
+  of jaw and chin in profile. The other chat did exactly these on V2 (P3 to P5, with a jaw, chin and nose pass and
+  268 added ringlets); the owner's verdict on the result was that the jawline and facial structure still did not
+  look like the photo. That is the limit of scripting on this head, shown twice.
 - What scripting cannot reach: eyes and brows, the nose and lips, skin detail, hair that reads as curls. That is a
   **manual sculpt and texture paint, or a new head generated from the no-glasses references and grafted at the
   collar**. Until then this is a fixed-eyewear stand-in and should be labelled as one.
@@ -226,12 +271,13 @@ double-breasted suit", which is a match of outfit and silhouette, not of a perso
 
 ```
 cd control/chad/OC_Chad_Development/04_Output/scripts
-python3 chad_visible.py ../../01_Source_GLB/OC_Chad_Base_V2.glb $W/v2_visible.npy          # 60 s
+W=<a scratch folder>                                                                       # the field cache, 60 MB
+python3 chad_visible.py ../../01_Source_GLB/OC_Chad_Base_V2.glb $W/v2_visible.npy 128      # 4 minutes
 python3 chad_rig.py field --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/v2_visible.npy --work $W --skeleton-out ../rig/chad_skeleton.json
-python3 chad_lods.py -- --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --out ../lods        # the baked LODs (Blender)
-bash chad_export.sh $W ../lods/chad_L0.glb ../lods/chad_L1.glb ../lods/chad_L2.glb         # skin, pack, copy into the game
+python3 chad_rig.py cull --src ../../01_Source_GLB/OC_Chad_Base_V2.glb --visible $W/v2_visible.npy --out $W/chad_visible.glb
+bash chad_export.sh $W $W/chad_visible.glb $W/chad_visible.glb $W/chad_visible.glb game "1 0.361 0.103a"   # skin, pack, copy into the game
 cd ../../../../.. && npm run build && npm run build:glb && npm test -- --only=boot,onfoot,phone
-node tests/chad-glb-shoot.mjs --tier=ultra --close=1 --views=front,three,side,back,head,headThree,headSide
+node tests/chad-glb-shoot.mjs --tier=ultra --close=1 --poses=rest,T,A,idle,walk,walk2,sit,talk,drive,cheer,look --views=front,three,side,back,head,headThree,headSide
 python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/out/chad-glb control/chad/OC_Chad_Development/04_Output/rig/previews
 ```
 
@@ -241,6 +287,8 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
 - No facial animation on a GLB person (no morphs).
 - Arm raises past about 60°, the seated front skirt, a gripping hand: corrective shapes or retopology.
 - The visible inner linings (hem underside, cuffs) are skin-coloured in the texture.
-- The trouser blotches, hair gloss and skin tone are untouched (texture fixes are queued).
+- The trouser blotches, hair gloss and skin tone are untouched in the game's tier files (the other chat fixed them on
+  the full V2 stack; that texture has not been through the tier pipeline).
+- The HD and Low tiers are vertex-coloured stand-ins; the baked LODs are unfinished.
 - A small nub on the left shoe's toe (in the source).
 - The artifact host and a real phone are untested.

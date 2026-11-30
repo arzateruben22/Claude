@@ -129,7 +129,13 @@ async function load(req: GlbRequest): Promise<GlbAsset> {
   const scene = gltf.scene as THREE.Group;
   const textures: GlbAsset['textures'] = [];
   let textureBytes = 0;
+  // (one image can sit behind several Texture objects: the loader clones a texture per use when it carries a UV
+  // transform, and a metallic-roughness image is used twice. three uploads one GPU texture per image, so the cap and
+  // the cost are per image)
+  const images = new Set<unknown>();
   for (const t of texturesOf(scene)) {
+    if (images.has(t.source)) continue;
+    images.add(t.source);
     const from = await capTexture(t, req.maxTexture ?? Infinity);
     const img = t.image as Sized;
     textures.push({ name: t.name || '(unnamed)', width: img.width, height: img.height, from });

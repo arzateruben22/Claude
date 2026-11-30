@@ -231,7 +231,7 @@ async function main() {
     p.setLod(0); p.setLod(1);
     lod0Ready = true; avatarKey = -1;
   };
-  if (glbFor(quality)) await preloadCastGlb(personOpts, glbFor(quality)!, 12000);
+  if (glbFor(quality)) await preloadCastGlb(personOpts, glbFor(quality)!, 8000);     // (a bounded wait behind the loading screen; a slower file swaps in later)
   buildAvatar(quality);
   await stage();
   if (wantsLod0(quality)) buildLod0();
@@ -239,6 +239,7 @@ async function main() {
   player.eye = eyeHeight(personOpts);
   player.reducedMotion = reduced;
   player.person = person;
+  glbLater(quality);     // (the GLB cast, if its file was not in by the bounded wait above: swap when it arrives)
   // start in the lot by your car's door, looking at the gate (or where the URL says)
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toLocal(startAt[0], startAt[1]); player.place(lx, lz); }

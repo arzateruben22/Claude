@@ -6,6 +6,9 @@ shell under the clothes). A face is kept if any of N rays cast from just above i
 normal, escapes without a hit. Needs Blender's mathutils (the `bpy` wheel). The input is only read.
 
   python3 chad_visible.py <source.glb> <out.npy> [rays=32]     -> a bool per triangle (file order), True = visible
+
+Use 128 rays for the mesh that ships: with 32, curls and collar crevices that only a narrow cone of directions can see
+are dropped and leave pinholes.
 """
 import sys, json, struct, time
 import numpy as np

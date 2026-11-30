@@ -1,5 +1,0 @@
-[
-{"tier": "ultra", "file": "chad_L0.glb", "bytes": 8526252, "triangles": 65994, "source_triangles": 65996, "draws": 1, "geometry_bytes": 739352, "image_bytes": 7780444, "skin": {"vertices": 70805, "off_field": 0, "rigid_head": 46000, "max_influences": 4, "mean_influences": 1.44}},
-{"tier": "hd", "file": "chad_L1.glb", "bytes": 2186084, "triangles": 27714, "source_triangles": 65996, "draws": 1, "geometry_bytes": 400466, "image_bytes": 1779158, "skin": {"vertices": 70805, "off_field": 0, "rigid_head": 46000, "max_influences": 4, "mean_influences": 1.44}},
-{"tier": "low", "file": "chad_L2.glb", "bytes": 1109668, "triangles": 23808, "source_triangles": 65996, "draws": 1, "geometry_bytes": 361518, "image_bytes": 741698, "skin": {"vertices": 70805, "off_field": 0, "rigid_head": 46000, "max_influences": 4, "mean_influences": 1.44}}
-]

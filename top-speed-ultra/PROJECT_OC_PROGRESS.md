@@ -4,6 +4,66 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: OC Chad as a GLB character: skeleton, skin weights, a shared GLB loader, behind a flag (Fable prompt K)
+
+Branch `claude/chad-3d`, not published; the default build is unchanged in behaviour and carries none of this. **Read
+with the owner's decision of 2026-11-29** (`control/chad/OC_Chad_Development/04_Output/04_Decision_2026-11-29.md`),
+made in another chat while this ran: stay with the code-built Chad, sunglasses later. This work agrees with it (no
+likeness is claimed, below) and leaves the code-built Chad as the default and the fallback; the GLB Chad is a parked
+preview. The design, the bone map, the rest rules, the deformation review and the budgets are in
+`04_Output/05_Rig_Skinning_Runtime.md`. Free tools only (numpy, scipy, Pillow, Blender's Python wheel, gltfpack);
+nothing was uploaded (no Mixamo). The input GLBs are unchanged (SHA-256 checked: V2 `d62db806…26e4`).
+
+- **Found: V2 is nested thin shells, not one surface.** Exact ray casts (`scripts/chad_visible.py`, 128 rays a face):
+  77,510 of 293,386 triangles (26.4 %) are visible from outside, 3.15 of 9.7 m². Under the black suit wall there is an
+  inward-facing twin 2-3 mm down and a skin-coloured shell under that; 40 % of the 4K atlas is fill on hidden walls.
+  The audit's part and open-edge counts describe the whole stack. The hypercar's TRELLIS mesh should be checked the
+  same way before Fable prompt H budgets it (handoff).
+- **Skeleton.** The people builder's own 26 bones, by name, with its parents and its rest rule (every joint a
+  translation only, in the builder's frame), fitted to V2 by measurement (`scripts/chad_rig.py field`,
+  `rig/chad_skeleton.json`). V2 rests with the arms 10.3 degrees out and the legs 5.7; the pose is not baked to the
+  builder's 42. The runtime measures the rest angles from the skeleton and gives them to the builder's `Animator`, so
+  idle, talk, walk, sit, laugh, turn and the head aim drive the GLB with no retarget, and the bar's `ClipLayer` does
+  too (it finds bones by name). New clip `drive` (hands at nine and three, over `sit`), for the code-built people as
+  well.
+- **Skin weights** for the fused suit, shirt, skin and hair: a geodesic voxel binding at 6 mm (distance through the
+  solid, never across the 38 mm arm gap or the leg gap), the builder's own falloff per bone, and six rules from the
+  visible triangles' colour and roughness (rigid head above the jaw plane, collar to the chest, trouser hem to the
+  shin, cuffs to the forearm, front skirt to the thighs, the armhole). 25 s for the field, 5 s a mesh; every tier is
+  skinned from the same field.
+- **Deformation, read from renders made by the game's own runtime** (`rig/previews/poses_vs_reference.jpg`,
+  `joints.jpg`): rest, idle, walk, talk, sit and drive hold up; the 42-degree A-pose is clean; lapels, pocket square
+  and buttons stay put. Poor: arm raises past about 60 degrees (a wedge at the armpit at T, the sleeve head thinning
+  at the cheer's 150), the seated front skirt (the fused front panels stretch into an apron between the thighs), the
+  neck at the aim's 75-degree limit. Fingers move as one block (all the builder's rig has). Fixes are specified per
+  region (corrective shapes, weight smoothing, or manual retopology, each flagged); none of the manual ones was done.
+- **Runtime.** `src/assets3d/glb.ts`: one loader for the game (GLTFLoader + meshopt; cache, texture caps, GPU-cost
+  accounting, warm-up), which Fable prompt H's hypercar GLB should use. `src/onfoot/people/glbPerson.ts`: a `Person`
+  from a character GLB, refusing a file that breaks the rest rule. `src/onfoot/castGlb.ts`: the flag (build switch
+  `VITE_GLB_CAST=1` via `npm run build:glb`, plus `?glb=1` or `tsu.glbCast`), the tier choice and
+  `buildCastPerson()`, which the picker's turntable and both venues' avatars now call. Off by default: the default
+  page has no GLB byte and no loader code. The sunglasses-on-the-head-bone path works (`--attach head=`), proven with
+  a 60-triangle box proxy that is not shipped.
+- **Fixed on the way:** `scripts/single-file.mjs` could not fold a chunk that starts with Vite's dependency list
+  (`const __vite__mapDeps=...` ahead of its imports): a syntax error that stopped every on-demand chunk of the GLB
+  build. The list is now emptied (all CSS is already in the page).
+- **Tier files** (`src/onfoot/assets/cast/chad/`, `rig/export.json`): Ultra 77,508 triangles with V2's texture (7.92 MB;
+  2.8 + 106.7 MB on the GPU, desktop only); HD 27,874 and Low 7,648 triangles, **vertex-coloured, no texture** (167
+  and 46 KB; 0.5 and 0.1 MB on the GPU). Textured lower tiers were tried twice and rejected on renders
+  (`rig/previews/tiers_textured_rejected.jpg`; the baked-LOD script stopped at UV packing, `lods/README.md`). All
+  three still show V2's blotched trousers, grey skin and glossy hair: the other chat's corrected texture has not been
+  through this pipeline.
+- **Likeness: not achieved, and not claimed** (`rig/previews/likeness.jpg`). The GLB matches the reference's outfit,
+  build and hair outline. It has no eyes or brows (baked glasses), a smooth grey face, a blunter nose, shapeless lips
+  and a squarer jaw. Scripting reaches colour, studs and millimetres of jaw; the face needs a manual sculpt or a new
+  head. The owner reached the same verdict on the other chat's scripted head passes.
+
+SUITE_RESULTS_PLACEHOLDER
+
+Not verified: a real phone; the artifact host (WebAssembly or blob images may be refused there; the page then falls
+back to the code-built Chad, which the suite simulates); the sports bar with the flag on (typechecked, not run);
+frame-time hitches (software rendering says nothing about them).
+
 ## 2026-11-24: Ultra fits a phone's graphics memory (owner, iPhone, v32: a mid-drive switch to Ultra "just keeps loading and refreshing")
 
 Branch `claude/ultra-ios-crash` on v32 (5df1a74), not pushed, not published (the live link is on v31 meanwhile). Cause, as

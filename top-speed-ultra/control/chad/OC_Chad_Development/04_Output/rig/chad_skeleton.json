@@ -68,17 +68,17 @@
   ],
   "hips": [
    0.0,
-   0.98168,
+   0.99087,
    -0.03073
   ],
   "spine": [
    0.0,
-   1.13439,
+   1.14114,
    -0.04533
   ],
   "chest": [
    0.0,
-   1.31706,
+   1.3209,
    -0.05122
   ],
   "neck": [
@@ -102,24 +102,24 @@
    -0.07063
   ],
   "foreL": [
-   0.27596,
-   1.18836,
+   0.27301,
+   1.19332,
    -0.07591
   ],
   "handL": [
-   0.31756,
-   0.94168,
-   -0.00936
+   0.31749,
+   0.95087,
+   -0.01077
   ],
   "fingL": [
-   0.32966,
-   0.85247,
-   0.01279
+   0.32364,
+   0.85706,
+   0.01258
   ],
   "thumbL": [
-   0.31356,
-   0.90668,
-   0.02464
+   0.31349,
+   0.91587,
+   0.02323
   ],
   "clavR": [
    -0.024,
@@ -132,34 +132,34 @@
    -0.07063
   ],
   "foreR": [
-   -0.27596,
-   1.18836,
+   -0.27301,
+   1.19332,
    -0.07591
   ],
   "handR": [
-   -0.31756,
-   0.94168,
-   -0.00936
+   -0.31749,
+   0.95087,
+   -0.01077
   ],
   "fingR": [
-   -0.32966,
-   0.85247,
-   0.01279
+   -0.32364,
+   0.85706,
+   0.01258
   ],
   "thumbR": [
-   -0.31356,
-   0.90668,
-   0.02464
+   -0.31349,
+   0.91587,
+   0.02323
   ],
   "thighL": [
    0.09212,
-   0.96168,
+   0.97087,
    -0.02573
   ],
   "shinL": [
-   0.13572,
-   0.53066,
-   -0.04324
+   0.13563,
+   0.53525,
+   -0.04164
   ],
   "footL": [
    0.15862,
@@ -173,13 +173,13 @@
   ],
   "thighR": [
    -0.09212,
-   0.96168,
+   0.97087,
    -0.02573
   ],
   "shinR": [
-   -0.13572,
-   0.53066,
-   -0.04324
+   -0.13563,
+   0.53525,
+   -0.04164
   ],
   "footR": [
    -0.15862,
@@ -195,7 +195,7 @@
  "tails": {
   "head": [
    0.0,
-   1.83761,
+   1.83756,
    -0.0218
   ],
   "fingL": [
@@ -230,14 +230,14 @@
   ]
  },
  "rest": {
-  "armAngleDeg": 10.73,
-  "legAngleDeg": 5.78,
+  "armAngleDeg": 10.34,
+  "legAngleDeg": 5.7,
   "rule": "joint nodes carry a translation only (identity rotation, unit scale)"
  },
  "landmarks": {
   "armpit_y": 1.25,
   "crotch_y": 0.8,
-  "wrist_y": 0.942,
+  "wrist_y": 0.951,
   "fingertip_y": 0.763,
   "shoulder_out_x": 0.286,
   "shoulder_top_y": 1.528,
@@ -247,49 +247,49 @@
   "neck_centre_z": -0.052,
   "eyewear": {
    "centre_y": 1.7291,
-   "front_z": 0.0974,
-   "half_width": 0.0827,
+   "front_z": 0.0973,
+   "half_width": 0.0828,
    "lens_height": 0.0678
   }
  },
  "field": {
   "regions": {
-   "hips": 81382,
-   "spine": 66858,
-   "chest": 85758,
-   "neck": 5815,
+   "hips": 79099,
+   "spine": 66111,
+   "chest": 84016,
+   "neck": 5810,
    "head": 39133,
    "clavL": 4022,
-   "armL": 23239,
-   "foreL": 12193,
-   "handL": 1276,
-   "fingL": 938,
-   "thumbL": 1498,
+   "armL": 22934,
+   "foreL": 12267,
+   "handL": 1482,
+   "fingL": 936,
+   "thumbL": 1524,
    "clavR": 4048,
-   "armR": 22918,
-   "foreR": 12372,
-   "handR": 1242,
-   "fingR": 1061,
-   "thumbR": 1445,
-   "thighL": 70628,
-   "shinL": 33781,
-   "footL": 9299,
+   "armR": 22987,
+   "foreR": 12116,
+   "handR": 1371,
+   "fingR": 1068,
+   "thumbR": 1519,
+   "thighL": 72386,
+   "shinL": 34388,
+   "footL": 9273,
    "toeL": 2581,
-   "thighR": 70526,
-   "shinR": 33823,
-   "footR": 9328,
+   "thighR": 72360,
+   "shinR": 34431,
+   "footR": 9302,
    "toeR": 2568
   },
   "rules": {
    "R1 head above the jaw plane": 4769,
    "R2 nape hair to the head": 1,
-   "R2 collar (cloth at the neck) to the chest": 246,
-   "R3 trouser hem L to the shin": 209,
-   "R4 cuff L to the forearm": 135,
-   "R3 trouser hem R to the shin": 201,
-   "R4 cuff R to the forearm": 158,
-   "R5 front skirt L to the thigh": 3106,
-   "R5 front skirt R to the thigh": 3097
+   "R2 collar (cloth at the neck) to the chest": 251,
+   "R3 trouser hem L to the shin": 235,
+   "R4 cuff L to the forearm": 158,
+   "R3 trouser hem R to the shin": 227,
+   "R4 cuff R to the forearm": 184,
+   "R5 front skirt L to the thigh": 2637,
+   "R5 front skirt R to the thigh": 2584
   },
   "grid": [
    127,
