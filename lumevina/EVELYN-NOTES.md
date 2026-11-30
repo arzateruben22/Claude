@@ -933,3 +933,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - 2026-11-30: Removed the numbers: the "01 / 02 / 03" before each section heading (website and dashboard) and the numbers in the phone menu.
 
 - 2026-11-30: App sample: the Glow Rewards list now starts with the 100 points for a first booking on the website (it was missing), and the flash opening note says Evelyn holds those times for slower days (100ff).
+
+- 2026-11-30: New "My Lumevina" section on the home page, right after Glow Points: signed out it asks for a name and email and sends the sign-in link (the same one the account button uses); signed in it shows Glow Points, next visit, gift credit and the referral code, with buttons for the full account, booking and sign out. Checked signed in: booking and checkout fill in the name and email, a first booking adds 100 points, the next visit and points update on the page, and the session stays after a reload. On the live site the link is sent by email, so it only works once Supabase sign-in is set up.

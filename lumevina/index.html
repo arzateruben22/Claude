@@ -636,6 +636,48 @@
       </div>
     </section>
 
+    <!-- ═══════════════ MY LUMEVINA (js/my-lumevina.js) ═══════════════
+         Sign in (a link by email, no password) and, once in, a summary of the
+         account: Glow Points, next visit, gift credit, the referral code. The
+         full panel is the same one the account button opens (js/account.js). -->
+    <section class="section section-my" id="my" data-feature="rewards">
+      <div class="section-inner">
+        <div class="my" data-reveal>
+          <div class="my-head">
+            <p class="eyebrow">My Lumevina</p>
+            <h2 class="display" data-blur-text>Your visits, points and gifts, <em>in one place.</em></h2>
+          </div>
+
+          <form class="my-out" id="my-out" novalidate>
+            <p class="my-sub">Sign in with your email. We send you a link, so there's no password to remember. Booking as a guest always stays available.</p>
+            <div class="my-fields">
+              <label for="my-name">Your name</label>
+              <input id="my-name" name="name" type="text" autocomplete="name" placeholder="Your name">
+              <label for="my-email">Email</label>
+              <input id="my-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+            </div>
+            <button class="btn btn-solid" type="submit" id="my-go">Send my sign-in link</button>
+            <p class="my-status" id="my-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="my-in" id="my-in" hidden>
+            <p class="my-hi" id="my-hi"></p>
+            <ul class="my-tiles" role="list">
+              <li><span class="my-k">Glow Points</span><b id="my-pts">0</b><span class="my-d" id="my-ready"></span></li>
+              <li><span class="my-k">Next visit</span><b id="my-next">None booked</b><span class="my-d" id="my-next-d"></span></li>
+              <li><span class="my-k">Gift credit</span><b id="my-credit">$0</b><span class="my-d">on your account</span></li>
+              <li><span class="my-k">Your referral code</span><b id="my-ref">&mdash;</b><span class="my-d">A friend gets $15 off their first visit</span></li>
+            </ul>
+            <div class="my-actions">
+              <button class="btn btn-solid" type="button" id="my-open">Open my account</button>
+              <button class="btn btn-ghost" type="button" id="my-book">Book a visit</button>
+              <button class="btn btn-ghost" type="button" id="my-out-btn">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ═══════════════ ABOUT EVELYN ═══════════════ -->
     <section class="section section-ritual section-spa-ritual" id="about">
       <span class="anchor-alias" id="spa" aria-hidden="true"></span>
@@ -2135,6 +2177,7 @@
   <script src="js/service-sheet.js"></script>
   <script src="js/book-section.js"></script>
   <script src="js/flash.js"></script>
+  <script src="js/my-lumevina.js"></script>
   <script src="js/product-details.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/main.js"></script>
