@@ -6,7 +6,7 @@
 // The chunks the game's dynamic imports produce (the on-foot venues, loaded only when you get out of the car) go in
 // too, without a file or a blob URL each: every one becomes a function in a second module script, registered by name
 // and run on its first import; the entry hands its exports to the chunks that import from it (see foldChunks below).
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
 
@@ -70,35 +70,6 @@ const ent = exportsOf(dyn(js));
 js = ent.body + (chunks.size ? `\nglobalThis.__tsuChunks.set(${JSON.stringify(entry)},${handOver(ent.names)});\n` : '');
 const folded = [...chunks].map(([n, c]) => foldChunk(n, c)).join('\n');
 let chunkKB = 0; for (const c of chunks.values()) chunkKB += c.length / 1024;
-// ------------------------------------------------------------------------------------------- the GLB car
-// The OC Hypercar's GLB asset (src/game/vehicle/car3d; public/car3d/manifest.json and one .glb per tier, copied to
-// dist/car3d by Vite) goes into the page as inert data blocks: the manifest as JSON, each tier's file as base64 in a
-// <script type="application/octet-stream">. The browser never parses them as JavaScript and the game reads one only
-// when the flag is on and that tier is wanted (car3d/assets.ts). No public/car3d: nothing is added and the page is
-// byte for byte what it was. Each file is held to its tier's size line and the page to PAGE_MAX_KB (car3d/budget.ts:
-// the same numbers, kept here as plain values because this script runs without the TypeScript sources).
-const CAR3D_FILE_KB = { 0: 3072, 1: 1228, 2: 768 }, PAGE_MAX_KB = 12288;
-// which tiers go into the page (VITE_CAR3D_TIERS, default 1,2: tier 0 is a desktop's, and stays a hosted file)
-const CAR3D_TIERS = String(process.env.VITE_CAR3D_TIERS ?? '1,2').split(',').map((x) => Number(x.trim()));
-let car3d = '', car3dKB = 0;
-{
-  const dir = join(dist, 'car3d'), mf = join(dir, 'manifest.json');
-  if (existsSync(mf) && String(process.env.VITE_CAR3D ?? '').trim() !== '0') {
-    const m = JSON.parse(readFileSync(mf, 'utf8'));
-    if (Array.isArray(m.lods)) m.lods = m.lods.filter((l) => CAR3D_TIERS.includes(l.tier));
-    if (m.v !== 1 || !Array.isArray(m.lods)) throw new Error('single-file: public/car3d/manifest.json is not a version 1 manifest');
-    const blocks = [];
-    for (const l of m.lods) {
-      if (!/^[\w.-]+\.glb$/.test(l.file) || !(l.tier in CAR3D_FILE_KB)) throw new Error(`single-file: car3d manifest entry ${JSON.stringify(l)}`);
-      const bytes = readFileSync(join(dir, l.file));
-      if (bytes.length !== l.bytes) throw new Error(`single-file: ${l.file} is ${bytes.length} bytes, its manifest says ${l.bytes} (run the export's manifest step again)`);
-      if (bytes.length > CAR3D_FILE_KB[l.tier] * 1024) throw new Error(`single-file: ${l.file} is ${(bytes.length / 1024).toFixed(0)} KB, over tier ${l.tier}'s ${CAR3D_FILE_KB[l.tier]} KB`);
-      blocks.push(`<script type="application/octet-stream" id="car3d:${l.file}">${bytes.toString('base64')}</script>`);
-    }
-    car3d = `<script type="application/json" id="car3d-manifest">${JSON.stringify(m).replace(/</g, '\\u003c')}</script>\n${blocks.join('\n')}\n`;
-    car3dKB = car3d.length / 1024;
-  }
-}
 const esc = (code) => code.replace(/<\/script/gi, '<\\/script');
 const safe = esc(js);
 const head = `<title>OC Ultra: Top Speed</title>
@@ -109,16 +80,14 @@ const head = `<title>OC Ultra: Top Speed</title>
 <style>${css}</style>`;
 const body = (root) => `${root}
 <noscript>OC Ultra: Top Speed is a 3D driving game and needs JavaScript and WebGL.</noscript>
-${car3d}${chunks.size ? `<script>${REGISTRY}</script>\n` : ''}<script type="module">${safe}</script>${chunks.size ? `\n<script type="module">${esc(folded)}</script>` : ''}`;
+${chunks.size ? `<script>${REGISTRY}</script>\n` : ''}<script type="module">${safe}</script>${chunks.size ? `\n<script type="module">${esc(folded)}</script>` : ''}`;
 // The owner's test build: the artifact page (the owner's private test link) opens with owner mode on, every car to
 // drive, the OC Hypercar included (src/game/settings.ts ownerTestBuild). Only the artifact page is marked, and never
 // when VITE_OWNER_TEST_BUILD is "false" or VITE_PAYMENTS_LIVE is "true" (the store's live switch, .env.example); the
 // game also ignores the mark in a live-mode build. The page that opens from disk (and the regression suite) is unmarked.
 const env = loadEnv('production', new URL('..', import.meta.url).pathname, 'VITE_');
 const ownerTest = String(env.VITE_PAYMENTS_LIVE ?? '').trim() !== 'true' && String(env.VITE_OWNER_TEST_BUILD ?? '').trim() !== 'false';
-const pageKB = (head.length + body('<div id="root"></div>').length) / 1024;
-if (car3d && pageKB > PAGE_MAX_KB) throw new Error(`single-file: the page with the GLB car is ${pageKB.toFixed(0)} KB, over ${PAGE_MAX_KB} KB`);
 writeFileSync(join(dist, 'artifact.html'), `${head}\n${body(ownerTest ? '<div id="root" data-build="owner-test"></div>' : '<div id="root"></div>')}\n`);
 writeFileSync(join(dist, 'top-speed-ultra.html'),
   `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${head}\n</head>\n<body>\n${body('<div id="root"></div>')}\n</body>\n</html>\n`);
-console.log(`single-file: ${(js.length / 1024).toFixed(0)} KB js (+ ${chunks.size} chunks, ${chunkKB.toFixed(0)} KB, loaded on demand), ${(css.length / 1024).toFixed(1)} KB css, ${(inlined / 1024).toFixed(1)} KB of images inlined; artifact page ${ownerTest ? 'marked as the owner test build (owner mode on)' : 'unmarked'}${car3d ? `; GLB car inlined, ${car3dKB.toFixed(0)} KB (page ${pageKB.toFixed(0)} of ${PAGE_MAX_KB} KB)` : ''}`);
+console.log(`single-file: ${(js.length / 1024).toFixed(0)} KB js (+ ${chunks.size} chunks, ${chunkKB.toFixed(0)} KB, loaded on demand), ${(css.length / 1024).toFixed(1)} KB css, ${(inlined / 1024).toFixed(1)} KB of images inlined; artifact page ${ownerTest ? 'marked as the owner test build (owner mode on)' : 'unmarked'}`);

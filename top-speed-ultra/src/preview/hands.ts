@@ -13,10 +13,6 @@
 //                     how far out of the driver's centreline (spec EYE.x) the door-side (left) elbow may sit, metres.
 //                     The shoulders come in to room + ROOM_SHOULDER each side and the left elbow swings in round its
 //                     shoulder-wrist line to stay inside it (see armRoom). Default: none (the shared GRIP shoulders)
-//     o.grip          a rim that isn't spec.ts's path under the hands (a modelled wheel: cabin-glb.ts measures its rim):
-//                     per hand, where the spec grip point (rimAt(GRIP deg), wheel frame) goes on that rim and the hand's
-//                     turn about the wheel's axis there (GripFit). The skin is still the one meshed round the spec rim's
-//                     section; only where each hand sits and how it is turned change. Default: none (the spec rim)
 //   returns { group, setWheelAngle(rad, dt?), setPose(pose), setTone(hex), dispose(), stats, grip }
 //     group           a THREE.Group in the car's frame (x right, y up, -z forward, metres); add it to the car
 //     setWheelAngle   the wheel's rotation (the cockpit's wheelSpin.rotation.z); the hands turn with the rim and the
@@ -38,7 +34,7 @@
 // second call costs only the materials and the per-arm buffers.
 import * as THREE from 'three';
 import type { DriverLook, Presentation } from '../game/drivers';
-import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, rimAt } from './spec';
+import { EYE, GRIP, WHEEL_AT, WHEEL_TILT } from './spec';
 import { V3, Anatomy, POSE, gToW, dirGToW, wToCar, reach, norm, sub, dot, lerp3, madd } from './hands-sdf';
 import { buildArmGeometry, ArmGeometry } from './hands-geo';
 import { skinMaterial, nailMaterial, Quality } from './hands-skin';
@@ -53,11 +49,7 @@ export interface HandsOptions {
   quality?: Quality;
   watchTime?: [number, number, number];
   room?: number;
-  grip?: { right: GripFit; left: GripFit };
 }
-/** a hand on a rim that isn't spec.ts's: the spec grip point (rimAt(GRIP deg), in the wheel's frame: x right, y up, z
- *  toward the driver, metres) moves by (dx, dy, dz), and the hand turns by `turn` rad about the wheel's axis there */
-export interface GripFit { dx: number; dy: number; dz: number; turn: number }
 /** off-wheel poses for the abilities: the right hand resting on the knee, the left wrist raised to check the watch,
  *  the left hand up at the window waving. 'wheel' puts both hands back. */
 export type HandPose = 'wheel' | 'knee' | 'watch' | 'wave';
@@ -217,13 +209,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
     const from = new THREE.Vector3(...dirToCar(norm(sub(tj[3], tj[1])), side)), to = new THREE.Vector3(...dirToCar(norm(sub(lerp3(ix[1], ix[2], 0.5), tj[1])), side));
     const curl = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(from, to), POSE.thumb.offCurl);
     const curlAt = new THREE.Vector3(...toCar(tj[1], side)).sub(WHEEL_AT);
-    // a rim that isn't the spec's (o.grip): the hand bone turns by fitQ about the wheel's axis and moves by fitOff (wheel
-    // frame), which together carry the spec grip point c to c + d with the hand turned about it: c + d - Rz(turn) c
-    const gf = o.grip ? (side ? o.grip.left : o.grip.right) : null;
-    const fitQ = gf ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), gf.turn) : null;
-    const gc = rimAt(((side ? GRIP.left.deg : GRIP.right.deg) * Math.PI) / 180);
-    const fitOff = gf && fitQ ? new THREE.Vector3(gf.dx, gf.dy, gf.dz).add(gc).sub(gc.clone().applyQuaternion(fitQ)) : null;
-    return { side, shoulder0, shoulderR, pole, wristW_m, upper, fore, hand, thumb, curl, curlAt, foreUp, fitQ, fitOff, bindFore: new THREE.Quaternion(), bindForeDir: new THREE.Vector3(), bindUpper: new THREE.Quaternion(), bindUpperDir: new THREE.Vector3() };
+    return { side, shoulder0, shoulderR, pole, wristW_m, upper, fore, hand, thumb, curl, curlAt, foreUp, bindFore: new THREE.Quaternion(), bindForeDir: new THREE.Vector3(), bindUpper: new THREE.Quaternion(), bindUpperDir: new THREE.Vector3() };
   });
   const qTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL_TILT);
   const basis = (dir: THREE.Vector3, up: THREE.Vector3) => {
@@ -275,10 +261,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
       const o = off[s.side];
       o.t += Math.max(-dt / 0.3, Math.min(dt / 0.3, o.goal - o.t));
       const k = o.t * o.t * (3 - 2 * o.t);
-      // on the rim: the wheel's own turn, or (o.grip, never in the bind pose: the skin is meshed round the spec rim) that
-      // with the hand's place and turn on the modelled rim
-      if (s.fitQ && s.fitOff && !bind) { s.hand.position.copy(s.fitOff).applyQuaternion(wq).add(WHEEL_AT).lerp(o.pos, k); s.hand.quaternion.copy(wq).multiply(s.fitQ).slerp(o.quat, k); }
-      else { s.hand.position.copy(WHEEL_AT).lerp(o.pos, k); s.hand.quaternion.copy(wq).slerp(o.quat, k); }
+      s.hand.position.copy(WHEEL_AT).lerp(o.pos, k); s.hand.quaternion.copy(wq).slerp(o.quat, k);
       if (o.wave && k > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(o.axis, Math.sin(wavePhase) * 0.35 * k));
       // the thumb bone: the hand's, with the curl C (about the MCP, in the bind frame) applied first, so its skinning
       // matrix is hand(now) * hand(bind)^-1 * C. Its local part is qTilt^-1 * C * qTilt and qTilt^-1 * (p - C p), p the

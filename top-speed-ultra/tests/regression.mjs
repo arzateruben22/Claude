@@ -4001,84 +4001,6 @@ await group('render', async (use) => {
     expect(end.n === drove, `${end.n - drove} programs compiled on the View cycle (${cams.join(', ')}): ${JSON.stringify(end.after)}`);
     return `loading ${fmt(loadS)} s (warm-up ${at.warm.ms} ms: ${at.warm.textures} textures, programs ${at.warm.programs.join(' → ')}, views ${at.warm.views.join(', ')}); ${at.n} programs before control, 0 in ${end.f - at.f} frames after it (to ${end.mph} mph, View: ${cams.join(', ')})`;
   });
-
-  // The OC Hypercar's modelled cabin (src/preview/cabin-glb.ts), bound from the fixture (the cabin alone, a dev export of
-  // control/hypercar/phase4/OC_Hypercar_P4r3.blend, cabin_rev 3: phase4/scripts/export_dev.py), inside the code-built body. The code-built
-  // cockpit is the default and the fallback: the check ends on it.
-  await check('modelled cabin (GLB): the two display slots show the live readout the right way round, redrawn on change at a capped rate and never from outside; the game\'s own wheel turns on its column; the code-built cockpit comes back', async () => {
-    const b64 = readFileSync(path.join(ROOT, 'tests', 'fixtures', 'oc-hypercar-p4-cabin.glb')).toString('base64');
-    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
-    const r = await game(page, async (b64) => {
-      const g = window.__game, V = g.camera.position.constructor, out = {};
-      g.setPaused(false); g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit'); g.fastForward(4, {}, 30);
-      const before = { eye: g.car.eye.position.toArray(), dash: !!g.car.interior.group.userData.dash.main };
-      const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      out.on = await g.useGlbCabin(u8.buffer);
-      const c = g.car.cabinInfo; if (!c) return out;
-      const phone = g.car.config.quality !== 'high', k = phone ? 0.5 : 1;
-      out.rev = c.rev; out.eye = g.car.eye.position.toArray().map((v) => +v.toFixed(3)); out.px = [c.slots.cluster?.px, c.slots.centre?.px]; out.want = [[1024 * k, 320 * k], [512 * k, 768 * k]];
-      out.fixed = [c.slots.cluster?.fixed.join('+'), c.slots.centre?.fixed.join('+')];
-      // the right way round, measured on the mesh, not asked of the binder: seen from the eye, u runs to the right and
-      // v (glTF: down the image) runs down, on both slots
-      out.round = Object.values(c.slots).map((s) => {
-        const p = s.mesh.geometry.attributes.position, uv = s.mesh.geometry.attributes.uv, pts = [];
-        s.mesh.updateWorldMatrix(true, false);
-        for (let i = 0; i < p.count; i++) pts.push({ w: new V().fromBufferAttribute(p, i).applyMatrix4(s.mesh.matrixWorld), u: uv.getX(i), v: uv.getY(i) });
-        const eye = g.car.eye.getWorldPosition(new V()), mid = pts.reduce((a, q) => a.add(q.w), new V()).multiplyScalar(1 / pts.length);
-        const up = new V(0, 1, 0).transformDirection(g.car.body.matrixWorld), right = mid.clone().sub(eye).cross(up).normalize();
-        let su = 0, sv = 0;
-        for (const q of pts) { const d = q.w.clone().sub(mid); su += d.dot(right) * (q.u - 0.5); sv += d.dot(up) * (q.v - 0.5); }
-        return su > 0 && sv < 0;
-      });
-      // the readout: what the cluster shows against the physics, through the game's own frame feed (one step of each)
-      g.sendHud(); g.car.updateCockpit(1, { delta: 0, rpm: g.phys.rpm, gear: g.phys.gear, auto: true, limiter: false, speed: Math.abs(g.phys.vx), throttle: 0.4, brake: 0, tank: g.hyper.tank, tcs: g.phys.tc, abs: g.phys.abs });
-      const sh = g.car.interior.group.userData.dash.main.shown, p = g.phys;
-      out.shown = { mph: sh.mph, gear: sh.gear }; out.phys = { mph: String(Math.round(Math.abs(p.vx) * 2.236936)), gear: p.gear < 0 ? 'R' : p.gear === 0 ? 'N' : String(p.gear) };
-      // the cap: two seconds of 60 Hz frames with the speed changing every frame. The cluster at most `rate` times a
-      // second, the centre screen at most half that, never both in one frame; nothing at all with the readout held,
-      // or from outside the seat
-      g.setPaused(true);
-      const rate = phone ? 8 : 15, d = () => [c.slots.cluster.painter.draws, c.slots.centre.painter.draws];
-      const run = (n, vary) => { const d0 = d(); let both = 0; for (let i = 0; i < n; i++) { const a = d(); if (vary) c.setInstruments({ mph: 40 + i, tripMi: i / 10, rpmFrac: (i % 40) / 50, kw: i * 7, kwMax: 1500 }); c.update(1 / 60); const b = d(); if (b[0] - a[0] + b[1] - a[1] > 1) both++; } const d1 = d(); return { cluster: d1[0] - d0[0], centre: d1[1] - d0[1], both }; };
-      out.rate = rate; out.live = run(120, true); out.held = run(120, false);
-      c.setSeatView(false); out.outside = run(120, true); c.setSeatView(true);
-      // the column: half a radian to the left, read off the 12 o'clock stripe about the axis; the shroud doesn't turn
-      const turnOf = () => {
-        // (the game's own wheel on the model's column: its 12 o'clock stripe)
-        const col = c.wheel, st = col.getObjectByName('wheel-stripe') ?? col.getObjectByName('steering_stripe_12'); if (!st) return null;
-        col.updateWorldMatrix(true, true); st.geometry.computeBoundingBox();
-        const inv = c.group.matrixWorld.clone().invert(), q = st.geometry.boundingBox.getCenter(new V()).applyMatrix4(st.matrixWorld).applyMatrix4(inv).sub(c.hub);
-        const x = new V(0, 1, 0).cross(c.axis).normalize(), y = c.axis.clone().cross(x);
-        return Math.atan2(-q.dot(x), q.dot(y));
-      };
-      const shroud = c.group.getObjectByName('steering_column_shroud'), Q = c.wheel.quaternion.constructor, sq = () => { c.group.updateWorldMatrix(true, true); return shroud ? shroud.getWorldQuaternion(new Q()).toArray().map((v) => +v.toFixed(4)).join(',') : ''; };
-      const s0 = sq(), t0 = turnOf(); c.steer(0.5); out.turn = +(turnOf() - t0).toFixed(3); out.shroudStill = sq() === s0; c.steer(0);
-      out.axisToDriver = +c.axis.dot(c.eye.clone().sub(c.hub).normalize()).toFixed(2);
-      // the wheel is the game's own (the code-built luxury wheel, lent to the cabin), the model's is not drawn, and the
-      // hands hold it as they were made to: no fit, the arms' frame on this hub
-      const own = c.group.getObjectByName('steering_wheel');
-      out.gameWheel = !!c.wheel.getObjectByName('wheel-stripe') && !!c.wheel.getObjectByName('wheel-dial-left') && !!own && !own.visible;
-      out.grip = c.grip;
-      out.armsAtHub = +g.car.arms.group.position.distanceTo(c.armsAt).toFixed(4);
-      // and back
-      await g.useGlbCabin(null);
-      out.back = { cabin: !!g.car.cabinInfo, dash: !!g.car.interior.group.userData.dash.main, shown: g.car.interior.group.visible, eye: g.car.eye.position.toArray().every((v, i) => Math.abs(v - before.eye[i]) < 1e-6), arms: g.car.arms.group.quaternion.w === 1,
-        wheel: g.car.interior.wheel.parent === g.car.interior.group && !!g.car.interior.wheel.getObjectByName('wheel-stripe') && g.car.interior.group.getObjectByName('paddleW')?.parent === g.car.interior.group };
-      g.setPaused(false);
-      return out;
-    }, b64);
-    expect(r.on && r.rev === 3 && r.fixed.every((f) => f === ''), `the cabin did not bind as revision 3, or the binder had a display to put right: ${JSON.stringify(r)}`);
-    expect(JSON.stringify(r.px) === JSON.stringify(r.want), `the slots' canvases ${JSON.stringify(r.px)}, expected ${JSON.stringify(r.want)}`);
-    expect(r.round.length === 2 && r.round.every(Boolean), `a display reads mirrored or upside down from the eye: ${JSON.stringify(r.round)} (the binder fixed ${JSON.stringify(r.fixed)})`);
-    expect(r.shown.mph === r.phys.mph && r.shown.gear === r.phys.gear, `the cluster shows ${JSON.stringify(r.shown)}, the car is at ${JSON.stringify(r.phys)}`);
-    expect(r.live.cluster >= 4 && r.live.cluster <= r.rate * 2 + 1 && r.live.centre >= 2 && r.live.centre <= r.rate + 1 && r.live.both === 0, `2 s of changing speed: ${JSON.stringify(r.live)} at a cap of ${r.rate}/s`);
-    expect(r.held.cluster + r.held.centre <= 1 && r.outside.cluster + r.outside.centre === 0, `redraws with nothing changing ${JSON.stringify(r.held)}, from outside ${JSON.stringify(r.outside)}`);
-    expect(Math.abs(r.turn - 0.5) < 0.01 && r.shroudStill && r.axisToDriver > 0.5, `the column: 0.5 rad asked, ${r.turn} turned, shroud still ${r.shroudStill}, axis to the driver ${r.axisToDriver}`);
-    expect(r.gameWheel && r.grip === null && r.armsAtHub < 1e-6, `the game's wheel on the column ${r.gameWheel}, a grip fit ${JSON.stringify(r.grip)} (none expected), arms off the hub frame by ${r.armsAtHub} m`);
-    expect(Math.abs(r.eye[0] + 0.3) < 0.002 && Math.abs(r.eye[1] - 0.955) < 0.002 && Math.abs(r.eye[2] - 0.06) < 0.002, `the seat camera at ${JSON.stringify(r.eye)}, the model's eye is (-0.30, 0.955, 0.06)`);
-    expect(!r.back.cabin && r.back.dash && r.back.shown && r.back.eye && r.back.arms && r.back.wheel, `the code-built cockpit did not come back whole: ${JSON.stringify(r.back)}`);
-    return `rev ${r.rev}, slots ${JSON.stringify(r.px)} (the binder fixed ${r.fixed.join(' / ')}); shows ${r.shown.mph} mph gear ${r.shown.gear}; 2 s changing: cluster ${r.live.cluster}, centre ${r.live.centre} draws (cap ${r.rate}/s), held ${r.held.cluster + r.held.centre}, outside 0; column ${r.turn} rad for 0.5; the game's own wheel on it, given back after`;
-  });
 });
 
 // The condensed HUD (HUD_POV_SPEC 5): what the driving HUD covers and where, in the page. HUD_SEL are the readouts and
@@ -4373,68 +4295,6 @@ function armsSeenInPage() {
   names.forEach((n, i) => { out[n] = { px: want[i], seen: want[i] ? +(seen[i] / want[i]).toFixed(3) : null }; });
   return out;
 }
-
-// The OC Hypercar from its GLB asset (src/game/vehicle/car3d; PROJECT_OC_HYPERCAR.md section 13), behind a flag. The
-// code-built car is the default and the fallback, so the first check holds on every build; the second turns the flag on
-// (Game.setCar3d, as ?car3d=1 does) and, when the build carries the asset (public/car3d), waits for the car to be put on
-// at a safe moment (the menu's attract drive), reads its figures against its tier's budget, and drives its parts through
-// PlayerCar.update exactly as the physics does: the wheels roll by the physics' wheel angle over each tyre's own radius
-// and the fronts alone steer, the brake haze and the reversing lamp answer, the eye sits on the driver's side. Then the
-// flag goes off and the code-built car is back. A build without the asset: the flag changes nothing.
-await group('render', async (use) => {
-  const { page } = await use({ settings: { owner: true, start: 'I-405 North' }, size: [640, 360] });
-  const carNow = () => game(page, () => {
-    const g = window.__game, c = g.car; let tris = 0;
-    c.root.traverse((o) => { if (o.isMesh) { const q = o.geometry; tris += (q.index ? q.index.count : q.attributes.position.count) / 3; } });
-    return { ...g.car3d, tris: Math.round(tris), driving: g.driving, wheels: c.wheels.length };
-  });
-  await check('the GLB car is off unless asked for: the OC Hypercar is the code-built car', async () => {
-    await game(page, () => { const g = window.__game; g.chooseOwnerCar('oc-hyper'); g.applyCarChoice(); });
-    await frames(page, 2);
-    const r = await carNow();
-    expect(r.driving === 'oc-hyper' && r.state === 'off' && !r.on && !r.worn && r.wheels === 4 && r.tris > 60000, JSON.stringify({ ...r, load: 0, stats: 0 }));
-    return `flag off, state ${r.state}, the code-built car (${r.tris} triangles)`;
-  });
-  await check('the GLB car behind its flag: put on at a safe moment, inside its budget, driven by PlayerCar as the code-built car is, and taken off again', async () => {
-    await game(page, () => window.__game.setCar3d(true));
-    await page.waitForFunction(() => { const c = window.__game.car3d; return c.state === 'live' || c.state === 'failed' || c.state === 'off'; }, null, { timeout: 240000, polling: 250 });
-    const r = await carNow();
-    if (!r.asset) {
-      expect(r.state === 'off' && !r.worn && r.tris > 60000, JSON.stringify({ ...r, load: 0, stats: 0 }));
-      await game(page, () => window.__game.setCar3d(false));
-      return `this build carries no GLB car: the flag leaves the code-built car (${r.tris} triangles)`;
-    }
-    expect(r.state === 'live' && r.worn, `not live: ${r.state} ${r.why}`);
-    const B = r.budget, s = r.stats;
-    expect(s.tris <= B.tris * 1.15 && s.calls <= B.calls * 1.15 && s.gpuMB <= B.gpuMB && !s.missing.length && s.wheels === 4 && s.lamps.length === 9, `over its budget or parts missing: ${JSON.stringify(s)} against ${JSON.stringify(B)}`);
-    await frames(page, 2);
-    await page.screenshot({ path: path.join(OUT, 'car3d-menu.png') });
-    const d = await game(page, () => {
-      const g = window.__game, c = g.car, p = g.phys, keep = { delta: p.delta, wr: p.wheelRot, wrr: p.wheelRotR, gear: p.gear };
-      p.delta = 0.2; p.wheelRot = 10; p.wheelRotR = 7; p.gear = -1;
-      c.update(0, 1, p, true, 0);
-      const w = c.wheels.map((x) => ({ front: x.front, r: x.r, roll: x.spin.rotation.x, steer: x.steer.rotation.y, z: x.steer.position.z, x: x.steer.position.x, onRoot: x.steer.parent === c.root }));
-      const lit = { ...c.lightState, glow: !!c.root.getObjectByName('brakeGlow')?.visible, rev: !!c.root.getObjectByName('reverse')?.visible };
-      Object.assign(p, { delta: keep.delta, wheelRot: keep.wr, wheelRotR: keep.wrr, gear: keep.gear });
-      c.update(0, 1, p, false, 0);
-      const off = { glow: !!c.root.getObjectByName('brakeGlow')?.visible, rev: !!c.root.getObjectByName('reverse')?.visible };
-      return { w, lit, off, eye: c.eye.position.toArray(), live: c.liveCluster, wheelZ: c.interior.wheel.rotation.z, angle: c.wheelAngle };
-    });
-    const R = 0.345;                                               // the physics' tyre (Physics.ts SPEC.wheelR)
-    expect(d.w.length === 4 && d.w.every((x) => x.onRoot && x.r > 0.3 && x.r < 0.45), `wheels: ${JSON.stringify(d.w)}`);
-    expect(d.w.filter((x) => x.front).length === 2 && d.w.every((x) => x.front === (x.z < 0)), `fronts ahead: ${JSON.stringify(d.w)}`);
-    expect(d.w.every((x) => Math.abs(x.roll + (x.front ? 10 : 7) * (R / x.r)) < 1e-6 && Math.abs(x.steer - (x.front ? 0.2 : 0)) < 1e-9), `roll and steer: ${JSON.stringify(d.w)}`);
-    expect(d.lit.brake && d.lit.reverse && d.lit.glow && d.lit.rev && !d.off.glow, `lamps: ${JSON.stringify([d.lit, d.off])}`);
-    // (the cluster is live since the cabin's binder, src/preview/cabin-glb.ts: the game draws the model's display slots,
-    // so from the seat the HUD needn't repeat the speed, as in the code-built hypercar)
-    expect(d.eye[0] < -0.1 && d.eye[1] > 0.7 && d.eye[1] < 1.3 && d.live && Math.abs(d.wheelZ - d.angle) < 1e-9, `eye ${d.eye}, live cluster ${d.live}, wheel ${d.wheelZ} / ${d.angle}`);
-    await game(page, () => window.__game.setCar3d(false));
-    await frames(page, 2);
-    const back = await carNow();
-    expect(back.state === 'off' && !back.worn && back.wheels === 4 && back.tris > 60000, `the code-built car didn't come back: ${JSON.stringify({ ...back, load: 0, stats: 0 })}`);
-    return `tier ${s.tier}: ${s.tris} triangles (line ${B.tris}), ${s.calls} draw calls (${B.calls}), ${s.gpuMB} MB on the GPU (${B.gpuMB}); loaded in ${r.load.totalMs} ms (longest decode slice ${r.load.bytes.sliceMaxMs.toFixed(1)} ms); wheels r ${d.w.map((x) => x.r.toFixed(3)).join(' ')} roll and steer with the physics; brake and reverse lamps answer; flag off: the code-built car again (${back.tris} triangles)`;
-  });
-});
 
 await group('phone', async (use) => {
   // Modern, so the controls stay put while the checks press them (a phone's first run is Minimal; the last check here
@@ -5425,13 +5285,7 @@ await group('phone', async (use) => {
       const nav = await game(page, `({ turn: ${shown('turn')}, next: ${shown('next')}, dest: ${shown('dest')}, hudTurn: window.__lastHud.turn, hudNext: window.__lastHud.nextDist })`);
       expect(nav.turn === 'left' || nav.turn === 'right' || nav.turn === 'ahead', `${car}: the next turn "${nav.turn}"`);
       // paused, nothing changes: no display draws again
-      // (the hypercar's console screen takes one last sample of its speed trace up to a second after the car stops
-      // covering ground: car-dash consolePainter, "a sample a second". That is the car's last move reaching the graph,
-      // not a redraw with nothing changing, so the count starts after it: at 3 frames alone the check raced it
-      // whenever the frames were quick, as on 2026-11-30, 63 -> 64 on the console, and the four checks after it
-      // then ran on a paused drive with a route left on)
       await game(page, () => window.__game.setPaused(true));
-      await page.waitForTimeout(1200);
       await frames(page, 3);
       const draws = () => game(page, () => { const d = window.__game.car.interior.group.userData.dash; return Object.values(d).map((p) => p.draws).join(','); });
       const d0 = await draws(); await frames(page, 6); const d1 = await draws();

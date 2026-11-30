@@ -1506,10 +1506,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (the hypercar's: its driver's display looked at every dashEvery as the others' main display, its console's portrait
     // screen every other time, on a tick when the driver's display isn't drawn, so the cluster follows the game as
     // before the console was added: taking turns, the speed, the gear and the redline updated at half the rate)
-    // (a cockpit that isn't shown redraws no display: the one kept hidden under a modelled cabin, or built only to lend
-    // that cabin its steering wheel, PlayerCar wheelDonor, still runs its wheel's dials and shift lights above)
-    if (!group.visible) { /* nothing to draw */ }
-    else if (hyper) {
+    if (hyper) {
       hT.main += dt; hT.con += dt;
       if (hT.main >= dashEvery) { hT.main = 0; painters[0].update(dash, !high); }
       else if (hT.con >= dashEvery * 2) { hT.con = 0; painters[1].update(dash, !high); }

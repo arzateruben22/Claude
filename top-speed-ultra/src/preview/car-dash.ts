@@ -243,74 +243,18 @@ export function hyperDash(q: 'phone' | 'high'): DashPainter {
     const p: DashPainter = {
       tex: t, draws: 0, shown: {},
       update(r, lowNow) {
-        hyperKeys(w.cur, r, lowNow);
+        const k = w.cur;
+        k[0] = Math.round(r.mph); k[1] = r.gear; k[2] = Math.round(clamp01(r.rpmFrac) * (lowNow ? 20 : 40)); k[3] = ON(r.redline); k[4] = r.profile; k[5] = ON(r.tcs); k[6] = ON(r.abs);
+        k[7] = r.tune || r.mode; k[8] = Math.round(clamp01(r.tank) * 100); k[9] = ON(r.thrustLive); k[10] = r.dest ? r.turn : ''; k[11] = navQ(r); k[12] = r.dest; k[13] = r.dest ? qMi(r.destMi) : 0;
+        k[14] = r.dest ? '' : r.road; k[15] = r.clock; k[16] = Math.round(r.tempF); k[17] = Math.round(r.tripMi * 10); k[18] = Math.round(r.topMph);
+        k[19] = Math.round(r.kw / 15); k[20] = lowNow ? 0 : Math.round(r.gx * 10); k[21] = lowNow ? 0 : Math.round(r.gy * 10);
+        k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : '';
         if (!w.changed()) return false;
         g.drawImage(base, 0, 0); hyperLive(g, r, lowNow, p.shown); t.needsUpdate = true; p.draws++;
         return true;
       },
     };
-    p.update(Object.assign(dashReadout(), HYPER_DEMO), low);
-    return p;
-  });
-}
-// what the hypercar's cluster shows, quantised (HYPER_KEYS values): a redraw only when one of them changed
-const HYPER_KEYS = 24;
-function hyperKeys(k: (number | string)[], r: DashReadout, lowNow: boolean) {
-  k[0] = Math.round(r.mph); k[1] = r.gear; k[2] = Math.round(clamp01(r.rpmFrac) * (lowNow ? 20 : 40)); k[3] = ON(r.redline); k[4] = r.profile; k[5] = ON(r.tcs); k[6] = ON(r.abs);
-  k[7] = r.tune || r.mode; k[8] = Math.round(clamp01(r.tank) * 100); k[9] = ON(r.thrustLive); k[10] = r.dest ? r.turn : ''; k[11] = navQ(r); k[12] = r.dest; k[13] = r.dest ? qMi(r.destMi) : 0;
-  k[14] = r.dest ? '' : r.road; k[15] = r.clock; k[16] = Math.round(r.tempF); k[17] = Math.round(r.tripMi * 10); k[18] = Math.round(r.topMph);
-  k[19] = Math.round(r.kw / 15); k[20] = lowNow ? 0 : Math.round(r.gx * 10); k[21] = lowNow ? 0 : Math.round(r.gy * 10);
-  k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : '';
-}
-const HYPER_DEMO: Partial<DashReadout> = { mph: 132, gear: '6', kw: 186, kwMax: 1500, rpm: 6200, rpmFrac: 0.62, mode: 'UNLEASHED', tune: 'Unleashed', tank: 1, thrustLive: true, hop: 'Hop ready' };
-
-// ------------------------------------------------------------------------------------------------ the GLB cabin's slots
-// The OC Hypercar's modelled cabin (control/hypercar/phase4, bound by cabin-glb.ts) carries two blank display meshes with
-// 0..1 UVs: display_cluster (1024 x 320) and display_centre (512 x 768). Nothing is baked into the model: the same two
-// drawings as above go onto a canvas of each slot's own size, as that mesh's emissive map.
-//   slot.w, slot.h   the canvas in pixels (the slot's, halved on phones by the caller)
-//   slot.aspect      the mesh's real width / height (m / m). The drawing keeps its own proportions whatever the mesh's:
-//                    it is fitted inside the slot (centred, black beyond it), so a slot remodelled a little wider or taller
-//                    never stretches the figures
-//   slot.flipY       the texture's flipY (false for a glTF mesh: its v runs down the image)
-//   slot.mips        mipmaps and 8x anisotropy (High); without, plain bilinear and no mipmap chain to rebuild on each
-//                    upload (phones: the canvas is already within 1.5x of the pixels the display covers there)
-// One painter per slot and quality, cached like the others; a second cabin shares it.
-export interface DashSlot { w: number; h: number; aspect: number; flipY?: boolean; mips?: boolean }
-// the transform that fits a design of dw x dh units into the slot's canvas with square units on the real mesh
-function slotFit(s: DashSlot, dw: number, dh: number): [number, number, number, number] {
-  // one design unit in metres, were the mesh `aspect` wide and 1 tall; then in canvas pixels each way
-  const u = Math.min(s.aspect / dw, 1 / dh), sx = (u * s.w) / s.aspect, sy = u * s.h;
-  return [sx, sy, (s.w - dw * sx) / 2, (s.h - dh * sy) / 2];
-}
-function slotTex(c: HTMLCanvasElement, s: DashSlot) {
-  const t = tex(c);
-  t.flipY = s.flipY ?? true;
-  if (!s.mips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; }
-  return t;
-}
-const slotKey = (s: DashSlot) => `${s.w}x${s.h}a${s.aspect.toFixed(3)}${s.flipY === false ? 'n' : 'f'}${s.mips ? 'm' : ''}`;
-/** the cluster slot's painter: hyperDash's drawing (its 1024 x 256 design) on the slot's canvas */
-export function hyperSlotCluster(q: 'phone' | 'high', slot: DashSlot): DashPainter {
-  return once('dash.hyperSlot' + q + slotKey(slot), () => {
-    const low = q === 'phone', [sx, sy, ox, oy] = slotFit(slot, 1024, 256);
-    const [base, bg] = canvas(slot.w, slot.h), [c, g] = canvas(slot.w, slot.h);
-    bg.fillStyle = '#000'; bg.fillRect(0, 0, slot.w, slot.h);
-    bg.setTransform(sx, 0, 0, sy, ox, oy); bg.beginPath(); bg.rect(0, 0, 1024, 256); bg.clip();
-    hyperBase(bg, low);
-    const t = slotTex(c, slot), w = watch(HYPER_KEYS);
-    const p: DashPainter = {
-      tex: t, draws: 0, shown: {},
-      update(r, lowNow) {
-        hyperKeys(w.cur, r, lowNow);
-        if (!w.changed()) return false;
-        g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0);
-        g.setTransform(sx, 0, 0, sy, ox, oy); hyperLive(g, r, lowNow, p.shown);
-        t.needsUpdate = true; p.draws++;
-        return true;
-      },
-    };
-    p.update(Object.assign(dashReadout(), HYPER_DEMO), low);
+    p.update(Object.assign(dashReadout(), { mph: 132, gear: '6', kw: 186, kwMax: 1500, rpm: 6200, rpmFrac: 0.62, mode: 'UNLEASHED', tune: 'Unleashed', tank: 1, thrustLive: true, hop: 'Hop ready' }), low);
     return p;
   });
 }
@@ -532,23 +476,7 @@ export function hyperConsole(q: 'phone' | 'high'): DashPainter {
   return once('dash.hyperConsole2' + q, () => {
     const low = q === 'phone', k = low ? 0.5 : 1, W = 512 * k, H = 896 * k;
     const [c, g] = canvas(W, H);
-    return consolePainter(g, tex(c), low, (gg) => gg.scale(k, k), true);
-  });
-}
-/** the centre slot's painter (see hyperSlotCluster): hyperConsole's screen (its 512 x 768 design, without the knobs'
- *  strip: the model has its own knobs) on the slot's canvas */
-export function hyperSlotCentre(q: 'phone' | 'high', slot: DashSlot): DashPainter {
-  return once('dash.hyperSlotC' + q + slotKey(slot), () => {
-    const [sx, sy, ox, oy] = slotFit(slot, 512, 768), [c, g] = canvas(slot.w, slot.h);
-    g.fillStyle = '#000'; g.fillRect(0, 0, slot.w, slot.h);
-    return consolePainter(g, slotTex(c, slot), q === 'phone', (gg) => { gg.translate(ox, oy); gg.scale(sx, sy); gg.beginPath(); gg.rect(0, 0, 512, 768); gg.clip(); }, false);
-  });
-}
-// the console screen's painter on a canvas: place() sets the transform that maps the 512 x 768 design (and, with
-// knobs, the 512 x 128 strip under it) onto the canvas
-function consolePainter(g: CanvasRenderingContext2D, t: THREE.CanvasTexture, low: boolean, place: (g: CanvasRenderingContext2D) => void, withKnobs: boolean): DashPainter {
-  {
-    const w = watch(14);
+    const t = tex(c), w = watch(14);
     const { ICE, DEEP, HOT, TXT, DIM, OFF } = HY;
     const trace: number[] = []; let lastT = -1e9, lastTrip = -1;
     // the knobs' faces, drawn once: a dark disc, a fine ice ring (the knob's own ring is geometry), an icon
@@ -587,8 +515,8 @@ function consolePainter(g: CanvasRenderingContext2D, t: THREE.CanvasTexture, low
         cur[5] = r.tune || r.mode; cur[6] = r.profile; cur[7] = ON(r.tcs); cur[8] = ON(r.abs); cur[9] = r.clock; cur[10] = trace.length ? trace.length * 1000 + Math.round(trace[trace.length - 1]) : 0;
         cur[11] = r.dest ? r.turn : ''; cur[12] = navQ(r); cur[13] = r.dest;
         if (!w.changed()) return false;
-        g.save(); place(g);
-        if (!p.draws && withKnobs) knobs();
+        g.save(); g.scale(k, k);
+        if (!p.draws) knobs();
         g.fillStyle = '#02050a'; g.fillRect(0, 0, 512, 768);
         if (!lowNow) { const gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, 'rgba(30,80,150,0.20)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,80,150,0.14)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 768); }
         g.strokeStyle = DEEP; g.lineWidth = 3; g.beginPath(); g.roundRect(12, 12, 488, 744, 22); g.stroke();
@@ -636,5 +564,5 @@ function consolePainter(g: CanvasRenderingContext2D, t: THREE.CanvasTexture, low
     };
     p.update(Object.assign(dashReadout(), { tune: 'Unleashed', tank: 1, thrustLive: true, rpmFrac: 0.55, kw: 600, kwMax: 1500 }), low);
     return p;
-  }
+  });
 }

@@ -26,8 +26,6 @@ import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
-import { Car3d } from './vehicle/car3d/Car3d';
-import { car3dTier } from './vehicle/car3d/budget';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
 import { ThrustJets } from './vehicle/ThrustJets';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
@@ -375,7 +373,6 @@ export class Game {
     this.env.set(settings.time, settings.weather, true);
     this.car = new PlayerCar();
     this.scene.add(this.car.root);
-    this.car.onModelRejected = (m, why) => this.car3dMgr.reject(m, why);
     this.scene.add(this.chevrons.mesh);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
@@ -483,11 +480,6 @@ export class Game {
     if (!this.warmNeeded()) return;
     const text = `Preparing ${presetFor(this.settings).label}`, run = this.starts;
     this.ev.loading(true, text, 0);
-    // (the GLB car's tier for the new preset, if one is on its way: put on under the sheet before anything is drawn, so
-    // the code-built car the rebuild made in the meantime is never uploaded: nothing draws while `warming` is held,
-    // as during the warm-up itself, and the warm-up below then prepares the car that will be driven)
-    this.warming++;
-    try { await this.car3dMgr.settle(6000); if (run === this.starts) this.car3dTick(false); } finally { this.warming--; }
     await this.warmUp(text, 0, 1);
     if (run === this.starts) this.ev.loading(false);
   }
@@ -1081,48 +1073,13 @@ export class Game {
     const { look, presentation } = characterLook(d.id, playableCharacter(s)?.id ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
-    // the hypercar from its GLB asset when the flag is on and its tier is ready (vehicle/car3d): handed over only at a
-    // safe moment; otherwise the code-built car, and the loader gets on with the tier in the background
-    const model = this.car3dMgr.modelFor(c.id === 'oc-hyper' ? car3dTier(s, this.dev) : null, this.car3dSafe());
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
     this.car.configure({
-      model,
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
     });
     this.style?.restyle(this.car.root);
   }
-
-  // ----------------------------------------------------------------------------------------- the GLB car (vehicle/car3d)
-  // The OC Hypercar drawn from its GLB asset, behind a flag (?car3d=1, or setCar3d). The code-built car is the default
-  // and the fallback. The car only ever changes at a safe moment: on the menu's attract drive or under a pause, never
-  // while the player is steering (Car3d.ts says why, and what "ready" costs). After a swap the textures only the old
-  // car used are freed, and on High and Ultra the warm-up runs as after any rebuild.
-  private car3dMgr = new Car3d();
-  private car3dSafe() { return this.attract || this.paused; }
-  /** (tests, and a future Settings switch) the GLB car's state: the flag, the tier, the loader's and the asset's figures */
-  get car3d() { return { ...this.car3dMgr.report, worn: this.car.usesModel }; }
-  /** the flag, live: the car changes at the next safe moment (mid-drive the car being driven stays as it is until then) */
-  setCar3d(on: boolean) { this.car3dFlag = on; this.car3dTick(); }
-  private car3dFlag: boolean | null = null;                     // a flag change waiting for a safe moment
-  // called every frame: a flag change, or a model that became ready, takes effect at the first safe moment
-  private car3dTick(warm = true) {
-    if (!this.car3dSafe() || this.ctxLost || !this.net) return;
-    if (this.car3dFlag !== null) { const on = this.car3dFlag; this.car3dFlag = null; this.car3dMgr.setFlag(on); this.swapCar3d(warm); }
-    else if (this.car3dMgr.waiting) this.swapCar3d(warm);
-  }
-  private swapCar3d(warm = true) {
-    const before = this.sceneTextures(), was = this.car.usesModel;
-    this.configureCar();
-    if (this.car.usesModel === was) return;
-    // the textures only the car that left used (its paint's flake, its cockpit's leathers and displays): off the GPU.
-    // They stay in the material caches and upload again if that car comes back.
-    const after = this.sceneTextures();
-    for (const t of before) if (!after.has(t)) t.dispose();
-    this.setMirrorsAfterSwap();
-    if (warm && this.warmNeeded() && !this.ctxLost) void this.warmUp(null);
-  }
-  private setMirrorsAfterSwap() { const v = this.view3(); this.car.setOutsideView(!(v === 'cockpit' || v === 'free')); }
 
   /** (tests) what the cockpit's arms show now: the look they were built with, the tone set through setTone */
   get driverArms() { return this.car.armsLook; }
@@ -1801,7 +1758,6 @@ export class Game {
     this.setPaused(true);
     const q = this.preset();
     this.lossNote = '';
-    const hadModel = this.car.usesModel;
     if (q.post && !this.benchQ && !this.retroDown && !document.hidden && (this.dev.phone || this.warming > 0)) {   // (hidden: the app went to the background, not memory)
       this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so the game comes back on Retro Low. You can pick Ultra again in Settings.`;
       this.riskArmed = false; this.riskAt = 0; clearGpuRisk();
@@ -1810,11 +1766,6 @@ export class Game {
       try { if (this.ev.settings) this.ev.settings(graphicsPatch('retro')); else this.updateSettings({ ...this.settings, ...graphicsPatch('retro') }); } catch (err) { console.warn('step down', err); }
       this.retroDown = false;
     }
-    // the GLB car goes with the context: rather than trust every buffer and texture of an asset to come back, the
-    // code-built car is built now, from code, and the loader starts over once the context is back, unless the loss
-    // was memory, after which the code-built car stays for the session
-    this.car3dMgr.contextLost(!!this.lossNote);
-    if (hadModel) { try { this.configureCar(); } catch (err) { console.warn('car3d: back to the code-built car', err); } }
     this.ev.context(true, this.lossNote);
   };
   private retroDown = false;
@@ -2120,7 +2071,6 @@ export class Game {
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     if (this.warming > 0) return;                                  // the warm-up draws its own hidden frames behind the loading screen
-    this.car3dTick();
     // a steady 30 where the governor aims at it: every other display frame at 60 Hz (rendering only ever on rAF)
     if (this.gov.target === T30 && this.govOn() && now - this.lastDrawn < T30 - 4) return;
     const t0 = performance.now();
@@ -2606,8 +2556,7 @@ export class Game {
       this.camera.quaternion.slerpQuaternions(this.camFrom.q, this.wantQ, t);
     } else { this.camera.position.copy(this.wantP); this.camera.quaternion.copy(this.wantQ); }
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
-    // (the seat's near plane is the car's: a modelled cabin's fit may bring it in, cabin-glb CABIN_FITS)
-    this.camera.near = (view === 'chase' || view === 'cinematic') && !lookBack ? 0.15 : (view === 'cockpit' || view === 'free') && !lookBack ? this.car.seatNear : 0.05;
+    this.camera.near = (view === 'chase' || view === 'cinematic') && !lookBack ? 0.15 : 0.05;
   }
 
   // the top safe area as a fraction of the stage's height, from the --sa-t the HUD lays itself out by (styles.css; the
@@ -2651,19 +2600,6 @@ export class Game {
   private skyCopies = 0;
   skyCheck = '';                       // what checkSkyCopy found ('' before the third copy), for tests
   get skyMode(): 'copy' | 'direct' { return this.skyDirect ? 'direct' : 'copy'; }
-  // The OC Hypercar's modelled cabin from a raw export's bytes (a .glb straight out of Blender, not a packed tier), bound
-  // inside the code-built car: the suite's and the proof's way to the cabin's binder (src/preview/cabin-glb.ts) on any
-  // build, with or without the GLB car's asset. The GLB car itself (the flag, vehicle/car3d) binds its own cabin the same
-  // way when it is put on. The code-built cockpit comes back with null. exterior: the file carries the whole car, shown
-  // in place of the code-built body (static wheels and lamps: proof frames only). Resolves to whether a modelled cabin
-  // is on. Parsed by the GLB car's loader (car3d/gltf.ts, its lazy chunk).
-  async useGlbCabin(buf: ArrayBuffer | null, o: { exterior?: boolean } = {}) {
-    if (!buf) { this.car.attachCabin(null); return false; }
-    const { parseGlb } = await import('./vehicle/car3d/gltf');
-    const gltf = await parseGlb(buf, 2048, { parseMs: 0, textures: [] });
-    return this.car.attachCabin(gltf.scene, o) && !!this.car.cabinInfo;
-  }
-
   // the fallback on or off; also the test hook (window.__game.setSkyFallback(true), or ?skyfallback=1 at load). The stage
   // carries data-sky="direct" so the frame turns see-through and square for it (styles.css)
   setSkyFallback(on: boolean) {
