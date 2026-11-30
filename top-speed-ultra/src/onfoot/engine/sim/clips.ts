@@ -10,16 +10,13 @@
 import * as THREE from 'three';
 import type { Person } from '../../people';
 
-export type ClipName = 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide' | 'drive';
+export type ClipName = 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide';
 export const CLIPS: ClipName[] = ['drink', 'eat', 'sway', 'two-step', 'arm-pump', 'cheer', 'groan', 'clap'];
 export const DANCES: ClipName[] = ['sway', 'two-step', 'arm-pump'];
 /** how long each runs (seconds), or a loop */
-export const CLIP_SECONDS: Record<ClipName, number | 'loop'> = { drink: 2.4, eat: 2.2, sway: 'loop', 'two-step': 'loop', 'arm-pump': 'loop', cheer: 1.8, groan: 1.6, clap: 2.2, wipe: 'loop', 'pool-stance': 'loop', 'pool-shot': 1.1, 'dart-throw': 1.0, 'shuffle-slide': 1.3, drive: 'loop' };
+export const CLIP_SECONDS: Record<ClipName, number | 'loop'> = { drink: 2.4, eat: 2.2, sway: 'loop', 'two-step': 'loop', 'arm-pump': 'loop', cheer: 1.8, groan: 1.6, clap: 2.2, wipe: 'loop', 'pool-stance': 'loop', 'pool-shot': 1.1, 'dart-throw': 1.0, 'shuffle-slide': 1.3 };
 /** S2b's game clips: the pool stance (a loop while aiming) and shot, the dart throw and the shuffleboard slide */
 export const GAME_CLIPS: ClipName[] = ['pool-stance', 'pool-shot', 'dart-throw', 'shuffle-slide'];
-/** (2026-11-30, the GLB cast's proof pose) at the wheel: an upper-body pose for a seated person (play it with `upper` over the
- *  builder's 'sit'); not one of the bar's clips, and nothing in the venues plays it yet */
-export const DRIVE_CLIP: ClipName = 'drive';
 /** the staff's work pose (wiping down, pouring): not one of the plan's guest clips, the bar's own for its staff */
 export const STAFF_CLIPS: ClipName[] = ['wipe'];
 
@@ -187,15 +184,6 @@ export class ClipLayer {
         set('armR', arm(1, 8, (30 + 42 * push) * up, 6)); set('foreR', fore(1, (60 - 52 * push) * up + 10));
         set('armL', arm(-1, 16, 20 * up, 8)); set('foreL', fore(-1, 50));
         if (!c.upper) legs(B, a, 16 * up, 8 * up, k);
-        break;
-      }
-      case 'drive': {
-        // both hands up on the wheel at nine and three, the elbows bent and a little out, the back into the seat, the
-        // eyes on the road; small steering corrections keep it alive
-        const steer = 3 * Math.sin(Math.PI * 2 * 0.22 * c.t + ph);
-        set('armR', arm(1, 15, 56 + steer, 12)); set('armL', arm(-1, 15, 56 - steer, 12));
-        set('foreR', fore(1, 50 - steer)); set('foreL', fore(-1, 50 + steer));
-        mul('spine', 1, 0, 0, -6 * DEG); mul('chest', 1, 0, 0, -3 * DEG); mul('head', 1, 0, 0, 5 * DEG);
         break;
       }
       case 'arm-pump': {

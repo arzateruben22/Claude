@@ -114,9 +114,6 @@ export interface Look {
    *  jacket over the shirt, the collar, the cuffs, the hairline), so those lines are clean edges, not ragged blends between
    *  coarse vertices. Unset: the levels are built exactly as before */
   cleanLod?: boolean;
-  /** (2026-11-30, Chad's likeness pass) stubble and beard shadow only: this much more of the soft shade UNDER the dots (the
-   *  dots alone read as pepper on the skin, not as a day's growth). 0 or unset: as before; 0.3 a clear five o'clock shadow */
-  stubbleShade?: number;
   /** (fifth pass, 2026-11-16) facialHair 'stubble' only: how strong the stubble's shade is, 0.75 when unset (as before); up to 0.84 */
   stubbleAmt?: number;
   /** (graphics pass, 2026-11-15) softer skin shading, 0..1: less of the baked occlusion on the lit side and a paler,

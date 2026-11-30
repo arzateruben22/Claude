@@ -607,48 +607,6 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   not pixels), Medium at 0.3–0.7 fps, and High and Ultra at about 0.3 fps once warm. The first frames after a switch
   to High or Ultra take minutes. None of this says anything about a phone.
 
-## GLB assets: the shared loader and the GLB cast (2026-11-30)
-
-- **One loader, `src/assets3d/glb.ts`.** three's `GLTFLoader` with the meshopt decoder, for skinned characters now
-  and the OC Hypercar's GLB next (Fable prompt H should call it, not add a second one). `loadGlb({ key, url,
-  maxTexture })` is cached by key and shared while in flight; it shrinks any texture over `maxTexture` before it
-  reaches the GPU and counts what the asset costs (triangles, buffer bytes, texture bytes with mips). `instantiate()`
-  gives a world its own copy (shared geometry and textures, own skeleton and materials). `warmGlb()` uploads the
-  textures one a frame and compiles the shaders before the model is first shown. `retainGlb` / `releaseGlb` count
-  users; the last release frees the GPU side. A failed load rejects and the caller keeps its fallback.
-- **Where the bytes come from.** Each file sits behind its own tiny module (`new URL('./x.glb', import.meta.url)`), so
-  it is fetched on demand. The single-file build folds a referenced `.glb` into the page as a data address
-  (`scripts/single-file.mjs`), which the loader decodes itself in 256 KB slices, with no fetch. The same script now
-  folds a chunk that starts with Vite's dependency list (`const __vite__mapDeps=...` ahead of its imports, which a
-  chunk gets when ITS dynamic imports have a stylesheet among their dependencies): the list is emptied, since every
-  stylesheet is already in the page. Before that fix such a chunk was a syntax error and no on-demand chunk loaded.
-- **The GLB cast, `src/onfoot/castGlb.ts`, off by default.** The build switch `VITE_GLB_CAST=1` (`npm run build:glb`,
-  output in `dist-glb/`) compiles the Low and HD files in; `VITE_GLB_CAST_ULTRA=1` adds Ultra. Without the switch the
-  loader and the files are dead code: the default page has none of it. The player's switch is `?glb=1` or
-  `localStorage tsu.glbCast = '1'`. `buildCastPerson(options, tier)` is synchronous like `buildPerson`: it returns the
-  GLB person when the flag is on and `preloadCastGlb()` has finished, otherwise the code-built person. The picker's
-  turntable and both venues' avatar call it and swap when a late file arrives.
-- **A character GLB's contract** (`src/onfoot/people/glbPerson.ts` checks it and refuses a file that fails): the
-  people builder's 26 bones by name with the builder's parents; every joint a translation only (identity rotation,
-  unit scale) in the builder's frame (metres, +y up, facing +z, +x the person's left). The builder's clips are
-  rotations about those axes in the rest pose, so the same `Animator` and the bar's `ClipLayer` drive it with no
-  retarget. The rest pose is the asset's own: the rig handed to the `Animator` takes the arm and leg rest angles and
-  the limb lengths from the GLB's skeleton. A GLB person has no face morphs: speech timing runs, the mouth doesn't move.
-- **Tiers.** Low page: the Low file (5-10k triangles, textures 1024). High: the HD file (20-35k, 2048; on a phone the
-  textures are capped to 1024 at load). Ultra: the Ultra file (60-100k, a 4096 base colour) on a desktop, the HD file
-  capped to 1024 on a phone. One GLB character on a phone may take 20 MB of GPU memory (the suite checks it).
-  Chad's files today: Ultra is the whole visible surface with V2's texture (77,508 triangles, 7.9 MB); HD and Low are
-  vertex-coloured with no texture (27,874 and 7,648 triangles, 167 and 46 KB), because the source's atlas of tiny
-  charts does not survive simplification.
-- **Chad's pipeline** (`control/chad/OC_Chad_Development/04_Output/`, `05_Rig_Skinning_Runtime.md`): `chad_visible.py`
-  (which source triangles are visible: 26 %), `chad_rig.py` (skeleton fit, geodesic voxel skin weights, the visible
-  mesh, the skinned GLB, textured or vertex-coloured), `chad_export.sh` (skin, gltfpack with meshopt, copy into
-  `src/onfoot/assets/cast/chad/`). `chad_lods.py` (baked LODs with new UVs) is unfinished. `tests/chad-glb-shoot.mjs` shoots the test poses in the game's own runtime.
-- **Suite group `onfoot`** needs both builds (`npm run build && npm run build:glb`): the default page carries no GLB
-  code and ignores the flag; the GLB build keeps the code-built Chad with the flag off, shows the GLB Chad with it on
-  (picker and Lot 57) inside the tier's budgets, the builder's walk moves his feet, a phone gets 1024 textures, and
-  with WebAssembly taken away the code-built Chad stays.
-
 ## The regression suite (`npm test`)
 
 - `tests/regression.mjs` drives the built `dist/top-speed-ultra.html` through `window.__game` and prints PASS or FAIL

@@ -14,7 +14,6 @@ const OUT = path.join(ROOT, 'tests', 'out', 'cast');
 mkdirSync(OUT, { recursive: true });
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).split('=')[1];
 const lod = arg('lod', '0'), quality = arg('quality', 'high'), view = arg('view', 'one'), fh = arg('fh', ''), hairQ = arg('hair', ''), grey = arg('grey', ''), views = arg('views', 'front,side,back,head,headSide,headThree').split(','), suffix = arg('suffix', '');
-const face = arg('face', ''), lookQ = arg('look', ''), bodyQ = arg('body', '');     // (2026-11-30) --face=jaw:1.05,width:1 --look=skin:0xc08a66 --body=shoulders:1.6: other numbers on the same character
 const who = (process.argv.find((a, i) => i > 1 && !a.startsWith('--')) ?? 'mateo-reyes,danny-tran,marcus-bell,leila-farahani,jas-cruz,kate-morgan').split(',');
 
 const PORT = arg('port', '5761');
@@ -39,7 +38,7 @@ try {
     page.on('pageerror', (e) => console.log('pageerror', e.message));
     page.on('console', (m) => { if (m.type() === 'error') console.log('console.error', m.text().slice(0, 1500)); });
     const t0 = Date.now();
-    await page.goto(`http://127.0.0.1:${PORT}/test-cast.html?who=${id}&lod=${lod}&quality=${quality}${fh ? '&fh=' + fh : ''}${hairQ ? '&hair=' + hairQ : ''}${grey ? '&grey=' + grey : ''}${face ? '&face=' + face : ''}${lookQ ? '&look=' + lookQ : ''}${bodyQ ? '&body=' + bodyQ : ''}`);
+    await page.goto(`http://127.0.0.1:${PORT}/test-cast.html?who=${id}&lod=${lod}&quality=${quality}${fh ? '&fh=' + fh : ''}${hairQ ? '&hair=' + hairQ : ''}${grey ? '&grey=' + grey : ''}`);
     await page.waitForFunction(() => window.__cast?.ready || window.__cast?.error, null, { timeout: 900000 });
     const err = await page.evaluate(() => window.__cast.error); if (err) throw new Error(err);
     for (const a of views) {

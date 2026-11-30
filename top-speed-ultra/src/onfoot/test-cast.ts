@@ -7,17 +7,11 @@
 //        shot('hair180'|'near135')  (cast r2) long hair's whole length; the head at about a metre through a wide lens
 //   ?view=lineup&lod=1                          the six side by side (front)
 //   ?view=crowd&n=18                            crowd members from the cast (crowdPerson), slots 0..n-1
-//   ?who=chad&glb=1&tier=low|hd|ultra[&phone=1]  (2026-11-30) the GLB character behind its flag (a dev server started with
-//        VITE_GLB_CAST=1 VITE_GLB_CAST_ULTRA=1); &glb=1&code=1 builds the code-built one beside it at x = -1.1 for comparison
-//        pose('rest'|'T'|'A'|'idle'|'walk'|'walk2'|'sit'|'talk'|'drive'|'cheer'|'look') holds a test pose (both people); glb() reports the file
-//        cam(px, py, pz, tx, ty, tz, fov) frames a joint close up (metres, the person's own frame)
 // window.__cast.ready turns true once built; stats() reports each person's triangles, calls and build time.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildPerson, Person, preset, PresetName } from './people';
 import { CAST, castPerson, crowdPerson, CastId } from './cast';
-import { buildCastPerson, preloadCastGlb, glbTierFor, castGlbReport, warmCastGlb, GlbChoice } from './castGlb';
-import { ClipLayer } from './engine/sim/clips';
 
 declare global { interface Window { __cast?: Record<string, unknown> } }
 const q = new URLSearchParams(location.search);
@@ -50,10 +44,9 @@ const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.05, 1
 const people: Person[] = [];
 const rows: Record<string, unknown>[] = [];
 
-let glbChoice: GlbChoice | null = null;
-function add(o: ReturnType<typeof castPerson>, x: number, ry = 0, glb = true) {
+function add(o: ReturnType<typeof castPerson>, x: number, ry = 0) {
   const t0 = performance.now();
-  const p = glb ? buildCastPerson({ ...o, quality, lod }, glbChoice) : buildPerson({ ...o, quality, lod });
+  const p = buildPerson({ ...o, quality, lod });
   const ms = Math.round(performance.now() - t0);
   p.group.position.set(x, 0, 0); p.group.rotation.y = ry;
   p.group.traverse((m) => { if ((m as THREE.Mesh).isMesh && !m.userData.noShadow) { m.castShadow = true; } });
@@ -113,40 +106,8 @@ function shot(a: string) {
   }
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  for (let i = 0; i < 3; i++) { for (const pp of people) { pp.update(0); held?.(pp); } renderer.render(scene, camera); }
+  for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); renderer.render(scene, camera); }
   return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
-}
-
-// ---- (2026-11-30) test poses for the rig review: held still, the same on the GLB and the code-built person
-const clips = new ClipLayer();
-let held: ((p: Person) => void) | null = null;
-const _zq = new THREE.Quaternion(), _zax = new THREE.Vector3(0, 0, 1);
-function pose(name: string) {
-  const bone = (p: Person, n: string) => p.group.getObjectByName(n) as THREE.Bone | undefined;
-  const settle = (p: Person, anim: 'idle' | 'walk' | 'sit' | 'talk', seconds: number) => { p.lookAt(null); p.play(anim); for (let t = 0; t < seconds; t += 1 / 60) p.update(1 / 60); };
-  const arms = (p: Person, deg: number) => {       // both arms `deg` out from hanging, everything else in the rest pose
-    p.group.traverse((o) => { if ((o as THREE.Bone).isBone) o.quaternion.identity(); });
-    const k = deg * Math.PI / 180 - p.rig.armAngle;
-    bone(p, 'armL')?.quaternion.copy(_zq.setFromAxisAngle(_zax, k)); bone(p, 'armR')?.quaternion.copy(_zq.setFromAxisAngle(_zax, -k));
-    const root = bone(p, 'root'); if (root) root.position.set(0, 0, 0);
-  };
-  for (const p of people) { clips.stop(p); clips.forget(p); p.group.position.y = 0; }
-  const P: Record<string, (p: Person) => void> = {
-    rest: (p) => arms(p, p.rig.armAngle * 180 / Math.PI), T: (p) => arms(p, 90), A: (p) => arms(p, 42),
-    idle: (p) => settle(p, 'idle', 1.2), talk: (p) => { p.say('So what are you driving tonight then', 4); settle(p, 'talk', 2.2); },
-    walk: (p) => { p.play('idle'); p.update(1); settle(p, 'walk', 1.02); }, walk2: (p) => { p.play('idle'); p.update(1); settle(p, 'walk', 1.5); },
-    sit: (p) => settle(p, 'sit', 1.2),
-    drive: (p) => { settle(p, 'sit', 1.2); clips.play(p, 'drive', { upper: true, phase: 0 }); for (let i = 0; i < 40; i++) { p.update(1 / 60); clips.apply(p, 1 / 60); } },
-    cheer: (p) => { settle(p, 'idle', 1.2); clips.play(p, 'cheer', { phase: 0 }); for (let i = 0; i < 40; i++) { p.update(1 / 60); clips.apply(p, 1 / 60); } },
-    look: (p) => { p.play('idle'); p.lookAt(new THREE.Vector3(p.group.position.x + 2.5, 1.9, 1.2)); for (let i = 0; i < 90; i++) p.update(1 / 60); },
-  };
-  const f = P[name]; if (!f) return { error: 'pose: ' + Object.keys(P).join(', ') };
-  for (const p of people) f(p);
-  // shot() calls update(0), which rewrites the builder's own pose: re-apply what a hold needs after it
-  held = name === 'rest' || name === 'T' || name === 'A' ? f : name === 'drive' || name === 'cheer' ? (p) => { clips.apply(p, 0); } : null;
-  for (const p of people) p.group.updateMatrixWorld(true);
-  renderer.render(scene, camera);
-  return { pose: name, people: people.length, seat: name === 'sit' || name === 'drive' };
 }
 
 async function main() {
@@ -159,20 +120,8 @@ async function main() {
     if (q.get('grey')) o.look = { ...o.look, grey: Number(q.get('grey')) };
     if (q.get('fh')) o.look = { ...o.look, facialHair: q.get('fh') as typeof o.look.facialHair };
     if (q.get('hair')) o.look = { ...o.look, hair: q.get('hair') as typeof o.look.hair };
-    // (2026-11-30) &face=jaw:1.05,width:1.0 and &look=skin:0xc08a66,stubbleAmt:0.84 and &body=shoulders:1.6 try other
-    // numbers on the same character without touching the catalog (the likeness passes' quick comparisons)
-    const over = (k: string) => Object.fromEntries((q.get(k) ?? '').split(',').filter(Boolean).map((kv) => { const [n, v] = kv.split(':'); return [n, v === 'null' ? null : Number(v)]; }));
-    if (q.get('face')) o.face = { ...o.face, ...over('face') };
-    if (q.get('look')) o.look = { ...o.look, ...over('look') };
-    if (q.get('body')) o.body = { ...o.body, ...over('body') };
-    if (q.get('glb') === '1') {
-      glbChoice = glbTierFor((q.get('tier') ?? 'ultra') as 'low' | 'hd' | 'ultra', q.get('phone') === '1');
-      await preloadCastGlb(o, glbChoice);
-    }
     target = add(o, 0);
     target.play('idle');
-    if (target.group.userData.glb) await warmCastGlb(renderer, target.group, camera, scene);
-    if (q.get('code') === '1') add(o, -1.1, 0, false).play('idle');
   } else if (view === 'lineup') {
     CAST.forEach((c, i) => add(castPerson(c.id), (i - 2.5) * 0.85));
     camera.position.set(0, 1.0, 9.5); camera.lookAt(0, 0.9, 0);
@@ -183,13 +132,7 @@ async function main() {
   }
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.render(scene, camera);
-  const cam = (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 26) => {
-    camera.fov = fov; camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz);
-    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    for (let i = 0; i < 3; i++) { for (const pp of people) { pp.update(0); held?.(pp); } renderer.render(scene, camera); }
-    return true;
-  };
-  window.__cast = { ready: true, shot, pose, cam, stats: () => rows, glb: () => ({ ...castGlbReport(), person: target?.group.userData.glbInfo ?? null, stats: target?.stats() ?? null }), render: () => { renderer.render(scene, camera); return renderer.info.render; } };
+  window.__cast = { ready: true, shot, stats: () => rows, render: () => { renderer.render(scene, camera); return renderer.info.render; } };
 }
 window.__cast = { ready: false };
 main().catch((e) => { window.__cast = { ready: false, error: String((e as Error)?.stack ?? e) }; });

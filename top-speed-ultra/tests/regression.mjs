@@ -5,7 +5,6 @@
 //   npm test -- --only=modes,survival     some groups (boot, interchanges, survival, modes, abilities,
 //                                         progression, render, phone, nav-hud, launch, store, store-live, venues,
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
-//                                         onfoot (the GLB cast behind its flag: needs `npm run build:glb` too),
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues)
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
@@ -85,8 +84,7 @@ const browser = await chromium.launch({ args: launchArgs }).catch(() => chromium
 // share these 4 cores, and under that load a boot has taken over 120 s (the boot check prints the real time)
 const BOOT_MS = 300000;
 // a fresh context (empty storage) with these settings saved, loaded to the main menu
-// (html: another build of the game, e.g. the GLB-cast build; init: a script run before the page's own, e.g. to take WebAssembly away)
-async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, html = GAME, init = null } = {}) {
+async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2 } = {}) {
   const ctx = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr }
     : { viewport: { width: size[0], height: size[1] } });
@@ -101,7 +99,6 @@ async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2,
   // over the save, and the check failed on the test's own plumbing. What the game saved is still read from storage)
   // (the menu's warm.html page is never given the group's settings)
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html') && localStorage.getItem('tsu.test.keep') !== '1' && window.name !== 'tsu.test.keep') localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
-  if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   // software rendering shares the CPU with other renders and builds here: a click or a screenshot can wait a while
   // for a frame, so actions get four minutes instead of Playwright's 30 s (a check still fails on what it asserts)
@@ -111,7 +108,7 @@ async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2,
   page.on('request', (r) => requests.push(r.url()));               // the store group checks test mode sends nothing
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   const t0 = Date.now();
-  await firstGoto(page, pathToFileURL(html).href);
+  await firstGoto(page, pathToFileURL(GAME).href);
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
   const loadS = (Date.now() - t0) / 1000;
   // keep every result the game reports, so checks can read it
@@ -8315,140 +8312,6 @@ for (const who of ['chad', 'chadaline']) await group('cast-pack-venues', async (
       return `avatar ${c.avatar} (#${c.skin.toString(16)}, ${c.hair}, ${c.height} m); ${c.people} people, all from the six: ${[...new Set(c.pool)].join(', ')}`;
     });
   }
-});
-
-// ------------------------------------------------------------------------------------------- the GLB cast (2026-11-30)
-// 'onfoot': the cast as authored GLB characters behind a flag (src/onfoot/castGlb.ts; the pilot is Chad). The default
-// build must carry none of it and play exactly as before, flag or no flag. The GLB build (`npm run build:glb`,
-// dist-glb/top-speed-ultra.html, or GAME_GLB_HTML) must keep the code-built Chad with the flag off, show the GLB Chad
-// with it on (in the picker and as the avatar at Lot 57), inside the tier's triangle and GPU budgets, driven by the
-// builder's own clips, and fall back to the code-built Chad when the file can't be decoded.
-const GLB_GAME = process.env.GAME_GLB_HTML ? path.resolve(process.env.GAME_GLB_HTML) : path.join(ROOT, 'dist-glb', 'top-speed-ultra.html');
-const GLB_OUT = path.join(OUT, 'chad-glb'); mkdirSync(GLB_OUT, { recursive: true });
-// triangles by tier (control/chad/OC_Chad_Development/CLAUDE.md, Phase 6) and the GPU megabytes a tier may take
-const GLB_TIER = { low: { tris: [5000, 10000], mb: 9 }, hd: { tris: [20000, 35000], mb: 56 }, ultra: { tris: [60000, 100000], mb: 126 } }, GLB_PHONE_MB = 20;
-const pickChad = async (page) => {
-  await openCast(page);
-  await page.waitForSelector('.cast-card.pack');
-  await page.getByRole('radio', { name: /Chad\b/ }).click();
-  await page.waitForFunction(() => window.__castStage?.id === 'chad' && window.__castStage.lod === 0, null, { timeout: 600000 });
-};
-await group('onfoot', async (use) => {
-  const { page } = await use({ size: [1280, 720], settings: { character: 'chad', packTest: true } });
-  await check('onfoot: the default build carries no GLB character or loader, and the flag changes nothing in it', async () => {
-    const html = readFileSync(GAME, 'utf8');
-    const has = ['model/gltf-binary', 'GLTFLoader', 'EXT_meshopt_compression', 'tsu.glbCast'].filter((k) => html.includes(k));
-    expect(has.length === 0, `the default page contains ${has.join(', ')}`);
-    await game(page, () => localStorage.setItem('tsu.glbCast', '1'));
-    await pickChad(page);
-    await page.waitForTimeout(1500);
-    const st = await game(page, () => ({ glb: window.__castStage.glb, lod: window.__castStage.lod, tris: window.__castStage.tris, rep: window.__castStage.glbReport() }));
-    expect(st.glb === null && st.rep.built === false && st.rep.on === false && st.rep.loaded.length === 0 && st.tris > 0, JSON.stringify(st).slice(0, 300));
-    return `${(html.length / 1048576).toFixed(2)} MB page, no GLB bytes or loader; with tsu.glbCast = 1 the picker's Chad is the code-built one (LOD ${st.lod}, ${st.tris} tris)`;
-  });
-});
-await group('onfoot', async (use) => {
-  await check('onfoot: the GLB build exists (npm run build:glb)', () => { expect(existsSync(GLB_GAME), `no build at ${GLB_GAME}`); return `${(statSync(GLB_GAME).size / 1048576).toFixed(2)} MB`; });
-  if (!existsSync(GLB_GAME)) return;
-  const { page } = await use({ html: GLB_GAME, size: [1280, 720], settings: { time: 'day', character: 'chad', packTest: true } });
-  await check('onfoot: GLB build, flag off: the picker shows the code-built Chad and loads no file', async () => {
-    await pickChad(page);
-    await page.waitForTimeout(1500);
-    const st = await game(page, () => ({ glb: window.__castStage.glb, tris: window.__castStage.tris, rep: window.__castStage.glbReport() }));
-    expect(st.glb === null && st.rep.built === true && st.rep.on === false && st.rep.loaded.length === 0, JSON.stringify(st).slice(0, 300));
-    await page.keyboard.press('Escape');
-    return `built in, switched off: code-built Chad, ${st.tris} tris; nothing loaded`;
-  });
-  let rep = null;
-  await check('onfoot: GLB build, flag on: the picker shows the GLB Chad on the builder\'s 26 bones, inside the tier\'s budgets', async () => {
-    await game(page, () => localStorage.setItem('tsu.glbCast', '1'));
-    await page.reload();
-    await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
-    await pickChad(page);
-    await page.waitForFunction(() => !!window.__castStage?.glb || window.__castStage.glbReport().failed.length > 0, null, { timeout: 600000 });
-    rep = await game(page, () => ({ glb: window.__castStage.glb, tris: window.__castStage.tris, ...window.__castStage.glbReport() }));
-    expect(!!rep.glb && rep.failed.length === 0 && !!rep.person, JSON.stringify({ glb: rep.glb, failed: rep.failed, err: rep.lastError }));
-    const tier = /cast\/chad\/(\w+)@(\d+)/.exec(rep.glb), a = rep.loaded.find((x) => x.key === rep.glb), B = GLB_TIER[tier[1]];
-    expect(rep.tris >= B.tris[0] && rep.tris <= B.tris[1], `${rep.tris} triangles for the ${tier[1]} tier (${B.tris.join('-')})`);
-    expect(a.textures.every((t) => Math.max(t.width, t.height) <= Number(tier[2])), JSON.stringify(a.textures));
-    expect(a.geometryMB + a.textureMB <= B.mb, `${a.geometryMB} + ${a.textureMB} MB on the GPU for the ${tier[1]} tier (budget ${B.mb})`);
-    // the rig: every one of the builder's bones is there by name (the person was built, so the rest rule held)
-    const bones = await game(page, () => ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'fingL', 'thumbL', 'clavR', 'armR', 'foreR', 'handR', 'fingR', 'thumbR', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR'].filter((n) => !window.__castStage.bone(n)));
-    expect(bones.length === 0, `missing bones: ${bones.join(', ')}`);
-    await page.locator('canvas[aria-label$=", turning"]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(GLB_OUT, 'picker-glb-1280x720.png') });
-    return `${rep.glb}: ${rep.tris} tris, ${a.textures.length ? 'textures ' + a.textures.map((t) => `${t.width}x${t.height}`).join(' ') : 'vertex colours, no texture'}, GPU ${a.geometryMB} + ${a.textureMB} MB, file ${(a.fileBytes / 1048576).toFixed(2)} MB (fetch ${a.ms.fetch} ms, parse ${a.ms.parse} ms); rest arms ${rep.person.armAngleDeg} deg, legs ${rep.person.legAngleDeg} deg`;
-  });
-  await check('onfoot: the builder\'s walk drives the GLB Chad (the feet lift and swing; the head stays up)', async () => {
-    if (!rep?.glb) throw new Error('no GLB person to test');
-    const run = await game(page, async () => {
-      const s = window.__castStage, ys = [], zs = [], head = [];
-      s.hold = 0; s.play('walk');
-      for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 60)); const f = s.bone('footL'), h = s.bone('head'); ys.push(f[1]); zs.push(f[2]); head.push(h[1]); }
-      s.play('idle'); s.hold = null;
-      return { lift: Math.max(...ys) - Math.min(...ys), swing: Math.max(...zs) - Math.min(...zs), head: Math.min(...head) };
-    });
-    expect(run.lift > 0.03 && run.swing > 0.15 && run.head > 1.5, JSON.stringify(run));
-    await page.keyboard.press('Escape');
-    return `left foot lifts ${(run.lift * 100).toFixed(0)} cm and swings ${(run.swing * 100).toFixed(0)} cm; head at ${run.head.toFixed(2)} m`;
-  });
-  await check('onfoot: GLB build, flag on: at Lot 57 your avatar is the GLB Chad', async () => {
-    await drive(page, 'Free Drive');
-    const r = await autoDriveTo(page, 'Lot 57');
-    expect(r.venue?.phase === 'parked', JSON.stringify(r).slice(0, 200));
-    const out = await getOut(page);
-    expect(out.ok && out.ready, JSON.stringify(out));
-    await game(page, () => { const o = window.__onfoot; o.peopleReady && o.sim(3, true, true); });
-    const c = await game(page, () => window.__onfoot.cast());
-    expect(c.avatar === 'chad' && !!c.you?.glb, JSON.stringify({ avatar: c.avatar, you: c.you }));
-    const tier = /cast\/chad\/(\w+)@(\d+)/.exec(c.you.glb), B = GLB_TIER[tier[1]];
-    expect(c.you.tris >= B.tris[0] && c.you.tris <= B.tris[1], `${c.you.tris} triangles for the ${tier[1]} tier`);
-    for (const [side, dz] of [['a', 1], ['b', -1]]) {
-      await game(page, (dz) => { const o = window.__onfoot, p = o.pos(); o.view('third'); o.camera([p.x + 0.7 * dz, 1.5, p.z + 2.0 * dz, p.x, 1.15, p.z]); }, dz);
-      for (let i = 0; i < 3; i++) await game(page, () => window.__onfoot.render?.());
-      await page.waitForTimeout(1200);
-      await page.screenshot({ path: path.join(GLB_OUT, `lot57-glb-near-${side}.png`) });
-    }
-    await game(page, () => { const o = window.__onfoot; o.camera(null); o.view('first'); });
-    await driveByButton(page);
-    return `avatar ${c.avatar} from ${c.you.glb}, ${c.you.tris} tris (LOD ${c.you.lod})`;
-  });
-});
-await group('onfoot', async (use) => {
-  if (!existsSync(GLB_GAME)) return;
-  // a phone: the HD file with its textures capped to 1024, inside the phone's allowance for one character
-  const { page } = await use({ html: GLB_GAME, phone: true, settings: { character: 'chad', packTest: true } });
-  await check(`onfoot: on a phone the GLB Chad takes at most ${GLB_PHONE_MB} MB of GPU memory (any texture capped at 1024)`, async () => {
-    await game(page, () => localStorage.setItem('tsu.glbCast', '1'));
-    await pickChad(page);
-    await page.waitForFunction(() => !!window.__castStage?.glb || window.__castStage.glbReport().failed.length > 0, null, { timeout: 600000 });
-    const rep = await game(page, () => ({ glb: window.__castStage.glb, tris: window.__castStage.tris, ...window.__castStage.glbReport() }));
-    expect(!!rep.glb, JSON.stringify({ failed: rep.failed, err: rep.lastError }));
-    const a = rep.loaded.find((x) => x.key === rep.glb);
-    expect(a.textures.every((t) => Math.max(t.width, t.height) <= 1024) && a.geometryMB + a.textureMB <= GLB_PHONE_MB && rep.tris <= GLB_TIER.hd.tris[1], JSON.stringify({ tris: rep.tris, geometryMB: a.geometryMB, textureMB: a.textureMB, textures: a.textures }));
-    await page.locator('canvas[aria-label$=", turning"]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(GLB_OUT, 'picker-glb-phone-390x844.png') });
-    return `${rep.glb}: ${rep.tris} tris, ${a.textures.length ? 'textures ' + a.textures.map((t) => `${t.width}x${t.height} (from ${t.from.join('x')})`).join(' ') : 'vertex colours, no texture'}, GPU ${a.geometryMB} + ${a.textureMB} MB`;
-  });
-});
-await group('onfoot', async (use) => {
-  if (!existsSync(GLB_GAME)) return;
-  // the file can't be decoded (here the page's embedded copy: atob refuses anything that long): the code-built Chad stays.
-  // (The HD and Low files need no WebAssembly since 2026-11-30, so taking that away no longer breaks them)
-  const { page, errors } = await use({ html: GLB_GAME, size: [1280, 720], settings: { character: 'chad', packTest: true }, init: () => { const real = window.atob.bind(window); window.atob = (s) => { if (window.__breakAtob && s.length > 50000) throw new Error('test: the embedded file is unreadable'); return real(s); }; } });
-  await check('onfoot: GLB build, flag on, the file can\'t be decoded: the code-built Chad stays and the reason is reported', async () => {
-    // (switched on only now: the game's own boot decodes long strings with atob too)
-    await game(page, () => { window.__breakAtob = true; localStorage.setItem('tsu.glbCast', '1'); });
-    await pickChad(page);
-    await page.waitForFunction(() => !!window.__castStage?.glb || window.__castStage.glbReport().failed.length > 0, null, { timeout: 600000 });
-    const st = await game(page, () => ({ glb: window.__castStage.glb, id: window.__castStage.id, lod: window.__castStage.lod, tris: window.__castStage.tris, rep: window.__castStage.glbReport() }));
-    expect(st.glb === null && st.id === 'chad' && st.tris > 0 && st.rep.failed.length === 1 && !!st.rep.lastError, JSON.stringify(st).slice(0, 400));
-    // the refusal is logged as a warning, not an error; drop the loader's own console line so the group's page-error check reads the game's
-    for (let i = errors.length - 1; i >= 0; i--) if (/meshopt|WebAssembly|GLB cast|unreadable/i.test(errors[i])) errors.splice(i, 1);
-    return `fell back to the code-built Chad (LOD ${st.lod}, ${st.tris} tris): ${st.rep.lastError.slice(0, 140)}`;
-  });
 });
 
 await browser.close();

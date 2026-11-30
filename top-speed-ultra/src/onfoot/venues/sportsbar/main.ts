@@ -18,8 +18,6 @@ import { Environment } from '../../../game/env/Environment';
 import { configureTextures } from '../../../game/textures';
 import * as Props from '../../../game/road/props';
 import { buildPerson, Person } from '../../people';
-import { buildCastPerson, preloadCastGlb, castGlbReady, glbTierFor, glbCastOn } from '../../castGlb';
-import { deviceClass } from '../../../game/render/budget';
 import { crowdPerson, castOf } from '../../cast';
 import { Kit, P2, rand } from '../../engine/geom';
 import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide';
@@ -273,17 +271,9 @@ async function main() {
   let person: Person | null = null, lod0Ready = false, avDirty = true;
   /** what applyAvatar last ran for (compared field by field each frame; no string is built) */
   const avLast = { view: '', lod0: false, quality: '', hide: false, game: '' };
-  // (2026-11-30, the GLB cast behind its flag, src/onfoot/castGlb.ts; off by default) which file a preset asks for; a
-  // preset whose file isn't loaded yet shows the code-built avatar and swaps when it arrives
-  const glbFor = (qq: Quality) => (glbCastOn() ? glbTierFor(qq, deviceClass().phone) : null);
-  const glbLater = (qq: Quality) => {
-    const c = glbFor(qq);
-    if (!c || castGlbReady(personOpts, c)) return;
-    void preloadCastGlb(personOpts, c).then((ok) => { if (ok && quality === qq && !embed?.dead && !person?.group.userData.glb) { buildAvatar(qq); player.person = person; if (wantsLod0(qq)) buildLod0(); } });
-  };
   const buildAvatar = (qq: Quality) => {
     const old = person;
-    person = buildCastPerson({ ...personOpts, quality: PRESET[qq].people, lod: 1 as const }, glbFor(qq));     // (the GLB character when its flag is on and its file is loaded; else the code-built person, as before)
+    person = buildPerson({ ...personOpts, quality: PRESET[qq].people, lod: 1 as const });
     person.group.userData.group = 'avatar';
     scene.add(person.group);
     if (old) { scene.remove(old.group); disposePerson(old, person); }
@@ -292,7 +282,6 @@ async function main() {
   };
   const buildLod0 = () => { const p = person; if (!p || lod0Ready) return; p.setLod(0); markRetroSkip(p); p.setLod(1); lod0Ready = true; avDirty = true; };
   const markRetroSkip = (p: Person) => p.group.traverse((o) => { if (o.name === 'hair-cap' || o.name === 'hair-cards') o.userData.retroSkip = true; });
-  if (glbFor(quality)) await preloadCastGlb(personOpts, glbFor(quality)!, 8000);     // (a bounded wait behind the loading screen; a slower file swaps in later)
   buildAvatar(quality);
   await stage();
   if (wantsLod0(quality)) buildLod0();
@@ -301,7 +290,6 @@ async function main() {
   player.eye = eyeHeight(personOpts);
   player.reducedMotion = reduced;
   player.person = person;
-  glbLater(quality);     // (the GLB cast, if its file was not in by the bounded wait above: swap when it arrives)
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toL(startAt[0], startAt[1]); player.place(lx, lz); }
   else player.place(lot.spawn.x, lot.spawn.z);
@@ -478,7 +466,7 @@ async function main() {
     }
     makeLights(qq); lightLevels();
     if (rebuildPeople) {
-      buildAvatar(qq); player.person = person; glbLater(qq);
+      buildAvatar(qq); player.person = person;
       // the trees' instanced meshes go (their instance buffers); their geometries and materials are the game's cached
       // Props ones, kept for the next switch
       scene.remove(treeGroup); for (const c of treeGroup.children) (c as THREE.InstancedMesh).dispose(); treeGroup = plantTrees(def.trees, qq); scene.add(treeGroup);
@@ -958,7 +946,7 @@ async function main() {
     ready: false, frames: 0, buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
-    cast() { const pool = life.crowd ? life.crowd.castPool() : []; return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: life.crowd ? life.crowd.npcs.filter((n) => n.p && n.p.group.visible).map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), draw: n.draw, lod: n.p!.stats().lod, face: G(n.x + Math.sin(n.p!.group.rotation.y), n.z + Math.cos(n.p!.group.rotation.y)) })) : [], you: person ? { lod: person.stats().lod, tris: person.stats().tris, glb: (person.group.userData.glb as string | undefined) ?? null } : null }; },
+    cast() { const pool = life.crowd ? life.crowd.castPool() : []; return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: life.crowd ? life.crowd.npcs.filter((n) => n.p && n.p.group.visible).map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), draw: n.draw, lod: n.p!.stats().lod, face: G(n.x + Math.sin(n.p!.group.rotation.y), n.z + Math.cos(n.p!.group.rotation.y)) })) : [], you: person ? { lod: person.stats().lod, tris: person.stats().tris } : null }; },
     attribution: (slice as { attribution: string }).attribution,
     setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
     liveClock() { live = true; applyClock(); return hooks.clock(); },

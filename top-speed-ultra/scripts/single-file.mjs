@@ -10,8 +10,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
 
-// (DIST_DIR: fold another build folder, e.g. the GLB-cast build in dist-glb; default dist)
-const dist = new URL(`../${(process.env.DIST_DIR ?? 'dist').replace(/\/+$/, '')}/`, import.meta.url).pathname;
+const dist = new URL('../dist/', import.meta.url).pathname;
 const assets = join(dist, 'assets');
 const files = readdirSync(assets);
 // the entry is the script the built index.html loads; every other .js file is a chunk it (or another chunk) imports
@@ -21,8 +20,7 @@ const chunkFiles = files.filter((f) => f.endsWith('.js') && f !== entry);
 let js = readFileSync(join(assets, entry), 'utf8');
 const chunks = new Map(chunkFiles.map((f) => [f, readFileSync(join(assets, f), 'utf8')]));
 let css = files.filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(assets, f), 'utf8')).join('\n');
-// (glb: the GLB cast's files, only in a build with VITE_GLB_CAST=1; src/assets3d/glb.ts decodes the data address itself)
-const MEDIA = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', glb: 'model/gltf-binary' };
+const MEDIA = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' };
 let inlined = 0;
 for (const f of files) {
   const type = MEDIA[f.split('.').pop().toLowerCase()];
@@ -34,9 +32,7 @@ for (const f of files) {
   const size = () => js.length + css.length + [...chunks.values()].reduce((n, c) => n + c.length, 0), before = size();
   js = js.replace(ref, uri); css = css.replace(ref, uri);
   for (const [k, c] of chunks) chunks.set(k, c.replace(ref, uri));
-  // (a .glb nothing refers to is the GLB cast's file in a build without VITE_GLB_CAST=1: Vite emits it when it reads the
-  // module, the dead import is then dropped, and the page carries none of it)
-  if (size() === before) { if (type === MEDIA.glb) continue; throw new Error(`single-file: ${f} is in dist/assets but nothing refers to it`); }
+  if (size() === before) throw new Error(`single-file: ${f} is in dist/assets but nothing refers to it`);
   inlined += uri.length;
 }
 // ------------------------------------------------------------------------------------------- the chunks
@@ -55,13 +51,6 @@ const exportsOf = (code) => {
 const handOver = (names) => `{${names.map(([local, out]) => `${JSON.stringify(out)}:${local}`).join(',')}}`;
 function foldChunk(name, code) {
   let rest = code, deps = [], pre = [];
-  // (2026-11-30) A chunk whose own dynamic imports have a stylesheet among their dependencies starts with Vite's list
-  // of them (const __vite__mapDeps=...;) ahead of its imports: here that was the GLB cast's loader, imported from a
-  // chunk and not from the entry. Every stylesheet is already in the page's <style>, so the list is replaced by an
-  // empty one: Vite's preload helper then goes straight to the import (asked for the file, it would fail and take the
-  // import down with it).
-  const md = /^\s*const __vite__mapDeps=[^\n]*?;\s*(?=import[\s{*"'])/.exec(rest);
-  if (md) { rest = rest.slice(md[0].length); pre.push('const __vite__mapDeps=()=>[];'); }
   for (;;) {
     rest = rest.replace(/^\s+/, '');
     let m = /^import\s*\{([^}]*)\}\s*from\s*["']\.\/([^"']+)["']\s*;?/.exec(rest);
@@ -101,4 +90,4 @@ const ownerTest = String(env.VITE_PAYMENTS_LIVE ?? '').trim() !== 'true' && Stri
 writeFileSync(join(dist, 'artifact.html'), `${head}\n${body(ownerTest ? '<div id="root" data-build="owner-test"></div>' : '<div id="root"></div>')}\n`);
 writeFileSync(join(dist, 'top-speed-ultra.html'),
   `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${head}\n</head>\n<body>\n${body('<div id="root"></div>')}\n</body>\n</html>\n`);
-console.log(`single-file: ${(js.length / 1024).toFixed(0)} KB js (+ ${chunks.size} chunks, ${chunkKB.toFixed(0)} KB, loaded on demand), ${(css.length / 1024).toFixed(1)} KB css, ${(inlined / 1024).toFixed(1)} KB of images and models inlined; artifact page ${ownerTest ? 'marked as the owner test build (owner mode on)' : 'unmarked'}`);
+console.log(`single-file: ${(js.length / 1024).toFixed(0)} KB js (+ ${chunks.size} chunks, ${chunkKB.toFixed(0)} KB, loaded on demand), ${(css.length / 1024).toFixed(1)} KB css, ${(inlined / 1024).toFixed(1)} KB of images inlined; artifact page ${ownerTest ? 'marked as the owner test build (owner mode on)' : 'unmarked'}`);
