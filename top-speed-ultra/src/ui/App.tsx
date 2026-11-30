@@ -11,7 +11,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { formatReport, copyText } from './feedback';
-import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, TILE_IDS, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, DIFFICULTY_IDS, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -55,12 +55,12 @@ const TEST_BUILD = ownerTestBuild();
 // crash ends Medium and Extreme. (A timed run goes on until it ends, so none of it says the run is 60 seconds long.)
 const HERO: Record<Tile, { eyebrow: string; l1: string; l2: string; sub: string; chips: string[] }> = {
   free:    { eyebrow: 'Free Drive · offline', l1: 'Any interchange.', l2: 'Your own pace.', sub: 'All of Orange County\'s freeways with no clock. Chain slides for your Best drift.', chips: ['No clock', 'Drift tracked'] },
-  easy:    { eyebrow: 'Easy · Fastest Minute', l1: 'Find your speed.', l2: 'Room to run.', sub: 'Light traffic, simulated. The first two crashes are forgiven.', chips: ['2 crashes forgiven'] },
-  medium:  { eyebrow: 'Medium · Fastest Minute', l1: 'Find the gaps.', l2: 'Hold your line.', sub: 'Normal traffic, simulated. A crash ends the run.', chips: ['A crash ends it'] },
-  extreme: { eyebrow: 'Extreme · Fastest Minute', l1: 'No room.', l2: 'No lifting.', sub: 'Heavy traffic, simulated: aggressive drivers, faster cars. A crash ends the run.', chips: ['A crash ends it'] },
+  easy:    { eyebrow: 'Pursuit · Easy', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 1 in light traffic, simulated. The first two crashes are forgiven; slow down near a unit and you\'re busted.', chips: ['Heat 1 start', '2 crashes forgiven'] },
+  medium:  { eyebrow: 'Pursuit · Medium', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 2 in normal traffic, simulated. A crash ends it, and so does getting boxed in and stopped.', chips: ['Heat 2 start', 'A crash ends it'] },
+  extreme: { eyebrow: 'Pursuit · Extreme', l1: 'Every unit.', l2: 'No lifting.', sub: 'Starts at Heat 3 in heavy traffic, simulated: aggressive drivers, faster cars. A crash ends it.', chips: ['Heat 3 start', 'A crash ends it'] },
 };
 // the line under the hero: what the score is (Free Drive has no clock)
-const FASTEST = 'Your Fastest Minute is your best 60 s average speed.';
+const FASTEST = 'The heat rises every 40 s: more units, faster, quicker to ram. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',
   easy: FASTEST, medium: FASTEST, extreme: FASTEST,
@@ -138,6 +138,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   });
   // the menu's tile: Free Drive, or Easy / Medium / Extreme (timed runs, Speed Survival's rules); saved with the settings
   const tile: Tile = settings.tile;
+  // Pursuit's starting heat the last time it was picked (the Pursuit tile goes back to it)
+  const lastHeat = useRef<Difficulty>(tile === 'free' ? 'medium' : tile);
   const mode: Mode = tile === 'free' ? 'free' : 'survival';
   const [result, setResult] = useState<Result | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
@@ -546,9 +548,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    const i = (TILE_IDS.indexOf(tile) + step + TILE_IDS.length) % TILE_IDS.length;
-    update({ tile: TILE_IDS[i] });
-    e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[i]?.focus();
+    // the two modes (Free Drive, Pursuit at its last starting heat)
+    const toFree = tile !== 'free';
+    update({ tile: toFree ? 'free' : lastHeat.current });
+    e.currentTarget.querySelectorAll<HTMLElement>(':scope > .mode-cell > [role="radio"]')[toFree ? 0 : 1]?.focus();
   };
   const unreadN = game.current ? unreadCount(game.current.profile, levelOf(game.current.profile.p.xp)) : 0;
   const traffic = tile === 'free' ? settings.density : DIFFICULTY[tile].density;
@@ -568,25 +571,35 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       </button>
       <section className="mp-modes" aria-labelledby="mp-modes-h">
         <p className="mp-label" id="mp-modes-h">Choose your mode</p>
-        <div className="modes" role="radiogroup" aria-label="Mode" onKeyDown={tileKeys}>
-          {TILE_IDS.map((t, i) => (
-            <div key={t} className={'mode-cell' + (tile === t ? ' on' : '') + (t === 'free' ? ' free' : '')} data-tile={t}>
-              <button type="button" className="mode" role="radio" aria-checked={tile === t} tabIndex={tile === t ? 0 : -1} aria-describedby={tile === 'free' ? 'run-brief' : 'mode-line'}
-                onClick={() => update({ tile: t })}>
-                <TileIcon id={t} />
-                <span className="mode-text"><i>{String(i + 1).padStart(2, '0')}</i><b>{t === 'free' ? 'Free Drive' : DIFFICULTY[t].label}</b>
-                  <span>{t === 'free' ? `Best drift ${dbest > 0 ? dbest.toLocaleString('en-US') : '—'}` : DIFFICULTY[t].sub}</span></span>
+        <div className="modes two" role="radiogroup" aria-label="Mode" onKeyDown={tileKeys}>
+          {(['free', 'pursuit'] as const).map((t, i) => {
+            const on = t === 'free' ? tile === 'free' : tile !== 'free';
+            return (
+            <div key={t} className={'mode-cell' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
+              <button type="button" className="mode" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} aria-describedby={t === 'free' ? 'run-brief' : 'mode-line'}
+                onClick={() => update({ tile: t === 'free' ? 'free' : lastHeat.current })}>
+                <TileIcon id={t === 'free' ? 'free' : 'extreme'} />
+                <span className="mode-text"><i>{String(i + 1).padStart(2, '0')}</i><b>{t === 'free' ? 'Free Drive' : 'Pursuit'}</b>
+                  <span>{t === 'free' ? `Best drift ${dbest > 0 ? dbest.toLocaleString('en-US') : '—'}` : 'Escape the cops'}</span></span>
               </button>
-              {t === 'free' && (
+              {t === 'free' ? (
                 // Free Drive's switch: Offline is the game; Online is the live-servers work, not built, so it says so and cannot be picked
                 <div className="net" role="group" aria-label="Free Drive connection">
                   <button type="button" aria-pressed="true">Offline</button>
                   <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online Free Drive: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>
                   <small>Online: {FREE_DRIVE_ONLINE.note}</small>
                 </div>
+              ) : (
+                // Pursuit's starting heat: the three difficulties of the old timed runs (their traffic, crash rule and bests)
+                <div className="net heat-pick" role="radiogroup" aria-label="Starting heat">
+                  {DIFFICULTY_IDS.map((d) => (
+                    <button key={d} type="button" role="radio" aria-checked={tile === d} onClick={() => { lastHeat.current = d; update({ tile: d }); }}>{DIFFICULTY[d].label}</button>
+                  ))}
+                </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
         {/* Free Drive runs light traffic with no picker (owner, 2026-11-24; its "Light traffic" chip in the hero says so);
             the timed runs say what theirs is */}
@@ -789,7 +802,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {screen === 'over' && result && (
         <div className="overlay center">
           <div className="panel narrow result">
-            <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? DIFFICULTY[result.bests.diff].label : MODES[result.mode].label}</p></div>
+            <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? `Pursuit · ${DIFFICULTY[result.bests.diff].label}` : MODES[result.mode].label}</p></div>
             <h2>{result.reason}</h2>
             {/* the score that counts comes first (its value, rank and gap), above the points and the numbers, so the sticky button row never covers it */}
             {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info'))} />}
@@ -799,7 +812,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <div><dt>Distance</dt><dd>{(result.distance / 1609.344).toFixed(2)} mi</dd></div>
               <div><dt>Top speed</dt><dd>{Math.round(result.top * 2.236936)} mph</dd></div>
               {result.mode === 'survival' && <>
-                <div><dt>Longest streak over 100</dt><dd>{result.bestStreak.toFixed(1)} s</dd></div>
+                {result.pursuit && <div><dt>Escaped</dt><dd>{Math.floor(result.pursuit.time / 60)}:{String(Math.floor(result.pursuit.time % 60)).padStart(2, '0')} at Heat {result.pursuit.heat}</dd></div>}
                 <div><dt>Near misses</dt><dd>{result.nearMisses}</dd></div>
                 <div><dt>Clean passes</dt><dd>{result.overtakes}</dd></div>
                 <div><dt>Collisions</dt><dd>{result.collisions}</dd></div>

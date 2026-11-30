@@ -86,6 +86,10 @@ const MISS_PR = { s: 0, d: 0 };   // missedHandOff's projection, reused
 const LANE_HINT_M = 3200;          // the lane hint shows this far before a hand-off (about 2 mi)
 const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never part of the profile
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
+// Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
+const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 2, extreme: 3 };
+const HEAT_STEP = 40, BUST_M = 10, BUST_MPH = 30, BUST_S = 3;
+const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
@@ -122,6 +126,9 @@ export interface Hud {
   // the camera in use ('back' while looking back) and whether the car's own cluster shows the live speed and gear (the
   // hypercar's display): together they let the HUD drop its duplicate speed in the seat view
   view: CamMode | 'back'; liveCluster: boolean;
+  // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
+  // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
+  pursuit: { heat: number; cops: number; near: number; bust: number; time: number } | null;
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -208,6 +215,7 @@ export interface Result {
   jobs?: { from: string; job: string; credits: number }[];   // story jobs this run completed (story.ts), already paid
   // what the run added to the miles, Road Points and cash (progress.ts), and where Founders' Road stands
   progress?: { miles: number; points: number; cash: number; founders: string; badges: string[] };
+  pursuit?: { heat: number; time: number };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
 }
 export interface GameEvents {
   hud: (h: Hud) => void;
@@ -302,6 +310,11 @@ export class Game {
   readonly bests = { minute: new MinuteMeter(), drift: new DriftTracker(), diff: null as Difficulty | null, board: 'open' as Board, stored: 0, toasted: false, eased: false, crashes: 0, forgiven: 0, forgiveUntil: 0, banked: true };
   // the traffic a difficulty's run starts with (null: Free Drive's own, settings.density) and how fast it cruises
   private runDiff: Difficulty | null = null;
+  // Pursuit (owner, 2026-11-29: "chased by the cops until you crash", in place of the timed runs): the difficulty picks
+  // the starting heat; the heat rises every HEAT_STEP s of the run; each heat sends one more patrol car, faster and
+  // quicker to ram; a real crash ends it (Speed Survival's rule, Easy forgiving two), and so does being Busted (under
+  // BUST_MPH with a cop within BUST_M for BUST_S)
+  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1 };
   private get density(): Density { return this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
   private streak = 0; private bestStreak = 0; private nearMisses = 0; private collisions = 0; private wrongWay = false;
   private scrape = 0;
@@ -700,6 +713,8 @@ export class Game {
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     this.traffic.fill(this.view());
+    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1 };
+    this.copTune();
     this.progress.runStart();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
     this.streak = 0; this.bestStreak = 0; this.nearMisses = 0; this.collisions = 0;
@@ -713,7 +728,7 @@ export class Game {
     this.ev.loading(false);
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
-    const what = (mode === 'survival' ? 'stay over 100 mph' : 'Free Drive') + (this.driving === 'oc-hyper' ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
+    const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (this.driving === 'oc-hyper' ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
     this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
   }
 
@@ -2271,7 +2286,7 @@ export class Game {
       this.combo = 1; this.comboT = 0; this.streak = 0;
       if (contact.speed > 2 && playing) { this.collisions++; this.crashed(); this.profile.add({ collision: 1 }); }
       if (contact.speed > 3) this.audio.crash(contact.speed); else this.audio.thump(contact.speed * 3);
-      if (this.mode === 'survival' && playing && contact.speed > 7) this.crashEnd(`Crashed into ${cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
+      if (this.mode === 'survival' && playing && contact.speed > 7) this.crashEnd(`Crashed into ${contact.car.cop ? 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
     }
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -2291,6 +2306,7 @@ export class Game {
       this.combo = Math.min(8, this.combo + (ps.close ? 1 : 0.5));
     }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 1; }
+    if (playing && this.pur.on && !this.over) this.pursuitTick(dt, view);
     // distance, the streak and the clocks
     const fwd = Math.max(0, view.v) * dt;
     if (!this.attract && !this.wrongWay) this.distance += fwd;
@@ -2324,6 +2340,27 @@ export class Game {
       }
       if (this.mode === 'free') this.errandTick(dt);
     }
+  }
+
+  // Pursuit's clock: the heat, the patrol cars it sends, the Busted rule and the points for staying ahead
+  private copTune() {
+    const h = this.pur.heat;
+    this.traffic.cop = { close: 6 + 2 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
+  }
+  private pursuitTick(dt: number, view: PlayerView) {
+    const P = this.pur, p = this.phys;
+    P.t += dt;
+    const h = Math.min(5, HEAT_START[this.runDiff ?? 'medium'] + Math.floor(P.t / HEAT_STEP));
+    if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(`Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
+    const cops = this.traffic.cops;
+    P.spawnT -= dt;
+    if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 230 + Math.random() * 90) ? 5 : 1;
+    let near = 1e9;
+    for (const c of cops) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
+    P.near = near < 1e8 ? near : -1;
+    if (near < BUST_M && Math.abs(p.vx) < BUST_MPH / MPH) P.bust += dt; else P.bust = Math.max(0, P.bust - dt * 2);
+    if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
+    this.score += dt * 8 * P.heat;
   }
 
   // the phone's "Set it up" on an errand: the next Free Drive on its freeway carries it
@@ -2378,7 +2415,7 @@ export class Game {
     this.errand = null;
     this.progress.save();
     const pd = this.progress.runDelta(), fnd = this.progress.founders();
-    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...this.runCar() }), 1200);
+    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...(this.pur.on ? { pursuit: { heat: this.pur.heat, time: this.pur.t } } : {}), ...this.runCar() }), 1200);
   }
 
   // ------------------------------------------------------------------------------------------ the run's scores (bests.ts)
@@ -2983,6 +3020,7 @@ export class Game {
       hop: this.hopState(),
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
+      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, time: this.pur.t } : null,
     };
     this.ev.hud(h);
     // the car's own cluster shows the same facts (cockpit.ts / car-dash.ts): one object, filled in place

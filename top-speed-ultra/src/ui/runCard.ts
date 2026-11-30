@@ -159,7 +159,11 @@ export function drawRunCard(r: Result, name: string, logo: HTMLImageElement | nu
   y += 170;
   // stats
   const stats: [string, string][] = [['Top speed', `${Math.round(r.top * MPH)} mph`], ['Distance', `${(r.distance / MI).toFixed(2)} mi`]];
-  if (r.mode === 'survival') stats.push(['Streak over 100', `${r.bestStreak.toFixed(1)} s`], ['Near misses', String(r.nearMisses)], ['Clean passes', String(r.overtakes)], ['Collisions', String(r.collisions)]);
+  if (r.mode === 'survival') {
+    // Pursuit: how long you stayed ahead and the heat it reached, then the passes
+    const pt = Math.floor(r.pursuit?.time ?? r.time);
+    stats.push(['Escaped', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`], ['Heat', `${r.pursuit?.heat ?? 1} of 5`], ['Near misses', String(r.nearMisses)], ['Clean passes', String(r.overtakes)]);
+  }
   const cols = 2, cw = (W - pad * 2) / cols;
   stats.forEach(([k, v], i) => {
     const x = pad + (i % cols) * cw, yy = y + Math.floor(i / cols) * 118;

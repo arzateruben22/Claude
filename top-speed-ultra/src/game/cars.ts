@@ -41,7 +41,7 @@ export const CARS: CarDef[] = [
   // The OC Hypercar Prototype 01, Founder Edition (PROJECT_OC_HYPERCAR.md section 5): Unleashed in Free Drive, the
   // fastest, best-gripping and best-braking car in the game (all-wheel drive, torque vectoring, fan-assisted
   // downforce, stiffer tyres, 2 g brakes); in every scored mode it runs the race tune, at or under the Corsa.
-  { id: 'oc-hyper', name: 'OC Hypercar', blurb: 'Prototype 01, Founder Edition. Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce. Speed Survival runs its race tune, at the Corsa\'s level.', price: 0, level: 1, founder: true,
+  { id: 'oc-hyper', name: 'OC Hypercar', blurb: 'Prototype 01, Founder Edition. Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce. Pursuit runs its race tune, at the Corsa\'s level.', price: 0, level: 1, founder: true,
     mass: 1690, power: 1500000, torque: 2000, redline: 9000, CdA: 0.62, ClA: 2.2, grip: 1.3, paint: GLACIER_SILVER.hex, final: 3.0,
     Cf: 225000, Cr: 333000, steerGain: 1.25, brakeG: 2.0, halfL: 2.36, halfW: 1.02, driveFront: 0.4, vector: 0.6, ability: 'hyper',
     atmosphere: { time: 'night', weather: 'clear' },   // the owner's reference: the hypercar at night

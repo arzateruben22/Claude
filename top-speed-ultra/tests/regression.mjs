@@ -1201,6 +1201,7 @@ await group('survival', async (use) => {
     g.setPaused(true);
     g.placeCar(m, m.len * 0.12, 1, 30); g.apLane = 1;
     g.traffic.reseed(7); g.traffic.fill(g.view());
+    g.pur.on = false;            // (the scoring rules alone: Pursuit's patrol cars have their own group)
   });
   await check('streak and score build over 100 mph in heavy traffic', async () => {
     const r = await game(page, () => { const g = window.__game; g.fastForward(45, {}, 52); return { score: g.score, streak: g.streak, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top, h: g.phys.handling, car: g.driving }; });
@@ -1337,6 +1338,60 @@ await group('survival', async (use) => {
 // Two modes only (owner, 2026-11-08: "lets get rid of these play modes all entirely and only stick to free drive and
 // try to stay over 100mph game mode"): Free Drive and Speed Survival. Races and Time Trial are gone, from the menu, the
 // phone, the World Map and the code; what an older version saved for them loads as Free Drive and is otherwise ignored.
+// Pursuit (owner, 2026-11-29: "chased by the cops until you crash", in place of the timed runs): the menu's two modes,
+// the patrol cars (behind you, closing, onto your lane), the heat's steps and the Busted rule
+await group('pursuit', async (use) => {
+  const { page } = await use({ settings: { density: 'light', start: 'I-405 North' } });
+  await check('menu: two modes, Free Drive and Pursuit, Pursuit with its starting heat (Easy, Medium, Extreme)', async () => {
+    const r = await game(page, () => ({ modes: [...document.querySelectorAll('.modes > .mode-cell > [role="radio"]')].map((b) => b.querySelector('b')?.textContent), heats: [...document.querySelectorAll('.heat-pick [role="radio"]')].map((b) => b.textContent) }));
+    expect(r.modes.join() === 'Free Drive,Pursuit' && r.heats.join() === 'Easy,Medium,Extreme', JSON.stringify(r));
+    await page.getByRole('radio', { name: /Medium/ }).click();
+    const on = await game(page, () => ({ tile: window.__game.settings.tile, pursuit: document.querySelector('.mode-cell.pursuit > [role="radio"]')?.getAttribute('aria-checked') }));
+    expect(on.pursuit === 'true', JSON.stringify(on));
+    return `${r.modes.join(' + ')}; heat ${r.heats.join(' / ')}; Medium picks Pursuit`;
+  });
+  await check('Pursuit: patrol cars come from behind, close in and get onto your lane; the heat rises every 40 s', async () => {
+    await drive(page, 'Speed Survival');
+    const r = await game(page, () => {
+      const g = window.__game, m = g.findMain('I-405 North');
+      g.setPaused(true);
+      g.placeCar(m, m.len * 0.12, 1, 34); g.apLane = 1;
+      g.traffic.reseed(7); g.traffic.fill(g.view());
+      Object.assign(g.pur, { t: 0, heat: 2, bust: 0, spawnT: 0 });
+      const near = () => { let n = 1e9; for (const c of g.traffic.cops) n = Math.min(n, Math.hypot(c.x - g.phys.x, c.z - g.phys.z)); return n; };
+      g.fastForward(6, {}, 34);
+      const a = { cops: g.traffic.cops.length, near: near(), heat: g.pur.heat };
+      g.fastForward(16, {}, 34);
+      const b = { cops: g.traffic.cops.length, near: near(), over: g.over, lanes: g.traffic.cops.map((c) => c.lane), mine: g.path.laneOf(g.phys.d) };
+      g.pur.t = 39.9; g.fastForward(0.3, {}, 34);
+      return { a, b, heat: g.pur.heat, over: g.over };
+    });
+    expect(r.a.cops >= 1 && r.a.heat === 2, `no patrol car after 6 s: ${JSON.stringify(r)}`);
+    expect(r.b.over || (r.b.near < r.a.near && r.b.near < 120), `the units didn't close in: ${JSON.stringify(r)}`);
+    expect(r.heat === 3 || r.over, `the heat didn't rise at 40 s: ${JSON.stringify(r)}`);
+    return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; 22 s: ${r.b.cops}, nearest ${Math.round(r.b.near)} m (lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} at 40 s`;
+  });
+  await check('Pursuit: stopping with a unit on you gets you busted in 3 s (the end card says so)', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game;
+      if (g.over) await g.start('survival', g.settings.start, 'medium');
+      g.setPaused(true);
+      const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.3, 1, 0);
+      g.traffic.clear(); Object.assign(g.pur, { t: 0, heat: 2, bust: 0, spawnT: 99 });
+      const ok = g.traffic.spawnCop(g.view(), 18);
+      g.fastForward(5, { throttle: 0, brake: 1 });
+      return { ok, over: g.over, bust: g.pur.bust, near: g.pur.near };
+    });
+    expect(r.ok && r.over && r.bust >= 3, JSON.stringify(r));
+    await page.waitForSelector('.result h2', { timeout: 30000 });
+    const why = await page.locator('.result h2').textContent();
+    expect(/Busted/.test(why), `the end card says "${why}"`);
+    const card = await game(page, () => document.querySelector('.result')?.innerText.replace(/\s+/g, ' '));
+    expect(/Escaped/.test(card) && /Heat 2/.test(card) && /Pursuit/.test(card), `end card: ${card}`);
+    return `busted ${r.bust.toFixed(1)} s with a unit ${Math.round(r.near)} m away; end card "${why}"`;
+  });
+});
+
 await group('modes', async (use) => {
   // an earlier visit's saves: the menu's last race course and a mode ('race' on the first load, 'time' on the second),
   // a profile with race wins, Time Trial and race runs on the local board, a Time Trial best and a race best time

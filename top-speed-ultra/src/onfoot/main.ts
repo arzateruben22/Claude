@@ -109,7 +109,7 @@ async function main() {
   await stage();
   // the screen in the Shed shows the game's own local leaderboard (Speed Survival), labelled as the game does
   const runs = (() => { try { return localBoard('survival'); } catch { return []; } })();
-  const board = { title: 'Speed Survival · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
+  const board = { title: 'Pursuit · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
   const mats = makeMats(board);
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();

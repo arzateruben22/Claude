@@ -254,7 +254,7 @@ export function trafficFor(tile: Tile, s: Pick<Settings, 'density'>, online = fa
 
 export const MODES: Record<Mode, { label: string; blurb: string }> = {
   free:     { label: 'Free Drive',     blurb: 'All of Orange County\'s freeways, no clock. Take any interchange.' },
-  survival: { label: 'Speed Survival', blurb: 'Near misses and clean passes over 100 mph build your points. A crash ends it (Easy forgives two).' },   // the three difficulties' run
+  survival: { label: 'Pursuit', blurb: 'Coast Patrol chases you and the heat rises. Near misses score. A crash ends it (Easy forgives two), and so does getting busted.' },   // the three difficulties' run (Pursuit since 2026-11-29)
 };
 
 const KEY = 'tsu.settings';

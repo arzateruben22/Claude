@@ -23,7 +23,6 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Hud as HudData } from '../game/Game';
-import { DIFFICULTY } from '../game/settings';
 import { OcMark } from './Mark';
 import { Ico } from './Icons';
 import { Assists, type AssistsProps } from './Assists';
@@ -59,7 +58,7 @@ const ICONS = {
 };
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="14" height="14"><path d={d} /></svg>;
 
-const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Speed Survival' };
+const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Pursuit' };
 
 type El = React.RefObject<HTMLElement>;
 
@@ -109,6 +108,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const thrLock = useRef<HTMLElement>(null), thrHop = useRef<HTMLElement>(null), thrBtn = useRef<HTMLButtonElement>(null);
   // the score meter (bests.ts): a difficulty run's Fastest Minute, the live 60 s average against your best, or in Free Drive the drift readout
   const bm = useRef<HTMLDivElement>(null), bmKey = useRef<HTMLElement>(null), bmVal = useRef<HTMLElement>(null), bmSub = useRef<HTMLElement>(null), bmBest = useRef<HTMLElement>(null), bmFill = useRef<HTMLElement>(null);
+  // Pursuit: the heat's five pips, the Busted bar and the siren's wash at the screen's edges (a unit within 60 m)
+  const heat = useRef<HTMLDivElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -142,7 +143,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       if (big.current) { data(big.current, 'mode', h.mode); attr(big.current, 'data-errand', h.mode === 'free' && !!h.errand); }
       if (h.mode === 'survival') {
         slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? `  x${h.combo.toFixed(1)}` : ''));
-        slot(k2.current, v2.current, 2, 'Over 100', '', h.streak.toFixed(1) + ' s');
+        const pt = Math.floor(h.pursuit?.time ?? 0);
+        slot(k2.current, v2.current, 2, 'Ahead', 'Ahead', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`);
         slot(k3.current, v3.current, 3, 'Near misses', 'Near', String(h.nearMisses));
       } else {
         slot(k1.current, v1.current, 1, 'Distance', '', miles(h.distance));
@@ -153,7 +155,20 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         else slot(k3.current, v3.current, 3, '', '', '');
       }
       // a timed run is named for its difficulty (Easy, Medium, Extreme), not for the rules they share
-      put(modeEl.current, 'modeLabel', h.mode === 'survival' && h.bests.diff ? DIFFICULTY[h.bests.diff].label : MODE_LABEL[h.mode] ?? h.mode);
+      put(modeEl.current, 'modeLabel', MODE_LABEL[h.mode] ?? h.mode);
+      // Pursuit's heat, the Busted bar and the siren's wash
+      const pu = h.pursuit;
+      if (heat.current) {
+        heat.current.hidden = !pu;
+        if (pu) {
+          data(heat.current, 'heat', String(pu.heat));
+          if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
+          put(heatT.current, 'heatT', `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`);
+          attr(heat.current, 'data-bust', pu.bust > 0.05);
+          const b = pu.bust.toFixed(2); if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
+        }
+      }
+      if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
       // the road as a guide sign: the route shield (blue Interstate, white state route) then the direction
       const rm = /^(I|CA)-(\d+)\s*(\w+)?/.exec(h.road);
       if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
@@ -360,8 +375,13 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           <div className="bm-row"><b ref={bmKey as El} /><strong ref={bmVal as El} /><span ref={bmSub as El} /><em ref={bmBest as El} /></div>
           <i className="bm-bar"><s ref={bmFill as El} /></i>
         </div>
+        <div className="hud-heat" ref={heat} hidden aria-hidden="true">
+          <b>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
+          <span className="heat-bust"><small>Busted</small><i><s ref={bust as El} /></i></span>
+        </div>
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>
+      <div className="hud-siren" ref={siren} aria-hidden="true" />
       {/* the driver's ability and the hypercar's THRUST: keys of the controls (on a phone they sit over the pedals, in
           the pedals' own style; on a desktop by the speed, or where the speed was in the seat view). Real buttons
           outside the hidden readouts, so a screen reader and the keyboard reach them */}

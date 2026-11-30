@@ -2021,3 +2021,36 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .gcell.car small.car-stats span { display: inline-block; white-space: nowrap; margin-right: 0.6em; font: inherit; color: inherit; letter-spacing: inherit; line-height: inherit; }
 .car-ph .car-still { display: block; width: 100%; height: 100%; }
 .gcell.car .row { margin-top: 4px; }
+
+/* Pursuit (2026-11-29): the heat's five pips and the unit count under the score meter; the Busted bar while a stop
+   counts down; the siren's red and blue wash at the screen's edges while a unit is within 60 m */
+.hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; width: 262px; padding: 6px 12px; color: var(--ink); background: var(--scan), var(--hud); font: 600 11px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
+.hud-heat[hidden] { display: none; }
+.hud-heat b { color: #ff6a5c; }
+.heat-pips { display: flex; gap: 4px; }
+.heat-pips i { width: 16px; height: 8px; background: var(--line-2); transform: skew(var(--skew)); }
+.heat-pips i.on { background: linear-gradient(90deg, #ff3b2f, #ff8a3d); box-shadow: 0 0 8px rgba(255, 59, 47, 0.6); }
+.hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse 0.6s steps(2) infinite; }
+@keyframes heat-pulse { 50% { opacity: 0.45; } }
+.hud-heat em { color: var(--dim); font-style: normal; }
+.heat-bust { grid-column: 1 / -1; display: none; align-items: center; gap: 8px; }
+.hud-heat[data-bust] .heat-bust { display: flex; }
+.heat-bust small { color: #ff6a5c; font: inherit; font-weight: 700; }
+.heat-bust i { flex: 1; height: 4px; background: var(--line-2); }
+.heat-bust s { display: block; height: 100%; background: #ff3b2f; transform-origin: left; transform: scaleX(0); }
+.hud-siren { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 30px 0 44px -22px rgba(255, 40, 30, 0.8), inset -30px 0 44px -22px rgba(40, 90, 255, 0.8); animation: siren-swap 0.5s steps(2) infinite; }
+@keyframes siren-swap { 50% { box-shadow: inset 30px 0 44px -22px rgba(40, 90, 255, 0.8), inset -30px 0 44px -22px rgba(255, 40, 30, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .hud-siren, .hud-heat[data-heat="5"] .heat-pips i.on { animation: none; } }
+/* phones: the heat takes the score meter's place under the map (the meter steps aside in a Pursuit), so the HUD's cover
+   stays what it was */
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat { left: auto; right: calc(var(--sa-r) + var(--edge)); transform: none; width: var(--map); min-width: 112px; padding: 5px 8px 6px; top: calc(var(--sa-t) + 8px + var(--map) + 8px + 34px); grid-template-columns: auto auto; gap: 4px 6px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat em { grid-column: 1 / -1; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips i { width: 10px; height: 7px; }
+.app[data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); top: calc(var(--sa-t) + 92px); width: 144px; }
+.app:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) .hud-bests { display: none; }
+/* the menu's two modes (2026-11-29): Free Drive and Pursuit side by side at every width; Pursuit's starting heat is
+   three radios in its tile's foot, styled as the Offline/Online switch */
+.modes.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.net.heat-pick { grid-template-columns: repeat(3, 1fr); }
+.net.heat-pick button[aria-checked="true"] { color: var(--ink); background: var(--cyan-wash); box-shadow: inset 0 0 0 1px var(--cyan-line); }
+:root[data-theme="light"] .themed .mode-cell.on .net.heat-pick button[aria-checked="true"] { color: var(--ice-deep-2); background: #fff; }
