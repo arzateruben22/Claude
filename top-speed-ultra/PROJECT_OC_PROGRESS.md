@@ -28,7 +28,9 @@ cockpit / steering wheel was looking better". Asked which way to go, he chose to
   test link's page as a new phone (Retro Low): the GLB car live on tier 2 (41,553 triangles, 63 draw calls), revision
   3, the cluster "101" and "4", no page errors. `npx tsc --noEmit -p .` and `npm run build` clean.
 - The phone group whole, on this default build (the shipping cockpit's file was touched: a hidden cockpit redraws no
-  display): running when this was committed; its result is the line added under this one.
+  display): 36/37, the one failure the known "sleeves from the seat on a phone" (straight R: detail 2.35; full lock R:
+  luminance spread 27, detail 2.34). The THRUST key and seat-view checks fail when run alone with `--check=`: they
+  need the drive the checks before them set up, so they were judged on the whole group, where they pass.
 - **Frames:** `control/hypercar/phase4/proof/rev3_phone.jpg` (the original cockpit, revision 2, revision 3, the test
   link) and `rev3_desktop.jpg` (the reference, revision 2, revision 3).
 - **Not measured:** the phone memory run with the trim's textures and the lender's build time on the GLB car's swap;
