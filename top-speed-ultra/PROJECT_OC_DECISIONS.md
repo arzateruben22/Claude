@@ -136,6 +136,13 @@ The owner handed all three to the session that built the loader ("For all 3, wha
   (about 318 + 12 MB on a phone on Ultra, against 263 MB), or swaps cars on every View press; and the two cabins
   were shaped to different bodies and don't line up.
 
+**Reopened the same night by the owner.** Shown the modelled cockpit on a test link (revision 1, then revision 2), he
+said: "tbh it looks garbage and our original cockpit / steering wheel was looking better". So "ship it whole" as it
+stands would ship a seat view he has rejected. The choices put to him: the original cockpit and wheel inside the new
+body (the hybrid this decision ruled out: its memory cost and the two cabins' fit would have to be worked through);
+the original car kept whole; or a properly modelled cabin, by hand. Until he answers, no more work on the modelled
+cabin, and the flag stays off.
+
 ### 3. Retro Low
 
 - **Retro Low keeps the code-built car.** The GLB car is for Ultra and High (tier 1 on a phone, tier 0 on a desktop)

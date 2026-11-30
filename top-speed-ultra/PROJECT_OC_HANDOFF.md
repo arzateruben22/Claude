@@ -960,6 +960,13 @@ and runs in the game: inside the GLB car when its flag is on (section 13), and f
 to numbers, and routine checks. Do it with, or after, the GLB car's own queue entry below: both end in a new export. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
 `control/hypercar/source/OC_Hypercar_Master.blend`.
 
+**Stop: the owner's verdict on the modelled cockpit (2026-11-30, late, after seeing revision 2 on the test link):** "tbh
+it looks garbage and our original cockpit / steering wheel was looking better". He is right about what it is: the
+modelled cabin is a block model (about 20,000 triangles of boxes and tubes), and the code-built cockpit and luxury wheel
+(`src/preview/cockpit.ts`, `wheel-sport.ts`) were tuned to the same references over weeks. **Do no more modelling on this
+cabin until he has answered what he wants instead** (asked the same night; `PROJECT_OC_DECISIONS.md`, 2026-11-30,
+decision 2 is reopened by this). The game itself never changed: the main link plays the original cockpit.
+
 **The owner's test link for this:** https://claude.ai/artifact/XbwfJR9jSCSLHvfKU1n7AB ("OC Hypercar Cockpit Test"), first
 published 2026-11-30 at his request and republished the same night with revision 2. To republish it after a change:
 export and pack the tiers (`control/hypercar/phase5/scripts/export_glb.py <blend> <dir> --tiers 1,2`, then `pack.mjs
