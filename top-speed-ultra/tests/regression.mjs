@@ -1428,21 +1428,23 @@ await group('modes', async (use) => {
   await page.reload();
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
   await hook(page);
-  await check('the menu offers FREE DRIVE (with an Offline / Online switch) and EASY, MEDIUM, EXTREME, nothing else: no Zero traffic or Drift tile, no run-type radio', async () => {
+  // (since 2026-11-29 the timed runs are Pursuit: two modes, Pursuit's tile holding Easy / Medium / Extreme as its starting heat)
+  await check('the menu offers FREE DRIVE (with an Offline / Online switch) and PURSUIT (starting heat Easy, Medium, Extreme), nothing else: no Zero traffic or Drift tile, no run-type radio', async () => {
     const r = await game(page, () => ({
-      tiles: [...document.querySelectorAll('.modes [role="radio"]')].map((b) => [b.querySelector('.mode-text i')?.textContent, b.querySelector('.mode-text b')?.textContent, b.getAttribute('aria-checked')]),
+      tiles: [...document.querySelectorAll('.modes > .mode-cell > [role="radio"]')].map((b) => [b.querySelector('.mode-text i')?.textContent, b.querySelector('.mode-text b')?.textContent, b.getAttribute('aria-checked')]),
+      heats: [...document.querySelectorAll('.heat-pick [role="radio"]')].map((b) => b.textContent),
       runs: document.querySelectorAll('.runs').length,
-      net: [...document.querySelectorAll('.net button')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-disabled')]),
-      netNote: document.querySelector('.net small')?.textContent ?? '',
+      net: [...document.querySelectorAll('.mode-cell.free .net button')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-disabled')]),
+      netNote: document.querySelector('.mode-cell.free .net small')?.textContent ?? '',
       free: document.querySelector('.mode-cell.free .net') ? true : false,
       text: document.querySelector('.overlay.menu')?.innerText ?? '',
     }));
     await page.screenshot({ path: path.join(OUT, 'modes-menu.png') });
-    expect(JSON.stringify(r.tiles.map((c) => c.slice(0, 2))) === JSON.stringify([['01', 'Free Drive'], ['02', 'Easy'], ['03', 'Medium'], ['04', 'Extreme']]), `tiles: ${JSON.stringify(r.tiles)}`);
+    expect(JSON.stringify(r.tiles.map((c) => c.slice(0, 2))) === JSON.stringify([['01', 'Free Drive'], ['02', 'Pursuit']]) && r.heats.join() === 'Easy,Medium,Extreme', `tiles: ${JSON.stringify(r.tiles)}, heats ${r.heats}`);
     expect(r.runs === 0, 'the old Free Drive / Speed Survival run-type radio is still on the menu');
     expect(r.free && JSON.stringify(r.net) === JSON.stringify([['Offline', 'true', null], ['Online', 'false', 'true']]) && /coming soon: live servers/.test(r.netNote), `Free Drive's switch: ${JSON.stringify(r.net)} "${r.netNote}"`);
     expect(!/\bRaces?\b|Time Trial|rivals|Zero traffic|Drift mode/i.test(r.text), `the menu still says: ${(/.{0,40}(\bRaces?\b|Time Trial|rivals|Zero traffic|Drift mode).{0,40}/i.exec(r.text) ?? [''])[0]}`);
-    return r.tiles.map((c) => `${c[0]} ${c[1]}`).join(', ') + ` · switch ${r.net.map((n) => n[0]).join('/')} "${r.netNote}"`;
+    return r.tiles.map((c) => `${c[0]} ${c[1]}`).join(', ') + ` (heat ${r.heats.join('/')})` + ` · switch ${r.net.map((n) => n[0]).join('/')} "${r.netNote}"`;
   });
   await check('a saved mode "race" or "time" loads as Free Drive; the old race data is ignored', async () => {
     const r = await game(page, async () => {
@@ -1459,7 +1461,7 @@ await group('modes', async (use) => {
     expect(first.picked === 'Free Drive' && first.mode === 'free', `saved "race": picked ${first.picked}, game mode ${first.mode}`);
     expect(r.picked === 'Free Drive' && !r.settingsMode && !r.course, `saved "time": picked ${r.picked}, settings.mode ${r.settingsMode}, settings.course ${r.course}`);
     expect(!r.racesWon && r.credits === 4200 && r.done.includes('mara-1'), `profile: racesWon kept ${r.racesWon}, credits ${r.credits}, story ${r.done}`);
-    expect(JSON.stringify(r.board) === JSON.stringify(['Speed Survival', 'Free Drive']), `bests tabs ${JSON.stringify(r.board)}`);
+    expect(JSON.stringify(r.board) === JSON.stringify(['Pursuit', 'Free Drive']), `bests tabs ${JSON.stringify(r.board)}`);
     return `saved "race" and "time" both open on ${r.picked}; settings drop mode and course; profile drops racesWon, keeps 4,200 credits and the story; bests tabs ${r.board.join(' / ')} (${r.boardRuns.join(', ') || 'no runs'})`;
   });
   await check('Personal bests: the OC Hypercar\'s Unleashed Free Drive runs are marked on the board (rule 3a), other runs are not', async () => {
@@ -1525,7 +1527,7 @@ await group('modes', async (use) => {
     await page.waitForSelector('.result', { timeout: 10000 });
     const reason = await page.locator('.result h2').innerText(), eyebrow = await page.locator('.result .eyebrow').first().innerText();
     await page.screenshot({ path: path.join(OUT, 'modes-survival-crash.png') });
-    expect(/^crashed into/i.test(reason) && /^Medium$/i.test(eyebrow), `"${eyebrow}": "${reason}"`);
+    expect(/^crashed into/i.test(reason) && /^Pursuit · Medium$/i.test(eyebrow), `"${eyebrow}": "${reason}"`);
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.waitForSelector('.overlay.menu');
     return `${Math.round(r.v * MPH)} mph, streak ${fmt(r.streak)} s, score ${Math.round(r.score)}; then "${reason}" at ${fmt(r.v0 * MPH)} mph`;
@@ -1765,17 +1767,18 @@ await group('modes', async (use) => {
     expect(second >= 11990 && second <= 12100, `a chain banked by Restart: ${second}`);
     return `a 3 s slide read ${live.live} live, ${kept.best} kept after End drive ("${tile}" on the tile); Restart with a 12,000 chain kept ${second}; Share copied "${copied}"`;
   });
-  await check('the hero copy matches the tile: Free Drive says no clock and nothing of Fastest Minute; the three difficulties give one message (Fastest Minute is your best 60 s average; Easy forgives two crashes, a crash ends Medium and Extreme) and never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
+  await check('the hero copy matches the tile: Free Drive says no clock and nothing of Fastest Minute; Pursuit\'s three starting heats give one message (the heat rises; Fastest Minute is your best 60 s average; Easy forgives two crashes, a crash ends Medium and Extreme) and never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
     const read = () => game(page, () => ({ eyebrow: document.querySelector('.mp-eyebrow').textContent, hero: document.querySelector('.mp-hero').innerText.replace(/\s+/g, ' '), chips: [...document.querySelectorAll('.mp-chips span')].map((c) => c.textContent), brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '' }));   // (Free Drive has no line under the tiles since its traffic picker left, 2026-11-24)
     const out = {};
-    for (const name of ['Free Drive', 'Easy', 'Medium', 'Extreme']) { await page.locator('.modes [role="radio"]', { hasText: name }).click(); out[name] = await read(); }
+    for (const name of ['Free Drive', 'Easy', 'Medium', 'Extreme']) { await page.getByRole('radio', { name: new RegExp(name) }).click(); out[name] = await read(); }
     const f = out['Free Drive'];
     expect(!/60 ?s|fastest minute|no crashes|keep your average/i.test(f.hero) && /no clock/i.test(f.hero) && /no clock/i.test(f.brief), `Free Drive's hero: ${f.hero} / ${f.brief}`);
     const rule = { Easy: /first two crashes are forgiven/i, Medium: /a crash ends the run/i, Extreme: /a crash ends the run/i };
+    const heroRule = { Easy: /first two crashes are forgiven/i, Medium: /a crash ends it/i, Extreme: /a crash ends it/i };
     for (const n of ['Easy', 'Medium', 'Extreme']) {
       const all = [out[n].eyebrow, out[n].hero, out[n].chips.join(' '), out[n].brief, out[n].line].join(' | ');
-      expect(/Fastest Minute/i.test(out[n].eyebrow) && !/60 ?sec|60 second|stay over 100|keep your average|speed survival|no clock/i.test(all), `${n}'s hero says what it should not: ${JSON.stringify(out[n])}`);
-      expect(/Your Fastest Minute is your best 60 s average speed/.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].line) && rule[n].test(out[n].hero) && rule[n].test(out[n].line), `${n}'s message: ${JSON.stringify(out[n])}`);
+      expect(new RegExp(`^Pursuit · ${n}$`, 'i').test(out[n].eyebrow) && !/60 ?sec|60 second|stay over 100|keep your average|speed survival|no clock/i.test(all), `${n}'s hero says what it should not: ${JSON.stringify(out[n])}`);
+      expect(/heat rises/i.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].line) && heroRule[n].test(out[n].hero) && rule[n].test(out[n].line), `${n}'s message: ${JSON.stringify(out[n])}`);
     }
     expect(out.Easy.chips.some((c) => /2 crashes forgiven/.test(c)) && out.Medium.chips.includes('A crash ends it') && out.Extreme.chips.includes('A crash ends it'), `crash chips: ${out.Easy.chips} / ${out.Medium.chips} / ${out.Extreme.chips}`);
     // nowhere on the menu is a run called 60 seconds long
@@ -1868,7 +1871,7 @@ await group('modes', async (use) => {
     const filed = await best('easy');
     await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
-    expect(hudName === 'Easy', `the HUD's mode label: "${hudName}"`);
+    expect(hudName === 'Pursuit', `the HUD's mode label: "${hudName}"`);
     expect(JSON.stringify(exits) === JSON.stringify(['Restart', 'End drive']), `the pause row: ${exits.join(', ')}`);
     expect(none === 0 && filed >= 100 && filed <= 100.5 && /Easy/i.test(card.eyebrow) && /Fastest Minute/i.test(card.text) && /New best/i.test(card.text), `End drive: before ${none}, after ${filed}, card ${JSON.stringify(card)}`);
     expect(!bad.length, `the end card's payoff is covered or off screen: ${JSON.stringify(bad)}`);
