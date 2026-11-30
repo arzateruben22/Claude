@@ -858,9 +858,12 @@ the flag (`04_Output/likeness/glb_p5_in_game.jpg`; `scripts/chad_p5.py`; progres
   of the zigzag ringlets, wayfarers to the photos with swept temples, the hairline painted lower, three quarters of
   P5's jaw widening undone, stubble. All three tiers are inside the pack's triangle budgets now. Progress log, and
   `05_Rig_Skinning_Runtime.md` "The head pass" (every item is an option with its default).
-- **Opus:** the sports bar with the flag on; an owner toggle in Settings; if the owner wants more of the same kind of
-  tuning, the options to turn are `--locks` (count, thickness), `--stubble`, `--face`, `--glasses-scale` and
-  `--glasses-y`: export one tier with `--only 0`, shoot with `node tests/chad-glb-shoot.mjs --tier=ultra --poses=idle
+- **Then (same night):** the face got its own texture, which every tier wears (HD and Low had a blur for a face),
+  plus painted eyebrows and a redrawn mouth. Progress log, top entry.
+- **Opus:** the sports bar with the flag on; an owner toggle in Settings; one look at the GLB build on the owner's
+  test link and phone (HD and Low now embed a WebP image; if the host refuses it the code-built Chad stays, and that
+  needs seeing); if the owner wants more of the same kind of tuning, the options to turn are `--locks` (count,
+  thickness), `--stubble`, `--mouth`, `--brows`, `--face`, `--glasses-scale` and `--glasses-y`: export one tier with `--only 0`, shoot with `node tests/chad-glb-shoot.mjs --tier=ultra --poses=idle
   --views=head,headThree,headSide`, compare with the references, then export all tiers and run `--only=onfoot`.
 - **Needs an artist or a new head, not scripting:** the face in close-up (nose, mouth, cheeks, skin detail, brows) and
   a glasses-off Chad. The owner chose "you try building one" for a new head from his photos (he confirmed the photos

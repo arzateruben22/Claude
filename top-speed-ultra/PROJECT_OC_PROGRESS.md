@@ -4,6 +4,39 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~10:45 PM PT on Nov 29): the 3D-file Chad gets a face on every tier: its own face texture, eyebrows, a redrawn mouth (owner: "keep rendering Chad")
+
+Branch `claude/chad-3d`, not published; behind the flag as before. `scripts/chad_p5.py` only, plus the three tier
+files; no game code changed. Photos beside the game: `04_Output/likeness/glb_p5_in_game.jpg`; the tiers, with HD as a
+phone loads it: `likeness/glb_p5_tiers.jpg`; the texture: `likeness/glb_p5_face_texture.jpg`.
+- **Why.** HD is what a desktop at High and every phone gets, and its face was a blur: P5's atlas is thousands of tiny
+  charts at about a texel a millimetre, does not survive simplification, and so HD and Low had only a colour per vertex.
+- **The face's own texture** (`--face-texture 2048`): the face (3,482 faces, forehead to chin, 66 degrees each way) is
+  unrolled from a cylinder about the head's axis into one chart at 6 to 7 texels a millimetre. Colours come from the
+  healed atlas, blurred over about a millimetre; then the hairline, mouth, brows and stubble are painted at that
+  resolution by each texel's place on the head. One chart survives simplification, so every tier wears it. HD and Low
+  stay one draw: the face's vertices carry the chart's UVs and white, the rest their colour and a UV in the texture's
+  white corner, one material (texture times vertex colour), a UV seam between them that the simplifier keeps closed.
+- **Mouth** (`--mouth 0.85`): the model's lips are about 28 mm tall and red-brown up to the nose; that band goes to
+  the skin's colour and a mouth of the photos' size is painted at the model's own mouth line. **Eyebrows**
+  (`--brows 0.85`) over the frames; the model had none.
+- Tiers: Ultra 96,845 triangles, 2.38 MB, 2.8 + 106.7 MB on the GPU (budget 126), 11 draws; HD 33,180, 894 KB,
+  0.7 + 21.3 MB (a phone: 5.3 MB after the 1024 cap), 6 draws; Low 9,054, 224 KB, 0.15 + 5.3 MB.
+Verified: `npm run build` and `npm run build:glb` clean (default page 6.02 MB, unchanged; the GLB build 7.62 MB, was
+7.17); every tier and the phone's HD loaded by the game's runtime on the cast test page and shot, no page errors;
+`npm test -- --only=onfoot` 12/12 on those builds: the picker shows `cast/chad/hd@2048` (33,180 triangles, a 2048
+texture, 0.68 + 21.33 MB on the GPU), the builder's walk moves him, the Lot 57 avatar is `cast/chad/low@1024` (9,054),
+a phone gets the texture at 1024 (0.68 + 5.33 MB, budget 20), and an unreadable file leaves the code-built Chad in
+place. In that run the single-file page took 3.1 s to parse the HD file (it was 11 ms without a texture; 65 ms on the
+dev server): the image decode, off the frame, while the code-built Chad is still on screen. Not run: `boot` and
+`phone` (no game code changed), the sports bar with the flag on, a real phone, the artifact host.
+An earlier run of the same group on the brows-and-mouth files before the face texture was also 12/12.
+Honest state: HD and Low have a face for the first time, and Ultra's is sharper and smoother. Still not a likeness in
+close-up: the shapes of the nose, mouth and cheeks are the TRELLIS head's, the nostrils are ragged, the skin has no
+real detail, there is nothing under the lenses. At Low the simplified face creases across the nose in close-up. New
+risk, not testable here: HD and Low now embed a WebP image, which the loader reads through a blob address; a host that
+refuses that leaves the code-built Chad in place (the same fallback as an unreadable file).
+
 ## 2026-11-30 (logged ~10:15 PM PT on Nov 29): the 3D-file Chad's head pass: curl locks, wayfarers, a lower hairline, a narrower jaw, stubble (owner: "keep rendering Chad")
 
 Branch `claude/chad-3d`, not published. Still behind the flag; the code-built Chad is still the default and the

@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 96,845: body 77,053 (P5's visible surface, five materials), curl locks 18,852 (135 locks), sunglasses 900, studs 40 | P5's 4096² texture, repaired | 2.21 MB, meshopt | 2.8 MB geometry + 85.3 MB texture, 10 draws |
-| HD | `chad_L1.glb` | 33,235: body 25,327, curl locks 6,968 (50 locks), sunglasses 900, studs 40 | **vertex colours, no texture** | 619 KB | 0.6 MB, 6 draws |
-| Low | `chad_L2.glb` | 9,134: body 6,868, curl locks 1,326 (24 locks), sunglasses 900, studs 40 | **vertex colours, no texture** | 159 KB | 0.1 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 96,845: body 77,053 (P5's visible surface, five materials, and the face as a sixth part), curl locks 18,852 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.38 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 33,180: body 25,272, curl locks 6,968 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 894 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
+| Low | `chad_L2.glb` | 9,054: body 6,788, curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 224 KB | 0.15 MB + 5.3 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -205,6 +205,15 @@ each can be compared or undone; the values below are its defaults. `rig/export.j
 | The baked pair under them | Its front is painted skin, each point in the colour of the clean skin nearest it. Its temple arms are spread over three of P5's materials (it classed by colour). Where an arm stands off the head as a blade (the head's own surface is behind it: 366 faces) it is dropped; where it is fused into the head (196 faces: dropping those opens a hole in front of the ear) it stays, flattened to the membrane between its edges and painted skin. Dark texels the pair left on the nose and temples are healed the same way | with `wayfarer` |
 | Jaw | P5 widened the jaw and chin; the owner judged that unlike the photo. P5's head vertices are matched back to V2's by their UVs and moved three quarters of the way back (10,174 vertices, at most 14 mm). The studs follow the ears | `--face 0.25` (1 as P5, 0 as V2) |
 | Stubble | A day's growth painted on the jaw, chin and upper lip, soft-edged, the lips left clear | `--stubble 0.35` |
+| Mouth | The model's lips are about 28 mm tall with next to no upper lip above them, and red-brown from the nose's base down. That whole band is brought to the skin's colour (its shading kept) and a mouth of the photos' size is painted at the model's own mouth line (55 mm above the chin): an upper lip with a cupid's bow, a fuller lower lip, a dark line between | `--mouth 0.85` |
+| Eyebrows | The model has none (the baked sunglasses covered them). Painted over the frames in the hair's dark brown: thick at the nose, a low arch, a thinner dropping tail | `--brows 0.85` |
+| **The face's own texture** | P5's atlas is thousands of tiny charts at about one texel a millimetre: it cannot hold a lip line or a brow, and it does not survive simplification, which is why HD and Low had only a colour per vertex and a blur for a face. The face (3,482 faces: forehead to chin, 66° each way from straight ahead; not the undersides of the chin and nose) is unrolled from a cylinder about the head's vertical axis into one clean chart, 6 to 7 texels a millimetre at 2048². Each texel takes its colour from where its point on the head was in the healed atlas, blurred over about a millimetre (the atlas gives every triangle its own tone: a mosaic at this size), and then the hairline, mouth, brows and stubble are painted at the new resolution, by each texel's place on the head (`face_paint`, the same function that paints the atlas). One chart survives simplification, so **every tier wears it** | `--face-texture 2048` (0: none, as before) |
+
+**How HD and Low wear the face texture in one draw.** Their body is one welded mesh. The face's vertices carry the
+chart's UVs and white as their colour; every other vertex carries its colour and a UV in the texture's white corner
+block. One material (base colour texture times vertex colour) then draws both. The two sets meet along a UV seam, which
+the simplifier (gltfpack `-si`, vertices welded by position) keeps closed. `likeness/glb_p5_face_texture.jpg` is the
+texture; `likeness/glb_p5_tiers.jpg` the tiers, with HD as a phone loads it.
 
 - The curl locks, the sunglasses and the ear studs are rigid meshes on the head bone (`attachments: acc_curls,
   acc_sunglasses, acc_studs`). The sunglasses sit over what is left of the baked pair.
@@ -214,17 +223,20 @@ each can be compared or undone; the values below are its defaults. `rig/export.j
   texel, which removes the pale specks that bled onto the suit at chart edges; (3) hair roughness 0.85 (at 0.5 it was
   black vinyl) and the studs as a bright bead (a perfect mirror read as a black dot). The look-dev extensions (sheen,
   clearcoat) are dropped: the game draws standard materials.
-- **Why HD and Low have no texture.** Simplifying on the source atlas smears the face at 31k and shreds everything at
+- **Why HD and Low have no atlas.** Simplifying on the source atlas smears the face at 31k and shreds everything at
   8k, because the atlas is thousands of tiny charts (`rig/previews/tiers_textured_rejected.jpg`); the baked-LOD route
   stopped at UV packing for the same reason (`lods/README.md`). A colour per vertex, taken from the texture and welded
-  across the seams, survives any simplification, at the cost of soft lapel, button and lens edges
-  (`likeness/glb_p5_tiers.jpg`).
+  across the seams, survives any simplification, at the cost of soft lapel and button edges
+  (`likeness/glb_p5_tiers.jpg`). The face is the exception: it has its own texture (the head pass below).
 - HD and Low are only quantised, not meshopt-compressed: they are the files folded into the single-file page, and
   without meshopt they need no WebAssembly decoder (which a phone browser's or the artifact host's content policy may
-  refuse). Ultra keeps meshopt.
-- Loading, on this machine through the dev server: Ultra 26 ms to fetch and 226 ms to parse; HD and Low about 13 ms.
+  refuse). Ultra keeps meshopt. **Since the face texture, HD and Low do carry one embedded WebP image**, which three's
+  loader reads through a blob address; if a host refuses that, the load fails and the code-built Chad stays (untested
+  on the artifact host, as before for Ultra).
+- Loading, on this machine through the dev server: Ultra 24 ms to fetch and 231 ms to parse; HD 16 + 65 ms; Low 11 + 30 ms;
+  a phone's HD 15 + 63 ms and 19 ms to shrink the texture.
 - Page weight: the default single-file page is 6.02 MB with or without this work. The GLB build (`dist-glb/`) with
-  HD and Low folded in is 7.17 MB.
+  HD and Low folded in is 7.62 MB (7.17 before the face texture).
 - Renders from the game's runtime: `likeness/glb_p5_in_game.jpg` (head and whole figure beside the references) and
   `likeness/glb_p5_tiers.jpg` (the three tiers).
 
@@ -294,11 +306,12 @@ double-breasted suit", which is a match of outfit and silhouette, not of a perso
   collar**. Until then this is a fixed-eyewear stand-in and should be labelled as one.
 - **After the head pass (2026-11-30, late; `likeness/glb_p5_in_game.jpg`).** Closer in the things a player sees
   first: the hair now reads as dark curls with a fringe over a lower hairline, the sunglasses are the photos'
-  wayfarers, the jaw is narrower, there is a stubble shadow, and at walking distance the figure matches the full-body
-  photo's outfit and silhouette well. **Still not a likeness in close-up**: the nose, mouth and cheeks are the TRELLIS
-  head's (flat cheeks, a heavy shapeless mouth, a blunt nose), the skin has no detail, the curl locks are tubes that
-  read as modelled curls rather than hair, there are no brows above the frames, and there is nothing under the
-  lenses. That remains a sculpt or a new head.
+  wayfarers, the jaw is narrower, there is a stubble shadow, brows show above the frames, the mouth is the photos'
+  size with defined lips, and at walking distance the figure matches the full-body photo's outfit and silhouette well.
+  HD and Low have a face at all for the first time. **Still not a likeness in close-up**: the SHAPES of the nose,
+  mouth and cheeks are the TRELLIS head's (flat cheeks, a blunt nose with ragged nostrils, lips whose geometry is
+  bigger than the mouth now painted on them), the skin is smooth with no real detail, the curl locks are tubes that
+  read as modelled curls rather than hair, and there is nothing under the lenses. That remains a sculpt or a new head.
 - The audit's open question stands: the references look photographic. The owner should confirm Chad is an original
   character before he ships.
 
@@ -328,6 +341,7 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
   ragged edge; the new temples cover most of it. A few dark flecks remain where hair meets the ear.
 - The curl locks do not move (rigid on the head bone) and are sparser on HD and Low; from behind the hair mass shows
   between them.
-- The HD and Low tiers are vertex-coloured stand-ins; the baked LODs are unfinished.
+- HD and Low are vertex-coloured outside the face; the baked LODs are unfinished. At Low the simplified face creases
+  across the nose and cheek in close-up (6,800 triangles for the whole body).
 - A small nub on the left shoe's toe (in the source).
 - The artifact host and a real phone are untested.
