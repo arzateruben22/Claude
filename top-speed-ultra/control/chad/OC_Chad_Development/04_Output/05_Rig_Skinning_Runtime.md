@@ -19,7 +19,7 @@ What exists now, and how each was checked:
 | Skin weights for the fused mesh (a geodesic voxel binding with six clothing rules) | built | test-pose renders in the game's own runtime (`rig/previews/`) |
 | Skinned, meshopt-packed tier files (Ultra / HD / Low) | built from V2's visible surface with V2's **original** texture (section 4, "Tier files") | `rig/export.json`, the suite's `onfoot` group |
 | Baked LODs with new UVs and normal maps (`scripts/chad_lods.py`) | **not finished** (`lods/README.md`) | — |
-| One GLB loader shared with Fable prompt H, a GLB person behind a flag, code-built Chad as default and fallback | built | `npm test -- --only=boot,onfoot,phone` (results in `PROJECT_OC_PROGRESS.md`) |
+| One GLB loader shared with Fable prompt H, a GLB person behind a flag, code-built Chad as default and fallback | built | `npm test -- --only=boot,onfoot,phone`: 66/67, the one failure the known phone sleeves check; the new `onfoot` group 11/11 (`PROJECT_OC_PROGRESS.md`); in-game frames in `rig/previews/in_game.jpg` |
 | Sunglasses as a separate mesh on the head bone | the attachment path works, proven with a box proxy; the other chat's modelled frames (P4) have not been exported through it | `rig/previews/sunglasses_proxy.jpg` |
 | Facial likeness | **not achieved** (see "Likeness") | `rig/previews/likeness.jpg` |
 

@@ -12,7 +12,7 @@
 //   - one or more skinned meshes bound to that skeleton, named ..._L0, ..._L1, ..._L2 when a file carries several
 //     levels of detail; anything else parented to a bone (the sunglasses on `head`) rides along rigidly.
 //
-// The rest pose is the asset's own (Chad's arms hang 10.7 degrees out, not the builder's 42): the Animator reads the
+// The rest pose is the asset's own (Chad's arms hang 10.3 degrees out, not the builder's 42): the Animator reads the
 // rest angles from the rig it is given, so `rig` here is the builder's rig for this body with the joints, the arm and
 // leg rest angles and the limb lengths MEASURED FROM THE GLB.
 //

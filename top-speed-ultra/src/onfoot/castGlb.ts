@@ -14,6 +14,7 @@
 //   high     hd   (L1 ~28k, textures 2048)   hd  (L1, textures capped to 1024)
 //   ultra    ultra (L0 60-100k, 4096)        hd  (L1, textures capped to 1024)
 // A tier that isn't compiled in falls to the next one down. The GPU cost of what was loaded is in castGlbReport().
+// (Chad's files today: Ultra is textured; HD and Low are vertex-coloured with no texture, so the caps don't bite yet.)
 // The loader (three's GLTFLoader, the meshopt decoder) and the GLB person are their own chunk, imported on the first
 // preload and only in a build with the switch: a build without it carries none of that code.
 import type * as THREE from 'three';

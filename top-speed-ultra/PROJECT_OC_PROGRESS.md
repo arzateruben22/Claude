@@ -58,7 +58,25 @@ nothing was uploaded (no Mixamo). The input GLBs are unchanged (SHA-256 checked:
   and a squarer jaw. Scripting reaches colour, studs and millimetres of jaw; the face needs a manual sculpt or a new
   head. The owner reached the same verdict on the other chat's scripted head passes.
 
-SUITE_RESULTS_PLACEHOLDER
+Verified (headless Chromium, SwiftShader). `npx tsc --noEmit -p .` clean; `npm run build` and `npm run build:glb`
+clean (default page 6.02 MB, the GLB build 6.42 MB with the HD and Low files and the loader folded in); the venues'
+standalone pages still build and carry no GLB code. **`npm test -- --only=boot,onfoot,phone`: 66/67.** The one
+failure is the known "sleeves from the seat on a phone" (full lock R: luminance spread 27, detail 2.3), which fails
+the same way before this work. The new `onfoot` group, 11/11:
+- the default page has no GLB bytes or loader, and with `tsu.glbCast = 1` its picker still shows the code-built Chad
+  (LOD 0, 201,411 triangles);
+- the GLB build with the flag off shows the code-built Chad and loads nothing;
+- with the flag on the picker shows `cast/chad/hd@2048`: 27,874 triangles, vertex colours, 0.5 MB on the GPU, a
+  0.16 MB file (fetch 5 ms, parse 507 ms), all 26 bones present, rest arms 10.34 degrees, legs 5.7;
+- the builder's walk moves it: the left foot lifts 16 cm and swings 57 cm, the head stays at 1.64 m;
+- at Lot 57 the avatar is the GLB Chad (`cast/chad/low@1024`, 7,648 triangles; the suite drives on Low);
+- on a phone (390 x 844) it takes 0.5 MB of GPU memory against a 20 MB allowance;
+- with WebAssembly taken away the load is refused ("setMeshoptDecoder must be called before loading compressed
+  files"), the code-built Chad stays and the reason is reported.
+Test-pose renders in the game's runtime (`tests/chad-glb-shoot.mjs`, Ultra tier): rest, T, A, idle, walk, sit, talk,
+drive, cheer and look from four sides with joint close-ups, beside the references in
+`04_Output/rig/previews/poses_vs_reference.jpg`; the in-game frames are `in_game.jpg`. The texture cap was measured
+on an earlier textured HD file (2048 shrunk to 1024 at load: 21.3 MB down to 10.7); today's HD file has no texture.
 
 Not verified: a real phone; the artifact host (WebAssembly or blob images may be refused there; the page then falls
 back to the code-built Chad, which the suite simulates); the sports bar with the flag on (typechecked, not run);
