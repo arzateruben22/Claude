@@ -81,11 +81,14 @@ export class Traffic {
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops)
     const barGeo = new THREE.BoxGeometry(0.7, 0.18, 0.42);
-    const mkBar = (c: THREE.Color) => { const im = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), 12); im.count = 0; im.userData.retroSkip = true;   // (Retro's toon pass keeps its pure red and blue) im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im; };
+    const mkBar = (c: THREE.Color) => { const im = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), 12); im.count = 0; im.userData.retroSkip = true; /* (Retro's toon pass keeps its pure red and blue) */ im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im; };
     this.bars = { red: mkBar(new THREE.Color(1, 0.02, 0.02)), blue: mkBar(new THREE.Color(0.05, 0.25, 1)) };
     this.group.name = 'traffic';
   }
-  get cops() { return this.cars.filter((c) => c.cop); }
+  // the patrol cars, gathered once a step (no array made per call: Game reads it every step and every HUD frame)
+  private copList: TrafficCar[] = [];
+  get cops() { return this.copList; }
+  private gatherCops() { const l = this.copList; l.length = 0; for (const c of this.cars) if (c.cop) l.push(c); }
   // a patrol car `back` metres behind you on your road, in your lane or the next; false where there's no room (the
   // road starts too close behind, or a car is in the spot)
   spawnCop(player: PlayerView, back: number): boolean {
@@ -98,11 +101,12 @@ export class Traffic {
     this.cars.push({ cls: 0, path: p, s, d, v, v0: v, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: 0, decide: 0.5, hitT: 0, stopT: 0, color: new THREE.Color(COP_PAINT), side: 1, touched: -99, id: this.nextId++,
       bold: true, x: at.x, z: at.z, y: at.y, h: at.h, cop: true, ram: 0, ramT: this.cop.ramEvery * (0.5 + this.r()) });
+    this.copList.push(this.cars[this.cars.length - 1]);
     return true;
   }
 
-  reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.win = null; }
-  clear() { this.cars = []; }
+  reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; }
+  clear() { this.cars = []; this.copList.length = 0; }
   private heavy(c: CarClass) { return c.id === 'truck' || c.id === 'semi'; }
 
   // the freeway carriageways in view, with the stretch of each that's within reach. Kept until the player has moved
@@ -208,11 +212,12 @@ export class Traffic {
       const pp = player.path, pr = pp.project(c.x, c.z, clamp(player.s - dist, 0, pp.len), PR);
       if (pr.s <= 0 || pr.s >= pp.len || pr.d < pp.paveL - 0.5 || pr.d > pp.paveR + 0.5) continue;
       const on = pp.at(pr.s, pr.d, AT2);
-      if (Math.hypot(on.x - c.x, on.z - c.z) > 2.5) continue;
+      if (Math.hypot(on.x - c.x, on.z - c.z) > 2.5 || Math.abs(on.y - c.y) > 2) continue;   // (not a road crossing over or under)
       c.path = pp; c.s = c.ps = pr.s; c.d = c.pd = pr.d;
       c.lane = c.from = c.to = clamp(pp.laneOf(pr.d), 0, pp.lanes - 1); c.t = -1; c.sig = 0;
     }
     this.cars = this.cars.filter((c) => c.v >= 0 && Math.hypot(c.x - player.x, c.z - player.z) < R);
+    this.gatherCops();
     // each carriageway is its own queue
     const byPath = new Map<Path, TrafficCar[]>();
     for (const c of this.cars) { let a = byPath.get(c.path); if (!a) byPath.set(c.path, (a = [])); a.push(c); }
@@ -233,7 +238,8 @@ export class Traffic {
         // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
         if (c.cop && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
           const lc = this.classes[lead.cls];
-          for (const to of [lead.lane + 1, lead.lane - 1]) {
+          for (let k = 1; k >= -1; k -= 2) {
+            const to = lead.lane + k;
             if (to < 0 || to >= path.lanes || (this.heavy(lc) && !path.truckLane(to))) continue;
             if (this.safe(lead, to, list, player, playerHere)) { lead.from = lead.lane; lead.to = to; lead.t = 0; lead.sig = to > lead.lane ? 1 : -1; lead.sigT = 0.3; break; }
           }
@@ -284,7 +290,7 @@ export class Traffic {
               if (back > 32) {
                 // far back, any open lane will do (your lane on the last 120 m); round a slow car or another unit ahead
                 want = back < 120 ? pLane : c.lane;
-                if (blocked || (lead?.cop && gap < 60)) for (const to of [c.lane - 1, c.lane + 1]) if (to >= 0 && to < path.lanes && this.safe(c, to, list, player, false)) { want = to; break; }
+                if (blocked || (lead?.cop && gap < 60)) for (let k = -1; k <= 1; k += 2) { const to = c.lane + k; if (to >= 0 && to < path.lanes && this.safe(c, to, list, player, false)) { want = to; break; } }
               }
               else if (back > 0 && (c.ramT ?? 1) <= 0) { want = pLane; c.ram = 1.8; c.ramT = this.cop.ramEvery * (0.7 + 0.6 * this.r()); }
               else { const side = c.id % 2 ? 1 : -1; want = pLane + side >= 0 && pLane + side < path.lanes ? pLane + side : pLane - side; }

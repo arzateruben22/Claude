@@ -1286,7 +1286,8 @@ await group('survival', async (use) => {
     // the trim carries the body details (mirrors on stalks, door seams, handles, pillars, arch liners, sills, plates,
     // the third brake light) in the same one instanced mesh per class: seven meshes a class, as before them
     expect(r.cls.every((c) => c.trimTris >= 150), 'a class\'s trim lacks its body details: ' + r.cls.map((c) => c.id + ':' + c.trimTris).join(' '));
-    expect(r.meshes === r.cls.length * 7, `${r.meshes} instanced traffic meshes for ${r.cls.length} classes, not ${r.cls.length * 7}`);
+    // (7 per class, and Pursuit's light bar: a red and a blue mesh for every patrol car)
+    expect(r.meshes === r.cls.length * 7 + 2, `${r.meshes} instanced traffic meshes for ${r.cls.length} classes, not ${r.cls.length * 7} + the light bar's 2`);
     expect(r.semis >= 2, `only ${r.semis} semis in ${r.cars} cars`);
     expect(r.right === r.semis, `${r.semis - r.right} of ${r.semis} semis spawned outside the two right lanes: ${JSON.stringify(r.lanes)}`);
     return `${r.cls.length} classes in ${r.meshes} instanced meshes, trim ${r.cls.map((c) => c.id + ' ' + c.trimTris).join(', ')} triangles; semi ${semi.len} m × ${semi.wid} m with ${semi.wheels} wheels; ${r.semis} of ${r.cars} cars are semis, all in the two right lanes`;

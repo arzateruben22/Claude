@@ -545,6 +545,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const dbest = driftBest(brd), pbKind = tile === 'free' ? 'drift' : 'minute';
   const pb = tile === 'free' ? dbest : bestOf(brd, tile);
   const tileKeys = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest?.('.heat-pick')) return;      // the heat radios have their own arrows
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
@@ -591,10 +592,18 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 </div>
               ) : (
                 // Pursuit's starting heat: the three difficulties of the old timed runs (their traffic, crash rule and bests)
-                <div className="net heat-pick" role="radiogroup" aria-label="Starting heat">
-                  {DIFFICULTY_IDS.map((d) => (
-                    <button key={d} type="button" role="radio" aria-checked={tile === d} onClick={() => { lastHeat.current = d; update({ tile: d }); }}>{DIFFICULTY[d].label}</button>
-                  ))}
+                <div className="net heat-pick" role="radiogroup" aria-label="Starting heat" onKeyDown={(e) => {
+                  const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+                  if (!step) return;
+                  e.preventDefault(); e.stopPropagation();
+                  const cur = tile === 'free' ? lastHeat.current : tile, i = (DIFFICULTY_IDS.indexOf(cur) + step + DIFFICULTY_IDS.length) % DIFFICULTY_IDS.length, d = DIFFICULTY_IDS[i];
+                  lastHeat.current = d; update({ tile: d });
+                  e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[i]?.focus();
+                }}>
+                  {DIFFICULTY_IDS.map((d) => {
+                    const sel = (tile === 'free' ? lastHeat.current : tile) === d;
+                    return <button key={d} type="button" role="radio" aria-checked={tile === d} tabIndex={sel ? 0 : -1} onClick={() => { lastHeat.current = d; update({ tile: d }); }}>{DIFFICULTY[d].label}</button>;
+                  })}
                 </div>
               )}
             </div>

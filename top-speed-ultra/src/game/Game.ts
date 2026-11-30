@@ -2284,7 +2284,8 @@ export class Game {
       this.traffic.bump(contact.car, dvc * along, this.time);       // pushed along -n: that much faster (or slower) along its lane
       this.shake = Math.max(this.shake, Math.min(1, contact.speed / 12));
       this.combo = 1; this.comboT = 0; this.streak = 0;
-      if (contact.speed > 2 && playing) { this.collisions++; this.crashed(); this.profile.add({ collision: 1 }); }
+      // (a patrol car's bumper tap is the chase, not your crash: only a real hit, over 7 m/s, counts against you)
+      if (contact.speed > 2 && playing && (!contact.car.cop || contact.speed > 7)) { this.collisions++; this.crashed(); this.profile.add({ collision: 1 }); }
       if (contact.speed > 3) this.audio.crash(contact.speed); else this.audio.thump(contact.speed * 3);
       if (this.mode === 'survival' && playing && contact.speed > 7) this.crashEnd(`Crashed into ${contact.car.cop ? 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
     }
@@ -2355,8 +2356,9 @@ export class Game {
     const cops = this.traffic.cops;
     P.spawnT -= dt;
     if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 120 + Math.random() * 60) ? 5 : 1;
+    // (a unit on your road and level: one on the other carriageway or a deck above or below is not on you)
     let near = 1e9;
-    for (const c of cops) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
+    for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;
     if (near < BUST_M && Math.abs(p.vx) < BUST_MPH / MPH) P.bust += dt; else P.bust = Math.max(0, P.bust - dt * 2);
     if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
