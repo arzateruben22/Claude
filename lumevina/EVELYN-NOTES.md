@@ -952,3 +952,5 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
   - Assumptions to confirm: the member 10% skincare discount and member pricing don't count as a "promo" (members still earn points and can use rewards); the welcome reward counts toward the visit total, not just the deposit.
 
 - 2026-11-30: Removed "How to use it" from the product pages (and its question from the shelf questionnaire). Product pages keep "When to use it", "Skin types + concerns" and, when there is one, the ingredient list.
+
+- 2026-11-30: Evelyn answered 5 products in the Shelf Questions page (the 5%, 11% and 15% L-Mandelic Serums and both Advanced Acne Meds). Their product pages now show "When to use it" (AM / PM) and "Skin types + concerns" (her chips, plus "Pregnancy safe") in her words. Her "how to use" answers are kept in the questionnaire but not shown, since that section was removed. Check: the 5% L-Mandelic Serum answer reads like the acne med one (night only, "not a spot treatment"); worth confirming with her.

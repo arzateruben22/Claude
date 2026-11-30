@@ -7323,3 +7323,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 @media (max-width: 700px) {
   .install-card { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.6rem); }
 }
+.pd-skin { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+.pd-skin-chip { font-size: 0.85rem; padding: 0.3rem 0.75rem; border-radius: 999px; border: 1.5px solid rgba(104, 98, 92, 0.4); }
+.pd-note { font-weight: 600; }

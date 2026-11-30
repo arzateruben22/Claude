@@ -195,7 +195,16 @@
       }
       b.appendChild(el("p", "pd-block-t", D.when));
     }
-    if (D.who) block(facts, "Skin types + concerns").appendChild(el("p", "pd-block-t", D.who));
+    if (D.skin || D.note || D.who) {
+      var w = block(facts, "Skin types + concerns");
+      if (D.skin && D.skin.length) {
+        var chips = el("div", "pd-skin");
+        D.skin.forEach(function (t) { chips.appendChild(el("span", "pd-skin-chip", t)); });
+        w.appendChild(chips);
+      }
+      if (D.note) w.appendChild(el("p", "pd-block-t pd-note", D.note));
+      if (D.who) w.appendChild(el("p", "pd-block-t", D.who));
+    }
     [["Ingredients", p.ingredients]].forEach(function (x) {
       if (!x[1]) return;
       var d = el("details", "pd-acc"); d.appendChild(el("summary", "", x[0])); d.appendChild(el("p", "pd-block-t", x[1])); more.appendChild(d);

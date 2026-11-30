@@ -1,0 +1,47 @@
+{
+  "source": "Evelyn's answers in the Shelf Questions questionnaire (when clients use it, who it's for). Her words only.",
+  "answers": {
+    "fr-11pct-mandelic-serum": {
+      "when": "Morning",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pregnancy safe",
+      "at": "2026-11-30T02:50:42.053Z"
+    },
+    "fr-15pct-mandelic-serum": {
+      "when": "Morning and night",
+      "skin": [
+        "All skin types",
+        "Acne-prone"
+      ],
+      "note": "Pregnancy safe",
+      "at": "2026-11-30T02:52:37.954Z"
+    },
+    "fr-2-5pct-adv-acne-med": {
+      "when": "Night",
+      "skin": [
+        "Acne-prone"
+      ],
+      "note": "Pregnancy safe",
+      "at": "2026-11-30T02:57:47.203Z"
+    },
+    "fr-5pct-adv-acne-med": {
+      "when": "Night",
+      "skin": [
+        "Acne-prone"
+      ],
+      "note": "Pregnancy safe",
+      "at": "2026-11-30T03:02:42.453Z"
+    },
+    "fr-5pct-mandelic-serum": {
+      "when": "Night",
+      "skin": [
+        "Acne-prone"
+      ],
+      "note": "Pregnancy safe",
+      "at": "2026-11-30T03:03:22.830Z"
+    }
+  }
+}
