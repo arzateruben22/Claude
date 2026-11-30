@@ -7278,3 +7278,5 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .pd-acc summary::after { content: "+"; font-weight: 400; font-size: 1.2rem; line-height: 1; }
 .pd-acc[open] summary::after { content: "\2212"; }
 .pd-acc .pd-block-t { margin-top: 0.6rem; }
+
+.mm-num { display: none; }   /* no numbers anywhere: the menu lists just the names */
