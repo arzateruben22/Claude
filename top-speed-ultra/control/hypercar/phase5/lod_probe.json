@@ -1,0 +1,125 @@
+{
+ "source_tris": 186662,
+ "welded": {
+  "verts": 91629,
+  "tris": 186000
+ },
+ "hidden_tris": 87509,
+ "seen_tris": 98491,
+ "shell_tris": 116958,
+ "vis_seconds": 18.8,
+ "lods": [
+  {
+   "target": 90000,
+   "tris": 89999,
+   "verts": 52861,
+   "open_edges": 21564,
+   "lod_to_shell": {
+    "mean_mm": 0.08,
+    "p95_mm": 0.56,
+    "max_mm": 15.33
+   },
+   "shell_to_lod": {
+    "mean_mm": 0.15,
+    "p95_mm": 0.75,
+    "max_mm": 15.33
+   }
+  },
+  {
+   "target": 60000,
+   "tris": 59999,
+   "verts": 37655,
+   "open_edges": 21152,
+   "lod_to_shell": {
+    "mean_mm": 0.32,
+    "p95_mm": 1.43,
+    "max_mm": 15.33
+   },
+   "shell_to_lod": {
+    "mean_mm": 0.58,
+    "p95_mm": 2.03,
+    "max_mm": 15.33
+   }
+  },
+  {
+   "target": 40000,
+   "tris": 40000,
+   "verts": 26844,
+   "open_edges": 19511,
+   "lod_to_shell": {
+    "mean_mm": 0.59,
+    "p95_mm": 2.58,
+    "max_mm": 15.33
+   },
+   "shell_to_lod": {
+    "mean_mm": 1.23,
+    "p95_mm": 4.03,
+    "max_mm": 17.32
+   }
+  },
+  {
+   "target": 25000,
+   "tris": 25000,
+   "verts": 17489,
+   "open_edges": 15467,
+   "lod_to_shell": {
+    "mean_mm": 1.6,
+    "p95_mm": 6.72,
+    "max_mm": 29.45
+   },
+   "shell_to_lod": {
+    "mean_mm": 2.9,
+    "p95_mm": 8.74,
+    "max_mm": 56.83
+   }
+  },
+  {
+   "target": 14000,
+   "tris": 13999,
+   "verts": 9317,
+   "open_edges": 8724,
+   "lod_to_shell": {
+    "mean_mm": 4.65,
+    "p95_mm": 20.43,
+    "max_mm": 72.22
+   },
+   "shell_to_lod": {
+    "mean_mm": 6.76,
+    "p95_mm": 19.6,
+    "max_mm": 81.12
+   }
+  },
+  {
+   "target": 8000,
+   "tris": 10110,
+   "verts": 6529,
+   "open_edges": 6111,
+   "lod_to_shell": {
+    "mean_mm": 5.29,
+    "p95_mm": 24.41,
+    "max_mm": 266.44
+   },
+   "shell_to_lod": {
+    "mean_mm": 19.39,
+    "p95_mm": 74.59,
+    "max_mm": 295.62
+   }
+  },
+  {
+   "target": 4000,
+   "tris": 10110,
+   "verts": 6529,
+   "open_edges": 6111,
+   "lod_to_shell": {
+    "mean_mm": 5.29,
+    "p95_mm": 24.41,
+    "max_mm": 266.44
+   },
+   "shell_to_lod": {
+    "mean_mm": 19.39,
+    "p95_mm": 74.59,
+    "max_mm": 295.62
+   }
+  }
+ ]
+}

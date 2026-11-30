@@ -1,13 +1,21 @@
 // The OC Hypercar's modelled cabin (control/hypercar/phase4/OC_Hypercar_P4.blend, exported to glTF) bound to the game.
 // This file loads nothing: bindCabin takes a loaded glTF scene (or any subtree of one) already in the game's axes
 // (the car faces -z, y up, the root turned at export: phase3/README.md) and wires the parts the game drives by name.
-// Whatever loads the GLB (PROJECT_OC_HYPERCAR.md, Phases 5 and 6; src/game/vehicle/glb.ts until then) calls it.
+// Two callers: the GLB car (src/game/vehicle/car3d, PlayerCar.buildFromModel), whose body carries the cabin and whose
+// steering wheel is already on a pivot (o.wheel); and PlayerCar.attachCabin, a raw export inside the code-built car
+// (the suite's fixture and the proof frames).
 //
-//   bindCabin(root, { quality }): GlbCabin      a Cockpit (cockpit.ts) and the seat's facts
+//   bindCabin(root, { quality, wheel? }): GlbCabin      a Cockpit (cockpit.ts) and the seat's facts
+//     wheel: a pivot whose rotation.z steers, inside a mount at the hub with the wheel's frame (x right, y up in the
+//       wheel's plane, z along the column toward the driver): car3d/model.ts makes one and moves the wheel's meshes
+//       under it. Without it the model's own steer_column node is turned
 //
 // What it binds, and the names it needs kept through any mesh merging at export (gltfpack -kn):
-//   display_cluster, display_centre   blank meshes with 0..1 UVs (extras px: [w, h]). Each gets an emissive material
-//       whose map is a live canvas (car-dash hyperSlotCluster / hyperSlotCentre): the game's own readout (speed, gear,
+//   display_cluster, display_centre   blank flat meshes (extras px: [w, h]; the node itself or the first mesh under it).
+//       The picture is laid on the mesh's own rectangle as the driver sees it: the binder writes the UVs from the
+//       vertices' places, so the model's own UVs are not needed (a packed asset has none: gltfpack drops them from an
+//       untextured mesh) and a slot modelled facing the windscreen still reads the right way round. Each gets an
+//       emissive material whose map is a live canvas (car-dash hyperSlotCluster / hyperSlotCentre): the game's own readout (speed, gear,
 //       revs and redline, profile, TCS and ABS, tune, Thrust tank, Go To, clock), nothing baked. Each is redrawn only
 //       when what it shows changed, the cluster looked at 15 times a second (8 on phones) and the centre screen at half
 //       that on a tick the cluster isn't drawn, so never two uploads in a frame; and never from outside the seat
@@ -159,7 +167,7 @@ export function seatCut(mesh: THREE.Mesh, boxes: Box[], frame: THREE.Object3D) {
   return { kept: nk / 3, cut: nd / 3, set: (seat: boolean) => g.setDrawRange(0, seat ? nk : Infinity) };
 }
 
-export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' } = {}): GlbCabin {
+export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high'; wheel?: THREE.Object3D } = {}): GlbCabin {
   const q = o.quality ?? 'high', high = q === 'high';
   root.updateMatrixWorld(true);
   const named = (n: string) => root.getObjectByName(n) ?? null;
@@ -181,15 +189,19 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
   const eye = eyeNode ? new THREE.Vector3().setFromMatrixPosition(rel(eyeNode, root)) : null;
 
   // ---- the steering column
-  const col = named('steer_column') ?? new THREE.Group();
+  // (o.wheel: the caller's pivot turns, and its mount gives the hub and the axis; else the model's own node, about its
+  // local +y, which is Blender's local Z through the Y-up export)
+  const pivot = o.wheel ?? null, mountOf = pivot?.parent ?? null;
+  const col = pivot ?? named('steer_column') ?? new THREE.Group();
   const AX = new THREE.Vector3(0, 1, 0), q0 = col.quaternion.clone();
-  const mCol = rel(col, root), hub = new THREE.Vector3().setFromMatrixPosition(mCol);
-  const axis = AX.clone().transformDirection(mCol);
+  const mCol = rel(mountOf ?? col, root), hub = new THREE.Vector3().setFromMatrixPosition(mCol);
+  const axis = (pivot ? new THREE.Vector3(0, 0, 1) : AX.clone()).transformDirection(mCol);
   let sign = 1;
-  if (eye && axis.dot(eye.clone().sub(hub)) < 0) { sign = -1; axis.negate(); }
-  const fixed = col.children.filter((c) => /shroud/i.test(c.name) || c.userData?.fixed).map((c) => ({ o: c, p: c.position.clone(), q: c.quaternion.clone() }));
+  if (!pivot && eye && axis.dot(eye.clone().sub(hub)) < 0) { sign = -1; axis.negate(); }
+  const fixed = pivot ? [] : col.children.filter((c) => /shroud/i.test(c.name) || c.userData?.fixed).map((c) => ({ o: c, p: c.position.clone(), q: c.quaternion.clone() }));
   const tq = new THREE.Quaternion();
   const steer = (a: number) => {
+    if (pivot) { pivot.rotation.z = a; return; }
     col.quaternion.copy(q0).multiply(tq.setFromAxisAngle(AX, sign * a));
     tq.invert();
     for (const f of fixed) { f.o.position.copy(f.p).applyQuaternion(tq); f.o.quaternion.copy(tq).multiply(f.q); }
@@ -201,27 +213,42 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
   if (xW.lengthSq() < 1e-6) xW.set(1, 0, 0);
   xW.normalize();
   const yW = zW.clone().cross(xW);
-  const mWheel = new THREE.Matrix4().makeBasis(xW, yW, zW).setPosition(hub);
+  const mWheel = mountOf ? mCol.clone() : new THREE.Matrix4().makeBasis(xW, yW, zW).setPosition(hub);
   const mSpec = new THREE.Matrix4().makeRotationX(WHEEL_TILT).setPosition(WHEEL_AT);
   const mArms = mWheel.clone().multiply(mSpec.invert());
   const armsAt = new THREE.Vector3(), armsQuat = new THREE.Quaternion();
   mArms.decompose(armsAt, armsQuat, new THREE.Vector3());
 
   // ---- the rim under the hands: its centreline and section about each grip's angle, from the rim meshes' vertices
-  const rimPts: number[] = [];
+  // (the meshes named *rim*; in an asset whose wheel was joined into one mesh, every vertex of the wheel within 3 cm of
+  // the rim's plane and in the outer quarter of its radius: the spokes' ends and the paddles are not where the hands are)
+  let rimPts: number[] = [];
   {
-    const inv = mWheel.clone().invert(), v = new THREE.Vector3();
+    const inv = mWheel.clone().invert(), v = new THREE.Vector3(), all: number[] = [];
+    const turnedBack = pivot ? new THREE.Matrix4().makeRotationZ(-pivot.rotation.z) : null;   // (measured with the wheel straight)
     col.traverse((c) => {
       const m = c as THREE.Mesh;
-      if (!m.isMesh || !/rim/i.test(m.name) || /stitch/i.test(m.name)) return;
+      if (!m.isMesh || fixed.some((f) => f.o === m)) return;
+      const rim = /rim/i.test(m.name) && !/stitch/i.test(m.name);
       const p = m.geometry.attributes.position as THREE.BufferAttribute, mm = inv.clone().multiply(rel(m, root));
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mm); rimPts.push(v.x, v.y, v.z); }
+      if (turnedBack) mm.premultiply(turnedBack);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mm); (rim ? rimPts : all).push(v.x, v.y, v.z); }
     });
+    if (!rimPts.length) {
+      let rMax = 0;
+      for (let i = 0; i < all.length; i += 3) if (Math.abs(all[i + 2]) < 0.03) rMax = Math.max(rMax, Math.hypot(all[i], all[i + 1]));
+      for (let i = 0; i < all.length; i += 3) if (Math.abs(all[i + 2]) < 0.03 && Math.hypot(all[i], all[i + 1]) > 0.75 * rMax) rimPts.push(all[i], all[i + 1], all[i + 2]);
+    }
   }
+  // (the middle of the vertices' extent about that angle, across the rim and along the axis: a mean leans toward
+  // wherever the mesh is denser, the stitching's side of a full mesh or what a decimated one happens to keep)
   const about = (phi: number, half: number) => {
-    let x = 0, y = 0, z = 0, n = 0;
-    for (let i = 0; i < rimPts.length; i += 3) if (Math.abs(wrap(Math.atan2(rimPts[i + 1], rimPts[i]) - phi)) < half) { x += rimPts[i]; y += rimPts[i + 1]; z += rimPts[i + 2]; n++; }
-    return n ? { x: x / n, y: y / n, z: z / n, n } : null;
+    let r0 = 1e9, r1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0;
+    for (let i = 0; i < rimPts.length; i += 3) if (Math.abs(wrap(Math.atan2(rimPts[i + 1], rimPts[i]) - phi)) < half) {
+      const r = Math.hypot(rimPts[i], rimPts[i + 1]); r0 = Math.min(r0, r); r1 = Math.max(r1, r); z0 = Math.min(z0, rimPts[i + 2]); z1 = Math.max(z1, rimPts[i + 2]); n++;
+    }
+    const r = (r0 + r1) / 2;
+    return n ? { x: Math.cos(phi) * r, y: Math.sin(phi) * r, z: (z0 + z1) / 2, n } : null;
   };
   const D = Math.PI / 180;
   const gripOf = (deg: number): { fit: GripFit; section: [number, number] } | null => {
@@ -244,34 +271,44 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
   // ---- the displays
   const mats: THREE.Material[] = [];
   const slot = (name: string, px0: [number, number], make: (q: 'phone' | 'high', s: DS.DashSlot) => DS.DashPainter): SlotInfo | null => {
-    const mesh = named(name) as THREE.Mesh | null;
-    const p = mesh?.geometry?.attributes.position as THREE.BufferAttribute | undefined, uv = mesh?.geometry?.attributes.uv as THREE.BufferAttribute | undefined;
-    if (!mesh?.isMesh || !p || !uv) return null;
-    // the mesh's real width and height: between the vertices at the UV corners (0,0), (1,0) and (0,1)
-    const m = rel(mesh, root), at = (u: number, v: number) => {
-      let best = 0, bd = 1e9;
-      for (let i = 0; i < uv.count; i++) { const d = Math.hypot(uv.getX(i) - u, uv.getY(i) - v); if (d < bd) { bd = d; best = i; } }
-      return new THREE.Vector3().fromBufferAttribute(p, best).applyMatrix4(m);
-    };
-    const c00 = at(0, 0), c10 = at(1, 0), c01 = at(0, 1), w = c00.distanceTo(c10), h = c00.distanceTo(c01);
-    // As the driver sees it the picture must read left to right with its top up, whichever way the mesh was laid out:
-    // u toward the viewer's right, glTF's v down the image. A slot authored facing the windscreen has u mirrored and its
-    // face turned away: the UVs are put right here (four vertices) and the display is drawn two-sided.
-    const fixed: string[] = [];
-    {
-      const mid = c10.clone().add(c01).multiplyScalar(0.5), from = eye ?? hub.clone().addScaledVector(axis, 0.4);
-      const view = mid.clone().sub(from), right = view.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
-      const eu = c10.clone().sub(c00), ev = c01.clone().sub(c00);
-      const flipU = eu.dot(right) < 0, flipV = ev.y > 0;
-      if (flipU) fixed.push('u');
-      if (flipV) fixed.push('v');
-      if (flipU || flipV) { for (let i = 0; i < uv.count; i++) uv.setXY(i, flipU ? 1 - uv.getX(i) : uv.getX(i), flipV ? 1 - uv.getY(i) : uv.getY(i)); uv.needsUpdate = true; }
-      // (u x v is the face's normal for a counter-clockwise UV layout; after the flips above, toward the viewer means a front face)
-      const nrm = (mesh.geometry.attributes.normal as THREE.BufferAttribute | undefined);
-      const n = nrm ? new THREE.Vector3().fromBufferAttribute(nrm, 0).transformDirection(m) : eu.clone().cross(ev);
-      if (n.dot(view) > 0) fixed.push('back');
+    const node = named(name);
+    let mesh = node as THREE.Mesh | null;
+    if (node && !mesh?.isMesh) { mesh = null; node.traverse((c) => { if (!mesh && (c as THREE.Mesh).isMesh) mesh = c as THREE.Mesh; }); }
+    const p = mesh?.geometry?.attributes.position as THREE.BufferAttribute | undefined;
+    if (!node || !mesh || !p || p.count < 3) return null;
+    // The mesh's own rectangle as the driver sees it: its plane, the plane's direction to the viewer's right and the one
+    // up it, and each vertex's place along them. The picture's UVs are written from those (u to the right, glTF's v down
+    // the image), so it reads the right way round whichever way the mesh faces or was unwrapped, or if it has no UVs.
+    const m = rel(mesh, root), P: THREE.Vector3[] = [];
+    for (let i = 0; i < p.count; i++) P.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(m));
+    const mid = P.reduce((a, q) => a.add(q), new THREE.Vector3()).multiplyScalar(1 / P.length);
+    let nPl = new THREE.Vector3();
+    for (let i = 1; i + 1 < P.length && nPl.lengthSq() < 1e-12; i++) nPl = P[i].clone().sub(P[0]).cross(P[i + 1].clone().sub(P[0]));
+    nPl.normalize();
+    const from = eye ?? hub.clone().addScaledVector(axis, 0.4), view = mid.clone().sub(from);
+    // (the plane's own level line, so the picture sits square on a display seen from the side: the centre screen is 30
+    // degrees off the driver's line of sight; turned toward the viewer's right. A display lying flat: the viewer's right)
+    const vRight = view.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), right = new THREE.Vector3(0, 1, 0).cross(nPl);
+    if (right.lengthSq() < 1e-6) right.copy(vRight).addScaledVector(nPl, -vRight.dot(nPl));
+    right.normalize(); if (right.dot(vRight) < 0) right.negate();
+    const upP = nPl.clone().cross(right); if (upP.y < 0) upP.negate();
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    const ab = P.map((q) => { const d = q.clone().sub(mid), a = d.dot(right), b = d.dot(upP); a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); return [a, b]; });
+    const w = a1 - a0, h = b1 - b0;
+    // what the model had, for its to-do list: UVs running right to left as the driver reads, or upside down, or none; and
+    // its face turned away (the display is drawn two-sided either way)
+    const fixed: string[] = [], uv0 = mesh.geometry.attributes.uv as THREE.BufferAttribute | undefined;
+    if (!uv0) fixed.push('no-uv');
+    else {
+      let su = 0, sv = 0;
+      for (let i = 0; i < P.length; i++) { su += ab[i][0] * (uv0.getX(i) - 0.5); sv += ab[i][1] * (uv0.getY(i) - 0.5); }
+      if (!node.userData.fitUv) { if (su < 0) fixed.push('u'); if (sv > 0) fixed.push('v'); }
     }
-    const ex = mesh.userData?.px as number[] | undefined, k = high ? 1 : 0.5;
+    const nrm = mesh.geometry.attributes.normal as THREE.BufferAttribute | undefined;
+    if ((nrm ? new THREE.Vector3().fromBufferAttribute(nrm, 0).transformDirection(m) : nPl).dot(view) > 0) fixed.push('back');
+    node.userData.fitUv = true;
+    mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(ab.flatMap(([a, b]) => [(a - a0) / Math.max(1e-6, w), (b1 - b) / Math.max(1e-6, h)]), 2));
+    const ex = (node.userData?.px ?? mesh.userData?.px) as number[] | undefined, k = high ? 1 : 0.5;
     const px: [number, number] = [Math.round((ex?.[0] ?? px0[0]) * k), Math.round((ex?.[1] ?? px0[1]) * k)];
     const painter = make(q, { w: px[0], h: px[1], aspect: w / Math.max(1e-6, h), flipY: false, mips: high });
     const mat = new THREE.MeshStandardMaterial({ name: `live-${name}`, color: 0x000000, emissive: 0xffffff, emissiveMap: painter.tex, emissiveIntensity: fit.screen[1], roughness: 0.3, envMapIntensity: 0.12, side: THREE.DoubleSide });
@@ -281,6 +318,29 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
   };
   const cluster = slot('display_cluster', [1024, 320], DS.hyperSlotCluster), centre = slot('display_centre', [512, 768], DS.hyperSlotCentre);
   root.userData.dash = { main: cluster?.painter, console: centre?.painter };
+
+  // ---- the trim's share of the sky's reflection, on the cabin's own copies of its materials (an asset shares a material
+  // by name between the cabin and the body: the carbon on the wing keeps all of its reflection); put back on dispose
+  const lent: { mesh: THREE.Mesh; was: THREE.Material | THREE.Material[] }[] = [];
+  {
+    const copies = new Map<THREE.Material, THREE.Material>();
+    const copy = (mm: THREE.Material) => {
+      let c2 = copies.get(mm);
+      if (!c2) { c2 = mm.clone(); c2.name = mm.name; const sm = c2 as THREE.MeshStandardMaterial; if ('envMapIntensity' in sm) sm.envMapIntensity *= fit.env; copies.set(mm, c2); mats.push(c2); }
+      return c2;
+    };
+    const seen = new Set<THREE.Mesh>();
+    root.traverse((c) => {
+      if (!fit.trim.test(c.name)) return;
+      c.traverse((x) => {
+        const m = x as THREE.Mesh; if (!m.isMesh || seen.has(m) || /^live-/.test((m.material as THREE.Material).name ?? '')) return;
+        seen.add(m); lent.push({ mesh: m, was: m.material });
+        m.material = Array.isArray(m.material) ? m.material.map(copy) : copy(m.material);
+      });
+    });
+    // (the wheel's meshes, when a caller's pivot carries them outside the model's own column node)
+    if (pivot) pivot.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh || seen.has(m)) return; seen.add(m); lent.push({ mesh: m, was: m.material }); m.material = Array.isArray(m.material) ? m.material.map(copy) : copy(m.material); });
+  }
 
   // ---- the shift lights: three banks from the middle out
   const leds: THREE.MeshStandardMaterial[] = [];
@@ -301,19 +361,6 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
   const amb = new Set<THREE.MeshStandardMaterial>();
   root.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; for (const mm of Array.isArray(m.material) ? m.material : [m.material]) if (/ambient/i.test(mm.name) && 'emissiveIntensity' in mm) amb.add(mm as THREE.MeshStandardMaterial); });
 
-  // ---- the trim's share of the sky's reflection (once per material: binding the same scene again changes nothing more)
-  root.traverse((c) => {
-    if (!fit.trim.test(c.name)) return;
-    c.traverse((x) => {
-      const m = x as THREE.Mesh; if (!m.isMesh) return;
-      for (const mm of Array.isArray(m.material) ? m.material : [m.material]) {
-        const sm = mm as THREE.MeshStandardMaterial;
-        if (!('envMapIntensity' in sm) || sm.userData.fitEnv) continue;
-        sm.userData.fitEnv = true; sm.envMapIntensity *= fit.env;
-      }
-    });
-  });
-
   // ---- what the seat doesn't draw
   const outside: THREE.Object3D[] = [], seatOnly: THREE.Object3D[] = [], cutSets: ((seat: boolean) => void)[] = [], cuts: GlbCabin['cuts'] = [];
   const dark = new THREE.MeshBasicMaterial({ name: 'cabin-liner', color: 0x040405, side: THREE.BackSide });
@@ -326,7 +373,7 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
     if (!m.isMesh) return;
     const mm = Array.isArray(m.material) ? m.material[0] : m.material;
     if (/glass/i.test(mm?.name ?? '')) outside.push(m);
-    else if (fit.cut.meshes.test(m.name)) cutMeshes.push(m);
+    else if (fit.cut.meshes.test(m.name) || fit.cut.meshes.test(m.parent?.name ?? '')) cutMeshes.push(m);   // (a packed asset's mesh hangs under its named node)
   });
   for (const m of cutMeshes) {
     const r = seatCut(m, fit.cut.boxes, root); cutSets.push(r.set); cuts.push({ name: m.name, kept: r.kept, cut: r.cut });
@@ -383,6 +430,7 @@ export function bindCabin(root: THREE.Object3D, o: { quality?: 'phone' | 'high' 
     // (the painters' textures are car-dash's caches, shared with the next cabin: only this cabin's own materials go)
     dispose() {
       steer(0); setSeatView(false);
+      for (const l of lent) l.mesh.material = l.was;
       for (const x of made) { x.parent?.remove(x); if (!seatOnly.includes(x)) (x as THREE.Mesh).geometry.dispose(); }
       for (const m of mats) m.dispose();
     },

@@ -4,6 +4,9 @@
 // seat view leaves out). Software rendering (SwiftShader): the costs are this machine's, not a phone's.
 //
 //   npm run build && node tools/cabin-shots.mjs [--glb=path/to/car-or-cabin.glb] [--out=dir] [--only=phone|desktop]
+//   node tools/cabin-shots.mjs --car3d          the GLB car itself (the flag, src/game/vehicle/car3d), on a build that
+//                                               carries its asset (public/car3d: copy control/hypercar/phase5/probe there,
+//                                               build, and take it out again): the cabin as that car binds it
 //
 // --glb: a dev export of control/hypercar/phase4/OC_Hypercar_P4.blend (phase4/scripts/export_dev.py). The whole car (the
 // default name p4_full.glb is not in the repo: 9.7 MB) shows the body through the glass; without it the suite's fixture
@@ -17,7 +20,8 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? '').slice(k.length + 3) || d;
 const GAME = path.join(ROOT, 'dist', 'top-speed-ultra.html');
 const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'oc-hypercar-p4-cabin.glb');
-const GLB = path.resolve(arg('glb', FIXTURE)), OUT = path.resolve(arg('out', path.join(ROOT, 'tests', 'out', 'cabin'))), ONLY = arg('only', '');
+const CAR3D = process.argv.includes('--car3d');
+const GLB = path.resolve(arg('glb', FIXTURE)), OUT = path.resolve(arg('out', path.join(ROOT, 'tests', 'out', CAR3D ? 'cabin-car3d' : 'cabin'))), ONLY = arg('only', '');
 if (!existsSync(GAME)) { console.error('No build: run `npm run build` first.'); process.exit(2); }
 if (!existsSync(GLB)) { console.error(`No GLB at ${GLB}`); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
@@ -60,18 +64,25 @@ for (const view of VIEWS) {
   await page.evaluate(() => window.__game.setPaused(true)); await frames(3);
   await shot('0-code-built');
   // the modelled cabin
-  r.attached = await page.evaluate(async (b64) => {
-    const g = window.__game, bin = atob(b64), u8 = new Uint8Array(bin.length);
+  if (CAR3D) {
+    // the GLB car behind its flag: put on at this safe moment (the game is paused)
+    await page.evaluate(() => window.__game.setCar3d(true));
+    await page.waitForFunction(() => ['live', 'failed', 'off'].includes(window.__game.car3d.state), null, { timeout: 240000, polling: 250 });
+    r.car3d = await page.evaluate(() => { const c = window.__game.car3d; return { state: c.state, why: c.why, asset: c.asset, tier: c.tier, lod: c.lod, worn: c.worn, stats: c.stats && { tris: c.stats.tris, calls: c.stats.calls, gpuMB: c.stats.gpuMB, missing: c.stats.missing } }; });
+    if (!r.car3d.worn) { console.log(view.tag, 'the GLB car is not on (does this build carry public/car3d?)', JSON.stringify(r.car3d)); await ctx.close(); continue; }
+  }
+  r.attached = await page.evaluate(async ([b64, car3d]) => {
+    const g = window.__game, bin = car3d ? '' : atob(b64), u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const t0 = performance.now();
-    const ok = await g.useGlbCabin(u8.buffer, { exterior: true });
+    const ok = car3d ? !!g.car.cabinInfo : await g.useGlbCabin(u8.buffer, { exterior: true });
     const c = g.car.cabinInfo, f3 = (v) => +v.toFixed(4);
     return { ok, ms: Math.round(performance.now() - t0), rev: c?.rev, eye: c?.eye?.toArray().map(f3), hub: c?.hub.toArray().map(f3), axis: c?.axis.toArray().map(f3),
       armsAt: c?.armsAt.toArray().map(f3), grip: c?.grip, rim: c?.rim, cuts: c?.cuts,
       slots: Object.fromEntries(Object.entries(c?.slots ?? {}).map(([k, s]) => [k, s && { px: s.px, size: s.size.map(f3), fixed: s.fixed }])),
       camera: { eye: g.car.eye.position.toArray().map(f3), pitchL: g.car.seatPitchL, fov: g.car.seatFov, near: g.car.seatNear },
       renderer: { pixelRatio: g.renderer.getPixelRatio(), buffer: [g.renderer.domElement.width, g.renderer.domElement.height], carQuality: g.car.config.quality } };
-  }, b64);
+  }, [b64, CAR3D]);
   if (!r.attached.ok) { console.log(view.tag, 'the cabin did not attach', r.attached, errors); await ctx.close(); continue; }
   await frames(4); await shot('1-cabin-paused');
   // at speed: the displays against the game's state, read over a few seconds of real frames
@@ -114,22 +125,26 @@ for (const view of VIEWS) {
     }
     return out;
   });
-  // the wheel: the column against the drawn wheel angle, both ways (the game paused, the physics' steer set)
+  // the wheel: the column against the drawn wheel angle, both ways (the game paused, the physics' steer set). The turn is
+  // read off the wheel's own geometry: the vertex farthest from the column with the wheel straight, followed round the
+  // axis (an asset whose wheel is one joined mesh has no part to name)
   r.steer = [];
   await page.evaluate(() => { const g = window.__game; g.autoDrive = false; g.setPaused(true); });
-  for (const [name, delta] of [['left', 0.045], ['right', -0.045], ['straight', 0]]) {
+  for (const [name, delta] of [['straight', 0], ['left', 0.045], ['right', -0.045]]) {
     await page.evaluate((d) => { window.__game.phys.delta = d; }, delta);
     await frames(10);
     r.steer.push(await page.evaluate((name) => {
-      const g = window.__game, c = g.car.cabinInfo, col = c.wheel, Q = col.quaternion.constructor, V = g.camera.position.constructor;
-      // the column's turn from straight, about the axis toward the driver (the car's frame)
+      const g = window.__game, c = g.car.cabinInfo, V = g.camera.position.constructor, M = g.camera.matrixWorld.constructor;
       g.car.body.updateMatrixWorld(true);
-      const stripe = col.getObjectByName('steering_stripe_12') ?? col.children[0];
-      const p = new V(); stripe.geometry.computeBoundingBox(); stripe.geometry.boundingBox.getCenter(p).applyMatrix4(stripe.matrixWorld).applyMatrix4(c.group.matrixWorld.clone().invert());
-      const rel = p.sub(c.hub), up = new V(0, 1, 0), x = up.clone().cross(c.axis).normalize(), y = c.axis.clone().cross(x);
-      const turn = Math.atan2(-rel.dot(x), rel.dot(y));       // + to the left, as seen from the seat
-      const shroud = col.getObjectByName('steering_column_shroud'), sq = new Q(); shroud?.getWorldQuaternion(sq);
-      return { name, wheelAngle: +g.car.wheelAngle.toFixed(4), columnTurn: +turn.toFixed(4), shroudWorldQuat: sq.toArray().map((v) => +v.toFixed(4)) };
+      const inv = new M().copy(c.group.matrixWorld).invert(), x = new V(0, 1, 0).cross(c.axis).normalize(), y = c.axis.clone().cross(x);
+      const at = (mesh, i) => new V().fromBufferAttribute(mesh.geometry.attributes.position, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(inv).sub(c.hub);
+      if (!window.__mark) {
+        let best = null;
+        c.wheel.traverse((o) => { if (!o.isMesh || /shroud/i.test(o.name)) return; const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += Math.max(1, n >> 9)) { const p = at(o, i), r2 = p.dot(x) ** 2 + p.dot(y) ** 2; if (!best || r2 > best.r2) best = { mesh: o, i, r2 }; } });
+        const p = at(best.mesh, best.i); window.__mark = { ...best, a0: Math.atan2(p.dot(y), p.dot(x)) };
+      }
+      const p = at(window.__mark.mesh, window.__mark.i), turn = Math.atan2(Math.sin(Math.atan2(p.dot(y), p.dot(x)) - window.__mark.a0), Math.cos(Math.atan2(p.dot(y), p.dot(x)) - window.__mark.a0));
+      return { name, wheelAngle: +g.car.wheelAngle.toFixed(4), columnTurn: +turn.toFixed(4), outOfPlane: +Math.abs(p.dot(c.axis) - at(window.__mark.mesh, window.__mark.i).dot(c.axis)).toFixed(4), alongAxis: +p.dot(c.axis).toFixed(4) };
     }, name));
     if (name !== 'straight') await shot(`4-steer-${name}`);
   }

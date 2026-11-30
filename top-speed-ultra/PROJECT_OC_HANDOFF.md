@@ -317,6 +317,10 @@ isn't needed, the session:
 
 #### Fable prompt H: OC Hypercar GLB in the game (Phases 5–6 core)
 
+**Done 2026-11-30 (~7 PM PT), the Fable part.** Don't paste this prompt again. The design with numbers is
+`PROJECT_OC_HYPERCAR.md` section 13; the code is `src/game/vehicle/car3d/` with the PlayerCar, Game and single-file
+changes; what is left is routine and is under "Opus queue" below ("OC Hypercar GLB"). The prompt is kept for the record.
+
 ```
 Project OC, top-speed-ultra/, branch claude/hypercar-3d (never main; never overwrite
 control/hypercar/source/OC_Hypercar_Master.blend; work on copies). Read CLAUDE.md (Lean usage, Model policy, triage;
@@ -339,8 +343,6 @@ Fable's job, the design plus the hard code:
     -Z, Y up). The collision box equals cars.ts halfL 2.36 / halfW 1.02.
 (4) The export recipe: bake the procedural materials (texture-guided body paint, carbon box projection, hex mesh) to
     glTF PBR textures, then gltfpack (free, npm) with meshopt.
-The cabin half exists (Fable prompt C, done 2026-11-30): read PROJECT_OC_HYPERCAR.md section 13 first, 13.1 (the names to
-keep through gltfpack) and 13.7 (attachCabin, glb.ts as the loader's place, the seat cut and liner on each LOD) above all.
 Write the design with numbers into PROJECT_OC_HYPERCAR.md, then implement (2) and (3) in code. Hand the bake, the LOD
 export scripts, renders, Playwright phone/desktop screenshots and suite runs to an 'opus' agent or the Opus queue.
 Proof: the gpu-mem run on the exported LODs; npm run build && npm test -- --only=boot,render,phone; before/after
@@ -352,10 +354,9 @@ in PROJECT_OC_PROGRESS.md, put the remaining steps under "Opus queue" in PROJECT
 
 #### Fable prompt C: the hypercar cockpit, live displays and seat camera (done 2026-11-30)
 
-Done on `claude/hypercar-3d` (progress log, 2026-11-30; the design is `PROJECT_OC_HYPERCAR.md` section 13). Don't run
-it again. What it left is under "Opus queue" ("OC Hypercar: the modelled cabin, after Fable prompt C"). It ran before
-prompt H, so it carries the least of H's loader it needed (`src/game/vehicle/glb.ts`, `Game.useGlbCabin`,
-`PlayerCar.attachCabin`): prompt H builds on those (section 13.7) rather than beside them.
+Done on `claude/hypercar-3d` (progress log, 2026-11-30; the design is `PROJECT_OC_HYPERCAR.md` section 14). Don't run
+it again. What it left is under "Opus queue" ("OC Hypercar: the modelled cabin, after Fable prompt C"). It ran at the
+same time as prompt H in another chat and was merged with it: the GLB car (section 13) wears the cabin's live parts.
 
 #### Fable prompt K: OC Chad, a GLB character with rig and integration
 
@@ -949,9 +950,10 @@ PROJECT_OC_PROGRESS.md.
 
 ### OC Hypercar: the modelled cabin, after Fable prompt C (2026-11-30; branch `claude/hypercar-3d`)
 
-Read `PROJECT_OC_HYPERCAR.md` section 13 and `control/hypercar/phase4/README.md` ("In the game") first. The cabin binds
-and runs in the game behind `Game.useGlbCabin` (dev and suite only; the code-built cockpit is the default). What is
-left is modelling to numbers, and routine checks. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
+Read `PROJECT_OC_HYPERCAR.md` section 14 and `control/hypercar/phase4/README.md` ("In the game") first. The cabin binds
+and runs in the game: inside the GLB car when its flag is on (section 13), and from a raw export behind
+`Game.useGlbCabin` (the suite and the proof frames; the code-built cockpit is the default). What is left is modelling
+to numbers, and routine checks. Do it with, or after, the GLB car's own queue entry below: both end in a new export. One chat; Blender headless (`pip install bpy`, 5.3); never overwrite
 `control/hypercar/source/OC_Hypercar_Master.blend`.
 
 **1. The model, to cabin_rev 2** (`control/hypercar/phase4/scripts/build_p4.py`, then a new blend beside P4; Blender
@@ -986,6 +988,9 @@ axes: +X the driver's side, front at −Y, Z up; game (x, y, z) = Blender (−x,
 8. Split the body's greenhouse ring into its own object with the custom property `outside_only = 1` (faces of
    `OC_Hypercar_Body` whose centres are inside |x| < 0.85, z > 0.80, y from −0.86 to 0.80, Blender axes), and delete
    the TRELLIS leftovers in the footwell (|x| < 0.56, z 0.15 to 0.84, y −1.02 to −0.78).
+   The packed tiers (`control/hypercar/phase5/scripts/export_glb.py`) join the cockpit into one mesh, so until the
+   model drops `cockpit_binnacle_hood` and moves `cockpit_mirror` (1 and 4), keep those two out of the join there, and
+   keep `steering_shiftlight_N` apart from the wheel's mesh so the game can light them with the revs.
 9. Set `OC_Hypercar['cabin_rev'] = 2`. In `src/preview/cabin-glb.ts`, `CABIN_FITS[2]` then keeps only what still holds
    (no moves, no hides, no panels; drop the cut boxes once step 8 is in the export). Re-export
    (`scripts/export_dev.py`), replace `tests/fixtures/oc-hypercar-p4-cabin.glb`, and update the suite check's `rev`.
@@ -993,11 +998,12 @@ axes: +X the driver's side, front at −Y, Z up; game (x, y, z) = Blender (−x,
 
 **2. Checks** (after 1, and once now for the record where marked):
 - `npm run build && npm test -- --only=render --check="modelled cabin"`; then `--only=boot,render,phone`.
-- `node tools/cabin-shots.mjs --glb=<full export>`: new sheets into `control/hypercar/phase4/proof/` (the sheet
-  script is in the progress entry). Show the owner the phone frame beside `interior.png`.
+- `node tools/cabin-shots.mjs --glb=<full export>`, and `--car3d` on a build with the tiers in `public/car3d`: new
+  sheets into `control/hypercar/phase4/proof/` (the progress entry says how they were made). Show the owner the phone
+  frame beside `interior.png`.
 - Not measured yet: a redraw's cost at the High sizes (1024 × 320, 512 × 768: run cabin-shots with quality High saved);
   `tests/gpu-mem.mjs` with the whole car attached; **the owner's iPhone** (frame rate with the cabin, and whether a
-  display upload hitches: section 13.2 says what to do if it does).
+  display upload hitches: section 14.2 says what to do if it does).
 
 **3. Small code, routine** (`src/game/vehicle/PlayerCar.ts`, `src/preview/cabin-glb.ts`):
 - The sun's shade on the arms still uses the code-built cabin's glass openings (`buildSunOccluder`): give a modelled
@@ -1007,7 +1013,46 @@ axes: +X the driver's side, front at −Y, Z up; game (x, y, z) = Blender (−x,
 - The suite's phone group has no modelled-cabin check yet: add the render group's check at 390 × 844 once rev 2 is in.
 
 **Fable-class, not for this list:** how the GLB car's body, wheels and lamps couple to PlayerCar, the LODs and the
-loader (Fable prompt H). The cabin's side of it is written down in section 13.7.
+loader (Fable prompt H, section 13). The cabin's side of it is section 14.7.
+
+### OC Hypercar GLB: the bake, the renders and the proof runs (from Fable prompt H, 2026-11-30 ~7 PM PT)
+
+The loader, the budget, the coupling and the export pipeline are built and measured with a probe asset (real
+geometry, stand-in body textures). Branch `claude/hypercar-3d`. Read `PROJECT_OC_HYPERCAR.md` section 13 and
+`control/hypercar/phase5/README.md` first; nothing below needs Fable.
+
+```
+Opus prompt. Project OC, top-speed-ultra/, branch claude/hypercar-3d (never main; never overwrite
+control/hypercar/source/OC_Hypercar_Master.blend or any phase's .blend; work on copies in memory). Read CLAUDE.md (Lean
+usage; times in Pacific), PROJECT_OC_HYPERCAR.md section 13 and control/hypercar/phase5/README.md. The GLB car's
+runtime is done (src/game/vehicle/car3d/, flag ?car3d=1, off by default); do the routine rest, in this order, one
+reviewer and one repair at most:
+1. Suite, default build (no public/car3d): npm run build && npm test -- --only=boot,render,phone. The two new render
+   checks ("the GLB car ...") must pass; compare the rest with the last logged run (the known sleeve check).
+2. The bake (section 13.5 steps 3-4), replacing probe_body_textures in control/hypercar/phase5/scripts/export_glb.py:
+   new UVs on the decimated shell (doors in the same atlas); Cycles CPU bakes from the Phase 4 body: base colour (sRGB
+   PNG) with the paint mask in its alpha, INVERTED (1 keeps the baked colour, 0 is paint); ORM (JPEG) and tangent
+   normals for tiers 0 and 1; box-projected UVs and the two tiling images for carbon and hex on the modeled parts.
+   Add the pinhole guard (the Phase 3 collision hull scaled 0.97, matte black, joined into OC_Static). Merge the
+   cabin's flat materials: 62 draw calls today, aim for 45 or fewer on tiers 1 and 2.
+3. Renders, 960x540 EEVEE, each tier beside Phase 4 and the owner's references (control/hypercar/owner-ref-*), back
+   faces shown, looking for holes in the shell. Judge them; don't claim a match that isn't there.
+4. node control/hypercar/phase5/scripts/pack.mjs <export> control/hypercar/phase5/out; copy the tiers and manifest to
+   public/car3d (not committed until the owner says the page carries the car); npm run build.
+5. Proof on the baked tiers: node tests/gpu-mem-car.mjs --glb --shots (phone; every step under 350 MB, the car3d state
+   live) and --glb --device=desktop --only=ultra with VITE_CAR3D_TIERS=0,1,2 in the build (tier 0). Then
+   npm test -- --only=boot,render,phone on that build.
+6. Before/after in-game screenshots, phone 393x852 and desktop 1280x720, chase and seat, code-built (?car3d=0) against
+   the GLB (?car3d=1), set beside the owner's references. tests/gpu-mem-car.mjs --shots writes them to tests/out/.
+7. One load of the artifact page with ?car3d=1 and report window.__game.car3d (state and why): it shows whether the
+   viewer lets WebAssembly compile. If not, say so; the code-built car is what plays there.
+Log results in PROJECT_OC_PROGRESS.md and the phase5 README. Then ask the owner the three decisions in section 13.7
+(ship it in the page, the seat view, Retro Low). Free tools only. Don't touch the physics.
+```
+
+Known at hand-off: the seat view shows the canopy frame's crumpled inner side (Phase 4's leftover; needs a trim panel
+or hand modeling); the cluster is blank and the HUD keeps its speed (Fable prompt C); the probe's body textures are a
+stand-in and must not be shown to the owner as the car.
 
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 

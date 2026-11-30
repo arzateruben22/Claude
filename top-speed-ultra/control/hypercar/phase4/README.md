@@ -44,7 +44,7 @@ close).
 ## In the game (2026-11-30, Fable prompt C): bound, with findings for the model
 
 The cabin is bound to the game by `src/preview/cabin-glb.ts`; the design and every number are in
-`PROJECT_OC_HYPERCAR.md`, section 13. Proof frames are in `proof/` (the game's seat view at 393 × 852 @3 and on a
+`PROJECT_OC_HYPERCAR.md`, section 14. Proof frames are in `proof/` (the game's seat view at 393 × 852 @3 and on a
 desktop beside `interior.png` and `wheel.png`, the cluster live at two speeds, the wheel turned both ways).
 `scripts/export_dev.py` is the dev export (no bake, no LODs); `tests/fixtures/oc-hypercar-p4-cabin.glb` is its
 cabin-only output, the suite's fixture.
@@ -60,12 +60,15 @@ cabin-only output, the suite's fixture.
 
 **Found while binding (the model's to correct; the game works round each for now, `CABIN_FITS[1]`):**
 1. Both display meshes face the windscreen, with UVs right to left as the driver reads (the demo image above is
-   mirrored in `p4_cluster_fix.jpg`).
+   mirrored in `p4_cluster_fix.jpg`). The game now lays the picture on each mesh's own rectangle and needs no UVs.
 2. `display_centre` is inside its bezel's box and behind the dash's skin: not seen from any seat. Its mesh is
    0.18 × 0.195 m for a 2:3 screen.
 3. `cockpit_mirror` hangs 1 cm above eye height, on the horizon across the road to the right.
 4. The cabin is not closed: nothing ahead of the pedals, no A-pillars or header, gaps beside the door cards.
-5. The rim's tube is 38 mm round; the driver's hands are curled round 40 × 50 mm.
+5. The rim's tube is 38 mm round; the driver's hands are curled round 40 × 50 mm. (Where the rim runs is fine: the
+   game measures it and seats each hand on it, 15 mm out and 10.9° round from where its own wheels' rims pass.)
+8. `steer_column`'s note says the game turns it about its local Z. That is Blender's local Z; in the exported glTF it
+   is the node's local +y. Both binders now find the axis by which of the node's axes points at the eye.
 6. The eye is 0.43 m from the wheel's hub and 0.25 to 0.30 m ahead of where a driver in that seat would have his eyes
    (the seat's back is at y 0.34 to 0.45 at shoulder height). It works as a game camera; the seats could come forward.
 7. The glass exports opaque: the "clear from inside" is a Blender node the glTF exporter drops. The game hides the

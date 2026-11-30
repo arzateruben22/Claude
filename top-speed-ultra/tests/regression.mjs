@@ -4369,6 +4369,68 @@ function armsSeenInPage() {
   return out;
 }
 
+// The OC Hypercar from its GLB asset (src/game/vehicle/car3d; PROJECT_OC_HYPERCAR.md section 13), behind a flag. The
+// code-built car is the default and the fallback, so the first check holds on every build; the second turns the flag on
+// (Game.setCar3d, as ?car3d=1 does) and, when the build carries the asset (public/car3d), waits for the car to be put on
+// at a safe moment (the menu's attract drive), reads its figures against its tier's budget, and drives its parts through
+// PlayerCar.update exactly as the physics does: the wheels roll by the physics' wheel angle over each tyre's own radius
+// and the fronts alone steer, the brake haze and the reversing lamp answer, the eye sits on the driver's side. Then the
+// flag goes off and the code-built car is back. A build without the asset: the flag changes nothing.
+await group('render', async (use) => {
+  const { page } = await use({ settings: { owner: true, start: 'I-405 North' }, size: [640, 360] });
+  const carNow = () => game(page, () => {
+    const g = window.__game, c = g.car; let tris = 0;
+    c.root.traverse((o) => { if (o.isMesh) { const q = o.geometry; tris += (q.index ? q.index.count : q.attributes.position.count) / 3; } });
+    return { ...g.car3d, tris: Math.round(tris), driving: g.driving, wheels: c.wheels.length };
+  });
+  await check('the GLB car is off unless asked for: the OC Hypercar is the code-built car', async () => {
+    await game(page, () => { const g = window.__game; g.chooseOwnerCar('oc-hyper'); g.applyCarChoice(); });
+    await frames(page, 2);
+    const r = await carNow();
+    expect(r.driving === 'oc-hyper' && r.state === 'off' && !r.on && !r.worn && r.wheels === 4 && r.tris > 60000, JSON.stringify({ ...r, load: 0, stats: 0 }));
+    return `flag off, state ${r.state}, the code-built car (${r.tris} triangles)`;
+  });
+  await check('the GLB car behind its flag: put on at a safe moment, inside its budget, driven by PlayerCar as the code-built car is, and taken off again', async () => {
+    await game(page, () => window.__game.setCar3d(true));
+    await page.waitForFunction(() => { const c = window.__game.car3d; return c.state === 'live' || c.state === 'failed' || c.state === 'off'; }, null, { timeout: 240000, polling: 250 });
+    const r = await carNow();
+    if (!r.asset) {
+      expect(r.state === 'off' && !r.worn && r.tris > 60000, JSON.stringify({ ...r, load: 0, stats: 0 }));
+      await game(page, () => window.__game.setCar3d(false));
+      return `this build carries no GLB car: the flag leaves the code-built car (${r.tris} triangles)`;
+    }
+    expect(r.state === 'live' && r.worn, `not live: ${r.state} ${r.why}`);
+    const B = r.budget, s = r.stats;
+    expect(s.tris <= B.tris * 1.15 && s.calls <= B.calls * 1.15 && s.gpuMB <= B.gpuMB && !s.missing.length && s.wheels === 4 && s.lamps.length === 9, `over its budget or parts missing: ${JSON.stringify(s)} against ${JSON.stringify(B)}`);
+    await frames(page, 2);
+    await page.screenshot({ path: path.join(OUT, 'car3d-menu.png') });
+    const d = await game(page, () => {
+      const g = window.__game, c = g.car, p = g.phys, keep = { delta: p.delta, wr: p.wheelRot, wrr: p.wheelRotR, gear: p.gear };
+      p.delta = 0.2; p.wheelRot = 10; p.wheelRotR = 7; p.gear = -1;
+      c.update(0, 1, p, true, 0);
+      const w = c.wheels.map((x) => ({ front: x.front, r: x.r, roll: x.spin.rotation.x, steer: x.steer.rotation.y, z: x.steer.position.z, x: x.steer.position.x, onRoot: x.steer.parent === c.root }));
+      const lit = { ...c.lightState, glow: !!c.root.getObjectByName('brakeGlow')?.visible, rev: !!c.root.getObjectByName('reverse')?.visible };
+      Object.assign(p, { delta: keep.delta, wheelRot: keep.wr, wheelRotR: keep.wrr, gear: keep.gear });
+      c.update(0, 1, p, false, 0);
+      const off = { glow: !!c.root.getObjectByName('brakeGlow')?.visible, rev: !!c.root.getObjectByName('reverse')?.visible };
+      return { w, lit, off, eye: c.eye.position.toArray(), live: c.liveCluster, wheelZ: c.interior.wheel.rotation.z, angle: c.wheelAngle };
+    });
+    const R = 0.345;                                               // the physics' tyre (Physics.ts SPEC.wheelR)
+    expect(d.w.length === 4 && d.w.every((x) => x.onRoot && x.r > 0.3 && x.r < 0.45), `wheels: ${JSON.stringify(d.w)}`);
+    expect(d.w.filter((x) => x.front).length === 2 && d.w.every((x) => x.front === (x.z < 0)), `fronts ahead: ${JSON.stringify(d.w)}`);
+    expect(d.w.every((x) => Math.abs(x.roll + (x.front ? 10 : 7) * (R / x.r)) < 1e-6 && Math.abs(x.steer - (x.front ? 0.2 : 0)) < 1e-9), `roll and steer: ${JSON.stringify(d.w)}`);
+    expect(d.lit.brake && d.lit.reverse && d.lit.glow && d.lit.rev && !d.off.glow, `lamps: ${JSON.stringify([d.lit, d.off])}`);
+    // (the cluster is live since the cabin's binder, src/preview/cabin-glb.ts: the game draws the model's display slots,
+    // so from the seat the HUD needn't repeat the speed, as in the code-built hypercar)
+    expect(d.eye[0] < -0.1 && d.eye[1] > 0.7 && d.eye[1] < 1.3 && d.live && Math.abs(d.wheelZ - d.angle) < 1e-9, `eye ${d.eye}, live cluster ${d.live}, wheel ${d.wheelZ} / ${d.angle}`);
+    await game(page, () => window.__game.setCar3d(false));
+    await frames(page, 2);
+    const back = await carNow();
+    expect(back.state === 'off' && !back.worn && back.wheels === 4 && back.tris > 60000, `the code-built car didn't come back: ${JSON.stringify({ ...back, load: 0, stats: 0 })}`);
+    return `tier ${s.tier}: ${s.tris} triangles (line ${B.tris}), ${s.calls} draw calls (${B.calls}), ${s.gpuMB} MB on the GPU (${B.gpuMB}); loaded in ${r.load.totalMs} ms (longest decode slice ${r.load.bytes.sliceMaxMs.toFixed(1)} ms); wheels r ${d.w.map((x) => x.r.toFixed(3)).join(' ')} roll and steer with the physics; brake and reverse lamps answer; flag off: the code-built car again (${back.tris} triangles)`;
+  });
+});
+
 await group('phone', async (use) => {
   // Modern, so the controls stay put while the checks press them (a phone's first run is Minimal; the last check here
   // covers its tuck and wake)

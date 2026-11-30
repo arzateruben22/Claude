@@ -8,6 +8,9 @@ The car will be a **procedural model built in code**, like the four garage cars:
 numbers. It is not a finished 3D asset, not a scan and not a downloaded model. Every doc, garage card and report must
 say so.
 
+*2026-11-30:* §13 adds a second way to draw the car: from a GLB asset (the Blender model in `control/hypercar/`),
+behind a flag. The code-built car stays the default and the fallback, and the physics is the same car either way.
+
 What was measured for this document (every number below comes from one of these; nothing is estimated without
 saying so):
 
@@ -1143,32 +1146,372 @@ never sold"). Draft wording:
 5. **Owner mode in public builds** (§8, M0). Compiled out or account-gated before any real sale.
 6. **The founder window's length** if the launch calendar moves (the store doc's same question for the Founder Pack).
 
-## 13. The modelled cabin: live displays, the wheel, the seat camera, what the seat draws (Fable prompt C, 2026-11-30)
+## 13. The GLB car: budget, runtime path, coupling and export (Phases 5–6 core, 2026-11-30)
+
+Written on branch `claude/hypercar-3d` for Fable prompt H (`PROJECT_OC_HANDOFF.md`). The design and the hard code are
+done and measured with a **probe** asset; the look is not. The probe is the Phase 4 model with its geometry exported
+for real and a stand-in for the body's baked textures (§13.5), so every number below about triangles, bytes, memory
+and behaviour is real, and nothing here claims the car looks finished. The bake, the renders and the before/after
+screenshots against the owner's references are the Opus queue's (§13.7).
+
+**What exists after this step**
+
+| Piece | Where |
+| --- | --- |
+| The budget, the tier rule and the flag | `src/game/vehicle/car3d/budget.ts` |
+| The asset's bytes (inline blocks or fetched), decoded in slices | `car3d/assets.ts` |
+| GLTFLoader + MeshoptDecoder, the game's own texture decode | `car3d/gltf.ts` (lazy chunk) |
+| The asset's nodes bound to PlayerCar's parts; the paint shader | `car3d/model.ts` (lazy chunk) |
+| Load, budget check, collision-box check | `car3d/load.ts` (lazy chunk) |
+| The manager: states, safe-moment swap, fallbacks | `car3d/Car3d.ts` |
+| PlayerCar wears a model or the code-built car | `src/game/vehicle/PlayerCar.ts` (`buildFromModel`, `clearCar`) |
+| Game: flag, swap, preset switch, lost context | `src/game/Game.ts` (`car3d`, `setCar3d`, `swapCar3d`) |
+| The page: tiers inlined as inert data blocks | `scripts/single-file.mjs` |
+| Export: shell, decimation, joins, the 180° turn | `control/hypercar/phase5/scripts/export_glb.py`, `pack.mjs` |
+| The measurement | `tests/gpu-mem-car.mjs`; two suite checks in the `render` group |
+
+### 13.1 What was measured
+
+**The asset** (`control/hypercar/phase4/OC_Hypercar_P4.blend`, read with bpy 5.3, never saved):
+
+- 231,606 triangles in meshes, plus 96 curve objects (lamps, stitching, frames, the steering rim) that become
+  triangles at export. The TRELLIS body is 183,688 of them (79%), the doors 2,974, the glass canopy 18,400 (a smooth
+  convex shape that needs about 1,000), each wheel 2,688, and the cockpit and the modeled exterior parts about 20,000.
+- 26 materials. Only the body's is textured from unique UVs (the TRELLIS atlas: thousands of tiny islands). Carbon
+  and hex mesh are small tiling images; everything else is a flat Principled material.
+- The body's vertices are split at every UV seam: 175,666 vertices for 183,688 triangles; welded, 91,629.
+
+**The body shell, probed** (`phase5/scripts/lod_probe.py`, results in `phase5/lod_probe.json`). Each face casts 48
+rays over the sphere; a face none of them leaves from is a hidden inner layer.
+
+- **87,509 of 186,000 welded triangles (47%) can't be seen from anywhere outside.** With one ring kept round the seen
+  faces the shell is 116,958 triangles. (Phase 2a estimated 60% hidden on the 230k body; Phase 4 has since removed
+  38k interior triangles.)
+- The seen shell is not watertight: about 21,500 open edges. That sets a floor for decimation.
+- Decimating the seen shell (Blender collapse), deviation from the shell in millimetres, both directions:
+
+| Body target | Got | Mean | 95th percentile | Worst | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 90,000 | 89,999 | 0.1–0.2 | 0.6–0.8 | 15 | far finer than the surface's own lumps |
+| 60,000 | 59,999 | 0.3–0.6 | 1.4–2.0 | 15 | **tier 0** |
+| 40,000 | 40,000 | 0.6–1.2 | 2.6–4.0 | 17 | fine at any game camera |
+| 25,000 | 25,000 | 1.6–2.9 | 6.7–8.7 | 57 | usable from the chase camera; tier 1–2 sit near here |
+| 14,000 | 13,999 | 4.7–6.8 | 20 | 81 | breaks up |
+| 8,000 | 10,110 | 5–19 | 24–75 | 296 | can't be reached: the open edges stop the collapse at about 10k |
+
+**The code-built hypercar on a phone** (393 × 852 at DPR 3, `tests/gpu-mem-car.mjs`, the WebGL call model of
+`tests/gpu-mem.mjs`; "car" is everything under `PlayerCar.root`, the driver's arms included):
+
+| Step | Page GPU | Car triangles | Draw calls | Car geometry | Car textures |
+| --- | --- | --- | --- | --- | --- |
+| Retro Low | 118.1 MB | 158,808 | 113 | 10.4 MB | 27, 14.5 MB |
+| Ultra, switched mid-drive | 318.3 MB peak and steady (budget 350) | 281,298 | 114 | 16.3 MB | 64, 56.6 MB |
+| Retro Low again | 129.5 MB | 158,808 | 113 | 10.4 MB | 14.5 MB |
+
+So the code-built car is the expensive one. On Ultra a phone has 32 MB of headroom with it; a GLB car has to *give
+memory back*, not take a share of what is left.
+
+**The probe tiers** (`export_glb.py` then `pack.mjs`, gltfpack 1.3 `-cc -kn -km -ke`):
+
+| Tier | Triangles (body) | Meshes / draw calls | File | Textures in the probe |
+| --- | --- | --- | --- | --- |
+| 0 | 109,866 (59,998) | 26 / 62 | 2,185 KB | body 2048 + metal/rough 1024, carbon 512, hex 256 |
+| 1 | 62,613 (32,000) | 26 / 62 | 1,149 KB | body 1024 + metal/rough 512, carbon 512, hex 256 |
+| 2 | 41,561 (22,000) | 26 / 62 | 645 KB | body 512, carbon 512, hex 256 |
+
+**The GLB car in the game on the same phone page** (the same steps, `--glb`; run 2 is after the preset switch
+stopped drawing the code-built car in between, §13.3):
+
+| Step | Page GPU | Car triangles | Draw calls | Car geometry | Car textures | Against the code-built car |
+| --- | --- | --- | --- | --- | --- | --- |
+| Retro Low (tier 2) | 108.5 MB (122.2 at boot: see below) | 83,888 | 65 | 4.8 MB | 6, 3.7 MB | −9.6 MB |
+| Ultra, switched mid-drive (tier 1) | 263.2 MB steady, **263.2 MB peak** (run 1, before that change: 263.4 and 315.3) | 138,251 | 67 | 7.9 MB | 7, 10.3 MB | −55.1 MB steady |
+| Retro Low again | 112.6 MB | 84,287 | 66 | 4.8 MB | 3.7 MB | within the suite's 12 MB of the first figure |
+
+The 122.2 MB at boot is the menu before the swap: the code-built hypercar is drawn there until the tier is ready,
+on top of what the first car on the menu left uploaded. It is 4 MB over the code-built car's steady figure and far
+under the budget.
+
+Of the car's triangles, 42,600 (Retro Low) and 75,600 (Ultra) are the driver's arms, which are the game's own and
+stay. The GLB itself reported 41,261 triangles, 62 draw calls and 3.1 MB on the GPU at tier 2.
+
+**The page** (`dist/top-speed-ultra.html`, bytes). 6.02 MB before this work. The loader's code makes it 6.14 MB
+whether or not an asset is present: 40 KB more in the entry script (three classes the glTF loader needs) and a 76 KB
+lazy chunk (GLTFLoader, the meshopt decoder's WebAssembly, the binding). With tiers 1 and 2 inlined as base64 it is
+8.59 MB (+2.45 MB). With tier 0 as well it would be about 11.5 MB. The artifact host's limit is 16 MB.
+
+### 13.2 The budget
+
+Three tiers, one GLB each. "LOD" here means a **quality tier**, not a distance level: the player's car is always a
+few metres from the camera, so it never needs a far LOD, and a tier is picked from the *chosen* preset and the device,
+never from the governor's live step. A tier therefore never changes while the car is being driven.
+
+| | Tier 0 "Ultra" | Tier 1 "HD" | Tier 2 "Low" |
+| --- | --- | --- | --- |
+| Worn on | a desktop on Ultra or High | a phone on Ultra or High; a desktop on Medium | Retro Low; standard Low |
+| Triangles, whole car | 110,000 | 60,000 | 42,000 |
+| of which the body shell | 60,000 | 32,000 | 22,000 |
+| glass / wheels (four) / cockpit and parts | 1,200 / 10,700 / 38,000 | 800 / 6,400 / 21,000 | 400 / 4,300 / 15,000 |
+| Draw calls | 70 | 55 | 55 |
+| GLB file | 3,072 KB | 1,228 KB | 768 KB |
+| Longest texture edge | 2048 | 1024 | 512 |
+| Textures in the file | 8 | 6 | 3 |
+| GPU memory (geometry + RGBA8 textures with mips) | 64 MB | 16 MB | 5 MB |
+| Body texture set after the bake | base+mask 2048, ORM 1024, normal 2048 | base+mask 1024, ORM 512, normal 1024 | base+mask 512 only |
+| The bake's set costs | 22.4 + 5.6 + 22.4 + tiling 3.2 = 53.6 MB | 5.6 + 1.4 + 5.6 + 0.7 = 13.3 MB | 1.4 + 0.7 = 2.1 MB |
+| Paint | clear coat (MeshPhysicalMaterial) | clear coat | no clear coat |
+
+- **Why these lines hold the phone budget.** A tier is always cheaper than the code-built car it replaces: tier 1's
+  16 MB against the code-built car's 16.3 MB of geometry plus the textures only it used; tier 2's 5 MB against 10.4 MB
+  plus textures. The swap uploads nothing until the code-built car's buffers, and the textures only it used, are
+  deleted (§13.3). Measured: Ultra holds at 263.2 MB instead of 318.3 MB, and the mid-drive switch peaks at 263.2 MB
+  of 350 (87 MB of headroom, where the code-built car leaves 32).
+- **Tier 2 carries no ORM or normal map** because Retro Low draws the car with a toon material that reads only the
+  base colour; they would be uploaded and never sampled.
+- **No KTX2/Basis textures yet.** They would cut texture memory four to eight times, but the transcoder is another
+  0.5 MB of WebAssembly in the page plus a worker. At 13 MB for tier 1 it isn't needed. It is the first thing to
+  reach for if a fourth texture set (a cockpit atlas) ever pushes tier 1 past its line.
+- **Enforced in code, not by convention.** The loader refuses a file over its tier's file size, over 115% of its
+  triangle or draw-call line, or over its GPU line, and the code-built car stays. An image larger than the tier's
+  edge is scaled down at decode, so a mis-exported 4K texture can't reach a phone. `scripts/single-file.mjs` refuses
+  a build whose GLB is over its line or whose page is over 12.6 MB (12,288 KiB).
+- **The page carries tiers 1 and 2 by default** (`VITE_CAR3D_TIERS`): the game is phone-first, and tier 0 is 3.0 MB
+  of base64 that a phone would download and never use. A build without a tier gives the next one down, so a desktop
+  on Ultra wears tier 1 from the single-file page. Tier 0 ships when the game has a server to fetch it from, or the
+  owner decides the page should carry it.
+
+**Decimation or retopology?** Decided by the probe, per tier:
+
+- **Tiers 0, 1 and 2: decimation, after removing the hidden layers.** The body is first cut down to the faces that
+  can be seen (47% of it can't), then collapsed. At 60,000 the result is within 2 mm of the shell at the 95th
+  percentile and at 32,000 within about 5 mm, which is below what the chase camera resolves. The old attempts
+  (Phase 2a v1 and v2) failed because they decimated or remeshed all the layers together and kept the TRELLIS UVs;
+  the bake (§13.5) gives the decimated shell a new atlas and so sidesteps both.
+- **The decimated body is already far lighter than the car in the game today** (tier 2 is 42k triangles against the
+  code-built phone car's 116k without the arms), so nothing needs a body under about 20,000 triangles now.
+- **Manual work, flagged honestly:**
+  1. **A body under about 20,000 triangles needs retopology by hand.** The shell is fragments with 21,500 open edges;
+     collapse stops near 10,000 with errors of several centimetres. A far LOD for other players' cars (multiplayer
+     ghosts, mirrors, traffic) would need a hand-built cage of roughly 8,000 quads. Not needed for the player's car.
+  2. **The surface lumps stay.** Decimation and a normal bake both preserve the TRELLIS surface, lumps included. They
+     show in the clear coat's reflections up close. Clean reflections need the panels rebuilt by hand; no script here
+     removes them.
+  3. **Possible pinholes.** A face seen only through a very narrow angle can be classed hidden. None showed in the
+     probe's screenshots from the chase camera, but the bake's renders must look for them with back faces shown. The
+     recipe puts a matte black shell just inside the body so a hole reads as black, not as sky.
+  4. **The canopy frame's inner side** is still the crumpled TRELLIS surface (Phase 4's leftover) and is plainly
+     visible from the seat in the probe (`tests/out/car3d-glb-phone-retro-low-cockpit.png`). It needs a trim panel
+     over the pillars and header, or hand modeling. This is the main reason the seat view isn't shippable yet.
+  5. Inner door skins and door shuts (Phase 3's flag) are unchanged: the doors don't open in the game.
+
+### 13.3 The runtime path
+
+**The flag.** Off by default. `?car3d=1` (or `?car3d=0`) on the address, else the device's saved choice
+(`localStorage tsu.car3d`), written by `Game.setCar3d(on)`. There is no Settings switch yet (an Opus-class item, for
+when the look is approved). `window.__game.car3d` reports the state, the tier, the loader's timings and the asset's
+figures.
+
+**Where the bytes live.** `public/car3d/manifest.json` and one `.glb` per tier. In the single-file page they are
+inert data blocks: the manifest in `<script type="application/json" id="car3d-manifest">`, each file as base64 in
+`<script type="application/octet-stream" id="car3d:<file>">`. The browser never parses them as JavaScript, they cost
+nothing at boot, and they need no network, so the page still opens from disk and inside the artifact viewer. On a
+dev server or a hosted multi-file build the same files are fetched from `./car3d/`. No `public/car3d`: the page
+carries the loader's 0.12 MB of code and no asset, and the flag does nothing.
+
+**The loader's code** is a lazy chunk (`import('./load')`), folded into the single-file page like the on-foot
+venues. GLTFLoader and the decoder's WebAssembly are not parsed, and the decoder is not instantiated, until the flag
+is on and a tier is wanted. Two deliberate departures from a stock GLTFLoader:
+
+1. **Textures are decoded by the game, not the loader.** The loader would wrap each embedded image in a `blob:` URL
+   and `fetch` it (or load it into an `<img>` on Safari). Both depend on a host's content policy. Here the image's
+   bytes go straight to `createImageBitmap` with no URL, off the main thread, never premultiplied (the body texture's
+   alpha is data), and capped to the tier's edge.
+2. **No decoder workers.** The meshopt decoder runs on the main thread: it decodes about a gigabyte a second and a
+   tier is a few megabytes. Workers made from `blob:` URLs are one more thing a host can refuse.
+
+**No frame hitch, by construction rather than by tuning.** Nothing about the car changes while the player drives.
+
+- *Getting a tier ready is CPU work only* and may run at any time: base64 is decoded in 192 KB slices with a yield
+  between them (longest slice measured here 4.4 ms under software rendering), the glTF is parsed across promises,
+  images decode off-thread, and nothing touches the GPU.
+- *The swap happens only at a safe moment:* the menu's attract drive, a pause, or under the "Preparing Ultra" sheet.
+  `Game.car3dTick` checks every frame; a model that became ready mid-drive simply waits.
+- *The swap frees first.* The code-built car's buffers are deleted, then the textures only it used, and the GLB's
+  buffers and textures are uploaded by the next frame's draw. The two cars are never on the GPU together, so there is
+  no peak above either one. The upload and the shader compile land on a frame nobody is steering through; on High and
+  Ultra the game's own warm-up then runs as after any rebuild.
+- *A preset switch mid-drive* rebuilds the car for the new tier. The sheet holds drawing until the new tier is in
+  (at most 6 s, then it goes on with the code-built car), so the code-built car the rebuild made in between is never
+  uploaded.
+
+**Caching.** One model at most exists. The parsed model is kept while the hypercar is the chosen car at that tier;
+choosing another car, another tier, or losing the context drops it. The bytes are not kept in memory: the inline
+block (or the HTTP cache) is the cache, and a second load decodes again (0.6 to 1.2 MB of base64, a few slices).
+
+**Fallbacks.** Every one of these leaves or puts back the code-built car, which is built from code, synchronously,
+and cannot fail to load:
+
+| Case | What happens |
+| --- | --- |
+| Flag off, or the build carries no asset | State `off`. Nothing is loaded. |
+| WebAssembly refused, a decode error, a corrupt file, a size that doesn't match the manifest | State `failed` with the reason; that tier isn't tried again this session. |
+| Over the tier's budget; fewer than four wheels; the car faces the wrong way; the eye on the right; the collision box not 4.72 × 2.04 m | Refused at load, as above. |
+| PlayerCar can't put the model on | The model is rejected, the code-built car is built in the same call. |
+| The WebGL context is lost | The model is dropped and the code-built car is built at once. After the restore the loader starts over, unless the game put the loss down to memory: then the code-built car stays for the session. |
+
+**Open, not verifiable here:** whether the artifact viewer's content policy allows WebAssembly to compile. If it
+doesn't, the meshopt decoder never becomes ready and the car quietly stays code-built on the artifact link (it works
+from disk and from a normal host). One load of `?car3d=1` on the artifact link settles it; the answer is in
+`window.__game.car3d.why`.
+
+### 13.4 Coupling, with the physics untouched
+
+Nothing in `Physics.ts` or `cars.ts` changed, and nothing in `PlayerCar.update`. The asset is bound to the parts
+PlayerCar already drives:
+
+| The asset (glTF node or material) | Becomes | Driven by, unchanged |
+| --- | --- | --- |
+| `wheel_XX_steer` (extras `steers`) | a steer group PlayerCar-style, at the hub, on `root` (unsprung) | `steer.rotation.y = p.delta`, fronts only |
+| `wheel_XX_spin` (extras `radius_m`) and its meshes | a spin group inside it; `r = radius_m` (0.361 front, 0.378 rear) | `spin.rotation.x = -wheelRot × SPEC.wheelR / r` |
+| the caliper under the steer node | stays on the steer group: it steers, it doesn't spin | |
+| `headL`, `headR` | flattened meshes with the model's `lamp` material | `setHeadlights` raises `mats.lamp` |
+| `tailL`, `tailR` (+ the centre bar) | `tail` material, `userData.levels [1.2, 6]` | the brake level in `update` |
+| `brakeGlow`, `sigL`, `sigR`, `reverse` | groups of those names, hidden until lit | `lamps.L/R/rev/glow.visible`, the same lookups by name |
+| `drl` (V edges, splitter, sills, skirts, fin lights) | `led` material; ice blue, or neutral white on the earned car | the LED wake-up sweep (`car-wake.ts`), which works because lamps are flattened into the car's frame |
+| `eye` | `PlayerCar.eye` | the seat camera; no nudge (that was tuned to the code-built header) |
+| `steer_column` > `steering_wheel` | a mount along the column with a pivot inside; `rotation.z` steers | `interior.wheel.rotation.z = wheelAngle`; the hands move to the asset's hub |
+| a material named `…Body…` or `…Paint…` | the paint shader (below) | `setPaint(hex, finish)`: the garage's paints and store finishes |
+| a material named `…Glass…` | the game's tinted glass; shown from outside, hidden from the seat | `setOutsideView` |
+| `display_cluster`, `display_centre` | dark screens, kept as `model.displays` | nothing yet: Fable prompt C draws them live |
+| root extras `collision_box [4.72, 2.04, 1.1]` | checked against `cars.ts` halfL 2.36, halfW 1.02 (2 cm) | the physics' own box; the asset can only agree with it or be refused |
+
+- **Axes.** Blender has the front at −Y and Z up; the game faces −Z with Y up and x to the driver's right. The
+  export turns the root 180° about Z and the exporter's Y-up conversion does the rest: Blender (x, y, z) becomes game
+  (−x, z, y). Blender's eye (0.30, −0.02, 0.955) arrives as (−0.30, 0.955, −0.02), on the driver's left.
+- **The turn stays on the root node, and that is fine.** The exported root carries the rotation (quaternion
+  0, −1, 0, 0) and every child's own axes are still Blender's. A loader that set `rotation.x` on the asset's spin node
+  would roll the wheel backwards. So the game never rotates the asset's nodes: it makes its own steer and spin groups
+  at each hub, in the car's axes, and moves the asset's meshes under them keeping their place. The same goes for the
+  quantization transforms gltfpack leaves on mesh nodes. The loader checks the result instead of trusting the file:
+  steering wheels ahead of the middle, the eye on the left, or the asset is refused.
+- **The drawn wheels and the physics' wheels.** The asset's wheelbase is 2.717 m and its track 0.827 m; the code-built
+  car draws 2.84 m and 0.86/0.845 m. The physics has its own geometry and was never tied to either. Each drawn tyre
+  rolls by the physics' wheel angle over its own radius, so it turns with the road. The asset's tyres sit 12 to 15 mm
+  into the road (hub height less than the radius), which reads as tyre squash; kept as authored.
+- **The paint.** The body's base colour texture carries the paint mask in its alpha, **inverted: 1 keeps the baked
+  colour (black trim, carbon), 0 is paint.** The shader replaces the masked part with the chosen colour and takes
+  the finish's roughness and metalness there; the baked ORM applies elsewhere. Inverted on purpose: where the mask is
+  0 the texture's own colour is thrown away, so nothing is lost if any decode path ever premultiplies. The hook reads
+  only what a toon shader also has, so the paint works on Retro Low. It writes the paint's bloom share (0.3) to the
+  frame's alpha exactly as the code-built paint does.
+- **What the GLB car doesn't have yet,** all of it Fable prompt C's or the bake's: a live cluster (the HUD keeps its
+  speed and gear: `liveCluster` is false), the pressure-gauge pod, live mirrors, the cabin's day/night light, the
+  Wheels tab's rims (the asset has its own forged wheels), and a seat camera tuned to this cabin. The sun's
+  occlusion still uses the code-built cabin's openings.
+
+### 13.5 The export recipe
+
+`export_glb.py` and `pack.mjs` already do steps 1, 2, 5, 6 and 7 for real. Steps 3 and 4 are a stand-in (`--textures probe`) and are
+what the Opus queue replaces. Everything runs on a copy in memory; no `.blend` is saved.
+
+1. **Curves to meshes** at the tier's resolution (bevel and along-curve steps drop on tiers 1 and 2).
+2. **The body shell.** Weld (1e-5 m). Keep the faces a ray from outside reaches, plus one ring. Decimate to the
+   tier's body target (60,000 / 32,000 / 22,000). Glass to 1,200 / 800 / 400. Still to add (not in the script): a
+   matte black inner shell (the collision hull scaled 0.97) as the pinhole guard.
+3. **New UVs on the decimated shell** (the bake's job). Smart UV Project, island margin 4 px at the tier's size, the
+   doors in the same atlas. The TRELLIS UVs are thrown away after the bake.
+4. **Bake from the Phase 4 materials to that atlas** (Cycles, CPU, selected-to-active with a 1 cm cage, the P4 body as
+   the source):
+   - **base colour**, sRGB PNG: diffuse colour only, no lighting. The texture-guided paint bakes as its two zones,
+     pearl silver and black/carbon; the carbon's box-projected twill bakes in with them.
+   - **the paint mask into the base colour's alpha**: an emission bake of the material's own white/dark mask, written
+     as `alpha = 1 − mask` (1 keeps the baked colour, 0 is paint).
+   - **ORM**, JPEG quality 90: R ambient occlusion (16 samples), G roughness, B metallic. Tiers 0 and 1.
+   - **tangent-space normals**, PNG: tiers 0 and 1; export tangents for those tiers.
+   - Sizes per tier as in §13.2. Carbon and hex mesh on the *modeled parts* are not baked: give those parts
+     box-projected UVs (`uv.cube_project`, 1 UV unit per 0.16 m) and reference the two small tiling images.
+5. **Join what never moves against its parent,** so a draw call is a material, not a part: the static exterior, the
+   cockpit, each door, the steering wheel, each wheel's spinning parts, each lamp. Names as in §13.4. The bake should
+   also merge the cabin's flat materials (26 materials give 62 draw calls today; the aim is 45 or fewer on tiers 1
+   and 2).
+6. **Turn the root 180° about Z**, write `collision_box` on the root, export glTF with extras, Y up, no cameras,
+   lights or animation. The script rewrites the body material as opaque and puts its own texture files in place of
+   whatever the exporter re-encoded, so the alpha survives.
+7. **`pack.mjs`: gltfpack** `-cc -kn -km -ke -vp 14 -vt 12 -vn 8` (meshopt compression; named nodes, named materials
+   and extras kept; 14-bit positions are 0.3 mm over the car). No `-si` (the LODs are made in Blender, after the
+   hidden layers go) and no `-tc`. It writes `manifest.json` with each file's size and hash and fails on a file over
+   its line.
+8. **Into the game:** copy the output to `public/car3d/`, `npm run build`. Free tools throughout: Blender's Python
+   module, gltfpack from npm, three's own loader and decoder.
+
+### 13.6 Proof so far
+
+- `npx tsc --noEmit -p tsconfig.game.json` clean; `npm run build` passes with and without `public/car3d`.
+- The two new suite checks pass alone on both builds (`npm test -- --only=render '--check=GLB car'`, 4/4 with the
+  page-error checks): with the asset, tier 2 at 41,261 triangles, 62 draw calls, 4.01 MB on the GPU, loaded in 0.9 s
+  with a longest decode slice of 3.4 ms; without it, the flag leaves the code-built car.
+- The GLB car is live in the real game (headless Chromium, SwiftShader): all four wheels and all nine lamps bound,
+  nothing missing, facing −Z, on the menu's attract drive and in a run. Screenshots:
+  `tests/out/car3d-glb-phone-*-chase.png` and `-cockpit.png`.
+- The phone memory sequence with the GLB car is in §13.1: under the 350 MB budget, below the code-built car at every
+  step, and back to baseline on Retro Low.
+- Two new suite checks in the `render` group: the flag is off by default and the hypercar is the code-built car; with
+  the flag on, the car is put on at a safe moment inside its budget, its wheels roll and steer and its lamps answer
+  through `PlayerCar.update` with forced physics values, and the flag off brings the code-built car back. On a build
+  without the asset the second check confirms the flag changes nothing.
+- **Not done here:** the suite run (`--only=boot,render,phone`), the before/after screenshots against the owner's
+  references, and a desktop tier 0 run. They are the Opus queue's first items.
+
+### 13.7 What is left, and for whom
+
+The Opus queue (`PROJECT_OC_HANDOFF.md`, "OC Hypercar GLB") has the steps in order. In short: run the suite groups;
+replace the probe textures with the bake; render each tier beside Phase 4 and the references and look for pinholes;
+cut the draw calls; run `tests/gpu-mem-car.mjs --glb` again on the baked tiers (phone and desktop); take the
+before/after in-game screenshots; ask the owner whether the page should carry the car.
+
+**For the owner to decide** (none blocks the queue):
+
+1. **Shipping it.** The flag is off and the default build carries no asset. Putting tiers 1 and 2 in the page adds
+   about 2.45 MB (6.14 to 8.59 MB) for every player, flag on or off.
+2. **The seat view.** The exterior from the chase camera is close to usable once baked. The seat view is not, until
+   the canopy frame's inner side is covered and Fable prompt C does the displays and the camera. One option is to
+   ship the GLB for outside views first and keep the code-built cockpit from the seat; that needs the two cabins to
+   line up and is a design question for prompt C.
+3. **Retro Low.** The GLB car goes through the Retro style like everything else and looks different from the
+   code-built car there, which was tuned by hand for that style. If Retro Low "must look the same", tier 2 stays off
+   and Retro Low keeps the code-built car; the tier rule is one line.
+
+## 14. The modelled cabin: live displays, the wheel, the seat camera, what the seat draws (Fable prompt C, 2026-11-30)
 
 The Phase 4 cockpit (`control/hypercar/phase4/OC_Hypercar_P4.blend`) bound to the game. The code is
-`src/preview/cabin-glb.ts` (`bindCabin`); it loads nothing and takes a loaded glTF scene, so the GLB car's loader
-(Phases 5 and 6, Fable prompt H) calls it with the scene it has. Until that loader exists, `src/game/vehicle/glb.ts`
-parses a `.glb` (three's GLTFLoader as an on-demand chunk) and `Game.useGlbCabin(bytes, { exterior })` attaches it:
-the proof's and the suite's way in. The code-built cockpit stays the default and the fallback
-(`PlayerCar.attachCabin(null)`). Every number below was measured from the model by `tools/cabin-probe.mjs` (rays from
-the eye, a bare three.js page) or in the built game by `tools/cabin-shots.mjs`.
+`src/preview/cabin-glb.ts` (`bindCabin`); it loads nothing and takes a loaded glTF scene. It has two callers:
 
-### 13.1 The names the game needs
+- **The GLB car** (section 13, the flag): `PlayerCar.buildFromModel` binds the cabin of the model it puts on, so the
+  car from its asset has live displays, hands fitted to its rim, its own seat fit and the seat's draw rules. This
+  prompt and prompt H ran in two chats at once and were merged; 14.7 says what changed in H's code.
+- **A raw export inside the code-built car**: `Game.useGlbCabin(bytes, { exterior })` and `PlayerCar.attachCabin`. This
+  is the suite's check (a fixture: the cabin alone, straight out of Blender) and the proof frames with the full model,
+  on any build, with or without the GLB car's asset. It parses with the GLB car's loader (`car3d/gltf.ts`).
+
+The code-built cockpit stays the default and the fallback. Every number below was measured from the model by
+`tools/cabin-probe.mjs` (rays from the eye, a bare three.js page) or in the built game by `tools/cabin-shots.mjs`.
+
+### 14.1 The names the game needs
 
 Kept by name through any mesh merging at export (gltfpack `-kn`); everything else may merge by material.
 
 | Node | What the game does with it |
 | --- | --- |
-| `display_cluster`, `display_centre` | Blank meshes, 0..1 UVs, extras `px`. Given a live canvas as the emissive map. |
-| `steer_column` | Turned about its column axis (the node's local +y in glTF: Blender's local Z). Children named `*shroud*` are counter-turned and stay still. |
-| `steering_rim_*` | Measured at bind, to seat the hands. |
-| `steering_shiftlight_N` | Three banks from the middle out, lit with the revs. |
+| `display_cluster`, `display_centre` | Blank flat meshes (the node or the first mesh under it), extras `px`. Given a live canvas as the emissive map. Their UVs are not needed: the binder writes them from the vertices' places. |
+| `steer_column` | The column: its place is the hub, and its axis is the node's local +y in glTF (Blender's local Z). The GLB car turns the wheel on its own pivot there; a raw export's node is turned itself, its `*shroud*` children counter-turned. |
+| `steering_rim_*` | Measured at bind, to seat the hands. In a packed tier the wheel is one mesh: the binder takes its outer vertices instead. |
+| `steering_shiftlight_N` | Three banks from the middle out, lit with the revs (a raw export; a packed tier joins them into the wheel, so they stay as modelled until the export keeps them apart). |
 | `eye` | The seat camera's place. |
-| `OC_Hypercar_Body*` | Its triangles in the greenhouse are left out of the seat's draw (13.5). |
+| `OC_Hypercar_Body*` | Its triangles in the greenhouse are left out of the seat's draw (14.5): the mesh so named, or the mesh under the node so named. |
 | Materials named `*Glass*`, `*Ambient*`; extras `outside_only` | Not drawn from the seat; ambient strips' level by day and night; anything else to hide from the seat. |
-| Root extras `cabin_rev` | Which fit applies (13.6). Absent means 1. |
+| Root extras `cabin_rev` | Which fit applies (14.6). Absent means 1. |
 
-### 13.2 The displays
+### 14.2 The displays
 
 **Canvas textures, not render targets.** The readout is text and thin arcs. A 2D canvas draws it with the page's fonts
 in 0.1 to 0.2 ms here; a render target would need a glyph atlas, its own shaders and two more passes a tick, more
@@ -1201,29 +1544,40 @@ canvas; the centre mesh 0.180 × 0.195 m, nearly square, for a 2:3 screen: it is
 - **If a phone shows an upload hitch:** upload only what changed (`renderer.copyTextureToTexture` from a small canvas:
   the speed's box is about 31 KB at the phone size), before thinking of a render target. Not built; nothing measured
   asks for it.
-- **The slots are modelled facing the windscreen.** Both meshes' faces point away from the driver and their UVs run
-  right to left as the driver sees them (the demo image in `p4_cluster_fix.jpg` reads mirrored). The binder puts the
-  UVs right on the four vertices and draws the displays two-sided, and reports it (`slots.*.fixed`: `u`, `back`). The
-  model should be corrected (13.6).
+- **The picture is laid on the slot's own rectangle.** The binder finds the mesh's plane, the level line in it toward
+  the viewer's right and the line up it, and writes the UVs from each vertex's place along them. So the picture reads
+  the right way round and square to the display's edges whatever the mesh's own UVs say, and without any: gltfpack
+  drops the UVs of an untextured mesh, so the packed tiers' slots have none.
+- **The slots are modelled facing the windscreen.** Both meshes' faces point away from the driver and their own UVs
+  run right to left as the driver sees them (the demo image in `p4_cluster_fix.jpg` reads mirrored). The displays are
+  drawn two-sided, and the binder reports what it found (`slots.*.fixed`: `u`, `back`, `no-uv`). The model should be
+  corrected (14.6).
 
-### 13.3 The wheel and the hands
+### 14.3 The wheel and the hands
 
-- **The column.** `steer(angle)` turns `steer_column` by PlayerCar's drawn wheel angle (the steering ratio up to
-  `WHEEL_KNEE` 0.8 rad, easing into `WHEEL_MAX` 1.05), positive to the left. The axis is checked against the eye at
-  bind (it points at the driver here: 0.98 along the line from the hub to the eye); a model with it reversed is turned the other way. Measured in the game:
-  0.585 rad asked, 0.585 turned, both ways; the shroud's world rotation unchanged.
+- **The column.** The wheel turns by PlayerCar's drawn wheel angle (the steering ratio up to `WHEEL_KNEE` 0.8 rad,
+  easing into `WHEEL_MAX` 1.05), positive to the left: on the GLB car's pivot, or, for a raw export, `steer_column`
+  itself with its shroud held still. Measured in the game on both paths: 0.585 rad asked, 0.585 turned, both ways, and
+  a point on the rim stays in the wheel's plane (within 0.1 mm along the axis).
+- **Which axis is the column.** The model's note says "local Z", and that is Blender's: the Y-up export relabels a
+  node's own axes, so the column is the glTF node's local +y. The node's local z in the car's frame is
+  (0, −0.927, 0.375), the wheel's six o'clock, 68° off the column at (0, 0.375, 0.927). The GLB car's binding
+  (`car3d/model.ts`) had taken local z, which passed its own test (its z points a little toward the driver) and would
+  have tumbled the wheel out of its plane when steered. It now takes whichever of the node's own axes points best
+  from the hub at the driver's eye (0.98 along that line here), so an export that labels the axes either way works.
 - **The hands.** They are meshed round `spec.ts`'s rim and grip it at 32° and 148°. The modelled rim is a 0.38 × 0.28 m
-  squircle and does not pass there: under each hand it runs 13 mm further out (11.3 mm across, 6.7 mm up, 1.6 mm toward
-  the driver) and is turned 9.7°. `bindCabin` measures that from the rim meshes' vertices (the centreline and its
-  direction about each grip's angle) and `buildDriverArms({ grip })` moves and turns each hand to it (`GripFit`,
-  `hands.ts`: the bind pose is untouched, so the skin is the same mesh). The arms' group goes where the model's hub and
+  squircle and does not pass there: under each hand it runs 15 mm further out (12.8 mm across, 8.0 mm up) and is turned
+  10.9°. `bindCabin` measures that from the rim's vertices (the middle of their extent across the rim and along the
+  axis about each grip's angle, and its direction) and `buildDriverArms({ grip })` moves and turns each hand to it
+  (`GripFit`, `hands.ts`: the bind pose is untouched, so the skin is the same mesh). On the packed tier 2 wheel
+  (decimated, one mesh) it reads 16.6 mm and 10.6° on the right and 17.8 mm and 10.2° on the left. The arms' group goes where the model's hub and
   tilt put `spec.ts`'s wheel (0.070, −0.078, 0.043 m and 0.2° here).
-- **What the fit cannot do.** The rim's section under the hands is 20.4 × 19.0 mm (half thickness, across × along the
+- **What the fit cannot do.** The rim's section under the hands is 20.2 × 19.0 mm (half thickness, across × along the
   axis); the fingers are curled round 20.0 × 25.0. So the thumb lies 6 mm over the rim's face and the fingertips 6 mm
   behind it: not seen from the seat, seen from a close camera. The model's rim should take the hands' section at the
-  grips (13.6).
+  grips (14.6).
 
-### 13.4 The seat camera
+### 14.4 The seat camera
 
 The model's eye is (−0.30, 0.955, −0.02) m in the game's axes. The code-built hypercar's is (−0.27, 1.01, 0.0) with a
 nudge of (0, 0.01, −0.12): 5.5 cm higher, 3 cm nearer the centre, and its wheel's hub 0.36 m under the camera where the
@@ -1262,7 +1616,7 @@ hypercar's: the hub sits whole in the frame and the horizon about a third of the
 toward the driver it stands 1.6 cm proud of the dash at its top edge and the driver sees 70 % of it (the rest is behind
 the wheel's right side).
 
-### 13.5 What the seat draws: occlusion and the near plane
+### 14.5 What the seat draws: occlusion and the near plane
 
 From the eye, as modelled, the windscreen is a slit from 6° below the horizon to 4 to 7° above it. The "crumpled canopy
 frame" is the TRELLIS body's open ring under the Phase 2a glass hull: double-walled, its inner faces front-facing to
@@ -1280,20 +1634,21 @@ The rules, all from the seat only (`setSeatView(true)`; the chase, hood and film
 3. **The liner.** The cabin is not a closed shell, and from inside the body's outer skin is back-facing and culled, so
    every gap showed the road going by. From the seat the cut body is drawn once more, back faces only, unlit
    near-black: whatever the trim leaves open shows the dark inside of the body. One more draw call of that mesh from
-   the seat; with LODs it is the smallest one's job (apply `seatCut` to that mesh too).
+   the seat. On the GLB car it is the tier's own body (tier 2: 19,558 triangles after the cut of 2,302), so from the
+   seat that car draws 3 calls over its figure (the liner and the two panels below; its 62 are counted at bind).
 4. **Panels where the model has none** (the fit's `panels`): the footwell's front, a wall behind the pedals and a lid
    up to the dash's lower edge. Flat black; to be modelled.
 5. **The trim's share of the sky's reflection is 0.3.** Glossy black a hand's width from the eye mirrored the sky and
    the ground as blue and tan bands (the code-built cabin's rough trim is turned down by day the same way).
 6. **The near plane is the cabin's fit's** (`PlayerCar.seatNear`, 0.045 m here; the other cars keep 0.05), and the
    rule for any change to the eye or the headliner: nothing nearer the seat camera than the near plane's corner at the
-   widest seat view (13.4's formula: 6.8 cm on a phone held upright and 8.3 cm on a 16:9 screen at 0.045).
+   widest seat view (14.4's formula: 6.8 cm on a phone held upright and 8.3 cm on a 16:9 screen at 0.045).
 
 **What still shows** (frames in `control/hypercar/phase4/proof/`): there are no A-pillars or header from the seat, only
 the headliner's edge and its side curtains; jagged body leftovers by the left A-pillar's foot and at the right edge of
-a 16:9 frame; the door mirror is the TRELLIS one. Those are modelling (13.6).
+a 16:9 frame; the door mirror is the TRELLIS one. Those are modelling (14.6).
 
-### 13.6 The fit, and what the model owes (cabin_rev 2)
+### 14.6 The fit, and what the model owes (cabin_rev 2)
 
 `CABIN_FITS[1]` is the list of what the binder does to the model as accepted on 2026-11-30. Each line is to be done in
 the model (`build_p4.py`), after which the root carries `cabin_rev = 2` and rev 2's fit moves and hides nothing:
@@ -1307,17 +1662,32 @@ the model (`build_p4.py`), after which the root carries `cabin_rev = 2` and rev 
    hypercar has none.
 5. The rim's section at the grips (32° ± 16° and 148° ± 16°) 40 × 50 mm, across × along the axis (`spec.ts` `rimA`,
    `rimB`); its path is free, the hands follow it.
-6. A firewall and footwell front; A-pillar and header trim (13.5, specified under "Opus queue" in the handoff).
+6. A firewall and footwell front; A-pillar and header trim (14.5, specified under "Opus queue" in the handoff).
 7. The body's greenhouse ring split off as its own object with `outside_only = 1` (then the seat cut's boxes go).
 
-### 13.7 For Phase 6 (Fable prompt H)
+**The packed tiers** (`control/hypercar/phase5/scripts/export_glb.py`) join the cockpit into one mesh, so the fit
+cannot hide the hood and the mirror there by name: on the GLB car they still show (`proof/glb_car_flag_path.jpg`, the
+slab over the rim and the bar on the horizon). They go when the model drops them (1 and 4 above); until then the export
+could leave `cockpit_binnacle_hood` and `cockpit_mirror` out of the join.
 
-- Call `car.attachCabin(scene, { exterior: true })` once the GLB is in; it rebinds by itself when the car is rebuilt
-  (a quality change) and lets go on another car. `bindCabin` is safe to call again on the same scene.
-- With `exterior`, the code-built body and wheels are only hidden. Nothing spins or steers the model's wheels or
-  drives its lamps: that is H's coupling. The sun's shade on the arms still uses the code-built cabin's openings.
-- `glb.ts` is the loader's place: add the meshopt decoder, the cache and the LODs there. The loader chunk is 43 KB,
-  loaded on first use; the page's entry script grew 45 KB (4,125 to 4,170 KB), most of it three's classes the
-  loader imports.
-- Draw calls: the dev export keeps every object (about 200 nodes). Merge by material at export and keep the names in
-  13.1; the cockpit's budget is 90 calls (`spec.ts`).
+### 14.7 In the GLB car (section 13): what the merge changed
+
+Prompt H's loader and coupling and this binder were written in two chats on the same day and merged on
+`claude/hypercar-3d`. What changed in H's code, and why:
+
+- `PlayerCar.buildFromModel` binds the cabin of the model it puts on (`bindCabin(model.body, { wheel: the model's
+  pivot })`): the displays are live, so `liveCluster` is true on the GLB car and the HUD stops repeating the speed and
+  gear from the seat; `buildHands` takes the rim's fit; the seat camera takes the cabin's fit (no nudge, near 0.045).
+  A cabin that will not bind is driven as modelled, displays blank. `clearCar` lets the binding go before the model.
+- `car3d/model.ts`: the column's axis (14.3).
+- The suite's GLB car check expected a blank cluster (`live cluster false`); it now expects a live one.
+- `Game.useGlbCabin` parses with `car3d/gltf.ts` (the meshopt decoder, textures capped). There is one loader.
+
+Measured on a build carrying the probe asset (`public/car3d` copied from `control/hypercar/phase5/probe`, tier 2,
+then taken out again; `node tools/cabin-shots.mjs --car3d`): the GLB car live at 41,261 triangles and 62 draw calls;
+the cluster shows "101" and "4" with the car at 101 mph in 4th and "159" and "5" at 159 mph in 5th; the wheel 0.585
+rad for 0.585 asked, both ways, in its plane; no page errors. The suite's GLB car check passes on that build (tier 2
+inside its budget, wheels and lamps driven) and both checks pass on the default build, which carries no asset.
+
+Still the GLB car's own work: the model's wheels and lamps are H's; the sun's shade on the arms still uses the
+code-built cabin's openings; the dev export keeps every object (about 200 nodes), the packed tiers merge by material.

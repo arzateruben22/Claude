@@ -697,19 +697,21 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
 ## The OC Hypercar's modelled cabin (`src/preview/cabin-glb.ts`, 2026-11-30)
 
 A loaded glTF scene of the Phase 4 cockpit bound in place of the code-built one, off by default. The full account is
-`PROJECT_OC_HYPERCAR.md` section 13; in short:
+`PROJECT_OC_HYPERCAR.md` section 14; in short:
 
-- `bindCabin(scene)` finds its parts by name (13.1) and returns a `Cockpit` with the seat's facts: the eye, the wheel's
+- `bindCabin(scene)` finds its parts by name (14.1) and returns a `Cockpit` with the seat's facts: the eye, the wheel's
   hub and axis, where the arms go, each hand's fit on the rim, the two display slots.
-- `PlayerCar.attachCabin(scene | null, { exterior })` swaps it in and out. The code-built cockpit stays built and
-  hidden under it; `interior` is whichever is live, so `car.interior.group.userData.dash` reads either.
+- The GLB car (`vehicle/car3d`, the flag) binds its own cabin when it is put on (`PlayerCar.buildFromModel`).
+  `PlayerCar.attachCabin(scene | null, { exterior })` puts a raw export's cabin inside the code-built car instead, and
+  takes it out; the code-built cockpit stays built and hidden under it. `interior` is whichever is live, so
+  `car.interior.group.userData.dash` reads any of the three.
 - The displays are `car-dash.ts`'s painters on canvases of the slots' own sizes (`hyperSlotCluster`,
   `hyperSlotCentre`): redrawn on change, capped, one upload a frame at most, none from outside the seat.
 - From the seat the body's greenhouse triangles are left out by a draw range (`seatCut`: the index buffer is reordered
   once), the body is lined in black from inside, and the glass is not drawn.
 - What the binder corrects on a model revision is data (`CABIN_FITS`, by the scene's `cabin_rev`), to be emptied as
   the model is corrected.
-- `Game.useGlbCabin(bytes)` is the test hook (`src/game/vehicle/glb.ts` parses; three's GLTFLoader is its own chunk).
+- `Game.useGlbCabin(bytes)` is the test hook for a raw export (parsed by the GLB car's loader, `car3d/gltf.ts`).
   The suite's check is in the render group ("modelled cabin (GLB)"), on `tests/fixtures/oc-hypercar-p4-cabin.glb`.
   `tools/cabin-probe.mjs` measures a model from its eye; `tools/cabin-shots.mjs` shoots the game's seat view.
 

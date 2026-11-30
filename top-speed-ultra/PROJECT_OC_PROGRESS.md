@@ -4,6 +4,128 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30: the OC Hypercar's modelled cabin bound to the game (Fable prompt C): live displays, the wheel and the hands, the seat camera, what the seat draws
+
+Branch `claude/hypercar-3d`. The Phase 4 cockpit runs in the built game from the driver's seat: inside the GLB car when
+its flag is on (the entry below, Fable prompt H), and from a raw export through a suite hook on any build. The
+code-built cockpit is still the default and the fallback; nothing is published. The design, the decisions and every
+number are in `PROJECT_OC_HYPERCAR.md` section 14; what the model owes is in `control/hypercar/phase4/README.md` ("In
+the game") and under "Opus queue" in the handoff. Prompt H ran in another chat at the same time and reached the branch
+first; this was merged onto it, and the two were joined (section 14.7).
+
+**What was built**
+- **Live displays, nothing baked.** `display_cluster` and `display_centre` take canvas textures as emissive maps, drawn
+  by the code-built car's own instrument code (`car-dash.ts`: `hyperSlotCluster`, `hyperSlotCentre`), laid on each
+  slot's own rectangle as the driver sees it (the binder writes the UVs, so a packed asset without any still works).
+  Redrawn only when what they show changed; the cluster looked at 8 times a second on the phone build (15 on High), the
+  centre screen at half that and never in the cluster's frame; never from outside the seat. Phone canvases 512 × 160
+  and 256 × 384 without mipmaps: 0.7 MB of GPU memory and at most 4.2 MB/s uploaded, against 3.4 MB and 18.6 MB/s for
+  the code-built hypercar's two displays today.
+- **The wheel.** It turns about the column with PlayerCar's drawn wheel angle; the shroud stays still.
+- **The hands on the new rim.** The modelled rim does not pass where the hands are built to hold: the binder measures it
+  (15 mm further out, turned 10.9° under each hand) and `hands.ts` takes a per-hand fit (`HandsOptions.grip`).
+- **The seat camera.** The model's eye, with its own nudge (none), pitch, field of view and near plane (0.045 m), in
+  place of `car-shape`'s while the cabin is on.
+- **What the seat draws.** The canopy glass and the body's greenhouse ring (16,268 of the dev export's 183,688
+  triangles, by a reordered index buffer and a draw range: no shader) are left out from the seat; the body's inside is
+  lined in black; a panel closes the footwell.
+
+**The two decisions asked for**
+- *Raise the cluster 2 cm, or use the camera nudge?* Neither. Measured from the eye (`tools/cabin-probe.mjs`, rays to a
+  32 × 12 grid on the display): as modelled the eye sees 37 % of the cluster; raised 2 cm, 45 %; with the nudge, 35 %;
+  with both, 53 %. No eye under the roof clears the rim (it would take 1.40 m). Lowered 7 cm and 1.7 cm toward the
+  driver the cluster reads through the wheel's upper opening, 86 % seen, the paddles over its lower corners: where
+  `interior.png` and `wheel.png` both show it. The game applies that at bind time until the model does.
+- *The crumpled canopy frame: a trim panel, or manual modelling?* It is the TRELLIS body's open ring under the glass
+  hull, 0.19 to 0.45 m in front of the eye, and as modelled it leaves a windscreen 10 to 13° tall. The game no longer
+  draws it from the seat (above). A-pillar and header trim is specified with numbers for an Opus agent (handoff); it
+  is ordinary modelling, not hand sculpting.
+
+**Found on the way**
+- In the GLB car's binding (`car3d/model.ts`, prompt H): the steering wheel's axis was taken as the column node's local
+  z, which after the Y-up export is the wheel's six o'clock, 68° off the column. Steered, the wheel would have tumbled
+  out of its plane. It now takes the node's axis that points at the driver's eye; measured, a point on the rim stays
+  within 0.1 mm of the wheel's plane through 0.585 rad each way.
+- In the model (its to correct; the game works round each, `CABIN_FITS[1]`): both display meshes face the windscreen
+  with mirrored UVs; the centre screen is behind the dash's skin and inside its bezel (0 % seen); the mirror hangs on
+  the horizon; the cabin has no firewall; the rim's section is thinner than the hands' grip; the glass exports opaque.
+- In the packed tiers: gltfpack drops the display meshes' UVs (the binder no longer needs them), and the export joins
+  the hood and the mirror into the cockpit's one mesh, so on the GLB car they still show (`proof/glb_car_flag_path.jpg`).
+
+**How it was checked** (headless Chromium, SwiftShader; the built game, Free Drive in the OC Hypercar, standard Low;
+frames and sheets in `control/hypercar/phase4/proof/`)
+- `tools/cabin-shots.mjs` with the whole-car dev export, 393 × 852 @3 (phone) and 1280 × 720 @2 (desktop): the cabin
+  binds in 1.1 s and 3.2 s; the car at 101 mph in 4th, the cluster shows "101" and "4"; at 159 mph in 5th, "159" and "5"
+  on the phone ("158" on the desktop, one tick behind); the wheel 0.585 rad for 0.585 asked, both ways; no page
+  errors. (Software rendering here: 3.6 and 1.4 fps.)
+- The same with `--car3d` on a build carrying the probe asset (the GLB car's own flag path, tier 2: 41,261 triangles,
+  62 draw calls): the same readings, the wheel in its plane, no page errors.
+- A redraw's cost here, at the phone sizes: the cluster 0.1 to 0.2 ms to draw and 0.2 to 0.4 ms to upload (1.1 ms worst),
+  the centre screen 0.1 to 0.2 ms and 0.3 to 0.7 ms (1.5 ms worst). Software GL on a desktop CPU.
+- The suite, render group: the new check "modelled cabin (GLB)" passes (rev 1, slots 512 × 160 and 256 × 384; shows
+  the physics' speed and gear; over 2 s of changing speed the cluster drew 15 times and the centre screen 8 at a cap
+  of 8 a second, never both in a frame, 1 with nothing changing, 0 from outside; the column 0.5 rad for 0.5; the grip
+  15.1 mm out and 10.9°; the code-built cockpit back whole). The GLB car's two checks pass on the default build (no
+  asset: the flag changes nothing) and on the build with the probe asset (tier 2 inside its budget, wheels and lamps
+  driven); the second one's expectation of a blank cluster is now a live one.
+- `npx tsc --noEmit -p .` clean, `npm run build` clean.
+- `npm test -- --only=boot,render,phone` on the merged build: running when this was committed; the result is in the line added under this one.
+
+**Not measured:** a real phone (frame rate with the cabin, upload hitches); the High canvas sizes' cost; the phone memory
+sequence with the cabin's liner (one more draw call from the seat, no new buffers or textures beyond 0.7 MB of
+displays). **Not done, and not this prompt's:** the model's look (the bake, section 13) and the model's own corrections.
+
+**The sheets** were made with PIL from `tests/out/cabin/*.png` and `tests/out/cabin-car3d/*.png` (the phone's four frames
+at 1100 px high, the desktop frame beside `interior.png`, the two cluster crops beside `wheel.png`, the three steering
+frames, three of the GLB car's), saved as JPEG at quality 86.
+
+## 2026-11-30: the OC Hypercar can be drawn from its GLB asset, behind a flag (Fable prompt H: budget, loader, coupling, export)
+
+Branch `claude/hypercar-3d`, ~7 PM PT (the container's clock). The design with every number is `PROJECT_OC_HYPERCAR.md`
+section 13. The code-built car is still the default and the fallback; the flag (`?car3d=1`) is off. Measured with a
+**probe** asset: the Phase 4 model's real geometry with stand-in body textures. Nothing here says the car looks
+finished: the bake, the renders and the screenshots against the owner's references are in the Opus queue.
+
+- **Measured first.** The Phase 4 `.blend` (bpy 5.3, opened in memory): 231,606 triangles plus 96 curves; the TRELLIS
+  body is 183,688. Ray casts from every face (48 directions): 47% of the welded body can't be seen from outside.
+  Decimating the seen shell: within 2 mm (95th percentile) at 60,000 triangles, about 4 mm at 40,000, 9 mm at 25,000,
+  and it can't go under about 10,000 (21,500 open edges). `control/hypercar/phase5/lod_probe.json`.
+- **The code-built hypercar on a phone** (393 x 852 @3, `tests/gpu-mem-car.mjs`): 158,808 triangles and 113 draw calls
+  on Retro Low (page 118.1 MB); 281,298 triangles, 16.3 MB of geometry and 56.6 MB of textures on Ultra (page 318.3 MB
+  of the 350 MB budget).
+- **The budget** (`src/game/vehicle/car3d/budget.ts`): tier 0 (desktop Ultra/High) 110k triangles, 64 MB; tier 1 (phone
+  Ultra/High, desktop Medium) 60k, 16 MB; tier 2 (Retro Low, Low) 42k, 5 MB. The loader refuses a file over its tier
+  and caps textures at decode. Decision: decimation after removing the hidden layers for all three tiers; a body under
+  about 20k triangles, clean reflections, and the canopy frame's inner side need manual modeling (flagged).
+- **The runtime** (`car3d/`): GLTFLoader + MeshoptDecoder in a 76 KB lazy chunk; the asset as inert base64 data blocks
+  in the single-file page (the page was 6.02 MB; 6.14 MB with the loader's code and no asset, which is the default
+  build; 8.59 MB with tiers 1 and 2 inlined); textures decoded by
+  the game (no blob: URLs, no workers); the car changes only at a safe moment (menu, pause, the Preparing sheet) and
+  frees the old car before uploading the new one.
+- **The coupling:** PlayerCar's own steer and spin groups at the asset's hubs, lamps by the same names, eye, steering
+  mount, a paint shader driven by the garage's colours and finishes. The physics is untouched; the asset's collision
+  box must equal cars.ts halfL 2.36 / halfW 1.02 or the asset is refused.
+- **Verified** (headless Chromium, SwiftShader): tsc clean; build with and without the asset; the GLB car live in the
+  game on the menu and in a run with 4 wheels and 9 lamps bound and nothing missing; screenshots
+  `tests/out/car3d-glb-phone-{retro-low,ultra}-{chase,cockpit}.png` (inspected: the exterior drives and reads as the
+  car from the chase camera on Retro Low and Ultra; the seat view shows the wheel, the hands and the known crumpled
+  canopy frame).
+- **The phone memory sequence with the GLB car** (probe tiers; same steps as the suite's check):
+
+| Step | Code-built | GLB car |
+| --- | --- | --- |
+| Retro Low | 118.1 MB; car 158,808 tris, 113 calls | 108.5 MB (122.2 at boot); car 83,888 tris (42.6k are the arms), 65 calls |
+| Ultra, switched mid-drive | 318.3 MB peak | **263.2 MB peak and steady**; car 138,251 tris, 67 calls |
+| Retro Low again | 129.5 MB | 112.6 MB |
+
+- **New suite checks** (`render` group): the flag off leaves the code-built car; the flag on puts the GLB car on inside
+  its budget, rolls and steers its wheels and lights its lamps through `PlayerCar.update`, and off again brings the
+  code-built car back. Run alone here (`--only=render '--check=GLB car'`): 4/4 on a build with the asset (tier 2: 41,261
+  triangles, 62 draw calls, 4.01 MB on the GPU, loaded in 0.9 s, longest decode slice 3.4 ms) and 4/4 on the default
+  build (no asset: the flag leaves the code-built car).
+- **Not run here** (Opus queue): `npm test -- --only=boot,render,phone`, a desktop tier 0 run, the before/after
+  screenshots against the references, the artifact page with the flag (whether the viewer lets WebAssembly compile).
+
 ## 2026-11-24: Ultra fits a phone's graphics memory (owner, iPhone, v32: a mid-drive switch to Ultra "just keeps loading and refreshing")
 
 Branch `claude/ultra-ios-crash` on v32 (5df1a74), not pushed, not published (the live link is on v31 meanwhile). Cause, as
