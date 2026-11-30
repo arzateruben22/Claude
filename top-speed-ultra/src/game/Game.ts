@@ -88,7 +88,7 @@ const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never par
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
 // Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
 const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 2, extreme: 3 };
-const HEAT_STEP = 40, BUST_M = 10, BUST_MPH = 30, BUST_S = 3;
+const HEAT_STEP = 40, BUST_M = 15, BUST_MPH = 30, BUST_S = 3;
 const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
@@ -2345,7 +2345,7 @@ export class Game {
   // Pursuit's clock: the heat, the patrol cars it sends, the Busted rule and the points for staying ahead
   private copTune() {
     const h = this.pur.heat;
-    this.traffic.cop = { close: 6 + 2 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
+    this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
   }
   private pursuitTick(dt: number, view: PlayerView) {
     const P = this.pur, p = this.phys;
@@ -2354,7 +2354,7 @@ export class Game {
     if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(`Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
     const cops = this.traffic.cops;
     P.spawnT -= dt;
-    if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 230 + Math.random() * 90) ? 5 : 1;
+    if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 120 + Math.random() * 60) ? 5 : 1;
     let near = 1e9;
     for (const c of cops) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;

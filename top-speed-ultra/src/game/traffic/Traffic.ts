@@ -94,7 +94,7 @@ export class Traffic {
     const pl = p.laneOf(player.d), lane = clamp(pl + (this.r() < 0.5 ? 0 : this.r() < 0.5 ? -1 : 1), 0, p.lanes - 1);
     const c = this.classes[0];
     for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
-    const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane), v = Math.max(20, player.v * 0.97);
+    const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane), v = Math.max(0, player.v * 0.97);
     this.cars.push({ cls: 0, path: p, s, d, v, v0: v, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: 0, decide: 0.5, hitT: 0, stopT: 0, color: new THREE.Color(COP_PAINT), side: 1, touched: -99, id: this.nextId++,
       bold: true, x: at.x, z: at.z, y: at.y, h: at.h, cop: true, ram: 0, ramT: this.cop.ramEvery * (0.5 + this.r()) });
@@ -224,11 +224,19 @@ export class Traffic {
       for (let i = 0; i < list.length; i++) {
         const c = list[i], cl = this.classes[c.cls];
         c.ps = c.s; c.pd = c.d;
-        let gap = 1e9, vl = 0;
+        let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
           const o = list[j];
           if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to)) continue;
-          gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; break;
+          gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
+        }
+        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
+        if (c.cop && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
+          const lc = this.classes[lead.cls];
+          for (const to of [lead.lane + 1, lead.lane - 1]) {
+            if (to < 0 || to >= path.lanes || (this.heavy(lc) && !path.truckLane(to))) continue;
+            if (this.safe(lead, to, list, player, playerHere)) { lead.from = lead.lane; lead.to = to; lead.t = 0; lead.sig = to > lead.lane ? 1 : -1; lead.sigT = 0.3; break; }
+          }
         }
         if (playerHere && !(c.cop && (c.ram ?? 0) > 0)) {
           const pd = player.s - c.s;
@@ -242,11 +250,13 @@ export class Traffic {
           if (c.ramT !== undefined) c.ramT -= dt;
           if ((c.ram ?? 0) > 0) c.ram! -= dt;
           const T = this.cop, back = playerHere ? player.s - c.s : -1;
-          v0 = c.stopT > 0 ? 0 : clamp(back > 40 ? player.v + T.close : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, T.top);
+          v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, T.top);
         }
         const aMax = A * (c.cop ? 2.6 : c.bold ? IDM.boldAccel : 1);
-        const s0 = c.bold ? 2 : 3, th = c.bold ? 0.85 : 1.25;
-        const sStar = s0 + c.v * th + (c.v * (c.v - vl)) / (2 * Math.sqrt(aMax * B));
+        // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
+        // at the last moment, while it pulls aside or goes round)
+        const s0 = c.cop ? 1.5 : c.bold ? 2 : 3, th = c.cop ? 0.35 : c.bold ? 0.85 : 1.25;
+        const sStar = s0 + c.v * th + (c.v * (c.v - vl)) / (2 * Math.sqrt(aMax * (c.cop ? B * 3 : B)));
         let acc = aMax * (1 - Math.pow(c.v / Math.max(1, v0), 4)) - (gap < 1e8 ? aMax * Math.pow(Math.max(sStar, 0) / Math.max(gap, 0.5), 2) : 0);
         acc = clamp(acc, -IDM.maxBrake, aMax);
         if (c.stopT > 0) acc = Math.min(acc, -IDM.stopBrake);
@@ -270,15 +280,19 @@ export class Traffic {
             c.decide = 0.5;
             let want = c.lane;
             if (playerHere) {
-              const back = player.s - c.s, blocked = gap < 45 && vl < c.v - 3;
-              if (back > 32) want = blocked ? c.lane + (c.lane > 0 ? -1 : 1) : pLane;
+              const back = player.s - c.s, blocked = gap < 90 && vl < v0 - 3;
+              if (back > 32) {
+                // far back, any open lane will do (your lane on the last 120 m); round a slow car or another unit ahead
+                want = back < 120 ? pLane : c.lane;
+                if (blocked || (lead?.cop && gap < 60)) for (const to of [c.lane - 1, c.lane + 1]) if (to >= 0 && to < path.lanes && this.safe(c, to, list, player, false)) { want = to; break; }
+              }
               else if (back > 0 && (c.ramT ?? 1) <= 0) { want = pLane; c.ram = 1.8; c.ramT = this.cop.ramEvery * (0.7 + 0.6 * this.r()); }
               else { const side = c.id % 2 ? 1 : -1; want = pLane + side >= 0 && pLane + side < path.lanes ? pLane + side : pLane - side; }
             }
             want = clamp(want, 0, path.lanes - 1);
             if (want !== c.lane) {
               const to = c.lane + Math.sign(want - c.lane);
-              if (this.safe(c, to, list, player, false)) { c.from = c.lane; c.to = to; c.t = 0; c.sig = to > c.lane ? 1 : -1; c.sigT = 0.15; }
+              if (this.safe(c, to, list, player, false)) { c.from = c.lane; c.to = to; c.t = 0; c.sig = to > c.lane ? 1 : -1; c.sigT = 0.15; c.decide = 2.5; }
             }
           }
         } else if (c.stopT <= 0) {
