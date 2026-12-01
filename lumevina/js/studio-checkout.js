@@ -6,7 +6,7 @@
  *                      after the deposit they already paid when they booked.
  *   2. A guest         the cart (the services done and products from her shelf, each line one tap to change:
  *                      how many, a discount, take it off), "Add more", promos (a discount for the whole cart,
- *                      a gift certificate, Glow Points), a tip, and how they pay (the card on file, tap to
+ *                      a gift certificate, Glow Points), and how they pay (the card on file, tap to
  *                      pay on their own phone, a pay link, cash, other). The deposit comes off by itself;
  *                      what's left is the amount due. Products are counted against the inventory: only what
  *                      is in stock, never more than is on the shelf.
@@ -14,9 +14,12 @@
  *
  * It does the same jobs as the Appointments card in the dashboard (js/studio-appointments.js) and talks to
  * the same server functions (studio-book: list, quote, checkout; the quote already takes a gift code, Glow
- * Points, a discount and a tip), so a visit checked out here is checked out there. That file only runs inside
+ * Points and a discount), so a visit checked out here is checked out there. That file only runs inside
  * the dashboard, so the few helpers it shares (the demo bookings and the demo quote) are written out here too:
  * change one, change the other.
+ *
+ * No tips (Dec 1 2026): nothing here asks for one. The server still accepts an optional tip_cents, and a tip
+ * already recorded on a visit still counts in what that visit shows as paid.
  *
  * Tap to pay. A web page can't read a card tapped on Evelyn's phone: that needs Stripe Terminal's native iPhone
  * SDK inside an App Store app. What this does instead is the web version of it: it makes the payment page and
@@ -118,7 +121,7 @@
         names: (b.services || []).map(svcName).join(" + "), name: b.name, email: b.email, phone: b.phone || "",
         status: b.cancelled ? "cancelled" : s.status === "paid" ? "completed" : s.status === "no-show" ? "no_show" : "held",
         paid_cents: Math.round((b.paid || 0) * 100), card: demoCard(b.email), membership_facial: !!b.memberCredit, member: b.memberCredit ? { plan: b.memberCredit } : null,
-        balance_paid_cents: s.paid != null ? Math.round(s.paid * 100) : null, tip_cents: s.tip ? Math.round(s.tip * 100) : 0
+        balance_paid_cents: s.paid != null ? Math.round(s.paid * 100) : null
       };
     });
     if (list.length) return list;
@@ -271,18 +274,8 @@
     }
     return { lines: lines, due_cents: Math.max(0, due), points_balance: 0, card: r.card, gift: gift };
   };
-  var tipBase = function () {   /* a tip is on the whole bill, not just what's left after the deposit and any gift certificate */
-    var q = st.quote; if (!q) return 0;
-    var pre = 0; q.lines.forEach(function (l) { if (l.cents < 0 && /deposit|gift certificate/i.test(l.label)) pre += -l.cents; });
-    return q.due_cents + pre;
-  };
-  var tipCents = function () {
-    if (st.tipMode === "custom") return Math.round((st.tipCustom || 0) * 100);
-    return Math.round(tipBase() * Number(st.tipMode) / 100);
-  };
-  var input = function (withTip) {
-    return { services: st.services, products: st.products, discount_cents: discountCents(), points: st.points, gift_code: st.gift || undefined,
-      tip_cents: withTip ? tipCents() : 0 };
+  var input = function () {
+    return { services: st.services, products: st.products, discount_cents: discountCents(), points: st.points, gift_code: st.gift || undefined };
   };
   var METHODS = {
     card: { name: "Card on file", icon: "card" },
@@ -291,7 +284,7 @@
     cash: { name: "Cash", icon: "cash", sub: "Record it" },
     other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, anything else" }
   };
-  var totalNow = function () { return (st.quote ? st.quote.due_cents : 0) + tipCents(); };
+  var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
   var goLabel = function () {
     var total = money(totalNow());
     return st.method === "card" ? "Charge " + total : st.method === "tap" ? "Tap to pay · " + total : st.method === "link" ? "Pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total;
@@ -300,7 +293,7 @@
     var r = rowById(id); if (!r) return;
     cur = r; view = "co"; seq++; stopPoll();
     st = { services: (r.services || []).slice(0, MAX_SERVICES), products: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
-      tipMode: lget("lumevina_co_tip", "20"), tipCustom: 0, method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "" };
+      method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "" };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
   var chipsHtml = function (r) {
@@ -348,14 +341,8 @@
     if (q) {
       sum = '<li><span>Subtotal</span><span>' + money(subtotal()) + "</span></li>" +
         q.lines.filter(function (l) { return l.cents < 0; }).map(function (l) { return '<li class="' + (/deposit/i.test(l.label) ? "dep" : "") + '"><span>' + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("");
-      var tip = tipCents();
-      if (tip) sum += '<li><span>Tip</span><span>' + money(tip) + "</span></li>";
-      sum += '<li class="due"><span>Amount due</span><strong class="num">' + money(q.due_cents + tip) + "</strong></li>";
+      sum += '<li class="due"><span>Amount due</span><strong class="num">' + money(q.due_cents) + "</strong></li>";
     } else sum = '<li class="due"><span>Amount due</span><strong class="num">…</strong></li>';
-    var base = tipBase();
-    var tips = ["0", "15", "20", "25"].map(function (t) {
-      return '<button type="button" class="pill" data-tip="' + t + '" aria-pressed="' + (st.tipMode === t) + '">' + (t === "0" ? "No tip" : t + "%") + "<small>" + (t === "0" ? "Skip it" : money(Math.round(base * Number(t) / 100))) + "</small></button>";
-    }).join("") + '<button type="button" class="pill" data-tip="custom" aria-pressed="' + (st.tipMode === "custom") + '">Other<small>Custom</small></button>';
     var M = METHODS[st.method] || METHODS.cash;
     var msg = st.msg ? esc(st.msg) : "";
     root.innerHTML = '<div class="view"><button type="button" class="back" data-back="1">' + I.chev + " Back</button>" +
@@ -364,8 +351,6 @@
       '<ul class="lines">' + lines + "</ul>" + (INV ? quickHtml() : "") +
       '<button type="button" class="rowlink" data-sheet="promos"><span class="rl-i">' + I.tag + '</span><span class="rl-t">Promos, gift cards &amp; discounts' + (promoSummary() ? "<small>" + esc(promoSummary()) + "</small>" : "") + "</span>" + I.go + "</button>" +
       '<ul class="sum">' + sum + "</ul>" +
-      '<h2 class="sec"><span>Tip</span></h2><div class="pills">' + tips + "</div>" +
-      (st.tipMode === "custom" ? '<div class="tipc"><label class="sr" for="tipc">Tip in dollars</label><input id="tipc" type="number" inputmode="decimal" min="0" step="1" placeholder="Tip $" value="' + (st.tipCustom || "") + '"></div>' : "") +
       '<h2 class="sec"><span>Pay with</span></h2>' +
       '<button type="button" class="rowlink" data-sheet="paywith"><span class="rl-i">' + I[M.icon] + '</span><span class="rl-t">' + esc(M.name) + '</span><span class="rl-v">' + esc(st.method === "card" ? (r.card || "") : "Change") + "</span>" + I.go + "</button>" +
       '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p></div>";
@@ -377,8 +362,8 @@
     clearTimeout(timer);
     var mine = seq;
     timer = setTimeout(function () {
-      var got = LIVE && !cur.sample ? call("studio-book", Object.assign({ action: "quote", id: cur.id }, input(false))).then(function (j) { return j.quote; })
-        : Promise.resolve(demoQuote(cur, input(false)));
+      var got = LIVE && !cur.sample ? call("studio-book", Object.assign({ action: "quote", id: cur.id }, input())).then(function (j) { return j.quote; })
+        : Promise.resolve(demoQuote(cur, input()));
       got.then(function (quote) {
         if (mine !== seq || view !== "co") return;
         st.quote = quote; st.bad = false; st.msg = "";
@@ -400,23 +385,22 @@
       return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method === "tap" ? "link" : method }, inp)).then(function (j) {
         if (j.url) return { url: j.url };
         if (INV && INV.refresh) INV.refresh();
-        return { charged: j.quote ? j.quote.charge_cents : 0, tip: inp.tip_cents, points: j.points || 0 };
+        return { charged: j.quote ? j.quote.charge_cents : 0, points: j.points || 0 };
       });
     }
     /* demo: a pay code or link has no payment behind it, so it waits for "Mark as paid" */
     if ((method === "tap" || method === "link") && !confirmed) return Promise.resolve({ url: location.href.split("#")[0] + "#demo-pay" });
     var quote = demoQuote(r, inp);
-    var tip = inp.tip_cents || 0;
-    if (r.sample) { r.status = "completed"; r.balance_paid_cents = quote.due_cents; r.tip_cents = tip; }
+    if (r.sample) { r.status = "completed"; r.balance_paid_cents = quote.due_cents; }
     else {
       var settle = lget(SETTLE, {});
-      settle[r.id] = { status: "paid", method: method === "card" ? "card" : method === "cash" ? "cash" : "other", at: new Date().toISOString(), paid: quote.due_cents / 100, tip: tip / 100, products: inp.products };
+      settle[r.id] = { status: "paid", method: method === "card" ? "card" : method === "cash" ? "cash" : "other", at: new Date().toISOString(), paid: quote.due_cents / 100, products: inp.products };
       lset(SETTLE, settle);
     }
     (inp.products || []).forEach(function (p) { if (INV && INV.sell) INV.sell(p.id, p.qty); });
     if (quote.gift && GC && GC.spend) GC.spend(quote.gift.code, quote.gift.cents / 100, { note: "At checkout, " + (r.name || r.email), where: "studio" });
     document.dispatchEvent(new Event("lumevina:books"));
-    return Promise.resolve({ charged: quote.due_cents + tip, tip: tip });
+    return Promise.resolve({ charged: quote.due_cents });
   };
   var soldNow = function () {
     return st.products.map(function (p) { var it = itemOf(p.id); return { name: it ? it.name : p.id, qty: p.qty, left: it && stockOf(it) !== Infinity ? stockOf(it) - p.qty : null }; });
@@ -424,11 +408,10 @@
   var pay = function () {
     if (st.busy || !st.quote) return;
     st.busy = true; st.msg = st.method === "card" ? "Charging the card…" : "Saving…"; st.bad = false; keepScroll(paintCo);
-    var inp = input(true), r = cur, lines = st.quote.lines.slice(), sold = soldNow();
+    var inp = input(), r = cur, lines = st.quote.lines.slice(), sold = soldNow();
     finish(r, st.method, inp).then(function (res) {
       st.busy = false;
       if (res.url) { st.url = res.url; st.msg = ""; keepScroll(paintCo); linkSheet(res.url, inp, lines, sold); return; }
-      if (st.tipMode !== "custom") lset("lumevina_co_tip", st.tipMode);   /* her usual tip is already chosen next time */
       paintDone(r, res, lines, sold);
       if (LIVE && !r.sample) load();
     }, function (err) {
@@ -447,7 +430,7 @@
     document.getElementById("paybar").hidden = true; tabsEl.hidden = false;
     var low = sold.filter(function (s) { return s.left != null && s.left <= (INV ? INV.LOW : 3); });
     root.innerHTML = '<div class="view done">' + I.ok + '<p class="kicker">Checked out</p><h1 class="title">' + esc(r.name || r.email) + '</h1><p class="amt num">' + money(res.charged) + "</p>" +
-      '<p class="lede">' + (LIVE && !r.sample ? "The receipt is on its way." : "Demo: nothing was charged.") + (res.tip ? " Includes a " + money(res.tip) + " tip." : "") + (res.points ? " " + res.points + " Glow Points earned." : "") + "</p>" +
+      '<p class="lede">' + (LIVE && !r.sample ? "The receipt is on its way." : "Demo: nothing was charged.") + (res.points ? " " + res.points + " Glow Points earned." : "") + "</p>" +
       "<ul>" + lines.map(function (l) { return "<li><span>" + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("") + "</ul>" +
       (low.length ? '<p class="stock-note">' + low.map(function (s) { return esc(s.name) + (s.left <= 0 ? " is sold out." : ": " + s.left + " left."); }).join(" ") + " Time to reorder.</p>" : "") +
       '<div class="acts"><button type="button" class="btn btn-solid btn-wide" data-next="1">Next guest</button></div></div>';
@@ -467,7 +450,7 @@
         var row = (j.bookings || []).filter(function (b) { return String(b.id) === String(r.id); })[0];
         if (row && row.status === "completed") {
           rows = j.bookings || [];
-          paintDone(r, { charged: (row.balance_paid_cents || 0) + (row.tip_cents || 0), tip: row.tip_cents || 0 }, lines, sold);
+          paintDone(r, { charged: (row.balance_paid_cents || 0) + (row.tip_cents || 0) }, lines, sold);   /* a tip already on the visit still counts */
         }
       }, function () { /* try again next time */ });
     }, 3000);
@@ -668,7 +651,6 @@
     if (d.padd) { addProduct(d.padd, 1); return; }
     if (d.pdec) { addProduct(d.pdec, -1); return; }
     if (d.cat != null && t.closest(".cats")) { catSel = d.cat; layer.querySelectorAll(".cats .pill").forEach(function (b) { b.setAttribute("aria-pressed", String(b === t)); }); drawProducts(); return; }
-    if (d.tip) { st.tipMode = d.tip; keepScroll(paintCo); if (d.tip === "custom") { var ti = document.getElementById("tipc"); if (ti) ti.focus(); } return; }
     if (d.pm) { st.method = d.pm; st.url = ""; st.msg = ""; stopPoll(); closeSheet(); keepScroll(paintCo); return; }
     if (d.go) { pay(); return; }
     if (d.demopaid && paySheetCtx) {
@@ -684,8 +666,7 @@
   });
   document.addEventListener("input", function (e) {
     var t = e.target;
-    if (t.id === "tipc") { st.tipCustom = Math.max(0, Number(t.value) || 0); keepScroll(paintCo); }
-    else if (t.id === "pq") { qSel = t.value; drawProducts(); }
+    if (t.id === "pq") { qSel = t.value; drawProducts(); }
     else if (t.id === "e-disc" && edit) { var key = edit.kind + ":" + edit.id; var d0 = st.ldisc[key] || { mode: "usd", v: 0 }; st.ldisc[key] = { mode: d0.mode, v: Math.max(0, Number(t.value) || 0) }; var tot = layer.querySelector("#edit-total"); if (tot) tot.textContent = "Total discount: " + money(perItemDisc(edit.kind, edit.id) * (edit.kind === "s" ? svcQty(edit.id) : qtyOf(edit.id))); requote(); }
     else if (t.id === "g-disc") { st.gdisc.v = Math.max(0, Number(t.value) || 0); requote(); }
   });

@@ -41,7 +41,7 @@ Legend: ✅ done · 🟡 scaffolded (flips on with Supabase/Stripe/Resend) · �
 | Booking source (app vs web) | ✅ | ⬜ | Captured from booking #1 |
 | Client CRM (profiles, history, forms) | ✅ | ✅ | Searchable → visit history + intake answers |
 | New-member retention cohort | ✅ | partial | Returned vs first-time |
-| Checkout at the visit, with tips | ✅ v3 | ✅ | Appointments: card on file, cash or a pay link; products, discount, points (v2: "Settle visits") |
+| Checkout at the visit | ✅ v3 | ✅ | Appointments: card on file, cash or a pay link; products, discount, points (v2: "Settle visits") |
 | No-show tracking (deposit kept) | ✅ | ✅ | Deposit kept, balance written off |
 | Charge a no-show or cancellation / rescheduling fee | ✅ v3 | ✅ | One tap, to the card on file |
 | Gift-certificate liability tracking | ✅ | partial | Outstanding balance tile + per-cert table |

@@ -4,8 +4,9 @@
  *   Appointments   today and what's coming, and visits still to check out.
  *                  Check out a visit: the services done (change them if
  *                  needed), products from her shelf, a discount, Glow Points,
- *                  a tip (15/20/25% or her own), then pay by the card on
- *                  file, cash, or a pay link the client opens on their phone.
+ *                  then pay by the card on file, cash, or a pay link the
+ *                  client opens on their phone. No tips (Dec 1 2026): nothing here
+ *                  asks for one; a tip already recorded on a visit still shows.
  *                  A no-show is charged to the card on file (50% of the
  *                  service). A late cancellation or move (less than 24 hours ahead: 50% of the service, less the deposit) is charged by itself
  *                  when the client cancels (functions/book); she can refund
@@ -68,7 +69,7 @@
   /* ── the card's frame ── */
   card.innerHTML =
     '<div class="crm-head"><div><h2>Appointments</h2>' +
-    '<p class="sub">Today and what’s coming. Check out a visit with a tip (card on file, cash or a pay link), charge a no-show fee, refund a late-cancellation charge (50% of the service, charged by itself when a client cancels or moves less than 24 hours ahead), or book for a client.</p></div>' +
+    '<p class="sub">Today and what’s coming. Check out a visit (card on file, cash or a pay link), charge a no-show fee, refund a late-cancellation charge (50% of the service, charged by itself when a client cancels or moves less than 24 hours ahead), or book for a client.</p></div>' +
     '<button class="bk-export" type="button" id="ap-new-open">Book for a client</button></div>' +
     '<p class="ap-msg" id="ap-msg" role="status"></p>' +
     '<form class="ap-new" id="ap-new" hidden autocomplete="off"></form>' +
@@ -99,7 +100,7 @@
         deposit_cents: Math.round((b.deposit || 0) * 100), paid_cents: Math.round((b.paid || 0) * 100), total_cents: Math.round((b.total || 0) * 100),
         card: demoCard(b.email), membership_facial: !!b.memberCredit, member: b.memberCredit ? { plan: b.memberCredit } : null,
         intake: !!(lget("lumevina_intake", {})[String(b.email || "").toLowerCase()]), cancel_kind: b.cancelKind || null,
-        fee_cents: s.fee ? Math.round(s.fee * 100) : null, fee_waived: !!s.feeWaived, balance_paid_cents: s.paid != null ? Math.round(s.paid * 100) : null, tip_cents: s.tip ? Math.round(s.tip * 100) : 0,
+        fee_cents: s.fee ? Math.round(s.fee * 100) : null, fee_waived: !!s.feeWaived, balance_paid_cents: s.paid != null ? Math.round(s.paid * 100) : null,
         checkout: s.status === "paid" ? { method: s.method } : null
       };
     });
@@ -233,15 +234,14 @@
     var dep = Math.min(Math.max(0, due), r.paid_cents || 0);
     if (dep) { lines.push({ label: "Deposit, paid when booking", cents: -dep }); due -= dep; }
     due = Math.max(0, due);
-    var tip = Math.max(0, Math.round(input.tip_cents || 0));
-    return { lines: lines, due_cents: due, tip_cents: tip, charge_cents: due + tip, points_balance: 0, card: r.card };
+    return { lines: lines, due_cents: due, tip_cents: 0, charge_cents: due, points_balance: 0, card: r.card };
   };
   var showCheckout = function (li) {
     var r = rowOf(li);
     if (!r) return;
     var panel = li.querySelector(".ap-panel");
     open[r.id] = "checkout";
-    var st = { services: r.services.slice(), products: [], discount: 0, tipMode: "20", tipCustom: 0, method: r.card ? "card" : "cash", points: 0, quote: null };
+    var st = { services: r.services.slice(), products: [], discount: 0, method: r.card ? "card" : "cash", points: 0, quote: null };
     var prodOpts = INV ? INV.live().filter(function (p) { var s = INV.status(p); return s === "in" || s === "low"; })
       .map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.brand + " " + p.name) + " · $" + p.price + "</option>"; }).join("") : "";
     var svcOpts = SV.all.filter(function (s) { return !s.ask; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · $" + s.price + "</option>"; }).join("");
@@ -254,9 +254,6 @@
       (prodOpts ? '<select data-co="addprod" aria-label="Add a product"><option value="">+ Add from your shelf</option>' + prodOpts + "</select>" : "") + "</div>" +
       '<div class="ap-co-row"><label class="ap-k" for="co-disc-' + esc(r.id) + '">Discount</label><input id="co-disc-' + esc(r.id) + '" data-co="disc" type="number" min="0" step="1" placeholder="$0" inputmode="decimal"></div>' +
       '<div class="ap-co-row ap-pts" hidden><label><input type="checkbox" data-co="pts"> <span data-co="ptsl"></span></label></div>' +
-      '<div class="ap-co-row"><span class="ap-k">Tip</span><div class="ap-seg" data-co="tip">' +
-      ["0", "15", "20", "25", "custom"].map(function (t) { return '<button type="button" data-tip="' + t + '"' + (t === "20" ? ' class="on"' : "") + ">" + (t === "0" ? "No tip" : t === "custom" ? "Other" : t + "%") + "</button>"; }).join("") +
-      '</div><input data-co="tipc" type="number" min="0" step="1" placeholder="$" hidden inputmode="decimal" aria-label="Tip in dollars"></div>' +
       '<div class="ap-co-row"><span class="ap-k">Pay with</span><div class="ap-seg" data-co="method">' +
       (r.card ? '<button type="button" data-m="card"' + (st.method === "card" ? ' class="on"' : "") + ">" + esc(r.card) + "</button>" : "") +
       '<button type="button" data-m="cash"' + (st.method === "cash" ? ' class="on"' : "") + ">Cash</button>" +
@@ -266,13 +263,8 @@
       '<div class="ap-co-go"><button type="button" class="bk-export" data-co="go">…</button><button type="button" class="settle-btn" data-co="close">Close</button></div>' +
       '<p class="ap-co-msg" data-co="msg" role="status"></p></div>';
     var q = function (k) { return panel.querySelector('[data-co="' + k + '"]'); };
-    var tipCents = function (due) {
-      if (st.tipMode === "custom") return Math.round((st.tipCustom || 0) * 100);
-      return Math.round(due * Number(st.tipMode) / 100);
-    };
-    var input = function (withTip) {
-      return { services: st.services, products: st.products, discount_cents: Math.round(st.discount * 100), points: st.points,
-        tip_cents: withTip ? tipCents(st.quote ? st.quote.due_cents : 0) : 0 };
+    var input = function () {
+      return { services: st.services, products: st.products, discount_cents: Math.round(st.discount * 100), points: st.points };
     };
     var drawChips = function () {
       q("svcs").innerHTML = st.services.map(function (id, i) { return '<span class="ap-chip">' + esc(svcName(id)) + '<button type="button" data-rmsvc="' + i + '" aria-label="Remove ' + esc(svcName(id)) + '">&times;</button></span>'; }).join("");
@@ -283,20 +275,17 @@
       drawChips();
       clearTimeout(timer);
       timer = setTimeout(function () {
-        var got = LIVE && !r.sample ? call("studio-book", Object.assign({ action: "quote", id: r.id }, input(false))).then(function (j) { return j.quote; })
-          : Promise.resolve(demoQuote(r, input(false)));
+        var got = LIVE && !r.sample ? call("studio-book", Object.assign({ action: "quote", id: r.id }, input())).then(function (j) { return j.quote; })
+          : Promise.resolve(demoQuote(r, input()));
         got.then(function (quote) {
           st.quote = quote;
-          var tip = tipCents(quote.due_cents);
           q("lines").innerHTML = quote.lines.map(function (l) { return "<li><span>" + esc(l.label) + "</span><span>" + (l.cents < 0 ? "−" : "") + money(Math.abs(l.cents)) + "</span></li>"; }).join("") +
-            '<li class="ap-sum"><span>Due</span><span>' + money(quote.due_cents) + "</span></li>" +
-            (tip ? "<li><span>Tip</span><span>" + money(tip) + "</span></li>" : "") +
-            '<li class="ap-total"><span>Total</span><span>' + money(quote.due_cents + tip) + "</span></li>";
+            '<li class="ap-total"><span>Total</span><span>' + money(quote.due_cents) + "</span></li>";
           var pts = panel.querySelector(".ap-pts");
           var bal = quote.points_balance || 0;
           pts.hidden = bal < 100 && !st.points;
           q("ptsl").textContent = "Use " + (Math.floor(bal / 100) * 100) + " Glow Points ($" + Math.floor(bal / 100) * 10 + " off) · they have " + bal;
-          var total = money(quote.due_cents + tip);
+          var total = money(quote.due_cents);
           q("go").textContent = st.method === "card" ? "Charge " + total + " to " + r.card : st.method === "cash" ? "Record " + total + " cash"
             : st.method === "link" ? "Make a pay link for " + total : "Record " + total + " paid";
         }, function () { q("msg").textContent = "Couldn’t work out the total. Check the connection."; });
@@ -315,20 +304,12 @@
     panel.addEventListener("input", function (e) {
       var t = e.target;
       if (t.dataset.co === "disc") { st.discount = Math.max(0, Number(t.value) || 0); requote(); }
-      if (t.dataset.co === "tipc") { st.tipCustom = Math.max(0, Number(t.value) || 0); requote(); }
     });
     panel.addEventListener("click", function (e) {
       var t = e.target.closest("button");
       if (!t) return;
       if (t.dataset.rmsvc != null) { st.services.splice(+t.dataset.rmsvc, 1); requote(); return; }
       if (t.dataset.rmprod != null) { st.products.splice(+t.dataset.rmprod, 1); requote(); return; }
-      if (t.dataset.tip) {
-        st.tipMode = t.dataset.tip;
-        q("tip").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === t); });
-        q("tipc").hidden = st.tipMode !== "custom";
-        if (st.tipMode === "custom") q("tipc").focus();
-        requote(); return;
-      }
       if (t.dataset.m) {
         st.method = t.dataset.m;
         q("method").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === t); });
@@ -339,7 +320,7 @@
         if (!st.services.length && !st.products.length) { q("msg").textContent = "Add what was done first."; return; }
         t.disabled = true;
         q("msg").textContent = st.method === "card" ? "Charging the card…" : "Saving…";
-        finish(r, st.method, input(true)).then(function (res) {
+        finish(r, st.method, input()).then(function (res) {
           t.disabled = false;
           if (res.url) {
             q("msg").innerHTML = 'Pay link ready: <a href="' + esc(res.url) + '" target="_blank" rel="noopener">open it</a> · <button type="button" class="settle-btn" data-copy="' + esc(res.url) + '">Copy</button>' +
@@ -348,7 +329,7 @@
             return;
           }
           delete open[r.id];
-          say("Checked out: " + (r.name || r.email) + ", " + money(res.charged) + (res.tip ? " (" + money(res.tip) + " tip)" : "") + (res.points ? ", " + res.points + " Glow Points earned" : "") + ". The receipt is on its way.");
+          say("Checked out: " + (r.name || r.email) + ", " + money(res.charged) + (res.points ? ", " + res.points + " Glow Points earned" : "") + ". The receipt is on its way.");
           load();
         }, function (err) {
           t.disabled = false;
@@ -368,18 +349,18 @@
     if (LIVE && !r.sample) {
       return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method }, input)).then(function (j) {
         if (j.url) return { url: j.url };
-        return { charged: j.quote ? j.quote.charge_cents : 0, tip: input.tip_cents, points: j.points || 0 };
+        return { charged: j.quote ? j.quote.charge_cents : 0, points: j.points || 0 };
       });
     }
     var quote = demoQuote(r, input);
-    if (r.sample) { r.status = "completed"; r.balance_paid_cents = quote.due_cents; r.tip_cents = quote.tip_cents; r.checkout = { method: method }; return Promise.resolve({ charged: quote.charge_cents, tip: quote.tip_cents }); }
+    if (r.sample) { r.status = "completed"; r.balance_paid_cents = quote.due_cents; r.checkout = { method: method }; return Promise.resolve({ charged: quote.charge_cents }); }
     var settle = lget(SETTLE, {});
     settle[r.id] = { status: "paid", method: method === "card" ? "card" : method === "cash" ? "cash" : "other", at: new Date().toISOString(),
-      paid: quote.due_cents / 100, tip: quote.tip_cents / 100, products: input.products };
+      paid: quote.due_cents / 100, products: input.products };
     lset(SETTLE, settle);
     (input.products || []).forEach(function (p) { if (INV && INV.sell) INV.sell(p.id, p.qty); });
     document.dispatchEvent(new Event("lumevina:books"));
-    return Promise.resolve({ charged: quote.charge_cents, tip: quote.tip_cents });
+    return Promise.resolve({ charged: quote.charge_cents });
   };
 
   /* ── the other actions ── */

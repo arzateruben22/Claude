@@ -15,7 +15,7 @@ below is the checklist.
 | `functions/membership/` | (v3) Glow Membership on Stripe Billing: plans and founding spots, join, and the member's pause, cancel, keep, billing card and gift |
 | `functions/rewards/` | (v3) A signed-in client's Glow Points, history, referral link and birthday month |
 | `functions/profile/` | A signed-in client's skin profile and the chat's notes about them: see, save (with their yes), forget, delete |
-| `functions/studio-book/` | (v3) Evelyn's Appointments: the list, checkout at the visit (tip, products, card on file, cash or a pay link), fees, cancel, booking for a client, card requests, the waitlist |
+| `functions/studio-book/` | (v3) Evelyn's Appointments: the list, checkout at the visit (products, card on file, cash or a pay link), fees, cancel, booking for a client, card requests, the waitlist |
 | `functions/client-reminders/` | (v3) Run hourly: reminder email, the day-before text, review request, rebook nudge, running-low refill, each once |
 | `functions/client-prefs/` | (v3) The unsubscribe link in client emails |
 | `functions/availability/` | Busy times for the booking calendar: website bookings plus her Google Calendar (where GlossGenius writes) |
@@ -52,7 +52,7 @@ site's address (that browser only); the dashboard follows the same switch.
 
 | Evelyn (dashboard, signed in) | Function | |
 | --- | --- | --- |
-| Appointments | `studio-book` | `list`, `quote`, `checkout` (`card` on file, `cash`, `link` for a pay link they open on their phone, `other`; tip, products, discount, points), `fee` (a late cancellation is charged by itself when the client cancels; this charges it by hand if that failed or `AUTO_LATE_FEE=off`; a no-show is 50% of the service, with a deposit already kept counting toward it), `waive_fee` (refunds a fee to the client's card; the booking is marked so the fee can't be charged again), `no_show`, `cancel` (refunds the deposit), `book` (for a client, any time; `request_card` emails a card link), `card_link`, `waitlist`, `waitlist_remove` |
+| Appointments | `studio-book` | `list`, `quote`, `checkout` (`card` on file, `cash`, `link` for a pay link they open on their phone, `other`; products, discount, points; `tip_cents` is still accepted and optional, but no screen sends one since Dec 1 2026), `fee` (a late cancellation is charged by itself when the client cancels; this charges it by hand if that failed or `AUTO_LATE_FEE=off`; a no-show is 50% of the service, with a deposit already kept counting toward it), `waive_fee` (refunds a fee to the client's card; the booking is marked so the fee can't be charged again), `no_show`, `cancel` (refunds the deposit), `book` (for a client, any time; `request_card` emails a card link), `card_link`, `waitlist`, `waitlist_remove` |
 | Clients | `studio` | `import_clients` (the GlossGenius client CSV, in chunks of 500), `invite` (one email to each imported client who hasn't booked here: 100 Glow Points on their first booking; `dry: true` counts), `contacts`, `contact_note` |
 | Hours, extra Mondays | `studio` | `hours_set`, `extra_mondays_set` (both in `site_settings`, which the website reads) |
 | Reviews | `reviews` → `submit`; `studio` → `reviews`, `review_reply`, `review_hide` | Verified clients only (a completed visit or paid order, proven by sign-in or booking link); any honest review earns a one-time 10% (reward `review`), disclosed on the review. Public list: `public_reviews` view. Google reviews are asked for in `client-reminders`, never rewarded. |
@@ -133,7 +133,7 @@ site's address (that browser only); the dashboard follows the same switch.
 8. **Test in Stripe's test mode first** (card 4242 4242 4242 4242): a guest
    booking with a deposit, one with no deposit, moving and cancelling from
    the email link, a membership join and its first facial, a checkout with a
-   tip, a pay link, a cancellation / rescheduling fee. GO-LIVE.md has the full list.
+   pay link, a cancellation / rescheduling fee. GO-LIVE.md has the full list.
 
 ## Gift certificates
 
@@ -338,7 +338,7 @@ supabase secrets set SITE_URL=https://her-domain STRIPE_TAX=on   # STRIPE_TAX on
 
 Dashboard → Clients: **Check out** on a client, or **New sale** at the top for
 someone not in the list yet (js/studio-sale.js). She adds what they're taking
-from the shelf, any treatment done on the spot, a discount and a tip, and how
+from the shelf, any treatment done on the spot, a discount, and how
 they paid: their card on file (charged now), cash, a pay link (Stripe's page
 on their phone), or other. `functions/studio` → `sale` (`_shared/sales.ts`)
 writes it as an order with `source: 'studio'` and runs the same finish as a
@@ -667,7 +667,7 @@ with photos adds the images once.
 
 The ledger is `rewards_ledger`, keyed by email (`_shared/points.ts`, the
 same rules as `js/rewards.js`): 1 point per $1 paid (deposits, the rest of
-the visit at checkout, shop orders, gift certificates; never the tip),
+the visit at checkout, shop orders, gift certificates; never a tip),
 double on a Wednesday or a Wax Wednesday booking, +100 on a client's first
 booking on the website (not when Evelyn books it for them), +50 once a year
 in their birthday month, and +25 when a **non-member's** next visit is

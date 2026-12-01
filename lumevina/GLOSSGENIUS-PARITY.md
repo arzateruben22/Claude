@@ -51,7 +51,7 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 | GlossGenius | Website | Notes |
 |---|---|---|
 | Checkout at the visit | ✅ v3 | Appointments → Check out: services, products from her shelf, discount, Glow Points; pay by the card on file, cash, or a pay link on the client's phone (Apple Pay, Google Pay, pay over time). No card reader. |
-| Tips | ✅ v3 | 15 / 20 / 25% or her own amount, at checkout. |
+| Tips | Off, by choice | Dec 1 2026: no tip is asked for at checkout (the server still accepts one if it is ever wanted again). |
 | Same-day / instant payouts | 🟡 | Stripe pays out on its schedule; instant payouts are a Stripe setting. |
 | Buy now, pay later (Affirm, Afterpay, Klarna) | ✅ | Stripe Checkout, for the shop, gift certificates, her pay link for a sale and the visit link (switched on in Stripe; `PAY_LATER=off` hides it). The booking deposit and memberships stay card-only: these methods can't keep a card for the cancellation / rescheduling fee. |
 | Gift cards | ✅ more on the website | Any amount, balances that carry over, used at checkout. |
