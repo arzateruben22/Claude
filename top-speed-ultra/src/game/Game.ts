@@ -2258,6 +2258,8 @@ export class Game {
     const dark = 1 - e.daylight, gloom = Math.max(dark, e.visibility < 0.3 ? 0.6 : 0, e.wet > 0.5 ? 0.5 : 0);
     // a ramp, not a switch: the beams stay off through sunset, come up faintly through dusk and reach full at night
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
+    // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
+    this.roads.setNight(dark); this.traffic.setNight(dark);
     const lamp = P.mats.lampHead() as THREE.MeshStandardMaterial;
     lamp.emissive.setRGB(1, 0.86, 0.62); lamp.emissiveIntensity = dark > 0.4 ? 3.2 * dark : 0.05;
     if (!this.attract) this.audio.setRain(e.wet > 0.5 && e.visibility > 0.3 ? e.wet : 0);

@@ -40,7 +40,7 @@ const PRESETS: Record<Exclude<TimeOfDay, 'live'>, { alt: number; az: number }> =
 const TEMP_HOUR: Record<Exclude<TimeOfDay, 'live'>, number> = { sunrise: 6.5, day: 12.5, sunset: 19.5, night: 23 };
 const TEMP_WX: Record<Sky5, number> = { clear: 0, cloudy: -3, rain: -8, fog: -6, mist: -4 };
 const WX: Record<Sky5,{ turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: number; wet: number; grip: number }> = {
-  clear:  { turb: 1.3, sun: 1,    sky: 1,    cloud: 0.55, cloudDark: 0,    fogNear: 220, fogFar: 1,    haze: 0xa9bfd6, wet: 0, grip: 1 },
+  clear:  { turb: 1.3, sun: 1,    sky: 1,    cloud: 0.78, cloudDark: 0,    fogNear: 220, fogFar: 1,    haze: 0xa9bfd6, wet: 0, grip: 1 },
   cloudy: { turb: 5,   sun: 0.42, sky: 0.72, cloud: 1,    cloudDark: 0.5,  fogNear: 180, fogFar: 0.9,  haze: 0x9ea6b0, wet: 0, grip: 1 },
   rain:   { turb: 9,   sun: 0.2,  sky: 0.5,  cloud: 1,    cloudDark: 0.65, fogNear: 50,  fogFar: 0.55, haze: 0x7f8891, wet: 1, grip: 0.8 },
   fog:    { turb: 10,  sun: 0.3,  sky: 0.62, cloud: 0.7,  cloudDark: 0.3,  fogNear: 12,  fogFar: 0.14, haze: 0xb2b7bc, wet: 0.35, grip: 0.95 },
@@ -114,9 +114,22 @@ export class Environment {
     scene.fog = new THREE.Fog(HAZE.clone(), 220, 2000);
     scene.background = HAZE.clone();
 
-    const cg = new THREE.SphereGeometry(5200, 48, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
-    const ct = T.clouds(); ct.repeat.set(3, 1);
-    this.clouds = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide, opacity: 0.9, color: 0xffffff }));
+    // (freeway pass 1: the deck is a level layer of cloud in perspective. Each vertex takes the uv of the point where
+    // the eye's ray through it meets a flat plane overhead, so the field closes up into flat rows toward the horizon;
+    // its alpha fades the last few degrees into the haze. The eye sits CLOUD_DROP below the dome's centre and the dome
+    // is CLOUD_FLAT high on a clear day: both as update() and apply() set them.)
+    const cg = new THREE.SphereGeometry(5200, 64, 28, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    {
+      const cp = cg.getAttribute('position'), cuv = cg.getAttribute('uv'), cc = new Float32Array(cp.count * 4);
+      for (let i = 0; i < cp.count; i++) {
+        const x = cp.getX(i), z = cp.getZ(i), y = Math.max(40, cp.getY(i) * CLOUD_FLAT + 5200 * CLOUD_DROP);
+        cuv.setXY(i, 0.5 + 0.4 * x / y, 0.5 + 0.4 * z / y);
+        cc[i * 4] = cc[i * 4 + 1] = cc[i * 4 + 2] = 1; cc[i * 4 + 3] = smoothstep(0.085, 0.2, y / Math.hypot(x, z));
+      }
+      cg.setAttribute('color', new THREE.BufferAttribute(cc, 4));
+    }
+    const ct = T.cloudField();
+    this.clouds = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: ct, vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide, opacity: 0.9, color: 0xffffff }));
     this.clouds.renderOrder = -2;
     scene.add(this.clouds);
 
@@ -138,20 +151,23 @@ export class Environment {
     this.flareRay.far = 400;
 
     // distant mountains: a ring of hazy ridges that travels with you (the real ones nearby come from the terrain)
-    const n = 256, pos: number[] = [], idx: number[] = [];
+    const n = 256, pos: number[] = [], idx: number[] = [], col: number[] = [];
     this.ridge = new Float32Array(n + 1);
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2, h = 180 + 520 * fbm2(Math.cos(a) * 3 + 10, Math.sin(a) * 3, 5, 3) ** 1.6 * 2.2;
       const R = 4200;
       this.ridge[i] = h;
       pos.push(Math.cos(a) * R, -60, Math.sin(a) * R, Math.cos(a) * R, h, Math.sin(a) * R);
+      // (freeway pass 1: the haze thickest at the range's foot and thinning up it: the foot the haze's own colour, the
+      // crest a shade darker and bluer, where it was one flat tone cut out against the sky)
+      col.push(1.06, 1.06, 1.05, 0.74, 0.79, 0.9);
       if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     }
     const mg = new THREE.BufferGeometry();
-    mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); mg.setIndex(idx);
+    mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); mg.setIndex(idx);
     // it writes depth, so the clouds (drawn later, being transparent) stop showing through the ridges; the stars
     // are drawn just before it (see below) and it paints over them
-    this.mountains = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0xa3abb6, fog: false, side: THREE.DoubleSide, depthWrite: true }));
+    this.mountains = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0xa3abb6, vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: true }));
     this.mountains.renderOrder = -1;
     scene.add(this.mountains);
 
@@ -285,7 +301,12 @@ export class Environment {
     const gain = 0.36 * (0.03 + 0.97 * day) * c.sky;
     // the visible sky goes grey rather than white under cloud (the reference's overcast is a mid grey with a bright
     // horizon), so the deck's undersides can stay a light grey and still read against it
-    (this.sky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 - 0.18 * overcast);
+    // (freeway pass 1: on a clear day the visible sky a deeper blue: a fifth darker, so the tone map leaves it its
+    // colour instead of washing it to a pale grey, and that colour lifted by a third. Under cloud, at dusk and at night
+    // it is as it was; the sky that lights the scene is untouched, so nothing on the ground changes with it.)
+    const blue = day * (1 - overcast) * smoothstep(0.12, 0.45, c.alt);
+    (this.sky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 - 0.18 * overcast) * (1 - 0.2 * blue);
+    (this.sky.material as THREE.ShaderMaterial).uniforms.skySat.value = 1 + 0.38 * blue;
     // the sky that lights the scene (the environment map) is bright and even under cloud, so it isn't dimmed with
     // the visible sky: the cabin's dark plastics and the paint are lit mostly by its reflection and would go black
     (this.envSky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 + 0.6 * overcast);
@@ -309,9 +330,12 @@ export class Environment {
     // rim fades out through the texture's own edge and the world draws over the dome, so nothing shows at the join.
     const cm = this.clouds.material as THREE.MeshBasicMaterial;
     cm.opacity = c.cloud * lerp(0.25, 1, day);
-    cm.color.setRGB(1, 1, 1).multiplyScalar(lerp(0.15, 1 - c.cloudDark * lerp(0.6, 0.9, overcast), day));
-    this.clouds.scale.y = this.clouds.scale.x * lerp(1, 0.4, overcast);
-    (this.mountains.material as THREE.MeshBasicMaterial).color.copy(c.haze).lerp(new THREE.Color(0x5d6470), 0.25 * day);
+    // (freeway pass 1: with the sun low on a clear evening the deck takes its light: peach, not grey)
+    const warm = low * day * (1 - overcast);
+    cm.color.setRGB(1, lerp(1, 0.8, warm), lerp(1, 0.64, warm)).multiplyScalar(lerp(0.15, 1 - c.cloudDark * lerp(0.6, 0.9, overcast), day));
+    // (freeway pass 1: fair-weather cloud sits a little lower too, in view from the seat and the chase camera, not only overhead)
+    this.clouds.scale.y = this.clouds.scale.x * lerp(CLOUD_FLAT, 0.4, overcast);
+    (this.mountains.material as THREE.MeshBasicMaterial).color.copy(c.haze).lerp(MOUNTAIN, 0.14 * day);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
     // 6°); cloud and haze take them away. Hidden outright by day, so they cost no draw call
@@ -418,7 +442,7 @@ export class Environment {
     s.target.updateMatrixWorld();
     const cp = camera.position;
     this.sky.position.set(cp.x, 0, cp.z);
-    this.clouds.position.set(cp.x, cp.y - this.farPlane * 0.08, cp.z);
+    this.clouds.position.set(cp.x, cp.y + this.clouds.scale.x * 5200 * CLOUD_DROP, cp.z);
     this.clouds.rotation.y = time * 0.002;
     this.mountains.position.set(cp.x, cp.y - this.farPlane * 0.01, cp.z);
     this.stars.position.copy(cp);
@@ -558,10 +582,14 @@ export class Environment {
   }
 }
 
+const MOUNTAIN = new THREE.Color(0x5d6470);
+// the cloud deck: how high the dome stands on a clear day (of its radius), and how far its centre sits under the eye
+const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;
 // the stock sky is calibrated for a much lower exposure than this scene; scale its output
 function tameSky(sky: Sky, gain: number) {
   const m = sky.material as THREE.ShaderMaterial;
-  m.uniforms.skyGain = { value: gain };
-  m.fragmentShader = 'uniform float skyGain;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( retColor * skyGain, 1.0 );');
+  m.uniforms.skyGain = { value: gain }; m.uniforms.skySat = { value: 1 };
+  // (skySat, freeway pass 1: the visible sky's colour lifted on a clear day; the sky that lights the scene keeps 1)
+  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( retColor * skyGain, 1.0 );');
   m.needsUpdate = true;
 }

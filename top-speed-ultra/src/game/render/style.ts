@@ -112,7 +112,20 @@ diffuseColor.rgb += 0.04 * pow( clamp( 1.0 - diffuseColor.rgb, 0.0, 1.0 ), vec3(
 // it (a joint, a mortar line, a crack): those stay, so a slab road keeps its lane joints and a wall its courses
 const MAP = /* glsl */ `#ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-  #ifdef RETRO_LINES
+  #ifdef RETRO_ROAD
+  {
+    // the travel lanes in two flat tones: the slab, and a shade under it the two wheel paths worn down each lane (the
+    // texture is a lane wide: they lie at 0.28 and 0.72 across it). The paths' edges wander with the slab's own mottle,
+    // read from a coarse level of the map where its grain has averaged out. Joints and cracks stay as thin lines.
+    vec3 rM = pow( uRetroMean, vec3( 1.0 / 2.2 ) );
+    float rD = dot( rM - pow( max( sampledDiffuseColor.rgb, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ), vec3( 0.2126, 0.7152, 0.0722 ) );
+    float rU = fract( vMapUv.x );
+    float rP = exp( - pow( ( rU - 0.28 ) / 0.075, 2.0 ) ) + exp( - pow( ( rU - 0.72 ) / 0.075, 2.0 ) );
+    float rN = dot( pow( max( texture2D( map, vMapUv, 4.0 ).rgb, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ) - rM, vec3( 0.2126, 0.7152, 0.0722 ) );
+    vec3 rB = uRetroMean * ( 1.0 - RETRO_ROAD * step( 0.5, rP - rN * 5.0 ) );
+    sampledDiffuseColor.rgb = mix( rB, uRetroMean * 0.6, 0.7 * smoothstep( RETRO_LINES * 1.5, RETRO_LINES * 2.4, rD ) );
+  }
+  #elif defined( RETRO_LINES )
   {
     vec3 rS = pow( max( sampledDiffuseColor.rgb, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ), rM = pow( uRetroMean, vec3( 1.0 / 2.2 ) );
     float rD = abs( dot( rS - rM, vec3( 0.2126, 0.7152, 0.0722 ) ) );
@@ -380,7 +393,9 @@ export class Stylizer {
       const st = texStats(s.map);
       const cut = m.alphaTest > 0 || (m.transparent && !!st?.alphaVaries);
       const quiet = !cut && !!st && st.std < 0.085;
-      if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
+      // (a road's travel lanes, Roads' userData.retroRoad: two flat tones and its joints: the MAP chunk above)
+      if (!cut && st && m.userData.retroRoad === true && this.o.textures === 'auto') { t.map = s.map; defines.RETRO_ROAD = '0.11'; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st.mean.clone() }; this.counts.flat++; }
+      else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
       else if (this.o.textures === 'auto' && quiet) {
         t.map = s.map; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st!.mean.clone() }; this.counts.flat++;
       } else { t.map = s.map; defines.RETRO_POSTER = ''; this.counts.poster++; }
@@ -505,6 +520,7 @@ const SKY = {
   goldZenith: new THREE.Color(0x4a5fae), goldGlow: new THREE.Color(0xffb468), goldRing: new THREE.Color(0xf8d49a),
   nightZenith: new THREE.Color(0x060b1c), sun: new THREE.Color(0xfff6dc), moon: new THREE.Color(0xdfe6f2),
   grey: new THREE.Color(0x9aa3ad),
+  cloud: new THREE.Color(0xfdfcf6), cloudShade: new THREE.Color(0xb9c6e2), cloudDusk: new THREE.Color(0xc98a8a), cloudNight: new THREE.Color(0x2b3555), farRange: new THREE.Color(0x8f9fc4),
 };
 for (const c of Object.values(SKY)) c.convertSRGBToLinear();
 
@@ -513,23 +529,44 @@ export class RetroSky {
   private u = {
     uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uRing: { value: new THREE.Color() },
-    uGold: { value: 0 }, uDisc: { value: 0.9995 }, uBands: { value: 7 },
+    uGold: { value: 0 }, uDisc: { value: 0.9995 }, uBands: { value: 9 },
+    uCloud: { value: new THREE.Color(1, 1, 1) }, uCloudShade: { value: new THREE.Color(0.8, 0.85, 0.95) }, uFar: { value: new THREE.Color(0.6, 0.66, 0.75) },
+    uCloudK: { value: 0.6 }, uDrift: { value: 0 }, tClouds: { value: null as THREE.Texture | null },
   };
+  private cloudTex: THREE.Texture | null = null;
+  private t0 = (typeof performance !== 'undefined' ? performance.now() : 0);
   constructor() {
     const m = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
       vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */ `
-uniform vec3 uHorizon, uZenith, uHigh, uSunDir, uSun, uGlow, uRing;
-uniform float uGold, uDisc, uBands;
+uniform vec3 uHorizon, uZenith, uHigh, uSunDir, uSun, uGlow, uRing, uCloud, uCloudShade, uFar;
+uniform float uGold, uDisc, uBands, uCloudK, uDrift;
+uniform sampler2D tClouds;
 varying vec3 vDir;
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
   vec3 d = normalize(vDir);
   float h = clamp(d.y, 0.0, 1.0);
-  // flat bands, thin near the horizon and wider overhead
-  float t = pow(h / 0.75, 0.6);
-  float b = clamp(floor(t * uBands) / (uBands - 1.0), 0.0, 1.0);
+  // flat bands, thin near the horizon and wider overhead; each band's upper edge breaks into the next through an
+  // ordered dither (freeway pass 1: on an upright phone the sky is a third of the picture, and four hard arcs of
+  // blue read as a striped dome; dithered, the same bands read as a sky)
+  float t = pow(h / 0.75, 0.6) * uBands;
+  float bi = floor(t) + step(bayer4(gl_FragCoord.xy) + 0.03, smoothstep(0.55, 1.0, fract(t)));
+  float b = clamp(bi / (uBands - 1.0), 0.0, 1.0);
   vec3 c = b < 0.5 ? mix(uHorizon, uHigh, b * 2.0) : mix(uHigh, uZenith, b * 2.0 - 1.0);
+  // fair-weather cumulus in a belt over the horizon, two flat tones (lit tops, shaded bases), drifting slowly
+  float az = atan(d.x, d.z) / 6.2831853;
+  float el = asin(clamp(d.y, -1.0, 1.0));
+  vec2 cuv = vec2(az * 3.0 + uDrift, (el - 0.075) / 0.36);
+  if (cuv.y > 0.0 && cuv.y < 1.0) {
+    vec4 k = texture2D(tClouds, cuv);
+    c = mix(c, k.r > 0.5 ? uCloud : uCloudShade, step(1.0 - uCloudK * 0.999, k.a) * step(0.02, uCloudK));
+  }
+  // a far range behind the near ridge, a shade off the horizon's haze
+  float fr = 0.018 + 0.016 * sin(az * 40.0 + 1.3) + 0.012 * sin(az * 97.0) + 0.006 * sin(az * 211.0 + 2.0);
+  c = mix(c, uFar, step(el, fr) * step(-0.02, el));
   // the ends of the day: warm bands along the horizon toward the sun and two stepped rings round it, each a flat
   // colour that is on or off (half-mixed into the blue, warm light goes pink)
   vec3 sd = normalize(uSunDir);
@@ -544,6 +581,7 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`,
     });
+    this.u.tClouds.value = this.cloudTex = cumulusBelt();
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), m);
     this.mesh.renderOrder = -3; this.mesh.frustumCulled = false; this.mesh.name = 'retro-sky';
     this.mesh.userData.retroSkip = true;
@@ -561,10 +599,39 @@ void main() {
     u.uDisc.value = day > 0.5 ? 0.99965 : 0.99985;
     u.uGlow.value.copy(SKY.goldGlow); u.uRing.value.copy(SKY.goldRing);
     u.uGold.value = gold;
+    // the clouds: white with blue-grey bases by day, lit gold and rose at the ends of the day, slate at night; more of
+    // them (and greyer) under an overcast; the far range between the horizon's haze and the sky above it
+    u.uCloud.value.copy(SKY.cloudNight).lerp(SKY.cloud, day).lerp(SKY.goldRing, gold * 0.75).lerp(SKY.grey, overcast * 0.5);
+    u.uCloudShade.value.copy(SKY.cloudNight).multiplyScalar(0.7).lerp(SKY.cloudShade, day).lerp(SKY.cloudDusk, gold * 0.8).lerp(SKY.grey, overcast * 0.7).lerp(u.uHigh.value, 0.25);
+    u.uCloudK.value = (0.36 + 0.16 * day) + 0.4 * overcast;      // (fewer by night: the small late ones go)
+    u.uDrift.value = (((typeof performance !== 'undefined' ? performance.now() : 0) - this.t0) / 1000) * 0.0016;
+    u.uFar.value.copy(horizon).lerp(u.uHigh.value, 0.5).lerp(SKY.farRange, 0.35 * day);
     const far = (camera as THREE.PerspectiveCamera).far ?? 1000;
     this.mesh.position.copy(camera.position); this.mesh.scale.setScalar(far * 0.9);
   }
-  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
+  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.cloudTex?.dispose(); }
+}
+// The cloud belt's picture: cumulus as a retro game drew them, heaps of discs on a flat base. Red: 1 the lit top, 0
+// the shaded base; alpha: how soon a pixel shows as the sky fills with cloud (255 in every cloud's heart, less toward
+// the small and the late ones). It wraps left to right (three times round the horizon); nearest sampling, hard edges.
+function cumulusBelt(): THREE.Texture {
+  const W = 1024, H = 128, d = new Uint8Array(W * H * 4);
+  let seed = 20261201; const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let k = 0; k < 26; k++) {
+    const cx = r() * W, base = 8 + r() * 62, size = 0.55 + r() * 0.9, when = k < 9 ? 255 : k < 17 ? 170 : 110, n = 5 + Math.floor(r() * 5);
+    for (let j = 0; j < n; j++) {
+      const f = n > 1 ? j / (n - 1) : 0.5, ox = (f - 0.5) * 120 * size + (r() - 0.5) * 10, rad = (9 + 15 * Math.sin(f * Math.PI) + r() * 5) * size, oy = base + rad * 0.55;
+      for (let y = Math.max(0, Math.floor(base)); y < Math.min(H, oy + rad + 1); y++) for (let x = Math.floor(cx + ox - rad * 1.5); x <= cx + ox + rad * 1.5; x++) {
+        const dx = (x - (cx + ox)) / 1.5, dy = y - oy;
+        if (dx * dx + dy * dy > rad * rad) continue;
+        const i = (y * W + (((x % W) + W) % W)) * 4;
+        d[i] = Math.max(d[i], y - base > 5 * size + 2 ? 255 : 0); d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.max(d[i + 3], when);
+      }
+    }
+  }
+  const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
 }
 
 // ------------------------------------------------------------------------------------------------ the pass
@@ -711,8 +778,10 @@ export class RetroStyle {
   private clouds: THREE.Mesh | null = null;
   private cloudCut = 0;
   // the cloud deck with hard edges (its texture's alpha cut at a level), put back as it was on detach
-  private cut() { const m = this.clouds?.material as THREE.Material | undefined; if (!m) return; this.cloudCut = m.alphaTest; m.alphaTest = 0.32; m.needsUpdate = true; }
-  private uncut() { const m = this.clouds?.material as THREE.Material | undefined; if (!m) return; m.alphaTest = this.cloudCut; m.needsUpdate = true; this.clouds = null; }
+  // (freeway pass 1: the Retro sky draws its own cumulus belt, RetroSky; the realistic cloud deck, cut out, hung over
+  // the top of an upright phone's picture as dripping blobs, so it is hidden while this style shows)
+  private cut() { if (!this.clouds) return; this.cloudCut = this.clouds.visible ? 1 : 0; this.clouds.visible = false; }
+  private uncut() { if (!this.clouds) return; this.clouds.visible = this.cloudCut === 1; this.clouds = null; }
 
   constructor(private renderer: THREE.WebGLRenderer, readonly options: RetroOptions = RETRO_DEFAULTS) {
     this.stylizer = new Stylizer(renderer, options);
@@ -759,6 +828,7 @@ export class RetroStyle {
     // what the realistic tiers' sky reflection lends the shade at night (their cabin never goes black): a cool floor
     U.uRetroFloor.value.setRGB(0.16, 0.18, 0.25).multiplyScalar(1 - world.daylight);
     if (world.clouds && world.clouds !== this.clouds) { this.uncut(); this.clouds = world.clouds; this.cut(); }
+    if (this.clouds) this.clouds.visible = false;
     if (world.flare) world.flare.visible = false;     // the world shows it again each frame it wants it
     const fog = scene.fog as THREE.Fog | null;
     acesDisplay(fog ? fog.color : (scene.background as THREE.Color) ?? new THREE.Color(0.5, 0.6, 0.7), this.renderer.toneMappingExposure, this.horizon);

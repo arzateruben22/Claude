@@ -135,18 +135,19 @@ export function pcc(): PBR {
       const grain = tnoise(x * 1.1, y * 1.1, n * 1.1, 42);
       const coarse = tfbm(u * 5, v * 5, 5, 4, 43);
       const mottle = tfbm(u * 2, v * 2, 2, 3, 44);
-      const tine = 0.5 + 0.5 * Math.sin((y / 4.5) * Math.PI * 2);        // grooves about 2 cm apart
       const path = Math.exp(-(((u - 0.28) / 0.08) ** 2)) + Math.exp(-(((u - 0.72) / 0.08) ** 2));
       const oil = Math.exp(-(((u - 0.5) / 0.04) ** 2)) * (0.4 + 0.6 * tfbm(u * 4, v * 8, 4, 3, 45));
       const jy = (((y - u * skew) % n) + n) % n, tj = Math.min(jy, n - jy), lj = Math.min(x, n - x);
       const joint = Math.max(tj < 3 ? 1 : tj < 7 ? 0.35 : 0, lj < 2 ? 1 : lj < 5 ? 0.3 : 0);
-      let lum = 0.58 + (mottle - 0.5) * 0.08 + (coarse - 0.5) * 0.07 + (grain - 0.5) * 0.09 - path * 0.05 - oil * 0.05 - tine * 0.015;
-      lum -= joint * 0.26;
+      // (freeway pass 1: the joints a shade lighter, so the slabs read as slabs and not as a black grid from the chase
+      // camera, and the wheel paths a shade darker: two polished bands down each lane)
+      let lum = 0.58 + (mottle - 0.5) * 0.08 + (coarse - 0.5) * 0.07 + (grain - 0.5) * 0.09 - path * 0.075 - oil * 0.05;   // (no tining in the colour or the relief: 2 cm grooves, 4.5 texels apart, were the road's moire from every camera)
+      lum -= joint * 0.2;
       const i = (y * n + x) * 4;
       d[i] = clamp(lum * 255 * 1.02, 0, 255); d[i + 1] = clamp(lum * 255, 0, 255); d[i + 2] = clamp(lum * 255 * 0.94, 0, 255); d[i + 3] = 255;
       const rough = clamp(0.86 - path * 0.14 - oil * 0.12 + (grain - 0.5) * 0.08 + joint * 0.1, 0.4, 1);
       rd[i] = rd[i + 1] = rd[i + 2] = rough * 255; rd[i + 3] = 255;
-      height[y * n + x] = grain * 0.35 + coarse * 0.25 + tine * 0.25 - joint * 0.8;
+      height[y * n + x] = grain * 0.35 + coarse * 0.25 - joint * 0.8;
     }
     g.putImageData(img, 0, 0); rg.putImageData(rimg, 0, 0);
     // hairline cracks, sized for the 1024 px design like the asphalt's
@@ -162,25 +163,53 @@ export function pcc(): PBR {
   });
 }
 
-// a masonry sound wall: split-face block in running bond, tan, 0.2 m courses of 0.4 m blocks; one tile is 4 m by
-// 4 m with the height along u (the wall strip's u runs up the face) and the road along v
+// a masonry sound wall: split-face block in running bond, tan. One tile is the wall's whole height (u, 4.6 m: 23
+// courses of 0.2 m) by 4.6 m of road (v, 12 blocks). Freeway pass 1: a wall as Caltrans builds them, not a flat tan
+// sheet: a smooth cast pilaster every tile with a shadow line each side, a darker splash course at the foot, a lighter
+// cap course with a shadow under it, and each block its own shade.
+export const WALL_TILE = 4.6;
 export function blockWall(): PBR {
   return once('blockWall', () => {
     const n = 512, [c, g] = mk(n, n), img = g.createImageData(n, n), d = img.data, height = new Float32Array(n * n);
-    const bh = n / 20, bw = n / 10;
+    const bh = n / 23, bw = n / 12;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const course = Math.floor(x / bh), xx = x - course * bh;
       const yo = (y + (course % 2) * (bw / 2)) % n, by = Math.floor(yo / bw), yy = yo - by * bw;
-      const mortar = xx < 2 || yy < 2;
+      const pil = y < n * 0.085, pilEdge = (y >= n * 0.085 && y < n * 0.085 + 3) || y >= n - 3;
+      const mortar = !pil && (xx < 2 || yy < 2);
       const face = tnoise(x * 1.3, y * 1.3, n * 1.3, 51), split = tfbm((x / n) * 10, (y / n) * 10, 10, 4, 52);
       const tint = tfbm((by * 0.37 + course * 0.11) % 1, (course * 0.23) % 1, 1, 1, 53);
-      const lum = mortar ? 0.72 : 0.62 + (tint - 0.5) * 0.14 + (split - 0.5) * 0.14 + (face - 0.5) * 0.1;
+      let lum = pil ? 0.7 + (face - 0.5) * 0.05 : mortar ? 0.72 : 0.62 + (tint - 0.5) * 0.2 + (split - 0.5) * 0.14 + (face - 0.5) * 0.1;
+      if (pilEdge) lum = 0.4;
+      if (course < 2) lum *= 0.84; else if (course === 22) lum = Math.min(0.84, lum * 1.16); else if (course === 21 && xx > bh - 3) lum *= 0.7;
       const i = (y * n + x) * 4;
       d[i] = clamp(lum * 255, 0, 255); d[i + 1] = clamp(lum * 255 * 0.9, 0, 255); d[i + 2] = clamp(lum * 255 * 0.74, 0, 255); d[i + 3] = 255;
-      height[y * n + x] = mortar ? 0 : 0.5 + (split - 0.5) * 0.8 + (face - 0.5) * 0.3;
+      height[y * n + x] = pil ? 0.9 : mortar ? 0 : 0.5 + (split - 0.5) * 0.8 + (face - 0.5) * 0.3;
     }
     g.putImageData(img, 0, 0);
     return { map: tex(c, true), normalMap: normalMap(height, n, n, 2.4) };
+  });
+}
+
+// a Jersey barrier's cast face: u runs up it (0 its foot on the road, 1 its top; the back takes the top's colour),
+// v 4 m along the road. Freeway pass 1: a scuffed, darker foot where tyres and grit reach, a line where the face
+// breaks 33 cm up, rain streaks down from the top, a lighter worn top edge, and a form joint every 4 m.
+export const JERSEY_TILE = 4;
+export function jersey(): PBR {
+  return once('jersey', () => {
+    const n = 256, [c, g] = mk(n, n), img = g.createImageData(n, n), d = img.data, height = new Float32Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = x / n, v = y / n;
+      const f = tfbm(u * 5, v * 5, 5, 4, 61), pores = tnoise(x * 0.9, y * 0.9, n * 0.9, 62), streak = tfbm(v * 24, u * 1.5, 24, 3, 63);
+      const foot = 1 - smoothstep(0.08, 0.16, u), brk = Math.abs(u - 0.4) < 0.012 ? 1 : 0, top = smoothstep(0.9, 0.96, u), jt = Math.min(y, n - y) < 2 ? 1 : 0;
+      let lum = 0.7 + (f - 0.5) * 0.14 - (pores > 0.93 ? 0.08 : 0) - (streak > 0.6 ? (streak - 0.6) * 0.45 * smoothstep(0.15, 0.6, u) : 0) - foot * 0.17 - brk * 0.1 + top * 0.07;
+      lum -= jt * 0.28;
+      const i = (y * n + x) * 4;
+      d[i] = clamp(lum * 255, 0, 255); d[i + 1] = clamp(lum * 250, 0, 255); d[i + 2] = clamp(lum * 240, 0, 255); d[i + 3] = 255;
+      height[y * n + x] = f * 0.6 + pores * 0.4 - jt * 0.8;
+    }
+    g.putImageData(img, 0, 0);
+    return { map: tex(c, true), normalMap: normalMap(height, n, n, 1.4) };
   });
 }
 
@@ -748,6 +777,27 @@ export function clouds(): THREE.Texture {
     }
     g.putImageData(img, 0, 0);
     const t = tex(c, true); t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
+// A field of fair-weather cumulus seen from below, for the realistic looks' cloud deck (freeway pass 1). It tiles both
+// ways and is laid on the deck as a flat layer in perspective (Environment gives the dome the uv of a level plane
+// overhead), so the clouds are big puffs high in the frame and close up into flat rows toward the horizon, as a real
+// cumulus field does. The old sheet was wrapped round the dome by its angles, which drew every cloud out into a streak
+// pointing at the zenith. Alpha is the cloud; its thick middle is a little greyer than its sunlit rim.
+export function cloudField(): THREE.Texture {
+  return once('cloudField', () => {
+    const n = 512, [c, g] = mk(n, n), img = g.createImageData(n, n), d = img.data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const f = tfbm(x / n * 5, y / n * 5, 5, 6, 111), big = tfbm(x / n * 2 + 0.37, y / n * 2 + 0.11, 2, 2, 207);
+      // (the broad noise opens clear lanes of sky between the groups of cloud)
+      const m = f + (big - 0.5) * 0.3;
+      const a = smoothstep(0.515, 0.64, m), thick = smoothstep(0.56, 0.8, m);
+      const i = (y * n + x) * 4, shade = 255 - 40 * thick;
+      d[i] = shade; d[i + 1] = shade + 1; d[i + 2] = Math.min(255, shade + 7); d[i + 3] = a * 255;
+    }
+    g.putImageData(img, 0, 0);
+    return tex(c, true);
   });
 }
 
