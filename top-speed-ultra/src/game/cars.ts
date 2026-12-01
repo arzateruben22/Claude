@@ -50,17 +50,25 @@ export const CARS: CarDef[] = [
       Cf: undefined, Cr: undefined, steerGain: undefined, brakeG: undefined, driveFront: undefined, vector: undefined, ability: undefined } },
 ];
 // The Rossini Scarlatta, the Chad & Chadaline pack's car (owner, 2026-12-01: "the chad package ... has the Scarletta
-// car too"). A paid car is never faster than an earnable one (CLAUDE.md "Never sell power"), so it has NO tune of its
-// own: its machine is the Rossini Corsa's row, read from it here so the two cannot drift apart, in every mode (no
-// `race`, no ability: no Thrust, no Ground Lock). Only what is not performance is its own: the name, the paint and the
-// atmosphere. (Its shell is 6 cm longer at each end and 3 cm wider each side than the box the Corsa collides with; it
-// keeps the Corsa's box too, so nothing about a run differs between the two.) It comes with the pack alone
-// (castPack.ts PACK_CAR): never by miles, cash or Road Points.
+// car too"). Its tune is the owner's second paid-power exception, on the OC Hypercar's own terms
+// (PROJECT_OC_MONETIZATION.md rule 3a; owner, 2026-12-01, asked whether it should get the hypercar's speed in Free
+// Drive or stay at the Corsa's level: "yes get the OC hypercar speed"):
+//   Free Drive   the OC Hypercar's Unleashed machine, read from its row here so the two cannot drift apart (mass,
+//                power, torque, redline, aero, grip, gearing, tyres, steering, brakes, all-wheel drive and vectoring);
+//                NOT its ability: no Thrust, no Ground Lock.
+//   scored play  (Pursuit) its race tune: the Rossini Corsa's row, field for field, so there it is the Corsa.
+// As for the hypercar, Free Drive's distance earnings are capped at the race tune's top speed (earnCapFor) and its
+// Free Drive runs are marked Unleashed and kept on the Unleashed board (hasRaceTune). It keeps the Corsa's collision
+// box in both (its shell is 6 cm longer at each end and 3 cm wider each side than that box). It comes with the pack
+// alone (castPack.ts PACK_CAR): never by miles, cash or Road Points.
 export const SCARLATTA_CRIMSON = { name: 'Scarlatta Crimson', hex: 0x9c0c1a };
 {
-  const corsa = CARS.find((c) => c.id === 'rossini-corsa')!;
-  CARS.push({ ...corsa, id: 'rossini-scarlatta', name: 'Rossini Scarlatta', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
-    blurb: 'The Chad & Chadaline pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Looks only: under the skin it is the Rossini Corsa, the same 819 hp, grip and brakes in every mode.',
+  const corsa = CARS.find((c) => c.id === 'rossini-corsa')!, hyper = CARS.find((c) => c.id === 'oc-hyper')!;
+  /** a car's machine: every number a tune sets (an earnable car carries no chassis fields: undefined, the physics' own) */
+  const machine = (c: CarDef) => ({ mass: c.mass, power: c.power, torque: c.torque, redline: c.redline, CdA: c.CdA, ClA: c.ClA, grip: c.grip, final: c.final,
+    Cf: c.Cf, Cr: c.Cr, steerGain: c.steerGain, brakeG: c.brakeG, driveFront: c.driveFront, vector: c.vector });
+  CARS.push({ ...corsa, ...machine(hyper), race: machine(corsa), id: 'rossini-scarlatta', name: 'Rossini Scarlatta', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
+    blurb: 'The Chad & Chadaline pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive, with the OC Hypercar\'s power and top speed; Pursuit runs its race tune, at the Corsa\'s level.',
     atmosphere: { time: 'night', weather: 'clear' } });
 }
 
@@ -128,6 +136,9 @@ export function garageCars(owner: boolean, owned: string[]) {
 // put a car's numbers into the physics (one car drives at a time)
 // the tune a run uses: the hypercar's race tune in Speed Survival (the scored mode), its Unleashed numbers in Free Drive (and on the
 // menu's attract drive); every other car has one tune
+/** a car with two tunes (a `race` tune for scored play): the OC Hypercar and the Rossini Scarlatta. Their Free Drive
+ *  runs are the Unleashed ones: marked on the HUD, the run card and the boards, their distance earnings capped */
+export const hasRaceTune = (id: string) => !!CARS.find((c) => c.id === id)?.race;
 export function tuneFor(c: CarDef, mode?: string): CarDef { return c.race && mode && mode !== 'free' ? { ...c, ...c.race } : c; }
 export function applyCar(car: CarDef, mode?: string) {
   const c = tuneFor(car, mode);

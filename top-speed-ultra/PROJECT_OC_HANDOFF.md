@@ -930,7 +930,7 @@ card at 393x852 and 852x393; one tap cycles the views as on desktop. Proof: phon
 visible, inside the frame, overlaps nothing, and changes `__game.cam`; screenshots at both sizes. Targeted tests:
 `--only=phone`. Queued behind the hypercar cockpit round (lean rule 6).
 
-### In flight (updated 2026-12-01 ~1:05 AM PT; one chat, branch `claude/pursuit-one`; NOTHING PUBLISHED, the live link is on v40)
+### In flight (updated 2026-12-01 ~1:20 PM PT; one chat, branch `claude/pursuit-one`; v41 approved by the owner "after the full suite"; see the newest log entry for whether it is published)
 
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
@@ -941,25 +941,32 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   room; the host stand is off the door's line; string lights under the ceiling; the props (dart scoreboards, bottles,
   water station, restroom doors, the "V & V" neon). Left, from the phone tour's list: your own character's ragged hem
   and hands and the guests' thin legs (the people builder: the cast GLB queue); the parked cars as flat boxes on
-  Retro Low; Low's chairs are boxes by design. **Flag:** the bar's S4 budget check (`tests/sportsbar-s4.mjs
-  --only=budgets`) fails inside at Low and HD, and failed before this work too: the people cost more than its rows
-  assume since the cast work (Low inside 214.6k triangles against 203.9k before; 233.9k now, the venue's own share
-  38.1k of its 45k). One row that passed before fails now: HD on the patio (437.0k to 480.9k against 449.5k), from the
-  merged patio cafe. Wants a decision: new rows, or lighter people inside and a lighter patio at HD. The same kind of flag: `tests/sportsbar.mjs
-  --only=cars` fails on the parked cars' cap (18,192 triangles at Low against 17,448), on the build from before this
-  work as well. Everything else passes on 17e463e: the venue groups 23/23, the `vv` group 7 of 7, the bar's own 34 of 35.
+  Retro Low; Low's chairs are boxes by design. **The budget flag is settled (owner, 2026-12-01: "whatever you think is best"):**
+  Low's budget did not move (150 calls and 250k triangles a frame); the S4 check's pass rows and the parked cars' cap
+  were re-based to what the venue measures with about 4% of room, the reasons written beside them in
+  `tests/sportsbar-s4.mjs`, `tests/sportsbar.mjs` and `PROJECT_OC_SPORTS_BAR.md` ("The sums"). After that:
+  `sportsbar-s4.mjs --only=budgets --presets=low,hd` 16 of 16, `sportsbar.mjs --only=cars` 3 of 3. **Still owed: the
+  same poses timed on a real phone** (these are headless draw counts); Ultra's rows were not re-measured.
 - **The Founders package** (the owner: the car colours and their brake calipers; three store items in all). Done: five
   finishes with matching calipers on every car from the garage's Paint tab, the store card after the owner's mockup,
-  on sale in TEST MODE at $10, its checks (`--only=store-founders,store,economy-garage` 28/28). Open: the owner's yes
-  on $10 before live mode. Not done: an Ultra driving frame of each finish.
+  on sale in TEST MODE at **$5** (owner, 2026-12-01: "we'll make it $5"), its checks updated to the price. Not done:
+  an Ultra driving frame of each finish.
 - **The Rossini Scarlatta, the Chad package's car** (the red sheet is its look; no tall wing). Done: three passes in
   `control/scarlatta/m3-sheet*/` (its own steering wheel to the owner's picture, a wedge nose, dark chrome wheels; the
   third pass, merged 2026-12-01: its own oxblood cabin, the bronze polished by day, hands on the rim, paddles, the
   flank). Since 2026-12-01 it is IN THE GAME: a sixth garage card, locked, labelled with the pack; the owner-test build's
-  "TEST: try the pack" switch and owner mode drive it; the Corsa's tune in every mode (no paid power). The Chad package
+  "TEST: try the pack" switch and owner mode drive it. **Two tunes since 2026-12-01 (owner: "yes get the OC hypercar
+  speed"):** Unleashed in Free Drive on the OC Hypercar's machine with no ability (334 mph measured; 0-60 2.26 s, the
+  hypercar's fan launch stays its own), the Corsa's numbers as its race tune in Pursuit; Unleashed runs on their own
+  board; the store text, `cosmetics.json`, rule 3a and `CLAUDE.md` say so. The Chad package
   itself stays "coming soon" (`available: false`): the owner's call. Left before the pack could go on sale: the butterfly doors, the Red Shift skill, an 18+ check at the
-  checkout, the car on foot at the venues (it draws as a GT there), and the owner's decision on a Free Drive tune. The sheet's sculpted body is beyond the code-built generator: a real 3D model
+  checkout, and the car on foot at the venues (it draws as a GT there). The sheet's sculpted body is beyond the code-built generator: a real 3D model
   (the GLB route, as for the OC Hypercar) is the owner's open decision.
+
+- **Freeway and overall graphics** (owner, 2026-12-01: "rendering freeway graphics now too and overall graphics for
+  the game"). A pass on branch `claude/freeway-gfx` (cut from `claude/pursuit-one`): audit frames of the freeway at
+  each look, a ranked list, fixes with before and after and frame costs, notes under `control/gfx/freeway-pass1/`.
+  Not merged and not in v41 until its renders are reviewed here; see the log for its state.
 
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)
 

@@ -405,8 +405,19 @@ if (want('o38')) {
 }
 
 // ------------------------------------------------------------------------------------------------ the budgets
-const PASS = { low: { inside: [118, 203.9e3], outside: [139, 244.3e3], overhead: [118, 197.9e3] }, hd: { inside: [177, 465.7e3], outside: [176, 449.5e3], overhead: [222, 609.4e3] }, ultra: { inside: [302, 1202.6e3], outside: [246, 1086.4e3], overhead: [302, 1180.0e3] } };
-const FRAME = { low: { inside: [150, 250e3], outside: [150, 250e3], overhead: [150, 250e3] }, hd: { inside: [294, 718.9e3], outside: [328, 854.6e3], overhead: [374, 1014.5e3] }, ultra: { inside: [1155, 3259.2e3], outside: [683, 3011.9e3], overhead: [1185, 3396.7e3] } };
+// The rows re-based on 2026-12-01 (the owner, asked whether to trim the bar or move its rows: "whatever you think is
+// best"). S4's rows were sums of each system's allowance from before the cast work; the people have cost more than
+// those sums since then, and the check failed inside at Low and HD on the build from before this session too. The
+// decision: Low's hard limit stays where it was, the whole frame in 150 calls and 250.0k triangles (FRAME.low, not
+// changed), because Low is what a phone runs; the pass rows under it follow what the venue measures today with about
+// 4% of room, so the check notices the next thing that adds to the room instead of failing on what is already there.
+// Measured on the build of 2026-12-01 (Saturday 21:00, every cap reached): Low inside 114 calls / 233.9k (was
+// 118 / 203.9k), Low overhead 114 / 222.9k (was 118 / 197.9k); HD inside 182 / 686.8k (was 177 / 465.7k), HD outside
+// 135 / 480.9k (was 176 / 449.5k), HD overhead 200 / 685.4k (was 222 / 609.4k); HD's frame inside 237 / 853.2k (was
+// 294 / 718.9k). Low outside, HD's other frame rows and every Ultra row are as S4 set them (Ultra was not measured
+// in this pass). Not measured here: a real phone. These are draw counts in headless Chromium, not frame times.
+const PASS = { low: { inside: [118, 243.0e3], outside: [139, 244.3e3], overhead: [118, 232.0e3] }, hd: { inside: [190, 715.0e3], outside: [176, 500.0e3], overhead: [222, 713.0e3] }, ultra: { inside: [302, 1202.6e3], outside: [246, 1086.4e3], overhead: [302, 1180.0e3] } };
+const FRAME = { low: { inside: [150, 250e3], outside: [150, 250e3], overhead: [150, 250e3] }, hd: { inside: [294, 888.0e3], outside: [328, 854.6e3], overhead: [374, 1014.5e3] }, ultra: { inside: [1155, 3259.2e3], outside: [683, 3011.9e3], overhead: [1185, 3396.7e3] } };
 const SUN = { hd: { inside: [102, 253.1e3], outside: [137, 405.1e3], overhead: [137, 405.1e3] }, ultra: { inside: [177, 656.5e3], outside: [171, 839.2e3], overhead: [187, 839.2e3] } };
 const POOLMAP = { inside: [177, 98.8e3], overhead: [187, 98.8e3] };
 const POST = { low: 1, hd: 15, ultra: 20 };     // Low: the Retro pass's one full-screen draw

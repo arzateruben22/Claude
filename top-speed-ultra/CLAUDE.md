@@ -39,6 +39,11 @@ here, then read:
   - Sell cosmetics, expansions and support only. The catalog is `src/store/catalog.json`, what each item unlocks is
     `src/store/cosmetics.json`, and the reasons are in `PROJECT_OC_MONETIZATION.md`.
   - Never sell power: no faster-than-earnable cars, and no grip, handling, score, XP or credit boosts.
+    - Two exceptions, both the owner's, both under the two-tune rule (`PROJECT_OC_MONETIZATION.md` rule 3a): the
+      OC Hypercar Founder Edition (2026-10-16) and the Rossini Scarlatta in the Chad & Chadaline Pack (2026-12-01,
+      "yes get the OC hypercar speed"). Each is faster than any earnable car in Free Drive only (no clock, no
+      rivals; Unleashed runs rank on their own board) and runs a race tune at or under the Rossini Corsa in every
+      scored mode. Nothing else sold changes how a car drives.
   - Never sell credits. Credits are earned by driving only.
   - No random paid rewards (no loot boxes), no premium currency, no ads at launch.
   - Everything the game has today stays free.

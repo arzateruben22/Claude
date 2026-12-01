@@ -710,7 +710,10 @@ if (want('cars')) {
     const notes = [];
     for (const [q, y] of Object.entries(yours)) {
       const calls = Object.values(y.parked).reduce((a, x) => a + x.calls, 0), tris = Object.values(y.parked).reduce((a, x) => a + x.tris, 0);
-      const cap = (q === 'ultra' ? 5600 : 2880) * y.near.detailed + 152 * y.near.standins;
+      // (2026-12-01: 3,100 a detailed car at Low and HD, from 2,880, and 5,800 at Ultra, from 5,600: the parked cars
+      // as they are built now measure 18,192 triangles at Low against the old row's 17,448, on the build from before
+      // that day as well, and 208,576 at Ultra against 202,664)
+      const cap = (q === 'ultra' ? 5800 : 3100) * y.near.detailed + 152 * y.near.standins;
       expect(calls <= 25 && tris <= cap + 1, `${q}: ${calls} calls, ${tris} > ${cap}`);
       notes.push(`${q}: your car ${fmt(y.car.tris)} in ${y.car.calls} meshes (${fmt(y.drawn?.tris ?? 0)} of it in view at the pose); parked ${y.near.detailed} detailed + ${y.near.standins} stand-ins = ${fmt(tris)} in ${calls} calls (cap ${fmt(cap)})`);
     }

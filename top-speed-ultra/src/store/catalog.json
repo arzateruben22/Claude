@@ -42,14 +42,14 @@
     "sku": "founders-package",
     "name": "Founders Package",
     "kind": "pack",
-    "price_cents": 1000,
+    "price_cents": 500,
     "currency": "usd",
     "mode": "payment",
     "window": { "until": "FOUNDER_UNTIL" },
     "grants": ["paint-founders-obsidian", "paint-founders-glacier", "paint-founders-afterglow", "paint-founders-evergreen", "paint-founders-solar-flare", "badge-founder-26", "frame-founder-runcard", "roll-founders"],
     "description": "For the people who were here first. The Founders Collection: five finishes for every car, each with matching brake calipers (Obsidian, Glacier, Afterglow, Evergreen, Solar Flare), the Founder '26 badge, the Founders run-card frame and your name on the Founders roll if you want it. Sold until December 31, 2026, then never again. Looks only: it changes nothing about how any car drives or scores. It does not include the OC Hypercar Founder Edition, which is a separate item.",
     "available": true,
-    "caveat": "The owner's update (2026-11-17): the Colour Studio is merged into the Founder Pack, and the store lists the character pack, this Founders package and the OC Hypercar Founder Edition. 2026-11-30: its five finishes and their calipers are built (the owner: 'incorporate this color pack ... with our current color package'), so it is on sale in test mode; nothing is charged until the owner turns live mode on. The price is the Founder Pack's $10, carried over, and the owner's mockup shows $10: the owner has not otherwise set one. It carries the founder window (FOUNDER_UNTIL) because it grants the Founder Pack's badge, frame and roll, which that pack promised are sold until December 31, 2026 and then never again (never_resold). The old Founder Pack (founder-pack-2026) stays in the catalog, unlisted, so its owners keep its items."
+    "caveat": "The owner's update (2026-11-17): the Colour Studio is merged into the Founder Pack, and the store lists the character pack, this Founders package and the OC Hypercar Founder Edition. 2026-11-30: its five finishes and their calipers are built (the owner: 'incorporate this color pack ... with our current color package'), so it is on sale in test mode; nothing is charged until the owner turns live mode on. The price is $5, the owner's (2026-12-01: \"we'll make it $5\"; the mockup and the old Founder Pack were $10). It carries the founder window (FOUNDER_UNTIL) because it grants the Founder Pack's badge, frame and roll, which that pack promised are sold until December 31, 2026 and then never again (never_resold). The old Founder Pack (founder-pack-2026) stays in the catalog, unlisted, so its owners keep its items."
   },
   {
     "sku": "paint-pack-coast",
@@ -278,7 +278,7 @@
     "mode": "payment",
     "min_age": 18,
     "grants": ["cast-pack-duo-characters", "cast-pack-duo-scarlatta"],
-    "description": "Two more playable characters, Chad and Chadaline (working names), and the Rossini Scarlatta, sold together. For players 18 and over. Looks only: every character drives the same, and the six characters in the game today stay free.",
+    "description": "Two more playable characters, Chad and Chadaline (working names), and the Rossini Scarlatta, sold together. For players 18 and over. The characters are looks only: every character drives the same, and the six characters in the game today stay free. The Scarlatta is faster than any car you can earn in Free Drive only (no clock, no rivals; its Unleashed runs rank on their own board), and in Pursuit it runs a race tune level with the Rossini Corsa.",
     "available": false,
     "unavailable_reason": "Coming soon. Not on sale yet. The Rossini Scarlatta is in the garage to see, locked, while it is finished."
   },

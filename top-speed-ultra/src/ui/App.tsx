@@ -547,7 +547,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the menu (World Map, Lifestyle, the Store, Feedback, the driver) is in the overflow beside Settings; Garage, Bests and
   // Profile (which holds the story's messages) are the top bar's (a tab bar on a phone).
   const hero = HERO[tile];
-  const onUnleashed = car.id === 'oc-hyper' && mode === 'free';
+  const onUnleashed = !!car.race && mode === 'free';   // (the OC Hypercar and the Rossini Scarlatta: cars.ts hasRaceTune)
   const brd = onUnleashed ? 'unleashed' : 'open';
   const dbest = driftBest(brd), pbKind = tile === 'free' ? 'drift' : 'minute';
   const pb = tile === 'free' ? dbest : bestOf(brd, tile);
@@ -1027,7 +1027,7 @@ function Chevron({ left = false }: { left?: boolean }) {
   return <i className="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d={left ? 'M7 1L1 7l6 6' : 'M1 1l6 6-6 6'} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></i>;
 }
 
-function Board({ runs, mode, highlight }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string }[]; mode: Mode; highlight: number }) {
+function Board({ runs, mode, highlight }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string }[]; mode: Mode; highlight: number }) {
   return (
     <div className="board">
       <p className="eyebrow">Local leaderboard · this device only</p>
@@ -1035,7 +1035,7 @@ function Board({ runs, mode, highlight }: { runs: { score: number; distance: num
         <ol>{runs.slice(0, 5).map((r, i) => (
           <li key={r.when + ':' + i} className={i + 1 === highlight ? 'me' : ''}>
             <b>{r.score.toLocaleString()}</b>
-            <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · OC Hypercar Unleashed</em> : ''}</span>
+            <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · {r.car ?? 'OC Hypercar'} Unleashed</em> : ''}</span>
             <time>{new Date(r.when).toLocaleDateString()}</time>
           </li>
         ))}</ol>

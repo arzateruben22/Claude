@@ -11116,3 +11116,78 @@ Ground Lock; the seat view builds its own wheel and cabin with the hands on its 
 (0-60 3.2417 s, 0-100 5.6583 s, 229.211 mph, Free Drive and Pursuit); no page errors. The Founders checks pass
 beside it on the same build.
 
+## 2026-12-01 ~12:22 PM PT: the owner's four answers: $5, the Scarlatta's Free Drive tune, the bar's budget rows; v41's suite started
+
+The owner (`owner-refs/DECISIONS.md`): publish as v41 after the full suite ("yes"); the Founders package "we'll make it
+$5"; the Scarlatta "yes get the OC hypercar speed"; the bar's budget rows "whatever you think is best"; and "rendering
+freeway graphics now too and overall graphics for the game" (a separate pass, on `claude/freeway-gfx`, not in v41
+until it is reviewed).
+
+- **The Founders package is $5** (`src/store/catalog.json`, 500 cents; the server catalog synced; `npm run
+  store:check` passes; test mode, nothing charged). The `store-founders` checks expect `Pay $5`.
+- **The Rossini Scarlatta has two tunes** (`src/game/cars.ts`, `machine()` and `hasRaceTune`): Unleashed in Free
+  Drive on the OC Hypercar's Unleashed numbers (mass, power, torque, gearing, aero, grip, brakes), with no ability (no
+  Cold Thrust, Ground Lock or Thrust Hop), and the Rossini Corsa's numbers, field for field, as its race tune in
+  Pursuit. Its Free Drive runs go to the Unleashed board, never the Open one, the HUD and the run card say which tune
+  a run used, and its Free Drive earnings are capped at the race tune's top speed, all as for the hypercar. **Measured
+  alone on the road:** Free Drive 334.276 mph after 40 s flat out (the hypercar 334.303; the Corsa 229.211), 0-60 in
+  2.2583 s and 0-100 in 3.8333 s. The launch is slower than the hypercar's (1.3417 s and 2.6333 s) because the fan
+  launch is the hypercar's own ability and the Scarlatta has none; it is a second quicker than the Corsa (3.2417 s and
+  5.6583 s). Pursuit: identical to the Corsa to the last digit. The garage card reads 2,012 hp, 2.6 s 0-60 (the card's
+  rough formula, the same line the hypercar shows), 336 mph, 1,690 kg.
+- **This is paid power, by the owner's decision,** so the wording changed with it: the pack's store text says the
+  Scarlatta is faster than any car you can earn in Free Drive only and runs a race tune level with the Corsa in
+  Pursuit (it no longer says "looks only" for the car); `cosmetics.json`'s `about` names the second exception;
+  `PROJECT_OC_MONETIZATION.md` rule 3a has the update; `CLAUDE.md`'s "Never sell power" line now names both cars under
+  the two-tune rule. The pack is still "coming soon" (`available: false`).
+- **The bar's budget rows (my call, by the owner's answer):** Low's budget does not move (150 calls and 250k triangles
+  a frame, what a phone runs). The check's pass rows now follow what the venue measures with about 4% of room, and the
+  reasons are written beside them in `tests/sportsbar-s4.mjs` and in `PROJECT_OC_SPORTS_BAR.md` ("The sums"). Measured
+  first with wide rows so every pose reported: Low inside 114 calls / 233.9k, Low overhead 114 / 222.9k, Low outside
+  100 / 198.7k; HD inside 182 / 686.8k (frame 237 / 853.2k), HD outside 135 / 480.9k, HD overhead 200 / 685.4k. The
+  parked cars' cap went from 2,880 to 3,100 triangles a detailed car at Low and HD. Ultra's rows were not measured or
+  changed. **Not measured: a real phone.** These are draw counts in headless Chromium.
+- **Checks so far, on a frozen build of this work:** `--only=scarlatta,store-founders` 15/16, the one failure my own
+  new check, which asked for the hypercar's launch as well as its top speed; rewritten to what is true (the hypercar's
+  top speed within 1% on the same grip, a launch between the Corsa's and the hypercar's) and rerun: 3/3. `tsc` clean
+  on both configs; the build has one owner-test mark.
+- **Running now:** the full suite on the frozen v41 candidate (commit e9c493c plus this log), and the bar's budget and
+  parked-car checks against the new rows. Results in the next entry. Nothing is published yet.
+
+## 2026-12-01 ~1:55 PM PT: the menu on a desktop window was cut off (the owner's screenshot); fixed; a private v41 preview link
+
+The owner opened the live link (v40) in a desktop browser and sent a screenshot
+(`owner-refs/images/menu-desktop-2026-12-01/`): "doesnt look like everything is being displayed and also wheres the
+chad car".
+
+- **Reproduced** on the v41 build at 1530 x 838 with Pursuit picked: START RUN spanned y 752 to 936 in an 838 px
+  window, the start line, the personal best, Founders' Road and the map credit were under the bottom edge, and nothing
+  scrolled (the home sheet was `overflow: hidden` at a fixed height). Free Drive only just fitted (START RUN ended at
+  825). The page was 985 px of content: the headline at 9% of the height on three lines (204 px), a tile row of
+  172 px, and a START RUN row stretched to 184 px by the Founders' Road card beside it.
+- **Fix** (`src/ui/styles.css`, desktop widths only; the phone layout is untouched): the home sheet scrolls when it has
+  to, as the phone's does, and under 900 px of height the page tightens in steps: the headline follows the height and
+  the brief goes; under 800 the line under the tiles; under 690 the sub line and the chips. The Founders' Road card
+  drops its two lines of small print under 900 (its numbers, bar and Goals button stay). The map credit is never
+  hidden here; on a short window it is a scroll away.
+- **Measured after** (both modes): START RUN fully in the first view at 1530 x 838 (y 666 to 789), 1530 x 790 (618 to
+  741), 1366 x 650 (471 to 610), 1280 x 720 (565 to 719) and 1920 x 1000 (767 to 951, the layout as it was). No page
+  errors. Screenshots sent to the owner: before, after, and the garage with the Scarlatta's card.
+- **"Where's the chad car":** it is in v41, the sixth card in the Garage (Change car), and the live link was still
+  v40. The owner had approved v41 for after the full suite, which was still running, so the live link was not touched.
+  Instead a **private preview** of the current build went to its own link,
+  https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw (title "OC Ultra v41 preview"), so the owner can try it now.
+- **Noticed while publishing:** the artifact viewer warned that a page cannot hand the viewer a file through a plain
+  download link, so the game's save-a-file buttons (the run card's image save, for one) do nothing inside the viewer.
+  Not new and not fixed here.
+- **Also from the owner:** "okay just keep rednedering grahpic for everything" and "keep rendering the npcs as well
+  too". The freeway pass is rendering its before-and-after pairs on `claude/freeway-gfx`; a second pass on the people
+  (the bar's guests and staff, the cast on foot) is queued behind it on the same branch.
+- **An Unleashed board row now names its car** (`records.ts`, `Game.ts`, `App.tsx`): the full suite caught that my
+  change had dropped "OC Hypercar" from the row; a Scarlatta run reads "Rossini Scarlatta Unleashed", and a run filed
+  before today, which has no name, reads as the hypercar's.
+- **The full suite on the first v41 candidate, so far** (it shares the machine with the graphics renders, so it is
+  slow): see the next entry for the result. Two Pursuit checks were out of date (the result card says "Pursuit" since
+  Pursuit became one run; the check asked for "Pursuit · Medium" and its failure left the result card up, which failed
+  the check after it); both fail the same way on the build from the start of this session. The first is updated.
+

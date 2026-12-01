@@ -72,6 +72,18 @@ limits or lighten the crowd and the HD patio? The owner:
 - New ask: "And also rendering freeway graphics now too and overall graphics for the game": the freeway's look and the
   game's graphics overall, in work from now.
 
+## Afternoon messages (2026-12-01 ~12:30 to 1:50 PM PT)
+- "Switching to opus now": the owner changed the chat's model; the work goes on in this chat.
+- "okay just keep rednedering grahpic for everything": keep the graphics work going across the game.
+- "and give me the latest link": the link is the one live link (it was still on v40; v41 waits for the full suite).
+- With a desktop screenshot of the live link (`images/menu-desktop-2026-12-01/live-v40-desktop-menu-cut-off.webp`, the
+  menu with Pursuit picked, cut off under the mode tiles): "doesnt look like everything is being displayed and also
+  wheres the chad car". Two things: on a desktop window the menu's lower part (START RUN, the start line, Founders'
+  Road) was under the bottom edge and the page did not scroll; and the Scarlatta is in v41, which was not yet
+  published.
+- "and keep rendering the npcs as well too": the people (the bar's guests and staff, the cast) are part of the
+  graphics work.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

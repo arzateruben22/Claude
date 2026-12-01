@@ -8,6 +8,8 @@ import { MODES } from '../game/settings';
 import { OC_LOGO_480 } from './Mark';
 import { has } from '../store/entitlements';
 import { FOUNDER_CAR, plaqueNumber } from '../game/founder';
+import { carById } from '../game/cars';
+const carName = (id: string) => carById(id).name;
 
 const W = 1080, H = 1350;                 // 4:5, the portrait size feeds like
 const FONT = '"Saira Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
@@ -84,6 +86,14 @@ function hyperBadge(g: CanvasRenderingContext2D, x: number, y: number, tune: str
   g.restore();
 }
 
+function tuneLine(g: CanvasRenderingContext2D, x: number, y: number, car: string, tune: string) {
+  const sp = (t: string) => t.toUpperCase().split('').join(String.fromCharCode(8202));
+  g.save(); g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#f3f1ec'; g.font = `700 30px ${FONT}`; g.fillText(sp(carName(car)), x, y + 26);
+  g.fillStyle = '#e0a15a'; g.font = `600 24px ${FONT}`; g.fillText(sp(tune), x, y + 62);
+  g.restore();
+}
+
 export function drawRunCard(r: Result, name: string, logo: HTMLImageElement | null = null): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
@@ -145,6 +155,9 @@ export function drawRunCard(r: Result, name: string, logo: HTMLImageElement | nu
   if (r.road) shield(g, r.road, pad, y, 92);
   // a run in the OC Hypercar: its name, the Founder Edition badge with the plaque's number, and its tune, on the right
   if (r.car === FOUNDER_CAR && r.edition !== 'standard') hyperBadge(g, W - pad, y, r.tune);
+  // any other car with two tunes (the Rossini Scarlatta): its name and the tune the run used, so an Unleashed run is
+  // marked on the card as rule 3a asks
+  else if (r.tune && r.car && r.car !== FOUNDER_CAR) tuneLine(g, W - pad, y, r.car, r.tune);   // (the earned OC Hypercar's card is as it was)
   y += 92;
   // the big number
   const big = r.mode === 'free' ? (r.distance / MI).toFixed(2) : Math.round(r.score).toLocaleString();
