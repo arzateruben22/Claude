@@ -11116,7 +11116,7 @@ Ground Lock; the seat view builds its own wheel and cabin with the hands on its 
 (0-60 3.2417 s, 0-100 5.6583 s, 229.211 mph, Free Drive and Pursuit); no page errors. The Founders checks pass
 beside it on the same build.
 
-## 2026-12-01 ~12:55 PM PT: the owner's four answers: $5, the Scarlatta's Free Drive tune, the bar's budget rows; v41's suite started
+## 2026-12-01 ~12:22 PM PT: the owner's four answers: $5, the Scarlatta's Free Drive tune, the bar's budget rows; v41's suite started
 
 The owner (`owner-refs/DECISIONS.md`): publish as v41 after the full suite ("yes"); the Founders package "we'll make it
 $5"; the Scarlatta "yes get the OC hypercar speed"; the bar's budget rows "whatever you think is best"; and "rendering
