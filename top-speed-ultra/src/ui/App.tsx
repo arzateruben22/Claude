@@ -201,9 +201,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   const toast = useCallback((text: string, kind = 'info') => {
     const id = ++toastId.current;
-    setToasts((t) => [...t.slice(-2), { id, text, kind }]);
+    setToasts((t) => [...t.slice(-1), { id, text, kind }]);
     // (a long one, the venues' arrival and drive-off, stays long enough to read)
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4500 : 1800);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
 
   const update = (patch: Partial<Settings>) => {

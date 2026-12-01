@@ -2394,7 +2394,7 @@ export class Game {
     if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(`Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
     const cops = this.traffic.cops;
     P.spawnT -= dt;
-    if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 120 + Math.random() * 60) ? 5 : 1;
+    if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 45 + Math.random() * 25) ? 5 : 1;
     // (a unit on your road and level: one on the other carriageway or a deck above or below is not on you)
     let near = 1e9;
     for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));

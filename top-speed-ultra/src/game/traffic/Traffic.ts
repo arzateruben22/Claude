@@ -256,9 +256,9 @@ export class Traffic {
           if (c.ramT !== undefined) c.ramT -= dt;
           if ((c.ram ?? 0) > 0) c.ram! -= dt;
           const T = this.cop, back = playerHere ? player.s - c.s : -1;
-          v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, T.top);
+          v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
         }
-        const aMax = A * (c.cop ? 2.6 : c.bold ? IDM.boldAccel : 1);
+        const aMax = A * (c.cop ? 5 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
         // at the last moment, while it pulls aside or goes round)
         // (a patrol car tails you close, about a car and a half back at 30 m/s, so the chase camera shows it on your bumper)
