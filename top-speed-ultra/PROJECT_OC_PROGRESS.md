@@ -11030,7 +11030,7 @@ on the build from before this session (098d639) and on tonight's newest (17e463e
   free and cinematic cameras (standard Low look): the car is copper in every view, `car.config` paint #c4561c and
   caliper #0a0a0c; 0 page errors.
 
-## 2026-12-01 ~1:45 AM PT: the Rossini Scarlatta, third pass merged: its own cabin, the bronze by day, hands on the rim, paddles, the flank (branch claude/pursuit-one, not published)
+## 2026-12-01 ~1:42 AM PT: the Rossini Scarlatta, third pass merged: its own cabin, the bronze by day, hands on the rim, paddles, the flank (branch claude/pursuit-one, not published)
 
 Merged from `claude/scarlatta-sheet` (d81e3f8); notes and renders in `control/scarlatta/m3-sheet-p3/`. Asked for after
 the owner's "keep rendering": what let the second pass's wheel down was everything round it.
@@ -11057,4 +11057,19 @@ the owner's "keep rendering": what let the second pass's wheel down was everythi
   or the pack lock and has no tune; `PlayerCar.buildHands` must pass `scarlattaGrip()` and `setCabinLight` must call
   `scarlattaCabinLight(day)`; inside, the game still treats it as a hypercar (Thrust, Ground Lock, the cluster's
   name); the butterfly doors and the Red Shift skill are not built.
+
+## 2026-12-01 ~2:20 AM PT: the Scarlatta's third pass against the existing cars' seat and render checks (the shared hands file)
+
+On the build with the third pass merged (aa0339d), frozen:
+- `npm test -- --only=boot,cast-seat,cast-seat-phone,render`: **47/47**.
+- `npm test -- --only=phone '--check=wheel|arm|hand|seat'`: 12 passed, **3 failed**:
+  - "new HUD top bar ...": `page.waitForFunction: Timeout 60000ms exceeded`.
+  - "sleeves from the seat on a phone ...": the right sleeve at full lock, luminance spread 24 and detail 2.13.
+  - "THRUST in the seat view at 390 x 844 ...": `TypeError: Cannot read properties of undefined (reading 'shown')`.
+- **The same run on the build from before any of tonight's car work** (the fix 1 build, a38ba62): 12 passed, the same
+  3 failed, with the same two errors and the sleeves check failing too (right sleeve at full lock: spread 29, detail
+  2.46; straight: detail 2.56). So the three are older than this session's car work. Whether the top-bar and THRUST
+  checks fail only under the `--check` filter (it skips earlier checks they may lean on) was not established; the
+  sleeves numbers are a little lower tonight than on the baseline, and one run each does not say whether that is noise.
+- Not run: the whole phone group unfiltered.
 
