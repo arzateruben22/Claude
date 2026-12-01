@@ -11251,7 +11251,7 @@ and as far as the chad car call it somehting similar that starts with an r". A c
 and NPC passes on `claude/freeway-gfx`. The names were asked back before changing any: what "a different name" covers
 and which R name.
 
-## 2026-12-01 ~3:25 PM PT: freeway graphics pass 1 handed over; pass 2 started on Opus; the work now on Opus
+## 2026-12-01 ~3:15 PM PT: freeway graphics pass 1 handed over; pass 2 started on Opus; the work now on Opus
 
 - **Freeway pass 1** (branch `claude/freeway-gfx`, pushed: `847a183` the changes, `b91cd04` the bridge shade, `cfe2be3`
   notes and frames, `claude/pursuit-one` merged in twice with no conflicts). Notes, the ranked audit and every pair
