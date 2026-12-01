@@ -944,7 +944,8 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   Retro Low; Low's chairs are boxes by design. **Flag:** the bar's S4 budget check (`tests/sportsbar-s4.mjs
   --only=budgets`) fails inside at Low and HD, and failed before this work too: the people cost more than its rows
   assume since the cast work (Low inside 214.6k triangles against 203.9k before; 233.9k now, the venue's own share
-  38.1k of its 45k). Wants a decision: new rows, or lighter people inside.
+  38.1k of its 45k). One row that passed before fails now: HD on the patio (437.0k to 480.9k against 449.5k), from the
+  merged patio cafe. Wants a decision: new rows, or lighter people inside and a lighter patio at HD.
 - **The Founders package** (the owner: the car colours and their brake calipers; three store items in all). Done: five
   finishes with matching calipers on every car from the garage's Paint tab, the store card after the owner's mockup,
   on sale in TEST MODE at $10, its checks (`--only=store-founders,store,economy-garage` 28/28). Open: the owner's yes

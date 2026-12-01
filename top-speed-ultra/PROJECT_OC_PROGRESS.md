@@ -10990,10 +10990,16 @@ on the build from before this session (098d639) and on tonight's newest (17e463e
 | Low, tv-east (inside) | 118 / 203.9k | 115 / 214.1k, over | 114 / 220.7k, over |
 | Low, overhead | 118 / 197.9k | 113 / 206.4k, over | 114 / 222.7k, over |
 | Low, stall and patio (outside) | 139 / 244.3k | pass (203.3k, 168.8k) | pass |
+| HD, door (inside) | 177 / 465.7k | 147 / 480.6k, over | 151 / 543.5k, over |
 | HD, tv-east (inside) | 177 / 465.7k | 175 / 647.4k, over | 182 / 686.8k, over |
-| HD, stall (outside) | 176 / 449.5k | 158 / 548.2k, over | pass (329.8k) |
+| HD, overhead | 222 / 609.4k | 198 / 639.0k, over | 201 / 677.4k, over |
+| HD, stall (outside) | 176 / 449.5k | 158 / 548.2k, over | pass (123 / 329.8k) |
+| **HD, patio (outside)** | 176 / 449.5k | **pass (131 / 437.0k)** | **135 / 480.9k, over** |
 
-- **It was over before tonight.** The rows were summed when the people cost less; since the cast work a packed night's
+- **One row that passed before tonight fails now: HD on the patio** (437.0k to 480.9k against 449.5k). The merged
+  patio cafe's fine parts (mesh chairs, shrubs, bulbs) and the people seated there are the difference. At HD the
+  inside rows rose by 40k to 60k as well; they were over already.
+- **The inside rows were over before tonight.** The rows were summed when the people cost less; since the cast work a packed night's
   people are about 100k to 125k triangles at Low (measured by group: `people 27/106.5k` before, `30/123.5k` now, the
   crowd differing a little run to run).
 - **What tonight added, by group at Low** (`breakdown()` on the standalone page, the door pose): the venue 20.9k to
