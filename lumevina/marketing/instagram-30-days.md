@@ -12,7 +12,7 @@ Format: **Day · type · caption** (story = a 15-second story or Reel cover; pos
 6. **Story.** Running low on your cleanser? Reorder from the website and I'll have it waiting at the front for your next visit.
 7. **Post.** Pickup, not shipping: if you're in the Valley, Calabasas, the Westside or Pasadena, your order is a free pickup at the studio. Most of you are already coming in.
 8. **Story.** Poll: morning routine, how many steps? 3 / 5 / "what routine". (All three are fine. Three is a real routine.)
-9. **Post.** The Ageless Grace Facial: oxygen therapy and a professional Tightening Protein Booster to lift, firm and brighten. Add dermaplaning or a peel for more glow; I'll tell you which fits.
+9. **Post.** The Glow Premium Facial: our most comprehensive facial, with up to three enhancements at no extra charge. I choose what suits your skin that day, so you can book without selecting add-ons.
 10. **Story.** Behind the scenes: the room, the lamp, the cryo globes in the fridge. (Photo or 10-second video.)
 11. **Post.** Breakouts? Start a plan, not a product. The Acne Bootcamp is a consultation and treatment, a home routine I adjust with you, and a visit every few weeks. I tell everyone the same thing: give it 90 days.
 12. **Story.** Before a facial, pause your retinol and acids for a few days. If you're on a prescription, tell me first and we plan around it.

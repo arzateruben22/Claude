@@ -136,14 +136,6 @@ export const DRAFTS = {
   "treatments/explain-custom-facial.how_often": { pick: "Every 4 to 6 weeks", text: "Every 2 to 4 weeks during a corrective stretch." },
   "treatments/explain-custom-facial.best_for": "Returning clients who are on a routine with me and want to keep their skin on track. If you're new, book New Clients Start Here; if acne is the concern, the Monthly Acne Treatment includes more time for peels and extractions.",
 
-  /* ── Ageless Grace Facial ── */
-  "treatments/explain-ageless-grace.steps": "Double cleanse, exfoliation, extractions if needed, then the age-supporting part: oxygen therapy and a professional Tightening Protein Booster to lift, firm and brighten, with massage, LED and cryo globes. Add dermaplaning or a peel for more exfoliation and glow; I'll tell you whether one or both fit your skin.",
-  "treatments/explain-ageless-grace.feel": "Cool, plumping and relaxing. The oxygen feels like a cool breeze; the booster is a warm, tightening mask. Nothing uncomfortable.",
-  "treatments/explain-ageless-grace.downtime": "None. You leave glowing and can go straight to dinner; makeup the next morning. With a peel added, light flaking on day 2 or 3 is possible.",
-  "treatments/explain-ageless-grace.how_often": { pick: "Every 4 to 6 weeks", text: "Monthly is where it shines; before an event, book it 3 to 5 days ahead." },
-  "treatments/explain-ageless-grace.results": "Firmer, smoother, brighter skin the same day, lasting a week or two, and it builds with regular visits. For lasting firmness it pairs with a home routine (retinoid, peptides, SPF) and, for deeper change, ProCell.",
-  "treatments/explain-ageless-grace.best_for": "Fine lines, loss of firmness, dullness, dehydration, or anyone who wants a glow before an event. Suitable for all skin types. Active breakouts are better served by the acne treatments first.",
-
   /* ── ProCell Microchanneling ── */
   "treatments/explain-procell.steps": "Cleanse and numb, then the microchanneling itself: tiny, controlled channels across the skin that trigger collagen, while growth-factor serums go in. Then LED to calm, and you go home with the recovery set and post-care instructions. About an hour and ten minutes.",
   "treatments/explain-procell.feel": "With numbing, mostly a vibration and light scratching; the forehead and jaw are the most sensitive spots. Afterwards your skin feels warm and tight, like a sunburn.",

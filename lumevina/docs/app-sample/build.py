@@ -62,7 +62,6 @@ FIELDS = {
     "LOCK": wallpaper("img/water/open.webp"),
     # the website's treatment photos (js/services.js PHOTOS), so the app and the site match
     "S_CUSTOM": img("img/services/custom-facial.webp", 480),
-    "S_AGELESS": img("img/services/ageless-grace.webp", 480),
     "S_NEWCLIENT": img("img/services/consultation.webp", 480),
     "S_ACNE": img("img/services/acne-bootcamp.webp", 480),
     "S_BRAZIL": img("img/services/brazilian-wax.webp", 480),

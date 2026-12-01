@@ -16,15 +16,23 @@
  *   deposit   dollars due when booking online (her GlossGenius deposit);
  *             0 = nothing due until the visit
  *   desc      short line for the menu; about = her full description
+ *   links     [{ text, book }]: the first mention of `text` in desc/about becomes a link that
+ *             opens the booking for service id `book`
  *   ask       true = "message Evelyn first" instead of the calendar
+ *   request   true (with ask) = the button is "Request a Time" (askLabel) and opens the short
+ *             date / time / service form instead of the chat
+ *   meta      replaces the line of facts under the title in the pop-up
+ *   stack     true = the menu line gives its text the full width, with the price and button under it
  *   addon     true = only alongside another service
  *   note      a short tag shown beside the name
  *   options   GlossGenius's "2 options": each one books on its own, at its
- *             own price and time ({ id, name, short, price, min }); short is
- *             the line under the service in the menu; extra, a paragraph the
- *             service's pop-up adds when that option is picked
+ *             own price and time ({ id, name, short, line, price, min }); line is
+ *             the option's line in the menu and the pop-up (short when there is
+ *             no line); extra, a paragraph the service's pop-up adds when that
+ *             option is picked
  *
  * Not offered any more (hidden, ids kept so old bookings still read):
+ *   ageless-grace-facial / -dermaplaning / -peel (off the menu Dec 1 2026),
  *   couples-facial, back-facial-half/full,
  *   light/medium-chemical-peel, biorepeel-1/3, first-time-brazilian,
  *   extended-bikini-line, half/full-leg-wax, nose-wax, sideburn-wax,
@@ -43,34 +51,39 @@
 
   var MENU = [
     { group: "Facials", key: "facials", items: [
+      /* Dec 1 2026: Evelyn's new Facials copy and options. `line` is what the menu and the pop-up show for an option
+         (`short` stays the short form the Book section turns into "Add dermaplaning"); `links` makes the first
+         mention of a phrase in desc/about a booking link. The Ageless Grace Facial and its two dermaplaning options
+         came off the menu (their ids are on the retired list in scripts/build-services.mjs); the tightening mask is
+         now one of the enhancements Evelyn can include in a Glow Premium Facial. */
       { id: "new-client-menu", name: "New Clients Start Here", price: 220, from: true, min: 60, deposit: 0, note: "New clients",
         options: [
-          { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", price: 220, min: 60 },
-          { id: "new-client-dermaplaning", name: "New Client Treatment + Dermaplaning", short: "With dermaplaning", price: 260, from: true, min: 80, extra: DERMAPLANING }
+          { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", line: "Consultation + Custom Facial", price: 220, min: 60 },
+          { id: "new-client-dermaplaning", name: "New Clients Start Here + Dermaplaning", short: "With dermaplaning", line: "Consultation + Custom Facial with Dermaplaning", price: 250, from: true, min: 70, extra: DERMAPLANING }
         ],
-        desc: "Consultation, a review of your current routine, and a fully customized facial. For non-acne skin; for acne, start with the Acne Bootcamp.",
-        about: "Ready to understand your skin and what truly works for you? This service includes a consultation, review of your current routine, and a fully customized facial based on your skin’s needs. All facials include a double cleanse, enzyme exfoliation, extractions, targeted mask, relaxing massage, LED, and cryo globes. This service is for non-acne clients. For acne concerns, select “Acne Program” or “New Client Consultation + Treatment.”" },
+        desc: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Bootcamp.",
+        links: [{ text: "Acne Bootcamp", book: "new-client-consultation-acne" }],   /* its first-visit booking: New Client Consultation + Treatment */
+        about: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.\nIf acne is your main concern, start with Acne Bootcamp." },
       { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 0, note: "Returning clients",
         options: [
-          { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", price: 200, min: 60 },
-          { id: "custom-facial-dermaplaning", name: "Custom Facial + Dermaplaning", short: "With dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
+          { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
+          { id: "custom-facial-dermaplaning", name: "Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
         ],
-        desc: "Double cleanse, enzyme or gentle acid exfoliation, extractions as needed, targeted mask, massage, LED and cryo globes.",
-        about: "A customized facial for returning clients that includes a double cleanse, enzyme or gentle acid exfoliation, extractions (as needed), targeted mask, facial massage, LED therapy, and cryo globes. Best for clients following a customized skincare routine for continued skin progress. New clients: please book New Clients Start Here. Acne concerns: please book the Acne Program. If you’re unsure what to book, feel free to reach out." },
-      { id: "ageless-grace-menu", name: "Ageless Grace Facial", price: 240, from: true, min: 75, deposit: 0, note: "Signature",
-        options: [
-          { id: "ageless-grace-facial", name: "Ageless Grace Facial", short: "Ageless Grace", price: 240, min: 75 },
-          { id: "ageless-grace-dermaplaning", name: "Ageless Grace Facial + Dermaplaning", short: "With dermaplaning", price: 280, min: 85, extra: DERMAPLANING },
-          { id: "ageless-grace-peel", name: "Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", short: "With dermaplaning and a peel", price: 310, min: 95, extra: DERMAPLANING }
-        ],
-        desc: "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow.",
-        about: "Lift, firm, and brighten your skin with this advanced age-supporting facial. Featuring oxygen therapy and a professional Tightening Protein Booster, this treatment helps improve circulation, boost hydration, and leave your skin firmer, smoother, and more radiant. Suitable for all skin types. For enhanced results, add dermaplaning and/or a chemical peel to maximize exfoliation, hydration, and glow. I’ll help determine whether one or both add-ons are the best fit for your skin and goals." },
+        desc: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.",
+        about: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes." },
       /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own at $310 */
-      { id: "glow-premium-facial", name: "Glow Premium Facial", price: 310, min: 90, deposit: 0, note: "90 minutes, fully customized",
-        desc: "A fully customized 90-minute facial, tailored to what your skin needs that day: extra hydration, exfoliation or rejuvenation. Included monthly with Glow Premium.",
-        about: "Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that\u2019s extra hydration, exfoliation, or rejuvenation.\nYour facial includes LED therapy, a hydrating sheet mask, and up to 3 upgrades. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO\u2082 mask, a hydro facial, or a customized peel." },
-      { id: "after-hours-facial", name: "After-Hours Add-On", price: 50, min: 0, deposit: 0, ask: true, addon: true,
-        desc: "A visit outside her hours, or on a closed day. Message Evelyn first and she’ll confirm the time." }
+      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 310, min: 90, deposit: 0, note: "Included with Glow Premium",
+        options: [
+          { id: "glow-premium-facial", name: "Glow Premium Facial", short: "Glow Premium Facial", line: "Glow Premium Facial", price: 310, min: 90 }
+        ],
+        desc: "Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons. Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. Included once a month with the Glow Premium membership.",
+        about: "Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons.\nOptions include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.\nIncluded once a month with the Glow Premium membership." },
+      /* the id stays "after-hours-facial" (it is what Evelyn adds at checkout); it was "After-Hours Add-On" with an Ask button */
+      { id: "after-hours-facial", name: "After-Hours Appointment", price: 50, min: 0, deposit: 0, ask: true, addon: true,
+        request: true, askLabel: "Request a Time",   /* the button opens the short Request a Time form (js/request-time.js) */
+        stack: true,                                  /* a long line of text: it gets the row's full width, the price and button go under it */
+        meta: "+$50 on top of your service · Evelyn confirms availability before you book",
+        desc: "Request an appointment outside regular hours or on a day the studio is closed. Share your preferred date, time, and service. Evelyn will confirm availability before you book." }
     ] },
     { group: "ProCell Microchanneling", key: "procell", items: [
       { id: "procell-microchanneling", name: "Custom ProCell Microchanneling", price: 350, min: 70, deposit: 0, note: "$350 per session",
@@ -200,7 +213,6 @@
   var PHOTOS = {
     newClients: "img/services/consultation.webp",   /* Nov 16: the dish of three textures (the cream swirl read as pudding) */
     custom: "img/services/custom-facial.webp",
-    ageless: "img/services/ageless-grace.webp",
     procell: "img/services/procell.webp",
     peels: "img/services/peels.webp",
     acne: "img/services/acne-bootcamp.webp",
@@ -220,7 +232,7 @@
     if (!s) return null;
     var key = s.parent || s.id;
     switch (s.sector) {
-      case "facials": return PHOTOS[/^new-client/.test(key) ? "newClients" : /ageless/.test(key) ? "ageless" : "custom"];
+      case "facials": return PHOTOS[/^new-client/.test(key) ? "newClients" : "custom"];
       case "procell": return PHOTOS.procell;
       case "peels": return PHOTOS.peels;
       case "acne": return PHOTOS.acne;

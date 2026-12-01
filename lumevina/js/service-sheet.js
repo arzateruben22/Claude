@@ -48,9 +48,26 @@
       el.addEventListener("click", function () { close(true); if (orig) orig.click(); });
     }
     el.className = "btn " + (solid ? "btn-solid" : "btn-ghost") + " svc-book";
-    el.textContent = orig && orig.classList.contains("wax-ask") ? "Message Evelyn" : label;
+    el.textContent = orig && orig.classList.contains("wax-request") ? (orig.textContent.trim() || "Request a Time")
+      : orig && orig.classList.contains("wax-ask") ? "Message Evelyn" : label;
     if (el.tagName === "A") el.addEventListener("click", function () { close(true); });
     return el;
+  };
+
+  /* a paragraph as text, with the first mention of each phrase in a service's `links` made a link that books that
+     service (a click on it is handled at the bottom of this file) */
+  var fill = function (p, text, links) {
+    var at = 0;
+    (links || []).forEach(function (l) {
+      var i = text.indexOf(l.text, at);
+      if (i === -1) return;
+      if (i > at) p.appendChild(document.createTextNode(text.slice(at, i)));
+      var a = document.createElement("a");
+      a.className = "inline-link"; a.href = "#book"; a.setAttribute("data-book-service", l.book); a.textContent = l.text;
+      p.appendChild(a);
+      at = i + l.text.length;
+    });
+    if (at < text.length) p.appendChild(document.createTextNode(text.slice(at)));
   };
 
   /* ── the sheet ── */
@@ -88,6 +105,7 @@
     var opts = s.options || null;
     var o = opts ? (opts.filter(function (x) { return x.id === pick; })[0] || opts[0]) : null;
     var it = o || s;
+    var lone = !!opts && opts.length === 1;   /* a heading with one bookable line (the Glow Premium Facial): shown as one service */
     $(".svc-k").textContent = [s.sectorName, s.sub].filter(Boolean).join(" · ") + (s.note ? " · " + s.note : "");
     $(".svc-title").textContent = it.name;
     var meta = [it.price > 0 ? (it.from ? "from " : "") + money(it.price) : opts ? "Already paid" : "", mins(it.min)];
@@ -95,20 +113,20 @@
     else if (!s.ask && !s.addon) meta.push("Nothing due until your visit");
     if (s.ask) meta.push("Message Evelyn first");
     if (s.addon) meta.push("Added to another service");
-    $(".svc-meta").textContent = meta.filter(Boolean).join(" · ");
+    $(".svc-meta").textContent = s.meta || meta.filter(Boolean).join(" · ");
     $(".svc-later").hidden = !(it.price >= 50) || !!s.ask || !!s.addon;
     var about = $(".svc-about");
     about.textContent = "";
     String(s.about || s.desc || "").split(/\n+/).concat(o && o.extra ? [o.extra] : []).filter(Boolean).forEach(function (para, i, all) {
       var p = document.createElement("p");
-      p.textContent = para;
+      fill(p, para, s.links);
       if (o && o.extra && i === all.length - 1) p.className = "svc-extra";
       about.appendChild(p);
     });
     var list = $(".svc-options"), foot = $(".svc-foot");
     list.textContent = ""; foot.textContent = "";
-    list.hidden = !opts;
-    if (opts) {
+    list.hidden = !opts || lone;
+    if (opts && !lone) {
       opts.forEach(function (x) {
         var on = x === o;
         var li = document.createElement("li");
@@ -118,7 +136,7 @@
         t.className = "svc-option-t";
         t.setAttribute("aria-pressed", String(on));
         t.innerHTML = "<strong></strong><small></small>";
-        t.querySelector("strong").textContent = x.short || x.name;
+        t.querySelector("strong").textContent = x.line || x.short || x.name;
         t.querySelector("small").textContent = [x.price > 0 ? (x.from ? "from " : "") + money(x.price) : "Already paid", mins(x.min)].filter(Boolean).join(" · ");
         li.appendChild(t);
         li.appendChild(bookFor(x.id, "Book", on));
@@ -133,7 +151,7 @@
         list.appendChild(li);
       });
     } else {
-      foot.appendChild(bookFor(s.id, "Book " + s.name, true));
+      foot.appendChild(bookFor(it.id, "Book " + it.name, true));
     }
     var keep = document.createElement("button");
     keep.type = "button";
@@ -181,6 +199,15 @@
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
+  });
+
+  /* a link a description carries ("Acne Bootcamp" in New Clients Start Here): book that service */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-book-service]");
+    if (!a) return;
+    e.preventDefault();
+    if (!sheet.hidden) close(true);
+    if (window.LumevinaBooking) window.LumevinaBooking.open(a.getAttribute("data-book-service"));
   });
 
   /* what opens it: a featured card (anywhere but its own controls), or a menu line's name */

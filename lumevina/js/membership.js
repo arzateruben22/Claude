@@ -74,7 +74,7 @@
   var KIT = [{ id: "gm-cleanser", name: "GlyMed+ Glycolic Facial Cleanser" },
              { id: "spf-30", name: "Face Reality Daily SPF 30 Plus" }];
   var KIT_VALUE = 75;
-  var ADDON_VALUE = 40;     /* what the free dermaplaning add-on is worth (Ageless Grace + Dermaplaning is $40 more); no product cost */
+  var ADDON_VALUE = 40;     /* what the free dermaplaning add-on is worth (it was $40 on the Ageless Grace, which came off the menu Dec 1 2026; the Founding Five kit itself is retired); no product cost */
   var SALES_KEY = "lumevina_retail_sales";
 
   /* ProCell and the medium-depth peels: never covered, discounted or deposit-free for members */
@@ -85,7 +85,7 @@
   };
   var PLANS = [
     /* repriced Oct 19, 2026 for her current menu: the Custom Facial and the
-       Monthly Acne Treatment are $200, the Ageless Grace $240, dermaplaning
+       Monthly Acne Treatment are $200, dermaplaning
        now its own option (+$30 to +$40), so it's a member add-on, not covered */
     { id: "glow", name: "Glow", price: 175, founding: 175, value: 200, popular: true, retail: 0.10, extras: 0.15,
       primary: "lumevina-custom-facial",

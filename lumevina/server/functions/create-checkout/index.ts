@@ -41,7 +41,7 @@ import { customerFor, stripe } from "../_shared/stripe.ts";
 import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
-const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "ageless-grace-facial", "glow-premium-facial"];
+const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial"];   // the Ageless Grace Facial came off the menu Dec 1 2026
 
 // $6 an order (Evelyn, Nov 30 2026); members ship free. FREE_OVER_CENTS = 0: no free-shipping line
 // (Evelyn, Nov 11). Same rule as js/cart.js.

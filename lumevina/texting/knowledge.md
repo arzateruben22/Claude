@@ -6,9 +6,9 @@
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; facials, peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours visits, outside her hours or on a closed day, are an extra $50 that she confirms first (the client asks through the Contact form).
+Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; facials, peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
-Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
+Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
@@ -27,8 +27,8 @@ For acne, start with the Acne Bootcamp's New Client Consultation + Treatment ($2
 ## Hours
 Tuesday 12 to 7 PM; Wednesday and Thursday 11 AM to 7 PM;
 Friday 10 AM to 5 PM; Saturday 9:30 AM to 6 PM. Closed Sundays and Mondays.
-See openings in Book. After-hours visits are an extra $50;
-ask first.
+See openings in Book. After-hours appointments are an extra $50:
+request a time and Evelyn confirms availability before you book.
 
 ## Deposits & payment
 Some treatments take a non-refundable deposit when you book (the menu shows each one).
@@ -98,25 +98,23 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ## Facials
 
 ### New Clients Start Here (New clients)
-Consultation + custom facial: $220, 60 min · With dermaplaning: from $260, 80 min. No deposit.
-Ready to understand your skin and what truly works for you? This service includes a consultation, review of your current routine, and a fully customized facial based on your skin’s needs. All facials include a double cleanse, enzyme exfoliation, extractions, targeted mask, relaxing massage, LED, and cryo globes. This service is for non-acne clients. For acne concerns, select “Acne Program” or “New Client Consultation + Treatment.”
+Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. No deposit.
+Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.
+If acne is your main concern, start with Acne Bootcamp.
 
 ### Lumevina Custom Facial (Returning clients)
-Custom facial: $200, 60 min · With dermaplaning: from $230, 60 min. No deposit.
-A customized facial for returning clients that includes a double cleanse, enzyme or gentle acid exfoliation, extractions (as needed), targeted mask, facial massage, LED therapy, and cryo globes. Best for clients following a customized skincare routine for continued skin progress. New clients: please book New Clients Start Here. Acne concerns: please book the Acne Program. If you’re unsure what to book, feel free to reach out.
+Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. No deposit.
+A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.
 
-### Ageless Grace Facial (Signature)
-Ageless Grace: $240, 75 min · With dermaplaning: $280, 85 min · With dermaplaning and a peel: $310, 95 min. No deposit.
-Lift, firm, and brighten your skin with this advanced age-supporting facial. Featuring oxygen therapy and a professional Tightening Protein Booster, this treatment helps improve circulation, boost hydration, and leave your skin firmer, smoother, and more radiant. Suitable for all skin types. For enhanced results, add dermaplaning and/or a chemical peel to maximize exfoliation, hydration, and glow. I’ll help determine whether one or both add-ons are the best fit for your skin and goals.
+### Glow Premium Facial (Included with Glow Premium)
+Glow Premium Facial: $310, 90 min. No deposit.
+Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons.
+Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.
+Included once a month with the Glow Premium membership.
 
-### Glow Premium Facial (90 minutes, fully customized)
-$310, 90 min. No deposit.
-Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that’s extra hydration, exfoliation, or rejuvenation.
-Your facial includes LED therapy, a hydrating sheet mask, and up to 3 upgrades. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO₂ mask, a hydro facial, or a customized peel.
-
-### After-Hours Add-On
-$50. No deposit. Message Evelyn first; she confirms the time. Only alongside another service.
-A visit outside her hours, or on a closed day. Message Evelyn first and she’ll confirm the time.
+### After-Hours Appointment
+$50. No deposit. The client sends a preferred date, time and service with the Request a Time button on the website's menu; she confirms availability before it is booked. Only alongside another service.
+Request an appointment outside regular hours or on a day the studio is closed. Share your preferred date, time, and service. Evelyn will confirm availability before you book.
 
 ## ProCell Microchanneling
 
@@ -243,7 +241,7 @@ $10, 10 min. No deposit.
 $10, 15 min. No deposit.
 Removal of hair from the inside of the nose.
 
-Not offered right now: couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
+Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
 # Evelyn's Skin Playbook
 
@@ -426,36 +424,6 @@ Give it 90 days to see real results and 3 to 6 months to be mostly clear. Consis
 ## Who it's best for, and who should book something else
 
 Anyone with breakouts, from congestion to inflamed acne, who's ready to commit to a home routine. Cystic, scarring or clearly hormonal acne may need a doctor alongside me, and I'll say so.
-
----
-
-# Ageless Grace Facial: what to expect
-
-## What happens, step by step
-
-Double cleanse, exfoliation, extractions if needed, then the age-supporting part: oxygen therapy and a professional Tightening Protein Booster to lift, firm and brighten, with massage, LED and cryo globes. Add dermaplaning or a peel for more exfoliation and glow; I'll tell you whether one or both fit your skin.
-
-## Does it hurt? How does it feel?
-
-Cool, plumping and relaxing. The oxygen feels like a cool breeze; the booster is a warm, tightening mask. Nothing uncomfortable.
-
-## How they'll look after, and for how long
-
-None. You leave glowing and can go straight to dinner; makeup the next morning. With a peel added, light flaking on day 2 or 3 is possible.
-
-## How often should they book it?
-
-Every 4 to 6 weeks
-
-Monthly is where it shines; before an event, book it 3 to 5 days ahead.
-
-## When will they see results, and how long do they last?
-
-Firmer, smoother, brighter skin the same day, lasting a week or two, and it builds with regular visits. For lasting firmness it pairs with a home routine (retinoid, peptides, SPF) and, for deeper change, ProCell.
-
-## Who it's best for, and who should book something else
-
-Fine lines, loss of firmness, dullness, dehydration, or anyone who wants a glow before an event. Suitable for all skin types. Active breakouts are better served by the acne treatments first.
 
 ---
 
@@ -924,7 +892,6 @@ All new clients who do have acne concerns book - acne program
 Lumevina custom facial - this is for returning monthly clients - no acne concerns
 Monthly acne treatment - this is for returning clients w/ acne concerns bcs this includes more time for acne peels and extractions
 Bi weekly acne treatment - is for returning acne clients who are on my acne program and would benefit because they have severe acne
-Ageless grace
 
 ## The most common mistakes clients make with this
 

@@ -48,7 +48,7 @@
   var giftCodesEl = modal.querySelector(".gift-codes");
 
   var isGiftId = function (id) { return id.indexOf("gift-") === 0; };
-  /* "gift-any-75" is a dollar amount; "gift-ageless-grace-facial" is that treatment */
+  /* "gift-any-75" is a dollar amount; "gift-glow-premium-facial" is that treatment */
   var serviceGiftId = function (id) { var raw = id.replace(/^gift-/, ""); return /^any(-|$)/.test(raw) ? "" : raw; };
   var cartHasGift = function () {
     return Object.keys(cart).some(isGiftId);

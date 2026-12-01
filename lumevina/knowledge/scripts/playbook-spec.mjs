@@ -14,10 +14,10 @@
 //               free text. Nothing here states a medical or product claim:
 //               the options are her own product and treatment names.
 
-// her menu as of Oct 19, 2026 (js/services.js, from her GlossGenius page)
+// her menu (js/services.js, from her GlossGenius page; the Ageless Grace Facial came off Dec 1 2026, the Glow Premium Facial is on)
 export const TREATMENTS = [
   "New Clients Start Here", "Lumevina Custom Facial", "Custom Facial + Dermaplaning",
-  "Ageless Grace Facial", "ProCell Microchanneling", "Refresh Peel", "Corrective Peel",
+  "Glow Premium Facial", "ProCell Microchanneling", "Refresh Peel", "Corrective Peel",
   "Acne Bootcamp (New Client Consultation + Treatment)", "Monthly Acne Treatment",
   "Bi-Weekly Acne Treatment", "In-Person Consultation", "Virtual Consultation"
 ];
@@ -56,7 +56,6 @@ export const CONCERN_FIELDS = [
 export const TREATMENT_DETAILS = [
   { id: "explain-new-client", title: "New Clients Start Here" },
   { id: "explain-custom-facial", title: "Lumevina Custom Facial" },
-  { id: "explain-ageless-grace", title: "Ageless Grace Facial" },
   { id: "explain-procell", title: "ProCell Microchanneling" },
   { id: "explain-refresh-peel", title: "Refresh Peel" },
   { id: "explain-corrective-peel", title: "Corrective Peel" },

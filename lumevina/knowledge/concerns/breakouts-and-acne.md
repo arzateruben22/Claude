@@ -61,7 +61,6 @@ All new clients who do have acne concerns book - acne program
 Lumevina custom facial - this is for returning monthly clients - no acne concerns
 Monthly acne treatment - this is for returning clients w/ acne concerns bcs this includes more time for acne peels and extractions
 Bi weekly acne treatment - is for returning acne clients who are on my acne program and would benefit because they have severe acne
-Ageless grace
 
 ## The most common mistakes clients make with this
 

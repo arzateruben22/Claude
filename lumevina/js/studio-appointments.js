@@ -113,7 +113,7 @@
         status: "held", deposit_cents: 0, paid_cents: 0, card: "Visa •••• 4242", member: { plan: "Glow" }, membership_facial: true, intake: true, note: "" },
       { id: "s2", date: d(0), start_min: 870, dur_min: 60, services: ["brazilian-wax"], names: "Brazilian Wax", name: "Jordan Ellis", email: "jordan@example.com", phone: "",
         status: "held", deposit_cents: 3000, paid_cents: 3000, card: "Mastercard •••• 5555", intake: false, from_glossgenius: true, note: "First time on the website" },
-      { id: "s3", date: d(-1), start_min: 660, dur_min: 90, services: ["ageless-grace-facial"], names: "Ageless Grace Facial", name: "Priya Shah", email: "priya@example.com",
+      { id: "s3", date: d(-1), start_min: 660, dur_min: 90, services: ["glow-premium-facial"], names: "Glow Premium Facial", name: "Priya Shah", email: "priya@example.com",
         status: "held", deposit_cents: 0, paid_cents: 0, card: null, intake: true, note: "" },
       { id: "s4", date: d(2), start_min: 600, dur_min: 60, services: ["brazilian-wax"], name: "Ana Ruiz", names: "Brazilian Wax", email: "ana@example.com",
         status: "cancelled", cancel_kind: "late", fee_cents: 4300, deposit_cents: 3000, paid_cents: 3000, card: "Visa •••• 4242", note: "" },

@@ -22,23 +22,38 @@ const money = (n) => "$" + n.toLocaleString("en-US");
 const priceLabel = (s) => (s.from ? "from " : "") + money(s.price);
 const meta = (s) => [s.min ? s.min + " min" : "", s.deposit ? money(s.deposit) + " deposit" : ""].filter(Boolean).join(" · ");
 
+/* a description whose link phrases (js/services.js `links`) become booking links: the first mention of the phrase opens that
+   service's booking (js/service-sheet.js handles [data-book-service]) */
+const rich = (text, links) => {
+  let out = esc(text);
+  for (const l of links || []) {
+    const t = esc(l.text), i = out.indexOf(t);
+    if (i !== -1) out = out.slice(0, i) + `<a class="inline-link wax-link" href="#book" data-book-service="${l.book}">${t}</a>` + out.slice(i + t.length);
+  }
+  return out;
+};
+
 // ── one row of the full menu ──
 const row = (s) => {
   const note = s.note ? `<span class="wax-note">${esc(s.note)}</span>` : "";
-  const desc = s.desc ? `<span class="wax-desc">${esc(s.desc)}</span>` : "";
+  const desc = s.desc ? `<span class="wax-desc">${rich(s.desc, s.links)}</span>` : "";
   const m = meta(s) ? `<span class="wax-meta">${esc(meta(s))}</span>` : "";
-  const btn = s.ask
-    ? `<button class="wax-book wax-ask" type="button" data-ask-service="${s.id}" data-name="${esc(s.name)}" aria-label="Message Evelyn about ${esc(s.name)}"><span class="wax-book-label">Ask</span></button>`
+  /* an "ask" row is a service Evelyn confirms herself: the Virtual Consultation opens the chat, the after-hours
+     appointment opens the short Request a Time form (js/request-time.js) */
+  const btn = s.ask && s.request
+    ? `<button class="wax-book wax-ask wax-request" type="button" data-request-time="${s.id}" data-name="${esc(s.name)}" aria-label="${esc(s.askLabel || "Request a Time")}: ${esc(s.name)}"><span class="wax-book-label">${esc(s.askLabel || "Request a Time")}</span></button>`
+    : s.ask
+    ? `<button class="wax-book wax-ask" type="button" data-ask-service="${s.id}" data-name="${esc(s.name)}" aria-label="Message Evelyn about ${esc(s.name)}"><span class="wax-book-label">${esc(s.askLabel || "Ask")}</span></button>`
     : `<button class="wax-add add-to-cart" type="button" data-id="${s.id}" data-name="${esc(s.name)}" data-price="${s.price}" data-dur="${s.block}" data-deposit="${s.deposit}"${s.from ? ' data-from="1"' : ""}${s.addon ? ' data-addon="1"' : ""} aria-label="Add ${esc(s.name)} to cart">+</button>`;
   const price = s.addon && s.id === "after-hours-facial" ? "+" + money(s.price) : priceLabel(s);
-  const label = s.short ? `<strong class="wax-opt">${esc(s.short)}</strong>` : `<strong>${esc(s.name)}</strong>`;
-  return `                <li class="wax-row" data-service="${s.id}"><span class="wax-item" role="button" tabindex="0" aria-label="${esc(s.name)}: full details">${label}${note}${desc}${m}</span><span class="dots"></span><span class="wax-price">${price}</span>${btn}</li>`;
+  const label = s.line || s.short ? `<strong class="wax-opt">${esc(s.line || s.short)}</strong>` : `<strong>${esc(s.name)}</strong>`;
+  return `                <li class="wax-row${s.stack ? " wax-row--stack" : ""}" data-service="${s.id}"><span class="wax-item" role="button" tabindex="0" aria-label="${esc(s.name)}: full details">${label}${note}${desc}${m}</span><span class="dots"></span><span class="wax-price">${price}</span>${btn}</li>`;
 };
 /* a service with options: its own line (name, description, deposit), then a
    bookable line per option, each at its own price and time */
 const parentRow = (s) => {
   const note = s.note ? `<span class="wax-note">${esc(s.note)}</span>` : "";
-  const desc = s.desc ? `<span class="wax-desc">${esc(s.desc)}</span>` : "";
+  const desc = s.desc ? `<span class="wax-desc">${rich(s.desc, s.links)}</span>` : "";
   const m = s.deposit ? `<span class="wax-meta">${esc(money(s.deposit) + " deposit")}</span>` : "";
   return `                <li class="wax-row wax-row--parent" data-service="${s.id}"><span class="wax-item" role="button" tabindex="0" aria-label="${esc(s.name)}: full details"><strong>${esc(s.name)}</strong>${note}${desc}${m}</span></li>`;
 };
@@ -184,6 +199,10 @@ const RETIRED = {
   "full-face-wax-cooling-mask": ["Full Face Wax + Cooling Mask", 5500, 60],
   "procell-package": ["ProCell Package · 4 treatments (first 10 clients, $1,100)", 110000, 60],
   "procell-acne-scars-2": ["Custom ProCell for Acne Scars · Option 2", 55000, 90],   // taken off Dec 1 2026
+  // the Ageless Grace Facial and its two options, off the menu Dec 1 2026 (the tightening mask became a Glow Premium enhancement)
+  "ageless-grace-facial": ["Ageless Grace Facial", 24000, 90],
+  "ageless-grace-dermaplaning": ["Ageless Grace Facial + Dermaplaning", 28000, 90],
+  "ageless-grace-peel": ["Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", 31000, 120],
 };
 const lines = S.all.map((s) => `  "${s.id}": { name: ${JSON.stringify(s.name)}, price_cents: ${s.price * 100}, dur_min: ${s.block}, deposit_cents: ${s.deposit * 100}, offered: ${!s.ask} },`)
   .concat(Object.entries(RETIRED).map(([id, [name, c, d]]) => `  "${id}": { name: ${JSON.stringify(name)}, price_cents: ${c}, dur_min: ${d}, deposit_cents: 0, offered: false },`));

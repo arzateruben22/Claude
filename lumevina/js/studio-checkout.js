@@ -129,7 +129,7 @@
     return [
       { id: "s1", date: d(0), start_min: 720, dur_min: 60, services: ["lumevina-custom-facial"], names: "Lumevina Custom Facial", name: "Maya Chen", email: "maya@example.com", status: "held", paid_cents: 0, card: "Visa •••• 4242", member: { plan: "Glow" }, membership_facial: true },
       { id: "s2", date: d(0), start_min: 870, dur_min: 60, services: ["brazilian-wax"], names: "Brazilian Wax", name: "Jordan Ellis", email: "jordan@example.com", status: "held", paid_cents: 3000, card: "Mastercard •••• 5555" },
-      { id: "s3", date: d(-1), start_min: 660, dur_min: 90, services: ["ageless-grace-facial"], names: "Ageless Grace Facial", name: "Priya Shah", email: "priya@example.com", status: "held", paid_cents: 0, card: null }
+      { id: "s3", date: d(-1), start_min: 660, dur_min: 90, services: ["glow-premium-facial"], names: "Glow Premium Facial", name: "Priya Shah", email: "priya@example.com", status: "held", paid_cents: 0, card: null }
     ].map(function (r) { r.sample = true; return r; });
   };
   var listCall = function () {

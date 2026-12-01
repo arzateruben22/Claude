@@ -440,16 +440,13 @@
     B.open(state.svc, { dayKey: state.day, slot: state.slot, addons: state.addons, clientType: state.client || "" });
   });
 
-  /* After-hours visits she confirms herself: this section's "ask" button opens the chat with the request
-     started, for the client to add their days and times and send (it passes to Evelyn from there).
-     The menu's own "Ask" buttons are handled in js/ask.js, which runs in every mode. Without the chat on
-     the page, the Contact section is the way in. */
+  /* After-hours appointments she confirms herself: this section's "Request a Time" opens the short form (js/request-time.js)
+     with the treatment picked here already chosen; it goes to Evelyn's Questions from there. The menu's own button and the
+     FAQ's link open the same form in every mode. */
   var afterBtn = root.querySelector(".bkl-after-ask");
   if (afterBtn) afterBtn.addEventListener("click", function () {
-    var s = B.service(state.svc);
-    var text = "I'd like an after-hours visit" + (s ? " for the " + s.name : "") + ". Days and times that could work for me: ";
-    var A = window.LumevinaAsk;
-    if (A && A.draft) { A.draft(text); return; }
+    var R = window.LumevinaRequestTime;
+    if (R) { R.open({ service: state.svc }); return; }
     var c = document.getElementById("contact");
     if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });

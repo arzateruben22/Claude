@@ -10,14 +10,11 @@
 
 export const CATALOG: Record<string, { name: string; price_cents: number; dur_min: number; deposit_cents: number; offered: boolean }> = {
   "new-client-consultation": { name: "New Clients Start Here", price_cents: 22000, dur_min: 60, deposit_cents: 0, offered: true },
-  "new-client-dermaplaning": { name: "New Client Treatment + Dermaplaning", price_cents: 26000, dur_min: 90, deposit_cents: 0, offered: true },
+  "new-client-dermaplaning": { name: "New Clients Start Here + Dermaplaning", price_cents: 25000, dur_min: 90, deposit_cents: 0, offered: true },
   "lumevina-custom-facial": { name: "Lumevina Custom Facial", price_cents: 20000, dur_min: 60, deposit_cents: 0, offered: true },
   "custom-facial-dermaplaning": { name: "Custom Facial + Dermaplaning", price_cents: 23000, dur_min: 60, deposit_cents: 0, offered: true },
-  "ageless-grace-facial": { name: "Ageless Grace Facial", price_cents: 24000, dur_min: 90, deposit_cents: 0, offered: true },
-  "ageless-grace-dermaplaning": { name: "Ageless Grace Facial + Dermaplaning", price_cents: 28000, dur_min: 90, deposit_cents: 0, offered: true },
-  "ageless-grace-peel": { name: "Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", price_cents: 31000, dur_min: 120, deposit_cents: 0, offered: true },
   "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 31000, dur_min: 90, deposit_cents: 0, offered: true },
-  "after-hours-facial": { name: "After-Hours Add-On", price_cents: 5000, dur_min: 0, deposit_cents: 0, offered: false },
+  "after-hours-facial": { name: "After-Hours Appointment", price_cents: 5000, dur_min: 0, deposit_cents: 0, offered: false },
   "procell-microchanneling": { name: "Custom ProCell Microchanneling", price_cents: 35000, dur_min: 90, deposit_cents: 0, offered: true },
   "procell-acne-scars-1": { name: "Custom ProCell for Acne Scars", price_cents: 45000, dur_min: 90, deposit_cents: 0, offered: true },
   "procell-package-signature": { name: "ProCell Package · Signature + Aftercare", price_cents: 130000, dur_min: 60, deposit_cents: 0, offered: true },
@@ -67,7 +64,10 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
   "full-face-wax-cooling-mask": { name: "Full Face Wax + Cooling Mask", price_cents: 5500, dur_min: 60, deposit_cents: 0, offered: false },
   "procell-package": { name: "ProCell Package · 4 treatments (first 10 clients, $1,100)", price_cents: 110000, dur_min: 60, deposit_cents: 0, offered: false },
   "procell-acne-scars-2": { name: "Custom ProCell for Acne Scars · Option 2", price_cents: 55000, dur_min: 90, deposit_cents: 0, offered: false },
+  "ageless-grace-facial": { name: "Ageless Grace Facial", price_cents: 24000, dur_min: 90, deposit_cents: 0, offered: false },
+  "ageless-grace-dermaplaning": { name: "Ageless Grace Facial + Dermaplaning", price_cents: 28000, dur_min: 90, deposit_cents: 0, offered: false },
+  "ageless-grace-peel": { name: "Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", price_cents: 31000, dur_min: 120, deposit_cents: 0, offered: false },
 };
 
 // the facials (a friend's referral code is $15 off a first full-price facial)
-export const FACIALS: string[] = ["new-client-consultation","new-client-dermaplaning","lumevina-custom-facial","custom-facial-dermaplaning","ageless-grace-facial","ageless-grace-dermaplaning","ageless-grace-peel","glow-premium-facial"];
+export const FACIALS: string[] = ["new-client-consultation","new-client-dermaplaning","lumevina-custom-facial","custom-facial-dermaplaning","glow-premium-facial"];

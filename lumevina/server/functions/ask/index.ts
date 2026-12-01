@@ -439,7 +439,9 @@ Deno.serve(async (req) => {
     if (error) { console.error("question", error); return json({ error: "not_saved" }, 500); }
     await notifyOwner(db, {
       kind: "question", email: true, url: "dashboard.html#client-questions",
-      title: kind === "urgent" ? `Urgent: ${who.name} needs you` : `New question from ${who.name}`,
+      title: kind === "urgent" ? `Urgent: ${who.name} needs you`
+        : /^after-hours request/i.test(why) ? `After-hours request from ${who.name}`   // the website's Request a Time form
+        : `New question from ${who.name}`,
       body: q.slice(0, 200) + (paths.length ? `\n\n${paths.length === 1 ? "A photo is" : paths.length + " photos are"} attached.` : "") +
         (draft ? "\n\nA reply is drafted for you in the dashboard." : ""),
     }).catch((e) => console.error("notify", e));

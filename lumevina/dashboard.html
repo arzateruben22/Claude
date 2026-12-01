@@ -1668,7 +1668,7 @@
     var SAMPLE = [
       { name: "Sofia Alvarez", email: "sofia@example.com", spent: 470,
         visits: [
-          { date: "2026-06-12", time: 600, dur: 60, services: ["ageless-grace-facial"], paid: 115 },
+          { date: "2026-06-12", time: 600, dur: 60, services: ["lumevina-custom-facial"], paid: 115 },
           { date: "2026-07-18", time: 630, dur: 90, services: ["lumevina-custom-facial", "brow-wax-tweeze"], paid: 100 }
         ],
         intake: { answers: { allergies: "None", goals: "Even tone, glow",
@@ -1725,7 +1725,7 @@
       });
       if (!anyReal) {
         counts = { "lumevina-custom-facial": 34, "brazilian-wax": 27,
-          "ageless-grace-facial": 19, "new-client-consultation": 15,
+          "glow-premium-facial": 19, "new-client-consultation": 15,
           "light-chemical-peel": 11, "brow-wax-tweeze": 9 };
       }
       var rows = Object.keys(counts).map(function (id) {
@@ -1873,7 +1873,7 @@
     /* gift certificates: the real list, or a sample */
     var GC_SAMPLE = [
       { code: "LUM-7Q4K-2F9X", amount: 150, balance: 90, label: "Any treatment ($150 value)", recipientName: "Ava Reyes", status: "active", purchasedAt: "2026-07-05T18:00:00Z" },
-      { code: "LUM-J3MP-8T2C", amount: 230, balance: 230, label: "Ageless Grace Facial", recipientName: "Bianca Ortiz", status: "active", purchasedAt: "2026-06-20T18:00:00Z" },
+      { code: "LUM-J3MP-8T2C", amount: 310, balance: 310, label: "Glow Premium Facial", recipientName: "Bianca Ortiz", status: "active", purchasedAt: "2026-06-20T18:00:00Z" },
       { code: "LUM-R8WD-1K5H", amount: 180, balance: 0, label: "Lumevina Custom Facial", recipientName: "Chloe Kim", status: "redeemed", purchasedAt: "2026-05-14T18:00:00Z" },
       { code: "LUM-Q2NV-6B3L", amount: 75, balance: 75, label: "Brazilian Wax", recipientName: "Dana Ruiz", status: "active", purchasedAt: "2026-07-15T18:00:00Z" }
     ];
@@ -3155,8 +3155,8 @@
       { id: "s1", at: hAgo(3), name: "Sofia Alvarez", email: "sofia@example.com", member: true, plan: "Glow", kind: "reaction", status: "waiting", dueAt: hIn(21),
         text: "My cheeks are still a little red and itchy from Saturday’s facial. Is that normal?",
         draft: "Hi Sofia, thank you for telling me. Some redness for a day or two can be normal, but I want to see it. For now, pause any actives (retinol, acids, exfoliants) and use just a gentle cleanser and moisturizer; a cool compress can help. Could you send me a photo in daylight? If it spreads, gets worse, or you notice swelling around your eyes or lips, please see a doctor right away. — Evelyn" },
-      { id: "s2", at: hAgo(20), name: "Priya Nair", email: "priya@example.com", member: true, plan: "Ageless", kind: "pregnancy", status: "waiting", dueAt: hIn(4),
-        text: "I just found out I’m pregnant! Can I keep my monthly Ageless Grace facial?",
+      { id: "s2", at: hAgo(20), name: "Priya Nair", email: "priya@example.com", member: true, plan: "Glow Premium", kind: "pregnancy", status: "waiting", dueAt: hIn(4),
+        text: "I just found out I’m pregnant! Can I keep my monthly Glow Premium facial?",
         draft: "Hi Priya, congratulations! Facials are still on the table. I switch to pregnancy-safe products and skip retinoids and some peels, and it’s always good to check with your doctor too. Let’s plan your next visit together and I’ll adjust everything for you. — Evelyn" },
       { id: "s3", at: hAgo(9), name: "Jess Moreno", email: "jess@example.com", member: false, plan: "", kind: "medication", status: "waiting", dueAt: hIn(39),
         text: "I finished Accutane in June. When can I book a peel?",

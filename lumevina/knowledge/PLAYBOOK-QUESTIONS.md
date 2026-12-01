@@ -70,7 +70,7 @@ For each of: Breakouts and acne; Purging vs. a breakout; Dark spots and post-acn
 - **Night: what do you recommend from your shelf?** Tap products from her shelf (every live product in js/catalog.js, grouped by type), then how to use them. Plus a box: "In your words".
 - **What should they avoid?** Products, habits, ingredients, mixing.
 - **How long until they see results?** Pick one: About 2 weeks · 4 to 6 weeks · 2 to 3 months · 3 to 6 months · It varies a lot. Plus a box: "What to expect along the way".
-- **When should they book a facial, and which one?** Tap from her menu: New Clients Start Here · Lumevina Custom Facial · Custom Facial + Dermaplaning · Ageless Grace Facial · ProCell Microchanneling · Refresh Peel · Corrective Peel · Acne Bootcamp (New Client Consultation + Treatment) · Monthly Acne Treatment · Bi-Weekly Acne Treatment · In-Person Consultation · Virtual Consultation. Plus a box: "When, and how often".
+- **When should they book a facial, and which one?** Tap from her menu: New Clients Start Here · Lumevina Custom Facial · Custom Facial + Dermaplaning · Glow Premium Facial · ProCell Microchanneling · Refresh Peel · Corrective Peel · Acne Bootcamp (New Client Consultation + Treatment) · Monthly Acne Treatment · Bi-Weekly Acne Treatment · In-Person Consultation · Virtual Consultation. Plus a box: "When, and how often".
 - **The most common mistakes clients make with this** Over-exfoliating, picking, switching products too fast: whatever you see most.
 - **Habits and everyday tips you give** Pillowcases, phone screens, hair products, makeup, diet, sleep, workouts: only what you actually tell clients.
 - **When must this come to you, or to a doctor?** The signs that mean the assistant should stop and hand it to you.
@@ -79,7 +79,7 @@ For each of: Breakouts and acne; Purging vs. a breakout; Dark spots and post-acn
 
 What clients ask before they book: how it feels, how they'll look after, how often to come back.
 
-For each of: New Clients Start Here; Lumevina Custom Facial; Ageless Grace Facial; ProCell Microchanneling; Refresh Peel; Corrective Peel; Dermaplaning (as an add-on); Acne Bootcamp (consultation, monthly and bi-weekly); In-Person and Virtual Consultations; Brazilian, bikini and the mini vajacial; Body and face waxing.
+For each of: New Clients Start Here; Lumevina Custom Facial; ProCell Microchanneling; Refresh Peel; Corrective Peel; Dermaplaning (as an add-on); Acne Bootcamp (consultation, monthly and bi-weekly); In-Person and Virtual Consultations; Brazilian, bikini and the mini vajacial; Body and face waxing.
 
 - **What happens, step by step** As you'd walk a nervous first-timer through it.
 - **Does it hurt? How does it feel?**
@@ -89,7 +89,7 @@ For each of: New Clients Start Here; Lumevina Custom Facial; Ageless Grace Facia
 - **Who it's best for, and who should book something else** So the assistant can point people to the right treatment.
 - **Who has to wait, or can't have it** Your own rules: recent procedures, products to stop, conditions you won't treat. The assistant still hands medical questions to you.
 - **Anything to do before this one, beyond your general list**
-- **Good add-ons or pairings** Tap from her menu: New Clients Start Here · Lumevina Custom Facial · Custom Facial + Dermaplaning · Ageless Grace Facial · ProCell Microchanneling · Refresh Peel · Corrective Peel · Acne Bootcamp (New Client Consultation + Treatment) · Monthly Acne Treatment · Bi-Weekly Acne Treatment · In-Person Consultation · Virtual Consultation. Plus a box: "When you'd suggest them".
+- **Good add-ons or pairings** Tap from her menu: New Clients Start Here · Lumevina Custom Facial · Custom Facial + Dermaplaning · Glow Premium Facial · ProCell Microchanneling · Refresh Peel · Corrective Peel · Acne Bootcamp (New Client Consultation + Treatment) · Monthly Acne Treatment · Bi-Weekly Acne Treatment · In-Person Consultation · Virtual Consultation. Plus a box: "When you'd suggest them".
 
 ## Aftercare
 

@@ -213,3 +213,8 @@ Replaces the shared studio key with an emailed code plus an authenticator-app co
 - Deploy `membership`, `book`, `studio`, `studio-book`, `stripe-webhook` and `ask` again (`_shared/membership.ts` has the $260 price and the peel exclusion, `_shared/openings.ts` no longer holds anything back for members, `_shared/knowledge.ts` was regenerated with the new plan text).
 - Nothing to change in Stripe: each subscription is created with its own `price_data`, so there is no product or price to edit. New Glow Premium joins pay $260 on Stripe's page; anyone who joined at $240 stays on $240 until their subscription is changed in Stripe.
 - No schema change.
+
+## The Facials menu, Ageless Grace gone, Request a Time (Dec 1 2026)
+- Deploy `ask` (the "After-hours request from …" alert title and the regenerated `_shared/knowledge.ts`) and `create-checkout` (the gift certificate list is three facials now), and again the functions that share the price list (`_shared/catalog.ts` has the new New Clients Start Here and Glow Premium lines and the retired Ageless Grace ids): `book`, `studio`, `studio-book`, `stripe-webhook`, `client-reminders`, `client-plans`, `calendar-feed`, `gift-cards` and `membership`.
+- No schema change and nothing to set in Stripe. The Request a Time form posts to `ask` as a question of kind `request` (no new table); Evelyn sees it under Studio → Questions.
+- Check once live: send a test request from the menu's Request a Time, see it in Questions with the push, answer it, and confirm the client gets the email.

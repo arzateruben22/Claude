@@ -514,7 +514,7 @@
     }).join("");
     $("#live-main").innerHTML = '<span class="t-tag">' + esc(lv.tag) + '</span><h3 class="t-name">' + esc(lv.name) + '</h3>' +
       '<div class="t-price">' + money(lv.price) + '<small>a seat</small></div>' +
-      '<p class="t-line">' + esc(lv.line) + ' Glow and Ageless members pay ' + money(lv.member) + '.</p>' +
+      '<p class="t-line">' + esc(lv.line) + ' Glow and Glow Premium members pay ' + money(lv.member) + '.</p>' +
       '<div class="agenda" role="list" aria-label="The two hours">' + lv.agenda.map(function (a, i) {
         return '<div role="listitem" style="flex:' + a[1] + ';--i:' + i + '"><i></i><b>' + esc(a[0]) + '</b><span>' + a[1] + ' min</span></div>';
       }).join("") + '</div>' + checks(lv.has) +

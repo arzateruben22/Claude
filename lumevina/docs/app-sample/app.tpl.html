@@ -846,7 +846,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
           <button class="banner" id="banner" type="button" aria-label="Open the flash opening alert">
             <img src="{{ICON}}" alt="">
             <span><span class="top"><b>Flash opening Saturday</b><span>now</span></span>
-            <p>Ageless Grace Facial at 4:00 PM is 10% off. First tap wins.</p></span>
+            <p>Lumevina Custom Facial at 4:00 PM is 10% off. First tap wins.</p></span>
           </button>
           <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -925,14 +925,11 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
      Premium Facial. deposit: what a non-member pays to book; members book with no deposit. */
   var SERVICES = {
     facials: [
-      {"id": "consult", "name": "New Clients Start Here", "mins": 60, "price": 220, "deposit": 0, "covered": false, "blurb": "Consultation, a review of your current routine, and a fully customized facial. For non-acne skin; for acne, start with the Acne Bootcamp."},
-      {"id": "new-client-dermaplaning", "name": "New Client Treatment + Dermaplaning", "mins": 80, "price": 260, "deposit": 0, "covered": false, "blurb": "Consultation, a review of your current routine, and a fully customized facial. For non-acne skin; for acne, start with the Acne Bootcamp."},
-      {"id": "custom", "name": "Lumevina Custom Facial", "mins": 60, "price": 200, "deposit": 0, "covered": "glow", "blurb": "Double cleanse, enzyme or gentle acid exfoliation, extractions as needed, targeted mask, massage, LED and cryo globes."},
-      {"id": "derma", "name": "Custom Facial + Dermaplaning", "mins": 60, "price": 230, "deposit": 0, "covered": false, "blurb": "Double cleanse, enzyme or gentle acid exfoliation, extractions as needed, targeted mask, massage, LED and cryo globes."},
-      {"id": "premium", "name": "Glow Premium Facial", "mins": 90, "price": 310, "deposit": 0, "covered": "ageless", "blurb": "One 90-minute custom facial with LED therapy, a hydrating sheet mask, and up to 3 upgrades included. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Included with Glow Premium."},
-      {"id": "ageless", "name": "Ageless Grace Facial", "mins": 75, "price": 240, "deposit": 0, "covered": false, "blurb": "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow."},
-      {"id": "ageless-grace-dermaplaning", "name": "Ageless Grace Facial + Dermaplaning", "mins": 85, "price": 280, "deposit": 0, "covered": false, "blurb": "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow."},
-      {"id": "ageless-grace-peel", "name": "Ageless Grace Facial + Dermaplaning + Custom Chemical Peel", "mins": 95, "price": 310, "deposit": 0, "covered": false, "blurb": "Lift, firm and brighten: oxygen therapy and a professional Tightening Protein Booster. Add dermaplaning or a peel for more glow."}
+      {"id": "consult", "name": "New Clients Start Here", "mins": 60, "price": 220, "deposit": 0, "covered": false, "blurb": "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Bootcamp."},
+      {"id": "new-client-dermaplaning", "name": "New Clients Start Here + Dermaplaning", "mins": 70, "price": 250, "deposit": 0, "covered": false, "blurb": "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Bootcamp."},
+      {"id": "custom", "name": "Lumevina Custom Facial", "mins": 60, "price": 200, "deposit": 0, "covered": "glow", "blurb": "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes."},
+      {"id": "derma", "name": "Custom Facial + Dermaplaning", "mins": 60, "price": 230, "deposit": 0, "covered": false, "blurb": "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes."},
+      {"id": "premium", "name": "Glow Premium Facial", "mins": 90, "price": 310, "deposit": 0, "covered": "ageless", "blurb": "Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons. Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. Included once a month with the Glow Premium membership."}
     ],
     procell: [
       {"id": "procell-microchanneling", "name": "Custom ProCell Microchanneling", "mins": 70, "price": 350, "deposit": 0, "covered": false, "blurb": "Collagen stimulation paired with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture. Includes numbing, LED and aftercare."},
@@ -1233,7 +1230,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
 
   /* ── home: flash openings ── */
   var FLASHES = [
-    { svc: "custom", day: 0 }, { svc: "ageless", day: 2 }, { svc: "derma", day: 1 }
+    { svc: "custom", day: 0 }, { svc: "custom", day: 2 }, { svc: "derma", day: 1 }
   ];
   $("#flash-list").innerHTML = FLASHES.map(function (f, i) {
     var s = byId(f.svc), d = DAYS[f.day];
@@ -1561,7 +1558,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
     bT = setTimeout(function () { banner.classList.remove("show"); }, 4200);
   };
   $("#send-alert").addEventListener("click", function () { setTimeout(alertIn, 300); });
-  banner.addEventListener("click", function () { banner.classList.remove("show"); closeSheet(true); openFlash("ageless", 2); });
+  banner.addEventListener("click", function () { banner.classList.remove("show"); closeSheet(true); openFlash("custom", 2); });
 
   /* keyboard: Escape closes the sheet */
   document.addEventListener("keydown", function (e) {

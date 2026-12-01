@@ -7,7 +7,7 @@
  *
  * Two kinds, and they behave differently — the way people expect:
  *
- *   • service — a named treatment (e.g. "Ageless Grace Facial"). ALL-OR-NOTHING:
+ *   • service — a named treatment (e.g. "Glow Premium Facial"). ALL-OR-NOTHING:
  *       it covers that whole treatment once, then it's spent. No partial balance.
  *   • value   — a dollar amount ("$100 toward any treatment"). It becomes CREDIT
  *       on the recipient's account and draws down across visits, so each account

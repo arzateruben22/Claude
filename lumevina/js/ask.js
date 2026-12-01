@@ -144,8 +144,8 @@
       return "A Brazilian is " + price("brazilian-wax", 75) + ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays. With a mini vajacial (extractions, ingrown hair removal and a cooling mask) it’s " +
         price("brazilian-wax-mini-vajacial", 95) + ". Each takes a $30 deposit when you book."; } },
     { k: /dermaplan/, a: function () {
-      return "Dermaplaning comes as an option with New Clients Start Here (" + price("new-client-dermaplaning", 260) + "), the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
-        "), the Ageless Grace Facial (" + price("ageless-grace-dermaplaning", 280) + ") and both peels (" + price("refresh-peel-dermaplaning", 270) + ")."; } },
+      return "Dermaplaning comes as an option with New Clients Start Here (" + price("new-client-dermaplaning", 250) + "), the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
+        ") and both peels (" + price("refresh-peel-dermaplaning", 270) + "). It’s also one of the enhancements Evelyn can include in a Glow Premium Facial."; } },
     { k: /procell|pro cell|micro.?channel|microneedl|micro needl|collagen induction/, a: function () {
       return "Custom ProCell Microchanneling is " + price("procell-microchanneling", 350) + " a session: collagen stimulation with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture, with numbing, LED and aftercare. She recommends starting with 4 sessions, and may plan up to 7 depending on your skin and goals. " +
         "Custom ProCell for Acne Scars adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " +
@@ -159,8 +159,9 @@
       return "Back facials aren’t on Evelyn’s menu right now. If breakouts on your back are the worry, ask her and she’ll tell you what she’d do."; } },
     { k: /couple/, a: function () { return "Couples facials aren’t on the menu right now; every facial is one on one with Evelyn."; } },
     { k: /ageless/, a: function () {
-      return "The Ageless Grace Facial is Evelyn’s lifting facial with oxygen therapy and a Tightening Protein Booster, " + price("ageless-grace-facial", 240) +
-        " (75 min), or " + price("ageless-grace-dermaplaning", 280) + " with dermaplaning."; } },
+      return "The Ageless Grace Facial isn’t on Evelyn’s menu anymore. A tightening peptide mask is one of the enhancements she can include in a Glow Premium Facial (" + price("glow-premium-facial", 310) +
+        ", 90 minutes, up to three enhancements at no extra charge), and her Custom Facial (" + price("lumevina-custom-facial", 200) + ") is tailored to what your skin needs that day."; },
+      acts: [["See the facials", "#services"]] },
     { k: /acne|bootcamp/, a: function () {
       return "Acne starts with the New Client Consultation + Treatment, " + price("new-client-consultation-acne", 220) + " (80 min, $50 deposit). Then it’s the Acne Bootcamp: the Monthly Acne Treatment " +
         price("monthly-acne-treatment", 200) + ", and the Bi-Weekly Acne Treatment " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it."; } },
@@ -262,8 +263,8 @@
       var H = window.LumevinaHours;
       return (H ? H.prose() + ". " + H.closedLabel() + "." : "Tuesday to Saturday, 8 AM to 6 PM. Closed Sundays and Mondays.") +
         (window.LumevinaBooking && window.LumevinaBooking.external ? " Book through GlossGenius for now; booking right here is coming soon." : " The calendar on this site shows every opening up to a month ahead.") +
-        " Outside those hours, or on a closed day, she takes after-hours visits for an extra $50; ask her first."; },
-      acts: [["Book", "book"]] },
+        " Outside those hours, or on a closed day, she takes after-hours appointments for an extra $50: request a time, and she confirms availability before you book."; },
+      acts: [["Book", "book"], ["Request a time", "request-time"]] },
     { id: "where", k: /where|address|locat|park|direction|arriv|get there/, a: function () {
       return "Lumevina Aesthetics Spa is in Woodland Hills. The exact address comes in your confirmation email. There’s a free parking lot; when you arrive, wait in your car and send a text before coming up."; } },
     { id: "refer", k: /\brefer|referral|invite a friend|friend'?s code|code from (a|my) friend|share my code/, a: function () {
@@ -281,7 +282,7 @@
       return "Cash is preferred at your visit; cards are accepted with a small fee. The deposit is paid online when you book."; } },
     { id: "prices", node: "prices", k: /price|cost|how much|menu|rates?\b|\$/, a: function () {
       return "New clients start with New Clients Start Here, " + price("new-client-consultation", 220) + ". The Lumevina Custom Facial is " + price("lumevina-custom-facial", 200) +
-        ", the Ageless Grace " + price("ageless-grace-facial", 240) + ", ProCell Microchanneling " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 230) + " and " + price("corrective-peel", 240) +
+        ", the Glow Premium Facial " + price("glow-premium-facial", 310) + " (90 minutes, up to three enhancements included), ProCell Microchanneling " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 230) + " and " + price("corrective-peel", 240) +
         ". Acne starts at " + price("new-client-consultation-acne", 220) + ". Waxing starts at " + price("upper-lip-wax", 10) + "; a Brazilian is " + price("brazilian-wax", 75) + "."; },
       acts: [["See the menu", "#services"], ["Book", "book"]] },
     { id: "before", node: "before", k: /before (my|the|a) (facial|appointment|visit|treatment)|prep|prepare|stop (using|taking)|botox|filler|shave|shaving|makeup (to|before)/, a: function () {
@@ -1548,6 +1549,36 @@
     done(q.dueAt, n);
   };
 
+  /* The Request a Time form (js/request-time.js) hands its details here: { text, name, email, why?, kind?, draft? }. It is saved the
+     way a question sent from the chat is (live: the server saves it and tells Evelyn; the preview keeps it in this browser, shared
+     with the dashboard), so it lands in her Questions and her reply goes back by email. Resolves { ok, dueAt, id }, or
+     { ok: false, needsContact } / { ok: false, offline }. */
+  var submit = function (o) {
+    var who = me();
+    var name = who ? who.name : String(o.name || "").trim();
+    var email = who ? who.email : String(o.email || "").trim();
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ ok: false, needsContact: true });
+    var member = !!(who && who.member);
+    var kind = KINDS.indexOf(o.kind) !== -1 ? o.kind : "request";
+    var id = o.id || uuid();
+    var q = {
+      id: id, at: new Date().toISOString(), name: name, email: email, member: member, plan: who ? who.plan : "",
+      text: String(o.text || ""), kind: kind, status: "waiting", dueAt: dueFor(member),
+      draft: o.draft || draftFor(kind, name.split(" ")[0], 0), photos: []
+    };
+    if (ENDPOINT) {
+      return post({ id: id, message: q.text, handoff: kind, why: String(o.why || ""), name: name, email: email, photos: [] }, 60000).then(function (r) {
+        if (r && r.needs_contact) return { ok: false, needsContact: true };
+        document.dispatchEvent(new CustomEvent("lumevina:question-sent", { detail: q }));
+        return { ok: true, dueAt: r && r.due_at ? r.due_at : q.dueAt, id: id };
+      }, function () { return { ok: false, offline: true }; });
+    }
+    var all = questions(); all.push(q);
+    if (!write(KEY, all)) return Promise.resolve({ ok: false, offline: true });
+    document.dispatchEvent(new CustomEvent("lumevina:question-sent", { detail: q }));
+    return Promise.resolve({ ok: true, dueAt: q.dueAt, id: id });
+  };
+
   /* live: Evelyn's replies to a signed-in client's questions (the questions table, their own rows only) */
   var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var fetchReplies = function () {
@@ -1707,6 +1738,7 @@
       return;
     }
     if (act === "book") { close(); if (window.LumevinaBooking) window.LumevinaBooking.open(); return; }
+    if (act === "request-time") { close(); if (window.LumevinaRequestTime) window.LumevinaRequestTime.open(); return; }   /* the after-hours form (js/request-time.js) */
     if (act === "move") { close(); if (window.LumevinaBooking) window.LumevinaBooking.startReschedule(); return; }
     if (act === "account") { close(); if (window.LumevinaAccount) window.LumevinaAccount.open(); return; }
     if (act.indexOf("go:") === 0) {                 /* another page: the course, or its link in a preview */
@@ -1788,8 +1820,8 @@
       try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) { /* not a text box */ }
     }, calm ? 20 : 160);
   };
-  /* the menu's "Ask" buttons (the Virtual Consultation and after-hours visits, which she confirms herself) and the
-     FAQ's "ask first": the chat opens with the request started, for the client to add their days and times and send.
+  /* the menu's "Ask" button on the Virtual Consultation (which she confirms herself): the chat opens with the request started,
+     for the client to add their Mondays and times and send. (After-hours appointments have their own form, js/request-time.js.)
      Here rather than in js/book-section.js, which steps aside while booking runs on GlossGenius (v2). */
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ask-service]");
@@ -1798,11 +1830,10 @@
     var id = b.getAttribute("data-ask-service"), name = b.getAttribute("data-name") || "this service";
     draft(id === "virtual-consultation"
       ? "I'd like to book a Virtual Consultation (Mondays). Mondays and times that could work for me: "
-      : id === "after-hours-facial" ? "I'd like an after-hours visit. Days and times that could work for me: "
       : "I'd like to book the " + name + ". Days and times that could work for me: ");
   });
   paintFab();
   fetchReplies();
 
-  window.LumevinaAsk = { open: open, ask: function (t) { open(t); }, draft: draft, classify: classify, questions: questions, status: status };
+  window.LumevinaAsk = { open: open, ask: function (t) { open(t); }, draft: draft, submit: submit, classify: classify, questions: questions, status: status };
 })();

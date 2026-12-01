@@ -2514,6 +2514,25 @@ html.svc-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .svc-sheet, .svc-overlay { transition: none; } }
 
+/* ─── Request a Time (js/request-time.js): the sheet's frame, a short form inside ─── */
+.rq-form { margin: 0.2rem 0 0.4rem; }
+.rq-lede { margin: 0 0 1rem; font-size: 0.97rem; line-height: 1.6; color: var(--ink); }
+.rq-form .field { margin-bottom: 0.85rem; }
+.rq-form .field input, .rq-form .field select { font-size: 1rem; }   /* 16px: iPhone doesn't zoom the page on focus */
+.rq-form .field select {
+  width: 100%; min-width: 0; min-height: 46px; padding: 0.8rem 0.95rem; border-radius: 12px; background: var(--surface-2);
+}
+.rq-form .field select:focus { border-color: var(--mauve); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.136); }
+.rq-form input[aria-invalid="true"], .rq-form select[aria-invalid="true"] { border-color: var(--danger); }
+.rq-who[hidden], .rq-done[hidden] { display: none; }
+.rq-status { margin: 0.1rem 0 0.2rem; }
+.rq-status.is-error { color: var(--danger); }
+.rq-summary { list-style: none; margin: 0.3rem 0 0.9rem; padding: 0; display: grid; gap: 0.3rem; font-size: 0.97rem; color: var(--ink); }
+.rq-summary strong { font-weight: 600; }
+.rq-done-line { margin: 0 0 0.6rem; font-size: 0.97rem; line-height: 1.6; color: var(--ink); }
+.rq-sheet .svc-foot .btn { width: 100%; justify-content: center; text-align: center; }
+.rq-sheet .svc-foot [hidden] { display: none; }
+
 .cart-checkout { width: 100%; text-align: center; }
 
 /* ─── Booking modal (js/booking.js) ─── */
@@ -6716,6 +6735,11 @@ a.book-btn { text-align: center; }
 }
 .wax-meta { display: block; margin-top: 0.1rem; font-size: 0.74rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
 .wax-row--parent { padding-bottom: 0.15rem; }
+/* a single line with a long text (the After-Hours Appointment): the text takes the row's width, the price and button sit under it */
+.wax-row--stack { flex-wrap: wrap; row-gap: 0.45rem; }
+.wax-row--stack .wax-item { flex: 1 1 100%; }
+.wax-row--stack .dots { display: none; }
+.wax-row--stack .wax-price { margin-left: auto; }
 .wax-row--parent .wax-item strong { font-weight: 600; }
 .wax-row--option { padding: 0.3rem 0 0.3rem 0.9rem; border-left: 1px solid var(--ink-15); margin-left: 0.15rem; }
 .wax-row--option .wax-opt { font-size: 0.9rem; color: var(--ink); }
