@@ -65,6 +65,8 @@ for f in sorted(os.listdir(out)):
     back = BACK
     if f == "checkout.html":   # its tab bar sits at the bottom: the way back goes top right
         back = back.replace('left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%)', 'right:12px;top:calc(10px + env(safe-area-inset-top))')
+    if f == "dashboard.html":   # as the app (on a phone) its tab bar sits at the bottom too: the way back floats just above the bar
+        back = '<style>html.app .hub-back{bottom:calc(74px + env(safe-area-inset-bottom)) !important}</style>' + back
     i = s.lower().rfind("</body>")
     s = s[:i] + back + s[i:] if i != -1 else s + back
     open(path, "w", encoding="utf-8").write(s)
