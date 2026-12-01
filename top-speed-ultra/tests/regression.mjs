@@ -225,10 +225,11 @@ async function frames(page, n, timeout = FRAMES_MS) {
   await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout });
 }
 // start a mode the way a player does: pick it on the menu, tap Drive, wait for the loading screen to go
-// ('Speed Survival' is what the Easy / Medium / Extreme tiles run: the suite's older survival checks take Medium)
+// (since 2026-12-01 Pursuit is one run with no heat picker: 'Speed Survival', 'Pursuit', 'Easy', 'Medium' and 'Extreme' all
+// take the Pursuit tile, which runs Medium's heat)
 async function drive(page, label) {
-  const tile = { 'Speed Survival': 'Medium' }[label] ?? label;
-  await page.getByRole('radio', { name: new RegExp(tile) }).click();
+  if (/^(Speed Survival|Pursuit|Easy|Medium|Extreme)$/.test(label)) await page.locator('.mode-cell.pursuit > [role="radio"]').click();
+  else await page.getByRole('radio', { name: new RegExp(label) }).click();
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
 }
@@ -1789,26 +1790,27 @@ await group('modes', async (use) => {
     expect(second >= 11990 && second <= 12100, `a chain banked by Restart: ${second}`);
     return `a 3 s slide read ${live.live} live, ${kept.best} kept after End drive ("${tile}" on the tile); Restart with a 12,000 chain kept ${second}; Share copied "${copied}"`;
   });
-  await check('the hero copy matches the tile: Free Drive says no clock and nothing of Fastest Minute; Pursuit\'s three starting heats give one message (the heat rises; Fastest Minute is your best 60 s average; Easy forgives two crashes, a crash ends Medium and Extreme) and never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
+  await check('the hero copy matches the tile: Free Drive says no clock and nothing of Fastest Minute; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
     const read = () => game(page, () => ({ eyebrow: document.querySelector('.mp-eyebrow').textContent, hero: document.querySelector('.mp-hero').innerText.replace(/\s+/g, ' '), chips: [...document.querySelectorAll('.mp-chips span')].map((c) => c.textContent), brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '' }));   // (Free Drive has no line under the tiles since its traffic picker left, 2026-11-24)
     const out = {};
-    for (const name of ['Free Drive', 'Easy', 'Medium', 'Extreme']) { await page.getByRole('radio', { name: new RegExp(name) }).click(); out[name] = await read(); }
+    await page.getByRole('radio', { name: /Free Drive/ }).click(); out['Free Drive'] = await read();
+    await page.locator('.mode-cell.pursuit > [role="radio"]').click(); out.Medium = await read();
     const f = out['Free Drive'];
     expect(!/60 ?s|fastest minute|no crashes|keep your average/i.test(f.hero) && /no clock/i.test(f.hero) && /no clock/i.test(f.brief), `Free Drive's hero: ${f.hero} / ${f.brief}`);
-    const rule = { Easy: /first two crashes are forgiven/i, Medium: /a crash ends the run/i, Extreme: /a crash ends the run/i };
-    const heroRule = { Easy: /first two crashes are forgiven/i, Medium: /a crash ends it/i, Extreme: /a crash ends it/i };
-    for (const n of ['Easy', 'Medium', 'Extreme']) {
+    const rule = { Medium: /a crash ends the run/i };
+    const heroRule = { Medium: /a crash ends it/i };
+    for (const n of ['Medium']) {
       const all = [out[n].eyebrow, out[n].hero, out[n].chips.join(' '), out[n].brief, out[n].line].join(' | ');
-      expect(new RegExp(`^Pursuit · ${n}$`, 'i').test(out[n].eyebrow) && !/60 ?sec|60 second|stay over 100|keep your average|speed survival|no clock/i.test(all), `${n}'s hero says what it should not: ${JSON.stringify(out[n])}`);
+      expect(/^Pursuit$/i.test(out[n].eyebrow) && /every 30 s/i.test(out[n].hero) && !/60 ?sec|60 second|stay over 100|keep your average|speed survival|no clock/i.test(all), `${n}'s hero says what it should not: ${JSON.stringify(out[n])}`);
       expect(/heat rises/i.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].line) && heroRule[n].test(out[n].hero) && rule[n].test(out[n].line), `${n}'s message: ${JSON.stringify(out[n])}`);
     }
-    expect(out.Easy.chips.some((c) => /2 crashes forgiven/.test(c)) && out.Medium.chips.includes('A crash ends it') && out.Extreme.chips.includes('A crash ends it'), `crash chips: ${out.Easy.chips} / ${out.Medium.chips} / ${out.Extreme.chips}`);
+    expect(out.Medium.chips.includes('A crash ends it'), `crash chips: ${out.Medium.chips}`);
     // nowhere on the menu is a run called 60 seconds long
     const page60 = await game(page, () => document.body.innerText.match(/the 60 second run|60 sec\b|stay over 100/gi));
     expect(!page60, `the menu says: ${page60}`);
     // contrast of the selected tile in the light theme: its text on its own background (WCAG 4.5:1)
     await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 60000 }); await page.waitForTimeout(500);
-    await page.locator('.modes [role="radio"]', { hasText: 'Medium' }).click();
+    await page.locator('.mode-cell.pursuit > [role="radio"]').click();
     const c = await game(page, () => {
       const cell = document.querySelector('.mode-cell.on'), parse = (v) => v.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
       const bg = parse(getComputedStyle(cell).backgroundColor), fg = parse(getComputedStyle(cell.querySelector('.mode-text b')).color), sub = parse(getComputedStyle(cell.querySelector('.mode-text > span')).color);
@@ -1818,12 +1820,11 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-light-tile-selected-1280.png') });
     await page.emulateMedia({ colorScheme: null }); await page.waitForTimeout(500);
     expect(c.alpha === 1 && c.title >= 4.5 && c.sub >= 4.5, `the light theme's selected tile: ${JSON.stringify(c)}`);
-    return `Free Drive: "${f.eyebrow}" / "${f.brief}"; Easy "${out.Easy.eyebrow}" chips ${out.Easy.chips.join(' | ')}; Medium "${out.Medium.line}"; light selected tile solid (alpha ${c.alpha}), title ${c.title}:1, sub ${c.sub}:1`;
+    return `Free Drive: "${f.eyebrow}" / "${f.brief}"; Pursuit "${out.Medium.eyebrow}" chips ${out.Medium.chips.join(' | ')}; "${out.Medium.line}"; light selected tile solid (alpha ${c.alpha}), title ${c.title}:1, sub ${c.sub}:1`;
   });
-  await check('a real drive on Easy: the 60 s meter fills, Fastest Minute is the best minute of the run, a toast on a new best, and the end card slides in with the rank, your best and a Share that copies the line', async () => {
+  await check('a real Pursuit drive: the 60 s meter fills, Fastest Minute is the best minute of the run, a toast on a new best, and the end card slides in with the rank, your best and a Share that copies the line', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
-    await page.locator('.modes [role="radio"]', { hasText: 'Easy' }).click();
-    await drive(page, 'Easy');
+    await drive(page, 'Pursuit');
     await game(page, () => { const g = window.__game; window.__toasts = []; const o = g.ev.toast; g.ev.toast = (m, k) => { window.__toasts.push(m); o(m, k); }; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; });
     const mid = await game(page, () => { const g = window.__game; g.setPaused(true); g.bests.minute.reset(); g.bests.drift.reset(); g.bests.toasted = false; g.fastForward(30, {}, 31); g.sendHud(); const m = g.bests.minute; return { t: m.t, full: m.full, avg: m.avg }; });
     await frames(page, 3);
@@ -1846,11 +1847,11 @@ await group('modes', async (use) => {
     expect(geo.ok, `the end card at ${geo.vw} × ${geo.vh}: ${JSON.stringify(geo)}`);
     await page.screenshot({ path: path.join(OUT, 'menu-end-card-1280-r2.png') });
     const value = Number(/(\d+\.\d) mph/i.exec(card.text)?.[1]);
-    expect(card.kind === 'minute' && /Easy/i.test(card.text) && Math.abs(value - Math.round(end.best * 10) / 10) < 0.05 && /New best/.test(card.text) && /#1 on this device/.test(card.text) && /Your bests on this device/.test(card.text) && /backend/.test(card.text), `card: ${JSON.stringify(card)} vs best ${end.best}`);
+    expect(card.kind === 'minute' && /Medium|Pursuit/i.test(card.text) && Math.abs(value - Math.round(end.best * 10) / 10) < 0.05 && /New best/.test(card.text) && /#1 on this device/.test(card.text) && /Your bests on this device/.test(card.text) && /backend/.test(card.text), `card: ${JSON.stringify(card)} vs best ${end.best}`);
     expect(card.anim === 'card-in' && card.buttons.includes('Share') && card.buttons.includes('Open') && card.buttons.includes('Hypercar Unleashed'), `card parts: ${JSON.stringify([card.anim, card.buttons])}`);
     await page.locator('.result .bests-card').getByRole('button', { name: 'Share', exact: true }).click();
     const copied = await game(page, () => window.__copied);
-    expect(/^OC Ultra: Fastest Minute \d+\.\d mph · Easy · Rossini GT\. Beat it: /.test(copied) && copied.includes(String(value)), `copied "${copied}"`);
+    expect(/^OC Ultra: Fastest Minute \d+\.\d mph · (Medium|Pursuit) · Rossini GT\. Beat it: /.test(copied) && copied.includes(String(value)), `copied "${copied}"`);
     // flip to the other board: it is empty and says what counts there
     await page.locator('.result .bests-card').getByRole('button', { name: 'Hypercar Unleashed', exact: true }).click();
     const unl = await page.locator('.result .bests-card .bests-empty').innerText();
@@ -1862,18 +1863,17 @@ await group('modes', async (use) => {
   });
   // The Fastest Minute is kept however a timed run is left (owner review, 2026-11-23: "a clean Easy run can never be recorded"):
   // Pause > End drive (the end card shows and files it), Restart, and leaving the drive for the menu; an eased run is not kept
-  await check('a timed run keeps its Fastest Minute however it is left: Easy, a full minute at about 100 mph, Pause > End drive shows the end card and files it; Restart and the menu file it too; an eased run does not; the HUD names the difficulty', async () => {
+  await check('a timed run keeps its Fastest Minute however it is left: Pursuit, a full minute at about 100 mph, Pause > End drive shows the end card and files it; Restart and the menu file it too; an eased run does not; the HUD names the difficulty', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
     const noTraffic = () => game(page, () => { const g = window.__game; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; });
     const best = (diff) => game(page, (d) => window.__game.api.bestOf('open', d), diff);
-    // 1. Easy: a minute and a bit at 44.8 m/s (100.2 mph), then the pause screen's End drive
-    await page.locator('.modes [role="radio"]', { hasText: 'Easy' }).click();
-    await drive(page, 'Easy');
+    // 1. Pursuit (Medium's heat): a minute and a bit at 44.8 m/s (100.2 mph), then the pause screen's End drive
+    await drive(page, 'Pursuit');
     await noTraffic();
     const hudName = await game(page, () => { const g = window.__game; g.setPaused(true); g.fastForward(70, {}, 44.8); g.sendHud(); return document.querySelector('.hud-mode')?.textContent ?? ''; });
     await page.waitForSelector('.panel.paused', { timeout: 60000 });
     const exits = await game(page, () => [...document.querySelectorAll('.panel.paused .pause-more button')].map((b) => b.textContent.trim()));
-    const none = await best('easy');
+    const none = await best('medium');
     await page.locator('.panel.paused').getByRole('button', { name: 'End drive', exact: true }).click();
     await page.waitForSelector('.result .bests-card', { timeout: 60000 });
     await page.waitForTimeout(900);
@@ -1890,29 +1890,28 @@ await group('modes', async (use) => {
     }
     await page.emulateMedia({ colorScheme: null }); await page.setViewportSize({ width: 1280, height: 720 });
     const bad = Object.entries(geos).filter(([, g]) => !g.ok);
-    const filed = await best('easy');
+    const filed = await best('medium');
     await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     expect(hudName === 'Pursuit', `the HUD's mode label: "${hudName}"`);
     expect(JSON.stringify(exits) === JSON.stringify(['Restart', 'End drive']), `the pause row: ${exits.join(', ')}`);
-    expect(none === 0 && filed >= 100 && filed <= 100.5 && /Easy/i.test(card.eyebrow) && /Fastest Minute/i.test(card.text) && /New best/i.test(card.text), `End drive: before ${none}, after ${filed}, card ${JSON.stringify(card)}`);
+    expect(none === 0 && filed >= 100 && filed <= 100.5 && /Medium|Pursuit/i.test(card.eyebrow) && /Fastest Minute/i.test(card.text) && /New best/i.test(card.text), `End drive: before ${none}, after ${filed}, card ${JSON.stringify(card)}`);
     expect(!bad.length, `the end card's payoff is covered or off screen: ${JSON.stringify(bad)}`);
     // 2. Medium: Restart files the run it leaves (and the new run starts clean)
-    await page.locator('.modes [role="radio"]', { hasText: 'Medium' }).click();
-    await drive(page, 'Medium');
+    await drive(page, 'Pursuit');
     await noTraffic();
     await game(page, () => { const g = window.__game; g.setPaused(true); g.fastForward(65, {}, 44.8); });
     await page.waitForSelector('.panel.paused', { timeout: 60000 });
     await page.locator('.panel.paused').getByRole('button', { name: 'Restart', exact: true }).click();
     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
-    const afterRestart = await best('medium'), fresh = await game(page, () => ({ t: window.__game.bests.minute.t, best: window.__game.bests.minute.best }));
-    expect(afterRestart >= 100 && afterRestart <= 100.5 && fresh.t < 1 && fresh.best === 0, `Restart: Medium ${afterRestart}, the new run's window ${JSON.stringify(fresh)}`);
+    const afterRestart = await best('medium'), filedN = await game(page, () => window.__game.api.bestsFor('open', 'medium').length), fresh = await game(page, () => ({ t: window.__game.bests.minute.t, best: window.__game.bests.minute.best }));
+    expect(filedN === 2 && afterRestart >= 100 && afterRestart <= 100.5 && fresh.t < 1 && fresh.best === 0, `Restart: Medium ${afterRestart}, the new run's window ${JSON.stringify(fresh)}`);
     // 3. leaving the drive for the menu (Game.quitToMenu) files it too; the same drive is then started again in Extreme through the API so the page stays consistent
     await noTraffic();
     await game(page, () => { const g = window.__game; g.setPaused(true); g.fastForward(65, {}, 50); });
     await game(page, () => window.__game.quitToMenu());
     const afterMenu = await game(page, () => ({ list: window.__game.api.bestsFor('open', 'medium').map((e) => e.v), attract: window.__game.inAttract }));
-    expect(afterMenu.attract && afterMenu.list.length === 2 && afterMenu.list[0] >= 111.5 && afterMenu.list[0] <= 112, `Main menu: Medium list ${JSON.stringify(afterMenu)}`);
+    expect(afterMenu.attract && afterMenu.list.length === 3 && afterMenu.list[0] >= 111.5 && afterMenu.list[0] <= 112, `Main menu: Medium list ${JSON.stringify(afterMenu)}`);
     // 4. an eased run (Adaptive quality took the traffic down) is not kept, however it is left
     await game(page, async () => { const g = window.__game; await g.start('survival', g.settings.start, 'extreme'); });
     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
