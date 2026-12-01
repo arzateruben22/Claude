@@ -2000,6 +2000,14 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .gcell.car .car-lock { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; margin: -2px 0 4px; font: 600 11px/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .gcell.car .car-lock .ico { width: 14px; height: 14px; }
 .gcell.car .row .btn.drive-car { min-width: 140px; }
+/* a pack's car (the Rossini Scarlatta): its chip in the car's bronze, and the pack's note with a test build's TEST switch */
+.gcell .carhead span.chip.ice.pack { color: #1a0d06; }
+.chip.ice.pack::before { background: #d9a066; }
+.gcell.car.pack .carhead { flex-wrap: wrap; row-gap: 6px; }
+.gcell.car .car-pack { display: grid; gap: 6px; justify-items: start; min-width: 0; max-width: 100%; }
+.gcell.car .car-pack .btn { white-space: normal; max-width: 100%; }
+.gcell.car .car-pack .fine { margin: 0; }
+.car-track > .gcell.car:not(.centred) > .car-pack { display: none; }
 .car-dots { display: flex; justify-content: center; gap: 6px; }
 .car-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); transition: width 200ms ease; }
 .car-dots i.on { width: 18px; border-radius: 3px; background: var(--ice); }

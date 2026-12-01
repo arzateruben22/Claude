@@ -45,15 +45,15 @@ import { clamp, damp, lerp, smoothstep, MPH } from './util';
 import { Leaderboard, Run, recordRun } from './records';
 import { ProfileBook, Earned } from './profile';
 import { Ability, ABILITIES, DRIVERS, characterLook } from './drivers';
-import { playableCharacter } from './castPack';
-import { CARS, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor } from './cars';
+import { playableCharacter, packCarUnlocked, PACK_CAR } from './castPack';
+import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor } from './cars';
 import { settle, characterById, jobText, type RunFacts, type Job } from './story';
 type ErrandJob = Extract<Job, { kind: 'errand' }>;
 import type { TrafficCar } from './traffic/Traffic';
 const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
 import { equippedPaint } from '../store/locker';
 import { onStoreChange } from '../store/bus';
-import { syncGarage, serialOf } from '../store/entitlements';
+import { serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, fade } from './onfoot';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
@@ -403,13 +403,13 @@ export class Game {
     // the earned cars first: syncGarage drops any store-only car (the OC Hypercar) the profile doesn't know it owns, and
     // would reset the chosen car to the first one, so a boot sync must see the earned Hypercar already in place
     this.profile.setEarnedCars(this.progress.earnedCars());       // the cars miles and Founders' Road have opened, outside the slot count
-    syncGarage(this.profile);                                     // a car from the store, outside the slot count
+    this.syncStoreCars();                                         // a car from the store, outside the slot count
     this.progress.on((e) => this.onProgress(e));
     setFounderSerial(serialOf('plaque-founder-edition'));         // the plaque's number: the server's, on the entitlement row
     this.applyCarChoice();
     // a store paint equipped or no longer owned; a store car bought, restored on sign-in, refunded or signed out (the
     // car you drive changes on the menu at once, and mid-run at the next start, like the garage)
-    this.offStore = onStoreChange(() => { setFounderSerial(serialOf('plaque-founder-edition')); if (syncGarage(this.profile) && this.attract) this.applyCarChoice(); else this.configureCar(); });
+    this.offStore = onStoreChange(() => { setFounderSerial(serialOf('plaque-founder-edition')); if (this.syncStoreCars() && this.attract) this.applyCarChoice(); else this.configureCar(); });
     this.syncAtmosphere(true);         // the menu opens in the car's atmosphere, no fade from the settings' sky
     this.input = new Input(canvas);
     // (after three's own listeners, added in the renderer's constructor: by the time ours runs it has a new context)
@@ -765,13 +765,24 @@ export class Game {
     this.ev.pause(on);
   }
   get isPaused() { return this.paused; }
+  // The cars only the store gives, into the garage outside the slot count (entitlements.ts storeCars, profile
+  // setStoreCars): the OC Hypercar Founder Edition while its grant is owned, and the Rossini Scarlatta while the pack's
+  // car is unlocked (castPack.ts: its grant, or a test-mode build's TEST switch). One that is no longer held leaves the
+  // garage, and the chosen car falls back to the first you own. Returns whether the garage changed.
+  private syncStoreCars(): boolean {
+    const c = storeCars();
+    // (the pack's car is tied to its grant in castPack.ts, not by a `vehicle` field in cosmetics.json: see that entry)
+    const all = c.all.includes(PACK_CAR.id) ? c.all : [...c.all, PACK_CAR.id];
+    const owned = packCarUnlocked(this.settings) && !c.owned.includes(PACK_CAR.id) ? [...c.owned, PACK_CAR.id] : c.owned;
+    return this.profile.setStoreCars(owned, all);
+  }
 
   updateSettings(s: Settings) {
     const q = this.settings.quality !== s.quality, d = this.settings.density !== s.density, st = this.settings.style !== s.style;
     const ad = this.settings.adaptive !== s.adaptive || this.settings.qualityChosen !== s.qualityChosen;
     const atmo = s.time !== this.settings.time || s.weather !== this.settings.weather;
     const who = s.driver !== this.settings.driver || s.presentation !== this.settings.presentation || s.skin !== this.settings.skin || s.character !== this.settings.character || s.packTest !== this.settings.packTest;
-    const owner = s.owner !== this.settings.owner;
+    const owner = s.owner !== this.settings.owner, pack = s.packTest !== this.settings.packTest;
     const cur = carById(this.driving);
     const repaint = paintFor(cur, s.paints) !== paintFor(cur, this.settings.paints) || wheelFor(cur, s.wheels) !== wheelFor(cur, this.settings.wheels);
     this.settings = s;
@@ -780,7 +791,9 @@ export class Game {
     if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); }
     if (who) this.applyDriver();
     else if (repaint) this.configureCar();   // the garage's Paint and Wheels tabs: the car changes live
-    if (owner && this.attract) this.applyCarChoice();   // on the menu; a run keeps its car until the next start
+    // the pack's TEST switch: its car comes into the garage or leaves it (on the menu the car you drive follows at once)
+    const garage = pack && this.syncStoreCars();
+    if ((owner || garage) && this.attract) this.applyCarChoice();   // on the menu; a run keeps its car until the next start
     this.phys.handling = s.handling;
     { const a = assistsFor(s); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
     this.audio.vol = { master: s.master, engine: s.engine, ambient: s.ambient }; this.audio.applyVolumes();
@@ -1080,12 +1093,18 @@ export class Game {
     }
   }
   // the Founder Edition's rules as the game holds them (for the suite): the plaque, the reserved paint and LEDs
+  /** (tests) the cars as the game holds them: each one's numbers, both tunes, its paints and wheels, the card's figures */
+  get garageInfo() {
+    return CARS.map((c) => ({ id: c.id, name: c.name, pack: c.pack ?? null, founder: !!c.founder, ability: c.ability ?? null, paint: c.paint,
+      spec: [c.mass, c.power, c.torque, c.redline, c.CdA, c.ClA, c.grip, c.final], race: c.race ? [c.race.mass, c.race.power, c.race.torque, c.race.final, c.race.CdA, c.race.ClA, c.race.grip] : null,
+      paints: (PAINTS[c.id] ?? []).map((p) => [p.name, p.hex] as [string, number]), wheels: (WHEELS[c.id] ?? []).map((w) => [w.name, w.style] as [string, string]), figures: figures(c) }));
+  }
   get founder() {
     return {
       car: FOUNDER_CAR, until: FOUNDER_UNTIL, serial: founderSerial(), plaque: plaqueLine(), number: plaqueNumber(),
       paint: GLACIER_SILVER, led: FOUNDER_ICE,
       finishes: Object.fromEntries(CARS.map((c) => [c.id, finishesFor(c.id).map((f) => f.name)])),
-      ledCars: CAR_IDS.filter((id) => !!shapeFor(id).led),
+      ledCars: CAR_IDS.filter((id) => shapeFor(id).led?.color === FOUNDER_ICE.core),   // (the Scarlatta's strips are its own gold)
       paints: Object.fromEntries(CARS.map((c) => [c.id, founderPaint(c.id, GLACIER_SILVER.hex, c.paint)])),
       wake: { value: WAKE.value, t: this.car.wakeTime, waking: this.car.waking },
     };
@@ -3061,7 +3080,7 @@ export class Game {
       navAct, navTo, exitText: exit?.text ?? '', exitMine: !!exit && exit.ramp === this.route[0]?.to, onSign: routed && !exit && !this.path.main ? this.rampSign(this.path) : '',
       dest: routed ? this.routeName : '', destDist, eta: routed && this.pace > 4.5 ? destDist / this.pace : -1,
       traffic: DENSITY[this.density].label,
-      view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.liveCluster,
+      view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
       venuePrompt: !this.venueState && this.venueAllowed ? this.vramps().get(this.path)?.venue.name ?? '' : '',

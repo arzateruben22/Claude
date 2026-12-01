@@ -20,6 +20,15 @@ export const packOwned = (): boolean => has(CAST_PACK.entitlement);
 export function packUnlocked(s: { packTest?: boolean } | null | undefined): boolean {
   return packOwned() || (packTestOffered() && s?.packTest === true);
 }
+// The pack's car (owner, 2026-12-01): the Rossini Scarlatta (src/game/cars.ts, `pack`) is drivable only with the pack,
+// by the same ONE rule: the store's entitlement 'cast-pack-duo-scarlatta' (cosmetics.json: a store car, outside the
+// garage's slots, as the Founder Edition's grant is), or in a test-mode build the same TEST switch the characters use
+// (Settings.packTest). Game.syncStoreCars puts it in the garage while either holds and takes it out when neither does.
+export const PACK_CAR = { id: 'rossini-scarlatta', entitlement: 'cast-pack-duo-scarlatta' } as const;
+export const packCarOwned = (): boolean => has(PACK_CAR.entitlement);
+export function packCarUnlocked(s: { packTest?: boolean } | null | undefined): boolean {
+  return packCarOwned() || (packTestOffered() && s?.packTest === true);
+}
 /** the character a save plays as: null for no character, or for a pack character while the pack is locked */
 export const playableCharacter = (s: { character?: string; packTest?: boolean }): CastEntry | null => playable(s.character, packUnlocked(s));
 /** the pack's price as the store's catalog has it ("$22.22"), its age rule, and whether it is on sale */

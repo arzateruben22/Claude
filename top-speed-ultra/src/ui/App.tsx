@@ -18,7 +18,8 @@ import { board } from '../game/records';
 import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
 import { DRIVERS, ABILITIES, SKINS } from '../game/drivers';
 import { CastPicker, PORTRAITS } from './CastPicker';
-import { playableCharacter } from '../game/castPack';
+import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../game/castPack';
+import { isPackId } from '../onfoot/cast';
 import { carById, figures, garageCars, blurbFor, PAINTS, paintForEdition, cosmeticId, WHEELS, wheelFor } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
 import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembership } from './progress';
@@ -1155,9 +1156,11 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     {tab === 'upgrades' && <p className="fine soon-note">Upgrades (engine, tyres, aero) bought with cash are coming later. Nothing here costs real money.</p>}
     {tab === 'custom' && <p className="fine soon-note">Customize (calipers, tint, liveries in our own designs) is coming later. Nothing here costs real money.</p>}
     {/* named for its car: the menu's Drive dock stays on screen beside the garage, and is the only plain "Drive" */}
-    {tab === 'cars' && <CarCarousel cars={garageCars(owner, p.vehicles)} start={game.carId} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
+    {tab === 'cars' && <CarCarousel cars={garageCars(owner, p.vehicles)} start={game.carId} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
         const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition === 'standard', glow = pr.glowing(c.id);
         const locked = !owner && !owned, miles = (CAR_MILES as Record<string, number>)[c.id];
+        // a pack's car (the Rossini Scarlatta, castPack.ts): locked until the pack's grant, or a test build's TEST switch
+        const pack = c.pack ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
         // chosen: the Founder Edition's lights wake, on its stage and on the car (Game.applyCarChoice)
         const chosen = () => { if (c.founder && !std) game.playReveal('wake'); };
         const paint = paintForEdition(c, settings.paints, game.hypercarEdition), worn = equippedPaint(c.id);
@@ -1166,19 +1169,29 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 own model in its paint (Game.showroomStill, rendered once per car and paint) */}
             {centred ? (c.founder && !std ? <FounderStage game={game} /> : <div className="car-stage"><ShowroomStage game={game} car={c.id} paint={paint} look={worn} label={`The ${c.name} on the garage's showroom stage. A model built in code.`} /></div>)
               : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} urgent={near} /></div>}
-            {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
-            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}</div>
+            {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
+            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
             <small className="car-stats">{[`${f.hp} hp`, `${f.zeroSixty} s 0-60`, `${f.topMph} mph`, `${c.mass.toLocaleString()} kg`].map((x, i, a) => <span key={i}>{x}{i < a.length - 1 ? ' ·' : ''}</span>)}</small>
             {/* DRIVE right under the name and numbers: on a phone's first screen with the car (owner, 2026-11-24) */}
             <div className="row">
               {owner ? (driving ? <em>Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { game.chooseOwnerCar(c.id); return null; }, `${c.name} selected (owner mode)`); chosen(); }}>Drive</button>)
                 : owned ? (driving ? <em>Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { book.choose(c.id); return null; }, `${c.name} selected`); chosen(); }}>Drive</button>)
                 : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
+                : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
                 : <em>Locked: opens by miles driven</em>}
             </div>
             <span>{blurbFor(c, game.hypercarEdition)}</span>
+            {/* the pack's car: what it is and how it opens; in a test build the same labelled TEST switch as the character picker's */}
+            {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
+              {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
+              {packTestOffered() && !packCarOwned() && <>
+                {owned ? <button type="button" className="btn" id="garage-pack-test" onClick={() => { update({ packTest: false, ...(isPackId(settings.character) ? { character: '' } : {}) }); bump((n) => n + 1); onPick(); }}>TEST: lock the pack again</button>
+                  : <button type="button" className="btn" id="garage-pack-test" onClick={() => { update({ packTest: true }); bump((n) => n + 1); }}>TEST: try the pack</button>}
+                <p className="fine">Test build only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
+              </>}
+            </div>}
             {/* the economy lane's slot: "Unlocks at 150 mi · 87/150" bars (progress.tsx CarGate), and Founders' Road for the hypercar */}
-            <div className="car-slot" data-slot="unlock" data-car={c.id}>{ui?.carUnlock?.(c.id) ?? (!owner && (c.founder ? (!owned && <HypercarProgress game={game} compact />) : (!owned || glow) && <CarGate game={game} id={c.id} />))}</div>
+            <div className="car-slot" data-slot="unlock" data-car={c.id}>{ui?.carUnlock?.(c.id) ?? (!owner && !pack && (c.founder ? (!owned && <HypercarProgress game={game} compact />) : (!owned || glow) && <CarGate game={game} id={c.id} />))}</div>
             {c.founder && !std && <ul className="fe-list">
               <li><b>{GLACIER_SILVER.name}</b> paint and <b>{FOUNDER_ICE.name}</b> lights, on this car only</li>
               <li>A numbered plaque on the door sill and the console: <b>{plaqueNumber()}</b> until the store assigns real numbers</li>
