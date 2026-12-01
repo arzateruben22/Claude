@@ -171,6 +171,12 @@ def face_paint(A, pos, m_skin, m_brow, skin_col, notes, chin_y, head_z, line, br
         # as on the profile photo
         tw = (sk * smooth(0.054, 0.064, X) * smooth(0.0, 0.012, z - head_z) * (1 - smooth(0.072, 0.086, z - head_z)) * smooth(127, 133, Y * 1000))[:, None]
         col = col * (1 - tw) + hc * tw
+        # the sideburn in front of the ear, down to 96 mm above the chin, and the nape: the hair's colour on the back of the
+        # neck down to 30 mm above the chin behind the ears (the profile photo's hair covers both)
+        # (the sideburn itself comes from the profile photo, in photo_project)
+        nw = (sk * (1 - smooth(-0.050, -0.038, z - head_z)) * smooth(26, 36, Y * 1000) * (1 - smooth(0.070, 0.082, X)))[:, None]
+        tc = (sk * smooth(0.044, 0.054, X) * smooth(136, 142, Y * 1000) * smooth(0.0, 0.012, z - head_z))[:, None]      # (the temple above the frame's top corner)
+        col = col * (1 - nw) + hc * nw; col = col * (1 - tc) + hc * tc
     if mouth > 0:
         # The mouth redrawn smaller. The model's lips are about 28 mm tall with next to no upper lip above them (the
         # photos' are about 18 with a clear philtrum): the whole band from the nose's base (red-brown in the source) to the chin's crease is
@@ -418,8 +424,10 @@ def photo_project(img, pos, nrm, P, I, chin_y, head_z, refs, strength=0.92, gain
         A = A if A.ndim == 3 else A[..., None]
         return np.stack([ndi.map_coordinates(A[..., k], [v - 0.5, u - 0.5], order=1, mode='nearest') for k in range(A.shape[-1])], -1)
 
-    def add(key, A, skw, lp, u, v, dz, facing, extra=1.0):
-        H, W = A.shape[:2]; c = sample(A, u, v); w = facing * smooth(-0.0040, -0.0015, dz) * sample(skw, u, v)[..., 0] * extra * (u > 0) * (u < W) * (v > 0) * (v < H)
+    def add(key, A, skw, lp, u, v, dz, facing, extra=1.0, any_w=None):
+        H, W = A.shape[:2]; c = sample(A, u, v); sk_ = sample(skw, u, v)[..., 0]
+        if any_w is not None: sk_ = np.maximum(sk_, any_w)          # (where any of the photo is taken, hair included)
+        w = facing * smooth(-0.0040, -0.0015, dz) * sk_ * extra * (u > 0) * (u < W) * (v > 0) * (v < H)
         det = np.clip(c / np.maximum(sample(lp, u, v), 1.0), 0.72, 1.32); cc, dd, ww = acc[key]; cc += w[..., None] * c; dd += w[..., None] * det; ww += w
     # front
     name, mm, cx, cy = PHOTO_FRONT; A, skw, lp = load(name, mm, 0.5); H, W = A.shape[:2]
@@ -429,12 +437,17 @@ def photo_project(img, pos, nrm, P, I, chin_y, head_z, refs, strength=0.92, gain
     # the profile, for the right side and mirrored for the left; not the ear (the photo's folds do not land on the model's ear
     # well: it keeps its own colour), and the hair where the model's skin should carry it (the temple above the arm)
     name, mm, cx, cy = PHOTO_SIDE; A, skw, lp = load(name, mm, 0.75, ((cy - 141 / mm, cy - 108 / mm), (cx - 150 / mm, cx - 44 / mm))); H, W = A.shape[:2]
-    ear = smooth(-182, -174, zr) * (1 - smooth(-128, -118, zr)) * smooth(50, 58, Ymm) * (1 - smooth(126, 134, Ymm)) * smooth(0.050, 0.058, np.abs(x))
+    ear = smooth(-182, -174, zr) * (1 - smooth(-128, -118, zr)) * smooth(68, 76, Ymm) * (1 - smooth(126, 134, Ymm)) * smooth(0.050, 0.058, np.abs(x))      # (down to the lobe, 72 mm up: lower, the neck under the ear kept the base's colour, a light seam)
     # (and the temples, which face_paint gives the hair's colour down to the sunglasses' arm, as the profile photo has them)
     temple = smooth(0.050, 0.060, np.abs(x)) * smooth(-0.004, 0.010, z - head_z) * (1 - smooth(0.070, 0.086, z - head_z)) * smooth(124, 131, Ymm)
+    temple = np.maximum(temple, smooth(0.044, 0.054, np.abs(x)) * smooth(136, 142, Ymm) * smooth(0.0, 0.012, z - head_z))      # (above the frame's top corner)
+    # the sideburn: in front of the ear the profile photo's hair is taken as it is (its own shape and fading edge), not
+    # rejected as not skin
+    sideburn = smooth(0.050, 0.058, np.abs(x)) * smooth(-136, -128, zr) * (1 - smooth(-112, -102, zr)) * smooth(86, 98, Ymm) * (1 - smooth(122, 128, Ymm))
+    temple = np.maximum(temple, (1 - smooth(-0.052, -0.036, z - head_z)) * smooth(24, 34, Ymm) * (1 - smooth(0.068, 0.084, np.abs(x))))      # (the nape)
     for sg in (-1.0, 1.0):
         u = cx + (z - nose_z) * 1000 / mm; v = cy - Ymm / mm; zb = zbuf(cx + (P[:, 2] - nose_z) * 1000 / mm, cy - (P[:, 1] - chin_y) * 1000 / mm, sg * P[:, 0], W, H)
-        add('s', A, skw, lp, u, v, sg * x - ndi.map_coordinates(zb, [v - 0.5, u - 0.5], order=0, mode='nearest'), smooth(0.3, 0.75, sg * nx), (1 - ear) * (1 - temple))
+        add('s', A, np.maximum(skw, 0.0), lp, u, v, sg * x - ndi.map_coordinates(zb, [v - 0.5, u - 0.5], order=0, mode='nearest'), smooth(0.3, 0.75, sg * nx), (1 - ear) * (1 - temple), any_w=sideburn)
     (cf, df, wf), (cs, ds, ws) = acc['f'], acc['s']
     # the profile photo's colour brought to the front's, from the texels both see well (the cheeks): per channel
     both = (wf > 0.3) & (ws > 0.3); g_side = np.ones(3, np.float32)
@@ -704,7 +717,7 @@ def wayfarer(cy, front_z, scale=1.0, side=None, back_z=None):
             # its inner face 0.8 mm off the head's side (never inside the hinge's own line)
             zs = np.linspace(tz0, back_z, 8); u = (tz0 - zs) / (tz0 - back_z)
             xc = np.maximum(np.interp(zs, side[0], side[1]) + 0.0026, abs(tx0) - 0.003 * u); xc[0] = abs(tx0)
-            hh = (0.0068 - 0.0024 * u) * s; yc = wy - 0.002 * s - 0.002 * u
+            hh = (0.0068 - 0.0024 * u) * s; yc = wy - 0.002 * s - 0.010 * u      # (down 10 mm toward the ear, as on the profile photo)
             vs = []
             for k in range(8): vs += [[sign * (xc[k] - 0.0018), yc[k] - hh[k], zs[k]], [sign * (xc[k] + 0.0018), yc[k] - hh[k], zs[k]], [sign * (xc[k] + 0.0018), yc[k] + hh[k], zs[k]], [sign * (xc[k] - 0.0018), yc[k] + hh[k], zs[k]]]
             fs = [[0, 1, 2], [0, 2, 3], [28, 30, 29], [28, 31, 30]]
@@ -773,15 +786,19 @@ def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
     # and the sides: the hair's lower edge over each ear, whose locks hang down over the ear's top and the sunglasses' arms
     # as the photos' do
     side_w = np.where((np.abs(c[:, 0]) > 0.068) & (c[:, 1] < chin_y + 0.17) & (c[:, 2] > head_z - 0.07) & (c[:, 2] < head_z + 0.06), area, 0.0)
-    n_try = count * 3; n_fr = int(n_try * 0.30); n_sd = int(n_try * 0.20) if side_w.sum() > 0 else 0
-    pick = np.concatenate([rng.choice(len(hf), n_fr, p=fringe_w / fringe_w.sum())] + ([rng.choice(len(hf), n_sd, p=side_w / side_w.sum())] if n_sd else []) + [rng.choice(len(hf), n_try - n_fr - n_sd, p=rest_w / rest_w.sum())])
-    kind = np.where(np.arange(n_try) < n_fr, 0, np.where(np.arange(n_try) < n_fr + n_sd, 1, 2)); is_fr = kind < 2        # 0 the fringe, 1 the sides, 2 the rest
+    # and the nape: the back's lower edge, whose locks hang down the back of the neck to 30 mm above the chin, as on the
+    # profile photo
+    nape_w = np.where((c[:, 2] < head_z - 0.045) & (c[:, 1] < chin_y + 0.125) & (c[:, 1] > chin_y + 0.05) & (np.abs(c[:, 0]) < 0.08), area, 0.0)
+    n_try = count * 3; n_fr = int(n_try * 0.30); n_sd = int(n_try * 0.20) if side_w.sum() > 0 else 0; n_np = int(n_try * 0.10) if nape_w.sum() > 0 else 0
+    pick = np.concatenate([rng.choice(len(hf), n_fr, p=fringe_w / fringe_w.sum())] + ([rng.choice(len(hf), n_sd, p=side_w / side_w.sum())] if n_sd else []) + ([rng.choice(len(hf), n_np, p=nape_w / nape_w.sum())] if n_np else [])
+                           + [rng.choice(len(hf), n_try - n_fr - n_sd - n_np, p=rest_w / rest_w.sum())])
+    ix = np.arange(n_try); kind = np.where(ix < n_fr, 0, np.where(ix < n_fr + n_sd, 1, np.where(ix < n_fr + n_sd + n_np, 3, 2))); is_fr = (kind < 2) | (kind == 3)        # 0 the fringe, 1 the sides, 3 the nape, 2 the rest
     root, n_root = c[pick], fn[pick]
     # The photos' curls are big and LOOSE: a C or an S of one to two turns, 2 to 3 cm across, the strand a band about a
     # centimetre wide (lock_mesh draws it as a ribbon). Tight springs of 2 to 3 turns, 1.5 cm across, read as coils.
     R_ = rng.uniform(0.0095, 0.0150, n_try) * (1 - 0.3 * smooth(0.55, 0.85, np.abs(n_root[:, 0]))); rho = rng.uniform(0.0030, 0.0042, n_try); pitch = rng.uniform(0.024, 0.034, n_try)      # (smaller on the sides: the photo's hair lies close over the temples)
     turns = np.where(kind == 0, rng.uniform(0.9, 1.6, n_try), np.where(kind == 1, rng.uniform(1.2, 1.9, n_try), rng.uniform(0.8, 1.4, n_try))); L = turns * pitch
-    sit = np.where(kind == 0, 0.55, np.where(kind == 1, -0.2, rng.uniform(-0.15, 0.2, n_try) - 0.35 * smooth(0.55, 0.85, np.abs(n_root[:, 0])))); lift = rng.uniform(0.0, 0.002, n_try)       # how far the coil's axis rides off the surface (of its radius): the fringe's on the forehead's skin; the rest half sunk into the shell, which is the photos' outline
+    sit = np.where(kind == 0, 0.55, np.where(kind == 1, -0.2, np.where(kind == 3, 0.15, rng.uniform(-0.15, 0.2, n_try) - 0.35 * smooth(0.55, 0.85, np.abs(n_root[:, 0]))))); lift = rng.uniform(0.0, 0.002, n_try)       # how far the coil's axis rides off the surface (of its radius): the fringe's on the forehead's skin; the rest half sunk into the shell, which is the photos' outline
     tang = lambda v, n: v - (v * n).sum(1, keepdims=True) * n
     flow = unit(tang(root - crown, n_root)); rnd = unit(tang(rng.normal(size=(n_try, 3)), n_root))
     d = np.where(is_fr[:, None], unit(tang(down + 0.22 * rng.normal(size=(n_try, 3)), n_root)), unit(tang(0.8 * flow + 0.6 * down + 0.75 * rnd, n_root)))
@@ -792,11 +809,12 @@ def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
         h = -0.002 + (sit * R_ + rho * 0.5 + 0.002) * smooth(0.0, 0.22, t) + lift * t
         q = q + n0 * np.maximum(h - sd, 0)[:, None] - n0 * (np.maximum(sd - h - 0.004, 0) * 0.5)[:, None]
         d = unit(d - n0 * np.minimum((d * n0).sum(1), 0)[:, None])
-        forehead = (q[:, 2] > head_z + 0.05) & (np.abs(q[:, 0]) < 0.075); ears = (np.abs(q[:, 0]) > 0.055) & (q[:, 2] <= head_z + 0.085) & (q[:, 2] > head_z - 0.05)      # (ears and temples: on the profile photo the hair comes down to the sunglasses' arm in front of the ear)
-        stop = ((k + 1) * ds >= L) | ((hair < 0.5) & ~forehead & ~ears) | (forehead & (q[:, 1] < brow_y + 0.6 * R_ + 0.002)) | (q[:, 1] < chin_y + np.where(ears, 0.126, np.where(q[:, 2] > head_z - 0.04, 0.105, 0.075)))      # (over the ears the locks stop at the ear's top, 126 mm above the chin: on the profile photo the whole ear shows, the hair ending above and behind it)
+        forehead = (q[:, 2] > head_z + 0.05) & (np.abs(q[:, 0]) < 0.075); ears = (np.abs(q[:, 0]) > 0.055) & (q[:, 2] <= head_z + 0.085) & (q[:, 2] > head_z - 0.05)
+        nape = (q[:, 2] < head_z - 0.035) & (np.abs(q[:, 0]) < 0.08) & (kind == 3)      # (ears and temples: on the profile photo the hair comes down to the sunglasses' arm in front of the ear)
+        stop = ((k + 1) * ds >= L) | ((hair < 0.5) & ~forehead & ~ears & ~nape) | (forehead & (q[:, 1] < brow_y + 0.6 * R_ + 0.002)) | (q[:, 1] < chin_y + np.where(nape, 0.030, np.where(ears, 0.126, np.where(q[:, 2] > head_z - 0.04, 0.105, 0.075))))      # (over the ears the locks stop at the ear's top, 126 mm above the chin: on the profile photo the whole ear shows, the hair ending above and behind it)
         alive &= ~stop; g = np.where(alive[:, None], q, g); steps += alive; path.append(g.copy())
     path = np.stack(path, 1)
-    specs = {0: [], 1: [], 2: []}
+    specs = {0: [], 1: [], 2: [], 3: []}
     for i in range(n_try):
         if steps[i] * ds < 0.6 * L[i]: continue                     # cut short by an ear, the neck or the sunglasses: not a curl
         gp = path[i, :steps[i] + 1].copy()
@@ -804,10 +822,10 @@ def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
         lum = rng.uniform(0.20, 0.27) if rng.random() < 0.14 else rng.uniform(0.085, 0.17)     # (the photos' curls: near black, one lock in seven a lighter brown; lighter still, or more of them, read as ginger)
         specs[int(kind[i])].append({'guide': gp, 'n0': n_root[i], 'turns': float(turns[i] * steps[i] * ds / L[i]), 'R': float(R_[i]), 'rho': float(rho[i]),
                                       'hand': 1 if rng.random() < 0.5 else -1, 'phase': float(rng.uniform(0, 2 * np.pi)), 'lum': float(lum), 'fringe': bool(is_fr[i])})
-    out, order = [], {0: 0, 3: 0, 6: 0, 1: 1, 5: 1}                 # of every ten: three of the fringe, two of the sides, five of the rest
+    out, order = [], {0: 0, 3: 0, 6: 0, 1: 1, 5: 1, 8: 3}            # of every ten: three of the fringe, two of the sides, one of the nape, four of the rest
     while len(out) < count and any(specs.values()):
         want = order.get(len(out) % 10, 2); k_ = want if specs[want] else max(specs, key=lambda q_: len(specs[q_])); out.append(specs[k_].pop(0))
-    return out, {'hairline_y': [round(float(line.min()), 3), round(float(line.max()), 3)], 'crown_y': round(top_y, 3), 'brow_y': round(float(brow_y), 3), 'fringe and sides': sum(s_['fringe'] for s_ in out), 'locks': len(out)}
+    return out, {'hairline_y': [round(float(line.min()), 3), round(float(line.max()), 3)], 'crown_y': round(top_y, 3), 'brow_y': round(float(brow_y), 3), 'fringe, sides and nape': sum(s_['fringe'] for s_ in out), 'locks': len(out)}
 
 
 def hair_texture(W=256, H=1024, n=120, seed=3):
@@ -1291,6 +1309,16 @@ def main():
     if delta_tree is not None:                # the studs follow the ears they sit on
         for s_ in studs:
             _, ii = delta_tree[0].query(s_['P']); s_['P'] = s_['P'] + delta_tree[1][ii]
+    if a.warp > 0:
+        # each stud onto its lobe where the profile photo has it: 75 mm above the chin, 140 mm behind the nose's tip, on the
+        # lobe's outer face (the lobe's surface found among the skin there); after the ear's stretch the nearest vertex's
+        # move left it in front of the ear
+        zt = 0.1144 - 0.140; yt = chin_y + 0.075
+        for s_ in studs:
+            sg = np.sign(s_['P'][:, 0].mean()); near = (np.abs(Pall[:, 2] - zt) < 0.005) & (np.abs(Pall[:, 1] - yt) < 0.005) & (Pall[:, 0] * sg > 0.03)
+            if near.sum() < 3: continue
+            xt = sg * (np.abs(Pall[near, 0]).max() + 0.0016); c0 = s_['P'].mean(0); s_['P'] = (s_['P'] - c0) * 1.6 + np.array([xt, yt, zt])      # (and 1.6 times the size: the photo's diamond is about 6 mm across)
+        print('studs: on the lobes at', [tuple(np.round(s_['P'].mean(0) * 1000).astype(int)) for s_ in studs], '(mm)')
     if a.glasses == 'wayfarer':
         # the head's side along the temples' line (the widest of the two sides, so the pair is symmetric; held from just
         # ahead of the ear back, where the ear itself flares out)

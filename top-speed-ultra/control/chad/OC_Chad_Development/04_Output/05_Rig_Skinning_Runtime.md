@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 96,596: body 77,074 (P5's visible surface, five materials, and the face as a sixth part), curl locks 18,582 (300 textured locks), sunglasses 900, studs 40 | P5's 4096² atlas (repaired, the owner's photos projected on the head), the face's own 2048² texture, a 256 × 1024 hair-strand texture | 2.48 MB, meshopt | 2.8 MB geometry + 108 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 32,046: body 25,364, curl locks 5,742 (120), sunglasses 900, studs 40 | the face's 2048² texture and the strands; everything else a colour per vertex | 1.02 MB | 0.7 + 22.7 MB (a phone: 6.7 MB after the 1024 cap), 6 draws |
-| Low | `chad_L2.glb` | 9,499: body 6,903 (HD's face kept whole), curl locks 1,656 (48), sunglasses 900, studs 40 | the face's texture at 1024², the strands at 128 × 512, vertex colours elsewhere | 316 KB | 0.2 + 5.7 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 96,578: body 77,074 (P5's visible surface, five materials, and the face as a sixth part), curl locks 18,564 (300 textured locks), sunglasses 900, studs 40 | P5's 4096² atlas (repaired, the owner's photos projected on the head), the face's own 2048² texture, a 256 × 1024 hair-strand texture | 2.43 MB, meshopt | 2.8 MB geometry + 108 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 32,016: body 25,364, curl locks 5,712 (120), sunglasses 900, studs 40 | the face's 2048² texture and the strands; everything else a colour per vertex | 1.02 MB | 0.7 + 22.7 MB (a phone: 6.7 MB after the 1024 cap), 6 draws |
+| Low | `chad_L2.glb` | 9,460: body 6,900 (HD's face kept whole), curl locks 1,620 (48), sunglasses 900, studs 40 | the face's texture at 1024², the strands at 128 × 512, vertex colours elsewhere | 316 KB | 0.2 + 5.7 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -295,6 +295,11 @@ the studs, locks and sunglasses follow:
    three sides carrying a strand texture (`hair_texture`; 300 locks at Ultra) whose normals point mostly out from the
    head (lit as one volume: lit on their own they read as noodles), near black with one lock in seven lighter brown.
    Tried and not kept: alpha-cut strand cards (`--hair cards`), which read as wood shavings.
+13. **The side and the back, to the profile photo.** The hair comes down the back of the neck to 30 mm above the chin
+   (locks from the back's lower edge, the nape's skin in the hair's colour), as on the photo, where it had stopped 45 mm
+   higher; the sideburn in front of the ear is the photo's own (taken as it is, hair included); the temple above the
+   frame's top corner in the hair's colour; the sunglasses' arms slope down 10 mm to the ears; each stud sits on its
+   lobe where the photo has it (75 mm above the chin, 140 mm behind the nose's tip), 1.6 times the source's size.
 
 Also from the photos: the skin's tone brought to the front photo's cheek, 203, 137, 120, taken down 6 % to 190, 128,
 111 (the game's lights are brighter than the photo's and washed the first version pink; one gain a channel over all

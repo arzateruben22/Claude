@@ -4,6 +4,15 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-01 (logged ~1:20 AM PT): the 3D-file Chad's side and back to the profile photo
+
+Same branch and script. The hair down the back of the neck to 30 mm above the chin (it stopped 45 mm higher); the
+sideburn taken from the profile photo as it is; the temple above the frame's corner in the hair's colour; the
+sunglasses' arms sloping down to the ears; the studs on the lobes where the photo has them, at its size. A painted
+sideburn was tried first and dropped (a hard-edged box). Sheets: `likeness/glb_p5_faces.jpg`, `glb_p5_back.jpg`.
+Tiers: Ultra 96,578, 2.43 MB; HD 32,016, 1.02 MB; Low 9,460, 314 KB.
+Verified: builds clean; every tier and the phone's HD shot, no page errors; `npm test -- --only=onfoot` 12/12.
+
 ## 2026-12-01 (logged ~12:10 AM PT): the 3D-file Chad to the photos, continued: body, photo texture, profile, ear, hair (owner: "Don't stop til it looks similar")
 
 On `claude/chad-3d-skeleton-skinning-fyg39a`; `scripts/chad_p5.py` and the tier files; `tests/chad-glb-shoot.mjs` unchanged.
