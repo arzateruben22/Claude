@@ -14,7 +14,8 @@ import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
 
-export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean }
+/** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
+export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
 export interface LotInfo { stalls: Stall[]; colliders: Collider[]; trees: Tree[]; mine: Stall; door: { x: number; z: number } }
 
 const L = PLAN.lot, ROWS: { z0: number; z1: number; face: number }[] = [
@@ -169,6 +170,7 @@ export class ParkedCars {
       if (r() > share * (0.75 + 0.5 * near)) continue;
       let pick = r() * total, ki = 0;
       while (pick > KINDS[ki].w) { pick -= KINDS[ki].w; ki++; }
+      if (s.low && KINDS[ki].kind !== 'sedan' && KINDS[ki].kind !== 'coupe') ki = 0;   // (after the draw, so every other stall's car is as before)
       const k = this.meshes[ki];
       const face = s.face + (r() - 0.5) * 0.06, dx = (r() - 0.5) * 0.3, dz = (r() - 0.5) * 0.25;
       const back = (L.stallD - k.len) / 2 - 0.2;           // pulled in toward the wheel stop

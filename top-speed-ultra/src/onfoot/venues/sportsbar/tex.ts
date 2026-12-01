@@ -31,10 +31,33 @@ export function dotText(g: CanvasRenderingContext2D, text: string, x: number, y:
   }
 }
 
-/** the wordmark: wide extended capitals, chalk, with a lime halo (the halo is the emissive part at night) */
+/** the wordmark texture holds two signs: the front's wordmark in its top band and, under it, the board on the wall
+ *  that faces the lot (owner, 2026-11-30: getting out of the car faced a blank wall). Canvas pixels, and their UVs */
+const WM = { w: 2048, h: 768, band: 256 }, LOT = { x: 0, y: 272, w: 1600, h: 496 };
+export const WORD_UV = {
+  front: { u0: 0, v0: 1 - WM.band / WM.h, u1: 1, v1: 1 },
+  lot: { u0: LOT.x / WM.w, v0: 1 - (LOT.y + LOT.h) / WM.h, u1: (LOT.x + LOT.w) / WM.w, v1: 1 - LOT.y / WM.h },
+};
+/** the lot board's width over its height */
+export const LOT_SIGN_ASPECT = LOT.w / LOT.h;
+/** the name on two lines ("VEGA &" over "VINNIE'S"; a name without an ampersand stays on one) */
+export function nameLines(): string[] {
+  const up = BAR_NAME.toUpperCase(), k = up.indexOf('&');
+  return k > 0 && k < up.length - 1 ? [up.slice(0, k + 1).trim(), up.slice(k + 1).trim()] : [up];
+}
+/** text centred on (cx, y), stretched across to span w (wide extended capitals; the fonts differ by device, so the
+ *  width is measured, and the stretch kept between lo and hi of the letters' own width) */
+function spanText(g: CanvasRenderingContext2D, text: string, cx: number, y: number, w: number, lo = 0.8, hi = 1.9) {
+  const k = Math.min(hi, Math.max(lo, w / (g.measureText(text).width || 1)));
+  g.save(); g.translate(cx, y); g.scale(k, 1); g.fillText(text, 0, 0); g.restore();
+}
+
+/** the wordmark: wide extended capitals, chalk, with a lime halo (the halo is the emissive part at night); and the
+ *  lot board: the name on two lines, the tagline, and an arrow to the entrance round the corner */
 export function wordmarkTex() {
-  return canvasTex(2048, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
+  return canvasTex(WM.w, WM.h, (g, w) => {
+    const h = WM.band;
+    g.clearRect(0, 0, WM.w, WM.h);
     g.save(); g.translate(w / 2, h * 0.5); g.scale(1.55, 1);       // stretched horizontally (Lot 57 squeezes its letters)
     g.font = `900 132px ${WIDE}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = PALETTE.lime; g.shadowBlur = 26; g.fillStyle = PALETTE.chalk;
@@ -43,6 +66,29 @@ export function wordmarkTex() {
     g.restore();
     g.font = `700 34px ${SANS}`; g.textAlign = 'center'; g.fillStyle = PALETTE.lime;
     g.fillText(BAR_TAGLINE.toUpperCase().split('').join(' '), w / 2, h - 30);
+
+    // the lot board (its own corner of the canvas, clear of the band above so the two never bleed into each other)
+    g.save(); g.translate(LOT.x, LOT.y);
+    const W = LOT.w, H = LOT.h;
+    rr(g, 8, 8, W - 16, H - 16, 36); g.fillStyle = '#121026'; g.fill(); g.lineWidth = 8; g.strokeStyle = PALETTE.lime; g.stroke();
+    // the way in: the front door is round the corner to the left of anyone facing this wall
+    const ax = 262;
+    g.strokeStyle = PALETTE.coral; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 36;
+    g.beginPath(); g.moveTo(ax + 150, 196); g.lineTo(ax - 150, 196); g.stroke();
+    g.beginPath(); g.moveTo(ax - 62, 108); g.lineTo(ax - 150, 196); g.lineTo(ax - 62, 284); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = PALETTE.chalk; g.font = `800 64px ${SANS}`; spanText(g, 'ENTRANCE', ax, 398, 380, 0.8, 1.5);
+    g.fillStyle = PALETTE.lime; g.fillRect(516, 64, 5, H - 128);
+    // the name, each line stretched to the same width, chalk with the lime halo
+    const lines = nameLines(), cx = 1046, span = 940, size = lines.length > 1 ? 172 : 150, y0 = lines.length > 1 ? 196 : 250;
+    g.font = `900 ${size}px ${WIDE}`; g.fillStyle = PALETTE.chalk;
+    lines.forEach((t, i) => {
+      g.shadowColor = PALETTE.lime; g.shadowBlur = 24; spanText(g, t, cx, y0 + i * 158, span);
+      g.shadowBlur = 0; spanText(g, t, cx, y0 + i * 158, span);
+    });
+    g.font = `700 36px ${SANS}`; g.fillStyle = PALETTE.lime;
+    spanText(g, BAR_TAGLINE.toUpperCase().split('').join(' '), cx, H - 50, span, 0.6, 1.4);
+    g.restore();
   });
 }
 

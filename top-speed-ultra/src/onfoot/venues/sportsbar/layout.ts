@@ -22,6 +22,10 @@ export const FRONT = {
   rideshare: { s0: 6, s1: 12 },
   blade: { s: 0.5, y0: 2.8, y1: 4.0 },
 };
+/** the board on our unit's courtyard wall, the wall you face from your stall (ours): between the wall packs at u 12
+ *  and u 24, its bottom 1.5 m up so the cars parked along the wall don't cover it from the lot (its top is then 4.6 m,
+ *  under the 4.7 m parapet); its height follows the art's shape (tex.ts LOT_SIGN_ASPECT) */
+export const LOT_SIGN = { u0: 13.0, u1: 23.0, y0: 1.5, v: 16.5 };
 /** aisle 416 as we draw it (game coordinates): the mapped line round the tip to (-6616.2, -9323.6), then eased out
  *  and parallel to the front 6.0 m out, then straight to the courtyard junction */
 export const AISLE416_TAIL: P2[] = [[-6613.4, -9324.8], [-6611.6, -9327.3], [-6610.7, -9330.5], [-6609.2, -9357.2], [-6613.2, -9374.9]];

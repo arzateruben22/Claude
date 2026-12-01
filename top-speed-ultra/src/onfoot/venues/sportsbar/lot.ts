@@ -59,7 +59,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1) mark.box(s.x, 0.031, z, 0.5, 0.005, 0.12, 0xc3f23a);
   }
   // 6 m pole lights round the courtyard and by the front (ours)
-  const poles: P2[] = [[-6606.5, -9384.8], [-6619, -9384.8], [-6631.5, -9384.8], [-6644, -9384.8], [-6625, -9360], [-6645, -9369], [-6620.5, -9328.8]];   // the courtyard's 3 m median, the drive along the arm's courtyard wall, and south of the patio
+  const poles: P2[] = [[-6606.5, -9384.8], [-6619, -9384.8], [-6631.5, -9384.8], [-6644, -9384.8], [-6632.6, -9363.5], [-6645, -9369], [-6620.5, -9328.8]];   // the courtyard's 3 m median, the drive along the arm's courtyard wall (the first of the two stood in front of the lot board, seen from your stall: moved 8.4 m west along the wall, 2026-11-30), and south of the patio
   for (const g of poles) {
     const [x, z] = toL(g);
     concrete.cyl(x, 0, z, 0.24, 0.24, 0.45, 10, 0xb9b3a7);
@@ -73,6 +73,27 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
   const cx = yours.x, cz = yours.z - 0.15, [ox, oz] = turn(-1.25, 0.75), [sx, sz] = turn(0, -0.2);
   const door = { x: cx + ox, z: cz + oz }, spawn = { x: door.x + sx, z: door.z + sz };
   return { colliders: col, aisle, aisleRibbon: ribbon, door, spawn };
+}
+
+/**
+ * The stalls between where you get out and the board on the courtyard wall take low cars only (Stall.low): a van or
+ * a pickup parked there hid the board on a packed night (owner, 2026-11-30: getting out must face our name). A stall
+ * counts when its centre lies in the wedge from `eye` to the board's two ends `a` and `b` (local metres), widened by
+ * `margin` each side for the stall's own width and the step the lot can move you from the door.
+ */
+export function markSightStalls(stalls: Stall[], eye: P2, a: P2, b: P2, margin = 2.6): number {
+  const ang = (p: P2) => Math.atan2(p[0] - eye[0], p[1] - eye[1]);
+  const a0 = ang(a), a1 = ang(b), mid = Math.atan2(Math.sin(a0) + Math.sin(a1), Math.cos(a0) + Math.cos(a1));
+  const half = Math.abs(Math.atan2(Math.sin(a0 - mid), Math.cos(a0 - mid))), far = Math.max(Math.hypot(a[0] - eye[0], a[1] - eye[1]), Math.hypot(b[0] - eye[0], b[1] - eye[1]));
+  let n = 0;
+  for (const s of stalls) {
+    const d = Math.hypot(s.x - eye[0], s.z - eye[1]);
+    if (s.mine || d < 0.5 || d > far) { s.low = false; continue; }
+    const off = Math.abs(Math.atan2(Math.sin(ang([s.x, s.z]) - mid), Math.cos(ang([s.x, s.z]) - mid)));
+    s.low = off < half + Math.atan2(margin, d);
+    if (s.low) n++;
+  }
+  return n;
 }
 
 /** our own stand-in for your car: body, glasshouse and wheels in 152 triangles (vertex colour x paint), built the way

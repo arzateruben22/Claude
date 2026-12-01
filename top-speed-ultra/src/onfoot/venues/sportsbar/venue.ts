@@ -14,9 +14,9 @@ import type { Seat } from '../../engine/venue-types';
 import type { SlotDef, Room } from '../../engine/venue-def';
 import type { BarMats } from './mats';
 import { HEX } from './brand';
-import { ATLAS, UV } from './tex';
+import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT } from './tex';
 import {
-  UNIT, FRONT, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES,
+  UNIT, FRONT, LOT_SIGN, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS,
 } from './layout';
 
@@ -75,6 +75,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const unitRoof = kit.get('unit-roof', m.roofs, { uv: 8, cast: true });
   const ceiling = kit.get('unit-ceiling', m.interior, { ao: false });
   const word = kit.get('unit-wordmark', m.wordmark, { glow: false, order: 3 });
+  const wordN = kit.get('unit-wordmark-north', m.wordmark, { glow: false, order: 3 });   // the lot board: a mesh of its own, hidden with its wall in the overhead cut
   const blade = kit.get('unit-blade', m.blade, { glow: false });
 
   // frame-space helpers
@@ -202,6 +203,14 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
         continue;
       }
       col.push(cline(Math.max(0, r.s0 - 0.01), Math.min(len, r.s1 + 0.01), r.kind === 'glass' ? 'glass' : 'wall'));
+    }
+    // the board on the courtyard wall, facing the lot and your stall: the name, the tagline and an arrow to the
+    // entrance (owner, 2026-11-30: getting out of the car faced this wall, blank). Left to right for someone in the lot
+    // is u rising, and s runs the other way along this wall.
+    if (w.id === 'north') {
+      const sAt = (u: number) => (u - w.a[0]) / t[0], sl = sAt(LOT_SIGN.u0), sr = sAt(LOT_SIGN.u1);
+      const y0 = LOT_SIGN.y0, y1 = y0 + (LOT_SIGN.u1 - LOT_SIGN.u0) / LOT_SIGN_ASPECT;
+      wordN.uvQuad(at(sl, -0.03, y0), at(sr, -0.03, y0), at(sr, -0.03, y1), at(sl, -0.03, y1), WORD_UV.lot);
     }
     const outN: P2 = [-n[0], -n[1]];
     walls[w.id] = { full: [], cut: [], out: outN, mid };
@@ -552,7 +561,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     col.push(poly(ring([FS_D(B.d0, B.s0), FS_D(B.d1, B.s0), FS_D(B.d1, B.s1), FS_D(B.d0, B.s1)]), 'rack', false));
     // the wordmark on the east parapet: chalk letters, a lime halo at night, and the tagline under it
     const a = fd(0.03, 0.6), b = fd(0.03, FRONT.len - 0.6);
-    word.uvQuad(P3(a[0], a[1], 4.1), P3(b[0], b[1], 4.1), P3(b[0], b[1], 5.35), P3(a[0], a[1], 5.35), { u0: 0, v0: 0, u1: 1, v1: 1 });
+    word.uvQuad(P3(a[0], a[1], 4.1), P3(b[0], b[1], 4.1), P3(b[0], b[1], 5.35), P3(a[0], a[1], 5.35), WORD_UV.front);
     light(fd(-1.2, FRONT.len / 2)[0], fd(-1.2, FRONT.len / 2)[1], 4.6, 10, 0, 9);
     // the double-sided blade sign at the south-east corner, 2.8 to 4.0 m up, over the walk
     const bs = fd(0.78, FRONT.blade.s);

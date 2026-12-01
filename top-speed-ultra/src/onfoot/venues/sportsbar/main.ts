@@ -35,7 +35,7 @@ import { OverheadCamera } from '../../engine/overhead';
 import { loadSite, NO_PEOPLE, ALLOC } from './def';
 import { makeBarMats, setBarNight, streetMats } from './mats';
 import { buildBarVenue } from './venue';
-import { buildBarLot, standInGeometry } from './lot';
+import { buildBarLot, standInGeometry, markSightStalls } from './lot';
 import { BarPlayer } from './player';
 import { BarInput, BarAction } from './input';
 import { BarHud } from './hud';
@@ -44,7 +44,8 @@ import { PRESET, LABEL } from './quality';
 import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
-import { FRONT, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT } from './layout';
+import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT } from './layout';
+import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
 import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { BarLife } from './life';
@@ -157,6 +158,8 @@ async function main() {
   const venue = buildBarVenue(kit, mats, F, room, site.restRing, site.unitOuter);
   await stage();
   const lot = buildBarLot(kit, mats, F, slice, site.lot, def.parking.stalls, site.yourStall);
+  // nothing taller than a sedan parks between where you get out and the board on the courtyard wall
+  const sightStalls = markSightStalls(def.parking.stalls, [lot.spawn.x, lot.spawn.z], L(LOT_SIGN.u0, LOT_SIGN.v), L(LOT_SIGN.u1, LOT_SIGN.v));
   await stage();
   const world = new THREE.Group(); world.name = 'world'; world.userData.group = 'venue'; scene.add(world);
   const worldMeshes = kit.finish(world, kit.emitters, true);
@@ -186,6 +189,7 @@ async function main() {
   }
   // the walls the overhead view cuts away, the roof and ceiling it hides
   for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
+  { const board = byName('unit-wordmark-north'); if (board && venue.walls.north) venue.walls.north.full.push(board); }   // the lot board goes with its wall
   const roofs = ['unit-roof', 'unit-ceiling'].map(byName).filter(Boolean) as THREE.Object3D[];
   // our 10 street trees, in up to 4 instanced meshes (the game's own palms and shade trees, as Lot 57 plants them)
   let treeGroup = plantTrees(def.trees, quality); scene.add(treeGroup);
@@ -293,11 +297,18 @@ async function main() {
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toL(startAt[0], startAt[1]); player.place(lx, lz); }
   else player.place(lot.spawn.x, lot.spawn.z);
-  // looking toward the front door and the sign over it (owner, 2026-12-01: getting out faced a blank corner of the building)
-  const ne = L(...fd(0, FRONT.len / 2)), neD = Math.max(4, Math.hypot(ne[0] - player.x, ne[1] - player.z));
-  player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : Math.atan2(ne[0] - player.x, ne[1] - player.z);
-  player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : Math.min(0.3, Math.atan2(4.7 - 1.6, neD));
-  player.heading = player.yaw;
+  // You get out looking at our name: the board on the courtyard wall, the wall that faces your stall (owner,
+  // 2026-11-30). The front and its wordmark face east, edge-on from here, so aiming at them showed the blank wall.
+  // Aimed from where you stand: the first clock fills the lot, and the parked cars can move you a step from the
+  // door (the rescue in applyClock), so it is aimed again after that.
+  const aimStart = () => {
+    const boardY = LOT_SIGN.y0 + (LOT_SIGN.u1 - LOT_SIGN.u0) / LOT_SIGN_ASPECT / 2;
+    const ne = L((LOT_SIGN.u0 + LOT_SIGN.u1) / 2, LOT_SIGN.v), neD = Math.max(4, Math.hypot(ne[0] - player.x, ne[1] - player.z));
+    player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : Math.atan2(ne[0] - player.x, ne[1] - player.z);
+    player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : Math.min(0.3, Math.atan2(boardY - player.eye, neD));
+    player.heading = player.yaw;
+  };
+  aimStart();
   let view: BarView = (['first', 'third', 'overhead'].includes(q.get('view') ?? '') ? q.get('view') : 'first') as BarView;
   player.view = view === 'overhead' ? 'first' : view;
   const overhead = new OverheadCamera();
@@ -355,6 +366,7 @@ async function main() {
     else if (player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) { player.place(player.x, player.z); player.rescues++; }
   };
   applyClock(true);
+  if (!startAt) aimStart();                      // (a page opened at a set spot keeps the direction it was given)
 
   // ------------------------------------------------------------------------------------------ the lights and the look
   const realLights: THREE.Light[] = [];
@@ -1039,7 +1051,7 @@ async function main() {
         aisle416: { line: lot.aisle.map(([x, z]) => F.toFrame(x, z)), ribbon: frameRing(lot.aisleRibbon), width: FRONT.aisle.w },
         building: { host: frameRing(site.host.map(([x, z]) => toL(x, z))), unitOuter: site.unitOuter, unitInner: site.unitInner, rest: site.restRing },
         trees: TREES, lanePath: def.staffPath, handoff: HANDOFF, lane: (venue.layout as { lane: P2[][] }).lane, zones: ZONES, slots: venue.slots.map((s) => ({ id: s.id, zone: s.zone, group: s.group ?? null, kind: s.kind, at: s.at, r: s.r, stand: s.stand })),
-        furniture: furniture(), lot: site.lot, stalls: def.parking.stalls.map((s) => ({ ...G(s.x, s.z), face: s.face, row: s.row, mine: s.mine })), fillBias: +site.fillBias.toFixed(4),
+        furniture: furniture(), lot: site.lot, stalls: def.parking.stalls.map((s) => ({ ...G(s.x, s.z), face: s.face, row: s.row, mine: s.mine, low: !!s.low })), sightStalls, fillBias: +site.fillBias.toFixed(4),
       };
     },
     // the camera first, then buildAll (its LOD 1 queue picks the nearest people from where the camera now is), then the

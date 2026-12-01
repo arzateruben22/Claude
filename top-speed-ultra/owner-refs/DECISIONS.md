@@ -26,14 +26,14 @@
   hypercar"). The name is the Rossini Scarlatta. Session's reading, to confirm with the owner.
 - ~10:55 PM: "Maybe not give a spoiler to not make it look similar to our OC hypercar or make the spoiler look
   different". Decided in session: no tall wing on pylons; a low built-in tail lip carrying the red light line.
-- ~11:05 PM: the owner sent the steering wheel again (pixel-identical to `images/car2/wheel/wheel-ref-1.webp`: crimson
+- ~10:56 PM: the owner sent the steering wheel again (pixel-identical to `images/car2/wheel/wheel-ref-1.webp`: crimson
   leather rim with carbon top and bottom, a red light line at 12 o'clock and on the lower spoke, sculpted bronze
   spokes, bronze paddles marked - and +, a faceted dark hub, black touch pads with thin icons, a red cluster
   behind) with "Make this the steering wheel for the car too to the best of ur ability". So wheel-ref-1 is THE
   wheel of the three. The hub emblem drawn in the picture is not used (our own badge; `images/car2/plan.md`).
 
 ## The Founders package's colours (2026-11-30, Pacific)
-- ~11:15 PM: the owner sent the Founder Pack mockup again (the 2026-11-17 one, `images/founder-pack-2026-11-17/`) with
+- ~11:00 PM: the owner sent the Founder Pack mockup again (the 2026-11-17 one, `images/founder-pack-2026-11-17/`) with
   "Also incorporate this color pack to the best you can with our current color package we have on the game", then a
   clearer copy: `images/founder-pack-2026-11-30/founder-pack-clearer.jpg` ("Here's a clearer picture").
 - What it shows, THE FOUNDERS COLLECTION, 5 exclusive finishes with matching brake calipers: OBSIDIAN satin black

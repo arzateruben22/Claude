@@ -10357,3 +10357,28 @@ Owner: "Work on Vega and Vinnies". A phone tour (390x844, Free Drive â†’ Go to â
    sets it. Next: find what overrides yaw in the embed path (mount() ~line 1289, `yourCar`/`skip` ~line 542).
 3. **Top of the screen is crowded** (not started): four rows of chips (needs, name/clock, simulated crowd, DNP match).
 Screens: session scratchpad vv/, vv2/, vv3/ (not kept in the repo).
+
+## 2026-11-30 ~11:15 PM PT: Vega & Vinnie's, fix 1: getting out faces our name (branch claude/pursuit-one, not published)
+
+Owner: "Getting out of the car faces a blank dark wall. Make arrival face the front with the VEGA & VINNIE'S sign."
+
+- **What was wrong.** Nothing overrode the start direction. Your stall is in the courtyard at frame (15.9, 41.4); the
+  front wall and its wordmark face east, so from the stall they are edge-on (the aim point at the front's middle and
+  the old one at the north-east corner are both almost due south of the stall, which is why the yaw stayed about
+  -0.046 whichever was used). What filled the view was the unit's courtyard wall, which was blank.
+- **Fix.** A board on that wall, facing the lot (`LOT_SIGN` in layout.ts; art in tex.ts beside the front wordmark, one
+  texture): VEGA & / VINNIE'S on two lines, the tagline, and a coral arrow with ENTRANCE pointing to the front door
+  round the corner. 10 m wide, 1.5 to 4.6 m up, between the two wall lamps. Getting out aims at its middle
+  (`aimStart` in main.ts), and aims again after the lot fills, because the parked cars can move you a step from the
+  door (that step had left the board 27 px right of centre).
+- **Kept in view.** The lamp post that stood in front of it moved 8.4 m west along the wall (2.8 m from the nearest
+  stall). The 3 stalls between your stall and the board take only a sedan or a coupe (`Stall.low`,
+  `markSightStalls`): on a packed Saturday a van parked there hid the board. The draw order is unchanged, so every
+  other stall's car is as before.
+- **Checked in Playwright, phone 390x844, Retro Low, through the game (Free Drive, Go to, Get out):** the board's
+  corners land at x 89 to 298 of 390 (centre 193) and y 389 to 454 of 844; yaw -0.514; Sunday 12:30 and Saturday
+  21:00 (packed, 43 cars: no tall car in front); 0 page errors. `npx tsc --noEmit` clean on both configs; the build
+  has one owner-test mark. The venue test groups are fix 3, not rerun yet.
+- **Not done here.** `claude/pursuit-one` still wears the old violet-and-lime look. The outside built from the owner's
+  13 photos (black facade, script wordmark, pylon, hedges) is on `claude/wip-vv`, unmerged.
+
