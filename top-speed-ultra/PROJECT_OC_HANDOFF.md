@@ -945,7 +945,9 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   --only=budgets`) fails inside at Low and HD, and failed before this work too: the people cost more than its rows
   assume since the cast work (Low inside 214.6k triangles against 203.9k before; 233.9k now, the venue's own share
   38.1k of its 45k). One row that passed before fails now: HD on the patio (437.0k to 480.9k against 449.5k), from the
-  merged patio cafe. Wants a decision: new rows, or lighter people inside and a lighter patio at HD.
+  merged patio cafe. Wants a decision: new rows, or lighter people inside and a lighter patio at HD. The same kind of flag: `tests/sportsbar.mjs
+  --only=cars` fails on the parked cars' cap (18,192 triangles at Low against 17,448), on the build from before this
+  work as well. Everything else passes on 17e463e: the venue groups 23/23, the `vv` group 7 of 7, the bar's own 34 of 35.
 - **The Founders package** (the owner: the car colours and their brake calipers; three store items in all). Done: five
   finishes with matching calipers on every car from the garage's Paint tab, the store card after the owner's mockup,
   on sale in TEST MODE at $10, its checks (`--only=store-founders,store,economy-garage` 28/28). Open: the owner's yes

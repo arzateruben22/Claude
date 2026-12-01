@@ -11011,3 +11011,22 @@ on the build from before this session (098d639) and on tonight's newest (17e463e
   Low (fewer at LOD 1, or the far-detail bodies sooner). No phone was measured; SwiftShader frame times say nothing
   about a real one.
 
+## 2026-12-01 ~1:35 AM PT: Vega & Vinnie's: the checks on the newest build (17e463e: the photo look, the walk in, the props); a third phone tour
+
+- `npm test -- --only=venues,venues-trips,economy-venue,cast-venues`: **23/23**.
+- `tests/sportsbar.mjs --only=vv --vv-nowalk` (the photo-look group): **7 of 7**: no "Stoppage Time" in player-facing
+  text (258 files), the name on the title, HUD, loading card, about sheet, canvas label and credits, an old save
+  renamed, the patio rule (inside 505.5 m2, patio 140 m2, 3.61), the Car button walks (3.01 m in 20 frames) and a
+  second tap skips, a lost WebGL context comes back (luma 93 before and after).
+- `tests/sportsbar.mjs --only=data,walks,seats,closed,honesty,cars --walks=300`: **34 of 35**. The one failure:
+  `cars`, its second half, which had never been reached while its first half held S1's stale numbers: at Low the
+  parked cars drawn are 18,192 triangles in 13 calls against the check's cap of 17,448 (2,880 a detailed car, 152 a
+  stand-in). **The build from before this session gives the same 18,192** (run on 098d639 with the same check), and
+  Ultra reads 208,576 against 202,664: the parked models are heavier than the cap assumes since the cars were
+  rebuilt. A budget rule, so not edited here: flagged with the budget rows above.
+- **A third phone tour** on the newest build (14 stops by day, 14 on a packed Saturday, 390x844, Retro Low, through
+  the game): 0 page errors; the sheets shown to the owner (session scratchpad `show/bar-tour3-*.jpg`).
+- **A Founders finish on the road:** Solar Flare with gloss black calipers in Free Drive on a phone, hood, chase,
+  free and cinematic cameras (standard Low look): the car is copper in every view, `car.config` paint #c4561c and
+  caliper #0a0a0c; 0 page errors.
+
