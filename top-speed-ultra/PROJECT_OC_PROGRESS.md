@@ -11011,7 +11011,7 @@ on the build from before this session (098d639) and on tonight's newest (17e463e
   Low (fewer at LOD 1, or the far-detail bodies sooner). No phone was measured; SwiftShader frame times say nothing
   about a real one.
 
-## 2026-12-01 ~1:35 AM PT: Vega & Vinnie's: the checks on the newest build (17e463e: the photo look, the walk in, the props); a third phone tour
+## 2026-12-01 ~1:28 AM PT: Vega & Vinnie's: the checks on the newest build (17e463e: the photo look, the walk in, the props); a third phone tour
 
 - `npm test -- --only=venues,venues-trips,economy-venue,cast-venues`: **23/23**.
 - `tests/sportsbar.mjs --only=vv --vv-nowalk` (the photo-look group): **7 of 7**: no "Stoppage Time" in player-facing
