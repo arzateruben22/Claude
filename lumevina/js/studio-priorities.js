@@ -66,7 +66,7 @@
     var add = function (tier, kind, n, title, body, url) { if (n > 0) out.push({ tier: tier, kind: kind, n: n, title: title, body: body, url: url }); };
     var Q = "#client-questions";
     var questions = lget("lumevina_questions", []).filter(function (q) { return q.status === "waiting"; });
-    var bookings = lget("lumevina_bookings", []).filter(function (b) { return b.status !== "cancelled" && b.status !== "no_show"; });
+    var bookings = lget("lumevina_bookings", []).filter(function (b) { return !b.cancelled && b.status !== "cancelled" && b.status !== "no_show"; });
     var todayB = bookings.filter(function (b) { return b.date === today; });
     if (!bookings.length && !questions.length) { todayB = SAMPLE_BOOKINGS(today); sampled = true; }
     var intake = lget("lumevina_intake", {});

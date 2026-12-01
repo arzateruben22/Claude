@@ -255,7 +255,7 @@
     var now = Date.now();
     var upcoming = loadBookings()
       .map(function (b, i) { return { b: b, i: i, start: bookingStart(b) }; })
-      .filter(function (x) { return x.start.getTime() + x.b.dur * 60000 > now; })
+      .filter(function (x) { return !x.b.cancelled && x.start.getTime() + x.b.dur * 60000 > now; })
       .sort(function (a, c) { return a.start - c.start; });
 
     if (!upcoming.length) {

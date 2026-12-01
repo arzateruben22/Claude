@@ -5,7 +5,8 @@
 #   site.html       the home page, v4 (booking here, membership, Glow Points, Skin School switched on)
 #   site-simple.html  the same site as v2 (booking on GlossGenius, no membership or points), so Evelyn can compare
 #   school.html     Skin School; each lesson's video plays from the preview's asset store
-#   dashboard.html  Evelyn's dashboard      app.html       the iPhone app sample
+#   dashboard.html  Evelyn's dashboard, v4 like the website beside it (a booking made on site.html is in its Calendar)
+#   dashboard-simple.html  the same dashboard as v2 (clients book on GlossGenius)      app.html   the iPhone app sample
 #   blueprint.html  the Growth Blueprint    plan.html      the first 90 days
 #   shipping.html   the shipping kit        privacy.html   the privacy policy
 #   guide.html      the product guide, with Lumevina-Product-Guide.pdf beside it
@@ -23,12 +24,17 @@ node scripts/build-single-file.mjs privacy.html dist/privacy.html
 python3 scripts/preview/fold.py dist/lumevina.html "$OUT/site.html" "Lumevina" v4 file
 python3 scripts/preview/fold.py dist/lumevina.html "$OUT/site-simple.html" "Lumevina" v2 file v4
 python3 scripts/preview/fold-school.py school.html "$OUT/school.html" v4 hub
-cp dist/dashboard.html "$OUT/dashboard.html"; cp dist/privacy.html "$OUT/privacy.html"
+cp dist/privacy.html "$OUT/privacy.html"
+# her dashboard: v4 like the website copy it sits beside (the two share this browser's bookings, so what a guest books on site.html is
+# in the Calendar and Checkout), and the same dashboard as v2 for when clients still book on GlossGenius
+python3 scripts/preview/fold.py dist/dashboard.html "$OUT/dashboard.html" "Studio" v4 file none
+python3 scripts/preview/fold.py dist/dashboard.html "$OUT/dashboard-simple.html" "Studio" v2 file none
 # Evelyn's checkout screen, with booking on the website (v4) so it has guests; its "Your website" tile goes to the hub's copy of the site
 python3 scripts/preview/fold.py dist/checkout.html "$OUT/checkout.html" "Check out" v4 file none
 sed -i 's#"Your website", "index.html"#"Your website", "site.html"#' "$OUT/checkout.html"
 # the dashboard's "Your website" links go to the hub's copy of the site
 sed -i 's/data-site-link href="index.html"/data-site-link href="site.html"/g' "$OUT/dashboard.html"
+sed -i 's/data-site-link href="index.html"/data-site-link href="site-simple.html"/g' "$OUT/dashboard-simple.html"
 python3 docs/blueprint/build.py "$OUT/.bp" >/dev/null && cp "$OUT/.bp/web.html" "$OUT/blueprint.html"
 python3 docs/launch-plan/build.py "$OUT/.plan" >/dev/null && cp "$OUT/.plan/web.html" "$OUT/plan.html"
 # these two were written as artifact pages (the viewer added the document around them); beside the hub they need their own
@@ -73,7 +79,7 @@ for f in sorted(os.listdir(out)):
             back = HUB_CSS + back
     if f == "checkout.html":   # its tab bar sits at the bottom: the way back goes top right
         back = back.replace('left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%)', 'right:12px;top:calc(10px + env(safe-area-inset-top))')
-    if f == "dashboard.html":   # as the app (on a phone) its tab bar sits at the bottom too: the way back floats just above the bar
+    if f in ("dashboard.html", "dashboard-simple.html"):   # as the app (on a phone) its tab bar sits at the bottom too: the way back floats just above the bar
         back = '<style>html.app .hub-back{bottom:calc(74px + env(safe-area-inset-bottom)) !important}</style>' + back
     i = s.lower().rfind("</body>")
     s = s[:i] + back + s[i:] if i != -1 else s + back

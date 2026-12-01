@@ -478,7 +478,9 @@
 
   window.addEventListener("storage", function (e) { if (!LIVE && /lumevina_(bookings|waitlist|settlements)/.test(e.key || "")) load(); });
   document.addEventListener("lumevina:studio-key", load);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && LIVE) load(); });
+  /* back in view (or restored by the browser's back button): what was booked meanwhile shows, in the preview as well as live */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) load(); });
   load();
 
   /* ══ Clients: bring them over from GlossGenius, and invite them ══ */

@@ -669,5 +669,9 @@
   if (INV && INV.onChange) INV.onChange(function () { if (layer.querySelector("#plist")) drawProducts(); });
   if (location.hash === "#new") location.replace("dashboard.html#clients");
   paintList();
+  /* a booking made on the website (another tab, or before the swipe back to this page) shows up without a reload */
+  window.addEventListener("storage", function (e) { if (!LIVE && /lumevina_bookings/.test(e.key || "")) load(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && view === "list") load(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && view === "list") load(); });
   load();
 })();

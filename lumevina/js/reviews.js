@@ -42,7 +42,7 @@
     email = norm(email);
     var SV = window.LUMEVINA_SERVICES, out = [];
     read("lumevina_bookings").forEach(function (b) {
-      if (norm(b.email) !== email) return;
+      if (norm(b.email) !== email || b.cancelled) return;   /* a cancelled visit isn't one they've had */
       var d = new Date(b.date + "T00:00:00"); d.setMinutes((b.time || 0) + (b.dur || 60));
       if (d.getTime() > Date.now()) return;
       (b.services || []).forEach(function (id) { var s = SV && SV.get(id); out.push(s ? s.name : id); });

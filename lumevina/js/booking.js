@@ -495,7 +495,7 @@
   var userBusyCells = function (dayKey) {
     var set = {};
     loadBookings().forEach(function (b) {
-      if (b.date !== dayKey) return;
+      if (b.date !== dayKey || b.cancelled) return;   /* a booking Evelyn cancelled in the Studio frees its time */
       var d = b.dur ||
         (byId[b.service] ? byId[b.service].dur : 60);
       for (var t = b.time; t < b.time + d; t += CELL) set[t] = true;
@@ -1738,7 +1738,7 @@
     var now = Date.now();
     var upcoming = loadBookings()
       .map(function (b, i) { return { b: b, i: i, start: bookingStartOf(b) }; })
-      .filter(function (x) { return x.start.getTime() + (x.b.dur || 0) * 60000 > now; })
+      .filter(function (x) { return !x.b.cancelled && x.start.getTime() + (x.b.dur || 0) * 60000 > now; })
       .sort(function (a, c) { return a.start - c.start; });
 
     if (!upcoming.length) {
@@ -2643,7 +2643,7 @@
     /* when the next appointment on this device starts, or null */
     next: function () {
       var now = Date.now();
-      var starts = loadBookings().map(bookingStartOf).filter(function (d) { return d.getTime() > now; })
+      var starts = loadBookings().filter(function (b) { return !b.cancelled; }).map(bookingStartOf).filter(function (d) { return d.getTime() > now; })
         .sort(function (a, b) { return a - b; });
       return starts[0] || null;
     }

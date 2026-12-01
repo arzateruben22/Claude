@@ -27,8 +27,10 @@ the new mp4, update both maps and fold again.
 ## Everything Lumevina (the hub)
 
 `scripts/preview/build-hub.sh <out>` builds the hub (`docs/hub/index.html`) and every page it
-opens into one folder: the v4 site as `site.html`, Skin School, the dashboard, the iPhone app
-sample, the Growth Blueprint, the first 90 days, the shipping kit and the privacy page. It is
+opens into one folder: the v4 site as `site.html` (and the simpler v2 as `site-simple.html`), Skin School, the
+dashboard (v4 as `dashboard.html`, beside the v4 site, so a booking made there shows in its Calendar and Checkout; v2 as
+`dashboard-simple.html`), the iPhone app sample, the Growth Blueprint, the first 90 days, the shipping kit and the
+privacy page. It is
 published to the same artifact as v4: the hub is the page, the rest are files beside it, and
 Skin School's videos come from that artifact's asset store (`v4-school.json`).
 

@@ -137,6 +137,18 @@
   if (apCard) apCard.parentNode.insertBefore(titleCal, apCard);
   if (crmCard) crmCard.parentNode.insertBefore(titleCli, crmCard);
 
+  /* while clients book on GlossGenius (v2) nothing is booked on the website, so the Appointments card stays hidden and the
+     Calendar would be an empty screen: it says where the appointments are instead, and goes away when booking is on the website */
+  if (apCard) {
+    var ggCard = el("div", "card ap-gg app-only",
+      '<h3 class="ap-gg-h">Your appointments are in GlossGenius</h3>' +
+      '<p class="ap-gg-p">While clients book there, their appointments are in the GlossGenius app. Once booking runs on your website, they show here, with checkout, deposits and the waitlist.</p>');
+    ggCard.hidden = hasCheckout;
+    ggCard.setAttribute("data-app-screen", "calendar");
+    apCard.parentNode.insertBefore(ggCard, apCard.nextSibling);
+    units.push(ggCard);
+  }
+
   var QUICK = [
     { id: "checkout", name: "Check out", i: "card", href: function () { return TABS[1].href; } },
     { id: "sale", name: "New sale", i: "bag", act: "sale" },
