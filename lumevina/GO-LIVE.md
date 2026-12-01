@@ -42,7 +42,7 @@ Everything in the code is built; what's left is accounts and settings, done with
 5b. **Client sign-in:** in Supabase → Authentication → URL Configuration, set the Site URL to the website's address and add it to Redirect URLs (the emailed sign-in link comes back there).
 6. **The website's settings** (`js/site-config.js`): fill in the Supabase address and public key for the shop, the calendar sync and Ask Lumevina.
 6b. **Morning email:** schedule `studio-digest` once with Supabase cron (`server/README.md` → Lumevina Studio).
-6c. **Evelyn's phone:** open `<her site>/dashboard.html` in Safari → Share → Add to Home Screen → open **Studio** → sign in (the emailed code, then the authenticator code) → Turn on notifications → Send a test.
+6c. **Evelyn's phone:** open `<her site>/dashboard.html` in Safari → Share → Add to Home Screen → open **Studio** → sign in (the emailed code, then the authenticator code) → Turn on notifications → Send a test. Studio opens as an app: a bar at the bottom (Home, Checkout, Calendar, Clients, Features), a screen for each tool, her checkout page on the same bar (`js/studio-app.js`, `css/studio-app.css`; `?app=0` / `?app=1` switch it off / on, which helps if she ever wants the long page). The Account screen (Features → Account) is where the notification buttons and sign-out are.
 7. **Domain:** she doesn't own one yet and is OK buying one in her name (Nov 11): buy it during the launch session (lumevina.com if it's free), then point it at Netlify or Cloudflare (they show the two records to add).
 
 ## 4. Test before real money

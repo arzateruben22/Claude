@@ -45,8 +45,8 @@ self.addEventListener("push", function (e) {
   e.waitUntil(self.registration.showNotification(d.title || "Lumevina Studio", {
     body: d.body || "",
     tag: d.tag || undefined,
-    icon: "img/icon-192.png",
-    badge: "img/icon-192.png",
+    icon: "img/studio-icon-192.png",
+    badge: "img/studio-icon-192.png",
     data: { url: d.url || "dashboard.html" }
   }));
 });

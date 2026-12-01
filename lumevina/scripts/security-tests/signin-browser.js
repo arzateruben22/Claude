@@ -158,6 +158,8 @@ const text = (page, sel) => page.locator(sel).first().innerText().catch(() => ""
   t("LumevinaOwner says owner + signed in", await page.evaluate(() => window.LumevinaOwner.mode === "owner" && window.LumevinaOwner.signedIn() && window.LumevinaOwner.email() === "evelyn@example.com"));
   const slot = await page.evaluate(() => localStorage.getItem("lumevina_studio_key"));
   t("the studio modules' slot now holds her session token (aal2)", w.tokens.get(slot)?.aal === "aal2");
+  /* on a phone the dashboard is the app (js/studio-app.js): the Studio card is the Account screen, so open it */
+  await page.evaluate(() => { location.hash = "#/tool/account"; }); await page.waitForTimeout(500);
   t("the Studio card shows who is signed in, and the key box is gone", /Signed in as evelyn@example.com/.test(await text(page, "#so-account")) && !(await visible(page, "#st-key")));
   await page.locator("#studio").scrollIntoViewIfNeeded();
   await page.locator("#studio").screenshot({ path: path.join(SHOTS, "5-studio-card.png") });
@@ -213,6 +215,7 @@ const text = (page, sel) => page.locator(sel).first().innerText().catch(() => ""
     await attach(ctx3, w3);
     const pg = await ctx3.newPage();
     await pg.goto(BASE + "/dashboard.html?preview=v3", { waitUntil: "load" }); await pg.waitForSelector("#so-account", { state: "attached" });
+    await pg.evaluate(() => { location.hash = "#/tool/account"; }); await pg.waitForTimeout(400);   // on a phone the Studio card is the Account screen
     await pg.locator("#so-account button", { hasText: "Sign out my other devices" }).click();
     await pg.waitForFunction(() => /Every other device is signed out/.test(document.querySelector("#so-account")?.textContent || ""));
     t("I: 'sign out my other devices' asks Supabase for scope=others and keeps this one in", w3.logouts.includes("others") && !w3.revokedSids.has(sid) && w3.revokedSids.has("sid-other-phone"));
@@ -244,6 +247,7 @@ const text = (page, sel) => page.locator(sel).first().innerText().catch(() => ""
   {
     const w5 = makeWorld(); w5.mode = "key";
     const o = await open(w5); await o.page.waitForTimeout(1000);
+    await o.page.evaluate(() => { location.hash = "#/tool/account"; }); await o.page.waitForTimeout(400);   // the Studio card is the Account screen on a phone
     t("L: server in key mode → no sign-in screen, the old key box stays", !(await visible(o.page, ".so-lock")) && (await visible(o.page, "#st-key")) && (await o.page.evaluate(() => window.LumevinaOwner.mode)) === "key");
     await o.ctx.close();
   }

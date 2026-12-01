@@ -89,23 +89,22 @@
     tap: P('<rect x="7.5" y="3.5" width="9" height="17" rx="2.2"/><path d="M10.8 17.2h2.4M4 9.5c-1 1.6-1 3.4 0 5M20 9.5c1 1.6 1 3.4 0 5"/>'),
     link: P('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
     cash: P('<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 10v4M17.5 10v4"/>'),
-    tag: P('<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.2"/>')
+    tag: P('<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.2"/>'),
+    tHome: P('<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>'),
+    tCard: P('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>'),
+    tCal: P('<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>'),
+    tUsers: P('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18.2 14.5c2 .8 3.3 2.7 3.3 5.5"/>'),
+    tGrid: P('<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>')
   };
 
-  /* ── the tab bar and its "More" sheet ── */
-  var MORE = [
-    ["Today", "dashboard.html#today", "cal"], ["Clients", "dashboard.html#clients", "who"], ["Questions", "dashboard.html#questions", "q"],
-    ["Shelf & shipping", "dashboard.html#shelf", "shelf"], ["Books", "dashboard.html#books", "books"], ["Members & gifts", "dashboard.html#growth", "gift"],
-    ["Settings", "dashboard.html#settings", "cog"], ["Your website", "index.html", "site"]
-  ];
+  /* ── the tab bar: the same five as the app on the dashboard (js/studio-app.js), so the two pages read as one app.
+        Home, Calendar, Clients and Features open the dashboard's screens (#/home, #/calendar, #/clients, #/features). ── */
   var tabsEl = document.getElementById("tabs");
-  var tab = function (href, icon, label, cur, id) {
-    var inner = I[icon] + "<span>" + label + "</span>";
-    return "<li>" + (href ? '<a class="tab" href="' + href + '"' + (cur ? ' aria-current="page"' : "") + ">" + inner + "</a>"
-      : '<button class="tab" type="button" id="' + id + '" aria-haspopup="dialog">' + inner + "</button>") + "</li>";
+  var tab = function (href, icon, label, cur) {
+    return '<li><a class="tab" href="' + href + '"' + (cur ? ' aria-current="page"' : "") + ">" + I[icon] + "<span>" + label + "</span></a></li>";
   };
-  tabsEl.innerHTML = "<ul>" + tab("dashboard.html", "dash", "Dashboard") + tab("checkout.html", "pay", "Checkout", true) +
-    tab("dashboard.html#today", "cal", "Calendar") + tab("dashboard.html#clients", "who", "Clients") + tab("", "more", "More", false, "tab-more") + "</ul>";
+  tabsEl.innerHTML = "<ul>" + tab("dashboard.html#/home", "tHome", "Home") + tab("checkout.html", "tCard", "Checkout", true) +
+    tab("dashboard.html#/calendar", "tCal", "Calendar") + tab("dashboard.html#/clients", "tUsers", "Clients") + tab("dashboard.html#/features", "tGrid", "Features") + "</ul>";
 
   /* ── data: live from the server, or this browser's demo bookings ── */
   var rows = [], sample = false, notice = null, loaded = false;
@@ -524,10 +523,6 @@
       (INV ? '<li><button type="button" class="menu-r" data-sheet="products"><span class="rl-i">' + I.shelf + '</span><span class="rl-t">Products</span>' + I.go + "</button></li>" : "") +
       "</ul></div>");
   };
-  var moreSheet = function () {
-    openSheet('<div class="sheet-h"><h2>More</h2><button type="button" class="done-btn" data-close="1">Close</button></div><div class="sheet-body"><div class="mgrid">' +
-      MORE.map(function (m) { return '<a class="mtile" href="' + m[1] + '">' + I[m[2]] + "<span>" + esc(m[0]) + "</span></a>"; }).join("") + "</div></div>");
-  };
 
   /* a line: how many, a discount on each, take it off */
   var segHtml = function (attr, mode) {
@@ -628,7 +623,6 @@
     var d = t.dataset;
     if (d.close != null) { closeSheet(); return; }
     if (d.closeq) { closeSheet(); return; }
-    if (t.id === "tab-more") { moreSheet(); return; }
     if (d.open) { openCheckout(d.open); return; }
     if (d.back) { paintList(); window.scrollTo(0, 0); return; }
     if (d.next) { paintList(); return; }

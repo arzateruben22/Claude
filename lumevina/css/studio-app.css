@@ -1,0 +1,171 @@
+/* Lumevina Studio: the app's look (js/studio-app.js)
+ *
+ * Only applies when the page has the "app" class: on a phone, installed to the Home Screen, or with ?app=1.
+ * On a computer none of it applies and the dashboard looks as it always did.
+ *
+ * The same language as her Check out page (checkout.html): cream ground, white cards, Jost, small-caps labels,
+ * pill buttons. The cards themselves are the dashboard's own; this only changes how they sit on a phone and
+ * which one shows (the rest are collapsed rather than hidden, so charts keep their width).
+ */
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 300; font-display: swap; src: url("../fonts/jost-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/jost-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/jost-latin-500-normal.woff2") format("woff2"); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* the pieces this file's script adds never show on a computer */
+html:not(.app) .app-only { display: none !important; }
+html.app .app-only[hidden] { display: none !important; }
+
+html.app {
+  --app-ground: #FBFAF7; --app-card: #FFFFFF; --app-soft: #F1EEE8; --app-line: #DDD8D0; --app-line-2: #ECE8E1;
+  --app-ink: #171717; --app-mute: #5E564F; --app-faint: #8A8178; --app-sage: #4E6A45; --app-bad: #A4432F;
+  --app-tabs: 62px; --app-bar: 52px;
+  --font-d: "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-b: "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--app-ground);
+  -webkit-text-size-adjust: 100%;
+}
+html.app body {
+  background: var(--app-ground) !important; background-image: none !important;
+  font-family: var(--font-b); overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent;
+}
+
+/* the page's own header, menu and footer give way to the tab bar */
+html.app .nav, html.app .mm-scrim, html.app .mobile-menu, html.app .footer { display: none !important; }
+
+/* sections: no bands, no headings; just the cards of the screen on show */
+html.app main { display: block; padding: calc(env(safe-area-inset-top) + 0.5rem) 0 calc(var(--app-tabs) + env(safe-area-inset-bottom) + 1.5rem); min-height: 100vh; }
+html.app.is-tool main { padding-top: calc(env(safe-area-inset-top) + var(--app-bar) + 0.75rem); }
+html.app .dsec { padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; min-height: 0 !important; }
+html.app .dsec::before, html.app .dsec::after { display: none !important; }
+html.app .section-inner { display: block !important; max-width: none !important; width: 100%; margin: 0 !important; padding: 0 1rem !important; }
+html.app .section-inner > :not([data-app-screen]):not(.app-keep) { display: none !important; }
+html.app .app-off {
+  height: 0 !important; min-height: 0 !important; max-height: 0 !important; margin: 0 !important;
+  padding-top: 0 !important; padding-bottom: 0 !important; border-width: 0 !important; overflow: hidden !important; visibility: hidden !important;
+}
+html.app.is-tool [id] { scroll-margin-top: calc(env(safe-area-inset-top) + var(--app-bar) + 12px); }
+
+/* cards: white, softly outlined, with the screen's own title in the bar instead of their heading */
+html.app .card { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 18px; padding: 1rem; margin: 0 0 1rem; box-shadow: none; }
+html.app .section-inner > .card > h2:first-child,
+html.app .section-inner > .card > .crm-head h2,
+html.app .section-inner > .card > .crm-head .sub { display: none; }
+html.app .crm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; margin: 0 0 0.8rem; }
+html.app .crm-head:not(:has(button, input, a)) { display: none; }
+html.app .crm-head .crm-search { flex: 1 1 10rem; min-width: 0; }
+html.app .bk-export { min-height: 42px; border-radius: 999px; padding: 0 1.1rem; font-weight: 500; }
+html.app input, html.app select, html.app textarea { font-size: 16px; }
+html.app .pr-sample, html.app .pr-how { display: none; }
+html.is-standalone .st-steps { display: none; }
+
+/* Home: the Today card sits straight on the page, its tiers and items as they are */
+html.app #priorities.card { background: none; border: 0; padding: 0; margin: 0 0 1rem; }
+
+/* Clients: the list first; the form for someone not in it, and the import, after; each row's arrow beside its name */
+html.app #crm { display: flex; flex-direction: column; }
+html.app #crm > .crm-head { order: 0; }
+html.app #crm > .crm-sale-top { order: 1; }
+html.app #crm > .crm-list { order: 2; }
+html.app #crm > .crm-new { order: 4; margin: 1.3rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--app-line-2); }
+html.app #crm > .crm-new::before { content: "Write a skin plan for someone not in the list"; flex-basis: 100%; font: 500 0.72rem/1.2 var(--font-d); letter-spacing: 0.1em; text-transform: uppercase; color: var(--app-faint); }
+html.app #crm > .ap-import { order: 5; }
+html.app .crm-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; row-gap: 0.3rem; align-items: center; }
+html.app .crm-summary > .crm-name { grid-column: 1; grid-row: 1; }
+html.app .crm-summary > .crm-meta { grid-column: 1; grid-row: 2; }
+html.app .crm-summary > .crm-chips { grid-column: 1; grid-row: 3; }
+html.app .crm-summary > .crm-caret { grid-column: 2; grid-row: 1 / span 3; font-size: 1.5rem; }
+
+/* Inventory: the product name wraps so the stock stepper stays in view; the other columns scroll */
+html.app #inventory td:first-child, html.app #inventory th:first-child { width: 10.25rem; max-width: 10.25rem; white-space: normal; }
+
+/* large titles */
+.app-title { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0 1rem; }
+.app-title h1 { margin: 0; font: 300 2.15rem/1.08 var(--font-d); letter-spacing: -0.012em; color: var(--app-ink); }
+.app-title p { margin: 0.2rem 0 0; font: 400 1rem/1.3 var(--font-d); color: var(--app-mute); }
+.app-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--app-card); border: 1px solid var(--app-line); color: var(--app-ink); -webkit-tap-highlight-color: transparent; transition: transform 0.14s ease; }
+.app-round:active { transform: scale(0.94); }
+.app-round svg, .app-edit svg, .app-field svg, .app-find svg, .app-clear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Home: the greeting and four quick actions */
+.app-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0 0 1.5rem; }
+.app-q { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-decoration: none; color: var(--app-ink); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.app-q-ico { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--app-card); border: 1px solid var(--app-line); transition: transform 0.14s ease, background 0.14s ease; }
+.app-q:active .app-q-ico { transform: scale(0.94); background: var(--app-soft); }
+.app-q-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.app-q-name { font: 400 0.8rem/1.15 var(--font-d); text-align: center; }
+
+/* a count on a tab, a quick action or a feature */
+.app-badge { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--app-bad); color: #fff; font: 500 0.7rem/18px var(--font-d); font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--app-ground); }
+.app-badge[hidden] { display: none; }
+
+/* the Features screen */
+.app-feat { padding: 0 1rem; }
+.app-search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; }
+.app-field { flex: 1; display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.8rem; background: var(--app-soft); border-radius: 12px; color: var(--app-faint); }
+.app-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 400 16px var(--font-d); color: var(--app-ink); -webkit-appearance: none; appearance: none; }
+.app-field input::-webkit-search-cancel-button { display: none; }
+.app-field input::placeholder { color: var(--app-faint); }
+.app-field:focus-within { box-shadow: 0 0 0 2px var(--app-ink); }
+.app-clear { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(23, 23, 23, 0.1); color: var(--app-mute); padding: 0; }
+.app-clear svg { width: 14px; height: 14px; stroke-width: 2; }
+.app-clear[hidden] { display: none; }
+.app-edit { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--app-line); background: var(--app-card); color: var(--app-ink); padding: 0; cursor: pointer; }
+.app-edit[aria-pressed="true"] { background: var(--app-ink); border-color: var(--app-ink); color: #fff; }
+.app-hint { margin: -0.25rem 0 0.6rem; font: 400 0.9rem/1.4 var(--font-d); color: var(--app-mute); }
+.app-group-h { margin: 1.6rem 0 0.85rem; font: 500 0.72rem/1 var(--font-d); letter-spacing: 0.12em; text-transform: uppercase; color: var(--app-faint); }
+.app-group-h:first-child { margin-top: 0.4rem; }
+.app-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.15rem 0.6rem; }
+.app-tile { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--app-ink); -webkit-tap-highlight-color: transparent; }
+.app-tile-ico { position: relative; display: grid; place-items: center; width: 100%; max-width: 72px; aspect-ratio: 1; border-radius: 21px; transition: transform 0.14s ease; }
+.app-tile:active .app-tile-ico { transform: scale(0.93); }
+.app-tile-ico svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.app-tile-name { font: 400 0.78rem/1.15 var(--font-d); text-align: center; overflow-wrap: anywhere; }
+.app-tile[data-tone="sage"] .app-tile-ico { background: #DDE5D8; color: #3F5A45; }
+.app-tile[data-tone="sand"] .app-tile-ico { background: #EDE2CF; color: #7A5B2E; }
+.app-tile[data-tone="clay"] .app-tile-ico { background: #E9D3BE; color: #86492A; }
+.app-tile[data-tone="stone"] .app-tile-ico { background: #E6E3DE; color: #4A4843; }
+.app-tile[data-tone="ink"] .app-tile-ico { background: #2A2723; color: #F5F1EA; }
+.app-pin { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--app-card); border: 1px solid var(--app-line); color: var(--app-faint); font-style: normal; }
+.app-pin svg { width: 13px; height: 13px; stroke-width: 2; }
+.app-pin.is-on { background: var(--app-ink); border-color: var(--app-ink); color: #fff; }
+.app-feat.is-edit .app-tile-ico { outline: 2px dashed var(--app-line); outline-offset: 3px; }
+.app-find { display: flex; align-items: center; gap: 0.7rem; margin: 1.2rem 0 0; padding: 0.9rem 1rem; border: 1px solid var(--app-line); border-radius: 14px; background: var(--app-card); color: var(--app-ink); text-decoration: none; font: 400 1rem/1.3 var(--font-d); }
+.app-find svg { flex: none; color: var(--app-faint); }
+
+/* the top bar on a tool's screen */
+.app-bar { display: none; }
+html.app.is-tool .app-bar {
+  display: flex; align-items: center; position: fixed; z-index: 55; top: 0; left: 0; right: 0;
+  min-height: calc(env(safe-area-inset-top) + var(--app-bar)); padding: env(safe-area-inset-top) 6px 0;
+  background: rgba(251, 250, 247, 0.92); -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px);
+  border-bottom: 1px solid var(--app-line-2);
+}
+.app-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--app-ink); padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.app-back svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.app-back:active { background: var(--app-soft); }
+.app-bar-t { flex: 1; margin: 0; padding-right: 44px; font: 500 1.05rem/1.2 var(--font-d); letter-spacing: 0.005em; text-align: center; color: var(--app-ink); outline: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the tab bar */
+.app-tabs { display: none; }
+html.app .app-tabs {
+  display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 60; left: 0; right: 0; bottom: 0;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(251, 250, 247, 0.93); -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px);
+  border-top: 1px solid var(--app-line);
+}
+.app-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; padding: 4px 0 2px; color: var(--app-faint); text-decoration: none; font: 500 0.69rem/1.1 var(--font-d); letter-spacing: 0.02em; -webkit-tap-highlight-color: transparent; }
+.app-tab-ico { position: relative; display: grid; place-items: center; width: 26px; height: 26px; }
+.app-tab svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.app-tab[aria-current="page"] { color: var(--app-ink); }
+.app-tab[aria-current="page"] svg { stroke-width: 1.95; }
+.app-tab .app-badge { top: -4px; right: -9px; }
+
+/* the preview pill and anything else floating at the bottom clears the tab bar */
+html.app .preview-note { bottom: calc(var(--app-tabs) + env(safe-area-inset-bottom) + 12px) !important; }
+
+/* opening a tool slides it in */
+@keyframes app-push { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+html.app main.app-push { animation: app-push 0.22s ease both; }
+@media (prefers-reduced-motion: reduce) { html.app main.app-push { animation: none; } .app-tile-ico, .app-q-ico, .app-round { transition: none; } }
