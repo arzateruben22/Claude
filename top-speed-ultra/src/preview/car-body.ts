@@ -91,10 +91,20 @@ function makeBody(P: ShapeParams) {
     const v = (S.tilt ? y - S.yc - S.tilt * sstep(S.z0, S.e1, z) : y - S.yc) / S.h;
     return S.depth * ramp * (S.pow ? Math.exp(-Math.pow(Math.abs(v), S.pow)) : Math.exp(-v * v * v * v));
   };
+  // (flank, the Scarlatta: its own section in place of the scallop. Under the lip's line the side is cut to the
+  // channel's depth over the lip's height (a soft fold where that is tall, an overhanging edge where it is short),
+  // and from there the cut eases out to nothing at the channel's lower edge)
+  const FL = P.flank ? { top: curve(P.flank.top), bot: curve(P.flank.bot), depth: curve(P.flank.depth), lip: curve(P.flank.lip) } : null;
+  const flank = (z: number, y: number) => {
+    const D = FL!.depth(z); if (D <= 0) return 0;
+    const yt = FL!.top(z), yb = FL!.bot(z), w = FL!.lip(z);
+    if (y >= yt || y <= yb) return 0;
+    return D * (1 - sstep(yt - w, yt, y)) * sstep(0, 1, Math.min(1, (y - yb) / Math.max(1e-6, yt - w - yb)));
+  };
   const sideRaw = (z: number, y: number, Ys: number) => {
     const w = WP(z) - ends(z)[0];
     const tuck = 0.075 * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(0.55, Ys, y);
-    return w * (1 - tuck - tumble) - scallop(z, y);
+    return w * (1 - tuck - tumble) - (FL ? flank(z, y) : scallop(z, y));
   };
   const shoulderY = (z: number) => FH(z) - DROP;
   // (crown, the hypercar: the deck stays low across the middle and rises steeply into a peaked crest)
@@ -383,7 +393,7 @@ function makeBody(P: ShapeParams) {
 
   function buildBody(kit: Kit, o: BodyOptions) {
     const high = o.q === 'high';
-    const nS = high ? 18 : 11, nT = P.skinT ? P.skinT[high ? 0 : 1] : high ? 44 : 26;
+    const nS = P.skinS ? P.skinS[high ? 0 : 1] : high ? 18 : 11, nT = P.skinT ? P.skinT[high ? 0 : 1] : high ? 44 : 26;
     const prevWarp = kit.warp;
     kit.warp = warp;
     // stations along z: a base step, finer at the ends and either side of each arch's vertical cut
@@ -395,7 +405,9 @@ function makeBody(P: ShapeParams) {
     if (INTAKE) for (let z = INTAKE.z1 - 0.06; z < INTAKE.z1 + 0.12; z += 0.012) zset.add(+z.toFixed(4));
     // (the hypercar's raked scoop: its ends cross the stations diagonally, so through each end the stations are
     // finer and evenly spaced, in place of the base ones)
-    const SC = P.scallop, zones: [number, number][] = SC.rake ? [[SC.z0, SC.z1], [SC.e0, SC.e1]].map(([a, b]) => [a - SC.rake! * SC.h * 1.15, b + SC.rake! * SC.h * 1.15] as [number, number]) : [];
+    // (the Scarlatta's flank: fine through the channel's rear wall, where it closes ahead of the rear wheel)
+    const SC = P.scallop, zones: [number, number][] = P.flank ? [[P.flank.depth[P.flank.depth.length - 1][0] - 0.2, P.flank.depth[P.flank.depth.length - 1][0] + 0.02]]
+      : SC.rake ? [[SC.z0, SC.z1], [SC.e0, SC.e1]].map(([a, b]) => [a - SC.rake! * SC.h * 1.15, b + SC.rake! * SC.h * 1.15] as [number, number]) : [];
     for (const [a, b] of zones) {
       for (const z of [...zset]) if (z > a && z < b) zset.delete(z);
       const st = high ? 0.018 : 0.03, n = Math.ceil((b - a) / st);
@@ -1593,6 +1605,29 @@ function makeBody(P: ShapeParams) {
         for (let k = 0; k <= 14; k++) lp.push(conf(0.08 + 0.78 * (1 - 0.45 * v) * (k / 14), v, dI + 0.022));
         ledStrip(lp, () => v3(sd, 0, 0), 0.01, 0.001);
       }
+    }
+    // the Scarlatta's flank (pass 3, with flank() above): the channel's floor dark from behind the front wheel to its
+    // rear wall, laid on the skin as the quad intake is: gloss carbon, a honeycomb mesh over its deep rear part (the
+    // intake, its rear wall with it), a comb of gold-lit gills leaning back along that part, each as tall as the
+    // channel is there, and a gold pinstripe under the lip
+    if (FL && P.flankBlade && keep(v3(0.9, 0.45, 0.4))) for (const sd of [1, -1]) {
+      const B = P.flankBlade, nu = high ? 72 : 36, nv = high ? 8 : 5, fl = sd < 0, dI = high ? 0.012 : 0.02;
+      const zy = (u: number, v: number): [number, number] => { const z = B.z0 + (B.z1 - B.z0) * u, yb = FL.bot(z) + 0.012, yt = FL.top(z) - 0.01 - 0.3 * FL.lip(z); return [z, yb + (yt - yb) * v]; };
+      const conf = (u: number, v: number, d: number) => { const [z, y] = zy(u, v); return v3(sd * (body.side(z, y) + d), y, z); };
+      const grid = (d: number, u0: number, u1: number, n: number) => { const rr: V3[][] = []; for (let i = 0; i <= nv; i++) { const r: V3[] = []; for (let j = 0; j <= n; j++) r.push(conf(u0 + (u1 - u0) * (j / n), i / nv, d)); rr.push(r); } return rr; };
+      const um = (B.mesh - B.z0) / (B.z1 - B.z0);
+      kit.add('carbon', gridGeo(grid(dI, 0, um + 0.02, nu), { flip: fl }), null, CU(0.06));
+      kit.add('scoop', gridGeo(grid(dI, um, 1, nu), { flip: fl }), null, 0.2);
+      const mg = gridGeo(grid(dI + 0.003, um, 1, nu), { flip: fl }), mu = mg.attributes.uv as THREE.BufferAttribute, mp = mg.attributes.position;
+      for (let k = 0; k < mu.count; k++) mu.setXY(k, mp.getZ(k) * sd, mp.getY(k));
+      kit.add('scoopMesh', mg);
+      for (let j = 0; j < B.gills; j++) {
+        const u0 = um + 0.03 + (0.95 - um - 0.03) * (j / (B.gills - 1)), lp: V3[] = [];
+        for (let k = 0; k <= 8; k++) { const v = 0.12 + 0.7 * (k / 8); lp.push(conf(u0 + 0.035 * (v - 0.12), v, dI + 0.016)); }
+        ledStrip(lp, () => v3(sd, 0, 0), 0.011, 0.001);
+      }
+      const pin: V3[] = []; for (let k = 0; k <= 60; k++) pin.push(conf(0.02 + 0.95 * (k / 60), 1.04, 0.004));
+      ledStrip(pin, () => v3(sd, 0, 0), 0.007, 0.001);
     }
     // engine-cover louvres between the haunches: dark well, gloss blades
     if (LOUVRE && keep(v3(0, 1.0, 1.3))) {

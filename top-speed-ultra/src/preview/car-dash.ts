@@ -482,12 +482,15 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
 // of their own.
 //   hyperConsole(q)  512 x 896 on High (the screen 512 x 768, the knobs' strip 3 x 128 under it), half on phones
 export const CONSOLE_SPLIT = 768 / 896;   // the screen's share of the canvas's height (v from 1 - split to 1)
-export function hyperConsole(q: 'phone' | 'high'): DashPainter {
-  return once('dash.hyperConsole2' + q, () => {
+// (pal 'red': the Rossini Scarlatta's, after the owner's interior picture: the car drawn in bronze lines on a warm
+// black, the Rossini name for the OC mark, and no Thrust tank or wing: that car has neither)
+export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {
+  return once('dash.hyperConsole2' + q + (pal === 'red' ? '-red' : ''), () => {
     const low = q === 'phone', k = low ? 0.5 : 1, W = 512 * k, H = 896 * k;
     const [c, g] = canvas(W, H);
     const t = tex(c), w = watch(14);
-    const { ICE, DEEP, HOT, TXT, DIM, OFF } = HY;
+    const C: HyPal = pal === 'red' ? { ...HY_RED, ICE: '#f0b070', DEEP: '#8a5a2a', OFF: '#2e1c12', DIM: '#b89a80' } : HY;
+    const { ICE, DEEP, HOT, TXT, DIM, OFF } = C;
     const trace: number[] = []; let lastT = -1e9, lastTrip = -1;
     // the knobs' faces, drawn once: a dark disc, a fine ice ring (the knob's own ring is geometry), an icon
     const knobs = () => {
@@ -496,7 +499,7 @@ export function hyperConsole(q: 'phone' | 'high'): DashPainter {
         g.fillStyle = '#05070b'; g.fillRect(cx - 85, 768, 171, 128);
         g.fillStyle = '#0b0f16'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
         g.strokeStyle = ICE; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r - 6, 0, Math.PI * 2); g.stroke();
-        g.strokeStyle = '#e8f2ff'; g.fillStyle = '#e8f2ff'; g.lineWidth = 4; g.lineCap = 'round';
+        g.strokeStyle = TXT; g.fillStyle = TXT; g.lineWidth = 4; g.lineCap = 'round';
         if (i === 0) { for (let b = 0; b < 4; b++) { g.save(); g.translate(cx, cy); g.rotate(b * Math.PI / 2 + 0.4); g.beginPath(); g.ellipse(0, -14, 7, 14, 0.3, 0, Math.PI * 2); g.fill(); g.restore(); } }
         else if (i === 1) { g.beginPath(); g.roundRect(cx - 6, cy - 26, 12, 34, 6); g.stroke(); g.beginPath(); g.arc(cx, cy + 16, 10, 0, Math.PI * 2); g.fill(); }
         else { g.beginPath(); g.moveTo(cx - 16, cy + 22); g.lineTo(cx + 12, cy + 22); g.lineTo(cx + 2, cy - 4); g.lineTo(cx - 6, cy - 26); g.stroke();
@@ -509,7 +512,7 @@ export function hyperConsole(q: 'phone' | 'high'): DashPainter {
       g.beginPath(); g.moveTo(0, -100); g.bezierCurveTo(34, -98, 50, -70, 48, -40); g.bezierCurveTo(40, -14, 40, 18, 52, 44); g.bezierCurveTo(54, 74, 40, 96, 0, 98);
       g.bezierCurveTo(-40, 96, -54, 74, -52, 44); g.bezierCurveTo(-40, 18, -40, -14, -48, -40); g.bezierCurveTo(-50, -70, -34, -98, 0, -100); g.stroke();
       g.beginPath(); g.ellipse(0, -6, 17, 42, 0, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(-50, 86); g.lineTo(50, 86); g.stroke();
+      if (C.MARK) { g.beginPath(); g.moveTo(-50, 86); g.lineTo(50, 86); g.stroke(); }
       g.fillStyle = col; for (const [wx, wy] of [[-50, -58], [50, -58], [-54, 58], [54, 58]]) g.fillRect(wx - 5, wy - 16, 10, 32);
       g.restore();
     };
@@ -528,10 +531,10 @@ export function hyperConsole(q: 'phone' | 'high'): DashPainter {
         g.save(); g.scale(k, k);
         if (!p.draws) knobs();
         g.fillStyle = '#02050a'; g.fillRect(0, 0, 512, 768);
-        if (!lowNow) { const gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, 'rgba(30,80,150,0.20)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,80,150,0.14)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 768); }
+        if (!lowNow) { const gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, C.MARK ? 'rgba(30,80,150,0.20)' : 'rgba(150,70,24,0.20)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, C.MARK ? 'rgba(30,80,150,0.14)' : 'rgba(150,70,24,0.14)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 768); }
         g.strokeStyle = DEEP; g.lineWidth = 3; g.beginPath(); g.roundRect(12, 12, 488, 744, 22); g.stroke();
         // the top row: the OC mark, the clock; the profile and the assists
-        drawOcMark(g, 34, 30, 66, 22, TXT);
+        if (C.MARK) drawOcMark(g, 34, 30, 66, 22, TXT); else text(g, 'ROSSINI', 34, 42, 19, ICE, 800, 'left', 170);
         if (r.clock) text(g, r.clock, 478, 42, 24, TXT, 600, 'right', 200);
         const prof = profileWord(r.profile);
         text(g, prof, 34, 86, 20, ICE, 800, 'left', 140);
@@ -547,7 +550,7 @@ export function hyperConsole(q: 'phone' | 'high'): DashPainter {
         bars(428, clamp01(r.kw / Math.max(1, r.kwMax)), 'kW', HOT);
         // under the car: THRUST live, the tank and Ground Lock; or the tune
         const tune = (r.tune || r.mode || '').toUpperCase(), pct = Math.round(clamp01(r.tank) * 100);
-        if (r.thrustLive) {
+        if (r.thrustLive && C.MARK) {
           text(g, `THRUST ${pct}%`, 256, 462, 24, pct < 25 ? '#ffb347' : TXT, 700, 'center', 300);
           text(g, r.lock ? 'GROUND LOCK ON' : 'GROUND LOCK IDLE', 256, 494, 16, r.lock ? HOT : DIM, 800, 'center', 300);
         } else text(g, tune || 'SPORT', 256, 470, 26, ICE, 700, 'center', 300);

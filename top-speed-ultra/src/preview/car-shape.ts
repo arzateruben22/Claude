@@ -99,6 +99,15 @@ export interface ShapeParams {
   splitterFence?: [number, number];      // the hypercar-style splitter's end fences: length, height (0.22, 0.1)
   rimRough?: number;                     // the painted rim's roughness (0.42): low for a dark chrome
   skinT?: [number, number];              // the skin's points across each half of the top, on high and on phone (44, 26): more, for creases
+  skinS?: [number, number];              // the same up each side, sill to shoulder (18, 11)
+  // (the Scarlatta, pass 3: its own flank in place of the scallop, car-body flank(): a channel that starts as a soft
+  // fold behind the front wheel and deepens, under a lip that sharpens as it rises, into the side intake. top: the
+  // lip's line, bot: the channel's lower edge (z, y); depth, and lip (the height under the lip over which the cut
+  // reaches its depth: small is a sharp overhang), along z)
+  flank?: { top: [number, number][]; bot: [number, number][]; depth: [number, number][]; lip: [number, number][] };
+  // (and what lies in it, car-body: the channel's floor in gloss carbon from z0 to z1, a honeycomb mesh over it from
+  // `mesh` back (the intake), this many gold-lit gills leaning back along that part, a gold pinstripe under the lip)
+  flankBlade?: { z0: number; z1: number; mesh: number; gills: number };
   noseCarbon?: { z: number; share: number };   // the side-facing skin within z of the nose is carbon up to this share of the side's height (a dark fin zone seen from the side)
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
@@ -610,7 +619,8 @@ const SCARLATTA: ShapeParams = {
   ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta', brand: 'rossini', paint: SCARLATTA_RED,
   // the low nose, and the built-in tail lip (the deck's centre and the haunches' crests rise together to one edge)
   CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.27], [-2.25, 0.31], [-2.0, 0.375], [-1.75, 0.445]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
-  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.3], [-2.3, 0.36], [-2.15, 0.44], [-2.0, 0.565], [-1.85, 0.675]]), 1.9, [[1.95, 0.85], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
+  // (pass 3: and the haunch: the shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
+  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.3], [-2.3, 0.36], [-2.15, 0.44], [-2.0, 0.565], [-1.85, 0.675]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.92], [1.8, 0.89], [1.95, 0.855], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
   nose: { R: 0.3, p: 2.8, Ry: 0.07, tuck: 0.16, tuckY: 0.4 },
   noseV: { d: 0.3, x: 0.62, c: 0.05, span: 0.78 },
   bonnetWedge: { x0: 0.05, x1: 0.45, z0: -2.38, z1: -1.15, h: 0.034, w: 0.06 }, skinT: [68, 36],
@@ -634,7 +644,21 @@ const SCARLATTA: ShapeParams = {
   // leaning back down the side); the intake lies on that wall, so it faces forward out of the scoop, and the lit fins
   // lie across it, inside
   scallop: { ...HYPER.scallop, depth: 0.15, e0: 0.5, e1: 0.64 },
-  intakeQ: [[0.64, 0.29], [0.83, 0.29], [0.49, 0.62], [0.31, 0.62]], intakeFins: 5,
+  // (pass 3, the sheet's SIDE: this car's own flank, in place of the hypercar's scoop and triangle. A dark channel
+  // opens behind the front wheel, a hand deep, and runs the door's length under a red spear whose lower edge, the
+  // lip, sharpens and climbs toward the rear wheel's top; behind the door the channel is 0.2 m deep and is the
+  // intake. Its floor is gloss carbon, a honeycomb over the intake, a comb of gold-lit gills leaning back along
+  // it, a gold pinstripe under the lip. The haunch stands 4.5 cm higher over the rear wheel and the door's shoulder
+  // dips 2 cm lower ahead of it, so it reads as a muscle over the wheel; the scallop above is no longer used.)
+  flank: {
+    top: [[-0.95, 0.5], [-0.4, 0.475], [0.2, 0.47], [0.6, 0.53], [0.95, 0.615], [1.2, 0.665]],
+    bot: [[-0.95, 0.3], [1.2, 0.3]],
+    depth: [[-0.875, 0], [-0.8, 0.04], [-0.5, 0.05], [0, 0.066], [0.4, 0.095], [0.75, 0.17], [0.98, 0.2], [1.05, 0.2], [1.085, 0.1], [1.12, 0]],
+    lip: [[-0.9, 0.07], [-0.2, 0.065], [0.25, 0.055], [0.55, 0.04], [1.1, 0.034]],
+  },
+  flankBlade: { z0: -0.845, z1: 1.112, mesh: 0.42, gills: 9 },
+  skinS: [34, 18],
+  intakeQ: undefined, intakeFins: undefined,
   // warm gold light (the sheet's gold-lit fins and pinstripes); the headlamp blades keep the lamp material's ice white
   led: { color: 0xffd9a0, halo: 0xd08a2e, edge: 0x7a4612 },
   // dark chrome turbine wheels: seven swept blades in a near-black mirror, the red calipers showing through

@@ -107,14 +107,22 @@ if (interior) {
   frame.add(ck.group);
   log.buildMs = Math.round(performance.now() - t0);
   stage.onFrame((dt) => ck.update?.(dt));
+  // (the Scarlatta's bronze mirrors its cabin's light, by the hour: scarlatta-cabin.ts)
+  if (car === 'rossini-scarlatta') { const { scarlattaCabinLight } = await import('./scarlatta-cabin'); scarlattaCabinLight(night ? 0 : 1); }
+  // &steer=deg: the wheel turned (left +, as the game's wheelAngle), the hands with it
+  const steer = Number(q.get('steer') ?? 0) * Math.PI / 180;
+  ck.wheel.rotation.z = steer;
   // &hands=1: the hands part's driver on the rim (a fit check: the grips must be clean leather under the fingers)
   if (q.get('hands') === '1') {
     try {
-      const [{ buildDriverArms }, { lookFor }] = await Promise.all([import('./hands'), import('../game/drivers')]);
+      const [{ buildDriverArms }, { lookFor }, { scarlattaGrip }] = await Promise.all([import('./hands'), import('../game/drivers'), import('./scarlatta-wheel')]);
       // (with the car's room for the arms, as PlayerCar builds them: the OC Hypercar's door stands close to its driver,
-      // so its shoulders come in and the left elbow swings in, car-shape armRoom; the other cars have none)
-      const arms = buildDriverArms({ look: lookFor('closer', 'm', 1), presentation: 'm', quality, room: shapeFor(car).armRoom });
-      ck.wheel.add(arms.group);
+      // so its shoulders come in and the left elbow swings in, car-shape armRoom; the other cars have none; and the
+      // Scarlatta's own grip, at nine and three on its own rim)
+      const arms = buildDriverArms({ look: lookFor('closer', 'm', 1), presentation: 'm', quality, room: shapeFor(car).armRoom, grip: car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
+      // (in the car's frame at the seat's offset, as PlayerCar.buildHands puts them)
+      frame.add(arms.group); arms.group.position.set(...seatOffset(shapeFor(car)));
+      arms.setWheelAngle(steer, 0);
       log.hands = 'ok';
     } catch (e) { log.hands = String(e); }
   }
@@ -253,7 +261,7 @@ if (q.get('probe') !== '0') {
   const probe = carProbe(renderer, scene, frame, { res: Number(q.get('probeRes') ?? (quality === 'high' ? 128 : 64)) });
   probe.capture([part]);
   // inside: only what's outside the cabin and the mirrors see the probe; the cabin keeps the darker cabin light
-  if (interior) { const b = part.getObjectByName('body'); if (b) probe.apply(b); probe.apply(part, { skip: (m) => !['mirror', 'mirrorDim', 'chrome', 'bronze', 'bronze-blade'].includes(m.name) }); }
+  if (interior) { const b = part.getObjectByName('body'); if (b) probe.apply(b); probe.apply(part, { skip: (m) => !['mirror', 'mirrorDim', 'chrome'].includes(m.name) }); }
   else probe.apply(part);
   log.probeMs = Math.round(performance.now() - t1);
   stage.onFrame(() => probe.tick([part]));
