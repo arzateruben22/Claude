@@ -57,7 +57,7 @@
       "sku": "founders-package",
       "name": "Founders Package",
       "kind": "pack",
-      "price_cents": 1000,
+      "price_cents": 500,
       "currency": "usd",
       "mode": "payment",
       "window": {

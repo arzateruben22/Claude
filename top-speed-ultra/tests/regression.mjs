@@ -6868,6 +6868,7 @@ await group('store-founders', async (use) => {
   const { page } = await use({ phone: true });
   const cos = JSON.parse(readFileSync(path.join(ROOT, 'src/store/cosmetics.json'), 'utf8'));
   const FIN = cos.entitlements.filter((e) => e.series === 'founders-collection');
+  const founders5 = JSON.parse(readFileSync(path.join(ROOT, 'src/store/catalog.json'), 'utf8')).find((x) => x.sku === 'founders-package');
   const hexN = (h) => parseInt(h.slice(1), 16);
   const paintTab = async () => {
     if (!(await page.locator('.seg[aria-label="Garage"]').count())) await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
@@ -6893,17 +6894,18 @@ await group('store-founders', async (use) => {
     await page.locator('.store-panel [data-sku="founders-package"]').waitFor();
     return `${r.names.join(', ')}; five across, ${r.art} pictures; a tap opened the store`;
   });
-  await check('founders: bought in test mode at the checkout ($10, nothing charged): the five finishes, the badge, the frame and the roll are granted', async () => {
+  await check('founders: bought in test mode at the checkout ($5, the owner\'s price of 2026-12-01; nothing charged): the five finishes, the badge, the frame and the roll are granted', async () => {
     await page.locator('.store-panel [data-sku="founders-package"]').getByRole('button', { name: /^Buy Founders Package/ }).click();
     const sheet = page.locator('.store-sheet .panel');
     await storeSignIn(sheet, 'founder@example.com');
     await sheet.getByLabel(/18 or over/).check();
     await storeCard(sheet, '4242 4242 4242 4242');
     const lines = await sheet.locator('.store-grants li').allInnerTexts().catch(() => []);
-    await sheet.getByRole('button', { name: /^Pay \$10/ }).click();
+    await sheet.getByRole('button', { name: /^Pay \$5/ }).click();
     await sheet.locator('.store-receipt').waitFor();
     const text = (await sheet.locator('.store-receipt').innerText()).replace(/\s+/g, ' ');
-    expect(/Test mode: nothing was charged/i.test(text) && text.includes('$10') && text.includes('Founders Package'), `receipt: ${text}`);
+    expect(/Test mode: nothing was charged/i.test(text) && text.includes('$5') && !text.includes('$10') && text.includes('Founders Package'), `receipt: ${text}`);
+    expect(founders5.price_cents === 500, `catalog price ${founders5.price_cents} cents`);
     const o = await ownedIds(page), want = [...FIN.map((e) => e.id), 'badge-founder-26', 'frame-founder-runcard', 'roll-founders'], missing = want.filter((g) => !o.includes(g));
     expect(!missing.length, `not granted: ${missing.join(', ')}`);
     await sheet.getByRole('button', { name: 'Done' }).click();
@@ -8665,7 +8667,7 @@ const scarTop = (page) => game(page, () => { document.querySelector('.car-rail')
 
 await group('scarlatta', async (use) => {
   const { page } = await use({ phone: true, settings: { time: 'day' } });
-  await check('scarlatta: the five other cars are as they were (ids, names, machines, paints, wheels); the Scarlatta is the sixth, the pack\'s, on the Corsa\'s machine with no race tune and no ability', async () => {
+  await check('scarlatta: the five other cars are as they were (ids, names, machines, paints, wheels); the Scarlatta is the sixth, the pack\'s: the OC Hypercar\'s Unleashed machine in Free Drive, the Corsa\'s as its race tune, no ability', async () => {
     const info = await game(page, () => window.__game.garageInfo);
     const ids = info.map((c) => c.id), want = [...Object.keys(CARS_BEFORE), SCAR];
     expect(ids.join() === want.join(), `the cars: ${ids.join(', ')}`);
@@ -8675,11 +8677,17 @@ await group('scarlatta', async (use) => {
       expect(JSON.stringify(got) === JSON.stringify(b), `${c.id} changed: ${JSON.stringify(got)} was ${JSON.stringify(b)}`);
       expect(c.pack === null && c.paints.slice(6).map((p) => p.join(':')).join() === extras, `${c.id}: pack ${c.pack}, extra paints ${JSON.stringify(c.paints.slice(6))}`);
     }
-    const s = info[5], corsa = info[2];
-    expect(s.name === 'Rossini Scarlatta' && s.pack === 'cast-pack-duo' && !s.founder && s.race === null && s.ability === null, JSON.stringify({ ...s, paints: 0, wheels: 0 }));
-    expect(JSON.stringify(s.spec) === JSON.stringify(corsa.spec) && JSON.stringify(s.figures) === JSON.stringify(corsa.figures), `the machine: ${JSON.stringify(s.spec)} / ${JSON.stringify(s.figures)}; the Corsa's ${JSON.stringify(corsa.spec)} / ${JSON.stringify(corsa.figures)}`);
+    // (owner, 2026-12-01: "yes get the OC hypercar speed": Free Drive on the hypercar's Unleashed numbers, scored play on
+    // the Corsa's, field for field; spec is [mass, power, torque, redline, CdA, ClA, grip, final], race [mass, power,
+    // torque, final, CdA, ClA, grip])
+    const s = info[5], corsa = info[2], hyper = info[4];
+    expect(hyper.id === 'oc-hyper' && corsa.id === 'rossini-corsa', `${hyper.id}, ${corsa.id}`);
+    expect(s.name === 'Rossini Scarlatta' && s.pack === 'cast-pack-duo' && !s.founder && s.ability === null, JSON.stringify({ ...s, paints: 0, wheels: 0 }));
+    expect(JSON.stringify(s.spec) === JSON.stringify(hyper.spec) && JSON.stringify(s.figures) === JSON.stringify(hyper.figures), `Free Drive's machine: ${JSON.stringify(s.spec)} / ${JSON.stringify(s.figures)}; the hypercar's ${JSON.stringify(hyper.spec)} / ${JSON.stringify(hyper.figures)}`);
+    const cs = corsa.spec, corsaAsRace = [cs[0], cs[1], cs[2], cs[7], cs[4], cs[5], cs[6]];
+    expect(JSON.stringify(s.race) === JSON.stringify(corsaAsRace), `the race tune: ${JSON.stringify(s.race)}; the Corsa's ${JSON.stringify(corsaAsRace)}`);
     expect(s.paints[0][0] === 'Scarlatta Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
-    return `${ids.join(', ')}; the five unchanged; the Scarlatta ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the Corsa's ${corsa.figures.hp} hp, ${corsa.figures.zeroSixty} s, ${corsa.figures.topMph} mph, ${corsa.spec[0]} kg); paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
+    return `${ids.join(', ')}; the five unchanged; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
   });
   await check('scarlatta: the store\'s pack card says where the car is now (in the garage, locked); still coming soon, 18+, nothing to press', async () => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
@@ -8817,7 +8825,7 @@ await group('scarlatta', async (use) => {
     expect(out.cam === 'chase' && out.ext, JSON.stringify(out));
     return `wheel parts ${r.wheel.join(', ')}; dash #${r.dash.toString(16)}, doors #${r.door.toString(16)}, seat centres #${r.seat.toString(16)}, bronze trim #${r.trimHex.toString(16)}; grips ${fmt(ry - hubY)} / ${fmt(ly - hubY)} m from the hub's height, ${fmt(rx - lx)} m apart`;
   });
-  await check('scarlatta: measured, it is the Corsa: 0-60, 0-100 and the speed after 40 s flat out, in Free Drive and in Pursuit', async () => {
+  await check('scarlatta: measured: in Free Drive it reaches the OC Hypercar\'s top speed on the same grip, launching between the Corsa and the hypercar (it has no fan launch); in Pursuit it is the Corsa to the last digit; no ability in either', async () => {
     const r = await game(page, async (ids) => {
       // (the car alone on the road in both modes: Pursuit's traffic and patrol cars are taken off it at every step, so
       // what is timed is the tune each mode gives the car, not what the mode sends after it)
@@ -8841,13 +8849,18 @@ await group('scarlatta', async (use) => {
       }
       g.quitToMenu(); g.chooseOwnerCar('rossini-gt'); g.updateSettings({ ...g.settings, owner: false });
       return out;
-    }, ['rossini-corsa', SCAR]);
+    }, ['rossini-corsa', 'oc-hyper', SCAR]);
     const rows = [];
     for (const mode of ['free', 'survival']) {
-      const c = r[`rossini-corsa/${mode}`], s = r[`${SCAR}/${mode}`];
-      expect(c.car === 'rossini-corsa' && s.car === SCAR && c.t60 > 0 && c.t100 > c.t60 && c.mph > 200 && c.hits === 0 && s.hits === 0, `${mode}: ${JSON.stringify({ c, s })}`);
-      expect(s.t60 === c.t60 && s.t100 === c.t100 && s.mph === c.mph && s.grip === c.grip && !s.hyper, `${mode}: the Scarlatta ${JSON.stringify(s)}, the Corsa ${JSON.stringify(c)}`);
-      rows.push(`${mode === 'free' ? 'Free Drive' : 'Pursuit'}: 0-60 ${s.t60} s (Corsa ${c.t60}), 0-100 ${s.t100} s (${c.t100}), ${s.mph} mph after 40 s flat out (${c.mph})`);
+      const c = r[`rossini-corsa/${mode}`], h = r[`oc-hyper/${mode}`], s = r[`${SCAR}/${mode}`];
+      expect(c.car === 'rossini-corsa' && h.car === 'oc-hyper' && s.car === SCAR && c.t60 > 0 && c.t100 > c.t60 && c.mph > 200 && c.hits === 0 && s.hits === 0 && h.hits === 0, `${mode}: ${JSON.stringify({ c, h, s })}`);
+      expect(!s.hyper, `${mode}: the Scarlatta has the hypercar's ability live: ${JSON.stringify(s)}`);
+      if (mode === 'survival') expect(s.t60 === c.t60 && s.t100 === c.t100 && s.mph === c.mph && s.grip === c.grip, `Pursuit: the Scarlatta ${JSON.stringify(s)}, the Corsa ${JSON.stringify(c)}`);
+      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-01: the same top speed
+      // (334.3 mph, within 1%) on the same grip, and a launch between the two (0-60 2.26 s against the hypercar's 1.34 s
+      // and the Corsa's 3.24 s): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
+      else expect(h.hyper && Math.abs(s.mph - h.mph) <= h.mph * 0.01 && s.grip === h.grip && s.mph > c.mph + 50 && s.t60 < c.t60 - 0.5 && s.t100 < c.t100 - 1 && s.t60 >= h.t60 && s.t100 >= h.t100, `Free Drive: the Scarlatta ${JSON.stringify(s)}, the hypercar ${JSON.stringify(h)}, the Corsa ${JSON.stringify(c)}`);
+      rows.push(`${mode === 'free' ? 'Free Drive' : 'Pursuit'}: Scarlatta 0-60 ${s.t60} s, 0-100 ${s.t100} s, ${s.mph} mph after 40 s flat out; OC Hypercar ${h.t60} s, ${h.t100} s, ${h.mph} mph; Corsa ${c.t60} s, ${c.t100} s, ${c.mph} mph`);
     }
     return rows.join('; ');
   });

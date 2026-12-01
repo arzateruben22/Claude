@@ -36,9 +36,8 @@ owned it; its sku and grant were removed). The store shows, in this order (`cata
    ready: the garage's Paint tab puts one on the car you drive, with its calipers), so `available: true`, a Buy
    button and the test-mode notice under the price. Its card follows the owner's Founder Pack mockup
    (`owner-refs/images/founder-pack-2026-11-30/`): the date line, the car you drive in Obsidian (the game's own render),
-   the five finishes as cards, the three perks as tiles. **Open for the owner:** its price. The card shows $10, the
-   Founder Pack's price carried over and the price on the owner's mockup; the owner has not otherwise set one, and
-   must confirm it before live mode is ever turned on. It carries the founder window (FOUNDER_UNTIL), because the
+   the five finishes as cards, the three perks as tiles. **Its price is $5, the owner's** (2026-12-01: "we'll make it
+   $5"; his mockup and the old Founder Pack were $10). At $5 Stripe's fee is about 45¢, so about $4.55 is kept. It carries the founder window (FOUNDER_UNTIL), because the
    Founder Pack promised its badge, frame and roll are sold until December 31, 2026 and then never again. The store
    check lets it grant the Founder Pack's exclusives as that pack's successor (`SUCCEEDS` in
    `tools/store-check-catalog.mjs`), and no other sku; and it lets one pair of names through, the collection's
@@ -146,6 +145,16 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    needs the hosted backend (not built). The Free Drive distance score and its "Unleashed" mark on the old Personal
    bests list are unchanged. The store's copy ("its Unleashed runs ... are marked") still holds and is to be reworded to
    "its Unleashed runs rank on their own board" when the store text is next touched (`src/store/catalog.json`, `cosmetics.json`, `Store.tsx`).
+   **Update (owner, 2026-12-01): a second car under this rule, the Rossini Scarlatta.** Asked whether the Chad &
+   Chadaline Pack's car should drive at the OC Hypercar's level in Free Drive, the owner answered "yes get the OC
+   hypercar speed" (`owner-refs/DECISIONS.md`). So the Scarlatta has two tunes too (`src/game/cars.ts`, `machine()`
+   and `hasRaceTune`): in Free Drive it runs the OC Hypercar's Unleashed numbers (mass, power, torque, gearing,
+   aero, grip, brakes), without the hypercar's ability (no Cold Thrust, Ground Lock or Thrust Hop), and its Free
+   Drive runs go to the Unleashed board, never the Open one; in Pursuit and every other scored mode it runs its race
+   tune, which is the Rossini Corsa's numbers field for field. The regression suite's `scarlatta` group measures
+   both (2026-12-01, alone on the road: Free Drive 334.3 mph after 40 s flat out, the hypercar's 334.3; 0-60 in 2.26 s
+   and 0-100 in 3.83 s, against the hypercar's 1.34 s and 2.63 s and the Corsa's 3.24 s and 5.66 s, the fan launch
+   being the hypercar's own; Pursuit identical to the Corsa). The pack's store text says so; the pack is still marked coming soon (not on sale).
    - **In Free Drive it runs Unleashed:** the highest top speed, the quickest launch and the most grip, downforce
      and braking in the game, and its own ability (Cold Thrust, Ground Lock, Thrust Hop).
    - **In every other mode** (Speed Survival, Races, Time Trial) **it runs the race tune**, with its ability off.
@@ -896,7 +905,7 @@ The build (routine, Opus-class, each checked in renders and the suite):
 ## 11. What this changes elsewhere
 
 - `CLAUDE.md`: "No real money" is replaced by the store rule (done in this pass). Rule 3a still needs adding to its
-  "Never sell power" line (2026-10-17: not there yet; an edit for the owner to approve), for example: "One exception
+  "Never sell power" line (2026-10-17: not there yet; **added 2026-12-01**, with the Scarlatta as the second car under the rule, after the owner's "yes get the OC hypercar speed"), for example: "One exception
   (owner, 2026-10-16): the OC Hypercar Founder Edition runs Unleashed in Free Drive only (no clock, no rivals; its
   Unleashed runs marked on the device-only board and run cards); in Races, Time Trial and Speed Survival it runs a
   race tune at or under the best earnable car with its ability off, and its Free Drive earnings are capped at the
@@ -928,9 +937,8 @@ findings with file and line, the fixes for severity 4–5, and the store's regre
 ## 12. Placeholders (TODO)
 
 - Every price in `catalog.json` is a proposal for the owner to approve.
-- **The Founders package's price (open, the owner's):** its card shows $10, the Founder Pack's price carried over
-  (2026-11-17) and the price on the owner's own mockup; the owner has not otherwise set one. It is on sale in test
-  mode only (nothing is charged). Confirm or change it before live mode is turned on.
+- **The Founders package's price: $5, set by the owner on 2026-12-01.** It is on sale in test mode only (nothing is
+  charged) until the owner turns live mode on.
 - The Founder window end, `FOUNDER_UNTIL` = `2026-12-31T23:59:59-08:00` in `src/store/founder.json`, shared by both
   founder offers (Day 74 on the 90-day calendar, about four weeks after the
   store can first open on Day 46): if Day 1 moves, decide before sales start whether the date or the window moves
