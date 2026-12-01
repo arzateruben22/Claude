@@ -1,0 +1,410 @@
+[
+ {
+  "item": "road-paint",
+  "tag": "before",
+  "look": "retro",
+  "calls": 522,
+  "tris": 1373727,
+  "lastCalls": 522,
+  "lamps": null,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "overpass",
+  "tag": "before",
+  "look": "retro",
+  "calls": 456,
+  "tris": 1241155,
+  "lastCalls": 456,
+  "lamps": null,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 129,
+   "tiles": 35,
+   "traffic": 148
+  }
+ },
+ {
+  "item": "signs",
+  "tag": "before",
+  "look": "retro",
+  "calls": 641,
+  "tris": 1145301,
+  "lastCalls": 641,
+  "lamps": null,
+  "s": 2860.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 152,
+   "tiles": 38,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "seat-day",
+  "tag": "before",
+  "look": "retro",
+  "calls": 411,
+  "tris": 1249657,
+  "lastCalls": 411,
+  "lamps": null,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "sky-sunset",
+  "tag": "before",
+  "look": "retro",
+  "calls": 405,
+  "tris": 876683,
+  "lastCalls": 405,
+  "lamps": null,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "night-traffic",
+  "tag": "before",
+  "look": "retro",
+  "calls": 453,
+  "tris": 1279525,
+  "lastCalls": 453,
+  "lamps": null,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "night-seat",
+  "tag": "before",
+  "look": "retro",
+  "calls": 415,
+  "tris": 1251349,
+  "lastCalls": 415,
+  "lamps": null,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 33,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "road-paint-sideways",
+  "tag": "before",
+  "look": "retro",
+  "calls": 636,
+  "tris": 1457085,
+  "lastCalls": 636,
+  "lamps": null,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "barrier",
+  "tag": "before",
+  "look": "retro",
+  "calls": 632,
+  "tris": 1456163,
+  "lastCalls": 632,
+  "lamps": null,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 120,
+   "tiles": 32,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "interchange",
+  "tag": "before",
+  "look": "retro",
+  "calls": 646,
+  "tris": 1175441,
+  "lastCalls": 646,
+  "lamps": null,
+  "s": 3150.1,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 140,
+   "tiles": 33,
+   "traffic": 120
+  }
+ },
+ {
+  "item": "wall",
+  "tag": "before",
+  "look": "retro",
+  "calls": 473,
+  "tris": 909181,
+  "lastCalls": 473,
+  "lamps": null,
+  "s": 11500.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 30,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "night-sideways",
+  "tag": "before",
+  "look": "retro",
+  "calls": 645,
+  "tris": 1459895,
+  "lastCalls": 645,
+  "lamps": null,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "road-paint",
+  "tag": "after",
+  "look": "retro",
+  "calls": 522,
+  "tris": 1374793,
+  "lastCalls": 522,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "overpass",
+  "tag": "after",
+  "look": "retro",
+  "calls": 456,
+  "tris": 1242525,
+  "lastCalls": 456,
+  "lamps": 0,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 129,
+   "tiles": 35,
+   "traffic": 148
+  }
+ },
+ {
+  "item": "signs",
+  "tag": "after",
+  "look": "retro",
+  "calls": 641,
+  "tris": 1142759,
+  "lastCalls": 641,
+  "lamps": 0,
+  "s": 2860.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 152,
+   "tiles": 38,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "seat-day",
+  "tag": "after",
+  "look": "retro",
+  "calls": 410,
+  "tris": 1249729,
+  "lastCalls": 410,
+  "lamps": 0,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "sky-sunset",
+  "tag": "after",
+  "look": "retro",
+  "calls": 404,
+  "tris": 874315,
+  "lastCalls": 404,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "night-traffic",
+  "tag": "after",
+  "look": "retro",
+  "calls": 454,
+  "tris": 1292141,
+  "lastCalls": 454,
+  "lamps": 56,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "night-seat",
+  "tag": "after",
+  "look": "retro",
+  "calls": 416,
+  "tris": 1264413,
+  "lastCalls": 416,
+  "lamps": 58,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 33,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "road-paint-sideways",
+  "tag": "after",
+  "look": "retro",
+  "calls": 636,
+  "tris": 1456071,
+  "lastCalls": 636,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "barrier",
+  "tag": "after",
+  "look": "retro",
+  "calls": 632,
+  "tris": 1455397,
+  "lastCalls": 632,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 120,
+   "tiles": 32,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "interchange",
+  "tag": "after",
+  "look": "retro",
+  "calls": 646,
+  "tris": 1173243,
+  "lastCalls": 646,
+  "lamps": 0,
+  "s": 3150.1,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 140,
+   "tiles": 33,
+   "traffic": 120
+  }
+ },
+ {
+  "item": "wall",
+  "tag": "after",
+  "look": "retro",
+  "calls": 473,
+  "tris": 907781,
+  "lastCalls": 473,
+  "lamps": 0,
+  "s": 11500.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 30,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "night-sideways",
+  "tag": "after",
+  "look": "retro",
+  "calls": 647,
+  "tris": 1480609,
+  "lastCalls": 647,
+  "lamps": 97,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ }
+]
