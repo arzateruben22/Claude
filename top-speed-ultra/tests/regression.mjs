@@ -1571,6 +1571,9 @@ await group('modes', async (use) => {
       g.setPaused(true);
       g.placeCar(m, m.len * 0.12, 1, 30); g.apLane = 1;
       g.traffic.reseed(7); g.traffic.fill(g.view());
+      // (no patrol cars: the subject is the score and the crash. Since 2026-12-01 a unit closes the last 40 m quickly and
+      // its bumper tap resets the streak; the autopilot does not dodge, so at 116 mph it was tapped inside 20 s)
+      g.traffic.cops.length = 0; g.traffic.cars = g.traffic.cars.filter((c) => !c.cop); g.pur.spawnT = 1e9;
       g.fastForward(20, {}, 52);
       const run = { mode: g.mode, score: g.score, streak: g.streak, v: g.phys.vx, over: g.over };
       let seen = null; const o = g.ev.hud; g.ev.hud = (h) => { seen = h; o(h); }; g.sendHud(); g.ev.hud = o;
