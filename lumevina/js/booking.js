@@ -135,7 +135,6 @@
   var consentContinue = modal.querySelector(".booking-consent-continue");
   var consentBack = modal.querySelector(".consent-back");
   var consentTerms = modal.querySelector(".consent-terms");
-  var consentCovid = modal.querySelector(".consent-covid");
   var consentSign = modal.querySelector("#bk-consent-sign");
   var consentStatus = modal.querySelector(".booking-consent-status");
   var cardNameInput = modal.querySelector("#bk-card-name");
@@ -2012,7 +2011,6 @@
 
     /* form → quick consent gate (then → deposit) */
     consentTerms.checked = false;
-    consentCovid.checked = false;
     consentSign.value = "";
     consentStatus.textContent = "";
     formView.hidden = true;
@@ -2084,7 +2082,6 @@
     var needForms = formsNeeded();
     if (needForms.length && !(collectedForms && collectedForms.length >= needForms.length)) problems.push("fill in your " + (needForms.length === 1 ? "form" : "forms") + " (above)");
     if (!consentTerms.checked) problems.push("agree to the treatment & policies");
-    if (!consentCovid.checked) problems.push("confirm the health screening");
     var sig = consentSign.value.trim();
     if (!sig) problems.push("type your name to sign");
     else if (sig.toLowerCase() !== nameInput.value.trim().toLowerCase()) {

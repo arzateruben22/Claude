@@ -1028,3 +1028,9 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - **The calendar link** must be 24+ characters or it stays shut, and a client's name can no longer add lines to the feed.
 - **Two forgotten database tables** that anyone with the site's public key could have read are now closed.
 - **Not covered yet:** an outside security test. This pass was a careful read of the code plus tests I wrote; a hired tester, run before launch, would find what we can't.
+
+## Dec 1 2026: the pandemic checkbox is gone (Ruben decided)
+- The booking sign-off no longer asks clients to confirm "no COVID-19 symptoms… consent to service during the pandemic… won't hold Lumevina liable". It is just the treatment and policies agreement plus the typed signature.
+- The same liability waiver was repeated in the pre-visit form; it is gone there too.
+- **Still there, on purpose:** the pre-visit form's health-screening tick ("no symptoms, not diagnosed in the last 30 days, no known contact"). That one is a health question, not a waiver, and Ruben didn't ask for it to go. Say the word and it can be removed or reworded as a general "if you're unwell, please reschedule" note.
+- Old forms that already hold the answers keep them; the dashboard just doesn't list those two ticks.

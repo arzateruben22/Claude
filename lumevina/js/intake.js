@@ -156,7 +156,7 @@
     if (!name) problems.push("your name");
     if (!email || !emailEl.checkValidity()) problems.push("a valid email");
     if (!answers.terms) problems.push("agreement to the terms");
-    if (!answers.covid_symptoms || !answers.covid_consent) problems.push("the health confirmations");
+    if (!answers.covid_symptoms) problems.push("the health confirmation");
     if (!answers.photo_consent) problems.push("a photo-permission choice");
     if (!answers.minor) problems.push("whether you're under 18");
     if (answers.minor === "Yes" && !answers.guardian) problems.push("your guardian's name & phone");
