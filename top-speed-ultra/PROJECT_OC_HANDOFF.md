@@ -775,6 +775,29 @@ person, the picker at 390x844 DPR 3. Log in PROJECT_OC_PROGRESS.md and PROJECT_O
 
 ## Opus queue (routine items waiting for a daytime session)
 
+### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)
+
+- **The owner asked (2026-11-16):** rename Stoppage Time to Vega & Vinnie's; build the outside from the 13 photos in
+  `owner-refs/images/vega-vinnies/`; the inside about 3-4x the patio; the exit walks out to the lot seamlessly.
+  Exact quotes in `owner-refs/DECISIONS.md`.
+- **Brief:** `owner-refs/briefs/brief-vvlook.md` (read it in full; it lists every photo and what it shows).
+- **Code:** branch `claude/wip-vv` (3588185, a snapshot of the work, built on 5e16ab4, before v27). The venue is
+  `src/onfoot/venues/sportsbar/*`, tests `tests/sportsbar*.mjs`.
+- **Done:** the rename, the front (black facade, ledgestone, our wings mural, our script wordmark, door surround),
+  the pylon, the lot with ADA stalls, hedges and wheel stops, the exit street, fence, pines and palms, the patio
+  cafe at night, a seamless walk from the host stand to the car with a doorway camera, Low/HD detail split. Its
+  last repair passed the vv walk (450 frames, no black frame), budgets on S4 9/9 at every tier, the venue groups.
+- **Left:** the final review was cut off by the pause. Ultra S1 budgets were 4/9 (pool-1's shadow map over its row);
+  then merge into the current live branch (`local/live-preview`, v27+), re-run `--only=venues` and the vv groups,
+  and show the owner side-by-sides against the photos before publishing.
+- **Lean resume:** one reviewer, at most one repair (CLAUDE.md "Lean usage").
+
+### Other paused items (2026-11-23)
+- Steering rework: Fable-class; prompt in `owner-refs/briefs/brief-steer.md`; work on `claude/wip-steer`.
+- Drivers menu: `owner-refs/briefs/brief-drivers.md`. Chad hero pass with sunglasses: `owner-refs/briefs/brief-hero.md`,
+  branch `claude/chad-hero`. Cast GLB: Fable queue above, `owner-refs/briefs/brief-castglb.md`.
+
+
 ### OC Hypercar to the owner's four references: two lanes paused 2026-11-23 (resume in a fresh chat)
 
 The owner paused all work after v27 over usage. Two hypercar lanes from session_01SwssTo7t6RP6BjTKo6BMvm stopped

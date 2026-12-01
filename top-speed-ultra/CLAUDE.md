@@ -74,6 +74,20 @@ The owner's weekly plan was running out in a day. These rules hold for every ses
 6. **Batch the owner's requests** at the start of a task; queue mid-build additions for the next task instead of
    restarting a running build.
 
+## Owner material lives in the repo, never only in a chat (owner, 2026-12-01)
+
+A new chat knows only what is committed. Losing the owner's photos once cost a whole re-explain; never again.
+
+- **Everything the owner sends** (photos, screenshots, design images, reference boards, decisions, prices, names)
+  is saved to `top-speed-ultra/owner-refs/` in the same turn it arrives: images under `images/<topic>-<date>/`,
+  decisions and wording in `owner-refs/DECISIONS.md`. Commit and push it before starting the work it is for.
+- **Briefs** for any feature go in `owner-refs/briefs/`, never only in the scratchpad (it is wiped with the
+  container).
+- **Every feature in flight or paused** has an entry in `PROJECT_OC_HANDOFF.md`: what the owner asked for, where
+  the refs and brief are, the branch, what is done, what is left. Update it whenever a feature starts, pauses or
+  ships.
+- **Before telling the owner to start a new chat**, check that a fresh checkout of the branch has all of this.
+
 ## Model policy (owner, 2026-10-16)
 
 - **Daytime (Pacific):** sessions and their agents run on Opus 5.5 for routine implementation, renders, suite runs
