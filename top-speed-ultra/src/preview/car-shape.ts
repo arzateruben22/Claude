@@ -19,7 +19,9 @@
 import type { PaintMask } from './car-mats';
 import type { WheelStyle } from './car-wheel';
 import { GLACIER_SILVER, FOUNDER_ICE } from '../game/founder';
-export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper';
+export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper' | 'rossini-scarlatta';
+// (the Rossini Scarlatta, the Chad & Chadaline pack's car, is a shape only: not in CAR_IDS, the garage's lineup, until the
+// pack ships it as a store car)
 export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'];
 type K = [number, number][];
 
@@ -80,13 +82,17 @@ export interface ShapeParams {
   led?: { color: number; halo: number; edge?: number };   // ice-blue LED strips: splitter edge, front corners, sills, diffuser, wing plates
                                          // (color: the hot centre, halo: the strip's body, edge: its outer glow; material values, picked so
                                          // the tone-mapped strip reads as the reference's ice blue, not white)
-  bar?: { len: number; h: number };      // the full-width red tail bar
+  bar?: { len: number; h: number; kick?: number; wrap?: number; gap?: number };   // the full-width red tail bar (the recessed tail's blades: kick, how far
+                                         // their ends drop round the corners (0.05 m); wrap, how far round they run (0.13 m); gap, the unlit
+                                         // centre's half-width between the two blades (0.11 m; 0: one line across the tail))
   fins?: { x: [number, number]; z: [number, number]; h: number };   // twin fins on the rear deck, front to back
   bonnetVents?: { x: [number, number]; z: [number, number]; n: number; taper?: number };   // a louvred vent each side of the bonnet's centre (x[0] 0: one across it, its front taper times as wide as its rear)
   plate?: { w: number; h: number; y: number };   // the rear plate (the OC mark)
   splitterStep?: { w: number; d: number; h: number };   // a second, raised splitter tier behind the blade
   thrusters?: { x: number; y: number; r: number };   // two small nozzles set into the diffuser (fired in a later milestone)
   intakeQ?: [number, number][];          // a side intake shaped as a quad (side plane z, y): bottom-front, bottom-rear, top-rear, top-front
+  intakeFins?: number;                   // lit fins along the quad side intake, this many (the Scarlatta's gold-lit fin stack)
+  tailBadge?: boolean;                   // the brand's badge on the recessed tail's top edge, between the two halves of the light line
   noseCarbon?: { z: number; share: number };   // the side-facing skin within z of the nose is carbon up to this share of the side's height (a dark fin zone seen from the side)
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
@@ -108,7 +114,13 @@ export interface ShapeParams {
   // M1b, the hypercar's face: below a lip line (|x|, y; a polyline from the centre out) the nose is set back `recess`
   // metres inside the fangs (|x| < xf), so a crisp silver lip overhangs a dark intake zone; fins: vertical carbon
   // fins standing in it (x, and how far the top leans in), from the splitter up under the lip
-  face?: { lip: [number, number][]; xf: number; recess: number; fins: [number, number][]; v?: [number, number, number] };   // v: the fang's inner edge as a V in the front view, [the vertex's height, how far in it comes, the edge's top height]; fins: [x, lean] (x 0 one centre fin, else a pair)
+  face?: { lip: [number, number][]; xf: number; recess: number; fins: [number, number][]; v?: [number, number, number];
+    // the Scarlatta's face (the owner's sheet: a pointed nose between two big rounded intakes, each holding a stack of curved,
+    // gold-lit fins). keel: the nose's point carried down between the intakes in paint, w0 wide under the lip to w1 at the
+    // splitter (half-widths); stack: n fins across each intake from `x0` off the centre out to its outer edge, close
+    // together at the inner end and fanning apart as the intake grows taller, standing `depth` out of the dark face, their
+    // front edges lit; bar: false leaves out the hypercar's carbon cross bar under the lip
+    keel?: { w0: number; w1: number }; stack?: { n: number; depth: number; x0: number }; bar?: boolean };   // v: the fang's inner edge as a V in the front view, [the vertex's height, how far in it comes, the edge's top height]; fins: [x, lean] (x 0 one centre fin, else a pair)
   finFwd?: number;                       // the face's fins stand this far ahead of the recessed face at their foot, on the splitter
   // M1b, the hypercar's tail: the face between the valance (y0) and the bar (y1) is a recess `depth` deep, inset
   // `inset` from the tail's sides, so the silver haunches wrap round it; the red bar runs along its top edge and
@@ -123,6 +135,9 @@ export interface ShapeParams {
   noseV?: { d: number; x: number; c: number; span: number };
   faceStations?: [number, number, number, number];   // extra skin stations through the face's recess step: z from ZF + [0], to ZF + [1], every [2] m (high) or [3] m (phone)
   deckVents?: { x: [number, number]; z: [number, number]; n: number };   // louvred vents on the rear deck either side of the spine, under the wing
+  // the Scarlatta Crimson's tail lamps (in place of the hypercar's red blades): an oval gloss-black lens each side, centred
+  // cx off the middle, w by h, holding three red Y lights (the tail material, so they brighten on the brakes); amber at its outer end
+  yLamps?: { cx: number; w: number; h: number; dy?: number };
 }
 
 const GT: ShapeParams = {
@@ -530,10 +545,95 @@ function liftNose(P: ShapeParams, dy: number): ShapeParams {
   return { ...P, CC: up(P.CC, 1), FH: up(P.FH, 0.7) };
 }
 
+// The Rossini Scarlatta Crimson, the Chad car. The owner's Crimson reference (control/crimson/owner-ref-2026-11-30/, 14 pages;
+// the owner, 2026-11-30: it replaces the first sheet in control/scarlatta/owner-ref-2026-11-29/) on the OC family's mid-engine
+// body, kept distinct from the real production car the Crimson sheet resembles (the owner: "do whatever you think is best"):
+// its signature is the crimson paint, bronze ten-spoke wheels with red calipers, the oval tail lamps with three red Y lights,
+// red wing end plates, the bronze pinstripes and the oxblood, ivory and bronze cabin (M2b).
+export const SCARLATTA_CRIMSON_RED = 0xa00e1c;
+// (M2a repair, the owner: "It looks similar to our OC hypercar": the first cut wore the hypercar's body (its bubble canopy,
+// fender humps and finned face). Its own body now: the Corsa's coupe (a full-width roof, smooth front wings, twin bonnet
+// vents, a roof scoop, a wide lower intake with a splitter), lower and longer in the cabin like the Crimson, the roof in
+// paint, slim lamps, the big wing on two pylons, twin centre tips, and the Crimson's oval Y lamps)
+const lowRoof = (K: K, drop: number): K => K.map(([z, y], i) => [z, +(y - drop * Math.sin(Math.PI * i / (K.length - 1)) ** 0.8).toFixed(4)]);
+// (2026-11-30, late: not built. The owner sent the first sheet again as the Chad car; SCARLATTA below is the car. This
+// shape and its yLamps stay for a later decision, at no cost to any car)
+export const SCARLATTA_CRIMSON: ShapeParams = {
+  ...CORSA, id: 'rossini-scarlatta', name: 'Rossini Scarlatta Crimson', brand: 'rossini', paint: SCARLATTA_CRIMSON_RED,
+  RH: lowRoof(CORSA.RH, 0.13),
+  carbonRoof: false,
+  headStyle: 'slim',
+  fenderVents: false,
+  wing: { ...HYPER.wing!, span: 1.86, plate: [0.5, 0.3] },
+  exhaust: 'centre', plate: HYPER.plate,
+  // bronze pinstripes on the splitter, sills and diffuser (the sheet's thin bronze edges: a warm, low glow)
+  led: { color: 0xe8b47a, halo: 0x9a5e2a, edge: 0x4a2a10 },
+  wheel: 'cl10', rimColor: 0x8e5a30, caliper: 0xd0121e,
+  paintFinish: { metal: 0.55, rough: 0.16, env: 1.45, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
+  yLamps: { cx: 0.5, w: 0.40, h: 0.08 },
+  // the Crimson's big side intake behind the door, its rounder tail and haunches, a lower, rounder nose
+  intake: { z0: 0.32, z1: 1.0, y0: 0.3, y1: 0.72 },
+  tail: { R: 0.36, p: 2.4, Ry: 0.06, tuck: 0.11, tuckY: 0.55 },
+  nose: { R: 0.4, p: 2.5, Ry: 0.12, tuck: 0.08, tuckY: 0.4 },
+  WP: CORSA.WP.map(([z, w]) => [z, +(w + 0.03 * Math.exp(-(((z - 1.25) / 0.45) ** 2)) - 0.02 * Math.exp(-(((z + 0.1) / 0.5) ** 2))).toFixed(4)]) as K,
+};
+
+// The Rossini Scarlatta, the Chad car, to the owner's first sheet (owner-refs/images/car2/reference-sheet.jpg, sent
+// again 2026-11-30 ~10:50 PM PT as "the Chad car"; control/scarlatta/owner-ref-2026-11-29/NOTE.md reads it): the OC
+// family's mid-engine layout in deep candy red with a gloss-black canopy and spine, gold-lit fins, ice-white headlamp
+// slashes, a red light line across the tail, dark-chrome turbine wheels and red calipers. Kept apart from the OC
+// Hypercar (the owner on M2a: "It looks similar to our OC hypercar"; and "Maybe not give a spoiler ... or make the
+// spoiler look different"):
+//   - no wing: the tail's own trailing edge kicks up into a low built-in lip (the deck's last 0.3 m rises 15 cm), and the
+//     red light runs under it across the tail either side of the badge, dropping round the corners (the sheet's arch);
+//   - the sheet's face in place of the hypercar's five upright carbon blades and cross bar: the nose comes to a point
+//     and runs down between two big intakes as a painted keel, and each intake holds a stack of curved, gold-lit fins;
+//   - no black louvred bonnet centre or hump slots (the sheet's bonnet is red either side of a black spine), no plate,
+//     no thruster nozzles, no three square exhaust outlets: a tall diffuser whose centre fins are lit gold;
+//   - a gold-lit fin stack in each side intake.
+export const SCARLATTA_RED = 0x9c0c1a;
+const keyed = (K: K, from: number, tail: K): K => [...K.filter(([z]) => z < from), ...tail];
+const SCARLATTA: ShapeParams = {
+  ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta', brand: 'rossini', paint: SCARLATTA_RED,
+  // the built-in tail lip: the deck's centre and the haunches' crests rise together to one edge across the tail
+  CC: keyed(HYPER.CC, 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
+  FH: keyed(HYPER.FH, 1.9, [[1.95, 0.85], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
+  wing: null,
+  // a thin red line under the lip either side of the badge, dropping 13 cm as it runs 22 cm round each corner
+  bar: { len: 1.66, h: 0.024, kick: 0.13, wrap: 0.22, gap: 0.05 }, tailBadge: true,
+  exhaust: 'none', plate: undefined, thrusters: undefined,
+  // the sheet's diffuser: tall, a comb of five gold-lit fins in its middle and one out at each side
+  diffuser: { half: 0.67, h: 0.4, z0: 1.75, fins: [-0.5, -0.2, -0.1, 0, 0.1, 0.2, 0.5], top: 0.47, finTail: 0.1, finW: 0.03 },
+  bonnetVents: undefined, ventsQ: undefined,
+  face: { ...HYPER.face!, fins: [], bar: false, keel: { w0: 0.085, w1: 0.028 }, stack: { n: 6, depth: 0.05, x0: 0.14 } },
+  // the sheet's side: a long, low intake from behind the front wheel's scoop to the rear haunch (the hypercar's is a
+  // compact triangle behind the door), holding the lit fins
+  intakeQ: [[-0.3, 0.27], [1.08, 0.27], [0.56, 0.66], [0.48, 0.66]], intakeFins: 5,
+  // warm gold light (the sheet's gold-lit fins and pinstripes); the headlamp blades keep the lamp material's ice white
+  led: { color: 0xffd9a0, halo: 0xd08a2e, edge: 0x7a4612 },
+  // dark-chrome turbine wheels: seven swept blades
+  wheel: 'blade', rimColor: 0xb4b9c2, caliper: 0xc8121e,
+  // a candy coat: deep and glossy, no pearl lift
+  paintFinish: { metal: 0.55, rough: 0.16, env: 1.45, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
+  masks: [
+    // the hypercar's two-tone, less its black intake zone across the nose's middle (index 3: x -0.05 to 0.46), which here
+    // starts outside the keel so the nose's point stays red down to the splitter
+    ...(HYPER.masks ?? []).filter((m) => !(m.plane === 'front' && m.pts[0][0] === -0.05)),
+    { plane: 'front', mirror: true, side: -1, pts: [[0.03, 0.0], [0.46, 0.0], [0.46, 0.366], [0.09, 0.33]], soft: 0.004, range: [-3, -1.9] },
+    // the sheet's TOP: a slim black spine down the bonnet from behind the badge to the cowl, and on behind the canopy to
+    // the tail's lip (a mask is a quad, and the shader takes 16: the rear spine in two, 15 in all. M1's five-point spine
+    // lost its last point there, which left the spine's ridge red from the rear screen to the tail)
+    { plane: 'top', mirror: true, pts: [[-0.03, -2.2], [0.018, -2.16], [0.11, -1.16], [-0.03, -1.16]], soft: 0.006 },
+    { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [-0.03, 0.95]], soft: 0.006 },
+    { plane: 'top', mirror: true, pts: [[-0.03, 0.93], [0.33, 0.93], [0.12, 2.3], [-0.03, 2.3]], soft: 0.006 },
+  ],
+};
+
 export const SHAPES: Record<CarId, ShapeParams> = {
   'rossini-gt': liftNose(GT, 0.075), 'rossini-brio': liftNose(BRIO, 0.07), 'rossini-corsa': liftNose(CORSA, 0.065), 'vela-e': liftNose(VELA, 0.085),
   // the hypercar keeps its nose low (the sheet's nose is about 0.40-0.45 m at the tip): a token lift only
   'oc-hyper': liftNose(HYPER, 0.02),
+  'rossini-scarlatta': liftNose(SCARLATTA, 0.02),
 };
 // the driver's frame for this car, as an offset from the shared one (spec.ts EYE, WHEEL_AT, GRIP): [x, y, z] for
 // the driver's side (the passenger's seat mirrors x). Zero for every car but the hypercar.

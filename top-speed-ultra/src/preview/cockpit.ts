@@ -47,7 +47,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, boxUV, bakeAO } from './car-kit';
+import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, roundPoly, mat, clamp, sstep, lerp, between, boxUV, bakeAO } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor } from './car-body';
 import { carMaterials, aoFor } from './car';
@@ -58,7 +58,7 @@ import * as DS from './car-dash';
 import { windscreenDust, badgeTex, plaqueTex, once } from './car-tex';
 import { plaqueNumber } from '../game/founder';
 import { CarMirror } from './car-mirror';
-import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
+import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, addSimpleCentre, addSportSpokes, addScarlattaSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 
 export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition }
 // each car's trim: seat colour and kind, thread, the dash top's material, the fascia band, the wheel, the binnacle
@@ -79,6 +79,11 @@ const THEMES: Record<string, Theme> = {
   // Its door card is black Nappa, not carbon: in the narrow canopy the card sits a hand's width from the eye, where
   // a clear coat at that grazing angle mirrored the bright sky as a grey slab across the left of the seat view.
   hyper: { seat: 0x2b2b2e, seatKind: 'buckets', stitch: 0x8fd0ff, dash: 'alc', band: 'carbon', wheel: 'corsa', wheelTier: 'luxury', binnacle: 'screen', door: 'nappa', head: 0x29292b, stripe: 0x7cc8ff, belt: 0x1f3f66, disp: '#5eb8ff', accent: 0x7cc8ff },
+  // the Rossini Scarlatta (the Chad car), picked by the car's id: the hypercar's cabin for now (its shape's interior is
+  // 'hyper') with bronze thread, oxblood harnesses and a red accent, and the steering wheel of the owner's reference
+  // (owner-refs/images/car2/wheel/wheel-ref-1.webp, 2026-11-30: "Make this the steering wheel for the car too"): see the
+  // wheel below (scar)
+  scarlatta: { seat: 0x2b2b2e, seatKind: 'buckets', stitch: 0xc58a52, dash: 'alc', band: 'carbon', wheel: 'corsa', wheelTier: 'luxury', binnacle: 'screen', door: 'nappa', head: 0x29292b, stripe: 0xff2a1e, belt: 0x5a1014, disp: '#ff4a3c', accent: 0xff3a2c },
 };
 export interface Cockpit {
   group: THREE.Group;
@@ -170,7 +175,7 @@ function rimFrames(a0: number, a1: number, n: number, at: (a: number) => V3 = ri
 // ------------------------------------------------------------------------------------------------ the cockpit
 export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const q = o.quality ?? 'high', high = q === 'high';
-  const id = o.car ?? 'rossini-gt', P = shapeFor(id), B = bodyFor(id), T = THEMES[P.interior];
+  const id = o.car ?? 'rossini-gt', P = shapeFor(id), B = bodyFor(id), scar = id === 'rossini-scarlatta', T = THEMES[scar ? 'scarlatta' : P.interior];
   // the driver's frame: the shared one (spec.ts), moved for a car whose driver sits lower, further in and further
   // forward (the hypercar: car-shape seatOffset). The eye, the wheel and the binnacle move with the driver; the dash,
   // the console and the gauge pod move down and forward with them across the car (the dash's front edge stays on the glass); the seats drop less (the floor stays above the sills, so
@@ -231,7 +236,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   };
   for (const k of ['alc', 'nappa', 'tan', 'tanPerf', 'carpet', 'plastic']) (mats[k] as THREE.Material).side = THREE.DoubleSide;
   // the screen binnacle's display: the Vela's atlas, or the hypercar's own
-  const scrK = hyper ? 'screenH' : 'screenV';
+  // (the Scarlatta's: the hypercar's display in red, car-dash hyperDash 'red')
+  if (scar) mats.screenS = once('m.scrS' + q, () => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: DS.hyperDash(q, 'red').tex, emissiveIntensity: 1.0, roughness: 0.3, envMapIntensity: 0.12 }));
+  const scrK = scar ? 'screenS' : hyper ? 'screenH' : 'screenV';
   mats.cluster = mats[scrK];   // the driver's display, built as its own mesh (one draw call more) so it can be found by name
   // the wheel's badge. The OC mark's enamel is near black, so the white mark and silver ring light a touch from their
   // own picture (an emissive map of the same texture, the black stays black): in the centre's cup it read grey and soft
@@ -270,7 +277,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (the hypercar's grips black leather since the owner's wheel.png, 2026-11-23: the mesh keeps its name 'alcW')
   if (hyper) mats.alcW = M.leather(q, 0x262629, { tile: 0.07, worn: true, sheen: 0.4 });
   // the steering wheel's knurled rotary rings and its thumb pads (wheel-sport.ts); the dials' displays are added with the wheel
-  mats.swKnurl = knurlMat(q); mats.swPad = padMat(q, hyper);
+  mats.swKnurl = knurlMat(q); mats.swPad = padMat(q, scar ? 'scar' : hyper);
   // the wheel's centre (wheel-sport addSportCentre / addSimpleCentre): the cover in the trim (the GT soft-touch Nappa,
   // the Corsa and the Hypercar Alcantara), the machined bezel and cup, the gloss-carbon chevron, the accent (a ring
   // round the badge and the chevron's line: GT cognac, Corsa yellow, Hypercar ice blue, Brio its pale blue, Vela E its
@@ -284,7 +291,16 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // as the new logo for the center of the wheel"), and its accent the lit ice strip under the hub
   // (2026-11-24, "look sharper": a polished chrome bezel round a dark leather cover, as wheel.png's)
   if (hyper) { mats.hubBezel = M.chrome(0.06, 0xdfe3e8); mats.hubCover = M.leather(q, 0x1a1b1e, { tile: 0.06, sheen: 0.45 }); }
-  if (hyper) { mats.badgeHub = bladeMat(q); mats.hubAccent = once('m.hubAccentH', () => new THREE.MeshPhysicalMaterial({ color: T.accent, metalness: 0.2, roughness: 0.3, clearcoat: 1, emissive: T.accent, emissiveIntensity: 1.6, name: 'hub-accent' })); }
+  // the Scarlatta's wheel (the owner's wheel reference, 2026-11-30): crimson leather grips, polished bronze for the
+  // spokes, the hub's bezel and every brushed edge on the wheel (wMats below), a dark leather hub with the car's own
+  // badge (the R: the picture's emblem is not used), a red lit line at 12 o'clock and down the lower spoke
+  if (scar) {
+    mats.alcW = M.leather(q, 0xb0141f, { tile: 0.07, sheen: 0.5 });
+    mats.bronze = once('m.bronzeW', () => new THREE.MeshPhysicalMaterial({ color: 0xc08552, metalness: 0.9, roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.3, emissive: 0xc8905a, emissiveIntensity: 0.09, name: 'bronze' }));   // (lit a touch, so the bronze still reads in a dark cabin)
+    mats.hubBezel = mats.bronze; mats.hubInsert = mats.bronze;
+    mats.hubAccent = once('m.hubAccentS', () => new THREE.MeshStandardMaterial({ color: 0x1a0504, emissive: 0xff1206, emissiveIntensity: 1.5, roughness: 0.4, name: 'hub-accent' }));
+  }
+  if (hyper && !scar) { mats.badgeHub = bladeMat(q); mats.hubAccent = once('m.hubAccentH', () => new THREE.MeshPhysicalMaterial({ color: T.accent, metalness: 0.2, roughness: 0.3, clearcoat: 1, emissive: T.accent, emissiveIntensity: 1.6, name: 'hub-accent' })); }
   // a dark machined ring between the badge's chrome bead and the accent ring, so the accent stands apart from a bright
   // badge (the Rossinis' yellow R: the review of 2026-11-12)
   mats.hubGap = once('m.hubGap', () => new THREE.MeshPhysicalMaterial({ color: 0x141518, metalness: 0.85, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.1, name: 'hub-gap' }));
@@ -294,6 +310,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // holds: the Alcantara's nap darkens it)
   const stripeC = new THREE.Color(T.stripe ?? 0xe8b81c);
   mats.stripeW = M.alcantara(q, stripeC.multiplyScalar(Math.min(1.4, 1 / Math.max(stripeC.r, stripeC.g, stripeC.b, 1e-3))).getHex(), 0.05);
+  // (the Scarlatta's is a thin lit line, not a sleeve of trim)
+  if (scar) mats.stripeW = once('m.stripeWS', () => new THREE.MeshStandardMaterial({ color: 0x1a0504, emissive: 0xff1206, emissiveIntensity: 1.6, roughness: 0.35, name: 'stripeW' }));
   const shiftLeds = (['ledG', 'ledA', 'ledR'] as const).map((k, i) => once('m.' + k, () => new THREE.MeshPhysicalMaterial({
     color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0 })));
   [mats.led, mats.ledA, mats.ledR] = shiftLeds;
@@ -725,7 +743,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // under the fingers. Carbon only across the top (the shift lights) and the bottom (the sport wheel's flat).
     const G0 = 0.91, G1 = Math.PI - G0, B0 = Math.PI + 0.8, B1 = Math.PI * 2 - 0.8;
     zone(G0, G1, rimTop, high ? 56 : 30);
-    zone(B0, B1, rimTop, high ? 52 : 28);
+    zone(B0, B1, scar ? gripK : rimTop, high ? 52 : 28);   // (the Scarlatta's flat bottom is leather, as its reference's)
     const grips = [zone(B1 - Math.PI * 2, G0, gripK, high ? 64 : 34), zone(G1, B0, gripK, high ? 64 : 34)];
     // the perforation stops short of the edges: a plain Nappa band where each grip meets the top and bottom (1.5 %
     // proud of the grip it lies on, about 0.3 mm: at the same size its 8 segments and the grip's 34 crossed each other
@@ -733,7 +751,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     if (gripK === 'nappaPerf') for (const [a0, a1] of [[G0 - 0.09, G0], [B1 - Math.PI * 2, B1 - Math.PI * 2 + 0.09], [G1, G1 + 0.09], [B0 - 0.09, B0]]) zone(a0 - 0.002, a1 + 0.002, 'wheelNappa', 8, 1.015);
     // the centre marker: a 25 mm Alcantara band at the top in the trim colour, a hair proud, its edges rolled down
     // toward the rim over 3 mm (a sleeve of trim, not a painted band)
-    if (sport) zone(Math.PI / 2 - 0.07, Math.PI / 2 + 0.07, 'stripeW', 12, (t) => { const e = Math.min(1, Math.min(t, 1 - t) / 0.13); return 1.006 + 0.022 * e * (2 - e); });
+    if (sport && !scar) zone(Math.PI / 2 - 0.07, Math.PI / 2 + 0.07, 'stripeW', 12, (t) => { const e = Math.min(1, Math.min(t, 1 - t) / 0.13); return 1.006 + 0.022 * e * (2 - e); });
+    // (the Scarlatta: a red lit line 6 mm wide across the carbon at 12 o'clock, a hair proud)
+    if (scar) zone(Math.PI / 2 - 0.017, Math.PI / 2 + 0.017, 'stripeW', 6, 1.02);
     // double stitching on the inside of each grip, toward the driver
     for (const f of grips) for (const th of [Math.PI * 0.69, Math.PI * 0.81]) {
       const path: V3[] = [], across: V3[] = [], lift: V3[] = [];
@@ -749,14 +769,14 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (no brushed rings at the joins: the hands cover the upper ones in the seat view and the lower ones never read;
     // the material change is the join)
     // shift lights across the top, on the driver's face of the rim: four green, three amber, three red, left to right
-    if (lux) for (let i = 0; i < 10; i++) {
+    if (lux && !scar) for (let i = 0; i < 10; i++) {
       const a = 2.0 - (i / 9) * 0.88, p = hyper ? at(a) : rimAt(a);
       const led = new RoundedBoxGeometry(0.0085, 0.0042, 0.003, 1, 0.001);
       led.rotateZ(hyper ? Math.atan2(at(a + 0.002).y - at(a - 0.002).y, at(a + 0.002).x - at(a - 0.002).x) - Math.PI : a - Math.PI / 2); led.translate(p.x - Math.cos(a) * 0.004, p.y - Math.sin(a) * 0.004, rimB(a) + 0.0006);
       wk.add(i < 4 ? 'led' : i < 7 ? 'ledA' : 'ledR', led, null, 0.02);
     }
     // the hypercar's lit tab at the bottom of the rim, in a gloss bezel on the carbon's face (owner's wheel.png)
-    if (hyper && mats.amb) {
+    if (hyper && !scar && mats.amb) {
       const a = -Math.PI / 2, p = at(a), z = rimB(a);
       const bz = new RoundedBoxGeometry(0.046, 0.011, 0.004, 2, 0.0018); bz.translate(0, p.y + 0.003, z - 0.0012); wk.add('gloss', bz, null, 0.02);
       const tab = new RoundedBoxGeometry(0.038, 0.0055, 0.002, 1, 0.0009); tab.translate(0, p.y + 0.003, z + 0.0008); wk.add('amb', tab, null, 0.02);
@@ -765,7 +785,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // pillowed cover in the trim, a machined bezel, stitching, a carbon chevron, the badge in a raised machined cup with
     // a ring in the car's accent), the others' Nappa airbag cover with a simpler centre (addSimpleCentre; the default
     // sport wheel's a slimmer cover than the Brio's, with its brushed bars). The badge: R, V or the OC mark
-    if (lux) { addSportHub(wk, { high }); addSportCentre(wk, { high, emblem: hyper ? 'blade' : undefined }); }
+    if (lux) { addSportHub(wk, { high }); addSportCentre(wk, { high, emblem: scar ? 'small' : hyper ? 'blade' : undefined }); }
     else if (sport) {
       const hub = extrude(roundRect(0.154, 0.104, 0.034, 0, -0.004), 0.034, 0.012); hub.translate(0, 0, -0.036);
       wk.add('wheelNappa', hub);
@@ -780,7 +800,12 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       wk.add('gloss', seam, null, 0.05);
       addSimpleCentre(wk, { high, kind: ws === 'vela' ? 'vela' : 'brio' });
     }
-    if (lux) {
+    if (scar) {
+      // the Scarlatta's bronze spokes (wheel-sport addScarlattaSpokes) and a larger touch pad on each upper one; no
+      // rotary widgets, so no dials and no shift lights (dials and leds stay null, as on the default sport wheel)
+      addScarlattaSpokes(wk, { high, at });
+      addThumbPads(wk, 0.111, -0.008, -0.0012, 1.5);
+    } else if (lux) {
       // the luxury wheel's spokes, legs, widget sets and chin, its thumb pads, and its two live displays
       addSportSpokes(wk, { high, lower: hyper ? 'carbon' : undefined });
       addThumbPads(wk, 0.113, -0.006, -0.0012);
@@ -828,7 +853,21 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   {
     const col = new THREE.CylinderGeometry(0.03, 0.042, 0.26, 24); col.rotateX(Math.PI / 2); col.translate(0, -0.005, -0.17); kit.add('plastic', col, wheelM, 0.05);
     const shroud = new RoundedBoxGeometry(0.13, 0.09, 0.17, 3, 0.022); shroud.translate(0, -0.008, -0.13); kit.add('nappa', shroud, wheelM);
-    for (const sd of [-1, 1]) {
+    // the Scarlatta's paddles (the owner's wheel reference, 2026-11-30): a tall bronze blade in each upper window,
+    // between the upper spoke and the rim, leaning out at the top, on a slim arm from the column; minus on the left
+    // blade's face and plus on the right one's. Its own shapes: the shared paddle's long blade put its pull face behind
+    // the rim, where a mark could not be seen
+    if (scar) for (const sd of [-1, 1]) {
+      const X = (pts: [number, number][]) => pts.map(([x, y]) => [sd * x, y] as [number, number]);
+      const blade = extrude(roundPoly(X([[0.096, 0.036], [0.127, 0.03], [0.142, 0.102], [0.118, 0.11]]), 0.006), 0.006, 0.0018, high ? 6 : 3);
+      blade.translate(0, 0, -0.05); kit.add('bronze', blade, wheelM);
+      const arm = extrude(roundPoly(X([[0.03, 0.0], [0.05, -0.012], [0.118, 0.04], [0.104, 0.058]]), 0.004), 0.005, 0.0015, high ? 4 : 2);
+      arm.translate(0, 0, -0.056); kit.add('anod', arm, wheelM);
+      for (const [w, h] of sd > 0 ? [[0.013, 0.0026], [0.0026, 0.013]] : [[0.013, 0.0026]]) {
+        const mk = new THREE.BoxGeometry(w, h, 0.0008); mk.translate(sd * 0.1205, 0.07, -0.0436); kit.add('gloss', mk, wheelM, 0.02);
+      }
+    }
+    for (const sd of scar ? [] : [-1, 1]) {
       const s = new THREE.Shape();
       s.moveTo(0, -0.024); s.lineTo(0.098, -0.034); s.quadraticCurveTo(0.142, -0.02, 0.138, 0.012); s.quadraticCurveTo(0.13, 0.05, 0.09, 0.046); s.lineTo(0, 0.026); s.closePath();
       const p = extrude(s, 0.006, 0.0018, 16);
@@ -1411,7 +1450,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (and a finer weave than the dash's, 4 cm a repeat, so the rim reads as twill at phone size; the thread glows a
   // little so the double stitching reads at night: the default sport wheel's too)
   const wStitch = M.stitch(stitchC, 0.25);
-  const wMats = T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
+  const wMats = scar ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: M.stitch(0x2a0a0c), hubStitch: wStitch, alu: mats.bronze, spokeW: mats.bronze }
+    : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
   wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon'].includes(k) });
   // the sport wheel's parts by name (the suite looks for them): the dials' displays, the knurled rings, the thumb pads,
   // the 12 o'clock stripe
@@ -1475,7 +1515,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // redrawn only when what it shows changed. The hypercar's and the Vela's wide displays, or the Rossinis' tach window
   // and two side displays.
   const dash = DS.dashReadout();
-  const painters: DS.DashPainter[] = hyper ? [DS.hyperDash(q), DS.hyperConsole(q)] : T.binnacle === 'screen' ? [DS.velaDash(q)] : rossini ? [rossini.window, rossini.left, rossini.right] : [];
+  const painters: DS.DashPainter[] = hyper ? [DS.hyperDash(q, scar ? 'red' : 'ice'), DS.hyperConsole(q)] : T.binnacle === 'screen' ? [DS.velaDash(q)] : rossini ? [rossini.window, rossini.left, rossini.right] : [];
   // one display a tick, in turn: each is looked at dashEvery apart, never two on the same frame (a redraw and its
   // texture upload each), so the Rossinis' three don't stack their work on one frame
   const dashEvery = high ? 1 / 15 : 1 / 8, dashStep = dashEvery / Math.max(1, painters.length);

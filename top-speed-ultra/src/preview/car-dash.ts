@@ -122,7 +122,11 @@ const navQ = (r: DashReadout) => (r.dest ? qMi(r.nextMi) : 0);
 const ON = (b: boolean) => (b ? 1 : 0);
 
 // ------------------------------------------------------------------------------------------------ the OC Hypercar
-const HY = { ICE: '#5eb8ff', DEEP: '#1e6fd8', HOT: '#bfe8ff', TXT: '#e8f2ff', DIM: '#8fa6c0', OFF: '#17283f', RED: '#ff3b30', REDOFF: '#4a1418' };
+const HY = { ICE: '#5eb8ff', DEEP: '#1e6fd8', HOT: '#bfe8ff', TXT: '#e8f2ff', DIM: '#8fa6c0', OFF: '#17283f', RED: '#ff3b30', REDOFF: '#4a1418', TICKR: '#b3262a', NUMR: '#ff6a5c', OVER: '#a32020', GLOW: 'rgba(24,60,110,0.30)', EDGE: 'rgba(94,184,255,0.22)', MARK: true };
+type HyPal = typeof HY;
+// The Rossini Scarlatta's cluster (owner, 2026-11-30, the wheel reference's red-lit cluster behind the rim): the same
+// display in red, its redline in warm gold so it still stands apart from the arc, and no OC mark (the car is a Rossini)
+const HY_RED: HyPal = { ICE: '#ff4a3c', DEEP: '#a8201a', HOT: '#ffd9b0', TXT: '#fff0ea', DIM: '#c79a8e', OFF: '#3a1512', RED: '#ffd76a', REDOFF: '#4a3a14', TICKR: '#c9a24a', NUMR: '#ffcf6a', OVER: '#b08a2a', GLOW: 'rgba(120,26,20,0.32)', EDGE: 'rgba(255,74,60,0.24)', MARK: false };
 // The cluster after the owner's interior reference (2026-11-23, interior.png: "the cockpit needs to match exactly to the
 // reference image"), in our own design: the display's top half (1024 x 256, the screen under the cluster hood). As
 // the reference lays it out: a thin rev arc across the top with its numerals (x1000 r/min, 0 to 9; the redline from
@@ -147,26 +151,26 @@ function tankIcon(g: CanvasRenderingContext2D, x: number, y: number, s: number, 
   g.beginPath(); g.roundRect(-6, -8, 12, 19, 6); g.stroke(); g.fillRect(-2.5, -12, 5, 4); g.fillRect(-6, 1, 12, 2.4);
   g.restore();
 }
-function hyperBase(g: CanvasRenderingContext2D, low: boolean) {
-  const { ICE, DEEP, TXT, DIM, OFF, REDOFF } = HY;
+function hyperBase(g: CanvasRenderingContext2D, low: boolean, C: HyPal = HY) {
+  const { ICE, DEEP, TXT, DIM, OFF, REDOFF } = C;
   g.fillStyle = '#020407'; g.fillRect(0, 0, 1024, 512);
   if (!low) {
-    const gr = g.createRadialGradient(512, 150, 20, 512, 150, 520); gr.addColorStop(0, 'rgba(24,60,110,0.30)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    const gr = g.createRadialGradient(512, 150, 20, 512, 150, 520); gr.addColorStop(0, C.GLOW); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 1024, 256);
   }
   g.lineJoin = 'round'; g.lineCap = 'butt';
   // a hairline inside the screen's edge, as the glass's own border
-  g.strokeStyle = 'rgba(94,184,255,0.22)'; g.lineWidth = 2; g.beginPath(); g.roundRect(10, 8, 1004, 240, 26); g.stroke();
+  g.strokeStyle = C.EDGE; g.lineWidth = 2; g.beginPath(); g.roundRect(10, 8, 1004, 240, 26); g.stroke();
   // the OC mark small over the arc
-  drawOcMark(g, 488, 16, 48, 16, DIM);
+  if (C.MARK) drawOcMark(g, 488, 16, 48, 16, DIM);
   // the arc's unlit track and its redline's dark red; ticks every 500 r/min, numerals every 1,000
   g.lineWidth = 5; g.strokeStyle = OFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, ARC.a0, arcAt(ARC.red)); g.stroke();
   g.strokeStyle = REDOFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), ARC.a1); g.stroke();
   for (let k = 0; k <= ARC.max * 2; k++) {
     const a = arcAt(k / 2), big = k % 2 === 0, r0 = ARC.r + 6, r1 = ARC.r + (big ? 16 : 11);
-    g.strokeStyle = k / 2 >= ARC.red ? '#b3262a' : big ? ICE : DEEP; g.lineWidth = big ? 2.5 : 1.5;
+    g.strokeStyle = k / 2 >= ARC.red ? C.TICKR : big ? ICE : DEEP; g.lineWidth = big ? 2.5 : 1.5;
     g.beginPath(); g.moveTo(ARC.x + Math.cos(a) * r0, ARC.y + Math.sin(a) * r0); g.lineTo(ARC.x + Math.cos(a) * r1, ARC.y + Math.sin(a) * r1); g.stroke();
-    if (big) text(g, String(k / 2), ARC.x + Math.cos(a) * (ARC.r + 30), ARC.y + Math.sin(a) * (ARC.r + 30), 15, k / 2 >= ARC.red ? '#ff6a5c' : TXT, 600, 'center');
+    if (big) text(g, String(k / 2), ARC.x + Math.cos(a) * (ARC.r + 30), ARC.y + Math.sin(a) * (ARC.r + 30), 15, k / 2 >= ARC.red ? C.NUMR : TXT, 600, 'center');
   }
   // MPH, and the two bars' tracks under their icons
   text(g, 'MPH', 512, 186, 14, DIM, 600, 'center');
@@ -174,8 +178,8 @@ function hyperBase(g: CanvasRenderingContext2D, low: boolean) {
   thermo(g, BAR.l0 + 10, BAR.y - 26, 24, ICE);
   tankIcon(g, BAR.r1 - 10, BAR.y - 26, 24, ICE);
 }
-function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, shown: Record<string, string>) {
-  const { ICE, HOT, TXT, DIM, RED } = HY;
+function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, shown: Record<string, string>, C: HyPal = HY) {
+  const { ICE, HOT, TXT, DIM, RED } = C;
   g.lineCap = 'butt';
   // the rev arc, lit to the revs (ice, hot from 6,000), its redline lit with the wheel's red shift lights
   const k = clamp01(r.rpmFrac) * 8;
@@ -183,7 +187,7 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
   if (k > 0.04) { g.strokeStyle = ICE; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, ARC.a0, arcAt(Math.min(k, 6))); g.stroke(); }
   if (k > 6) { g.strokeStyle = HOT; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(6), arcAt(Math.min(k, ARC.red))); g.stroke(); }
   if (r.redline) { g.strokeStyle = RED; g.lineWidth = 9; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), ARC.a1); g.stroke(); }
-  else if (k > ARC.red) { g.strokeStyle = '#a32020'; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), arcAt(k)); g.stroke(); }
+  else if (k > ARC.red) { g.strokeStyle = C.OVER; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), arcAt(k)); g.stroke(); }
   // the speed, big and light, the gear under it in the ice (the reference's "0" over "N")
   const mph = String(Math.round(r.mph)), gear = gearWord(r.gear);
   text(g, mph, 512, 134, 104, '#f4f8ff', 300, 'center');
@@ -234,11 +238,11 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
   shown.thrust = live ? `${pct}%` : 'off'; shown.control = 'JUMP'; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
   shown.clock = r.clock; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
 }
-export function hyperDash(q: 'phone' | 'high'): DashPainter {
-  return once('dash.hyper' + q, () => {
-    const low = q === 'phone';
+export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {
+  return once('dash.hyper' + q + (pal === 'red' ? '-red' : ''), () => {
+    const low = q === 'phone', C = pal === 'red' ? HY_RED : HY;
     const [base, bg] = canvas(1024, 512), [c, g] = canvas(1024, 512);
-    hyperBase(bg, low);
+    hyperBase(bg, low, C);
     const t = tex(c), w = watch(24);
     const p: DashPainter = {
       tex: t, draws: 0, shown: {},
@@ -250,7 +254,7 @@ export function hyperDash(q: 'phone' | 'high'): DashPainter {
         k[19] = Math.round(r.kw / 15); k[20] = lowNow ? 0 : Math.round(r.gx * 10); k[21] = lowNow ? 0 : Math.round(r.gy * 10);
         k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : '';
         if (!w.changed()) return false;
-        g.drawImage(base, 0, 0); hyperLive(g, r, lowNow, p.shown); t.needsUpdate = true; p.draws++;
+        g.drawImage(base, 0, 0); hyperLive(g, r, lowNow, p.shown, C); t.needsUpdate = true; p.draws++;
         return true;
       },
     };

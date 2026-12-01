@@ -1,0 +1,22 @@
+// Hashes the pixels of the pictures the wheel step could have touched on the other cars: the OC Hypercar's cluster and
+// console displays and the steering wheels' thumb-pad atlases, at both qualities.
+import * as THREE from 'three';
+import * as DS from '@src/preview/car-dash';
+import { padMat } from '@src/preview/wheel-sport';
+
+const hashOf = (img: HTMLCanvasElement) => {
+  const d = img.getContext('2d')!.getImageData(0, 0, img.width, img.height).data;
+  let h = 0x811c9dc5; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 0x01000193); }
+  return `${img.width}x${img.height} ${(h >>> 0).toString(16)}`;
+};
+const out: Record<string, unknown> = {};
+try {
+  for (const q of ['high', 'phone'] as const) {
+    out[`hyperDash@${q}`] = { rows: [hashOf(DS.hyperDash(q).tex.image as HTMLCanvasElement)] };
+    out[`hyperConsole@${q}`] = { rows: [hashOf(DS.hyperConsole(q).tex.image as HTMLCanvasElement)] };
+    out[`velaDash@${q}`] = { rows: [hashOf(DS.velaDash(q).tex.image as HTMLCanvasElement)] };
+    for (const hyper of [false, true]) out[`padMat@${q}${hyper ? ' hyper' : ''}`] = { rows: [hashOf(((padMat(q, hyper) as THREE.MeshPhysicalMaterial).map as THREE.Texture).image as HTMLCanvasElement)] };
+  }
+  for (const k of Object.keys(out)) { const o = out[k] as { rows: string[]; meshes?: number; tris?: number; hash?: string }; o.meshes = 0; o.tris = 0; o.hash = o.rows[0]; }
+  (window as unknown as { __hash: unknown }).__hash = out;
+} catch (e) { (window as unknown as { __hash: unknown }).__hash = { error: String((e as Error)?.stack ?? e) }; }

@@ -1,0 +1,27 @@
+// node tests/out/sc/hash/run.mjs <src dir> <out.json> [cars]   : bundle hash-entry.ts against that source tree, run it, save the fingerprints
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const [src, out, cars0, entry = 'hash-entry.ts'] = process.argv.slice(2);
+const cars = cars0 && cars0 !== '-' ? cars0 : '';
+const dir = path.join(HERE, 'build-' + path.basename(out, '.json'));
+mkdirSync(dir, { recursive: true });
+await build({ entryPoints: [path.join(HERE, entry)], bundle: true, format: 'esm', target: 'es2022', outfile: path.join(dir, 'main.js'), logLevel: 'warning',
+  loader: { '.json': 'json' }, define: { 'import.meta.env': '{}' }, alias: { '@src': path.resolve(src) }, nodePaths: [path.resolve('node_modules')] });
+const js = readFileSync(path.join(dir, 'main.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
+writeFileSync(path.join(dir, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">${js}</script></body></html>`);
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
+const page = await browser.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.goto(pathToFileURL(path.join(dir, 'index.html')).href + (cars ? `?cars=${cars}` : ''));
+await page.waitForFunction(() => window.__hash, null, { timeout: 600000 }).catch(() => {});
+const h = await page.evaluate(() => window.__hash ?? null);
+await browser.close();
+writeFileSync(out, JSON.stringify(h, null, 1));
+if (!h || h.error) { console.log('FAILED', h?.error ?? errs.join(' | ')); process.exit(1); }
+for (const [k, v] of Object.entries(h)) console.log(k, v.meshes, 'meshes', v.tris, 'tris', v.hash);
