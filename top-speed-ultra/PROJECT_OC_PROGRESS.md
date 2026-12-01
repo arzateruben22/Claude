@@ -4,6 +4,18 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~10:30 PM PT): the 3D-file Chad's face paint: moustache, lips, a less pale skin
+
+Same branch and script (`face_paint`, `--skin`). Texture only; the shape is as in the entry below.
+- A moustache: from the mouth to the nose's base the stubble is now its darkest (as on the photos), which stops that
+  stretch reading as a long blank upper lip. Lips a little richer. Nostrils' dark a little wider.
+- The skin's target taken down 6 % from the photo's cheek (203, 137, 120 to 190, 128, 111): the game's lights are
+  brighter than the photo's and washed the face pink.
+- Tiers: Ultra 99,295 triangles, 2.43 MB; HD 33,990, 937 KB; Low 9,526, 283 KB.
+Verified: builds clean; every tier and the phone's HD loaded and shot, no page errors;
+`npm test -- --only=onfoot` 12/12 (the picker `cast/chad/hd@2048`, 33,990 triangles; the Lot 57 avatar
+`cast/chad/low@1024`, 9,526; a phone 0.7 + 5.33 MB; the fallback).
+
 ## 2026-11-30 (logged ~9:45 PM PT): the 3D-file Chad's hair as big loose curls (owner: "it's for sure looking better but we need to keep rendering")
 
 On `claude/chad-3d-skeleton-skinning-fyg39a` (see the next entry for why not `claude/chad-3d`); `scripts/chad_p5.py`

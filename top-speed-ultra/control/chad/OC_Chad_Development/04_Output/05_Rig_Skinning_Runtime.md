@@ -187,8 +187,8 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
 | Ultra | `chad_L0.glb` | 99,295: body 77,115 (P5's visible surface, five materials, and the face as a sixth part), curl locks 21,240 (220 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 33,996: body 25,344, curl locks 7,712 (80 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
-| Low | `chad_L2.glb` | 9,415: body 6,783 (**HD's face kept whole, 1,687; the rest 5,096**), curl locks 1,692 (36 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
+| HD | `chad_L1.glb` | 33,990: body 25,338, curl locks 7,712 (80 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
+| Low | `chad_L2.glb` | 9,526: body 6,894 (**HD's face kept whole, 1,686; the rest 5,208**), curl locks 1,692 (36 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -270,9 +270,11 @@ the studs, locks and sunglasses follow:
    from the hair's lower edge over each ear; near black with one strand in six a lighter brown (a quarter of them
    lighter read as ginger).
 
-Also from the photos: the skin's tone brought to the front photo's cheek (203, 137, 120; one gain a channel over all
-skin, `--skin`), the lips to its lips (193, 109, 105), the stubble lighter on the chin's middle than along the jaw
-(`--stubble 0.19`); the wayfarers a trapezoid with a straight top edge, tilted 10°, brass rivets, at 0.93 of their
+Also from the photos: the skin's tone brought to the front photo's cheek, 203, 137, 120, taken down 6 % to 190, 128,
+111 (the game's lights are brighter than the photo's and washed the first version pink; one gain a channel over all
+skin, `--skin`); the lips a little richer than its lips' ratio to the cheek; the stubble (`--stubble 0.26`) lighter
+on the chin's middle and darkest as a moustache from the mouth to the nose's base, which on the photos is also what
+keeps that stretch from reading as a long blank lip; the wayfarers a trapezoid with a straight top edge, tilted 10°, brass rivets, at 0.93 of their
 size (the model's lens centres were 82 mm apart); locks hang over the tops of the ears and the temples' arms.
 
 Two things the fit needed from the texture step: where two sheets of the surface land on the same texels of the face
