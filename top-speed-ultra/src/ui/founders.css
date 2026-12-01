@@ -9,7 +9,7 @@
 .fc-head h4::after { background: linear-gradient(270deg, transparent, var(--fc-copper)); }
 .fc-head p { margin: 0; font: 600 10px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim, #b9c6d8); }
 .fc-head p i { font-style: normal; color: var(--fc-copper); margin: 0 0.3em; }
-.fc-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.fc-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; container-type: inline-size; }
 .fc-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0 0 9px; border: 0; border-radius: 8px; overflow: hidden; text-align: left; font: inherit; color: #f4f6fa;   /* (the cards are dark in every theme: their own light text, not the theme's ink) */
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 46%), #0a0c11; box-shadow: inset 0 0 0 1px var(--fc-edge-soft), 0 8px 20px rgba(0, 0, 0, 0.4); }
 button.fc-card { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.16s ease, box-shadow 0.16s ease; }
@@ -33,7 +33,10 @@ button.fc-card:focus-visible { outline: 2px solid var(--fc-edge); outline-offset
   .fc-head p { font-size: 8.5px; letter-spacing: 0.18em; }
   .fc-row { gap: 5px; }
   .fc-card { padding-bottom: 0; border-radius: 7px; }
-  .fc-name { display: flex; align-items: center; justify-content: center; min-height: 30px; padding: 3px 2px; text-align: center; white-space: normal; overflow: visible; font: italic 800 12px/1.02 var(--f-display, "Arial Narrow", sans-serif); letter-spacing: 0.04em; }
+  /* the names sized from the row's own width, so the longest (nine letters) fits a card in any look's font: a phone
+     has no condensed face to count on, and a wide bold italic at a fixed 12 px was cut off both sides in the Ultra
+     look (2026-12-01). 0.74 em a letter is wider than any face in the stacks; two words may take two lines. */
+  .fc-name { display: flex; align-items: center; justify-content: center; min-height: 26px; padding: 3px 2px; text-align: center; white-space: normal; overflow: visible; font: italic 800 8.6px/1.05 var(--f-ui, system-ui); font-size: min(12px, calc(((100cqw - 20px) / 5 - 4px) / 9 / 0.74)); letter-spacing: 0; }
   .fc-sub { display: none; }
   .fc-cal { margin: 0; padding: 0; border: 0; height: 4px; font-size: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%), var(--fc-c); }
   .fc-cal i { display: none; }

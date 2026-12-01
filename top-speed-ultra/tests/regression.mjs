@@ -7193,6 +7193,16 @@ await group('venues', async (use) => {
     expect(places.join() === "Lot 57,Vega & Vinnie's", places.join());
     return places.join(', ');
   });
+  // the rename (2026-11-16): a save, a link or a Go To target naming the bar's old name (or the new one typed with a
+  // typographic apostrophe) means the bar, under its name as the game spells it; the game's venue id stays 'stoppage'
+  await check('venues: the old name "Stoppage Time" and "Vega & Vinnie’s" (typographic) map to Vega & Vinnie\'s (id stoppage)', async () => {
+    const r = await game(page, () => { const g = window.__game, out = {};
+      for (const n of ['Stoppage Time', "Vega & Vinnie's", 'Vega & Vinnie’s']) { const ok = g.navigateTo(n); out[n] = { ok, venue: g.routeVenue?.venue?.name ?? null, id: g.routeVenue?.venue?.id ?? null }; g.navigateTo(null); }
+      return { out, venues: g.venues }; });
+    for (const [n, v] of Object.entries(r.out)) expect(v.ok && v.venue === "Vega & Vinnie's" && v.id === 'stoppage', `${n}: ${JSON.stringify(v)}`);
+    expect(r.venues.join() === "Lot 57,Vega & Vinnie's", r.venues.join());
+    return Object.entries(r.out).map(([n, v]) => `${n} -> ${v.venue} (${v.id})`).join('; ');
+  });
   const trips = [];
   for (const [venue, rampId] of [['Lot 57', 1142], ["Vega & Vinnie's", 124]]) {
     const tag = venue === 'Lot 57' ? 'Lot 57' : "Vega & Vinnie's";

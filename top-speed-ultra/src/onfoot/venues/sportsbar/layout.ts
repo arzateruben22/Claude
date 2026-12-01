@@ -1,4 +1,4 @@
-// Stoppage Time's layout in the building frame (PROJECT_OC_SPORTS_BAR.md, "Inside", "The patio's layout", "The
+// Vega & Vinnie’s (once Stoppage Time) layout in the building frame (PROJECT_OC_SPORTS_BAR.md, "Inside", "The patio's layout", "The
 // front", "The bartenders' lane path" and "Site plan"). Every number is the plan's; frame metres, u along the arm from
 // the tip toward the spine, v from the arm's south wall toward the courtyard. tools/anaheim/sportsbar_zones.py holds
 // the same numbers: change both together.
@@ -23,9 +23,10 @@ export const FRONT = {
   blade: { s: 0.5, y0: 2.8, y1: 4.0 },
 };
 /** the board on our unit's courtyard wall, the wall you face from your stall (ours): between the wall packs at u 12
- *  and u 24, its bottom 1.5 m up so the cars parked along the wall don't cover it from the lot (its top is then 4.6 m,
- *  under the 4.7 m parapet); its height follows the art's shape (tex.ts LOT_SIGN_ASPECT) */
-export const LOT_SIGN = { u0: 13.0, u1: 23.0, y0: 1.5, v: 16.5 };
+ *  and u 24, its bottom 2.25 m up, over the cars parked along the wall and the accessible stalls' sign posts (2.1 m)
+ *  as seen from the lot; its top is then 5.35 m, under that wall's 5.4 m parapet; its height follows the art's shape
+ *  (tex.ts LOT_SIGN_ASPECT) */
+export const LOT_SIGN = { u0: 13.0, u1: 23.0, y0: 2.25, v: 16.5 };
 /** aisle 416 as we draw it (game coordinates): the mapped line round the tip to (-6616.2, -9323.6), then eased out
  *  and parallel to the front 6.0 m out, then straight to the courtyard junction */
 export const AISLE416_TAIL: P2[] = [[-6613.4, -9324.8], [-6611.6, -9327.3], [-6610.7, -9330.5], [-6609.2, -9357.2], [-6613.2, -9374.9]];
@@ -38,15 +39,33 @@ export const ZONES: Zone[] = ([
   ['high-tops', 19.5, 31.0, 3.0, 10.0], ['water station', 29.0, 29.6, 11.2, 11.6], ['host stand', 6.5, 7.1, 7.95, 8.45],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'inside' as const, u0, u1, v0, v1 }));
 
-export const PATIO = { u0: 2.05, u1: 23.95, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [18.0, 19.8] as [number, number] };
-export const PATIO_TABLES = [4.2, 7.1, 10.0, 12.9, 15.8, 20.95];
-export const HEATERS: P2[] = [[12.9, -3.95], [20.95, -3.95]];
-export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [9.9, 11.7, -5.45, -4.95], [14.1, 15.9, -5.45, -4.95], [22.0, 23.9, -5.45, -4.95]];
+/** the patio (the owner, 2026-11-16: "Bar inside size should be about 3-4x as much as the patio"): the fence's inner
+ *  faces at u 2.05 and u 26.95 and v -5.45 (its centreline at u 2.0, u 27.0 and v -5.5), so the patio runs u 2-27
+ *  (it ran to u 24 before the owner's rule: 121 m2, 4.2x the inside). It grew along u, away from aisle 416 and the
+ *  driveway (seg 418), whose closest points to the patio stay where they were (u 20; see "Site plan") */
+export const PATIO = { u0: 2.05, u1: 26.95, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [18.0, 19.8] as [number, number], out: { u0: 2.0, u1: 27.0, v0: -5.5 } };
+/** the south wall's outer face in the frame: v at u (the arm's south wall isn't exactly on v = 0) */
+export const southWallV = (u: number) => 0.012 * u;
+/** the patio's area inside its fence (the fence's inner faces to the south wall's outer face), m2 */
+export const patioArea = () => { const { u0, u1, v0 } = PATIO; return ((u1 - u0) * (southWallV(u0) - v0 + southWallV(u1) - v0)) / 2; };
+/** the patio's café plan (the owner's night photos, 2026-11-23 repair): seven round butcher-block tables on black
+ *  pedestals in two staggered rows (centre u, v), four mesh bistro chairs each on the diagonals 0.64 m out, facing the
+ *  table; one collider circle of PT_R covers the table and its chairs (the walk weaves between the rows) */
+export const PATIO_TABLES: P2[] = [[4.3, -1.3], [7.2, -4.0], [10.1, -1.3], [12.75, -4.0], [15.4, -1.3], [18.9, -4.0], [22.6, -1.3]];
+export const PT_CHAIRS: { id: string; d: P2 }[] = [{ id: 'ne', d: [0.45, 0.45] }, { id: 'nw', d: [-0.45, 0.45] }, { id: 'sw', d: [-0.45, -0.45] }, { id: 'se', d: [0.45, -0.45] }];
+export const PT_R = 0.85;
+/** the two pyramid flame heaters on their wood-topped planter pedestals against the slat planter wall, and the
+ *  stainless mushroom heater beside it (the owner's patio photos) */
+export const HEATERS: P2[] = [[9.9, -4.55], [15.8, -4.55], [21.6, -4.5]];
+/** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
+export const PATIO_HIGHTOP = { at: [25.0, -2.7] as P2, stools: [[24.45, -2.7], [25.55, -2.7], [25.0, -2.15], [25.0, -3.25]] as P2[] };
+export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [9.9, 11.7, -5.45, -4.95], [14.1, 15.9, -5.45, -4.95], [22.0, 23.9, -5.45, -4.95], [25.1, 26.9, -5.45, -4.95]];
 export const PZONES: Zone[] = ([
-  ['patio rail', 3.0, 9.5, -5.45, -5.15], ['patio door', 18.0, 19.8, -1.5, 0.0],
-  ['heater 1', 12.6, 13.2, -4.25, -3.65], ['heater 2', 20.65, 21.25, -4.25, -3.65],
+  ['patio door', 18.0, 19.8, -1.5, 0.0],
+  ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
-  ...PATIO_TABLES.map((u, k) => [`patio table ${k + 1}`, u - 0.75, u + 0.75, -2.1, -0.5]),
+  ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
+  ['patio high-top', 23.8, 26.2, -3.8, -1.6],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];
@@ -67,7 +86,7 @@ const norm = (x: number, y: number): P2 => { const l = Math.hypot(x, y) || 1; re
 // seat heights above the ground: Lot 57's (stools 0.78, benches 0.47) plus the 0.15 m slab or patio
 const STOOL_Y = 0.93, BENCH_Y = 0.62;
 
-/** every slot: the 91 seats, the 41 standing spots, and the staff and service spots */
+/** every slot: the 93 seats, the 41 standing spots, and the staff and service spots */
 export function slots(): SlotDef[] {
   const out: SlotDef[] = [];
   for (let k = 0; k < 9; k++) { const u = 14.6 + 1.05 * k; out.push(S(`bar stool ${k + 1}`, 'bar', undefined, 'stool', [u, 12.85], [0, 1], STOOL_Y, [u, 12.25])); }
@@ -94,13 +113,13 @@ export function slots(): SlotDef[] {
   // 8 pool watchers round the two tables, 6 darts watchers behind the oche
   for (const [u, v] of [[9.2, 4.6], [9.2, 6.9], [9.2, 9.2], [13.15, 4.6], [13.15, 9.2], [17.1, 4.6], [17.1, 6.9], [17.1, 9.2]] as P2[]) out.push(P(`pool watcher ${u} ${v}`, 'pool', [u, v], norm(13.15 - u, 6.9 - v)));
   for (const u of [7.95, 8.85, 9.75, 10.65, 11.55, 12.3]) out.push(P(`darts watcher ${u}`, 'darts', [u, 11.85], [0, 1]));
-  // the patio
-  for (let k = 0; k < 6; k++) { const u = 3.6 + 1.05 * k; out.push(S(`patio rail stool ${k + 1}`, 'patio rail', undefined, 'stool', [u, -4.75], [0, -1], STOOL_Y, [u, -3.95])); }
-  PATIO_TABLES.forEach((u, k) => {
-    for (const [su, au, f] of [[u - 0.6, u - 1.3, 1], [u + 0.6, u + 1.3, -1]] as [number, number, number][]) {
-      for (const sv of [-0.9, -1.7]) out.push(S(`patio table ${k + 1} ${f > 0 ? 'east' : 'west'} ${sv}`, `patio table ${k + 1}`, `pt${k}`, 'picnic', [su, sv], [f, 0], BENCH_Y, [au, sv]));
-    }
+  // the patio: four bistro chairs round each round table, facing it, you stand beside your chair 1.25 m out along u
+  // (clear of the table's ring, the wall and the fence); the high-top's four stools (one a side), the stand-to-sit
+  // points 0.55 m further out
+  PATIO_TABLES.forEach(([u, v], k) => {
+    for (const c of PT_CHAIRS) out.push(S(`patio table ${k + 1} ${c.id}`, `patio table ${k + 1}`, `pt${k}`, 'picnic', [u + c.d[0], v + c.d[1]], norm(-c.d[0], -c.d[1]), BENCH_Y, [u + Math.sign(c.d[0]) * 1.25, v + c.d[1]]));
   });
+  PATIO_HIGHTOP.stools.forEach(([su, sv], k) => { const f = norm(PATIO_HIGHTOP.at[0] - su, PATIO_HIGHTOP.at[1] - sv); out.push(S(`patio high-top ${k + 1}`, 'patio high-top', 'pht', 'hightop', [su, sv], f, STOOL_Y, [su - f[0] * 0.55, sv - f[1] * 0.55])); });
   return out;
 }
 
@@ -122,10 +141,10 @@ export function furniture(): FCol[] {
   for (const [cu, cv] of HIGHTOPS) { ci('high-tops', 'table', cu, cv, 0.35); for (const [du, dv] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) ci('high-tops', 'stool', cu + du, cv + dv, 0.2); }
   for (const v of RAIL_V) ci('', 'stool', frontU(v, 0.6), v, 0.2);
   for (const [v0, v1] of [[2.5, 6.3], [10.0, 15.0]]) out.push({ zone: '', tag: 'rail', k: 'poly', p: [[frontU(v0, 0), v0], [frontU(v1, 0), v1], [frontU(v1, 0.3), v1], [frontU(v0, 0.3), v0]] });
-  bx('patio rail', 'rail', 3.0, 9.5, -5.45, -5.15);
-  for (let k = 0; k < 6; k++) ci('patio rail', 'stool', 3.6 + 1.05 * k, -4.75, 0.2);
-  PATIO_TABLES.forEach((u, k) => bx(`patio table ${k + 1}`, 'table', u - 0.75, u + 0.75, -2.1, -0.5));
-  HEATERS.forEach(([u, v], k) => ci(`heater ${k + 1}`, 'heater', u, v, 0.3, true));
+  PATIO_TABLES.forEach(([u, v], k) => ci(`patio table ${k + 1}`, 'table', u, v, PT_R));
+  HEATERS.forEach(([u, v], k) => ci(`heater ${k + 1}`, 'heater', u, v, 0.36, true));
+  ci('patio high-top', 'table', PATIO_HIGHTOP.at[0], PATIO_HIGHTOP.at[1], 0.4);
+  for (const [u, v] of PATIO_HIGHTOP.stools) ci('patio high-top', 'stool', u, v, 0.2);
   PATIO_PLANTERS.forEach(([u0, u1, v0, v1], k) => bx(`planter ${k + 1}`, 'planter', u0, u1, v0, v1));
   return out;
 }
