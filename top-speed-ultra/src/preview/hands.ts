@@ -49,7 +49,14 @@ export interface HandsOptions {
   quality?: Quality;
   watchTime?: [number, number, number];
   room?: number;
+  /** a car with its own rim (the Scarlatta: scarlatta-wheel.ts scarlattaGrip): where the hands hold it. Default: none
+   *  (the shared rim's ten and two, spec.ts GRIP) */
+  grip?: HandGrip;
 }
+/** the hands moved as one piece from the shared grip onto another rim, in the wheel's plane (x right, y up, z toward
+ *  the driver), given for the right hand and mirrored for the left: a point p of the hand on the shared rim goes to
+ *  scale * Rz(turn) p + shift. The hands still ride the wheel as it turns. */
+export interface HandGrip { turn: number; shift: [number, number, number]; scale?: number }
 /** off-wheel poses for the abilities: the right hand resting on the knee, the left wrist raised to check the watch,
  *  the left hand up at the window waving. 'wheel' puts both hands back. */
 export type HandPose = 'wheel' | 'knee' | 'watch' | 'wave';
@@ -181,6 +188,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
   const look = o.look, q: Quality = o.quality ?? 'high';
   const pres: Presentation = o.presentation ?? (look.scale < 0.95 ? 'f' : 'm');
   const female = pres === 'f', room = o.room;
+  const regrip = o.grip, gripS = regrip?.scale ?? 1, gripQ = new THREE.Quaternion(), gripP = new THREE.Vector3();
   const paint = o.nails === undefined ? (female ? 0x7c1426 : null) : o.nails;
   const B = both(pres, q), A = B.arm.anatomy, nv = B.nv;
   const tMesh = performance.now() - t0;
@@ -262,6 +270,13 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
       o.t += Math.max(-dt / 0.3, Math.min(dt / 0.3, o.goal - o.t));
       const k = o.t * o.t * (3 - 2 * o.t);
       s.hand.position.copy(WHEEL_AT).lerp(o.pos, k); s.hand.quaternion.copy(wq).slerp(o.quat, k);
+      // (a car's own rim, HandsOptions.grip: the hand's place on the wheel moved to it; the bind pose keeps the shared one)
+      if (regrip && !bind) {
+        const sg = s.side ? -1 : 1;
+        gripQ.setFromAxisAngle(Z, angle + sg * regrip.turn).premultiply(qTilt);
+        gripP.set(sg * regrip.shift[0], regrip.shift[1], regrip.shift[2]).applyQuaternion(wq).add(WHEEL_AT);
+        s.hand.position.copy(gripP).lerp(o.pos, k); s.hand.quaternion.copy(gripQ).slerp(o.quat, k);
+      }
       if (o.wave && k > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(o.axis, Math.sin(wavePhase) * 0.35 * k));
       // the thumb bone: the hand's, with the curl C (about the MCP, in the bind frame) applied first, so its skinning
       // matrix is hand(now) * hand(bind)^-1 * C. Its local part is qTilt^-1 * C * qTilt and qTilt^-1 * (p - C p), p the
@@ -272,7 +287,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
       s.thumb.quaternion.copy(s.hand.quaternion).multiply(curlL);
       s.thumb.position.copy(curlV).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       dq.copy(s.hand.quaternion).multiply(qTiltInv);     // the hand's rotation from its bind orientation
-      const wrist = wristV.copy(s.wristW_m).applyQuaternion(s.hand.quaternion).add(s.hand.position);
+      const wrist = wristV.copy(s.wristW_m).multiplyScalar(bind ? 1 : gripS).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       wristA[0] = wrist.x; wristA[1] = wrist.y; wristA[2] = wrist.z;
       reach(bind ? s.shoulder0 : s.shoulderR, wristA, L1, L2, s.pole, 0.94, ik);
       const S = Sv.set(ik.shoulder[0], ik.shoulder[1], ik.shoulder[2]), E = Ev.set(ik.elbow[0], ik.elbow[1], ik.elbow[2]);
@@ -298,6 +313,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
   const bones = [...sides.flatMap((s) => [s.upper, s.fore, s.hand]), ...sides.map((s) => s.thumb)];
   const skeleton = new THREE.Skeleton(bones);
   const bindIdentity = new THREE.Matrix4();
+  if (gripS !== 1) for (const s of sides) { s.hand.scale.setScalar(gripS); s.thumb.scale.setScalar(gripS); }
 
   // ---- the skin: both arms in one mesh
   const g = new THREE.BufferGeometry();

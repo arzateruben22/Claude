@@ -60,6 +60,7 @@ import { plaqueNumber } from '../game/founder';
 import { CarMirror } from './car-mirror';
 import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
+import { scarlattaCabinMats } from './scarlatta-cabin';
 
 export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition }
 // each car's trim: seat colour and kind, thread, the dash top's material, the fascia band, the wheel, the binnacle
@@ -239,7 +240,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (the Scarlatta's: the hypercar's display in red, car-dash hyperDash 'red'; and the bronze its paddles are cast in)
   if (scar) {
     mats.screenS = once('m.scrS' + q, () => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: DS.hyperDash(q, 'red').tex, emissiveIntensity: 1.0, roughness: 0.3, envMapIntensity: 0.12 }));
-    mats.bronze = scarlattaWheelMats(q).bronze; mats.scarMark = scarlattaWheelMats(q).scarMark;
+    mats.consoleScreen = once('m.scrCS' + q, () => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: DS.hyperConsole(q, 'red').tex, emissiveIntensity: 0.95, roughness: 0.12 }));
+    mats.bronze = scarlattaWheelMats(q).bronze; mats.scarMark = scarlattaWheelMats(q).scarMark; mats.scarBlade = scarlattaWheelMats(q).scarBlade;
   }
   const scrK = scar ? 'screenS' : hyper ? 'screenH' : 'screenV';
   mats.cluster = mats[scrK];   // the driver's display, built as its own mesh (one draw call more) so it can be found by name
@@ -320,6 +322,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // black edges add nothing)
     m.color.set(0x000000); m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.fog = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
     return m; }); }
+  // the Scarlatta's own trim over the hypercar's shell (scarlatta-cabin.ts): oxblood and burgundy leather, cream
+  // perforated seat centres, brushed bronze for the bright trim, a black headliner, an amber ambient line
+  if (scar) Object.assign(mats, scarlattaCabinMats(q));
 
   // ambient occlusion inside: dark low down and under the dash, the headliner lit only by bounce
   const aoIn = (p: V3, n: V3) => {
@@ -1491,7 +1496,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // redrawn only when what it shows changed. The hypercar's and the Vela's wide displays, or the Rossinis' tach window
   // and two side displays.
   const dash = DS.dashReadout();
-  const painters: DS.DashPainter[] = hyper ? [DS.hyperDash(q, scar ? 'red' : 'ice'), DS.hyperConsole(q)] : T.binnacle === 'screen' ? [DS.velaDash(q)] : rossini ? [rossini.window, rossini.left, rossini.right] : [];
+  const painters: DS.DashPainter[] = hyper ? [DS.hyperDash(q, scar ? 'red' : 'ice'), DS.hyperConsole(q, scar ? 'red' : 'ice')] : T.binnacle === 'screen' ? [DS.velaDash(q)] : rossini ? [rossini.window, rossini.left, rossini.right] : [];
   // one display a tick, in turn: each is looked at dashEvery apart, never two on the same frame (a redraw and its
   // texture upload each), so the Rossinis' three don't stack their work on one frame
   const dashEvery = high ? 1 / 15 : 1 / 8, dashStep = dashEvery / Math.max(1, painters.length);

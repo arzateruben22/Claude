@@ -1,0 +1,82 @@
+{
+ "hyperDash@high": {
+  "rows": [
+   "1024x512 b20a43b7"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "1024x512 b20a43b7"
+ },
+ "hyperConsole@high": {
+  "rows": [
+   "512x896 e77157ba"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "512x896 e77157ba"
+ },
+ "velaDash@high": {
+  "rows": [
+   "1024x512 e3734f36"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "1024x512 e3734f36"
+ },
+ "padMat@high": {
+  "rows": [
+   "480x160 bd381960"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "480x160 bd381960"
+ },
+ "padMat@high hyper": {
+  "rows": [
+   "480x160 67c5cb9"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "480x160 67c5cb9"
+ },
+ "hyperDash@phone": {
+  "rows": [
+   "1024x512 8d81e4ef"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "1024x512 8d81e4ef"
+ },
+ "hyperConsole@phone": {
+  "rows": [
+   "256x448 59d72096"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "256x448 59d72096"
+ },
+ "velaDash@phone": {
+  "rows": [
+   "1024x512 ce86c35d"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "1024x512 ce86c35d"
+ },
+ "padMat@phone": {
+  "rows": [
+   "384x128 55234575"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "384x128 55234575"
+ },
+ "padMat@phone hyper": {
+  "rows": [
+   "384x128 c990811a"
+  ],
+  "meshes": 0,
+  "tris": 0,
+  "hash": "384x128 c990811a"
+ }
+}

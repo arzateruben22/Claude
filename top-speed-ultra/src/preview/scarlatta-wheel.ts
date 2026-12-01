@@ -30,6 +30,8 @@ import { Kit, V3, v3, gridGeo, roundPoly, curve, sstep } from './car-kit';
 import { canvas, canvasTex, once } from './car-tex';
 import * as M from './car-mats';
 import { facetEmblem } from './wheel-sport';
+import { polishedBronze, bladeBronze, satinBronze, cabinGlow } from './scarlatta-cabin';
+import { GRIP, rimAt } from './spec';
 
 type Quality = 'phone' | 'high';
 type P2 = [number, number];
@@ -255,18 +257,59 @@ export function addScarlattaWheel(wk: Kit, o: { high: boolean }) {
 
 /** the paddles into kit, placed by m (the wheel mount's matrix: they are fixed to the column) */
 export function addScarlattaPaddles(kit: Kit, m: THREE.Matrix4 | null, o: { high: boolean }) {
+  // The picture's paddle (pass 3; measured off it at 0.325 mm a pixel): a blade cut on the slant across its top, its
+  // point up and in toward the hub, leaning out as it runs down behind the spoke; a polished bevel all round a satin
+  // face, the - and + engraved through the face and filled cream. Here: a bevelled plate in the polished bronze, the
+  // satin face a thin inlay on it with the mark cut through, the mark's floor cream; the whole blade thins toward its
+  // point and leans toward the driver's fingers (both straight down its length, so its flat faces stay flat).
+  const Y0 = 0.012, Y1 = 0.0585, ZF = -0.02;
+  // a convex outline moved in by d: each edge along its inward normal, the corners where the moved edges meet
+  const inset = (pts: P2[], d: number): P2[] => {
+    const n = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / n, cy = pts.reduce((s, p) => s + p[1], 0) / n;
+    const E = pts.map((p, i) => {
+      const q = pts[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      let nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l;
+      if (nx * (cx - p[0]) + ny * (cy - p[1]) < 0) { nx = -nx; ny = -ny; }
+      return { x: p[0] + nx * d, y: p[1] + ny * d, dx: q[0] - p[0], dy: q[1] - p[1] };
+    });
+    return E.map((L, i) => { const K = E[(i - 1 + n) % n], t = ((L.x - K.x) * L.dy - (L.y - K.y) * L.dx) / (K.dx * L.dy - K.dy * L.dx); return [K.x + K.dx * t, K.y + K.dy * t] as P2; });
+  };
+  const blade = (g: THREE.BufferGeometry) => {
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, (p.getY(i) - Y0) / (Y1 - Y0))); p.setZ(i, ZF + (p.getZ(i) - ZF) * (1 - 0.5 * t) + 0.005 * t); }
+    g.computeVertexNormals();
+    return g;
+  };
   for (const sd of [-1, 1]) {
     const X = (pts: P2[]) => pts.map(([x, y]) => [sd * x, y] as P2);
-    // (each stands on its upper arm and leans in at the top)
-    const blade = plate(roundPoly(X([[0.1165, 0.012], [0.1425, 0.0105], [0.136, 0.055], [0.1095, 0.0585]]), 0.005).getPoints(o.high ? 6 : 3), [], 0.003, 0.0016, -0.02, o.high ? 3 : 1);
-    kit.add('bronze', blade, m, 0.1);
+    const BL = X([[0.1168, Y0], [0.1425, 0.0125], [0.1296, 0.0445], [0.1115, Y1]]);
+    const out = roundPoly(BL, 0.0032).getPoints(o.high ? 5 : 2);
+    kit.add('bronze', blade(plate(out, [], 0.005, 0.0022, ZF, o.high ? 4 : 1)), m, 0.1);
+    // the mark: a bar, or a cross, as one outline
+    const cx = sd * 0.1222, cy = 0.0392, L = 0.0046, T = 0.00062;
+    const mark = (sd > 0 ? [[-T, -L], [T, -L], [T, -T], [L, -T], [L, T], [T, T], [T, L], [-T, L], [-T, T], [-L, T], [-L, -T], [-T, -T]] : [[-L, -T], [L, -T], [L, T], [-L, T]]).map(([x, y]) => new THREE.Vector2(cx + x, cy + y));
+    // (the face: a 0.8 mm inlay, square-edged, so the mark's cut keeps its width)
+    const face = roundPoly(inset(BL, 0.0029), 0.0014); face.holes.push(new THREE.Path(mark));
+    const inlay = new THREE.ExtrudeGeometry(face, { depth: 0.0008, bevelEnabled: false, curveSegments: 1 }); inlay.translate(0, 0, ZF - 0.0001);
+    kit.add('scarBlade', blade(inlay), m, 0.03);
+    const floor = new THREE.ShapeGeometry(new THREE.Shape(grow(mark, 0.0005)), 1); floor.translate(0, 0, ZF + 0.00015);
+    kit.add('scarMark', blade(floor), m, 0.05);
     const arm = plate(roundPoly(X([[0.04, 0.008], [0.05, -0.002], [0.13, 0.016], [0.124, 0.028]]), 0.003).getPoints(o.high ? 4 : 2), [], 0.004, 0.001, -0.026, 1);
     kit.add('anod', arm, m, 0.1);
-    for (const [w, h] of sd > 0 ? [[0.0085, 0.0013], [0.0013, 0.0085]] : [[0.0085, 0.0013]]) {
-      const mk = new THREE.BoxGeometry(w, h, 0.0006); mk.translate(sd * 0.1262, 0.038, -0.0197); kit.add('scarMark', mk, m, 0.05);
-    }
   }
 }
+
+/** where the driver's hands hold this rim (hands.ts HandGrip): nine and three, on the straight grips above the
+ *  spokes, the thumbs over the spokes' upper edges. The shared hands are shaped round the shared rim at ten and two
+ *  (a 20 x 25 mm half-section); this rim's grip there is 18.5 x 28 mm, so they are moved onto it as they are: turned
+ *  to the grip's line, their grip's middle put on its centreline, a little toward the driver and a little larger, so
+ *  the palm lies on the leather. */
+export function scarlattaGrip(): { turn: number; shift: [number, number, number]; scale: number } {
+  const F = RIM.frame(GRIP_U / 2), a0 = (GRIP.right.deg * Math.PI) / 180, turn = Math.atan2(F.n.y, F.n.x) - a0, s = 1.05;
+  const g = rimAt(a0), c = Math.cos(turn), sn = Math.sin(turn);
+  return { turn, shift: [F.p.x - s * (g.x * c - g.y * sn), F.p.y - s * (g.x * sn + g.y * c), 0.0015], scale: s };
+}
+const GRIP_U = 0.43;
 
 // ------------------------------------------------------------------------------------------------ materials
 // the touch pads' picture: two square halves (left pad, right pad), four thin white line icons each on gloss black,
@@ -291,12 +334,13 @@ function padTex(q: Quality) {
 }
 export function scarlattaWheelMats(q: Quality): Record<string, THREE.Material> {
   return once('scarWheelMats' + q, () => {
-    // polished bronze: a warm copper-gold mirror with a clear coat; lit a touch so it still reads in a dark cabin
-    const bronze = new THREE.MeshPhysicalMaterial({ color: 0xbd8450, metalness: 1, roughness: 0.17, clearcoat: 0.6, clearcoatRoughness: 0.08, envMapIntensity: 1.6, emissive: 0x7a4a22, emissiveIntensity: 0.08, name: 'bronze' });
+    // polished bronze: a warm copper-gold mirror under a clear coat. It mirrors the cabin's own light, not the sky's
+    // (scarlatta-cabin.ts: why it read as flat tan by day, and the fix)
+    const bronze = polishedBronze();
     const pad = padTex(q);
     const lit = (name: string) => new THREE.MeshStandardMaterial({ color: 0x120202, emissive: 0xff0500, emissiveIntensity: 1.5, roughness: 0.35, name });
     return {
-      alcW: M.leather(q, 0x7e0d17, { tile: 0.07, sheen: 0.55 }),
+      alcW: cabinGlow(M.leather(q, 0x7e0d17, { tile: 0.07, sheen: 0.55 }), 0.06),
       carbon: M.carbon(q, 0.03, { tint: 0x22252a, env: 1.3, cc: 1 }),
       scarCarbon: M.carbon(q, 0.026, { tint: 0x6a6f78, env: 0.7, cc: 0.8 }),
       scarMark: new THREE.MeshStandardMaterial({ color: 0xf3ead8, emissive: 0xf3ead8, emissiveIntensity: 0.4, roughness: 0.5, name: 'paddle-mark' }),
@@ -304,11 +348,13 @@ export function scarlattaWheelMats(q: Quality): Record<string, THREE.Material> {
       stripeW: lit('stripeW'), hubAccent: lit('hub-accent'),
       gloss: M.gloss(),
       bronze, hubBezel: bronze,
+      // the paddles' satin faces
+      scarBlade: satinBronze(),
       scarPad: new THREE.MeshPhysicalMaterial({ map: pad, emissive: 0xffffff, emissiveMap: pad, emissiveIntensity: 0.45, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, name: 'pad' }),
       hubCover: M.leather(q, 0x161617, { tile: 0.06, sheen: 0.3, rough: 0.9 }),
-      scarPanel: M.leather(q, 0x4a080d, { tile: 0.07, sheen: 0.3 }),
+      scarPanel: cabinGlow(M.leather(q, 0x4a080d, { tile: 0.07, sheen: 0.3 }), 0.06),
       // the blade emblem in bronze
-      badgeHub: new THREE.MeshPhysicalMaterial({ color: 0xe6ac70, metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6, emissive: 0xd08a4a, emissiveIntensity: 0.3, name: 'bronze-blade' }),
+      badgeHub: bladeBronze(),
       anod: M.brushed(q, 0x3c3f45, { rough: 1.25, aniso: 0.6, key: 'anod' }),
     };
   });

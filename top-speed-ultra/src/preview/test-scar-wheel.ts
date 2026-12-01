@@ -10,6 +10,7 @@ import { makeStage } from './stage';
 import { Kit } from './car-kit';
 import * as DS from './car-dash';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
+import { scarlattaCabinLight, scarlattaCabinOff } from './scarlatta-cabin';
 
 const q = new URLSearchParams(location.search);
 const quality = (q.get('q') ?? 'high') as 'high' | 'phone', high = quality === 'high';
@@ -48,9 +49,13 @@ for (const [x, y, z] of [[-0.5, -0.35, 0.25], [0.5, -0.35, 0.25], [0, 0.25, -0.2
 // the wheel, its paddles, and the red cluster behind it
 const root = new THREE.Group(); scene.add(root);
 const wk = new Kit();
-addScarlattaWheel(wk, { high });
+// (&part=paddles: the paddles alone, for a close look at them; &cx= moves the camera's aim across)
+if (q.get('part') !== 'paddles') addScarlattaWheel(wk, { high });
 addScarlattaPaddles(wk, null, { high });
 wk.build(scarlattaWheelMats(quality), root);
+for (const k of (q.get('hide') ?? '').split(',').filter(Boolean)) root.traverse((o) => { if (o.name === k) o.visible = false; });
+// (this page has its own light: the bronze mirrors the studio, not the cabin's picture; &cabin=day|night shows the picture)
+if (q.get('cabin')) scarlattaCabinLight(q.get('cabin') === 'night' ? 0 : 1); else scarlattaCabinOff();
 {
   const dash = DS.hyperDash(quality, 'red');
   dash.update(Object.assign(DS.dashReadout(), { mph: 0, gear: 'N', rpm: 900, rpmFrac: 0.11, kw: 0, kwMax: 900, profile: 'sport', tcs: true, abs: true }), !high);
@@ -65,8 +70,9 @@ wk.build(scarlattaWheelMats(quality), root);
   for (const sd of [-1, 1]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff1a0a).multiplyScalar(0.5) })); s.position.set(sd * 0.29, -0.2, -0.155); s.rotation.z = sd * 0.5; root.add(s); }
 }
 const d = Number(q.get('d') ?? 0.78), cy = Number(q.get('cy') ?? 0.012), yaw = Number(q.get('yaw') ?? 0) * Math.PI / 180, pitch = Number(q.get('pitch') ?? 0) * Math.PI / 180;
-camera.position.set(Math.sin(yaw) * Math.cos(pitch) * d, cy + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d);
-camera.lookAt(0, cy, 0);
+const cx = Number(q.get('cx') ?? 0);
+camera.position.set(cx + Math.sin(yaw) * Math.cos(pitch) * d, cy + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d);
+camera.lookAt(cx, cy, 0);
 camera.updateProjectionMatrix();
 let tris = 0; root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
 console.warn('[scar-wheel] ' + JSON.stringify({ quality, tris: Math.round(tris), meshes: root.children.length }));
