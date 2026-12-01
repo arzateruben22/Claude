@@ -419,6 +419,7 @@
   /* the two doors at the top of the booking area: first visit, or straight to the calendar */
   document.querySelectorAll("[data-door]").forEach(function (a) {
     a.addEventListener("click", function (e) {
+      if (a.getAttribute("data-door") === "new") return;   /* the first visit opens the list of what a new client can book (js/first-visit.js) */
       e.preventDefault();
       setClient(a.getAttribute("data-door"));
       root.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

@@ -5394,7 +5394,7 @@ html:not(.book-site) .bk-move { display: none; }
   .shop-grid > .product-card:not(.product-card--hero):last-child:nth-child(even) { grid-column: 1 / -1; }
   .shop-grid > .product-card:not(.product-card--hero):last-child:nth-child(even) .product-visual { aspect-ratio: 2 / 1; }
 
-  /* Explore Every Service: sectors two-up */
+  /* Services & Pricing: sectors two-up */
   .wax-menu { margin-top: var(--space-5); }
   .wax-sub { font-size: 0.88rem; }
   .sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: var(--space-4); }
@@ -7274,7 +7274,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .bk-panel[data-panel="your"] .bk-h { display: none; }
 @media (prefers-reduced-motion: reduce) { .bk-caption.is-in, .bk-panel:not([hidden]), .bk-card { animation: none; } }
 
-/* ─── Explore Every Service: the group cards, in the look of the featured deck (Nov 29) ───
+/* ─── Services & Pricing (it was Explore Every Service): the group cards, in the look of the featured deck (Nov 29) ───
    The deck itself is gone; its cards live on here. Each group is a card in one of the four tones (black, taupe,
    linen, stone) with the edges of three cards peeking out behind it, a tag, the name, and the bottom-right
    corner cut away to hold "from $" and the Open button. Tapping it still unfolds that group's menu below
@@ -7474,6 +7474,19 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .booking-forms p { margin: 0; font-size: 0.9rem; line-height: 1.5; }
 .shop-head .book-doors { justify-content: center; }
 
+/* ─── The booking head (Dec 1 2026): the headline, one line, two equal buttons, then the small links ─── */
+#services .shop-head .display { margin-bottom: 0.5rem; }
+#services .shop-head .section-sub { margin-bottom: 0; }
+.book-doors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; width: min(100%, 21rem); margin: 1.15rem auto 0; }
+.book-doors .book-door { width: 100%; justify-content: center; text-align: center; }
+@media (min-width: 641px) { .book-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 30rem); } }
+.shop-head .book-lastminute, .shop-head .book-explore { display: block; margin: 0.7rem auto 0; width: fit-content; font-size: 0.92rem; }
+.shop-head .book-lastminute { font-size: 0.86rem; color: var(--ink-60); margin-top: 0.6rem; }
+.shop-head .book-lastminute[hidden] { display: none; }
+.shop-head .book-lastminute + .book-explore { margin-top: 0.45rem; }
+@media (max-width: 760px) { #services.section { padding-top: 3.25rem; } }
+#svc-menu { scroll-margin-top: 4.75rem; }   /* View services & pricing lands the menu's heading just under the header */
+
 /* client reviews (js/reviews.js) */
 .section-reviews { background: var(--porcelain); }
 .rv-head { max-width: 40rem; display: grid; gap: 0.6rem; justify-items: start; }
@@ -7510,3 +7523,56 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .mem-grid[data-reel] > .mem-plan.is-dim { opacity: 1; scale: 1; }
 .mem-note { margin: 0.9rem 0 0; font-size: 0.82rem; line-height: 1.55; color: var(--ink-60); }
 .mem-shared .mem-note { margin-top: 0; }
+
+/* ─── Services & Pricing on a phone (Dec 1 2026): full-width rows that open in place; no stacked cards ───
+   Each group is one neutral row (its name, how many services, "from $", a chevron). Tapping it opens its services right under
+   it (js/sectors.js moves the panels under their rows while the screen is narrow). A service shows its price, time and any
+   deposit beside it; a long description is two lines (the pop-up has all of it), and the sentence with a link is never cut. */
+@media (max-width: 760px) {
+  .wax-menu .sector-grid { grid-template-columns: minmax(0, 1fr); row-gap: 0; column-gap: 0; padding-top: 0; margin-top: 0.8rem; border-top: 1px solid var(--ink-15); }
+  .sector-grid .sector-btn { display: flex; flex-direction: row; align-items: center; gap: 0.75rem; width: 100%; text-align: left; border-bottom: 1px solid var(--ink-15); scroll-margin-top: 5rem; transition: background-color 160ms ease; }
+  .sector-grid .sector-btn:hover { transform: none; }
+  .sector-grid .sector-btn:active { scale: 1; background: var(--surface-2); }
+  .sector-grid .sl { display: none; }
+  .sector-grid .sector-face {
+    flex: 1 1 auto; min-width: 0; min-height: 0; padding: 1.05rem 0; border-radius: 0; background: none; color: var(--ink);
+    box-shadow: none; flex-direction: column-reverse; align-items: flex-start; gap: 0.1rem;
+  }
+  .sector-grid .sector-btn.active .sector-face { box-shadow: none; }
+  .sector-grid .sector-tag { padding: 0; border-radius: 0; box-shadow: none; font-size: 0.8rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-60); }
+  .sector-grid .sector-name { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+  .sector-grid .sector-notch { position: static; flex: none; padding: 0; background: none; border-radius: 0; gap: 0.7rem; }
+  .sector-grid .sector-notch::before, .sector-grid .sector-notch::after { display: none; }
+  .sector-grid .sector-price { display: inline; font-size: 0.92rem; font-weight: 500; color: var(--ink-60); }
+  .sector-grid .sector-open { padding: 0; background: none; color: var(--ink); }
+  .sector-grid .sector-open .t-open, .sector-grid .sector-open .t-close { display: none !important; }
+  .sector-grid .sector-btn:focus-visible .sector-face { outline-offset: 2px; }
+  .sector-grid .sector-panel { margin: 0; padding: 0.1rem 0 0.8rem; background: none; border: 0; border-bottom: 1px solid var(--ink-15); border-radius: 0; box-shadow: none; }
+  .sector-panel .wax-group-title--dup { display: none; }
+  .sector-panels { margin-top: 0; }
+  /* a service: its name and time beside its price and Book; no dotted leader, so the name has the room */
+  .sector-panel .wax-row { padding: 0.6rem 0; }
+  .sector-panel .wax-row--option { padding: 0.5rem 0 0.5rem 0.9rem; }
+  .sector-panel .wax-row:not(.wax-row--stack) .wax-item { flex: 1 1 auto; }
+  .sector-panel .wax-row .dots { display: none; }
+  .sector-panel .wax-price { white-space: nowrap; }
+  .wax-desc-main { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* ─── Book your first visit (js/first-visit.js): the service sheet's frame around what a new client can book ─── */
+.fv-gg { margin: 0 0 0.9rem; font-size: 0.9rem; line-height: 1.5; color: var(--ink-60); }
+.fv-gg[hidden] { display: none; }
+.fv-list { list-style: none; margin: 0.3rem 0 0.5rem; padding: 0; display: grid; gap: 1.2rem; }
+.fv-item { display: grid; gap: 0.3rem; }
+.fv-name { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.fv-note { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-60); }
+.fv-lines { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.fv-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.6rem; padding: 0.7rem 0.85rem;
+  border: 1px solid var(--panel-edge-soft); border-radius: 14px; background: var(--field);
+}
+.fv-line-t { display: grid; gap: 0.15rem; min-width: 0; }
+.fv-line-t strong { font-size: 0.94rem; font-weight: 600; color: var(--ink); line-height: 1.25; }
+.fv-line-t small { font-size: 0.8rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
+.fv-line-p { font-variant-numeric: tabular-nums; font-size: 0.95rem; color: var(--ink); white-space: nowrap; }
+.fv-line .fv-book { padding: 0.55rem 1.05rem; min-height: 40px; font-size: 0.88rem; }

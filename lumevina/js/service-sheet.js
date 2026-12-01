@@ -1,6 +1,6 @@
 /* Lumevina — a service, in full
  *
- * Tapping a service (a featured card, or a line in Explore Every Service)
+ * Tapping a service (a featured card, or a line in Services & Pricing)
  * opens its details: Evelyn's full description from her GlossGenius page,
  * the time, any deposit, its options, and the same Book control the page
  * shows for it. On phones it rises from the bottom as a sheet, clear of the

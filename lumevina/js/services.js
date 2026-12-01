@@ -23,6 +23,9 @@
  *             date / time / service form instead of the chat
  *   meta      replaces the line of facts under the title in the pop-up
  *   stack     true = the menu line gives its text the full width, with the price and button under it
+ *   first     a number: a new client can book this service, and it is that place in the "Book your first visit" list
+ *             (js/first-visit.js); firstNote is the line it carries there, in Evelyn's words, and firstName the heading it
+ *             goes under there when that isn't the service's own name (the acne first visit sits under "Acne Bootcamp")
  *   addon     true = only alongside another service
  *   note      a short tag shown beside the name
  *   options   GlossGenius's "2 options": each one books on its own, at its
@@ -59,6 +62,7 @@
          Deposits (Dec 1 2026): every facial takes a $50 deposit, mandatory for non-members; a member books with none (their card
          on file holds it: js/booking.js depositDue, _shared/bookings.ts priceVisit). Her dashboard can change any amount. */
       { id: "new-client-menu", name: "New Clients Start Here", price: 220, from: true, min: 60, deposit: 50, note: "New clients",
+        first: 1, firstNote: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin.",
         options: [
           { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", line: "Consultation + Custom Facial", price: 220, min: 60 },
           { id: "new-client-dermaplaning", name: "New Clients Start Here + Dermaplaning", short: "With dermaplaning", line: "Consultation + Custom Facial with Dermaplaning", price: 250, from: true, min: 70, extra: DERMAPLANING }
@@ -132,6 +136,7 @@
     ] },
     { group: "Acne Bootcamp", key: "acne", items: [
       { id: "new-client-consultation-acne", name: "New Client Consultation + Treatment", price: 220, min: 80, deposit: 50, note: "Start here for acne",
+        first: 2, firstName: "Acne Bootcamp", firstNote: "If acne is your main concern, start here.",
         desc: "A personalized plan with Face Reality, voted the #1 acne line, and a regimen made for your skin. Visits every two weeks work best; monthly is fine.",
         about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here." },
       { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Bootcamp clients",
@@ -143,6 +148,7 @@
     ] },
     { group: "Consultations", key: "consult", items: [
       { id: "in-person-consultation", name: "In-Person Consultation", price: 75, min: 45, deposit: 30,
+        first: 3, firstNote: "Great if you'd like to begin with products first and start treatments later, when you're ready.",
         desc: "A deep dive into your skin type, concerns and goals, with a plan and at-home product picks. Start with products, treatments later.",
         about: "Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready." },
       { id: "virtual-consultation", name: "Virtual Consultations", price: 75, min: 45, deposit: 30, ask: true, note: "Mondays only",

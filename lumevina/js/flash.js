@@ -177,6 +177,8 @@
         .slice(0, 8) : [];
       list.textContent = "";
       section.hidden = !offers.length;
+      /* the small "Last-minute openings" link under the booking buttons: only while she has openings to promote */
+      document.querySelectorAll("[data-lastminute]").forEach(function (a) { a.hidden = !offers.length; });
       if (banner) banner.hidden = !(offers.length && st.banner);
       offers.forEach(function (x) {
         var o = x.o;

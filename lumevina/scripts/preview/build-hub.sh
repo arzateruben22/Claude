@@ -47,7 +47,8 @@ done
 sed -i 's/data-site-link href="index.html/data-site-link href="site.html/g' "$OUT/shipping.html"
 python3 scripts/preview/fold-guide.py docs/product-guide/index.html "$OUT/guide.html" && cp docs/Lumevina-Product-Guide.pdf "$OUT/"
 cp docs/hub/index.html "$OUT/index.html"
-# every page the hub opens gets a way back to it: a small "← Everything Lumevina" pill, bottom centre
+# every page the hub opens gets a way back to it: a small "← Everything Lumevina" pill, bottom centre; on the site's own two pages,
+# on a phone (where the menu button shows), the pill would sit over the service rows, so the way back is the last line of the menu there
 python3 - "$OUT" <<'PY'
 import sys, os, re
 out = sys.argv[1]
@@ -55,6 +56,8 @@ BACK = ('<a href="index.html" class="hub-back" aria-label="Back to Everything Lu
         'transform:translateX(-50%);z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;'
         'background:#171717;color:#FBFAF7;font:600 13px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;text-decoration:none;'
         'box-shadow:0 6px 20px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent">&larr; Everything Lumevina</a>')
+HUB_MENU = '<a class="mm-hub" href="index.html" style="--i:6">&larr; Everything Lumevina</a>'
+HUB_CSS = '<style>@media (max-width:900px){.hub-back{display:none!important}}</style>'
 for f in sorted(os.listdir(out)):
     if not f.endswith(".html") or f == "index.html":
         continue
@@ -63,6 +66,11 @@ for f in sorted(os.listdir(out)):
     if 'class="hub-back"' in s:
         continue
     back = BACK
+    if f in ("site.html", "site-simple.html"):
+        m = re.search(r'(<nav class="mm-links"[^>]*>.*?)(</nav>)', s, re.S)
+        if m:
+            s = s[:m.end(1)] + HUB_MENU + s[m.start(2):]
+            back = HUB_CSS + back
     if f == "checkout.html":   # its tab bar sits at the bottom: the way back goes top right
         back = back.replace('left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%)', 'right:12px;top:calc(10px + env(safe-area-inset-top))')
     if f == "dashboard.html":   # as the app (on a phone) its tab bar sits at the bottom too: the way back floats just above the bar

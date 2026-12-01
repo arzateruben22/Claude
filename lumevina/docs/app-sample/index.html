@@ -675,7 +675,7 @@ html.app-mode .app-bar { display: flex; align-items: center; justify-content: sp
                 <div class="navbar">Book</div>
                 <div class="scroll">
                   <p class="kick" id="book-kick">Open Tuesday to Saturday</p>
-                  <h1 class="title" id="book-title">Explore every service</h1>
+                  <h1 class="title" id="book-title">Services &amp; pricing</h1>
                   <button class="grp-back" type="button" id="grp-back" hidden>&larr; All services</button>
                   <div class="grp-grid" id="grp-grid"></div>
                   <div class="svc-list" id="svc-list"></div>
@@ -1538,12 +1538,12 @@ window.LUMEVINA_ASK_BUNDLE = {"builtAt": "2026-12-01", "prompt": "You are Ask Lu
       : s.covered === "ageless" ? '<span class="chip ag">Included with Glow Premium</span>' : "";
   };
   var grpGrid = $("#grp-grid"), grpBack = $("#grp-back"), listKick = $("#book-kick"), listTitle = $("#book-title");
-  /* the website's "Explore Every Service": tone cards by group, then the group's treatments as plain rows (no photos) */
+  /* the website's "Services & Pricing": tone cards by group, then the group's treatments as plain rows (no photos) */
   var renderList = function () {
     var open = !!S.cat;
     grpGrid.hidden = open; svcList.hidden = !open; grpBack.hidden = !open;
     if (!open) {
-      listTitle.textContent = "Explore every service"; listKick.textContent = "Open Tuesday to Saturday";
+      listTitle.textContent = "Services & pricing"; listKick.textContent = "Open Tuesday to Saturday";
       grpGrid.innerHTML = GROUP_LIST.map(function (g) {
         var n = SERVICES[g[0]].length;
         return '<button class="grp press" type="button" data-grp="' + g[0] + '" data-tone="' + g[2] + '"><span class="grp-pill">' + n + (n === 1 ? " treatment" : " treatments") + '</span><span class="grp-name">' + g[1] + '</span><span class="grp-open">Open</span></button>';
