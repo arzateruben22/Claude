@@ -801,7 +801,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {screen === 'over' && result && (
         <div className="overlay center">
           <div className="panel narrow result">
-            <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? `Pursuit · ${DIFFICULTY[result.bests.diff].label}` : MODES[result.mode].label}</p></div>
+            <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
             <h2>{result.reason}</h2>
             {/* the score that counts comes first (its value, rank and gap), above the points and the numbers, so the sticky button row never covers it */}
             {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info'))} />}

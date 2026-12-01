@@ -236,7 +236,7 @@ export type Difficulty = 'easy' | 'medium' | 'extreme';
 export type Tile = 'free' | Difficulty;
 export const DIFFICULTY: Record<Difficulty, { label: string; density: Density; speed: number; forgive: number; sub: string; line: string }> = {
   easy:    { label: 'Easy',    density: 'light',    speed: 1,    forgive: 2, sub: 'Room to run',  line: 'Light traffic, simulated. The first two crashes are forgiven; the third ends the run. Your Fastest Minute is your best 60 s average speed.' },
-  medium:  { label: 'Medium',  density: 'moderate', speed: 1,    forgive: 0, sub: 'Find the gaps', line: 'Normal traffic, simulated: gaps close and open. A crash ends the run. Your Fastest Minute is your best 60 s average speed.' },
+  medium:  { label: 'Pursuit', density: 'moderate', speed: 1,    forgive: 0, sub: 'Find the gaps', line: 'Normal traffic, simulated: gaps close and open. A crash ends the run. Your Fastest Minute is your best 60 s average speed.' },
   extreme: { label: 'Extreme', density: 'expert',   speed: 1.12, forgive: 0, sub: 'Hold nerve',    line: 'Heavy traffic, simulated: aggressive drivers, cruising faster. A crash ends the run. Your Fastest Minute is your best 60 s average speed.' },
 };
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTY) as Difficulty[];
