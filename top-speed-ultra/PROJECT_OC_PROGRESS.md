@@ -10382,3 +10382,31 @@ Owner: "Getting out of the car faces a blank dark wall. Make arrival face the fr
 - **Not done here.** `claude/pursuit-one` still wears the old violet-and-lime look. The outside built from the owner's
   13 photos (black facade, script wordmark, pylon, hedges) is on `claude/wip-vv`, unmerged.
 
+## 2026-11-30 ~11:55 PM PT: Vega & Vinnie's, fix 2: the top of a phone in two rows; fix 3: the venue groups (branch claude/pursuit-one, not published)
+
+Owner: "The top of the screen has four rows of labels (needs, name/clock, simulated crowd, the match). Make it less
+cluttered on a phone."
+
+- **Fix 2, upright (390x844).** Row one: Car, the five needs and the mood face between the buttons, the view and
+  pause (Car and the view are 44 px squares, icon over a small label). Row two: one slim strip of three joined parts,
+  "Simulated crowd · Easy", the match, the clock. The bar's name and "Open till" leave the phone's top (the name is on
+  the board and the front; a closed bar still reads "Simulated crowd · Closed"). The match drops its " · simulated"
+  only when the strip would not fit (it follows "Simulated crowd" in the same bar); the mood word shows in the needs
+  panel. Measured: the top ends at 92 px, 10.9% of the screen, from 176 px, 21%. Also 360x740: 92 px, no overlap.
+  Large text: the clock takes a second line, 128 px.
+- **Sideways (844x390).** The same strip under the needs: 92 px, 23.6% of the screen, from 126 px, 32.3%; the match
+  keeps "On now: ... · simulated" there. The old layout's name pill touched the match chip since the rename (3 px, 57 px
+  at Large text); that is gone.
+- **Checked** by `hud.mjs` in the session scratchpad (the rectangles of Car, needs, view, pause, crowd, match and clock
+  by day, on a packed night, closed, Large text, inside): no overlap, nothing off screen, 0 page errors, at 390x844,
+  360x740 and 844x390.
+- **A bug caught on the way.** The first version watched the chips with a ResizeObserver, and laying the strip out
+  changed the sizes it watched: the browser reported "ResizeObserver loop completed with undelivered notifications",
+  which the venue treats as a start-up error (Get out returned false). Now the strip is laid out when a chip's text
+  changes, when a need's word shows, when the HUD first shows and on a resize (`hud.ts`).
+- **Fix 3, the venue groups for the rename**, run on the fix 1 build before the HUD change:
+  `npm test -- --only=venues,venues-trips,economy-venue,cast-venues` 22/22 passed (Go to lists "Lot 57, Vega &
+  Vinnie's"; routes, parks, Get out, the walk in through the front door, Car and Drive back; the phone prompt; the
+  membership and the passport; the cast). No "Stoppage" left in any string a player reads (`src/`, grep). Still to
+  run: the same groups on the build with the HUD change, and the bar's own `tests/sportsbar*.mjs`.
+

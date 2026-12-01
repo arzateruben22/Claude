@@ -60,6 +60,8 @@ export class BarHud {
   private onPerson: ((id: number) => void) | null = null;
   private sparkEls: HTMLElement[] = []; private sparkI = 0;
   radialOpen = false; radialItems: RadialItem[] = [];
+  /** the bottom edge of everything at the top of the screen (the needs, the strip of chips), in CSS pixels */
+  topBottom = 0;
   private needsEl = $('needs'); private rings: Record<string, { el: HTMLElement; arc: SVGCircleElement; word: HTMLElement }> = {};
   private moodEl: HTMLElement; private lastNeeds = ''; private lastQueue = ''; private lastTv = '';
   constructor(hud: Hud) {
@@ -77,26 +79,41 @@ export class BarHud {
     // otherwise (Large text, a long match label) the screens chip sits just under the crowd chip. Worked out on a
     // change of size or text, never per frame
     let placing = false;
-    // (S4's third pass: a packed night's two chips missed one row by a few pixels at Medium text, so the HUD covered
-    // the top quarter of a phone; when they don't fit at 12 px they try 11 px, a touch tighter, before stacking)
+    // (owner, 2026-11-30: "the top of the screen has four rows of labels ... make it less cluttered on a phone") On a
+    // screen up to 520 px wide the crowd chip, the screens chip and the clock are one slim strip of joined parts
+    // under the buttons' row (sportsbar.html's #hud.strip rules). When the three don't fit across it they go a
+    // touch smaller, then the screens chip drops its " · simulated" (the strip starts with "Simulated crowd"), then
+    // the clock takes a line of its own (Large text). Worked out on a change of size or text, never per frame.
+    const placeEl = $('place'), needs = $('needs'), strip = [crowd, tv, placeEl];
     const place = () => {
-      crowd.style.transform = ''; tv.style.left = ''; tv.style.top = ''; tv.style.transform = ''; hudEl.classList.remove('chipsTight');
-      if (innerWidth > 520 || crowd.getBoundingClientRect().height === 0) return;
-      const gap = 6, room = innerWidth - 20;
-      let c = crowd.getBoundingClientRect(), t = tv.getBoundingClientRect();
-      if (c.width + gap + t.width > room) {
-        hudEl.classList.add('chipsTight'); c = crowd.getBoundingClientRect(); t = tv.getBoundingClientRect();
-        if (c.width + gap + t.width > room) { hudEl.classList.remove('chipsTight'); c = crowd.getBoundingClientRect(); t = tv.getBoundingClientRect(); }
-      }
-      if (c.width + gap + t.width <= room) {
-        const x0 = (innerWidth - (c.width + gap + t.width)) / 2;
-        crowd.style.transform = `translateX(${Math.round(x0 - c.left)}px)`;
-        tv.style.left = `${Math.round(x0 + c.width + gap)}px`; tv.style.top = `${Math.round(c.top)}px`; tv.style.transform = 'none';
-      } else tv.style.top = `${Math.round(c.bottom + gap)}px`;
+      for (const e of strip) { e.style.transform = ''; e.style.left = ''; e.style.top = ''; e.style.maxWidth = ''; e.classList.remove('seg0', 'segN'); }
+      hudEl.classList.remove('chipsTight', 'tvShort', 'strip');
+      // a phone-size screen: upright (up to 520 px wide) or sideways (up to 480 px tall)
+      if ((innerWidth > 520 && innerHeight > 480) || crowd.getBoundingClientRect().height === 0) return;
+      hudEl.classList.add('strip');
+      const room = innerWidth - 16, W = () => strip.map((e) => e.getBoundingClientRect().width);
+      let w = W();
+      const sum = (n = 3) => w.slice(0, n).reduce((a, x) => a + x, 0);
+      if (sum() > room) { hudEl.classList.add('chipsTight'); w = W(); }
+      if (sum() > room) { hudEl.classList.add('tvShort'); w = W(); }
+      const one = sum() <= room;                       // all three in one row, or the clock under the two chips
+      const nb = needs.getBoundingClientRect(), top0 = Math.round(Math.max(nb.height ? nb.bottom : 0, $('car').getBoundingClientRect().bottom) + 6);
+      const row = (els: HTMLElement[], ws: number[], top: number) => {
+        let total = ws.reduce((a, x) => a + x, 0);
+        if (total > room) { const last = els[els.length - 1], cut = ws[ws.length - 1] - (total - room); last.style.maxWidth = `${Math.max(60, Math.floor(cut))}px`; ws[ws.length - 1] = Math.max(60, Math.floor(cut)); total = ws.reduce((a, x) => a + x, 0); }
+        // (each part's left edge is its divider, so the parts sit edge to edge at their measured widths, unrounded)
+        let x = (innerWidth - total) / 2;
+        els.forEach((e, i) => { e.style.left = `${x.toFixed(2)}px`; e.style.top = `${top}px`; e.classList.toggle('seg0', i === 0); e.classList.toggle('segN', i === els.length - 1); x += ws[i]; });
+      };
+      if (one) row(strip, w, top0);
+      else { row([crowd, tv], [w[0], w[1]], top0); row([placeEl], [w[2]], top0 + 32 + 4); }
     };
     const mark = () => {
       if (!placing) { placing = true; place(); placing = false; }
-      const a = tc.getBoundingClientRect(), b = tv.getBoundingClientRect(); if (a.height > 0) hudEl.style.setProperty('--tcb', `${Math.round(Math.max(a.bottom, b.height > 0 ? b.bottom : 0))}px`);
+      let bottom = tc.getBoundingClientRect().bottom;
+      for (const e of strip) { const r = e.getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
+      this.topBottom = Math.round(bottom);
+      if (tc.getBoundingClientRect().height > 0) hudEl.style.setProperty('--tcb', `${this.topBottom}px`);
     };
     this.placeChips = mark;
     // the map credit: in full for the first 12 s of play, then one line naming the map data; a tap (or Enter) shows
@@ -108,8 +125,18 @@ export class BarHud {
     credit.addEventListener('click', () => { const on = !credit.classList.contains('brief'); brief(on); if (!on) later(); });
     credit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); credit.click(); } });
     later();
-    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(mark); ro.observe(tc); ro.observe(tv); }
-    addEventListener('resize', mark);
+    // Laid out again when a chip's text changes, when a need's word shows or goes (the strip sits under the needs),
+    // when the HUD first shows and on a resize; once a frame at most. (Not a ResizeObserver: laying the strip out
+    // changes the very sizes it would watch, and the browser reports that loop as a page error.)
+    let queued = false;
+    const relayout = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; mark(); }); };
+    if (typeof MutationObserver !== 'undefined') {
+      const mo = new MutationObserver(relayout);
+      for (const e of strip) mo.observe(e, { childList: true, characterData: true, subtree: true });
+      mo.observe(needs, { attributes: true, attributeFilter: ['class'] });
+      mo.observe(hudEl, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    addEventListener('resize', relayout);
     this.needsEl.addEventListener('click', () => this.onNeeds());
     $('tvchip').addEventListener('click', () => this.onGuide());
     $('cheer').addEventListener('click', () => this.onCheer());
@@ -200,7 +227,11 @@ export class BarHud {
   setTv(text: string) {
     if (text === this.lastTv) return; this.lastTv = text;
     const el = $('tvText'), pre = 'On now: ';
-    if (text.startsWith(pre)) { const s = document.createElement('span'); s.className = 'pre'; s.textContent = pre; el.replaceChildren(s, text.slice(pre.length)); } else el.textContent = text;
+    const suf = ' · simulated', parts: (Node | string)[] = [];
+    let body = text;
+    if (body.startsWith(pre)) { const s = document.createElement('span'); s.className = 'pre'; s.textContent = pre; parts.push(s); body = body.slice(pre.length); }
+    if (body.endsWith(suf)) { const s = document.createElement('span'); s.className = 'suf'; s.textContent = suf; parts.push(body.slice(0, -suf.length), s); } else parts.push(body);
+    el.replaceChildren(...parts);
   }
   /** lay out the crowd and screens chips again (a change of text size; resizes are watched) */
   placeChips: () => void = () => {};
@@ -214,7 +245,7 @@ export class BarHud {
   radial(x: number, y: number, title: string, items: RadialItem[], info = false) {
     const el = $('radial'), portrait = innerHeight > innerWidth, n = items.length;
     const strip = $('needs').getBoundingClientRect(), credit = $('credit').getBoundingClientRect();
-    const top = (strip.height ? strip.bottom : 0) + 6, bottom = credit.height ? Math.min(innerHeight, credit.top) - 6 : innerHeight - 8, HALF = 34;
+    const top = Math.max(strip.height ? strip.bottom : 0, this.topBottom) + 6, bottom = credit.height ? Math.min(innerHeight, credit.top) - 6 : innerHeight - 8, HALF = 34;
     // the ring's radius: the usual, or less on a screen too short for it between the strip and the credit
     const R = Math.max(56, Math.min(portrait ? 80 : 92, (bottom - top) / 2 - HALF));
     const cx = Math.max(R + 60, Math.min(innerWidth - R - 60, x)), cy = Math.max(top + R + HALF, Math.min(bottom - R - HALF, y));

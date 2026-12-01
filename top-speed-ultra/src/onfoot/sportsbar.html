@@ -204,21 +204,45 @@
   @keyframes spark { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.7); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   body.rm * { transition: none !important; animation: none !important; }
+  /* The strip (hud.ts sets #hud.strip on a phone-size screen, upright or sideways): the crowd chip, the screens chip
+     and the clock as three joined parts of one slim bar, laid out by hud.ts; the bar's name and hours left out. */
+  #hud.strip #place b, #hud.strip #place .sep, #hud.strip #place .hrs { display: none; }
+  #hud.strip #crowd, #hud.strip #tvchip, #hud.strip #place { position: fixed; left: 0; top: 0; transform: none; margin: 0; height: 32px; min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 0; border: 1px solid var(--line); border-right-width: 0; background: rgba(24, 22, 46, 0.86); font-size: calc(12px * var(--ts)); font-weight: 700; white-space: nowrap; max-width: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #hud.strip .seg0 { border-radius: 16px 0 0 16px !important; }
+  #hud.strip .segN { border-right-width: 1px !important; border-radius: 0 16px 16px 0 !important; }
+  #hud.strip .seg0.segN { border-radius: 16px !important; }
+  #hud.strip #place { font-weight: 600; color: #e9e7df; }
+  #hud.strip #tvchip { overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 30px; }
+  #hud.chipsTight #crowd, #hud.chipsTight #tvchip, #hud.chipsTight #place { font-size: calc(11px * var(--ts)); padding: 0 8px; }
+  #hud.chipsTight #crowd .dot { margin-right: 5px; }
+  #hud.tvShort #tvchip .suf, #hud.tvShort #tvchip .pre { display: none; }
+  /* a phone held sideways (a short screen): the needs stay centred on the buttons' row, the strip under them */
+  @media (min-width: 521px) and (max-height: 480px) {
+    #tc { left: 0; right: 0; transform: none; max-width: none; pointer-events: none; }
+    #tc > * { pointer-events: auto; }
+  }
   @media (max-width: 520px) {
-    #tc { top: calc(62px + var(--safe-t)); max-width: calc(100% - 20px); }
-    #tvchip { position: fixed; left: 50%; transform: translateX(-50%); top: calc(198px + var(--safe-t)); max-width: calc(100% - 24px); }
-    /* S4's second repair (the art review: four stacked rows of pills on a phone): the crowd and the screens chips a
-       touch smaller, the screens chip without its "On now:", side by side in one row when they fit (hud.ts places
-       them; with Large text they stack) */
-    #crowd, #tvchip { font-size: calc(12px * var(--ts)); padding: 0 10px; min-height: 32px; }
+    /* The top of a phone in two rows, not four (owner, 2026-11-30: "four rows of labels ... make it less cluttered").
+       Row one: Car, the needs between the buttons, the view and pause. Row two: one slim strip of three joined
+       parts, the "Simulated crowd" chip, what's on the screens and the clock (hud.ts lays it out and joins them).
+       The bar's name and its hours leave the phone's top (the name is on the board and the front; a closed bar
+       still says so in the crowd chip). */
+    #car, #viewBtn, #menu { width: 44px; padding: 0; border-radius: 14px; justify-content: center; }
+    #car, #viewBtn { flex-direction: column; gap: 1px; font-size: calc(9px * var(--ts)); letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
+    #car svg, #viewBtn svg { width: 19px; height: 19px; }
+    #queue { margin-top: 44px; }
+    #tc { top: calc(10px + var(--safe-t)); left: calc(62px + var(--safe-l)); right: calc(114px + var(--safe-r)); transform: none; max-width: none; }
+    #needs { min-height: 44px; padding: 4px 6px; gap: 4px; }
+    #needs .ring, #needs .ring svg { width: 26px; height: 26px; }
+    #needs .ring .ico { inset: 6.5px; width: 13px; height: 13px; }
+    #needs .ring b { top: 27px; }
+    #mood { padding-left: 4px; margin-left: 0; }
+    #mood span { display: none; }
     #tvchip .pre { display: none; }
-    #hud.chipsTight #crowd, #hud.chipsTight #tvchip { font-size: calc(11px * var(--ts)); padding: 0 8px; }
-    #hud.chipsTight #crowd .dot { margin-right: 5px; }
     #radial button { min-height: 48px; min-width: 48px; font-size: calc(13px * var(--ts)); padding: 4px 10px; }
     #status2 { top: auto; bottom: calc(96px + var(--safe-b)); }
-    #caption { top: calc(240px + var(--safe-t)); bottom: auto; max-width: calc(100% - 24px); }
+    #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
     .needrow { grid-template-columns: 22px 62px 1fr 90px 30px; font-size: calc(13px * var(--ts)); }
-    #place { font-size: calc(12px * var(--ts)); }
   }
   /* a narrow landscape screen (640 to 760 wide): the pill drops the bar's name (it's on the facade and the loading
      screen) so the clock and the hours fit between the buttons */
@@ -246,7 +270,7 @@
   <div id="tl"><button id="car" class="pill" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>Car</button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
   <div id="tc">
     <button id="needs" class="panel" aria-haspopup="dialog" aria-label="Your needs and mood (Tab)"></button>
-    <div id="place" class="panel"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="clock">—</span> · <span id="hours">—</span></div>
+    <div id="place" class="panel"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="clock">—</span><span class="hrs"> · <span id="hours">—</span></span></div>
     <button id="crowd" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span id="crowdText">Simulated crowd</span></button>
   </div>
   <div id="tr"><div id="trRow">
