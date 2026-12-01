@@ -131,7 +131,7 @@ async function main() {
   const dimEnvGround = () => { if (!envGround) return; (envGround.material as THREE.MeshBasicMaterial).color.setHex(envGroundHex).multiplyScalar(0.03 + 0.97 * env.daylight ** 1.5); envInternals.envDirty = true; envInternals.envT = 0; };
 
   // ------------------------------------------------------------------------------------------ build the world
-  const steps: [string, number][] = [['Reading the map', 0.06], ['Painting the textures', 0.12], ['Laying out Claudina Way and the I-5', 0.3], ['Building Stoppage Time', 0.5], ['Striping the lot', 0.58], ['Baking the lights', 0.68], ['Mapping where you can walk', 0.78], ['Your driver', 0.86], ["Building your driver's close-up", 0.92], ['Parking cars', 0.96]];
+  const steps: [string, number][] = [['Reading the map', 0.06], ['Painting the textures', 0.12], ['Laying out Claudina Way and the I-5', 0.3], ["Building Vega & Vinnie's", 0.5], ['Striping the lot', 0.58], ['Baking the lights', 0.68], ['Mapping where you can walk', 0.78], ['Your driver', 0.86], ["Building your driver's close-up", 0.92], ['Parking cars', 0.96]];
   let si = 0; const stage = async (skipTo?: number) => { if (skipTo !== undefined) si = skipTo; loading(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
   const t0 = performance.now();
   await stage();
@@ -293,10 +293,10 @@ async function main() {
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toL(startAt[0], startAt[1]); player.place(lx, lz); }
   else player.place(lot.spawn.x, lot.spawn.z);
-  // looking toward the unit's north-east corner, where the walk to the door turns
-  const ne = L(6.4, 16.5);
+  // looking toward the front door and the sign over it (owner, 2026-12-01: getting out faced a blank corner of the building)
+  const ne = L(...fd(0, FRONT.len / 2)), neD = Math.max(4, Math.hypot(ne[0] - player.x, ne[1] - player.z));
   player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : Math.atan2(ne[0] - player.x, ne[1] - player.z);
-  player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : 0.02;
+  player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : Math.min(0.3, Math.atan2(4.7 - 1.6, neD));
   player.heading = player.yaw;
   let view: BarView = (['first', 'third', 'overhead'].includes(q.get('view') ?? '') ? q.get('view') : 'first') as BarView;
   player.view = view === 'overhead' ? 'first' : view;

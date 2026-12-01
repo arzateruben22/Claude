@@ -55,7 +55,7 @@ export function bladeTex() {
     g.fillStyle = PALETTE.violet; g.fillRect(0, 0, 256, 512);
     rr(g, 16, 16, 224, 480, 28); g.fillStyle = '#121026'; g.fill(); g.lineWidth = 6; g.strokeStyle = PALETTE.lime; g.stroke();
     g.fillStyle = PALETTE.chalk; g.font = `900 30px ${WIDE}`; g.textAlign = 'center';
-    g.save(); g.translate(128, 108); g.scale(1.2, 1); g.fillText('STOPPAGE', 0, 0); g.fillText('TIME', 0, 38); g.restore();
+    g.save(); g.translate(128, 108); g.scale(1.2, 1); g.fillText('VEGA &', 0, 0); g.fillText("VINNIE'S", 0, 38); g.restore();
     if (closed) {
       g.fillStyle = PALETTE.chalk; g.font = `700 30px ${SANS}`;
       g.fillText('Closed', 128, 280); g.font = `600 24px ${SANS}`; g.fillText(closed, 128, 322);

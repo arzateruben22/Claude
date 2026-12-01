@@ -27,7 +27,7 @@ const CITIES: [string, number, number][] = [
 // our own places (fictional), at their real spots
 const PLACES = [
   { id: 'lot57', name: 'Lot 57', blurb: 'Our own taproom and yard on Orangewood Avenue, Anaheim. Drive there and get out.', x: -5121, z: -8345 },
-  { id: 'stoppage', name: 'Stoppage Time', blurb: 'Our own sports bar on South Claudina Way, Anaheim. Drive there and get out.', x: -6622, z: -9343 },
+  { id: 'stoppage', name: "Vega & Vinnie's", blurb: 'Our own sports bar on South Claudina Way, Anaheim. Drive there and get out.', x: -6622, z: -9343 },
 ];
 
 type Tab = 'freeways' | 'places';

@@ -77,7 +77,7 @@ export const PASSPORT: PassportVenue[] = [
   { id: 'lot57', name: 'Lot 57', note: 'Taproom and yard', badge: 'Lot 57 Regular',
     spots: [{ id: 'shed', label: 'The Shed' }, { id: 'yard', label: 'The yard' }, { id: 'lawn', label: 'The lawn' }, { id: 'trucks', label: 'Food-truck bay' }, { id: 'lot', label: 'The lot' }],
     legend: { name: 'Lot 57 Amber', hex: 0xd98a1c } },
-  { id: 'stoppage', name: "Vega & Vinnie's", note: 'The Stoppage Time sports bar', badge: "Vega & Vinnie's Regular",
+  { id: 'stoppage', name: "Vega & Vinnie's", note: 'The sports bar on Claudina Way', badge: "Vega & Vinnie's Regular",
     spots: [{ id: 'bar', label: 'The bar' }, { id: 'patio', label: 'The patio' }, { id: 'games', label: 'Pool and darts' }, { id: 'booths', label: 'The booths' }, { id: 'front', label: 'The front walk' }, { id: 'lot', label: 'The lot' }],
     legend: { name: 'Vega Night', hex: 0x1f2f7a } },
 ];

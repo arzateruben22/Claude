@@ -34,7 +34,7 @@ const pick = (link: { exits: RawExit[] }, ramps: number) => link.exits.find((e) 
 export const VENUES: Venue[] = [
   { id: 'lot57', name: 'Lot 57', exits: [exitOf(pick(lotLink, 1142)), exitOf(pick(lotLink, 1264)), exitOf(pick(lotLink, 562))] },
   // (the I-5 South exit's route runs a few metres of Manchester Avenue, then east on Katella: the street it's named for)
-  { id: 'stoppage', name: 'Stoppage Time', exits: [exitOf(pick(barLink, 124)), exitOf(pick(barLink, 791), 'Katella Ave')] },
+  { id: 'stoppage', name: "Vega & Vinnie's", exits: [exitOf(pick(barLink, 124)), exitOf(pick(barLink, 791), 'Katella Ave')] },
 ];
 export const venueByName = (name: string | null) => VENUES.find((v) => v.name === name) ?? null;
 

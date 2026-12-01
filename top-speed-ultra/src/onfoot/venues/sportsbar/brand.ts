@@ -1,7 +1,7 @@
 // Our own sports bar's name and look (PROJECT_OC_SPORTS_BAR.md, "The venue: Stoppage Time"). The name is this one
 // constant, so it can be swapped; every sign, menu, card, toast and line reads it from here. The venue's id in code and
 // data is the neutral 'sportsbar'.
-export const BAR_NAME = 'Stoppage Time';
+export const BAR_NAME = "Vega & Vinnie's";
 export const BAR_TAGLINE = 'Sports Bar · Patio · Games';
 
 /** the palette (ours; none of Lot 57's teal, cream, signal red or patina green, and no gold-and-black) */

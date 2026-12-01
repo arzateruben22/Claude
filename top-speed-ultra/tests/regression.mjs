@@ -4874,7 +4874,7 @@ await group('phone', async (use) => {
   // handling, on for Arcade, Sport and a Custom value under the Simulation point, off at Simulation; the seat display follows
   await check('new HUD top bar: Pause, VIEW (a tap changes the camera) and Auto-drive, the quick menu has Camera and Go to; no ABS | TCS bar or switch: Physics.abs always on, Physics.tc follows the handling (off at Simulation), the display follows', async () => {
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
-    await game(page, () => { const g = window.__game; g.setPaused(false); g.navigateTo('Stoppage Time'); });
+    await game(page, () => { const g = window.__game; g.setPaused(false); g.navigateTo("Vega & Vinnie's"); });
     await page.waitForFunction(() => document.querySelector('.tbar .tbtn.auto'), null, { timeout: 60000, polling: 250 });
     const bar = await game(page, newHudTopBarInPage);
     expect(bar.visible.join() === 'Pause,View,Auto-drive' && bar.hidden.includes('Go to'), `the top bar: ${JSON.stringify(bar)}`);
@@ -5472,8 +5472,8 @@ await group('phone', async (use) => {
       await page.waitForFunction(`${shown('tcs')} === (window.__game.phys.tc ? 'on' : 'off') && ${shown('abs')} === (window.__game.phys.abs ? 'on' : 'off')`, null, { timeout: FRAMES_MS, polling: 250 });
       const assists = await game(page, `${shown('tcs')} + '/' + ${shown('abs')}`);
       // Go To Stoppage Time: the next turn's arrow and distance and the destination, the HUD's own
-      expect(await game(page, () => window.__game.navigateTo('Stoppage Time')), `${car}: Go To Stoppage Time refused`);
-      await page.waitForFunction(`(() => { const h = window.__lastHud; return h && h.dest === 'Stoppage Time' && ${shown('dest')} === h.dest && ${shown('turn')} === h.turn && ${shown('next')} === ${fmtMi}(h.nextDist / 1609.344); })()`, null, { timeout: FRAMES_MS, polling: 250 });
+      expect(await game(page, () => window.__game.navigateTo("Vega & Vinnie's")), `${car}: Go To Stoppage Time refused`);
+      await page.waitForFunction(`(() => { const h = window.__lastHud; return h && h.dest === "Vega & Vinnie's" && ${shown('dest')} === h.dest && ${shown('turn')} === h.turn && ${shown('next')} === ${fmtMi}(h.nextDist / 1609.344); })()`, null, { timeout: FRAMES_MS, polling: 250 });
       const nav = await game(page, `({ turn: ${shown('turn')}, next: ${shown('next')}, dest: ${shown('dest')}, hudTurn: window.__lastHud.turn, hudNext: window.__lastHud.nextDist })`);
       expect(nav.turn === 'left' || nav.turn === 'right' || nav.turn === 'ahead', `${car}: the next turn "${nav.turn}"`);
       // paused, nothing changes: no display draws again
@@ -6094,9 +6094,9 @@ await group('nav-hud', async (use) => {
     await game(p, () => { [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Drive').click(); });
     await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
     await game(p, () => { const g = window.__game, m = g.findMain('CA-22 East'); g.placeCar(m, m.len * 0.35, 1, 60); g.setCam('chase'); });
-    await game(p, goToPlace, 'Stoppage Time');
+    await game(p, goToPlace, "Vega & Vinnie's");
     await p.waitForFunction(() => { const e = document.querySelector('.hud-dest'), t = document.querySelector('.hud-thrustbtn');
-      return e && !e.hidden && /Stoppage Time/.test(e.textContent) && t && !t.hidden && !document.querySelector('.app.hud-min'); }, null, { timeout: 900000, polling: 500 });
+      return e && !e.hidden && /Vega & Vinnie's/.test(e.textContent) && t && !t.hidden && !document.querySelector('.app.hud-min'); }, null, { timeout: 900000, polling: 500 });
   };
   await check('destination set in the OC Hypercar on a phone (DPR 3, touch): no HUD boxes overlap, all inside the viewport and its safe areas, at 390 × 844 and 844 × 390', async () => {
     const out = [];
@@ -7082,16 +7082,16 @@ async function backState(page, f0) {
 await group('venues', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
   await drive(page, 'Free Drive');
-  await check('venues: Lot 57 and Stoppage Time are places in the Go to sheet', async () => {
+  await check('venues: Lot 57 and Vega & Vinnie\'s are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();
     const places = await page.locator('.grid.places .gcell b').allTextContents();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    expect(places.join() === 'Lot 57,Stoppage Time', places.join());
+    expect(places.join() === "Lot 57,Vega & Vinnie's", places.join());
     return places.join(', ');
   });
   const trips = [];
-  for (const [venue, rampId] of [['Lot 57', 1142], ['Stoppage Time', 124]]) {
-    const tag = venue === 'Lot 57' ? 'Lot 57' : 'Stoppage Time';
+  for (const [venue, rampId] of [['Lot 57', 1142], ["Vega & Vinnie's", 124]]) {
+    const tag = venue === 'Lot 57' ? 'Lot 57' : "Vega & Vinnie's";
     let arrived = null;
     await check(`venues: ${tag}: navigateTo routes to its exit ramp, Auto-drive takes it there and the fade parks you`, async () => {
       const r = await autoDriveTo(page, venue);
@@ -8302,7 +8302,7 @@ await group('cast-venues', async (use) => {
   const { page } = await use({ size: [1280, 720], settings: { time: 'sunset', character: 'marcus-bell' } });
   await drive(page, 'Free Drive');
   const base = new Set((await game(page, () => window.__castInfo())).cast.filter((c) => c.unlock === 'base').map((c) => c.id));
-  for (const [venue, tag] of [['Lot 57', 'lot57'], ['Stoppage Time', 'stoppage']]) {
+  for (const [venue, tag] of [['Lot 57', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
     await check(`cast venues: ${venue}: the avatar is the chosen character; everyone there is one of the six base looks`, async () => {
       const r = await autoDriveTo(page, venue);
       expect(r.venue?.phase === 'parked', JSON.stringify(r).slice(0, 200));
@@ -8483,7 +8483,7 @@ for (const who of ['chad', 'chadaline']) await group('cast-pack-venues', async (
   await drive(page, 'Free Drive');
   const info = await game(page, () => window.__castInfo());
   const base = new Set(info.cast.map((c) => c.id)), me = info.packIds.find((c) => c.id === who);
-  for (const [venue, tag] of [['Lot 57', 'lot57'], ['Stoppage Time', 'stoppage']]) {
+  for (const [venue, tag] of [['Lot 57', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
     await check(`cast pack venues: ${venue} as ${who}: the avatar is the pack character; nobody in the crowd is one`, async () => {
       const r = await autoDriveTo(page, venue);
       expect(r.venue?.phase === 'parked', JSON.stringify(r).slice(0, 200));

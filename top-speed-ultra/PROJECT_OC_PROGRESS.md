@@ -10342,3 +10342,18 @@ and offline mode". Pursuit gets a single difficulty that ramps with time (no Eas
   - Playwright at about 200 mph with traffic cleared: cops held 37–67 m behind, both visible in the rear view.
   - Toasts: 11 px, slightly see-through, two at most, 1.4 s. On a phone held upright they sit left-aligned under the speed box (measured x 12–203 px, clear of the HEAT box).
 - Tests: `--only=survival` 8/8 pass.
+
+## 2026-12-01 — Vega & Vinnie's (the sports bar), started; paused for a new chat (branch claude/pursuit-one)
+
+Owner: "Work on Vega and Vinnies". A phone tour (390x844, Free Drive → Go to → Get out → walk in) found:
+1. **Name mismatch** (fixed, not yet published): the bar called itself "Stoppage Time" while the membership said
+   "Vega & Vinnie's". Renamed for players: `BAR_NAME` (brand.ts), `sportsbar.html` (title, HUD, notes), the badge in
+   tex.ts ("VEGA &" / "VINNIE'S"), venues.ts, WorldMap, App's VENUE_LIST, CastPicker, the loading step. Tests'
+   `'Stoppage Time'` → `"Vega & Vinnie's"` (regression.mjs, venues-shoot.mjs). Internal ids stay `stoppage`/`sportsbar`.
+   Checked in Playwright: HUD reads "VEGA & VINNIE'S" outside and inside; Go to routes by the new name; 0 page errors.
+   The `venues` and sports bar test groups have **not** been rerun.
+2. **Getting out faces a blank dark box** (NOT fixed): the start yaw in sportsbar/main.ts (~line 296) now aims at the
+   wordmark (`fd(0, FRONT.len / 2)`), but in the game mount the yaw still comes out about -0.046, so something else
+   sets it. Next: find what overrides yaw in the embed path (mount() ~line 1289, `yourCar`/`skip` ~line 542).
+3. **Top of the screen is crowded** (not started): four rows of chips (needs, name/clock, simulated crowd, DNP match).
+Screens: session scratchpad vv/, vv2/, vv3/ (not kept in the repo).
