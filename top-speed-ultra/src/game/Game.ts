@@ -92,7 +92,13 @@ const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts count
 // (the owner, 2026-12-01: "one difficulty mode that's temple run style": the menu offers one Pursuit, Medium's rules,
 // starting calm at Heat 1 and climbing every 30 s; Easy and Extreme stay in the engine for old saves and the suite)
 const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 };
-const HEAT_STEP = 30, BUST_M = 15, BUST_MPH = 30, BUST_S = 3;
+// (owner, 2026-12-01, from the seat in Pursuit: "make it where the cop catches up to you too and you cant go to slow or
+// you get caught". The Busted rule is the pace: once a unit has caught up (within BUST_M on your road), driving under
+// the heat's pace fills the Busted meter, twice as fast at a crawl, and BUST_S of it ends the run; it drains when you
+// are back over the pace or clear of the unit. Before, it took being under 30 mph with a unit within 15 m, which
+// hardly ever happened. The first BUST_GRACE seconds of a run are free: the run starts from a standstill.)
+const HEAT_STEP = 30, BUST_M = 25, BUST_S = 3, BUST_GRACE = 8;
+export const PACE_MPH = [0, 60, 60, 70, 80, 90];   // the speed to hold at each heat (index: the heat)
 const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
@@ -132,7 +138,7 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; time: number } | null;
+  pursuit: { heat: number; cops: number; near: number; bust: number; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -320,9 +326,9 @@ export class Game {
   // Pursuit (owner, 2026-11-29: "chased by the cops until you crash", in place of the timed runs): the difficulty picks
   // the starting heat; the heat rises every HEAT_STEP s of the run; each heat sends one more patrol car, faster and
   // quicker to ram; a real crash ends it (Speed Survival's rule, Easy forgiving two), and so does being Busted (under
-  // BUST_MPH with a cop within BUST_M for BUST_S)
+  // the heat's pace, PACE_MPH, with a cop within BUST_M for BUST_S)
   // tail: metres back to the nearest patrol car behind you on your road within 150 m (-1: none), which opens the rear view
-  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1 };
+  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0 };
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
   rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
   private get density(): Density { return this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
@@ -723,7 +729,7 @@ export class Game {
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     this.traffic.fill(this.view());
-    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1 };
+    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0 };
     this.copTune();
     this.progress.runStart();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
@@ -2431,7 +2437,14 @@ export class Game {
     let tail = 1e9;
     for (const c of cops) if (c.path === view.path && c.s < view.s && Math.abs(c.y - (view.y - view.altitude)) < 3) tail = Math.min(tail, view.s - c.s);
     P.tail = tail <= 150 ? tail : -1;
-    if (near < BUST_M && Math.abs(p.vx) < BUST_MPH / MPH) P.bust += dt; else P.bust = Math.max(0, P.bust - dt * 2);
+    // the pace: under it with a unit on you, the Busted meter fills (from just under the pace in BUST_S, at a standstill
+    // in half that); over it, or clear of the unit, it drains
+    const pace = PACE_MPH[P.heat] / MPH, v = Math.abs(p.vx), slow = near < BUST_M && v < pace && P.t > BUST_GRACE;
+    P.warnT -= dt;
+    if (slow) {
+      if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(`Too slow: a unit is on you. Over ${PACE_MPH[P.heat]} mph or you're busted`, 'bad'); }
+      P.bust += dt * (1 + (pace - v) / pace);
+    } else P.bust = Math.max(0, P.bust - dt * 1.5);
     if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
     this.score += dt * 8 * P.heat;
   }
@@ -3093,7 +3106,7 @@ export class Game {
       hop: this.hopState(),
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
-      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, time: this.pur.t } : null,
+      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, time: this.pur.t, pace: PACE_MPH[this.pur.heat] } : null,
     };
     this.ev.hud(h);
     // the car's own cluster shows the same facts (cockpit.ts / car-dash.ts): one object, filled in place

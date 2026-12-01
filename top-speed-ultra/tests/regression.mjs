@@ -1396,18 +1396,54 @@ await group('pursuit', async (use) => {
     expect(r.off.tail < 0 && r.off.draws === 0, `the rear view drew with no unit behind: ${JSON.stringify(r)}`);
     return `unit ${r.on.tail} m back: ${r.on.draws} frames drawn; none behind: ${r.off.draws}`;
   });
-  await check('Pursuit: stopping with a unit on you gets you busted in 3 s (the end card says so)', async () => {
+  await check('Pursuit: the pace: over it with a unit on your bumper the Busted meter stays empty; under it the meter fills and ends the run in about 3 s; the first 8 s of a run are free; the HUD names the speed', async () => {
+    // (owner, 2026-12-01: "make it where the cop catches up to you too and you cant go to slow or you get caught")
+    const r = await game(page, async () => {
+      const g = window.__game, out = {};
+      if (g.over) await g.start('survival', g.settings.start, 'medium');
+      g.setPaused(true);
+      const m = g.findMain('I-405 North');
+      const set = (v, t) => { g.placeCar(m, m.len * 0.3, 1, v); g.apLane = 1; g.traffic.clear(); Object.assign(g.pur, { t, heat: 1, bust: 0, spawnT: 99, warnT: 0 }); return g.traffic.spawnCop(g.view(), 15); };
+      let seen = null; const o = g.ev.hud; g.ev.hud = (h) => { seen = h; o(h); };
+      // over the pace (67 mph at Heat 1's 60): a unit on the bumper and nothing fills
+      out.fastOk = set(30, 20); g.fastForward(5, {}, 30);
+      out.fast = { mph: g.phys.vx * 2.236936, near: g.pur.near, bust: g.pur.bust, over: g.over };
+      // under it (49 mph): the meter fills; 2 s is not yet busted, 2 more is
+      out.slowOk = set(22, 20); g.fastForward(2, {}, 22); g.sendHud();
+      out.slow = { mph: g.phys.vx * 2.236936, near: g.pur.near, bust: g.pur.bust, over: g.over, hud: seen?.pursuit ? { bust: seen.pursuit.bust, pace: seen.pursuit.pace } : null };
+      // back over the pace: it drains
+      const b0 = g.pur.bust; g.placeCar(m, g.view().s, 1, 32); g.fastForward(1, {}, 32); out.drain = { from: b0, to: g.pur.bust, over: g.over };
+      // the start of a run is free: the same slow car and unit in the first 8 s
+      out.graceOk = set(22, 0); g.fastForward(5, {}, 22); out.grace = { bust: g.pur.bust, over: g.over, t: g.pur.t };
+      // and held under the pace it ends the run
+      out.endOk = set(22, 20); g.fastForward(5, {}, 22); out.end = { bust: g.pur.bust, over: g.over };
+      g.ev.hud = o;
+      return out;
+    });
+    expect(r.fastOk && r.fast.mph > 62 && r.fast.near >= 0 && r.fast.near < 25 && r.fast.bust === 0 && !r.fast.over, `over the pace: ${JSON.stringify(r.fast)}`);
+    expect(r.slowOk && r.slow.mph < 58 && r.slow.bust > 1.5 && r.slow.bust < 3 && !r.slow.over && r.slow.hud?.pace === 60 && r.slow.hud.bust > 0.5, `under the pace for 2 s: ${JSON.stringify(r.slow)}`);
+    expect(r.drain.to < r.drain.from - 1 && !r.drain.over, `back over the pace: ${JSON.stringify(r.drain)}`);
+    expect(r.graceOk && r.grace.bust === 0 && !r.grace.over && r.grace.t < 8, `the first seconds: ${JSON.stringify(r.grace)}`);
+    expect(r.endOk && r.end.over && r.end.bust >= 3, `held under the pace: ${JSON.stringify(r.end)}`);
+    await page.waitForSelector('.result h2', { timeout: 30000 });
+    const why = await page.locator('.result h2').textContent();
+    expect(/Busted/.test(why), `the end card says "${why}"`);
+    return `at ${Math.round(r.fast.mph)} mph with a unit ${Math.round(r.fast.near)} m back: meter 0; at ${Math.round(r.slow.mph)} mph: ${r.slow.bust.toFixed(2)} of 3 after 2 s (HUD: pace ${r.slow.hud.pace} mph), draining to ${r.drain.to.toFixed(2)} a second after speeding up; nothing in a run's first 8 s; held slow: "${why}"`;
+  });
+  await check('Pursuit: stopping with a unit on you gets you busted, twice as fast as just under the pace (the end card says so)', async () => {
     const r = await game(page, async () => {
       const g = window.__game;
       if (g.over) await g.start('survival', g.settings.start, 'medium');
       g.setPaused(true);
       const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.3, 1, 0);
-      g.traffic.clear(); Object.assign(g.pur, { t: 0, heat: 2, bust: 0, spawnT: 99 });
+      g.traffic.clear(); Object.assign(g.pur, { t: 20, heat: 2, bust: 0, spawnT: 99 });   // (t: past the start's free seconds)
       const ok = g.traffic.spawnCop(g.view(), 18);
-      g.fastForward(8, { throttle: 0, brake: 0 });          // (holding BRAKE when stopped is reverse, the automatic's way)
-      return { ok, over: g.over, bust: g.pur.bust, near: g.pur.near };
+      g.fastForward(1, { throttle: 0, brake: 0 });          // (holding BRAKE when stopped is reverse, the automatic's way)
+      const b1 = g.pur.bust, over1 = g.over;
+      g.fastForward(3, { throttle: 0, brake: 0 });
+      return { ok, over: g.over, bust: g.pur.bust, near: g.pur.near, b1, over1 };
     });
-    expect(r.ok && r.over && r.bust >= 3, JSON.stringify(r));
+    expect(r.ok && r.over && r.bust >= 3 && !r.over1 && r.b1 > 1.6 && r.b1 <= 2.05, JSON.stringify(r));
     await page.waitForSelector('.result h2', { timeout: 30000 });
     const why = await page.locator('.result h2').textContent();
     expect(/Busted/.test(why), `the end card says "${why}"`);

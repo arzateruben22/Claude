@@ -109,7 +109,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   // the score meter (bests.ts): a difficulty run's Fastest Minute, the live 60 s average against your best, or in Free Drive the drift readout
   const bm = useRef<HTMLDivElement>(null), bmKey = useRef<HTMLElement>(null), bmVal = useRef<HTMLElement>(null), bmSub = useRef<HTMLElement>(null), bmBest = useRef<HTMLElement>(null), bmFill = useRef<HTMLElement>(null);
   // Pursuit: the heat's five pips, the Busted bar and the siren's wash at the screen's edges (a unit within 60 m)
-  const heat = useRef<HTMLDivElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
+  const heat = useRef<HTMLDivElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -165,6 +165,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
           put(heatT.current, 'heatT', `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`);
           attr(heat.current, 'data-bust', pu.bust > 0.05);
+          put(bustT.current, 'bustT', `Too slow · ${pu.pace}+`);
           const b = pu.bust.toFixed(2); if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
         }
       }
@@ -377,7 +378,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         </div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">
           <b>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
-          <span className="heat-bust"><small>Busted</small><i><s ref={bust as El} /></i></span>
+          <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>
