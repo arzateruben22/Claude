@@ -61,7 +61,7 @@ const TEST_BUILD = ownerTestBuild();
 const HERO: Record<Tile, { eyebrow: string; l1: string; l2: string; sub: string; chips: string[] }> = {
   free:    { eyebrow: 'Free Drive · offline', l1: 'Any interchange.', l2: 'Your own pace.', sub: 'All of Orange County\'s freeways with no clock. Chain slides for your Best drift.', chips: ['No clock', 'Drift tracked'] },
   easy:    { eyebrow: 'Pursuit · Easy', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 1 in light traffic, simulated. The first two crashes are forgiven; slow down near a unit and you\'re busted.', chips: ['Heat 1 start', '2 crashes forgiven'] },
-  medium:  { eyebrow: 'Pursuit', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'One run: it starts calm and the heat climbs every 30 s, more units, faster. A crash ends it, and so does getting boxed in and stopped.', chips: ['Heat climbs every 30 s', 'A crash ends it'] },
+  medium:  { eyebrow: 'Pursuit', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'One run: it starts calm and the heat climbs every 30 s, more units, faster. A crash ends it, and so does driving too slow once a unit has caught you.', chips: ['Heat climbs every 30 s', 'A crash ends it'] },
   extreme: { eyebrow: 'Pursuit · Extreme', l1: 'Every unit.', l2: 'No lifting.', sub: 'Starts at Heat 3 in heavy traffic, simulated: aggressive drivers, faster cars. A crash ends it.', chips: ['Heat 3 start', 'A crash ends it'] },
 };
 // the line under the hero: what the score is (Free Drive has no clock)

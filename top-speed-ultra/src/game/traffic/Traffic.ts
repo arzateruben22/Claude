@@ -267,10 +267,12 @@ export class Traffic {
         let v0 = c.stopT > 0 ? 0 : c.v0 * this.pace;
         if (c.cop) {
           // the chase: well over your speed while behind, your speed (a little over, ramming) once on your bumper
+          // (owner, 2026-12-01: "make it where the cop catches up to you": the last 40 m were closed at 1.2 m/s, half a
+          // minute of hanging back in the mirror; from 40 m to 12 m a unit now closes at 4 m/s or more)
           if (c.ramT !== undefined) c.ramT -= dt;
           if ((c.ram ?? 0) > 0) c.ram! -= dt;
           const T = this.cop, back = playerHere ? player.s - c.s : -1;
-          v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
+          v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 12 ? player.v + Math.max(4, T.close * 0.45) : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
         }
         const aMax = A * (c.cop ? 5 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only

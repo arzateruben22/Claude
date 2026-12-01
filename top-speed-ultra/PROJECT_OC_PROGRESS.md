@@ -11191,3 +11191,63 @@ chad car".
   Pursuit became one run; the check asked for "Pursuit · Medium" and its failure left the result card up, which failed
   the check after it); both fail the same way on the build from the start of this session. The first is updated.
 
+## 2026-12-01 ~2:40 PM PT: from the owner's try of the preview: the Scarlatta's hands out of the wheel; Pursuit's pace rule; the full suite stopped
+
+The owner drove the preview and sent a seat-view screenshot (`owner-refs/images/scarlatta-seat-2026-12-01/`): "fix
+the hand to not get mixed into the car like right there and also make it where the cop catches up to you too and you
+cant go to slow or you get caught".
+
+**The hands in the wheel (fixed).**
+- **Measured before**, in the game (`scarlattaRimDepth`, new in `src/preview/scarlatta-wheel.ts`: the rim's own
+  section read back for a point of the wheel's frame): 1,954 of the hands' skin vertices were more than 1 mm inside
+  the rim, the deepest 7.9 mm on the side away from the driver and 4.7 mm on the driver's side, the same at every
+  steering angle (the hands ride the wheel). The cause: the grip was 18 x 28 mm (half-section) and boxy where the
+  shared hands' hold measures about 15 mm across the wheel's plane and 21 to 24 mm toward and away from the driver,
+  and the thick shoulder reached down over the top of the fist.
+- **The change**: the rim's section tables (`DIM_A`, `DIM_B`, `DIM_N`) from the shoulder's lower end to the loop's
+  widest point: 14.2 x 21.5 mm and round where the hands hold it, the shoulder ending higher, thinner under the heel of
+  the hand. Fitted offline against 11,347 measured skin points before building.
+- **Measured after**: no skin vertex inside the rim at 0, +-0.6, +-1.6 and +-2.2 rad; the nearest skin is within 2 mm
+  of the leather (the hands hold it, they do not float). Seat-view screenshots before and after sent to the owner. A
+  check in the `scarlatta` group holds it there.
+- Not measured: the hands against the spokes, the pads and the paddles (the screenshots show none of them through
+  the hands).
+
+**Pursuit (changed as asked).**
+- **What it was**: a unit closed fast to 40 m and then crept the rest at 1.2 m/s, about half a minute; in the suite's
+  steady run at 76 mph the closest unit stayed 28 m back. Busted needed under 30 mph with a unit within 15 m for 3 s,
+  which hardly ever happens.
+- **Now**: from 40 m to 12 m a unit closes at 4 m/s or more (`Traffic.ts`); the same run has a unit 3 m off the
+  bumper at 17 s. The Busted rule is **the pace** (`Game.ts`, `PACE_MPH`): 60 mph at Heat 1 and 2, then 70, 80 and 90.
+  With a unit within 25 m, driving under the pace fills the meter and 3 s of it ends the run (1.5 s at a standstill);
+  over the pace, or clear of the unit, it drains. The first 8 s of a run are free, since it starts from a standstill.
+- **On screen**: the heat box's meter is labelled with the speed to hold ("Too slow · 60+"), on its own line on a
+  phone so the bar is not squeezed out; a warning line when it starts ("Too slow: a unit is on you. Over 60 mph or
+  you're busted"); the menu's Pursuit line now ends "and so does driving too slow once a unit has caught you".
+- **Watched second by second** at a steady 76 mph, Heat 2, with the autopilot (it does not dodge): the unit reaches
+  7 m by 10 s without touching (0 collisions), then two units box the car in, it slows to 8 mph and is busted at
+  19 s. A player has to pass the blocking unit to keep the pace. Whether that is too hard or too easy is the owner's
+  to feel; the numbers are in one place.
+- **Checks**: `--only=pursuit` 6/6 (over the pace the meter stays empty; under it 2.37 of 3 after 2 s; it drains;
+  nothing in the first 8 s; held slow ends "Busted"; a standstill fills twice as fast). `--only=pursuit,scarlatta,
+  modes,boot` on the newest build was started; its result is in the next entry.
+- **Seen and not fixed**: on a desktop window the rear-view strip, the heat strip and a warning line overlap one
+  another at the top centre (they did before this change too).
+
+**The full suite was stopped** at its eleventh group of 36 (160 passed, 12 failed), about 85 minutes in: the build it
+was testing had already been replaced by the owner's fixes above. Of the 12: one was this session's (the Unleashed
+row's car name, fixed); two are the out-of-date Pursuit result-card check and the check after it (both fail on the
+build from the start of this session; fixed in the test); nine are still to be run against that older build before
+anything is called new: the phone menu's START RUN check (it waits for an "Easy" tile), the sleeves from the seat (a
+known failure), the hypercar's cluster redraw, three Go To / destination checks (they wait for an old menu button),
+and the garage's Paint and Wheels tab checks. A full run on the final build is still owed before v41 goes to the
+live link.
+
+**The preview link** (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its second version with both changes.
+The live link is still v40.
+
+**Also asked** (owner, ~2:10 PM PT): "keep rednerign every car as well too and also give every a car a different name
+and as far as the chad car call it somehting similar that starts with an r". A cars pass is queued behind the freeway
+and NPC passes on `claude/freeway-gfx`. The names were asked back before changing any: what "a different name" covers
+and which R name.
+

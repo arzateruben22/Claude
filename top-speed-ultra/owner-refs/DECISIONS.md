@@ -84,6 +84,19 @@ limits or lighten the crowd and the HD patio? The owner:
 - "and keep rendering the npcs as well too": the people (the bar's guests and staff, the cast) are part of the
   graphics work.
 
+## From the v41 preview (2026-12-01 ~2:05 PM PT)
+With a screenshot of the Scarlatta's seat view in Pursuit
+(`images/scarlatta-seat-2026-12-01/preview-v41-seat-hands-in-the-wheel.png`): "fix the hand to not get mixed into the
+car like right there and also make it where the cop catches up to you too and you cant go to slow or you get caught".
+- The hands on the Scarlatta's wheel must not sink into the wheel, its grips or its paddles.
+- Pursuit: the patrol cars catch up to you, and driving too slow gets you caught (a way to lose besides the crash and
+  being boxed in and stopped).
+
+- A few minutes later: "keep rednerign every car as well too and also give every a car a different name and as far
+  as the chad car call it somehting similar that starts with an r". Every car is part of the graphics work; every car
+  gets a different name; the Chad car's name is to be something similar that starts with an R. (What "similar" is
+  similar to, and whether the Rossini family name goes from the other cars, was asked back before renaming anything.)
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
