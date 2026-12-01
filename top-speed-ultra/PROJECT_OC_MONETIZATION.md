@@ -28,15 +28,21 @@ owned it; its sku and grant were removed). The store shows, in this order (`cata
    `listed` field, so listed) shows first by the rule "a listed `pack` that is neither the Founders package nor the OC
    Hypercar goes first". On that branch it is `available: false` (its characters aren't made), so it would show as a
    coming-soon card.
-2. **The Founders package** (sku `founders-package`), coming soon: "The Founders Collection: five finishes with
-   matching brake calipers (Obsidian, Glacier, Afterglow, Evergreen, Solar Flare), the Founder '26 badge, the Founders
-   run-card frame and your name on the Founders roll." The finishes aren't built (grant `founders-collection`, status
-   build), so `available: false`: a coming-soon card with the reason and "No pre-orders.", no buy button, no test-mode
-   notice (there is nothing to pay), no pre-sale, no waitlist. **Open for the owner:** its price. The card shows $10,
-   the Founder Pack's price carried over; the owner has not set one. It carries the founder window (FOUNDER_UNTIL),
-   because the Founder Pack promised its badge, frame and roll are sold until December 31, 2026 and then never again:
-   if the finishes aren't in the game by then, it can't go on sale with them. The store check lets it grant the Founder
-   Pack's exclusives as that pack's successor (`SUCCEEDS` in `tools/store-check-catalog.mjs`), and no other sku.
+2. **The Founders package** (sku `founders-package`), on sale in test mode since 2026-11-30: the Founders Collection,
+   five finishes for every car, each with matching brake calipers (Obsidian satin black with burnt copper; Glacier
+   pearl white with ice blue; Afterglow midnight violet with champagne; Evergreen emerald metallic with brushed silver;
+   Solar Flare molten copper with gloss black), the Founder '26 badge, the Founders run-card frame and your name on
+   the Founders roll. The finishes are built (five `paint` entitlements with `series: founders-collection`, status
+   ready: the garage's Paint tab puts one on the car you drive, with its calipers), so `available: true`, a Buy
+   button and the test-mode notice under the price. Its card follows the owner's Founder Pack mockup
+   (`owner-refs/images/founder-pack-2026-11-30/`): the date line, the car you drive in Obsidian (the game's own render),
+   the five finishes as cards, the three perks as tiles. **Open for the owner:** its price. The card shows $10, the
+   Founder Pack's price carried over and the price on the owner's mockup; the owner has not otherwise set one, and
+   must confirm it before live mode is ever turned on. It carries the founder window (FOUNDER_UNTIL), because the
+   Founder Pack promised its badge, frame and roll are sold until December 31, 2026 and then never again. The store
+   check lets it grant the Founder Pack's exclusives as that pack's successor (`SUCCEEDS` in
+   `tools/store-check-catalog.mjs`), and no other sku; and it lets one pair of names through, the collection's
+   "Glacier" beside the hypercar's "Glacier Silver" (`NAMES_APART`: the owner named both).
 3. **The OC Hypercar Founder Edition**, $9.99, on sale in the founder window, as before.
 
 Everything else (the Founder Pack, both paint packs, the livery pack, the four wheel sets, the three driver styles, Fuel
@@ -922,8 +928,9 @@ findings with file and line, the fixes for severity 4–5, and the store's regre
 ## 12. Placeholders (TODO)
 
 - Every price in `catalog.json` is a proposal for the owner to approve.
-- **The Founders package's price (open, the owner's):** its coming-soon card shows $10, the Founder Pack's price
-  carried over (2026-11-17); the owner has not set one. Confirm or change it before it can ever go on sale.
+- **The Founders package's price (open, the owner's):** its card shows $10, the Founder Pack's price carried over
+  (2026-11-17) and the price on the owner's own mockup; the owner has not otherwise set one. It is on sale in test
+  mode only (nothing is charged). Confirm or change it before live mode is turned on.
 - The Founder window end, `FOUNDER_UNTIL` = `2026-12-31T23:59:59-08:00` in `src/store/founder.json`, shared by both
   founder offers (Day 74 on the 90-day calendar, about four weeks after the
   store can first open on Day 46): if Day 1 moves, decide before sales start whether the date or the window moves

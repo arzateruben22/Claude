@@ -56,6 +56,33 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   return M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}) });
 }
 
+/** a caliper colour other than the car's own, with its wheel nuts: painted like the factory ones (the same cached
+ *  materials carMaterials makes for that colour), or bare brushed metal */
+export interface CaliperLook { hex: number; metal: boolean }
+export function caliperMaterials(hex: number, metal = false): { caliper: THREE.Material; nut: THREE.Material } {
+  return {
+    nut: once('m.nut' + hex, () => withAO(new THREE.MeshPhysicalMaterial({ color: hex, metalness: 0.7, roughness: 0.3, clearcoat: 0.6 }))),
+    caliper: once('m.cal' + hex + (metal ? 'm' : ''), () => { const m = (metal ? M.caliperMetal(hex) : M.caliper(hex)).clone(); m.side = THREE.DoubleSide; return m; }),
+  };
+}
+/**
+ * A built car (buildCar's group) in another look: its body and mirrors in a paint and finish (null: the factory
+ * finish), its calipers and nuts in a colour (null: the car's own). A material swap, as PlayerCar.setPaint does, so
+ * the cached factory materials are never recoloured. Returns whether anything changed.
+ */
+export function restyleCar(g: THREE.Object3D, q: Quality, id: CarId, look: { paint: number; finish?: PaintFinish | null; caliper?: CaliperLook | null }): boolean {
+  const mats = g.userData.materials as Record<string, THREE.Material> | undefined;
+  if (!mats) return false;
+  const cal = look.caliper ?? { hex: shapeFor(id).caliper, metal: false };
+  const next: Record<string, THREE.Material> = { paint: carPaint(look.paint, q, id, look.finish ?? null), mirrorPaint: carPaint(look.paint, q, id, look.finish ?? null, true), ...caliperMaterials(cal.hex, cal.metal) };
+  const swap = new Map<THREE.Material, THREE.Material>();
+  for (const k of Object.keys(next)) if (mats[k] && mats[k] !== next[k]) swap.set(mats[k], next[k]);
+  if (!swap.size) return false;
+  g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return; const n = swap.get(m.material); if (n) m.material = n; });
+  g.userData.materials = { ...mats, ...next };
+  return true;
+}
+
 // every material the car's kit can file geometry under
 export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: CarId = 'rossini-gt', edition: Edition = 'founder'): Record<string, THREE.Material> {
   const P = shapeFor(id), B = bodyFor(id), std = edition === 'standard' && P.brand === 'oc';
@@ -143,8 +170,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     exhaust: once('m.exhaust', () => new THREE.MeshPhysicalMaterial({ color: 0x8e9097, metalness: 1, roughness: 0.3, iridescence: 0.55, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 420], side: THREE.DoubleSide })),
     tyre: M.tyre(q, TREAD_V, P.tyreTint), machined: M.machined(q), rimPaint: P.wheel === 'multi' ? M.rimPaint(P.rimColor, 0.34, { gun: true }) : M.rimPaint(P.rimColor), disc: M.disc(q, P.discTint),
     aero: once('m.aero', () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }), { name: 'aero' }))),
-    nut: once('m.nut' + caliper, () => withAO(new THREE.MeshPhysicalMaterial({ color: caliper, metalness: 0.7, roughness: 0.3, clearcoat: 0.6 }))),
-    caliper: once('m.cal' + caliper, () => { const m = M.caliper(caliper).clone(); m.side = THREE.DoubleSide; return m; }),
+    ...caliperMaterials(caliper),
     calText: once('m.caltext' + P.brand, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),
   };
 }

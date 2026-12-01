@@ -64,12 +64,16 @@
         "until": "2026-12-31T23:59:59-08:00"
       },
       "grants": [
-        "founders-collection",
+        "paint-founders-obsidian",
+        "paint-founders-glacier",
+        "paint-founders-afterglow",
+        "paint-founders-evergreen",
+        "paint-founders-solar-flare",
         "badge-founder-26",
         "frame-founder-runcard",
         "roll-founders"
       ],
-      "available": false,
+      "available": true,
       "grants_ready": false,
       "while_subscribed": []
     },

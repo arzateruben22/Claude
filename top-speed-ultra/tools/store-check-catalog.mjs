@@ -108,6 +108,11 @@ for (const id of ents.keys()) if (!used.has(id)) errs.push(`entitlement ${id} is
 
 // the OC Hypercar Founder Edition stays apart from the other founder offers (the Founder Pack and its successor, the
 // Founders package): no shared grant, and no name of one inside a name of the other
+// One pair the owner named himself (his Founder Pack mockup, 2026-11-17, sent again 2026-11-30): the Founders
+// Collection's pearl white is "Glacier", and the Founder Edition's own silver was already "Glacier Silver". They are
+// different paints (a pearl white for every car; a silver for the hypercar alone), and the package's card says it
+// does not include the OC Hypercar Founder Edition. No other pair is let through.
+const NAMES_APART = [['Glacier Silver', 'Glacier']];
 const hyperSku = catalog.find((c) => c.sku === HYPER);
 for (const other of catalog.filter((c) => FOUNDER_SKUS.has(c.sku) && c.sku !== HYPER)) {
   if (!hyperSku) break;
@@ -115,7 +120,7 @@ for (const other of catalog.filter((c) => FOUNDER_SKUS.has(c.sku) && c.sku !== H
   for (const x of a) for (const y of b) {
     if (x.id === y.id) errs.push(`${HYPER} and ${other.sku} share ${x.id}`);
     const nx = x.name.toLowerCase(), ny = y.name.toLowerCase();
-    if (nx.includes(ny) || ny.includes(nx)) errs.push(`${HYPER} and ${other.sku}: names blur: "${x.name}" and "${y.name}"`);
+    if ((nx.includes(ny) || ny.includes(nx)) && !NAMES_APART.some(([p, q]) => (p === x.name && q === y.name) || (p === y.name && q === x.name))) errs.push(`${HYPER} and ${other.sku}: names blur: "${x.name}" and "${y.name}"`);
   }
 }
 // a car the store grants exists in the game before it is sold (CLAUDE.md: nothing is sold before it exists)

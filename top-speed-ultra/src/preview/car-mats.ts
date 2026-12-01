@@ -373,6 +373,10 @@ export function disc(q: Quality, tint?: number) {
     return withAO(Object.assign(m, { name: 'disc' }));
   });
 }
+/** a caliper in bare brushed metal rather than paint (the Founders Collection's brushed silver) */
+export function caliperMetal(color = 0xc6cacf) {
+  return once('caliperMetal' + color, () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color, roughness: 0.36, metalness: 0.92, clearcoat: 0.25, clearcoatRoughness: 0.3 }), { name: 'caliper' })));
+}
 export function caliper(color = 0xe0a800) {
   return once('caliper' + color, () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), { name: 'caliper' })));
 }

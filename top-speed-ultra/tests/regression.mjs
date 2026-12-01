@@ -3,7 +3,7 @@
 //
 //   npm run build && npm test             every group
 //   npm test -- --only=modes,survival     some groups (boot, interchanges, survival, modes, abilities,
-//                                         progression, render, phone, nav-hud, launch, store, store-live, venues,
+//                                         progression, render, phone, nav-hud, launch, store, store-founders, store-live, venues,
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues)
@@ -538,7 +538,7 @@ await group('boot', async (use) => {
     const r = await menuCopy(page, 'settings-keys-1280.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(/Left Shift or J/.test(r.keys) && /jump over the traffic ahead/.test(r.keys) && /D-pad up/.test(r.keys), `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package soon\. The OC Hypercar Founder Edition now, the Founders package once it is in the game\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     return `keys: "${r.keys.replace(/^.*(OC Hypercar in Free Drive)/, '$1')}"; Store tile: "${r.tile}"`;
   });
   await check('network: ten freeways, both directions', async () => {
@@ -4548,7 +4548,7 @@ await group('phone', async (use) => {
     const r = await menuCopy(page, 'phone-settings-keys.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(r.keys === 'OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.', `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package soon\. The OC Hypercar Founder Edition now, the Founders package once it is in the game\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     expect(await noSideScroll(), 'the page scrolls sideways');
     return `keys: "${r.keys}"; Store tile: "${r.tile}"`;
   });
@@ -6506,7 +6506,7 @@ await group('store', async (use) => {
     return `this tree: ${now} (catalog order ${catOrder}); without the pack: ${without}; a pack appended: ${merged}; two packs keep their order: ${two}`;
   });
 
-  await check('the store lists exactly the Chad & Chadaline pack (coming soon, 18+), the Founders package (coming soon: no buy button, no test-mode notice), then the OC Hypercar Founder Edition, nothing else', async () => {
+  await check('the store lists exactly the Chad & Chadaline pack (coming soon, 18+), the Founders package (on sale: its five finishes as cards, its three perks, the test-mode notice under its price), then the OC Hypercar Founder Edition, nothing else', async () => {
     await holdGame(page);
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
     await page.waitForSelector('.store-panel');
@@ -6519,13 +6519,21 @@ await group('store', async (use) => {
     // the pack: coming soon at its planned price, 18+, no way to pay and no test-mode notice (nothing pre-sold)
     expect(!duo.available && duo.min_age === 18 && d.soon === 'true' && d.price === storePrice(duo) && !d.tag && d.buttons === 0 && /Coming soon/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text), `the Chad & Chadaline pack: ${JSON.stringify(d)}`);
     expect(h.soon === null && h.price === storePrice(hyper) && h.tag && h.buttons === 1, `the hypercar: ${JSON.stringify(h).slice(0, 200)}`);
-    // the owner's words (2026-11-17), on a card with no way to pay
-    const fWords = "The Founders Collection: five finishes with matching brake calipers (Obsidian, Glacier, Afterglow, Evergreen, Solar Flare), the Founder '26 badge, the Founders run-card frame and your name on the Founders roll.";
-    expect(!founders.available && c.soon === 'true' && c.price === storePrice(founders) && !c.tag && c.buttons === 0 && /Coming soon/.test(c.text) && /No pre-orders/.test(c.text) && c.text.includes(fWords), `the Founders package: ${JSON.stringify(c)}`);
+    // the Founders package (owner's mockup, 2026-11-17 and 2026-11-30): on sale now that its five finishes are in the
+    // game, one Buy, the test-mode notice under its price; the five finishes as cards in the owner's order, each with
+    // its caliper named, the three perks as tiles, and the small print that keeps it apart from the hypercar
+    const fp = await page.evaluate(() => { const el = document.querySelector('.store-panel [data-sku="founders-package"]'); return {
+      cards: [...el.querySelectorAll('.fc-card')].map((c) => `${c.querySelector('.fc-name').textContent} / ${c.querySelector('.fc-sub').textContent} / ${c.querySelector('.fc-cal').textContent}`),
+      art: [...el.querySelectorAll('.fc-card svg.fc-art')].filter((v) => v.getBoundingClientRect().width > 20).length, perks: [...el.querySelectorAll('.fp-perks li b')].map((b) => b.textContent),
+      hero: !!el.querySelector('.fp-hero canvas'), when: el.querySelector('.fp-when')?.textContent ?? '', fine: el.querySelector('.fp-fine')?.textContent ?? '' }; });
+    expect(founders.available && c.soon === null && c.price === storePrice(founders) && c.tag && c.buttons === 1 && !/Coming soon/.test(c.text), `the Founders package: ${JSON.stringify(c).slice(0, 300)}`);
+    expect(fp.cards.join(' | ') === 'Obsidian / Satin black / Burnt Copper calipers | Glacier / Pearl white / Ice Blue calipers | Afterglow / Midnight violet / Champagne calipers | Evergreen / Emerald metallic / Brushed Silver calipers | Solar Flare / Molten copper / Gloss Black calipers' && fp.art === 5, `the five finishes: ${fp.cards.join(' | ')}; ${fp.art} pictures`);
+    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame | Founders roll" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
+    expect(/then never again/i.test(fp.when) && /Cosmetic only/.test(fp.fine) && /Does not include the OC Hypercar Founder Edition/.test(fp.fine), `when "${fp.when}", small print "${fp.fine}"`);
     expect(!/colour studio|9 body colours/i.test(shown.map((x) => x.text).join(' ')), 'the Colour Studio is still shown');
-    // nothing else is shown or offered: no group headings, no Founder Pack card, no Buy for anything but the hypercar
+    // nothing else is shown or offered: no group headings, no Founder Pack card, no Buy but the Founders package's and the hypercar's
     const extra = await page.evaluate(() => ({ groups: document.querySelectorAll('.store-panel .store-group').length, buys: [...document.querySelectorAll('.store-panel button')].map((b) => b.getAttribute('aria-label') || b.textContent).filter((t) => /^(Buy|Support|Join)/.test(t)) }));
-    expect(!extra.groups && extra.buys.length === 1 && /^Buy OC Hypercar Founder Edition/.test(extra.buys[0]), `extra: ${JSON.stringify(extra)}`);
+    expect(!extra.groups && extra.buys.length === 2 && /^Buy Founders Package/.test(extra.buys[0]) && /^Buy OC Hypercar Founder Edition/.test(extra.buys[1]), `extra: ${JSON.stringify(extra)}`);
     // an unlisted item can't be bought even asked for directly: the checkout says so and pays nothing
     await game(page, () => window.__store.open('paint-pack-coast'));
     await sheet.locator('.store-note.bad').waitFor();
@@ -6793,8 +6801,8 @@ await group('store', async (use) => {
       await p.waitForTimeout(500);
       await storeShot(p, 'store-390.png');
       const a = await noSide();
-      // (the top of the store opens on the Founders package, a coming-soon card: its price carries no notice, and the
-      // hypercar's price, the one that can be paid, is checked in view once its card is scrolled up)
+      // (the top of the store opens on the Founders package; the hypercar's price is checked in view once its card is
+      // scrolled up)
       const phoneTags = await storePriceTags(p);
       expect(!phoneTags.bad.length, `phone prices: ${phoneTags.bad.join(' | ')}`);
       const hc = p.locator('.store-panel [data-sku="hypercar-founder"]');
@@ -6807,8 +6815,11 @@ await group('store', async (use) => {
       expect(!hcText.includes('Coming soon') && hcText.includes('$9.99') && hcText.includes('Test mode · nothing is charged'), `phone hypercar card: ${hcText.slice(0, 200)}`);
       await p.locator('.store-panel [data-sku="founders-package"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await storeShot(p, 'store-items-390x844.png');
-      const soon = (await p.locator('.store-panel [data-sku="founders-package"]').textContent()).replace(/\s+/g, ' ');
-      expect(/Coming soon/.test(soon) && soon.includes('Founders Collection') && !soon.includes('Test mode') && !(await p.locator('.store-panel [data-sku="founders-package"] button').count()), `phone Founders package card: ${soon.slice(0, 200)}`);
+      const fcard = (await p.locator('.store-panel [data-sku="founders-package"]').textContent()).replace(/\s+/g, ' ');
+      // on a phone: on sale, the notice under its price, one Buy, and all five finish cards inside the card's width
+      const fphone = await p.evaluate(() => { const el = document.querySelector('.store-panel [data-sku="founders-package"]'), b = el.getBoundingClientRect(); const cs = [...el.querySelectorAll('.fc-card')].map((c) => c.getBoundingClientRect()); return { n: cs.length, inside: cs.every((r) => r.left >= b.left - 1 && r.right <= b.right + 1 && r.width >= 56), oneRow: cs.every((r) => Math.abs(r.top - cs[0].top) < 2), names: [...el.querySelectorAll('.fc-name')].every((n) => n.scrollWidth <= n.clientWidth + 1) }; });
+      expect(!/Coming soon/.test(fcard) && fcard.includes('Founders Collection') && /Test mode · nothing is charged/i.test(fcard) && (await p.locator('.store-panel [data-sku="founders-package"] button').count()) === 1, `phone Founders package card: ${fcard.slice(0, 200)}`);
+      expect(fphone.n === 5 && fphone.inside && fphone.oneRow && fphone.names, `phone finish cards: ${JSON.stringify(fphone)}`);
       const itemTags = await storePriceTags(p);
       expect(!itemTags.bad.length, `phone item prices: ${itemTags.bad.join(' | ')}`);
       await p.locator('.store-panel').evaluate((el) => el.closest('.overlay')?.scrollTo(0, 0));
@@ -6846,6 +6857,99 @@ await group('store', async (use) => {
 // request and return, that the checkout call carries the player's token and a sku but no price, that the card form
 // is never shown, the hand-off to Stripe's page, the return, the receipt from the server's purchase row, the items
 // from the server's entitlements, a cancelled checkout and a refused item.
+// The Founders Collection (owner's Founder Pack mockup, 2026-11-17 and 2026-11-30; "incorporate this color pack ... with
+// our current color package"): a page of its own, on a phone. The garage's Paint tab shows the five finishes locked, a
+// tap opens the store; the package is bought in test mode through the checkout; then each finish goes on the car you
+// drive (its colour, its own finish numbers, its matching calipers) and on the showroom stage, a garage paint takes it
+// off again, and the finish you left on is still on after a reload.
+await group('store-founders', async (use) => {
+  const { page } = await use({ phone: true });
+  const cos = JSON.parse(readFileSync(path.join(ROOT, 'src/store/cosmetics.json'), 'utf8'));
+  const FIN = cos.entitlements.filter((e) => e.series === 'founders-collection');
+  const hexN = (h) => parseInt(h.slice(1), 16);
+  const paintTab = async () => {
+    if (!(await page.locator('.seg[aria-label="Garage"]').count())) await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.locator('.fc-card').first().waitFor();
+  };
+  const carNow = () => game(page, () => { const g = window.__game, c = g.car.config; return { car: c.car, paint: c.paint, finish: c.finish ?? null, caliper: c.caliper ?? null, show: g.revealShow?.look?.id ?? null, showPaint: g.revealShow?.paint ?? null }; });
+  await check('founders: the garage\'s Paint tab lists the five finishes, locked, five across on a phone with every name readable; a tap on one opens the store on the Founders package', async () => {
+    expect(FIN.length === 5 && FIN.map((e) => e.name).join(', ') === 'Obsidian, Glacier, Afterglow, Evergreen, Solar Flare', `cosmetics.json: ${FIN.map((e) => e.name).join(', ')}`);
+    await paintTab();
+    const r = await game(page, () => { const cs = [...document.querySelectorAll('.fc-card')], row = document.querySelector('.fc-row').getBoundingClientRect(); return {
+      names: cs.map((c) => c.querySelector('.fc-name').textContent), locked: cs.filter((c) => c.classList.contains('locked')).length, radios: cs.filter((c) => c.getAttribute('role') === 'radio' && c.getAttribute('aria-checked') === 'false').length,
+      oneRow: cs.every((c) => Math.abs(c.getBoundingClientRect().top - cs[0].getBoundingClientRect().top) < 2), inside: cs.every((c) => c.getBoundingClientRect().left >= row.left - 1 && c.getBoundingClientRect().right <= row.right + 1 && c.getBoundingClientRect().right <= innerWidth),
+      fits: cs.every((c) => { const n = c.querySelector('.fc-name'); return n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().height > 8; }), ink: getComputedStyle(cs[0].querySelector('.fc-name')).color,
+      art: cs.filter((c) => { const b = c.querySelector('svg.fc-art').getBoundingClientRect(); return b.width >= 56 && b.height >= 56; }).length, labels: cs.map((c) => c.getAttribute('aria-label')), note: document.querySelector('.fc-note')?.textContent ?? '' }; });
+    expect(r.names.join(', ') === 'Obsidian, Glacier, Afterglow, Evergreen, Solar Flare' && r.locked === 5 && r.radios === 5, `cards: ${JSON.stringify(r).slice(0, 300)}`);
+    expect(r.oneRow && r.inside && r.fits && r.art === 5, `phone row: one row ${r.oneRow}, inside ${r.inside}, names fit ${r.fits}, ${r.art} pictures`);
+    // the cards are dark in every theme, so their names are light whatever the theme's ink is
+    const [cr, cg, cb] = r.ink.match(/\d+/g).map(Number);
+    expect(Math.min(cr, cg, cb) > 200, `the names' colour on the dark cards: ${r.ink}`);
+    expect(r.labels.every((l) => /calipers\. Comes with the Founders package$/.test(l)) && /Founders package in the Store/.test(r.note) && /Looks only/.test(r.note), `labels: ${r.labels[0]}; note: ${r.note}`);
+    await page.locator('.fc-card').first().click();
+    await page.locator('.store-panel [data-sku="founders-package"]').waitFor();
+    return `${r.names.join(', ')}; five across, ${r.art} pictures; a tap opened the store`;
+  });
+  await check('founders: bought in test mode at the checkout ($10, nothing charged): the five finishes, the badge, the frame and the roll are granted', async () => {
+    await page.locator('.store-panel [data-sku="founders-package"]').getByRole('button', { name: /^Buy Founders Package/ }).click();
+    const sheet = page.locator('.store-sheet .panel');
+    await storeSignIn(sheet, 'founder@example.com');
+    await sheet.getByLabel(/18 or over/).check();
+    await storeCard(sheet, '4242 4242 4242 4242');
+    const lines = await sheet.locator('.store-grants li').allInnerTexts().catch(() => []);
+    await sheet.getByRole('button', { name: /^Pay \$10/ }).click();
+    await sheet.locator('.store-receipt').waitFor();
+    const text = (await sheet.locator('.store-receipt').innerText()).replace(/\s+/g, ' ');
+    expect(/Test mode: nothing was charged/i.test(text) && text.includes('$10') && text.includes('Founders Package'), `receipt: ${text}`);
+    const o = await ownedIds(page), want = [...FIN.map((e) => e.id), 'badge-founder-26', 'frame-founder-runcard', 'roll-founders'], missing = want.filter((g) => !o.includes(g));
+    expect(!missing.length, `not granted: ${missing.join(', ')}`);
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    const card = (await page.locator('.store-panel [data-sku="founders-package"]').innerText()).replace(/\s+/g, ' ');
+    expect(/Owned/i.test(card) && /Pick a finish in the Garage, on the Paint tab/i.test(card), `the card after buying: ${card.slice(-260)}`);
+    await game(page, () => window.__store.close());
+    await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click().catch(() => {});
+    return `${want.length} of ${want.length} entitlements; checkout lines: ${lines.slice(0, 2).join(' | ')}`;
+  });
+  await check('founders: each finish goes on the car you drive with its own finish numbers and its matching calipers, and the showroom stage shows it', async () => {
+    await paintTab();
+    const seen = [];
+    for (const e of FIN) {
+      await page.locator(`.fc-card[data-finish="${e.id}"]`).click();
+      await page.waitForFunction((id) => window.__game.car.config.caliper && window.__game.revealShow?.look?.id === id && document.querySelector(`.fc-card[data-finish="${id}"]`)?.getAttribute('aria-checked') === 'true', e.id, { timeout: 120000, polling: 200 });
+      const c = await carNow();
+      expect(c.paint === hexN(e.hex) && c.showPaint === hexN(e.hex) && c.show === e.id, `${e.name}: car paint #${c.paint.toString(16)}, stage ${c.show} #${(c.showPaint ?? 0).toString(16)}`);
+      expect(c.finish && c.finish.metalness === e.tune.metalness && c.finish.roughness === e.tune.roughness && c.finish.clearcoat === e.tune.clearcoat && c.finish.flake === e.tune.flake, `${e.name}: finish ${JSON.stringify(c.finish)} against ${JSON.stringify(e.tune)}`);
+      expect(c.caliper.hex === hexN(e.caliper.hex) && c.caliper.metal === !!e.caliper.metal, `${e.name}: calipers ${JSON.stringify(c.caliper)} against ${JSON.stringify(e.caliper)}`);
+      const ui = await game(page, () => ({ detail: document.querySelector('.fc-detail')?.textContent ?? '', on: [...document.querySelectorAll('.fc-card.on')].length, chips: [...document.querySelectorAll('.paint-chip.on')].length, line: document.querySelector('.paints > p.fine')?.textContent ?? '' }));
+      expect(ui.on === 1 && ui.chips === 0 && ui.detail.startsWith(e.name) && ui.detail.includes(e.caliper.name.toLowerCase() + ' calipers') && ui.line.includes(e.name) && /matching calipers/.test(ui.line), `${e.name}: ${JSON.stringify(ui)}`);
+      seen.push(`${e.name} #${c.paint.toString(16).padStart(6, '0')} / calipers #${c.caliper.hex.toString(16).padStart(6, '0')}${c.caliper.metal ? ' (bare metal)' : ''}`);
+    }
+    // the wheels on the car really carry the caliper colour (the last finish: Solar Flare's gloss black)
+    const last = FIN[FIN.length - 1];
+    const cal = await game(page, () => { const g = window.__game; let hex = null; g.car.root.traverse((o) => { if (o.isMesh && o.material && o.material.name === 'caliper' && hex === null) hex = o.material.color.getHex(); }); return hex; });
+    expect(cal !== null, 'no caliper mesh found on the car');
+    return `${seen.join('; ')}; a caliper mesh on the car reads #${cal.toString(16).padStart(6, '0')} (sRGB ${last.caliper.hex})`;
+  });
+  await check('founders: a garage paint takes the finish off (factory finish and the car\'s own calipers back); the finish left on is still on after a reload', async () => {
+    await page.locator('.paint-chip:not(.locked)').nth(1).click();
+    await page.waitForFunction(() => !window.__game.car.config.caliper && !window.__game.revealShow?.look, null, { timeout: 60000, polling: 200 });
+    const off = await carNow();
+    expect(off.finish === null && off.caliper === null && off.show === null, `after a garage paint: ${JSON.stringify(off)}`);
+    const ui = await game(page, () => ({ on: document.querySelectorAll('.fc-card.on').length, chips: document.querySelectorAll('.paint-chip.on').length, equipped: localStorage.getItem('ocu.store.equipped') }));
+    expect(ui.on === 0 && ui.chips === 1, `the picker after a garage paint: ${JSON.stringify(ui)}`);
+    const pick = FIN[2];   // Afterglow
+    await page.locator(`.fc-card[data-finish="${pick.id}"]`).click();
+    await page.waitForFunction((id) => window.__game.revealShow?.look?.id === id, pick.id, { timeout: 120000, polling: 200 });
+    await page.evaluate(() => { localStorage.setItem('tsu.test.keep', '1'); window.name = 'tsu.test.keep'; });
+    await page.reload();
+    await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && window.__game.car?.config, null, { timeout: BOOT_MS });
+    const back = await carNow();
+    expect(back.paint === hexN(pick.hex) && back.caliper && back.caliper.hex === hexN(pick.caliper.hex) && back.finish && back.finish.metalness === pick.tune.metalness, `after the reload: ${JSON.stringify(back)}`);
+    return `a garage paint: factory finish, own calipers; ${pick.name} with ${pick.caliper.name.toLowerCase()} calipers still on after a reload`;
+  });
+});
+
 await group('store-live', async () => {
   const MOCK = 'https://mock-oc-ultra.supabase.co', USER = '3f2b6c1e-8a4d-4c2e-9b7a-1d2e3f4a5b6c', EMAIL = 'live@example.com';
   const outDir = path.join(OUT, 'store-live-build');

@@ -30,7 +30,10 @@ import { Seg } from './controls';
 import { SettingsPanel } from './Settings';
 import { BestsBoards, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
-import { equippedPaint } from '../store/locker';
+import { equippedPaint, equipPaint } from '../store/locker';
+import { has } from '../store/entitlements';
+import { FoundersCollection } from './Founders';
+import type { StageLook } from '../game/Game';
 import { OcLockup, OcWatermark } from './Mark';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
@@ -489,7 +492,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         setPanel(null);
       }} /> } : null;
       case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} onClose={() => setPanel(null)} /> };
-      case 'garage': return game.current ? { cls: 'profile', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} /> } : null;
+      case 'garage': return game.current ? { cls: 'profile', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
       case 'driver': return {
         cls: '', body: <>
@@ -629,7 +632,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setMoreOpen(false); setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setMoreOpen(false); setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
     { key: 'driver', node: <button type="button" onClick={() => { setMoreOpen(false); setPanel('driver'); }}><Ico name="drive" />Driver<small>{driver.name}</small></button> },
-    { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package soon. The OC Hypercar Founder Edition now, the Founders package once it is in the game. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
+    { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
     { key: 'feedback', node: <button type="button" onClick={() => { setMoreOpen(false); openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
 
@@ -1060,7 +1063,7 @@ function RimIcon({ style }: { style: string }) {
 }
 
 // the garage: what you own, pick one; each car shows the miles that open it (progress.ts CAR_MILES) in the menu's unlock slot
-function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter }: { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; ui?: AppSlots; onClose: () => void; onPick: () => void; onCharacter: () => void }) {
+function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter, onStore }: { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; ui?: AppSlots; onClose: () => void; onPick: () => void; onCharacter: () => void; onStore: () => void }) {
   const [tab, setTab] = useState<'cars' | 'paint' | 'wheels' | 'upgrades' | 'custom'>('cars');
   const book = game.profile;
   const [, bump] = useState(0);
@@ -1096,22 +1099,24 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter 
       // Glacier Silver is the Founder Edition's alone; the earned standard car doesn't offer it
       const list = (PAINTS[car.id] ?? []).filter((x) => !(car.id === 'oc-hyper' && edition === 'standard' && x.hex === carById('oc-hyper').paint));
       // a cash paint is bought once with earned cash, a venue paint comes with its Local legend rung
+      // a finish from the store on this car (the Founders Collection): it shows instead of the garage paint until a
+      // garage paint is picked, which takes it off
+      const st = equippedPaint(car.id), wearing = st ? st.name : list.find((x) => x.hex === now)?.name ?? 'its own paint';
       const gate = (x: (typeof list)[number]) => owner || (!x.cash && !x.legend) ? null : x.cash ? (pr.ownsCosmetic(cosmeticId(car.id, x.hex)) ? null : `${x.cash.toLocaleString()} cash`) : (pr.rungOf(x.legend!) >= 3 ? null : `Local legend at ${x.legend === 'stoppage' ? "Vega & Vinnie's" : 'Lot 57'}`);
       return (
         <div className="paints">
           {/* (owner, 2026-11-24: "when changing the paint have the car be displayed as well") the car on the showroom stage,
               repainted live as a swatch is picked; on a phone the tab scrolls it and the swatches into view together */}
-          <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} label={`The ${car.name} in ${list.find((x) => x.hex === now)?.name ?? 'its own paint'}, on the garage's showroom stage`} /></div>
-          <p className="fine">{car.name}: {list.find((x) => x.hex === now)?.name ?? 'its own paint'}. The car behind this panel takes it now.</p>
-          {/* a store paint you put on wins over the garage's (Game.configureCar): say so, or a pick here would seem to do nothing */}
-          {(() => { const st = equippedPaint(car.id); return st ? <p className="fine">The store's {st.name} is on this car and shows instead; take it off in the Store to wear the one picked here.</p> : null; })()}
+          <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} look={st} label={`The ${car.name} in ${wearing}, on the garage's showroom stage`} /></div>
+          <p className="fine">{car.name}: {wearing}{st?.caliper ? ', with its matching calipers' : ''}. The car behind this panel takes it now.</p>
           <div className="paint-grid" role="radiogroup" aria-label={`Paint for the ${car.name}`}>
             {list.map((x) => (
-              <button key={x.hex} type="button" role="radio" aria-checked={x.hex === now} className={'paint-chip' + (x.hex === now ? ' on' : '') + (gate(x) ? ' locked' : '')}
+              <button key={x.hex} type="button" role="radio" aria-checked={x.hex === now && !st} className={'paint-chip' + (x.hex === now && !st ? ' on' : '') + (gate(x) ? ' locked' : '')}
                 onClick={() => {
                   const g = gate(x);
                   if (g && x.cash) { const e = pr.buyCosmetic(cosmeticId(car.id, x.hex), x.cash); book.save(); if (e) { setMsg(e); bump((n) => n + 1); return; } setMsg(`${x.name} is yours`); }
                   else if (g) { setMsg(`${x.name} comes with the ${g}`); return; }
+                  if (st) equipPaint(car.id, null);
                   update({ paints: { ...settings.paints, [car.id]: x.hex } }); onPick(); bump((n) => n + 1);
                 }}>
                 <span className="sw" style={{ background: '#' + x.hex.toString(16).padStart(6, '0') }} /><b>{x.name}</b>
@@ -1119,6 +1124,13 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter 
               </button>
             ))}
           </div>
+          {/* the Founders Collection (owner, 2026-11-30: "incorporate this color pack ... with our current color package"):
+              five finishes with matching calipers, on every car for whoever owns the Founders package; locked, a tap
+              opens the store */}
+          <FoundersCollection on={st?.id ?? null} owned={has}
+            onPick={(e) => { if (equipPaint(car.id, st?.id === e.id ? null : e.id)) { setMsg(st?.id === e.id ? `${e.name} is off` : `${e.name} is on your ${car.name}`); onPick(); bump((n) => n + 1); } }}
+            onLocked={(e) => { setMsg(`${e.name} comes with the Founders package`); onStore(); }} />
+          {!has('paint-founders-obsidian') && <p className="fc-note">The Founders Collection comes with the Founders package in the Store. Looks only: no car drives or scores differently.</p>}
         </div>
       );
     })()}
@@ -1147,14 +1159,14 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter 
         const locked = !owner && !owned, miles = (CAR_MILES as Record<string, number>)[c.id];
         // chosen: the Founder Edition's lights wake, on its stage and on the car (Game.applyCarChoice)
         const chosen = () => { if (c.founder && !std) game.playReveal('wake'); };
-        const paint = paintForEdition(c, settings.paints, game.hypercarEdition);
+        const paint = paintForEdition(c, settings.paints, game.hypercarEdition), worn = equippedPaint(c.id);
         return (<>
             {/* the centred car on its stage (the Founder Edition's own reveal, or the showroom); a neighbour shows a still of its
                 own model in its paint (Game.showroomStill, rendered once per car and paint) */}
-            {centred ? (c.founder && !std ? <FounderStage game={game} /> : <div className="car-stage"><ShowroomStage game={game} car={c.id} paint={paint} label={`The ${c.name} on the garage's showroom stage. A model built in code.`} /></div>)
-              : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} urgent={near} /></div>}
+            {centred ? (c.founder && !std ? <FounderStage game={game} /> : <div className="car-stage"><ShowroomStage game={game} car={c.id} paint={paint} look={worn} label={`The ${c.name} on the garage's showroom stage. A model built in code.`} /></div>)
+              : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} urgent={near} /></div>}
             {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
-            <div className="carhead"><span className="paint" title={c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + paint.toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}</div>
+            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}</div>
             <small className="car-stats">{[`${f.hp} hp`, `${f.zeroSixty} s 0-60`, `${f.topMph} mph`, `${c.mass.toLocaleString()} kg`].map((x, i, a) => <span key={i}>{x}{i < a.length - 1 ? ' ·' : ''}</span>)}</small>
             {/* DRIVE right under the name and numbers: on a phone's first screen with the car (owner, 2026-11-24) */}
             <div className="row">
@@ -1217,28 +1229,28 @@ function FounderStage({ game }: { game: Game }) {
 // paint asked for; a new paint repaints it live (Game.openReveal with a car, Game.setRevealPaint). One stage at a time:
 // the Vehicles carousel's centred card or the Paint tab's car. The stage is built a beat after it is asked for, so
 // swiping past a car builds nothing.
-function ShowroomStage({ game, car, paint, label }: { game: Game; car: string; paint: number; label: string }) {
+function ShowroomStage({ game, car, paint, look = null, label }: { game: Game; car: string; paint: number; look?: StageLook | null; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const paintNow = useRef(paint);
-  paintNow.current = paint;
+  const paintNow = useRef(paint), lookNow = useRef(look);
+  paintNow.current = paint; lookNow.current = look;
   // (a layout effect: the new canvas is sized and shows the car's still, or the empty showroom while the car is built,
   // before the browser first paints it; the live stage replaces it only with a real frame: Game.seedStage, renderReveal)
   useLayoutEffect(() => {
     const cv = ref.current; if (!cv) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.max(16, Math.round(cv.clientWidth * dpr)); cv.height = Math.max(9, Math.round(cv.clientHeight * dpr));
-    game.seedStage(cv, { car, paint: paintNow.current });
-    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current }), 220);
+    game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current });
+    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current }), 220);
     return () => { window.clearTimeout(id); game.closeReveal(); };
   }, [game, car]);
-  useEffect(() => { game.setRevealPaint(paint); }, [game, paint]);
+  useEffect(() => { game.setRevealPaint(paint, lookNow.current); }, [game, paint, look?.id]);
   return <canvas ref={ref} role="img" aria-label={label} />;
 }
 // a neighbour in the carousel: a still of the car's own model in its paint (Game.showroomStill renders it once, on the
 // showroom stage at its hero angle, and keeps it; the live stage is the centred card's alone)
 // (`urgent`: the card the carousel is settling on, whose still goes to the head of the queue; until a still lands the
 // canvas shows the empty showroom, never a black box: Game.seedStage)
-function ShowroomStill({ game, car, paint, urgent = false }: { game: Game; car: string; paint: number; urgent?: boolean }) {
+function ShowroomStill({ game, car, paint, look = null, urgent = false }: { game: Game; car: string; paint: number; look?: StageLook | null; urgent?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const size = (cv: HTMLCanvasElement) => {
@@ -1247,7 +1259,7 @@ function ShowroomStill({ game, car, paint, urgent = false }: { game: Game; car: 
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     };
     const draw = () => {
-      const cv = ref.current, still = game.showroomStill(car, paint, urgent); if (!cv || !still) return false;
+      const cv = ref.current, still = game.showroomStill(car, paint, urgent, look); if (!cv || !still) return false;
       size(cv);
       cv.getContext('2d')?.drawImage(still, 0, 0, cv.width, cv.height);
       cv.dataset.ready = '1';
@@ -1255,10 +1267,10 @@ function ShowroomStill({ game, car, paint, urgent = false }: { game: Game; car: 
     };
     if (draw()) return;
     const cv = ref.current;
-    if (cv) { size(cv); game.seedStage(cv, { car, paint }, urgent); }
+    if (cv) { size(cv); game.seedStage(cv, { car, paint, look }, urgent); }
     const off = game.onShowroomStill(() => { if (draw()) off(); });
     return off;
-  }, [game, car, paint, urgent]);
+  }, [game, car, paint, urgent, look?.id]);
   return <canvas ref={ref} className="car-still" />;
 }
 // The Vehicles tab as a carousel (owner, 2026-11-24: "make a carousel effect for the car selection"): one card centred

@@ -32,7 +32,7 @@
   behind) with "Make this the steering wheel for the car too to the best of ur ability". So wheel-ref-1 is THE
   wheel of the three. The hub emblem drawn in the picture is not used (our own badge; `images/car2/plan.md`).
 
-- ~11:59 PM, after the first pass's renders: "Keep rendering the wheel to make it look exactly like the reference
+- ~11:52 PM, after the first pass's renders: "Keep rendering the wheel to make it look exactly like the reference
   image and change the front to make it look slightly more diff than the OC hyper car still (perhaps use a
   Lamborghini svj adventador as a reference model)". Read as: iterate the steering wheel against wheel-ref-1 until
   it matches; give the nose a sharper, lower wedge with big angular intakes. Our brand rule still holds (CLAUDE.md
@@ -52,7 +52,8 @@
   Studio's colours are replaced by this Founders Collection.
 
 ## Open (the owner decides)
-- The Founders package price.
+- The Founders package price: the store shows $10 (your mockup's price) in test mode; confirm or change it before
+  live mode.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta: this sheet or the Crimson PDF as its look (session assumed this sheet, 2026-11-30); a real 3D model

@@ -1,0 +1,83 @@
+/* The Founders Collection's cards (src/ui/Founders.tsx): the garage's Paint tab and the store's Founders package.
+   Only this file styles them. Each card takes its finish's own colours from --fc-p (paint), --fc-c (caliper) and
+   --fc-edge / --fc-edge-soft (its outline), set inline by the component. */
+.fc { --fc-copper: #f29a3c; display: grid; gap: 10px; margin: 6px 0 2px; }
+.fc-head { display: grid; gap: 5px; text-align: center; }
+.fc-head h4 { margin: 0; display: flex; align-items: center; gap: 12px; font: 700 13px/1.1 var(--f-ui, system-ui); letter-spacing: 0.32em; text-transform: uppercase; color: var(--ink, #f6fbff); white-space: nowrap; }
+.fc-head h4::before, .fc-head h4::after { content: ""; flex: 1; height: 1px; min-width: 12px; }
+.fc-head h4::before { background: linear-gradient(90deg, transparent, var(--fc-copper)); }
+.fc-head h4::after { background: linear-gradient(270deg, transparent, var(--fc-copper)); }
+.fc-head p { margin: 0; font: 600 10px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim, #b9c6d8); }
+.fc-head p i { font-style: normal; color: var(--fc-copper); margin: 0 0.3em; }
+.fc-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.fc-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0 0 9px; border: 0; border-radius: 8px; overflow: hidden; text-align: left; font: inherit; color: #f4f6fa;   /* (the cards are dark in every theme: their own light text, not the theme's ink) */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 46%), #0a0c11; box-shadow: inset 0 0 0 1px var(--fc-edge-soft), 0 8px 20px rgba(0, 0, 0, 0.4); }
+button.fc-card { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.16s ease, box-shadow 0.16s ease; }
+@media (hover: hover) { button.fc-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--fc-edge), 0 12px 26px rgba(0, 0, 0, 0.5); } }
+button.fc-card:focus-visible { outline: 2px solid var(--fc-edge); outline-offset: 2px; }
+.fc-card.on { box-shadow: inset 0 0 0 2px var(--fc-edge), 0 0 24px var(--fc-edge-soft), 0 8px 20px rgba(0, 0, 0, 0.4); }
+.fc-art { display: block; width: 100%; height: auto; aspect-ratio: 120 / 132; }
+.fc-name { padding: 8px 9px 0; font: italic 800 14px/1.05 var(--f-ui, system-ui); letter-spacing: 0.07em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-sub { padding: 4px 9px 0; font: 600 9px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.16em; text-transform: uppercase; color: #b4bdcb; }
+.fc-cal { display: flex; gap: 7px; align-items: center; margin: 7px 9px 0; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.16); font: 600 9px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.12em; text-transform: uppercase; }
+.fc-cal i { flex: none; width: 16px; height: 10px; border-radius: 2px; transform: skewX(-18deg); background: linear-gradient(135deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%), var(--fc-c); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.fc-on { position: absolute; top: 6px; left: 6px; padding: 2px 6px 1px; border-radius: 3px; font: 800 9px/1.3 var(--f-ui, system-ui); letter-spacing: 0.16em; text-transform: uppercase; background: var(--fc-edge); color: #07080b; }
+.fc-lock { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(6, 7, 10, 0.74); color: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.fc-lock svg { width: 12px; height: 12px; }
+.fc-detail { margin: 0; min-height: 1.4em; text-align: center; font: 500 13px/1.4 var(--f-ui, system-ui); color: var(--dim, #b9c6d8); }
+.fc-detail b { font-weight: 700; color: var(--ink, #f6fbff); letter-spacing: 0.04em; }
+.fc-note { margin: 0; text-align: center; font-size: 12px; line-height: 1.45; color: var(--faint, #8c9bb2); }
+/* a phone: all five across, each card its picture, its name and a bar in its caliper colour; the words are in the line under the row */
+@media (max-width: 640px) {
+  .fc-head h4 { font-size: 11.5px; letter-spacing: 0.24em; gap: 8px; }
+  .fc-head p { font-size: 8.5px; letter-spacing: 0.18em; }
+  .fc-row { gap: 5px; }
+  .fc-card { padding-bottom: 0; border-radius: 7px; }
+  .fc-name { display: flex; align-items: center; justify-content: center; min-height: 30px; padding: 3px 2px; text-align: center; white-space: normal; overflow: visible; font: italic 800 12px/1.02 var(--f-display, "Arial Narrow", sans-serif); letter-spacing: 0.04em; }
+  .fc-sub { display: none; }
+  .fc-cal { margin: 0; padding: 0; border: 0; height: 4px; font-size: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%), var(--fc-c); }
+  .fc-cal i { display: none; }
+  .fc-on { top: 4px; left: 4px; padding: 1px 4px 0; font-size: 8px; }
+  .fc-lock { top: 4px; right: 4px; width: 18px; height: 18px; }
+  .fc-lock svg { width: 10px; height: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { button.fc-card { transition: none; } }
+
+/* ---- the store's Founders package card (Store.tsx FoundersItem), after the owner's Founder Pack mockup ---- */
+.store .store-fpack { --fc-copper: #f29a3c; position: relative; display: grid; gap: 12px; padding: 16px 16px 18px; background: linear-gradient(165deg, rgba(242, 154, 60, 0.13), rgba(242, 154, 60, 0) 38%), linear-gradient(180deg, #0d1017, #07090d); box-shadow: inset 0 0 0 1px rgba(242, 154, 60, 0.42), 0 14px 34px rgba(0, 0, 0, 0.45); color: #f4f6fa; }
+.store .store-fpack .fp-when { margin: 0; font: 600 10.5px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.3em; text-transform: uppercase; color: var(--fc-copper); }
+.store .store-fpack .store-item-head { align-items: flex-end; }
+.store .store-item.store-fpack .store-item-head h4 { margin: 0; font: italic 900 40px/0.92 var(--f-display, Impact, sans-serif); letter-spacing: 0.02em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 18px rgba(242, 154, 60, 0.25); }
+.store .store-fpack .fp-ribbon { justify-self: start; margin: -4px 0 0; padding: 3px 12px 2px; font: 800 10.5px/1.4 var(--f-ui, system-ui); letter-spacing: 0.22em; text-transform: uppercase; color: #14100a; background: linear-gradient(90deg, #f6a646, #ee8626); transform: skewX(-16deg); }
+.store .store-fpack .fp-ribbon span { display: inline-block; transform: skewX(16deg); }
+.store .store-fpack .store-price { font-size: 30px; color: #ffb657; }
+.store .store-fpack .store-desc { margin: 0; color: #c9d0db; }
+.store .store-fpack .fp-hero { position: relative; margin: 0; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #020305; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.store .store-fpack .fp-hero canvas { display: block; width: 100%; height: 100%; }
+.store .store-fpack .fp-hero figcaption { position: absolute; left: 10px; bottom: 8px; padding: 2px 8px; font: 600 10px/1.4 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.14em; text-transform: uppercase; color: #e9edf3; background: rgba(4, 5, 8, 0.7); }
+.store .store-item.store-fpack .fc-head h4 { font: 700 13px/1.1 var(--f-ui, system-ui); font-style: normal; letter-spacing: 0.32em; color: #f4f6fa; text-shadow: none; }
+.store .store-fpack .fc-head p, .store .store-fpack .fc-detail { color: #b4bdcb; }
+.fp-perks-h { margin: 4px 0 0; display: flex; align-items: center; gap: 12px; font: 700 12px/1.1 var(--f-ui, system-ui); letter-spacing: 0.3em; text-transform: uppercase; color: #f4f6fa; white-space: nowrap; }
+.fp-perks-h::before, .fp-perks-h::after { content: ""; flex: 1; height: 1px; min-width: 10px; }
+.fp-perks-h::before { background: linear-gradient(90deg, transparent, var(--fc-copper, #f29a3c)); }
+.fp-perks-h::after { background: linear-gradient(270deg, transparent, var(--fc-copper, #f29a3c)); }
+.fp-perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fp-perks li { display: grid; grid-template-columns: auto 1fr; gap: 3px 9px; align-items: center; min-width: 0; padding: 10px 10px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px rgba(242, 154, 60, 0.4); }
+.fp-perks li.got { box-shadow: inset 0 0 0 1px #6fd3a0; }
+.fp-perks svg { grid-row: span 2; width: 34px; height: 34px; color: var(--fc-copper, #f29a3c); }
+.fp-perks b { font: italic 800 12.5px/1.1 var(--f-ui, system-ui); letter-spacing: 0.05em; text-transform: uppercase; color: #fff; }
+.fp-perks small { font: 600 8.5px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: #b4bdcb; }
+.store .store-fpack .fp-fine { margin: 0; text-align: center; font: 600 9.5px/1.6 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: #a9b2c0; }
+.store .store-fpack .fp-owned { margin: 0; font: 700 12px/1.3 var(--f-ui, system-ui); letter-spacing: 0.14em; text-transform: uppercase; color: #8be3b2; }
+@media (max-width: 640px) {
+  .store .store-fpack { padding: 14px 12px 16px; gap: 11px; }
+  .store .store-item.store-fpack .store-item-head h4 { font-size: 36px; }
+  .store .store-fpack .fp-when { font-size: 9.5px; letter-spacing: 0.2em; }
+  .store .store-fpack .fp-fine { font-size: 8.5px; }
+  .fp-perks { gap: 5px; }
+  .fp-perks li { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 9px 4px 8px; gap: 4px; }
+  .fp-perks svg { grid-row: auto; width: 30px; height: 30px; }
+  .fp-perks b { font-size: 10.5px; }
+  .fp-perks small { font-size: 7.5px; letter-spacing: 0.08em; }
+  .fp-perks-h { font-size: 10.5px; letter-spacing: 0.22em; }
+}

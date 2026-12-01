@@ -15,8 +15,8 @@
 // traffic behind filling the glass. The door mirror keeps the car's flank in view.
 
 import * as THREE from 'three';
-import { buildCar, carPaint, SWITCHED_LAMPS } from '../../preview/car';
-import type { PaintFinish } from '../../preview/car';
+import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
+import type { PaintFinish, CaliperLook } from '../../preview/car';
 import { buildCockpit, Cockpit } from '../../preview/cockpit';
 import type { DashReadout } from '../../preview/car-dash';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
@@ -45,7 +45,7 @@ export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { car: CarId; paint: number; finish?: PaintFinish | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard' }
+export interface CarConfig { car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard' }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -173,7 +173,9 @@ export class PlayerCar {
     const o = this.cfg;
     const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
     const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
-    const wheelsChanged = !carChanged && o!.wheel !== c.wheel;
+    const calKey = (x?: CaliperLook | null) => (x ? `${x.hex}${x.metal ? 'm' : ''}` : '');
+    const caliperChanged = !carChanged && calKey(o!.caliper) !== calKey(c.caliper);
+    const wheelsChanged = !carChanged && (o!.wheel !== c.wheel || caliperChanged);
     // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
     // setTone; anything else about the arms rebuilds them
     const handsChanged = carChanged || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 });
@@ -182,7 +184,8 @@ export class PlayerCar {
     const t0 = performance.now();
     if (carChanged) { this.buildCarAndCockpit(c); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
-    if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab: only the four wheels are rebuilt
+    if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
+    if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
     else if (toneChanged && this.arms) { this.arms.setTone(c.look.skin); this.armsTone = c.look.skin; }
     this.setMirrorExclusions();
@@ -237,7 +240,13 @@ export class PlayerCar {
     // each nozzle carries its jet's cone (drawn only while gas flows; ThrustJets drives the shared material)
     this.nozzles = B.thrusters.map((t) => { const o = new THREE.Object3D(); o.position.copy(t); o.add(jetCone()); this.body.add(o); return o; });
     this.buildGauge(c.car === 'oc-hyper', ck, c.quality === 'phone');
+    this.setCaliper(c);
     this.buildWheels(c);
+  }
+  // the calipers' and nuts' materials for this configuration: a store finish's matching colour, or the car's own
+  private setCaliper(c: CarConfig) {
+    const cal = c.caliper ?? { hex: shapeFor(c.car).caliper, metal: false };
+    this.mats = { ...this.mats, ...caliperMaterials(cal.hex, cal.metal) };
   }
 
   // wheels: the preview builds them rigid into the body; here each gets its own groups so it spins, and the fronts

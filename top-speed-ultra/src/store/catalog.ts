@@ -39,7 +39,7 @@ export interface Sku {
   min_age?: 18;                    // an 18+ purchase (the owner's rule for the Chad & Chadaline pack); unset: the store's 13+ rule
 }
 
-export interface Swatch { name: string; hex: string }
+export interface Swatch { name: string; hex: string; metal?: boolean }   // metal: a bare metal finish, not paint (a brushed silver caliper)
 export interface Entitlement {
   id: string;
   type: string;                    // paint, livery, wheels, style, badge, frame, credits-roll, paint-series, access, body-kit, car, outfit
@@ -47,6 +47,9 @@ export interface Entitlement {
   status: Status;
   hex?: string;
   finish?: FinishName;
+  sub?: string;                    // a finish's second line ("Satin black")
+  series?: string;                 // the collection a paint belongs to ("founders-collection")
+  tune?: { metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number; flake: boolean };   // this paint's own material numbers, in place of its finish's
   cars?: string;
   car?: string;                    // a car-specific grant (wheels, kits)
   style?: string;
@@ -140,7 +143,7 @@ export const grantsReady = (s: Sku) => s.grants.every((g) => ENTS.get(g)?.status
 // a short line for each grant: what it is, for the item card
 export function grantLine(e: Entitlement): string {
   switch (e.type) {
-    case 'paint': return `${e.name} paint (${e.finish})${e.leds ? `, ${e.leds.name} lights` : ''}`;
+    case 'paint': return `${e.name} paint (${e.sub ? e.sub.toLowerCase() : e.finish})${e.leds ? `, ${e.leds.name} lights` : ''}${e.caliper ? `, ${e.caliper.name.toLowerCase()} calipers` : ''}`;
     case 'plaque': return `${e.name}, numbered`;
     case 'wheels': return `${e.name} wheels, ${e.caliper?.name.toLowerCase()} calipers`;
     case 'style': return `${e.name}: ${[e.gloves?.name ?? 'bare hands', e.watch ? `the ${e.watch.model} watch` : '', e.sleeve?.name.toLowerCase()].filter(Boolean).join(', ')}`;

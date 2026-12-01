@@ -12,7 +12,7 @@ import { entById, COSMETICS, Entitlement, FinishName } from './catalog';
 const KEY = 'ocu.store.equipped';
 interface Locker { paint: Record<string, string> }       // car id -> paint entitlement id
 
-export interface EquippedPaint { id: string; name: string; hex: number; finish: { metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number; flake: boolean } }
+export interface EquippedPaint { id: string; name: string; hex: number; finish: { metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number; flake: boolean }; caliper?: { hex: number; metal: boolean } }
 
 // gloss and satin are solid colours (no metallic flake); metallic and pearl keep the car's flake
 const FLAKE: Record<FinishName, boolean> = { gloss: false, satin: false, metallic: true, pearl: true };
@@ -27,8 +27,16 @@ export function equippedPaint(car: string): EquippedPaint | null {
   const id = load<Locker>(KEY, { paint: {} }).paint?.[car];
   const e = id ? entById(id) : null;
   if (!e || !fits(e, car) || !has(e.id) || !e.hex || !e.finish) return null;
-  return { id: e.id, name: e.name, hex: parseInt(e.hex.slice(1), 16), finish: finishOf(e.finish) };
+  return paintOf(e);
 }
+const hexOf = (h: string) => parseInt(h.slice(1), 16);
+/** a store paint as the car wears it: its colour, its finish (its own numbers when it has them) and, for a finish
+ *  that comes with matching brake calipers (the Founders Collection), their colour */
+export function paintOf(e: Entitlement): EquippedPaint {
+  return { id: e.id, name: e.name, hex: hexOf(e.hex!), finish: e.tune ? { ...e.tune } : finishOf(e.finish!), ...(e.caliper ? { caliper: { hex: hexOf(e.caliper.hex), metal: !!e.caliper.metal } } : {}) };
+}
+/** the Founders Collection's five finishes, in the owner's order (owned or not: the garage shows them locked) */
+export const FOUNDERS_COLLECTION = COSMETICS.entitlements.filter((e) => e.type === 'paint' && e.series === 'founders-collection');
 export const equippedPaintId = (car: string) => equippedPaint(car)?.id ?? null;
 
 // null puts the factory paint back

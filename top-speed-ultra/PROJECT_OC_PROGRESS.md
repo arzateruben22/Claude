@@ -10464,7 +10464,7 @@ cluttered on a phone."
   membership and the passport; the cast). No "Stoppage" left in any string a player reads (`src/`, grep). Still to
   run: the same groups on the build with the HUD change, and the bar's own `tests/sportsbar*.mjs`.
 
-## 2026-12-01 ~12:35 AM PT: Vega & Vinnie's, fix 3 finished: the venue groups and the bar's own checks (branch claude/pursuit-one, not published)
+## 2026-12-01 ~12:15 AM PT: Vega & Vinnie's, fix 3 finished: the venue groups and the bar's own checks (branch claude/pursuit-one, not published)
 
 - **The suite's venue groups on the build with fix 1 and the new phone HUD:**
   `npm test -- --only=venues,venues-trips,economy-venue,cast-venues` 22/22 passed (run on a frozen copy of the build
@@ -10482,4 +10482,41 @@ cluttered on a phone."
   Python's `shapely` (`pip install shapely`; it was missing on this machine).
 - Not run (lean rule 5, targeted tests): the bar's budgets, rates, shadows, memory, shots and lot57 groups, and
   `tests/sportsbar-s2a..s4.mjs`.
+
+## 2026-12-01 ~12:45 AM PT: the Founders Collection: five finishes with matching calipers, in the garage and the store (branch claude/pursuit-one, not published; its checks still running at this commit)
+
+Owner (2026-11-30 ~11 PM PT, with the Founder Pack mockup, `owner-refs/images/founder-pack-2026-11-30/`): "Also
+incorporate this color pack to the best you can with our current color package we have on the game"; "make it look
+insanely ... good".
+
+- **The five finishes** (`src/store/cosmetics.json`, `series: founders-collection`, each with its own material numbers
+  and a caliper): Obsidian satin black with burnt copper calipers; Glacier pearl white with ice blue; Afterglow
+  midnight violet with champagne; Evergreen emerald metallic with brushed silver (bare metal); Solar Flare molten
+  copper with gloss black. They replace the placeholder `founders-collection` entry (status build).
+- **On the car.** `CarConfig.caliper` (PlayerCar) and `caliperMaterials` / `restyleCar` (src/preview/car.ts): a store
+  finish's calipers and wheel nuts go on with its paint; the factory materials are swapped, never recoloured.
+  `equippedPaint` (locker.ts) carries the caliper; `Game.configureCar` passes it.
+- **In the garage.** The Paint tab has "The Founders Collection" under the paints: five cards, each a drawing (SVG, our
+  own) of a front wing, a wheel and its caliper in that finish's colours. Owned: a tap puts the finish on the car you
+  drive and on the showroom stage (`StageLook`: the stage and its stills now take a store finish); a garage paint takes
+  it off. Not owned: a lock, and a tap opens the store. The Vehicles carousel shows each car in what it wears.
+- **In the store.** The Founders package's card follows the mockup (`Store.tsx` FoundersItem, `src/ui/Founders.tsx`,
+  `founders.css`): the date line, the name, the price with the test-mode notice, "Limited release", a picture of the
+  car you drive in Obsidian (the game's own render, not a photograph), the five cards, the three perks as tiles, Buy,
+  the small print. The package is `available: true` (test mode: nothing is charged). The menu's Store tile says so.
+- **The catalog check** passes (`npm run store:check`: 24 skus, 52 entitlements; the server copy in sync). One named
+  pair is let through its "names blur" rule, the collection's "Glacier" beside the hypercar's "Glacier Silver": both
+  are the owner's names. Flagged to the owner, with the price ($10 on the mockup; open until he confirms).
+- **Seen in Playwright on a phone (390x844, Retro Low), through the real flow:** the Paint tab locked; a tap opens the
+  store; the checkout with 4242 grants the 5 finishes, the badge, the frame and the roll; each finish on the car
+  (paint, finish numbers and caliper read back from `__game.car.config`: Obsidian #0b0c0f / #b4532a, Glacier #eef2f6 /
+  #2a86e8, Afterglow #3a1670 / #d9be8c, Evergreen #0a5c3c / #c6cacf bare metal, Solar Flare #c4561c / #0a0a0c); a
+  garage paint puts the factory finish and calipers back; 0 page errors. `npx tsc --noEmit` clean on both configs;
+  the build has one owner-test mark.
+- **Tests.** The store group's checks that expected "Coming soon" now expect the card on sale with its five finishes
+  and three perks; a new group `store-founders` (phone) covers the locked row, the test purchase, each finish on the
+  car and stage, a garage paint taking it off, and a reload. Their run on this build was still going when this was
+  committed: results in the next entry.
+- **Known and not done:** Glacier reads light grey, not pearl white, on the dark showroom stage in Retro Low (to
+  tune); no Ultra capture of the five finishes yet; no driving frame in a finish yet.
 

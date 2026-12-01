@@ -13,11 +13,12 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Game } from '../game/Game';
 import { CONFIG } from '../store/config';
-import { STORE_LIST, FOUNDER_SKU, HYPERCAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate } from '../store/catalog';
+import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate } from '../store/catalog';
 import * as account from '../store/account';
 import { has, ownsSku, receipts, restore, list, serialOf, serialLabel, Receipt } from '../store/entitlements';
 import { checkout, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cleanRollName, ReturnState } from '../store/payments';
-import { ownedPaints, equippedPaintId, equipPaint, inGame } from '../store/locker';
+import { ownedPaints, equippedPaintId, equipPaint, inGame, FOUNDERS_COLLECTION, paintOf } from '../store/locker';
+import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
 
 const LOOKS_ONLY = 'Looks only: it changes nothing about how any car drives or scores.';
@@ -126,7 +127,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
           {/* the store's one list, in the owner's order (catalog.ts STORE_LIST): a character pack when there is one, the
               Founders package, the OC Hypercar Founder Edition. Everything else in the catalog is unlisted: not shown, not
               sold, and still yours (Your items above) if you have it */}
-          {STORE_LIST.map((it) => (it.sku === HYPERCAR_SKU ? hyperCard() : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
+          {STORE_LIST.map((it) => (it.sku === HYPERCAR_SKU ? hyperCard() : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
           <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>
@@ -193,6 +194,34 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
       {soon
         ? <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{!sale.ok ? sale.why + ' ' : ''}No pre-orders.</p></>
         : <><Grants item={it} /><Action item={it} locked={locked} onBuy={onBuy} /></>}
+    </article>
+  );
+}
+
+// The Founders package's card, laid out after the owner's Founder Pack mockup (owner-refs/images/founder-pack-*): the
+// date line, the name and price, a picture of the car you drive in Obsidian (the game's own render), the five finishes
+// as cards, the three other items as tiles, then Buy and the small print. Its finishes are in the game (the garage's
+// Paint tab), so it is on sale; were it not, it would show "Coming soon" like any other card.
+function FoundersItem({ it, locked, onBuy, game }: { it: Sku; locked: string | null; onBuy: (sku: string) => void; game: Game }) {
+  const sale = saleState(it), owned = ownsSku(it.sku);
+  if (it.window && Date.now() > Date.parse(it.window.until) && !owned) return null;
+  const soon = !sale.ok && !owned, until = it.window ? windowDate(it) : '';
+  const first = FOUNDERS_COLLECTION[0], look = first ? paintOf(first) : null, car = game.profile.p.car;
+  return (
+    <article className={'store-item store-fpack' + (owned ? ' owned' : '') + (soon ? ' is-soon' : '')} data-sku={it.sku} data-soon={soon ? 'true' : undefined}>
+      {until && <p className="fp-when">{until}, then never again</p>}
+      <div className="store-item-head"><h4>{it.name}</h4><Price item={it} soon={soon} /></div>
+      <p className="fp-ribbon"><span>Limited release</span></p>
+      <p className="store-desc">For the people who were here first: five signature finishes with matching brake calipers for every car you own, the Founder '26 badge, the Founders run-card frame, and your name on the Founders roll if you want it.</p>
+      {look && <FounderHero label={`Your ${CAR_NAMES[car] ?? 'car'} in Obsidian with burnt copper calipers, on the garage's showroom stage. A model built in code.`}
+        still={() => game.showroomStill(car, look.hex, true, look)} seed={(cv) => { game.seedStage(cv, { car, paint: look.hex, look }); }} onStill={(fn) => game.onShowroomStill(fn)} />}
+      <FoundersCollection />
+      <FounderPerks got={has} />
+      {soon
+        ? <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{!sale.ok ? sale.why + ' ' : ''}No pre-orders.</p></>
+        : <Action item={it} locked={locked} onBuy={onBuy} />}
+      {owned && <p className="fp-owned">Yours. Pick a finish in the Garage, on the Paint tab.</p>}
+      <p className="fp-fine">{until ? `Available until ${until}, then never again. ` : ''}Cosmetic only: it changes looks, never performance, handling or scores. Does not include the OC Hypercar Founder Edition, which is a separate item.</p>
     </article>
   );
 }
