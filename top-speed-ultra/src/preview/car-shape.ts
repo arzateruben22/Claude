@@ -19,7 +19,9 @@
 import type { PaintMask } from './car-mats';
 import type { WheelStyle } from './car-wheel';
 import { GLACIER_SILVER, FOUNDER_ICE } from '../game/founder';
-export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper';
+export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper' | 'rossini-scarlatta';
+// (the Rossini Scarlatta, the Chad & Chadaline pack's car, is a shape only: not in CAR_IDS, the garage's lineup, until the
+// pack ships it as a store car)
 export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'];
 type K = [number, number][];
 
@@ -123,6 +125,9 @@ export interface ShapeParams {
   noseV?: { d: number; x: number; c: number; span: number };
   faceStations?: [number, number, number, number];   // extra skin stations through the face's recess step: z from ZF + [0], to ZF + [1], every [2] m (high) or [3] m (phone)
   deckVents?: { x: [number, number]; z: [number, number]; n: number };   // louvred vents on the rear deck either side of the spine, under the wing
+  // the Scarlatta Crimson's tail lamps (in place of the hypercar's red blades): an oval gloss-black lens each side, centred
+  // cx off the middle, w by h, holding three red Y lights (the tail material, so they brighten on the brakes); amber at its outer end
+  yLamps?: { cx: number; w: number; h: number; dy?: number };
 }
 
 const GT: ShapeParams = {
@@ -530,10 +535,42 @@ function liftNose(P: ShapeParams, dy: number): ShapeParams {
   return { ...P, CC: up(P.CC, 1), FH: up(P.FH, 0.7) };
 }
 
+// The Rossini Scarlatta Crimson, the Chad car. The owner's Crimson reference (control/crimson/owner-ref-2026-11-30/, 14 pages;
+// the owner, 2026-11-30: it replaces the first sheet in control/scarlatta/owner-ref-2026-11-29/) on the OC family's mid-engine
+// body, kept distinct from the real production car the Crimson sheet resembles (the owner: "do whatever you think is best"):
+// its signature is the crimson paint, bronze ten-spoke wheels with red calipers, the oval tail lamps with three red Y lights,
+// red wing end plates, the bronze pinstripes and the oxblood, ivory and bronze cabin (M2b).
+export const SCARLATTA_RED = 0xa00e1c;
+// (M2a repair, the owner: "It looks similar to our OC hypercar": the first cut wore the hypercar's body (its bubble canopy,
+// fender humps and finned face). Its own body now: the Corsa's coupe (a full-width roof, smooth front wings, twin bonnet
+// vents, a roof scoop, a wide lower intake with a splitter), lower and longer in the cabin like the Crimson, the roof in
+// paint, slim lamps, the big wing on two pylons, twin centre tips, and the Crimson's oval Y lamps)
+const lowRoof = (K: K, drop: number): K => K.map(([z, y], i) => [z, +(y - drop * Math.sin(Math.PI * i / (K.length - 1)) ** 0.8).toFixed(4)]);
+const SCARLATTA: ShapeParams = {
+  ...CORSA, id: 'rossini-scarlatta', name: 'Rossini Scarlatta Crimson', brand: 'rossini', paint: SCARLATTA_RED,
+  RH: lowRoof(CORSA.RH, 0.13),
+  carbonRoof: false,
+  headStyle: 'slim',
+  fenderVents: false,
+  wing: { ...HYPER.wing!, span: 1.86, plate: [0.5, 0.3] },
+  exhaust: 'centre', plate: HYPER.plate,
+  // bronze pinstripes on the splitter, sills and diffuser (the sheet's thin bronze edges: a warm, low glow)
+  led: { color: 0xe8b47a, halo: 0x9a5e2a, edge: 0x4a2a10 },
+  wheel: 'cl10', rimColor: 0x8e5a30, caliper: 0xd0121e,
+  paintFinish: { metal: 0.55, rough: 0.16, env: 1.45, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
+  yLamps: { cx: 0.5, w: 0.40, h: 0.08 },
+  // the Crimson's big side intake behind the door, its rounder tail and haunches, a lower, rounder nose
+  intake: { z0: 0.32, z1: 1.0, y0: 0.3, y1: 0.72 },
+  tail: { R: 0.36, p: 2.4, Ry: 0.06, tuck: 0.11, tuckY: 0.55 },
+  nose: { R: 0.4, p: 2.5, Ry: 0.12, tuck: 0.08, tuckY: 0.4 },
+  WP: CORSA.WP.map(([z, w]) => [z, +(w + 0.03 * Math.exp(-(((z - 1.25) / 0.45) ** 2)) - 0.02 * Math.exp(-(((z + 0.1) / 0.5) ** 2))).toFixed(4)]) as K,
+};
+
 export const SHAPES: Record<CarId, ShapeParams> = {
   'rossini-gt': liftNose(GT, 0.075), 'rossini-brio': liftNose(BRIO, 0.07), 'rossini-corsa': liftNose(CORSA, 0.065), 'vela-e': liftNose(VELA, 0.085),
   // the hypercar keeps its nose low (the sheet's nose is about 0.40-0.45 m at the tip): a token lift only
   'oc-hyper': liftNose(HYPER, 0.02),
+  'rossini-scarlatta': liftNose(SCARLATTA, 0.05),
 };
 // the driver's frame for this car, as an offset from the shared one (spec.ts EYE, WHEEL_AT, GRIP): [x, y, z] for
 // the driver's side (the passenger's seat mirrors x). Zero for every car but the hypercar.
