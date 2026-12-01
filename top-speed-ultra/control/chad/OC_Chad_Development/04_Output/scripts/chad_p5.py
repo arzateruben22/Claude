@@ -202,7 +202,8 @@ def face_paint(A, pos, m_skin, m_brow, skin_col, notes, chin_y, head_z, line, br
         # with a fine grain
         w = smooth(chin_y - 0.022, chin_y - 0.004, y) * (1 - smooth(chin_y + 0.058, chin_y + 0.074, y)) * smooth(head_z + 0.005, head_z + 0.05, z) * (1 - smooth(0.062, 0.082, X))
         side = smooth(0.04, 0.07, X) * smooth(chin_y - 0.01, chin_y + 0.02, y) * (1 - smooth(chin_y + 0.075, chin_y + 0.10, y)) * smooth(head_z + 0.0, head_z + 0.03, z)     # along the jaw toward the ear
-        sm = sk * np.clip(np.maximum(w * (0.6 + 0.4 * smooth(0.014, 0.036, X)), 0.8 * side), 0, 1) * (1 - lip); grain = 0.5 * noise(0.0035, 7.0) + 0.5 * noise(0.0009, 8.0)
+        sm = sk * np.clip(np.maximum(w * (1 - 0.4 * (1 - smooth(0.014, 0.036, X)) * (1 - smooth(0.022, 0.036, Y))), 0.8 * side), 0, 1) * (1 - lip);      # (lighter on the chin's middle only: the upper lip's is as dark as the jaw's on the photos)
+        grain = 0.5 * noise(0.0035, 7.0) + 0.5 * noise(0.0009, 8.0)
         k = (sm * stubble * (0.7 + 0.6 * grain))[:, None]; col = col * (1 - k) + (col * np.array([0.40, 0.39, 0.42]) + np.array([10, 9, 11])) * k
     for c_, r_ in nostrils:
         # a nostril: dark at its middle, gone by its rim (the photo's are ovals about 7 mm across)
@@ -649,14 +650,15 @@ def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
     # and the sides: the hair's lower edge over each ear, whose locks hang down over the ear's top and the sunglasses' arms
     # as the photos' do
     side_w = np.where((np.abs(c[:, 0]) > 0.068) & (c[:, 1] < chin_y + 0.17) & (c[:, 2] > head_z - 0.07) & (c[:, 2] < head_z + 0.06), area, 0.0)
-    n_try = count * 3; n_fr = int(n_try * 0.32); n_sd = int(n_try * 0.14) if side_w.sum() > 0 else 0
+    n_try = count * 3; n_fr = int(n_try * 0.30); n_sd = int(n_try * 0.20) if side_w.sum() > 0 else 0
     pick = np.concatenate([rng.choice(len(hf), n_fr, p=fringe_w / fringe_w.sum())] + ([rng.choice(len(hf), n_sd, p=side_w / side_w.sum())] if n_sd else []) + [rng.choice(len(hf), n_try - n_fr - n_sd, p=rest_w / rest_w.sum())])
-    n_fr += n_sd; is_fr = np.arange(n_try) < n_fr
+    kind = np.where(np.arange(n_try) < n_fr, 0, np.where(np.arange(n_try) < n_fr + n_sd, 1, 2)); is_fr = kind < 2        # 0 the fringe, 1 the sides, 2 the rest
     root, n_root = c[pick], fn[pick]
-    # (to the photos: a curl's loop is 17 to 21 mm across, its strand 6 to 9 mm)
-    R_ = rng.uniform(0.0068, 0.0108, n_try); rho = rng.uniform(0.0031, 0.0044, n_try); pitch = rng.uniform(0.014, 0.020, n_try)
-    turns = np.where(is_fr, rng.uniform(2.0, 3.0, n_try), rng.uniform(1.4, 2.5, n_try)); L = turns * pitch
-    sit = np.where(is_fr, 1.0, rng.uniform(0.15, 0.6, n_try)); lift = rng.uniform(0.0, 0.004, n_try)       # how far the coil's axis rides off the surface (of its radius)
+    # The photos' curls are big and LOOSE: a C or an S of one to two turns, 2 to 3 cm across, the strand a band about a
+    # centimetre wide (lock_mesh draws it as a ribbon). Tight springs of 2 to 3 turns, 1.5 cm across, read as coils.
+    R_ = rng.uniform(0.0085, 0.0135, n_try); rho = rng.uniform(0.0030, 0.0042, n_try); pitch = rng.uniform(0.021, 0.030, n_try)
+    turns = np.where(kind == 0, rng.uniform(1.1, 1.9, n_try), np.where(kind == 1, rng.uniform(1.4, 2.2, n_try), rng.uniform(0.9, 1.6, n_try))); L = turns * pitch
+    sit = np.where(kind == 0, 0.55, np.where(kind == 1, 0.6, rng.uniform(0.1, 0.5, n_try))); lift = rng.uniform(0.0, 0.004, n_try)       # how far the coil's axis rides off the surface (of its radius)
     tang = lambda v, n: v - (v * n).sum(1, keepdims=True) * n
     flow = unit(tang(root - crown, n_root)); rnd = unit(tang(rng.normal(size=(n_try, 3)), n_root))
     d = np.where(is_fr[:, None], unit(tang(down + 0.22 * rng.normal(size=(n_try, 3)), n_root)), unit(tang(0.8 * flow + 0.6 * down + 0.75 * rnd, n_root)))
@@ -668,23 +670,21 @@ def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
         q = q + n0 * np.maximum(h - sd, 0)[:, None] - n0 * (np.maximum(sd - h - 0.004, 0) * 0.5)[:, None]
         d = unit(d - n0 * np.minimum((d * n0).sum(1), 0)[:, None])
         forehead = (q[:, 2] > head_z + 0.05) & (np.abs(q[:, 0]) < 0.075); ears = (np.abs(q[:, 0]) > 0.062) & (q[:, 2] <= head_z + 0.05) & (q[:, 2] > head_z - 0.05)
-        stop = ((k + 1) * ds >= L) | ((hair < 0.5) & ~forehead & ~ears) | (forehead & (q[:, 1] < brow_y + R_ + rho + 0.002)) | (q[:, 1] < chin_y + np.where(ears, 0.092, np.where(q[:, 2] > head_z - 0.04, 0.105, 0.075)))
+        stop = ((k + 1) * ds >= L) | ((hair < 0.5) & ~forehead & ~ears) | (forehead & (q[:, 1] < brow_y + 0.6 * R_ + 0.002)) | (q[:, 1] < chin_y + np.where(ears, 0.070, np.where(q[:, 2] > head_z - 0.04, 0.105, 0.075)))      # (the sides' locks come down over the ears to just above the lobes, as on the front photo)
         alive &= ~stop; g = np.where(alive[:, None], q, g); steps += alive; path.append(g.copy())
     path = np.stack(path, 1)
-    specs = {True: [], False: []}
+    specs = {0: [], 1: [], 2: []}
     for i in range(n_try):
         if steps[i] * ds < 0.6 * L[i]: continue                     # cut short by an ear, the neck or the sunglasses: not a curl
         gp = path[i, :steps[i] + 1].copy()
         for _ in range(2): gp[1:-1] = (gp[:-2] + 2 * gp[1:-1] + gp[2:]) / 4
-        lum = rng.uniform(0.27, 0.38) if rng.random() < 0.24 else rng.uniform(0.11, 0.21)      # (the photos' curls: near black with a quarter of the strands a lighter brown)
-        specs[bool(is_fr[i])].append({'guide': gp, 'n0': n_root[i], 'turns': float(turns[i] * steps[i] * ds / L[i]), 'R': float(R_[i]), 'rho': float(rho[i]),
+        lum = rng.uniform(0.24, 0.33) if rng.random() < 0.16 else rng.uniform(0.085, 0.17)     # (the photos' curls: near black, one strand in six a lighter brown; a quarter of them lighter read as ginger)
+        specs[int(kind[i])].append({'guide': gp, 'n0': n_root[i], 'turns': float(turns[i] * steps[i] * ds / L[i]), 'R': float(R_[i]), 'rho': float(rho[i]),
                                       'hand': 1 if rng.random() < 0.5 else -1, 'phase': float(rng.uniform(0, 2 * np.pi)), 'lum': float(lum), 'fringe': bool(is_fr[i])})
-    out, fr, rs = [], specs[True], specs[False]
-    while len(out) < count and (fr or rs):
-        if fr and len(out) % 5 in (0, 2): out.append(fr.pop(0))
-        elif rs: out.append(rs.pop(0))
-        else: out.append(fr.pop(0))
-    return out, {'hairline_y': [round(float(line.min()), 3), round(float(line.max()), 3)], 'crown_y': round(top_y, 3), 'brow_y': round(float(brow_y), 3), 'fringe': sum(s_['fringe'] for s_ in out), 'locks': len(out)}
+    out, order = [], {0: 0, 3: 0, 6: 0, 1: 1, 5: 1}                 # of every ten: three of the fringe, two of the sides, five of the rest
+    while len(out) < count and any(specs.values()):
+        want = order.get(len(out) % 10, 2); k_ = want if specs[want] else max(specs, key=lambda q_: len(specs[q_])); out.append(specs[k_].pop(0))
+    return out, {'hairline_y': [round(float(line.min()), 3), round(float(line.max()), 3)], 'crown_y': round(top_y, 3), 'brow_y': round(float(brow_y), 3), 'fringe and sides': sum(s_['fringe'] for s_ in out), 'locks': len(out)}
 
 
 def lock_mesh(specs, sides, seg_turn, fat=1.0):
@@ -705,12 +705,14 @@ def lock_mesh(specs, sides, seg_turn, fat=1.0):
         T = unit(np.gradient(gi, axis=0)); U = transport(T, s['n0'] + 1e-3); V = np.cross(T, U)
         r = s['R'] * fat * smooth(0.0, 0.18, t) * (1 - 0.2 * t); th = s['phase'] + 2 * np.pi * s['turns'] * t * s['hand']
         c = gi + r[:, None] * (np.cos(th)[:, None] * U + np.sin(th)[:, None] * V)
-        Tc = unit(np.gradient(c, axis=0)); A = transport(Tc, U[0] + 1e-3); Bv = np.cross(Tc, A)
-        rho = s['rho'] * fat * (0.7 + 0.3 * smooth(0.0, 0.12, t)) * (1 - 0.62 * smooth(0.55, 1.0, t))
-        rad = np.cos(al)[None, :, None] * A[:, None, :] + np.sin(al)[None, :, None] * Bv[:, None, :]
-        ring = c[:, None, :] + rho[:, None, None] * rad
+        # the strand's section is a flat oval, a band of hair: thin along the line out from the coil's axis, wide across it
+        # (so the band lies on the coil like the turns of a ribbon)
+        Tc = unit(np.gradient(c, axis=0)); out_ = np.cos(th)[:, None] * U + np.sin(th)[:, None] * V; A = unit(out_ - (out_ * Tc).sum(1, keepdims=True) * Tc); Bv = np.cross(Tc, A)
+        rho = s['rho'] * fat * (0.7 + 0.3 * smooth(0.0, 0.12, t)) * (1 - 0.62 * smooth(0.55, 1.0, t)); thin, wide = 0.55, 1.55
+        ca, sa = np.cos(al)[None, :, None], np.sin(al)[None, :, None]
+        ring = c[:, None, :] + rho[:, None, None] * (thin * ca * A[:, None, :] + wide * sa * Bv[:, None, :]); rad = unit(wide * ca * A[:, None, :] + thin * sa * Bv[:, None, :])
         P = np.concatenate([ring.reshape(-1, 3), [c[-1] + Tc[-1] * rho[-1] * 1.3]]); Nn = np.concatenate([rad.reshape(-1, 3), [Tc[-1]]])
-        lum = s['lum'] * (0.8 + 0.36 * t); col = np.clip(lum[:, None] * HAIR_TINT, 0, 1); col = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
+        lum = s['lum'] * (0.82 + 0.26 * t); col = np.clip(lum[:, None] * HAIR_TINT, 0, 1); col = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4)
         C = np.concatenate([np.repeat(col, sides, 0), col[-1:]])
         f = []
         for k in range(K - 1):
@@ -799,8 +801,8 @@ def main():
     ap.add_argument('--src', required=True); ap.add_argument('--visible', required=True); ap.add_argument('--work', required=True); ap.add_argument('--v2', help='the original V2 GLB (for --face under 1)')
     ap.add_argument('--dest', default=os.path.join(GAME, 'src', 'onfoot', 'assets', 'cast', 'chad')); ap.add_argument('--report', default=os.path.join(HERE, '..', 'rig', 'export.json'))
     ap.add_argument('--curls', default='0.5,0.07,0.016', help='the curls\' triangle ratio at Ultra, HD, Low'); ap.add_argument('--body', default='1,0.33,0.092', help='the body\'s ratio at Ultra, HD, Low')
-    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.19); ap.add_argument('--skin', default='203,137,120', help='the cheek\'s colour to bring the skin to (the front photo\'s); keep: as P5'); ap.add_argument('--face-texture', type=int, default=2048, help='the face\'s own texture, pixels square at Ultra and HD (half at Low); 0: none, HD and Low vertex-coloured only'); ap.add_argument('--warp', type=float, default=1.0, help='the head reshaped toward the photos\' measurements (photo_warp); 0 none'); ap.add_argument('--outline', choices=['fit', 'none'], default='fit', help='the front outline fitted to the photo\'s (photo_warp, move 4); none: left as it is'); ap.add_argument('--fair', type=int, default=0, help='rounds of smoothing on the face\'s surface (0 none)'); ap.add_argument('--nose-smooth', type=int, default=5, help='rounds of smoothing on the nose\'s underside alone (its base is spiky triangles); 0 none'); ap.add_argument('--nostrils', type=int, default=1, help='1: the nostrils\' ragged holes capped and painted (nostril_caps); 0: left open'); ap.add_argument('--jaw', type=float, default=0.9, help='the shadow painted under the jaw\'s line (face_paint); 0 none'); ap.add_argument('--brows', type=float, default=0.85); ap.add_argument('--mouth', type=float, default=0.85)
-    ap.add_argument('--ringlets', choices=['keep', 'none', 'locks'], default='locks'); ap.add_argument('--locks', default='135:4:8:1,50:4:8:1.12,24:3:4:1.3', help='the curl locks at Ultra, HD, Low: count:sides:segments a turn:thickness'); ap.add_argument('--only', default='0,1,2', help='which tiers to write')
+    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.26); ap.add_argument('--skin', default='203,137,120', help='the cheek\'s colour to bring the skin to (the front photo\'s); keep: as P5'); ap.add_argument('--face-texture', type=int, default=2048, help='the face\'s own texture, pixels square at Ultra and HD (half at Low); 0: none, HD and Low vertex-coloured only'); ap.add_argument('--warp', type=float, default=1.0, help='the head reshaped toward the photos\' measurements (photo_warp); 0 none'); ap.add_argument('--outline', choices=['fit', 'none'], default='fit', help='the front outline fitted to the photo\'s (photo_warp, move 4); none: left as it is'); ap.add_argument('--fair', type=int, default=0, help='rounds of smoothing on the face\'s surface (0 none)'); ap.add_argument('--nose-smooth', type=int, default=5, help='rounds of smoothing on the nose\'s underside alone (its base is spiky triangles); 0 none'); ap.add_argument('--nostrils', type=int, default=1, help='1: the nostrils\' ragged holes capped and painted (nostril_caps); 0: left open'); ap.add_argument('--jaw', type=float, default=0.9, help='the shadow painted under the jaw\'s line (face_paint); 0 none'); ap.add_argument('--brows', type=float, default=0.85); ap.add_argument('--mouth', type=float, default=0.85)
+    ap.add_argument('--ringlets', choices=['keep', 'none', 'locks'], default='locks'); ap.add_argument('--locks', default='220:4:8:1,80:4:8:1.1,36:3:5:1.25', help='the curl locks at Ultra, HD, Low: count:sides:segments a turn:thickness'); ap.add_argument('--only', default='0,1,2', help='which tiers to write')
     ap.add_argument('--glasses-y', type=float, default=0.003, help='raise the wayfarers by this (m)'); ap.add_argument('--glasses-z', type=float, default=0.0); ap.add_argument('--glasses-scale', type=float, default=0.93)
     a = ap.parse_args()
     from PIL import Image

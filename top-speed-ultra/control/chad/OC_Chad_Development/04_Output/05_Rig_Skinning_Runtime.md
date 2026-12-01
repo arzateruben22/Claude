@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 97,451: body 77,115 (P5's visible surface, five materials, and the face as a sixth part), curl locks 19,396 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 33,472: body 25,340, curl locks 7,192 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
-| Low | `chad_L2.glb` | 9,066: body 6,800 (**HD's face kept whole, 1,683; the rest 5,117**), curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 99,295: body 77,115 (P5's visible surface, five materials, and the face as a sixth part), curl locks 21,240 (220 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 33,996: body 25,344, curl locks 7,712 (80 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
+| Low | `chad_L2.glb` | 9,415: body 6,783 (**HD's face kept whole, 1,687; the rest 5,096**), curl locks 1,692 (36 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -261,6 +261,14 @@ the studs, locks and sunglasses follow:
    showed the dark inside of the head as jagged triangles. The rims are smoothed along themselves and capped 2 mm
    inside; the caps' atlas UVs are a spare patch painted as a nostril (dark at the middle, shadowed skin at the edge);
    the nose's underside gets five rounds of non-shrinking smoothing (plain smoothing pulled the base up 5 mm).
+
+8. **The hair's curls** (owner: "it's for sure looking better but we need to keep rendering"). The photos' curls are
+   big and loose: a C or an S of one to two turns, 2 to 3 cm across, the strand a band about a centimetre wide, and
+   the hair comes down over the ears to just above the lobes. The first locks were tight springs (2 to 3 turns,
+   1.5 cm across, round strands) and read as coils. Now: 220 locks of 0.9 to 2.2 turns, 17 to 27 mm across, the
+   strand's section a flat oval lying on the coil like a ribbon's turns; three in ten are the fringe, two in ten hang
+   from the hair's lower edge over each ear; near black with one strand in six a lighter brown (a quarter of them
+   lighter read as ginger).
 
 Also from the photos: the skin's tone brought to the front photo's cheek (203, 137, 120; one gain a channel over all
 skin, `--skin`), the lips to its lips (193, 109, 105), the stubble lighter on the chin's middle than along the jaw

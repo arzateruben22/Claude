@@ -4,6 +4,24 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~9:45 PM PT): the 3D-file Chad's hair as big loose curls (owner: "it's for sure looking better but we need to keep rendering")
+
+On `claude/chad-3d-skeleton-skinning-fyg39a` (see the next entry for why not `claude/chad-3d`); `scripts/chad_p5.py`
+(`lock_guides`, `lock_mesh`) and the tier files. `04_Output/likeness/glb_p5_in_game.jpg`, `glb_p5_tiers.jpg`.
+- The photos' curls are a C or an S of one to two turns, 2 to 3 cm across, the strand a band about a centimetre wide;
+  the hair covers the ears to just above the lobes. The locks were tight round springs and read as coils. Now 220
+  locks (80 at HD, 36 at Low) of 0.9 to 2.2 turns, 17 to 27 mm across, the strand a flat oval lying on the coil;
+  three in ten the fringe, two in ten over the ears. Near black, one strand in six lighter (a quarter read as ginger).
+- Stubble 0.26, as dark on the upper lip as along the jaw (lighter only on the chin's middle).
+- Tiers: Ultra 99,295 triangles (budget 100,000), 2.48 MB; HD 33,996 (35,000), 951 KB; Low 9,415 (10,000), 285 KB;
+  GPU 2.8 + 106.7, 0.7 + 21.3 (a phone 5.3), 0.2 + 5.3 MB. Top of the hair 140 mm above the eye line (photo 130 to
+  148), 211 mm wide 75 mm above the eyes (photo about 220).
+Verified: builds clean; every tier and the phone's HD loaded and shot, no page errors; `npm test -- --only=onfoot`
+12/12 (the picker `cast/chad/hd@2048`, 33,996 triangles; the Lot 57 avatar `cast/chad/low@1024`, 9,415; a phone
+0.7 + 5.33 MB; the fallback).
+Honest state: the hair now has the photo's mass and reach and reads as loose curls at game distance; up close it is
+still ribbons, not strands. Ultra is 705 triangles under its budget: nothing more fits without thinning something.
+
 ## 2026-11-30 (logged ~8:30 PM PT): where the 3D-file Chad lives now, and the nose (owner: "fix it all")
 
 - **Branches.** At 9:59 AM PT another chat pushed "Restore: this branch's files back exactly as they were at 586e33d
