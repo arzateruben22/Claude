@@ -866,6 +866,11 @@ the flag (`04_Output/likeness/glb_p5_in_game.jpg`; `scripts/chad_p5.py`; progres
   measure the outline per row against the photo's (0.497 mm a pixel), change `photo_warp`'s numbers, shoot again.
   Judge faces from a portrait distance (`--cams="pfront:0,1.70,2.4,0,1.70,0,11"`): the test page's `head` view is as
   close as a selfie and makes any mouth a muzzle.
+- **WHERE THIS WORK IS (2026-11-30, evening).** Another chat restored `claude/chad-3d` to its files of 586e33d
+  ("the owner: switch the Chad work back"), which removes the 3D-file Chad from that branch's tip. The owner then
+  told this chat "Fix it all". The whole 3D-file Chad (rig, runtime, tier files, scripts, docs, every pass below) is
+  on **`claude/chad-3d-skeleton-skinning-fyg39a`**; `claude/chad-3d` was left as that chat restored it. To put the
+  work back on `claude/chad-3d`, merge the session branch into it; do that only on the owner's word.
 - **Then the jawline** (owner: "and his jawline still"): the first fit had mistaken the jaw's edge for the outline
   and slimmed the neck; corrected. The jaw now has the photo's width and corner, and the shadow under it is painted
   (`--jaw`). `likeness/glb_p5_jaw.jpg`; the progress log's top entry. A photo's EDGE and its OUTLINE are different

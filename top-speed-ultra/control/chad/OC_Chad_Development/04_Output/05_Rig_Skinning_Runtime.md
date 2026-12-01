@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 97,405: body 77,061 (P5's visible surface, five materials, and the face as a sixth part), curl locks 19,404 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 33,465: body 25,333, curl locks 7,192 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
-| Low | `chad_L2.glb` | 9,173: body 6,907 (**HD's face kept whole, 1,674; the rest 5,233**), curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 97,451: body 77,115 (P5's visible surface, five materials, and the face as a sixth part), curl locks 19,396 (135 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 33,472: body 25,340, curl locks 7,192 (50 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
+| Low | `chad_L2.glb` | 9,066: body 6,800 (**HD's face kept whole, 1,683; the rest 5,117**), curl locks 1,326 (24 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -254,6 +254,13 @@ the studs, locks and sunglasses follow:
    the photo the skin just under the jaw is about half as bright as the cheek (107, 74, 56 against 201, 134, 117) and
    back to nine tenths 4 cm down the neck. The game casts no shadow on a face, so that shadow, with a hard top edge
    on the line, is what makes the jaw read on every tier.
+
+7. **The nose's base** (`--nostrils 1`, `--nose-smooth 5`). Under a millimetre grid the nose's size and place already
+   matched the photo (tip 86 mm above the chin, base 74, 34 to 38 mm across the wings). What was wrong was the
+   surface: each nostril is a HOLE with a ragged rim (what was inside was culled as hidden), through which the game
+   showed the dark inside of the head as jagged triangles. The rims are smoothed along themselves and capped 2 mm
+   inside; the caps' atlas UVs are a spare patch painted as a nostril (dark at the middle, shadowed skin at the edge);
+   the nose's underside gets five rounds of non-shrinking smoothing (plain smoothing pulled the base up 5 mm).
 
 Also from the photos: the skin's tone brought to the front photo's cheek (203, 137, 120; one gain a channel over all
 skin, `--skin`), the lips to its lips (193, 109, 105), the stubble lighter on the chin's middle than along the jaw
@@ -413,5 +420,7 @@ python3 control/chad/OC_Chad_Development/04_Output/scripts/chad_sheets.py tests/
 - HD and Low are vertex-coloured outside the face; the baked LODs are unfinished.
 - The fit moved the head's top down 3.4 cm: the GLB Chad stands about 3 cm shorter than the code-built one.
 - The jaw's corner is harder-edged than the photo's (the mesh there is 6 to 7 mm triangles: an edge follows them).
+- The nostrils read as soft shadows under the wings, not the photo's two distinct ovals; a couple of small points
+  remain on the nose's lower edge.
 - A small nub on the left shoe's toe (in the source).
 - The artifact host and a real phone are untested.

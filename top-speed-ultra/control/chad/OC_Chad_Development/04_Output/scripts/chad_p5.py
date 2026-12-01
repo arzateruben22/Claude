@@ -85,7 +85,7 @@ def compact(P, N, UV, COL, I):
 
 
 # ------------------------------------------------------------------------------------------------ the texture
-HAIR_TINT = np.array([1.02, 0.70, 0.53])
+HAIR_TINT = np.array([1.02, 0.70, 0.53]); NOSTRIL = np.array([62, 34, 27], np.uint8)
 
 
 def raster_mask(UV, I, W, H):
@@ -148,7 +148,7 @@ def texel_places(UV, faces, P, W, H):
     return np.nan_to_num(pos)
 
 
-def face_paint(A, pos, m_skin, m_brow, skin_col, notes, chin_y, head_z, line, brow_y, stubble, brows, mouth, pores=0.0, jaw=0.0):
+def face_paint(A, pos, m_skin, m_brow, skin_col, notes, chin_y, head_z, line, brow_y, stubble, brows, mouth, pores=0.0, jaw=0.0, nostrils=()):
     """The head's paint, by each texel's own place on the head (`pos`, metres): the lower hairline, the mouth, the brows,
     the stubble. The atlas (about a texel a millimetre) and the face's own texture (six or seven) get the same marks, each
     at its own sharpness. `m_skin`: the texels on skin; `m_brow`: those the brows may cross. In place."""
@@ -204,6 +204,9 @@ def face_paint(A, pos, m_skin, m_brow, skin_col, notes, chin_y, head_z, line, br
         side = smooth(0.04, 0.07, X) * smooth(chin_y - 0.01, chin_y + 0.02, y) * (1 - smooth(chin_y + 0.075, chin_y + 0.10, y)) * smooth(head_z + 0.0, head_z + 0.03, z)     # along the jaw toward the ear
         sm = sk * np.clip(np.maximum(w * (0.6 + 0.4 * smooth(0.014, 0.036, X)), 0.8 * side), 0, 1) * (1 - lip); grain = 0.5 * noise(0.0035, 7.0) + 0.5 * noise(0.0009, 8.0)
         k = (sm * stubble * (0.7 + 0.6 * grain))[:, None]; col = col * (1 - k) + (col * np.array([0.40, 0.39, 0.42]) + np.array([10, 9, 11])) * k
+    for c_, r_ in nostrils:
+        # a nostril: dark at its middle, gone by its rim (the photo's are ovals about 7 mm across)
+        d_ = np.linalg.norm(p - c_, axis=1); r2 = min(r_, 0.0055); w = (sk * (1 - smooth(0.35 * r2, 0.95 * r2, d_)))[:, None]; col = col * (1 - w) + NOSTRIL.astype(np.float32) * w
     if jaw > 0:
         # The jawline. On the front photo the skin just under the jaw is about half as bright as the cheek (107, 74, 56
         # beside the chin and 91, 55, 41 under it, against 201, 134, 117) and back to nine tenths 4 cm down the neck: that
@@ -275,14 +278,14 @@ def photo_warp(P, chin_y, head_z, k, outline=None):
         # which leaves the jaw standing over the neck with an edge from the chin to a corner
         X2 = np.abs(P[:, 0]); zf2 = P[:, 2] - head_z; t = jaw_below(X2, P[:, 1] - chin_y, zf2); zm = zf2 * 1000
         Xt = np.interp(zm, [36, 43, 63, 83, 98, 131, 145], [58, 57, 51, 38.5, 27, 14, 8]) / 1000      # the photo's half-width along the line, by depth
-        bulge = 1000 * np.clip(Xt - X2, 0, None) * (1 - smooth(-2, 2, t)) * smooth(-26, -8, t) * smooth(0.010, 0.036, zf2) * smooth(0.45 * Xt, 0.75 * Xt, X2)
-        cut = np.interp(zm, [26, 40, 63, 98, 131, 145], [0, 2, 3, 4, 2, 0]) * smooth(-2, 5, t) * (1 - smooth(16, 42, t))
+        bulge = 1000 * np.clip(Xt - X2, 0, None) * (1 - smooth(-5, 3, t)) * smooth(-28, -8, t) * smooth(0.006, 0.040, zf2) * smooth(0.40 * Xt, 0.80 * Xt, X2)
+        cut = np.interp(zm, [26, 40, 63, 98, 131, 145], [0, 2, 3, 4, 2, 0]) * smooth(-3, 8, t) * (1 - smooth(16, 42, t))
         live = k * (zf2 > -0.005) * head / 1000; r_ = np.hypot(X2, zf2) + 1e-9; sg = np.sign(P[:, 0])
         P[:, 0] += sg * (bulge - cut * X2 / r_) * live; P[:, 2] -= cut * zf2 / r_ * live
     return P
 
 
-def fair_face(P, N, I, skinF, chin_y, head_z, rounds):
+def fair_face(P, N, I, skinF, chin_y, head_z, rounds, nose_rounds=6):
     """The face's surface faired. TRELLIS left it lumpy at the scale of its triangles (2 to 3 mm), which the game's lights
     show as a faceted cheek, and the nostrils ragged. Every vertex that only skin faces use, on the front of the head (not
     the ears), is smoothed without shrinking (Taubin: half-way to its neighbours' mean, then 0.53 back, `rounds` times),
@@ -303,7 +306,7 @@ def fair_face(P, N, I, skinF, chin_y, head_z, rounds):
     v0 /= np.linalg.norm(v0, axis=1, keepdims=True) + 1e-20
     # (the nose's UNDERSIDE only, where the ragged nostrils are: plain smoothing pulls a surface in, and on the whole nose
     # it shortened the nose by 15 mm)
-    wn = w * (v0[:, 1] < -0.35) * (X < 0.026) * smooth(0.060, 0.066, Y) * (1 - smooth(0.084, 0.090, Y)) * (z > head_z + 0.09)
+    wn = w * (v0[:, 1] < -0.15) * (X < 0.027) * smooth(0.062, 0.068, Y) * (1 - smooth(0.086, 0.092, Y)) * (z > head_z + 0.09)
     e = np.concatenate([sF[:, [0, 1]], sF[:, [1, 2]], sF[:, [2, 0]]]); e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0); e = e[w[e[:, 0]] > 0]
     cnt = np.zeros(len(pos)); np.add.at(cnt, e[:, 0], 1); cnt = np.maximum(cnt, 1)[:, None]
 
@@ -311,10 +314,12 @@ def fair_face(P, N, I, skinF, chin_y, head_z, rounds):
         acc = np.zeros_like(pos); np.add.at(acc, e[:, 0], pos[e[:, 1]]); return acc / cnt - pos
     for _ in range(rounds):
         pos += 0.5 * w[:, None] * lap(); pos -= 0.53 * w[:, None] * lap()
-    for _ in range(6 if rounds else 0): pos += 0.5 * wn[:, None] * lap()
+    for _ in range(nose_rounds):                # (the same non-shrinking pair of steps: plain smoothing pulled the nose's base up 5 mm)
+        pos += 0.5 * wn[:, None] * lap(); pos -= 0.53 * wn[:, None] * lap()
     fn = np.cross(pos[F[:, 1]] - pos[F[:, 0]], pos[F[:, 2]] - pos[F[:, 0]]); vn = np.zeros_like(pos)
     for k in range(3): np.add.at(vn, F[:, k], fn)
     vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-20; m = (w > 0)[uid]
+    m &= (np.linalg.norm(pos - start, axis=1) > 1e-5)[uid] | (rounds > 0)
     P2 = P.copy(); N2 = N.copy(); P2[m] = pos[uid[m]]; N2[m] = vn[uid[m]]; d = np.linalg.norm(pos - start, axis=1)
     return P2.astype(P.dtype), N2.astype(N.dtype), float(d.max()), int((d > 1e-4).sum())
 
@@ -368,7 +373,7 @@ def face_texture(T, P, UVold, UVnew, I, base, paint, chin_y, head_z, top_y):
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
-def repair_texture(img_bytes, UV, I, P, hair_I, glasses_I, skin_I, stubble, chin_y, head_z, line=None, brows=0.0, brow_y=None, mouth=0.0, skin_to=None, jaw=0.0):
+def repair_texture(img_bytes, UV, I, P, hair_I, glasses_I, skin_I, stubble, chin_y, head_z, line=None, brows=0.0, brow_y=None, mouth=0.0, skin_to=None, jaw=0.0, nostrils=(), uv_dark=None):
     """P5's atlas made fit for the game. Returns (WebP bytes, the share of texels in use, notes, the healed atlas before
     the paint with its unused texels filled, the cheek's colour): the last two are what the face's own texture is made from."""
     from PIL import Image
@@ -418,16 +423,77 @@ def repair_texture(img_bytes, UV, I, P, hair_I, glasses_I, skin_I, stubble, chin
         head = np.concatenate([skin_I, glasses_I]); head = head[P[head].mean(1)[:, 1] > chin_y - 0.06]; ca = P[I].mean(1)
         browF = I[(np.abs(ca[:, 0]) < 0.07) & (ca[:, 1] > brow_y - 0.008) & (ca[:, 1] < brow_y + 0.018) & (ca[:, 2] > head_z + 0.06)] if brow_y is not None else I[:0]
         base = A.copy(); pos = texel_places(UV, np.concatenate([head, browF]), P, W, H)
-        face_paint(A, pos, raster_mask(UV, head, W, H), raster_mask(UV, browF, W, H), skin_col, notes, chin_y, head_z, line, brow_y, stubble, brows, mouth, jaw=jaw)
+        face_paint(A, pos, raster_mask(UV, head, W, H), raster_mask(UV, browF, W, H), skin_col, notes, chin_y, head_z, line, brow_y, stubble, brows, mouth, jaw=jaw, nostrils=nostrils)
     # every texel that no visible triangle covers, from the nearest covered one: the atlas is thousands of tiny charts on a
     # background of other colours, which bleeds onto the suit as pale specks at the charts' edges and in the mip levels
     _, idx = ndi.distance_transform_edt(~cov, return_indices=True)
-    out = A[idx[0], idx[1]]
+    out = A[idx[0], idx[1]]; base = base[idx[0], idx[1]]
+    if uv_dark is not None:
+        # the nostril caps' patch: dark inside to shadowed skin at 20 px (and on out to 40, for the mip levels)
+        cx_, cy_ = int(uv_dark[0] * W), int(uv_dark[1] * H); yy_, xx_ = np.mgrid[-40:41, -40:41]; g_ = smooth(5.0, 15.0, np.hypot(xx_, yy_))[..., None]
+        patch = np.clip(NOSTRIL * (1 - g_) + skin_col * 0.62 * g_, 0, 255).astype(np.uint8); out[cy_ - 40:cy_ + 41, cx_ - 40:cx_ + 41] = patch; base[cy_ - 40:cy_ + 41, cx_ - 40:cx_ + 41] = patch
     buf = io.BytesIO(); Image.fromarray(out).save(buf, 'WEBP', quality=92, method=6)
-    return buf.getvalue(), float(cov.mean()), notes, base[idx[0], idx[1]], skin_col
+    return buf.getvalue(), float(cov.mean()), notes, base, skin_col
 
 
 # ------------------------------------------------------------------------------------------------ sunglasses
+def nostril_caps(pieces, chin_y, head_z, uv_dark, uv_r):
+    """The nostrils closed. In the visible surface each nostril is a HOLE with a ragged rim (what was inside it was culled as
+    hidden), and through it the game shows the dark inside of the head as jagged triangles. The rim of every hole under
+    the nose is smoothed along itself (three rounds: each rim vertex half-way to its two rim neighbours' mean) and capped
+    2 mm inside with a fan of triangles. The caps join the skin (so the face's chart takes them like any skin). Their atlas
+    UVs are a spare patch at `uv_dark`, `uv_r` in radius, which the texture's repair fills with a nostril: dark at its
+    middle, shadowed skin at its edge. A real nostril (a hole to one side of the middle, over 2.5 mm in radius) has its
+    cap's middle on the patch's middle; any other hole (the gap under the nose's tip, slivers) sits wholly on the patch's
+    edge and is shadowed skin. Returns the real nostrils' centres and radii, for the paint."""
+    offs = np.cumsum([0] + [len(p['P']) for p in pieces]); allP = np.concatenate([p['P'] for p in pieces]).astype(np.float64)
+    _u, uid = np.unique(np.round(allP / 2e-5).astype(np.int64), axis=0, return_inverse=True); uid = uid.ravel()
+    F = np.concatenate([uid[p['I'].astype(np.int64) + offs[k]] for k, p in enumerate(pieces)]); pos = np.zeros((uid.max() + 1, 3)); pos[uid] = allP
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); _k, inv, cnt = np.unique(np.sort(e, 1), axis=0, return_inverse=True, return_counts=True); be = e[cnt[inv.ravel()] == 1]
+    Y = (pos[:, 1] - chin_y) * 1000; X = np.abs(pos[:, 0]) * 1000; zf = (pos[:, 2] - head_z) * 1000
+    zone = (X < 24) & (Y > 64) & (Y < 92) & (zf > 100); be = be[zone[be[:, 0]] & zone[be[:, 1]]]
+    nxt = {}
+    for a_, b_ in be: nxt.setdefault(int(a_), []).append(int(b_))
+    fnrm = np.cross(pos[F[:, 1]] - pos[F[:, 0]], pos[F[:, 2]] - pos[F[:, 0]]); vn = np.zeros_like(pos)
+    for k in range(3): np.add.at(vn, F[:, k], fnrm)
+    used, loops = set(), []
+    for a_, b_ in be:
+        a_, b_ = int(a_), int(b_)
+        if (a_, b_) in used: continue
+        loop, cur, closed = [a_], a_, False
+        for _ in range(200):
+            cand = [n for n in nxt.get(cur, []) if (cur, n) not in used]
+            if not cand: break
+            used.add((cur, cand[0]))
+            if cand[0] == a_: closed = True; break
+            loop.append(cand[0]); cur = cand[0]
+        if closed and len(loop) >= 3:
+            per = float(np.linalg.norm(pos[loop] - pos[np.roll(loop, -1)], axis=1).sum())
+            if 0.008 < per < 0.09: loops.append(loop)
+    caps, moved = [], np.zeros(len(pos), bool); P2, I2, U2 = [], [], []
+    for loop in loops:
+        L = np.array(loop)
+        for _ in range(3): pos[L] = 0.5 * pos[L] + 0.25 * (pos[np.roll(L, 1)] + pos[np.roll(L, -1)])
+        moved[L] = True; n_out = vn[L].sum(0); n_out /= np.linalg.norm(n_out) + 1e-20; c = pos[L].mean(0) - n_out * 0.002
+        base = sum(len(q) for q in P2); P2.append(np.concatenate([pos[L], c[None]])); m = len(L)
+        I2.append(np.array([[base + (k + 1) % m, base + k, base + m] for k in range(m)]))        # (the rim edge runs a to b in its face: the cap takes it b to a)
+        rad = float(np.linalg.norm(pos[L] - pos[L].mean(0), axis=1).max()); real = abs(c[0]) > 0.005 and rad > 0.0025
+        ang = np.linspace(0, 2 * np.pi, m, endpoint=False); ring = np.asarray(uv_dark) + uv_r * 0.92 * np.stack([np.cos(ang), np.sin(ang)], 1)
+        U2.append(np.concatenate([ring, [np.asarray(uv_dark) if real else ring[0]]]))
+        if real: caps.append((c + n_out * 0.002, rad))
+    if not P2: return []
+    for k, p in enumerate(pieces):                              # the smoothed rims, back into every piece that holds a copy
+        u = uid[offs[k]:offs[k + 1]]; m_ = moved[u]
+        if m_.any(): p['P'] = p['P'].copy(); p['P'][m_] = pos[u[m_]].astype(p['P'].dtype)
+    skin = max((p for p in pieces if p['src_material']['name'] == 'Chad_Skin' and not p.get('baked_glasses')), key=lambda p: len(p['I']))
+    Pc = np.concatenate(P2); Ic = np.concatenate(I2); nc = np.cross(Pc[Ic[:, 1]] - Pc[Ic[:, 0]], Pc[Ic[:, 2]] - Pc[Ic[:, 0]]); Nc = np.zeros_like(Pc)
+    for k in range(3): np.add.at(Nc, Ic[:, k], nc)
+    Nc /= np.linalg.norm(Nc, axis=1, keepdims=True) + 1e-20; o = len(skin['P'])
+    skin['P'] = np.concatenate([skin['P'], Pc.astype(skin['P'].dtype)]); skin['N'] = np.concatenate([skin['N'], Nc.astype(skin['N'].dtype)])
+    skin['UV'] = np.concatenate([skin['UV'], np.concatenate(U2).astype(skin['UV'].dtype)]); skin['I'] = np.concatenate([skin['I'], (Ic + o).astype(skin['I'].dtype)])
+    return caps
+
+
 def behind_x(o, tris, reach=0.04):
     """for each point: is one of the triangles between it and the head's middle plane (straight along x), within reach"""
     a, b_, c = tris[:, 0], tris[:, 1], tris[:, 2]; out = np.zeros(len(o), bool)
@@ -610,7 +676,7 @@ def lock_guides(P, N, I, hairv, line, chin_y, head_z, brow_y, count, seed=11):
         if steps[i] * ds < 0.6 * L[i]: continue                     # cut short by an ear, the neck or the sunglasses: not a curl
         gp = path[i, :steps[i] + 1].copy()
         for _ in range(2): gp[1:-1] = (gp[:-2] + 2 * gp[1:-1] + gp[2:]) / 4
-        lum = rng.uniform(0.25, 0.33) if rng.random() < 0.16 else rng.uniform(0.11, 0.20)
+        lum = rng.uniform(0.27, 0.38) if rng.random() < 0.24 else rng.uniform(0.11, 0.21)      # (the photos' curls: near black with a quarter of the strands a lighter brown)
         specs[bool(is_fr[i])].append({'guide': gp, 'n0': n_root[i], 'turns': float(turns[i] * steps[i] * ds / L[i]), 'R': float(R_[i]), 'rho': float(rho[i]),
                                       'hand': 1 if rng.random() < 0.5 else -1, 'phase': float(rng.uniform(0, 2 * np.pi)), 'lum': float(lum), 'fringe': bool(is_fr[i])})
     out, fr, rs = [], specs[True], specs[False]
@@ -654,7 +720,7 @@ def lock_mesh(specs, sides, seg_turn, fat=1.0):
         tip = K * sides
         for j in range(sides): f.append([(K - 1) * sides + j, (K - 1) * sides + (j + 1) % sides, tip])
         Ps.append(P); Ns.append(Nn); Cs.append(C); Is.append(np.array(f, np.uint32) + base); base += len(P)
-    mat = {'name': 'Chad_Hair_Curls', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.72}, 'doubleSided': False}
+    mat = {'name': 'Chad_Hair_Curls', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.6}, 'doubleSided': False}
     return [{'P': np.concatenate(Ps), 'N': np.concatenate(Ns).astype(np.float32), 'COL': np.concatenate(Cs).astype(np.float32), 'I': np.concatenate(Is), 'material': mat}]
 
 
@@ -733,7 +799,7 @@ def main():
     ap.add_argument('--src', required=True); ap.add_argument('--visible', required=True); ap.add_argument('--work', required=True); ap.add_argument('--v2', help='the original V2 GLB (for --face under 1)')
     ap.add_argument('--dest', default=os.path.join(GAME, 'src', 'onfoot', 'assets', 'cast', 'chad')); ap.add_argument('--report', default=os.path.join(HERE, '..', 'rig', 'export.json'))
     ap.add_argument('--curls', default='0.5,0.07,0.016', help='the curls\' triangle ratio at Ultra, HD, Low'); ap.add_argument('--body', default='1,0.33,0.092', help='the body\'s ratio at Ultra, HD, Low')
-    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.19); ap.add_argument('--skin', default='203,137,120', help='the cheek\'s colour to bring the skin to (the front photo\'s); keep: as P5'); ap.add_argument('--face-texture', type=int, default=2048, help='the face\'s own texture, pixels square at Ultra and HD (half at Low); 0: none, HD and Low vertex-coloured only'); ap.add_argument('--warp', type=float, default=1.0, help='the head reshaped toward the photos\' measurements (photo_warp); 0 none'); ap.add_argument('--outline', choices=['fit', 'none'], default='fit', help='the front outline fitted to the photo\'s (photo_warp, move 4); none: left as it is'); ap.add_argument('--fair', type=int, default=0, help='rounds of smoothing on the face\'s surface (0 none)'); ap.add_argument('--jaw', type=float, default=1.0, help='the shadow painted under the jaw\'s line (face_paint); 0 none'); ap.add_argument('--brows', type=float, default=0.85); ap.add_argument('--mouth', type=float, default=0.85)
+    ap.add_argument('--face', type=float, default=0.25); ap.add_argument('--glasses', choices=['wayfarer', 'p5'], default='wayfarer'); ap.add_argument('--stubble', type=float, default=0.19); ap.add_argument('--skin', default='203,137,120', help='the cheek\'s colour to bring the skin to (the front photo\'s); keep: as P5'); ap.add_argument('--face-texture', type=int, default=2048, help='the face\'s own texture, pixels square at Ultra and HD (half at Low); 0: none, HD and Low vertex-coloured only'); ap.add_argument('--warp', type=float, default=1.0, help='the head reshaped toward the photos\' measurements (photo_warp); 0 none'); ap.add_argument('--outline', choices=['fit', 'none'], default='fit', help='the front outline fitted to the photo\'s (photo_warp, move 4); none: left as it is'); ap.add_argument('--fair', type=int, default=0, help='rounds of smoothing on the face\'s surface (0 none)'); ap.add_argument('--nose-smooth', type=int, default=5, help='rounds of smoothing on the nose\'s underside alone (its base is spiky triangles); 0 none'); ap.add_argument('--nostrils', type=int, default=1, help='1: the nostrils\' ragged holes capped and painted (nostril_caps); 0: left open'); ap.add_argument('--jaw', type=float, default=0.9, help='the shadow painted under the jaw\'s line (face_paint); 0 none'); ap.add_argument('--brows', type=float, default=0.85); ap.add_argument('--mouth', type=float, default=0.85)
     ap.add_argument('--ringlets', choices=['keep', 'none', 'locks'], default='locks'); ap.add_argument('--locks', default='135:4:8:1,50:4:8:1.12,24:3:4:1.3', help='the curl locks at Ultra, HD, Low: count:sides:segments a turn:thickness'); ap.add_argument('--only', default='0,1,2', help='which tiers to write')
     ap.add_argument('--glasses-y', type=float, default=0.003, help='raise the wayfarers by this (m)'); ap.add_argument('--glasses-z', type=float, default=0.0); ap.add_argument('--glasses-scale', type=float, default=0.93)
     a = ap.parse_args()
@@ -834,6 +900,13 @@ def main():
                 P2, N2, UV2, _c, I2 = compact(p['P'], p['N'], p['UV'], None, p['I'][zone]); extra.append({'P': P2, 'N': N2, 'UV': UV2, 'I': I2, 'src_material': skin_mat, 'baked_glasses': True})
                 p['P'], p['N'], p['UV'], _c, p['I'] = compact(p['P'], p['N'], p['UV'], None, p['I'][~zone])
         pieces = [p for p in pieces + extra if len(p['I'])]
+    nostrils, uv_dark = [], None
+    if a.nostrils:
+        # (a spot in the atlas no visible triangle comes within 24 texels of: every vertex's UV is checked)
+        aw = Image.open(io.BytesIO(sc['images'][0][0])).size[0]; tuv = cKDTree(np.concatenate([p['UV'] for p in pieces]).astype(np.float64) * aw)
+        grid_ = np.stack(np.meshgrid(np.arange(40, aw - 40, 16.0), np.arange(40, aw - 40, 16.0)), -1).reshape(-1, 2); dfree, _ = tuv.query(grid_)
+        uv_dark = (grid_[int(np.argmax(dfree))] + 0.5) / aw; nostrils = nostril_caps(pieces, chin_y, head_z, uv_dark, 20.0 / aw)
+        print(f'nostrils: {len(nostrils)} real ones capped, at {[(round(float(c[0]) * 1000), round(float(c[1] - chin_y) * 1000), round(r * 1000, 1)) for c, r in nostrils]} (mm from the middle, above the chin, radius); their atlas patch is {dfree.max():.0f} px from any triangle')
     off = np.cumsum([0] + [len(p['P']) for p in pieces])
     Pall = np.concatenate([p['P'] for p in pieces]); Iall = np.concatenate([p['I'] + off[k] for k, p in enumerate(pieces)]); Nall = np.concatenate([p['N'] for p in pieces]); UVall = np.concatenate([p['UV'] for p in pieces])
     assert abs(Pall[:, 1].min()) < 0.01 and abs(Pall[:, 1].max() - R.H_GAME) < (0.02 if a.warp == 0 else 0.07), 'P5 is not in the game frame'      # (the warp lowers the top of the hair)
@@ -848,8 +921,8 @@ def main():
     foff = np.cumsum([0] + [len(p['I']) for p in pieces]); skinF = np.zeros(len(Iall), bool)
     for k, p in enumerate(pieces):
         if p['src_material']['name'] == 'Chad_Skin': skinF[foff[k]:foff[k + 1]] = True
-    if a.fair > 0:
-        Pall, Nall, far, nmoved = fair_face(Pall, Nall, Iall, skinF, chin_y, head_z, a.fair)
+    if a.fair > 0 or a.nose_smooth > 0:
+        Pall, Nall, far, nmoved = fair_face(Pall, Nall, Iall, skinF, chin_y, head_z, a.fair, a.nose_smooth)
         for k, p in enumerate(pieces): p['P'], p['N'] = Pall[off[k]:off[k + 1]], Nall[off[k]:off[k + 1]]
         print(f'face faired: {nmoved} vertices moved, at most {far * 1000:.1f} mm')
     j4, w4, st = R.skin_weights(Pall, Iall, F)
@@ -867,7 +940,7 @@ def main():
         gy = float((np.percentile(lens_front[:, 1], 3) + np.percentile(lens_front[:, 1], 97)) / 2); gz = float(np.percentile(lens_front[:, 2], 98))
         brow_y = gy + a.glasses_y + 0.026 * a.glasses_scale
     data, covered, notes, base, skin_col = repair_texture(img[0], UVall, Iall, Pall, sel(lambda p: 'Hair' in p['src_material']['name']), sel(lambda p: p.get('baked_glasses')),
-                                          sel(lambda p: p['src_material']['name'] == 'Chad_Skin' and not p.get('baked_glasses')), a.stubble, chin_y, head_z, line, a.brows, brow_y, a.mouth, None if a.skin == 'keep' else [float(v) for v in a.skin.split(',')], a.jaw)
+                                          sel(lambda p: p['src_material']['name'] == 'Chad_Skin' and not p.get('baked_glasses')), a.stubble, chin_y, head_z, line, a.brows, brow_y, a.mouth, None if a.skin == 'keep' else [float(v) for v in a.skin.split(',')], a.jaw, nostrils, uv_dark)
     img = (data, 'image/webp'); tex = np.asarray(Image.open(io.BytesIO(data)).convert('RGB')).astype(np.float32) / 255
     print(f'atlas: {covered * 100:.1f} % of its texels are on visible triangles; repaired ({len(data)} bytes) {notes}')
     # ---- a colour per welded vertex from the repaired texture (the HD and Low bodies)
@@ -891,7 +964,7 @@ def main():
         chartF = face_chart(Pall, Nall, Iall, skinF, chin_y, head_z, top_y); UVc = chart_uv(Pall, chin_y, head_z, top_y)
         for k, p in enumerate(pieces): p['UVc'] = UVc[off[k]:off[k + 1]]
         full = lambda im: np.ones(im.shape[:2], bool)
-        fimg = face_texture(T, Pall, UVall, UVc, Iall[chartF], base, lambda im, pos: face_paint(im, pos, full(im), full(im), skin_col, notes, chin_y, head_z, line, brow_y, a.stubble, a.brows, a.mouth, pores=0.05, jaw=a.jaw), chin_y, head_z, top_y)
+        fimg = face_texture(T, Pall, UVall, UVc, Iall[chartF], base, lambda im, pos: face_paint(im, pos, full(im), full(im), skin_col, notes, chin_y, head_z, line, brow_y, a.stubble, a.brows, a.mouth, pores=0.05, jaw=a.jaw, nostrils=nostrils), chin_y, head_z, top_y)
 
         def webp(size):
             buf = io.BytesIO(); (Image.fromarray(fimg) if size == T else Image.fromarray(fimg).resize((size, size), Image.LANCZOS)).save(buf, 'WEBP', quality=90, method=6); return (buf.getvalue(), 'image/webp')
@@ -985,7 +1058,7 @@ def main():
         rows.append({'tier': tier, 'file': f'chad_L{n}.glb', 'bytes': os.path.getsize(out), 'triangles': tb + sum(ta.values()), 'body': tb, **ta, 'body_draws': len({json.dumps(p['material'], sort_keys=True) for p in bprims}), 'texture': ' + '.join(([f'{tex.shape[1]}x{tex.shape[0]} atlas'] if n == 0 else ['vertex colours']) + ([f'{face["size"][n]}x{face["size"][n]} face'] if face else []))})
         print(json.dumps(rows[-1]))
     if len(rows) == 3:
-        json.dump({'source': os.path.basename(a.src), 'visible_body_triangles': int(len(Iall)), 'head': {'face': a.face, 'glasses': a.glasses, 'stubble': a.stubble, 'brows': a.brows, 'mouth': a.mouth, 'jaw': a.jaw, 'face_texture': a.face_texture, 'fair': a.fair, 'warp': a.warp, 'ringlets': a.ringlets, 'locks': a.locks if lock_specs else None}, 'tiers': rows}, open(a.report, 'w'), indent=1)
+        json.dump({'source': os.path.basename(a.src), 'visible_body_triangles': int(len(Iall)), 'head': {'face': a.face, 'glasses': a.glasses, 'stubble': a.stubble, 'brows': a.brows, 'mouth': a.mouth, 'jaw': a.jaw, 'nostrils': a.nostrils, 'nose_smooth': a.nose_smooth, 'face_texture': a.face_texture, 'fair': a.fair, 'warp': a.warp, 'ringlets': a.ringlets, 'locks': a.locks if lock_specs else None}, 'tiers': rows}, open(a.report, 'w'), indent=1)
 
 
 if __name__ == '__main__':

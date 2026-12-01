@@ -4,6 +4,32 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-11-30 (logged ~8:30 PM PT): where the 3D-file Chad lives now, and the nose (owner: "fix it all")
+
+- **Branches.** At 9:59 AM PT another chat pushed "Restore: this branch's files back exactly as they were at 586e33d
+  (the owner, 2026-11-30: switch the Chad work back)" to both `claude/chad-3d` and this session's branch, which took
+  every file of the 3D-file Chad off their tips (history kept). The owner was asked here what to do with the finished
+  jawline work and answered "Fix it all". Done, conservatively: **the whole 3D-file Chad, with the jawline and this
+  entry's work, is on `claude/chad-3d-skeleton-skinning-fyg39a`** (the restore merged with this session's files kept;
+  no force-push). **`claude/chad-3d` is left exactly as the other chat restored it.** Putting the work back there is
+  one merge, on the owner's word.
+- **The nose.** Its size and place already matched the photo under a millimetre grid; its nostrils were holes with
+  ragged rims showing the dark inside of the head. Rims smoothed and capped (3 real nostrils, radii 6.4 to 7 mm,
+  and 4 slivers), a nostril painted on the caps, the underside smoothed without shrinking (53 vertices, at most
+  2.3 mm). A first try with plain smoothing pulled the nose's base up 5 mm and was replaced.
+- The jaw's corner eased (wider transitions), the shadow under it at 0.9; a quarter of the hair's strands a lighter
+  brown, the hair a little less matt.
+- Tiers: Ultra 97,451 triangles, 2.46 MB; HD 33,472, 936 KB; Low 9,066, 278 KB; GPU as before.
+Verified: `npm run build` and `npm run build:glb` clean; every tier and the phone's HD loaded by the game's runtime and
+shot, no page errors;
+`npm test -- --only=onfoot` 12/12 on those builds (the picker `cast/chad/hd@2048`, 33,472 triangles, 0.69 + 21.33 MB;
+the walk moves him; the Lot 57 avatar `cast/chad/low@1024`, 9,066; a phone 0.69 + 5.33 MB; an unreadable file falls
+back).
+Not fixed, and why: eyes (there is nothing under the lenses in the file; he is a sunglasses-on character); hair that
+reads as hair rather than coils (a strand system, not this file's tubes, at these triangle budgets); skin detail (the
+source texture has none; pores are noise); arm raises past about 60 degrees and the seated jacket (corrective shapes
+or a retopology, in the queue); a real phone and the artifact host (cannot be reached from here).
+
 ## 2026-11-30 (logged ~10:15 AM PT): the 3D-file Chad's jawline (owner: "and his jawline still"), and a correction to the entry below
 
 Branch `claude/chad-3d`, not published; behind the flag. `scripts/chad_p5.py` (`photo_warp` moves 4 and 6, `face_paint`
