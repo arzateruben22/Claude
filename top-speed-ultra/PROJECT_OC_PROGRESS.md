@@ -11277,3 +11277,13 @@ and which R name.
   it left up. The check now keeps patrol cars away, as the check after it already did; the group is being rerun.
   On the same build `boot`, `pursuit` and `scarlatta` passed in full (57 of 63 across the four groups).
 
+
+## 2026-12-01 ~3:35 PM PT: the modes group passes on the build with the pace rule
+
+`GAME_HTML=<frozen build of 7b7c1a6> node tests/regression.mjs --only=modes`: **27/27**, after two checks were told to
+keep patrol cars away (their subject is the meter and the score, not the chase): the Fastest Minute meter check held
+69 mph past 60 s and was busted under Heat 3's 70 mph pace; the Speed Survival scoring check's autopilot, which does
+not dodge, was reached and tapped by a unit inside 20 s at 116 mph, and a tap resets the streak. Both checks passed
+before the pace rule; the tiles check after them had only been failing on the end card they left up. With `boot`,
+`pursuit` and `scarlatta` (all passing on the same build), every group the hands fix and the pace rule touch now
+passes.
