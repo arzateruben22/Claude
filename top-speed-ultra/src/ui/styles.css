@@ -812,6 +812,31 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .back { min-height: 44px; }
 }
 /* a short window (a phone on its side): the front page loses its prose, the tiles shrink */
+/* A desktop window shorter than the menu (owner, 2026-12-01, the live link in a browser: "doesn't look like everything is being
+   displayed"; with Pursuit picked, START RUN, the start line and Founders' Road were under the bottom edge, and the home sheet
+   did not scroll). The home sheet scrolls when it has to, as the phone's does, and from 900 px of height down the page tightens
+   in steps, so START RUN is in the first view: the headline follows the height and the brief goes, then the line under the
+   tiles, then the sub line and the chips. The map credit is never hidden here: on a short window it is a scroll away. */
+@media (min-width: 701px) {
+  .sheet.home .sheet-scroll { overflow-y: auto; overflow-x: hidden; }
+  .sheet.home .sheet-body { display: flex; flex-direction: column; height: auto; min-height: 100%; }
+  .mp-home { flex: 1 0 auto; height: auto; }
+}
+@media (min-width: 701px) and (max-height: 900px) {
+  .mp-h { font-size: clamp(36px, min(6.2vw, 7vh), 76px); }
+  .mp-hero .mp-brief { display: none; }
+  .mode { min-height: 84px; }
+  .mp-slot .pg.hyper { gap: 6px; padding: 10px 12px; }
+  .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note { display: none; }
+}
+@media (min-width: 701px) and (max-height: 800px) {
+  .mp-h { font-size: clamp(36px, min(6.2vw, 6.4vh), 76px); }
+  .mp-modes .mode-line { display: none; }
+}
+@media (min-width: 701px) and (max-height: 690px) {
+  .mp-sub, .mp-hero .mp-chips { display: none; }
+  .mode { min-height: 70px; gap: 3px; }
+}
 @media (max-height: 560px) and (min-width: 701px) {
   .mp-bar { height: 56px; }
   .sheet { inset: 56px 0 0 0; }
