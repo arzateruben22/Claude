@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const [out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
 const [w, h] = opt('size', '1280x720').split('x').map(Number);

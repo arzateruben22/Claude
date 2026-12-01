@@ -10464,3 +10464,22 @@ cluttered on a phone."
   membership and the passport; the cast). No "Stoppage" left in any string a player reads (`src/`, grep). Still to
   run: the same groups on the build with the HUD change, and the bar's own `tests/sportsbar*.mjs`.
 
+## 2026-12-01 ~12:35 AM PT: Vega & Vinnie's, fix 3 finished: the venue groups and the bar's own checks (branch claude/pursuit-one, not published)
+
+- **The suite's venue groups on the build with fix 1 and the new phone HUD:**
+  `npm test -- --only=venues,venues-trips,economy-venue,cast-venues` 22/22 passed (run on a frozen copy of the build
+  with `GAME_HTML`).
+- **The bar's own checks** (`tests/sportsbar.mjs`, the standalone page): `--only=data,walks,seats,closed,honesty,cars
+  --walks=300` 33 of 35 passed. The two that failed fail the same way on the build from before this session
+  (098d639, checked): they are older, not from the rename or from fixes 1 and 2.
+  - `seats: sit and stand work on each kind`: stool, high-top and bench pass; the patio's picnic benches offer no Sit
+    on the action button (`"picnic":{"sit":null}`). A player-facing bug or a stale check: not looked into yet.
+  - `cars: your car 62.2k at Low ...`: your car reads 35,102 triangles at Low; the check still expects 62.2k from
+    before the cars were rebuilt. A stale number in the check.
+- **To run them here at all:** the bar's test files pointed at one machine's Chromium build
+  (`/opt/pw-browsers/chromium-1194/...`); they now fall back to `/opt/pw-browsers/chromium`, as `tests/regression.mjs`
+  does. `tests/sportsbar.mjs` takes `BAR_HTML` (another build), as the suite takes `GAME_HTML`. Its `data` group needs
+  Python's `shapely` (`pip install shapely`; it was missing on this machine).
+- Not run (lean rule 5, targeted tests): the bar's budgets, rates, shadows, memory, shots and lot57 groups, and
+  `tests/sportsbar-s2a..s4.mjs`.
+

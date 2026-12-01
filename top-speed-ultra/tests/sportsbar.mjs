@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PAGE = process.env.BAR_HTML ? path.resolve(process.env.BAR_HTML) : path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');   // BAR_HTML: test another build (a frozen copy, while dist is rebuilt)
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
 const WALKS = Number((process.argv.find((a) => a.startsWith('--walks=')) ?? '--walks=1000').slice(8));
 const PRESETS = (process.argv.find((a) => a.startsWith('--presets=')) ?? '--presets=low,high,ultra').slice(10).split(',');

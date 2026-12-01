@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PAGE0 = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
 const only = arg('only', '').split(',').filter(Boolean);
 // --page=<file>: a frozen copy of the build for a long run (so a rebuild meanwhile doesn't change what later groups load)
