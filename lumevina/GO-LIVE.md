@@ -163,7 +163,7 @@ Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_po
 ## Drop shipping and order tracking (Nov 30 2026)
 - Run the new block at the end of `server/schema.sql` (order columns, `contacts.ship_address`, the `shelf` view with brand).
 - Deploy `create-checkout`, `stripe-webhook`, `studio` and `ask` again (they share `_shared/orders.ts`, `_shared/lookups.ts` and the new `_shared/fulfillment.ts`).
-- Shipping is $6 now (create-checkout and js/cart.js). Evelyn's drop-ship brands are saved from the dashboard's Inventory with her studio key; until then Face Reality, GlyMed Plus and Kin Aesthetics drop ship.
+- Shipping is $6 now (create-checkout and js/cart.js); the site's copy says "calculated at checkout" (see *Shipping wording* at the end). Evelyn's drop-ship brands are saved from the dashboard's Inventory with her studio key; until then Face Reality, GlyMed Plus and Kin Aesthetics drop ship.
 
 ## This Week's Openings and forms at booking (Nov 30 2026)
 - Run the new block at the end of `server/schema.sql` (bookings.offer_id, offer_label, offer_cents).
@@ -218,3 +218,8 @@ Replaces the shared studio key with an emailed code plus an authenticator-app co
 - Deploy `ask` (the "After-hours request from …" alert title and the regenerated `_shared/knowledge.ts`) and `create-checkout` (the gift certificate list is three facials now), and again the functions that share the price list (`_shared/catalog.ts` has the new New Clients Start Here and Glow Premium lines and the retired Ageless Grace ids): `book`, `studio`, `studio-book`, `stripe-webhook`, `client-reminders`, `client-plans`, `calendar-feed`, `gift-cards` and `membership`.
 - No schema change and nothing to set in Stripe. The Request a Time form posts to `ask` as a question of kind `request` (no new table); Evelyn sees it under Studio → Questions.
 - Check once live: send a test request from the menu's Request a Time, see it in Questions with the push, answer it, and confirm the client gets the email.
+
+## Shipping wording (Dec 1 2026)
+- Deploy `client-reminders` again (the restock email says "calculated at checkout" now) and `ask` (it has the regenerated `_shared/knowledge.ts`; skip it if you deploy `ask` for the Facials change above anyway).
+- The cart and `create-checkout` still charge the flat $6 (members free). Nothing in the copy states it; when rates that depend on the items or the address are built, change `js/cart.js` and `create-checkout` together and the wording needs no change.
+- **Merchant Center / Meta:** the Google feed no longer has a shipping price per item; in Merchant Center set Shipping and returns to match what checkout charges. `feed/meta.csv` never had one.

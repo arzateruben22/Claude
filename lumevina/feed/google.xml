@@ -17,7 +17,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -34,7 +33,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -51,7 +49,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Acne &amp; spot care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -68,7 +65,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Acne &amp; spot care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -85,7 +81,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -102,7 +97,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -119,7 +113,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Eye care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -136,7 +129,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -153,7 +145,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Moisturizers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -170,7 +161,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Sun care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -187,7 +177,6 @@
     <g:google_product_category>5702</g:google_product_category>
     <g:product_type>Skincare &gt; Supplements</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -204,7 +193,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Moisturizers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -221,7 +209,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Sun care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -238,7 +225,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -255,7 +241,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -272,7 +257,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Moisturizers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -289,7 +273,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -306,7 +289,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Masks</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -323,7 +305,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Acne &amp; spot care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -340,7 +321,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -357,7 +337,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Sun care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -374,7 +353,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Toners &amp; mists</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -391,7 +369,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Toners &amp; mists</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -408,7 +385,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Toners &amp; mists</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -425,7 +401,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Sun care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -442,7 +417,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -459,7 +433,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -476,7 +449,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Toners &amp; mists</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -493,7 +465,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Acne &amp; spot care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -510,7 +481,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -527,7 +497,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Moisturizers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>0.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -544,7 +513,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Moisturizers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -561,7 +529,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Eye care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -578,7 +545,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Eye care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -595,7 +561,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>0.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -612,7 +577,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -629,7 +593,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -646,7 +609,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Toners &amp; mists</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -663,7 +625,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -680,7 +641,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Serums</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -697,7 +657,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Acne &amp; spot care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -714,7 +673,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Sun care</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>
@@ -731,7 +689,6 @@
     <g:google_product_category>567</g:google_product_category>
     <g:product_type>Skincare &gt; Cleansers</g:product_type>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>8.00 USD</g:price></g:shipping>
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>

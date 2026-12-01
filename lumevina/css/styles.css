@@ -889,7 +889,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   border-bottom: 1px solid var(--ink-15);
 }
 
-.shop-local { margin: 0; font-size: clamp(0.8rem, 3.45vw, 0.9rem); color: var(--ink-60); max-width: 44rem; }   /* the one line fits a phone */
+.shop-local { margin: 0; font-size: clamp(0.8rem, 3.45vw, 0.9rem); color: var(--ink-60); max-width: 44rem; }   /* one line on a computer; on a phone each statement gets its own line, never split inside one */
+.shop-local span { white-space: nowrap; }
+@media (max-width: 640px) {
+  .shop-local span { display: block; }
+  .shop-local .dot { display: none; }
+  .shop-local span:last-child::first-letter { text-transform: uppercase; }
+}
 .shop-head { text-align: center; }
 .shop-head .section-sub { margin-left: auto; margin-right: auto; }
 

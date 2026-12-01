@@ -57,8 +57,7 @@
           "@type": "Offer", priceCurrency: "USD", price: Number(p.price).toFixed(2), url: base + "?product=" + encodeURIComponent(p.id) + "#shop",
           availability: "https://schema.org/" + (s === "out" ? "OutOfStock" : "InStock"),
           seller: { "@type": "Organization", name: "Lumevina Aesthetics Spa" },
-          shippingDetails: { "@type": "OfferShippingDetails", shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
-            shippingRate: { "@type": "MonetaryAmount", value: Number(p.price) >= 75 ? "0.00" : "8.00", currency: "USD" } },
+          /* no shippingDetails: shipping is calculated at checkout (Dec 1 2026), so a price here would be wrong */
           hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "US", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
             merchantReturnDays: 14, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" }
         }

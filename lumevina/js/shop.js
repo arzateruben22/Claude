@@ -297,8 +297,8 @@
     /* how it gets to them: both ways when it's on her shelf, shipping only when the supplier sends it */
     var how = sheet.querySelector(".pd-how");
     if (!how) { how = el("p", "pd-how"); sheet.querySelector(".pd-buy").insertAdjacentElement("afterend", how); }
-    how.textContent = s === "in" ? "Free pickup at Lumevina Aesthetics Spa, or direct shipping to your doorstep for $6."
-      : s === "drop" ? "Direct shipping to your doorstep for $6, sent straight from the supplier." : "";
+    how.textContent = s === "in" ? "Free pickup at Lumevina Aesthetics Spa, or direct shipping to your doorstep. Shipping is calculated at checkout."
+      : s === "drop" ? "Direct shipping to your doorstep, sent straight from the supplier. Shipping is calculated at checkout." : "";
     how.hidden = s === "out";
     var act = sheet.querySelector(".pd-action");
     act.textContent = "";

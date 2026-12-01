@@ -54,7 +54,7 @@ const items = live.map((p) => `  <item>
     <g:google_product_category>${CATEGORY[p.cat] ?? "567"}</g:google_product_category>
     <g:product_type>${esc(`Skincare > ${p.cat}`)}</g:product_type>
     ${gtins[p.id] ? `<g:gtin>${esc(gtins[p.id])}</g:gtin>` : `<g:identifier_exists>no</g:identifier_exists>`}
-    <g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>${p.price > 75 ? "0.00" : "8.00"} USD</g:price></g:shipping>
+    <!-- no <g:shipping>: shipping is calculated at checkout (Dec 1 2026). Set it in Merchant Center → Shipping and returns to match the website. -->
     <g:pickup_method>buy</g:pickup_method>
     <g:pickup_sla>next_day</g:pickup_sla>
   </item>`).join("\n");
