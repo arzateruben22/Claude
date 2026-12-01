@@ -186,9 +186,9 @@ unchanged. The owner had seen the 3D-file Chad in this chat's renders and prefer
 
 | Tier | File | Triangles | Surface colour | File size | GPU (measured by the loader) |
 | --- | --- | --- | --- | --- | --- |
-| Ultra | `chad_L0.glb` | 99,295: body 77,115 (P5's visible surface, five materials, and the face as a sixth part), curl locks 21,240 (220 locks), sunglasses 900, studs 40 | P5's 4096² atlas, repaired, **and the face's own 2048² texture** | 2.46 MB, meshopt | 2.8 MB geometry + 106.7 MB textures, 11 draws |
-| HD | `chad_L1.glb` | 33,990: body 25,338, curl locks 7,712 (80 locks), sunglasses 900, studs 40 | **the face's 2048² texture; everything else a colour per vertex** (one material: texture times vertex colour) | 937 KB | 0.7 MB + 21.3 MB (on a phone the texture is capped to 1024²: 5.3 MB), 6 draws |
-| Low | `chad_L2.glb` | 9,526: body 6,894 (**HD's face kept whole, 1,686; the rest 5,208**), curl locks 1,692 (36 locks), sunglasses 900, studs 40 | the face's texture at 1024², vertex colours elsewhere | 278 KB | 0.2 MB + 5.3 MB, 6 draws |
+| Ultra | `chad_L0.glb` | 96,596: body 77,074 (P5's visible surface, five materials, and the face as a sixth part), curl locks 18,582 (300 textured locks), sunglasses 900, studs 40 | P5's 4096² atlas (repaired, the owner's photos projected on the head), the face's own 2048² texture, a 256 × 1024 hair-strand texture | 2.48 MB, meshopt | 2.8 MB geometry + 108 MB textures, 11 draws |
+| HD | `chad_L1.glb` | 32,046: body 25,364, curl locks 5,742 (120), sunglasses 900, studs 40 | the face's 2048² texture and the strands; everything else a colour per vertex | 1.02 MB | 0.7 + 22.7 MB (a phone: 6.7 MB after the 1024 cap), 6 draws |
+| Low | `chad_L2.glb` | 9,499: body 6,903 (HD's face kept whole), curl locks 1,656 (48), sunglasses 900, studs 40 | the face's texture at 1024², the strands at 128 × 512, vertex colours elsewhere | 316 KB | 0.2 + 5.7 MB, 6 draws |
 
 - All three are inside the pack's suggested budgets now (Ultra 60-100k, HD 20-35k, Low 5-10k). Ultra was 121,754 while
   it carried P5's ringlet ribbons, which needed about 42k triangles and still read as zigzags.
@@ -269,6 +269,32 @@ the studs, locks and sunglasses follow:
    strand's section a flat oval lying on the coil like a ribbon's turns; three in ten are the fringe, two in ten hang
    from the hair's lower edge over each ear; near black with one strand in six a lighter brown (a quarter of them
    lighter read as ginger).
+
+9. **The body** (`--body-fit 1`, `body_fields`). The full-body photo against the model at one scale (chin and soles
+   level, an orthographic camera): the model was 6 to 10 % wider almost everywhere (the torso 337 mm across against
+   317, the deltoids 310 from the middle against 288, the legs 230 against 212) and its shoulder line sat 3 cm high,
+   which shortened the neck. A displacement field per bone family, blended by the skin weights, and the joints moved by
+   the same fields (the rig stays consistent with the mesh): the torso to 0.94 across (0.92 at the shoulders) and 0.97
+   front to back, the shoulders down 30 mm, the neck 30 mm longer; the arms down 25 mm and in 18 to 2 mm from shoulder
+   to fingers, their girth 0.88 to 0.92; the legs in 5.5 to 11 mm, their girth 0.89. Every outer width is now within
+   7 mm of the photo's (`likeness/glb_p5_body.jpg`).
+10. **The owner's photos on the head** (`--photo 0.92`, `photo_project`). The head being fitted to the photos, each texel
+   of the face's chart and of the atlas's head takes its colour from the front photo where it faces the front and from
+   the profile photo (mirrored for the left side) where it faces the side, all weights soft: how squarely it faces each
+   camera, a depth test against the head itself, the photo's skin mask (not hair, shirt, jacket, stud, the photo's own
+   sunglasses' arm, whose band is filled from the skin round it), the ear left out (its folds do not land on the model's
+   ear). The photos' broad lighting is divided out over 20 mm (the game lights the head itself); the profile's colour is
+   matched to the front's where both see the cheek; the skin the photos do not reach is toned to the projected skin.
+   Painted afterwards: the brows (the frames hide the photos' own) and a tint of the lips to the front photo's colour.
+11. **The ear and the temples.** The profile photo's ear runs down to its lobe 75 mm above the chin; the model's stopped
+   at 87: stretched down from its top by 1.34 (the studs follow). The hair comes down to the sunglasses' arm at the
+   temples: locks allowed there and the hair's colour painted.
+12. **The hair.** The front photo's hair is a dome about 18 cm across at the temples, 244 mm above the chin at the top;
+   the model's shell alone was that size and the curls on it made it 25 cm. The shell is drawn in up to 19 mm (the sides
+   most, the crown a third as much) and the curls sit on it: now 22 to 23 cm across, 247 mm high. The curls are tubes of
+   three sides carrying a strand texture (`hair_texture`; 300 locks at Ultra) whose normals point mostly out from the
+   head (lit as one volume: lit on their own they read as noodles), near black with one lock in seven lighter brown.
+   Tried and not kept: alpha-cut strand cards (`--hair cards`), which read as wood shavings.
 
 Also from the photos: the skin's tone brought to the front photo's cheek, 203, 137, 120, taken down 6 % to 190, 128,
 111 (the game's lights are brighter than the photo's and washed the first version pink; one gain a channel over all

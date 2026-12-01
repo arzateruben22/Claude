@@ -4,6 +4,33 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-01 (logged ~12:10 AM PT): the 3D-file Chad to the photos, continued: body, photo texture, profile, ear, hair (owner: "Don't stop til it looks similar")
+
+On `claude/chad-3d-skeleton-skinning-fyg39a`; `scripts/chad_p5.py` and the tier files; `tests/chad-glb-shoot.mjs` unchanged.
+Sheets: `04_Output/likeness/glb_p5_faces.jpg` (photos and game at one scale), `glb_p5_in_game.jpg`, `glb_p5_body.jpg`
+(the full-body photo laid over the model), `glb_p5_photo_overlay.jpg`, `glb_p5_tiers.jpg`, `glb_p5_face_texture.jpg`.
+The method and every number: `05_Rig_Skinning_Runtime.md`, section 4, moves 6 to 12.
+- **Body** to the full-body photo by a per-bone displacement field (joints moved with the mesh): every outer width now
+  within 7 mm of the photo's; shoulders 30 mm lower, neck 30 mm longer.
+- **The owner's photos projected onto the head** (front and profile, soft weights, a depth test, skin only, the photos'
+  broad light divided out, the profile's colour matched to the front's): the face carries his real stubble, lips,
+  nostrils, cheeks, on every tier. A bug on the way (the side photo's depth test had its sign reversed and projected
+  nothing) was found on the gridded profile and fixed.
+- **Profile** brought to the photo's row by row: the front edge from the nose's tip to the chin is now within 1 mm.
+  The chin's bottom no longer turns under early (it rendered as a black band).
+- **Ear** stretched to the photo's (the lobe from 87 to 75 mm above the chin); the hair stops above it, as on the photo.
+- **Hair** to the front photo's outline: within 8 to 13 mm of its half-width at the temples (was 25 to 30), top 247 mm
+  against 244. Curls as textured three-sided tubes lit as one volume. Alpha-cut strand cards were tried and rejected
+  (they read as shavings).
+- Wayfarers back at full size (at 0.93 the baked pair's rim showed under them).
+- Tiers: Ultra 96,596 triangles, 2.48 MB, 2.8 + 108 MB on the GPU; HD 32,046, 1.02 MB, 0.7 + 22.7 MB (a phone 6.7);
+  Low 9,499, 316 KB, 0.2 + 5.7 MB. All inside the pack's budgets.
+Verified: builds clean; every tier and the phone's HD loaded and shot, no page errors;
+`npm test -- --only=onfoot` 12/12 (the picker `cast/chad/hd@2048`, 32,046 triangles, textures 256 × 1024 and 2048², 0.72 +
+22.67 MB; the walk moves him; the Lot 57 avatar `cast/chad/low@1024`, 9,499; a phone 0.72 + 6.67 MB; the fallback).
+Process note: one picture shoot ran while the test run was going (two Playwright processes at once, against the
+project's rule); the test result above is from that run.
+
 ## 2026-11-30 (logged ~10:30 PM PT): the 3D-file Chad's face paint: moustache, lips, a less pale skin
 
 Same branch and script (`face_paint`, `--skin`). Texture only; the shape is as in the entry below.
