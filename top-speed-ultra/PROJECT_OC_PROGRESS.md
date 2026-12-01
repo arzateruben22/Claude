@@ -10315,3 +10315,13 @@ chase camera (6.6–8.2 m back, looking ahead) never had them in frame, and the 
   - `npm test -- --only=pursuit,boot,phone` 58/59 (the known sleeve check);
   - the rebuilt `--only=pursuit` 5/5, with a new check: a unit 35 m back opens the view, and with none behind it
     draws 0 frames.
+
+## 2026-12-01 ~9 PM PT: main link v38 = v37 + the Pursuit rear view
+
+The owner said "yes publish". claude/pursuit-cops (one commit on v37's head) was fast-forwarded into
+claude/tender-fermat-sk9rby, the owner build was made (`npm run build`), and `dist/artifact.html` was published to
+https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as version 38. Proof is the 2026-12-01 Pursuit entry above:
+pursuit 5/5, boot/phone with only the known sleeve check, and phone screenshots.
+
+Next, the owner said: "one difficulty mode that's temple run style but let's keep the free drive mode with the online
+and offline mode". Pursuit gets a single difficulty that ramps with time (no Easy / Medium / Extreme picker).
