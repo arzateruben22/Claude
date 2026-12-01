@@ -32,6 +32,19 @@
   behind) with "Make this the steering wheel for the car too to the best of ur ability". So wheel-ref-1 is THE
   wheel of the three. The hub emblem drawn in the picture is not used (our own badge; `images/car2/plan.md`).
 
+## The Founders package's colours (2026-11-30, Pacific)
+- ~11:15 PM: the owner sent the Founder Pack mockup again (the 2026-11-17 one, `images/founder-pack-2026-11-17/`) with
+  "Also incorporate this color pack to the best you can with our current color package we have on the game", then a
+  clearer copy: `images/founder-pack-2026-11-30/founder-pack-clearer.jpg` ("Here's a clearer picture").
+- What it shows, THE FOUNDERS COLLECTION, 5 exclusive finishes with matching brake calipers: OBSIDIAN satin black
+  with burnt copper calipers; GLACIER pearl white with ice blue; AFTERGLOW midnight violet with champagne; EVERGREEN
+  emerald metallic with brushed silver; SOLAR FLARE molten copper with gloss black. Perks: Founder '26 badge, Founder
+  run-card frame, Founders roll (your name in the credits, optional). "$10 · TEST MODE · NOTHING IS CHARGED". Small
+  print: available until December 31, 2026, then never again; cosmetic only; does not include the OC Hypercar
+  Founder Edition.
+- Earlier decisions it builds on (2026-11-17, `briefs/brief-founderui.md`): the store lists three items; the Colour
+  Studio's colours are replaced by this Founders Collection.
+
 ## Open (the owner decides)
 - The Founders package price.
 - The 1,200 membership price.

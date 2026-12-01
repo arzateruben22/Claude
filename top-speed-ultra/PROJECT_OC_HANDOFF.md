@@ -945,6 +945,12 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
   The car exists only as a showroom shape (`src/preview/car-shape.ts`), not in the garage or the store yet.
   Now: back to the sheet's look, no tall wing, renders beside the sheet. Open: sheet vs Crimson; a real 3D model.
 
+- **The Founders Collection's colours** (owner, 2026-11-30 ~11:15 PM PT: "incorporate this color pack to the best you
+  can with our current color package"). Refs: `owner-refs/images/founder-pack-2026-11-30/founder-pack-clearer.jpg`,
+  brief `owner-refs/briefs/brief-founderui.md`, quotes in `owner-refs/DECISIONS.md`. Today: the catalog's Founders
+  Package is "coming soon" because its five finishes and calipers aren't built (`src/store/cosmetics.json`
+  `founders-collection`, status build); paints live in `src/game/cars.ts` PAINTS. Queued behind the bar's arrival fix.
+
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)
 
 - **The owner asked (2026-11-16):** rename Stoppage Time to Vega & Vinnie's; build the outside from the 13 photos in
