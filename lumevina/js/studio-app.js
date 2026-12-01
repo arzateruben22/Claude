@@ -241,7 +241,12 @@
     var edit = featEl.classList.contains("is-edit"), P = pins(), html = "";
     $(".app-clear", featEl).hidden = !q;
     if (q) {
-      var hits = TOOLS.filter(function (t) { return (t.name + " " + t.title + " " + t.kw).toLowerCase().indexOf(q) !== -1; });
+      /* each word she types has to start a word of the tool's name, title or keywords ("ship" finds Shipping, not Memberships) */
+      var words = q.replace(/[^a-z0-9]+/g, " ").split(" ").filter(Boolean);
+      var hits = TOOLS.filter(function (t) {
+        var hay = " " + (t.name + " " + t.title + " " + t.kw).toLowerCase().replace(/[^a-z0-9]+/g, " ");
+        return words.length && words.every(function (w) { return hay.indexOf(" " + w) !== -1; });
+      });
       if (hits.length) html += '<div class="app-grid">' + hits.map(function (t) { return tile(t, P, edit); }).join("") + "</div>";
       html += '<a class="app-find" href="#/clients" data-find="' + esc(input.value.trim()) + '">' + svg("search") + "<span>Search clients for “" + esc(input.value.trim()) + "”</span></a>";
     } else {
