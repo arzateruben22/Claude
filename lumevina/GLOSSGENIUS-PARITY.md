@@ -55,7 +55,7 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 | Same-day / instant payouts | 🟡 | Stripe pays out on its schedule; instant payouts are a Stripe setting. |
 | Buy now, pay later (Affirm, Afterpay, Klarna) | ✅ | Stripe Checkout, for the shop, gift certificates, her pay link for a sale and the visit link (switched on in Stripe; `PAY_LATER=off` hides it). The booking deposit and memberships stay card-only: these methods can't keep a card for the cancellation / rescheduling fee. |
 | Gift cards | ✅ more on the website | Any amount, balances that carry over, used at checkout. |
-| Memberships | ✅ v3 | Glow $185, Ageless $235 a month (founding $175 / $225 for the first 25) on Stripe Billing: bank, gift, pause, cancel online. |
+| Memberships | ✅ v3 | Glow $175, Glow Premium $260 a month on Stripe Billing: bank, gift, pause, cancel online. |
 | Loyalty points | ✅ v3 (GlossGenius has none built in) | Glow Points: 1 per $1, 100 on the first booking here, referrals, birthdays. |
 | Packages / series | 🟡 | The ProCell package of 4 is on the menu; no package tracking. |
 | Product sales online | ✅ | Stripe Checkout, shipping or pickup; members get their discount and free shipping. |

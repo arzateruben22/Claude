@@ -113,7 +113,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     const s = CATALOG[id];
     if (!s || !s.offered) return { ok: false, reason: "services" };
     list += s.price_cents; dur += s.dur_min; deposit += depositCents(settings, id);
-    if (excluded(id)) { procellDeposit += depositCents(settings, id); procellCents += s.price_cents; }   // ProCell keeps its deposit and price for members
+    if (excluded(id)) { procellDeposit += depositCents(settings, id); procellCents += s.price_cents; }   // ProCell and the medium-depth peels keep their deposit and price for members
   }
   dur = Math.max(30, Math.ceil(dur / 30) * 30);
 

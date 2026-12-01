@@ -154,15 +154,16 @@
           <div class="sh-tabs sh-cats"></div>
           <p class="sh-count" aria-live="polite"></p>
         </nav>
-        <!-- the skin consultation, online or in person: its button opens her GlossGenius page, where it's
-             booked (the link follows js/site-config.js → booking.glossgenius; js/shop.js). It sits here only until
-             the shop paints: js/shop.js then moves it into the shelf, below the first group of products. -->
+        <!-- the skin consultation: its button opens this website's own calendar with the in-person consultation
+             chosen (js/booking.js). Only while booking still runs on GlossGenius (v2, js/site-config.js) does js/shop.js
+             point it there instead. It sits here only until the shop paints: js/shop.js then moves it into the shelf,
+             below the first group of products. -->
         <div class="sh-consult-card" id="sh-consult">
           <div class="sh-consult-text">
             <h3>Skin consultation</h3>
             <p>Meet with Evelyn online or in person for help building a routine around your skin concerns.</p>
           </div>
-          <a class="btn btn-solid" href="https://lumevina.glossgenius.com/" target="_blank" rel="noopener" data-consult-book>Book a consultation &middot; $75</a>
+          <a class="btn btn-solid" href="#services" data-consult-book>Book a consultation &middot; $75</a>
         </div>
         <div class="sh-grid" id="retail-grid"></div>
         <p class="sh-fallback">The shop loads here. To order now, email
@@ -583,28 +584,36 @@
 
         <!-- two plans (js/membership.js keeps the prices and the savings current) -->
         <div class="mem-grid" data-reel data-reel-tabs data-reel-label="Membership plans">
-          <!-- both plans share one color scheme (Nov 30 2026): the same tier styling, card and solid button -->
+          <!-- both plans share one color scheme (Nov 30 2026): the same tier styling, card and solid button.
+               Dec 1 2026: Glow Premium is $260; each card lists only what is its own, and what both include sits once below -->
           <article class="mem-plan" data-reveal data-glare data-reel-name="Glow" data-tier="3">
             <span class="mem-tag">Most popular</span>
             <h3 class="mem-name">Glow</h3>
             <p class="mem-price"><span class="mem-amt" data-price="glow">$175</span><span class="mem-per">/month</span></p>
-            <p class="mem-rate" data-rate="glow">Save $25 per visit · $200 when booked individually</p>
-            <p class="mem-desc">Get one facial every month. Choose between the Lumevina Custom Facial and the Monthly Acne Treatment based on what your skin needs.</p>
-            <ul class="mem-perks" role="list"><li><strong>10% off skincare</strong> from the Lumevina shelf</li><li>Free shipping on skincare orders from the Lumevina shelf</li><li>15% off eligible add-ons and additional services booked for the same visit. ProCell Microchanneling is excluded.</li><li>No booking deposits for eligible appointments. Your card on file holds your booking.</li><li>Early access to new openings: This Week&rsquo;s Openings 24 hours before everyone else, and extra days until the Friday before</li><li>A personalized home skincare routine from Evelyn, refreshed each season</li><li>Priority skincare support with a personal reply from Evelyn within 24 hours</li></ul>
+            <p class="mem-rate" data-rate="glow">Save $25 per visit · Regularly $200</p>
+            <p class="mem-desc">One facial every month. Choose between the Lumevina Custom Facial and the Monthly Acne Treatment.</p>
+            <ul class="mem-perks" role="list"><li><strong>10% off skincare</strong> from the Lumevina shelf + free shipping</li></ul>
             <button class="btn btn-solid mem-join" type="button" data-join="glow">Join Glow</button>
           </article>
           <article class="mem-plan" data-reveal data-glare data-reel-name="Glow Premium" data-tier="3">
             <h3 class="mem-name">Glow Premium</h3>
-            <p class="mem-price"><span class="mem-amt" data-price="ageless">$240</span><span class="mem-per">/month</span></p>
-            <p class="mem-rate" data-rate="ageless">Save $70 per visit · $310 when booked individually</p>
-            <p class="mem-desc">Get one fully customized 90-minute facial every month. Evelyn tailors each visit to what your skin needs that day, whether that&rsquo;s extra hydration, exfoliation, or rejuvenation.</p>
-            <ul class="mem-perks" role="list"><li>Your facial includes a hydrating sheet mask and LED therapy. Depending on your skin&rsquo;s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO&#8322; oxygen mask, a hydro facial or customized chemical peel, and other finishing steps. Your selected upgrades are included in the membership price.</li><li>A surprise skincare welcome gift, handpicked by Evelyn. At your first Glow Premium facial, you&rsquo;ll receive one complimentary skincare product chosen just for you and your skin goals.</li><li><strong>15% off skincare</strong> from the Lumevina shelf</li><li>Free shipping on skincare orders from the Lumevina shelf</li><li>15% off eligible add-ons and additional services booked for the same visit. ProCell Microchanneling is excluded.</li><li>No booking deposits for eligible appointments. Your card on file holds your booking.</li><li>Early access to new openings: This Week&rsquo;s Openings 24 hours before everyone else, and extra days until the Friday before</li><li>A personalized home skincare routine from Evelyn, refreshed each season</li><li>Priority skincare support with a personal reply from Evelyn within 24 hours</li></ul>
+            <p class="mem-price"><span class="mem-amt" data-price="ageless">$260</span><span class="mem-per">/month</span></p>
+            <p class="mem-rate" data-rate="ageless">Save $50 per visit · Regularly $310</p>
+            <p class="mem-desc">One 90-minute custom facial every month with a hydrating sheet mask and LED therapy. Depending on your skin&rsquo;s needs, Evelyn may add dermaplaning, a tightening or CO&#8322; mask, a hydro facial, or a customized peel. Any upgrades she selects for your facial are included.</p>
+            <ul class="mem-perks" role="list"><li><strong>15% off skincare</strong> from the Lumevina shelf + free shipping</li><li>One surprise skincare gift handpicked by Evelyn for your first Premium facial</li></ul>
             <button class="btn btn-solid mem-join" type="button" data-join="ageless">Join Glow Premium</button>
           </article>
         </div>
 
         <div class="mem-shared" data-reveal>
-          <p class="mem-note">ProCell Microchanneling is excluded from both memberships. All ProCell treatments and packages are booked and paid for separately at regular pricing. Monthly, banked, and gifted facial credits, member discounts, and deposit waivers do not apply, even when ProCell is booked for the same visit as a member facial.</p>
+          <h3 class="mem-shared-h">Both memberships include</h3>
+          <ul class="mem-perks" role="list">
+            <li>15% off eligible add-ons and additional services booked for the same visit</li>
+            <li>Deposit-free booking for eligible appointments with a card on file</li>
+            <li>A personalized home skincare routine from Evelyn, refreshed each season</li>
+            <li>Priority skincare support with a personal reply from Evelyn within 24 hours</li>
+          </ul>
+          <p class="mem-note">ProCell Microchanneling and medium-depth peels are excluded from both memberships.</p>
         </div>
 
         <ul class="mem-how" role="list" data-reveal>

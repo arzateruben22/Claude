@@ -23,7 +23,7 @@ Legend: ✅ done · 🟡 scaffolded (flips on with Supabase/Stripe/Resend) · �
 | Referrals · birthday · welcome | ✅ | partial | GG has some; ours is richer |
 | Flash-opening discounts | ✅ | ⬜ | Dynamic pricing to fill slow slots |
 | Gift certificates | ✅ | ✅ | Gift a specific service or a value; full code lifecycle |
-| Memberships (monthly facial) | ✅ v3 | ✅ | Glow $185, Ageless $235 (founding $175 / $225); banked facials (billing holds at 2), pause, online cancel, gift a facial; Stripe Billing |
+| Memberships (monthly facial) | ✅ v3 | ✅ | Glow $175, Glow Premium $260; banked facials (billing holds at 2), pause, online cancel, gift a facial; Stripe Billing |
 | Ask Lumevina (client questions) | 🟡 | not checked | Demo works now: instant answers to everyday questions; anything personal goes to Evelyn with a drafted reply (dashboard: Client questions). Members hear back within 24 hours. Live: `server/functions/ask` with Claude |
 | Self-service cancel (48-hr) | ✅ | ✅ | The link in every email, and My Lumevina |
 | Self-service reschedule | ✅ | ✅ | Same; 48-hr and Saturday rules enforced on the server |

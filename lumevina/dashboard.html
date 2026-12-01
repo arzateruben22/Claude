@@ -450,8 +450,7 @@
     .fl-form label[hidden] { display: none; }
     .fl-form input, .fl-form select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
     .fl-switches { display: grid; gap: 0.35rem; margin: 0.6rem 0 0.2rem; }
-    .fl-form--open .fl-svcs-wrap, .fl-form--open .fl-members-l { grid-column: 1 / -1; }
-    .fl-form label.fl-members-l { display: flex !important; color: var(--ink) !important; }
+    .fl-form--open .fl-svcs-wrap { grid-column: 1 / -1; }
     .fl-svcs-h { margin: 0 0 0.35rem; font-size: 0.8rem; color: var(--ink-60); }
     .fl-svcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem; }
     .fl-svc-group { border: 1px solid var(--edge); border-radius: 12px; padding: 0.45rem 0.7rem; margin: 0; display: grid; gap: 0.25rem; font-size: 0.85rem; }
@@ -1321,7 +1320,6 @@
               <option value="new">New clients only</option>
               <option value="returning">Returning clients only</option>
             </select></label>
-            <label class="ss-check fl-members-l"><input type="checkbox" id="fl-members" checked> Members first: Glow and Glow Premium members get it 24 hours before everyone else</label>
             <div class="fl-svcs-wrap"><p class="fl-svcs-h">Treatments this opening is for</p><div class="fl-svcs" id="fl-svcs"></div></div>
             <button class="bk-export" type="submit">Add opening</button>
           </form>
@@ -1802,8 +1800,8 @@
     /* ── Shared: members, dues and the retail/giveaway log ──
        Used by Bookkeeping (income, costs, profit) and the Glow Membership card
        (launch ledger). Real records when there are any, else a small sample. */
-    /* the sample members: Glow $175 and Glow Premium $240 (js/membership.js; Glow Premium's id stays "ageless") */
-    var MPLANS = { glow: { name: "Glow", price: 175, value: 200 }, ageless: { name: "Glow Premium", price: 240, value: 310 } };
+    /* the sample members: Glow $175 and Glow Premium $260 (js/membership.js; Glow Premium's id stays "ageless") */
+    var MPLANS = { glow: { name: "Glow", price: 175, value: 200 }, ageless: { name: "Glow Premium", price: 260, value: 310 } };
     MPLANS.clear = MPLANS.glow;   /* the retired Clear Skin plan reads as Glow */
     var dAgo = function (daysAgo) { return new Date(Date.now() - daysAgo * 864e5).toISOString(); };
     var MEM_SAMPLE = [

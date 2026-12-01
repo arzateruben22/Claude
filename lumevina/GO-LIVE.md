@@ -177,7 +177,7 @@ Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_po
 ## Glow and Glow Premium (Nov 30 2026)
 - Run the new block at the end of `server/schema.sql` (memberships.gift, gift_note, gift_at).
 - Deploy `membership`, `book`, `studio`, `studio-book` and `stripe-webhook` again (`_shared/membership.ts`, `_shared/bookings.ts`, `_shared/visits.ts`, catalog.ts with the Glow Premium Facial).
-- New joins are priced from the plans ($175 / $240); existing subscriptions keep the price they joined at until changed in Stripe.
+- New joins are priced from the plans ($175 / $260 from Dec 1; $240 for Premium before that); existing subscriptions keep the price they joined at until changed in Stripe.
 
 ## Security pass (Dec 1 2026)
 - Run the new block at the end of `server/schema.sql` (row level security on `flash_slots` and `notifications`, the two tables that had it off).
@@ -208,3 +208,8 @@ Replaces the shared studio key with an emailed code plus an authenticator-app co
 - **Locked out and she needs in now:** `supabase secrets unset STUDIO_SIGNIN_EMAILS` and set `STUDIO_KEY` again (20+ characters). The dashboard goes back to the old key box until the sign-in is switched on again.
 - Re-run `scripts/security-tests/` (its README says how) after any change to the sign-in or the studio functions, and once more before launch.
 - Not built: a list of her signed-in devices (only "sign out my other devices"), and a time limit on how long a phone stays signed in (Supabase's Pro plan has session time-boxing and inactivity timeouts, Authentication → Sessions; turn them on if she wants her phone to ask again after, say, 30 days).
+
+## Membership copy, Glow Premium $260, no early access (Dec 1 2026)
+- Deploy `membership`, `book`, `studio`, `studio-book`, `stripe-webhook` and `ask` again (`_shared/membership.ts` has the $260 price and the peel exclusion, `_shared/openings.ts` no longer holds anything back for members, `_shared/knowledge.ts` was regenerated with the new plan text).
+- Nothing to change in Stripe: each subscription is created with its own `price_data`, so there is no product or price to edit. New Glow Premium joins pay $260 on Stripe's page; anyone who joined at $240 stays on $240 until their subscription is changed in Stripe.
+- No schema change.

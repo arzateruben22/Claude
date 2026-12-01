@@ -5524,8 +5524,7 @@ html:not(.book-site) .bk-move { display: none; }
 .section-membership {
   position: relative;
   isolation: isolate;
-  --mem-level: var(--mem-hover, 0);
-  transition: --mem-level 700ms cubic-bezier(.2, .8, .2, 1);
+  --mem-level: 0;   /* Dec 1 2026: the light behind the plans stays put; it no longer changes with the plan in view */
 }
 .section-membership::before {
   content: "";
@@ -5622,7 +5621,7 @@ html:not(.book-site) .bk-move { display: none; }
 }
 
 @media (max-width: 900px) {
-  .section-membership { --mem-level: var(--reel-pos, 0); transition: --mem-level 160ms linear; }
+  .section-membership { --mem-level: 0; }
   /* room below the cards so their glow fades out instead of being cut */
   .mem-grid[data-reel] { padding-bottom: 2.25rem; margin-bottom: -2rem; }
   /* the plan switcher's highlight warms from rose to pearl as you swipe */
@@ -7462,8 +7461,18 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 
 /* membership (Nov 30 2026): Glow and Glow Premium, the shared perks and the ProCell note */
 .mem-desc { font-size: 0.92rem; line-height: 1.55; color: var(--ink); margin: 0 0 0.9rem; }
-.mem-shared { max-width: 46rem; margin: 2rem auto 0; padding: 1.3rem 1.4rem; border-radius: 20px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(104, 98, 92, 0.22); }
+/* Dec 1 2026: the shared box has the plan cards' own look (their top-tier background, border, shadow and checks) */
+.mem-shared { max-width: 46rem; margin: 2rem auto 0; padding: 1.4rem 1.6rem; border-radius: 22px;
+  border: 1px solid rgba(74, 58, 46, 0.48);
+  background: radial-gradient(120% 70% at 50% 0%, rgba(74, 58, 46, 0.16), transparent 65%), var(--porcelain);
+  box-shadow: 0 24px 70px -26px rgba(74, 58, 46, 0.55); }
 .mem-shared-h { margin: 0 0 0.6rem; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
-.mem-shared .mem-perks { border-top: 0; padding-top: 0; }
+.mem-shared .mem-perks { border-top: 0; padding-top: 0; margin-bottom: 1rem; }
+.mem-shared .mem-perks li::before { background: rgba(74, 58, 46, 0.24); }
+.mem-shared .mem-perks li::after { border-color: rgb(74, 58, 46); }
+/* …and the four "how it works" notes sit on the same surface */
+.mem-how li { background: var(--porcelain); border-color: rgba(74, 58, 46, 0.26); }
+/* the plan in view no longer steps back: both plans always look the same, whichever is centred */
+.mem-grid[data-reel] > .mem-plan.is-dim { opacity: 1; scale: 1; }
 .mem-note { margin: 0.9rem 0 0; font-size: 0.82rem; line-height: 1.55; color: var(--ink-60); }
 .mem-shared .mem-note { margin-top: 0; }

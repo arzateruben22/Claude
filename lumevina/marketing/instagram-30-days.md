@@ -26,7 +26,7 @@ Format: **Day · type · caption** (story = a 15-second story or Reel cover; pos
 20. **Story.** The chat on my website answers the everyday questions (prices, prep, aftercare, products) any time; anything about your own skin comes to me.
 21. **Post.** Custom ProCell Microchanneling: collagen stimulation with a growth factor serum, for acne scars, texture, pores and fine lines. Evelyn recommends starting with 4 sessions; the Signature + Aftercare ($1,300) and Deluxe ($1,700) packages each save $300.
 22. **Story.** Pickup today: three orders waiting at the front with names on them. (Photo of the bags.)
-23. **Post.** Glow Membership: a facial every month, 10% off the shelf, no deposits, and a routine from me each season. $185 a month; the first 25 members keep $175 for good. (v3 only; skip while v2 runs.)
+23. **Post.** Glow Membership: a facial every month, 10% off the shelf, no deposits, and a routine from me each season. $175 a month; Glow Premium, a 90-minute custom facial with its upgrades included, is $260. (v3 only; skip while v2 runs.)
 24. **Story.** Sunday is closed. Monday is closed. Book Tuesday through Saturday from the bio, any hour.
 25. **Post.** For my acne clients: purging vs. a reaction. Purging shows up where you usually break out, in the first weeks of a new active, and clears. A reaction is new places, stinging or itching. One means keep going; the other means message me.
 26. **Story.** A client's favorite thing about the studio, in their words (with permission, first name only).

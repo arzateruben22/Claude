@@ -8,15 +8,16 @@
  *
  *   Glow          $175/mo  the Lumevina Custom Facial or the Monthly Acne
  *                          Treatment ($200 booked on its own: saves $25)
- *   Glow Premium  $240/mo  the Glow Premium Facial: a fully customized 90-minute
- *                          facial, its upgrades included ($310 on its own: saves $70),
+ *   Glow Premium  $260/mo  the Glow Premium Facial: a fully customized 90-minute
+ *                          facial, its upgrades included ($310 on its own: saves $50),
  *                          and a skincare welcome gift Evelyn hand-picks, given at
  *                          the first Premium facial (record.gift: "owed" → "given")
+ *   (Dec 1 2026: Glow Premium went from $240 to $260.)
  *   (Nov 30 2026: Glow Premium replaces Ageless; its plan id stays "ageless" so
  *   members, Stripe subscriptions and the database keep working. The founding
  *   rate and the Founding Five kit are retired: FOUNDING_CAP and FIVE_CAP are 0.)
  *
- *   ProCell is outside both plans: its treatments and packages are always at
+ *   ProCell and the medium-depth peels are outside both plans: they are always at
  *   their regular price with their deposit, and no facial credit, member
  *   discount or deposit waiver applies to them (excluded()). 
  *
@@ -24,11 +25,12 @@
  * treatment. Records saved under the old "clear" plan read as Glow.
  *
  * Both plans: free shipping on skincare orders, 15% off add-ons and other
- * services booked with the membership facial (ProCell excluded), no deposits for
- * eligible appointments (the card on file holds the booking), a home routine
- * from Evelyn refreshed each season, her own reply within 24 hours, and 24-hour
- * early access to new openings (js/flash.js) and extra days. Skincare: 10% off
- * with Glow, 15% with Glow Premium (the old Ageless rate).
+ * services booked with the membership facial (ProCell and medium-depth peels
+ * excluded), no deposits for eligible appointments (the card on file holds the
+ * booking), a home routine from Evelyn refreshed each season, and her own reply
+ * within 24 hours. Skincare: 10% off with Glow, 15% with Glow Premium (the old
+ * Ageless rate). No early access (Dec 1 2026): This Week's Openings (js/flash.js)
+ * go to everyone the moment she posts them.
  *
  * Founding Five: the first five members, on any plan, get a welcome
  * skincare kit (GlyMed+ Glycolic Facial Cleanser + Face Reality Daily SPF
@@ -69,10 +71,11 @@
   var ADDON_VALUE = 40;     /* what the free dermaplaning add-on is worth (Ageless Grace + Dermaplaning is $40 more); no product cost */
   var SALES_KEY = "lumevina_retail_sales";
 
-  /* ProCell: never covered, discounted or deposit-free for members */
+  /* ProCell and the medium-depth peels: never covered, discounted or deposit-free for members */
+  var MEDIUM_PEELS = ["corrective-peel", "corrective-peel-dermaplaning", "medium-chemical-peel"];
   var excluded = function (serviceId) {
     var S = window.LUMEVINA_SERVICES, s = S && S.get(serviceId);
-    return /^procell/.test(serviceId) || !!(s && s.sector === "procell");
+    return /^procell/.test(serviceId) || MEDIUM_PEELS.indexOf(serviceId) !== -1 || !!(s && s.sector === "procell");
   };
   var PLANS = [
     /* repriced Oct 19, 2026 for her current menu: the Custom Facial and the
@@ -83,28 +86,22 @@
       covers: ["lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Lumevina Custom Facial",
       line: "One facial every month: the Lumevina Custom Facial or the Monthly Acne Treatment",
-      perks: ["One facial every month: the Lumevina Custom Facial or the Monthly Acne Treatment",
-              "15% off eligible add-ons and additional services booked for the same visit (ProCell excluded)",
-              "10% off skincare from the Lumevina shelf, plus free shipping on skincare orders",
-              "Early access: This Week's Openings 24 hours before everyone else, and extra days until the Friday before",
-              "No booking deposits for eligible appointments: your card on file holds your booking",
-              "A personalized home skincare routine from Evelyn, refreshed each season",
-              "Priority skincare support with a personal reply from Evelyn within 24 hours"] },
-    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 310, retail: 0.15, extras: 0.15, gift: true,
+      /* what is its own; what both include is SHARED below */
+      perks: ["10% off skincare from the Lumevina shelf + free shipping"] },
+    { id: "ageless", name: "Glow Premium", price: 260, founding: 260, value: 310, retail: 0.15, extras: 0.15, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",
       line: "One fully customized 90-minute facial every month, its upgrades included",
-      perks: ["One fully customized 90-minute facial every month, tailored to your skin that day",
-              "A hydrating sheet mask and LED therapy, plus the upgrades Evelyn chooses for your skin, included",
-              "A surprise skincare welcome gift, hand-picked by Evelyn, at your first Glow Premium facial",
-              "15% off skincare from the Lumevina shelf, plus free shipping on skincare orders",
-              "15% off eligible add-ons and additional services booked for the same visit (ProCell excluded)",
-              "Early access: This Week's Openings 24 hours before everyone else, and extra days until the Friday before",
-              "No booking deposits for eligible appointments: your card on file holds your booking",
-              "A personalized home skincare routine from Evelyn, refreshed each season",
-              "Priority skincare support with a personal reply from Evelyn within 24 hours"] }
+      perks: ["15% off skincare from the Lumevina shelf + free shipping",
+              "One surprise skincare gift handpicked by Evelyn for your first Premium facial"] }
   ];
+  /* what both memberships include (shown once, below the cards on the site) */
+  var SHARED = ["15% off eligible add-ons and additional services booked for the same visit",
+                "Deposit-free booking for eligible appointments with a card on file",
+                "A personalized home skincare routine from Evelyn, refreshed each season",
+                "Priority skincare support with a personal reply from Evelyn within 24 hours"];
+  var EXCLUDED_NOTE = "ProCell Microchanneling and medium-depth peels are excluded from both memberships.";
   var byId = {};
   PLANS.forEach(function (p) { byId[p.id] = p; });
   byId.clear = byId.glow;   /* the retired Clear Skin plan: its members are on Glow */
@@ -460,6 +457,7 @@
     canPause: canPause, pause: pause, unpause: unpause, cancel: cancel, keep: keep,
     giftCredit: giftCredit, demoAdvance: demoAdvance, refresh: refreshLive, live: LIVE,
     retailRate: retailRate, extrasRate: extrasRate, extrasFor: extrasFor, excluded: excluded, giveGift: giveGift,
+    shared: SHARED, excludedNote: EXCLUDED_NOTE,
     all: all, foundingLeft: foundingLeft, priceNow: priceNow, fmtDate: fmtDate, money: money,
     FIVE_CAP: FIVE_CAP, KIT: KIT, KIT_VALUE: KIT_VALUE, ADDON_VALUE: ADDON_VALUE,
     fiveLeft: fiveLeft, fiveAddonReady: fiveAddonReady, useFiveAddon: useFiveAddon, giveKit: giveKit
@@ -508,7 +506,7 @@
       if (amt) amt.textContent = money(isMember(r) && r.plan === p.id ? r.price : priceNow(p.id));
       var rate = section.querySelector('[data-rate="' + p.id + '"]');
       if (rate) rate.textContent = isMember(r) && r.plan === p.id ? "Your rate, locked while you stay"
-        : "Save " + money(p.value - priceNow(p.id)) + " per visit · " + money(p.value) + " when booked individually";
+        : "Save " + money(p.value - priceNow(p.id)) + " per visit · Regularly " + money(p.value);
     });
     var fl = section.querySelector(".mem-founding");
     if (fl) {
@@ -543,7 +541,7 @@
      ["Cancel", "Online, any time: it ends after your minimum or the month you've paid for"],
      ["Price", "Locked at " + money(price) + " for as long as you stay"]]
       .concat(chosen.gift ? [["Welcome gift", "A skincare product Evelyn picks for you, at your first Glow Premium facial"]] : [])
-      .concat([["ProCell", "Not included: booked and paid separately at regular price, with its deposit"]]).forEach(function (row) {
+      .concat([["Not included", "ProCell Microchanneling and medium-depth peels: booked and paid separately at regular price, with their deposit"]]).forEach(function (row) {
       var li = document.createElement("li");
       var a = document.createElement("span"); a.textContent = row[0];
       var b = document.createElement("span"); b.textContent = row[1];

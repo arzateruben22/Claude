@@ -1016,7 +1016,7 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 ## Nov 30 2026: membership perks, tiered (Ruben asked for my best judgment)
 - **Skincare:** Glow 10% off, Glow Premium **15% off** (back to the old Ageless rate). Free shipping on skincare orders for both.
 - **15% off add-ons and other services** booked the same visit now applies to **both** plans again (ProCell excluded). It moved into the shared perks.
-- **Early access (new):** a new opening in This Week's Openings goes to members only for its first **24 hours** ("Members first" box in the dashboard, on by default; untick it for an opening that should go out to everyone at once). Extra days stay members-only until the Friday before, as before. The server applies the same rule.
+- **(Removed Dec 1, see the next section.) Early access (new):** a new opening in This Week's Openings goes to members only for its first **24 hours** ("Members first" box in the dashboard, on by default; untick it for an opening that should go out to everyone at once). Extra days stay members-only until the Friday before, as before. The server applies the same rule.
 - **Kept for both:** no booking deposits, the seasonal home routine, and her personal reply within 24 hours.
 - Glow Premium's extras on top: the 90-minute facial with its upgrades included, the welcome gift and the higher skincare discount.
 
@@ -1046,3 +1046,12 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - **Not built:** a list of her signed-in devices (there is only "sign out my other devices"), and a time limit on how long a phone stays signed in (Supabase's Pro plan can do that).
 - **The morning email and reminders** run on a secret of their own, since nobody can sign in for them.
 - **Tested** against a pretend Supabase in a real browser (wrong codes, first-time setup, the daily two codes, expired and ended sessions, signing out, the preview and the old key mode) and against the server's rules (owners only, second step required, the old key refused). It has **not** run against the real Supabase yet, so the first sign-in is done together at go-live (GO-LIVE.md).
+
+## Dec 1 2026: membership copy, Glow Premium $260, no early access (from Ruben)
+- **The membership page now reads exactly as Ruben wrote it.** Glow stays **$175/month** (save $25 a visit, regularly $200); Glow Premium is now **$260/month** (save $50 a visit, regularly $310). The price changes everywhere it appears: the card, the join window, the "Save $X per visit · Regularly $Y" line, Stripe's checkout for new members, the chat's answers, the dashboard's sample members.
+- **Each card lists only what is its own.** Glow: 10% off skincare + free shipping. Glow Premium: 15% off skincare + free shipping, and the surprise skincare gift she hand-picks for the first Premium facial.
+- **What both include is written once, under the two cards** ("Both memberships include"): 15% off eligible add-ons and additional services booked the same visit; deposit-free booking for eligible appointments with a card on file; the seasonal home routine; priority support with her own reply within 24 hours. Easier to read on a phone than the same list twice.
+- **Excluded from both: ProCell Microchanneling and medium-depth peels** (the Corrective Peel and its dermaplaning option). In practice: no facial credit, no member discount, no deposit waiver; they are booked at the regular price with their usual deposit, even in the same visit as a member facial. The server and the website apply the same rule.
+- **Early access is gone from both plans.** This Week's Openings are visible and bookable by everyone the moment she posts them; the "Members first" box in Settings → This week's openings is gone.
+- **Extra Mondays are a different thing and I left them alone:** they are days opened to clear members' banked facials, members first until the Friday before. It isn't listed as a plan perk. **Question for Ruben:** should those open to everyone too?
+- **Fixed on the way:** the chat's built-in knowledge still described the old $185 / $235 plans and a founding offer (the fallback answers were already right, the server's knowledge text wasn't). It now matches the page.

@@ -48,7 +48,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   }
   // the member's 15% is the visit's one discount: not with a flash time or another reward
   const memberExtras = !!coveredId && !b.flash && (b.reward === "member" || b.reward == null);
-  // Glow's 15% (Glow Premium's upgrades are in its facial), never on ProCell
+  // the memberships' 15% on the rest of the visit (Glow Premium's upgrades are in its facial), never on ProCell or a medium-depth peel
   const procell = services.filter((id: string) => excluded(id)).reduce((a: number, id: string) => a + (CATALOG[id]?.price_cents ?? 0), 0);
   if (memberExtras && svc > procell && extrasFor(m) > 0) { const off = Math.round((svc - procell) * extrasFor(m)); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }
   if (b.referral_code && svc > 0) { const off = Math.min(REFERRAL_OFF_CENTS, svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }

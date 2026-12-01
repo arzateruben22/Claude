@@ -469,11 +469,19 @@ console.log("services:",seen.size);'
 Built (v3): `functions/membership` and `_shared/membership.ts`, with the
 browser's rules from `js/membership.js` (the demo) mirrored on the server.
 
-- **Prices.** Glow $185 and Ageless $235 a month; the first 25 members join
-  at the founding rate, $175 and $225, kept for as long as the subscription
-  continues (`PLANS` in `_shared/membership.ts` and `js/membership.js`; keep
-  them the same). Each subscription is created with its own price, so a
-  later price change never touches existing members.
+- **Prices.** Glow $175 and Glow Premium $260 a month (Dec 1 2026; Glow Premium
+  replaced Ageless and keeps its plan id `ageless`; it was $240 for a day). The
+  founding rate is retired (`PLANS` in `_shared/membership.ts` and
+  `js/membership.js`; keep them the same). Each subscription is created with its
+  own price, so a later price change never touches existing members: those
+  who joined at $240 stay on it until their subscription is changed in Stripe.
+- **Outside the plans.** ProCell and the medium-depth peels (`corrective-peel`,
+  `corrective-peel-dermaplaning`, `medium-chemical-peel`): no facial credit, no
+  member discount, no deposit waiver (`excluded()`, `MEDIUM_PEELS`).
+- **No early access.** Neither plan gets a head start on This Week's Openings
+  (`_shared/openings.ts`). Extra Mondays are a separate thing: days opened to
+  clear members' banked facials, members first until the Friday before
+  (`_shared/hours.ts`, `MEMBERS_FIRST_HOURS`).
 - **Join** = Stripe Checkout in subscription mode (the terms are shown on
   Stripe's page too). The webhook creates the `memberships` row
   (`ensureMembership`): the Founding Five number and kit for the first five,

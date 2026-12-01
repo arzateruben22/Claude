@@ -5,21 +5,24 @@
 import { norm, upsertContact } from "./contacts.ts";
 import { cardLabel, stripe as stripeApi } from "./stripe.ts";
 
-// Nov 30 2026: Glow ($175, a $200 facial) and Glow Premium ($240, the 90-minute Glow Premium Facial, $310),
+// Nov 30 2026: Glow ($175, a $200 facial) and Glow Premium (the 90-minute Glow Premium Facial, $310; $240 then, $260 from Dec 1),
 // which replaces Ageless and keeps its plan id "ageless" (members, subscriptions and the database stay as they
 // are). The founding rate and the Founding Five kit are retired (both caps 0). Glow Premium gives a skincare
 // welcome gift Evelyn hand-picks at the first Premium facial (memberships.gift: owed → given).
-// ProCell is outside both plans: never covered, discounted or deposit-free (excluded()).
+// ProCell and the medium-depth peels are outside both plans: never covered, discounted or deposit-free (excluded()).
+// No early access (Dec 1 2026): This Week's Openings go to everyone the moment she posts them (_shared/openings.ts).
 export const PLANS: Record<string, { name: string; price_cents: number; founding_cents: number; value_cents: number; retail: number; extras: number; gift?: boolean; covers: string[]; facial: string; primary: string }> = {
   glow: { name: "Glow", price_cents: 17500, founding_cents: 17500, value_cents: 20000, retail: 0.10, extras: 0.15,
     covers: ["lumevina-custom-facial", "monthly-acne-treatment"], facial: "Lumevina Custom Facial", primary: "lumevina-custom-facial" },
-  ageless: { name: "Glow Premium", price_cents: 24000, founding_cents: 24000, value_cents: 31000, retail: 0.15, extras: 0.15, gift: true,
+  ageless: { name: "Glow Premium", price_cents: 26000, founding_cents: 26000, value_cents: 31000, retail: 0.15, extras: 0.15, gift: true,
     covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"], facial: "Glow Premium Facial", primary: "glow-premium-facial" },
 };
 export const FOUNDING_CAP = 0, FIVE_CAP = 0, BANK_CAP = 2, MIN_MONTHS = 3, BANK_AFTER_CANCEL_DAYS = 60;
 export const EXTRAS_OFF = 0.15;   // Glow's: add-ons and anything else booked with a membership facial (PLANS[plan].extras)
-/** ProCell: outside the memberships, always at its regular price and deposit. */
-export const excluded = (serviceId: string) => /^procell/.test(serviceId);
+/** The medium-depth peels (the Corrective Peel's two options, and the older Medium Chemical Peel id). */
+export const MEDIUM_PEELS = ["corrective-peel", "corrective-peel-dermaplaning", "medium-chemical-peel"];
+/** ProCell and the medium-depth peels: outside the memberships, always at their regular price and deposit. */
+export const excluded = (serviceId: string) => /^procell/.test(serviceId) || MEDIUM_PEELS.includes(serviceId);
 export const extrasFor = (m: any) => (m && PLANS[m.plan] ? PLANS[m.plan].extras : 0);
 
 /** Their membership, if it's live (or ended less than 60 days ago with facials still banked). */
