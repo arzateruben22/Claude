@@ -10333,3 +10333,12 @@ and offline mode". Pursuit gets a single difficulty that ramps with time (no Eas
 - The menu chip under Pursuit reads "HEAT CLIMBS EVERY 30 S" (fits one line; white on the selected blue card).
 - Tests: `--only=survival,modes` → 33/35. The 2 failures were older checks that clicked the removed Easy/Extreme buttons or let cops slow a clean-minute drive. Both were updated and rerun: 3/3 pass (tiles map, timed run keeps its Fastest Minute at 100.2 mph, no page errors).
 - Leftover: the end card and Share text still say "Medium" (e.g. "Pursuit · Medium").
+
+## 2026-12-01 — v39 and v40 published (branch claude/pursuit-one)
+
+- v39: single-difficulty Pursuit; the end card and Share say "Pursuit" instead of "Medium". Checked in one Playwright run: eyebrow "Pursuit", Share "· Pursuit ·".
+- v40 (owner: "make the pop ups less distracting and also where do the cops show up?"):
+  - Cops were capped at their heat's top speed (Heat 2 = 78 m/s, about 174 mph), so a 200 mph player never saw them. A cop behind you can now match your speed whatever it is, accelerates at 5x A (was 2.6x), and spawns 45–70 m back (was 120–180 m).
+  - Playwright at about 200 mph with traffic cleared: cops held 37–67 m behind, both visible in the rear view.
+  - Toasts: 11 px, slightly see-through, two at most, 1.4 s. On a phone held upright they sit left-aligned under the speed box (measured x 12–203 px, clear of the HEAT box).
+- Tests: `--only=survival` 8/8 pass.
