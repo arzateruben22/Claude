@@ -11104,3 +11104,15 @@ Merged from `claude/scarlatta-sheet` (f4f0385); notes, the measured table and ph
 - **Left before the pack could go on sale:** the butterfly doors, the Red Shift skill, an 18+ check at the checkout,
   and on foot at the venues your Scarlatta still draws as a Rossini GT.
 
+## 2026-12-01 ~3:24 AM PT: the Scarlatta in the game: the checks rerun on the merged build
+
+`npm test -- --only=boot,scarlatta,store-founders,economy-garage,cast-pack` on the merged build (9930427, a frozen
+copy): **48/48**. The `scarlatta` group, on a phone where it matters: the five other cars as they were and the
+Scarlatta the sixth, on the Corsa's machine with no race tune and no ability; the store's pack card still coming
+soon, 18+, nothing to press; locked in the garage with no Drive; the TEST switch unlocks it outside the slot count
+and adds nothing to the store's items; locking again takes it out, and a forged save does not survive a boot; owner
+mode drives it without touching the saved garage; it covers 1,103.9 m in 30 s of Free Drive with no Thrust and no
+Ground Lock; the seat view builds its own wheel and cabin with the hands on its grips; measured, it is the Corsa
+(0-60 3.2417 s, 0-100 5.6583 s, 229.211 mph, Free Drive and Pursuit); no page errors. The Founders checks pass
+beside it on the same build.
+
