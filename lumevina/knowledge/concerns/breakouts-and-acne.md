@@ -54,7 +54,7 @@ I tell everyone give it 90 days to start seeing real results but it varies by se
 ## When should they book a facial, and which one?
 
 - New Clients Start Here
-- Acne Bootcamp (New Client Consultation + Treatment)
+- Acne Program (New Client Consultation + Treatment)
 
 All new clients who don't have acne concerns book - new clients start here
 All new clients who do have acne concerns book - acne program

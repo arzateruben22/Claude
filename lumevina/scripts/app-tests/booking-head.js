@@ -63,8 +63,15 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("the link under them: View services & pricing ↓", head.explore === "View services & pricing ↓", head.explore);
   ok("no eyebrow line above the headline", !head.eyebrow);
   ok("the menu's heading is Services & Pricing", head.menuTitle === "Services & Pricing", head.menuTitle);
+  ok("nothing sits between that heading and the rows (no paragraph telling clients to tap)", await p.evaluate(() => { const h = document.querySelector("#svc-menu .wax-head"); return !!h && h.children.length === 1 && !document.querySelector("#svc-menu .wax-sub"); }));
+  ok("the name is Acne Program on the page: the top line, the menu's group, the New Clients link; no Bootcamp anywhere", /Acne Program & Waxing/.test(await p.evaluate(() => document.querySelector("#services .shop-head .section-sub").textContent)) && !!(await p.$('.sector-btn[data-sector="acne"] .sector-name:text-is("Acne Program")')) && !!(await p.$('a[data-book-service="new-client-consultation-acne"]:text-is("Acne Program")')) && !/bootcamp/i.test(await p.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll("script,style,template").forEach((n) => n.remove()); return c.textContent; })));
+  const acneAsk = await p.evaluate(() => ["tell me about the acne program", "what is the acne bootcamp", "I have acne, where do I start"].map((q) => { const r = window.LumevinaAsk.classify(q); return r && r.answer || ""; }));
+  ok("the chat says Acne Program, whichever name the client types, and never Bootcamp", /Acne Program/.test(acneAsk[0]) && /Acne Program/.test(acneAsk[1]) && acneAsk.every((a) => !/bootcamp/i.test(a)), JSON.stringify(acneAsk.map((a) => a.slice(0, 80))));
+  const gift = await p.evaluate(() => ({ gift: document.querySelector("#gift").textContent.replace(/\s+/g, " "), services: document.querySelector("#services").textContent.replace(/\s+/g, " "), last: document.querySelector("#services .section-inner").lastElementChild.className, note: !!document.querySelector("#services .shop-note") }));
+  ok("the certificate note is in the gift card section, not under the services", /Certificates can be applied to any treatment\./.test(gift.gift) && !/Certificates can be applied/.test(gift.services));
+  ok("and nothing follows the menu: no note, no Book with Evelyn line", /wax-menu/.test(gift.last) && !gift.note && !/Book with Evelyn/.test(gift.services));
   const page = await p.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll("script,style,template").forEach((n) => n.remove()); return c.textContent.replace(/\s+/g, " "); });
-  for (const gone of ["Explore Every Service", "Explore every service", "Explore all treatments", "Returning clients — Book now", "New clients — Start here", "Your glow, on your schedule", "Need help choosing products", "Facials, ProCell, peels, acne care and waxing"])
+  for (const gone of ["Explore Every Service", "Explore every service", "Explore all treatments", "Returning clients — Book now", "New clients — Start here", "Your glow, on your schedule", "Need help choosing products", "Facials, ProCell, peels, acne care and waxing", "Tap a group to open it", "Each service shows its price, time", "Prefer a date on the books right away", "Acne Bootcamp"])
     ok('"' + gone + '" is gone from the page', !page.includes(gone));
 
   const g = await p.evaluate(() => {
@@ -127,7 +134,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
     };
   });
   ok("Book your first visit opens the list of what a new client can book", fv.shown && fv.title === "Book your first visit" && fv.modal === "true", JSON.stringify([fv.shown, fv.title]));
-  ok("it lists New Clients Start Here, Acne Bootcamp and the In-Person Consultation, in that order", JSON.stringify(fv.items.map((i) => i.name)) === JSON.stringify(["New Clients Start Here", "Acne Bootcamp", "In-Person Consultation"]), JSON.stringify(fv.items.map((i) => i.name)));
+  ok("it lists New Clients Start Here, Acne Program and the In-Person Consultation, in that order", JSON.stringify(fv.items.map((i) => i.name)) === JSON.stringify(["New Clients Start Here", "Acne Program", "In-Person Consultation"]), JSON.stringify(fv.items.map((i) => i.name)));
   const flat = fv.items.flatMap((i) => i.lines.map((l) => [l.t, l.facts, l.price].join(" | ")));
   ok("each bookable line has its time, deposit and price", JSON.stringify(flat) === JSON.stringify([
     "Consultation + Custom Facial | 60 min · $50 deposit | $220",
@@ -137,7 +144,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ]), JSON.stringify(flat));
   ok("every line has its own Book button", fv.items.every((i) => i.lines.every((l) => l.book)));
   ok("New Clients Start Here carries Evelyn's sentence", /^Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin\.$/.test(fv.items[0].note), fv.items[0].note);
-  ok("Acne Bootcamp points acne clients to its first visit", /^If acne is your main concern, start here\.$/.test(fv.items[1].note), fv.items[1].note);
+  ok("Acne Program points acne clients to its first visit", /^If acne is your main concern, start here\.$/.test(fv.items[1].note), fv.items[1].note);
   ok("the page behind it doesn't scroll while it's open", fv.locked);
   ok("on GlossGenius it says where the booking opens", fv.gg);
   const sheetBox = await box(p, ".fv-sheet");
@@ -199,13 +206,13 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   console.log("\n== Services & Pricing on a phone: rows that open in place ==");
   p = await open("/index.html");
   await jump(p, "#svc-menu");
-  const rows = await p.$$eval(".sector-grid .sector-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); const face = e.querySelector(".sector-face"); const cs = getComputedStyle(face);
-    return { name: e.querySelector(".sector-name").textContent.trim(), tag: e.querySelector(".sector-tag").textContent.trim(), price: e.querySelector(".sector-price").textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), l: Math.round(r.left), bg: cs.backgroundColor, layers: Array.from(e.querySelectorAll(".sl")).every((s) => getComputedStyle(s).display === "none"), word: e.querySelector(".t-open") ? getComputedStyle(e.querySelector(".t-open")).display : "" }; }));
+  const rows = await p.$$eval(".sector-grid .sector-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); const face = e.querySelector(".sector-face"); const cs = getComputedStyle(face); const chev = e.querySelector(".sector-chev").getBoundingClientRect();
+    return { name: e.querySelector(".sector-name").textContent.trim(), price: e.querySelector(".sector-price").textContent.trim(), text: e.innerText.replace(/\s+/g, " ").trim(), tags: e.querySelectorAll(".sector-tag").length, chev: chev.width > 0, w: Math.round(r.width), h: Math.round(r.height), l: Math.round(r.left), bg: cs.backgroundColor, layers: Array.from(e.querySelectorAll(".sl")).every((s) => getComputedStyle(s).display === "none"), word: e.querySelector(".t-open") ? getComputedStyle(e.querySelector(".t-open")).display : "" }; }));
   ok("six groups, one row each", rows.length === 6, JSON.stringify(rows.map((r) => r.name)));
   ok("every row is full width (the same as the page column)", rows.every((r) => r.w === rows[0].w && r.w >= 340 && r.l === rows[0].l), JSON.stringify(rows.map((r) => r.w)));
-  ok("and a slim one: under 90px tall", rows.every((r) => r.h > 48 && r.h < 90), JSON.stringify(rows.map((r) => r.h)));
+  ok("and a slim one: a single line, under 72px tall", rows.every((r) => r.h > 44 && r.h < 72), JSON.stringify(rows.map((r) => r.h)));
   ok("no stacked-card edges and no card fill", rows.every((r) => r.layers && /rgba\(0, 0, 0, 0\)|transparent/.test(r.bg)), JSON.stringify(rows.map((r) => r.bg)));
-  ok("each row says its name, how many services, and what they start at", rows.every((r) => r.name && /^\d+ (service|services|treatment|treatments|option|options)$/.test(r.tag) && /^from \$\d+/.test(r.price)), JSON.stringify(rows.map((r) => [r.name, r.tag, r.price])));
+  ok("each row is just the name, what it starts at and an arrow, like Facials · from $200 ⌄ (no counts)", JSON.stringify(rows.map((r) => r.name)) === JSON.stringify(["Facials", "ProCell Microchanneling", "Peels", "Acne Program", "Consultations", "Waxing"]) && rows.every((r) => r.tags === 0 && r.chev && r.text === r.name + " " + r.price && /^from \$[\d,]+$/.test(r.price)), JSON.stringify(rows.map((r) => r.text)));
   ok("the Open/Close words are gone (the chevron is the cue)", rows.every((r) => r.word === "none"));
   await shot(p, "4-rows-closed");
   const sec = (k) => '.sector-btn[data-sector="' + k + '"]';
@@ -226,29 +233,32 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("tapping the open row closes it", (await state()).every((s) => !s.open && !s.panelShown));
   ok("the whole page never scrolls sideways", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
-  // price, time and deposit beside every service, for all of them
-  console.log("\n== the price, time and deposit beside each service ==");
+// inside each service: the price, the time and any deposit on one line, with Book at the end of it
+  console.log("\n== inside each service: price · time · deposit, then Book ==");
   let checked = 0; const bad = [];
   for (const k of ["facials", "procell", "peels", "acne", "consult", "waxing"]) {
     await p.click(sec(k)); await settle(p, 550);
     const res = await p.evaluate((key) => {
       const S = window.LUMEVINA_SERVICES, out = [];
+      const money = (n) => "$" + Number(n).toLocaleString("en-US");
       document.querySelectorAll('.sector-panel[data-sector="' + key + '"] .wax-row[data-service]').forEach((row) => {
-        // a bookable line: it has a price and a Book (or +) control; the Virtual Consultation and the After-Hours request are asks
-        const price = row.querySelector(".wax-price"), btn = row.querySelector(".wax-book:not(.wax-ask), .add-to-cart");
-        if (!price || !btn) return;
-        const id = row.getAttribute("data-service"), svc = S.get(id), meta = row.querySelector(".wax-meta"), name = row.querySelector(".wax-item");
+        const facts = row.querySelector(".wax-facts"), btn = row.querySelector(".wax-book");
+        if (!facts || !btn) return;                       // the headings above the options have neither
+        const id = row.getAttribute("data-service"), svc = S.get(id);
         if (!svc) return;
         // what the booking itself uses for this service: the price, the time, the deposit (an option inherits its parent's)
-        const dep = Number(svc.deposit) || 0, from = !!svc.from;
-        const m = meta ? meta.textContent.replace(/\s+/g, " ").trim() : "";
-        const rb = row.getBoundingClientRect(), pb = price.getBoundingClientRect(), bb = btn.getBoundingClientRect(), nb = name.getBoundingClientRect();
+        const priceText = id === "after-hours-facial" ? "+" + money(svc.price) : (svc.from ? "from " : "") + money(svc.price);
+        const want = [priceText].concat(svc.min ? [svc.min + " min"] : [], Number(svc.deposit) > 0 ? [money(svc.deposit) + " deposit"] : []).join(" · ");
+        const got = facts.textContent.replace(/\s+/g, " ").trim();
+        const name = row.querySelector(".wax-item"), fb = facts.getBoundingClientRect(), bb = btn.getBoundingClientRect(), nb = name.getBoundingClientRect(), rb = row.getBoundingClientRect();
         const problems = [];
-        if (price.textContent.replace(/[,\s]/g, "") !== ((from ? "from" : "") + "$" + svc.price)) problems.push("price " + price.textContent + " vs " + svc.price);
-        if (svc.min && !new RegExp("(^|· )" + svc.min + " min").test(m)) problems.push("time " + m);
-        if (dep > 0 ? !m.includes("$" + dep + " deposit") : /deposit/.test(m)) problems.push("deposit " + dep + " vs '" + m + "'");
-        if (pb.left < nb.right - 1 && Math.abs(pb.top - nb.top) < nb.height) problems.push("price overlaps the name");
+        if (got !== want) problems.push("'" + got + "' is not '" + want + "'");
+        if (fb.height === 0) problems.push("not shown");
+        if (Math.abs((fb.top + fb.bottom) / 2 - (bb.top + bb.bottom) / 2) > 14) problems.push("not on Book's line");
+        if (fb.right > bb.left - 2) problems.push("runs into Book");
+        if (nb.bottom > fb.top + 2) problems.push("the name is not above it");
         if (bb.right > innerWidth + 1 || rb.right > innerWidth + 1) problems.push("past the screen edge");
+        ["wax-price", "wax-meta"].forEach((c) => { const e = row.querySelector("." + c); if (e && e.getBoundingClientRect().height > 0) problems.push(c + " is still shown beside it"); });
         out.push({ id, problems });
       });
       return out;
@@ -256,9 +266,9 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
     res.forEach((r) => { checked++; if (r.problems.length) bad.push(r.id + ": " + r.problems.join("; ")); });
     await p.click(sec(k)); await settle(p, 250);
   }
-  ok("every bookable line shows its price, its time and its deposit (when it has one) beside it, nothing overlapping (" + checked + " lines)", checked >= 30 && bad.length === 0, bad.slice(0, 4).join(" | ") || checked);
-  ok("a service with no deposit says none (the peels)", await (async () => { await p.click(sec("peels")); await settle(p, 450); const t = await txt(p, '.sector-panel[data-sector="peels"]'); await p.click(sec("peels")); return !/deposit/.test(t || ""); })());
-  ok("the Facials lines say $50 deposit, the consultation lines their own", await (async () => { await p.click(sec("facials")); await settle(p, 450); const a = await p.$$eval('.sector-panel[data-sector="facials"] .wax-row--option .wax-meta', (e) => e.map((x) => x.textContent.trim())); await p.click(sec("facials")); return a.length === 5 && a.every((x) => /\$50 deposit/.test(x)); })());
+  ok("every service shows its price, time and any deposit on one line with Book, and nothing overlaps (" + checked + " lines)", checked >= 35 && bad.length === 0, bad.slice(0, 4).join(" | ") || checked);
+  ok("a service with no deposit says none (the peels)", await (async () => { await p.click(sec("peels")); await settle(p, 450); const t = await p.$$eval('.sector-panel[data-sector="peels"] .wax-facts', (e) => e.map((x) => x.textContent)); await p.click(sec("peels")); return t.length === 4 && t.every((x) => !/deposit/.test(x)); })());
+  ok("the five Facials lines say $50 deposit", await (async () => { await p.click(sec("facials")); await settle(p, 450); const a = await p.$$eval('.sector-panel[data-sector="facials"] .wax-row--option .wax-facts', (e) => e.map((x) => x.textContent.trim())); await p.click(sec("facials")); return a.length === 5 && a.every((x) => /· \$50 deposit$/.test(x)); })());
 
   // descriptions: two lines on a phone, the sentence with a link never cut
   await p.click(sec("facials")); await settle(p, 500);
@@ -268,7 +278,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
     return { clamp: getComputedStyle(m).webkitLineClamp, lines: Math.round(m.getBoundingClientRect().height / lh), linkIn: !!l.querySelector("a") && l.getBoundingClientRect().height > 0, linkClamped: !!l.closest(".wax-desc-main"), cut: m.scrollHeight > m.clientHeight + 1, tail: l.textContent.trim() };
   });
   ok("a long description is cut to two lines on a phone", clamp.clamp === "2" && clamp.lines <= 2 && clamp.cut, JSON.stringify(clamp));
-  ok("but the sentence with the Acne Bootcamp link is whole and visible", clamp.linkIn && !clamp.linkClamped && clamp.tail === "If acne is your main concern, start with Acne Bootcamp.", clamp.tail);
+  ok("but the sentence with the Acne Program link is whole and visible", clamp.linkIn && !clamp.linkClamped && clamp.tail === "If acne is your main concern, start with Acne Program.", clamp.tail);
   ok("the full description is one tap away (the service pop-up)", await p.evaluate(() => { const row = document.querySelector('.wax-row[data-service="new-client-menu"] .wax-item'); return row.getAttribute("role") === "button" && /full details/.test(row.getAttribute("aria-label")); }));
   ok("no page errors", p.errs.length === 0, p.errs.join("; "));
 
@@ -286,6 +296,8 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   await p.click(sec("facials")); await settle(p, 700);
   const d2 = await p.evaluate(() => { const pn = document.querySelector('.sector-panel[data-sector="facials"]'), g = document.querySelector(".sector-grid").getBoundingClientRect(); return { below: pn.getBoundingClientRect().top >= g.bottom - 1, inHolder: pn.parentElement.classList.contains("sector-panels"), open: !pn.hidden }; });
   ok("on a computer Facials opens below the cards, as before", d2.open && d2.below && d2.inHolder, JSON.stringify(d2));
+  ok("and its lines keep their price at the right and the time under the name (the one-line facts are for phones)", await p.evaluate(() => { const r = document.querySelector('.wax-row[data-service="lumevina-custom-facial"]'); return r.querySelector(".wax-price").getBoundingClientRect().height > 0 && r.querySelector(".wax-meta").getBoundingClientRect().height > 0 && r.querySelector(".wax-facts").getBoundingClientRect().height === 0; }));
+  ok("and the cards have no counts either", (await p.$$(".sector-tag")).length === 0);
   await shot(p, "4-desktop-cards");
   await p.context().close();
 

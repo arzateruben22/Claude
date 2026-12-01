@@ -236,3 +236,9 @@ Replaces the shared studio key with an emailed code plus an authenticator-app co
 - **Her real Studio:** while the site is in GlossGenius mode (v2) the Calendar tab says her appointments are in GlossGenius (it used to be empty); once `version` is `v3` or `v4` in `js/site-config.js` the Appointments card takes its place, and the Studio and Checkout tabs read the real bookings as before. Nothing to set.
 - **Preview hub:** `scripts/preview/build-hub.sh` builds her dashboard twice: `dashboard.html` as v4 (beside `site.html`, so a booking made there shows in its Calendar and Checkout) and `dashboard-simple.html` as v2 (beside `site-simple.html`). The hub's links no longer carry `?preview=v4`. Republish the hub after any change as before.
 - **GlossGenius calendar:** GlossGenius has no public API, so her appointments there can't be pulled into the Studio without its calendar-sync link; not built (see EVELYN-NOTES.md).
+
+## Services & Pricing, simpler, and "Acne Program" (Dec 1 2026)
+- Deploy `ask` again: its context and the regenerated `_shared/knowledge.ts` say Acne Program now (two lines in `ask/index.ts`). The texting bot's `texting/knowledge.md` is regenerated the same way; copy it wherever that bot reads it. Nothing else on the server changes (`_shared/catalog.ts` is the same).
+- Site files to publish: `index.html`, `css/styles.css`, `js/services.js`, `js/ask.js`, `js/service-sheet.js`, `js/first-visit.js`, `js/start-here.js`, `dashboard.html`.
+- **GlossGenius:** rename the Acne Bootcamp category and the Monthly Acne Treatment text there to **Acne Program**. While clients book on GlossGenius the site's "First visit? Look for New Clients Start Here or Acne Program" line has to match what they see.
+- Left as they were, on purpose: Skin School lesson 14-1 and its video, the marketing files, `GLOSSGENIUS-SERVICES.md` (GlossGenius's own text), and the published Skin Playbook page (publish it again to show the new name; its sources are updated).

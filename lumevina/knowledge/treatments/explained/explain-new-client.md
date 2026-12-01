@@ -32,7 +32,7 @@ A glow right away. Real change shows over a few visits with the home routine in 
 
 ## Who it's best for, and who should book something else
 
-Anyone new to me without acne concerns: dullness, dryness, texture, fine lines, maintenance. New clients with acne concerns book the Acne Bootcamp consultation + treatment instead.
+Anyone new to me without acne concerns: dullness, dryness, texture, fine lines, maintenance. New clients with acne concerns book the Acne Program consultation + treatment instead.
 
 ## Who has to wait, or can't have it
 

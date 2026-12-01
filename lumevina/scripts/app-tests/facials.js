@@ -1,4 +1,4 @@
-// Browser test: the Facials menu (Dec 1 2026 copy), the Acne Bootcamp link, and the Request a Time form.
+// Browser test: the Facials menu (Dec 1 2026 copy), the Acne Program link, and the Request a Time form.
 // Run (the site served on localhost:8765, as in scripts/app-tests/README or the sign-in test):
 //   NODE_PATH=/opt/node22/lib/node_modules node scripts/app-tests/facials.js [http://localhost:8765] [/tmp/shots]
 const { chromium } = require("playwright");
@@ -32,7 +32,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   console.log("\n== the Facials menu ==");
   let p = await open("/index.html");
   await openFacials(p);
-  ok("the Facials card counts 3 services", /3 services/.test(await txt(p, '.sector-btn[data-sector="facials"] .sector-tag') || ""));
+  ok("the Facials row is just Facials · from $200 (no count of services)", /^Facials from \$200$/.test(await p.$eval('.sector-btn[data-sector="facials"]', (e) => e.innerText.replace(/\s+/g, " ").trim())));
   const panel = '.sector-panel[data-sector="facials"]';
   const ids = await p.$$eval(panel + " .wax-row", (a) => a.map((r) => r.getAttribute("data-service")));
   ok("the rows are exactly the new menu, in order", JSON.stringify(ids) === JSON.stringify(["new-client-menu", "new-client-consultation", "new-client-dermaplaning", "custom-facial-menu", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-menu", "glow-premium-facial", "after-hours-facial"]), JSON.stringify(ids));
@@ -49,7 +49,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ];
   for (const [id, re] of expect) { const t = await line(id); ok("row " + id + " reads right", re.test(t || ""), t); }
   const nc = await line("new-client-menu");
-  ok("New Clients Start Here: Evelyn's copy, with the comma fixed", /Celluma LED therapy, and cooling cryo globes\. If acne is your main concern, start with Acne Bootcamp\./.test(nc || ""), nc);
+  ok("New Clients Start Here: Evelyn's copy, with the comma fixed", /Celluma LED therapy, and cooling cryo globes\. If acne is your main concern, start with Acne Program\./.test(nc || ""), nc);
   const cf = await line("custom-facial-menu");
   ok("Lumevina Custom Facial: Evelyn's copy", /A personalized facial for returning clients, tailored to what your skin needs that day\. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes\./.test(cf || ""), cf);
   const gp = await line("glow-premium-menu");
@@ -72,12 +72,12 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   await p.evaluate(() => document.querySelector('.wax-row[data-service="glow-premium-facial"]').scrollIntoView({ block: "center" }));
   await shot(p, "2-menu-glow-premium-after-hours");
 
-  // ── 2. Acne Bootcamp links to its first-visit booking (here: GlossGenius opens in a new tab) ──
-  console.log("\n== the Acne Bootcamp link ==");
+  // ── 2. Acne Program links to its first-visit booking (here: GlossGenius opens in a new tab) ──
+  console.log("\n== the Acne Program link ==");
   const link = await p.$(panel + ' .wax-row[data-service="new-client-menu"] a[data-book-service]');
-  ok("the words Acne Bootcamp are a link to the first-visit booking", !!link && (await link.textContent()) === "Acne Bootcamp" && (await link.getAttribute("data-book-service")) === "new-client-consultation-acne");
+  ok("the words Acne Program are a link to the first-visit booking", !!link && (await link.textContent()) === "Acne Program" && (await link.getAttribute("data-book-service")) === "new-client-consultation-acne");
   const first = await p.evaluate(() => window.LumevinaBooking && window.LumevinaBooking.service("new-client-consultation-acne") && window.LumevinaBooking.service("new-client-consultation-acne").name);
-  ok("that booking is the Acne Bootcamp's New Client Consultation + Treatment (or GlossGenius is the door in this mode)", first === "New Client Consultation + Treatment" || window.LumevinaBooking === undefined || (await p.evaluate(() => !!window.LumevinaBooking.external)));
+  ok("that booking is the Acne Program's New Client Consultation + Treatment (or GlossGenius is the door in this mode)", first === "New Client Consultation + Treatment" || window.LumevinaBooking === undefined || (await p.evaluate(() => !!window.LumevinaBooking.external)));
   await p.context().close();
 
   // ── 3. v4: booking runs on the site: the link opens that booking, the pop-up and the form work ──
@@ -97,7 +97,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   await p.evaluate(() => document.querySelector('.wax-row[data-service="new-client-menu"] .wax-item strong').click());
   await settle(p, 700);
   ok("the New Clients pop-up shows both of its options by their menu lines", /Consultation \+ Custom Facial/.test(await txt(p, ".svc-options") || "") && /Consultation \+ Custom Facial with Dermaplaning/.test(await txt(p, ".svc-options") || ""), await txt(p, ".svc-options"));
-  ok("…and the Acne Bootcamp line is a link there too", !!(await p.$(".svc-sheet .svc-about a[data-book-service]")) && /If acne is your main concern, start with Acne Bootcamp\./.test(await txt(p, ".svc-about") || ""), await txt(p, ".svc-about"));
+  ok("…and the Acne Program line is a link there too", !!(await p.$(".svc-sheet .svc-about a[data-book-service]")) && /If acne is your main concern, start with Acne Program\./.test(await txt(p, ".svc-about") || ""), await txt(p, ".svc-about"));
   await shot(p, "4-popup-new-clients");
   await p.evaluate(() => document.querySelector(".svc-sheet .svc-about a[data-book-service]").click());
   await settle(p, 700);

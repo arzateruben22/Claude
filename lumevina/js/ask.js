@@ -26,7 +26,7 @@
  *   It opens by asking whether the client is new here or has been in
  *   before (kept for this browser; a client with a plan on file counts as
  *   returning). The answer picks the topic chips, points a first visit to
- *   New Clients Start Here or the Acne Bootcamp consultation, and goes to
+ *   New Clients Start Here or the Acne Program consultation, and goes to
  *   the server and the preview with every question so the assistant sends
  *   them to the right service.
  *
@@ -163,7 +163,7 @@
         ", 90 minutes, up to three enhancements at no extra charge), and her Custom Facial (" + price("lumevina-custom-facial", 200) + ") is tailored to what your skin needs that day."; },
       acts: [["See the facials", "#services"]] },
     { k: /acne|bootcamp/, a: function () {
-      return "Acne starts with the New Client Consultation + Treatment, " + price("new-client-consultation-acne", 220) + " (80 min, $50 deposit). Then it’s the Acne Bootcamp: the Monthly Acne Treatment " +
+      return "Acne starts with the New Client Consultation + Treatment, " + price("new-client-consultation-acne", 220) + " (80 min, $50 deposit). Then it’s the Acne Program: the Monthly Acne Treatment " +
         price("monthly-acne-treatment", 200) + ", and the Bi-Weekly Acne Treatment " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it."; } },
     { k: /consult/, a: function () {
       return "A Personalized Skin Consultation is " + price("in-person-consultation", 75) + ", online or in person: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps. Book it on her GlossGenius page: the consultation card in the shop opens it. " +
@@ -215,7 +215,7 @@
     { id: "new", node: "p-facials", k: /first time|new client|first visit|never been|haven'?t been/, a: function () {
       return "Welcome! New clients start with New Clients Start Here: a consultation, a look at your current routine, and a fully custom facial, " +
         price("new-client-consultation", 220) + " (or " + price("new-client-dermaplaning", 260) + " with dermaplaning). Every facial includes a double cleanse, enzyme exfoliation, extractions, a targeted mask, massage, LED and cryo globes. " +
-        "If acne is your main concern, start with the Acne Bootcamp’s consultation and treatment instead, " + price("new-client-consultation-acne", 220) + "."; },
+        "If acne is your main concern, start with the Acne Program’s consultation and treatment instead, " + price("new-client-consultation-acne", 220) + "."; },
       acts: [["Book my first facial", "book:new-client-consultation"], ["Acne first visit", "book:new-client-consultation-acne"]] },
     /* membership questions a member asks about their own plan, before "book" and "cancel" catch them */
     { id: "bank", node: "member", k: /\bbank|roll ?over|unused facial|busy month|miss(ed)? (a|my) month|facials? (left|waiting|saved)|how many facials/, a: function () {
@@ -237,8 +237,8 @@
     /* her own answer (Skin Playbook: "I don't know which facial to book"), by whether they've been in before */
     { id: "which", k: /which (facial|one|treatment|service)|what (facial|treatment) (should|do) i|first (visit|time|facial)|new (client|here)|never been|start(ing)? with/, a: function () {
       var st = window.LumevinaAsk && window.LumevinaAsk.status ? window.LumevinaAsk.status() : "";
-      if (st === "existing") return "Returning clients book the Lumevina Custom Facial, or the Monthly Acne Treatment if you’re in the Acne Bootcamp. Not sure? Message Evelyn and she’ll point you to the right one.";
-      return "If you’re new and don’t have acne concerns, book New Clients Start Here. If you’re new with acne concerns, book the Acne Bootcamp consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if you’re working on acne. Not sure? Message Evelyn and she’ll point you to the right one."; },
+      if (st === "existing") return "Returning clients book the Lumevina Custom Facial, or the Monthly Acne Treatment if you’re in the Acne Program. Not sure? Message Evelyn and she’ll point you to the right one.";
+      return "If you’re new and don’t have acne concerns, book New Clients Start Here. If you’re new with acne concerns, book the Acne Program consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if you’re working on acne. Not sure? Message Evelyn and she’ll point you to the right one."; },
       acts: [["Book", "n:book"], ["What happens at a first visit", "t:What happens at a first visit?"]] },
     { id: "mine", k: /\bmy (lumevina )?products\b|products (do|did) i (have|buy|get|own)|what (have|did) i (bought|buy|order)|how (do|should) i use (my|the one i)|what('?s| is) in my (bag|routine) from/i, a: function () {
       var who = me(), mine = who ? myShelf(who.email) : [];
@@ -344,8 +344,8 @@
     return { id: best.getAttribute("data-id"), price: best.getAttribute("data-price"), from: !!(sv && sv.from), desc: (sv && sv.desc) || desc };
   };
   var short = function (n) { return n; };
-  /* her groups (js/services.js): Facials, ProCell, Peels, Acne Bootcamp, Consultations, Waxing → Brazilian & Bikini, Body, Face */
-  var ASK = { facials: "Which facial?", procell: "One session or the package?", peels: "Which peel?", acne: "Where are you in the Acne Bootcamp?",
+  /* her groups (js/services.js): Facials, ProCell, Peels, Acne Program, Consultations, Waxing → Brazilian & Bikini, Body, Face */
+  var ASK = { facials: "Which facial?", procell: "One session or the package?", peels: "Which peel?", acne: "Where are you in the Acne Program?",
     consult: "In person or by video?" };
   var GROUPS = {}, WAX = [];
   var bookables = function (items) {
@@ -848,7 +848,7 @@
   var save = function () { /* kept in memory only: a new visit starts over */ };
   /* new here, or been in before: asked first, kept for this browser, and told to the assistant */
   var STATUS = {
-    "new": { label: "I’m new here", say: "Welcome! ✨ We’re glad you’re here. Tell me what you’d like for your skin and I’ll share how Evelyn approaches it, from her own playbook. Whenever you’d like to come in, a first visit is New Clients Start Here (or the Acne Bootcamp consultation if acne is the concern), where she takes a closer look and builds a routine around your goals and your budget.",
+    "new": { label: "I’m new here", say: "Welcome! ✨ We’re glad you’re here. Tell me what you’d like for your skin and I’ll share how Evelyn approaches it, from her own playbook. Whenever you’d like to come in, a first visit is New Clients Start Here (or the Acne Program consultation if acne is the concern), where she takes a closer look and builds a routine around your goals and your budget.",
       acts: [["Which facial is for me?", "t:I'm new. Which facial should I book?"], ["What happens at a first visit", "t:What happens at a first visit?"], ["Prices", "n:prices"]] },
     existing: { label: "I’ve been in before", say: "Welcome back! ✨ How can I help today? I can help with booking or moving a visit, prep and aftercare, your products or an order, and your skin, from Evelyn’s own playbook.",
       acts: [["Book", "n:book"], ["Before my facial", "n:before"], ["Move or cancel", "n:cancel"]] }
@@ -1239,8 +1239,8 @@
           (p.card ? "\n" + p.card.split("\n").map(function (l) { return "  " + l; }).join("\n") : "");
       }).join("\n"),
       who ? clientBlock(who) : "",
-      status() === "new" ? "# This client is new to the studio\n\nThey said they haven't been in before. Their first visit books as New Clients Start Here (consultation and a custom facial), or the New Client Consultation + Treatment in the Acne Bootcamp when acne is the concern; not the returning-client facials. If they aren't local, the online Skin Consultation. Explain what a first visit is like from her playbook when asked."
-        : status() === "existing" ? "# This client has been in before\n\nThey said they're a returning client: they book the Lumevina Custom Facial, or the Monthly Acne Treatment if they're in the Acne Bootcamp; don't send them to the new-client services." : "",
+      status() === "new" ? "# This client is new to the studio\n\nThey said they haven't been in before. Their first visit books as New Clients Start Here (consultation and a custom facial), or the New Client Consultation + Treatment in the Acne Program when acne is the concern; not the returning-client facials. If they aren't local, the online Skin Consultation. Explain what a first visit is like from her playbook when asked."
+        : status() === "existing" ? "# This client has been in before\n\nThey said they're a returning client: they book the Lumevina Custom Facial, or the Monthly Acne Treatment if they're in the Acne Program; don't send them to the new-client services." : "",
       [
         "# How to reply here",
         "- There are no tools in this chat: where the instructions above say to call hand_to_evelyn, show_products or remember, write the matching line below instead. Order look-ups and gift balances are answered by the website itself.",

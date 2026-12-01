@@ -201,7 +201,7 @@
     }
   });
 
-  /* a link a description carries ("Acne Bootcamp" in New Clients Start Here): book that service */
+  /* a link a description carries ("Acne Program" in New Clients Start Here): book that service */
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("[data-book-service]");
     if (!a) return;

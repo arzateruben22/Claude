@@ -2,7 +2,7 @@
  *
  * The "Book your first visit" button (and the menu's "New here? Start here") opens the services a new client can actually
  * book, each with its price, time and deposit, so nobody has to guess where to start: New Clients Start Here (the facial,
- * with or without dermaplaning), the Acne Bootcamp's New Client Consultation + Treatment, and the In-Person Consultation
+ * with or without dermaplaning), the Acne Program's New Client Consultation + Treatment, and the In-Person Consultation
  * (js/services.js: `first`). A line books it: the booking window on this website, or Evelyn's GlossGenius page while booking
  * runs there. While booking runs on GlossGenius, "Book your next visit" goes straight to it too: one tap to rebook.
  * The frame is the service sheet's (css/styles.css .svc-*); the lines are its own (.fv-*).

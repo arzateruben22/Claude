@@ -6,7 +6,7 @@
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
+Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Program's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
 Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
@@ -22,7 +22,7 @@ Not offered: lashes, brows, nails, memberships, an online course or a rewards pr
 
 ## New here? What to book
 New Clients Start Here (from $220): a consultation and a facial built for your skin.
-For acne, start with the Acne Bootcamp's New Client Consultation + Treatment ($220).
+For acne, start with the Acne Program's New Client Consultation + Treatment ($220).
 
 ## Hours
 Tuesday 12 to 7 PM; Wednesday and Thursday 11 AM to 7 PM;
@@ -101,7 +101,7 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ### New Clients Start Here (New clients)
 Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. $50 deposit when booked.
 Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.
-If acne is your main concern, start with Acne Bootcamp.
+If acne is your main concern, start with Acne Program.
 
 ### Lumevina Custom Facial (Returning clients)
 Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. $50 deposit when booked.
@@ -147,15 +147,15 @@ Perfect for new and existing clients, this peel gently exfoliates to renew and b
 Medium chemical peel: $240, 60 min · With dermaplaning: $270, 60 min. No deposit.
 This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service.
 
-## Acne Bootcamp
+## Acne Program
 
 ### New Client Consultation + Treatment (Start here for acne)
 $220, 80 min. $50 deposit when booked.
 Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here.
 
-### Monthly Acne Treatment (Bootcamp clients)
+### Monthly Acne Treatment (Acne Program clients)
 from $200, 70 min. $30 deposit when booked.
-This service is for clients already enrolled in the Acne Bootcamp Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed.
+This service is for clients already enrolled in the Acne Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed.
 
 ### Bi-Weekly Acne Treatment (By Evelyn’s recommendation)
 $115, 45 min. $30 deposit when booked.
@@ -334,7 +334,7 @@ Yes, back to back works. Book two consecutive times on the calendar, or message 
 
 ## "I don't know which facial to book. Which one is for me?"
 
-If you're new and don't have acne concerns, book New Clients Start Here. If you're new with acne concerns, book the Acne Bootcamp consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if we're working on acne. Not sure? Message me and I'll point you to the right one.
+If you're new and don't have acne concerns, book New Clients Start Here. If you're new with acne concerns, book the Acne Program consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if we're working on acne. Not sure? Message me and I'll point you to the right one.
 
 ---
 
@@ -406,7 +406,7 @@ Cleanser, moisturizer, SPF and your main treatment product; leave the rest. Plan
 
 # Treatments explained, in Evelyn's words
 
-# Acne Bootcamp (consultation, monthly and bi-weekly): what to expect
+# Acne Program (consultation, monthly and bi-weekly): what to expect
 
 ## What happens, step by step
 
@@ -604,7 +604,7 @@ A glow right away. Real change shows over a few visits with the home routine in 
 
 ## Who it's best for, and who should book something else
 
-Anyone new to me without acne concerns: dullness, dryness, texture, fine lines, maintenance. New clients with acne concerns book the Acne Bootcamp consultation + treatment instead.
+Anyone new to me without acne concerns: dullness, dryness, texture, fine lines, maintenance. New clients with acne concerns book the Acne Program consultation + treatment instead.
 
 ---
 
@@ -886,7 +886,7 @@ I tell everyone give it 90 days to start seeing real results but it varies by se
 ## When should they book a facial, and which one?
 
 - New Clients Start Here
-- Acne Bootcamp (New Client Consultation + Treatment)
+- Acne Program (New Client Consultation + Treatment)
 
 All new clients who don't have acne concerns book - new clients start here
 All new clients who do have acne concerns book - acne program

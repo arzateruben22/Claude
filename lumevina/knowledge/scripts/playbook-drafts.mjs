@@ -57,7 +57,7 @@ export const DRAFTS = {
   "client-questions/cq-booking.switch_treatment": "Often yes, if the time allows and your skin is right for it; just tell me when you arrive or message me beforehand so I can plan. Switching to something longer isn't always possible on the day.",
   "client-questions/cq-booking.add_on_day": "Usually, if there's time in the slot and your skin is a fit that day. Message me before your visit if you can, and I'll add it so the time is blocked.",
   "client-questions/cq-booking.with_friend": "Yes, back to back works. Book two consecutive times on the calendar, or message me and I'll set them up together. Every treatment is one on one, so you'll go one after the other.",
-  "client-questions/cq-booking.which_facial": "If you're new and don't have acne concerns, book New Clients Start Here. If you're new with acne concerns, book the Acne Bootcamp consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if we're working on acne. Not sure? Message me and I'll point you to the right one.",
+  "client-questions/cq-booking.which_facial": "If you're new and don't have acne concerns, book New Clients Start Here. If you're new with acne concerns, book the Acne Program consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if we're working on acne. Not sure? Message me and I'll point you to the right one.",
 
   /* ── Aftercare: facials ── */
   "aftercare/facials.first24": "Nothing on your skin for the rest of the day: no makeup, no touching or picking. No workouts, sauna, steam, hot yoga, hot showers on your face or swimming for 24 hours. Tonight or tomorrow morning, a gentle cleanse, moisturizer and SPF.",
@@ -130,7 +130,7 @@ export const DRAFTS = {
   "treatments/explain-new-client.downtime": "None. A little pink for an hour or two, maybe a small bump or two surfacing in the next day where I did extractions. You can go about your day; just no makeup, heat or sweat until tomorrow.",
   "treatments/explain-new-client.how_often": { pick: "Every 4 to 6 weeks", text: "After your first visit you book the Lumevina Custom Facial as a returning client; every 2 to 4 weeks if we're working on something specific." },
   "treatments/explain-new-client.results": "A glow right away. Real change shows over a few visits with the home routine in between: usually a noticeable difference by the third visit.",
-  "treatments/explain-new-client.best_for": "Anyone new to me without acne concerns: dullness, dryness, texture, fine lines, maintenance. New clients with acne concerns book the Acne Bootcamp consultation + treatment instead.",
+  "treatments/explain-new-client.best_for": "Anyone new to me without acne concerns: dullness, dryness, texture, fine lines, maintenance. New clients with acne concerns book the Acne Program consultation + treatment instead.",
 
   /* ── Lumevina Custom Facial ── */
   "treatments/explain-custom-facial.how_often": { pick: "Every 4 to 6 weeks", text: "Every 2 to 4 weeks during a corrective stretch." },
@@ -175,7 +175,7 @@ export const DRAFTS = {
   "treatments/explain-dermaplaning.best_for": "Dullness, peach fuzz, dry flaky skin, makeup that cakes, or as an add-on to a facial or peel. Not for active breakouts, open skin, very reactive skin or active cold sores.",
   "treatments/explain-dermaplaning.wait": "Active or pustular breakouts, Accutane in the last 6 to 12 months, a prescription retinoid that week, a sunburn, cold sores, or a recent peel or laser on the face: tell me first.",
 
-  /* ── Acne Bootcamp ── */
+  /* ── Acne Program ── */
   "treatments/explain-acne-bootcamp.steps": "First visit: a consultation (your skin, routine, habits, what's driving it) and a treatment: double cleanse, exfoliation, extractions, calming and antibacterial steps, LED. You leave with a strict home routine we build up slowly. Then monthly treatments, or every two weeks for severe acne, with more time for peels and extractions.",
   "treatments/explain-acne-bootcamp.how_often": { pick: "Every 2 weeks", text: "Monthly for most; every two weeks for severe acne. Until we're clear, then maintenance monthly." },
   "treatments/explain-acne-bootcamp.results": "Give it 90 days to see real results and 3 to 6 months to be mostly clear. Consistency at home and following the aftercare exactly make the difference; some purging in the first weeks is normal.",

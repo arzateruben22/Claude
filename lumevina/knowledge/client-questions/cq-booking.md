@@ -24,4 +24,4 @@ Yes, back to back works. Book two consecutive times on the calendar, or message 
 
 ## "I don't know which facial to book. Which one is for me?"
 
-If you're new and don't have acne concerns, book New Clients Start Here. If you're new with acne concerns, book the Acne Bootcamp consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if we're working on acne. Not sure? Message me and I'll point you to the right one.
+If you're new and don't have acne concerns, book New Clients Start Here. If you're new with acne concerns, book the Acne Program consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if we're working on acne. Not sure? Message me and I'll point you to the right one.

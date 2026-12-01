@@ -1600,7 +1600,7 @@ const html = String.raw`<title>Evelyn's Skin Playbook</title>
   };
 
   /* treatments renamed since she answered: her saved picks follow the new name */
-  var RENAMED = { "Acne Program (New Client Consultation + Treatment)": "Acne Bootcamp (New Client Consultation + Treatment)" };
+  var RENAMED = { "Acne Bootcamp (New Client Consultation + Treatment)": "Acne Program (New Client Consultation + Treatment)" };
   var migrate = function (sid) {
     var a = state[sid], changed = false;
     Object.keys(a).forEach(function (k) {

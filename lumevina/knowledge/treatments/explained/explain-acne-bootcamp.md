@@ -1,12 +1,12 @@
 ---
 id: explain-acne-bootcamp
 kind: treatment-explained
-title: Acne Bootcamp (consultation, monthly and bi-weekly)
+title: Acne Program (consultation, monthly and bi-weekly)
 source: playbook
 answered: 2026-10-26
 ---
 
-# Acne Bootcamp (consultation, monthly and bi-weekly): what to expect
+# Acne Program (consultation, monthly and bi-weekly): what to expect
 
 ## What happens, step by step
 

@@ -18,7 +18,7 @@
 export const TREATMENTS = [
   "New Clients Start Here", "Lumevina Custom Facial", "Custom Facial + Dermaplaning",
   "Glow Premium Facial", "ProCell Microchanneling", "Refresh Peel", "Corrective Peel",
-  "Acne Bootcamp (New Client Consultation + Treatment)", "Monthly Acne Treatment",
+  "Acne Program (New Client Consultation + Treatment)", "Monthly Acne Treatment",
   "Bi-Weekly Acne Treatment", "In-Person Consultation", "Virtual Consultation"
 ];
 
@@ -60,7 +60,7 @@ export const TREATMENT_DETAILS = [
   { id: "explain-refresh-peel", title: "Refresh Peel" },
   { id: "explain-corrective-peel", title: "Corrective Peel" },
   { id: "explain-dermaplaning", title: "Dermaplaning (as an add-on)" },
-  { id: "explain-acne-bootcamp", title: "Acne Bootcamp (consultation, monthly and bi-weekly)" },
+  { id: "explain-acne-bootcamp", title: "Acne Program (consultation, monthly and bi-weekly)" },
   { id: "explain-consultations", title: "In-Person and Virtual Consultations" },
   { id: "explain-brazilian", title: "Brazilian, bikini and the mini vajacial" },
   { id: "explain-body-face-wax", title: "Body and face waxing" }

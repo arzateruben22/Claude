@@ -25,7 +25,7 @@
  *   stack     true = the menu line gives its text the full width, with the price and button under it
  *   first     a number: a new client can book this service, and it is that place in the "Book your first visit" list
  *             (js/first-visit.js); firstNote is the line it carries there, in Evelyn's words, and firstName the heading it
- *             goes under there when that isn't the service's own name (the acne first visit sits under "Acne Bootcamp")
+ *             goes under there when that isn't the service's own name (the acne first visit sits under "Acne Program")
  *   addon     true = only alongside another service
  *   note      a short tag shown beside the name
  *   options   GlossGenius's "2 options": each one books on its own, at its
@@ -67,9 +67,9 @@
           { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", line: "Consultation + Custom Facial", price: 220, min: 60 },
           { id: "new-client-dermaplaning", name: "New Clients Start Here + Dermaplaning", short: "With dermaplaning", line: "Consultation + Custom Facial with Dermaplaning", price: 250, from: true, min: 70, extra: DERMAPLANING }
         ],
-        desc: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Bootcamp.",
-        links: [{ text: "Acne Bootcamp", book: "new-client-consultation-acne" }],   /* its first-visit booking: New Client Consultation + Treatment */
-        about: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.\nIf acne is your main concern, start with Acne Bootcamp." },
+        desc: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Program.",
+        links: [{ text: "Acne Program", book: "new-client-consultation-acne" }],   /* its first-visit booking: New Client Consultation + Treatment */
+        about: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.\nIf acne is your main concern, start with Acne Program." },
       { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 50, note: "Returning clients",
         options: [
           { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
@@ -134,14 +134,14 @@
         desc: "Medium depth, for sun damage, fine lines, wrinkles and acne scars. Peeling up to a week. Prep and a homecare routine come first.",
         about: "This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service." }
     ] },
-    { group: "Acne Bootcamp", key: "acne", items: [
+    { group: "Acne Program", key: "acne", items: [
       { id: "new-client-consultation-acne", name: "New Client Consultation + Treatment", price: 220, min: 80, deposit: 50, note: "Start here for acne",
-        first: 2, firstName: "Acne Bootcamp", firstNote: "If acne is your main concern, start here.",
+        first: 2, firstName: "Acne Program", firstNote: "If acne is your main concern, start here.",
         desc: "A personalized plan with Face Reality, voted the #1 acne line, and a regimen made for your skin. Visits every two weeks work best; monthly is fine.",
         about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here." },
-      { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Bootcamp clients",
+      { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Acne Program clients",
         desc: "Double cleanse, enzyme or chemical exfoliation, extractions, high frequency, custom mask, LED and finishing products.",
-        about: "This service is for clients already enrolled in the Acne Bootcamp Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed." },
+        about: "This service is for clients already enrolled in the Acne Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed." },
       { id: "biweekly-acne-treatment", name: "Bi-Weekly Acne Treatment", price: 115, min: 45, deposit: 30, note: "By Evelyn’s recommendation",
         desc: "Extra support in the first months or while purging. Customized each visit: a peel, hydration-focused care or other corrective care.",
         about: "Recommended for clients who need additional support during their acne journey, especially during the first few months or while purging. Bi-weekly treatments can help accelerate progress, minimize setbacks, and keep your skin on track. This service is by recommendation only and is not appropriate for everyone; I will determine if bi-weekly visits are beneficial based on your skin’s condition and severity. Treatments are customized at each visit and may include a peel, hydration-focused care, or other corrective treatments. First-time clients: please book Consultation + Treatment." }
