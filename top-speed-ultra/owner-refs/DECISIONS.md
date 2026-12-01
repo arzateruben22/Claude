@@ -97,6 +97,22 @@ car like right there and also make it where the cop catches up to you too and yo
   gets a different name; the Chad car's name is to be something similar that starts with an R. (What "similar" is
   similar to, and whether the Rossini family name goes from the other cars, was asked back before renaming anything.)
 
+## Car names and the model (2026-12-01 ~2:40 PM PT)
+Asked what "a different name for every car" covers, and which R name the Chad car gets. The owner chose:
+- **"Every car its own name"**: no two cars share "Rossini". The session proposes the six names and shows the garage
+  on the preview link before anything goes live.
+- **The Chad car is the "Rovente"** (Italian for red-hot; it was the Rossini Scarlatta).
+- The names proposed with that (the session's, for the owner to see in the garage and change): **Rossini GT** (kept:
+  the original, and the "R" badge is its maker's), **Raffica** (was the Rossini Brio; Italian for a gust), **Rombo**
+  (was the Rossini Corsa; the roar of an engine), **Vela E** (kept), **OC Hypercar** (kept), **Rovente**. The three
+  new names start with R so the "R" badge on those bodies still reads true. Brief: `briefs/car-names-2026-12-01.md`.
+- "Run on opus now too" (after "Switching to opus now" earlier): the work is to run on Opus. This chat's own model is
+  set in the app, not from inside the chat; the background agents were moved to Opus from here on.
+
+- Then (~2:55 PM PT, on Opus): "Change raffica and Romabo - that's too many cars with R's". Asked again with
+  options, the owner chose **Folata** for the Brio (Italian for a gust of wind) and **Tempesta** for the Corsa
+  (Italian for storm). The names now: Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
