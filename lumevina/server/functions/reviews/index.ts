@@ -1,7 +1,7 @@
 // Lumevina — Supabase Edge Function: reviews (client reviews on the website)
 //
 // Only Evelyn's clients can review: the email must have a completed visit or a
-// paid order. Proof that it's theirs: their sign-in (My Lumevina), or the link
+// paid order. Proof that it's theirs: their sign-in (My Profile), or the link
 // in their after-visit email (?review=<booking token>). Every honest review, any
 // rating, earns a one-time 10% off a visit or skincare order (contacts.
 // review_reward_at; _shared/points.ts → reviewAvailable), and a review that

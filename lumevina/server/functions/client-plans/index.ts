@@ -2,7 +2,7 @@
 //
 // The skin plan Evelyn writes for each client (dashboard → Clients → Skin
 // plan), stored in client_plans (server/schema.sql) and shared by
-// js/skin-plans.js. The client reads theirs in My Lumevina; Ask Lumevina
+// js/skin-plans.js. The client reads theirs in My Profile; Ask Lumevina
 // answers their routine questions from it (functions/ask).
 //
 // POST { action: "mine" }                       with the client's Supabase session

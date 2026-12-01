@@ -9,7 +9,7 @@
  * are never suggested.
  *
  * Their skin profile (Clients → each client's card): what the client told
- * us in My Lumevina (js/profile.js), and the short notes the chat kept from
+ * us in My Profile (js/profile.js), and the short notes the chat kept from
  * what they said, loaded when she opens the card.
  *
  * LIVE: functions/studio (lessons, lesson_save, lesson_add, client_profile)
@@ -138,7 +138,7 @@
       (has ? '<div class="crm-plan-view">' +
         ((p.skinType || (p.concerns || []).length) ? "<div>" + first("Skin") + esc([p.skinType, (p.concerns || []).join(", ")].filter(Boolean).join(" · ")) + "</div>" : "") +
         Object.keys(LABEL).map(function (k) { return p[k] ? "<div>" + first(LABEL[k]) + esc(p[k]) + "</div>" : ""; }).join("") + "</div>"
-        : '<p class="crm-plan-empty">They haven’t filled in a skin profile yet. Clients build one in My Lumevina (about two minutes); the chat and you both see it here.</p>') +
+        : '<p class="crm-plan-empty">They haven’t filled in a skin profile yet. Clients build one in My Profile (about two minutes); the chat and you both see it here.</p>') +
       (memories.length ? '<div class="crm-plan-view"><div><span class="k">What they’ve told the chat</span><ul class="crm-mem">' + memories.map(function (m) {
         return "<li>" + esc(m.fact) + " <small>" + esc(day(m.at)) + "</small></li>";
       }).join("") + "</ul></div></div>" : "");

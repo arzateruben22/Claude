@@ -440,36 +440,18 @@
     B.open(state.svc, { dayKey: state.day, slot: state.slot, addons: state.addons, clientType: state.client || "" });
   });
 
-  /* after-hours: she confirms those herself, so the ask goes to the Contact form */
-  /* services she asks clients to message her about first (Virtual
-     Consultation, Mondays only; after-hours visits): the menu's "Ask" button
-     opens the Contact form with the request written for them */
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-ask-service]");
-    if (!b) return;
-    var form = document.querySelector(".contact-form");
-    var topic = form && form.querySelector("#ct-topic"), msg = form && form.querySelector("#ct-msg");
-    var id = b.getAttribute("data-ask-service"), name = b.getAttribute("data-name") || "this service";
-    if (topic) topic.value = "booking";
-    if (msg) msg.value = id === "virtual-consultation"
-      ? "I'd like to book a Virtual Consultation (Mondays). Mondays and times that could work for me: "
-      : id === "after-hours-facial" ? "I'd like an after-hours visit. Days and times that could work for me: "
-      : "I'd like to book the " + name + ". Days and times that could work for me: ";
-    var c = document.getElementById("contact");
-    if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    if (msg) setTimeout(function () { msg.focus({ preventScroll: true }); }, 400);
-  });
-
+  /* After-hours visits she confirms herself: this section's "ask" button opens the chat with the request
+     started, for the client to add their days and times and send (it passes to Evelyn from there).
+     The menu's own "Ask" buttons are handled in js/ask.js, which runs in every mode. Without the chat on
+     the page, the Contact section is the way in. */
   var afterBtn = root.querySelector(".bkl-after-ask");
   if (afterBtn) afterBtn.addEventListener("click", function () {
-    var form = document.querySelector(".contact-form");
-    var topic = form && form.querySelector("#ct-topic"), msg = form && form.querySelector("#ct-msg");
     var s = B.service(state.svc);
-    if (topic) topic.value = "booking";
-    if (msg) msg.value = "I'd like an after-hours visit" + (s ? " for the " + s.name : "") + ". Days and times that could work for me: ";
+    var text = "I'd like an after-hours visit" + (s ? " for the " + s.name : "") + ". Days and times that could work for me: ";
+    var A = window.LumevinaAsk;
+    if (A && A.draft) { A.draft(text); return; }
     var c = document.getElementById("contact");
     if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    if (msg) setTimeout(function () { msg.focus({ preventScroll: true }); }, 400);
   });
 
   document.addEventListener("lumevina:booked", renderAll);

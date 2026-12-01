@@ -306,7 +306,7 @@ insert into storage.buckets (id, name, public) values ('question-photos', 'quest
 -- ─────────────────────────────────────────────────────────────
 -- Skin plans: the routine Evelyn writes for each client (dashboard →
 -- Clients → Skin plan). Keyed by email, so she can write one before the
--- client ever signs in. The client sees it in My Lumevina, and Ask
+-- client ever signs in. The client sees it in My Profile, and Ask
 -- Lumevina answers their routine questions from it (functions/ask), along
 -- with their pre-visit form, visits and the questions she has answered.
 -- ─────────────────────────────────────────────────────────────
@@ -326,7 +326,7 @@ create policy "clients read their own plan" on client_plans
 
 -- ─────────────────────────────────────────────────────────────
 -- Skin profiles and what the chat remembers: each client's own.
--- The profile is what they tell us in My Lumevina (skin, what they're
+-- The profile is what they tell us in My Profile (skin, what they're
 -- working on, the products they use morning and night, supplements,
 -- treatments they've had, what their skin reacts to, their goal), saved
 -- only with their yes. The memory is what they've told the chat since

@@ -66,7 +66,7 @@ export async function priorities(db: any, now = Date.now()): Promise<Priority[]>
     "Members hear back within 24 hours, everyone else within 2 days. A short reply now keeps the promise.", Q);
   const failed = members.filter((m) => m.billing_failed_at);
   add(1, "billing_failed", failed.length, `Payment failed: ${names(failed)}`,
-    "Their membership card didn't go through. Stripe tries again on its own; a quick message about updating the card in My Lumevina keeps the membership going.", "dashboard.html#members");
+    "Their membership card didn't go through. Stripe tries again on its own; a quick message about updating the card in My Profile keeps the membership going.", "dashboard.html#members");
   const lateShip = shipments.filter((s) => String(s.ship_by) < today);
   add(1, "ship_overdue", lateShip.length, `Overdue to ship: ${names(lateShip)}`,
     "Promised within two business days of the order. Pack it, buy the label, mark it shipped.", "dashboard.html#shipping");

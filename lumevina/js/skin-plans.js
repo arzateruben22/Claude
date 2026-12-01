@@ -1,7 +1,7 @@
 /* Lumevina — skin plans
  *
  * The routine Evelyn writes for each client in her dashboard (Clients →
- * Skin plan). The client sees it in My Lumevina, and Ask Lumevina answers
+ * Skin plan). The client sees it in My Profile, and Ask Lumevina answers
  * their "what do I use tonight?" questions from it, so they don't wait on
  * her for what she has already told them.
  *

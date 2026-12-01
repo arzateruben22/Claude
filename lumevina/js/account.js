@@ -1,4 +1,4 @@
-/* Lumevina — My Lumevina account panel
+/* Lumevina — My Profile account panel
    Demo-backed sign-in that gathers everything the site already
    tracks under one roof: Glow Points, upcoming appointments (with
    the 24-hour cancellation rule), and your referral code.

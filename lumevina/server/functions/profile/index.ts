@@ -1,7 +1,7 @@
 // Lumevina — Supabase Edge Function: profile
 //
 // A signed-in client's skin profile and what the chat remembers about them
-// (../_shared/profiles.ts). js/profile.js (My Lumevina) calls it with the
+// (../_shared/profiles.ts). js/profile.js (My Profile) calls it with the
 // client's own sign-in (Authorization: Bearer <their access token>); the
 // email comes from that, never from the request.
 //

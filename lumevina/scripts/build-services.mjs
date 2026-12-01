@@ -150,7 +150,10 @@ let html = fs.readFileSync(file, "utf8");
 const a = html.indexOf("        <!-- MENU:START");
 const z = html.indexOf("        <!-- MENU:END -->");
 let start, end;
-if (a !== -1 && z !== -1) { start = a; end = z + "        <!-- MENU:END -->\n".length; }
+if (a !== -1 && z !== -1) {
+  start = a; end = z + "        <!-- MENU:END -->\n".length;
+  while (html[end] === "\n") end++;   // the blank line(s) after the marker: the splice below puts back exactly one, so a re-run changes nothing
+}
 else {
   // first run: the hand-written menu, from the featured cards to the note under it
   start = html.indexOf('        <div class="shop-grid">');
@@ -161,7 +164,11 @@ html = html.slice(0, start) + menuHtml + "\n" + html.slice(end);
 {
   const ga = html.indexOf("        <!-- GIFT:START"), gz = html.indexOf("        <!-- GIFT:END -->");
   if (ga === -1 || gz === -1) throw new Error("couldn't find the GIFT:START/GIFT:END markers in index.html");
-  html = html.slice(0, ga) + giftHtml + html.slice(gz);
+  /* giftHtml carries its own GIFT:END line, so skip the one already in the page (and any copies earlier runs left behind) */
+  const GEND = "        <!-- GIFT:END -->\n";
+  let after = gz + GEND.length;
+  while (html.startsWith(GEND, after)) after += GEND.length;
+  html = html.slice(0, ga) + giftHtml + html.slice(after);
 }
 fs.writeFileSync(file, html);
 
@@ -176,6 +183,7 @@ const RETIRED = {
   "sideburn-wax": ["Sideburn Wax", 2200, 30], "hairline-wax": ["Hairline Wax", 4300, 30], "full-face-wax": ["Full Face Wax", 3800, 30],
   "full-face-wax-cooling-mask": ["Full Face Wax + Cooling Mask", 5500, 60],
   "procell-package": ["ProCell Package · 4 treatments (first 10 clients, $1,100)", 110000, 60],
+  "procell-acne-scars-2": ["Custom ProCell for Acne Scars · Option 2", 55000, 90],   // taken off Dec 1 2026
 };
 const lines = S.all.map((s) => `  "${s.id}": { name: ${JSON.stringify(s.name)}, price_cents: ${s.price * 100}, dur_min: ${s.block}, deposit_cents: ${s.deposit * 100}, offered: ${!s.ask} },`)
   .concat(Object.entries(RETIRED).map(([id, [name, c, d]]) => `  "${id}": { name: ${JSON.stringify(name)}, price_cents: ${c}, dur_min: ${d}, deposit_cents: 0, offered: false },`));

@@ -14,7 +14,8 @@ import { cardLabel, stripe as stripeApi } from "./stripe.ts";
 export const PLANS: Record<string, { name: string; price_cents: number; founding_cents: number; value_cents: number; retail: number; extras: number; gift?: boolean; covers: string[]; facial: string; primary: string }> = {
   glow: { name: "Glow", price_cents: 17500, founding_cents: 17500, value_cents: 20000, retail: 0.10, extras: 0.15,
     covers: ["lumevina-custom-facial", "monthly-acne-treatment"], facial: "Lumevina Custom Facial", primary: "lumevina-custom-facial" },
-  ageless: { name: "Glow Premium", price_cents: 26000, founding_cents: 26000, value_cents: 31000, retail: 0.15, extras: 0.15, gift: true,
+  // extras: 0 (Dec 1 2026): the 15% off add-ons is Glow's alone; Glow Premium's facial already includes up to 3 upgrades
+  ageless: { name: "Glow Premium", price_cents: 26000, founding_cents: 26000, value_cents: 31000, retail: 0.15, extras: 0, gift: true,
     covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"], facial: "Glow Premium Facial", primary: "glow-premium-facial" },
 };
 export const FOUNDING_CAP = 0, FIVE_CAP = 0, BANK_CAP = 2, MIN_MONTHS = 3, BANK_AFTER_CANCEL_DAYS = 60;

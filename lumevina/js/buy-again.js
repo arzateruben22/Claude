@@ -1,6 +1,6 @@
 /* Lumevina — Buy again
  *
- * My Lumevina → "Buy again": what this client bought from the shelf before,
+ * My Profile → "Buy again": what this client bought from the shelf before,
  * one tap back into the bag (STOREFRONT.md step 2.6). Products that have
  * sold out say so; an active Evelyn hasn't unlocked for them yet opens the
  * consult sheet instead (js/consult.js).

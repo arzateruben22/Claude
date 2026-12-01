@@ -43,10 +43,10 @@ site's address (that browser only); the dashboard follows the same switch.
 | --- | --- | --- |
 | Books (Book section) | `book` → `create` | Checks her hours and extra Mondays (`site_settings`), her Google Calendar and the database's overlap guard; uses Glow Points (signed in, up to half the deposit), a gift certificate or a deposit carried over; saves a `pending` booking for 31 minutes and opens Stripe Checkout: the deposit with the card saved, or just the card when nothing is due. A member's facial, or a signed-in client with a card on file and nothing due, is confirmed at once. |
 | Pays | `stripe-webhook` (`checkout.session.completed`, `metadata.kind = booking`) | `confirmBooking`: held, card saved on the client, points (100 extra on a first booking here), the membership facial used, her Google Calendar, the confirmation email (and a text if they asked), her alert |
-| Moves or cancels | `book` → `get`, `reschedule`, `cancel` (the link in every email, `?manage=<token>`, and My Lumevina) | 24 hours or more ahead, not a Saturday: move it **once** (the deposit comes along) or cancel (the deposit carries to a new date that month). Less than 24 hours ahead (or cancelling a Saturday): the website first shows a warning with the exact amount (`get` → `late_fee_cents`), then 50% of the service price, less the deposit kept, is charged to the card on file (`reschedule` needs `accept_late: true` inside the window). |
+| Moves or cancels | `book` → `get`, `reschedule`, `cancel` (the link in every email, `?manage=<token>`, and My Profile) | 24 hours or more ahead, not a Saturday: move it **once** (the deposit comes along) or cancel (the deposit carries to a new date that month). Less than 24 hours ahead (or cancelling a Saturday): the website first shows a warning with the exact amount (`get` → `late_fee_cents`), then 50% of the service price, less the deposit kept, is charged to the card on file (`reschedule` needs `accept_late: true` inside the window). |
 | Finds a day full | `book` → `waitlist` | A cancellation emails the first person waiting |
 | Joins a membership | `membership` → `join`, then `stripe-webhook` | Stripe Checkout in subscription mode at today's price (the founding rate for the first 25, kept while the subscription continues); the webhook makes the membership, and each `invoice.paid` adds that month's facial |
-| Manages it (My Lumevina) | `membership` → `status`, `pause`, `unpause`, `cancel`, `keep`, `card`, `gift` | Pause skips one billing (once a year); cancel ends after the 3-month minimum or the month paid for; billing holds at 2 banked facials and picks up when one is booked; `card` opens Stripe's billing portal |
+| Manages it (My Profile) | `membership` → `status`, `pause`, `unpause`, `cancel`, `keep`, `card`, `gift` | Pause skips one billing (once a year); cancel ends after the 3-month minimum or the month paid for; billing holds at 2 banked facials and picks up when one is booked; `card` opens Stripe's billing portal |
 | Sees their points | `rewards` → `status`, `birthday` | The ledger, keyed by email, so points earned before signing in are there |
 | Unsubscribes | `client-prefs` | Marketing emails stop (appointment emails continue) |
 
@@ -188,7 +188,7 @@ read only their own (row-level security on their sign-in email);
 
 | Action | Who | What |
 | --- | --- | --- |
-| `mine` | the signed-in client (their session) | their plan, for My Lumevina |
+| `mine` | the signed-in client (their session) | their plan, for My Profile |
 | `list` / `save` / `remove` | the dashboard, with `x-studio-key` | every plan; write or delete one |
 
 ```sh
@@ -209,7 +209,7 @@ her, and her drafted reply for those uses the same file.
 ## Skin profiles, the chat's memory, and learning from Evelyn
 
 **Skin profile** (`client_profiles`, `functions/profile`, `js/profile.js`).
-In My Lumevina a signed-in client answers nine short questions in about two
+In My Profile a signed-in client answers nine short questions in about two
 minutes: skin type, what they're working on, what they use morning and
 night (any brand), anything weekly, supplements, treatments they've had
 here or elsewhere, what their skin reacts to, and their goal. It's saved
@@ -222,7 +222,7 @@ pre-visit form.
 their skin or routine ("I take collagen every morning"), it saves one short
 line. The server refuses anything about medicines, prescriptions, pregnancy
 or conditions, skips repeats, and keeps the newest 60. The client sees each
-note in My Lumevina and can forget one or all; the chat shows "Noted in your
+note in My Profile and can forget one or all; the chat shows "Noted in your
 skin profile" under its answer when it keeps one.
 
 Both go into the client's file (`_shared/profiles.ts` → `profileParts`), so
@@ -257,7 +257,7 @@ supabase functions deploy profile --no-verify-jwt
 # ask and studio carry the rest; ANTHROPIC_API_KEY is already set for ask
 ```
 
-**Sign-in links.** My Lumevina signs clients in with Supabase Auth's emailed
+**Sign-in links.** My Profile signs clients in with Supabase Auth's emailed
 link (no password, no extra library: `js/account.js`). In Supabase → Authentication:
 - **URL Configuration:** Site URL = the website's address; add it (and the
   preview address, if any) under Redirect URLs.
@@ -495,8 +495,10 @@ browser's rules from `js/membership.js` (the demo) mirrored on the server.
   cancellation when the signup was online, and the price, frequency, minimum
   and how to cancel shown at join: both are in place.
 - **Booking with a membership facial** costs nothing and needs no deposit;
-  the rest of the visit is 15% off for members; skincare 10% (Glow) or 15%
-  (Ageless) off at checkout.
+  the rest of the visit is 15% off for **Glow** members only (`PLANS.glow.extras`;
+  Glow Premium's `extras` is 0 because its facial includes up to 3 upgrades;
+  ProCell and medium-depth peels are never discounted); skincare 10% (Glow) or
+  15% (Glow Premium, id `ageless`) off at checkout.
 - **Gift** a banked facial: a gift certificate for that facial, emailed.
 
 Have the member terms reviewed before launch.
@@ -678,7 +680,7 @@ Referrals give both sides $15: the friend gets **$15 off their first visit**
 (`book` records the code from `?ref=` in `bookings.referral_code` when it's
 their first booking and someone else's code), and the client who shared it
 gets **150 points** when that first visit is checked out (`completeVisit`,
-once per friend). **Share my code** (My Lumevina) opens the phone's share
+once per friend). **Share my code** (My Profile) opens the phone's share
 menu with a link like `https://her-domain/?ref=GLOW-AB12`, built from
 `SITE_URL`.
 
@@ -753,4 +755,4 @@ create or replace view shelf as select id, stock, price_cents, hidden, kind, con
 -- then the consults table from schema.sql (it has owner_nudged_at), and: node scripts/seed-products.mjs (it carries kind and consult)
 ```
 
-**Buy again** (`js/buy-again.js`, My Lumevina): a signed-in client's past shelf purchases, one tap back into the bag. Live, the website reads `orders` straight through PostgREST with the client's own token (`select=items,paid_at&status=eq.paid`); the policy `clients read their own orders` in schema.sql limits it to rows whose email matches the signed-in email, so no function is involved. Gated actives go through the consult gate as usual. The order receipt and the "running low?" email carry the same one-tap link (`?reorder=<ids>#shop`).
+**Buy again** (`js/buy-again.js`, My Profile): a signed-in client's past shelf purchases, one tap back into the bag. Live, the website reads `orders` straight through PostgREST with the client's own token (`select=items,paid_at&status=eq.paid`); the policy `clients read their own orders` in schema.sql limits it to rows whose email matches the signed-in email, so no function is involved. Gated actives go through the consult gate as usual. The order receipt and the "running low?" email carry the same one-tap link (`?reorder=<ids>#shop`).

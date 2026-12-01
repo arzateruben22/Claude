@@ -13,7 +13,7 @@
  *   price, less a deposit already paid, charged to the card on file by the
  *   server when they confirm. A Saturday can't be moved; cancelling one is late.
  *
- * My Lumevina (js/account.js) opens the same window for a signed-in
+ * My Profile (js/account.js) opens the same window for a signed-in
  * client's appointments: LumevinaManage.open(token).
  */
 (function () {

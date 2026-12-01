@@ -18,7 +18,7 @@ A client is waiting on her, or money is at risk.
 
 1. **An urgent or medical question waiting.** Reactions, medications, pregnancy, named conditions and emergencies never get an answer from the chat; the client may be worried right now. → Client questions.
 2. **A question past the promised reply time.** The website promises members a reply within 24 hours and everyone else within 2 days. → Client questions.
-3. **A membership payment that failed.** Stripe retries on its own; a message asking them to update the card in My Lumevina keeps the membership. → Members.
+3. **A membership payment that failed.** Stripe retries on its own; a message asking them to update the card in My Profile keeps the membership. → Members.
 4. **An order overdue to ship.** Promised within two business days of the order. → Shipping.
 5. **A client booked today without a pre-visit form.** Send the link, or take it on the tablet before the treatment. → Appointments.
 

@@ -47,21 +47,21 @@
     return m ? { big: m[1], rest: m[2] } : null;
   };
 
-  /* the Contact form, filled in for this product */
+  /* Questions about a product go to the chat (js/ask.js), which answers or passes them to Evelyn.
+     send = true asks it right away; false opens the chat with the start of a question in the box
+     for the client to finish. Without the chat on the page, the Contact section is the way in. */
+  var toChat = function (text, send) {
+    var A = window.LumevinaAsk;
+    if (A) { if (send || !A.draft) A.ask(text); else A.draft(text); return; }
+    var c = document.getElementById("contact");
+    if (c) c.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    else location.hash = "#contact";
+  };
+  /* a sold-out product: ask Evelyn to order it in */
   var request = function (p) {
-    var form = document.querySelector(".contact-form");
-    if (!form) { location.hash = "#contact"; return; }
-    var topic = form.querySelector("#ct-topic");
-    var msg = form.querySelector("#ct-msg");
-    if (topic) topic.value = "order";
-    if (msg) msg.value = p.price
-      ? "I'd like to order the " + p.name + " (" + p.brand + ", " + money(p.price) + "). Could you let me know when it's in?"
-      : "I'm looking for " + p.name + ". Do you carry it?";
-    document.getElementById("contact").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    setTimeout(function () {
-      var name = form.querySelector("#ct-name");
-      (name && !name.value ? name : msg).focus({ preventScroll: true });
-    }, 450);
+    toChat(p.price
+      ? "Can you ask Evelyn to order in the " + p.name + " (" + p.brand + ", " + money(p.price) + ")? Please let me know when it's in."
+      : "Can you ask Evelyn if she carries " + p.name + "?", true);
   };
 
   var buyButton = function (p, compact) {
@@ -312,14 +312,7 @@
     if (pl) { pl.hidden = !lesson; if (lesson) { var a = pl.querySelector(".pd-lesson-link"); a.textContent = lesson.title; a.href = lesson.href; } }
     sheet.querySelector(".pd-ask").onclick = function () {
       sheet.close();
-      var form = document.querySelector(".contact-form");
-      var msg = form && form.querySelector("#ct-msg");
-      var topic = form && form.querySelector("#ct-topic");
-      if (topic) topic.value = "skin";
-      if (msg) msg.value = "Is the " + p.name + " (" + p.brand + ") right for my skin? ";
-      var target = document.getElementById("contact");
-      if (target) target.scrollIntoView({ block: "start" });
-      if (msg) setTimeout(function () { msg.focus({ preventScroll: true }); }, 200);
+      toChat("Is the " + p.name + " (" + p.brand + ") right for my skin? ", false);
     };
     document.documentElement.classList.add("pd-open");
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", "");

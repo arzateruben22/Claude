@@ -92,7 +92,7 @@ Draft copy (edit to taste):
 
 Screenshots (required sizes: 6.9" and 6.5" iPhones — take them in the iOS
 Simulator via Xcode): hero, booking calendar with the ⚡ flash slot, the
-session builder with clock times, Glow Points in My Lumevina, and the
+session builder with clock times, Glow Points in My Profile, and the
 booking confirmation.
 
 ## 6. Submit for review

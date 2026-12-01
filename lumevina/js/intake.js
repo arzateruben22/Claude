@@ -6,7 +6,7 @@
 
    Real, validated, stored per client (localStorage demo, Supabase-
    ready: one row in intake_forms with a jsonb `answers`). The owner
-   reads it in My Lumevina / the dashboard. Opened via
+   reads it in My Profile / the dashboard. Opened via
    window.LumevinaIntake.open(prefill). */
 
 (function () {

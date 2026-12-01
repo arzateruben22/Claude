@@ -1,4 +1,4 @@
-/* Lumevina — My Lumevina, on the page
+/* Lumevina — My Profile, on the page
  *
  * A section of the home page (#my) with two states:
  *   signed out   a name and email, "Send my sign-in link"

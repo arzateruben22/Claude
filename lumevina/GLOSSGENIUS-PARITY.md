@@ -13,7 +13,7 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 | Deposits per service | ✅ v3 | `functions/book` + Stripe Checkout. Members pay none. |
 | Card on file | ✅ v3 | Saved by Stripe when booking (or on its own when nothing is due); Evelyn can email a card link. |
 | No-show and cancellation / rescheduling fees | ✅ v3 | A late cancellation or move (less than 24 hours ahead, or cancelling a Saturday visit) is charged 50% of the service, less the deposit, to the card on file **automatically** when the client cancels; Evelyn can refund it from Appointments. A no-show is 50% of the service (a deposit already kept counts toward it), charged from Appointments. GlossGenius can't charge a late-cancellation fee by itself. |
-| Clients cancel or move online | ✅ v3 | The link in every email and My Lumevina, with her 48-hour and Saturday rules, and **one move per booking** (GlossGenius has no limit on moves). |
+| Clients cancel or move online | ✅ v3 | The link in every email and My Profile, with her 48-hour and Saturday rules, and **one move per booking** (GlossGenius has no limit on moves). |
 | Cancellation policy shown everywhere | ✅ | FAQ & Policies, booking, every confirmation. |
 | Automated waitlist for cancelled slots | ✅ v3 | A full day offers the waitlist; a cancellation emails the first person waiting. |
 | Calendar sync (Google) | ✅ | `availability` and `confirmBooking` through her Google Calendar; `calendar-feed`. |
@@ -30,7 +30,7 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 | Two-way texting with clients | ⬜ | Texts go out only. The texting assistant drafts her replies (texting/). |
 | Email and SMS marketing campaigns | 🟡 | Automatic: the invitation to GlossGenius clients, rebook and "running low?" emails, each with an unsubscribe link. No campaign builder. |
 | Review requests after a visit | ✅ v3 | The day after, with her Google review link (`REVIEW_URL`), at most once in 90 days. |
-| Birthday messages | 🟡 | Birthday month in My Lumevina gives 50 Glow Points; no birthday email yet. |
+| Birthday messages | 🟡 | Birthday month in My Profile gives 50 Glow Points; no birthday email yet. |
 | AI receptionist (GlossGenius "Reception AI", reportedly a paid add-on; unverified) | ✅ more on the website | Ask Lumevina: answers from Evelyn's own words plus a general esthetics layer (ingredients, treatments, aftercare, waxing, red flags) that explains rather than guesses; hands medical and personal questions to her with a drafted reply and a one-line general note for the client (photos described, never diagnosed); remembers signed-in clients' skin profiles and plans; finds orders, checks gift balances, adds products to the bag. Knows v2 or v3. No phone line. |
 
 ## Clients
@@ -38,7 +38,7 @@ Everything GlossGenius does (from its own feature pages and review listings, Oct
 | GlossGenius | Website | Notes |
 |---|---|---|
 | Client profiles: history, notes, purchases | 🟡 | The server keeps every client by email (`contacts`: visits, last visit, card label, notes, where they came from); the dashboard's Clients card shows visits, spend, the pre-visit form, the skin plan, and the client's own skin profile with what they've told the chat. |
-| A skin profile the client keeps, and a chat that remembers them | ✅ (GlossGenius has nothing like it) | My Lumevina: their routine, supplements, treatments and sensitivities in two minutes; the chat's notes from what they tell it; both make answers specific to them. |
+| A skin profile the client keeps, and a chat that remembers them | ✅ (GlossGenius has nothing like it) | My Profile: their routine, supplements, treatments and sensitivities in two minutes; the chat's notes from what they tell it; both make answers specific to them. |
 | Free data import | ✅ v3 | Dashboard → Clients: choose the GlossGenius client export (CSV): names, emails, phones, birthdays, notes, visit counts. Then Invite. |
 | Before/after photos on the profile | ⬜ | Private photos per client, Evelyn only: later. |
 | Forms, waivers, consent with signature | ✅ | Pre-visit form, consent signed at booking. |

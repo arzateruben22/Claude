@@ -15,7 +15,7 @@ Everything in the code is built; what's left is accounts and settings, done with
 - [x] **Dashboard Inventory** on her real products (built Oct 20; recounted from her GlossGenius inventory on Nov 20, and counted again on Nov 28 from her inventory spreadsheet: 131 units across 34 products in stock; the shop shows 29 of them, and 5 more are held back until she OKs their names).
 - [x] **Lumevina Studio** (built Oct 20): the dashboard on her phone, with notifications and a morning email.
 - [x] **v3** (built Oct 20): booking on the website (deposits, a card on file, reminders by email and text, moving and cancelling online, a waitlist), Glow Membership and Glow Points for real, and her GlossGenius jobs in the dashboard (Appointments: checkout with tips, fees, booking for a client; the GlossGenius client import and invitation). Off until `version: "v3"` in `js/site-config.js`; try it any time with `?preview=v3`. Section 6 is the switch-over.
-- [x] **Selling past the client list** (built Oct 21, STOREFRONT.md): the consult gate on the actives, the Personalized Skin Consultation ($75, online or in person; was the $35 online Skin Consult), Buy again in My Lumevina, structured data and share tags for search, the Skin School clips (twelve flat and solid explainers, each cut 9:16 for TikTok), and the course's own structured data and lesson links. Waiting on Evelyn: the three brand emails (step 0 there).
+- [x] **Selling past the client list** (built Oct 21, STOREFRONT.md): the consult gate on the actives, the Personalized Skin Consultation ($75, online or in person; was the $35 online Skin Consult), Buy again in My Profile, structured data and share tags for search, the Skin School clips (twelve flat and solid explainers, each cut 9:16 for TikTok), and the course's own structured data and lesson links. Waiting on Evelyn: the three brand emails (step 0 there).
 
 ## 2. Create the accounts (about 30 minutes, in Evelyn's name)
 
@@ -54,7 +54,7 @@ Everything in the code is built; what's left is accounts and settings, done with
 - [ ] Ask Lumevina a price question and a skin question (the skin one should go to Evelyn).
 - [ ] After the test product order: ask the chat "where's my order?" signed in (it finds it), then signed out with the order number from the receipt email (LUM-…) and the same email. Mark it shipped on the dashboard with a tracking number and ask again: a Track my package button appears. Type a gift code into the chat: it says what's left.
 - [ ] Send a skin question with a photo: it shows on the dashboard's Client questions with the photo and a line on what it shows; Send reply emails the test address, and (signed in) the reply appears in the chat.
-- [ ] Skin plan: write one in the dashboard for a test email, sign in on the website with that email (the link arrives by email), see it under My Lumevina, then ask the chat "what do I use at night?" (answered from the plan) and "can I add vitamin C?" (goes to Evelyn).
+- [ ] Skin plan: write one in the dashboard for a test email, sign in on the website with that email (the link arrives by email), see it under My Profile, then ask the chat "what do I use at night?" (answered from the plan) and "can I add vitamin C?" (goes to Evelyn).
 - [ ] Gift certificate: buy a $100 one, then on the dashboard use it on a $50 visit ($50 should stay on it) and on a $120 visit (it covers the last $50; the client pays $70). "Check a gift balance" on the site should show each step, from another phone too.
 - [ ] A sale at the studio: Clients → Check out on a test client, one product and a tip, paid cash. Stock drops, the receipt arrives, their Glow Points go up, the product shows under Buy again when they sign in, and the row's Purchases lists it. Then one with a pay link, paid with the test card.
 - [ ] Switch Stripe to **live** keys, then the payment checklist below.
@@ -96,12 +96,12 @@ One switch, when Evelyn is ready: everything below is built and tested; it needs
    - [ ] A facial with no deposit: Stripe's page only saves the card.
    - [ ] From the email link: move it (48+ hours ahead), then cancel it; book again the same month and the deposit comes off.
    - [ ] A full day offers the waitlist; cancelling a booking that day emails the person waiting.
-   - [ ] Join Glow: Stripe's page at $175 (founding); My Lumevina shows 1 facial; book it with no deposit; pause, cancel, keep.
+   - [ ] Join Glow: Stripe's page at $175 (founding); My Profile shows 1 facial; book it with no deposit; pause, cancel, keep.
    - [ ] In Appointments: check out a visit with a product and a 20% tip by the card on file; a pay link (open it on a phone); cash. Mark a no-show and charge the fee.
    - [ ] Book for a client from the dashboard with "email a card link"; the client adds a card from the email.
    - [ ] The hourly run: a reminder email for a booking 3 days out; the text the day before (if Twilio is set up).
-   - [ ] Glow Points: the first booking shows 100 + the deposit's points in My Lumevina.
-   - [ ] Skin profile: sign in, My Lumevina → Build my skin profile, save it; ask the chat a prep question that mentions a product you use ("I use a vitamin C serum…"): the answer fits, and "Noted in your skin profile" appears; forget the note in My Lumevina.
+   - [ ] Glow Points: the first booking shows 100 + the deposit's points in My Profile.
+   - [ ] Skin profile: sign in, My Profile → Build my skin profile, save it; ask the chat a prep question that mentions a product you use ("I use a vitamin C serum…"): the answer fits, and "Noted in your skin profile" appears; forget the note in My Profile.
    - [ ] Teach the chat: answer an everyday skin question in Client questions with "Teach the chat" ticked; a general version appears in Teach the chat; approve it; ask the chat the same question from another browser and it answers in her words.
 5. **Switch:** set `version: "v3"` in `js/site-config.js` and publish. Then Clients → **Invite**: one email to each imported client (their first booking here comes with 100 Glow Points; anything already booked on GlossGenius stands).
 6. **The weeks after:** GlossGenius appointments already booked stay on her calendar (the two calendars keep seeing each other through Google). Once none are left, GlossGenius can be cancelled.

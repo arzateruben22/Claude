@@ -37,7 +37,7 @@
   var waiting = function (id) { return (state.waiting || []).indexOf(id) !== -1; };
   var changed = function () { paintAccount(); document.dispatchEvent(new CustomEvent("lumevina:consult-changed")); };
 
-  /* My Lumevina → Your consults: what Evelyn is looking at, what she unlocked */
+  /* My Profile → Your consults: what Evelyn is looking at, what she unlocked */
   var nameOf = function (id) {
     var C = window.LUMEVINA_CATALOG, p = C && C.products.filter(function (x) { return x.id === id; })[0];
     return p ? p.name : id;

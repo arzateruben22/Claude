@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
     if (!m) return done("ignored");
     await db.from("memberships").update({ billing_failed_at: new Date().toISOString() }).eq("id", m.id);
     await notifyOwner(db, { kind: "member", email: true, url: "dashboard.html#members", title: `Payment failed: ${m.name || m.email}`,
-      body: "Their membership card didn't go through. Stripe tries again on its own; a quick message asking them to update the card in My Lumevina keeps the membership going." }).catch(() => {});
+      body: "Their membership card didn't go through. Stripe tries again on its own; a quick message asking them to update the card in My Profile keeps the membership going." }).catch(() => {});
     return done();
   }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {

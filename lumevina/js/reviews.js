@@ -195,7 +195,7 @@
         go.disabled = false;
         if (j && j.ok) { if (j.rewarded && window.LumevinaRewards && window.LumevinaRewards.refresh) window.LumevinaRewards.refresh(); done(!!j.rewarded); return; }
         msg.textContent = j && j.reason === "not_client" ? "We couldn't find a past visit or order under that email. Use the email you booked or ordered with."
-          : j && j.reason === "sign_in" ? "Sign in to My Lumevina with that email (or use the link in your after-visit email) to post it."
+          : j && j.reason === "sign_in" ? "Sign in to My Profile with that email (or use the link in your after-visit email) to post it."
           : j && j.reason === "slow_down" ? "That's a lot of tries in a row. Try again in a few minutes." : "It didn't post. Check your connection and try again.";
       }, function () { go.disabled = false; msg.textContent = "It didn't post. Check your connection and try again."; });
     });

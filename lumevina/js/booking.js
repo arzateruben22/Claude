@@ -1154,7 +1154,7 @@
     memberText.appendChild(b);
     memberText.appendChild(document.createTextNode(
       " on your " + svc.name + " — you have " + r.credits + " banked." +
-      (state.services.length > 1 ? " Everything else this visit is 15% off." : "") +
+      (state.services.length > 1 && window.LumevinaMembership.extrasFor(r) > 0 ? " Everything else this visit is 15% off." : "") +
       (window.LumevinaMembership.fiveAddonReady(r) ? " Founding Five: a free LED or dermaplaning add-on is included." : "")));
   };
 
@@ -1729,10 +1729,10 @@
 
   var startReschedule = function () {
     if (LIVE) {
-      /* live: every booking has its own link; signed in, My Lumevina lists them */
+      /* live: every booking has its own link; signed in, My Profile lists them */
       if (window.LumevinaAccount && window.LumevinaAccount.current()) { closeModal(); window.LumevinaAccount.open(); return; }
       showNotice("Use the link in your confirmation email",
-        "Every confirmation and reminder email has a Cancel or move it button. Signed in? Your appointments are under My Lumevina too.");
+        "Every confirmation and reminder email has a Cancel or move it button. Signed in? Your appointments are under My Profile too.");
       return;
     }
     var now = Date.now();
@@ -1744,7 +1744,7 @@
     if (!upcoming.length) {
       showNotice("No upcoming appointment found",
         "We don't see an upcoming appointment saved on this device. If you booked on " +
-        "another phone or computer, open “My Lumevina” there — or just reply to your " +
+        "another phone or computer, open “My Profile” there — or just reply to your " +
         "confirmation email (or DM us on Instagram) and we'll move it for you.");
       return;
     }

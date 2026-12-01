@@ -148,7 +148,7 @@
         "), the Ageless Grace Facial (" + price("ageless-grace-dermaplaning", 280) + ") and both peels (" + price("refresh-peel-dermaplaning", 270) + ")."; } },
     { k: /procell|pro cell|micro.?channel|microneedl|micro needl|collagen induction/, a: function () {
       return "Custom ProCell Microchanneling is " + price("procell-microchanneling", 350) + " a session: collagen stimulation with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture, with numbing, LED and aftercare. She recommends starting with 4 sessions, and may plan up to 7 depending on your skin and goals. " +
-        "Custom ProCell for Acne Scars adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment, or " + price("procell-acne-scars-2", 550) + " with take-home masks and a recovery kit. " +
+        "Custom ProCell for Acne Scars adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " +
         "Packages of 4 save $300: Signature + Aftercare " + price("procell-package-signature", 1300) + ", or Deluxe " + price("procell-package-deluxe", 1700) + ". Ask Evelyn about payment plans."; } },
     { k: /biorepeel|bio repeel|bio-repeel/, a: function () {
       return "BioRePeel isn’t on Evelyn’s menu right now. Her peels are the Refresh Peel (" + price("refresh-peel", 230) + ", no downtime) and the Corrective Peel (" + price("corrective-peel", 240) + ", existing clients)."; } },
@@ -226,8 +226,8 @@
       return "You have " + r.credits + (r.credits === 1 ? " facial" : " facials") + " banked. " + rule; },
       acts: [["Book my facial", "book"]] },
     { id: "mpause", node: "member", k: /\bpause|freeze my|cancel (my )?(membership|plan)|(stop|end) my (membership|plan)/, a: function () {
-      return "Pause one month a year at no charge, from My Lumevina. After the 3-month minimum, you can cancel online any time there too, and any banked facials stay yours for 60 days."; },
-      acts: [["Open My Lumevina", "account"]] },
+      return "Pause one month a year at no charge, from My Profile. After the 3-month minimum, you can cancel online any time there too, and any banked facials stay yours for 60 days."; },
+      acts: [["Open My Profile", "account"]] },
     { id: "cancel", node: "cancel", k: /cancel|reschedul|move my|change my (appointment|booking|time)|running late|\blate\b|no.?show/, a: function () {
       return "Cancel or reschedule at least 24 hours ahead with the link in your confirmation email, and your deposit moves with you (same month). " +
         (onSite() ? "An appointment can be moved online once. Cancelling or rescheduling less than 24 hours ahead charges 50% of the service price to your card on file, automatically (a deposit you paid is kept and counts toward it); you'll see the exact amount before you confirm. Cancelling a Saturday appointment counts as late. " : "Changes less than 24 hours ahead keep the deposit and are charged 50% of the service. ") +
@@ -241,7 +241,7 @@
       acts: [["Book", "n:book"], ["What happens at a first visit", "t:What happens at a first visit?"]] },
     { id: "mine", k: /\bmy (lumevina )?products\b|products (do|did) i (have|buy|get|own)|what (have|did) i (bought|buy|order)|how (do|should) i use (my|the one i)|what('?s| is) in my (bag|routine) from/i, a: function () {
       var who = me(), mine = who ? myShelf(who.email) : [];
-      if (!who) return "Sign in to My Lumevina and I’ll know what you’ve bought here, so I can talk about your own products by name.";
+      if (!who) return "Sign in to My Profile and I’ll know what you’ve bought here, so I can talk about your own products by name.";
       if (!mine.length) return "Nothing bought here under " + who.email + " yet. Once you do, I’ll know your products by name: how and when Evelyn uses them, and when a bottle may be running low.";
       var low = mine.filter(function (b) { return b.soon; });
       return "Your products from Lumevina Aesthetics Spa: " + mine.map(function (b) { return b.name + " (" + b.where + ", " + boughtOn(b.at) + ")"; }).join("; ") + "." +
@@ -290,7 +290,7 @@
     { id: "after", node: "after", k: /after (my|the|a) (facial|appointment|visit|treatment)|aftercare|work ?out|exercise|gym|sweat|makeup after/, a: function () {
       return "After your facial: nothing on your skin for the rest of the day (mineral makeup is fine the next morning), no heat or sweat for 24 hours (gym, sauna, steam, hot yoga, hot tubs, swimming), and don’t wax or shave your face for 2 days. After a peel, dermaplaning or microchanneling, give it 48 hours. If anything feels off, message within 24 hours."; } },
     { id: "member", node: "member", k: /member|monthly plan|subscri|\bglow plan|join/, a: function () {
-      return "Two plans. Glow, " + memPrice("glow") + " a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (a $200 facial, so you save $25 a visit), plus 10% off skincare from the shelf and free shipping. Glow Premium, " + memPrice("ageless") + " a month: one 90-minute custom facial every month with a hydrating sheet mask and LED therapy, and any upgrades Evelyn selects included (a $310 facial, so you save $50 a visit), plus 15% off skincare, free shipping and a surprise skincare gift she picks for your first Premium facial. Both include 15% off eligible add-ons and additional services booked for the same visit, deposit-free booking for eligible appointments with a card on file, a personalized home skincare routine from Evelyn each season, and a personal reply from her within 24 hours. You can bank a facial you can’t use and pause once a year. ProCell Microchanneling and medium-depth peels aren’t included in either plan: they’re always booked separately at their regular price and deposit."; },
+      return "Two plans. Glow, " + memPrice("glow") + " a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (a $200 facial, so you save $25 a visit), plus 10% off skincare from the shelf, free shipping, and 15% off eligible add-ons and additional services booked for the same visit. Glow Premium, " + memPrice("ageless") + " a month: one 90-minute custom facial every month with LED therapy, a hydrating sheet mask and up to 3 upgrades included (a $310 facial, so you save $50 a visit), plus 15% off skincare, free shipping and a surprise skincare gift she picks for your first Premium facial. Both include deposit-free booking for eligible appointments with a card on file, a personalized home skincare routine from Evelyn each season, and a personal reply from her within 24 hours. You can bank a facial you can’t use and pause once a year. ProCell Microchanneling and medium-depth peels aren’t included in either plan: they’re always booked separately at their regular price and deposit."; },
       acts: [["See memberships", "#membership"]] },
     { id: "shelf", k: /product|serum|cleanser|\bspf\b|sunscreen|moisturi|skincare|\bshop\b|toner|mask|what do you sell/, a: function () {
       return "Evelyn’s shelf is on this site: Face Reality, GlyMed Plus, Mixi and Circadia, the lines she uses in the room. Shipping is $6 an order, or pick up free at your visit. Not sure what’s right for your skin? Tell me if it’s more dry or oily and I’ll show you her routine for it."; },
@@ -397,10 +397,10 @@
     "a-wax": info("No waxing or shaving your face for 2 days after your facial.", [["Something else", "n:after"]]),
     member: info("Two plans. What would you like to know?", function () { return [["Glow · " + memPrice("glow"), "n:m-glow"], ["Glow Premium · " + memPrice("ageless"), "n:m-ageless"], ["Banking a facial", "n:m-bank"],
       ["Pausing or cancelling", "n:m-pause"], ["Ask Evelyn any time", "n:m-ask"], ["Join", "#membership"]]; }),
-    "m-glow": info(function () { return "Glow, " + memPrice("glow") + " a month: one facial every month, the Custom Facial or the Monthly Acne Treatment (save $25 a visit on the $200 price), plus 10% off skincare from the shelf with free shipping. Both plans also include 15% off eligible add-ons and additional services booked the same visit, deposit-free booking for eligible appointments with a card on file, a home routine from Evelyn each season, and her personal reply within 24 hours. ProCell and medium-depth peels are excluded."; }, [["Join", "#membership"], ["Compare Glow Premium", "n:m-ageless"]]),
-    "m-ageless": info(function () { return "Glow Premium, " + memPrice("ageless") + " a month: one 90-minute custom facial every month with a hydrating sheet mask and LED therapy (save $50 a visit on the $310 price). Depending on your skin’s needs, Evelyn may add dermaplaning, a tightening or CO₂ mask, a hydro facial or a customized peel, and any upgrades she selects are included. You also get 15% off skincare from the shelf with free shipping, and a surprise skincare gift she picks for your first Premium facial. Both plans include 15% off eligible add-ons and additional services booked the same visit, deposit-free booking for eligible appointments with a card on file, a home routine each season, and her personal reply within 24 hours. ProCell and medium-depth peels are excluded."; }, [["Join", "#membership"], ["Compare Glow", "n:m-glow"]]),
+    "m-glow": info(function () { return "Glow, " + memPrice("glow") + " a month: one facial every month, the Custom Facial or the Monthly Acne Treatment (save $25 a visit on the $200 price), plus 10% off skincare from the shelf with free shipping, and 15% off eligible add-ons and additional services booked the same visit (that one is Glow only). Both plans include deposit-free booking for eligible appointments with a card on file, a home routine from Evelyn each season, and her personal reply within 24 hours. ProCell and medium-depth peels are excluded."; }, [["Join", "#membership"], ["Compare Glow Premium", "n:m-ageless"]]),
+    "m-ageless": info(function () { return "Glow Premium, " + memPrice("ageless") + " a month: one 90-minute custom facial every month with LED therapy, a hydrating sheet mask and up to 3 upgrades included (save $50 a visit on the $310 price). Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO₂ mask, a hydro facial or a customized peel. You also get 15% off skincare from the shelf with free shipping, and a surprise skincare gift she picks for your first Premium facial. Both plans include deposit-free booking for eligible appointments with a card on file, a home routine each season, and her personal reply within 24 hours. The 15% off add-ons is a Glow perk, since Glow Premium’s upgrades are already in the facial. ProCell and medium-depth peels are excluded."; }, [["Join", "#membership"], ["Compare Glow", "n:m-glow"]]),
     "m-bank": info("Busy month? Your facial waits. Up to two bank at a time, and with two waiting we don’t bill you until you book one, so you never pay for a facial you can’t use. You can also send a banked facial to a friend as a gift.", [["Something else", "n:member"]]),
-    "m-pause": info("Pause one month a year at no charge. After the 3-month minimum, cancel online any time from My Lumevina.", [["Something else", "n:member"]]),
+    "m-pause": info("Pause one month a year at no charge. After the 3-month minimum, cancel online any time from My Profile.", [["Something else", "n:member"]]),
     "m-ask": info("Members can ask Evelyn anything, any time. Everyday questions are answered right here, and anything about your skin gets her own reply within 24 hours.", [["Join", "#membership"], ["Something else", "n:member"]]),
     gift: info("Gift certificates go toward any treatment. What would you like to know?", [["Sending one", "n:g-any"], ["Using one", "n:g-use"], ["What's left on mine", "n:g-left"]]),
     "g-any": info("Choose $50, $100, $200, $400 or your own amount ($25 to $1,000). It's emailed with its own code and goes toward any treatment.", [["Send a gift", "#gift"], ["Something else", "n:gift"]]),
@@ -742,6 +742,9 @@
     /* a skin question is answered from her playbook first; reading a photo is hers */
     if (rk === "skin" && !(RULES.PHOTO && RULES.PHOTO.test(t))) { var sg = skinGuide(t, true); if (sg) return invite(sg); }
     if (rk) return { handoff: rk };
+    /* the Virtual Consultation and after-hours visits are ones she confirms herself: the menu's "Ask" buttons start
+       these sentences (draft(), below), so a client who finishes one goes to her, not to the booking or hours answer */
+    if (/(days|mondays?) and times that could work for me/.test(t)) return { handoff: "request" };
     /* changing their plan ("can I add vitamin C to my routine?") is Evelyn's call */
     if (myPlan() && /\bmy (routine|regimen|plan|products|skin ?care)\b/.test(t)) return { handoff: "skin" };
     if (ORDER_ASK.test(t) || ORDER_NO.test(text)) return orderAnswer(text);
@@ -1770,8 +1773,36 @@
   document.querySelectorAll("[data-open-ask]").forEach(function (a) {
     a.addEventListener("click", function (e) { e.preventDefault(); open(); });
   });
+  /* a starter question on the page (the Contact card's chips): open the chat and ask it */
+  document.querySelectorAll("[data-ask-q]").forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); open(a.getAttribute("data-ask-q")); });
+  });
+  /* open the chat with a start already in the box, for the client to finish and send ("Is the … right for my skin? ",
+     "I'd like an after-hours visit. Days and times that could work for me: "); ask() is the one that sends it right away */
+  var draft = function (text) {
+    open();
+    input.value = String(text || "");
+    fitInput();
+    setTimeout(function () {
+      input.focus({ preventScroll: true });
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) { /* not a text box */ }
+    }, calm ? 20 : 160);
+  };
+  /* the menu's "Ask" buttons (the Virtual Consultation and after-hours visits, which she confirms herself) and the
+     FAQ's "ask first": the chat opens with the request started, for the client to add their days and times and send.
+     Here rather than in js/book-section.js, which steps aside while booking runs on GlossGenius (v2). */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ask-service]");
+    if (!b) return;
+    e.preventDefault();
+    var id = b.getAttribute("data-ask-service"), name = b.getAttribute("data-name") || "this service";
+    draft(id === "virtual-consultation"
+      ? "I'd like to book a Virtual Consultation (Mondays). Mondays and times that could work for me: "
+      : id === "after-hours-facial" ? "I'd like an after-hours visit. Days and times that could work for me: "
+      : "I'd like to book the " + name + ". Days and times that could work for me: ");
+  });
   paintFab();
   fetchReplies();
 
-  window.LumevinaAsk = { open: open, ask: function (t) { open(t); }, classify: classify, questions: questions, status: status };
+  window.LumevinaAsk = { open: open, ask: function (t) { open(t); }, draft: draft, classify: classify, questions: questions, status: status };
 })();

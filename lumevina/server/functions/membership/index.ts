@@ -34,7 +34,7 @@ import { site } from "../_shared/bookings.ts";
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const unix = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
-/** What My Lumevina shows (never card numbers, only the label). */
+/** What My Profile shows (never card numbers, only the label). */
 const view = (m: any) => m && ({
   plan: m.plan, name: PLANS[m.plan]?.name, price_cents: m.price_cents, status: m.status, credits: m.credits,
   started_at: m.started_at, min_ends_at: m.min_ends_at, next_bill_at: m.next_bill_at, paused_bill_at: m.paused_bill_at,

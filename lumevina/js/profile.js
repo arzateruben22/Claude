@@ -1,4 +1,4 @@
-/* Lumevina — your skin profile, and what the chat remembers (My Lumevina)
+/* Lumevina — your skin profile, and what the chat remembers (My Profile)
  *
  * A signed-in client tells us about their skin in about two minutes, one
  * question at a time: skin type, what they're working on, what they use
@@ -131,7 +131,7 @@
     return out;
   };
 
-  /* ── the card in My Lumevina ── */
+  /* ── the card in My Profile ── */
   var armed = null;
   var draw = function () {
     var s = session();

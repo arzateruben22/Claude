@@ -19,8 +19,7 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
   "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 31000, dur_min: 90, deposit_cents: 0, offered: true },
   "after-hours-facial": { name: "After-Hours Add-On", price_cents: 5000, dur_min: 0, deposit_cents: 0, offered: false },
   "procell-microchanneling": { name: "Custom ProCell Microchanneling", price_cents: 35000, dur_min: 90, deposit_cents: 0, offered: true },
-  "procell-acne-scars-1": { name: "Custom ProCell for Acne Scars · Option 1", price_cents: 45000, dur_min: 90, deposit_cents: 0, offered: true },
-  "procell-acne-scars-2": { name: "Custom ProCell for Acne Scars · Option 2", price_cents: 55000, dur_min: 90, deposit_cents: 0, offered: true },
+  "procell-acne-scars-1": { name: "Custom ProCell for Acne Scars", price_cents: 45000, dur_min: 90, deposit_cents: 0, offered: true },
   "procell-package-signature": { name: "ProCell Package · Signature + Aftercare", price_cents: 130000, dur_min: 60, deposit_cents: 0, offered: true },
   "procell-package-deluxe": { name: "ProCell Package · Deluxe", price_cents: 170000, dur_min: 60, deposit_cents: 0, offered: true },
   "procell-package-rebook": { name: "ProCell Package · next session", price_cents: 0, dur_min: 60, deposit_cents: 0, offered: true },
@@ -67,6 +66,7 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
   "full-face-wax": { name: "Full Face Wax", price_cents: 3800, dur_min: 30, deposit_cents: 0, offered: false },
   "full-face-wax-cooling-mask": { name: "Full Face Wax + Cooling Mask", price_cents: 5500, dur_min: 60, deposit_cents: 0, offered: false },
   "procell-package": { name: "ProCell Package · 4 treatments (first 10 clients, $1,100)", price_cents: 110000, dur_min: 60, deposit_cents: 0, offered: false },
+  "procell-acne-scars-2": { name: "Custom ProCell for Acne Scars · Option 2", price_cents: 55000, dur_min: 90, deposit_cents: 0, offered: false },
 };
 
 // the facials (a friend's referral code is $15 off a first full-price facial)

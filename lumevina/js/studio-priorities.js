@@ -85,7 +85,7 @@
     var overdue = questions.filter(function (q) { return !MEDICAL[q.kind] && String(q.dueAt) < nowIso; });
     add(1, "question_overdue", overdue.length, "Past the promised reply time: " + names(overdue), "Members hear back within 24 hours, everyone else within 2 days. A short reply now keeps the promise.", Q);
     var failed = members.filter(function (m) { return m.billingFailed; });
-    add(1, "billing_failed", failed.length, "Payment failed: " + names(failed), "Their membership card didn’t go through. A quick message about updating the card in My Lumevina keeps the membership going.", "#members");
+    add(1, "billing_failed", failed.length, "Payment failed: " + names(failed), "Their membership card didn’t go through. A quick message about updating the card in My Profile keeps the membership going.", "#members");
     var lateShip = ships.filter(function (s) { return s.status === "to-ship" && String(s.due).slice(0, 10) < today; });
     add(1, "ship_overdue", lateShip.length, "Overdue to ship: " + names(lateShip), "Promised within two business days of the order. Pack it, buy the label, mark it shipped.", "#shipping");
     var noForm = todayB.filter(function (b) { return b.email && !intake[String(b.email).toLowerCase()]; });

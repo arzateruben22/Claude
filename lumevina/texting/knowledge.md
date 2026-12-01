@@ -12,7 +12,7 @@ Her menu: every treatment, with prices, times and her own descriptions, is under
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
-Contact: the website's Contact form (replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
+Contact: the chat on the website (it answers right away and passes anything for Evelyn to her; she replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
 
 Not offered: lashes, brows, nails, memberships, an online course or a rewards program (those are paused).
 
@@ -112,7 +112,7 @@ Lift, firm, and brighten your skin with this advanced age-supporting facial. Fea
 ### Glow Premium Facial (90 minutes, fully customized)
 $310, 90 min. No deposit.
 Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that’s extra hydration, exfoliation, or rejuvenation.
-Your facial includes a hydrating sheet mask and LED therapy. Depending on your skin’s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO₂ oxygen mask, a hydro facial or customized chemical peel, and other finishing steps.
+Your facial includes LED therapy, a hydrating sheet mask, and up to 3 upgrades. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO₂ mask, a hydro facial, or a customized peel.
 
 ### After-Hours Add-On
 $50. No deposit. Message Evelyn first; she confirms the time. Only alongside another service.
@@ -127,9 +127,9 @@ Your session includes numbing, extractions as needed, a deeply hydrating mask, L
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
 ### Custom ProCell for Acne Scars (New)
-One treatment with a booster peel and exosome mask: $450, 70 min · Option 1, plus take-home exosome masks and a recovery kit: $550, 70 min. No deposit.
+$450, 70 min. No deposit.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
-Both options include numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
+Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
 
 ### ProCell Microchanneling Packages (Save $300)
@@ -1101,7 +1101,7 @@ Nothing different except what your skin needs. Shaving in the morning before a f
 
 ## How fast you usually reply, and the best way to reach you
 
-Message me through the website's contact form or my business line *818-312-2627. I answer within two days, and members within 24 hours. If something looks like a reaction, say so and send a photo, and I'll get to it first.
+Message me through the chat on the website or my business line *818-312-2627. I answer within two days, and members within 24 hours. If something looks like a reaction, say so and send a photo, and I'll get to it first.
 
 # Her routine and starting actives
 

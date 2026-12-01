@@ -2777,7 +2777,7 @@
     })();
 
     /* ── Skin plans: what Evelyn writes for each client (js/skin-plans.js).
-       The client sees it in My Lumevina; Ask Lumevina answers their routine
+       The client sees it in My Profile; Ask Lumevina answers their routine
        questions from it. Live, saving takes her studio key. ── */
     var PLAN = window.LumevinaPlans;
     var plans = {};
@@ -2807,7 +2807,7 @@
             steps("Morning", p.morning) + steps("Night", p.night) + steps("Once or twice a week", p.weekly) +
             line("Avoid for now", p.avoid) + line("Next step", p.next) + line("Your note to them", p.note) +
             (p.log.length ? line("Last visit note", shortDate(p.log[0].at) + ": " + p.log[0].text) : "") + "</div>"
-          : '<p class="crm-plan-empty">No plan yet. Write their routine once: ' + esc(first) + " sees it in My Lumevina, and Ask Lumevina answers their routine questions from it (what to use tonight, what to avoid, what's next), so fewer of them wait on you.</p>") +
+          : '<p class="crm-plan-empty">No plan yet. Write their routine once: ' + esc(first) + " sees it in My Profile, and Ask Lumevina answers their routine questions from it (what to use tonight, what to avoid, what's next), so fewer of them wait on you.</p>") +
         '<button class="crm-plan-btn" type="button" style="margin-top:0.8rem">' + (p ? "Edit plan" : "Write a plan") + "</button>";
       box.querySelector(".crm-plan-btn").addEventListener("click", function () { editPlan(box, c); });
     };
@@ -2876,7 +2876,7 @@
         '<label data-keyrow' + (PLAN.live && !studioKey() ? "" : " hidden") + '>Studio key (once, on this device)<input name="studiokey" type="password" autocomplete="off"></label>' +
         '<div class="pe-foot"><button class="bk-export" type="submit">Save plan</button><button class="crm-plan-btn" type="button" data-cancel>Cancel</button>' +
         '<span class="pe-status" role="status"></span>' +
-        '<p class="pe-note">' + esc(first) + " sees this in My Lumevina once signed in with " + esc(c.email || "their email") + ", and Ask Lumevina answers their routine questions from it. Changes to the plan, reactions and anything medical still come to you.</p></div>";
+        '<p class="pe-note">' + esc(first) + " sees this in My Profile once signed in with " + esc(c.email || "their email") + ", and Ask Lumevina answers their routine questions from it. Changes to the plan, reactions and anything medical still come to you.</p></div>";
       var mo = stepsBlock("Morning", p.morning), ni = stepsBlock("Night", p.night), we = stepsBlock("Once or twice a week (optional)", p.weekly);
       f.querySelector(".pe-morning").appendChild(mo);
       f.querySelector(".pe-night").appendChild(ni);
@@ -3004,7 +3004,7 @@
       planBox.className = "crm-plan";
       detail.appendChild(planBox);
       showPlan(planBox, c);
-      /* what they told us in My Lumevina, and the chat's notes (js/studio-learn.js) */
+      /* what they told us in My Profile, and the chat's notes (js/studio-learn.js) */
       var profileBox = document.createElement("div");
       profileBox.className = "crm-plan";
       if (window.LumevinaStudioProfile && c.email) { window.LumevinaStudioProfile.attach(profileBox, c.email); detail.appendChild(profileBox); }

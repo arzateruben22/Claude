@@ -68,7 +68,7 @@
       /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own at $310 */
       { id: "glow-premium-facial", name: "Glow Premium Facial", price: 310, min: 90, deposit: 0, note: "90 minutes, fully customized",
         desc: "A fully customized 90-minute facial, tailored to what your skin needs that day: extra hydration, exfoliation or rejuvenation. Included monthly with Glow Premium.",
-        about: "Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that\u2019s extra hydration, exfoliation, or rejuvenation.\nYour facial includes a hydrating sheet mask and LED therapy. Depending on your skin\u2019s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO\u2082 oxygen mask, a hydro facial or customized chemical peel, and other finishing steps." },
+        about: "Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that\u2019s extra hydration, exfoliation, or rejuvenation.\nYour facial includes LED therapy, a hydrating sheet mask, and up to 3 upgrades. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO\u2082 mask, a hydro facial, or a customized peel." },
       { id: "after-hours-facial", name: "After-Hours Add-On", price: 50, min: 0, deposit: 0, ask: true, addon: true,
         desc: "A visit outside her hours, or on a closed day. Message Evelyn first and she’ll confirm the time." }
     ] },
@@ -78,16 +78,13 @@
         about: "A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.\n" +
           "Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.\n" +
           "I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation." },
-      { id: "procell-acne-scars-menu", name: "Custom ProCell for Acne Scars", price: 450, from: true, min: 70, deposit: 0, note: "New",
-        options: [
-          { id: "procell-acne-scars-1", name: "Custom ProCell for Acne Scars · Option 1", short: "One treatment with a booster peel and exosome mask", price: 450, min: 70,
-            extra: "One ProCell treatment with a customized booster peel and exosome mask." },
-          { id: "procell-acne-scars-2", name: "Custom ProCell for Acne Scars · Option 2", short: "Option 1, plus take-home exosome masks and a recovery kit", price: 550, min: 70,
-            extra: "One ProCell treatment with the same in-studio care, plus take-home exosome sheet masks and a recovery kit for all 4 sessions." }
-        ],
+      /* One treatment, $450. It had two options; the second ($550, with take-home masks and a recovery kit)
+         came off on Dec 1 2026, and its id is on the retired list in scripts/build-services.mjs. This id keeps the
+         "-1" so anything saved against it (deposit, forms, bookings) still lines up. */
+      { id: "procell-acne-scars-1", name: "Custom ProCell for Acne Scars", price: 450, min: 70, deposit: 0, note: "New",
         desc: "Microchanneling, then a customized booster peel and an in-studio exosome mask, for acne scars, dark spots, uneven texture and fine lines.",
         about: "A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.\n" +
-          "Both options include numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.\n" +
+          "Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.\n" +
           "I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment." },
       { id: "procell-package-menu", name: "ProCell Microchanneling Packages", price: 1300, from: true, min: 60, deposit: 0, note: "Save $300",
         options: [

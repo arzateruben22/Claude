@@ -28,7 +28,7 @@ Read this and EVELYN-NOTES.md (her requests and questionnaire answers) before ch
 | `js/shop.js` | The hero's "On the shelf now", the shop in routine sections, the product detail panel. |
 | `js/cart.js` | Cart and checkout; takes stock off on a paid order; photos in the cart. |
 | `js/booking.js`, `js/book-section.js`, `js/hours.js` | The site's own booking calendar, built but switched off while booking stays on GlossGenius. |
-| `js/contact.js` | The "Reach out" form; questions land in the dashboard's Client questions. |
+| `js/ask.js` | The chat, and the Contact section's way in (Dec 1 2026: the form is gone; the chat answers or passes a question to Evelyn, and it lands in the dashboard's Client questions). |
 
 The look: warm beige, white and classic black (tokens at the top of `css/styles.css`).
 

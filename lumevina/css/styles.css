@@ -4023,7 +4023,7 @@ html.svc-open { overflow: hidden; }
 
 .notice-ok { min-width: 9rem; }
 
-/* ─── My Lumevina (account) ─── */
+/* ─── My Profile (account) ─── */
 
 .nav-account { display: inline-flex; align-items: center; gap: 0.45rem; }
 /* Glow Points ride on the account button (js/rewards.js shows them once there are some) */
@@ -4234,7 +4234,7 @@ html.svc-open { overflow: hidden; }
 .acct-profile { margin-bottom: var(--space-4); }
 .acct-pf-card .acct-pf-build { margin-top: 0.8rem; width: 100%; justify-content: center; text-align: center; }
 
-/* My Lumevina → Buy again: what they bought before, one tap back in the bag (js/buy-again.js) */
+/* My Profile → Buy again: what they bought before, one tap back in the bag (js/buy-again.js) */
 .acct-ag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .acct-ag-item { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 0.6rem; font-size: 0.92rem; }
 .acct-ag-name { min-width: 0; }
@@ -4573,7 +4573,7 @@ a.appstore-badge:hover { transform: translateY(-2px); }
   .sector-grid { grid-template-columns: 1fr; }
   .app-perks { grid-template-columns: 1fr; }
   /* phones: the row can't seat four pills — the account button lives
-     in the menu ("My Lumevina"), the rest compact and breathe */
+     in the menu ("My Profile"), the rest compact and breathe */
   .nav { gap: 0.55rem; padding-left: 1rem; padding-right: 1rem; }
   .nav-account { display: none; }
   .nav-rewards, .nav-cart { margin-left: auto; }
@@ -5064,7 +5064,7 @@ html:not(.book-site) .bk-move { display: none; }
 .mj-done-body { color: var(--ink-60); margin: 0.6rem 0 var(--space-4); }
 .mj-done-actions { display: flex; flex-direction: column; gap: 0.6rem; }
 
-/* My Lumevina membership card */
+/* My Profile membership card */
 .acct-member {
   background: var(--surface-2);
   border: 1px solid var(--panel-edge-soft);
@@ -6450,14 +6450,24 @@ html:not(.has-app) [data-feature~="app"] { display: none !important; }
 .contact-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
 .contact-lines li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; font-size: 0.95rem; color: var(--ink-60); }
 .contact-k { font-size: 0.72rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-60); }
-.contact-form textarea {
-  font: inherit; width: 100%; min-width: 0; color: var(--ink); resize: vertical; min-height: 7rem;
-  background: var(--surface-2); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 0.8rem 0.95rem;
+/* the chat card beside it (Dec 1 2026: it replaced the contact form; js/ask.js opens the chat) */
+.ask-card {
+  background: var(--porcelain); border: 1px solid var(--panel-edge-soft); border-radius: 18px;
+  padding: clamp(1.5rem, 3vw, 2.5rem); box-shadow: 0 2px 14px rgba(var(--shadow-rgb), 0.05);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem;
 }
-.contact-form textarea:focus { outline: none; border-color: var(--mauve); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.136); }
-.contact-form .bkl-select { background-color: var(--surface-2); }
-.contact-form .form-status.is-error { color: var(--danger); }
-.contact-form .form-status .inline-link { white-space: nowrap; }
+.ask-card-ico { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  background: var(--surface-2); border: 1px solid var(--panel-edge); color: var(--ink); }
+.ask-card-title { margin: 0; font: 600 1.35rem/1.2 var(--font-body); letter-spacing: -0.02em; color: var(--ink); }
+.ask-card-text { margin: 0; max-width: 34rem; font-size: 0.98rem; line-height: 1.55; color: var(--ink-60); }
+.ask-card-go { margin-top: 0.3rem; }
+.ask-card-try { margin: 0.6rem 0 0; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-60); }
+.ask-card-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ask-card-chip { font: 500 0.88rem/1.2 var(--font-body); color: var(--ink); text-align: left; background: transparent; cursor: pointer;
+  border: 1px solid var(--ink-15); border-radius: 999px; padding: 0.6rem 0.95rem; min-height: 44px;
+  transition: background-color 150ms ease, border-color 150ms ease; }
+.ask-card-chip:hover { background: rgba(var(--line-rgb), 0.04); border-color: var(--ink-35); }
+.ask-card-chip:focus-visible { outline: 2px solid var(--mauve); outline-offset: 2px; }
 @media (max-width: 480px) {
   .contact-lines li { grid-template-columns: 1fr; gap: 0.15rem; }
 }
@@ -7343,7 +7353,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 
 .mm-num { display: none; }   /* no numbers anywhere: the menu lists just the names */
 
-/* ── My Lumevina on the page (js/my-lumevina.js) ── */
+/* ── My Profile on the page (js/my-lumevina.js) ── */
 .section-my { background: var(--porcelain); }
 .my { display: grid; gap: 1.6rem; max-width: 44rem; }
 .my-sub { margin: 0; color: var(--ink-60); max-width: 34rem; }

@@ -44,7 +44,7 @@ _(not answered yet)_
 
 ## How fast you usually reply, and the best way to reach you
 
-Message me through the website's contact form or my business line *818-312-2627. I answer within two days, and members within 24 hours. If something looks like a reaction, say so and send a photo, and I'll get to it first.
+Message me through the chat on the website or my business line *818-312-2627. I answer within two days, and members within 24 hours. If something looks like a reaction, say so and send a photo, and I'll get to it first.
 
 ## Anything else clients always ask before a visit
 

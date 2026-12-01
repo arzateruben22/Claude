@@ -100,7 +100,7 @@ export async function consultPaid(db: any, order: any, name: string) {
     `<p style="font-size:15px;line-height:1.55">Thank you. Here's how it goes:</p>` +
     `<ol style="font-size:15px;line-height:1.7">` +
     `<li>Evelyn messages you within two business days to set a time that suits you: by video, or at the studio in Woodland Hills.</li>` +
-    `<li>Before you meet, fill in your skin profile${my ? ` in <a href="${esc(my)}" style="color:#161412">My Lumevina</a>` : " on the website"}: your skin type, what's going on, what you use now. A photo in daylight, no filter, helps a lot.</li>` +
+    `<li>Before you meet, fill in your skin profile${my ? ` in <a href="${esc(my)}" style="color:#161412">My Profile</a>` : " on the website"}: your skin type, what's going on, what you use now. A photo in daylight, no filter, helps a lot.</li>` +
     `<li>Afterwards you get her guidance on products and next steps in writing, and the actives you need are unlocked.</li></ol>`), Deno.env.get("OWNER_EMAIL") ?? undefined);
   await notifyOwner(db, { kind: "consult", title: `Skin consultation booked: ${name || email}`, body: "Paid on the website. Message them within two business days to set the time, online or at the studio.", url: "dashboard.html#consults", email: true });
   return c;

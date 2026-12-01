@@ -1,6 +1,6 @@
 // Lumevina — a client's skin profile and what the chat remembers about them.
 //
-// The profile is what the client tells us in My Lumevina (js/profile.js), in
+// The profile is what the client tells us in My Profile (js/profile.js), in
 // their own words, saved only with their yes:
 //   { skinType, concerns[], goal, morning, night, weekly, supplements, treatments, sensitivities }
 // The memory is what they've told the chat since: one short line each

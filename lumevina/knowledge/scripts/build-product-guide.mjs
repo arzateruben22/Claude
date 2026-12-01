@@ -204,7 +204,7 @@ ${groups.map((g) => `<section><div class="cat"><h2>${esc(g.c)}</h2><span>${g.ite
 <section class="back">
   <p class="k">Questions?</p>
   <h2>Something doesn't feel right, or you're not sure?</h2>
-  <p>Message Evelyn before you change anything${phone ? ", through the website's contact form or her business line" : ""}. ${reply ? esc(reply) + " " : ""}Bring this guide and your products to your next visit and she'll update your routine.</p>
+  <p>Message Evelyn before you change anything${phone ? ", through the website's chat or her business line" : ""}. ${reply ? esc(reply) + " " : ""}Bring this guide and your products to your next visit and she'll update your routine.</p>
   <p class="c">${phone ? esc(phone) + " · " : ""}Lumevina.aesthetics@gmail.com · @lumevina on Instagram</p>
 </section>
 

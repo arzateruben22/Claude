@@ -8,8 +8,9 @@
  *
  *   Glow          $175/mo  the Lumevina Custom Facial or the Monthly Acne
  *                          Treatment ($200 booked on its own: saves $25)
- *   Glow Premium  $260/mo  the Glow Premium Facial: a fully customized 90-minute
- *                          facial, its upgrades included ($310 on its own: saves $50),
+ *   Glow Premium  $260/mo  the Glow Premium Facial: a 90-minute custom facial with LED
+ *                          therapy, a hydrating sheet mask and up to 3 upgrades included
+ *                          ($310 on its own: saves $50),
  *                          and a skincare welcome gift Evelyn hand-picks, given at
  *                          the first Premium facial (record.gift: "owed" → "given")
  *   (Dec 1 2026: Glow Premium went from $240 to $260.)
@@ -24,13 +25,18 @@
  * Two plans, not three: clear-skin clients join Glow and pick the acne
  * treatment. Records saved under the old "clear" plan read as Glow.
  *
- * Both plans: free shipping on skincare orders, 15% off add-ons and other
- * services booked with the membership facial (ProCell and medium-depth peels
- * excluded), no deposits for eligible appointments (the card on file holds the
- * booking), a home routine from Evelyn refreshed each season, and her own reply
- * within 24 hours. Skincare: 10% off with Glow, 15% with Glow Premium (the old
- * Ageless rate). No early access (Dec 1 2026): This Week's Openings (js/flash.js)
- * go to everyone the moment she posts them.
+ * Both plans: free shipping on skincare orders, no deposits for eligible
+ * appointments (the card on file holds the booking), a home routine from Evelyn
+ * refreshed each season, and her own reply within 24 hours. Skincare: 10% off
+ * with Glow, 15% with Glow Premium (the old Ageless rate).
+ *
+ * Glow only (Dec 1 2026): 15% off add-ons and other services booked with the
+ * membership facial (ProCell and medium-depth peels excluded). It is plan.extras:
+ * 0.15 on Glow and 0 on Glow Premium, whose facial already includes up to 3
+ * upgrades; keep server/functions/_shared/membership.ts in step.
+ *
+ * No early access (Dec 1 2026): This Week's Openings (js/flash.js) go to
+ * everyone the moment she posts them.
  *
  * Founding Five: the first five members, on any plan, get a welcome
  * skincare kit (GlyMed+ Glycolic Facial Cleanser + Face Reality Daily SPF
@@ -45,7 +51,7 @@
  * DEMO: records live in localStorage and billing is simulated. LIVE: a
  * Stripe Billing subscription per member (functions/membership): joining
  * opens Stripe's page, each paid invoice adds the month's facial on the
- * server, and My Lumevina's buttons (pause, cancel, gift, change card) go
+ * server, and My Profile's buttons (pause, cancel, gift, change card) go
  * to the server. The signed-in member's record is fetched and kept here in
  * the same shape as the demo's, so the booking calendar reads it the same way.
  */
@@ -87,18 +93,19 @@
       facial: "Lumevina Custom Facial",
       line: "One facial every month: the Lumevina Custom Facial or the Monthly Acne Treatment",
       /* what is its own; what both include is SHARED below */
-      perks: ["10% off skincare from the Lumevina shelf + free shipping"] },
-    { id: "ageless", name: "Glow Premium", price: 260, founding: 260, value: 310, retail: 0.15, extras: 0.15, gift: true,
+      perks: ["10% off skincare from the Lumevina shelf + free shipping",
+              "15% off eligible add-ons and additional services booked for the same visit"] },
+    /* extras: 0 (Dec 1 2026): the 15% off add-ons is Glow's alone; Glow Premium's upgrades are in its facial */
+    { id: "ageless", name: "Glow Premium", price: 260, founding: 260, value: 310, retail: 0.15, extras: 0, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",
-      line: "One fully customized 90-minute facial every month, its upgrades included",
+      line: "One 90-minute custom facial every month, with up to 3 upgrades included",
       perks: ["15% off skincare from the Lumevina shelf + free shipping",
               "One surprise skincare gift handpicked by Evelyn for your first Premium facial"] }
   ];
   /* what both memberships include (shown once, below the cards on the site) */
-  var SHARED = ["15% off eligible add-ons and additional services booked for the same visit",
-                "Deposit-free booking for eligible appointments with a card on file",
+  var SHARED = ["Deposit-free booking for eligible appointments with a card on file",
                 "A personalized home skincare routine from Evelyn, refreshed each season",
                 "Priority skincare support with a personal reply from Evelyn within 24 hours"];
   var EXCLUDED_NOTE = "ProCell Microchanneling and medium-depth peels are excluded from both memberships.";
@@ -607,7 +614,7 @@
     var existing = get(email);
     if (isMember(existing)) {
       $(".mj-status").textContent = "That email already has a " + byId[existing.plan].name +
-        " membership. Open My Lumevina to manage it.";
+        " membership. Open My Profile to manage it.";
       return;
     }
     var btn = $(".mj-pay");
@@ -623,7 +630,7 @@
           else location.assign(j.url);
           return;
         }
-        $(".mj-status").textContent = j.reason === "already" ? "That email already has a membership. Sign in and open My Lumevina to manage it."
+        $(".mj-status").textContent = j.reason === "already" ? "That email already has a membership. Sign in and open My Profile to manage it."
           : j.reason === "email" ? "Check your name and email." : "Payments aren't available right now. Please try again in a few minutes.";
       }, function () { btn.disabled = false; $(".mj-status").textContent = "Couldn't reach the payment page. Check your connection and try again."; });
       return;
@@ -678,7 +685,7 @@
     openJoin(b.getAttribute("data-join"));
   });
 
-  /* ── My Lumevina card ── */
+  /* ── My Profile card ── */
   var renderAccount = function (el, email) {
     if (!el) return;
     el.textContent = "";
@@ -831,7 +838,7 @@
       var N = window.LumevinaNotice;
       var plan = byId[joined[1]];
       if (N) N.show("Welcome to " + plan.name + ".", "Your membership is starting: your first " + plan.facial +
-        " appears in My Lumevina in a moment (sign in with the email you used). Book it any time, with no deposit.");
+        " appears in My Profile in a moment (sign in with the email you used). Book it any time, with no deposit.");
       var tries = 0;
       var poll = function () { refreshLive().then(function () { var s0 = window.LumevinaAccount && window.LumevinaAccount.current(); if (!(s0 && get(s0.email)) && ++tries < 5) setTimeout(poll, 2000); }); };
       poll();

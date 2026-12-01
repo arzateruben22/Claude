@@ -134,7 +134,7 @@ How a routine fits together, and how clients start the stronger products.
 
 One card per product on your shelf. Your answers become the product guide clients take home (a PDF) and what the assistant says about each product: when to use it, how, what's normal, and when to stop. Start with the ones you sell most. Add a photo of the back of the bottle and its directions and warnings go in the guide word for word. For another strength or size, tap Same as and fill in only what's different.
 
-For each of the 44 live products on her shelf (these make her take-home product guide, `build-product-guide.mjs`):
+For each of the 56 live products on her shelf (these make her take-home product guide, `build-product-guide.mjs`):
 
 - **Same as another product?** For another strength or size of something you've answered: tap it, then fill in only what's different. Pick one: the other products of the same type. Plus a box: "In your words".
 - **Who is it for?** The skin and concern you reach for it with.

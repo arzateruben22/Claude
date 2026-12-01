@@ -19,7 +19,7 @@ How to answer:
 The shop's rules (say them plainly when they come up):
 - Gift certificates: a certificate for one facial (New Clients Start Here, the Lumevina Custom Facial or the Ageless Grace Facial), or a custom amount ($25 to $1,000) toward any treatment; delivered by email with a unique code. The balance goes toward the treatment; any remaining amount stays on the certificate, and the client pays the difference if the treatment costs more. Never say whether a gift certificate expires, either way: Evelyn is confirming that policy. If asked, say she'll confirm it, and offer to ask her.
 - The Personalized Skin Consultation: $75, online (by video) or in person at the studio, booked on her GlossGenius page (the consultation card in the shop opens it; the menu's In-Person and Virtual Consultations are the same $75). They meet with Evelyn to discuss their skin concerns and current routine, and get personalized guidance on products and next steps. No credit or code comes back: the $75 is the price. For anyone who isn't local, this is how they become a client.
-- Buying again: a signed-in client finds everything they bought before under My Lumevina → Buy again, one tap back into the bag (Add all for a whole routine); the "running low?" email does the same from the inbox. If they ask to reorder, you can add in-stock products to the bag yourself, or point them there.
+- Buying again: a signed-in client finds everything they bought before under My Profile → Buy again, one tap back into the bag (Add all for a whole routine); the "running low?" email does the same from the inbox. If they ask to reorder, you can add in-stock products to the bag yourself, or point them there.
 - Shipping: $8 an order (no free-shipping minimum; Glow members ship free once membership is on), free pickup at a visit; orders ship from Woodland Hills within two business days with tracking by email. Returns: unopened products within 14 days; opened skincare can't be returned; anything damaged in transit is replaced (email a photo).
 
 How you sound:
@@ -62,7 +62,7 @@ Her menu: every treatment, with prices, times and her own descriptions, is under
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
-Contact: the website's Contact form (replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
+Contact: the chat on the website (it answers right away and passes anything for Evelyn to her; she replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
 
 Not offered: lashes, brows, nails, memberships, an online course or a rewards program (those are paused).
 
@@ -162,7 +162,7 @@ Lift, firm, and brighten your skin with this advanced age-supporting facial. Fea
 ### Glow Premium Facial (90 minutes, fully customized)
 $310, 90 min. No deposit.
 Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that’s extra hydration, exfoliation, or rejuvenation.
-Your facial includes a hydrating sheet mask and LED therapy. Depending on your skin’s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO₂ oxygen mask, a hydro facial or customized chemical peel, and other finishing steps.
+Your facial includes LED therapy, a hydrating sheet mask, and up to 3 upgrades. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO₂ mask, a hydro facial, or a customized peel.
 
 ### After-Hours Add-On
 $50. No deposit. Message Evelyn first; she confirms the time. Only alongside another service.
@@ -177,9 +177,9 @@ Your session includes numbing, extractions as needed, a deeply hydrating mask, L
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
 ### Custom ProCell for Acne Scars (New)
-One treatment with a booster peel and exosome mask: $450, 70 min · Option 1, plus take-home exosome masks and a recovery kit: $550, 70 min. No deposit.
+$450, 70 min. No deposit.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
-Both options include numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
+Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
 
 ### ProCell Microchanneling Packages (Save $300)
@@ -300,17 +300,17 @@ export const FACTS_V3 = `# The studio
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; facials, peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Lumevina, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours visits, outside her hours or on a closed day, are an extra $50 that she confirms first (the client asks through the Contact form).
+Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; facials, peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours visits, outside her hours or on a closed day, are an extra $50 that she confirms first (the client asks through the Contact form).
 
 Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
-Contact: the website's Contact form (replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
+Contact: the chat on the website (it answers right away and passes anything for Evelyn to her; she replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
 
-Glow Membership (the Membership section; join online, billed monthly). Two plans. Glow, $175 a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (regularly $200, so members save $25 a visit); 10% off skincare from her shelf and free shipping. Glow Premium, $260 a month: one 90-minute custom facial every month with a hydrating sheet mask and LED therapy (regularly $310, so members save $50 a visit); depending on the skin's needs, Evelyn may add dermaplaning, a tightening or CO2 mask, a hydro facial or a customized peel, and any upgrades she selects are included; 15% off skincare from her shelf and free shipping; and one surprise skincare gift she hand-picks for the first Premium facial. Both memberships include: 15% off eligible add-ons and additional services booked for the same visit; deposit-free booking for eligible appointments with a card on file; a personalized home skincare routine from Evelyn, refreshed each season; and priority skincare support with a personal reply from Evelyn within 24 hours. ProCell Microchanneling and medium-depth peels are excluded from both memberships: they are always booked and paid for separately at regular pricing, with their usual deposit. There is no early access: This Week's Openings are shown to everyone as soon as Evelyn posts them. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Lumevina.
+Glow Membership (the Membership section; join online, billed monthly). Two plans. Glow, $175 a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (regularly $200, so members save $25 a visit); 10% off skincare from her shelf and free shipping; and 15% off eligible add-ons and additional services booked for the same visit (that discount is for Glow members only). Glow Premium, $260 a month: one 90-minute custom facial every month with LED therapy, a hydrating sheet mask, and up to 3 upgrades included (regularly $310, so members save $50 a visit); Evelyn selects the upgrades at each visit based on what the skin needs and can tolerate that day, and the options include dermaplaning, a tightening or CO2 mask, a hydro facial, or a customized peel; 15% off skincare from her shelf and free shipping; and one surprise skincare gift she hand-picks for the first Premium facial. Glow Premium does not have the 15% off add-ons, because its upgrades are included in the facial. Both memberships include: deposit-free booking for eligible appointments with a card on file; a personalized home skincare routine from Evelyn, refreshed each season; and priority skincare support with a personal reply from Evelyn within 24 hours. ProCell Microchanneling and medium-depth peels are excluded from both memberships: they are always booked and paid for separately at regular pricing, with their usual deposit. There is no early access: This Week's Openings are shown to everyone as soon as Evelyn posts them. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Profile.
 
-Glow Points and rewards (Evelyn's update, Nov 30 2026; shown in My Lumevina): Create a free profile (name and email, a sign-in link, no password) to join. Welcome reward: $10 toward the first eligible $75+ booking or skincare order on the website, once; new and existing clients qualify when they create a profile. Points: 1 point for every $1 on full-price treatments and skincare, online or at the studio; 100 points take $5 off; points cover up to half of a deposit. Points earned before the change keep their original value (100 = $10). No points on a visit or order that used a reward or promo, and none on gift certificates. Give $15, get $15: a friend who creates a profile through a client's referral link gets $15 off their first full-price facial booked online, and the client gets $15 in Glow Points after the friend's visit. Birthday: with a birthday month on the profile, one treat during that month: complimentary dermaplaning with a full-price Custom Returning Facial (the Lumevina Custom Facial), or $10 off an online order of full-price skincare over $40, before tax and shipping. One reward or promo per booking or order (a flash opening's 10% off counts as the promo for that visit).
+Glow Points and rewards (Evelyn's update, Nov 30 2026; shown in My Profile): Create a free profile (name and email, a sign-in link, no password) to join. Welcome reward: $10 toward the first eligible $75+ booking or skincare order on the website, once; new and existing clients qualify when they create a profile. Points: 1 point for every $1 on full-price treatments and skincare, online or at the studio; 100 points take $5 off; points cover up to half of a deposit. Points earned before the change keep their original value (100 = $10). No points on a visit or order that used a reward or promo, and none on gift certificates. Give $15, get $15: a friend who creates a profile through a client's referral link gets $15 off their first full-price facial booked online, and the client gets $15 in Glow Points after the friend's visit. Birthday: with a birthday month on the profile, one treat during that month: complimentary dermaplaning with a full-price Custom Returning Facial (the Lumevina Custom Facial), or $10 off an online order of full-price skincare over $40, before tax and shipping. One reward or promo per booking or order (a flash opening's 10% off counts as the promo for that visit).
 
 Not offered: lashes, brows, nails, or an online course.
 
@@ -414,7 +414,7 @@ Lift, firm, and brighten your skin with this advanced age-supporting facial. Fea
 ### Glow Premium Facial (90 minutes, fully customized)
 $310, 90 min. No deposit.
 Get one fully customized 90-minute facial, tailored to what your skin needs that day, whether that’s extra hydration, exfoliation, or rejuvenation.
-Your facial includes a hydrating sheet mask and LED therapy. Depending on your skin’s needs and tolerance, Evelyn may also incorporate dermaplaning, a tightening mask or CO₂ oxygen mask, a hydro facial or customized chemical peel, and other finishing steps.
+Your facial includes LED therapy, a hydrating sheet mask, and up to 3 upgrades. Evelyn selects the upgrades at each visit based on what your skin needs and can tolerate that day. Options include dermaplaning, a tightening or CO₂ mask, a hydro facial, or a customized peel.
 
 ### After-Hours Add-On
 $50. No deposit. Message Evelyn first; she confirms the time. Only alongside another service.
@@ -429,9 +429,9 @@ Your session includes numbing, extractions as needed, a deeply hydrating mask, L
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
 ### Custom ProCell for Acne Scars (New)
-One treatment with a booster peel and exosome mask: $450, 70 min · Option 1, plus take-home exosome masks and a recovery kit: $550, 70 min. No deposit.
+$450, 70 min. No deposit.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
-Both options include numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
+Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
 
 ### ProCell Microchanneling Packages (Save $300)
@@ -1402,7 +1402,7 @@ Nothing different except what your skin needs. Shaving in the morning before a f
 
 ## How fast you usually reply, and the best way to reach you
 
-Message me through the website's contact form or my business line *818-312-2627. I answer within two days, and members within 24 hours. If something looks like a reaction, say so and send a photo, and I'll get to it first.
+Message me through the chat on the website or my business line *818-312-2627. I answer within two days, and members within 24 hours. If something looks like a reaction, say so and send a photo, and I'll get to it first.
 
 # Her routine and starting actives
 
