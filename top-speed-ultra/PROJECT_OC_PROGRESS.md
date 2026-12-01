@@ -10483,7 +10483,7 @@ cluttered on a phone."
 - Not run (lean rule 5, targeted tests): the bar's budgets, rates, shadows, memory, shots and lot57 groups, and
   `tests/sportsbar-s2a..s4.mjs`.
 
-## 2026-12-01 ~12:45 AM PT: the Founders Collection: five finishes with matching calipers, in the garage and the store (branch claude/pursuit-one, not published; its checks still running at this commit)
+## 2026-12-01 ~12:20 AM PT: the Founders Collection: five finishes with matching calipers, in the garage and the store (branch claude/pursuit-one, not published; its checks still running at this commit)
 
 Owner (2026-11-30 ~11 PM PT, with the Founder Pack mockup, `owner-refs/images/founder-pack-2026-11-30/`): "Also
 incorporate this color pack to the best you can with our current color package we have on the game"; "make it look
@@ -10519,4 +10519,16 @@ insanely ... good".
   committed: results in the next entry.
 - **Known and not done:** Glacier reads light grey, not pearl white, on the dark showroom stage in Retro Low (to
   tune); no Ultra capture of the five finishes yet; no driving frame in a finish yet.
+
+## 2026-12-01 ~12:35 AM PT: the Founders Collection: its checks, and Glacier tuned (branch claude/pursuit-one, not published)
+
+- `npm test -- --only=store-founders,store,economy-garage` on the build of 6ada462 (a frozen copy): the store group
+  and the new `store-founders` group passed with no failure (25 checks passed when this was written; economy-garage
+  was finishing). `store-founders`, on a phone: the five finishes locked and five across with every name readable, a
+  tap opens the store; the 4242 checkout grants 8 of 8 entitlements; each finish on the car and the stage with its
+  own finish numbers and calipers (a caliper mesh on the car read #0a0a0c for Solar Flare); a garage paint puts the
+  factory finish and calipers back; Afterglow with champagne calipers still on after a reload.
+- **Glacier tuned** after looking at it on the stage (it read light grey: a pearl with 0.3 metalness mirrors the dark
+  room): #F4F7FA, metalness 0.08, roughness 0.3, clear coat 1. `npm run store:sync` and `store:check` pass. The garage
+  card's paint dot shows the finish a car wears.
 
