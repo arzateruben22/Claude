@@ -930,6 +930,21 @@ card at 393x852 and 852x393; one tap cycles the views as on desktop. Proof: phon
 visible, inside the frame, overlaps nothing, and changes `__game.cam`; screenshots at both sizes. Targeted tests:
 `--only=phone`. Queued behind the hypercar cockpit round (lean rule 6).
 
+### In flight (2026-11-30 ~11 PM PT, one chat, branch `claude/pursuit-one`): Vega & Vinnie's and the Rossini Scarlatta
+
+- **Vega & Vinnie's** (the owner's list, in order): 1. getting out of the car faces a blank dark wall, make arrival
+  face the sign; 2. the phone's top of screen has four rows of labels, declutter; 3. rerun the venue test groups for
+  the rename; 4. a phone tour, show the owner what else looks wrong before fixing more. Ask before publishing (the
+  live link is on v40). Results in `PROJECT_OC_PROGRESS.md`. Note: `claude/pursuit-one` has the rename only; the
+  outside built from the 13 photos is still on `claude/wip-vv` (entry below), not merged.
+- **Rossini Scarlatta, the Chad car** (owner, 2026-11-30 ~10:50 PM PT: "be working on the Chad car as well"; then "Maybe
+  not give a spoiler ... or make the spoiler look different"). Refs: `owner-refs/images/car2/` (the sheet,
+  `refs-2026-11-16/`, `wheel/`, `plan.md`), brief `owner-refs/briefs/brief-scarlatta.md`, quotes in
+  `owner-refs/DECISIONS.md`. Earlier work: branch `claude/scarlatta` (M1 to the sheet on the hypercar body; M2a the
+  Crimson look; a Corsa-based repair judged boxy, not accepted; notes and renders in `control/scarlatta/` there).
+  The car exists only as a showroom shape (`src/preview/car-shape.ts`), not in the garage or the store yet.
+  Now: back to the sheet's look, no tall wing, renders beside the sheet. Open: sheet vs Crimson; a real 3D model.
+
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)
 
 - **The owner asked (2026-11-16):** rename Stoppage Time to Vega & Vinnie's; build the outside from the 13 photos in

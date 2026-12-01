@@ -18,7 +18,18 @@
 - Chad's hair: "too curly, make it look more wavy or more straight". Shipped wavy in v27.
 - Graphics "giving 2000's sims vibes": real 3D GLB character assets queued (Fable queue in PROJECT_OC_HANDOFF.md).
 
+## Rossini Scarlatta, the Chad car (2026-11-30, Pacific)
+- ~10:50 PM: the owner sent the first reference sheet again (pixel-identical to `images/car2/reference-sheet.jpg`:
+  red hypercar, black canopy and spine, gold-lit intake fins, chrome blade wheels) with "At the same time be working
+  on the Chad car as well too (I forgot the name we gave this)". Read as: this sheet is the Chad car's look again
+  (on 2026-11-30 ~12:30 AM the Crimson PDF had replaced it; the owner then said that build "looks similar to our OC
+  hypercar"). The name is the Rossini Scarlatta. Session's reading, to confirm with the owner.
+- ~10:55 PM: "Maybe not give a spoiler to not make it look similar to our OC hypercar or make the spoiler look
+  different". Decided in session: no tall wing on pylons; a low built-in tail lip carrying the red light line.
+
 ## Open (the owner decides)
 - The Founders package price.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
+- The Scarlatta: this sheet or the Crimson PDF as its look (session assumed this sheet, 2026-11-30); a real 3D model
+  (GLB, as for the OC Hypercar) for the sculpted body, or keep the code-built one.
