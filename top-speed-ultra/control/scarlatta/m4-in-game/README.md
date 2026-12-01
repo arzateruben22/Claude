@@ -1,4 +1,4 @@
-# Rossini Scarlatta M4: in the game, as the Chad & Chadaline pack's car (2026-12-01, ~4:45 AM PT)
+# Rossini Scarlatta M4: in the game, as the Chad & Chadaline pack's car (2026-12-01, ~3:09 AM PT)
 
 Branch `claude/scarlatta-sheet` (on `claude/pursuit-one` 14688e2). Not pushed, not published.
 

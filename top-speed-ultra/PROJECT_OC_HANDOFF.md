@@ -955,9 +955,10 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
 - **The Rossini Scarlatta, the Chad package's car** (the red sheet is its look; no tall wing). Done: three passes in
   `control/scarlatta/m3-sheet*/` (its own steering wheel to the owner's picture, a wedge nose, dark chrome wheels; the
   third pass, merged 2026-12-01: its own oxblood cabin, the bronze polished by day, hands on the rim, paddles, the
-  flank). It is still a showroom shape: NOT in `src/game/cars.ts`, the garage or the store, so
-  the Chad package stays "coming soon". Next: put it in the game as the pack's car (`owner-refs/briefs/
-  brief-scarlatta.md` steps 5 and 6; the list of what blocks driving it is in the progress log, 2026-12-01 ~1:45 AM). The sheet's sculpted body is beyond the code-built generator: a real 3D model
+  flank). Since 2026-12-01 it is IN THE GAME: a sixth garage card, locked, labelled with the pack; the owner-test build's
+  "TEST: try the pack" switch and owner mode drive it; the Corsa's tune in every mode (no paid power). The Chad package
+  itself stays "coming soon" (`available: false`): the owner's call. Left before the pack could go on sale: the butterfly doors, the Red Shift skill, an 18+ check at the
+  checkout, the car on foot at the venues (it draws as a GT there), and the owner's decision on a Free Drive tune. The sheet's sculpted body is beyond the code-built generator: a real 3D model
   (the GLB route, as for the OC Hypercar) is the owner's open decision.
 
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)

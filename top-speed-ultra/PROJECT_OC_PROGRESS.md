@@ -11073,3 +11073,34 @@ On the build with the third pass merged (aa0339d), frozen:
   sleeves numbers are a little lower tonight than on the baseline, and one run each does not say whether that is noise.
 - Not run: the whole phone group unfiltered.
 
+## 2026-12-01 ~3:09 AM PT: the Rossini Scarlatta is in the game as the Chad & Chadaline pack's car (branch claude/pursuit-one, not published)
+
+Merged from `claude/scarlatta-sheet` (f4f0385); notes, the measured table and phone screenshots in
+`control/scarlatta/m4-in-game/`. The owner, 2026-12-01: "the chad package ... has the Scarletta car too".
+
+- **What a player sees.** A sixth card in the garage's Vehicles carousel, the car on the showroom stage: locked, a
+  lock chip "Chad & Chadaline Pack · 18+", "Locked: comes with the Chad & Chadaline Pack ($22.22, 18+) · coming soon",
+  no Drive button, and "Not on sale yet: nothing can be bought." In the owner-test build the card carries the
+  characters' own "TEST: try the pack" switch (one switch for the car and the two characters; not a purchase, and
+  locking again takes the car back out). Owner mode drives it like every other car.
+- **Driving it.** Its own body, steering wheel, cabin and hand grip; no Thrust and no Ground Lock; the cluster reads
+  SCARLATTA.
+- **The tune is the Rossini Corsa's in every mode** (`src/game/cars.ts` builds its row from the Corsa's, so the two
+  cannot drift apart). Measured alone on the road, Free Drive and Pursuit, both cars: 0-60 in 3.2417 s, 0-100 in
+  5.6583 s, 229.211 mph after 40 s flat out. **Left out on purpose:** the brief's "OC Hypercar level in Free Drive",
+  which would be a second paid car with a power advantage (CLAUDE.md "Never sell power"; the hypercar is the owner's
+  one exception). The owner's call.
+- **The pack is still not on sale** (`available: false`): its card says the car is in the game and the pack is not on
+  sale yet. The catalog check's rule that a sku granting a store car must be numbered and sold in the founder window
+  was not loosened: the grant carries no `vehicle` field and the car is tied to it in `src/game/castPack.ts`.
+- **Checks (the building pass's own run, on its branch):** `--only=boot,scarlatta,progression,store,cast-pack` 73/73;
+  `phone --check=garage` 2/2; `economy-garage,economy-phone,store-founders,store-live` 24/24; the other five cars'
+  fingerprints unchanged; two garage checks updated from five cards to six. **After the merge here:** `tsc` clean on
+  both configs, `npm run store:check` passes, the build has one owner-test mark; a second run of
+  `--only=boot,scarlatta,store-founders,economy-garage,cast-pack` on the merged build was started and its result is
+  in the next entry.
+- **Seen in the screenshots and not fixed:** in the standard Low look by day the candy crimson reads pink from the
+  chase camera.
+- **Left before the pack could go on sale:** the butterfly doors, the Red Shift skill, an 18+ check at the checkout,
+  and on foot at the venues your Scarlatta still draws as a Rossini GT.
+
