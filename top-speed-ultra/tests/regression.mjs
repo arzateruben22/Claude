@@ -1697,16 +1697,15 @@ await group('modes', async (use) => {
   // Free Drive has no traffic picker since 2026-11-24 (owner: "get rid of the traffic selection when choosing free drive
   // and just have the default traffic be low"): the tile shows no Light / Moderate / Heavy / Expert row and its chip reads
   // Light traffic; it runs settings.density (Light on a new device, and a save from before version 6 moves to Light)
-  await check('the tiles map the difficulties: Easy light traffic (2.2) with a forgiving crash rule, Medium normal (5), Extreme heavy (9.5) and faster; Free Drive has no traffic picker and runs Light (online would start Light too); a difficulty never changes the saved traffic', async () => {
+  await check('the tiles map the difficulties: Pursuit (one run since 2026-12-01) runs Medium, normal traffic (5) and a crash ends it; Free Drive has no traffic picker and runs Light (online would start Light too); a difficulty never changes the saved traffic', async () => {
     const seen = [];
     await game(page, () => window.__updateSettings({ density: 'light' }));   // what a player has now (the suite's saves carry Moderate)
     await page.locator('.modes [role="radio"]', { hasText: 'Free Drive' }).click();
     const picker = await game(page, () => ({ row: document.querySelectorAll('.fd-traffic').length, line: document.querySelector('.mode-line')?.textContent ?? null, chips: [...document.querySelectorAll('.mp-chips span')].map((c) => c.textContent),
       buttons: [...document.querySelectorAll('.mp-home button')].map((b) => b.textContent.trim()).filter((t) => /^(Light|Moderate|Heavy|Expert)$/.test(t)) }));
     expect(picker.row === 0 && picker.buttons.length === 0 && picker.line === null && picker.chips.includes('Light traffic'), `Free Drive's tile: ${JSON.stringify(picker)}`);
-    for (const [name, per, speed, forgive] of [['Easy', 2.2, 1, 2], ['Medium', 5, 1, 0], ['Extreme', 9.5, 1.12, 0]]) {
-      await page.locator('.modes [role="radio"]', { hasText: name }).click();
-      await drive(page, name);
+    for (const [name, per, speed, forgive] of [['Medium', 5, 1, 0]]) {
+      await drive(page, 'Pursuit');
       const r = await game(page, () => { const g = window.__game; g.setPaused(true); return { mode: g.mode, per: g.traffic.level.perKmLane, speed: g.traffic.level.speed, diff: g.bests.diff, saved: JSON.parse(localStorage.getItem('tsu.settings')).density, tile: JSON.parse(localStorage.getItem('tsu.settings')).tile, forgive: g.api.DIFFICULTY[g.bests.diff]?.forgive }; });
       expect(r.mode === 'survival' && r.per === per && r.speed === speed && r.diff === name.toLowerCase() && r.forgive === forgive && r.saved === 'light' && r.tile === name.toLowerCase(), `${name}: ${JSON.stringify(r)}`);
       seen.push(`${name} → ${r.per} per km per lane${r.speed > 1 ? ' at ' + r.speed + 'x speed' : ''}, ${r.forgive} crashes forgiven`);
@@ -1718,7 +1717,7 @@ await group('modes', async (use) => {
     expect(f.mode === 'free' && f.per === 2.2 && f.diff === null && f.offline === 'light' && f.online === 'light' && !f.onlineAvail && /live servers/.test(f.note), `Free Drive: ${JSON.stringify(f)}`);
     await pauseToMenu(page);
     await game(page, () => window.__updateSettings({ density: 'moderate' }));   // back to the suite's traffic
-    return `no picker on Free Drive (chips ${picker.chips.join(' / ')}); ${seen.join('; ')}; Free Drive runs ${f.offline} (${f.per}), online would start ${f.online}; the saved traffic stayed light through the three difficulties`;
+    return `no picker on Free Drive (chips ${picker.chips.join(' / ')}); ${seen.join('; ')}; Free Drive runs ${f.offline} (${f.per}), online would start ${f.online}; the saved traffic stayed light through Pursuit`;
   });
   await check('Easy forgives the first two real crashes (the run goes on; a crash still breaks the 60 s), the third ends it; Medium and Extreme end on the first', async () => {
     const r = await game(page, async () => {
@@ -1865,7 +1864,7 @@ await group('modes', async (use) => {
   // Pause > End drive (the end card shows and files it), Restart, and leaving the drive for the menu; an eased run is not kept
   await check('a timed run keeps its Fastest Minute however it is left: Pursuit, a full minute at about 100 mph, Pause > End drive shows the end card and files it; Restart and the menu file it too; an eased run does not; the HUD names the difficulty', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
-    const noTraffic = () => game(page, () => { const g = window.__game; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; });
+    const noTraffic = () => game(page, () => { const g = window.__game; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; g.traffic.cops.length = 0; g.pur.spawnT = 1e9; });
     const best = (diff) => game(page, (d) => window.__game.api.bestOf('open', d), diff);
     // 1. Pursuit (Medium's heat): a minute and a bit at 44.8 m/s (100.2 mph), then the pause screen's End drive
     await drive(page, 'Pursuit');
