@@ -980,7 +980,7 @@ function makeBody(P: ShapeParams) {
           kit.add('carbon', g, null, CU(0.15));
         }
         // (round 4, front.png: a carbon cross bar behind the blades' tops, under the lip, from fang to fang)
-        if (FACE.v) {
+        if (FACE.v && FACE.bar !== false) {
           const top: V3[] = [], bot: V3[] = [], xe = faceXf(lipY(0.6) - 0.07) - 0.03;
           for (let k = 0; k <= 24; k++) {
             const x = -xe + 2 * xe * (k / 24), ax = Math.abs(x), y = lipY(ax) - 0.065, z = zLip(ax) + 0.07;
@@ -989,6 +989,52 @@ function makeBody(P: ShapeParams) {
             top.push(p0); bot.push(p1);
           }
           kit.add('carbon', gridGeo([top, bot], { flip: true }), null, CU(0.15));
+        }
+      });
+      // the Scarlatta's face (the owner's sheet): the nose's point carried down between the two intakes as a painted keel,
+      // and in each intake a stack of fins lit along their front edges. Both stand in the recess, placed rigid: the
+      // nose's skin as it would stand without the recess (the chin's tuck and the plan V applied by hand), and the
+      // recessed face behind it
+      if (FACE && (FACE.keel || FACE.stack)) kit.rigid(() => {
+        const z0At = (ax: number, y: number) => {
+          let z = cornerZ(ax, y);
+          if (body.top(z, ax) < y) { let lo = ZF, hi = ZF + 0.8; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (body.top(m, ax) < y) lo = m; else hi = m; } z = (lo + hi) / 2; }
+          return z;
+        };
+        const tuckAt = (y: number, z: number) => { const n = P.nose; return n.tuck > 0 && y < n.tuckY ? n.tuck * (1 - sstep(ZF, ZF + 0.55, z)) * Math.pow(1 - sstep(YSILL - 0.03, n.tuckY, y), 1.6) : 0; };
+        const noseZ = (x: number, y: number) => { const z = z0At(Math.abs(x), y); return z + tuckAt(y, z) + vShift(x, z); };
+        const faceZ = (x: number, y: number) => { const z = z0At(Math.abs(x), y); return z + tuckAt(y, z) + vShift(x, z) + recessAt(x, y, z); };
+        const yB = YSILL + 0.008;
+        if (FACE.keel) {
+          // sections from under the lip down to the splitter: back-left, front-left, a centre line 8 mm proud, front-right,
+          // back-right; its sides run back into the dark face
+          const K = FACE.keel, yT = lipY(0) - 0.002, rows: V3[][] = [], n = 14;
+          for (let i = 0; i <= n; i++) {
+            const t = i / n, y = yT + (yB - yT) * t, w = K.w1 + (K.w0 - K.w1) * Math.pow(1 - t, 1.5);
+            const zf = noseZ(w, y) - 0.003, zc = noseZ(0, y) - 0.011, zb = faceZ(w + 0.02, Math.min(y, lipY(w) - 0.04)) + 0.03;
+            rows.push([v3(-w, y, zb), v3(-w, y, zf), v3(0, y, zc), v3(w, y, zf), v3(w, y, zb)]);
+          }
+          let g = gridGeo(rows, { flip: false });
+          if ((g.attributes.normal as THREE.BufferAttribute).getZ(2) > 0) g = gridGeo(rows, { flip: true });
+          kit.add('paint', g, null, 1);
+        }
+        if (FACE.stack) for (const sd of [-1, 1]) {
+          const S = FACE.stack, yLo = YSILL + 0.04;
+          const yHi = (ax: number) => lipY(ax) - 0.04;
+          for (let j = 0; j < S.n; j++) {
+            const v = (j + 0.5) / S.n, pts: V3[] = [], nrm: V3[] = [], fin: V3[][] = [];
+            for (let k = 0; k <= 26; k++) {
+              const ax = S.x0 + (0.74 - S.x0) * (k / 26), y = yLo + (yHi(ax) - yLo) * v;
+              if (ax > faceXf(y) - 0.075) break;
+              const zf = faceZ(sd * ax, y), front = v3(sd * ax, y, zf - S.depth);
+              // a blade 6 mm thick standing out of the face: back-top, front-top, front-bottom, back-bottom
+              fin.push([v3(sd * ax, y + 0.003, zf + 0.01), v3(sd * ax, y + 0.003, zf - S.depth), v3(sd * ax, y - 0.003, zf - S.depth), v3(sd * ax, y - 0.003, zf + 0.01)]);
+              pts.push(front); nrm.push(v3(0, 0, -1));
+            }
+            if (pts.length < 3) continue;
+            kit.add('carbon', gridGeo(fin, { closeU: true, flip: sd < 0 }), null, CU(0.15));
+            ledStrip(pts, (i) => nrm[i], 0.011, 0.0015);
+          }
         }
       });
       // splitter: a carbon blade under the nose, proud of it, with a turned-up lip at each end
@@ -1253,7 +1299,7 @@ function makeBody(P: ShapeParams) {
         // rounding turns, so its chords stay on the skin)
         const Bh = P.bar?.h ?? 0.02, barY = (x: number) => recessTopY(x) + 0.004 + Bh / 2;
         const hw = tailX(barY(0.8)) - 0.004, ye = barY(hw) - 0.008;
-        const path: { p: V3; n: V3 }[] = [], wrap = 0.13, nw = 16, kick = 0.05;
+        const path: { p: V3; n: V3 }[] = [], wrap = P.bar?.wrap ?? 0.13, nw = 16, kick = P.bar?.kick ?? 0.05, gap = P.bar?.gap ?? 0.11;
         const wrapPt = (sd: number, k: number) => {
           const t = k / nw, y = ye - kick * Math.pow(t, 1.4), z = ZR - wrap * Math.pow(t, 2.2), x = body.side(z, y), e = 0.0005;
           const dz = (body.side(z + e, y) - body.side(z - e, y)) / (2 * e);
@@ -1264,7 +1310,7 @@ function makeBody(P: ShapeParams) {
         for (let k = 0; k <= nw; k++) path.push(wrapPt(1, k));
         if (P.yLamps) yLampPods(barY(P.yLamps.cx) + P.yLamps.h * 0.22)
         else if (P.led) for (const sd of [-1, 1]) {
-          const sel = path.filter((q) => sd * q.p.x > 0.11);
+          const sel = path.filter((q) => sd * q.p.x > gap);
           if (sd < 0) sel.reverse();
           // (red, the owner's pick over the references' ice blue, 2026-11-24: "I like the red"; car.ts ledTail)
           if (sel.length > 1) ledStrip(sel.map((q) => q.p), (i) => sel[i].n, Bh, 0.0015, 'ledTail');
@@ -1272,6 +1318,8 @@ function makeBody(P: ShapeParams) {
           const outer = sel.filter((q) => Math.abs(q.p.x) > hw - 0.26 || q.p.z < ZR - 0.001);
           if (outer.length > 1) ledStrip(outer.map((q) => q.p), (i) => outer[i].n, Bh + 0.002, 0.003, sd < 0 ? 'sigL' : 'sigR');
         }
+        // (the Scarlatta: the brand's badge on the lip's face between the two halves of the light line)
+        if (P.tailBadge) { const bd = new THREE.CircleGeometry(0.036, 32); bd.translate(0, barY(0) + 0.004, ZR + 0.0065); kit.add('badge', bd); }
         // the stop light's haze (PlayerCar shows it on the brakes): a soft quad 0.11 m tall over the fascia's top
         if (!P.yLamps) { const gw = new THREE.PlaneGeometry(hw * 2 + 0.12, 0.11); gw.translate(0, recessTopY(0.4) - 0.01, ZR + 0.008); kit.add('brakeGlow', gw); }
       } else if (P.tailStyle === 'hyper') {
@@ -1529,6 +1577,12 @@ function makeBody(P: ShapeParams) {
         kit.add('scoopMesh', mg);
       }
       kit.add('carbon', gridGeo([ring(0.003, 0.02), ring(dI + 0.003, 0.006), ring(dI + 0.003, -0.006), ring(dI - 0.006, -0.008)], { closeU: true, flip: fl }), null, CU(0.06));
+      // (the Scarlatta, the owner's sheet: a stack of lit fins along the intake, fanning from its front corner to the rear)
+      if (P.intakeFins) for (let j = 0; j < P.intakeFins; j++) {
+        const v = (j + 0.6) / (P.intakeFins + 0.4), lp: V3[] = [];
+        for (let k = 0; k <= 14; k++) lp.push(conf(0.08 + 0.78 * (1 - 0.45 * v) * (k / 14), v, dI + 0.022));
+        ledStrip(lp, () => v3(sd, 0, 0), 0.01, 0.001);
+      }
     }
     // engine-cover louvres between the haunches: dark well, gloss blades
     if (LOUVRE && keep(v3(0, 1.0, 1.3))) {

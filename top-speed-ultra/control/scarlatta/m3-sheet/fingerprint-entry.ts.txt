@@ -1,0 +1,36 @@
+// Builds every garage car at both qualities and fingerprints what was built: each mesh's name, material name and
+// colour, and a hash of its index, position, normal and uv arrays. Two source trees whose cars print the same
+// fingerprints build the same cars. (Proof for the Scarlatta step: the other cars are untouched.)
+import * as THREE from 'three';
+import { buildCar } from '@src/preview/car';
+import type { CarId } from '@src/preview/car-shape';
+
+const fnv = (a: ArrayLike<number> | undefined, h = 0x811c9dc5) => {
+  if (!a) return h;
+  const b = new Uint8Array((a as Float32Array).buffer, (a as Float32Array).byteOffset, (a as Float32Array).byteLength);
+  for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+};
+const out: Record<string, unknown> = {};
+const ids = (new URLSearchParams(location.search).get('cars') ?? 'rossini-gt,rossini-brio,rossini-corsa,vela-e,oc-hyper').split(',') as CarId[];
+try {
+  for (const id of ids) for (const q of ['high', 'phone'] as const) {
+    const car = buildCar({ car: id, quality: q });
+    const rows: string[] = []; let tris = 0, meshes = 0;
+    car.updateMatrixWorld(true);
+    car.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const g = m.geometry, mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
+      let h = fnv(g.index?.array as ArrayLike<number> | undefined);
+      for (const k of Object.keys(g.attributes).sort()) h = fnv(g.attributes[k].array as ArrayLike<number>, h);
+      h = fnv(new Float32Array(m.matrixWorld.elements), h);
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3; meshes++;
+      const col = mat.color ? mat.color.getHexString() : '', em = mat.emissive ? mat.emissive.getHexString() : '';
+      rows.push(`${m.parent?.name ?? ''}/${m.name}|${mat.name}|${col}|${em}|${mat.metalness ?? ''}|${mat.roughness ?? ''}|${m.visible ? 1 : 0}|${h.toString(16)}`);
+    });
+    rows.sort();
+    let all = 0x811c9dc5; for (const r of rows) for (let i = 0; i < r.length; i++) { all ^= r.charCodeAt(i); all = Math.imul(all, 0x01000193); }
+    out[`${id}@${q}`] = { meshes, tris: Math.round(tris), hash: (all >>> 0).toString(16), rows };
+  }
+  (window as unknown as { __hash: unknown }).__hash = out;
+} catch (e) { (window as unknown as { __hash: unknown }).__hash = { error: String((e as Error)?.stack ?? e) }; }

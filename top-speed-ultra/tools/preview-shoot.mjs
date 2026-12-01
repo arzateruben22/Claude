@@ -1,5 +1,5 @@
 // Render a realism-preview page and save a screenshot, with the renderer's numbers.
-//   node tools/preview-shoot.mjs src/preview/test-hands.ts tests/out/preview/hands.png [--size=1280x720]
+//   node tools/preview-shoot.mjs src/preview/test-hands.ts tests/out/preview/hands.png [--size=1280x720] [--dpr=2]
 //        [--query="view=close&skin=2"] [--timeout=900] [--keep]
 // The entry is bundled with esbuild into its own folder under tests/out/preview/build/, so several of these can run
 // at once without touching dist/. The page must call stage.ready() (see src/preview/stage.ts) when the shot is set.
@@ -32,7 +32,8 @@ writeFileSync(path.join(dir, 'index.html'), `<!doctype html><html><head><meta ch
 
 const launchArgs = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args: launchArgs }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: launchArgs }));
-const page = await browser.newPage({ viewport: { width: w, height: h } });
+const dpr = Number(opt('dpr', '1'));   // --dpr=2: a phone-size shot at its device pixel ratio
+const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
 const logs = [];
 page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
