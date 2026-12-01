@@ -253,7 +253,7 @@ if (q.get('probe') !== '0') {
   const probe = carProbe(renderer, scene, frame, { res: Number(q.get('probeRes') ?? (quality === 'high' ? 128 : 64)) });
   probe.capture([part]);
   // inside: only what's outside the cabin and the mirrors see the probe; the cabin keeps the darker cabin light
-  if (interior) { const b = part.getObjectByName('body'); if (b) probe.apply(b); probe.apply(part, { skip: (m) => !['mirror', 'mirrorDim', 'chrome'].includes(m.name) }); }
+  if (interior) { const b = part.getObjectByName('body'); if (b) probe.apply(b); probe.apply(part, { skip: (m) => !['mirror', 'mirrorDim', 'chrome', 'bronze', 'bronze-blade'].includes(m.name) }); }
   else probe.apply(part);
   log.probeMs = Math.round(performance.now() - t1);
   stage.onFrame(() => probe.tick([part]));

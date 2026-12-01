@@ -176,7 +176,7 @@ function hyperBase(g: CanvasRenderingContext2D, low: boolean, C: HyPal = HY) {
   text(g, 'MPH', 512, 186, 14, DIM, 600, 'center');
   g.fillStyle = OFF; g.fillRect(BAR.l0, BAR.y, BAR.l1 - BAR.l0, BAR.h); g.fillRect(BAR.r0, BAR.y, BAR.r1 - BAR.r0, BAR.h);
   thermo(g, BAR.l0 + 10, BAR.y - 26, 24, ICE);
-  tankIcon(g, BAR.r1 - 10, BAR.y - 26, 24, ICE);
+  if (C.MARK) tankIcon(g, BAR.r1 - 10, BAR.y - 26, 24, ICE);   // (the Thrust tank's mark: the hypercar's only)
 }
 function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, shown: Record<string, string>, C: HyPal = HY) {
   const { ICE, HOT, TXT, DIM, RED } = C;
@@ -207,10 +207,16 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
   // right of the arc: the Thrust tank by its icon (with THRUST live: JUMP and the percentage, the hop's mark at 40 %),
   // Ground Lock's chip and the hop's state under it; without: JUMP OFF. Go To's next turn across the top, the
   // destination (or the road) at the foot
-  const pct = Math.round(clamp01(r.tank) * 100), live = r.thrustLive;
+  const pct = Math.round(clamp01(r.tank) * 100), live = r.thrustLive && C.MARK;
   let hopWord = '';
-  text(g, 'JUMP', BAR.r0, BAR.y - 26, 17, ICE, 800, 'left', 70);
-  if (live) {
+  if (!C.MARK) {
+    // (the Scarlatta has no Thrust: the right bar is the engine's revs, its figure over it)
+    const rf = clamp01(r.rpmFrac);
+    text(g, 'RPM', BAR.r0, BAR.y - 26, 17, ICE, 800, 'left', 70);
+    text(g, (Math.round(r.rpm / 100) * 100).toLocaleString('en-US'), BAR.r1, BAR.y - 26, 22, '#f4f8ff', 700, 'right', 120);
+    if (rf > 0.005) { g.fillStyle = rf > 0.85 ? HOT : ICE; g.fillRect(BAR.r0, BAR.y, (BAR.r1 - BAR.r0) * rf, BAR.h); }
+  } else text(g, 'JUMP', BAR.r0, BAR.y - 26, 17, ICE, 800, 'left', 70);
+  if (!C.MARK) { /* nothing more on the right */ } else if (live) {
     const lowTank = pct < 25;
     text(g, `${pct}%`, BAR.r1 - 24, BAR.y - 26, 26, lowTank ? '#ffb347' : '#f4f8ff', 700, 'right', 100);
     if (pct > 0) { g.fillStyle = lowTank ? '#ffb347' : ICE; g.fillRect(BAR.r0, BAR.y, (BAR.r1 - BAR.r0) * (pct / 100), BAR.h); }
@@ -235,7 +241,7 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
     if (r.road) text(g, r.road, BAR.r0, 206, 15, TXT, 600, 'left', BAR.r1 - BAR.r0, 11);
   }
   shown.mph = mph; shown.gear = gear; shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.tune = tune;
-  shown.thrust = live ? `${pct}%` : 'off'; shown.control = 'JUMP'; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
+  shown.thrust = live ? `${pct}%` : 'off'; shown.control = C.MARK ? 'JUMP' : ''; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
   shown.clock = r.clock; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
 }
 export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {
