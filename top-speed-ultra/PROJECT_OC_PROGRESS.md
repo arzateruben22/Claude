@@ -11251,3 +11251,29 @@ and as far as the chad car call it somehting similar that starts with an r". A c
 and NPC passes on `claude/freeway-gfx`. The names were asked back before changing any: what "a different name" covers
 and which R name.
 
+## 2026-12-01 ~3:25 PM PT: freeway graphics pass 1 handed over; pass 2 started on Opus; the work now on Opus
+
+- **Freeway pass 1** (branch `claude/freeway-gfx`, pushed: `847a183` the changes, `b91cd04` the bridge shade, `cfe2be3`
+  notes and frames, `claude/pursuit-one` merged in twice with no conflicts). Notes, the ranked audit and every pair
+  are in `control/gfx/freeway-pass1/` on that branch. Changed: the road surface (no tining moire; Retro Low's wheel
+  paths in two tones), lane paint (one painted dash where four dots were; wider edge lines), sound walls and Jersey
+  barriers textured, street bridges built as girder decks with a fence and their shade on the road beneath, the
+  Retro Low sky (dithered bands, a cumulus belt, a far range), the realistic sky and clouds, and night (traffic lamps
+  glow; light standards pool light on the lanes). Its report: Retro Low by day level or one draw call lower and
+  triangles -0.27% to +0.11%; at night +1 to +2 calls and +1.0% to +1.4% triangles; `tsc` clean on both configs, one
+  owner-test mark, `--only=boot,render` 42/42 on a frozen copy of the merged build (the shade first failed "no road
+  structure inside the travel lanes" at 37 spots and was fixed in the code, not the check). Not proven by it: Ultra
+  after its changes, and the `phone` and `perf` groups. Looks worse or arguable, by its own account: lamp heads read
+  as small moons on Retro Low at night, Retro night clouds are dark flat-bottomed blocks, realistic sunset mountains
+  went pale lilac. The before/after sheet was sent to the owner. Not merged into `claude/pursuit-one`.
+- **Freeway pass 2** started on Opus on the same branch: those three, then signs and sign bridges, unlit scenery at
+  night and the Retro headlight pool; Ultra measured before and after; `boot,render,perf` and `phone` compared with
+  the pass-1 build.
+- **Also running on Opus:** the car names (`claude/car-names`: Rossini GT, Folata, Tempesta, Vela E, OC Hypercar,
+  Rovente; the owner changed Raffica and Rombo to Folata and Tempesta, "too many cars with R's"), and Vega & Vinnie's
+  with the people (`claude/gfx-bar-people`). The owner set this chat to Opus at ~2:50 PM PT.
+- **The modes group** on the build with the pace rule: 6 failures, the first from the pace rule (the Fastest Minute
+  meter check held 69 mph past 60 s, where the pace is 70, and was busted); the other five followed from the end card
+  it left up. The check now keeps patrol cars away, as the check after it already did; the group is being rerun.
+  On the same build `boot`, `pursuit` and `scarlatta` passed in full (57 of 63 across the four groups).
+
