@@ -1,0 +1,10 @@
+# Second premium car (owner request, Nov 11 ~3 PM PT)
+Owner: "Use this as another item to buy that has another unique goated skill like the oc hypercar" + reference-sheet.png (1672x941: hero 3/4, front, rear, side, top, and close-ups of the headlight, wing, wheel/caliper, side intake).
+Proposed (told to the owner; changeable): name "Rossini Scarlatta" (our own Rossini brand and R badge; NOT the sheet's emblem), deep crimson with black canopy and bronze/gold accents, blade LED lights, swan-neck twin-post wing, red calipers.
+Skill "Red Shift": near-misses with traffic charge a meter; release to phase through traffic for ~4 s (the car turns translucent crimson and leaves afterimage light trails), then a short cooldown. Free Drive only, like the OC Hypercar's exception (rule 3a in PROJECT_OC_MONETIZATION.md); never in Speed Survival scoring.
+Store: SUPERSEDED (owner, Nov 11 ~6:20 PM PT): the Scarlatta now comes with the Chad/Chadaline pack (scratchpad/owner/pack/plan.md); price set by the pack.
+Plan: lanes like the OC Hypercar (body M1 from this sheet, lights/wheels, the skill + VFX + HUD, garage/store, judged). Queue: after v16 and the six characters (v17). Big: multi-day.
+
+APPROVED by the owner (Nov 11 ~3:05 PM PT): "That's good enough" -> name Rossini Scarlatta, skill Red Shift (Free Drive only), $4.99, start after the six characters (Nov 12).
+
+WHEEL / INTERIOR REFERENCES (owner, Nov 12 ~00:50 UTC = 4:50 PM PT, "this is more like for Rossini Scarlatta (crimson and bronze)"): wheel/wheel-ref-1..3.webp. Common language to build: crimson leather or Alcantara grips with dark stitching, carbon top and bottom sections, a red LED line at 12 o'clock (and a lit line on the lower spoke), sculpted bronze (polished copper-gold) spokes, bronze shift paddles, a faceted hexagonal centre in black leather or carbon with the emblem inset, glossy black touch panels with thin white/red icons on the upper spokes, small red-anodised rollers/knobs (ref 3), a red-lit cluster behind (tach arc, gear). The emblems drawn in these pictures are NOT used: the Scarlatta's own emblem comes from the phoenix prompt.
