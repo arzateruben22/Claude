@@ -51,10 +51,18 @@
 - Earlier decisions it builds on (2026-11-17, `briefs/brief-founderui.md`): the store lists three items; the Colour
   Studio's colours are replaced by this Founders Collection.
 
+## Answers (2026-12-01 ~12:25 AM PT)
+- The store: "founders package should be for brake calipers and car colors so there should be 3 menu items to buy
+  which is that, the OC hypercar and then the chad package which has the Scarletta car too". So the three items
+  stand: the Founders package (the car colours and their brake calipers), the OC Hypercar Founder Edition, the Chad
+  package (with the Rossini Scarlatta).
+- "glacier is fine": the Founders finish keeps the name Glacier beside the hypercar's Glacier Silver.
+- The red sheet (`images/car2/reference-sheet.jpg`) is the Scarlatta's look, not the Crimson PDF: "that is correct".
+
 ## Open (the owner decides)
 - The Founders package price: the store shows $10 (your mockup's price) in test mode; confirm or change it before
   live mode.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
-- The Scarlatta: this sheet or the Crimson PDF as its look (session assumed this sheet, 2026-11-30); a real 3D model
-  (GLB, as for the OC Hypercar) for the sculpted body, or keep the code-built one.
+- The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
+  improving the code-built one.
