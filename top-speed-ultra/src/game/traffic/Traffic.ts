@@ -261,7 +261,8 @@ export class Traffic {
         const aMax = A * (c.cop ? 2.6 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
         // at the last moment, while it pulls aside or goes round)
-        const s0 = c.cop ? 1.5 : c.bold ? 2 : 3, th = c.cop ? 0.35 : c.bold ? 0.85 : 1.25;
+        // (a patrol car tails you close, about a car and a half back at 30 m/s, so the chase camera shows it on your bumper)
+        const s0 = c.cop ? 1.5 : c.bold ? 2 : 3, th = c.cop ? 0.18 : c.bold ? 0.85 : 1.25;
         const sStar = s0 + c.v * th + (c.v * (c.v - vl)) / (2 * Math.sqrt(aMax * (c.cop ? B * 3 : B)));
         let acc = aMax * (1 - Math.pow(c.v / Math.max(1, v0), 4)) - (gap < 1e8 ? aMax * Math.pow(Math.max(sStar, 0) / Math.max(gap, 0.5), 2) : 0);
         acc = clamp(acc, -IDM.maxBrake, aMax);

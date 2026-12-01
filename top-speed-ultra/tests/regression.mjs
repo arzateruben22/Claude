@@ -1374,6 +1374,27 @@ await group('pursuit', async (use) => {
     expect(r.heat === 3 || r.over, `the heat didn't rise at 40 s: ${JSON.stringify(r)}`);
     return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; closest ${Math.round(r.b.near)} m at ${r.b.at} s (${r.b.cops} units, lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} at 40 s`;
   });
+  await check('Pursuit: a unit on your tail opens the rear view (a strip under the top bar); with none behind it stays shut', async () => {
+    // (the owner, 2026-12-01: "I want the cop cars to be displayed chasing me")
+    const r = await game(page, async () => {
+      const g = window.__game;
+      if (g.over) await g.start('survival', g.settings.start, 'medium');
+      g.setPaused(true);
+      const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.3, 1, 30);
+      g.traffic.clear(); Object.assign(g.pur, { t: 0, heat: 2, bust: 0, spawnT: 99 });
+      const ok = g.traffic.spawnCop(g.view(), 35);
+      g.fastForward(0.3, {}, 30);
+      const wait = () => new Promise((res) => setTimeout(res, 1500));
+      g.setPaused(false); const n0 = g.rearDraws; await wait(); g.setPaused(true);
+      const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0 };
+      g.traffic.clear(); g.fastForward(0.3, {}, 30);
+      g.setPaused(false); const n1 = g.rearDraws; await wait(); g.setPaused(true);
+      return { ok, on, off: { tail: g.pur.tail, draws: g.rearDraws - n1 } };
+    });
+    expect(r.ok && r.on.tail >= 0 && r.on.draws > 0, `the rear view didn't open with a unit behind: ${JSON.stringify(r)}`);
+    expect(r.off.tail < 0 && r.off.draws === 0, `the rear view drew with no unit behind: ${JSON.stringify(r)}`);
+    return `unit ${r.on.tail} m back: ${r.on.draws} frames drawn; none behind: ${r.off.draws}`;
+  });
   await check('Pursuit: stopping with a unit on you gets you busted in 3 s (the end card says so)', async () => {
     const r = await game(page, async () => {
       const g = window.__game;

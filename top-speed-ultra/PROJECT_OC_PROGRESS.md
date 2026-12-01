@@ -10295,3 +10295,23 @@ paused opening drive; fixed with ensureMenu), not the game; my earlier "passes o
 earlier check that went back to the menu. On ac9b349's build: `--only=progression,render,phone` 75/76 (the known
 sleeve check); the owner's iPhone test of the same code (test link, version 3) worked. Still in flight:
 claude/retro-speed (Retro Low cabin flicker for the four other cars; the lag near 200 mph).
+
+## 2026-12-01: Pursuit, the cops shown chasing you (branch claude/pursuit-cops, from the live v37)
+
+The owner said: "I want the cop cars to be displayed chasing me". The units close from behind and trail you, so the
+chase camera (6.6–8.2 m back, looking ahead) never had them in frame, and the seat view had no mirror for them.
+- **First try, dropped:** pull the chase camera back when a unit is on your tail. On the phone screenshots the unit
+  was still behind the camera at about 28 m.
+- **Built: a rear view in Pursuit.** `Game.renderRearView`, drawn like the sky camera: a scissored render straight
+  over the finished frame, with no extra render target.
+  - It's a strip under the speed and heat boxes: 300 × 126 on a portrait phone, 340 wide on a wide screen.
+  - The camera sits just behind your tail looking back up the road (a 30° lens).
+  - It shows only in Pursuit and only while a unit is within 150 m behind you on your road (`pur.tail`), never on
+    the menu or after the run, so it costs nothing the rest of the time.
+  - It works in every camera view, the seat included.
+- **Cops:** patrol cars tail closer (IDM time gap 0.35 → 0.18 s), so they fill the strip.
+- **Proof:**
+  - phone screenshots (390 × 844): the strip shows the black-and-white units behind you in the chase and seat views;
+  - `npm test -- --only=pursuit,boot,phone` 58/59 (the known sleeve check);
+  - the rebuilt `--only=pursuit` 5/5, with a new check: a unit 35 m back opens the view, and with none behind it
+    draws 0 frames.

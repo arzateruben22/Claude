@@ -314,7 +314,10 @@ export class Game {
   // the starting heat; the heat rises every HEAT_STEP s of the run; each heat sends one more patrol car, faster and
   // quicker to ram; a real crash ends it (Speed Survival's rule, Easy forgiving two), and so does being Busted (under
   // BUST_MPH with a cop within BUST_M for BUST_S)
-  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1 };
+  // tail: metres back to the nearest patrol car behind you on your road within 150 m (-1: none), which opens the rear view
+  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1 };
+  private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
+  rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
   private get density(): Density { return this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
   private streak = 0; private bestStreak = 0; private nearMisses = 0; private collisions = 0; private wrongWay = false;
   private scrape = 0;
@@ -713,7 +716,7 @@ export class Game {
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     this.traffic.fill(this.view());
-    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1 };
+    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1 };
     this.copTune();
     this.progress.runStart();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
@@ -934,6 +937,7 @@ export class Game {
     r.shown = (r.shown ?? 0) + 1;
   }
   private tmpSize = new THREE.Vector2();
+  private tmpColor = new THREE.Color();
   private stageScratch: HTMLCanvasElement | null = null;
   // a stage's frame into a canvas: rendered into a corner of the game's own drawing buffer (just before the frame's own
   // render covers it) and copied out
@@ -2171,7 +2175,40 @@ export class Game {
     this.perfCalls = info.render.calls; this.perfTris = info.render.triangles;
     info.autoReset = auto;
     this.env.renderFlare();
+    this.renderRearView();
     this.renderSkyDirect();                             // the sky camera's fallback, over the finished frame
+  }
+
+  // Pursuit's rear view (the owner, 2026-12-01: "I want the cop cars to be displayed chasing me"): while a patrol car is on
+  // your tail, a strip under the top bar shows the road behind you, the units and their light bars in it. Drawn straight
+  // over the finished frame like the sky camera (a scissored render; no extra render target), only then, so it costs
+  // nothing the rest of the time. In CSS pixels from the buffer's bottom left (three's setScissor scales by the pixel ratio).
+  private renderRearView() {
+    if (!this.pur.on || this.attract || this.over || this.pur.tail < 0) return;
+    const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
+    // (under the speed and heat boxes, clear of both)
+    const w = Math.round(Math.min(portrait ? 300 : 340, size.x * 0.78)), h = Math.round(w * 0.42), top = portrait ? 208 : 96;
+    const x = Math.round((size.x - w) / 2), y = Math.round(size.y - top - h);
+    const p = this.car.root.position, fx = Math.sin(this.phys.psi), fz = Math.cos(this.phys.psi);
+    const cam = this.rearCam;
+    cam.position.set(p.x - fx * 2.7, p.y + 1.25, p.z - fz * 2.7);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(p.x - fx * 40, p.y + 0.2, p.z - fz * 40);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+    const shadows = r.shadowMap.autoUpdate, chev = this.chevrons.mesh.visible;
+    r.shadowMap.autoUpdate = false; this.chevrons.mesh.visible = false;
+    r.setRenderTarget(null);
+    r.setScissorTest(true);
+    // a dark frame, then the view inside it
+    r.setScissor(x - 3, y - 3, w + 6, h + 6); r.setViewport(x - 3, y - 3, w + 6, h + 6);
+    const cc = r.getClearColor(this.tmpColor), ca = r.getClearAlpha();
+    r.setClearColor(0x0b0e14, 1); r.clear(true, true, false); r.setClearColor(cc, ca);
+    r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
+    if (this.style) this.style.renderRect(this.scene, cam); else r.render(this.scene, cam);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, size.x, size.y);
+    r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev;
+    this.rearDraws++;
   }
 
   // Ultra Realism: the edges close in and the world goes quiet as the speed builds, and the car buzzes at speed
@@ -2360,6 +2397,10 @@ export class Game {
     let near = 1e9;
     for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;
+    // the nearest unit on your tail (behind you on your road, within 150 m): it opens the rear view (renderRearView)
+    let tail = 1e9;
+    for (const c of cops) if (c.path === view.path && c.s < view.s && Math.abs(c.y - (view.y - view.altitude)) < 3) tail = Math.min(tail, view.s - c.s);
+    P.tail = tail <= 150 ? tail : -1;
     if (near < BUST_M && Math.abs(p.vx) < BUST_MPH / MPH) P.bust += dt; else P.bust = Math.max(0, P.bust - dt * 2);
     if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
     this.score += dt * 8 * P.heat;
