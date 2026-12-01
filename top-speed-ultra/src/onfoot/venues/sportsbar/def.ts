@@ -10,7 +10,7 @@ import { makeFrame, frameFromRing, Frame } from '../../engine/frame';
 import { pointInPoly } from '../../engine/geom';
 import sliceJson from '../../../data/anaheim/sportsbar-slice.json';
 import { BAR_NAME, PALETTE } from './brand';
-import { UNIT, ZONES, PZONES, slots, SCREENS, TREES, LANE_PATH, ROUTES_END, POOL_TABLES } from './layout';
+import { UNIT, ZONES, PZONES, slots, SCREENS, TREES, LANE_PATH, ROUTES_END, POOL_TABLES, HOST_STAND } from './layout';
 
 export interface SliceJson {
   what: string; attribution: string;
@@ -175,7 +175,7 @@ export async function loadSite(): Promise<BarSite> {
       { type: 'shuffleboard', id: 'shuffleboard', at: [6.55, 1.45], rot: 0 },
       { type: 'jukebox', id: 'jukebox', at: [32.0, 0.95], rot: 0 },
       { type: 'water-station', id: 'water', at: [29.3, 11.4], rot: 0 },
-      { type: 'host-stand', id: 'host', at: [6.8, 8.2], rot: 0 },
+      { type: 'host-stand', id: 'host', at: [(HOST_STAND.u0 + HOST_STAND.u1) / 2, (HOST_STAND.v0 + HOST_STAND.v1) / 2], rot: 0 },
     ],
     screens: SCREENS,
     lights: [],

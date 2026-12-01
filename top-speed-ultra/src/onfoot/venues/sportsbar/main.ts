@@ -318,12 +318,17 @@ async function main() {
   // 2026-11-30). The front and its wordmark face east, edge-on from here, so aiming at them showed the blank wall.
   // Aimed from where you stand: the first clock fills the lot, and the parked cars can move you a step from the
   // door (the rescue in applyClock), so it is aimed again after that.
+  /** the look you arrived with (up at the board) eases back to level once you walk, and a touch down indoors on an
+   *  upright phone, where the ceiling filled the top two fifths of the screen (the tour, 2026-12-01); moving the look
+   *  yourself, a pose or a test's look ends it */
+  let levelLook = false;
   const aimStart = () => {
     const boardY = LOT_SIGN.y0 + (LOT_SIGN.u1 - LOT_SIGN.u0) / LOT_SIGN_ASPECT / 2;
     const ne = L((LOT_SIGN.u0 + LOT_SIGN.u1) / 2, LOT_SIGN.v), neD = Math.max(4, Math.hypot(ne[0] - player.x, ne[1] - player.z));
     player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : Math.atan2(ne[0] - player.x, ne[1] - player.z);
     player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : Math.min(0.3, Math.atan2(boardY - player.eye, neD));
     player.heading = player.yaw;
+    levelLook = !q.has('pitch');
   };
   aimStart();
   let view: BarView = (['first', 'third', 'overhead'].includes(q.get('view') ?? '') ? q.get('view') : 'first') as BarView;
@@ -710,13 +715,26 @@ async function main() {
    *  heading over about half a second), so the walk out of the door and across the lot is seen from behind you; a drag
    *  to look (or the stick) takes the camera back */
   let lookTouched = 0;
+  // The look follows a walk you didn't steer: the Car button's walk in third person (as before), and (2026-12-01) any
+  // walk you tapped, in first or third person. Until then a tapped walk kept the look where it was: from your car to
+  // the door you walked sideways staring at the wall you got out facing, and arrived inside facing the side windows.
+  // Moving the look yourself holds it for 1.5 s (lookTouched), as it did.
   const followWalk = (dt: number) => {
-    if (!onCarWalk() || view !== 'third' || player.seat || lookTouched > 0) return;
+    if (player.seat || lookTouched > 0 || view === 'overhead') return;
+    const car = onCarWalk() && view === 'third';
+    if (!car && !player.path) return;
     let d = player.heading - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
     player.yaw += d * (1 - Math.exp(-dt * 2.2));
-    player.pitch += (-0.12 - player.pitch) * (1 - Math.exp(-dt * 2));
+    if (car) player.pitch += (-0.12 - player.pitch) * (1 - Math.exp(-dt * 2));
   };
-  const simStep = (stick: { x: number; y: number; run: boolean }) => { player.step(stick); followWalk(STEP); };
+  const simStep = (stick: { x: number; y: number; run: boolean }) => {
+    player.step(stick); followWalk(STEP);
+    // the arrival's look eases level while you walk (a path counts): -2 degrees outside, -8 inside on an upright phone
+    if (levelLook && view !== 'overhead' && !player.seat && (Math.hypot(stick.x, stick.y) > 0.2 || !!player.path)) {
+      const want = vis.state === 'inside' || player.indoors ? (innerHeight > innerWidth ? -0.14 : -0.06) : -0.035;
+      player.pitch += (want - player.pitch) * Math.min(1, STEP * 1.4);
+    }
+  };
   /** your avatar's level of detail and caster, only when the view, the preset or the build changes */
   const applyAvatar = (hideThird: boolean) => {
     const p = person; if (!p) return;
@@ -818,6 +836,7 @@ async function main() {
     }
     if (!hud.paused && !preparingUltra) {
       player.look(look.dyaw, look.dpitch);
+      if (Math.abs(look.dpitch) > 0.002) levelLook = false;
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
       const ts = performance.now();
       acc += dt; let n = 0;
@@ -986,7 +1005,7 @@ async function main() {
   const lookAtPoint = (tx: number, ty: number, tz: number) => {
     const e = player.eyePos(new THREE.Vector3());
     player.yaw = Math.atan2(tx - player.x, tz - player.z); player.heading = player.yaw;
-    player.pitch = Math.atan2(ty - e.y, Math.hypot(tx - player.x, tz - player.z));
+    player.pitch = Math.atan2(ty - e.y, Math.hypot(tx - player.x, tz - player.z)); levelLook = false;
   };
   const POSES: Record<string, () => void> = {
     door: () => { setView('first'); const p = L(5.0, 8.2); player.place(p[0], p[1]); const t = L(35.8, 4.75); lookAtPoint(t[0], 2.2, t[1]); },
@@ -1082,7 +1101,7 @@ async function main() {
     act() { const did = doAction(1); return { did, now: [...available()] }; },
     actions() { return [...available()]; },
     view(v?: BarView) { return setView(v); },
-    look(yawDeg: number, pitchDeg: number) { player.yaw = (yawDeg * Math.PI) / 180; player.pitch = (pitchDeg * Math.PI) / 180; if (!player.seat) player.heading = player.yaw; return true; },
+    look(yawDeg: number, pitchDeg: number) { levelLook = false; player.yaw = (yawDeg * Math.PI) / 180; player.pitch = (pitchDeg * Math.PI) / 180; if (!player.seat) player.heading = player.yaw; return true; },
     walk(sx: number, sy: number, seconds: number, run = false) { return simulate(Math.round(seconds / STEP), { x: sx, y: sy, run }); },
     sim(seconds: number, untilStop = false) { return simulate(Math.round(seconds / STEP), { x: 0, y: 0, run: false }, untilStop); },
     pos() { const gu = player.lastGaveUp, [u, v] = F.toFrame(player.x, player.z); return { ...G(player.x, player.z), lx: +player.x.toFixed(3), lz: +player.z.toFixed(3), u: +u.toFixed(3), v: +v.toFixed(3), y: +player.y.toFixed(3), heading: +player.heading.toFixed(3), yaw: +player.yaw.toFixed(3), sitting: player.seat ? player.seat.id : null, view, moving: !!player.path, speed: +player.speed.toFixed(3), indoors: player.indoors, gaveUp: gu ? { by: gu.by, ...G(gu.x, gu.z), left: +gu.left.toFixed(2) } : null }; },

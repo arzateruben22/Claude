@@ -10903,3 +10903,44 @@ finding was that this branch still wore the old violet-and-lime outside; the out
   build: `--only=boot,phone,progression --check='Store tile|garage'` 11/11; with the store groups, 39 of 39.
 - **Not yet run on the merged build:** the venue groups, the bar's own checks and its `vv` group. Next entry.
 
+## 2026-12-01 ~1:10 AM PT: Vega & Vinnie's: walking in (the tour's items 2 and 3); the Scarlatta's second pass merged (branch claude/pursuit-one, not published)
+
+**The bar.** From the tour's list, on the merged photo-look build:
+- **The view follows a walk you tapped** (`followWalk` in main.ts; until now only the Car button's walk in third
+  person did). Tapping the door from your car used to walk you 40 m sideways still staring at the wall you got out
+  facing, and you arrived inside looking at the side windows. Now the look turns with the path: along the front walk
+  past the planters and the patio cafe, in through the door, and you arrive looking down the room. Moving the look
+  yourself holds it for 1.5 s, as before.
+- **The arrival's upward look eases level** once you walk (-2 degrees outside, -8 inside on an upright phone), until you
+  move the look yourself (`levelLook`).
+- **The host stand is off the door's line** (`HOST_STAND`, `HOST_AT` in layout.ts; the same numbers in
+  `tools/anaheim/sportsbar_zones.py`, which passes: 105 stand points reached): it stood dead ahead of the door with
+  the host beside it. Now 1.8 m to the side, the host behind it facing the door; a black podium with an oak top, a
+  cream rule and a small brass lamp in place of the block of oak.
+- **Warm string lights under the ceiling**, three runs down the room (venue.ts), so the top of an upright phone is
+  no longer an empty dark slab. Unlit glass in the neon batch; the room's baked light is unchanged.
+- **Seen on a phone (390x844, Retro Low):** the real walk (a tap 4 m inside the door, the bar's own path, 40.5 m) by
+  day and on a packed night: on the way you look along the front; you arrive at frame (7.7, 8.2) facing into the
+  room (yaw -1.878, was -0.514, the side windows); 0 page errors. `tsc` clean on both configs; one owner-test mark.
+- **Checks on the merged build before these three changes:** `--only=venues,venues-trips,economy-venue,cast-venues`
+  had 20 passed and none failed when this was written (cast-venues finishing); the bar's own checks and its `vv`
+  group were still to run. Results, and a rerun on this build, in the next entry.
+
+**The Rossini Scarlatta, second pass** (merged from `claude/scarlatta-sheet`, 0c3d01f and ff29556; notes and renders
+in `control/scarlatta/m3-sheet-p2/`). The owner: "Keep rendering the wheel to make it look exactly like the reference
+image and change the front to make it look slightly more diff than the OC hyper car".
+- **The wheel has its own geometry** (`src/preview/scarlatta-wheel.ts`), matched to the owner's picture over seven
+  rounds: a thick squared crimson rim with stitched grips, a carbon top bar with the red line, polished bronze
+  castings that frame the two touch pads, a shield hub with the blade emblem, the lower carbon V with its red line,
+  a red cluster with no hypercar readouts. Not there yet: the paddles are plain blades; in the game's cabin by day
+  the bronze reads pale and flat (only the studio light shows it polished); the driver's hands are not fitted to
+  the new rim, which the car needs before it can be driven.
+- **The outside:** a low wedge nose with angular intakes and recessed gold-lit fins (our own shapes; it reads apart
+  from the OC Hypercar from the front), the ring-shaped reflection on the bonnet gone, dark chrome blade wheels with
+  red calipers, a scooped side intake, a recessed tail under the light arch. No tall wing. Not there yet: the flanks
+  are still the code-built family's (from the side it is close to the hypercar), and the sheet's sculpted surfaces
+  are beyond what the code-built body makes.
+- **Proof it left the other cars alone:** all 20 other-car builds (bodies and cockpits, both qualities) hash
+  identical before and after. `tsc` and the build pass with it merged. The car is still a showroom shape: not in the
+  garage or the store.
+

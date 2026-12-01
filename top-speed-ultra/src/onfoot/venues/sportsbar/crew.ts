@@ -13,7 +13,7 @@ import type { WalkGrid } from '../../engine/walkgrid';
 import type { P2 } from '../../engine/venue-def';
 import { ClipLayer } from '../../engine/sim/clips';
 import { pathAt, pathLength } from './staff';
-import { LANE_PATH, HANDOFF, FN } from './layout';
+import { LANE_PATH, HANDOFF, FN, HOST_AT } from './layout';
 
 /** our uniform: a night-violet polo with a lime trim, dark trousers, black sneakers, worn by one of the six (the cast,
  *  src/onfoot/cast.ts, 2026-11-11): one of the three men or (f) the three women, by seed */
@@ -223,7 +223,7 @@ export class Host implements StaffBody {
   constructor(F: Frame, private clips: ClipLayer, quality: 'phone' | 'high', seed = 4421, lod: 1 | 2 = 2) {
     this.p = buildPerson({ ...staffOptions(seed, true), quality, lod });
     this.p.group.name = 'staff-host'; this.p.group.userData.group = 'staff';
-    [this.x, this.z] = F.fromFrame(6.8, 7.6); this.baseYaw = this.heading = F.yawFromFrame(FN[0], FN[1]);
+    [this.x, this.z] = F.fromFrame(HOST_AT[0], HOST_AT[1]); this.baseYaw = this.heading = F.yawFromFrame(FN[0], FN[1]);
   }
   /** someone coming in within 3 m: turn to them */
   greet(x: number, z: number) { this.heading = Math.atan2(x - this.x, z - this.z); this.greeted++; }

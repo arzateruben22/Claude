@@ -32,11 +32,17 @@ export const LOT_SIGN = { u0: 13.0, u1: 23.0, y0: 2.25, v: 16.5 };
 export const AISLE416_TAIL: P2[] = [[-6613.4, -9324.8], [-6611.6, -9327.3], [-6610.7, -9330.5], [-6609.2, -9357.2], [-6613.2, -9374.9]];
 export const ROUTES_END: P2 = [-6613.2, -9374.9];
 
+/** the host stand and the host behind it (ours). 2026-12-01: off the door's line (it stood at v 7.95 to 8.45, dead
+ *  ahead of the door at v 8.2, with the host beside it: the first thing a phone saw on walking in was the host's chest
+ *  and a block of wood). Now 1.8 m to the side, the host behind the stand facing the door, the way in clear. */
+export const HOST_STAND = { u0: 6.5, u1: 7.1, v0: 6.15, v1: 6.65 };
+export const HOST_AT: P2 = [7.5, 6.4];
+
 export const ZONES: Zone[] = ([
   ['darts', 7.6, 12.6, 11.5, 15.8], ['pool', 8.9, 17.4, 4.3, 9.5], ['shuffleboard', 3.2, 9.9, 1.15, 1.75],
   ['bar', 14.0, 27.6, 13.3, 15.8], ['restrooms', 27.6, 31.0, 11.6, 15.8], ['kitchen', 31.0, 35.8, 9.0, 15.8],
   ['tv wall', 35.6, 35.8, 0.8, 9.0], ['standing floor', 31.5, 35.5, 0.8, 8.6], ['booths', 20.5, 31.3, 0.75, 2.35],
-  ['high-tops', 19.5, 31.0, 3.0, 10.0], ['water station', 29.0, 29.6, 11.2, 11.6], ['host stand', 6.5, 7.1, 7.95, 8.45],
+  ['high-tops', 19.5, 31.0, 3.0, 10.0], ['water station', 29.0, 29.6, 11.2, 11.6], ['host stand', HOST_STAND.u0, HOST_STAND.u1, HOST_STAND.v0, HOST_STAND.v1],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'inside' as const, u0, u1, v0, v1 }));
 
 /** the patio (the owner, 2026-11-16: "Bar inside size should be about 3-4x as much as the patio"): the fence's inner
@@ -107,7 +113,7 @@ export function slots(): SlotDef[] {
   out.push(P('shuffleboard thrower', 'shuffleboard', [2.7, 1.45], [1, 0]), P('shuffleboard side 1', 'shuffleboard', [5.0, 2.1], [0, -1]), P('shuffleboard side 2', 'shuffleboard', [7.0, 2.1], [0, -1]));
   out.push(P('water', 'water station', [29.3, 10.85], [0, 1]));
   out.push(P('pass server 1', 'kitchen', [30.6, 10.35], [1, 0], 'staff'), P('pass server 2', 'kitchen', [30.6, 11.0], [1, 0], 'staff'));
-  out.push(P('host', 'host stand', [6.8, 7.6], FN, 'staff'));
+  out.push(P('host', 'host stand', HOST_AT, FN, 'staff'));
   // the standing floor: 20 spots about 0.9 m apart, facing the big screen
   for (const u of [32.2, 33.1, 34.0, 34.9]) for (const v of [2.75, 3.65, 4.55, 5.45, 6.35]) out.push(P(`standing ${u} ${v}`, 'standing floor', [u, v], [1, 0]));
   // 8 pool watchers round the two tables, 6 darts watchers behind the oche
@@ -134,7 +140,7 @@ export function furniture(): FCol[] {
   bx('bar', 'gate', 26.8, 27.6, 13.25, 13.35);
   bx('restrooms', 'wall', 27.6, 31.0, 11.6, 15.8, true); bx('kitchen', 'wall', 31.0, 35.8, 9.0, 15.8, true);
   bx('water station', 'stand', 29.0, 29.6, 11.2, 11.6); bx('darts', 'board', 7.6, 12.6, 15.75, 16.3, true);
-  bx('shuffleboard', 'table', 3.2, 9.9, 1.15, 1.75); bx('booths', 'bench', 20.5, 31.3, 0.75, 2.35); bx('host stand', 'stand', 6.5, 7.1, 7.95, 8.45);
+  bx('shuffleboard', 'table', 3.2, 9.9, 1.15, 1.75); bx('booths', 'bench', 20.5, 31.3, 0.75, 2.35); bx('host stand', 'stand', HOST_STAND.u0, HOST_STAND.u1, HOST_STAND.v0, HOST_STAND.v1);
   bx('tv wall', 'wall', 35.6, 35.8, 0.8, 9.0, true); bx('standing floor', 'jukebox', 31.65, 32.35, 0.7, 1.2);
   for (const [u, v] of POOL_TABLES) bx('pool', 'table', u - 0.625, u + 0.625, v - 1.12, v + 1.12);
   for (let k = 0; k < 9; k++) ci('bar', 'stool', 14.6 + 1.05 * k, 12.85, 0.2);

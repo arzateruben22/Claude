@@ -66,7 +66,7 @@ ZONES = {                             # name: (u0, u1, v0, v1)
     'darts': (7.6, 12.6, 11.5, 15.8), 'pool': (8.9, 17.4, 4.3, 9.5), 'shuffleboard': (3.2, 9.9, 1.15, 1.75),
     'bar': (14.0, 27.6, 13.3, 15.8), 'restrooms': (27.6, 31.0, 11.6, 15.8), 'kitchen': (31.0, 35.8, 9.0, 15.8),
     'tv wall': (35.6, 35.8, 0.8, 9.0), 'standing floor': (31.5, 35.5, 0.8, 8.6), 'booths': (20.5, 31.3, 0.75, 2.35),
-    'high-tops': (19.5, 31.0, 3.0, 10.0), 'water station': (29.0, 29.6, 11.2, 11.6), 'host stand': (6.5, 7.1, 7.95, 8.45),
+    'high-tops': (19.5, 31.0, 3.0, 10.0), 'water station': (29.0, 29.6, 11.2, 11.6), 'host stand': (6.5, 7.1, 6.15, 6.65),
 }
 # (2026-11-23, the owner's night photos) the patio's cafe plan: seven round tables in two staggered rows, four bistro
 # chairs each on the diagonals 0.64 m out; the two flame heaters and the mushroom heater by the slat planter wall; the
@@ -100,7 +100,7 @@ SLOTS += [('shuffleboard thrower', 'shuffleboard', None, 2.7, 1.45, STAND, (2.7,
           ('shuffleboard side 2', 'shuffleboard', None, 7.0, 2.1, STAND, (7.0, 2.1)),
           ('water', 'water station', None, 29.3, 10.85, STAND, (29.3, 10.85)),
           ('pass server 1', 'kitchen', None, 30.6, 10.35, STAND, (30.6, 10.35)),
-          ('pass server 2', 'kitchen', None, 30.6, 11.0, STAND, (30.6, 11.0)), ('host', 'host stand', None, 6.8, 7.6, STAND, (6.8, 7.6))]
+          ('pass server 2', 'kitchen', None, 30.6, 11.0, STAND, (30.6, 11.0)), ('host', 'host stand', None, 7.5, 6.4, STAND, (7.5, 6.4))]
 PSLOTS = []
 for k, (u, v) in enumerate(TABLES):   # four chairs facing the table; you stand beside your chair, 1.25 m out along u
     for du, dv in CHAIRS:
@@ -137,7 +137,7 @@ def ci(u, v, r): return Point(u, v).buffer(r, quad_segs=16)
 COUNTER = [bx(14.0, 26.8, 13.3, 14.05), bx(14.0, 14.15, 14.05, 15.2), bx(14.0, 27.6, 15.2, 15.8)]   # top, end return, back bar
 GATE = bx(26.8, 27.6, 13.25, 13.35)                            # the staff flap's swing gate: blocks guests and the player
 SOLID = COUNTER + [GATE, bx(27.6, 31.0, 11.6, 15.8), bx(31.0, 35.8, 9.0, 15.8), bx(29.0, 29.6, 11.2, 11.6),
-         bx(7.6, 12.6, 15.75, 16.3), bx(3.2, 9.9, 1.15, 1.75), bx(20.5, 31.3, 0.75, 2.35), bx(6.5, 7.1, 7.95, 8.45),
+         bx(7.6, 12.6, 15.75, 16.3), bx(3.2, 9.9, 1.15, 1.75), bx(20.5, 31.3, 0.75, 2.35), bx(6.5, 7.1, 6.15, 6.65),
          bx(35.6, 35.8, 0.8, 9.0), bx(31.65, 32.35, 0.7, 1.2), bx(10.375, 11.625, 5.78, 8.02), bx(14.675, 15.925, 5.78, 8.02)]
 SOLID += [ci(14.6 + 1.05 * k, 12.85, 0.2) for k in range(9)]
 for cu, cv in [(21.0, 4.6), (24.6, 4.6), (28.2, 4.6), (21.0, 8.6), (24.6, 8.6), (28.2, 8.6)]:

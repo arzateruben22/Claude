@@ -18,7 +18,7 @@ import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT } from './tex';
 import { lod } from './lod';
 import { sprayFountain, oliveShrub } from './leaves';
 import {
-  UNIT, FRONT, LOT_SIGN, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
+  UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
 } from './layout';
 
@@ -373,6 +373,24 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       strip(u - 0.3, v - 0.3, u + 0.3, v + 0.3, gy - 0.004, 0x8a8890);
       for (let k = 0; k < 3; k++) { const d = 0.22 - k * 0.07; strip(u - d, v - d, u + d, v + d, gy - 0.008 - k * 0.004, k % 2 ? 0x76747c : 0x2e2c34); }
     }
+    // warm string lights under the ceiling (2026-12-01, the phone tour: on an upright phone the ceiling was the top two
+    // fifths of the screen, and nothing was in it): three runs down the room, hung every 5.75 m and sagging between, a
+    // small warm bulb every 0.7 m, as the patio's (the owner's patio photos). Unlit glass in the neon batch, so they go
+    // off with the bar; no baked light of their own (the room's light is as S4 left it). Clear of the pendants' cords
+    // (v 4.6, 6.9 and 8.6) and above every screen's top edge as seen from the floor.
+    {
+      const Y = CEIL - 0.3, SAG = 0.27, SPAN = 5.75, BULB = 0xffc56e, WIRE = 0x0d0d0f;
+      for (const v of [2.9, 7.75, 11.3]) for (let k0 = 0; k0 < 4; k0++) {
+        const u0 = 8.0 + k0 * SPAN;
+        const at = (t: number): [number, number, number] => [u0 + SPAN * t, v, Y - SAG * 4 * t * (1 - t)];
+        for (let k = 0; k < 6; k++) ftube(steel, at(k / 6), at((k + 1) / 6), 0.006, 3, WIRE);
+        for (const u of k0 === 3 ? [u0, u0 + SPAN] : [u0]) fcyl(steel, u, v, Y, 0.012, 0.012, CEIL - Y, 4, WIRE, false);   // the hangers
+        for (let k = 1; k < 8; k++) {
+          const [u, w, y] = at(k / 8);
+          fcyl(neon, u, w, y - 0.08, 0.006, 0.033, 0.042, 4, BULB, false); fcyl(neon, u, w, y - 0.038, 0.033, 0.011, 0.038, 4, BULB, false);
+        }
+      }
+    }
   }
   // the floor: polished concrete on the 0.15 m slab, the chalk centre circle in front of the big screen
   floor.cap(ring(room.inner), FL, 0xffffff);
@@ -535,7 +553,19 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   light(JUKEBOX[0], 1.6, 1.2, 3, 2, 4);
   fbox(steel, 29.0, 29.6, 11.2, 11.6, FL, FL + 0.95, 0x9aa0a6);                                 // the water station
   fbox(steel, 29.1, 29.5, 11.35, 11.6, FL + 0.95, FL + 1.45, 0xc8ccd0);
-  fbox(oak, 6.5, 7.1, 7.95, 8.45, FL, FL + 1.1, OAK);                                      // the host stand
+  // the host stand: a black podium with an oak top that overhangs it and a cream rule round its face, a small brass
+  // lamp on it (2026-12-01: it was one block of oak in the middle of the way in)
+  {
+    const H = HOST_STAND, cu = (H.u0 + H.u1) / 2, cv = (H.v0 + H.v1) / 2;
+    fbox(paint, H.u0 + 0.04, H.u1 - 0.04, H.v0 + 0.04, H.v1 - 0.04, FL, FL + 1.06, 0x1c1b1d);
+    fbox(oak, H.u0 - 0.03, H.u1 + 0.03, H.v0 - 0.03, H.v1 + 0.03, FL + 1.06, FL + 1.11, OAK);
+    fbox(paint, H.u0 + 0.02, H.u0 + 0.045, H.v0 + 0.08, H.v1 - 0.08, FL + 0.82, FL + 0.84, 0xf3e9d2);   // the cream rule on the face toward the door
+    fbox(paint, H.u0 + 0.02, H.u0 + 0.045, H.v0 + 0.08, H.v1 - 0.08, FL + 0.2, FL + 0.22, 0xf3e9d2);
+    fcyl(steel, cu + 0.12, cv - 0.1, FL + 1.11, 0.045, 0.03, 0.02, 10, 0x8a6a2e);
+    fcyl(steel, cu + 0.12, cv - 0.1, FL + 1.13, 0.008, 0.008, 0.2, 6, 0x8a6a2e, false);
+    fcyl(lamps, cu + 0.12, cv - 0.1, FL + 1.3, 0.035, 0.07, 0.09, 10, 0xffe2b0);
+    light(cu + 0.12, cv - 0.1, FL + 1.3, 3, 2, 3);
+  }
 
   // ---------------------------------------------------------------- the restrooms and the kitchen (doors only), the pass
   {
