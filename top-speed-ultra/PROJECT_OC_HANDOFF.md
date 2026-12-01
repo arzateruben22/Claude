@@ -930,26 +930,32 @@ card at 393x852 and 852x393; one tap cycles the views as on desktop. Proof: phon
 visible, inside the frame, overlaps nothing, and changes `__game.cam`; screenshots at both sizes. Targeted tests:
 `--only=phone`. Queued behind the hypercar cockpit round (lean rule 6).
 
-### In flight (2026-11-30 ~10:55 PM PT, one chat, branch `claude/pursuit-one`): Vega & Vinnie's and the Rossini Scarlatta
+### In flight (updated 2026-12-01 ~1:05 AM PT; one chat, branch `claude/pursuit-one`; NOTHING PUBLISHED, the live link is on v40)
 
-- **Vega & Vinnie's** (the owner's list, in order): 1. getting out of the car faces a blank dark wall, make arrival
-  face the sign; 2. the phone's top of screen has four rows of labels, declutter; 3. rerun the venue test groups for
-  the rename; 4. a phone tour, show the owner what else looks wrong before fixing more. Ask before publishing (the
-  live link is on v40). Results in `PROJECT_OC_PROGRESS.md`. Note: `claude/pursuit-one` has the rename only; the
-  outside built from the 13 photos is still on `claude/wip-vv` (entry below), not merged.
-- **Rossini Scarlatta, the Chad car** (owner, 2026-11-30 ~10:50 PM PT: "be working on the Chad car as well"; then "Maybe
-  not give a spoiler ... or make the spoiler look different"). Refs: `owner-refs/images/car2/` (the sheet,
-  `refs-2026-11-16/`, `wheel/`, `plan.md`), brief `owner-refs/briefs/brief-scarlatta.md`, quotes in
-  `owner-refs/DECISIONS.md`. Earlier work: branch `claude/scarlatta` (M1 to the sheet on the hypercar body; M2a the
-  Crimson look; a Corsa-based repair judged boxy, not accepted; notes and renders in `control/scarlatta/` there).
-  The car exists only as a showroom shape (`src/preview/car-shape.ts`), not in the garage or the store yet.
-  Now: back to the sheet's look, no tall wing, renders beside the sheet. Open: sheet vs Crimson; a real 3D model.
+Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
+PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
-- **The Founders Collection's colours** (owner, 2026-11-30 ~11:00 PM PT: "incorporate this color pack to the best you
-  can with our current color package"). Refs: `owner-refs/images/founder-pack-2026-11-30/founder-pack-clearer.jpg`,
-  brief `owner-refs/briefs/brief-founderui.md`, quotes in `owner-refs/DECISIONS.md`. Today: the catalog's Founders
-  Package is "coming soon" because its five finishes and calipers aren't built (`src/store/cosmetics.json`
-  `founders-collection`, status build); paints live in `src/game/cars.ts` PAINTS. Queued behind the bar's arrival fix.
+- **Vega & Vinnie's.** Done: getting out faces a board with the name and an arrow to the entrance (the stall is round
+  the side; nothing overrode the view); the phone's top of screen is two rows; the venue groups pass; the outside from
+  the owner's 13 photos is MERGED (`claude/wip-vv`); the view follows a tapped walk and you arrive looking down the
+  room; the host stand is off the door's line; string lights under the ceiling; the props (dart scoreboards, bottles,
+  water station, restroom doors, the "V & V" neon). Left, from the phone tour's list: your own character's ragged hem
+  and hands and the guests' thin legs (the people builder: the cast GLB queue); the parked cars as flat boxes on
+  Retro Low; Low's chairs are boxes by design. **Flag:** the bar's S4 budget check (`tests/sportsbar-s4.mjs
+  --only=budgets`) fails inside at Low and HD, and failed before this work too: the people cost more than its rows
+  assume since the cast work (Low inside 214.6k triangles against 203.9k before; 233.9k now, the venue's own share
+  38.1k of its 45k). Wants a decision: new rows, or lighter people inside.
+- **The Founders package** (the owner: the car colours and their brake calipers; three store items in all). Done: five
+  finishes with matching calipers on every car from the garage's Paint tab, the store card after the owner's mockup,
+  on sale in TEST MODE at $10, its checks (`--only=store-founders,store,economy-garage` 28/28). Open: the owner's yes
+  on $10 before live mode. Not done: an Ultra driving frame of each finish.
+- **The Rossini Scarlatta, the Chad package's car** (the red sheet is its look; no tall wing). Done: three passes in
+  `control/scarlatta/m3-sheet*/` (its own steering wheel to the owner's picture, a wedge nose, dark chrome wheels; the
+  third pass, its own cabin, hands on the rim and flanks, was running when this was written, on `claude/scarlatta-sheet`
+  in the session's worktree). It is still a showroom shape: NOT in `src/game/cars.ts`, the garage or the store, so
+  the Chad package stays "coming soon". Next: put it in the game as the pack's car (`owner-refs/briefs/
+  brief-scarlatta.md` steps 5 and 6). The sheet's sculpted body is beyond the code-built generator: a real 3D model
+  (the GLB route, as for the OC Hypercar) is the owner's open decision.
 
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)
 
@@ -963,6 +969,7 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
   the pylon, the lot with ADA stalls, hedges and wheel stops, the exit street, fence, pines and palms, the patio
   cafe at night, a seamless walk from the host stand to the car with a doorway camera, Low/HD detail split. Its
   last repair passed the vv walk (450 frames, no black frame), budgets on S4 9/9 at every tier, the venue groups.
+- **2026-12-01: merged into `claude/pursuit-one`** (see "In flight" above); the rest of this entry is history.
 - **Left:** the final review was cut off by the pause. Ultra S1 budgets were 4/9 (pool-1's shadow map over its row);
   then merge into the current live branch (`local/live-preview`, v27+), re-run `--only=venues` and the vv groups,
   and show the owner side-by-sides against the photos before publishing.

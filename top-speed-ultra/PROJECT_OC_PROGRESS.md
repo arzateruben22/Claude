@@ -10944,7 +10944,7 @@ image and change the front to make it look slightly more diff than the OC hyper 
   identical before and after. `tsc` and the build pass with it merged. The car is still a showroom shape: not in the
   garage or the store.
 
-## 2026-12-01 ~1:05 AM PT: Vega & Vinnie's: the merged build's checks, the unfinished props (the tour's item 5), three checks brought up to date (branch claude/pursuit-one, not published)
+## 2026-12-01 ~12:58 AM PT: Vega & Vinnie's: the merged build's checks, the unfinished props (the tour's item 5), three checks brought up to date (branch claude/pursuit-one, not published)
 
 **Checks on the merged photo-look build** (1a20617, before the walk-in and props changes; frozen copies):
 - `npm test -- --only=venues,venues-trips,economy-venue,cast-venues`: 23/23 (the merge brought one check: the old
@@ -10978,4 +10978,30 @@ image and change the front to make it look slightly more diff than the OC hyper 
   the crowd that S3a added later against a row written before there was one, so it fails whatever is built; the
   current budget check is `tests/sportsbar-s4.mjs --only=budgets`. Stopped, and the right one started.
 - **Running on this build:** the S4 budgets (Low and HD), the venue groups, the bar's own checks and its `vv` group.
+
+## 2026-12-01 ~1:05 AM PT: Vega & Vinnie's: the bar's budget check fails inside, and failed before this session (a flag, not fixed)
+
+`node tests/sportsbar-s4.mjs --only=budgets --presets=low,hd` (the pass's calls / triangles against the plan's rows),
+on the build from before this session (098d639) and on tonight's newest (17e463e):
+
+| Pose | Row | Before this session | Tonight |
+| --- | --- | --- | --- |
+| Low, door (inside) | 118 / 203.9k | 110 / 214.6k, over | 109 / 233.9k, over |
+| Low, tv-east (inside) | 118 / 203.9k | 115 / 214.1k, over | 114 / 220.7k, over |
+| Low, overhead | 118 / 197.9k | 113 / 206.4k, over | 114 / 222.7k, over |
+| Low, stall and patio (outside) | 139 / 244.3k | pass (203.3k, 168.8k) | pass |
+| HD, tv-east (inside) | 177 / 465.7k | 175 / 647.4k, over | 182 / 686.8k, over |
+| HD, stall (outside) | 176 / 449.5k | 158 / 548.2k, over | pass (329.8k) |
+
+- **It was over before tonight.** The rows were summed when the people cost less; since the cast work a packed night's
+  people are about 100k to 125k triangles at Low (measured by group: `people 27/106.5k` before, `30/123.5k` now, the
+  crowd differing a little run to run).
+- **What tonight added, by group at Low** (`breakdown()` on the standalone page, the door pose): the venue 20.9k to
+  38.1k, of which the outside from the owner's photos and its patio cafe is most and tonight's props, string lights and
+  board about 2.5k. The venue's own allocation is 40 calls / 45k and it is inside it (38 / 38.1k). Everything else
+  is unchanged within a few hundred.
+- **Low's whole-frame budget** (`def.ts` BUDGETS: 150 calls, 250k triangles) still holds at every pose measured.
+- **Not fixed here.** It needs a decision: new rows that fit the people as they are now, or lighter people inside on
+  Low (fewer at LOD 1, or the far-detail bodies sooner). No phone was measured; SwiftShader frame times say nothing
+  about a real one.
 
