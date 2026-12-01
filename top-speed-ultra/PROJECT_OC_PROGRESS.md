@@ -4,7 +4,7 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
-## 2026-12-01 (logged ~1:20 AM PT): the 3D-file Chad's side and back to the profile photo
+## 2026-12-01 (logged ~12:30 AM PT): the 3D-file Chad's side and back to the profile photo
 
 Same branch and script. The hair down the back of the neck to 30 mm above the chin (it stopped 45 mm higher); the
 sideburn taken from the profile photo as it is; the temple above the frame's corner in the hair's colour; the
