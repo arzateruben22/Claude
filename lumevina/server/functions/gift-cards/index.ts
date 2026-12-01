@@ -23,7 +23,7 @@
 //   A certificate sold in person (or by the shop's payment webhook, which
 //   calls issueGift in ../_shared/gifts.ts directly). → { code, ... }
 //
-// Secrets:  supabase secrets set STUDIO_KEY=<a long random phrase only Evelyn's dashboard knows>
+// Who may call: Evelyn, signed in (STUDIO_SIGNIN_EMAILS), or the old shared STUDIO_KEY until the sign-in is switched on (_shared/studio.ts)
 // Deploy:   supabase functions deploy gift-cards --no-verify-jwt
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     }
 
     case "redeem": {
-      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       if (!CODE.test(code)) return json({ reason: "not_found" }, 404);
       const bill = Math.round(Number(body.bill_cents));
       if (!(bill > 0)) return json({ reason: "nothing_due" }, 400);
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     }
 
     case "list": {
-      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       const [{ data: cards }, { data: uses }] = await Promise.all([
         db.from("gift_cards").select("*").order("purchased_at", { ascending: false }),
         db.from("gift_redemptions").select("*").order("created_at"),
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
     }
 
     case "issue": {
-      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       const amount = Math.round(Number(body.amount));
       if (!(amount >= 1 && amount <= 5000)) return json({ reason: "amount" }, 400);
       const card = await issueGift(db, {

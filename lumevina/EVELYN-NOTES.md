@@ -1022,7 +1022,7 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 
 ## Dec 1 2026: security pass (Ruben asked how safe the site is)
 - **Sign-off wording:** every place a client reads the cancellation rule now says the same thing: 24 hours, 50% of the service, the deposit counts toward it, Saturdays charged the same. The deposit step still said "a cancellation / rescheduling fee (see policies)" with a typo; it now says what the charge is. Each booking also saves which policy the client agreed to.
-- **Your dashboard has no sign-in screen yet.** What lets it in is the studio key you save under Settings → Lumevina Studio, kept in that browser. Make it a long random string from a password manager (32+ characters) and keep it only on your own phone and computer. A real sign-in (an email link plus a passkey or code, and a way to cut off a lost phone) is the next step; it is not built yet.
+- **Your dashboard's door:** it has a real sign-in now (next section) in place of the shared key.
 - **Wrong keys are now stopped:** after 10 wrong keys from one connection, that connection waits 15 minutes.
 - **Client names are shown safely:** a client who types code into their name or a form answer now sees it as plain text on your dashboard. (Before, it could run.) This was found by testing with poisoned names, not by chance.
 - **The calendar link** must be 24+ characters or it stays shut, and a client's name can no longer add lines to the feed.
@@ -1034,3 +1034,15 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - The same liability waiver was repeated in the pre-visit form; it is gone there too.
 - **Still there, on purpose:** the pre-visit form's health-screening tick ("no symptoms, not diagnosed in the last 30 days, no known contact"). That one is a health question, not a waiver, and Ruben didn't ask for it to go. Say the word and it can be removed or reworded as a general "if you're unwell, please reschedule" note.
 - Old forms that already hold the answers keep them; the dashboard just doesn't list those two ticks.
+
+## Dec 1 2026: Evelyn's sign-in (Ruben said yes)
+- **What it is:** the dashboard (and the checkout screen) now has a real sign-in instead of the shared key. She types her email, gets a 6-digit code by email, then types the 6-digit code from an authenticator app on her phone (the iPhone's Passwords app works). The first time only, she sets up the authenticator by scanning a square, or by pasting a setup key if she is setting it up on the same phone.
+- **Why two codes:** someone who gets into her email still can't open Studio without her phone. And a phone that is lost or stolen can be cut off: Settings → Lumevina Studio → **Sign out my other devices**.
+- **Her phone stays signed in**, so it isn't a chore every morning. It asks again on a new phone, after she signs out, or when she ends that session from another device.
+- **Only the studio's own emails get in.** A client who signs in on the website is a different thing and gets nothing from Studio. Ruben keeps the list in Supabase.
+- **Save the setup key** that shows during setup in a password manager. It is how she gets back in after losing her phone (the fix if it's lost is in GO-LIVE.md).
+- **Why not Face ID passkeys on their own:** they resist fake login pages better, but Supabase still calls its passkeys beta ("the API may change"), so this uses the steady authenticator-code route. Face ID still unlocks her phone, and the Passwords app can fill the code in for her. Passkeys can be added once they leave beta.
+- **A hole I checked for:** Supabase's documentation doesn't say whether someone who has only got past the email code (say, because they reached her inbox) can add an authenticator of their own and so pass the second step. I didn't rely on it. The server counts the account's verified authenticators and, if there is ever more than one, Studio shuts for everyone until Ruben removes the extra (her screen says "Studio is locked"). It can't be tested without the real Supabase, so it's on the go-live checklist.
+- **Not built:** a list of her signed-in devices (there is only "sign out my other devices"), and a time limit on how long a phone stays signed in (Supabase's Pro plan can do that).
+- **The morning email and reminders** run on a secret of their own, since nobody can sign in for them.
+- **Tested** against a pretend Supabase in a real browser (wrong codes, first-time setup, the daily two codes, expired and ended sessions, signing out, the preview and the old key mode) and against the server's rules (owners only, second step required, the old key refused). It has **not** run against the real Supabase yet, so the first sign-in is done together at go-live (GO-LIVE.md).

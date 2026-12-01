@@ -1,7 +1,7 @@
 // Lumevina — Supabase Edge Function: studio-book (v3)
 //
 // Evelyn's appointments, from her dashboard (Lumevina Studio → Appointments).
-// Everything takes her studio key (x-studio-key).
+// Everything takes her sign-in (x-studio-key; _shared/studio.ts).
 //
 // POST { action: "list", from, to }      → { bookings }  with each client's card, phone, notes,
 //                                           pre-visit form, membership and points
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   const json = (b: unknown, status = 200) =>
     new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+  { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
 
   const body = await req.json().catch(() => ({}));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

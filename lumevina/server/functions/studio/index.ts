@@ -1,7 +1,7 @@
 // Lumevina — Supabase Edge Function: studio
 //
 // What Evelyn's dashboard (Lumevina Studio, on her phone) asks the server
-// for. Everything but "vapid" takes her studio key (x-studio-key).
+// for. Everything but "vapid" and "auth_mode" takes her sign-in (x-studio-key; _shared/studio.ts).
 //
 // POST { action: "vapid" }                         → { key }  the public key her phone subscribes with
 // POST { action: "push_subscribe", subscription, label? }     this phone gets notifications
@@ -52,7 +52,7 @@
 // "answer" also suggests a general answer from her reply (teach: false to skip): ../_shared/learn.ts
 //
 // Deploy:  supabase functions deploy studio --no-verify-jwt
-// Secrets: STUDIO_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, OWNER_EMAIL (+ RESEND_API_KEY for replies)
+// Secrets: STUDIO_SIGNIN_EMAILS (or, before the sign-in is on, STUDIO_KEY), VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, OWNER_EMAIL (+ RESEND_API_KEY for replies)
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -61,7 +61,7 @@ import { cleanFulfillment } from "../_shared/fulfillment.ts";
 import { cleanOpenings } from "../_shared/openings.ts";
 import { notifyOwner, pushAll } from "../_shared/notify.ts";
 import { priorities } from "../_shared/priorities.ts";
-import { studioGate } from "../_shared/studio.ts";
+import { ownerMode, studioGate } from "../_shared/studio.ts";
 import { recordSale } from "../_shared/sales.ts";
 import { BUCKET } from "../_shared/photos.ts";
 import { esc, page, sendEmail } from "../_shared/mail.ts";
@@ -105,7 +105,9 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}));
   if (body.action === "vapid") return json({ key: Deno.env.get("VAPID_PUBLIC_KEY") ?? "" });
-  { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+  // which door the dashboard shows: "owner" = the sign-in (STUDIO_SIGNIN_EMAILS is set), "key" = the old shared key
+  if (body.action === "auth_mode") return json({ mode: ownerMode() ? "owner" : "key" });
+  { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 200);
 

@@ -22,8 +22,8 @@ below is the checklist.
 | `functions/stripe-webhook/` | Every Stripe event: paid orders, bookings, saved cards, visit pay links, membership invoices and subscription changes |
 | `functions/calendar-feed/` | Her appointments as a private calendar feed (.ics) |
 | `functions/ask/` | Ask Lumevina: answers everyday questions with Claude from the spa's own facts and the answers Evelyn approved, specific to a signed-in client's profile; remembers what they tell it; hands personal ones to Evelyn with a drafted reply |
-| `functions/gift-cards/` | Gift certificates: check a balance, use one at the visit (studio key), list them, sell one in person |
-| `functions/client-plans/` | Skin plans: Evelyn writes each client's routine (studio key); the signed-in client reads theirs |
+| `functions/gift-cards/` | Gift certificates: check a balance, use one at the visit (her sign-in), list them, sell one in person |
+| `functions/client-plans/` | Skin plans: Evelyn writes each client's routine (her sign-in); the signed-in client reads theirs |
 | `functions/create-checkout/` | The shop's real checkout: prices the cart from the products table and opens Stripe Checkout (cards, Apple/Google Pay, pay-over-time when switched on in Stripe, Stripe Tax, shipping or pickup, gift certificates) |
 | `functions/studio/` | Lumevina Studio (her dashboard): notifications on, the alerts feed, orders, stock and prices, client questions; in v3 also her hours and extra Mondays, the GlossGenius client import and invitation, the members list, each client's skin profile, and Teach the chat (studio key) |
 | `functions/studio-digest/` | Her morning email and notification, led by her priorities for the day (`_shared/priorities.ts`, PRIORITIES.md); sends gift certificates dated for today (run daily by cron) |
@@ -50,7 +50,7 @@ site's address (that browser only); the dashboard follows the same switch.
 | Sees their points | `rewards` → `status`, `birthday` | The ledger, keyed by email, so points earned before signing in are there |
 | Unsubscribes | `client-prefs` | Marketing emails stop (appointment emails continue) |
 
-| Evelyn (dashboard, studio key) | Function | |
+| Evelyn (dashboard, signed in) | Function | |
 | --- | --- | --- |
 | Appointments | `studio-book` | `list`, `quote`, `checkout` (`card` on file, `cash`, `link` for a pay link they open on their phone, `other`; tip, products, discount, points), `fee` (a late cancellation is charged by itself when the client cancels; this charges it by hand if that failed or `AUTO_LATE_FEE=off`; a no-show is 50% of the service, with a deposit already kept counting toward it), `waive_fee` (refunds a fee to the client's card; the booking is marked so the fee can't be charged again), `no_show`, `cancel` (refunds the deposit), `book` (for a client, any time; `request_card` emails a card link), `card_link`, `waitlist`, `waitlist_remove` |
 | Clients | `studio` | `import_clients` (the GlossGenius client CSV, in chunks of 500), `invite` (one email to each imported client who hasn't booked here: 100 Glow Points on their first booking; `dry: true` counts), `contacts`, `contact_note` |
@@ -71,7 +71,7 @@ site's address (that browser only); the dashboard follows the same switch.
 
    ```sh
    supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_... \
-     SITE_URL=https://her-domain STUDIO_KEY="<a long phrase only Evelyn knows>" \
+     SITE_URL=https://her-domain STUDIO_SIGNIN_EMAILS="evelyn@..." CRON_KEY="<random, 32+ characters>" \
      RESEND_API_KEY=re_... FROM_EMAIL="Lumevina Aesthetics Spa <hello@her-domain>" OWNER_EMAIL=evelyn@... \
      SITE_VERSION=v3
    # texts (optional; US texting needs an A2P 10DLC registration in Twilio first):
@@ -95,7 +95,7 @@ site's address (that browser only); the dashboard follows the same switch.
    `COUNT_STOCK=off` only if the shelf stops being counted (a product with no count would then read as in stock to the assistant; the shelf has been counted since Nov 20, so leave it unset; see GO-LIVE.md).
    `SITE_VERSION` is the assistant's default; the website also tells it which
    version it runs, so a `?preview=v3` visitor gets v3 answers. Without
-   `PREFS_SECRET`, unsubscribe links are signed with the studio key.
+   `PREFS_SECRET`, unsubscribe links are signed with `STUDIO_KEY` (20+ characters); with neither, there are no working links.
 3. **Deploy.**
 
    ```sh
@@ -112,14 +112,14 @@ site's address (that browser only); the dashboard follows the same switch.
    Turn on the **customer portal** (Settings → Billing → Customer portal,
    with "update payment method") so Change billing card works. Nothing to
    create for the membership prices: each subscription carries its price.
-5. **Cron** (SQL editor, the studio key in Vault as for the morning email):
+5. **Cron** (SQL editor, the cron key in Vault as `cron_key`, as for the morning email):
 
    ```sql
    select cron.schedule('client-reminders', '7 * * * *', $$
      select net.http_post(
        url := 'https://<project>.supabase.co/functions/v1/client-reminders',
        headers := jsonb_build_object('Content-Type', 'application/json',
-         'x-studio-key', (select decrypted_secret from vault.decrypted_secrets where name = 'studio_key')),
+         'x-studio-key', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_key')),
        body := '{}'::jsonb);
    $$);
    ```
@@ -127,7 +127,7 @@ site's address (that browser only); the dashboard follows the same switch.
 6. **Website.** In `js/site-config.js`: `version: "v3"`, `shop.supabase`
    and `shop.key`, and `booking.availability`. Sign-in links: Supabase →
    Authentication → URL Configuration (below, under Skin plans).
-7. **Dashboard.** Save the studio key under Lumevina Studio; set her hours
+7. **Dashboard.** Sign in (Lumevina Studio: the emailed code, then the authenticator code; see *Evelyn's sign-in* below); set her hours
    and, when she wants them, extra Mondays (Glow Membership card; off until
    she chooses); Clients → import the GlossGenius CSV, then Invite.
 8. **Test in Stripe's test mode first** (card 4242 4242 4242 4242): a guest
@@ -154,7 +154,7 @@ the client pays the $20 difference.
 | `issue` | the dashboard, with `x-studio-key` | a certificate sold in person |
 
 ```sh
-supabase secrets set STUDIO_KEY="<a long phrase only Evelyn knows>"
+# who may call it: Evelyn, signed in (STUDIO_SIGNIN_EMAILS; see Evelyn's sign-in below)
 supabase functions deploy gift-cards --no-verify-jwt
 ```
 
@@ -265,6 +265,36 @@ link (no password, no extra library: `js/account.js`). In Supabase → Authentic
 - Email sign-ins are on by default; for her own sending address, set up
   custom SMTP with the same Resend account as the confirmations.
 
+## Evelyn's sign-in
+
+Who may call the studio functions (`studio`, `studio-book`, `gift-cards`, `client-plans`) is decided in
+one place, `functions/_shared/studio.ts`, by one secret:
+
+| `STUDIO_SIGNIN_EMAILS` | The door |
+| --- | --- |
+| not set | the old shared `STUDIO_KEY` (20+ characters) in `x-studio-key`: the preview, and until the sign-in is on |
+| set (comma-separated emails) | a real sign-in: the session's access token, in the same `x-studio-key` header |
+
+In sign-in mode a call gets in only if (1) `auth.getUser(token)` accepts the token, which also means its session
+is still alive, so a device that was signed out is refused at once; (2) the confirmed email is on the list (a
+client who signs in on the site is someone else); (3) the token's `aal` claim is `aal2`, i.e. the authenticator
+code was entered too; (4) the account has no more verified authenticators than `STUDIO_MAX_FACTORS` (default 1),
+because Supabase's docs don't say whether a session that has only passed the emailed code may add one of its own
+(`403 … "extra_factor"` shuts the door on everyone until the extra one is removed; `STUDIO_FACTOR_CHECK=off` skips
+this check). A refusal is `401 {reason: "studio_key", why: "expired" | "sign_in" | "second_step"}`, or
+`403 … "not_owner" | "extra_factor" | "factor_check"`; `429 too_many_tries` after ten wrong keys (key mode) or 60 junk tokens (sign-in mode) from one
+address in a quarter hour. An expired token is not counted: the page refreshes it and retries.
+
+`studio` → `auth_mode` (public) tells the dashboard which door to show: `{ mode: "owner" | "key" }`. The sign-in
+screen is `js/studio-auth.js`: Supabase Auth's email code (`POST /auth/v1/otp`, `/verify`), then the
+authenticator (`/factors`, `/factors/{id}/challenge`, `/factors/{id}/verify`), then refresh
+(`/token?grant_type=refresh_token`) and `POST /logout?scope=local | others`. While she is signed in the access
+token sits in the slot every studio module already reads (`localStorage.lumevina_studio_key`) and a wrapper
+around `fetch` keeps the token sent fresh (refresh, retry once). The scheduled jobs (`studio-digest`,
+`client-reminders`) have no one to sign in: they use `CRON_KEY` (or `STUDIO_KEY` while there is no `CRON_KEY`).
+
+Setup, first sign-in, lost phone and lockout recovery: GO-LIVE.md → *Evelyn's sign-in*.
+
 ## Brakes on the public functions
 
 `create-checkout`, `book` (create and waitlist) and `ask` count their calls per
@@ -337,8 +367,8 @@ supabase functions deploy studio --no-verify-jwt
 supabase functions deploy studio-digest --no-verify-jwt
 ```
 
-The morning email (`studio-digest`): store the studio key in Supabase Vault
-as `studio_key`, then schedule it in the SQL editor (pg_cron and pg_net are
+The morning email (`studio-digest`): store the cron key in Supabase Vault
+as `cron_key`, then schedule it in the SQL editor (pg_cron and pg_net are
 built in; 15:00 UTC is 8 AM in Los Angeles in summer, 7 AM in winter):
 
 ```sql
@@ -346,7 +376,7 @@ select cron.schedule('studio-digest', '0 15 * * *', $$
   select net.http_post(
     url := 'https://<project>.supabase.co/functions/v1/studio-digest',
     headers := jsonb_build_object('Content-Type', 'application/json',
-      'x-studio-key', (select decrypted_secret from vault.decrypted_secrets where name = 'studio_key')),
+      'x-studio-key', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_key')),
     body := '{}'::jsonb);
 $$);
 ```

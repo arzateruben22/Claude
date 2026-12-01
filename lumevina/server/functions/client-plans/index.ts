@@ -18,7 +18,7 @@
 // POST { action: "remove", email }                            + x-studio-key
 //
 // Deploy:  supabase functions deploy client-plans --no-verify-jwt
-// Secrets: STUDIO_KEY (the same one the gift certificates use)
+// Who may call: Evelyn, signed in (STUDIO_SIGNIN_EMAILS), or the old shared STUDIO_KEY until then (_shared/studio.ts)
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -52,13 +52,13 @@ Deno.serve(async (req) => {
     }
 
     case "list": {
-      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       const { data } = await db.from("client_plans").select("*").order("updated_at", { ascending: false });
       return json({ plans: (data ?? []).map((r: any) => ({ email: r.email, name: r.name ?? "", plan: cleanPlan(r.plan), updatedAt: r.updated_at })) });
     }
 
     case "save": {
-      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
       const plan = cleanPlan(body.plan);
       const { data: c } = await db.from("clients").select("id").eq("email", email).maybeSingle();
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     }
 
     case "remove": {
-      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       await db.from("client_plans").delete().eq("email", email);
       return json({ email, removed: true });
     }
