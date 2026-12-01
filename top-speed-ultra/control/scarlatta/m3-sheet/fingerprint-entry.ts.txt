@@ -1,8 +1,9 @@
-// Builds every garage car at both qualities and fingerprints what was built: each mesh's name, material name and
-// colour, and a hash of its index, position, normal and uv arrays. Two source trees whose cars print the same
-// fingerprints build the same cars. (Proof for the Scarlatta step: the other cars are untouched.)
+// Builds every garage car (outside, and its cockpit with the steering wheel) at both qualities and fingerprints what
+// was built: each mesh's name, its material's name, colours, metalness and roughness, and a hash of its index and
+// vertex arrays and its place. Two source trees whose cars print the same fingerprints build the same cars.
 import * as THREE from 'three';
 import { buildCar } from '@src/preview/car';
+import { buildCockpit } from '@src/preview/cockpit';
 import type { CarId } from '@src/preview/car-shape';
 
 const fnv = (a: ArrayLike<number> | undefined, h = 0x811c9dc5) => {
@@ -11,26 +12,30 @@ const fnv = (a: ArrayLike<number> | undefined, h = 0x811c9dc5) => {
   for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193); }
   return h >>> 0;
 };
+const print = (root: THREE.Object3D) => {
+  const rows: string[] = []; let tris = 0, meshes = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    const g = m.geometry, mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
+    let h = fnv(g.index?.array as ArrayLike<number> | undefined);
+    for (const k of Object.keys(g.attributes).sort()) h = fnv(g.attributes[k].array as ArrayLike<number>, h);
+    h = fnv(new Float32Array(m.matrixWorld.elements), h);
+    tris += (g.index ? g.index.count : g.attributes.position.count) / 3; meshes++;
+    const col = mat.color ? mat.color.getHexString() : '', em = mat.emissive ? mat.emissive.getHexString() : '';
+    rows.push(`${m.parent?.name ?? ''}/${m.name}|${mat.name}|${col}|${em}|${mat.emissiveIntensity ?? ''}|${mat.metalness ?? ''}|${mat.roughness ?? ''}|${m.visible ? 1 : 0}|${h.toString(16)}`);
+  });
+  rows.sort();
+  let all = 0x811c9dc5; for (const r of rows) for (let i = 0; i < r.length; i++) { all ^= r.charCodeAt(i); all = Math.imul(all, 0x01000193); }
+  return { meshes, tris: Math.round(tris), hash: (all >>> 0).toString(16), rows };
+};
 const out: Record<string, unknown> = {};
-const ids = (new URLSearchParams(location.search).get('cars') ?? 'rossini-gt,rossini-brio,rossini-corsa,vela-e,oc-hyper').split(',') as CarId[];
+const Q = new URLSearchParams(location.search);
+const ids = (Q.get('cars') ?? 'rossini-gt,rossini-brio,rossini-corsa,vela-e,oc-hyper').split(',') as CarId[];
 try {
   for (const id of ids) for (const q of ['high', 'phone'] as const) {
-    const car = buildCar({ car: id, quality: q });
-    const rows: string[] = []; let tris = 0, meshes = 0;
-    car.updateMatrixWorld(true);
-    car.traverse((o) => {
-      const m = o as THREE.Mesh; if (!m.isMesh) return;
-      const g = m.geometry, mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
-      let h = fnv(g.index?.array as ArrayLike<number> | undefined);
-      for (const k of Object.keys(g.attributes).sort()) h = fnv(g.attributes[k].array as ArrayLike<number>, h);
-      h = fnv(new Float32Array(m.matrixWorld.elements), h);
-      tris += (g.index ? g.index.count : g.attributes.position.count) / 3; meshes++;
-      const col = mat.color ? mat.color.getHexString() : '', em = mat.emissive ? mat.emissive.getHexString() : '';
-      rows.push(`${m.parent?.name ?? ''}/${m.name}|${mat.name}|${col}|${em}|${mat.metalness ?? ''}|${mat.roughness ?? ''}|${m.visible ? 1 : 0}|${h.toString(16)}`);
-    });
-    rows.sort();
-    let all = 0x811c9dc5; for (const r of rows) for (let i = 0; i < r.length; i++) { all ^= r.charCodeAt(i); all = Math.imul(all, 0x01000193); }
-    out[`${id}@${q}`] = { meshes, tris: Math.round(tris), hash: (all >>> 0).toString(16), rows };
+    out[`${id}@${q}`] = print(buildCar({ car: id, quality: q }));
+    if (Q.get('cockpit') !== '0') out[`${id}@${q} cockpit`] = print(buildCockpit({ car: id, quality: q }).group);
   }
   (window as unknown as { __hash: unknown }).__hash = out;
 } catch (e) { (window as unknown as { __hash: unknown }).__hash = { error: String((e as Error)?.stack ?? e) }; }

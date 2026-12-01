@@ -68,3 +68,58 @@ same cameras. `phone-*.jpg`: 390x844 at 2x. `m-*.jpg`, `vs-*.jpg`: the single fr
   hypercar's does (the sheet's is further forward); the cabin itself is still the hypercar's.
 
 A real 3D model (the GLB route in `PROJECT_OC_HANDOFF.md`) is still the way to the sheet's shape.
+
+## Step 2: the steering wheel (2026-12-01, ~12:20 AM PT)
+
+The owner sent `owner-refs/images/car2/wheel/wheel-ref-1.webp` again: "Make this the steering wheel for the car too to
+the best of ur ability".
+
+### Done
+
+- **Rim:** the squared-off rim with a flat bottom; crimson leather grips and bottom with dark double stitching; carbon
+  across the top with a thin red lit line at 12 o'clock. No shift lights (the picture has none).
+- **Spokes** (`wheel-sport.ts addScarlattaSpokes`, our own shapes): a broad bronze upper spoke each side; a slim bronze
+  arc from its outer end down the inside of the rim, with a carbon insert between the arc and the rim; twin bronze
+  blades from the hub's foot to the flat bottom, a carbon strip between them with a red lit line.
+- **Touch pads:** larger gloss-black pads in bronze bezels with four thin white line icons each. No rotary dials.
+- **Hub:** the six-sided shield in a bronze bezel, a dark leather cover with bronze stitching, the car's own badge
+  (the R) small at the centre. The picture's orbit emblem is not used.
+- **Paddles:** its own tall bronze blades in the upper windows, minus on the left and plus on the right.
+- **Cluster:** the existing live display in red (`car-dash.ts hyperDash(q, 'red')`), no OC mark.
+- The cabin behind the wheel is still the hypercar's (bronze thread and oxblood harnesses only).
+
+### Code
+
+- `src/preview/cockpit.ts`: a `scarlatta` theme picked by the car's id (`scar`), and the wheel's branches behind it.
+- `src/preview/wheel-sport.ts`: `addScarlattaSpokes`, `addSportCentre` `emblem: 'small'`, `padMat(q, 'scar')`,
+  `addThumbPads(..., k)` (1 builds the others' pads through the old lines, untouched).
+- `src/preview/car-dash.ts`: `hyperDash` takes a palette; the ice one holds the old literals.
+- No hook was needed in the harness: `view=seat&car=rossini-scarlatta` already builds this car's cockpit.
+
+### The other cars are unchanged
+
+As in step 1, by fingerprint, now with every car's cockpit and wheel: 20 builds (5 cars, 2 qualities, outside and
+cockpit) identical before and after (`wheel-unchanged-cars-*.json`). The pictures the change could have touched
+(the OC Hypercar's cluster and console, the Vela's display, both thumb-pad atlases) hash pixel-identical
+(`wheel-unchanged-pictures-*.json`). tsc on both configs and `npm run build` pass (one owner-test mark).
+
+### Renders
+
+`wheel-compare.jpg` (the reference, this wheel by day, at night), `wheel-seat-phone.jpg` (390x844 at 2x),
+`wheel-seat-1280.jpg`, `wheel-close-day.jpg`, `wheel-close-night.jpg`; `wheel-before-close-night.jpg` is the wheel it
+had (the hypercar's). `world=0`, no hands on the rim (in the game the driver's hands cover part of the grips).
+
+### Judged against the picture
+
+- **The picture's parts are all there and in their places:** crimson rim, carbon top, the two red lines, bronze
+  spokes in a Y with open windows, bronze paddles marked - and +, the shield hub, black pads with line icons, carbon
+  at the lower corners, a red cluster behind.
+- **It is not the picture's sculpture.** The three biggest gaps:
+  1. **The rim.** The picture's is thick, wide and faceted, almost hexagonal, with deep padded grips. Ours is the
+     game's slim tube, a D with a squared top.
+  2. **The bronze.** The picture's spokes are polished copper-bronze castings that flow into each other. Ours are
+     flat plates in a satin gold-tan; the cabin's dim light gives them no highlights.
+  3. **The hub and pads.** The picture has a small glowing gold emblem on a faceted shield and large trapezoid pads
+     that fill the spokes. Ours has the yellow R disc on a rounder shield and rounded-rectangle pads.
+- Smaller: at night the leather reads maroon, not crimson; the cluster still shows the hypercar's JUMP readout; the
+  console screen beside the wheel is still ice blue.

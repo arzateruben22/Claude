@@ -1,0 +1,12 @@
+"""usage: python3 tests/out/sc/hash/diff.py <before.json> <after.json>  : are the fingerprints the same?"""
+import json, sys
+a = json.load(open(sys.argv[1])); b = json.load(open(sys.argv[2]))
+ok = True
+for k in a:
+    same = a[k]['rows'] == b[k]['rows']; ok &= same
+    print(k, 'IDENTICAL' if same else 'DIFFERENT')
+    if not same:
+        sa = set(a[k]['rows']); sb = set(b[k]['rows'])
+        for r in sorted(sa - sb)[:5]: print('   -', r[:150])
+        for r in sorted(sb - sa)[:5]: print('   +', r[:150])
+print('ALL IDENTICAL' if ok else 'SOME DIFFER')
