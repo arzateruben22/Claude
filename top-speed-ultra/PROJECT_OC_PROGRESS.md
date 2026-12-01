@@ -10325,3 +10325,11 @@ pursuit 5/5, boot/phone with only the known sleeve check, and phone screenshots.
 
 Next, the owner said: "one difficulty mode that's temple run style but let's keep the free drive mode with the online
 and offline mode". Pursuit gets a single difficulty that ramps with time (no Easy / Medium / Extreme picker).
+
+## 2026-12-01 — Pursuit: one difficulty (branch claude/pursuit-one, not yet published)
+
+- Owner: "one difficulty mode that's temple run style but let's keep the free drive mode with the online and offline mode".
+- Pursuit has no Easy/Medium/Extreme picker. Every run starts at Heat 1 with normal traffic, heat climbs every 30 s, a crash ends it. Free Drive keeps Offline/Online.
+- The menu chip under Pursuit reads "HEAT CLIMBS EVERY 30 S" (fits one line; white on the selected blue card).
+- Tests: `--only=survival,modes` → 33/35. The 2 failures were older checks that clicked the removed Easy/Extreme buttons or let cops slow a clean-minute drive. Both were updated and rerun: 3/3 pass (tiles map, timed run keeps its Fastest Minute at 100.2 mph, no page errors).
+- Leftover: the end card and Share text still say "Medium" (e.g. "Pursuit · Medium").
