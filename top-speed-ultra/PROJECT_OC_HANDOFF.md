@@ -954,10 +954,10 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   on $10 before live mode. Not done: an Ultra driving frame of each finish.
 - **The Rossini Scarlatta, the Chad package's car** (the red sheet is its look; no tall wing). Done: three passes in
   `control/scarlatta/m3-sheet*/` (its own steering wheel to the owner's picture, a wedge nose, dark chrome wheels; the
-  third pass, its own cabin, hands on the rim and flanks, was running when this was written, on `claude/scarlatta-sheet`
-  in the session's worktree). It is still a showroom shape: NOT in `src/game/cars.ts`, the garage or the store, so
+  third pass, merged 2026-12-01: its own oxblood cabin, the bronze polished by day, hands on the rim, paddles, the
+  flank). It is still a showroom shape: NOT in `src/game/cars.ts`, the garage or the store, so
   the Chad package stays "coming soon". Next: put it in the game as the pack's car (`owner-refs/briefs/
-  brief-scarlatta.md` steps 5 and 6). The sheet's sculpted body is beyond the code-built generator: a real 3D model
+  brief-scarlatta.md` steps 5 and 6; the list of what blocks driving it is in the progress log, 2026-12-01 ~1:45 AM). The sheet's sculpted body is beyond the code-built generator: a real 3D model
   (the GLB route, as for the OC Hypercar) is the owner's open decision.
 
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)

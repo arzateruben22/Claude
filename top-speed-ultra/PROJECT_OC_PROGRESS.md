@@ -11030,3 +11030,31 @@ on the build from before this session (098d639) and on tonight's newest (17e463e
   free and cinematic cameras (standard Low look): the car is copper in every view, `car.config` paint #c4561c and
   caliper #0a0a0c; 0 page errors.
 
+## 2026-12-01 ~1:45 AM PT: the Rossini Scarlatta, third pass merged: its own cabin, the bronze by day, hands on the rim, paddles, the flank (branch claude/pursuit-one, not published)
+
+Merged from `claude/scarlatta-sheet` (d81e3f8); notes and renders in `control/scarlatta/m3-sheet-p3/`. Asked for after
+the owner's "keep rendering": what let the second pass's wheel down was everything round it.
+
+- **Its own cabin** (`src/preview/scarlatta-cabin.ts`, gated to this car): oxblood and burgundy leather on the dash
+  and doors, bronze stitching and trim, amber light lines, a black headliner, the console screen in bronze line. Not
+  there: the cream seat centres barely show from the seat; a khaki band on the A-pillar by day; the layout is still
+  the hypercar's.
+- **The bronze by day.** It was mirroring the scene's uniform sky, so it read pale tan; it now mirrors a picture of
+  its own cabin (one by day, one by night). Copper-gold by day; darker and flatter at night.
+- **Hands on the rim.** They grip just above the spokes and follow the wheel at 0, 45 and 90 degrees of lock, on a
+  phone and at 1280x720. `src/preview/hands.ts` gained one optional `grip` (18 lines added, one changed; inert
+  without it): the brief said not to rewrite that file, so this is the smallest hook. The hands are moved onto the
+  rim, not reshaped to it.
+- **Paddles:** tapered bevelled blades with a cut-through minus and plus.
+- **The flank:** a dark channel from behind the front wheel into a gilled intake, a taller rear haunch. The cabin is
+  not set further forward: the roof peak cannot move without moving the driver, the dash and the glass.
+- **Proof it left the other cars alone:** the five other cars' bodies and cockpits at both qualities (20 fingerprints)
+  and the shared display pictures identical before and after. `tsc` clean on both configs and the build passes with
+  it merged (one owner-test mark). Because `hands.ts` is shared, the suite's seat and render groups are running on
+  this build (`--only=boot,cast-seat,cast-seat-phone,render` and the phone group's wheel, arm, hand and seat checks):
+  results in the next entry.
+- **Before it can be driven** (it is still a showroom shape): it is not in `CAR_IDS`, `src/game/cars.ts`, the garage
+  or the pack lock and has no tune; `PlayerCar.buildHands` must pass `scarlattaGrip()` and `setCabinLight` must call
+  `scarlattaCabinLight(day)`; inside, the game still treats it as a hypercar (Thrust, Ground Lock, the cluster's
+  name); the butterfly doors and the Red Shift skill are not built.
+
