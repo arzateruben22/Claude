@@ -26,6 +26,11 @@
   hypercar"). The name is the Rossini Scarlatta. Session's reading, to confirm with the owner.
 - ~10:55 PM: "Maybe not give a spoiler to not make it look similar to our OC hypercar or make the spoiler look
   different". Decided in session: no tall wing on pylons; a low built-in tail lip carrying the red light line.
+- ~11:05 PM: the owner sent the steering wheel again (pixel-identical to `images/car2/wheel/wheel-ref-1.webp`: crimson
+  leather rim with carbon top and bottom, a red light line at 12 o'clock and on the lower spoke, sculpted bronze
+  spokes, bronze paddles marked - and +, a faceted dark hub, black touch pads with thin icons, a red cluster
+  behind) with "Make this the steering wheel for the car too to the best of ur ability". So wheel-ref-1 is THE
+  wheel of the three. The hub emblem drawn in the picture is not used (our own badge; `images/car2/plan.md`).
 
 ## Open (the owner decides)
 - The Founders package price.
