@@ -59,9 +59,20 @@
 - "glacier is fine": the Founders finish keeps the name Glacier beside the hypercar's Glacier Silver.
 - The red sheet (`images/car2/reference-sheet.jpg`) is the Scarlatta's look, not the Crimson PDF: "that is correct".
 
+## Answers (2026-12-01 ~12:05 PM PT)
+Asked: 1. publish to the live link as v41 (after the full suite)? 2. is $10 the Founders package price? 3. should the
+Scarlatta get OC Hypercar speed in Free Drive, or stay at the Corsa's level? 4. the bar's over-limit rows: raise the
+limits or lighten the crowd and the HD patio? The owner:
+- "1.) yes": publish as v41 once the full suite has run and its result has been told.
+- "2.) we'll make it $5": the Founders package is $5 (test mode until the owner says live).
+- "3.) yes get the OC hypercar speed": the Rossini Scarlatta drives at the OC Hypercar's level in Free Drive. This is
+  the owner's second paid-power exception, on the same terms as the hypercar's (PROJECT_OC_MONETIZATION.md rule 3a):
+  Free Drive only; in scored play (Pursuit) it runs at the Rossini Corsa's level.
+- "4.) whatever you think is best": the session's call (recorded in PROJECT_OC_PROGRESS.md with the reason).
+- New ask: "And also rendering freeway graphics now too and overall graphics for the game": the freeway's look and the
+  game's graphics overall, in work from now.
+
 ## Open (the owner decides)
-- The Founders package price: the store shows $10 (your mockup's price) in test mode; confirm or change it before
-  live mode.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
