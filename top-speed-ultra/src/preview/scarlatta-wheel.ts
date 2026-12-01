@@ -85,9 +85,14 @@ function grow(pts: THREE.Vector2[], d: number) {
 const RIM_KEYS: P2[] = [[0, 0.1365], [0.045, 0.1365], [0.085, 0.134], [0.103, 0.112], [0.118, 0.082], [0.143, 0.064], [0.1604, 0.05], [0.1675, 0.029], [0.182, -0.024], [0.195, -0.046], [0.181, -0.083], [0.1555, -0.1265], [0.141, -0.146], [0.118, -0.1535], [0.09, -0.1535], [0.045, -0.156], [0, -0.158]];
 // the section along it (u: the share of the half loop from 12 o'clock): half-width a across the wheel's plane, b toward
 // the driver, squareness n (2 an ellipse, higher boxier)
-const DIM_A = curve([[0, 0.0095], [0.13, 0.0095], [0.17, 0.012], [0.203, 0.018], [0.263, 0.0255], [0.318, 0.024], [0.358, 0.0145], [0.397, 0.018], [0.496, 0.017], [0.541, 0.0075], [0.612, 0.008], [0.702, 0.0105], [0.746, 0.0195], [0.789, 0.0195], [0.839, 0.0185], [0.92, 0.0155], [1, 0.013]]);
-const DIM_B = curve([[0, 0.014], [0.13, 0.014], [0.17, 0.016], [0.203, 0.022], [0.263, 0.027], [0.318, 0.028], [0.358, 0.027], [0.397, 0.028], [0.496, 0.027], [0.541, 0.021], [0.612, 0.02], [0.702, 0.021], [0.746, 0.023], [0.789, 0.022], [0.839, 0.021], [0.92, 0.019], [1, 0.018]]);
-const DIM_N = curve([[0, 6], [0.13, 6], [0.17, 5], [0.203, 3.6], [0.263, 3.4], [0.318, 3.4], [0.358, 3.8], [0.496, 3.8], [0.541, 3.2], [0.612, 3.2], [0.702, 3.4], [0.746, 3.8], [0.8, 4.6], [1, 5]]);
+// (2026-12-01, the owner from the seat: "fix the hand to not get mixed into the car". From the shoulder's lower end to the
+// loop's widest point the section is the hands' hold: measured in the game, the skin of the shared hands comes within 15 mm
+// of the centreline across the wheel's plane and within 21 to 24 mm toward and away from the driver, and the grip as first
+// built, 18 x 28 mm and boxy, stood up to 7.9 mm inside the fingers. Here it is 14.2 x 21.5 mm and round, the shoulder ends
+// higher, and the section thins under the heel of the hand; scarlattaRimDepth and the suite's check hold it there.)
+const DIM_A = curve([[0, 0.0095], [0.13, 0.0095], [0.17, 0.012], [0.203, 0.018], [0.245, 0.0255], [0.285, 0.0235], [0.315, 0.0165], [0.34, 0.0142], [0.49, 0.0142], [0.515, 0.0095], [0.541, 0.0075], [0.612, 0.008], [0.702, 0.0105], [0.746, 0.0195], [0.789, 0.0195], [0.839, 0.0185], [0.92, 0.0155], [1, 0.013]]);
+const DIM_B = curve([[0, 0.014], [0.13, 0.014], [0.17, 0.016], [0.203, 0.022], [0.245, 0.027], [0.275, 0.0265], [0.295, 0.0248], [0.312, 0.0235], [0.335, 0.0215], [0.49, 0.0215], [0.505, 0.017], [0.52, 0.0135], [0.545, 0.016], [0.58, 0.0195], [0.612, 0.02], [0.702, 0.021], [0.746, 0.023], [0.789, 0.022], [0.839, 0.021], [0.92, 0.019], [1, 0.018]]);
+const DIM_N = curve([[0, 6], [0.13, 6], [0.17, 5], [0.203, 3.6], [0.245, 3.4], [0.29, 3.0], [0.32, 2.2], [0.5, 2.2], [0.541, 3.2], [0.612, 3.2], [0.702, 3.4], [0.746, 3.8], [0.8, 4.6], [1, 5]]);
 const JOIN = 0.16;   // where the carbon bar ends and the leather begins
 export const RIM = (() => {
   const c = new THREE.CatmullRomCurve3([...RIM_KEYS, ...RIM_KEYS.slice(1, -1).reverse().map(([x, y]) => [-x, y] as P2)].map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal');
@@ -109,6 +114,24 @@ export const RIM = (() => {
   };
   return { at, uOf, dims, frame, on };
 })();
+
+/** How deep a point of the wheel's own frame (x right, y up, z toward the driver; metres) is inside the rim: over 0
+ *  inside the leather or the carbon bar, by about that many metres along the line from the rim's centreline; 0 or
+ *  under, outside. For the checks that the driver's hands hold the rim and are not sunk into it. */
+export function scarlattaRimDepth(x: number, y: number, z: number, at?: { u: number; sx: number; sz: number }): number {
+  let best = 0, bd = Infinity;
+  const q = v3(0, 0, 0);
+  for (let i = 0; i < 600; i++) { const f = i / 600; RIM.at(f, q); const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = f; } }
+  for (let k = 0, h = 1 / 600; k < 12; k++, h /= 2) for (const f of [best - h, best + h]) { RIM.at(f, q); const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = f; } }
+  const F = RIM.frame(best), D = RIM.dims(RIM.uOf(best));
+  const X = (x - F.p.x) * F.n.x + (y - F.p.y) * F.n.y, cr = Math.cos(D.roll), sr = Math.sin(D.roll);
+  const sx = X * cr - z * sr, sz = X * sr + z * cr, r = Math.hypot(sx, sz);
+  if (at) { at.u = RIM.uOf(best); at.sx = sx; at.sz = sz; }   // (the section's own coordinates: across the wheel's plane, out of the loop positive; toward the driver)
+  if (r < 1e-6) return Math.min(D.a, D.b);
+  const th = Math.atan2(sz / D.b, sx / D.a), g = 1 + D.thumb * Math.exp(-(((th - 2.55) / 0.6) ** 2));
+  const L = Math.pow(Math.pow(Math.abs(sx) / (D.a * g), D.n) + Math.pow(Math.abs(sz) / (D.b * g), D.n), 1 / D.n);
+  return r * (1 / L - 1);
+}
 
 function addRim(wk: Kit, high: boolean) {
   const NP = high ? 260 : 140, NS = high ? 30 : 16;

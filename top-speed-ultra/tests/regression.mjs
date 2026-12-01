@@ -8828,6 +8828,46 @@ await group('scarlatta', async (use) => {
     expect(out.cam === 'chase' && out.ext, JSON.stringify(out));
     return `wheel parts ${r.wheel.join(', ')}; dash #${r.dash.toString(16)}, doors #${r.door.toString(16)}, seat centres #${r.seat.toString(16)}, bronze trim #${r.trimHex.toString(16)}; grips ${fmt(ry - hubY)} / ${fmt(ly - hubY)} m from the hub's height, ${fmt(rx - lx)} m apart`;
   });
+  await check('scarlatta: the hands hold the rim and are not sunk into it: no skin more than 1 mm inside the leather or the carbon bar, straight and at every steering angle', async () => {
+    // (owner, 2026-12-01, from the seat: "fix the hand to not get mixed into the car". As first built the grips were
+    // 18 x 28 mm and boxy where the shared hands' hold is about 15 x 21 mm: 1,954 skin vertices stood more than 1 mm
+    // inside the rim, the deepest 7.9 mm. scarlattaRimDepth is the rim's own section, read back for a point of the
+    // wheel's frame.)
+    const r = await game(page, (id) => {
+      const g = window.__game, depth = g.api.scarlattaRimDepth, car0 = g.car.config.car;
+      g.car.configure({ ...g.car.config, car: id });
+      const w = g.car.interior.wheel, arms = g.car.arms, a0 = w.rotation.z;
+      let root = w; while (root.parent) root = root.parent;
+      const V = w.position.constructor, M4 = w.matrixWorld.constructor, v = new V(), out = [];
+      for (const a of [0, 0.6, -0.6, 1.6, -1.6, 2.2, -2.2]) {
+        w.rotation.z = a; arms.setWheelAngle(a, 0); root.updateMatrixWorld(true);
+        const inv = new M4().copy(w.matrixWorld).invert();
+        let verts = 0, near = 0, inside = 0, deep = -1;
+        arms.group.traverse((m) => {
+          if (!m.isMesh || !m.visible) return;
+          const P = m.geometry.attributes.position;
+          for (let i = 0; i < P.count; i++) {
+            m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); verts++;
+            if (Math.abs(v.z) > 0.06 || Math.hypot(v.x, v.y) > 0.26) continue;
+            const d = depth(v.x, v.y, v.z); near++;
+            if (d > deep) deep = d;
+            if (d > 0.001) inside++;
+          }
+        });
+        out.push({ a, verts, near, inside, deepMm: +(deep * 1000).toFixed(2) });
+      }
+      w.rotation.z = a0; arms.setWheelAngle(a0, 0);
+      g.car.configure({ ...g.car.config, car: car0 });
+      return out;
+    }, SCAR);
+    for (const x of r) {
+      expect(x.verts > 20000 && x.near > 3000, `at ${x.a} rad the hands are not at the rim: ${JSON.stringify(x)}`);
+      expect(x.inside === 0 && x.deepMm <= 1, `at ${x.a} rad ${x.inside} skin vertices are inside the rim, the deepest ${x.deepMm} mm`);
+      // (and they do hold it: the nearest skin is within 2 mm of the leather, not floating off it)
+      expect(x.deepMm > -2, `at ${x.a} rad the hands float off the rim: the nearest skin is ${-x.deepMm} mm from it`);
+    }
+    return r.map((x) => `${x.a} rad: ${x.near} skin vertices at the rim, none inside, the nearest ${(-x.deepMm).toFixed(2)} mm off the leather`).join('; ');
+  });
   await check('scarlatta: measured: in Free Drive it reaches the OC Hypercar\'s top speed on the same grip, launching between the Corsa and the hypercar (it has no fan launch); in Pursuit it is the Corsa to the last digit; no ability in either', async () => {
     const r = await game(page, async (ids) => {
       // (the car alone on the road in both modes: Pursuit's traffic and patrol cars are taken off it at every step, so
