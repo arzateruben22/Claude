@@ -2322,6 +2322,19 @@ A state's column below is the worst case over its poses. Any pose that measures 
 
 ### The sums
 
+**Re-based 2026-12-01 (the owner, asked whether to trim the bar or move the check's rows: "whatever you think is
+best").** The tables below are S4's sums as planned, kept for the record. Since the cast work the people cost more than
+these rows assume, and `tests/sportsbar-s4.mjs --only=budgets` failed inside at Low and HD before the 2026-12-01 work
+as well as after it. The decision: **Low's budget itself does not move** (the pass and the frame in 150 calls and 250k
+triangles, which is what a phone runs), and the check's pass rows now follow what the venue measures with about 4% of
+room, so it catches the next addition instead of failing on what is already there. Measured on the build of
+2026-12-01 (Saturday 21:00, every cap reached; headless Chromium draw counts, not a phone's frame time): Low inside
+114 calls / 233.9k (the row is now 118 / 243.0k), Low overhead 114 / 222.9k (118 / 232.0k), Low outside 100 / 198.7k
+(unchanged, 139 / 244.3k); HD inside 182 / 686.8k (190 / 715.0k) with its frame at 237 / 853.2k (294 / 888.0k), HD
+outside 135 / 480.9k (176 / 500.0k), HD overhead 200 / 685.4k (222 / 713.0k). Ultra was not measured in that pass and
+its rows are as below. The parked cars' cap went from 2,880 to 3,100 triangles a detailed car at Low and HD
+(`tests/sportsbar.mjs --only=cars`). Still owed: the same poses timed on a real phone.
+
 Each sum assumes every live person in the state's count is in view, every stall is full and every item model is at its
 cap. Every column passes its own budget. The sums add the unrounded figures (61 stand-ins are 9,272 triangles, for
 instance), so re-adding the rounded ones can come out 0.1k higher. The streets and trees rows are the same in every
