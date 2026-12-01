@@ -1550,7 +1550,10 @@ await group('modes', async (use) => {
     await page.waitForSelector('.result', { timeout: 10000 });
     const reason = await page.locator('.result h2').innerText(), eyebrow = await page.locator('.result .eyebrow').first().innerText();
     await page.screenshot({ path: path.join(OUT, 'modes-survival-crash.png') });
-    expect(/^crashed into/i.test(reason) && /^Pursuit · Medium$/i.test(eyebrow), `"${eyebrow}": "${reason}"`);
+    // (the result card's eyebrow is "Pursuit" alone since Pursuit became one run on 2026-12-01: App.tsx names the
+    // difficulty only when it is not Medium. This check still asked for "Pursuit · Medium" and failed on the build from
+    // before that day's later work as well, leaving the result card up, which failed the tiles check after it.)
+    expect(/^crashed into/i.test(reason) && /^Pursuit$/i.test(eyebrow), `"${eyebrow}": "${reason}"`);
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.waitForSelector('.overlay.menu');
     return `${Math.round(r.v * MPH)} mph, streak ${fmt(r.streak)} s, score ${Math.round(r.score)}; then "${reason}" at ${fmt(r.v0 * MPH)} mph`;

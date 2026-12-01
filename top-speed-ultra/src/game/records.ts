@@ -9,6 +9,9 @@ export interface Run {
   /** the OC Hypercar's tune for its runs ('Unleashed' in Free Drive, 'Race tune' in Speed Survival); absent for every
    *  other car. The board marks the Unleashed runs (PROJECT_OC_MONETIZATION.md rule 3a) */
   tune?: string;
+  /** the two-tune car's name, with its tune (since 2026-12-01, when the Rossini Scarlatta became the second such car;
+   *  a run filed before that has a tune and no name, and was the OC Hypercar's) */
+  car?: string;
 }
 export interface Leaderboard { mode: Mode; runs: Run[]; rank: number }
 
