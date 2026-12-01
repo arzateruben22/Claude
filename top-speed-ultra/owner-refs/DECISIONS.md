@@ -72,7 +72,7 @@ limits or lighten the crowd and the HD patio? The owner:
 - New ask: "And also rendering freeway graphics now too and overall graphics for the game": the freeway's look and the
   game's graphics overall, in work from now.
 
-## Afternoon messages (2026-12-01 ~1:30 to 2:20 PM PT)
+## Afternoon messages (2026-12-01 ~12:30 to 1:50 PM PT)
 - "Switching to opus now": the owner changed the chat's model; the work goes on in this chat.
 - "okay just keep rednedering grahpic for everything": keep the graphics work going across the game.
 - "and give me the latest link": the link is the one live link (it was still on v40; v41 waits for the full suite).

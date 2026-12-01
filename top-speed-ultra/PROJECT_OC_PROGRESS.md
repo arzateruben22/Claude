@@ -11154,3 +11154,40 @@ until it is reviewed).
 - **Running now:** the full suite on the frozen v41 candidate (commit e9c493c plus this log), and the bar's budget and
   parked-car checks against the new rows. Results in the next entry. Nothing is published yet.
 
+## 2026-12-01 ~1:55 PM PT: the menu on a desktop window was cut off (the owner's screenshot); fixed; a private v41 preview link
+
+The owner opened the live link (v40) in a desktop browser and sent a screenshot
+(`owner-refs/images/menu-desktop-2026-12-01/`): "doesnt look like everything is being displayed and also wheres the
+chad car".
+
+- **Reproduced** on the v41 build at 1530 x 838 with Pursuit picked: START RUN spanned y 752 to 936 in an 838 px
+  window, the start line, the personal best, Founders' Road and the map credit were under the bottom edge, and nothing
+  scrolled (the home sheet was `overflow: hidden` at a fixed height). Free Drive only just fitted (START RUN ended at
+  825). The page was 985 px of content: the headline at 9% of the height on three lines (204 px), a tile row of
+  172 px, and a START RUN row stretched to 184 px by the Founders' Road card beside it.
+- **Fix** (`src/ui/styles.css`, desktop widths only; the phone layout is untouched): the home sheet scrolls when it has
+  to, as the phone's does, and under 900 px of height the page tightens in steps: the headline follows the height and
+  the brief goes; under 800 the line under the tiles; under 690 the sub line and the chips. The Founders' Road card
+  drops its two lines of small print under 900 (its numbers, bar and Goals button stay). The map credit is never
+  hidden here; on a short window it is a scroll away.
+- **Measured after** (both modes): START RUN fully in the first view at 1530 x 838 (y 666 to 789), 1530 x 790 (618 to
+  741), 1366 x 650 (471 to 610), 1280 x 720 (565 to 719) and 1920 x 1000 (767 to 951, the layout as it was). No page
+  errors. Screenshots sent to the owner: before, after, and the garage with the Scarlatta's card.
+- **"Where's the chad car":** it is in v41, the sixth card in the Garage (Change car), and the live link was still
+  v40. The owner had approved v41 for after the full suite, which was still running, so the live link was not touched.
+  Instead a **private preview** of the current build went to its own link,
+  https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw (title "OC Ultra v41 preview"), so the owner can try it now.
+- **Noticed while publishing:** the artifact viewer warned that a page cannot hand the viewer a file through a plain
+  download link, so the game's save-a-file buttons (the run card's image save, for one) do nothing inside the viewer.
+  Not new and not fixed here.
+- **Also from the owner:** "okay just keep rednedering grahpic for everything" and "keep rendering the npcs as well
+  too". The freeway pass is rendering its before-and-after pairs on `claude/freeway-gfx`; a second pass on the people
+  (the bar's guests and staff, the cast on foot) is queued behind it on the same branch.
+- **An Unleashed board row now names its car** (`records.ts`, `Game.ts`, `App.tsx`): the full suite caught that my
+  change had dropped "OC Hypercar" from the row; a Scarlatta run reads "Rossini Scarlatta Unleashed", and a run filed
+  before today, which has no name, reads as the hypercar's.
+- **The full suite on the first v41 candidate, so far** (it shares the machine with the graphics renders, so it is
+  slow): see the next entry for the result. Two Pursuit checks were out of date (the result card says "Pursuit" since
+  Pursuit became one run; the check asked for "Pursuit · Medium" and its failure left the result card up, which failed
+  the check after it); both fail the same way on the build from the start of this session. The first is updated.
+
