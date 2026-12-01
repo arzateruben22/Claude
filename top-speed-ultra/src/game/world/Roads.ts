@@ -1066,7 +1066,7 @@ export class Roads {
     const top = this.strip(rows, prof, (row, j) => [j * 2, row.s / 4], clearOf);
     if (top) { const m2 = new THREE.Mesh(top, this.m.asphalt); m2.receiveShadow = true; m2.userData.own = true; group.add(m2); }
     // Its shade on the roads it crosses: a strip of each road's own surface, the bridge's width and a little more,
-    // laid 4 cm over it. The sun's shadow map reaches 24 m from the car on Retro Low and not much further on Ultra;
+    // laid on it. The sun's shadow map reaches 24 m from the car on Retro Low and not much further on Ultra;
     // beyond that a bridge ahead threw nothing on the road and read as a slab floating over it.
     const shade: THREE.BufferGeometry[] = [], sh = Math.sin(h), ch = Math.cos(h);
     for (const hit of net.near(ox, oz, L / 2 + 30, SHADE_HITS)) {
@@ -1080,8 +1080,24 @@ export class Roads {
       if (Math.abs(tc) > L / 2 - 1 || c.y > o.y - 3.5) continue;
       const along = Math.abs(Math.sin(c.h - h)), half = Math.min(40, (o.w / 2 + 1.2) / Math.max(0.3, along));
       const srows: Row[] = [];
-      for (let k = 0; k <= 6; k++) { const s = clamp(sc - half + (2 * half * k) / 6, 0, q.len), pt = q.sample(s); srows.push({ x: pt.x - ox, y: pt.y, z: pt.z - oz, h: pt.h, s, ax: pt.x, az: pt.z }); }
-      const g = this.strip(srows, [[q.paveL - 0.3, 0.04], [q.paveR + 0.3, 0.04]], (row, j) => [j, row.s / 4]);
+      // (a row at each of the road's own rows, every STEP, and one at each end: the strip then lies on the road's
+      // surface all the way, 2.5 cm over it. Seven rows up to 13 m apart cut across a sag: 5 to 13 cm up in the lanes.)
+      const sa = clamp(sc - half, 0, q.len), sb = clamp(sc + half, 0, q.len);
+      const srow = (s: number) => { const pt = q.sample(s); srows.push({ x: pt.x - ox, y: pt.y, z: pt.z - oz, h: pt.h, s, ax: pt.x, az: pt.z }); };
+      srow(sa);
+      for (let s = (Math.floor(sa / STEP) + 1) * STEP; s < sb - 1e-6; s += STEP) srow(s);
+      srow(sb);
+      // (a column a lane or so wide, and a quad only where this road's own surface is drawn: not where a better-ranked
+      // road takes its place, the rule the chunk builder cuts the surface by, and not in another road's lanes. A ramp
+      // settling onto a freeway under the bridge would lay a second shade on the freeway's lanes, up to 1.3 m over them.)
+      const d0 = q.paveL - 0.3, d1 = q.paveR + 0.3, nc = Math.max(1, Math.ceil((d1 - d0) / (LANE_W + 0.4)));
+      const sprof: [number, number][] = [];
+      for (let j = 0; j <= nc; j++) sprof.push([d0 + ((d1 - d0) * j) / nc, 0.025]);
+      const open = (s: number, d: number) => { const a = q.at(s, d, SHADE_AT); return !net.covered(a.x, a.z, a.y, q, 0.3, true, LEVEL) && !isNaN(this.sideFoot(a.x, a.z, a.y + 0.03, a.y + 0.03, q)); };
+      const g = this.strip(srows, sprof, (row, j) => [j, row.s / 4], (i, j) => {
+        const s0 = srows[i].s, s1 = srows[i + 1].s, e0 = sprof[j][0], e1 = sprof[j + 1][0];
+        return open((s0 + s1) / 2, (e0 + e1) / 2) && open(s0, e0) && open(s0, e1) && open(s1, e0) && open(s1, e1);
+      });
       if (g) shade.push(g);
     }
     if (shade.length) { const m3 = new THREE.Mesh(shade.length > 1 ? mergeGeometries(shade)! : shade[0], this.m.shade); m3.userData.own = true; m3.renderOrder = 1; group.add(m3); }
