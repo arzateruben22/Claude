@@ -92,6 +92,11 @@ car like right there and also make it where the cop catches up to you too and yo
 - Pursuit: the patrol cars catch up to you, and driving too slow gets you caught (a way to lose besides the crash and
   being boxed in and stopped).
 
+- A few minutes later: "keep rednerign every car as well too and also give every a car a different name and as far
+  as the chad car call it somehting similar that starts with an r". Every car is part of the graphics work; every car
+  gets a different name; the Chad car's name is to be something similar that starts with an R. (What "similar" is
+  similar to, and whether the Rossini family name goes from the other cars, was asked back before renaming anything.)
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
