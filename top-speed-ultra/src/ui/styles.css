@@ -2055,3 +2055,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .net.heat-pick button[aria-checked="true"] { color: var(--ink); background: var(--cyan-wash); box-shadow: inset 0 0 0 1px var(--cyan-line); }
 :root[data-theme="light"] .themed .mode-cell.on .net.heat-pick button[aria-checked="true"] { color: var(--ice-deep-2); background: #fff; }
 .net.heat-pick button { padding: 0 2px; letter-spacing: 0.06em; font-size: 10.5px; }
+
+/* one Pursuit, no heat picker (owner, 2026-12-01): a one-line chip under the tile */
+.mode-cell.pursuit .heat-one{margin:6px 0 0;padding:5px 6px;text-align:center;font:600 10.5px/1.3 var(--f-mono);letter-spacing:0;text-transform:uppercase;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
+.mode-cell.pursuit.on .heat-one{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}

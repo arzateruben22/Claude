@@ -87,8 +87,10 @@ const LANE_HINT_M = 3200;          // the lane hint shows this far before a hand
 const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never part of the profile
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
 // Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
-const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 2, extreme: 3 };
-const HEAT_STEP = 40, BUST_M = 15, BUST_MPH = 30, BUST_S = 3;
+// (the owner, 2026-12-01: "one difficulty mode that's temple run style": the menu offers one Pursuit, Medium's rules,
+// starting calm at Heat 1 and climbing every 30 s; Easy and Extreme stay in the engine for old saves and the suite)
+const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 };
+const HEAT_STEP = 30, BUST_M = 15, BUST_MPH = 30, BUST_S = 3;
 const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)

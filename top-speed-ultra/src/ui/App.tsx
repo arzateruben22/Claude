@@ -11,7 +11,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { formatReport, copyText } from './feedback';
-import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, DIFFICULTY_IDS, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -56,11 +56,11 @@ const TEST_BUILD = ownerTestBuild();
 const HERO: Record<Tile, { eyebrow: string; l1: string; l2: string; sub: string; chips: string[] }> = {
   free:    { eyebrow: 'Free Drive · offline', l1: 'Any interchange.', l2: 'Your own pace.', sub: 'All of Orange County\'s freeways with no clock. Chain slides for your Best drift.', chips: ['No clock', 'Drift tracked'] },
   easy:    { eyebrow: 'Pursuit · Easy', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 1 in light traffic, simulated. The first two crashes are forgiven; slow down near a unit and you\'re busted.', chips: ['Heat 1 start', '2 crashes forgiven'] },
-  medium:  { eyebrow: 'Pursuit · Medium', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 2 in normal traffic, simulated. A crash ends it, and so does getting boxed in and stopped.', chips: ['Heat 2 start', 'A crash ends it'] },
+  medium:  { eyebrow: 'Pursuit', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'One run: it starts calm and the heat climbs every 30 s, more units, faster. A crash ends it, and so does getting boxed in and stopped.', chips: ['Heat climbs every 30 s', 'A crash ends it'] },
   extreme: { eyebrow: 'Pursuit · Extreme', l1: 'Every unit.', l2: 'No lifting.', sub: 'Starts at Heat 3 in heavy traffic, simulated: aggressive drivers, faster cars. A crash ends it.', chips: ['Heat 3 start', 'A crash ends it'] },
 };
 // the line under the hero: what the score is (Free Drive has no clock)
-const FASTEST = 'The heat rises every 40 s: more units, faster, quicker to ram. Near misses score. Your Fastest Minute is your best 60 s average speed.';
+const FASTEST = 'The heat rises every 30 s: more units, faster, quicker to ram. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',
   easy: FASTEST, medium: FASTEST, extreme: FASTEST,
@@ -139,7 +139,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the menu's tile: Free Drive, or Easy / Medium / Extreme (timed runs, Speed Survival's rules); saved with the settings
   const tile: Tile = settings.tile;
   // Pursuit's starting heat the last time it was picked (the Pursuit tile goes back to it)
-  const lastHeat = useRef<Difficulty>(tile === 'free' ? 'medium' : tile);
+  const lastHeat = useRef<Difficulty>('medium');
+  // (one Pursuit, the owner 2026-12-01: a save that picked Easy or Extreme opens on it)
+  useEffect(() => { if (tile === 'easy' || tile === 'extreme') update({ tile: 'medium' }); }, [tile]);
   const mode: Mode = tile === 'free' ? 'free' : 'survival';
   const [result, setResult] = useState<Result | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
@@ -591,20 +593,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                   <small>Online: {FREE_DRIVE_ONLINE.note}</small>
                 </div>
               ) : (
-                // Pursuit's starting heat: the three difficulties of the old timed runs (their traffic, crash rule and bests)
-                <div className="net heat-pick" role="radiogroup" aria-label="Starting heat" onKeyDown={(e) => {
-                  const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-                  if (!step) return;
-                  e.preventDefault(); e.stopPropagation();
-                  const cur = tile === 'free' ? lastHeat.current : tile, i = (DIFFICULTY_IDS.indexOf(cur) + step + DIFFICULTY_IDS.length) % DIFFICULTY_IDS.length, d = DIFFICULTY_IDS[i];
-                  lastHeat.current = d; update({ tile: d });
-                  e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[i]?.focus();
-                }}>
-                  {DIFFICULTY_IDS.map((d) => {
-                    const sel = (tile === 'free' ? lastHeat.current : tile) === d;
-                    return <button key={d} type="button" role="radio" aria-checked={tile === d} tabIndex={sel ? 0 : -1} onClick={() => { lastHeat.current = d; update({ tile: d }); }}>{DIFFICULTY[d].label}</button>;
-                  })}
-                </div>
+                // (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01)
+                <p className="heat-one">Heat climbs every 30 s</p>
               )}
             </div>
             );

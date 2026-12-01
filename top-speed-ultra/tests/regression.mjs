@@ -1343,15 +1343,15 @@ await group('survival', async (use) => {
 // the patrol cars (behind you, closing, onto your lane), the heat's steps and the Busted rule
 await group('pursuit', async (use) => {
   const { page } = await use({ settings: { density: 'light', start: 'I-405 North' } });
-  await check('menu: two modes, Free Drive and Pursuit, Pursuit with its starting heat (Easy, Medium, Extreme)', async () => {
-    const r = await game(page, () => ({ modes: [...document.querySelectorAll('.modes > .mode-cell > [role="radio"]')].map((b) => b.querySelector('b')?.textContent), heats: [...document.querySelectorAll('.heat-pick [role="radio"]')].map((b) => b.textContent) }));
-    expect(r.modes.join() === 'Free Drive,Pursuit' && r.heats.join() === 'Easy,Medium,Extreme', JSON.stringify(r));
-    await page.getByRole('radio', { name: /Medium/ }).click();
+  await check('menu: two modes, Free Drive and Pursuit; one Pursuit, no starting-heat picker (Temple Run style, the owner 2026-12-01)', async () => {
+    const r = await game(page, () => ({ modes: [...document.querySelectorAll('.modes > .mode-cell > [role="radio"]')].map((b) => b.querySelector('b')?.textContent), heats: document.querySelectorAll('.heat-pick [role="radio"]').length, one: document.querySelector('.heat-one')?.textContent ?? '' }));
+    expect(r.modes.join() === 'Free Drive,Pursuit' && r.heats === 0 && /every 30 s/.test(r.one), JSON.stringify(r));
+    await page.locator('.mode-cell.pursuit > [role="radio"]').click();
     const on = await game(page, () => ({ tile: window.__game.settings.tile, pursuit: document.querySelector('.mode-cell.pursuit > [role="radio"]')?.getAttribute('aria-checked') }));
-    expect(on.pursuit === 'true', JSON.stringify(on));
-    return `${r.modes.join(' + ')}; heat ${r.heats.join(' / ')}; Medium picks Pursuit`;
+    expect(on.pursuit === 'true' && on.tile === 'medium', JSON.stringify(on));
+    return `${r.modes.join(' + ')}; "${r.one}"; the Pursuit tile picks the one run`;
   });
-  await check('Pursuit: patrol cars come from behind and reach you inside 30 s at Heat 2; the heat rises every 40 s', async () => {
+  await check('Pursuit: patrol cars come from behind and reach you inside 30 s at Heat 2; the heat rises every 30 s', async () => {
     await drive(page, 'Speed Survival');
     const r = await game(page, () => {
       const g = window.__game, m = g.findMain('I-405 North');
@@ -1366,12 +1366,12 @@ await group('pursuit', async (use) => {
       let min = 1e9, at = -1;
       for (let k = 7; k <= 30 && !g.over; k++) { g.fastForward(1, {}, 34); const n = near(); if (n < min) { min = n; at = k; } }
       const b = { cops: g.traffic.cops.length, near: min, at, over: g.over, lanes: g.traffic.cops.map((c) => c.lane), mine: g.path.laneOf(g.phys.d) };
-      g.pur.t = 39.9; g.fastForward(0.3, {}, 34);
+      g.pur.t = 59.9; g.fastForward(0.3, {}, 34);   // (Heat 1 + one every 30 s: Heat 3 at 60 s)
       return { a, b, heat: g.pur.heat, over: g.over };
     });
     expect(r.a.cops >= 1 && r.a.heat === 2, `no patrol car after 6 s: ${JSON.stringify(r)}`);
     expect(r.b.over || r.b.near < 45, `no unit reached you inside 30 s: ${JSON.stringify(r)}`);
-    expect(r.heat === 3 || r.over, `the heat didn't rise at 40 s: ${JSON.stringify(r)}`);
+    expect(r.heat === 3 || r.over, `the heat didn't rise at 60 s: ${JSON.stringify(r)}`);
     return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; closest ${Math.round(r.b.near)} m at ${r.b.at} s (${r.b.cops} units, lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} at 40 s`;
   });
   await check('Pursuit: a unit on your tail opens the rear view (a strip under the top bar); with none behind it stays shut', async () => {
@@ -1450,10 +1450,11 @@ await group('modes', async (use) => {
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
   await hook(page);
   // (since 2026-11-29 the timed runs are Pursuit: two modes, Pursuit's tile holding Easy / Medium / Extreme as its starting heat)
-  await check('the menu offers FREE DRIVE (with an Offline / Online switch) and PURSUIT (starting heat Easy, Medium, Extreme), nothing else: no Zero traffic or Drift tile, no run-type radio', async () => {
+  await check('the menu offers FREE DRIVE (with an Offline / Online switch) and PURSUIT (one run, no heat picker), nothing else: no Zero traffic or Drift tile, no run-type radio', async () => {
     const r = await game(page, () => ({
       tiles: [...document.querySelectorAll('.modes > .mode-cell > [role="radio"]')].map((b) => [b.querySelector('.mode-text i')?.textContent, b.querySelector('.mode-text b')?.textContent, b.getAttribute('aria-checked')]),
       heats: [...document.querySelectorAll('.heat-pick [role="radio"]')].map((b) => b.textContent),
+      one: document.querySelector('.heat-one')?.textContent ?? '',
       runs: document.querySelectorAll('.runs').length,
       net: [...document.querySelectorAll('.mode-cell.free .net button')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-disabled')]),
       netNote: document.querySelector('.mode-cell.free .net small')?.textContent ?? '',
@@ -1461,11 +1462,11 @@ await group('modes', async (use) => {
       text: document.querySelector('.overlay.menu')?.innerText ?? '',
     }));
     await page.screenshot({ path: path.join(OUT, 'modes-menu.png') });
-    expect(JSON.stringify(r.tiles.map((c) => c.slice(0, 2))) === JSON.stringify([['01', 'Free Drive'], ['02', 'Pursuit']]) && r.heats.join() === 'Easy,Medium,Extreme', `tiles: ${JSON.stringify(r.tiles)}, heats ${r.heats}`);
+    expect(JSON.stringify(r.tiles.map((c) => c.slice(0, 2))) === JSON.stringify([['01', 'Free Drive'], ['02', 'Pursuit']]) && r.heats.length === 0 && /every 30 s/.test(r.one), `tiles: ${JSON.stringify(r.tiles)}, heats ${r.heats}, "${r.one}"`);
     expect(r.runs === 0, 'the old Free Drive / Speed Survival run-type radio is still on the menu');
     expect(r.free && JSON.stringify(r.net) === JSON.stringify([['Offline', 'true', null], ['Online', 'false', 'true']]) && /coming soon: live servers/.test(r.netNote), `Free Drive's switch: ${JSON.stringify(r.net)} "${r.netNote}"`);
     expect(!/\bRaces?\b|Time Trial|rivals|Zero traffic|Drift mode/i.test(r.text), `the menu still says: ${(/.{0,40}(\bRaces?\b|Time Trial|rivals|Zero traffic|Drift mode).{0,40}/i.exec(r.text) ?? [''])[0]}`);
-    return r.tiles.map((c) => `${c[0]} ${c[1]}`).join(', ') + ` (heat ${r.heats.join('/')})` + ` · switch ${r.net.map((n) => n[0]).join('/')} "${r.netNote}"`;
+    return r.tiles.map((c) => `${c[0]} ${c[1]}`).join(', ') + ` ("${r.one}")` + ` · switch ${r.net.map((n) => n[0]).join('/')} "${r.netNote}"`;
   });
   await check('a saved mode "race" or "time" loads as Free Drive; the old race data is ignored', async () => {
     const r = await game(page, async () => {
