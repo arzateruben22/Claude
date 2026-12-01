@@ -25,7 +25,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit, latheGeo, roundRect, roundPoly, extrude } from './car-kit';
-import { RIM_R, rimA } from './spec';
+import { RIM_R } from './spec';
 import { canvas, canvasTex, once } from './car-tex';
 
 type Quality = 'phone' | 'high';
@@ -76,9 +76,8 @@ export function knurlMat(q: Quality) {
 // pad's own shape near enough: 45 x 29 mm). Bright icons on gloss black, lit a little at night (128 px on phones too:
 // the icons must read at phone size)
 // (hyper: the OC Hypercar's right pad after the owner's wheel.png, 2026-11-23: phone, microphone and menu in a row)
-// ('scar': the Rossini Scarlatta's pads after the owner's wheel reference, 2026-11-30: four thin line icons a pad, no ring)
-export function padMat(q: Quality, hyper: boolean | 'scar' = false) {
-  return once('m.swPad2' + q + (hyper === 'scar' ? 's' : hyper ? 'h' : ''), () => {
+export function padMat(q: Quality, hyper = false) {
+  return once('m.swPad2' + q + (hyper ? 'h' : ''), () => {
     const h = q === 'high' ? 160 : 128, w = h * 3, [c, g] = canvas(w, h), s = h / 128;
     g.fillStyle = '#0a0b0e'; g.fillRect(0, 0, w, h);
     const icon = 'rgba(236,241,248,0.96)', faint = 'rgba(170,180,194,0.75)';
@@ -87,25 +86,6 @@ export function padMat(q: Quality, hyper: boolean | 'scar' = false) {
       g.save(); g.translate(half * 1.5 * h + 0.25 * h, 0); g.scale(s, s);
       // a soft sheen across the top of the pad
       const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-32, 0, 192, 128);
-      if (hyper === 'scar') {
-        // four line icons in a 2 x 2 grid. Left pad: back and forward chevrons, a target, a handset. Right pad: a
-        // hexagon, a car, three sliders, a camera
-        g.strokeStyle = icon; g.fillStyle = icon; g.lineWidth = 5;
-        const at = (cx: number, cy: number, draw: () => void) => { g.save(); g.translate(cx, cy); draw(); g.restore(); };
-        const X0 = 18, X1 = 110, Y0 = 38, Y1 = 92;
-        if (!half) {
-          at(X0, Y0, () => { g.beginPath(); g.moveTo(8, -14); g.lineTo(-8, 0); g.lineTo(8, 14); g.stroke(); });
-          at(X1, Y0, () => { g.beginPath(); g.moveTo(-8, -14); g.lineTo(8, 0); g.lineTo(-8, 14); g.stroke(); });
-          at(X0, Y1, () => { g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.moveTo(-19, 0); g.lineTo(19, 0); g.moveTo(0, -19); g.lineTo(0, 19); g.stroke(); });
-          at(X1, Y1, () => { g.beginPath(); g.moveTo(-12, -12); g.quadraticCurveTo(-14, 12, 12, 14); g.stroke(); g.fillRect(-17, -17, 10, 10); g.fillRect(7, 9, 10, 10); });
-        } else {
-          at(X0, Y0, () => { g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + (k * Math.PI) / 3; if (k) g.lineTo(Math.cos(a) * 15, Math.sin(a) * 15); else g.moveTo(Math.cos(a) * 15, Math.sin(a) * 15); } g.closePath(); g.stroke(); });
-          at(X1, Y0, () => { g.beginPath(); g.moveTo(-20, 6); g.lineTo(-20, 0); g.lineTo(-10, -2); g.lineTo(-4, -10); g.lineTo(8, -10); g.lineTo(14, -2); g.lineTo(20, 0); g.lineTo(20, 6); g.closePath(); g.stroke(); });
-          at(X0, Y1, () => { for (const [y, x] of [[-11, 6], [0, -6], [11, 2]]) { g.beginPath(); g.moveTo(-16, y); g.lineTo(16, y); g.stroke(); g.fillRect(x - 3, y - 6, 6, 12); } });
-          at(X1, Y1, () => { g.beginPath(); g.roundRect(-18, -10, 26, 20, 3); g.moveTo(8, -3); g.lineTo(19, -9); g.lineTo(19, 9); g.lineTo(8, 3); g.stroke(); });
-        }
-        g.restore(); continue;
-      }
       if (!(hyper && half)) { g.strokeStyle = faint; g.lineWidth = 4; g.beginPath(); g.arc(64, 64, 36, 0, Math.PI * 2); g.stroke(); }
       g.strokeStyle = icon; g.fillStyle = icon; g.lineWidth = 7;
       if (!half) {
@@ -370,24 +350,8 @@ export function facetEmblem(dy: number, z0: number) {
   }
   return gs;
 }
-export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' | 'small' }) {
+export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' }) {
   const cs = o.high ? 8 : 4, segs = o.high ? 48 : 24, sc = (k: number) => HUB.map(([x, y]) => [x * k, y * k + 0.002 * (1 - k)] as [number, number]);
-  if (o.emblem === 'small') {
-    // the Rossini Scarlatta's (the owner's wheel reference, 2026-11-30: a plain dark leather shield with a small gold
-    // emblem): the bezel with one flat chamfer an edge, the pillowed cover and its stitching as the hypercar's, and the
-    // car's badge small in a low cup at the centre; no chevron, no accent ring
-    const bz = roundPoly(sc(0.93), 0.0145); bz.holes.push(roundPoly(sc(0.86), 0.0125));
-    const bg = shell(bz, 0.0022, 0.0009, 0.0006, 1, cs); bg.translate(0, 0, -0.0038); wk.add('hubBezel', bg);
-    const gr = roundPoly(sc(0.865), 0.0126); gr.holes.push(roundPoly(sc(0.835), 0.0116));
-    const gg = new THREE.ShapeGeometry(gr, cs); gg.translate(0, 0, -0.0012); wk.add('hubGap', gg, null, 0.02);
-    const cv = shell(roundPoly(sc(0.83), 0.0115), 0.0012, 0.0028, 0.0024, o.high ? 3 : 1, cs); cv.translate(0, 0, -0.0034); wk.add('hubCover', cv);
-    wk.add('hubStitch', ribbon(roundPoly(sc(0.785), 0.0105).getPoints(cs), 0.00075, 0.0013));
-    const y = 0.004, z = 0.0022, r = 0.62;
-    const cup = latheGeo([[0.0298 * r, z - 0.0018], [0.0296 * r, z - 0.0004], [0.0285 * r, z], [0.0268 * r, z], [0.0262 * r, z - 0.0007]], segs, 'z', { uRepeat: 1, vScale: 0.02 });
-    cup.translate(0, y, 0); wk.add('hubBezel', cup);
-    const badge = new THREE.CircleGeometry(0.0262 * r, segs); badge.translate(0, y, z - 0.0005); wk.add('badgeHub', badge);
-    return;
-  }
   if (o.emblem === 'blade') {
     // the hypercar's: the bezel, the pillowed leather cover and its stitching as the others', then the chrome blade on
     // the cover (a bevelled extrusion, its map spread over the blade's width), a dark recess outline round it, and an
@@ -474,44 +438,6 @@ export function addSportSpokes(wk: Kit, o: { high: boolean; lower?: 'carbon' }) 
   const chin = new RoundedBoxGeometry(0.17, 0.016, 0.012, 2, 0.005); chin.translate(0, -0.123, -0.011); wk.add('gloss', chin, null, 0.05);
   const bar = new RoundedBoxGeometry(0.05, 0.0034, 0.005, 1, 0.0014); bar.translate(0, -0.123, -0.0045); wk.add('alu', bar, null, 0.02);
 }
-// The Rossini Scarlatta's spokes (the owner's wheel reference, 2026-11-30: sculpted bronze spokes in a Y with open
-// windows), our own shapes:
-//   'spokeW'     (cockpit.ts: polished bronze on this car) a broad upper spoke each side, from the hub's flank out to
-//                the rim, taller at the rim (it frames the touch pad cockpit.ts lays on it); a slim arc from its outer
-//                end down the inside of the rim, tapering to the flat bottom's corner; twin blades from the hub's foot
-//                down to the flat bottom's middle
-//   'hubCarbon'  a carbon strip between the twin blades, and a carbon insert between each arc and the rim's lower corner
-//   'hubAccent'  a lit line down the carbon strip (red on this car, as the line at 12 o'clock)
-// at: the rim's path (cockpit.ts's, the squared-off hyperRimAt), so the arcs follow the rim this car has
-export function addScarlattaSpokes(wk: Kit, o: { high: boolean; at: (a: number, out?: THREE.Vector3) => THREE.Vector3 }) {
-  const cs = o.high ? 6 : 3, n = o.high ? 22 : 12;
-  for (const sd of [-1, 1]) {
-    const S = (pts: [number, number][]) => pts.map(([x, y]) => [sd * x, y] as [number, number]);
-    const sp = extrude(roundPoly(S([[0.058, -0.03], [0.158, -0.047], [0.164, 0.021], [0.058, 0.023]]), 0.007), 0.014, 0.003, cs);
-    sp.translate(0, 0, -0.018); wk.add('spokeW', sp);
-    // the arc down the inside of the rim: a band w wide whose middle runs k of the way out to the rim's path, from a0
-    // (under the upper spoke) to a1 (the flat bottom's corner), as a shape extruded toward the driver
-    const band = (k0: number, k1: number, w0: number, w1: number, a0: number, a1: number) => {
-      const out: THREE.Vector2[] = [], inn: THREE.Vector2[] = [];
-      for (let i = 0; i <= n; i++) {
-        const t = i / n, a = a0 + (a1 - a0) * t, p = o.at(a), r = Math.hypot(p.x, p.y) || 1, k = k0 + (k1 - k0) * t, w = (w0 + (w1 - w0) * t) / 2;
-        const cx = (p.x / r) * (r - k), cy = (p.y / r) * (r - k);
-        out.push(new THREE.Vector2(sd * (cx + (p.x / r) * w), cy + (p.y / r) * w)); inn.push(new THREE.Vector2(sd * (cx - (p.x / r) * w), cy - (p.y / r) * w));
-      }
-      const pts = [...out, ...inn.reverse()];
-      return new THREE.Shape(sd > 0 ? pts : pts.reverse());
-    };
-    const inner = rimA(0) + 0.0005;   // the rim's own half-width: a band this far in lies along its inner edge
-    const arc = extrude(band(inner + 0.018, inner + 0.014, 0.009, 0.005, -0.24, -0.86), 0.011, 0.0025, cs); arc.translate(0, 0, -0.017); wk.add('spokeW', arc);
-    // (the carbon insert lies between that arc and the rim, from the window's middle down to its corner)
-    const ins = extrude(band(inner + 0.006, inner + 0.005, 0.015, 0.012, -0.42, -0.86), 0.006, 0.0015, cs); ins.translate(0, 0, -0.017); wk.add('hubCarbon', ins);
-    // a twin blade from the hub's foot to the flat bottom's middle
-    wk.add('spokeW', leg([sd * 0.04, -0.043], [sd * 0.0135, -0.123], 0.0125, 0.012, -0.0115), null, 0.05);
-  }
-  const strip = extrude(roundPoly([[-0.03, -0.045], [0.03, -0.045], [0.0095, -0.124], [-0.0095, -0.124]], 0.004), 0.008, 0.002, cs);
-  strip.translate(0, 0, -0.0175); wk.add('hubCarbon', strip);
-  wk.add('hubAccent', bar([0, -0.082], [0, -0.119], 0.0026, 0.001, -0.0088), null, 0.02);
-}
 // The default sport wheel's spokes (owner, 2026-11-16: "the other cars have default sports steering wheel"; the Rossini GT
 // and the Corsa): three solid spokes in brushed graphite metal ('spokeW', cockpit.ts), no widget pods, dials, chin or legs. The two side
 // spokes run from inside the hub's flank to inside the rim (48 mm tall at the hub, 34 mm at the rim, the luxury
@@ -534,20 +460,7 @@ export function addDefaultSpokes(wk: Kit, o: { high: boolean }) {
   const bar = new RoundedBoxGeometry(0.03, 0.0032, 0.003, 1, 0.0012); bar.translate(0, -0.0745, -0.0035); wk.add('hubAccent', bar, null, 0.02);
 }
 // a thumb pad on each upper spoke: a gloss base, the pad's face (the atlas's left or right half) and a brushed bezel
-// (k: the Scarlatta's pads are larger, as its reference's; 1 builds the others' exactly as before)
-export function addThumbPads(wk: Kit, x: number, y: number, z: number, k = 1) {
-  if (k !== 1) {
-    for (const sd of [-1, 1]) {
-      const base = new RoundedBoxGeometry(0.052 * k, 0.036 * k, 0.006, 2, 0.0038); base.translate(sd * x, y, z - 0.003); wk.add('gloss', base, null, 0.05);
-      const face = new THREE.ShapeGeometry(roundRect(0.045 * k, 0.029 * k, 0.0075 * k), 4);
-      const p = face.attributes.position, uv = face.attributes.uv as THREE.BufferAttribute;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, (0.5 + p.getX(i) / (0.045 * k)) / 2 + (sd > 0 ? 0.5 : 0), 0.5 + p.getY(i) / (0.029 * k));
-      face.translate(sd * x, y, z + 0.0002); wk.add('swPad', face);
-      const bz = roundRect(0.0492 * k, 0.0332 * k, 0.0094 * k); bz.holes.push(roundRect(0.0456 * k, 0.0296 * k, 0.0076 * k));
-      const b = new THREE.ShapeGeometry(bz, 4); b.translate(sd * x, y, z + 0.0005); wk.add('alu', b, null, 0.02);
-    }
-    return;
-  }
+export function addThumbPads(wk: Kit, x: number, y: number, z: number) {
   for (const sd of [-1, 1]) {
     const base = new RoundedBoxGeometry(0.052, 0.036, 0.006, 2, 0.0038); base.translate(sd * x, y, z - 0.003); wk.add('gloss', base, null, 0.05);
     const face = new THREE.ShapeGeometry(roundRect(0.045, 0.029, 0.0075), 4);

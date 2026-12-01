@@ -99,9 +99,17 @@ function makeBody(P: ShapeParams) {
   const shoulderY = (z: number) => FH(z) - DROP;
   // (crown, the hypercar: the deck stays low across the middle and rises steeply into a peaked crest)
   const CROWN = P.crown ?? 0;
+  // (bonnetWedge, the Scarlatta: a raised wedge down the bonnet's middle, from a point at the nose out to the screen
+  // pillars' feet, its edges cut straight down over w, so two creases run from the nose to the pillars; it fades in
+  // off the nose's point and out under the windscreen)
+  const BW = P.bonnetWedge ?? null;
+  const wedge = (z: number, a: number) => {
+    const t = clamp((z - BW!.z0) / (BW!.z1 - BW!.z0), 0, 1), xp = BW!.x0 + (BW!.x1 - BW!.x0) * t;
+    return a >= xp ? 0 : BW!.h * sstep(0, 0.18, t) * (1 - sstep(BW!.z1, BW!.z1 + 0.3, z)) * clamp((xp - a) / BW!.w, 0, 1);
+  };
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
-    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; return C + (Fh - C) * s; }
+    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; return C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0); }
     const t = Math.min(1, (a - xF) / ROLL);
     return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t));
   };
@@ -375,7 +383,7 @@ function makeBody(P: ShapeParams) {
 
   function buildBody(kit: Kit, o: BodyOptions) {
     const high = o.q === 'high';
-    const nS = high ? 18 : 11, nT = high ? 44 : 26;
+    const nS = high ? 18 : 11, nT = P.skinT ? P.skinT[high ? 0 : 1] : high ? 44 : 26;
     const prevWarp = kit.warp;
     kit.warp = warp;
     // stations along z: a base step, finer at the ends and either side of each arch's vertical cut
@@ -1071,7 +1079,9 @@ function makeBody(P: ShapeParams) {
         }
         for (const sd of [-1, 1]) {
           // (M1b: small, 0.22 m long and 0.1 m tall at the back: they no longer stand up the corners as walls)
-          const ep = new THREE.Shape(); ep.moveTo(0, 0); ep.lineTo(0.22, 0); ep.lineTo(0.22, 0.1); ep.lineTo(0.07, 0.075); ep.closePath();
+          // (splitterFence, the Scarlatta: longer, taller fences)
+          const [fl, fh] = P.splitterFence ?? [0.22, 0.1];
+          const ep = new THREE.Shape(); ep.moveTo(0, 0); ep.lineTo(fl, 0); ep.lineTo(fl, fh); ep.lineTo(0.07, P.splitterFence ? fh * 0.75 : 0.075); ep.closePath();
           const eg = new THREE.ExtrudeGeometry(ep, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 });
           eg.rotateY(-Math.PI / 2); eg.translate(sd * (S.w / 2 - 0.03) + 0.006, YSILL - 0.01, ZF - S.proud + 0.02);
           kit.add('carbon', eg, null, CU(0.06));

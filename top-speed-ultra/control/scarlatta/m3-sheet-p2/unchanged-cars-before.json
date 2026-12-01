@@ -1,0 +1,102 @@
+{
+ "rossini-gt@high": {
+  "meshes": 26,
+  "tris": 120976,
+  "hash": "728e5cf9"
+ },
+ "rossini-gt@high cockpit": {
+  "meshes": 60,
+  "tris": 97271,
+  "hash": "d8c0de9a"
+ },
+ "rossini-gt@phone": {
+  "meshes": 26,
+  "tris": 58494,
+  "hash": "38311b82"
+ },
+ "rossini-gt@phone cockpit": {
+  "meshes": 60,
+  "tris": 56026,
+  "hash": "6438a64a"
+ },
+ "rossini-brio@high": {
+  "meshes": 26,
+  "tris": 115362,
+  "hash": "5ddd0f39"
+ },
+ "rossini-brio@high cockpit": {
+  "meshes": 62,
+  "tris": 96464,
+  "hash": "b3ee135a"
+ },
+ "rossini-brio@phone": {
+  "meshes": 26,
+  "tris": 56342,
+  "hash": "ea4b235d"
+ },
+ "rossini-brio@phone cockpit": {
+  "meshes": 62,
+  "tris": 57810,
+  "hash": "15b2a1ad"
+ },
+ "rossini-corsa@high": {
+  "meshes": 26,
+  "tris": 121639,
+  "hash": "7169c490"
+ },
+ "rossini-corsa@high cockpit": {
+  "meshes": 61,
+  "tris": 101077,
+  "hash": "c2588d05"
+ },
+ "rossini-corsa@phone": {
+  "meshes": 26,
+  "tris": 59779,
+  "hash": "221f3096"
+ },
+ "rossini-corsa@phone cockpit": {
+  "meshes": 61,
+  "tris": 59479,
+  "hash": "955a9e99"
+ },
+ "vela-e@high": {
+  "meshes": 26,
+  "tris": 112846,
+  "hash": "71943cf1"
+ },
+ "vela-e@high cockpit": {
+  "meshes": 52,
+  "tris": 86225,
+  "hash": "512e5ad7"
+ },
+ "vela-e@phone": {
+  "meshes": 26,
+  "tris": 53016,
+  "hash": "7529270c"
+ },
+ "vela-e@phone cockpit": {
+  "meshes": 52,
+  "tris": 47716,
+  "hash": "e3952807"
+ },
+ "oc-hyper@high": {
+  "meshes": 33,
+  "tris": 141874,
+  "hash": "c6b2f30e"
+ },
+ "oc-hyper@high cockpit": {
+  "meshes": 68,
+  "tris": 140865,
+  "hash": "4fda7542"
+ },
+ "oc-hyper@phone": {
+  "meshes": 33,
+  "tris": 71075,
+  "hash": "a286f2e5"
+ },
+ "oc-hyper@phone cockpit": {
+  "meshes": 68,
+  "tris": 87669,
+  "hash": "e5dc3790"
+ }
+}

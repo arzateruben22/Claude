@@ -93,6 +93,12 @@ export interface ShapeParams {
   intakeQ?: [number, number][];          // a side intake shaped as a quad (side plane z, y): bottom-front, bottom-rear, top-rear, top-front
   intakeFins?: number;                   // lit fins along the quad side intake, this many (the Scarlatta's gold-lit fin stack)
   tailBadge?: boolean;                   // the brand's badge on the recessed tail's top edge, between the two halves of the light line
+  // the Scarlatta's bonnet: a raised wedge down its middle, a point at the nose (half-width x0 at z0) widening to the screen
+  // pillars' feet (x1 at z1), h high, its edges cut down over w: two hard creases from the nose to the pillars
+  bonnetWedge?: { x0: number; x1: number; z0: number; z1: number; h: number; w: number };
+  splitterFence?: [number, number];      // the hypercar-style splitter's end fences: length, height (0.22, 0.1)
+  rimRough?: number;                     // the painted rim's roughness (0.42): low for a dark chrome
+  skinT?: [number, number];              // the skin's points across each half of the top, on high and on phone (44, 26): more, for creases
   noseCarbon?: { z: number; share: number };   // the side-facing skin within z of the nose is carbon up to this share of the side's height (a dark fin zone seen from the side)
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
@@ -593,37 +599,61 @@ export const SCARLATTA_CRIMSON: ShapeParams = {
 //   - a gold-lit fin stack in each side intake.
 export const SCARLATTA_RED = 0x9c0c1a;
 const keyed = (K: K, from: number, tail: K): K => [...K.filter(([z]) => z < from), ...tail];
+const nosed = (K: K, to: number, head: K): K => [...head, ...K.filter(([z]) => z > to)];
+// (2026-12-01, second pass. The owner: "change the front to make it look slightly more diff than the OC hyper car still":
+// a low, sharp wedge of our own. The nose is 6 cm lower and comes to a point (the fenders' fronts swept 0.30 m back
+// from it in plan), its leading edge crisp and its chin set back under it; a raised wedge runs up the bonnet from the
+// point to the screen pillars' feet, its edges two hard creases; under the point a wide, low centre intake, and each
+// side of it a tall intake behind a carbon pylon leaning in, the gold-lit fins set deep inside those two; a deeper
+// splitter with tall end fences; the headlamp slashes higher up the fenders' edges.)
 const SCARLATTA: ShapeParams = {
   ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta', brand: 'rossini', paint: SCARLATTA_RED,
-  // the built-in tail lip: the deck's centre and the haunches' crests rise together to one edge across the tail
-  CC: keyed(HYPER.CC, 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
-  FH: keyed(HYPER.FH, 1.9, [[1.95, 0.85], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
+  // the low nose, and the built-in tail lip (the deck's centre and the haunches' crests rise together to one edge)
+  CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.27], [-2.25, 0.31], [-2.0, 0.375], [-1.75, 0.445]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
+  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.3], [-2.3, 0.36], [-2.15, 0.44], [-2.0, 0.565], [-1.85, 0.675]]), 1.9, [[1.95, 0.85], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
+  nose: { R: 0.3, p: 2.8, Ry: 0.07, tuck: 0.16, tuckY: 0.4 },
+  noseV: { d: 0.3, x: 0.62, c: 0.05, span: 0.78 },
+  bonnetWedge: { x0: 0.05, x1: 0.45, z0: -2.38, z1: -1.15, h: 0.034, w: 0.06 }, skinT: [68, 36],
   wing: null,
   // a thin red line under the lip either side of the badge, dropping 13 cm as it runs 22 cm round each corner
   bar: { len: 1.66, h: 0.024, kick: 0.13, wrap: 0.22, gap: 0.05 }, tailBadge: true,
   exhaust: 'none', plate: undefined, thrusters: undefined,
-  // the sheet's diffuser: tall, a comb of five gold-lit fins in its middle and one out at each side
-  diffuser: { half: 0.67, h: 0.4, z0: 1.75, fins: [-0.5, -0.2, -0.1, 0, 0.1, 0.2, 0.5], top: 0.47, finTail: 0.1, finW: 0.03 },
+  // the tail under the light: a deeper black fascia, and a tall diffuser with a comb of five gold-lit fins in its middle
+  // and one out at each side
+  tailRecess: { depth: 0.16, inset: 0.03, y0: 0.5, lip: 0.055 },
+  diffuser: { half: 0.67, h: 0.46, z0: 1.7, fins: [-0.5, -0.2, -0.1, 0, 0.1, 0.2, 0.5], top: 0.47, finTail: 0.14, finW: 0.03 },
   bonnetVents: undefined, ventsQ: undefined,
-  face: { ...HYPER.face!, fins: [], bar: false, keel: { w0: 0.085, w1: 0.028 }, stack: { n: 6, depth: 0.05, x0: 0.14 } },
-  // the sheet's side: a long, low intake from behind the front wheel's scoop to the rear haunch (the hypercar's is a
-  // compact triangle behind the door), holding the lit fins
-  intakeQ: [[-0.3, 0.27], [1.08, 0.27], [0.56, 0.66], [0.48, 0.66]], intakeFins: 5,
+  // the face: the lip low across the middle (the wide centre intake) and stepping up at 0.24 to 0.32 m to the tall side
+  // intakes; the dark face 0.20 m back; a carbon pylon each side at the step; the gold-lit fins deep in the side intakes
+  face: { lip: [[0, 0.25], [0.24, 0.262], [0.32, 0.36], [0.45, 0.4], [0.6, 0.43], [0.72, 0.46], [0.81, 0.49]], xf: 0.8, recess: 0.2, fins: [[0.29, 0.035]], v: [0.3, 0.085, 0.49], bar: false, stack: { n: 6, depth: 0.07, x0: 0.37 } },
+  finFwd: 0.2, faceStations: [0.015, 0.25, 0.006, 0.012],
+  splitter: { w: 1.94, d: 0.78, proud: 0.26, canards: false }, splitterFence: [0.36, 0.17],
+  // the slashes higher up the fenders' edges
+  head: [[0.47, -2.24], [0.9, -2.07], [0.915, -2.015], [0.49, -2.19]],
+  // the side: one scooped opening behind the door. The door's scoop runs deeper and ends in a steep wall (0.14 m of it,
+  // leaning back down the side); the intake lies on that wall, so it faces forward out of the scoop, and the lit fins
+  // lie across it, inside
+  scallop: { ...HYPER.scallop, depth: 0.15, e0: 0.5, e1: 0.64 },
+  intakeQ: [[0.64, 0.29], [0.83, 0.29], [0.49, 0.62], [0.31, 0.62]], intakeFins: 5,
   // warm gold light (the sheet's gold-lit fins and pinstripes); the headlamp blades keep the lamp material's ice white
   led: { color: 0xffd9a0, halo: 0xd08a2e, edge: 0x7a4612 },
-  // dark-chrome turbine wheels: seven swept blades
-  wheel: 'blade', rimColor: 0xb4b9c2, caliper: 0xc8121e,
-  // a candy coat: deep and glossy, no pearl lift
-  paintFinish: { metal: 0.55, rough: 0.16, env: 1.45, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
+  // dark chrome turbine wheels: seven swept blades in a near-black mirror, the red calipers showing through
+  wheel: 'blade', rimColor: 0x3a3d42, rimRough: 0.1, caliper: 0xd0121e,
+  // a candy coat: deep and glossy, no pearl lift (second pass: a little less of a mirror, so the showroom's strips lie
+  // on the bonnet as soft streaks, not as the rings that read as a target painted on it)
+  paintFinish: { metal: 0.45, rough: 0.22, env: 1.3, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
   masks: [
-    // the hypercar's two-tone, less its black intake zone across the nose's middle (index 3: x -0.05 to 0.46), which here
-    // starts outside the keel so the nose's point stays red down to the splitter
-    ...(HYPER.masks ?? []).filter((m) => !(m.plane === 'front' && m.pts[0][0] === -0.05)),
-    { plane: 'front', mirror: true, side: -1, pts: [[0.03, 0.0], [0.46, 0.0], [0.46, 0.366], [0.09, 0.33]], soft: 0.004, range: [-3, -1.9] },
-    // the sheet's TOP: a slim black spine down the bonnet from behind the badge to the cowl, and on behind the canopy to
-    // the tail's lip (a mask is a quad, and the shader takes 16: the rear spine in two, 15 in all. M1's five-point spine
-    // lost its last point there, which left the spine's ridge red from the rear screen to the tail)
-    { plane: 'top', mirror: true, pts: [[-0.03, -2.2], [0.018, -2.16], [0.11, -1.16], [-0.03, -1.16]], soft: 0.006 },
+    // the hypercar's A-pillars and header (its nose's black side wedges and corners are left off: on this car's swept
+    // fenders they lay across the paint beside the lamps as black patches)
+    ...(HYPER.masks ?? []).filter((m) => m.plane !== 'front' && !(m.plane === 'side' && m.pts[0][0] < -2)),
+    // the dark intake zone under this car's own lip, in three pieces that follow it, and out to the fangs' V
+    { plane: 'front', mirror: true, side: -1, pts: [[-0.05, 0.0], [0.26, 0.0], [0.26, 0.262], [-0.05, 0.248]], soft: 0.004, range: [-3, -1.6] },
+    { plane: 'front', mirror: true, side: -1, pts: [[0.24, 0.0], [0.34, 0.0], [0.34, 0.366], [0.24, 0.258]], soft: 0.004, range: [-3, -1.6] },
+    { plane: 'front', mirror: true, side: -1, pts: [[0.32, 0.0], [0.69, 0.0], [0.69, 0.446], [0.32, 0.356]], soft: 0.004, range: [-3, -1.6] },
+    { plane: 'front', mirror: true, side: -1, pts: [[0.6, 0.0], [0.81, 0.0], [0.72, 0.3], [0.6, 0.3]], soft: 0.004, range: [-3, -1.6] },
+    { plane: 'front', mirror: true, side: -1, pts: [[0.6, 0.29], [0.724, 0.29], [0.808, 0.488], [0.6, 0.408]], soft: 0.004, range: [-3, -1.6] },
+    // the sheet's TOP: a black spine behind the canopy to the tail's lip (the bonnet's black spine is left off: facing
+    // the lights it mirrored them and read as grey primer down the wedge)
     { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [-0.03, 0.95]], soft: 0.006 },
     { plane: 'top', mirror: true, pts: [[-0.03, 0.93], [0.33, 0.93], [0.12, 2.3], [-0.03, 2.3]], soft: 0.006 },
   ],
