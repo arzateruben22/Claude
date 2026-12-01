@@ -46,6 +46,8 @@ export async function refCodeFor(db: any, email: string) {
 /** A short, unguessable token for one email (unsubscribe links). */
 export async function emailToken(email: string) {
   const secret = Deno.env.get("PREFS_SECRET") || Deno.env.get("STUDIO_KEY") || "";
+  // no secret (or a short one) would let anyone work out every client's link: fail closed, so no token ever matches
+  if (secret.length < 20) { console.error("emailToken: set PREFS_SECRET (or STUDIO_KEY) to 20+ characters"); return ""; }
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(norm(email)));
   return Array.from(new Uint8Array(mac)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");

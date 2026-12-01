@@ -178,3 +178,12 @@ Run the new block at the end of `server/schema.sql` (it adds `contacts.legacy_po
 - Run the new block at the end of `server/schema.sql` (memberships.gift, gift_note, gift_at).
 - Deploy `membership`, `book`, `studio`, `studio-book` and `stripe-webhook` again (`_shared/membership.ts`, `_shared/bookings.ts`, `_shared/visits.ts`, catalog.ts with the Glow Premium Facial).
 - New joins are priced from the plans ($175 / $240); existing subscriptions keep the price they joined at until changed in Stripe.
+
+## Security pass (Dec 1 2026)
+- Run the new block at the end of `server/schema.sql` (row level security on `flash_slots` and `notifications`, the two tables that had it off).
+- Deploy again: `studio`, `studio-book`, `studio-digest`, `client-reminders`, `gift-cards`, `client-plans`, `calendar-feed` and `book` (they share `_shared/studio.ts`, `_shared/guard.ts` and `_shared/contacts.ts`).
+- Secrets, set in Supabase (never in the repo or in chat): `STUDIO_KEY` is a **random 32+ character string** from a password manager, not a phrase (a phrase can be guessed from her business details); `CALENDAR_TOKEN` 24+ random characters (shorter and the feed stays shut); `PREFS_SECRET` 20+ random characters (it signs the unsubscribe links; with none set, links simply don't work rather than being forgeable).
+- Ten wrong studio keys (or calendar tokens) from one connection in a quarter hour turns that connection away for the rest of it, even with the right key. Evelyn sees "Too many wrong keys from this connection. Wait 15 minutes."
+- Prove the database is closed before launch, with the **anon** key from the project's API settings (kept in a shell variable, never pasted anywhere): `curl -s "$SUPABASE_URL/rest/v1/clients?select=*" -H "apikey: $ANON_KEY"` and the same for `bookings`, `orders`, `contacts`, `intake_forms`, `reviews`, `flash_slots`, `notifications`. Every one should answer `[]` (or a permission error), never rows. Then open Supabase's Security Advisor and clear what it lists.
+- Turn on two-step sign-in for the accounts that can reach everything: Supabase, Stripe, GitHub, the domain host and the email provider.
+- The bookings' `consent` record now also stores the policy it was given under (`policy: { cancelHours, lateRate }`).

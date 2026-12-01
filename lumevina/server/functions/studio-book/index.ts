@@ -27,7 +27,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { studioOk } from "../_shared/studio.ts";
+import { studioGate } from "../_shared/studio.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
 import { chargeOnFile, customerFor, stripe } from "../_shared/stripe.ts";
 import { cardOnly, payLaterOn } from "../_shared/paylater.ts";
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   const json = (b: unknown, status = 200) =>
     new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+  { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
 
   const body = await req.json().catch(() => ({}));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

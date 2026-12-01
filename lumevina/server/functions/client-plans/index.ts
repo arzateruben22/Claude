@@ -23,7 +23,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanPlan } from "../_shared/plans.ts";
-import { studioOk } from "../_shared/studio.ts";
+import { studioGate } from "../_shared/studio.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -52,13 +52,13 @@ Deno.serve(async (req) => {
     }
 
     case "list": {
-      if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
       const { data } = await db.from("client_plans").select("*").order("updated_at", { ascending: false });
       return json({ plans: (data ?? []).map((r: any) => ({ email: r.email, name: r.name ?? "", plan: cleanPlan(r.plan), updatedAt: r.updated_at })) });
     }
 
     case "save": {
-      if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
       if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
       const plan = cleanPlan(body.plan);
       const { data: c } = await db.from("clients").select("id").eq("email", email).maybeSingle();
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     }
 
     case "remove": {
-      if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
       await db.from("client_plans").delete().eq("email", email);
       return json({ email, removed: true });
     }

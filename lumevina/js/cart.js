@@ -844,8 +844,8 @@
       'Keep the code' + (many ? "s" : "") + ' safe and show ' + (many ? "them" : "it") + ' at the visit: Evelyn takes it off the bill. ' +
       'Anything left stays on the certificate for next time, and if the visit costs more, you pay only the difference.</p>';
     codes.forEach(function (c) {
-      html += '<div class="gift-code-row"><span class="gift-code">' + c.code +
-        '</span><span class="gift-code-for">' + c.label + " · " + money(c.amount) +
+      html += '<div class="gift-code-row"><span class="gift-code">' + safe(c.code) +
+        '</span><span class="gift-code-for">' + safe(c.label) + " · " + money(c.amount) +
         "</span></div>";
     });
     giftCodesEl.innerHTML = html;

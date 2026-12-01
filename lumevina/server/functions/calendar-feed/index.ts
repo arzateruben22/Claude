@@ -11,11 +11,25 @@
 // Subscribe URL (keep private — it exposes the schedule):
 //   webcal://<project>.functions.supabase.co/calendar-feed?t=<CALENDAR_TOKEN>
 //
-// The token in the query string is the only guard, so make it long and
-// don't share the URL. Apple/Google refresh it periodically.
+// The token in the query string is the only guard, so make it long (24
+// characters at least, or the feed stays shut) and don't share the URL.
+// Apple/Google refresh it periodically. Ten wrong tokens from one address in
+// a quarter hour and that address is turned away for the rest of it.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { CATALOG } from "../_shared/catalog.ts";
+import { noteMiss, tooManyMisses } from "../_shared/guard.ts";
+
+/** The same-length, constant-time comparison the studio key uses. A short or missing token keeps the feed shut. */
+function tokenOk(got: string | null): boolean {
+  const want = Deno.env.get("CALENDAR_TOKEN") ?? "";
+  if (want.length < 24 || !got || got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+/** iCalendar text: a name with a comma, semicolon or line break can't add lines of its own to the feed. */
+const ical = (t: string) => String(t ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 const pad = (n: number) => (n < 10 ? "0" : "") + n;
 
@@ -28,14 +42,15 @@ function stamp(date: string, mins: number): string {
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
-  if (url.searchParams.get("t") !== Deno.env.get("CALENDAR_TOKEN")) {
-    return new Response("forbidden", { status: 403 });
-  }
-
   const sb = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
+  if (await tooManyMisses(sb, req, "calendar", 10, 15)) return new Response("slow down", { status: 429 });
+  if (!tokenOk(url.searchParams.get("t"))) {
+    await noteMiss(sb, req, "calendar");
+    return new Response("forbidden", { status: 403 });
+  }
 
   // upcoming + recent held/completed bookings
   const since = new Date(); since.setDate(since.getDate() - 60);
@@ -49,8 +64,8 @@ Deno.serve(async (req) => {
     "X-WR-CALNAME:Lumevina Aesthetics Spa Appointments", "X-PUBLISHED-TTL:PT1H",
   ];
   for (const b of rows ?? []) {
-    const svc = (b.services as string[]).map((id) => CATALOG[id]?.name ?? id).join(" + ");
-    const who = b.guest_name ? `${b.guest_name} — ` : "";
+    const svc = ical((b.services as string[]).map((id) => CATALOG[id]?.name ?? id).join(" + "));
+    const who = b.guest_name ? `${ical(b.guest_name)} — ` : "";
     lines.push(
       "BEGIN:VEVENT",
       `UID:${b.id}@lumevina`,

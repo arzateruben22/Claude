@@ -19,13 +19,13 @@ import { esc, money, page, sendEmail } from "../_shared/mail.ts";
 import { pushAll } from "../_shared/notify.ts";
 import { priorities, pushBody, TIER_NAMES } from "../_shared/priorities.ts";
 import { emailGift } from "../_shared/orders.ts";
-import { studioOk } from "../_shared/studio.ts";
+import { studioGate } from "../_shared/studio.ts";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
 Deno.serve(async (req) => {
-  if (!studioOk(req)) return new Response("studio key", { status: 401 });
+  { const g = await studioGate(req); if (g) return new Response(g.reason, { status: g.status }); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const since = new Date(Date.now() - 24 * 36e5).toISOString();
   const today = new Date().toISOString().slice(0, 10);

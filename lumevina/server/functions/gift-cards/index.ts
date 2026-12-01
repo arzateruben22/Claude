@@ -28,7 +28,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { issueGift, publicCard } from "../_shared/gifts.ts";
-import { studioOk } from "../_shared/studio.ts";
+import { studioGate } from "../_shared/studio.ts";
 import { tooMany } from "../_shared/guard.ts";
 
 const CODE = /^LUM-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     }
 
     case "redeem": {
-      if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
       if (!CODE.test(code)) return json({ reason: "not_found" }, 404);
       const bill = Math.round(Number(body.bill_cents));
       if (!(bill > 0)) return json({ reason: "nothing_due" }, 400);
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     }
 
     case "list": {
-      if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
       const [{ data: cards }, { data: uses }] = await Promise.all([
         db.from("gift_cards").select("*").order("purchased_at", { ascending: false }),
         db.from("gift_redemptions").select("*").order("created_at"),
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
     }
 
     case "issue": {
-      if (!studioOk(req)) return json({ reason: "studio_key" }, 401);
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason }, g.status); }
       const amount = Math.round(Number(body.amount));
       if (!(amount >= 1 && amount <= 5000)) return json({ reason: "amount" }, 400);
       const card = await issueGift(db, {

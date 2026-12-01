@@ -25,7 +25,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { studioOk } from "../_shared/studio.ts";
+import { studioGate } from "../_shared/studio.ts";
 import { pushAll } from "../_shared/notify.ts";
 import { esc, page, sendEmail } from "../_shared/mail.ts";
 import { sendSMS } from "../_shared/sms.ts";
@@ -40,7 +40,7 @@ const btn = (href: string, label: string) =>
   `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
 
 Deno.serve(async (req) => {
-  if (!studioOk(req)) return new Response(JSON.stringify({ reason: "studio_key" }), { status: 401 });
+  { const g = await studioGate(req); if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status }); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const sent: Record<string, number> = { reminder: 0, text_reminder: 0, review: 0, rebook: 0, restock: 0, owner_nudge: 0 };
 

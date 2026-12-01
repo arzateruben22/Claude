@@ -1410,6 +1410,8 @@
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>
   <script>
+  /* Anything a client typed (a name, an email) is escaped before it is printed into this page. */
+  window.escH = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   (function () {
     "use strict";
 
@@ -1773,7 +1775,7 @@
       document.getElementById("top-products").innerHTML = !rows.length
         ? '<div class="ps-empty">Your <strong>best-selling products</strong> will rank here once retail starts moving.</div>'
         : '<ul class="rank">' + rows.map(function (r) {
-        return '<li class="rank-row"><span class="rank-name">' + r.name + '</span>' +
+        return '<li class="rank-row"><span class="rank-name">' + escH(r.name) + '</span>' +
           '<span class="rank-bar"><span class="rank-fill" style="width:' +
           Math.round(r.units / max * 100) + '%"></span></span>' +
           '<span class="rank-n">' + r.units + '</span></li>';
@@ -2163,10 +2165,10 @@
       fiveEl.innerHTML = '<h3>Founding Five <span>· ' + fives.length + ' of 5 claimed · ' + kitsOut +
         (kitsOut === 1 ? ' kit' : ' kits') + ' to hand over</span></h3>' +
         (fives.length ? fives.map(function (m) {
-          return '<div class="mem-five-row"><span class="no">#' + m.five.no + '</span><span>' + (m.name || m.email) + ' · ' +
+          return '<div class="mem-five-row"><span class="no">#' + m.five.no + '</span><span>' + escH(m.name || m.email) + ' · ' +
             PLANS[m.plan].name + '</span><span class="st">Kit: ' + (m.five.kit === "given" ? "handed over" : "set aside") +
             ' · Add-on: ' + (m.five.addon === "used" ? "used" : "not yet") + '</span>' +
-            (m.five.kit !== "given" && m.email ? '<button type="button" data-kit="' + m.email + '">Mark kit handed over</button>' : '<span></span>') +
+            (m.five.kit !== "given" && m.email ? '<button type="button" data-kit="' + escH(m.email) + '">Mark kit handed over</button>' : '<span></span>') +
             '</div>';
         }).join("") : '<p class="st" style="margin:0;font-size:0.82rem;color:var(--ink-70)">No one yet. The first five members, any plan, get a welcome skincare kit and a free add-on.</p>');
       fiveEl.querySelectorAll("[data-kit]").forEach(function (b) {
@@ -2240,7 +2242,7 @@
       document.getElementById("mem-table").innerHTML =
         '<thead><tr><th>Member</th><th>Plan</th><th>Since</th><th>Banked</th><th>Monthly</th><th>Status</th></tr></thead><tbody>' +
         rows.map(function (m) {
-          return '<tr><td>' + (m.name || m.email || "—") + '</td><td>' + PLANS[m.plan].name + '</td><td>' +
+          return '<tr><td>' + escH(m.name || m.email || "—") + '</td><td>' + PLANS[m.plan].name + '</td><td>' +
             fmt(m.startedAt) + '</td><td>' + (m.credits || 0) + '</td><td>' + money(m.price || PLANS[m.plan].price) +
             '</td><td>' + state(m) + '</td></tr>';
         }).join("") + '</tbody>';
@@ -2375,7 +2377,8 @@
           if (!r.ok) {
             var why = { not_found: "No certificate with that code.", void: "That certificate was cancelled.",
               empty: "That certificate is used up.", nothing_due: "Enter the visit total.",
-              studio_key: "That studio key didn't work. Enter it again." }[r.reason] || "That didn't go through. Try again.";
+              studio_key: "That studio key didn't work. Enter it again.",
+              too_many_tries: "Too many wrong keys from this connection. Wait 15 minutes, then try again." }[r.reason] || "That didn't go through. Try again.";
             if (r.reason === "studio_key") { setKey(""); keyIn.value = ""; keyRow.hidden = false; }
             say(res, why, true);
             applyBtn.disabled = false;
@@ -2422,7 +2425,7 @@
       var thead = '<thead><tr><th>When</th><th>Class</th><th>Booked</th><th>Guests</th><th>Paid</th><th>Supplies</th><th>Kept</th></tr></thead>';
       var tbody = list.length ? '<tbody>' + list.map(function (g) {
         var booked = g.cls === "party" ? g.guests + " guests" : g.seats + " of " + (CAP[g.cls] || g.seats);
-        return '<tr><td>' + g.when + '</td><td>' + g.name + '</td><td>' + booked + '</td><td>' + g.who.join(", ") +
+        return '<tr><td>' + escH(g.when) + '</td><td>' + escH(g.name) + '</td><td>' + booked + '</td><td>' + escH(g.who.join(", ")) +
           '</td><td>' + money(Math.round(g.paid)) + (g.cls === "party" ? " deposit" : "") + '</td><td>−' + money(Math.round(g.cost)) +
           '</td><td>' + money(Math.round(g.price - g.fee - g.cost)) + '</td></tr>';
       }).join("") + '</tbody>' : '<tbody><tr><td colspan="7">No classes booked yet. Seats booked on the Skin School page show up here, grouped by class.</td></tr></tbody>';
@@ -2483,8 +2486,8 @@
           var s = settle[v.key] || { status: "open" };
           var li = document.createElement("li");
           li.className = "settle-row" + (v.prepaid || s.status !== "open" ? " is-done" : "");
-          var meta = '<div class="settle-meta"><span class="settle-name">' + v.name +
-            '</span><span class="settle-sub">' + fmtDate(v.date) + " · " + v.services + '</span></div>';
+          var meta = '<div class="settle-meta"><span class="settle-name">' + escH(v.name) +
+            '</span><span class="settle-sub">' + fmtDate(v.date) + " · " + escH(v.services) + '</span></div>';
           var moneyCol = '<div class="settle-money"><span>' + mc(v.total) + ' total</span>' +
             '<span class="settle-sub">' + (v.prepaid
               ? mc(v.gift) + ' gift · ' + mc(0) + ' balance'
@@ -2496,17 +2499,17 @@
           } else if (s.status === "paid") {
             action = '<div class="settle-state">✓ Balance ' + mc(v.balance) + ' paid · ' +
               (s.method === "cash" ? "cash" : "card") +
-              '<button class="settle-undo" data-k="' + v.key + '">undo</button></div>';
+              '<button class="settle-undo" data-k="' + escH(v.key) + '">undo</button></div>';
           } else if (s.status === "no-show") {
             action = '<div class="settle-state settle-state--bad">✕ No-show · deposit ' + mc(v.online) +
-              ' kept<button class="settle-undo" data-k="' + v.key + '">undo</button></div>';
+              ' kept<button class="settle-undo" data-k="' + escH(v.key) + '">undo</button></div>';
           } else if (v.balance <= 0) {
             action = '<div class="settle-state">Paid in full online</div>';
           } else {
             action = '<div class="settle-actions">' +
-              '<button class="settle-btn" data-act="cash" data-k="' + v.key + '">Paid cash</button>' +
-              '<button class="settle-btn" data-act="card" data-k="' + v.key + '">Paid card</button>' +
-              '<button class="settle-btn settle-btn--bad" data-act="noshow" data-k="' + v.key + '">No-show</button></div>';
+              '<button class="settle-btn" data-act="cash" data-k="' + escH(v.key) + '">Paid cash</button>' +
+              '<button class="settle-btn" data-act="card" data-k="' + escH(v.key) + '">Paid card</button>' +
+              '<button class="settle-btn settle-btn--bad" data-act="noshow" data-k="' + escH(v.key) + '">No-show</button></div>';
           }
           li.innerHTML = meta + moneyCol + action;
           listEl.appendChild(li);
@@ -2960,7 +2963,7 @@
       var sum = document.createElement("div");
       sum.className = "crm-summary";
       sum.innerHTML =
-        '<div class="crm-name">' + (c.name || "—") + '<small>' + (c.email || "") + '</small></div>' +
+        '<div class="crm-name">' + escH(c.name || "—") + '<small>' + escH(c.email || "") + '</small></div>' +
         '<div class="crm-meta">' + visits.length + ' visit' + (visits.length === 1 ? "" : "s") +
           ' · ' + money(c.spent) + (last ? ' · last ' + fmtDate(last.date) : "") + '</div>' +
         '<span class="crm-chips"><button type="button" class="crm-chip act" data-sale>Check out</button><span class="crm-chip ' + (hasForm ? "on" : "off") + '">' +
@@ -2973,8 +2976,8 @@
       detail.className = "crm-detail";
       var visitsHtml = visits.map(function (v) {
         var names = (v.services || []).map(svcName).join(" + ");
-        return '<div class="crm-visit"><span>' + fmtDate(v.date) +
-          (v.time != null ? " · " + fmtTime(v.time) : "") + " · " + names +
+        return '<div class="crm-visit"><span>' + escH(fmtDate(v.date)) +
+          (v.time != null ? " · " + escH(fmtTime(v.time)) : "") + " · " + escH(names) +
           '</span><span>' + money(v.paid || v.deposit) + '</span></div>';
       }).join("") || '<div class="crm-none">No visits recorded.</div>';
 
@@ -2985,8 +2988,8 @@
           return ["terms", "covid_symptoms", "covid_consent"].indexOf(k) === -1;
         }).map(function (k) {
           var val = Array.isArray(a[k]) ? a[k].join(", ") : a[k];
-          return '<li><span class="k">' + (ANS_LABELS[k] || k) + ':</span> <span class="v">' +
-            val + '</span></li>';
+          return '<li><span class="k">' + escH(ANS_LABELS[k] || k) + ':</span> <span class="v">' +
+            escH(val) + '</span></li>';
         }).join("") + '</ul>';
       }
 

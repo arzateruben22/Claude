@@ -50,7 +50,7 @@ import { formsForServices, loadServiceSettings } from "../_shared/service-settin
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
 import {
-  CANCEL_HOURS, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
+  CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
 
 /** What Stripe's page says beside the button: the policy the client agrees to (the cancellation / rescheduling fee is charged automatically). */
@@ -193,7 +193,7 @@ Deno.serve(async (req) => {
       const m = price.covered ? price.member : null;
       const { data: b, error } = await db.from("bookings").insert({
         client_id: clientId, guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok,
-        note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString() },
+        note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString(), policy: { cancelHours: CANCEL_HOURS, lateRate: LATE_RATE } },
         date, start_min: start, dur_min: price.dur_min, services: price.services,
         total_cents: price.total_cents, deposit_cents: price.deposit_cents, points_redeemed: points,
         flash: price.flash, referral_code: price.referral, source: body.source === "app" ? "app" : "web",

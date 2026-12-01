@@ -1019,3 +1019,12 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - **Early access (new):** a new opening in This Week's Openings goes to members only for its first **24 hours** ("Members first" box in the dashboard, on by default; untick it for an opening that should go out to everyone at once). Extra days stay members-only until the Friday before, as before. The server applies the same rule.
 - **Kept for both:** no booking deposits, the seasonal home routine, and her personal reply within 24 hours.
 - Glow Premium's extras on top: the 90-minute facial with its upgrades included, the welcome gift and the higher skincare discount.
+
+## Dec 1 2026: security pass (Ruben asked how safe the site is)
+- **Sign-off wording:** every place a client reads the cancellation rule now says the same thing: 24 hours, 50% of the service, the deposit counts toward it, Saturdays charged the same. The deposit step still said "a cancellation / rescheduling fee (see policies)" with a typo; it now says what the charge is. Each booking also saves which policy the client agreed to.
+- **Your dashboard has no sign-in screen yet.** What lets it in is the studio key you save under Settings → Lumevina Studio, kept in that browser. Make it a long random string from a password manager (32+ characters) and keep it only on your own phone and computer. A real sign-in (an email link plus a passkey or code, and a way to cut off a lost phone) is the next step; it is not built yet.
+- **Wrong keys are now stopped:** after 10 wrong keys from one connection, that connection waits 15 minutes.
+- **Client names are shown safely:** a client who types code into their name or a form answer now sees it as plain text on your dashboard. (Before, it could run.) This was found by testing with poisoned names, not by chance.
+- **The calendar link** must be 24+ characters or it stays shut, and a client's name can no longer add lines to the feed.
+- **Two forgotten database tables** that anyone with the site's public key could have read are now closed.
+- **Not covered yet:** an outside security test. This pass was a careful read of the code plus tests I wrote; a hired tester, run before launch, would find what we can't.

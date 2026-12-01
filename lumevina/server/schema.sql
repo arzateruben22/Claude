@@ -860,3 +860,11 @@ alter table orders add constraint orders_reward_check check (reward in ('welcome
 alter table memberships add column if not exists gift text check (gift in ('owed', 'given'));
 alter table memberships add column if not exists gift_note text;
 alter table memberships add column if not exists gift_at timestamptz;
+
+-- ── Closing two doors (Dec 1 2026) ──
+-- flash_slots (the old flash openings, unused since openings moved to site_settings) and
+-- notifications (the older queue, unused since v3) were created without row level
+-- security, so the public anon key could read and write them. Every other table has it on.
+-- No policy: only the functions (the service role) touch them, and they touch neither now.
+alter table flash_slots enable row level security;
+alter table notifications enable row level security;
