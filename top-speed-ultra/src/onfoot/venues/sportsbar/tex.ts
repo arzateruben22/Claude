@@ -180,6 +180,8 @@ export interface UV { u0: number; v0: number; u1: number; v1: number }
 const R = (x: number, y: number, w: number, h: number, S = 1024, T = 2048): UV => ({ u0: x / S, v0: 1 - (y + h) / T, u1: (x + w) / S, v1: 1 - y / T });
 export const ATLAS = {
   chalkboard: R(0, 0, 512, 360), rules: R(512, 0, 512, 200), restroom: R(512, 200, 160, 160), exit: R(672, 200, 200, 90),
+  // (2026-12-01) the darts' chalk scoreboard, in the free corner beside the exit sign
+  score: R(880, 204, 76, 152),
   dartboard: R(0, 360, 256, 256), kitchen: R(256, 360, 384, 200), scarves: R(0, 640, 1024, 120), menu: R(640, 360, 384, 260), plate: R(0, 780, 512, 120),
   // the outside (the owner's 13 photos; our own art and wording): the lower half of the atlas
   veneer: R(0, 900, 1024, 124), mural: R(0, 1024, 1024, 384), shield: R(0, 1408, 384, 400), openBoard: R(384, 1408, 384, 96), menuPanel: R(384, 1504, 384, 304),
@@ -209,6 +211,22 @@ export function signsAtlas() {
     g.font = `600 18px ${SANS}`; g.fillText('Restroom', 592, 352);
     // the exit sign
     g.fillStyle = '#0a2a12'; g.fillRect(672, 200, 200, 90); g.fillStyle = '#4dff7a'; g.font = `800 48px ${SANS}`; g.fillText('EXIT', 772, 262);
+    // the darts' chalk scoreboard (2026-12-01, the phone tour: a blank dark slab beside each board): a slate in an oak
+    // frame, "501" and two columns of chalked scores coming down, the last one ringed
+    {
+      const X = 880, Y = 204, W = 76, H = 152, rnd = rand(501);
+      g.fillStyle = '#7a5a3a'; g.fillRect(X, Y, W, H); g.fillStyle = '#1d2326'; g.fillRect(X + 4, Y + 4, W - 8, H - 8);
+      g.fillStyle = 'rgba(241,239,231,0.07)'; for (let k = 0; k < 14; k++) g.fillRect(X + 6 + rnd() * (W - 20), Y + 8 + rnd() * (H - 18), 6 + rnd() * 10, 1.5);
+      g.fillStyle = PALETTE.chalk; g.textAlign = 'center'; g.font = `800 15px ${SANS}`; g.fillText('501', X + W / 2, Y + 21);
+      g.fillRect(X + 9, Y + 26, W - 18, 1.5); g.fillRect(X + W / 2 - 0.75, Y + 30, 1.5, H - 40);
+      g.font = `600 11px ${SANS}`;
+      let a = 501, b = 501;
+      for (let k = 0; k < 8; k++) {
+        a -= 26 + Math.floor(rnd() * 75); b -= 26 + Math.floor(rnd() * 75);
+        g.globalAlpha = 0.72 + rnd() * 0.28; g.fillText(String(Math.max(32, a)), X + W * 0.27, Y + 42 + k * 13.2); g.fillText(String(Math.max(40, b)), X + W * 0.73, Y + 42 + k * 13.2);
+      }
+      g.globalAlpha = 1; g.strokeStyle = PALETTE.chalk; g.lineWidth = 1.2; g.beginPath(); g.ellipse(X + W * 0.27, Y + 38 + 7 * 13.2, 13, 7.5, 0, 0, Math.PI * 2); g.stroke();
+    }
     // a dartboard face: the standard generic segment layout, no maker's marks. S2b: drawn at the standard radii (the
     // 0.46 m panel is 256 px, 556.5 px a metre: bull 6.35 mm, outer bull 15.9, treble 99 to 107, double 162 to 170,
     // the numbers' ring outside), so the face is the board engine/sim/darts.ts scores

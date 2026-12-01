@@ -698,11 +698,15 @@ if (want('cars')) {
     yours[q] = { car: c, drawn: b.groups['your-car'], parked: Object.fromEntries(Object.entries(b.groups).filter(([k]) => k.startsWith('parked'))), near: v.parked, list: p };
   }
   summary.cars = yours;
-  await check('cars: your car 62.2k at Low and 118.3k at HD and Ultra (2%), the parked cars near x their cap plus 152 a stand-in in 25 calls or fewer', async () => {
+  // (2026-12-01: the numbers follow the cars as they are built now. The Rossini GT's phone model measured 35,102
+  // triangles here and its high model 120,976; the check still held S1's 62.2k and 118.3k from before the cars were
+  // rebuilt in the driving game's lanes, and failed on the build from before this session as well. Within 2% of the
+  // new numbers: it exists to notice the next change in what your car costs the venue.)
+  await check('cars: your car 35.1k at Low and 121.0k at HD and Ultra (2%), the parked cars near x their cap plus 152 a stand-in in 25 calls or fewer', async () => {
     const L = yours.low?.car?.tris, Hd = yours.high?.car?.tris, U = yours.ultra?.car?.tris;
-    if (L) expect(Math.abs(L - 62.2e3) <= 62.2e3 * 0.02, `Low ${L}`);
-    if (Hd) expect(Math.abs(Hd - 118.3e3) <= 118.3e3 * 0.02, `HD ${Hd}`);
-    if (U) expect(Math.abs(U - 118.3e3) <= 118.3e3 * 0.02, `Ultra ${U}`);
+    if (L) expect(Math.abs(L - 35.1e3) <= 35.1e3 * 0.02, `Low ${L}`);
+    if (Hd) expect(Math.abs(Hd - 121.0e3) <= 121.0e3 * 0.02, `HD ${Hd}`);
+    if (U) expect(Math.abs(U - 121.0e3) <= 121.0e3 * 0.02, `Ultra ${U}`);
     const notes = [];
     for (const [q, y] of Object.entries(yours)) {
       const calls = Object.values(y.parked).reduce((a, x) => a + x.calls, 0), tris = Object.values(y.parked).reduce((a, x) => a + x.tris, 0);
@@ -763,7 +767,7 @@ if (want('shots')) {
     ['exterior', 'first', 'the exterior from the lot', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]], fd = (d, s) => [d * -0.932 + s * 0.362, d * 0.362 + s * 0.932]; o.view('first'); const p = g(...fd(7.6, 1.0)); o.go(p[0], p[1]); const q = o.pos(), t = g(...fd(0, 10.5)); o.look(Math.atan2(t[0] - q.x, t[1] - q.z) * 180 / Math.PI, 7); })()`],
     ['freeway', 'first', 'the I-5 from the patio rail', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.camera(null); o.view('first'); const p = g(6.0, -3.95); o.go(p[0], p[1]); const q = o.pos(), t = g(40, -70); o.look(Math.atan2(t[0] - q.x, t[1] - q.z) * 180 / Math.PI, 4); })()`],
     ['katella', 'first', 'the I-5 bridge from East Katella (a fixed camera, off the walkable area)', `(() => { const o = window.__onfoot; o.camera([-6566, 1.7, -9221, -6690, 6.5, -9250]); })()`],
-    // S1's repair: the darts (the boards' faces), the neon over the restrooms (reads "+3" and the ball), the chalk
+    // S1's repair: the darts (the boards' faces), the neon over the restrooms (read "+3" and the ball until 2026-12-01; now "V & V"), the chalk
     // centre circle (a look down from 2.75 m) and the ceiling (a look up)
     ['darts', 'first', 'the darts from behind the oche', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(10.1, 11.4); o.go(p[0], p[1]); const q = o.pos(), t = g(10.1, 15.7); o.look(Math.atan2(t[0] - q.x, t[1] - q.z) * 180 / Math.PI, 2); })()`],
     ['neon', 'first', 'the neon over the restroom doors (a fixed camera)', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; const a = g(29.06, 7.2), b = g(29.06, 11.5); o.camera([a[0], 2.0, a[1], b[0], 2.9, b[1]]); })()`],
@@ -831,7 +835,7 @@ if (want('vv')) {
     expect(r.title === NAME + ' on Foot', r.title);
     expect(r.place === NAME.toUpperCase(), r.place);
     // (the loading card is gone once the page is up: read it from the built page)
-    r.loading = (/<div id="loading"[\s\S]*?<h1>([\s\S]*?)<small>/.exec(readFileSync(PAGE, 'utf8')) ?? [])[1]?.replace(/&amp;/g, '&') ?? null;
+    r.loading = (/<div id="loading"[\s\S]*?<h1>([\s\S]*?)<small>/.exec(readFileSync(PAGE, 'utf8')) ?? [])[1]?.replace(/&amp;/g, '&').replace(/&#39;/g, "'") ?? null;   // (the page writes the plain apostrophe as &#39;)
     expect(r.loading === NAME.toUpperCase(), `loading: ${r.loading}`);
     for (const k of ['about', 'label', 'credit', 'meta']) expect(String(r[k]).toLowerCase().includes(NAME.toLowerCase()), `${k}: ${r[k]}`);
     expect(!r.any, 'Stoppage still in the page text');
@@ -914,7 +918,10 @@ if (want('vv')) {
     summary.vvCarButton = { p0, p1, car: car.door, carLog, audio: [audio0, audio1] };
     expect(carLog[log0]?.did === 'walk', `the tap's first Car call was ${JSON.stringify(carLog[log0])} (a fresh page: the sound ${audio0 ? 'had' : "hadn't"} started)`);
     expect(audio1, 'the sound did not start after the tap');
-    expect(p1.moving && moved < 3, `after a tap: moving ${p1.moving}, ${moved.toFixed(2)} m (a jump?); from ${JSON.stringify([p0.x, p0.z])} (${(Math.hypot(p0.x - car.door.x, p0.z - car.door.z)).toFixed(2)} m from the car door) to ${JSON.stringify([p1.x, p1.z])}; Car calls ${JSON.stringify(carLog)}`);
+    // (a walk, not a jump: the car door is 37 m away. 20 frames of a slow machine are up to 20 x 6 steps of 1/60 s,
+    // 2 s on foot: 2.8 m walking, 6 m at a jog. 3.01 m was measured on a loaded machine, 2026-12-01, against the old
+    // bound of 3 m; the bound is 8 m)
+    expect(p1.moving && moved < 8, `after a tap: moving ${p1.moving}, ${moved.toFixed(2)} m (a jump?); from ${JSON.stringify([p0.x, p0.z])} (${(Math.hypot(p0.x - car.door.x, p0.z - car.door.z)).toFixed(2)} m from the car door) to ${JSON.stringify([p1.x, p1.z])}; Car calls ${JSON.stringify(carLog)}`);
     await tap(); await frames(page, 3);
     const p2 = await H(page, 'window.__onfoot.pos()'), dDoor = Math.hypot(p2.x - car.door.x, p2.z - car.door.z);
     expect(!p2.moving && dDoor < 0.6, `after the second tap: ${dDoor.toFixed(2)} m from the car door, moving ${p2.moving}`);

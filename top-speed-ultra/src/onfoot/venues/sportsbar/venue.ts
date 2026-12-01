@@ -378,16 +378,23 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // small warm bulb every 0.7 m, as the patio's (the owner's patio photos). Unlit glass in the neon batch, so they go
     // off with the bar; no baked light of their own (the room's light is as S4 left it). Clear of the pendants' cords
     // (v 4.6, 6.9 and 8.6) and above every screen's top edge as seen from the floor.
+    // (HD and Ultra: a six-part wire, hangers, each bulb a little glass drop; Low: a three-part wire and each bulb two
+    // crossed quads, 36 triangles a span, for Low's venue budget: lod.ts)
     {
       const Y = CEIL - 0.3, SAG = 0.27, SPAN = 5.75, BULB = 0xffc56e, WIRE = 0x0d0d0f;
       for (const v of [2.9, 7.75, 11.3]) for (let k0 = 0; k0 < 4; k0++) {
         const u0 = 8.0 + k0 * SPAN;
         const at = (t: number): [number, number, number] => [u0 + SPAN * t, v, Y - SAG * 4 * t * (1 - t)];
-        for (let k = 0; k < 6; k++) ftube(steel, at(k / 6), at((k + 1) / 6), 0.006, 3, WIRE);
-        for (const u of k0 === 3 ? [u0, u0 + SPAN] : [u0]) fcyl(steel, u, v, Y, 0.012, 0.012, CEIL - Y, 4, WIRE, false);   // the hangers
+        for (let k = 0; k < 6; k++) ftube(steelHi, at(k / 6), at((k + 1) / 6), 0.006, 3, WIRE);
+        for (const u of k0 === 3 ? [u0, u0 + SPAN] : [u0]) fcyl(steelHi, u, v, Y, 0.012, 0.012, CEIL - Y, 4, WIRE, false);   // the hangers
         for (let k = 1; k < 8; k++) {
           const [u, w, y] = at(k / 8);
-          fcyl(neon, u, w, y - 0.08, 0.006, 0.033, 0.042, 4, BULB, false); fcyl(neon, u, w, y - 0.038, 0.033, 0.011, 0.038, 4, BULB, false);
+          fcyl(neonHi, u, w, y - 0.08, 0.006, 0.033, 0.042, 4, BULB, false); fcyl(neonHi, u, w, y - 0.038, 0.033, 0.011, 0.038, 4, BULB, false);
+        }
+        for (let k = 0; k < 3; k++) ftube(steelLo, at(k / 3), at((k + 1) / 3), 0.008, 3, WIRE);
+        for (let k = 1; k < 6; k++) {
+          const [u, w, y] = at(k / 6), c = P3(u, w, y - 0.045);
+          for (const [dx, dz] of [[0.034, 0], [0, 0.034]]) neonLo.quad([c[0] - dx, c[1] - 0.045, c[2] - dz], [c[0] + dx, c[1] - 0.045, c[2] + dz], [c[0] + dx, c[1] + 0.045, c[2] + dz], [c[0] - dx, c[1] + 0.045, c[2] - dz], BULB);
         }
       }
     }
@@ -420,7 +427,16 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fbox(oak, BAR.u0, BAR.backU1, BAR.lane - 0.02, BAR.back, 0.95 + FL, 1.0 + FL, OAK);
     for (const y of [1.55, 2.0]) fbox(paint, BAR.u0 + 0.3, BAR.backU1 - 0.3, BAR.back - 0.28, BAR.back, y, y + 0.03, 0x3a3328);
     const bottle = [0x4b6b3a, 0x7a4a22, 0xb8b0a0, 0x2d4a6a, 0x8a2a2a, 0x6a5a2a];
-    for (const y of [1.0 + FL, 1.58, 2.03]) for (let u = BAR.u0 + 0.4, k = 0; u < BAR.backU1 - 0.4; u += 0.16, k++) if ((k * 7) % 5 !== 0) fcyl(paint, u, BAR.back - 0.13, y, 0.035, 0.03, 0.26 + (k % 3) * 0.04, 6, bottle[k % 6], false);
+    // (2026-12-01, the phone tour: they read as coloured sticks) a wider body and a thin neck on every bottle (the
+    // neck four-sided, 8 triangles); at HD and Ultra a tapered shoulder and a cap as well
+    const capC = [0xd8d2c0, 0x1a1a1c, 0xb08d57];
+    for (const y of [1.0 + FL, 1.58, 2.03]) for (let u = BAR.u0 + 0.4, k = 0; u < BAR.backU1 - 0.4; u += 0.16, k++) if ((k * 7) % 5 !== 0) {
+      const h = 0.2 + (k % 3) * 0.035, r = 0.04 + ((k * 3) % 4) * 0.004;
+      fcyl(paint, u, BAR.back - 0.13, y, r, r * 0.92, h, 6, bottle[k % 6], false);
+      fcyl(paintHi, u, BAR.back - 0.13, y + h, r * 0.92, 0.014, 0.045, 6, bottle[k % 6], false);
+      fcyl(paint, u, BAR.back - 0.13, y + h, 0.015, 0.013, 0.115, 4, bottle[k % 6], false);
+      fcyl(paintHi, u, BAR.back - 0.13, y + h + 0.115, 0.016, 0.016, 0.014, 4, capC[k % 3]);
+    }
     fbox(steel, 16.5, 22.5, BAR.top + 0.04, BAR.top + 0.1, top + 0.15, top + 0.22, 0x9a9da2);    // the tap rail
     for (let u = 16.7, k = 0; u < 22.4; u += 0.32, k++) { fcyl(steel, u, BAR.top + 0.07, top + 0.22, 0.012, 0.012, 0.1, 4, 0x9a9da2, false); fbox(paint, u - 0.02, u + 0.02, BAR.top + 0.05, BAR.top + 0.09, top + 0.32, top + 0.52, [HEX.coral, HEX.lime, HEX.chalk, 0x3a7ad8, 0xe0a030][k % 5]); }
     light(20.4, 15.4, 1.6, 8, 2, 7);
@@ -519,7 +535,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // zone showed three black rectangles)
     fpanel(signs, u, 15.69, 1.73 + FL, 0.46, 0.46, [0, -1], ATLAS.dartboard);
     fbox(paint, u - 0.38, u + 0.38, 15.7, 15.75, 1.1 + FL, 2.25 + FL, 0x111111);
-    fbox(paint, u + 0.42, u + 0.72, 15.72, 15.75, 1.4 + FL, 2.0 + FL, 0x22282a);                // a chalk scoreboard
+    fbox(paint, u + 0.42, u + 0.72, 15.72, 15.75, 1.4 + FL, 2.0 + FL, 0x22282a);                // a chalk scoreboard: its slate,
+    fpanel(signs, u + 0.57, 15.715, 1.7 + FL, 0.3, 0.6, [0, -1], ATLAS.score);                    // and the chalked scores on it
     light(u, 15.2, 2.4, 5, 2, 4, 1.4);
   }
   // the shuffleboard, 22 ft: S2b's bed is the plan's 6.7 m x 0.51 m (engine/sim/shuffle.ts slides on it, x = u - 3.2),
@@ -551,8 +568,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   fbox(paint, JUKEBOX[0] - 0.35, JUKEBOX[0] + 0.35, 0.7, 1.2, FL, FL + 1.45, 0x2a2238);          // the jukebox
   fbox(neon, JUKEBOX[0] - 0.3, JUKEBOX[0] + 0.3, 1.2, 1.22, FL + 0.6, FL + 1.3, HEX.coral);
   light(JUKEBOX[0], 1.6, 1.2, 3, 2, 4);
-  fbox(steel, 29.0, 29.6, 11.2, 11.6, FL, FL + 0.95, 0x9aa0a6);                                 // the water station
-  fbox(steel, 29.1, 29.5, 11.35, 11.6, FL + 0.95, FL + 1.45, 0xc8ccd0);
+  // the water station (2026-12-01, the phone tour: two pale blocks): a dark cabinet with a steel top and a drip tray, a
+  // dispenser of water on it (a pale blue jug on a steel base, a tap) and a stack of cups
+  fbox(paint, 29.0, 29.6, 11.2, 11.6, FL, FL + 0.9, 0x1c1b1d);
+  fbox(steel, 28.98, 29.62, 11.18, 11.6, FL + 0.9, FL + 0.95, 0x9aa0a6);
+  fbox(steelHi, 29.12, 29.34, 11.22, 11.34, FL + 0.95, FL + 0.965, 0x55585c);                  // the drip tray
+  fbox(steel, 29.12, 29.34, 11.4, 11.58, FL + 0.95, FL + 1.05, 0x8a8f95);                       // the dispenser's base
+  fcyl(paintHi, 29.23, 11.49, FL + 1.05, 0.085, 0.085, 0.3, 8, 0x8fc4e6); fcyl(steelHi, 29.23, 11.49, FL + 1.35, 0.09, 0.07, 0.03, 8, 0x8a8f95);
+  fbox(paintLo, 29.15, 29.31, 11.41, 11.57, FL + 1.05, FL + 1.36, 0x8fc4e6);
+  fbox(steelHi, 29.215, 29.245, 11.33, 11.4, FL + 1.08, FL + 1.1, 0x55585c);                    // the tap
+  for (let k = 0; k < 2; k++) fcyl(paintHi, 29.46 + k * 0.08, 11.3, FL + 0.95, 0.03, 0.036, 0.11 + k * 0.03, 6, 0xf1efe7);   // cups
+  fbox(paintLo, 29.43, 29.57, 11.26, 11.34, FL + 0.95, FL + 1.07, 0xf1efe7);
   // the host stand: a black podium with an oak top that overhangs it and a cream rule round its face, a small brass
   // lamp on it (2026-12-01: it was one block of oak in the middle of the way in)
   {
@@ -561,9 +587,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fbox(oak, H.u0 - 0.03, H.u1 + 0.03, H.v0 - 0.03, H.v1 + 0.03, FL + 1.06, FL + 1.11, OAK);
     fbox(paint, H.u0 + 0.02, H.u0 + 0.045, H.v0 + 0.08, H.v1 - 0.08, FL + 0.82, FL + 0.84, 0xf3e9d2);   // the cream rule on the face toward the door
     fbox(paint, H.u0 + 0.02, H.u0 + 0.045, H.v0 + 0.08, H.v1 - 0.08, FL + 0.2, FL + 0.22, 0xf3e9d2);
-    fcyl(steel, cu + 0.12, cv - 0.1, FL + 1.11, 0.045, 0.03, 0.02, 10, 0x8a6a2e);
-    fcyl(steel, cu + 0.12, cv - 0.1, FL + 1.13, 0.008, 0.008, 0.2, 6, 0x8a6a2e, false);
-    fcyl(lamps, cu + 0.12, cv - 0.1, FL + 1.3, 0.035, 0.07, 0.09, 10, 0xffe2b0);
+    fcyl(steelHi, cu + 0.12, cv - 0.1, FL + 1.11, 0.045, 0.03, 0.02, 8, 0x8a6a2e);
+    fcyl(steelHi, cu + 0.12, cv - 0.1, FL + 1.13, 0.008, 0.008, 0.2, 4, 0x8a6a2e, false);
+    fcyl(lampsHi, cu + 0.12, cv - 0.1, FL + 1.3, 0.035, 0.07, 0.09, 8, 0xffe2b0);
+    fbox(lampsLo, cu + 0.09, cu + 0.15, cv - 0.13, cv - 0.07, FL + 1.11, FL + 1.3, 0xffc56e);
     light(cu + 0.12, cv - 0.1, FL + 1.3, 3, 2, 3);
   }
 
@@ -576,7 +603,16 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fbox(paint, 31.0, 35.8, 9.0, 9.1, FL, CEIL, 0x3a3456);                                         // the kitchen's south face
     fbox(paint, 31.0, 31.1, 9.0, 9.3, FL, CEIL, 0x3a3456); fbox(paint, 31.0, 31.1, 11.3, 15.8, FL, CEIL, 0x3a3456);   // its east face, round the pass
     fbox(paint, 31.0, 31.1, 9.3, 11.3, FL, FL + 1.05, 0x3a3456); fbox(paint, 31.0, 31.1, 9.3, 11.3, FL + 1.95, CEIL, 0x3a3456);
-    for (const u of [28.4, 30.2]) { fbox(paint, u - 0.45, u + 0.45, 11.55, 11.6, FL, FL + 2.1, 0x1a1724); fpanel(signs, u, 11.54, 1.75, 0.3, 0.3, [0, -1], ATLAS.restroom); }
+    // the restroom doors (2026-12-01, the phone tour: two plain black slabs): an oak frame round each leaf; at HD and
+    // Ultra a recessed panel line, a steel kick plate and a brass pull
+    for (const u of [28.4, 30.2]) {
+      fbox(paint, u - 0.45, u + 0.45, 11.55, 11.6, FL, FL + 2.1, 0x241f33); fpanel(signs, u, 11.54, 1.75, 0.3, 0.3, [0, -1], ATLAS.restroom);
+      for (const du of [-0.485, 0.485]) fbox(oak, u + du - 0.035, u + du + 0.035, 11.52, 11.6, FL, FL + 2.17, OAK);
+      fbox(oak, u - 0.52, u + 0.52, 11.52, 11.6, FL + 2.1, FL + 2.17, OAK);
+      fbox(steelHi, u - 0.41, u + 0.41, 11.54, 11.55, FL + 0.03, FL + 0.24, 0x8a8f95);
+      fbox(steelHi, u - 0.37, u - 0.33, 11.5, 11.55, FL + 0.95, FL + 1.17, 0xb08d57);
+      for (const [y0, y1] of [[FL + 0.36, FL + 0.38], [FL + 1.5, FL + 1.52]]) fbox(paintHi, u - 0.36, u + 0.36, 11.542, 11.55, y0, y1, 0x3a3456);
+    }
     fbox(paint, 33.0, 34.0, 8.95, 9.0, FL, FL + 2.1, 0x1a1724);                                  // the staff swing door                                // the staff swing door
     // the pass: a 2 m window on the kitchen's east face, the lit kitchen behind, a stainless shelf, heat lamps, a bell
     fpanel(signsLit, 31.5, 10.3, FL + 1.5, 2.0, 0.9, [-1, 0], ATLAS.kitchen);
@@ -589,15 +625,15 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fpanel(signs, 33.4, 8.94, 2.75, 4.5, 0.6, [0, -1], ATLAS.scarves);
     fpanel(signs, 27.54, 13.7, 1.95, 1.9, 1.33, [-1, 0], ATLAS.chalkboard);
     fpanel(signs, 13.3, 16.17, 1.85, 1.05, 0.41, [0, -1], ATLAS.rules);
-    // our neon over the restroom doors: the "+3" board and a ball. The board faces -v, and a viewer facing +v has +u
-    // on their left, so the glyphs are laid out in u mirrored about the board's centre (NU): "+" at the largest u,
-    // then the "3" with its upright at its smallest u, then the ball, so it reads "+3" and the ball (S1 had it
-    // mirrored, reading the ball, a backwards 3 and a plus)
+    // our neon over the restroom doors: "V & V" (2026-12-01: it still read "+3" and a ball, the old name's added-time
+    // board). The board faces -v, and a viewer facing +v has +u on their left, so the glyphs are laid out in reading
+    // order (x rising left to right for the viewer) and mirrored in u about the board's centre (NU), as S1's repair
+    // set it. The two Vs in coral, the ampersand in lime, one tube each.
     const nz = 11.52, ny = 2.95, NU = 29.06;
     const seg3 = (a: P2, b: P2, hex: number) => ftube(neon, [2 * NU - a[0], nz, ny + a[1]], [2 * NU - b[0], nz, ny + b[1]], 0.018, 4, hex);
-    for (const [a, b] of [[[28.0, -0.3], [28.0, 0.3]], [[27.7, 0], [28.3, 0]], [[28.6, 0.3], [29.1, 0.3]], [[29.1, 0.3], [29.1, -0.3]], [[28.75, 0], [29.1, 0]], [[28.6, -0.3], [29.1, -0.3]]] as [P2, P2][]) seg3(a, b, HEX.coral);
-    for (let k = 0; k < 16; k++) { const a0 = (k / 16) * Math.PI * 2, a1 = ((k + 1) / 16) * Math.PI * 2; seg3([30.1 + Math.cos(a0) * 0.32, Math.sin(a0) * 0.32], [30.1 + Math.cos(a1) * 0.32, Math.sin(a1) * 0.32], HEX.lime); }
-    seg3([29.8, 0.1], [30.4, 0.1], HEX.lime); seg3([29.85, -0.12], [30.35, -0.12], HEX.lime);
+    const stroke = (pts: P2[], hex: number) => { for (let i = 1; i < pts.length; i++) seg3(pts[i - 1], pts[i], hex); };
+    for (const x of [27.75, 29.75]) stroke([[x, 0.3], [x + 0.31, -0.3], [x + 0.62, 0.3]], HEX.coral);
+    stroke([[29.4, -0.3], [28.9, 0.1], [28.87, 0.22], [28.95, 0.3], [29.08, 0.3], [29.16, 0.2], [29.1, 0.08], [28.78, -0.08], [28.74, -0.2], [28.84, -0.3], [29.02, -0.3], [29.2, -0.2], [29.38, 0.0]], HEX.lime);
     light(29.1, 11.2, 2.9, 5, 2, 5);
   }
   // the exit signs over both doors (lit whenever the bar is dark too)

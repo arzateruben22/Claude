@@ -10878,7 +10878,7 @@ scratchpad `show/bar-tour-DAY.jpg`, `bar-tour-NIGHT.jpg`). Found, biggest first:
 9. **Older, from the bar's own checks:** the patio's picnic benches offer no Sit on the action button; a check still
    expects 62.2k triangles for your car at Low (it is 35.1k).
 
-## 2026-12-01 ~12:45 AM PT: Vega & Vinnie's: the outside from the owner's 13 photos merged in (claude/wip-vv into claude/pursuit-one; not published; its checks follow)
+## 2026-12-01 ~12:35 AM PT: Vega & Vinnie's: the outside from the owner's 13 photos merged in (claude/wip-vv into claude/pursuit-one; not published; its checks follow)
 
 The owner, after the tour's list: "Just keep rendering for everything we have working on right now". The tour's first
 finding was that this branch still wore the old violet-and-lime outside; the outside built from the photos was on
@@ -10903,7 +10903,7 @@ finding was that this branch still wore the old violet-and-lime outside; the out
   build: `--only=boot,phone,progression --check='Store tile|garage'` 11/11; with the store groups, 39 of 39.
 - **Not yet run on the merged build:** the venue groups, the bar's own checks and its `vv` group. Next entry.
 
-## 2026-12-01 ~1:10 AM PT: Vega & Vinnie's: walking in (the tour's items 2 and 3); the Scarlatta's second pass merged (branch claude/pursuit-one, not published)
+## 2026-12-01 ~12:45 AM PT: Vega & Vinnie's: walking in (the tour's items 2 and 3); the Scarlatta's second pass merged (branch claude/pursuit-one, not published)
 
 **The bar.** From the tour's list, on the merged photo-look build:
 - **The view follows a walk you tapped** (`followWalk` in main.ts; until now only the Car button's walk in third
@@ -10943,4 +10943,39 @@ image and change the front to make it look slightly more diff than the OC hyper 
 - **Proof it left the other cars alone:** all 20 other-car builds (bodies and cockpits, both qualities) hash
   identical before and after. `tsc` and the build pass with it merged. The car is still a showroom shape: not in the
   garage or the store.
+
+## 2026-12-01 ~1:05 AM PT: Vega & Vinnie's: the merged build's checks, the unfinished props (the tour's item 5), three checks brought up to date (branch claude/pursuit-one, not published)
+
+**Checks on the merged photo-look build** (1a20617, before the walk-in and props changes; frozen copies):
+- `npm test -- --only=venues,venues-trips,economy-venue,cast-venues`: 23/23 (the merge brought one check: the old
+  names "Stoppage Time" and the typographic "Vega & Vinnie’s" route to the bar).
+- `tests/sportsbar.mjs --only=data,walks,seats,closed,honesty,cars --walks=300`: 34 of 35. The patio's Sit now
+  passes (the merged patio has cafe chairs, not the picnic benches whose Sit was missing). The one failure was the
+  stale number below.
+- `tests/sportsbar.mjs --only=vv --vv-nowalk` (the photo-look checks): 5 of 7; the patio rule holds (inside 505.5 m2,
+  patio 140 m2, 3.61). The two failures were the checks' own, fixed below.
+
+**Three checks brought up to date** (`tests/sportsbar.mjs`; said plainly, since these are edits to checks):
+- `cars`: your car's triangle counts were S1's (62.2k at Low, 118.3k at HD and Ultra). The Rossini GT measures 35,102
+  and 120,976 now, and the check failed on the build from before this session too. It now holds the measured numbers
+  within 2%.
+- `vv: the display name everywhere`: it read the loading card from the built page and un-escaped only `&amp;`; this
+  branch's page writes the apostrophe as `&#39;`. It decodes that too.
+- `vv: the Car button walks you out`: "moved < 3 m in 20 frames" read 3.01 m on a loaded machine (20 slow frames are
+  up to 2 s of walking). The Car call was a walk, not a skip; a jump would be 37 m. The bound is 8 m.
+
+**Props that read unfinished** (venue.ts, tex.ts; fine parts at HD and Ultra only, through lod.ts):
+- The darts' scoreboards: a chalked slate in an oak frame ("501", two columns of scores, the last ringed), not a
+  blank dark slab.
+- The back bar's bottles: a wider body and a neck on every bottle (a shoulder and a cap as well at HD and Ultra).
+- The water station: a dark cabinet with a steel top, a dispenser of water and cups, not two pale blocks.
+- The restroom doors: an oak frame round each (a kick plate, a brass pull and panel lines at HD and Ultra).
+- The neon over the restrooms reads "V & V" (it still read "+3" and a ball, the old name's added-time board).
+- The string lights and the host's lamp have cheap Low parts (two crossed quads a bulb).
+- **Low's venue group, inside:** 37 calls and 38,064 triangles against its 40 and 45,000 (`budget()`, measured on a
+  phone-size page through the game). Seen at 390x844 on Retro Low; 0 page errors; `tsc` clean on both configs.
+- **A wrong turn, for the record:** I first queued `tests/sportsbar.mjs --only=budgets`, S1's budget group. It counts
+  the crowd that S3a added later against a row written before there was one, so it fails whatever is built; the
+  current budget check is `tests/sportsbar-s4.mjs --only=budgets`. Stopped, and the right one started.
+- **Running on this build:** the S4 budgets (Low and HD), the venue groups, the bar's own checks and its `vv` group.
 
