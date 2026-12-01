@@ -419,7 +419,12 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
       group.removeFromParent();
     },
     stats: { buildMs, tris, calls: meshes.length, meshMs: tMesh, accMs: tAcc },
-    grip: { right: new THREE.Vector3(...toCar(gripG, 0)), left: new THREE.Vector3(...toCar(gripG, 1)) },
+    // (a car's own rim, HandsOptions.grip: where the hands were moved to)
+    grip: ((g) => {
+      if (regrip) for (const [v, sg] of [[g.right, 1], [g.left, -1]] as [THREE.Vector3, number][])
+        v.sub(WHEEL_AT).applyQuaternion(qTiltInv).applyAxisAngle(Z, sg * regrip.turn).multiplyScalar(gripS).add(gripP.set(sg * regrip.shift[0], regrip.shift[1], regrip.shift[2])).applyQuaternion(qTilt).add(WHEEL_AT);
+      return g;
+    })({ right: new THREE.Vector3(...toCar(gripG, 0)), left: new THREE.Vector3(...toCar(gripG, 1)) }),
     sunPoints: sunPts,
     setSunVisibility(v: ArrayLike<number>, world = 1) {
       worldU.value = Math.min(1, Math.max(0, Number.isFinite(world) ? world : 1));

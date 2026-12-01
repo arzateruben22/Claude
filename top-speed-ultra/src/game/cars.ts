@@ -21,6 +21,7 @@ export interface CarDef {
   // Unleashed numbers above. A field set to undefined falls back to the physics' default.
   race?: Partial<CarDef>;
   founder?: boolean;                 // the OC Hypercar Founder Edition: never bought or sold for credits
+  pack?: string;                     // a car that comes only with a store pack (its sku): the Rossini Scarlatta
   // every car is its own atmosphere (owner, 2026-10-21): the time and weather the menu's attract drive runs in while
   // this car is chosen. A run keeps the player's own time and weather settings.
   atmosphere: { time: TimeOfDay; weather: Weather };
@@ -48,6 +49,20 @@ export const CARS: CarDef[] = [
     race: { mass: 1500, power: 620000, torque: 1000, final: 4.0, CdA: 0.8, ClA: 1.0, grip: 1.04,
       Cf: undefined, Cr: undefined, steerGain: undefined, brakeG: undefined, driveFront: undefined, vector: undefined, ability: undefined } },
 ];
+// The Rossini Scarlatta, the Chad & Chadaline pack's car (owner, 2026-12-01: "the chad package ... has the Scarletta
+// car too"). A paid car is never faster than an earnable one (CLAUDE.md "Never sell power"), so it has NO tune of its
+// own: its machine is the Rossini Corsa's row, read from it here so the two cannot drift apart, in every mode (no
+// `race`, no ability: no Thrust, no Ground Lock). Only what is not performance is its own: the name, the paint and the
+// atmosphere. (Its shell is 6 cm longer at each end and 3 cm wider each side than the box the Corsa collides with; it
+// keeps the Corsa's box too, so nothing about a run differs between the two.) It comes with the pack alone
+// (castPack.ts PACK_CAR): never by miles, cash or Road Points.
+export const SCARLATTA_CRIMSON = { name: 'Scarlatta Crimson', hex: 0x9c0c1a };
+{
+  const corsa = CARS.find((c) => c.id === 'rossini-corsa')!;
+  CARS.push({ ...corsa, id: 'rossini-scarlatta', name: 'Rossini Scarlatta', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
+    blurb: 'The Chad & Chadaline pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Looks only: under the skin it is the Rossini Corsa, the same 819 hp, grip and brakes in every mode.',
+    atmosphere: { time: 'night', weather: 'clear' } });
+}
 
 // Paints (U5, the garage's Paint tab): six per car, our own names (no carmaker's colour names), the first the car's own.
 // A paint is only ever applied to a car whose list has it, so the hypercar's Glacier Silver (founder.ts) never reaches another car.
@@ -59,6 +74,7 @@ export const PAINTS: Record<string, Paint[]> = {
   'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Pit Orange', hex: 0xff6a13 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Bianco', hex: 0xf1f0ec }, { name: 'Matte Black', hex: 0x161616 }],
   'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Volt Violet', hex: 0x6a3fcf }, { name: 'Electric Blue', hex: 0x2a6fdc }, { name: 'Silver', hex: 0xb9bfc8 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Nero', hex: 0x111214 }],
   'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Titanium', hex: 0x7d828a }, { name: 'Midnight', hex: 0x111a33 }, { name: 'Obsidian', hex: 0x0e1116 }],
+  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Oxblood', hex: 0x4a0b12 }, { name: 'Burnt Bronze', hex: 0x7a4a22 }, { name: 'Avorio', hex: 0xe6dcc6 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Nero', hex: 0x111214 }],
 };
 // Extra paints on every car, not sold for money: Marina Teal costs earned cash, Lot 57 Amber and Vega Night come with a
 // venue's Local legend rung (progress.ts PASSPORT).
@@ -91,6 +107,7 @@ export const WHEELS: Record<string, WheelOpt[]> = {
   'rossini-corsa': [{ name: 'Centre Lock Ten', style: 'cl10', note: 'ten spokes, centre-lock hub' }, { name: 'Turbine Blade', style: 'blade', note: 'seven swept blades' }],
   'vela-e': [{ name: 'Aero Disc', style: 'aero', note: 'a dished cover with turbine slots' }, { name: 'Turbine Blade', style: 'blade', note: 'seven swept blades' }],
   'oc-hyper': [{ name: 'Split Five', style: 'multi', note: 'five spokes forking to ten' }, { name: 'Aero Disc', style: 'aero', note: 'a dished cover with turbine slots' }],
+  'rossini-scarlatta': [{ name: 'Dark Chrome Blade', style: 'blade', note: 'seven swept blades in dark chrome' }, { name: 'Split Five', style: 'multi', note: 'five spokes forking to ten' }],
 };
 // the rim a car wears: the saved choice if it is one of that car's, else its own (undefined: the car-shape default)
 export function wheelFor(c: CarDef, saved?: Record<string, string>): WheelStyle | undefined {

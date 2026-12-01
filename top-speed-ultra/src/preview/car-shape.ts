@@ -20,9 +20,8 @@ import type { PaintMask } from './car-mats';
 import type { WheelStyle } from './car-wheel';
 import { GLACIER_SILVER, FOUNDER_ICE } from '../game/founder';
 export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' | 'oc-hyper' | 'rossini-scarlatta';
-// (the Rossini Scarlatta, the Chad & Chadaline pack's car, is a shape only: not in CAR_IDS, the garage's lineup, until the
-// pack ships it as a store car)
-export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'];
+// (the Rossini Scarlatta, the Chad & Chadaline pack's car: in the game since 2026-12-01, src/game/cars.ts)
+export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta'];
 type K = [number, number][];
 
 export interface ShapeParams {

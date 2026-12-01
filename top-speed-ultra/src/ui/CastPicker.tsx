@@ -83,12 +83,12 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
             </button>
           ))}
         </div>
-        <p className="fine">Two more drivers, planned to be sold together with the Rossini Scarlatta for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet, and the car isn't built. You can look at them here. Looks only: they drive the same as everyone else. Their names are working names.</p>
+        <p className="fine">Two more drivers, planned to be sold together with the Rossini Scarlatta for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at them here. Looks only: they drive the same as everyone else. Their names are working names.</p>
         {testOffered && !owned && <>
           {unlocked
             ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: '' } : {}) })}>TEST: lock the pack again</button>
             : <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: true })}>TEST: try the pack</button>}
-          <p className="fine">Test build only. This switch lets you play the two now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
+          <p className="fine">Test build only. This switch lets you play the two and drive the pack's car now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
         </>}
       </section>
     </div>

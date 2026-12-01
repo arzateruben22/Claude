@@ -162,7 +162,7 @@ function hyperBase(g: CanvasRenderingContext2D, low: boolean, C: HyPal = HY) {
   // a hairline inside the screen's edge, as the glass's own border
   g.strokeStyle = C.EDGE; g.lineWidth = 2; g.beginPath(); g.roundRect(10, 8, 1004, 240, 26); g.stroke();
   // the OC mark small over the arc
-  if (C.MARK) drawOcMark(g, 488, 16, 48, 16, DIM);
+  if (C.MARK) drawOcMark(g, 488, 16, 48, 16, DIM); else text(g, 'SCARLATTA', 512, 26, 12, DIM, 800, 'center', 120);   // (the Rossini's own name)
   // the arc's unlit track and its redline's dark red; ticks every 500 r/min, numerals every 1,000
   g.lineWidth = 5; g.strokeStyle = OFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, ARC.a0, arcAt(ARC.red)); g.stroke();
   g.strokeStyle = REDOFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), ARC.a1); g.stroke();
@@ -241,7 +241,7 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
     if (r.road) text(g, r.road, BAR.r0, 206, 15, TXT, 600, 'left', BAR.r1 - BAR.r0, 11);
   }
   shown.mph = mph; shown.gear = gear; shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.tune = tune;
-  shown.thrust = live ? `${pct}%` : 'off'; shown.control = C.MARK ? 'JUMP' : ''; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
+  shown.thrust = live ? `${pct}%` : 'off'; shown.control = C.MARK ? 'JUMP' : ''; shown.badge = C.MARK ? 'OC' : 'SCARLATTA'; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
   shown.clock = r.clock; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
 }
 export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {

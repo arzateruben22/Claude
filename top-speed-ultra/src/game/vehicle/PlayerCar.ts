@@ -27,6 +27,8 @@ import type { CarBody } from '../../preview/car-body';
 import { CarId, shapeFor, rearR, seatOffset } from '../../preview/car-shape';
 import { EYE } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
+import { scarlattaGrip } from '../../preview/scarlatta-wheel';
+import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
 // pod, it falls back to the shared binnacle: over the left-hand display beside the tachometer (the binnacle at
@@ -109,6 +111,8 @@ export class PlayerCar {
   /** the skin tone last given to the arms' setTone (the regression check reads it through armsLook) */
   private armsTone = -1;
   /** what the driver's arms show now: the look they were built with and the tone set on them (tests) */
+  /** (tests) where the driver's hands hold the rim: the middle of each grip, the arms' frame (hands.ts DriverArms.grip) */
+  get armsGrip() { return this.arms ? { right: this.arms.grip.right.toArray(), left: this.arms.grip.left.toArray() } : null; }
   get armsLook() { return this.cfg ? { ...this.cfg.look, tone: this.armsTone, presentation: this.cfg.presentation, nails: this.cfg.nails } : null; }
   private wheels: { steer: THREE.Group; spin: THREE.Group; front: boolean; r: number }[] = [];   // r: the tyre's radius
   // the OC Hypercar's Thrust Hop jets: its two diffuser nozzles (markers on the sprung body, for the jets) and the
@@ -350,7 +354,8 @@ export class PlayerCar {
   private buildHands(c: CarConfig) {
     if (this.arms) { this.arms.dispose(); this.arms.group.parent?.remove(this.arms.group); }
     const t = performance.now();
-    this.arms = buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom });
+    // (the Scarlatta's own rim: the hands on its grips, scarlatta-wheel.ts; every other car the shared ten and two)
+    this.arms = buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)
     this.arms.setTone(c.look.skin); this.armsTone = c.look.skin;
     this.stats.handsMs = Math.round(performance.now() - t);
@@ -403,6 +408,9 @@ export class PlayerCar {
   // The hypercar's display shows the live speed and gear (cockpit.ts setInstruments), so from the seat the HUD needn't
   // repeat them; the other cars' clusters have static digital windows (car-gauges.ts) and keep the HUD's speed.
   get liveCluster() { return !!this.cfg && shapeFor(this.cfg.car).interior === 'hyper'; }
+  // whether the HUD may drop its own speed in the seat: the car's display shows it AND the wheel leaves it in view. The
+  // Scarlatta's display is live, but its rim's carbon bar crosses the speed from the driver's eye, so its HUD keeps it
+  get clusterInView() { return this.liveCluster && this.cfg!.car !== 'rossini-scarlatta'; }
 
   // The hypercar's cabin by day and night, with no new lights: Game calls this every frame from the seat with the sky's
   // daylight (0 night .. 1 day). The ambient line glows harder at night and still reads by day, the display is a touch
@@ -425,11 +433,15 @@ export class PlayerCar {
     };
     set('amb', high ? lerp(2.6, 1.8, k) : lerp(2.0, 1.4, k), null);
     set('screenH', lerp(1.0, 1.25, k), null);
+    // (the Scarlatta: its own display, and the picture of the cabin its bronze mirrors, by the hour: scarlatta-cabin.ts)
+    if (this.cfg!.car === 'rossini-scarlatta') { set('screenS', lerp(1.0, 1.25, k), null); scarlattaCabinLight(k); this.scarLit = true; }
     for (const key of ['alc', 'alcW', 'nappa', 'carbon', 'plastic', 'head', 'white', 'doorLow']) set(key, null, lerp(1.0, 0.6, k));
   }
+  private scarLit = false;
   private restoreCabinLight() {
     for (const [m, b] of this.cabinBase) { m.emissiveIntensity = b.e; m.envMapIntensity = b.env; }
     this.cabinBase.clear();
+    if (this.scarLit) { scarlattaCabinLight(1); this.scarLit = false; }   // (its shared materials back to daylight, for the garage's stage)
   }
 
   // The cabin as the sun's lens flare sees it: a box with the glass as openings (the windscreen under its header
