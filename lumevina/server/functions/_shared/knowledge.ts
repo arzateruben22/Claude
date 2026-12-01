@@ -56,7 +56,7 @@ export const FACTS = `# The studio
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; facials, peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
+Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
 Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
@@ -81,7 +81,8 @@ See openings in Book. After-hours appointments are an extra $50:
 request a time and Evelyn confirms availability before you book.
 
 ## Deposits & payment
-Some treatments take a non-refundable deposit when you book (the menu shows each one).
+Some treatments take a non-refundable deposit when you book (the menu shows each one),
+and every facial takes a $50 deposit.
 It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
 Pay the rest at your visit: cash preferred, card with a fee, or Klarna, Affirm or Afterpay.
 
@@ -148,16 +149,16 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ## Facials
 
 ### New Clients Start Here (New clients)
-Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. No deposit.
+Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. $50 deposit when booked.
 Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.
 If acne is your main concern, start with Acne Bootcamp.
 
 ### Lumevina Custom Facial (Returning clients)
-Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. No deposit.
+Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. $50 deposit when booked.
 A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.
 
 ### Glow Premium Facial (Included with Glow Premium)
-Glow Premium Facial: $310, 90 min. No deposit.
+Glow Premium Facial: $310, 90 min. $50 deposit when booked.
 Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons.
 Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.
 Included once a month with the Glow Premium membership.
@@ -298,7 +299,7 @@ export const FACTS_V3 = `# The studio
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; facials, peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
+Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Bootcamp's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
 Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
@@ -327,9 +328,12 @@ See openings in Book. After-hours appointments are an extra $50:
 request a time and Evelyn confirms availability before you book.
 
 ## Deposits & payment
-Some treatments take a non-refundable deposit when you book (the menu shows each one).
+Some treatments take a non-refundable deposit when you book (the menu shows each one),
+and every facial takes a $50 deposit.
 It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
 Pay the rest at your visit: cash preferred, card with a fee, or Klarna, Affirm or Afterpay.
+
+- Glow members book facials with no deposit: your card on file holds the time.
 
 ## Can I pay over time?
 Yes, on purchases that qualify. Klarna, Afterpay and Affirm split a purchase into smaller payments.
@@ -398,16 +402,16 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ## Facials
 
 ### New Clients Start Here (New clients)
-Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. No deposit.
+Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. $50 deposit when booked.
 Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.
 If acne is your main concern, start with Acne Bootcamp.
 
 ### Lumevina Custom Facial (Returning clients)
-Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. No deposit.
+Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. $50 deposit when booked.
 A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.
 
 ### Glow Premium Facial (Included with Glow Premium)
-Glow Premium Facial: $310, 90 min. No deposit.
+Glow Premium Facial: $310, 90 min. $50 deposit when booked.
 Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons.
 Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.
 Included once a month with the Glow Premium membership.

@@ -277,7 +277,9 @@
       return "Gift certificates come in $50, $100, $200, $400 or any amount you choose, and go toward any treatment. Use the balance toward your treatment: any remaining amount stays on the gift certificate, and you can pay the difference if your treatment costs more."; },
       acts: [["Send a gift", "#gift"]] },
     { id: "deposit", node: "cancel", k: /deposit|refund/, a: function () {
-      return "Some treatments take a non-refundable deposit when you book: $50 for the acne consultation, $30 for a consultation, $20 or $30 for waxing and acne treatments; facials and peels have none. It goes toward your total, and with 24 hours’ notice it moves to a new date in the same month. If anything comes up after your visit, reach out within 24 hours."; } },
+      return "Some treatments take a non-refundable deposit when you book: $50 for every facial and for the acne consultation, $30 for a consultation, $20 or $30 for waxing and acne treatments; peels and ProCell have none." +
+        (off("membership") ? "" : " Glow members book facials with no deposit: their card on file holds the time.") +
+        " It goes toward your total, and with 24 hours’ notice it moves to a new date in the same month. If anything comes up after your visit, reach out within 24 hours."; } },
     { id: "pay", k: /\bpay\b|payment|cash|credit card|\bcard\b|venmo|zelle|apple pay/, a: function () {
       return "Cash is preferred at your visit; cards are accepted with a small fee. The deposit is paid online when you book."; } },
     { id: "prices", node: "prices", k: /price|cost|how much|menu|rates?\b|\$/, a: function () {

@@ -55,8 +55,10 @@
          (`short` stays the short form the Book section turns into "Add dermaplaning"); `links` makes the first
          mention of a phrase in desc/about a booking link. The Ageless Grace Facial and its two dermaplaning options
          came off the menu (their ids are on the retired list in scripts/build-services.mjs); the tightening mask is
-         now one of the enhancements Evelyn can include in a Glow Premium Facial. */
-      { id: "new-client-menu", name: "New Clients Start Here", price: 220, from: true, min: 60, deposit: 0, note: "New clients",
+         now one of the enhancements Evelyn can include in a Glow Premium Facial.
+         Deposits (Dec 1 2026): every facial takes a $50 deposit, mandatory for non-members; a member books with none (their card
+         on file holds it: js/booking.js depositDue, _shared/bookings.ts priceVisit). Her dashboard can change any amount. */
+      { id: "new-client-menu", name: "New Clients Start Here", price: 220, from: true, min: 60, deposit: 50, note: "New clients",
         options: [
           { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", line: "Consultation + Custom Facial", price: 220, min: 60 },
           { id: "new-client-dermaplaning", name: "New Clients Start Here + Dermaplaning", short: "With dermaplaning", line: "Consultation + Custom Facial with Dermaplaning", price: 250, from: true, min: 70, extra: DERMAPLANING }
@@ -64,7 +66,7 @@
         desc: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Bootcamp.",
         links: [{ text: "Acne Bootcamp", book: "new-client-consultation-acne" }],   /* its first-visit booking: New Client Consultation + Treatment */
         about: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.\nIf acne is your main concern, start with Acne Bootcamp." },
-      { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 0, note: "Returning clients",
+      { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 50, note: "Returning clients",
         options: [
           { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
           { id: "custom-facial-dermaplaning", name: "Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
@@ -72,7 +74,7 @@
         desc: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.",
         about: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes." },
       /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own at $310 */
-      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 310, min: 90, deposit: 0, note: "Included with Glow Premium",
+      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 310, min: 90, deposit: 50, note: "Included with Glow Premium",
         options: [
           { id: "glow-premium-facial", name: "Glow Premium Facial", short: "Glow Premium Facial", line: "Glow Premium Facial", price: 310, min: 90 }
         ],

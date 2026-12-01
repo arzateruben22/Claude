@@ -3,6 +3,7 @@
 //   - the Ageless Grace Facial's three ids are still known (so an older booking or certificate reads its name and price) but not offered
 //   - the referral's facial list and the gift certificate list don't include it
 //   - a visit prices from the real catalog; a retired id is refused for a new booking
+//   - every facial takes a $50 deposit (Dec 1 2026), mandatory for a non-member, waived for a member, and still Evelyn's to change
 //
 //   node --import ./server/scripts/test-policy/register.mjs server/scripts/test-facials-catalog.mjs   (from lumevina/)
 
@@ -74,6 +75,60 @@ await test("an Ageless Grace id can't be booked any more (the visit is refused),
   assert.equal(v.ok, false);
   assert.equal(v.reason, "services");
   assert.equal(C.CATALOG["ageless-grace-facial"].name, "Ageless Grace Facial");
+});
+
+console.log("the facial deposit (Dec 1 2026)");
+const FACIAL_IDS = ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"];
+const member = (plan, email) => ({ id: "m-" + plan, email, plan, status: "active", credits: 1, created_at: new Date().toISOString() });
+const visit = (db, email, services, signedIn = true, reward = "none") => B.priceVisit(db, { services, date: "2027-03-02", start: 600, email, signedIn, reward });
+await test("every facial option carries a $50 deposit in the server's catalog; peels, ProCell and the after-hours fee carry none", () => {
+  for (const id of FACIAL_IDS) assert.equal(C.CATALOG[id].deposit_cents, 5000, id);
+  for (const id of ["refresh-peel", "corrective-peel", "procell-microchanneling", "procell-acne-scars-1", "after-hours-facial"]) assert.equal(C.CATALOG[id].deposit_cents, 0, id);
+});
+await test("a guest booking any facial owes the $50 deposit", async () => {
+  const db = makeDb({ memberships: [], site_settings: [] });
+  for (const id of FACIAL_IDS) {
+    const v = await visit(db, "guest@example.com", [id], false);
+    assert.equal(v.ok, true, id);
+    assert.equal(v.deposit_cents, 5000, id);
+  }
+});
+await test("a signed-in client who isn't a member owes it too", async () => {
+  const db = makeDb({ memberships: [], site_settings: [] });
+  const v = await visit(db, "client@example.com", ["lumevina-custom-facial"], true);
+  assert.equal(v.deposit_cents, 5000);
+});
+await test("a Glow member books the Custom Facial with no deposit, and so does a Glow Premium member the Glow Premium Facial", async () => {
+  const g = await visit(makeDb({ memberships: [member("glow", "g@example.com")], site_settings: [] }), "g@example.com", ["lumevina-custom-facial"]);
+  assert.equal(g.deposit_cents, 0);
+  const p = await visit(makeDb({ memberships: [member("ageless", "p@example.com")], site_settings: [] }), "p@example.com", ["glow-premium-facial"]);
+  assert.equal(p.deposit_cents, 0);
+});
+await test("a member's second facial that month (not covered) still has no deposit", async () => {
+  const db = makeDb({ memberships: [member("glow", "g@example.com")], site_settings: [] });
+  const two = await visit(db, "g@example.com", ["lumevina-custom-facial", "new-client-consultation"]);
+  assert.equal(two.deposit_cents, 0);
+});
+await test("the same facial viewed as a guest by someone who is a member but not signed in: the deposit is asked until they sign in", async () => {
+  const db = makeDb({ memberships: [member("glow", "g@example.com")], site_settings: [] });
+  const v = await visit(db, "g@example.com", ["lumevina-custom-facial"], false);
+  assert.equal(v.deposit_cents, 5000);
+});
+await test("a deposit never exceeds the total (a $0 visit asks nothing)", async () => {
+  const db = makeDb({ memberships: [member("ageless", "p@example.com")], site_settings: [] });
+  const v = await visit(db, "p@example.com", ["glow-premium-facial"]);
+  assert.equal(v.total_cents, 0);
+  assert.equal(v.deposit_cents, 0);
+});
+await test("Evelyn can still change it from the dashboard: her $0 or $75 for a facial overrides the menu's $50", async () => {
+  const set = (dollars) => makeDb({ memberships: [], site_settings: [{ key: "service_settings", value: { deposits: { "lumevina-custom-facial": dollars } } }] });
+  assert.equal((await visit(set(0), "guest@example.com", ["lumevina-custom-facial"], false)).deposit_cents, 0);
+  assert.equal((await visit(set(75), "guest@example.com", ["lumevina-custom-facial"], false)).deposit_cents, 7500);
+});
+await test("a facial with an acne treatment sums the deposits for a guest: $50 + $30", async () => {
+  const db = makeDb({ memberships: [], site_settings: [] });
+  const v = await visit(db, "guest@example.com", ["lumevina-custom-facial", "monthly-acne-treatment"], false);
+  assert.equal(v.deposit_cents, 8000);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

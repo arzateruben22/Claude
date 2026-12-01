@@ -218,6 +218,7 @@ Replaces the shared studio key with an emailed code plus an authenticator-app co
 - Deploy `ask` (the "After-hours request from …" alert title and the regenerated `_shared/knowledge.ts`) and `create-checkout` (the gift certificate list is three facials now), and again the functions that share the price list (`_shared/catalog.ts` has the new New Clients Start Here and Glow Premium lines and the retired Ageless Grace ids): `book`, `studio`, `studio-book`, `stripe-webhook`, `client-reminders`, `client-plans`, `calendar-feed`, `gift-cards` and `membership`.
 - No schema change and nothing to set in Stripe. The Request a Time form posts to `ask` as a question of kind `request` (no new table); Evelyn sees it under Studio → Questions.
 - Check once live: send a test request from the menu's Request a Time, see it in Questions with the push, answer it, and confirm the client gets the email.
+- **Facial deposit ($50, non-members):** `_shared/catalog.ts` now carries it, so the redeploy list above covers it. While clients still book on GlossGenius, **set the same $50 deposit on the facials there** (Evelyn does this in GlossGenius; the website can't). The menu shows "$50 deposit" in both versions.
 
 ## Shipping wording (Dec 1 2026)
 - Deploy `client-reminders` again (the restock email says "calculated at checkout" now) and `ask` (it has the regenerated `_shared/knowledge.ts`; skip it if you deploy `ask` for the Facials change above anyway).

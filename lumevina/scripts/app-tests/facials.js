@@ -58,6 +58,13 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("After-Hours Appointment: Evelyn's copy", /Request an appointment outside regular hours or on a day the studio is closed\. Share your preferred date, time, and service\. Evelyn will confirm availability before you book\./.test(ah || ""), ah);
   ok("the Glow Premium Facial is a heading with its one line: $310, 90 min, Book", /Glow Premium Facial.*90 min.*\$310/.test(await line("glow-premium-facial") || "") && !!(await p.$(panel + ' .wax-row[data-service="glow-premium-facial"] .add-to-cart, ' + panel + ' .wax-row[data-service="glow-premium-facial"] .wax-book')));
   ok("its button says Request a Time, not Ask", (await txt(p, panel + ' [data-request-time] .wax-book-label')) === "Request a Time" && !/\bAsk\b/.test(await txt(p, panel + ' .wax-row[data-service="after-hours-facial"] button') || ""));
+  for (const id of ["new-client-menu", "custom-facial-menu", "glow-premium-menu"]) ok("the " + id + " heading shows the $50 deposit", /\$50 deposit/.test(await line(id) || ""), await line(id));
+  ok("the peels show no deposit", !/deposit/.test(await txt(p, '.sector-panel[data-sector="peels"]') || ""));
+  const faqDep = await p.evaluate(() => { const d = Array.from(document.querySelectorAll("details.policy")).find((x) => /Deposits/i.test(x.querySelector("summary").textContent)); return d ? d.textContent.replace(/\s+/g, " ") : ""; });
+  ok("the Deposits FAQ says every facial takes a $50 deposit", /every facial takes a \$50 deposit/.test(faqDep), faqDep.slice(0, 200));
+  ok("while booking runs on GlossGenius it doesn't mention members (they're not on yet)", await p.evaluate(() => { const li = Array.from(document.querySelectorAll("details.policy")).find((x) => /Deposits/i.test(x.querySelector("summary").textContent)).querySelector("ul.only-site"); return !li || getComputedStyle(li).display === "none"; }));
+  const depChat = await p.evaluate(() => window.LumevinaAsk.classify("how much is the deposit").answer || "");
+  ok("the chat: $50 for every facial, no member line while memberships are off", /\$50 for every facial/.test(depChat) && !/Glow members book facials with no deposit/.test(depChat) && !/facials and peels have none/.test(depChat), depChat.slice(0, 220));
   ok("the Virtual Consultation keeps its Ask button", (await txt(p, '.wax-row[data-service="virtual-consultation"] .wax-book-label')) === "Ask");
   await p.evaluate(() => document.querySelector('.wax-row[data-service="new-client-menu"]').scrollIntoView({ block: "start" }));
   await shot(p, "1-menu-new-clients");
@@ -100,10 +107,19 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   console.log("\n== Request a Time ==");
   p = await open("/index.html?preview=v4");
   await openFacials(p);
+  const deps = await p.evaluate(() => ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"].map((id) => window.LumevinaBooking.service(id).deposit));
+  ok("the booking engine charges $50 on all five facial options, and nothing on a peel", deps.every((d) => d === 50) && (await p.evaluate(() => window.LumevinaBooking.service("refresh-peel").deposit)) === 0, JSON.stringify(deps));
+  await p.evaluate(() => window.LumevinaBooking.open()); await settle(p, 800);
+  const cards = await p.$$eval(".bk-card-dep", (a) => a.slice(0, 3).map((x) => x.textContent));
+  ok("the booking window's first three cards (the facials) say \"$50.00 deposit required\"", cards.length === 3 && cards.every((t) => t === "$50.00 deposit required"), JSON.stringify(cards));
+  await p.keyboard.press("Escape"); await settle(p, 300);
+  await p.evaluate(() => { const o = document.querySelector(".booking-overlay"); if (o && !o.hidden) { const x = o.parentElement.querySelector(".booking-close, [aria-label='Close'], .bk-close"); if (x) x.click(); } }); await settle(p, 300);
+  const memberChat = await p.evaluate(() => window.LumevinaAsk.classify("how much is the deposit").answer || "");
+  ok("the chat on the website that books here also says members book facials with no deposit", /\$50 for every facial/.test(memberChat) && /Glow members book facials with no deposit/.test(memberChat), memberChat.slice(0, 260));
   // the Glow Premium Facial's pop-up reads as one service
   await p.evaluate(() => document.querySelector('.wax-row[data-service="glow-premium-menu"] .wax-item strong').click());
   await settle(p, 700);
-  ok("the Glow Premium Facial pop-up: $310, 90 min, no list of options, one Book button", /\$310/.test(await txt(p, ".svc-meta") || "") && /1 hr 30 min/.test(await txt(p, ".svc-meta") || "") && (await p.$eval(".svc-options", (e) => e.hidden)) && /Book Glow Premium Facial/.test(await txt(p, ".svc-sheet .svc-foot .svc-book") || ""), (await txt(p, ".svc-meta")) + " | " + (await txt(p, ".svc-sheet .svc-foot")));
+  ok("the Glow Premium Facial pop-up: $310, 90 min, $50 deposit, no list of options, one Book button", /\$310/.test(await txt(p, ".svc-meta") || "") && /\$50 deposit when you book/.test(await txt(p, ".svc-meta") || "") && /1 hr 30 min/.test(await txt(p, ".svc-meta") || "") && (await p.$eval(".svc-options", (e) => e.hidden)) && /Book Glow Premium Facial/.test(await txt(p, ".svc-sheet .svc-foot .svc-book") || ""), (await txt(p, ".svc-meta")) + " | " + (await txt(p, ".svc-sheet .svc-foot")));
   await shot(p, "4b-popup-glow-premium");
   await p.evaluate(() => document.querySelector(".svc-x").click()); await settle(p, 500);
 

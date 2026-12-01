@@ -9,11 +9,11 @@
 //              kept so older bookings still show their names
 
 export const CATALOG: Record<string, { name: string; price_cents: number; dur_min: number; deposit_cents: number; offered: boolean }> = {
-  "new-client-consultation": { name: "New Clients Start Here", price_cents: 22000, dur_min: 60, deposit_cents: 0, offered: true },
-  "new-client-dermaplaning": { name: "New Clients Start Here + Dermaplaning", price_cents: 25000, dur_min: 90, deposit_cents: 0, offered: true },
-  "lumevina-custom-facial": { name: "Lumevina Custom Facial", price_cents: 20000, dur_min: 60, deposit_cents: 0, offered: true },
-  "custom-facial-dermaplaning": { name: "Custom Facial + Dermaplaning", price_cents: 23000, dur_min: 60, deposit_cents: 0, offered: true },
-  "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 31000, dur_min: 90, deposit_cents: 0, offered: true },
+  "new-client-consultation": { name: "New Clients Start Here", price_cents: 22000, dur_min: 60, deposit_cents: 5000, offered: true },
+  "new-client-dermaplaning": { name: "New Clients Start Here + Dermaplaning", price_cents: 25000, dur_min: 90, deposit_cents: 5000, offered: true },
+  "lumevina-custom-facial": { name: "Lumevina Custom Facial", price_cents: 20000, dur_min: 60, deposit_cents: 5000, offered: true },
+  "custom-facial-dermaplaning": { name: "Custom Facial + Dermaplaning", price_cents: 23000, dur_min: 60, deposit_cents: 5000, offered: true },
+  "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 31000, dur_min: 90, deposit_cents: 5000, offered: true },
   "after-hours-facial": { name: "After-Hours Appointment", price_cents: 5000, dur_min: 0, deposit_cents: 0, offered: false },
   "procell-microchanneling": { name: "Custom ProCell Microchanneling", price_cents: 35000, dur_min: 90, deposit_cents: 0, offered: true },
   "procell-acne-scars-1": { name: "Custom ProCell for Acne Scars", price_cents: 45000, dur_min: 90, deposit_cents: 0, offered: true },
