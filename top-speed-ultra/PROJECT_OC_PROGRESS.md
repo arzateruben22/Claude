@@ -10520,15 +10520,36 @@ insanely ... good".
 - **Known and not done:** Glacier reads light grey, not pearl white, on the dark showroom stage in Retro Low (to
   tune); no Ultra capture of the five finishes yet; no driving frame in a finish yet.
 
-## 2026-12-01 ~12:35 AM PT: the Founders Collection: its checks, and Glacier tuned (branch claude/pursuit-one, not published)
+## 2026-12-01 ~12:20 AM PT: the Founders Collection: its checks, and Glacier tuned (branch claude/pursuit-one, not published)
 
 - `npm test -- --only=store-founders,store,economy-garage` on the build of 6ada462 (a frozen copy): the store group
-  and the new `store-founders` group passed with no failure (25 checks passed when this was written; economy-garage
-  was finishing). `store-founders`, on a phone: the five finishes locked and five across with every name readable, a
+  and the new `store-founders` group passed, 28/28 with economy-garage. `store-founders`, on a phone: the five finishes locked and five across with every name readable, a
   tap opens the store; the 4242 checkout grants 8 of 8 entitlements; each finish on the car and the stage with its
   own finish numbers and calipers (a caliper mesh on the car read #0a0a0c for Solar Flare); a garage paint puts the
   factory finish and calipers back; Afterglow with champagne calipers still on after a reload.
 - **Glacier tuned** after looking at it on the stage (it read light grey: a pearl with 0.3 metalness mirrors the dark
   room): #F4F7FA, metalness 0.08, roughness 0.3, clear coat 1. `npm run store:sync` and `store:check` pass. The garage
   card's paint dot shows the finish a car wears.
+
+## 2026-12-01 ~12:30 AM PT: Vega & Vinnie's, item 4: the phone tour and what looks wrong (nothing fixed here; branch claude/pursuit-one)
+
+The owner: "tour the bar on a phone-size screen and show me what else looks wrong before fixing more." 14 stops by
+day (Sunday 12:30) and 14 on a packed Saturday (21:00), 390x844, a new player's defaults (Retro Low), through the game
+(Free Drive, Go to, Get out); 36 people at night; 0 page errors. Two contact sheets shown to the owner (session
+scratchpad `show/bar-tour-DAY.jpg`, `bar-tour-NIGHT.jpg`). Found, biggest first:
+
+1. **The outside is still the old violet-and-lime look.** The outside built from the owner's 13 photos (black facade,
+   script wordmark, stone base, wings mural, hedges, pylon, patio cafe) is on `claude/wip-vv` and was never merged
+   into this branch (2,609 lines over 30 files, built before v27). The board from fix 1 would be restyled to match.
+2. **Inside, upright, the ceiling fills about 40% of the screen** as a near-black slab, by day and by night.
+3. **Walking in:** the host stands in your face and the host stand is a plain wooden block across the lower view.
+4. **The front sign is too wide for an upright phone:** from across the aisle it reads "A & VINI".
+5. **Props that read unfinished:** the darts scoreboards are blank black slabs; the water station is two white
+   blocks; the restroom doors are plain black slabs; the back bar's bottles are flat coloured sticks.
+6. **People:** your own character in third person has a ragged hem and rough hands; some guests walk on thin dark
+   stick legs (the far-detail bodies, seen close). The people builder's known limits (the cast GLB queue).
+7. **Parked cars beside you are flat boxes with blob wheels** (the Retro Low stand-ins).
+8. **Outside at night** the lot and the walk are nearly black away from the signs.
+9. **Older, from the bar's own checks:** the patio's picnic benches offer no Sit on the action button; a check still
+   expects 62.2k triangles for your car at Low (it is 35.1k).
 
