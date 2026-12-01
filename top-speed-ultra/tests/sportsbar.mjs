@@ -18,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
+const PAGE = process.env.BAR_HTML ? path.resolve(process.env.BAR_HTML) : path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');   // BAR_HTML: test another build (a frozen copy, while dist is rebuilt)
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
 const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
