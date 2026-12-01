@@ -963,6 +963,14 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   checkout, and the car on foot at the venues (it draws as a GT there). The sheet's sculpted body is beyond the code-built generator: a real 3D model
   (the GLB route, as for the OC Hypercar) is the owner's open decision.
 
+- **Work running on Opus (owner, 2026-12-01 afternoon: "Run on opus now too"; "Keep rendering freeway graphics and Vega
+  vinnies and the npcs"):** the car names (`owner-refs/briefs/car-names-2026-12-01.md`: Rossini GT, Folata, Tempesta,
+  Vela E, OC Hypercar, Rovente; branch `claude/car-names`); Vega & Vinnie's and the people
+  (`owner-refs/briefs/graphics-passes-2026-12-01.md` item 2; branch `claude/gfx-bar-people`); the freeway's second
+  pass on Opus after the first pass (below) is saved; every car's look after that (branch `claude/gfx-cars`). None of
+  them is merged or published until reviewed here. Pursuit's pace rule and the Rovente's hands are on
+  `claude/pursuit-one` and on the preview link (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw); the live link is
+  still v40, and v41 still needs a full suite run on the final build.
 - **Freeway and overall graphics** (owner, 2026-12-01: "rendering freeway graphics now too and overall graphics for
   the game"). A pass on branch `claude/freeway-gfx` (cut from `claude/pursuit-one`): audit frames of the freeway at
   each look, a ranked list, fixes with before and after and frame costs, notes under `control/gfx/freeway-pass1/`.

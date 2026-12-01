@@ -1863,7 +1863,9 @@ await group('modes', async (use) => {
   await check('a real Pursuit drive: the 60 s meter fills, Fastest Minute is the best minute of the run, a toast on a new best, and the end card slides in with the rank, your best and a Share that copies the line', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
     await drive(page, 'Pursuit');
-    await game(page, () => { const g = window.__game; window.__toasts = []; const o = g.ev.toast; g.ev.toast = (m, k) => { window.__toasts.push(m); o(m, k); }; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; });
+    // (no patrol cars either, as in the check after this one: the meter is the subject. Since 2026-12-01 a unit that has
+    // caught you busts you under the heat's pace, 70 mph at Heat 3, and this run holds 69 mph past 60 s)
+    await game(page, () => { const g = window.__game; window.__toasts = []; const o = g.ev.toast; g.ev.toast = (m, k) => { window.__toasts.push(m); o(m, k); }; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; g.traffic.cops.length = 0; g.pur.spawnT = 1e9; });
     const mid = await game(page, () => { const g = window.__game; g.setPaused(true); g.bests.minute.reset(); g.bests.drift.reset(); g.bests.toasted = false; g.fastForward(30, {}, 31); g.sendHud(); const m = g.bests.minute; return { t: m.t, full: m.full, avg: m.avg }; });
     await frames(page, 3);
     const half = await game(page, () => { const e = document.querySelector('.hud-bests'); return { text: e.innerText.replace(/\s+/g, ' ').trim(), kind: e.dataset.kind, fill: e.querySelector('.bm-bar s').style.transform }; });
