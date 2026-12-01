@@ -62,7 +62,7 @@ Her menu: every treatment, with prices, times and her own descriptions, is under
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
-Contact: the chat on the website (it answers right away and passes anything for Evelyn to her; she replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
+Contact: the chat on the website. It answers right away and passes anything for Evelyn to her, and she replies within two days.
 
 Not offered: lashes, brows, nails, memberships, an online course or a rewards program (those are paused).
 
@@ -96,7 +96,7 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 ## Shipping, returns & the actives
 - Shipping is $6 an order, or pick up free at the spa when it’s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren’t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
 
-- Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: email a photo within a few days of delivery.
+- Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: send a photo in the chat within a few days of delivery.
 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 
@@ -306,7 +306,7 @@ Her menu: every treatment, with prices, times and her own descriptions, is under
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
-Contact: the chat on the website (it answers right away and passes anything for Evelyn to her; she replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
+Contact: the chat on the website. It answers right away and passes anything for Evelyn to her, and she replies within two days.
 
 Glow Membership (the Membership section; join online, billed monthly). Two plans. Glow, $175 a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (regularly $200, so members save $25 a visit); 10% off skincare from her shelf and free shipping; and 15% off eligible add-ons and additional services booked for the same visit (that discount is for Glow members only). Glow Premium, $260 a month: one 90-minute custom facial every month with LED therapy, a hydrating sheet mask, and up to 3 upgrades included (regularly $310, so members save $50 a visit); Evelyn selects the upgrades at each visit based on what the skin needs and can tolerate that day, and the options include dermaplaning, a tightening or CO2 mask, a hydro facial, or a customized peel; 15% off skincare from her shelf and free shipping; and one surprise skincare gift she hand-picks for the first Premium facial. Glow Premium does not have the 15% off add-ons, because its upgrades are included in the facial. Both memberships include: deposit-free booking for eligible appointments with a card on file; a personalized home skincare routine from Evelyn, refreshed each season; and priority skincare support with a personal reply from Evelyn within 24 hours. ProCell Microchanneling and medium-depth peels are excluded from both memberships: they are always booked and paid for separately at regular pricing, with their usual deposit. There is no early access: This Week's Openings are shown to everyone as soon as Evelyn posts them. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Profile.
 
@@ -346,14 +346,14 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 ## Shipping, returns & the actives
 - Shipping is $6 an order, or pick up free at the spa when it’s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren’t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
 
-- Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: email a photo within a few days of delivery.
+- Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: send a photo in the chat within a few days of delivery.
 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 
 ## Cancelling & rescheduling
 - Move or cancel up to 24 hours ahead, from the link in your confirmation. Your deposit moves with you to a new date in the same month.
 
-- An appointment can be moved once online. To change it again, reply to your confirmation email.
+- An appointment can be moved once online. To change it again, ask the chat.
 
 - Cancelling or rescheduling less than 24 hours ahead charges 50% of the service price to your card on file, automatically. A deposit you paid is kept and counts toward it. Before you confirm, you'll see the exact amount.
 

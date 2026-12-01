@@ -12,7 +12,7 @@ Her menu: every treatment, with prices, times and her own descriptions, is under
 
 Shop: her professional skincare is sold on the website, shipped ($8 an order) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.
 
-Contact: the chat on the website (it answers right away and passes anything for Evelyn to her; she replies within two days), email Lumevina.aesthetics@gmail.com, or Instagram @lumevina.
+Contact: the chat on the website. It answers right away and passes anything for Evelyn to her, and she replies within two days.
 
 Not offered: lashes, brows, nails, memberships, an online course or a rewards program (those are paused).
 
@@ -46,7 +46,7 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 ## Shipping, returns & the actives
 - Shipping is $6 an order, or pick up free at the spa when it’s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren’t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
 
-- Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: email a photo within a few days of delivery.
+- Returns: unopened products within 14 days for a refund. Opened skincare can't be returned. Anything damaged in transit is replaced: send a photo in the chat within a few days of delivery.
 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 

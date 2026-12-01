@@ -1684,7 +1684,7 @@
   var moveLimitNotice = function () {
     showNotice("This appointment was already moved",
       "An appointment can be moved online once, and this one has been. To change it " +
-      "again, reply to your confirmation email (or DM us) and Evelyn will help.");
+      "again, ask the chat and Evelyn will help.");
   };
 
   var beginReschedule = function (booking, index) {
@@ -1744,8 +1744,8 @@
     if (!upcoming.length) {
       showNotice("No upcoming appointment found",
         "We don't see an upcoming appointment saved on this device. If you booked on " +
-        "another phone or computer, open “My Profile” there — or just reply to your " +
-        "confirmation email (or DM us on Instagram) and we'll move it for you.");
+        "another phone or computer, open “My Profile” there — or just ask the chat " +
+        "and we'll move it for you.");
       return;
     }
     if (upcoming.length === 1) {

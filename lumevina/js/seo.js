@@ -34,7 +34,7 @@
     name: "Lumevina Aesthetics Spa", url: base,
     description: document.querySelector('meta[name="description"]') ? document.querySelector('meta[name="description"]').content : undefined,
     image: abs("img/logo-full.png"), logo: abs("img/logo-mark.png"),
-    email: "Lumevina.aesthetics@gmail.com",
+    /* no email here on purpose (Dec 1 2026): questions go through the chat, and Google shouldn't list an address */
     address: { "@type": "PostalAddress", addressLocality: "Woodland Hills", addressRegion: "CA", addressCountry: "US" },
     areaServed: ["Woodland Hills", "San Fernando Valley", "Los Angeles"],
     founder: { "@type": "Person", name: "Evelyn Romero", jobTitle: "Licensed esthetician" },
