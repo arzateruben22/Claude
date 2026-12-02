@@ -45,6 +45,35 @@ const FAR_LEG_STEP = 0.05, FAR_ANKLE_GROW = 0.01;
 /** the bottoms that cover the shins (the far level's finer lower legs are for bare shins only) */
 const LONG_BOTTOMS: GarmentKind[] = ['jeans', 'trousers', 'cargo', 'workPants', 'suitTrousers'];
 
+/** (bar-people graphics pass 2) how far a coarse level's hands are let out, as a share of its mesh step (LOD 1, no
+ *  handStep: the nearest guests) and in metres at most */
+const HAND_FILL = 0.25, HAND_FILL_MAX = 0.0085;
+/**
+ * (bar-people graphics pass 2, 2026-12-01) A coarse level's hands, filled. The reduced field keeps the fingers (a
+ * finger's segment counts by its length) but a 9 mm finger and a 27 mm palm are thinner than LOD 1's 34 mm step: the
+ * nearest guests' hands meshed as a short wedge with a hooked tip and loose fragments below it, and a thin ink line
+ * between them on Low (the eight on the cast page and in the bar, 2026-12-01). Every hand primitive past the wrist
+ * (the palm, its pads, the fingers and the thumb; not the carpus, so the cuff's edge is unchanged) is let out by `t`,
+ * so the fingers fuse into one mass with the palm, a closed mitten the step can follow. At the far level (dropFingers)
+ * the fingers and the thumb's outer joints go and the palm alone is let out. Returns a new field; the one given is
+ * unchanged.
+ */
+function fillHands(f: Field, rig: Rig, t: number, dropFingers = false): Field {
+  const hand = new Set([B.handL, B.fingL, B.thumbL, B.handR, B.fingR, B.thumbR]), digits = new Set([B.fingL, B.thumbL, B.fingR, B.thumbR]);
+  // (dropFingers, the far level: at 6 cm even filled fingers broke into loose bits; the palm alone, filled, is the hand)
+  const o = f.subset((i) => !(dropFingers && digits.has(f.bone[i]))), S = 21;
+  for (const b of o.bounds()) {
+    if (!hand.has(o.bone[b.i])) continue;
+    // past its own (the nearer) wrist's seam by 3 cm or more (the palm's centre is about 6 cm past it, the carpus's 2.4)
+    const dw = rig.wrist.map((W) => Math.hypot(b.c[0] - W.p[0], b.c[1] - W.p[1], b.c[2] - W.p[2])), W = rig.wrist[dw[0] <= dw[1] ? 0 : 1];
+    if (Math.min(dw[0], dw[1]) > 0.2 || side(b.c, W.p, W.n) < 0.03) continue;
+    const k = b.i * S;
+    // a round cone's two radii (13, 14); an ellipsoid's three semi-axes (12 to 14)
+    if (o.type[b.i] === 0) { o.F[k + 13] += t; o.F[k + 14] += t; } else if (o.type[b.i] === 1) { o.F[k + 12] += t; o.F[k + 13] += t; o.F[k + 14] += t; }
+  }
+  return o.finalize();
+}
+
 /** a skinned mesh whose every vertex follows one bone */
 function rigidSkinned(pos: ArrayLike<number>, idx: ArrayLike<number>, bone: number, mat: THREE.Material, extra: (g: THREE.BufferGeometry) => void = () => {}) {
   const g = new THREE.BufferGeometry();
@@ -682,6 +711,50 @@ export function buildPerson(o: PersonOptions): Person {
     return { pos, nrm, col, lod, si, sw, idx };
   };
 
+  /** (bar-people graphics pass 2, 2026-12-01) the pocket square of acc.ts at the coarse levels: a white fold over the
+   *  left breast pocket, as a few flat triangles laid on the level's own mesh from the front (as coarseFace lays the
+   *  face), skinned to the chest; no draw call. acc.ts builds it for LOD 0 only, so Chad's crowd bodies and your own
+   *  LOD 1 at Low wore a plain black front where the sheet's first thing to read is the white square on the black suit.
+   *  A little taller than LOD 0's (1.7 cm against 1.3) so a phone a few metres off still shows it */
+  const coarseSquare = (n: number, mp: Float32Array, mi: Uint32Array) => {
+    const pos: number[] = [], nrm: number[] = [], col: number[] = [], lod: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [];
+    const s = rig.s, y0 = rig.dims.chestY + 0.052 * s, hgt = 0.017 * s, x0 = 0.088 * rig.ws, x1 = 0.137 * rig.ws, off = n === 1 ? 0.0025 : 0.005;
+    // the level's triangles in front of the pocket (projected on x, y), their front-most z at a point
+    const tris: number[] = [];
+    for (let t = 0; t < mi.length; t += 3) {
+      const a = mi[t] * 3, b = mi[t + 1] * 3, c = mi[t + 2] * 3;
+      if (Math.min(mp[a + 2], mp[b + 2], mp[c + 2]) < 0 || Math.max(mp[a], mp[b], mp[c]) < x0 - 0.03 || Math.min(mp[a], mp[b], mp[c]) > x1 + 0.03 || Math.max(mp[a + 1], mp[b + 1], mp[c + 1]) < y0 - 0.03 || Math.min(mp[a + 1], mp[b + 1], mp[c + 1]) > y0 + hgt + 0.03) continue;
+      tris.push(a, b, c);
+    }
+    const zAt = (x: number, y: number) => {
+      let best = -1e9;
+      for (let t = 0; t < tris.length; t += 3) {
+        const a = tris[t], b = tris[t + 1], c = tris[t + 2];
+        const xa = mp[a], ya = mp[a + 1], xb = mp[b], yb = mp[b + 1], xc = mp[c], yc = mp[c + 1];
+        const den = (yb - yc) * (xa - xc) + (xc - xb) * (ya - yc);
+        if (Math.abs(den) < 1e-12) continue;
+        const u = ((yb - yc) * (x - xc) + (xc - xb) * (y - yc)) / den, w = ((yc - ya) * (x - xc) + (xa - xc) * (y - yc)) / den, q = 1 - u - w;
+        if (u < -1e-4 || w < -1e-4 || q < -1e-4) continue;
+        best = Math.max(best, u * mp[a + 2] + w * mp[b + 2] + q * mp[c + 2]);
+      }
+      return best;
+    };
+    const cc = new THREE.Color(o.acc.pocketSquare!);
+    const NX = n === 1 ? 3 : 1, grid: number[][] = [];
+    for (const yy of [y0, y0 + hgt]) {
+      const row: number[] = [];
+      for (let i = 0; i <= NX; i++) {
+        const x = lerp(x0, x1, i / NX), y = yy - 0.0015 * (i / NX), z = zAt(x, y);
+        if (z < -1e8) return null;   // (no surface in front of the pocket: no square)
+        pos.push(x, y, z + off); nrm.push(0, 0.25, 0.968); col.push(cc.r, cc.g, cc.b); lod.push(0.8, 0); si.push(B.chest, 0, 0, 0); sw.push(1, 0, 0, 0);
+        row.push(pos.length / 3 - 1);
+      }
+      grid.push(row);
+    }
+    for (let i = 0; i < NX; i++) { const a = grid[0][i], b = grid[0][i + 1], c = grid[1][i], d = grid[1][i + 1]; idx.push(a, b, d, a, d, c); }
+    return { pos, nrm, col, lod, si, sw, idx };
+  };
+
   const buildCoarse = (n: number) => {
     const G = new THREE.Group();
     const tb = performance.now();
@@ -690,7 +763,8 @@ export function buildPerson(o: PersonOptions): Person {
     const seam = rig.neckSeam, H = rig.H;
     const parts: { pos: Float32Array; nrm: Float32Array; idx: Uint32Array; act: (Int32Array | null)[]; vb: Int32Array; f: Field }[] = [];
     const meshIn = (lo: V3, hi: V3, h: number, keep?: (x: number, y: number, z: number) => boolean, grow?: (y: number) => number) => {
-      const f = reduced(rig.field, h, !!o.look.cleanLod), lf = new LodField(f, covers, extras, armZone);
+      // (bar-people graphics pass 2) the coarse levels' hands filled (not under a handStep: those hands have their own mesh)
+      const f0 = reduced(rig.field, h, !!o.look.cleanLod), f = h >= 0.02 && !o.handStep ? fillHands(f0, rig, Math.min(HAND_FILL_MAX, HAND_FILL * h), h >= 0.05) : f0, lf = new LodField(f, covers, extras, armZone);
       lf.outerWins = !!o.look.cleanLod;
       if (grow) lf.setGrow(grow, FAR_ANKLE_GROW);
       const { mesh, idx } = meshPart(lf, aabbBox(lo, hi, h), h, keep);
@@ -805,7 +879,9 @@ export function buildPerson(o: PersonOptions): Person {
       idx: (() => { const b = m0.pos.length / 3, out = new Uint32Array(m0.idx.length + e.idx.length); out.set(m0.idx); for (let i = 0; i < e.idx.length; i++) out[m0.idx.length + i] = e.idx[i] + b; return out; })() } : m0;
     // (repair 2026-11-16) the face's features as flat triangles on the level's own mesh (laid on it before the cap joins)
     const faceX = o.look.cleanLod ? coarseFace(n, cut.pos, cut.idx, cut.lod) : null;
-    const fin = join(join(cut, faceX), cap);
+    // (bar-people graphics pass 2) the pocket square, laid on the level's mesh as the face is
+    const squareX = o.acc.pocketSquare != null ? coarseSquare(n, cut.pos, cut.idx) : null;
+    const fin = join(join(join(cut, faceX), squareX), cap);
     const g = buildGeometry(fin.pos, fin.nrm, fin.idx, fin.si, fin.sw, { color: { a: fin.col, n: 3 }, aLod: { a: fin.lod, n: 2 } });
     const mat = lodMaterial();
     mats.push(mat);

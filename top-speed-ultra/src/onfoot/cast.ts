@@ -227,24 +227,29 @@ export const isCastId = (v: unknown): v is CastId => typeof v === 'string' && ca
 // for "all the npcs should be our character selection": the crowd now draws on all eight, CROWD_CAST.)
 const PACK_SHEETS = (dir: string, ext: string) => ({ body: `owner/pack/${dir}/body-sheet.${ext}`, face: `owner/pack/${dir}/face-sheet.${ext}` });
 const INK = 0x111113, CREAM_FUR = 0xf6e0b8, WHITE = 0xf4f4f1;
+/** (bar-people graphics pass 2, 2026-12-01) Chad's suit on foot: the sheet's black wool reads 17 to 38 (sRGB) across its
+ *  folds under the sheet's light; INK (17) fell under the bar's Low look's first albedo step, so the whole suit drew as
+ *  one flat black shape with no lapels, sleeves or folds. 0x1d1d20 (29, the sheet's middle) is the first step's black.
+ *  The cockpit's sleeve keeps INK (the driving game's arms are not this pass's) */
+const SUIT = 0x1d1d20;
 const PACK_IDENTITIES: CastEntry[] = [
   {
     id: 'chad', ref: 'P01', name: 'Chad', first: 'Chad', presentation: 'm', age: 28, heightCm: 188, build: 'tall, athletic',
     from: 'Newport Beach; pack character (working name)', unlock: 'pack', portrait: 'cast/chad.webp', sheets: PACK_SHEETS('chad', 'png'),
     body: { ...baseBody('m'), age: 28, height: 1.88, heads: 7.5, fat: 0.2, muscle: 0.85, bulk: 0.22, chestFlat: 1, apple: 0, shoulders: 2.4, hips: -0.1, waist: -0.35, legs: 0.2, soft: 0.03 },   // (repair 2026-11-16: broader shoulders, a flat chest in profile, a leaner waist: the sheet's V; he read slim and narrow with a bust under the jacket)
-    face: { ...defaultFace('m'), width: 1.07, jaw: 1.2, chin: 1.18, chinLen: 1.0, cheekbones: 1.1, cheeks: 0.92, noseLen: 0.97, noseW: 1.04, noseBridge: 1.1, lipUpper: 1.08, lipLower: 1.14, eyeSize: 1.0, eyeTilt: 0.05, hooded: 0.35, brow: 1.45, earSize: 0.92, earOut: -0.3, cheekFill: 0.55, noseProj: 0.8, jawRise: 0.45, jawSquare: 0.8 },   // (cast r2: a wider face and jaw, a wider chin, a shorter, broader nose, less fill under the cheekbones so the jaw's line shows (at jaw 1.24 and jawSquare 1.3 it bulged into jowls); by day he read narrow, long-nosed and doll-like. Was width 1.04, jaw 1.14, chin 1.16, chinLen 1.02, noseLen 1.03, noseW 1.02, eyeSize 1.02, cheekFill 0.7, jawSquare 0.9)   // (repair 2026-11-16, second: a broad square jaw, jawSquare, a wider chin, the angle lower; the outline ran in a V to a narrow chin, a shield)   // (repair 2026-11-16: a wider, squarer jaw and heavier brow, as the sheet; it read narrow and doll-like)
-    look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xd6a886, iris: 0x4b2e17, hair: 'sweptWavy', hairColor: 0x1d130d, hairTips: 0x4e3521, facialHair: 'stubble', stubbleAmt: 0.84, browThick: 1.7 },   // (repair: the light stubble didn't show at LOD 0; the sheet's day of growth is the builder's 'stubble')
+    face: { ...defaultFace('m'), width: 1.04, jaw: 1.0, chin: 1.18, chinLen: 1.04, cheekbones: 1.1, cheeks: 0.92, noseLen: 0.97, noseW: 1.04, noseBridge: 1.1, lipUpper: 1.08, lipLower: 1.14, eyeSize: 1.0, eyeTilt: 0.05, hooded: 0.35, brow: 1.45, earSize: 0.92, earOut: -0.3, cheekFill: 0.55, noseProj: 0.8, jawRise: 0.45, jawSquare: 0.75 },   // (bar-people graphics pass 2, 2026-12-01: against the face sheet's front, in eye spacings: the lower face was too wide, jowls at the jaw's angle, 1.92 wide at the angle against the sheet's 1.67 and 2.01 at the mouth against 1.90, and the chin short, 1.70 below the eyes against 1.77. width 1.07 to 1.04, jaw 1.2 to 1.0, chinLen 1.0 to 1.04, jawSquare 0.8 to 0.75)   // (cast r2: a wider face and jaw, a wider chin, a shorter, broader nose, less fill under the cheekbones so the jaw's line shows (at jaw 1.24 and jawSquare 1.3 it bulged into jowls); by day he read narrow, long-nosed and doll-like. Was width 1.04, jaw 1.14, chin 1.16, chinLen 1.02, noseLen 1.03, noseW 1.02, eyeSize 1.02, cheekFill 0.7, jawSquare 0.9)   // (repair 2026-11-16, second: a broad square jaw, jawSquare, a wider chin, the angle lower; the outline ran in a V to a narrow chin, a shield)   // (repair 2026-11-16: a wider, squarer jaw and heavier brow, as the sheet; it read narrow and doll-like)
+    look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xc4876a, iris: 0x4b2e17, hair: 'sweptWavy', hairColor: 0x1d130d, hairTips: 0x4e3521, facialHair: 'stubble', stubbleAmt: 0.84, browThick: 1.7 },   // (bar-people graphics pass 2: skin 0xd6a886 to 0xc4876a; the sheet's cheek reads (205, 133, 115); his lower cheek on the cast page's studio at LOD 0 read (217, 187, 163), pale and yellow, and now (208, 155, 128))   // (repair: the light stubble didn't show at LOD 0; the sheet's day of growth is the builder's 'stubble')
     wardrobe: {
       // (the builder's 'fitted' shell with a collar, the top buttons undone: its looser 'shirt' drape would push through the jacket)
       top: { kind: 'fitted', color: WHITE, fabric: 'cotton', sleeve: 1, neck: 'collar', unbutton: 1.15, tailored: 1, fitK: 0.3, drapeK: 0.5 },   // (cut inside the jacket's own cut, so the far levels of detail never show it through the jacket)
-      outer: { kind: 'suitJacket', color: INK, fabric: 'wool', sleeve: 0.945, neck: 'v', tailored: 1, fitK: 0.3, drapeK: 1.5 },   // (cast fx5 r1: drapeK 1.5, the jacket bridges the chest in one plane; at 1 the pectorals read through it as a bust by day)
-      bottom: { kind: 'suitTrousers', color: INK, fabric: 'wool' },
+      outer: { kind: 'suitJacket', color: SUIT, fabric: 'wool', sleeve: 0.945, neck: 'v', tailored: 1, fitK: 0.3, drapeK: 1.5 },   // (cast fx5 r1: drapeK 1.5, the jacket bridges the chest in one plane; at 1 the pectorals read through it as a bust by day)
+      bottom: { kind: 'suitTrousers', color: SUIT, fabric: 'wool' },
       shoes: { kind: 'oxfords', color: 0x0c0c0d, fabric: 'leather' },
       acc: { studs: 0xe9eef3, pocketSquare: 0xf6f6f3, buttons: 0x0b0b0c },
     },
     anim: { walkSpeed: 1.42, idles: ['idle', 'talk', 'laugh'], gait: 'easy' },
     arms: { sleeve: INK, outfit: 'jacket', cuff: WHITE, watch: null, bracelet: false, ring: false, nails: null, missing: null },
-    crowd: { tops: [WHITE], outers: [INK], bottoms: [INK], shoes: [0x0c0c0d], dropOuter: false, optional: [] },
+    crowd: { tops: [WHITE], outers: [SUIT], bottoms: [SUIT], shoes: [0x0c0c0d], dropOuter: false, optional: [] },
     notes: ['A working name: the owner may rename him; the id stays.', 'The jacket\'s flap pockets and the trousers\' pressed crease are not built.'],
   },
   {

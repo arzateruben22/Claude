@@ -7,11 +7,19 @@
 //        shot('hair180'|'near135')  (cast r2) long hair's whole length; the head at about a metre through a wide lens
 //   ?view=lineup&lod=1                          the six side by side (front)
 //   ?view=crowd&n=18                            crowd members from the cast (crowdPerson), slots 0..n-1
+//   ?view=eight&lod=2                           (bar-people graphics pass 2) the eight characters of the selection
+//        side by side, as the crowd draws them (CROWD_CAST: the six and the pack's two, in their picker outfits)
+//   &skin=<hex>&wear=<hex>&face=<json>&body=<json>  (pass 2) one character with another skin tone, suit colour, face or
+//        body fields (the reference comparisons)
+//   &retro=1                                    (pass 2) drawn in the bar's Low look: Lot 57's toon materials and Retro
+//        pass with the bar's ink threshold (0.04); shot('phone<metres>') a phone's portrait camera (78 degrees) at eye
+//        height that far in front (one character: the body; the eight: the row's middle)
 // window.__cast.ready turns true once built; stats() reports each person's triangles, calls and build time.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildPerson, Person, preset, PresetName } from './people';
-import { CAST, castPerson, crowdPerson, CastId } from './cast';
+import { CAST, castPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
+import { Toon, RetroPass } from './lot57/retro';
 
 declare global { interface Window { __cast?: Record<string, unknown> } }
 const q = new URLSearchParams(location.search);
@@ -65,6 +73,16 @@ function shot(a: string) {
   // yaw<deg> (yaw0, yaw45, yaw90, yaw-45): the head close up from that many degrees round to the person's right;
   // game<deg>: the same angle at game distance (2.5 m, the venue camera's field of view), for what a beard or a
   // hairline does at the size it is played at; shoe<deg>: the feet close up
+  const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
+  if (pm2) {
+    // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front
+    const d = Number(pm2[1]), cx = view === 'one' ? p.group.position.x : 0;
+    camera.fov = 78; camera.position.set(cx, 1.6, d); camera.lookAt(cx, 1.0, 0);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   const ym = /^(yaw|game|shoe|bust|foot|collar|hair|near)(-?\d+)$/.exec(a);
   const r = ym ? -Number(ym[2]) * Math.PI / 180 : ang[a] ?? 0;
   if (ym && ym[1] === 'game') {
@@ -106,8 +124,18 @@ function shot(a: string) {
   }
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); renderer.render(scene, camera); }
+  for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
   return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+}
+// (pass 2) &retro=1: the bar's Low look on the studio (the toon materials, then the Retro pass at the bar's ink)
+const retro = q.get('retro') === '1';
+let toon: Toon | null = null, pass: RetroPass | null = null;
+function draw() {
+  if (!retro) { renderer.render(scene, camera); return; }
+  if (!toon) { renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight, false); toon = new Toon(renderer); pass = new RetroPass(renderer); const u = (pass as unknown as { mat?: THREE.ShaderMaterial }).mat?.uniforms?.uInk; if (u) u.value = 0.04; scene.environment = null; }
+  toon.style(scene);
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); pass!.setSize(sz.x, sz.y);
+  pass!.render(scene, camera);
 }
 
 async function main() {
@@ -120,19 +148,28 @@ async function main() {
     if (q.get('grey')) o.look = { ...o.look, grey: Number(q.get('grey')) };
     if (q.get('fh')) o.look = { ...o.look, facialHair: q.get('fh') as typeof o.look.facialHair };
     if (q.get('hair')) o.look = { ...o.look, hair: q.get('hair') as typeof o.look.hair };
+    // (bar-people graphics pass 2) &skin=<hex> another skin tone, &wear=<hex> another colour for every garment but the
+    // top (a suit's jacket and trousers), &face=<json> face fields over the character's (the reference comparisons)
+    if (q.get('skin')) o.look = { ...o.look, skin: parseInt(q.get('skin')!, 16) };
+    if (q.get('wear')) { const c = parseInt(q.get('wear')!, 16); o.outfit = o.outfit.map((g, i) => (i > 0 && !/shoe|sneaker|boot|heel|loafer|flat|sandal|oxford|stiletto/i.test(g.kind) ? { ...g, color: c } : g)); }
+    if (q.get('face')) o.face = { ...o.face, ...JSON.parse(q.get('face')!) };
+    if (q.get('body')) o.body = { ...o.body, ...JSON.parse(q.get('body')!) };
     target = add(o, 0);
     target.play('idle');
   } else if (view === 'lineup') {
     CAST.forEach((c, i) => add(castPerson(c.id), (i - 2.5) * 0.85));
     camera.position.set(0, 1.0, 9.5); camera.lookAt(0, 0.9, 0);
+  } else if (view === 'eight') {
+    CROWD_CAST.forEach((c, i) => add(castPerson(c.id), (i - 3.5) * 0.8));
+    camera.position.set(0, 1.0, 10); camera.lookAt(0, 0.9, 0);
   } else if (view === 'crowd') {
     const n = Number(q.get('n') ?? 18);
     for (let i = 0; i < n; i++) add(crowdPerson(500 + i * 13, i), ((i % 9) - 4) * 0.8 + (i >= 9 ? 0.4 : 0), 0).group.position.z = i >= 9 ? -1.4 : 0;
     camera.position.set(0, 1.4, 11); camera.lookAt(0, 0.9, -0.5);
   }
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-  window.__cast = { ready: true, shot, stats: () => rows, render: () => { renderer.render(scene, camera); return renderer.info.render; } };
+  draw();
+  window.__cast = { ready: true, shot, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
 }
 window.__cast = { ready: false };
 main().catch((e) => { window.__cast = { ready: false, error: String((e as Error)?.stack ?? e) }; });
