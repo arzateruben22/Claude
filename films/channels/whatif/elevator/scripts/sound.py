@@ -147,7 +147,7 @@ def build(t0, t1):
     wenv = np.interp(T, ts, wenv)
     gust = np.interp(T, np.arange(t0, t1 + 2, 1.7), 0.7 + 0.3 * rng.random(len(np.arange(t0, t1 + 2, 1.7))))
     for side in (0, 1):
-        out[side] += 0.30 * wenv * gust * band_noise(N, 160, 12)
+        out[side] += 0.5 * wenv * gust * band_noise(N, 160, 12)
     # ---- cues
     def add(t, sig, pan=0.0):
         i0 = int((t - t0) * SR)
@@ -203,6 +203,16 @@ def build(t0, t1):
     return out
 
 
+def limit(x, th, blk=240):
+    """Peak limiter: per-5 ms block gain so no sample exceeds th, spread over neighbouring blocks, interpolated."""
+    n = x.shape[1] // blk * blk
+    pk = np.abs(x[:, :n]).max(axis=0).reshape(-1, blk).max(axis=1)
+    g = np.minimum(1.0, th / np.maximum(pk, 1e-9))
+    g = np.minimum.reduce([np.roll(g, k) for k in range(-3, 4)])
+    gi = np.interp(np.arange(x.shape[1]), np.arange(len(g)) * blk + blk / 2, g)
+    return np.clip(x * gi, -th, th)
+
+
 def write_wav(path, x):
     y = np.clip(x, -1, 1)
     pcm = (y.T * 32767).astype("<i2")
@@ -226,11 +236,12 @@ def main():
     n = int(0.05 * SR); x[:, :n] *= np.linspace(0, 1, n); x[:, -n:] *= np.linspace(1, 0, n)
     x /= np.abs(x).max() + 1e-9; x *= 0.5
     with tempfile.TemporaryDirectory() as d:
-        tmp = Path(d) / "a.wav"; write_wav(tmp, x); I, TP = measure(tmp)
-        g = 10 ** ((-17.0 - I) / 20)
-        if 20 * math.log10(max(1e-9, np.abs(x).max() * g)) > -2.0:  # keep sample peak under -2 dBFS (true peak margin)
-            g = 10 ** (-2.0 / 20) / np.abs(x).max()
-        x *= g; write_wav(out, x)
+        tmp = Path(d) / "a.wav"
+        for _ in range(3):  # set loudness, limit peaks, re-measure
+            write_wav(tmp, x); I, TP = measure(tmp)
+            x *= 10 ** ((-17.0 - I) / 20)
+            x = limit(x, 10 ** (-3.0 / 20))
+        write_wav(out, x)
     I, TP = measure(out)
     print(f"{out}: {t1 - t0:.1f} s, integrated {I:.1f} LUFS, true peak {TP:.1f} dBTP")
 

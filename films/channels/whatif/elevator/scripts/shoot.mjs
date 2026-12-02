@@ -11,7 +11,8 @@ const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-un
 const pg = await b.newPage({ viewport: { width: +W, height: +H } }); pg.on("pageerror", e => console.error(e.message)); pg.on("console", m => console.error(m.text()));
 await pg.goto(pathToFileURL(path.join(here, "view.html")).href); fs.mkdirSync(out, { recursive: true });
 await pg.evaluate(([w, h, u]) => window.init(w, h, u), [+W, +H, landURL]);
-const frames = JSON.parse(fs.readFileSync(fj, "utf8"));
+let frames = JSON.parse(fs.readFileSync(fj, "utf8"));
+if (process.env.REV) frames = frames.reverse();  // a second process can work from the other end (both skip existing files)
 let n = 0; const t0 = Date.now();
 for (let i = +shard; i < frames.length; i += +nsh) { const { name, ...P } = frames[i]; const f = path.join(out, `${name}.png`);
   if (fs.existsSync(f)) continue;

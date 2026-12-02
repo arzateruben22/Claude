@@ -17,6 +17,15 @@ a = np.array(Image.open(film / "art/climber.png").convert("RGBA"))
 al = a[..., 3]
 al[al < 32] = 0
 Image.fromarray(a).save(scratch / "climber_clean.png")
+# the same car with an empty window (for the payoff, when Mono is outside): dark glass + a soft highlight
+e = a.copy().astype(np.float32); yy, xx = np.mgrid[0:e.shape[0], 0:e.shape[1]]
+cx, cy, r = 925.0, 438.0, 190.0; d = np.hypot(xx - cx, yy - cy)
+inside = np.clip((r - d) / 3.0, 0, 1)
+glass = np.stack([28 + 30 * (yy - cy + r) / (2 * r), 33 + 34 * (yy - cy + r) / (2 * r), 44 + 40 * (yy - cy + r) / (2 * r)], -1)
+hl = np.clip(1 - np.abs(d - r * 0.78) / 14, 0, 1) * np.clip(((xx - cx) - (yy - cy)) / r, 0, 1) * 120
+glass = np.clip(glass + hl[..., None], 0, 255)
+e[..., :3] = e[..., :3] * (1 - inside[..., None]) + glass * inside[..., None]
+Image.fromarray(e.astype(np.uint8)).save(scratch / "climber_empty.png")
 
 # Mono: flood fill the near-white background from the image border (4-connected), soft edge.
 im = np.array(Image.open(film / "../longform/earth-spin/art/character/ref-robot.png").convert("RGB")).astype(np.int16)

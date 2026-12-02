@@ -64,6 +64,7 @@ CAB_S = CABIN.width / ART_SRC["cabin"].width
 WIN_C = (1061.5 * CAB_S - (CABIN.width - W) / 2, 460.5 * CAB_S - (CABIN.height - H) / 2); WIN_R = 397.5 * CAB_S
 CABIN = CABIN.crop(((CABIN.width - W) // 2, (CABIN.height - H) // 2, (CABIN.width - W) // 2 + W, (CABIN.height - H) // 2 + H))
 CLIMB = Image.open(ART / "climber_clean.png").convert("RGBA")
+CLIMB_EMPTY = Image.open(ART / "climber_empty.png").convert("RGBA")
 MONO_CUT = Image.open(ART / "mono_cut.png").convert("RGBA")
 
 
@@ -74,9 +75,10 @@ def kb(img, z, cx, cy):
     return img.transform((W, H), Image.EXTENT, (x0, y0, x0 + bw, y0 + bh), Image.BICUBIC)
 
 
-def climber_tall(scale):
+def climber_tall(scale, empty=False):
     """climber.png scaled, with its ribbon continued past the art's top and bottom edges (to the frame edges)."""
-    c = CLIMB.resize((round(CLIMB.width * scale), round(CLIMB.height * scale)), Image.LANCZOS)
+    src = CLIMB_EMPTY if empty else CLIMB
+    c = src.resize((round(CLIMB.width * scale), round(CLIMB.height * scale)), Image.LANCZOS)
     ext = H + 200
     tall = Image.new("RGBA", (c.width, c.height + 2 * ext), (0, 0, 0, 0))
     top = c.crop((0, 0, c.width, 6)); bot = c.crop((0, c.height - 6, c.width, c.height))
@@ -89,10 +91,10 @@ def climber_tall(scale):
 CLIMB_CACHE = {}
 
 
-def get_climber(sc):
-    if sc not in CLIMB_CACHE:
-        CLIMB_CACHE[sc] = climber_tall(sc * H / 640.0)
-    return CLIMB_CACHE[sc]
+def get_climber(sc, empty=False):
+    if (sc, empty) not in CLIMB_CACHE:
+        CLIMB_CACHE[(sc, empty)] = climber_tall(sc * H / 640.0, empty)
+    return CLIMB_CACHE[(sc, empty)]
 
 
 # ---------------- the live view (6-15 fps samples, cross-blended)
@@ -142,7 +144,7 @@ def plane_sprite(L):
     return s.resize((L, L), Image.LANCZOS)
 
 
-PLANE = plane_sprite(46)
+PLANE = plane_sprite(72)
 
 
 def draw_planes(img, t, planes):
@@ -246,7 +248,7 @@ def shot_live(s, t, hud):
 
 def shot_cabin(s, t):
     lv = live_at(t)
-    ww = int(WIN_R * 2.5); hh = int(ww * lv.height / lv.width)
+    hh = int(WIN_R * 2.3); ww = int(hh * lv.width / lv.height)
     lv = lv.resize((ww, hh), Image.BICUBIC)
     bg = Image.new("RGB", (W, H), (0, 0, 0))
     sway = math.sin(t * 0.7) * 6
@@ -282,20 +284,20 @@ def mono_at(im, x, y, h, rot):
 
 def shot_float(s, t):
     im = live_full(t, 1.0)
-    tall, cy = get_climber(0.46)
-    im.paste(tall, (int(0.68 * W - tall.width / 2), int(H / 2 + math.sin(t * 1.1) * 5 - cy)), tall)
+    tall, cy = get_climber(0.46, True)
+    im.paste(tall, (int(0.79 * W - tall.width / 2), int(H / 2 + math.sin(t * 1.1) * 5 - cy)), tall)
     u = ease((t - s["t0"]) / 3.0)  # he pushes off from the hatch, then floats
-    x = 0.68 * W - 260 * u - 40; y = H * 0.52 + math.sin(t * 0.8) * 14
+    x = 0.79 * W - 220 * u - 110; y = H * 0.52 + math.sin(t * 0.8) * 14
     mono_at(im, x, y, 250, 10 * math.sin(t * 0.45) + 8)
     return im
 
 
 def shot_drift(s, t):
     im = live_full(t, 1.0)
-    tall, cy = get_climber(0.46)
-    im.paste(tall, (int(0.68 * W - tall.width / 2), int(H / 2 - cy)), tall)
+    tall, cy = get_climber(0.46, True)
+    im.paste(tall, (int(0.79 * W - tall.width / 2), int(H / 2 - cy)), tall)
     u = ease((t - s["t0"] - 1.0) / 9.0)
-    x = 0.68 * W - 300 - 380 * u; y = H * 0.52 - 330 * u
+    x = 0.79 * W - 330 + 160 * u; y = H * 0.52 - 360 * u
     mono_at(im, x, y, 250 * (1 - 0.6 * u), 8 + 40 * u)
     return im
 
@@ -447,7 +449,7 @@ def draw_box(ov, t, a, b):
     al = ease((t - a) / 0.5) * (1 - ease((t - b) / 0.6))
     d = ImageDraw.Draw(ov); p = plan.physics(plan.height(t))
     line = f"SIDEWAYS {p['car']:,.0f}  =  NEEDED {p['need']:,.0f} mph"
-    tw = d.textlength(line, font=F["box"]); cx, cy = W / 2, 820
+    tw = d.textlength(line, font=F["box"]); cx, cy = W / 2, 900
     rrect(d, (cx - tw / 2 - 40, cy - 56, cx + tw / 2 + 40, cy + 56), 12, C["graphite"] + (int(200 * al),))
     d.text((cx, cy), line, font=F["box"], fill=C["marker"] + (int(255 * al),), anchor="mm")
     # hand-drawn marker box, drawn on over 0.6 s
@@ -520,7 +522,7 @@ def frame(t):
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw_hud(ov, t, hud)
     draw_gap(ov, t, 276.0, 326.0)
-    draw_graph(ov, t, 400.0, 498.0)
+    draw_graph(ov, t, 400.0, 489.0)
     draw_box(ov, t, 490.5, 503.0)
     for _, x, y, text, kind in hud:
         draw_pill(ov, x, y, text, kind)

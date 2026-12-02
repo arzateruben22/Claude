@@ -84,10 +84,10 @@ def main():
         tmp = d / "mix.wav"; write_wav(tmp, mix / max(1e-9, np.abs(mix).max()) * 0.5)
         I, _ = loudness(tmp)
         m = mix / max(1e-9, np.abs(mix).max()) * 0.5 * 10 ** ((-16 - I) / 20)
-        pk = np.abs(m).max()
-        if pk > 10 ** (-2.0 / 20):  # soft-limit only the peaks above -2 dBFS
-            th = 10 ** (-2.5 / 20); over = np.abs(m) > th
-            m[over] = np.sign(m[over]) * (th + (1 - th) * np.tanh((np.abs(m[over]) - th) / (1 - th)) * 0.6)
+        sys.path.insert(0, str(HERE)); from sound import limit
+        for _ in range(3):  # loudness to -16 LUFS, peaks limited to -3 dBFS (true peak margin), re-measure
+            m = limit(m, 10 ** (-3.0 / 20)); write_wav(tmp, m); I, _ = loudness(tmp); m *= 10 ** ((-16 - I) / 20)
+        m = limit(m, 10 ** (-3.0 / 20))
         write_wav(tmp, m)
         I, TP = loudness(tmp)
         print(f"mix: {I:.1f} LUFS integrated, true peak {TP:.1f} dBTP")
