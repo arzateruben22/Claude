@@ -2396,4 +2396,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-info .car-slot .pg-open { border: 1px solid var(--amber-line); color: var(--ink); background: none; }
   .panel.garage .car-info .car-pack { justify-items: center; }
   .panel.garage .car-info .fe-more, .panel.garage .car-info .car-more { text-align: left; }
+  /* the picture's order: the name, then Driving it or Locked, then the figures, then the rest */
+  .panel.garage .car-info > * { order: 3; }
+  .panel.garage .car-info > .carhead { order: 0; }
+  .panel.garage .car-info > .row { order: 1; }
+  .panel.garage .car-info > .car-stats { order: 2; }
+  .panel.garage .car-info .carhead span.chip.ice.pack { color: var(--amber); }
 }
