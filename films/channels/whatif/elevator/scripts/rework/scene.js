@@ -105,17 +105,16 @@ const KEYS = [
   { t: 0.0, cam: () => V(0.11, Rp + 0.006, 0.17), tgt: () => V(0, Rp + 0.055, 0), fov: 46, focus: 0.2, ap: 4 },
   { t: 2.3, cam: () => V(0.06, Rp + 0.35, 0.09), tgt: () => V(0, Rp + 3, 0), fov: 46, focus: 1, ap: 0 },
   { t: 4.6, cam: () => V(0.03, Rp + 8, 0.05), tgt: () => V(0, Rp + 40, 0), fov: 44, focus: 1, ap: 0 },
-  { t: 6.6, cam: () => V(0.022, Rp + 70, 0.035), tgt: () => V(0, Rp + CAR_ALT, 0), fov: 42, focus: 30, ap: 0 },
-  { t: 8.2, cam: () => at(carKm, [9, -2.5, 14]), tgt: () => at(carKm, [0, 0.2, 0]), fov: 40, focus: 0.016, ap: 3 },
-  { t: 10.2, cam: () => at(carKm, [3.2, 0.2, 5.6]), tgt: () => at(carKm, [0, -0.15, 0.4]), fov: 38, focus: 0.0062, ap: 6 },
+  { t: 6.3, cam: () => V(0.022, Rp + 70, 0.035), tgt: () => V(0, Rp + CAR_ALT, 0), fov: 42, focus: 30, ap: 0 },
+  { t: 8.8, cam: () => at(carKm, [9, -2.5, 14]), tgt: () => at(carKm, [0, 0.2, 0]), fov: 40, focus: 0.016, ap: 3 },
+  { t: 10.6, cam: () => at(carKm, [3.2, 0.2, 5.6]), tgt: () => at(carKm, [0, -0.15, 0.4]), fov: 38, focus: 0.0062, ap: 6 },
   // he steps out and falls: the camera follows him down
   { t: 12.0, cam: () => at(carKm, [2.6, 0.6, 5.0]), tgt: (t) => monoPos(t), fov: 40, focus: 0.0055, ap: 7 },
   { t: 13.6, cam: (t) => at(monoPos(t), [2.0, 2.6, 4.2]), tgt: (t) => monoPos(t), fov: 42, focus: 0.0052, ap: 7 },
   { t: 15.4, cam: (t) => at(monoPos(t), [2.2, 4.5, 5.5]), tgt: (t) => monoPos(t), fov: 44, focus: 0.007, ap: 5 },
   // pull all the way back to the whole Earth, side view of the throw plane (above the pole)
   { t: 16.6, cam: (t) => at(monoPos(t), [60, 260, 340]), tgt: (t) => monoPos(t), fov: 44, focus: 0.4, ap: 0 },
-  { t: 18.0, cam: () => V(0, 5200, 9500), tgt: () => V(0, 5600, 0), fov: 42, focus: 1e4, ap: 0 },
-  { t: 19.6, cam: () => V(-900, 2300, 33000), tgt: () => V(0, 1500, 0), fov: 40, focus: 1e5, ap: 0 },
+  { t: 20.3, cam: () => V(-900, 2300, 33000), tgt: () => V(0, 1500, 0), fov: 40, focus: 1e5, ap: 0 },
   // the cannonball explainer: a slow drift
   { t: 25.0, cam: () => V(-400, 2600, 31500), tgt: () => V(400, 1500, 0), fov: 40, focus: 1e5, ap: 0 },
   { t: 31.0, cam: () => V(300, 3200, 30000), tgt: () => V(700, 1800, 0), fov: 40, focus: 1e5, ap: 0 },
@@ -162,8 +161,12 @@ function interpNum(field, t, log = false) {
 // the swoop (t < 8.2) runs on log-altitude: remap the cam/tgt altitude through log space for an even feel
 function camState(t) {
   let cam, tgt;
-  if (t < 8.2) {
-    const L = (y) => Math.log(Math.max(y - Rp, 0.001)), E = (l) => Rp + Math.exp(l);
+  if (t < 8.8) {
+    // altitude on a 'logit' scale: log(height) near the sea, -log(distance to the car) near the car -> an even swoop
+    // that glides into the car instead of slamming into it
+    const HC = CAR_ALT + 0.02;
+    const L = (y) => { const a = Math.min(Math.max(y - Rp, 1e-4), HC - 1e-5); return Math.log(a) - Math.log(HC - a); };
+    const E = (l) => Rp + HC / (1 + Math.exp(-l));
     const sub = KEYS.slice(0, 5).map((k) => ({ t: k.t, c: k.cam(t), g: k.tgt(t) }));
     const enc = (v) => V(v.x, L(v.y), v.z), dec = (v) => V(v.x, E(v.y), v.z);
     const it = (fld) => { let i = 0; while (i < sub.length - 2 && sub[i + 1].t <= t) i++;
@@ -171,7 +174,20 @@ function camState(t) {
       const tan = (j) => (j === 0 || j === sub.length - 1) ? new THREE.Vector3() : limitTan(enc(sub[j - 1][fld]), enc(sub[j][fld]), enc(sub[j + 1][fld]), sub[j - 1].t, sub[j].t, sub[j + 1].t);
       return dec(hermite(enc(a[fld]), enc(b[fld]), tan(i), tan(i + 1), h, s)); };
     cam = it("c"); tgt = it("g");
-  } else { cam = interpVec("cam", t); tgt = interpVec("tgt", t); }
+  } else { cam = interpVec("cam", t); tgt = interpVec("tgt", t);
+    if (t > 16.6 && t < 20.3) {
+      // the big pull-back, in two calm moves: (A) straight up above Mono, looking down, log distance 0.4 -> 26,000 km;
+      // (B) once the Earth is whole, swing over to above the North Pole (the cannonball's side view)
+      const m = monoPos(Math.min(t, 17.4)), mUp = m.clone().normalize();
+      const c0 = keyVal(KEYS.find((k) => k.t === 16.6), "cam", t), c2 = keyVal(KEYS.find((k) => k.t === 20.3), "cam", t), g2 = keyVal(KEYS.find((k) => k.t === 20.3), "tgt", t);
+      const ua = clamp01((t - 16.6) / 2.4), ea = ua * ua * ua * (ua * (ua * 6 - 15) + 10);
+      const ub = clamp01((t - 18.2) / 2.1), eb = ub * ub * (3 - 2 * ub);
+      const dir0 = c0.clone().sub(m).normalize(), dirUp = mUp.clone().add(V(0, 0, 0.35)).normalize();
+      const d = Math.exp(Math.log(c0.distanceTo(m)) + (Math.log(26000) - Math.log(c0.distanceTo(m))) * ea);
+      const camA = m.clone().add(dir0.clone().lerp(dirUp, sm(0, 0.6, ea)).normalize().multiplyScalar(d));
+      cam = camA.lerp(c2, eb);
+      tgt = m.clone().lerp(g2, eb);   // stay on Mono while pulling out; hand over only in the swing to the pole
+    } }
   const fov = interpNum("fov", t), focus = interpNum("focus", t, true), ap = Math.max(0, interpNum("ap", t));
   // up: local vertical near the ribbon, screen-up = +y for the far views
   return { cam, tgt, fov, focus, ap };
@@ -194,7 +210,7 @@ function monoState(t) {
     legL: { x: -0.35 * step + 0.45 * flail, k: 0.3 }, legR: { x: 0.3 * step - 0.45 * flail, k: 0.25 },
     head: { x: lerp(-0.05, 0.45, sm(9.8, 10.8, t)) * (1 - sm(11.2, 11.8, t)) + 0.3 * step - 0.3 * clamp01(ft), y: 0.25 * Math.sin(t * 0.7) * (1 - step) },
     lean: 0.15 * step + spin * 0.6, tilt: spin * 0.35, yaw: 0.0 + spin * 0.25, expr, rise: 0.005 * Math.sin(t * 2.2) };
-  return { km, pose, visible: t < 19.0 };
+  return { km, pose, visible: t < 19.5 };
 }
 
 // ---------------- the cannonball (Newton's tower): three throws, integrated with real gravity
@@ -254,7 +270,8 @@ const camKmNow = new THREE.Vector3(); let RZ = new THREE.Matrix4();
 function apply(t) {
   const C = camState(t);
   const fwd = C.tgt.clone().sub(C.cam).normalize();
-  const vert = Math.pow(Math.abs(fwd.y), 6);                   // looking straight up the ribbon: screen-up turns to -z
+  // screen-up = world +y projected; only when looking (almost) straight up/down does it hand over to -z (no roll whips)
+  const vert = fwd.y > 0 ? Math.pow(fwd.y, 6) : sm(0.985, 0.9995, -fwd.y);
   const upW = V(0, 1, 0).lerp(V(0, 0, -1), vert).normalize();
   // tease: the camera (and the Sun) turn opposite the Earth's spin, so the Earth + ribbon appear to spin
   const spin = t > 38.0 ? 2 * Math.PI * 0.55 * Math.pow(clamp01((t - 38.0) / 4.0), 1.6) * 2.2 : 0;
@@ -266,7 +283,7 @@ function apply(t) {
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(C.fov) / 2);
   Object.assign(bgU.tanHalf, { value: tanHalf }); bgU.camPos.value.copy(cam); bgU.camR.value.copy(right); bgU.camU.value.copy(up); bgU.camF.value.copy(f2);
   const alt = cam.length() - Rp;
-  bgU.far.value = sm(110, 300, alt); bgU.expo.value = 0.6 - 0.27 * sm(15, 160, alt); bgU.waves.value = alt < 2.5 ? 1 : 0;
+  bgU.far.value = sm(110, 2500, alt); bgU.expo.value = 0.6 - 0.27 * sm(15, 160, alt); bgU.waves.value = alt < 2.5 ? 1 : 0;
   bgU.drift.value = t * 0.03; bgU.fog.value = 0;
   const sunBase = V(0.45, 0.45, 0.77).normalize(); bgU.sunD.value.copy(sunBase.clone().applyMatrix4(rz));
   bgU.ribTop.value = lerp(36000, 36000, 1); bgU.ribGlow.value = 1;
@@ -278,7 +295,7 @@ function apply(t) {
   bot.group.rotation.set(M.pose.lean || 0, 0, 0);
   tower.visible = t > 19.2 && t < 38.8; tower.material.opacity = 1;
   car.userData.scaleBox.visible = t < 13.0;
-  platItem.obj.visible = t < 6.0; carItem.obj.visible = t < 19.0; ribbonItem.obj.visible = t < 19.0;
+  platItem.obj.visible = t < 6.0; carItem.obj.visible = t < 19.5; ribbonItem.obj.visible = t < 19.5;
   return C;
 }
 
@@ -312,8 +329,8 @@ function ladder(t, C) {
   g2.font = "600 26px Figtree"; g2.textBaseline = "middle";
   for (const [mi, lab] of marks) { const y = Y(mi); g2.fillStyle = COL.chalk2; g2.fillRect(x + 12, y - 1, 18, 2); g2.fillStyle = mi === 62 ? COL.chalk : COL.chalk2; g2.fillText(lab, x + 40, y); }
   // the dot: the camera's height while we climb, then the car's
-  const mi = Math.max(0.001, (camKmNow.length() - Rp) / 1.609344) * (t < 8.3 ? 1 : 0) + (t >= 8.3 ? 62 : 0);
-  const y = Y(t < 8.3 ? mi : 62);
+  const mi = Math.min(62, Math.max(0.001, (camKmNow.length() - Rp) / 1.609344));
+  const y = Y(t < 8.8 ? mi : 62);
   g2.shadowColor = COL.marker; g2.shadowBlur = 18; g2.fillStyle = COL.marker; g2.beginPath(); g2.arc(x, y, 13, 0, 7); g2.fill(); g2.restore();
 }
 function arrow(x0, y0, x1, y1, color, width, alpha) {
@@ -426,7 +443,7 @@ function screenSpeed(t) {
 window.seek = (frame, kmax = 8) => {
   const t = frame / FPS;
   const sp = screenSpeed(t);
-  const K = Math.max(1, Math.min(kmax, Math.ceil(sp / 6)));   // ~6 px per sub-sample
+  const K = Math.max(1, Math.min(t > 15.8 && t < 20.5 ? 24 : kmax, Math.ceil(sp / 5)));   // ~6 px per sub-sample
   renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
   const shutter = 0.5 / FPS;                                  // 180 degrees
   for (let s = 0; s < K; s++) {
@@ -449,4 +466,5 @@ window.seek = (frame, kmax = 8) => {
 };
 await document.fonts.ready;
 window.DUR = DUR; window.FPS = FPS;
+window.probe = (ts) => ts.map((t) => { const c = camState(t); const m = monoState(t).km; return [t, ((c.cam.length() - Rp) * 1000).toFixed(1), (c.cam.x * 1000).toFixed(1), (c.cam.z * 1000).toFixed(1), "tgt", ((c.tgt.length() - Rp) * 1000).toFixed(1), (c.tgt.x*1000).toFixed(1), (c.tgt.z*1000).toFixed(1), "mono", ((m.length() - Rp) * 1000).toFixed(1), c.focus.toFixed(3), c.ap.toFixed(2)].join(" "); }).join("\n");
 document.documentElement.dataset.ready = "1";
