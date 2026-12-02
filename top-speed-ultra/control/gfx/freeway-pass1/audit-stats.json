@@ -1,0 +1,610 @@
+[
+ {
+  "shot": "straight-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 522,
+  "tris": 1373727,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  },
+  "seconds": 48
+ },
+ {
+  "shot": "overpass-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 456,
+  "tris": 1241155,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 129,
+   "tiles": 35,
+   "traffic": 148
+  },
+  "seconds": 18
+ },
+ {
+  "shot": "signs-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 623,
+  "tris": 1113035,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 151,
+   "tiles": 38,
+   "traffic": 113
+  },
+  "seconds": 37
+ },
+ {
+  "shot": "interchange-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 560,
+  "tris": 1121539,
+  "s": 3150.1,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 140,
+   "tiles": 33,
+   "traffic": 120
+  },
+  "seconds": 10
+ },
+ {
+  "shot": "wall-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 437,
+  "tris": 880861,
+  "s": 11500.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 30,
+   "traffic": 86
+  },
+  "seconds": 29
+ },
+ {
+  "shot": "elevated-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 388,
+  "tris": 875957,
+  "s": 15500.3,
+  "road": "I-5 North",
+  "fps": 10,
+  "st": {
+   "roads": 27,
+   "tiles": 31,
+   "traffic": 86
+  },
+  "seconds": 19
+ },
+ {
+  "shot": "traffic-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 449,
+  "tris": 1277833,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  },
+  "seconds": 26
+ },
+ {
+  "shot": "horizon-chase-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 396,
+  "tris": 1266183,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 154
+  },
+  "seconds": 26
+ },
+ {
+  "shot": "straight-seat-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 484,
+  "tris": 2121223,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 302
+  },
+  "seconds": 65
+ },
+ {
+  "shot": "signs-seat-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 583,
+  "tris": 1614877,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 142,
+   "tiles": 38,
+   "traffic": 203
+  },
+  "seconds": 54
+ },
+ {
+  "shot": "traffic-seat-day",
+  "look": "retro",
+  "landscape": false,
+  "calls": 411,
+  "tris": 1249657,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  },
+  "seconds": 30
+ },
+ {
+  "shot": "straight-chase-sunset",
+  "look": "retro",
+  "landscape": false,
+  "calls": 537,
+  "tris": 2155577,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 302
+  },
+  "seconds": 55
+ },
+ {
+  "shot": "overpass-chase-sunset",
+  "look": "retro",
+  "landscape": false,
+  "calls": 473,
+  "tris": 1944313,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 129,
+   "tiles": 35,
+   "traffic": 265
+  },
+  "seconds": 20
+ },
+ {
+  "shot": "horizon-chase-sunset",
+  "look": "retro",
+  "landscape": false,
+  "calls": 403,
+  "tris": 1270099,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 154
+  },
+  "seconds": 27
+ },
+ {
+  "shot": "traffic-seat-sunset",
+  "look": "retro",
+  "landscape": false,
+  "calls": 420,
+  "tris": 1256641,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  },
+  "seconds": 30
+ },
+ {
+  "shot": "straight-chase-night",
+  "look": "retro",
+  "landscape": false,
+  "calls": 531,
+  "tris": 2152845,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 302
+  },
+  "seconds": 65
+ },
+ {
+  "shot": "signs-chase-night",
+  "look": "retro",
+  "landscape": false,
+  "calls": 629,
+  "tris": 1649101,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 142,
+   "tiles": 38,
+   "traffic": 203
+  },
+  "seconds": 52
+ },
+ {
+  "shot": "traffic-chase-night",
+  "look": "retro",
+  "landscape": false,
+  "calls": 453,
+  "tris": 1279525,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  },
+  "seconds": 30
+ },
+ {
+  "shot": "traffic-seat-night",
+  "look": "retro",
+  "landscape": false,
+  "calls": 415,
+  "tris": 1251349,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 33,
+   "traffic": 154
+  },
+  "seconds": 13
+ },
+ {
+  "shot": "overpass-chase-night",
+  "look": "retro",
+  "landscape": false,
+  "calls": 463,
+  "tris": 1940873,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 113,
+   "tiles": 30,
+   "traffic": 265
+  },
+  "seconds": 60
+ },
+ {
+  "shot": "straight-chase-day",
+  "look": "retro",
+  "landscape": true,
+  "calls": 635,
+  "tris": 1457073,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  },
+  "seconds": 55
+ },
+ {
+  "shot": "overpass-chase-day",
+  "look": "retro",
+  "landscape": true,
+  "calls": 486,
+  "tris": 1270231,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 129,
+   "tiles": 35,
+   "traffic": 148
+  },
+  "seconds": 20
+ },
+ {
+  "shot": "interchange-chase-day",
+  "look": "retro",
+  "landscape": true,
+  "calls": 646,
+  "tris": 1175441,
+  "s": 3150.1,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 140,
+   "tiles": 33,
+   "traffic": 120
+  },
+  "seconds": 55
+ },
+ {
+  "shot": "wall-chase-day",
+  "look": "retro",
+  "landscape": true,
+  "calls": 473,
+  "tris": 909181,
+  "s": 11500.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 49,
+   "tiles": 30,
+   "traffic": 86
+  },
+  "seconds": 36
+ },
+ {
+  "shot": "traffic-seat-day",
+  "look": "retro",
+  "landscape": true,
+  "calls": 440,
+  "tris": 1277819,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  },
+  "seconds": 31
+ },
+ {
+  "shot": "horizon-chase-sunset",
+  "look": "retro",
+  "landscape": true,
+  "calls": 431,
+  "tris": 1315541,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 154
+  },
+  "seconds": 30
+ },
+ {
+  "shot": "traffic-chase-night",
+  "look": "retro",
+  "landscape": true,
+  "calls": 469,
+  "tris": 1300405,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  },
+  "seconds": 41
+ },
+ {
+  "shot": "signs-seat-night",
+  "look": "retro",
+  "landscape": true,
+  "calls": 780,
+  "tris": 1717895,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 127,
+   "tiles": 32,
+   "traffic": 203
+  },
+  "seconds": 73
+ },
+ {
+  "shot": "straight-chase-day",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 2550,
+  "tris": 7849131,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 344,
+   "tiles": 130,
+   "traffic": 429
+  },
+  "seconds": 516
+ },
+ {
+  "shot": "overpass-chase-day",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 2208,
+  "tris": 9083479,
+  "s": 1890.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 384,
+   "tiles": 137,
+   "traffic": 481
+  },
+  "seconds": 113
+ },
+ {
+  "shot": "interchange-chase-day",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 1806,
+  "tris": 8390439,
+  "s": 3150.1,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 405,
+   "tiles": 133,
+   "traffic": 478
+  },
+  "seconds": 149
+ },
+ {
+  "shot": "traffic-seat-day",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 1426,
+  "tris": 7505995,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 153,
+   "tiles": 127,
+   "traffic": 410
+  },
+  "seconds": 528
+ },
+ {
+  "shot": "horizon-chase-sunset",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 5,
+  "tris": 10,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 221,
+   "tiles": 121,
+   "traffic": 684
+  },
+  "seconds": 644
+ },
+ {
+  "shot": "traffic-chase-night",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 1533,
+  "tris": 7747779,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 153,
+   "tiles": 127,
+   "traffic": 410
+  },
+  "seconds": 437
+ },
+ {
+  "shot": "signs-chase-night",
+  "look": "ultra",
+  "landscape": false,
+  "calls": 1945,
+  "tris": 12839399,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 403,
+   "tiles": 124,
+   "traffic": 888
+  },
+  "seconds": 941
+ },
+ {
+  "shot": "straight-chase-day",
+  "look": "ultra",
+  "landscape": true,
+  "calls": 3696,
+  "tris": 8690127,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 344,
+   "tiles": 130,
+   "traffic": 429
+  },
+  "seconds": 570
+ },
+ {
+  "shot": "wall-chase-day",
+  "look": "ultra",
+  "landscape": true,
+  "calls": 2042,
+  "tris": 5973499,
+  "s": 11500.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 170,
+   "tiles": 127,
+   "traffic": 228
+  },
+  "seconds": 451
+ },
+ {
+  "shot": "traffic-chase-night",
+  "look": "ultra",
+  "landscape": true,
+  "calls": 1597,
+  "tris": 7963635,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "fps": 10,
+  "st": {
+   "roads": 153,
+   "tiles": 127,
+   "traffic": 410
+  },
+  "seconds": 440
+ }
+]

@@ -991,7 +991,10 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
 - **Freeway and overall graphics** (owner, 2026-12-01: "rendering freeway graphics now too and overall graphics for
   the game"). A pass on branch `claude/freeway-gfx` (cut from `claude/pursuit-one`): audit frames of the freeway at
   each look, a ranked list, fixes with before and after and frame costs, notes under `control/gfx/freeway-pass1/`.
-  Not merged and not in v41 until its renders are reviewed here; see the log for its state.
+  Not merged and not in v41 until its renders are reviewed here; see the log for its state. Pass 2 (2026-12-01
+  evening, same branch): pass 1's open items (the lamps, Retro's night clouds and night lighting, the sunset range, the
+  sign bridges, the beams' pool) and Ultra measured before and after; notes, pairs and the scripts under
+  `control/gfx/freeway-pass2/`. Also not merged until reviewed.
 - **Vega & Vinnie's and the people, graphics pass 1** (the brief's item 2; branch `claude/gfx-bar-people`, cut from
   `claude/pursuit-one` c2ee7fe). Done (2026-12-01 ~4:35 PM PT): the far guests' bare shins and feet, your own hem,
   cuffs and hands at Low, the parked cars' stand-ins, Low's patio chairs, the lot's light at night; notes and pairs in

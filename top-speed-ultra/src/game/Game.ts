@@ -15,7 +15,7 @@ import type { Board, Kind, Placed } from './bests';
 import { presetFor, retroOn, graphicsPatch, GOV_FLOOR, loadBench, saveBench, loadDisplay, saveDisplay } from './settings';
 import type { QualityPreset, Quality, Density, BenchPick } from './settings';
 import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './render/governor';
-import { RetroStyle } from './render/style';
+import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk } from './render/budget';
@@ -1743,7 +1743,7 @@ export class Game {
   private applyStyle() {
     const on = retroOn(this.settings) && !this.benchQ, roots = this.roads ? [this.roads.group, this.terrain.group] : [];
     if (!on && this.style) { this.style.detach(); this.style = null; }
-    if (on && !this.style) { this.style = new RetroStyle(this.renderer); this.style.attach(this.scene, roots); }
+    if (on && !this.style) { this.style = new RetroStyle(this.renderer, GAME_RETRO); this.style.attach(this.scene, roots); }
     this.style?.watch(roots);
   }
 
@@ -2265,8 +2265,11 @@ export class Game {
     const dark = 1 - e.daylight, gloom = Math.max(dark, e.visibility < 0.3 ? 0.6 : 0, e.wet > 0.5 ? 0.5 : 0);
     // a ramp, not a switch: the beams stay off through sunset, come up faintly through dusk and reach full at night
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
+    // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
+    this.roads.setNight(dark); this.traffic.setNight(dark);
     const lamp = P.mats.lampHead() as THREE.MeshStandardMaterial;
-    lamp.emissive.setRGB(1, 0.86, 0.62); lamp.emissiveIntensity = dark > 0.4 ? 3.2 * dark : 0.05;
+    // (freeway pass 2: the heads' lens as warm as their glow, Roads.setNight)
+    lamp.emissive.setRGB(1, 0.8, 0.52); lamp.emissiveIntensity = dark > 0.4 ? 3.2 * dark : 0.05;
     if (!this.attract) this.audio.setRain(e.wet > 0.5 && e.visibility > 0.3 ? e.wet : 0);
   }
 

@@ -55,6 +55,9 @@ export class Traffic {
   viewAhead = 1600;
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
   private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh };
+  // how dark it is, for the lamps' glow (0 by day: no glow drawn; 1 at night)
+  private lampNight = { value: 0 };
+  setNight(k: number) { this.lampNight.value = smoothstep(0.3, 0.8, k); }
 
   constructor(private net: Network, capacity = 320) {
     const wheel = wheelGeometry();
@@ -63,10 +66,21 @@ export class Traffic {
     const bodyM = M.paint(0xffffff, 'phone', [], { key: 'traffic', flake: 0.2 });
     const trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
     const glassM = new THREE.MeshStandardMaterial({ color: 0x0c1016, metalness: 0.85, roughness: 0.06, envMapIntensity: 1.4 });
-    const lightM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    // The lamps (carModels lights()): lenses with alpha 1, their night glow with alpha 0. Blended as source +
+    // destination x (1 - alpha): a lens covers what is behind it, a glow adds to it. The glow's colour is scaled by the
+    // dark (uLampNight, setNight below) and its triangles are folded off the screen by day, so by day it costs nothing
+    // to fill. No depth written: a glow hides nothing.
+    const lightM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    lightM.onBeforeCompile = (sh) => {
+      sh.uniforms.uLampNight = this.lampNight;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLampNight;')
+        .replace('#include <color_vertex>', '#include <color_vertex>\n\tvColor.rgb *= mix( uLampNight, 1.0, color.a );')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n\tif ( color.a < 0.5 && uLampNight < 0.01 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );');
+    };
+    lightM.customProgramCacheKey = () => 'traffic-lamps';
     // (the headlamps their own copy: the tail lights carry an instance colour and the heads don't, so one material
     // shared by both had three look its program up again at every draw, 12 a frame with the seven classes)
-    const headM = lightM.clone();
+    const headM = lightM.clone(); headM.onBeforeCompile = lightM.onBeforeCompile; headM.customProgramCacheKey = lightM.customProgramCacheKey;
     const wheelM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 });
     const blinkM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.1), toneMapped: false });
     for (const c of this.classes) {

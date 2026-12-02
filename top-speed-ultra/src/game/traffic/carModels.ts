@@ -19,21 +19,41 @@ function box(w: number, h: number, l: number, x: number, y: number, z: number, r
   const g = new RoundedBoxGeometry(w, h, l, 2, r); g.translate(x, y, z); return g.index ? g.toNonIndexed() : g;
 }
 const clean = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; }))!;
-function lights(spots: [number, number, number, number, number][], color: [number, number, number]) {
+// A vehicle's lamps: the lenses (opaque: alpha 1), and round each a glow for the dark (freeway pass 1): a fan in the
+// lamp's own plane, its colour falling to nothing at the rim, alpha 0. Traffic's lamp material adds what has alpha 0
+// to the picture and covers with what has alpha 1, so both are one mesh and one draw call; it scales the glow by the
+// dark and folds it away by day. glow: [radius, strength], facing: +1 back (tail lamps), -1 front (headlamps).
+function lights(spots: [number, number, number, number, number][], color: [number, number, number], glow: [number, number], facing: 1 | -1) {
   const gs = spots.map(([w, h, x, y, z]) => box(w, h, 0.05, x, y, z, 0.012));
-  const g = clean(gs);
-  const c = new Float32Array(g.attributes.position.count * 3);
-  for (let i = 0; i < c.length; i += 3) { c[i] = color[0]; c[i + 1] = color[1]; c[i + 2] = color[2]; }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return g;
+  const g = clean(gs), lens = g.attributes.position.count;
+  const N = 8, pos: number[] = [], col: number[] = [];
+  const [R, K] = glow, hot = [color[0] * K, color[1] * K, color[2] * K];
+  for (const [, , x, y, z] of spots) {
+    const zz = z + facing * 0.04;
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+      // (wound to face out of the car: +z for the tail lamps, -z for the headlamps)
+      const A = [x + Math.cos(a0) * R, y + Math.sin(a0) * R * 0.8, zz], B = [x + Math.cos(a1) * R, y + Math.sin(a1) * R * 0.8, zz];
+      pos.push(x, y, zz, ...(facing > 0 ? A : B), ...(facing > 0 ? B : A));
+      col.push(hot[0], hot[1], hot[2], 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+  }
+  const p = new Float32Array(lens * 3 + pos.length), c = new Float32Array(lens * 4 + col.length), nrm = new Float32Array(lens * 3 + pos.length);
+  p.set(g.attributes.position.array as Float32Array); p.set(pos, lens * 3);
+  nrm.set(g.attributes.normal.array as Float32Array); for (let i = lens * 3 + 2; i < nrm.length; i += 3) nrm[i] = facing;
+  for (let i = 0; i < lens; i++) { c[i * 4] = color[0]; c[i * 4 + 1] = color[1]; c[i * 4 + 2] = color[2]; c[i * 4 + 3] = 1; }
+  c.set(col, lens * 4);
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); out.setAttribute('color', new THREE.BufferAttribute(c, 4));
+  return out;
 }
 
 // a class from the preview's traffic bodies, with the game's own wheels (they turn) and lamps (they brake and blink)
 function fromPreview(id: string, kind: TrafficKind, opts: { mass: number; weight: number; speed: [number, number]; lanes?: number[]; fixedColor?: number[] }): CarClass {
   const p = trafficParts(kind, 'phone', { wheels: false }), S = p.spec, L = S.len / 2, W2 = S.wid / 2;
   const tailY = S.box ? 1.0 : S.rig ? S.rig.trailerY[0] - 0.08 : S.deck - 0.14, headY = S.hood - 0.12;
-  const tail = lights([[0.36, 0.11, -W2 * 0.78, tailY, L + 0.005], [0.36, 0.11, W2 * 0.78, tailY, L + 0.005]], [0.55, 0.04, 0.05]);
-  const head = lights([[0.32, 0.09, -W2 * 0.7, headY, -L - 0.005], [0.32, 0.09, W2 * 0.7, headY, -L - 0.005]], [0.9, 0.9, 0.85]);
+  const tail = lights([[0.36, 0.11, -W2 * 0.78, tailY, L + 0.005], [0.36, 0.11, W2 * 0.78, tailY, L + 0.005]], [0.55, 0.04, 0.05], [0.62, 1.5], 1);
+  const head = lights([[0.32, 0.09, -W2 * 0.7, headY, -L - 0.005], [0.32, 0.09, W2 * 0.7, headY, -L - 0.005]], [0.9, 0.9, 0.85], [0.8, 1.1], -1);
   return {
     id, len: S.len, wid: S.wid, height: S.rig ? S.rig.trailerY[1] : S.roof, lanes: opts.lanes ?? [0, 1, 2, 3], body: p.paint, glass: p.glass, trim: p.trim, tail, head, wheelR: S.r,
     wheels: S.axles.flatMap((z) => [[-S.track, S.r, z], [S.track, S.r, z]] as [number, number, number][]),
