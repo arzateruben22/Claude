@@ -71,8 +71,8 @@ Not offered: lashes, brows, nails, memberships, an online course or a rewards pr
 # FAQ & Policies
 
 ## New here? What to book
-New Clients Start Here (from $220): a consultation and a facial built for your skin.
-For acne, start with the Acne Program's New Client Consultation + Treatment ($220).
+New Clients Start Here ($250): a consultation and a facial built for your skin, with dermaplaning if it suits it.
+For acne, start with the Acne Program's New Client Consultation + Treatment ($250).
 
 ## Hours
 Tuesday 12 to 7 PM; Wednesday and Thursday 11 AM to 7 PM;
@@ -152,9 +152,11 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ## Facials
 
 ### New Clients Start Here (New clients)
-Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. $50 deposit when booked.
-Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.
-If acne is your main concern, start with Acne Program.
+Skin Consultation + Custom Facial: $250, 70 min. $50 deposit when booked.
+Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.
+Your custom facial includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, massage, Celluma LED therapy, and cooling cryo globes. Dermaplaning is included if it’s a good fit for your skin, and you’re welcome to skip it.
+Skincare products are sold separately.
+After your visit, I’ll send you a personalized skincare routine so you know exactly what to use and when.
 
 ### Lumevina Custom Facial (Returning clients)
 Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. $50 deposit when booked.
@@ -203,8 +205,12 @@ This is a medium-depth peel for existing clients only. Peeling may last up to on
 ## Acne Program
 
 ### New Client Consultation + Treatment (Start here for acne)
-$220, 80 min. $50 deposit when booked.
-Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here.
+$250, 80 min. $50 deposit when booked.
+Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options.
+We’ll talk through your breakout history, what you’ve tried, and possible triggers like skincare, makeup, hormones, stress, diet, medications, and daily habits.
+You’ll receive a customized acne facial with extractions as needed and a take-home Acne Care Guide. We’ll discuss which Face Reality products I recommend during your visit, and I’ll send your personalized routine afterward so you know what to use and when.
+Face Reality products are sold separately.
+Follow-ups are typically every two weeks, with monthly visits available.
 
 ### Monthly Acne Treatment (Acne Program clients)
 from $200, 70 min. $30 deposit when booked.
@@ -321,8 +327,8 @@ Not offered: lashes, brows, nails, or an online course.
 # FAQ & Policies
 
 ## New here? What to book
-New Clients Start Here (from $220): a consultation and a facial built for your skin.
-For acne, start with the Acne Program's New Client Consultation + Treatment ($220).
+New Clients Start Here ($250): a consultation and a facial built for your skin, with dermaplaning if it suits it.
+For acne, start with the Acne Program's New Client Consultation + Treatment ($250).
 
 ## Hours
 Tuesday 12 to 7 PM; Wednesday and Thursday 11 AM to 7 PM;
@@ -408,9 +414,11 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ## Facials
 
 ### New Clients Start Here (New clients)
-Consultation + Custom Facial: $220, 60 min · Consultation + Custom Facial with Dermaplaning: from $250, 70 min. $50 deposit when booked.
-Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.
-If acne is your main concern, start with Acne Program.
+Skin Consultation + Custom Facial: $250, 70 min. $50 deposit when booked.
+Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.
+Your custom facial includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, massage, Celluma LED therapy, and cooling cryo globes. Dermaplaning is included if it’s a good fit for your skin, and you’re welcome to skip it.
+Skincare products are sold separately.
+After your visit, I’ll send you a personalized skincare routine so you know exactly what to use and when.
 
 ### Lumevina Custom Facial (Returning clients)
 Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. $50 deposit when booked.
@@ -459,8 +467,12 @@ This is a medium-depth peel for existing clients only. Peeling may last up to on
 ## Acne Program
 
 ### New Client Consultation + Treatment (Start here for acne)
-$220, 80 min. $50 deposit when booked.
-Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here.
+$250, 80 min. $50 deposit when booked.
+Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options.
+We’ll talk through your breakout history, what you’ve tried, and possible triggers like skincare, makeup, hormones, stress, diet, medications, and daily habits.
+You’ll receive a customized acne facial with extractions as needed and a take-home Acne Care Guide. We’ll discuss which Face Reality products I recommend during your visit, and I’ll send your personalized routine afterward so you know what to use and when.
+Face Reality products are sold separately.
+Follow-ups are typically every two weeks, with monthly visits available.
 
 ### Monthly Acne Treatment (Acne Program clients)
 from $200, 70 min. $30 deposit when booked.

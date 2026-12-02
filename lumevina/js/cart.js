@@ -117,7 +117,8 @@
     }, 0);
     return Math.round(retail * rate * 100) / 100;
   };
-  /* Shipping for shelf products: $6 an order (Evelyn, Nov 30 2026), free for Glow members (v3).
+  /* Shipping for shelf products: live, the carrier's rate for their ZIP (Evelyn, Dec 2 2026; $6 when no rate can be had);
+     in the demo, $6 an order (Evelyn, Nov 30 2026). Free for Glow members (v3).
      Pickup at a visit is always free. FREE_OVER = 0: no free-shipping line
      (Evelyn, Nov 11: free shipping only as a membership perk); a number
      brings one back (free from that subtotal, after any member discount).
@@ -144,8 +145,39 @@
     if (!cartHasRetail() || delivery() !== "ship") return { fee: 0, why: delivery() === "pickup" ? "pickup" : "" };
     if (isMember()) return { fee: 0, why: "member" };
     if (FREE_OVER && retailSubtotal() - memberOff() >= FREE_OVER) return { fee: 0, why: "over" };
+    if (LIVE) {
+      /* live (Evelyn, Dec 2 2026): the carrier's rate for their ZIP (functions/shipping-quote), $6 if that can't be had */
+      var q = liveQuote();
+      return q ? { fee: q.cents / 100, why: "live", label: q.label } : { fee: 0, why: "zip" };
+    }
     return { fee: SHIP_FEE, why: "" };
   };
+  /* ── live shipping price: asked for as soon as a 5-digit ZIP is in ── */
+  var zipInput = modal.querySelector("#co-zip");
+  var quote = { key: "", asked: "", opt: null };
+  var zipNow = function () { var m = /^\s*(\d{5})/.exec(zipInput ? zipInput.value : ""); return m ? m[1] : ""; };
+  var quoteItems = function () { return retailIds().map(function (id) { return { id: id.replace("retail-", ""), qty: cart[id].qty }; }); };
+  var quoteKey = function () { return zipNow() + "|" + JSON.stringify(quoteItems()); };
+  var liveQuote = function () { return quote.opt && quote.key === quoteKey() ? quote.opt : null; };
+  var fetchQuote = function () {
+    var key = quoteKey(), z = zipNow();
+    if (!LIVE || !z || !cartHasRetail() || key === quote.asked) return;
+    quote.asked = key;
+    var flat = { label: "Shipping", cents: SHIP_FEE * 100, days: null };
+    var done = function (opt) {
+      if (quoteKey() !== key) return;          /* they changed the ZIP or the cart meanwhile */
+      quote.key = key; quote.opt = opt;
+      renderMemberLine();
+    };
+    fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/shipping-quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
+      body: JSON.stringify({ items: quoteItems(), zip: z })
+    }).then(function (res) { return res.json(); }).then(function (j) {
+      done(j && j.options && j.options[0] && j.options[0].cents >= 0 ? j.options[0] : flat);
+    }, function () { quote.asked = ""; done(flat); });
+  };
+  if (zipInput) zipInput.addEventListener("input", function () { if (LIVE) { renderMemberLine(); fetchQuote(); } });
   /* ── Rewards on a skincare order: one per order (js/rewards.js) ──
      welcome    $10 off the first $75+ skincare order, once, with a profile
      birthday   in the birthday month: $10 off full-price skincare over $40
@@ -566,7 +598,17 @@
     if (LIVE) {
       /* Stripe's page takes the card and the shipping address */
       modal.querySelectorAll("[data-card]").forEach(function (el) { el.hidden = true; });
-      shipAddress.hidden = true;
+      /* Stripe's page takes the full address; here only the ZIP, for the shipping price */
+      ["#co-street", "#co-apt", "#co-city", "#co-state"].forEach(function (sel) {
+        var f = modal.querySelector(sel); if (f && f.closest(".field")) f.closest(".field").hidden = true;
+      });
+      var zipLabel = modal.querySelector('label[for="co-zip"]');
+      if (zipLabel) zipLabel.textContent = "ZIP code, for the shipping price";
+      shipAddress.classList.add("ship-address--zip");
+      shipAddress.hidden = !cartHasRetail() || delivery() !== "ship" || isMember();
+      var saveRowLive = modal.querySelector(".co-save-addr");
+      if (saveRowLive) saveRowLive.hidden = true;
+      fetchQuote();
       modal.querySelector(".co-live-note").hidden = false;
       modal.querySelectorAll(".checkout-demo-note").forEach(function (n) { n.hidden = true; });
       var nameLabel = modal.querySelector('label[for="co-name"]');
@@ -609,12 +651,14 @@
     if (cartHasRetail()) {
       var sh = shipping();
       addLine("co-ship-line", delivery() === "pickup" ? "Free pickup at Lumevina Aesthetics Spa" :
-        sh.why === "member" ? "Direct shipping · free for members" : sh.why === "over" ? "Direct shipping · free over $" + FREE_OVER : "Direct shipping to your doorstep",
-        sh.fee ? money(sh.fee) : "Free");
+        sh.why === "member" ? "Direct shipping · free for members" : sh.why === "over" ? "Direct shipping · free over $" + FREE_OVER :
+        sh.why === "zip" ? "Shipping · enter your ZIP for the price" : sh.why === "live" ? "Shipping · " + sh.label : "Direct shipping to your doorstep",
+        sh.why === "zip" ? "—" : sh.fee ? money(sh.fee) : "Free");
       /* the note under "Ship it to me" says what this cart gets */
       var note = modal.querySelector(".ship-note");
       var member = isMember(), over = !!FREE_OVER && retailSubtotal() - off >= FREE_OVER;
       var base = "$" + SHIP_FEE + (FREE_OVER ? " · free on orders over $" + FREE_OVER : "");
+      if (LIVE) base = "Carrier rate for your ZIP";
       note.textContent = member ? "Free: a member perk" : over ? "Free on orders over $" + FREE_OVER :
         (window.LumevinaMembership ? base + (FREE_OVER ? ", or free for members" : " · free for members") : base);
       note.classList.toggle("is-free", member || over);
@@ -660,9 +704,9 @@
       why.hidden = ok;
       why.textContent = ok ? "" : "Not available for this order: " + drops.join(", ") + (drops.length === 1 ? " ships" : " ship") + " straight to you from the supplier.";
     }
-    shipAddress.hidden = delivery() !== "ship";
+    shipAddress.hidden = delivery() !== "ship" || (LIVE && isMember());
     var saveRow = modal.querySelector(".co-save-addr");
-    if (saveRow) saveRow.hidden = delivery() !== "ship" || !(window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current());
+    if (saveRow) saveRow.hidden = LIVE || delivery() !== "ship" || !(window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current());
     renderMemberLine();
   };
   var deliveryPicked = false;
@@ -789,6 +833,10 @@
       var addr = window.LumevinaShip.readAddress(modal, "co");
       problems = problems.concat(addr.problems);
     }
+    if (LIVE && cartHasRetail() && delivery() === "ship" && !isMember() && zipInput) {
+      mark(zipInput, !zipNow());
+      if (!zipNow()) problems.push("your ZIP code (for the shipping price)");
+    }
 
     /* a gift going to someone else needs a name + email to deliver to */
     if (cartHasGift() && !giftToMe.checked) {
@@ -879,6 +927,7 @@
       body: JSON.stringify({
         items: items, gifts: gifts, delivery: delivery(), reward: shopReward() ? shopReward().id : "",
         save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
+        zip: zipNow(),
         email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
         returnUrl: location.href.split(/[?#]/)[0]
       })

@@ -22,12 +22,11 @@ const test = async (name, fn) => {
 };
 
 console.log("the new Facials lines");
-await test("New Clients Start Here: $220 for 60 min; with dermaplaning $250 and a 90-minute calendar block (70 min, in 30-minute steps)", () => {
-  assert.equal(C.CATALOG["new-client-consultation"].price_cents, 22000);
-  assert.equal(C.CATALOG["new-client-consultation"].dur_min, 60);
-  assert.equal(C.CATALOG["new-client-dermaplaning"].price_cents, 25000);
-  assert.equal(C.CATALOG["new-client-dermaplaning"].dur_min, 90);
-  assert.equal(C.CATALOG["new-client-dermaplaning"].name, "New Clients Start Here + Dermaplaning");
+await test("New Clients Start Here: $250, 70 min (a 90-minute calendar block), dermaplaning included when it suits; no separate + Dermaplaning", () => {
+  assert.equal(C.CATALOG["new-client-consultation"].price_cents, 25000);
+  assert.equal(C.CATALOG["new-client-consultation"].dur_min, 90);
+  assert.equal(C.CATALOG["new-client-dermaplaning"], undefined);
+  assert.equal(C.CATALOG["new-client-consultation-acne"].price_cents, 25000);
 });
 await test("Custom Facial $200, with dermaplaning $230", () => {
   assert.equal(C.CATALOG["lumevina-custom-facial"].price_cents, 20000);
@@ -54,7 +53,7 @@ await test("all three ids are still in the catalog with their old names and pric
   }
 });
 await test("the referral's list of facials has the three current ones and none of the retired", () => {
-  assert.deepEqual([...C.FACIALS].sort(), ["custom-facial-dermaplaning", "glow-premium-facial", "lumevina-custom-facial", "new-client-consultation", "new-client-dermaplaning"]);
+  assert.deepEqual([...C.FACIALS].sort(), ["custom-facial-dermaplaning", "glow-premium-facial", "lumevina-custom-facial", "new-client-consultation"]);
 });
 await test("the gift certificate list in create-checkout has no Ageless Grace and every entry is a bookable facial", () => {
   const src = fs.readFileSync(new URL("../functions/create-checkout/index.ts", import.meta.url), "utf8");
@@ -78,7 +77,7 @@ await test("an Ageless Grace id can't be booked any more (the visit is refused),
 });
 
 console.log("the facial deposit (Dec 1 2026)");
-const FACIAL_IDS = ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"];
+const FACIAL_IDS = ["new-client-consultation", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"];
 const member = (plan, email) => ({ id: "m-" + plan, email, plan, status: "active", credits: 1, created_at: new Date().toISOString() });
 const visit = (db, email, services, signedIn = true, reward = "none") => B.priceVisit(db, { services, date: "2027-03-02", start: 600, email, signedIn, reward });
 await test("every facial option carries a $50 deposit in the server's catalog; peels $50, ProCell $100, and the after-hours fee none (Evelyn, Dec 2 2026)", () => {

@@ -26,6 +26,13 @@ const addressOf = (s: any) => {
   return { name: d.name ?? "", street: a.line1 ?? "", apt: a.line2 ?? "", city: a.city ?? "", state: a.state ?? "", zip: a.postal_code ?? "" };
 };
 
+// live shipping was priced for the ZIP typed in the cart (create-checkout → metadata.ship_zip); if Stripe's page got a different
+// one, Evelyn hears it with the order, so she can check the postage before buying the label
+const zipNote = (s: any, address: { zip: string } | null) => {
+  const quoted = String(s?.metadata?.ship_zip ?? ""), got = String(address?.zip ?? "").slice(0, 5);
+  return quoted && got && quoted !== got ? ` Shipping was priced for ZIP ${quoted}, but the address is in ${got}: check the postage before buying the label.` : "";
+};
+
 // two business days from now, for the Shipping list
 const shipBy = () => {
   const d = new Date();
@@ -167,7 +174,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   if (!studio) await notifyOwner(db, {
     kind: order.gifts.length && !order.items.length ? "gift" : "order",
     title: `New order ${order.ref}: ${money(total)}`,
-    body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at their visit." : ""}`,
+    body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at their visit." : ""}${zipNote(session, address)}`,
     url: "dashboard.html#orders-card", email: true,
   });
   for (const l of low) {

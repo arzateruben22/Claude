@@ -20,7 +20,7 @@
   var PATHS = {
     glow: {
       id: "new-client-consultation",
-      fallback: { name: "New Clients Start Here", price: 220 },
+      fallback: { name: "New Clients Start Here", price: 250 },
       from: true,
       mins: "60 min",
       desc: "A consultation, a look at your current routine, and a facial built around what your skin needs.",
@@ -29,7 +29,7 @@
     },
     acne: {
       id: "new-client-consultation-acne",
-      fallback: { name: "New Client Consultation + Treatment", price: 220 },
+      fallback: { name: "New Client Consultation + Treatment", price: 250 },
       tag: "Acne Program",
       mins: "80 min",
       desc: "A personalized clear-skin plan with Face Reality, the #1 acne line. Best results with a visit every two weeks and home care.",

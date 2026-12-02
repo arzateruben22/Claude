@@ -537,6 +537,9 @@ grant select on shelf to anon, authenticated;
 -- Evelyn's own cost for each product (Dec 2 2026): private. The view above (and the later one) name their columns, so cost_cents
 -- never reaches the website; the dashboard reads it through functions/studio (shelf_private) with her studio key.
 alter table products add column if not exists cost_cents int check (cost_cents is null or cost_cents >= 0);
+-- a product's weight in ounces, for the live shipping price (Dec 2 2026; _shared/shipping.ts). Empty: a typical weight for its
+-- category. Private like the cost (the shelf view doesn't list it).
+alter table products add column if not exists weight_oz numeric check (weight_oz is null or weight_oz > 0);
 
 -- take stock off for a list of [{ "id", "qty" }], in one step, never below
 -- zero; returns each product's count after, and whether it's now low

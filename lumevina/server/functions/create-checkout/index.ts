@@ -10,7 +10,7 @@
 //
 // POST { items: [{ id, qty }], gifts: [{ amount, recipientName?, recipientEmail?,
 //        message?, sendDate?, toBuyer? }], delivery: "ship" | "pickup",
-//        email, name?, save_address?, returnUrl }
+//        email, name?, save_address?, zip?, returnUrl }   zip: for the live shipping price
 //
 // Drop shipping (Evelyn, Nov 30 2026; _shared/fulfillment.ts): a product her
 // supplier ships sells past her shelf count; each line is marked pickup, spa
@@ -39,13 +39,15 @@ import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, WELCOM
 import { getContact } from "../_shared/contacts.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
+import { cleanZip, FLAT_CENTS, liveRates, type ShipOption } from "../_shared/shipping.ts";
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
 const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial"];   // the Ageless Grace Facial came off the menu Dec 1 2026
 
-// $6 an order (Evelyn, Nov 30 2026); members ship free. FREE_OVER_CENTS = 0: no free-shipping line
-// (Evelyn, Nov 11). Same rule as js/cart.js.
-const SHIP_CENTS = 600, FREE_OVER_CENTS = 0;
+// Shipping (Evelyn, Dec 2 2026): live carrier rates for the client's ZIP (_shared/shipping.ts, Shippo), falling back to the
+// flat $6 when they aren't set up or don't answer; members ship free and pickup is free. FREE_OVER_CENTS = 0: no free-shipping
+// line (Evelyn, Nov 11). Same rule as js/cart.js.
+const SHIP_CENTS = FLAT_CENTS, FREE_OVER_CENTS = 0;
 const GIFT_MIN = 25, GIFT_MAX = 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAX_GOODS = "txcd_99999999", TAX_NONE = "txcd_00000000", TAX_SHIPPING = "txcd_92010001", TAX_SERVICES = "txcd_20030000";   // services: the online consult
@@ -87,8 +89,9 @@ Deno.serve(async (req) => {
   const items: { id: string; name: string; qty: number; price_cents: number; fulfill?: string }[] = [];
   const fulfillment = await loadFulfillment(db);
   const services = new Set<string>();
+  const shipInfo = new Map<string, { category: string | null; weight_oz: number | null }>();   // for the live shipping price
   if (want.size) {
-    const { data: rows } = await db.from("products").select("id, name, brand, price_cents, stock, hidden, kind, consult").in("id", [...want.keys()]);
+    const { data: rows } = await db.from("products").select("id, name, brand, category, weight_oz, price_cents, stock, hidden, kind, consult").in("id", [...want.keys()]);
     const gated = (rows ?? []).filter((r: any) => r.consult && want.has(r.id));
     const approval = gated.length ? await approvedFor(db, email) : null;
     for (const [id, qty] of want) {
@@ -100,6 +103,7 @@ Deno.serve(async (req) => {
       // an active Evelyn checks first: only with her yes for this email (the shop asks before it gets here)
       if (p.consult && approval && !mayBuy(approval, id)) return json({ reason: "consult_needed", id, name: p.name }, 409);
       if (p.kind === "consult") services.add(id);
+      shipInfo.set(id, { category: p.category ?? null, weight_oz: p.weight_oz ?? null });
       items.push({ id, name: p.name, qty: p.kind === "consult" ? 1 : qty, price_cents: p.kind === "consult" || !rate ? p.price_cents : Math.round(p.price_cents * (1 - rate)),
         fulfill: p.kind === "consult" ? "none" : short ? "drop" : "shelf" });
     }
@@ -132,7 +136,14 @@ Deno.serve(async (req) => {
   if (delivery === "pickup" && physical.some((i) => i.fulfill === "drop")) return json({ reason: "pickup_unavailable" }, 409);
   for (const i of physical) i.fulfill = delivery === "pickup" ? "pickup" : i.fulfill === "drop" ? "drop" : "spa";
   const freeOver = FREE_OVER_CENTS > 0 && physicalCents >= FREE_OVER_CENTS;
-  const shippingCents = delivery === "ship" && !rate && !freeOver ? SHIP_CENTS : 0;
+  let shippingCents = delivery === "ship" && !rate && !freeOver ? SHIP_CENTS : 0;
+  // live carrier rates for their ZIP (the cart sends the one it quoted); up to two choices on Stripe's page, cheapest first
+  const shipZip = cleanZip(body.zip);
+  let shipOptions: ShipOption[] | null = null;
+  if (shippingCents > 0 && shipZip) {
+    shipOptions = await liveRates(physical.map((i) => ({ qty: i.qty, ...(shipInfo.get(i.id) ?? {}) })), shipZip);
+    if (shipOptions) shippingCents = shipOptions[0].cents;
+  }
   const subtotal = retailCents + gifts.reduce((s, g) => s + g.amount_cents, 0);
 
   // ── one reward on a skincare order (signed in, buying for themselves) ──
@@ -193,14 +204,26 @@ Deno.serve(async (req) => {
   gifts.forEach((g) => line(`Lumevina Aesthetics Spa e-gift certificate · $${g.amount_cents / 100}` + (g.recipient_name ? ` for ${g.recipient_name}` : ""), g.amount_cents, 1, TAX_NONE));
   if (delivery === "ship") {
     f.set("shipping_address_collection[allowed_countries][0]", "US");
-    f.set("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
-    f.set("shipping_options[0][shipping_rate_data][fixed_amount][amount]", String(shippingCents));
-    f.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
-    f.set("shipping_options[0][shipping_rate_data][display_name]", shippingCents ? "Shipping (USPS)" : rate ? "Free shipping (members)" : `Free shipping (orders over $${FREE_OVER_CENTS / 100})`);
-    if (tax) {
-      f.set("shipping_options[0][shipping_rate_data][tax_behavior]", "exclusive");
-      f.set("shipping_options[0][shipping_rate_data][tax_code]", TAX_SHIPPING);
-    }
+    const opts = shipOptions ?? [{ label: shippingCents ? "Shipping (USPS)" : rate ? "Free shipping (members)" : `Free shipping (orders over $${FREE_OVER_CENTS / 100})`, cents: shippingCents, days: null }];
+    opts.forEach((o, k) => {
+      const sr = `shipping_options[${k}][shipping_rate_data]`;
+      f.set(`${sr}[type]`, "fixed_amount");
+      f.set(`${sr}[fixed_amount][amount]`, String(o.cents));
+      f.set(`${sr}[fixed_amount][currency]`, "usd");
+      f.set(`${sr}[display_name]`, o.label.slice(0, 100));
+      if (o.days) {
+        f.set(`${sr}[delivery_estimate][minimum][unit]`, "business_day");
+        f.set(`${sr}[delivery_estimate][minimum][value]`, String(o.days));
+        f.set(`${sr}[delivery_estimate][maximum][unit]`, "business_day");
+        f.set(`${sr}[delivery_estimate][maximum][value]`, String(o.days + 1));
+      }
+      if (tax) {
+        f.set(`${sr}[tax_behavior]`, "exclusive");
+        f.set(`${sr}[tax_code]`, TAX_SHIPPING);
+      }
+    });
+    // the ZIP the price was worked out for: Evelyn's order alert says so if Stripe's page got a different one
+    if (shipOptions) f.set("metadata[ship_zip]", shipZip);
   }
   if (tax) {
     f.set("automatic_tax[enabled]", "true");

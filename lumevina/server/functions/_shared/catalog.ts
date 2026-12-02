@@ -9,8 +9,7 @@
 //              kept so older bookings still show their names
 
 export const CATALOG: Record<string, { name: string; price_cents: number; dur_min: number; deposit_cents: number; offered: boolean }> = {
-  "new-client-consultation": { name: "New Clients Start Here", price_cents: 22000, dur_min: 60, deposit_cents: 5000, offered: true },
-  "new-client-dermaplaning": { name: "New Clients Start Here + Dermaplaning", price_cents: 25000, dur_min: 90, deposit_cents: 5000, offered: true },
+  "new-client-consultation": { name: "New Clients Start Here", price_cents: 25000, dur_min: 90, deposit_cents: 5000, offered: true },
   "lumevina-custom-facial": { name: "Lumevina Custom Facial", price_cents: 20000, dur_min: 60, deposit_cents: 5000, offered: true },
   "custom-facial-dermaplaning": { name: "Custom Facial + Dermaplaning", price_cents: 23000, dur_min: 60, deposit_cents: 5000, offered: true },
   "glow-premium-facial": { name: "Glow Premium Facial", price_cents: 31000, dur_min: 90, deposit_cents: 5000, offered: true },
@@ -24,7 +23,7 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
   "refresh-peel-dermaplaning": { name: "No Downtime Peel + Dermaplaning", price_cents: 27000, dur_min: 30, deposit_cents: 5000, offered: true },
   "corrective-peel": { name: "Medium Chemical Peel", price_cents: 24000, dur_min: 60, deposit_cents: 5000, offered: true },
   "corrective-peel-dermaplaning": { name: "Medium Chemical Peel + Dermaplaning", price_cents: 27000, dur_min: 60, deposit_cents: 5000, offered: true },
-  "new-client-consultation-acne": { name: "New Client Consultation + Treatment", price_cents: 22000, dur_min: 90, deposit_cents: 5000, offered: true },
+  "new-client-consultation-acne": { name: "New Client Consultation + Treatment", price_cents: 25000, dur_min: 90, deposit_cents: 5000, offered: true },
   "monthly-acne-treatment": { name: "Monthly Acne Treatment", price_cents: 20000, dur_min: 90, deposit_cents: 3000, offered: true },
   "biweekly-acne-treatment": { name: "Bi-Weekly Acne Treatment", price_cents: 11500, dur_min: 60, deposit_cents: 3000, offered: true },
   "in-person-consultation": { name: "In-Person Consultation", price_cents: 7500, dur_min: 60, deposit_cents: 7500, offered: true },
@@ -70,4 +69,4 @@ export const CATALOG: Record<string, { name: string; price_cents: number; dur_mi
 };
 
 // the facials (a friend's referral code is $15 off a first full-price facial)
-export const FACIALS: string[] = ["new-client-consultation","new-client-dermaplaning","lumevina-custom-facial","custom-facial-dermaplaning","glow-premium-facial"];
+export const FACIALS: string[] = ["new-client-consultation","lumevina-custom-facial","custom-facial-dermaplaning","glow-premium-facial"];

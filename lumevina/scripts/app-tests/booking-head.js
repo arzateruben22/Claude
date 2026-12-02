@@ -135,13 +135,12 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   });
   ok("Book your first visit opens the list of what a new client can book", fv.shown && fv.title === "Book your first visit" && fv.modal === "true", JSON.stringify([fv.shown, fv.title]));
   ok("it shows three clear choices, in this order: a custom facial, an acne program visit, a skincare consultation", JSON.stringify(fv.items.map((i) => i.name)) === JSON.stringify(["Custom facial", "Acne Program visit", "Skincare consultation"]), JSON.stringify(fv.items.map((i) => i.name)));
-  ok("the first choice says which service it is on GlossGenius, and shows $220 with no sentence explaining why", fv.items[0].svc === "New Clients Start Here" && fv.items[0].why === "" && fv.items[0].lines.some((l) => /\$220/.test(l.price)), JSON.stringify([fv.items[0].svc, fv.items[0].why]));
+  ok("the first choice says which service it is on GlossGenius, and shows $250 with no sentence explaining why", fv.items[0].svc === "New Clients Start Here" && fv.items[0].why === "" && fv.items[0].lines.some((l) => /\$250/.test(l.price)), JSON.stringify([fv.items[0].svc, fv.items[0].why]));
   ok("the consultation choice says who it's for", /begin with products first/i.test(fv.items[2].note), fv.items[2].note);
   const flat = fv.items.flatMap((i) => i.lines.map((l) => [l.t, l.facts, l.price].join(" | ")));
   ok("each bookable line has its time, deposit and price", JSON.stringify(flat) === JSON.stringify([
-    "Consultation + Custom Facial | 60 min · $50 deposit | $220",
-    "Consultation + Custom Facial with Dermaplaning | 70 min · $50 deposit | from $250",
-    "New Client Consultation + Treatment | 80 min · $50 deposit | $220",
+    "Skin Consultation + Custom Facial | 70 min · $50 deposit | $250",
+    "New Client Consultation + Treatment | 80 min · $50 deposit | $250",
     "In-Person Consultation | 45 min · paid in full | $75",
   ]), JSON.stringify(flat));
   ok("every line has its own Book button", fv.items.every((i) => i.lines.every((l) => l.book)));
@@ -195,7 +194,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
     return { sheet: document.querySelector(".fv-sheet").hidden, modalOpen: !!o && !o.hidden && getComputedStyle(o).display !== "none", client: pr && pr.getAttribute("aria-pressed"), name: nm ? nm.textContent : "", top: Math.round(w.getBoundingClientRect().top),
       when: (document.querySelector(".bkl-when") || {}).textContent, meta: (document.querySelector(".bkl-meta") || {}).textContent }; });
   ok("Book on the acne visit closes the list and lands on the calendar, with New client and that visit already chosen (no pop-up in between)", acne.sheet && !acne.modalOpen && acne.client === "true" && /New Client Consultation \+ Treatment/.test(acne.name) && acne.top >= 0 && acne.top < 140, JSON.stringify(acne));
-  ok("the choice carries its time, price and deposit", /80 min/.test(acne.meta) && /\$220/.test(acne.meta) && /\$50 deposit/.test(acne.meta), acne.meta);
+  ok("the choice carries its time, price and deposit", /80 min/.test(acne.meta) && /\$250/.test(acne.meta) && /\$50 deposit/.test(acne.meta), acne.meta);
   await shot(p, "3-acne-visit-calendar-v4");
   await jump(p, "#services");
   await p.click(doorBack); await settle(p, 1500);

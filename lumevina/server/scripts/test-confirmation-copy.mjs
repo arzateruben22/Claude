@@ -37,7 +37,7 @@ const ACTIVES = /pause your actives \(retinol, acids and similar\) at least 3 da
 
 console.log("\nThe confirmation");
 await test("a facial's confirmation reminds the client to pause their actives at least 3 days before, or longer if Evelyn has said so", async () => {
-  for (const id of ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial", "custom-facial-dermaplaning", "new-client-dermaplaning"]) {
+  for (const id of ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial", "custom-facial-dermaplaning"]) {
     const mail = await send(booking([id]), "confirmed");
     assert.match(mail.text, ACTIVES, id);
     assert.match(mail.text, /Before your facial:/, id);

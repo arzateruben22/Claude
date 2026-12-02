@@ -26,7 +26,7 @@
  *   first     a number: a new client can book this service, and it is that place in the "Book your first visit" list
  *             (js/first-visit.js); firstName is the choice it is called there ("Custom facial", "Acne Program visit",
  *             "Skincare consultation"), firstNote the line under it, in Evelyn's words
- *   priceWhy  (not used since Dec 2 2026: Evelyn wants $220 for a first visit shown with no sentence explaining why) one plain line
+ *   priceWhy  (not used since Dec 2 2026: Evelyn wants the first-visit price shown with no sentence explaining why) one plain line
  *             under a price; the menu, the pop-up, the first-visit list and the Book section's card show it when it is set
  *   lead      how many opening sentences of its description are never cut short on a phone (Glow Premium: 2)
  *   addon     true = only alongside another service
@@ -67,15 +67,13 @@
          Dec 2 2026 (Evelyn): facials $50 (none for members); ProCell $100 on every ProCell service (members too); peels $50;
          waxing $30 when the service is over $30 and none at $30 or less; consultations are paid in full when they are booked
          (the deposit is the price). The Acne Program visits keep $50 / $30 / $30: she didn't name them. */
-      { id: "new-client-menu", name: "New Clients Start Here", price: 220, from: true, min: 60, deposit: 50, note: "New clients",
-        first: 1, firstName: "Custom facial", firstNote: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin.",
+      { id: "new-client-menu", name: "New Clients Start Here", price: 250, min: 70, deposit: 50, note: "New clients",
+        first: 1, firstName: "Custom facial", firstNote: "A skin consultation and a custom facial, with dermaplaning if it suits your skin.",
         options: [
-          { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", line: "Consultation + Custom Facial", price: 220, min: 60 },
-          { id: "new-client-dermaplaning", name: "New Clients Start Here + Dermaplaning", short: "With dermaplaning", line: "Consultation + Custom Facial with Dermaplaning", price: 250, from: true, min: 70, extra: DERMAPLANING }
+          { id: "new-client-consultation", name: "New Clients Start Here", short: "Skin consultation + custom facial", line: "Skin Consultation + Custom Facial", price: 250, min: 70 }
         ],
-        desc: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes. If acne is your main concern, start with Acne Program.",
-        links: [{ text: "Acne Program", book: "new-client-consultation-acne" }],   /* its first-visit booking: New Client Consultation + Treatment */
-        about: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.\nIf acne is your main concern, start with Acne Program." },
+        desc: "Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.",
+        about: "Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.\nYour custom facial includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, massage, Celluma LED therapy, and cooling cryo globes. Dermaplaning is included if it’s a good fit for your skin, and you’re welcome to skip it.\nSkincare products are sold separately.\nAfter your visit, I’ll send you a personalized skincare routine so you know exactly what to use and when." },
       { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 50, note: "Returning clients",
         options: [
           { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
@@ -141,10 +139,10 @@
         about: "This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service." }
     ] },
     { group: "Acne Program", key: "acne", items: [
-      { id: "new-client-consultation-acne", name: "New Client Consultation + Treatment", price: 220, min: 80, deposit: 50, note: "Start here for acne",
+      { id: "new-client-consultation-acne", name: "New Client Consultation + Treatment", price: 250, min: 80, deposit: 50, note: "Start here for acne",
         first: 2, firstName: "Acne Program visit", firstNote: "If acne is your main concern, start here.",
-        desc: "A personalized plan with Face Reality, voted the #1 acne line, and a regimen made for your skin. Visits every two weeks work best; monthly is fine.",
-        about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here." },
+        desc: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. A customized acne facial, a take-home Acne Care Guide, and your personalized routine afterward.",
+        about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options.\nWe’ll talk through your breakout history, what you’ve tried, and possible triggers like skincare, makeup, hormones, stress, diet, medications, and daily habits.\nYou’ll receive a customized acne facial with extractions as needed and a take-home Acne Care Guide. We’ll discuss which Face Reality products I recommend during your visit, and I’ll send your personalized routine afterward so you know what to use and when.\nFace Reality products are sold separately.\nFollow-ups are typically every two weeks, with monthly visits available." },
       { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Acne Program clients",
         desc: "Double cleanse, enzyme or chemical exfoliation, extractions, high frequency, custom mask, LED and finishing products.",
         about: "This service is for clients already enrolled in the Acne Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed." },

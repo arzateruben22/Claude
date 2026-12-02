@@ -35,13 +35,12 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("the Facials row is just Facials · from $200 (no count of services)", /^Facials from \$200$/.test(await p.$eval('.sector-btn[data-sector="facials"]', (e) => e.innerText.replace(/\s+/g, " ").trim())));
   const panel = '.sector-panel[data-sector="facials"]';
   const ids = await p.$$eval(panel + " .wax-row", (a) => a.map((r) => r.getAttribute("data-service")));
-  ok("the rows are exactly the new menu, in order", JSON.stringify(ids) === JSON.stringify(["new-client-menu", "new-client-consultation", "new-client-dermaplaning", "custom-facial-menu", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-menu", "glow-premium-facial", "after-hours-facial"]), JSON.stringify(ids));
+  ok("the rows are exactly the new menu, in order", JSON.stringify(ids) === JSON.stringify(["new-client-menu", "new-client-consultation", "custom-facial-menu", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-menu", "glow-premium-facial", "after-hours-facial"]), JSON.stringify(ids));
   ok("no Ageless Grace anywhere in the menu, the gift certificates or the page's service pick-lists", !/ageless grace/i.test(await p.evaluate(() => document.querySelector("#svc-menu").textContent + document.querySelector("#gift-zone").textContent)));
   ok("no Ageless Grace service id is left on the page", (await p.$$('[data-id^="ageless-grace"], [data-service^="ageless-grace"], [data-svc^="ageless-grace"]')).length === 0);
   const line = async (id) => txt(p, panel + ' .wax-row[data-service="' + id + '"]');
   const expect = [
-    ["new-client-consultation", /Consultation \+ Custom Facial.*60 min.*\$220/],
-    ["new-client-dermaplaning", /Consultation \+ Custom Facial with Dermaplaning.*70 min.*from \$250/],
+    ["new-client-consultation", /Skin Consultation \+ Custom Facial.*70 min.*\$250/],
     ["lumevina-custom-facial", /Custom Facial.*60 min.*\$200/],
     ["custom-facial-dermaplaning", /Custom Facial with Dermaplaning.*60 min.*from \$230/],
     ["glow-premium-facial", /Glow Premium Facial.*90 min.*\$310/],
@@ -58,7 +57,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("After-Hours Appointment: Evelyn's copy", /Request an appointment outside regular hours or on a day the studio is closed\. Share your preferred date, time, and service\. Evelyn will confirm availability before you book\./.test(ah || ""), ah);
   ok("the Glow Premium Facial is a heading with its one line: $310, 90 min, Book", /Glow Premium Facial.*90 min.*\$310/.test(await line("glow-premium-facial") || "") && !!(await p.$(panel + ' .wax-row[data-service="glow-premium-facial"] .add-to-cart, ' + panel + ' .wax-row[data-service="glow-premium-facial"] .wax-book')));
   ok("its button says Request a Time, not Ask", (await txt(p, panel + ' [data-request-time] .wax-book-label')) === "Request a Time" && !/\bAsk\b/.test(await txt(p, panel + ' .wax-row[data-service="after-hours-facial"] button') || ""));
-  for (const id of ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"]) ok("the " + id + " line shows its $50 deposit beside it", /\$50 deposit/.test(await line(id) || ""), await line(id));
+  for (const id of ["new-client-consultation", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"]) ok("the " + id + " line shows its $50 deposit beside it", /\$50 deposit/.test(await line(id) || ""), await line(id));
   ok("the headings above them don't repeat the deposit", !/deposit/.test((await line("new-client-menu")) + (await line("custom-facial-menu")) + (await line("glow-premium-menu"))));
   ok("the peels show their $50 deposit", /\$50 deposit/.test(await txt(p, '.sector-panel[data-sector="peels"]') || ""));
   const faqDep = await p.evaluate(() => { const d = Array.from(document.querySelectorAll("details.policy")).find((x) => /Deposits/i.test(x.querySelector("summary").textContent)); return d ? d.textContent.replace(/\s+/g, " ") : ""; });
@@ -108,7 +107,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   console.log("\n== Request a Time ==");
   p = await open("/index.html?preview=v4");
   await openFacials(p);
-  const deps = await p.evaluate(() => ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"].map((id) => window.LumevinaBooking.service(id).deposit));
+  const deps = await p.evaluate(() => ["new-client-consultation", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"].map((id) => window.LumevinaBooking.service(id).deposit));
   ok("the booking engine charges $50 on all five facial options, and $50 on a peel", deps.every((d) => d === 50) && (await p.evaluate(() => window.LumevinaBooking.service("refresh-peel").deposit)) === 50, JSON.stringify(deps));
   await p.evaluate(() => window.LumevinaBooking.open()); await settle(p, 800);
   const cards = await p.$$eval(".bk-card-dep", (a) => a.slice(0, 3).map((x) => x.textContent));

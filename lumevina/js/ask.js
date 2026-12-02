@@ -144,7 +144,7 @@
       return "A Brazilian is " + price("brazilian-wax", 75) + ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays. With a mini vajacial (extractions, ingrown hair removal and a cooling mask) it’s " +
         price("brazilian-wax-mini-vajacial", 95) + ". Each takes a $30 deposit when you book."; } },
     { k: /dermaplan/, a: function () {
-      return "Dermaplaning comes as an option with New Clients Start Here (" + price("new-client-dermaplaning", 250) + "), the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
+      return "Dermaplaning is included in New Clients Start Here when it suits your skin (" + price("new-client-consultation", 250) + "), and comes as an option with the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
         ") and both peels (" + price("refresh-peel-dermaplaning", 270) + "). It’s also one of the enhancements Evelyn can include in a Glow Premium Facial."; } },
     { k: /procell|pro cell|micro.?channel|microneedl|micro needl|collagen induction/, a: function () {
       return "Custom ProCell Microchanneling is " + price("procell-microchanneling", 350) + " a session: collagen stimulation with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture, with numbing, LED and aftercare. She recommends starting with 4 sessions, and may plan up to 7 depending on your skin and goals. " +
@@ -163,11 +163,11 @@
         ", 90 minutes, up to three enhancements at no extra charge), and her Custom Facial (" + price("lumevina-custom-facial", 200) + ") is tailored to what your skin needs that day."; },
       acts: [["See the facials", "#services"]] },
     { k: /acne|bootcamp/, a: function () {
-      return "Acne starts with the New Client Consultation + Treatment, " + price("new-client-consultation-acne", 220) + " (80 min, $50 deposit). Then it’s the Acne Program: the Monthly Acne Treatment " +
+      return "Acne starts with the New Client Consultation + Treatment, " + price("new-client-consultation-acne", 250) + " (80 min, $50 deposit). Then it’s the Acne Program: the Monthly Acne Treatment " +
         price("monthly-acne-treatment", 200) + ", and the Bi-Weekly Acne Treatment " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it."; } },
     { k: /consult/, a: function () {
       return "A Personalized Skin Consultation is " + price("in-person-consultation", 75) + ", online or in person: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps. Book it on her GlossGenius page: the consultation card in the shop opens it. " +
-        "Want a facial too? New clients start with New Clients Start Here, " + price("new-client-consultation", 220) + "."; } },
+        "Want a facial too? New clients start with New Clients Start Here, " + price("new-client-consultation", 250) + "."; } },
     { k: /underarm|armpit/, a: function () { return "An underarm wax is " + price("underarm-wax", 20) + ", or " + price("brow-underarm-wax", 45) + " with a brow wax."; } },
     { k: /\bbrows?\b|eyebrow/, a: function () { return "Brow wax and tweeze is " + price("brow-wax-tweeze", 25) + ", or " + price("brow-underarm-wax", 45) + " with an underarm wax."; } },
     { k: /\blip\b/, a: function () { return "An upper lip wax is " + price("upper-lip-wax", 10) + "."; } },
@@ -214,8 +214,8 @@
       acts: [["See class dates", "go:school.html#live"], ["Plan a Glow Party", "go:school.html#live"]] },
     { id: "new", node: "p-facials", k: /first time|new client|first visit|never been|haven'?t been/, a: function () {
       return "Welcome! New clients start with New Clients Start Here: a consultation, a look at your current routine, and a fully custom facial, " +
-        price("new-client-consultation", 220) + " (or " + price("new-client-dermaplaning", 260) + " with dermaplaning). Every facial includes a double cleanse, enzyme exfoliation, extractions, a targeted mask, massage, LED and cryo globes. " +
-        "If acne is your main concern, start with the Acne Program’s consultation and treatment instead, " + price("new-client-consultation-acne", 220) + "."; },
+        price("new-client-consultation", 250) + ", with dermaplaning if it suits your skin. Every facial includes a double cleanse, enzyme exfoliation, extractions, a targeted mask, massage, LED and cryo globes. " +
+        "If acne is your main concern, start with the Acne Program’s consultation and treatment instead, " + price("new-client-consultation-acne", 250) + "."; },
       acts: [["Book my first facial", "book:new-client-consultation"], ["Acne first visit", "book:new-client-consultation-acne"]] },
     /* membership questions a member asks about their own plan, before "book" and "cancel" catch them */
     { id: "bank", node: "member", k: /\bbank|roll ?over|unused facial|busy month|miss(ed)? (a|my) month|facials? (left|waiting|saved)|how many facials/, a: function () {
@@ -283,9 +283,9 @@
     { id: "pay", k: /\bpay\b|payment|cash|credit card|\bcard\b|venmo|zelle|apple pay/, a: function () {
       return "Cash is preferred at your visit; cards are accepted with a small fee. The deposit is paid online when you book."; } },
     { id: "prices", node: "prices", k: /price|cost|how much|menu|rates?\b|\$/, a: function () {
-      return "New clients start with New Clients Start Here, " + price("new-client-consultation", 220) + ". The Lumevina Custom Facial is " + price("lumevina-custom-facial", 200) +
+      return "New clients start with New Clients Start Here, " + price("new-client-consultation", 250) + ". The Lumevina Custom Facial is " + price("lumevina-custom-facial", 200) +
         ", the Glow Premium Facial " + price("glow-premium-facial", 310) + " (90 minutes, up to three enhancements included), ProCell Microchanneling " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 230) + " and " + price("corrective-peel", 240) +
-        ". Acne starts at " + price("new-client-consultation-acne", 220) + ". Waxing starts at " + price("upper-lip-wax", 10) + "; a Brazilian is " + price("brazilian-wax", 75) + "."; },
+        ". Acne starts at " + price("new-client-consultation-acne", 250) + ". Waxing starts at " + price("upper-lip-wax", 10) + "; a Brazilian is " + price("brazilian-wax", 75) + "."; },
       acts: [["See the menu", "#services"], ["Book", "book"]] },
     { id: "before", node: "before", k: /before (my|the|a) (facial|appointment|visit|treatment)|prep|prepare|stop (using|taking)|botox|filler|shave|shaving|makeup (to|before)/, a: function () {
       return "Before your facial: pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 3 to 5 days ahead; a prescription retinoid like tretinoin, about a week, and tell Evelyn you’re on it. Keep your cleanser, moisturizer and SPF, and don’t wax your face for 2 days. After Botox or fillers, wait 2 weeks (or book the facial the same day, before injections). Skip booking on the day of a big event."; },
