@@ -156,6 +156,16 @@ IT" chip with a check, a 2 x 2 grid of figures (2,012 HP power; 2.6 s 0-60 mph; 
 with dividers, the paint and light swatches (Glacier Silver, Founder Ice), a "FOUNDER DETAILS >" row, and the serial
 plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the session needs it again.
 
+- A second garage picture (~6:55 PM PT), with "make this the new menu hud too and adjust accoridngly" and "like when
+  switching cars etc." (inline in the chat again, not saved as a file): the same garage in the loading screen's night
+  look. Deep navy; the relief map with its glowing orange route in the top right corner; "< MENU", the OC ULTRA
+  lockup and GARAGE in white italic; "CHOOSE A CHARACTER >" with an amber outline; the tabs as dark slanted buttons, the
+  chosen one (Vehicles) bare with a glowing amber underline; the car large on its turntable with no box round it,
+  "REPLAY REVEAL" in an amber-outlined pill under it; under that "< 05 / 06 >" with the numbers in an italic serif and,
+  after a divider, the next car as a thumbnail card ("ROVENTE"); on the right "FOUNDER EDITION", OC HYPERCAR, a
+  "DRIVING IT" chip outlined in amber with a check, the four figures in a 2 x 2 grid in italic serif numerals, the
+  Glacier Silver and Founder Ice swatches, and "FOUNDER DETAILS >".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
