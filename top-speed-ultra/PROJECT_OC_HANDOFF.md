@@ -961,8 +961,9 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   red paints on the realistic looks, then every car in chase, seat and garage; notes to `control/gfx/cars-pass1/`;
   the Rovente's new front and rear and the names are kept). Neither is merged until its pairs are reviewed here.
   Already merged on `claude/pursuit-one` and on the preview link (version 7): freeway passes 1 and 2, the car names,
-  the Rovente's front and rear, people passes 1-3, the loading screen, the garage (wide and phone). Still owed for v41:
-  the full suite on the final build, then the owner's go for the live link (v40 today).
+  the Rovente's front and rear, people passes 1-3, the loading screen, the garage (wide and phone). **v41 is on the live link**
+  (2026-12-01 ~10:30 PM PT, at the owner's word "update the live link"; built from 2bf5012); the full suite on that
+  build was started right after: see the log for its result.
 
 - **Vega & Vinnie's.** Done: getting out faces a board with the name and an arrow to the entrance (the stall is round
   the side; nothing overrode the view); the phone's top of screen is two rows; the venue groups pass; the outside from
