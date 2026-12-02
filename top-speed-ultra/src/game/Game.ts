@@ -31,6 +31,8 @@ import { ThrustJets } from './vehicle/ThrustJets';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
 import type { CarId } from '../preview/car-shape';
 import { buildReveal, RevealStage, RevealKind, REVEAL_SECONDS, WAKE_ONLY_SECONDS } from '../preview/reveal';
+// the garage stage's stills: rendered at this many times the card's own resolution and scaled down (Game.drawStage)
+const STAGE_SS = 2, STAGE_PX = 4.2e6;
 import { WAKE } from '../preview/car-wake';
 import { restyleCar } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
@@ -885,7 +887,7 @@ export class Game {
   // (built once, rendered once, then kept as a frame per car and paint for the session); setRevealPaint repaints it live
   // (a material swap, as PlayerCar.setPaint). The Founder Edition's own reveal is unchanged (no `show`).
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
-    calls: number; tris: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number } | null = null;
+    calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number } | null = null;
   private revealStill: HTMLCanvasElement | null = null;
   private showStills = new Map<string, HTMLCanvasElement>();
   private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}`; }
@@ -943,8 +945,8 @@ export class Game {
   revealHold(t: number | null) { if (this.rv) { this.rv.hold = t; this.rv.dirty = true; } }
   get revealState() {
     const r = this.rv;
-    return r ? { open: true, built: !!r.stage, t: r.hold ?? r.t, kind: r.kind, playing: r.playing, calls: r.calls, tris: r.tris, frames: r.frames, buildMs: r.buildMs, compiled: r.compiled, still: !!this.revealStill }
-      : { open: false, built: false, t: 0, kind: 'reveal', playing: false, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, still: !!this.revealStill };
+    return r ? { open: true, built: !!r.stage, t: r.hold ?? r.t, kind: r.kind, playing: r.playing, calls: r.calls, tris: r.tris, tiles: r.tiles ?? 0, frames: r.frames, buildMs: r.buildMs, compiled: r.compiled, still: !!this.revealStill }
+      : { open: false, built: false, t: 0, kind: 'reveal', playing: false, calls: 0, tris: 0, tiles: 0, frames: 0, buildMs: 0, compiled: false, still: !!this.revealStill };
   }
   private buildRevealStage() {
     const r = this.rv; if (!r || r.stage) return;
@@ -969,35 +971,63 @@ export class Game {
   private tmpColor = new THREE.Color();
   private stageScratch: HTMLCanvasElement | null = null;
   // a stage's frame into a canvas: rendered into a corner of the game's own drawing buffer (just before the frame's own
-  // render covers it) and copied out
-  private drawStage(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement) {
+  // render covers it) and copied out.
+  // `fine` (a still: the showroom's car at rest, a neighbour's still, the reveal's last frame): the picture is rendered
+  // at twice the card's own resolution, in tiles that each fit the game's buffer (the camera's view offset), and scaled
+  // down into the card, so it is sharp and smooth-edged whatever the game's own resolution (owner, 2026-12-01, from his
+  // iPhone: "Keep rendering the cars on the display menu"; on a phone the game draws at Low's pixel ratio of 1 with no
+  // anti-aliasing, so the card's car was drawn at about half the card's pixels and stretched: stair-stepped edges).
+  // A playing frame (the Founder Edition's reveal) stays one render, as much of the card's size as the buffer holds.
+  private drawStage(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement, fine = false) {
     const g = cv.getContext('2d')!;
-    const buf = this.renderer.getDrawingBufferSize(this.tmpSize), k = Math.min(1, buf.x / cv.width, buf.y / cv.height);
-    const w = Math.max(1, Math.floor(cv.width * k)), h = Math.max(1, Math.floor(cv.height * k)), bh = buf.y;
+    const buf = this.renderer.getDrawingBufferSize(this.tmpSize), bw = buf.x, bh = buf.y;
+    // (a still over the pixel budget, a wide garage's large stage on a desktop: at the card's own resolution, in tiles)
+    const k = fine ? (cv.width * cv.height * STAGE_SS * STAGE_SS <= STAGE_PX ? STAGE_SS : 1) : Math.min(1, bw / cv.width, bh / cv.height);
+    const W = Math.max(1, Math.floor(cv.width * k)), H = Math.max(1, Math.floor(cv.height * k));
+    // tiles of an even size (each 2 x 2 block of the fine picture lands in one tile, so the scaled-down tiles meet
+    // without a seam)
+    const tw = fine ? Math.min(W, Math.max(2, bw - (bw % 2))) : W, th = fine ? Math.min(H, Math.max(2, bh - (bh % 2))) : H;
+    const tiled = tw < W || th < H;
     const pose = stage.pose(t, kind);
     const wake = WAKE.value, exposure = this.renderer.toneMappingExposure, pr = this.renderer.getPixelRatio();
     WAKE.value = pose.wake; this.renderer.toneMappingExposure = pose.exposure;
-    stage.camera.aspect = w / h; stage.camera.updateProjectionMatrix();
-    this.renderer.setScissorTest(true);
-    this.renderer.setScissor(0, 0, w / pr, h / pr); this.renderer.setViewport(0, 0, w / pr, h / pr);
-    this.renderer.render(stage.scene, stage.camera);
-    // The frame made opaque before it is copied (owner, 2026-11-24 from his iPhone: Obsidian picked, the stage showed the
-    // hypercar silver). The hypercar's paint writes the bloom's share (0.3) into the frame's ALPHA (car.ts carPaint
-    // `bloom`, car-mats paint), which the game's bloom pass reads; the stage has no such pass, so its body pixels were
-    // copied out at alpha 0.3 and drawn OVER the card's last picture: 70 % of the previous frame, or of the seeded still
-    // in the car's factory silver, showed through every new paint, dark ones most. The alpha is set to 1 in the
-    // scissored corner only (colour untouched), and three's cached colour-buffer state is reset after the raw calls.
+    const cam = stage.camera;
+    cam.aspect = W / H;
+    if (!tiled) cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    const sx = cv.width / W, sy = cv.height / H;
     const gl = this.renderer.getContext();
-    gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.colorMask(true, true, true, true);
-    this.renderer.state.buffers.color.reset();
+    let calls = 0, tris = 0, tiles = 0;
+    this.renderer.setScissorTest(true);
+    for (let y = 0; y < H; y += th) for (let x = 0; x < W; x += tw) {
+      const w = Math.min(tw, W - x), h = Math.min(th, H - y);
+      if (tiled) cam.setViewOffset(W, H, x, y, w, h);
+      // (a quarter pixel over, so three's floor of size x pixel ratio lands on the whole tile at any pixel ratio)
+      this.renderer.setScissor(0, 0, (w + 0.25) / pr, (h + 0.25) / pr); this.renderer.setViewport(0, 0, (w + 0.25) / pr, (h + 0.25) / pr);
+      this.renderer.render(stage.scene, cam);
+      const ri = this.renderer.info.render; calls = Math.max(calls, ri.calls); tris = Math.max(tris, ri.triangles); tiles++;
+      // The frame made opaque before it is copied (owner, 2026-11-24 from his iPhone: Obsidian picked, the stage showed the
+      // hypercar silver). The hypercar's paint writes the bloom's share (0.3) into the frame's ALPHA (car.ts carPaint
+      // `bloom`, car-mats paint), which the game's bloom pass reads; the stage has no such pass, so its body pixels were
+      // copied out at alpha 0.3 and drawn OVER the card's last picture: 70 % of the previous frame, or of the seeded still
+      // in the car's factory silver, showed through every new paint, dark ones most. The alpha is set to 1 in the
+      // scissored corner only (colour untouched), and three's cached colour-buffer state is reset after the raw calls.
+      gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.colorMask(true, true, true, true);
+      this.renderer.state.buffers.color.reset();
+      g.drawImage(this.renderer.domElement, 0, bh - h, w, h, x * sx, y * sy, w * sx, h * sy);
+    }
+    if (tiled) { cam.clearViewOffset(); cam.updateProjectionMatrix(); }
     this.renderer.setScissorTest(false);
     const size = this.renderer.getSize(this.tmpSize);
     this.renderer.setViewport(0, 0, size.x, size.y);
     WAKE.value = wake; this.renderer.toneMappingExposure = exposure;
-    g.drawImage(this.renderer.domElement, 0, bh - h, w, h, 0, 0, cv.width, cv.height);
+    this.stageCost = { calls, tris, tiles };
     return pose;
   }
+  /** (the last stage picture: one render's draw calls and triangles, the largest of its tiles', and how many tiles) */
+  private stageCost = { calls: 0, tris: 0, tiles: 0 };
 
   // The showroom's STILLS (owner, 2026-11-24: "make the car selection display the cars"): the carousel's neighbours show
   // each car's own model, rendered once on the stage at its hero angle in its paint and rims, and kept for the session.
@@ -1055,7 +1085,7 @@ export class Game {
     const job = this.stillJob;
     if (!job.compiled) return;
     const cv = document.createElement('canvas'); cv.width = 480; cv.height = 270;
-    this.drawStage(job.stage, WAKE_ONLY_SECONDS, 'wake', cv);
+    this.drawStage(job.stage, WAKE_ONLY_SECONDS, 'wake', cv, true);
     if (!frameLit(cv) && ++job.blank < 20) return;   // (a blank frame is never kept as a car's still: tried again next frame)
     this.showStills.set(this.showKey(job.show), cv);
     job.stage.dispose(); this.stillJob = null;
@@ -1075,8 +1105,8 @@ export class Game {
     // so its playing frames go straight through)
     const off = this.stageScratch ??= document.createElement('canvas');
     if (off.width !== cv.width || off.height !== cv.height) { off.width = cv.width; off.height = cv.height; } else off.getContext('2d')?.clearRect(0, 0, off.width, off.height);
-    const pose = this.drawStage(r.stage, r.hold ?? r.t, r.kind, off);
-    r.calls = this.renderer.info.render.calls; r.tris = this.renderer.info.render.triangles; r.frames++;
+    const pose = this.drawStage(r.stage, r.hold ?? r.t, r.kind, off, !r.playing);
+    r.calls = this.stageCost.calls; r.tris = this.stageCost.tris; r.tiles = this.stageCost.tiles; r.frames++;
     if (!r.playing && !frameLit(off) && ++r.blank < 20) return;   // (stays dirty: the next frame tries again; 20 blank frames: a truly dark picture, shown)
     r.blank = 0;
     g.drawImage(off, 0, 0);
