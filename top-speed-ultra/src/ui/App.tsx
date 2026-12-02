@@ -172,7 +172,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [venueUi, setVenueUi] = useState({ prompt: '', parked: '', note: '' });
   const getOutRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);                   // the pause screen's Resume: the keyboard lands on it
-  const [navFrom, setNavFrom] = useState<Panel>(null);                 // the Go to card opened from the World Map goes Back to it
+  const [navFrom, setNavFrom] = useState<Panel>(null);
+  // the garage and Bests cover the whole menu on a phone: the scene behind isn't drawn meanwhile (Game.setCovered)
+  const wideMenu = useMedia(WIDE_GARAGE);
+  useEffect(() => { game.current?.setCovered(screen === 'menu' && !wideMenu && (panel === 'garage' || panel === 'board')); }, [screen, panel, wideMenu]);                 // the Go to card opened from the World Map goes Back to it
   const [setSec, setSetSec] = useState('graphics');                  // the Settings rail's current section
   // the radial quick menu (U3): held open from the Pause button or Tab; holdT is the 300 ms timer, held says it opened
   const [radial, setRadial] = useState<{ x: number; y: number } | null>(null);
@@ -1179,7 +1182,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
       );
     })()}
     {/* named for its car: the menu's Drive dock stays on screen beside the garage, and is the only plain "Drive" */}
-    {tab === 'cars' && <CarCarousel cars={garageCars(owner, p.vehicles)} start={game.carId} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
+    {tab === 'cars' && <CarCarousel cars={garageCars(owner, p.vehicles)} start={game.carId} onMove={() => game.holdStills()} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
         const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition === 'standard', glow = pr.glowing(c.id);
         const locked = !owner && !owned, miles = (CAR_MILES as Record<string, number>)[c.id];
         // a pack's car (the Rossini Scarlatta, castPack.ts): locked until the pack's grant, or a test build's TEST switch
@@ -1328,18 +1331,25 @@ function ShowroomStill({ game, car, paint, look = null, urgent = false }: { game
 // arrow keys move it. Every card stays in the page (a screen reader and the Tab key reach each, with its name and "n of
 // m"; focusing a card centres it), and each card keeps its own Drive. The garage opens on the car you drive.
 type GarageCar = ReturnType<typeof garageCars>[number];
-function CarCarousel({ cars, start, card, cls, peek }: { cars: GarageCar[]; start: string; card: (c: GarageCar, centred: boolean, near: boolean) => ReactNode; cls: (c: GarageCar) => string; peek?: (c: GarageCar, show: () => void) => ReactNode }) {
+function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar[]; start: string; card: (c: GarageCar, centred: boolean, near: boolean) => ReactNode; cls: (c: GarageCar) => string; peek?: (c: GarageCar, show: () => void) => ReactNode; onMove?: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(() => Math.max(0, cars.findIndex((c) => c.id === start)));
-  // the stage follows the centred card once it has settled (a fast swipe past three cars builds one stage)
+  // the stage follows the centred card once it has settled (a fast swipe past three cars, or three quick taps of an
+  // arrow, builds one stage)
   const [shown, setShown] = useState(at);
-  useEffect(() => { const t = window.setTimeout(() => setShown(at), 260); return () => window.clearTimeout(t); }, [at]);
+  useEffect(() => { const t = window.setTimeout(() => setShown(at), 380); return () => window.clearTimeout(t); }, [at]);
   const n = cars.length;
   const cardEl = (i: number) => track.current?.children[i] as HTMLElement | undefined;
+  // (owner, 2026-12-02: "when clicking the arrow fast between cars ... it tends to stutter / lag") the arrows and keys
+  // step from the car last asked for, not from the middle of a scroll still on its way there (a quick second tap read
+  // the car the scroll was passing and stepped to the same car again); the scroll the arrows start doesn't move `at`
+  const target = useRef(at), steering = useRef(0);
   const go = (i: number, smooth = true) => {
     const k = Math.max(0, Math.min(n - 1, i)), el = cardEl(k), tr = track.current; if (!el || !tr) return;
-    tr.scrollTo({ left: el.offsetLeft - (tr.clientWidth - el.offsetWidth) / 2, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
-    setAt(k);
+    const glide = smooth && !reducedMotion();
+    target.current = k; steering.current = glide ? performance.now() + 700 : 0;
+    tr.scrollTo({ left: el.offsetLeft - (tr.clientWidth - el.offsetWidth) / 2, behavior: glide ? 'smooth' : 'auto' });
+    setAt(k); onMove?.();
   };
   useLayoutEffect(() => { go(at, false); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const raf = useRef(0);
@@ -1347,10 +1357,12 @@ function CarCarousel({ cars, start, card, cls, peek }: { cars: GarageCar[]; star
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
       const tr = track.current; if (!tr) return;
+      onMove?.();
+      if (performance.now() < steering.current) return;   // the arrows' own glide: `at` is already the car it goes to
       const mid = tr.scrollLeft + tr.clientWidth / 2;
       let best = 0, bd = 1e9;
       for (let i = 0; i < n; i++) { const el = cardEl(i); if (!el) continue; const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }
-      setAt(best);
+      target.current = best; setAt(best);
     });
   };
   const keys = (e: ReactKeyboardEvent<HTMLElement>) => {
@@ -1359,16 +1371,17 @@ function CarCarousel({ cars, start, card, cls, peek }: { cars: GarageCar[]; star
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    go(at + step);
-    cardEl(Math.max(0, Math.min(n - 1, at + step)))?.focus({ preventScroll: true });
+    const k = Math.max(0, Math.min(n - 1, target.current + step));
+    go(k);
+    cardEl(k)?.focus({ preventScroll: true });
   };
   const cur = cars[at];
   return (
     <section className="car-rail" aria-roledescription="carousel" aria-label="Vehicles" onKeyDown={keys}>
       <div className="car-rail-head">
         <p className="car-count" aria-live="polite"><b>{String(at + 1).padStart(2, '0')}</b><span>/ {String(n).padStart(2, '0')}</span><em>{cur?.name}</em></p>
-        <button type="button" className="car-arrow prev" aria-label="Previous car" disabled={at === 0} onClick={() => go(at - 1)}><span aria-hidden="true">‹</span></button>
-        <button type="button" className="car-arrow next" aria-label="Next car" disabled={at === n - 1} onClick={() => go(at + 1)}><span aria-hidden="true">›</span></button>
+        <button type="button" className="car-arrow prev" aria-label="Previous car" disabled={at === 0} onClick={() => go(target.current - 1)}><span aria-hidden="true">‹</span></button>
+        <button type="button" className="car-arrow next" aria-label="Next car" disabled={at === n - 1} onClick={() => go(target.current + 1)}><span aria-hidden="true">›</span></button>
         {/* the next car (the one before, at the end), as a thumbnail to jump to: the owner's garage picture of 2026-12-01 */}
         {peek && n > 1 && (() => { const k = at + 1 < n ? at + 1 : at - 1; return <div className="car-peek-wrap">{peek(cars[k], () => go(k))}</div>; })()}
       </div>

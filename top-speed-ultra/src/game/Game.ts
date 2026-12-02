@@ -1025,7 +1025,7 @@ export class Game {
     const size = this.renderer.getSize(this.tmpSize);
     this.renderer.setViewport(0, 0, size.x, size.y);
     WAKE.value = wake; this.renderer.toneMappingExposure = exposure;
-    this.stageCost = { calls, tris, tiles };
+    this.stageCost = { calls, tris, tiles }; this.stageDrew = true;
     return pose;
   }
   /** (the last stage picture: one render's draw calls and triangles, the largest of its tiles', and how many tiles) */
@@ -1070,7 +1070,13 @@ export class Game {
   }
   /** (tests) stills waiting to be rendered, and whether one is being built */
   get showroomQueue() { return this.stillQueue.length + (this.stillJob ? 1 : 0); }
+  // (owner, 2026-12-02: "when clicking the arrow fast between cars ... it tends to stutter / lag") while the garage's
+  // carousel is moving, the stills wait: each is a car built on the main thread, which held up the taps and the scroll
+  private stillHold = 0;
+  /** the garage's carousel is moving: no showroom still is built for `ms` */
+  holdStills(ms = 900) { this.stillHold = Math.max(this.stillHold, performance.now() + ms); }
   private renderStills() {
+    if (performance.now() < this.stillHold && !this.stillJob?.compiled) return;
     const r = this.rv;
     if (r && (!r.stage ? !!r.show && !this.showStills.has(this.showKey(r.show)) : !r.compiled || r.dirty || r.playing)) return;   // the live stage first
     if (!this.stillJob) {
@@ -2233,7 +2239,28 @@ export class Game {
 
   // the frame's pictures, from the state the frame has set up: the loop's, and once more at once after the stage's
   // ResizeObserver resized (and so cleared) the drawing buffer (onStageResize)
+  // (owner, 2026-12-02: "when clicking the arrow fast between cars ... it tends to stutter / lag") a screen that covers the
+  // whole menu (the garage and Bests on a phone, App) hides the scene behind it, so the scene isn't drawn: only the
+  // garage stage's pictures are, each into a corner of the buffer and copied out, and the buffer is then cleared to the
+  // panel's night (nothing but night under the translucent top bar). The frame's own work (the scene, its passes, the
+  // mirrors, the sky) was most of each frame the carousel's scroll and taps waited on.
+  private covered = false;
+  private coverClean = false;
+  private stageDrew = false;
+  setCovered(on: boolean) { if (on !== this.covered) { this.covered = on; this.coverClean = false; } }
+  get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
+    if (this.covered) {
+      this.stageDrew = false;
+      this.renderReveal(dt); this.renderStills();
+      if (this.stageDrew || !this.coverClean) {
+        const r = this.renderer, c = r.getClearColor(this.tmpColor).getHex(), a = r.getClearAlpha();
+        r.setClearColor(0x070d18, 1); r.clear(true, true, false); r.setClearColor(c, a);
+        this.coverClean = true;
+      }
+      this.perfCalls = 0; this.perfTris = 0;
+      return;
+    }
     this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = view === 'cockpit' || view === 'free';
     this.car.setOutsideView(!seat);
