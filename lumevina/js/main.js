@@ -17,8 +17,14 @@
     var b = Math.round(nav.getBoundingClientRect().bottom);
     if (b !== navBottom && b > 0) { navBottom = b; document.documentElement.style.setProperty("--nav-bottom", b + "px"); }
   };
+  /* measure only when the header changes size (its scrolled state flips, a resize, the end of its transition),
+     not on every scroll event: a measurement mid-scroll forces the page to relayout (smooth scrolling, Dec 2 2026) */
+  var wasScrolled = null;
   var onScroll = function () {
-    nav.classList.toggle("scrolled", window.scrollY > 24);
+    var on = window.scrollY > 24;
+    if (on === wasScrolled) return;
+    wasScrolled = on;
+    nav.classList.toggle("scrolled", on);
     measureNav();
   };
   onScroll();

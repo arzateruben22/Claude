@@ -30,7 +30,11 @@
     s.addEventListener("mouseenter", function () { if (!isReel()) { hover = s.getAttribute("data-photo"); pick(); } });
     s.addEventListener("mouseleave", function () { hover = null; pick(); });
   });
-  addEventListener("scroll", queue, { passive: true });
+  /* only while About is on screen or close to it: checking the reel measures the page, which mid-scroll elsewhere
+     (the Results photos opening and closing just above) forced a relayout every frame (smooth scrolling, Dec 2 2026) */
+  var near = !("IntersectionObserver" in window);
+  if (!near) new IntersectionObserver(function (es) { near = es[0].isIntersecting; if (near) queue(); }, { rootMargin: "300px 0px" }).observe(frame.closest("section") || frame);
+  addEventListener("scroll", function () { if (near) queue(); }, { passive: true });
   addEventListener("resize", queue);
   pick();
 })();

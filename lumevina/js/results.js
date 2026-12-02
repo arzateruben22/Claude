@@ -29,7 +29,7 @@
     list.classList.toggle("has-active", i >= 0);
     panels.forEach(function (li, j) { li.classList.toggle("is-active", j === i); });
   };
-  if (!fine) widen(0);
+  if (!fine || phone()) widen(0);
   panels.forEach(function (li, i) {
     var btn = li.querySelector(".rs-open");
     li.addEventListener("mouseenter", function () { if (fine) widen(i); });
@@ -71,22 +71,29 @@
   };
   list.addEventListener("pointerup", stop);
   list.addEventListener("pointercancel", stop);
-  list.addEventListener("mouseleave", function () { if (fine && !list.contains(document.activeElement)) widen(-1); });
-  list.addEventListener("focusout", function (e) { if (fine && !list.contains(e.relatedTarget)) widen(-1); });
+  list.addEventListener("mouseleave", function () { if (fine && !phone() && !list.contains(document.activeElement)) widen(-1); });
+  list.addEventListener("focusout", function (e) { if (fine && !phone() && !list.contains(e.relatedTarget)) widen(-1); });
 
   /* phones: as the page scrolls, open the band in the middle of the screen. Picked by equal slices of the stack, which
      keeps its height while the bands trade places, so the choice doesn't flicker as they resize. */
   var tick = null;
+  // where the stack sits on the page, measured once (and on resize) so scrolling never forces a layout
+  var top = 0, tall = 1, measured = false;
+  var measure = function () { var b = list.getBoundingClientRect(); top = b.top + scrollY; tall = b.height || 1; measured = true; };
   var follow = function () {
     tick = null;
     if (!phone() || (view && !view.hidden)) return;
-    var b = list.getBoundingClientRect(), mid = innerHeight / 2;
-    if (b.bottom < 0 || b.top > innerHeight) return;
-    var i = Math.max(0, Math.min(panels.length - 1, Math.floor((mid - b.top) / b.height * panels.length)));
+    if (!measured) measure();
+    var y = scrollY + innerHeight / 2 - top;
+    if (y < -innerHeight / 2 || y > tall + innerHeight / 2) return; // the stack is off screen
+    var i = Math.max(0, Math.min(panels.length - 1, Math.floor(y / tall * panels.length)));
     if (i !== active) widen(i);
   };
   addEventListener("scroll", function () { if (!tick) tick = requestAnimationFrame(follow); }, { passive: true });
-  if (phoneQ && phoneQ.addEventListener) phoneQ.addEventListener("change", function () { widen(fine ? -1 : 0); });
+  addEventListener("resize", function () { measured = false; });
+  addEventListener("load", function () { measured = false; });
+  if (window.ResizeObserver) new ResizeObserver(function () { measured = false; }).observe(document.body);
+  if (phoneQ && phoneQ.addEventListener) phoneQ.addEventListener("change", function () { measured = false; widen(fine && !phone() ? -1 : 0); });
 
   /* ── the viewer ── */
   var view, card, knob, count, at = 0, opener = null, pos = 50;

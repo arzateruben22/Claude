@@ -7663,10 +7663,18 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 /* phones: the same expanding effect, stacked — each photo a full-width band; the one in the middle of the screen
    opens up as you scroll (js/results.js), a tap opens a band, a tap on the open one compares */
 @media (max-width: 620px) {
-  .rs-list { flex-direction: column; height: auto; gap: 0.5rem; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
-  .rs-panel, .rs-list.has-active .rs-panel { flex: none; height: 4.25rem; transition: height 450ms cubic-bezier(.4,0,.2,1); }
-  .rs-list.has-active .rs-panel.is-active { height: calc((100vw - 2rem) * 562 / 900); }
-  .rs-open { border-radius: 14px; }
+  /* Smooth scrolling: the stack has a fixed height (one band open at a time) and is contained, so a band opening
+     never relays out the rest of the page; the photos keep one size and the band only shows more or less of them;
+     no blur behind the labels (costly to repaint while scrolling). */
+  .rs-list { --band: 4.25rem; --open: calc((100vw - 2rem) * 562 / 900);
+    flex-direction: column; gap: 0.5rem; height: calc(var(--band) * 5 + var(--open) + 2.5rem);
+    contain: layout paint; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+  .rs-panel, .rs-list.has-active .rs-panel { flex: none; height: var(--band); contain: layout paint;
+    transition: height 380ms cubic-bezier(.4,0,.2,1); }
+  .rs-list.has-active .rs-panel.is-active { height: var(--open); }
+  .rs-open { border-radius: 14px; transform: translateZ(0); }
+  .rs-open img { inset: auto 0; top: 50%; height: var(--open); transform: translateY(-50%); }
+  .rs-open .rs-tag, .rs-p-hint { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(23, 23, 23, 0.8); }
   .rs-panel.is-active .rs-p-tag { display: block; z-index: 3; }
 }
 
