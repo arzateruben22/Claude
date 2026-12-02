@@ -14,6 +14,8 @@
 //   &retro=1                                    (pass 2) drawn in the bar's Low look: Lot 57's toon materials and Retro
 //        pass with the bar's ink threshold (0.04); shot('phone<metres>') a phone's portrait camera (78 degrees) at eye
 //        height that far in front (one character: the body; the eight: the row's middle)
+//   &avatar=1                                   (people pass 3) one character built as the bar builds your own on Low (seed
+//        9900, 16 mm hands and clean lines at LOD 1: sportsbar/main.ts buildAvatar)
 // window.__cast.ready turns true once built; stats() reports each person's triangles, calls and build time.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -154,6 +156,7 @@ async function main() {
     if (q.get('wear')) { const c = parseInt(q.get('wear')!, 16); o.outfit = o.outfit.map((g, i) => (i > 0 && !/shoe|sneaker|boot|heel|loafer|flat|sandal|oxford|stiletto/i.test(g.kind) ? { ...g, color: c } : g)); }
     if (q.get('face')) o.face = { ...o.face, ...JSON.parse(q.get('face')!) };
     if (q.get('body')) o.body = { ...o.body, ...JSON.parse(q.get('body')!) };
+    if (q.get('avatar') === '1') Object.assign(o, { seed: 9900, handStep: 0.016, cleanLines: true });
     target = add(o, 0);
     target.play('idle');
   } else if (view === 'lineup') {
