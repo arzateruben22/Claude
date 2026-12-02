@@ -1,54 +1,85 @@
 /* Lumevina — Results: Evelyn's before & afters (index.html #results)
- * Tap a photo for the full-size view: arrows or swipe for the next one, Escape or × to close. */
+ * Each photo is a drag-to-compare slider (after underneath, before on top, cut at --pos).
+ * Drag or tap anywhere on a photo; with the keyboard, focus the round handle and use the arrow keys, Home and End.
+ * Phones can still scroll the page up and down over a photo (touch-action: pan-y in css/styles.css).
+ * The first time the section comes into view, the first slider eases a little each way so people see it moves. */
 (function () {
   "use strict";
-  var list = document.querySelector("#results .rs-list");
-  if (!list) return;
-  var cards = [].slice.call(list.querySelectorAll(".rs-card"));
-  var view = null, img, count, at = 0, opener = null;
-  var show = function (i) {
-    at = (i + cards.length) % cards.length;
-    var src = cards[at].querySelector("img");
-    img.src = src.src; img.alt = src.alt;
-    count.textContent = (at + 1) + " of " + cards.length;
+  var cards = [].slice.call(document.querySelectorAll("#results .rs-ba"));
+  if (!cards.length) return;
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var set = function (card, pct) {
+    pct = Math.max(0, Math.min(100, pct));
+    card.style.setProperty("--pos", pct + "%");
+    card.setAttribute("data-side", pct < 8 ? "after" : pct > 92 ? "before" : "");
+    var knob = card.querySelector(".rs-ba-knob"), r = Math.round(pct);
+    knob.setAttribute("aria-valuenow", r);
+    knob.setAttribute("aria-valuetext", r <= 2 ? "All after" : r >= 98 ? "All before" : r + "% before");
+    card._pos = pct;
   };
-  var close = function () { view.hidden = true; document.body.style.overflow = ""; if (opener) opener.focus(); };
-  var build = function () {
-    view = document.createElement("div");
-    view.className = "rs-view"; view.hidden = true;
-    view.setAttribute("role", "dialog"); view.setAttribute("aria-modal", "true"); view.setAttribute("aria-label", "Before and after");
-    view.innerHTML = '<img alt=""><button type="button" class="rs-view-btn rs-view-close" aria-label="Close">×</button>' +
-      '<button type="button" class="rs-view-btn rs-view-prev" aria-label="Previous">‹</button>' +
-      '<button type="button" class="rs-view-btn rs-view-next" aria-label="Next">›</button><p class="rs-view-count" aria-live="polite"></p>';
-    document.body.appendChild(view);
-    img = view.querySelector("img"); count = view.querySelector(".rs-view-count");
-    view.addEventListener("click", function (e) {
-      if (e.target === view || e.target.closest(".rs-view-close")) return close();
-      if (e.target.closest(".rs-view-prev")) return show(at - 1);
-      if (e.target.closest(".rs-view-next")) return show(at + 1);
+
+  cards.forEach(function (card) {
+    var knob = card.querySelector(".rs-ba-knob"), drag = null;
+    set(card, 50);
+    var at = function (x) { var b = card.getBoundingClientRect(); return (x - b.left) / b.width * 100; };
+
+    card.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      card.classList.remove("is-hinting");
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: e.pointerType === "mouse" };
+      if (drag.live) { card.setPointerCapture(e.pointerId); card.classList.add("is-dragging"); set(card, at(e.clientX)); e.preventDefault(); }
     });
-    document.addEventListener("keydown", function (e) {
-      if (view.hidden) return;
-      if (e.key === "Escape") close();
-      if (e.key === "ArrowLeft") show(at - 1);
-      if (e.key === "ArrowRight") show(at + 1);
+    card.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.live) {
+        // touch: a mostly sideways move is a drag; a mostly up-and-down one is the page scrolling
+        var dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+        if (dx < 6 && dy < 6) return;
+        if (dy > dx) { drag = null; return; }
+        drag.live = true;
+        try { card.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+        card.classList.add("is-dragging");
+      }
+      set(card, at(e.clientX));
     });
-    var x0 = null;
-    view.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-    view.addEventListener("touchend", function (e) {
-      if (x0 == null) return;
-      var dx = e.changedTouches[0].clientX - x0; x0 = null;
-      if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.live && e.type === "pointerup") set(card, at(e.clientX)); // a tap moves the line there
+      drag = null;
+      card.classList.remove("is-dragging");
+    };
+    card.addEventListener("pointerup", end);
+    card.addEventListener("pointercancel", end);
+
+    knob.addEventListener("keydown", function (e) {
+      var step = e.shiftKey ? 10 : 5, k = e.key, p = card._pos;
+      if (k === "ArrowLeft" || k === "ArrowDown") p -= step;
+      else if (k === "ArrowRight" || k === "ArrowUp") p += step;
+      else if (k === "Home") p = 0;
+      else if (k === "End") p = 100;
+      else return;
+      e.preventDefault();
+      card.classList.remove("is-hinting");
+      set(card, p);
     });
-  };
-  list.addEventListener("click", function (e) {
-    var c = e.target.closest(".rs-card");
-    if (!c) return;
-    if (!view) build();
-    opener = c;
-    show(Number(c.dataset.rs) || 0);
-    view.hidden = false;
-    document.body.style.overflow = "hidden";
-    view.querySelector(".rs-view-close").focus();
   });
+
+  // the one-time nudge on the first slider
+  if (still || !("IntersectionObserver" in window)) return;
+  var first = cards[0];
+  var io = new IntersectionObserver(function (list) {
+    if (!list[0].isIntersecting) return;
+    io.disconnect();
+    first.classList.add("is-hinting");
+    var steps = [65, 35, 50], i = 0;
+    var next = function () {
+      if (!first.classList.contains("is-hinting")) return; // they grabbed it
+      if (i >= steps.length) { first.classList.remove("is-hinting"); return; }
+      set(first, steps[i++]);
+      setTimeout(next, 750);
+    };
+    setTimeout(next, 400);
+  }, { threshold: 0.6 });
+  io.observe(first);
 })();
