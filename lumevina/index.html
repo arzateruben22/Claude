@@ -40,6 +40,7 @@
       <a href="#services">Services</a>
       <a href="#book">Book</a>
       <a href="#contact">Contact</a>
+      <a href="#results">Results</a>
       <a href="#about">About</a>
       <a href="#policies">FAQ</a>
     </nav>
@@ -664,6 +665,55 @@
          Verified clients only (a past visit or a paid order), and nothing is given for a review. The newest
          three sit under the heading with "Write a review" below them; until there are any, the heading, the
          line and the button are the whole section. -->
+    <!-- ═══════════════ RESULTS: Evelyn's before & afters (js/results.js: the swipe row and the full-size view) ═══════════════ -->
+    <section class="section section-results" id="results" aria-labelledby="results-h">
+      <div class="section-inner">
+        <div class="rs-head" data-reveal>
+          <h2 class="display" id="results-h">Real skin, <em>real results.</em></h2>
+          <p class="section-sub">Clients of Evelyn&rsquo;s, before and after. Tap a photo to see it larger.</p>
+        </div>
+        <ul class="rs-list" role="list">
+          <li class="rs-item" data-reveal>
+            <button class="rs-card rs-card--collage" type="button" data-rs="0" aria-label="Before and after 1 of 6: open larger">
+              <img src="img/results/r1.webp" alt="Before and after: a client of Evelyn&rsquo;s, the before above the after" width="900" height="1600" loading="lazy" decoding="async">
+              <span class="rs-tag rs-tag--both">Before &amp; after</span>
+            </button>
+          </li>
+          <li class="rs-item" data-reveal>
+            <button class="rs-card rs-card--split" type="button" data-rs="1" aria-label="Before and after 2 of 6: open larger">
+              <img src="img/results/r2.webp" alt="Before and after: a client of Evelyn&rsquo;s, the before above the after" width="900" height="1125" loading="lazy" decoding="async">
+              <span class="rs-tag rs-tag--before">Before</span><span class="rs-tag rs-tag--after">After</span>
+            </button>
+          </li>
+          <li class="rs-item" data-reveal>
+            <button class="rs-card rs-card--split" type="button" data-rs="2" aria-label="Before and after 3 of 6: open larger">
+              <img src="img/results/r3.webp" alt="Before and after: a client of Evelyn&rsquo;s, the before above the after" width="900" height="1125" loading="lazy" decoding="async">
+              <span class="rs-tag rs-tag--before">Before</span><span class="rs-tag rs-tag--after">After</span>
+            </button>
+          </li>
+          <li class="rs-item" data-reveal>
+            <button class="rs-card rs-card--split" type="button" data-rs="3" aria-label="Before and after 4 of 6: open larger">
+              <img src="img/results/r4.webp" alt="Before and after: a client of Evelyn&rsquo;s, the before above the after" width="900" height="1125" loading="lazy" decoding="async">
+              <span class="rs-tag rs-tag--before">Before</span><span class="rs-tag rs-tag--after">After</span>
+            </button>
+          </li>
+          <li class="rs-item" data-reveal>
+            <button class="rs-card rs-card--split" type="button" data-rs="4" aria-label="Before and after 5 of 6: open larger">
+              <img src="img/results/r5.webp" alt="Before and after: a client of Evelyn&rsquo;s, the before above the after" width="900" height="1125" loading="lazy" decoding="async">
+              <span class="rs-tag rs-tag--before">Before</span><span class="rs-tag rs-tag--after">After</span>
+            </button>
+          </li>
+          <li class="rs-item" data-reveal>
+            <button class="rs-card rs-card--split" type="button" data-rs="5" aria-label="Before and after 6 of 6: open larger">
+              <img src="img/results/r6.webp" alt="Before and after: a client of Evelyn&rsquo;s, the before above the after" width="900" height="1125" loading="lazy" decoding="async">
+              <span class="rs-tag rs-tag--before">Before</span><span class="rs-tag rs-tag--after">After</span>
+            </button>
+          </li>
+        </ul>
+        <p class="rs-cta" data-reveal><a class="btn btn-solid" href="#book">Book with Evelyn</a></p>
+      </div>
+    </section>
+
     <section class="section section-reviews" id="reviews">
       <div class="section-inner">
         <div class="rv-head" data-reveal>
@@ -2165,6 +2215,7 @@
   <script src="js/react-bits.js"></script>
   <script src="js/reel.js"></script>
   <script src="js/about-photo.js"></script>
+  <script src="js/results.js"></script>
   <script src="js/site-text.js"></script>
   <script src="js/site-photos.js"></script>
   <script src="js/plan-prices.js"></script>

@@ -7637,3 +7637,36 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 
 /* an answer of more than one paragraph (Location & Parking): a little air between them */
 .policy-body p + p { margin-top: 0.65rem; }
+
+/* ─── Results: Evelyn's before & afters (index.html #results, js/results.js) ─── */
+.rs-head { max-width: 40rem; }
+.rs-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.rs-card { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 18px; overflow: hidden; cursor: zoom-in;
+  background: var(--linen-2, #EDE8E0); aspect-ratio: 4 / 5; box-shadow: 0 1px 0 rgba(23, 23, 23, 0.04); }
+.rs-card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(.2,.7,.2,1); }
+.rs-card--collage img { object-position: 50% 30%; }
+.rs-card:hover img, .rs-card:focus-visible img { transform: scale(1.035); }
+.rs-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.rs-tag { position: absolute; left: 0.7rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--linen); background: rgba(23, 23, 23, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.rs-tag--before { top: 0.7rem; }
+.rs-tag--after { top: calc(50% + 0.7rem); }
+.rs-tag--both { top: 0.7rem; }
+.rs-cta { margin-top: 1.8rem; }
+@media (max-width: 760px) {
+  .rs-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.8rem; margin-left: -1rem; margin-right: -1rem; padding: 0 1rem 0.4rem;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .rs-list::-webkit-scrollbar { display: none; }
+  .rs-item { flex: 0 0 78%; scroll-snap-align: center; }
+}
+/* the full-size view */
+.rs-view { position: fixed; inset: 0; z-index: 1200; background: rgba(15, 14, 13, 0.92); display: flex; align-items: center; justify-content: center; padding: 3.5rem 1rem 2rem; }
+.rs-view[hidden] { display: none; }
+.rs-view img { max-width: min(92vw, 900px); max-height: 82vh; border-radius: 14px; object-fit: contain; }
+.rs-view-btn { position: absolute; width: 2.8rem; height: 2.8rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08);
+  color: #fff; font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.rs-view-close { top: 0.9rem; right: 0.9rem; }
+.rs-view-prev { left: 0.8rem; top: 50%; transform: translateY(-50%); }
+.rs-view-next { right: 0.8rem; top: 50%; transform: translateY(-50%); }
+.rs-view-count { position: absolute; bottom: 0.9rem; left: 0; right: 0; text-align: center; color: rgba(255,255,255,0.75); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .rs-card img { transition: none; } }
