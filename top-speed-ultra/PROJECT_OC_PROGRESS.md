@@ -11323,7 +11323,7 @@ Folata and Tempesta instead, and the brief's table now says so.
   these views).
 - Not merged into `claude/pursuit-one`, not published. Next: the owner sees the garage on a preview link.
 
-## 2026-12-01 ~4:20 PM PT: the car names merged; the preview link on them
+## 2026-12-01 ~4:00 PM PT: the car names merged; the preview link on them
 
 `claude/car-names` (366e276) merged into `claude/pursuit-one` (87ef062). Conflicts only in three documents (the
 decisions file, the handoff and this log), resolved by keeping both sides. After the merge: `tsc` clean on both
