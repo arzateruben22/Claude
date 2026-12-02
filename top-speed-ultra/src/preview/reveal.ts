@@ -98,6 +98,22 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   scene.fog = new THREE.Fog(0x020305, 15, 27);
   const camera = new THREE.PerspectiveCamera(24, 16 / 9, 0.1, 80);
   camera.position.set(-5.5, 1.1, -7.3); camera.lookAt(0.05, 0.52, 0.2);
+  // (cars pass 2: the car larger in its card. At rest (a still, the wake, the reveal's end) the camera frames the car
+  // tighter, 20.5 degrees, aimed a little toward the nose and down so the car sits in the middle of the card's unfaded
+  // area (styles.css fades its outer 14 % at the sides, 16 % at the top, 26 % at the bottom); during the Founder
+  // Edition's reveal it starts at the old framing, 24 degrees, while the table turns the car broadside, and pushes in
+  // as the car settles. `fov169` is the framing's vertical angle on a 16:9 card: a narrower card (a desktop window of
+  // about 1,000 to 1,300 px, where the stage is taller than 16:9) widens it to keep the same horizontal angle, so the car
+  // never runs into the fades at the sides.)
+  const FRAME_TURN = { fov: 24, at: new THREE.Vector3(0.05, 0.52, 0.2) }, FRAME_REST = { fov: 20.5, at: new THREE.Vector3(0.28, 0.44, 0.03) };
+  let fov169 = FRAME_REST.fov;
+  const project = camera.updateProjectionMatrix.bind(camera);
+  camera.updateProjectionMatrix = () => {
+    camera.fov = camera.aspect >= 16 / 9 ? fov169 : 2 * Math.atan(Math.tan(fov169 * Math.PI / 360) * (16 / 9) / camera.aspect) * 180 / Math.PI;
+    project();
+  };
+  const aim = new THREE.Vector3();
+  const frame = (k: number) => { fov169 = FRAME_TURN.fov + (FRAME_REST.fov - FRAME_TURN.fov) * k; camera.lookAt(aim.lerpVectors(FRAME_TURN.at, FRAME_REST.at, k)); camera.updateProjectionMatrix(); };
   const own: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x; };
 
@@ -167,7 +183,9 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     let up: number, yaw: number, wake: number, s: number, ringK: number;
     if (kind === 'wake') {
       up = 1; yaw = 0; s = -1; ringK = smooth(0, 0.4, t); wake = wakeAt(t - 0.2);
+      frame(1);
     } else {
+      frame(smooth(1.5, 5.6, t));                              // the push-in, once the car is past broadside
       up = smooth(0, 1.1, t);                                  // the room comes up
       yaw = -2.1 * (1 - easeOut(t / 5.6));                      // the table turns it: rear three-quarter, side, then its hero angle
       ringK = smooth(0.3, 1.0, t);

@@ -153,6 +153,38 @@ channel) of the car's pixels.
 - **Tried.** The first two panels at 1.6x and 0.9x, no front-left one: GT median 55, Vela E 102, Rovente 54, hardly
   visible at phone size; dropped for the stronger set.
 
+### 5. The stage's framing: the car larger in its card, a push-in at the end of the Founder Edition's reveal
+
+- **File.** `src/preview/reveal.ts`: at rest (a still, the wake when a car is chosen, the reveal's last frame) the stage's
+  camera frames the car at 20.5 degrees (was 24), from the same spot, aimed 0.23 m further toward the nose and 0.08 m
+  lower, so the car sits in the middle of the card's unfaded area (`styles.css`, not changed, fades the outer 14 % at the
+  sides, 16 % at the top and 26 % at the bottom). The Founder Edition's reveal starts at the old framing while the table
+  turns the car broadside and pushes in from 1.5 s to 5.6 s as it settles (the same ease as before for everything else).
+  The framing's angle is held for a 16:9 card; a card narrower than 16:9 (the wide garage's stage in a desktop window
+  of about 1,000 to 1,300 px, where it is taller than 16:9) widens it to keep the same horizontal angle: the camera's
+  `updateProjectionMatrix`, which `Game.drawStage` already calls after setting the aspect, does it (`Game.drawStage` not
+  changed). `src/preview/test-reveal.ts`: none (a trial `&fov`/`&cam`/`&at` was added and taken out again).
+- **Why.** Audit item 2: on a phone the car took about half its card's width.
+- **Measured** (the stage page, 16:9, the car's box against the empty stage at the same framing; before / after): width
+  of the card Rossini GT 57.9 % / 67.9 % (on a phone's 321 px card about 186 / 218 CSS px), Folata 52.7 / 62.0, Tempesta
+  60.5 / 71.0, Vela E 58.8 / 69.1, OC Hypercar 61.1 / 71.8, Rovente 60.0 / 70.4; all inside the side fades (the
+  hypercar's nose at 13.5 %, half a percent into the left one) and between 22.8 % and 72.0 % top to bottom (the fades:
+  16 % and 74 %). On a 4:3 card the GT's nose was cut by the left edge before and is whole after
+  (`stage-frame-narrow-4x3`).
+- **Pairs.** `stage-frame-phone` and `stage-frame-wide` (the six on the real garage, phone and wide, after change 4 and
+  after this one), `stage-frame-phone-screen-gt` (the phone's whole garage screen), `stage-frame-reveal` (the Founder
+  Edition's reveal at 1.2, 2.5 and 4 s and its last frame: unchanged at 1.2 s, the push-in after),
+  `stage-frame-narrow-4x3`.
+- **Cost.** The stage's frame (the game's still, the largest tile's count): phone GT 31 calls / 61,430 triangles to
+  31 / 61,648, the OC Hypercar's reveal frame 34 / 74,205 to 33 / 74,157; wide GT 33 / 124,714 and the OC Hypercar
+  36 / 145,486, both unchanged (what falls inside the frustum shifts a little). No geometry.
+- **Looks worse.** During the reveal's turn (about 1 to 3 s) the hypercar's tail runs into the right-hand fade as it did
+  before, a little further at 2.5 s; the turntable's near rim now reaches the card's sides on a phone.
+- **Tried.** 20 degrees aimed at (0.28, 0.52, 0.03): the cars 70 to 74 % wide, the tyres' feet at 74 to 75 % (in the
+  bottom fade) and the hypercar's nose at 12.6 %; and that framing for the whole reveal: at 1.2 s the broadside
+  hypercar's tail reaches the card's right edge (by eye; the box measured then, 10.8 % to 97.9 %, also holds the sweep's
+  light on the floor). Both dropped.
+
 ## Geometry hashes (src/preview/test-car-geo.ts: meshes, triangles, a hash of every vertex and index)
 
 The exterior (buildCar) and, with &part=cockpit, the interior the game builds from the seat. Start: c8529833.
