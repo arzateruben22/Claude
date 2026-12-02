@@ -31,6 +31,7 @@ import { ThrustJets } from './vehicle/ThrustJets';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
 import type { CarId } from '../preview/car-shape';
 import { buildReveal, RevealStage, RevealKind, REVEAL_SECONDS, WAKE_ONLY_SECONDS } from '../preview/reveal';
+import type { WheelStyle } from '../preview/car-wheel';
 // the garage stage's stills: rendered at this many times the card's own resolution and scaled down (Game.drawStage)
 const STAGE_SS = 2, STAGE_PX = 4.2e6;
 import { WAKE } from '../preview/car-wake';
@@ -248,7 +249,8 @@ export interface GameEvents {
 
 /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
 export interface StageLook { id: string; hex: number; finish: PaintFinish; caliper?: CaliperLook }
-interface StageShow { car: string; paint: number; std: boolean; look?: StageLook }
+// (rim: the wheel style the stage's car wears; the garage's Paint & Wheels view shows a rim pick live, 2026-12-02)
+interface StageShow { car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle }
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
@@ -890,16 +892,16 @@ export class Game {
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number } | null = null;
   private revealStill: HTMLCanvasElement | null = null;
   private showStills = new Map<string, HTMLCanvasElement>();
-  private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}`; }
-  private stageShow(car: string, hex: number, look?: StageLook | null): StageShow { return { car, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}) }; }
+  private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}`; }
+  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle): StageShow { return { car, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels) }; }
   // a stage's car in its show's store look (the finish and the matching calipers), after buildReveal built it in the colour
   private dressStage(stage: RevealStage, sh: StageShow) { if (sh.look) restyleCar(stage.car, this.revealQuality(), sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null }); }
   // the paint a car shows in the garage for a garage paint pick (as configureCar paints the player's car)
   stagePaint(carId: string, hex: number) { return founderPaint(carId, hex, shapeFor(carId as CarId).paint); }
-  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: { car: string; paint: number; look?: StageLook | null }): 'playing' | 'still' {
+  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle }): 'playing' | 'still' {
     this.closeReveal();
     if (show) {
-      const sh = this.stageShow(show.car, show.paint, show.look);
+      const sh = this.stageShow(show.car, show.paint, show.look, show.rim);
       this.rv = { stage: null, canvas, t: WAKE_ONLY_SECONDS, kind: 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, show: sh, blank: 0 };
       if (this.showStills.has(this.showKey(sh))) { this.rv.dirty = false; this.drawStill(); return 'still'; }
       this.buildRevealStage();
@@ -930,7 +932,7 @@ export class Game {
   // (look: a store finish on it, with its own finish numbers and matching calipers; null: the garage paint `hex`)
   setRevealPaint(hex: number, look: StageLook | null = null) {
     const r = this.rv; if (!r?.show) return;
-    const next = this.stageShow(r.show.car, hex, look);
+    const next = this.stageShow(r.show.car, hex, look, r.show.rim);
     if (next.paint === r.show.paint && (next.look?.id ?? '') === (r.show.look?.id ?? '')) return;
     r.show = next;
     if (r.stage) {
@@ -951,7 +953,7 @@ export class Game {
   private buildRevealStage() {
     const r = this.rv; if (!r || r.stage) return;
     const q = this.revealQuality(), sh = r.show;
-    r.stage = sh ? buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: wheelFor(carById(sh.car), this.settings.wheels) }) : buildReveal(this.renderer, q);
+    r.stage = sh ? buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }) : buildReveal(this.renderer, q);
     if (sh) this.dressStage(r.stage, sh);
     r.buildMs = r.stage.buildMs;
     // its shaders compile off the main thread where the browser can; until then it waits (the card shows its dark stage)
@@ -1038,8 +1040,8 @@ export class Game {
   private stillListeners = new Set<() => void>();
   onShowroomStill(fn: () => void) { this.stillListeners.add(fn); return () => { this.stillListeners.delete(fn); }; }
   // `urgent`: the card the carousel has centred (or is settling on) goes to the head of the queue
-  showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null): HTMLCanvasElement | null {
-    const sh = this.stageShow(car, hex, look);
+  showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null, rim?: WheelStyle): HTMLCanvasElement | null {
+    const sh = this.stageShow(car, hex, look, rim);
     const key = this.showKey(sh), have = this.showStills.get(key);
     if (have) return have;
     if (this.stillJob && this.showKey(this.stillJob.show) === key) return null;
@@ -1054,10 +1056,10 @@ export class Game {
   // with the session's still of that car in that paint, or the Founder Edition's own frame, or (nothing rendered yet,
   // the first open) the empty showroom drawn in 2D; the stage then queues or builds that car, and the live stage
   // replaces the picture only with a frame that has really drawn (renderReveal). Returns what it drew.
-  seedStage(cv: HTMLCanvasElement, show?: { car: string; paint: number; look?: StageLook | null }, urgent = true): 'still' | 'room' {
+  seedStage(cv: HTMLCanvasElement, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle }, urgent = true): 'still' | 'room' {
     const g = cv.getContext('2d'); if (!g || !cv.width || !cv.height) return 'room';
     let s: HTMLCanvasElement | null | undefined = null;
-    if (show) s = this.showroomStill(show.car, show.paint, urgent, show.look ?? null);
+    if (show) s = this.showroomStill(show.car, show.paint, urgent, show.look ?? null, show.rim);
     else {
       s = this.revealStill;
       if (!s) for (const [k, v] of this.showStills) if (k.startsWith(FOUNDER_CAR + '|') && k.endsWith('|f|' + this.settings.quality)) { s = v; break; }
@@ -1075,7 +1077,7 @@ export class Game {
       const next = this.stillQueue.shift(); if (!next) return;
       if (this.showStills.has(this.showKey(next))) return;
       const q = this.revealQuality();
-      const stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: wheelFor(carById(next.car), this.settings.wheels) });
+      const stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: next.rim ?? wheelFor(carById(next.car), this.settings.wheels) });
       this.dressStage(stage, next);
       const job = { stage, show: next, compiled: false, blank: 0 };
       this.stillJob = job;

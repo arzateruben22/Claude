@@ -3318,7 +3318,7 @@ await group('progression', async (use) => {
     expect(r2.order.indexOf(r2.centred) === r2.order.indexOf(r0.driving) + 1 && /^\d+\s*\/\s*\d+/.test(r2.count.trim()), `after Next: ${JSON.stringify({ centred: r2.centred, count: r2.count })}`);
     expect(r3.centred !== r2.centred, `ArrowRight: ${r2.centred} → ${r3.centred}`);
     // the Paint tab: the car on the stage, repainted live by a swatch (the stage's paint follows the pick)
-    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     await page.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 600000, polling: 500 })
       .catch(async () => { throw new Error(`the Paint tab's stage: ${await game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue, canvas: !!document.querySelector('.paint-stage canvas') }))}`); });
     const p0 = await game(page, () => ({ show: window.__game.revealShow, frames: window.__game.revealState.frames }));
@@ -3399,7 +3399,7 @@ await group('progression', async (use) => {
       await pg.waitForFunction(() => window.__game.contextRestores > 0, null, { timeout: 60000 });
       await pg.waitForTimeout(3000);
       await phase('paint');
-      await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+      await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
       await pg.waitForTimeout(2000);
       await phase('back');
       await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: /^Vehicles/ }).click();
@@ -3438,7 +3438,7 @@ await group('progression', async (use) => {
         await pg.waitForFunction((id) => window.__game.carId === id, car, { timeout: 30000 });
         await pg.locator('.mp-carline').click();
         await pg.waitForSelector('.panel.profile');
-        await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+        await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
         await pg.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 250 });
         // a pick, settled: the stage in that paint, drawn, nothing left to draw; the stage's picture at 96 px across
         const settle = async (name) => {
@@ -4637,7 +4637,7 @@ await group('phone', async (use) => {
     const snapped = await game(page, () => { const c = document.querySelector('.car-track > .gcell.car.centred').getBoundingClientRect(); return Math.abs((c.left + c.right) / 2 - innerWidth / 2); });
     expect(snapped < 3, `after the swipe the centred card sits ${snapped} px off the middle`);
     // the Paint tab: the stage and the first row of swatches on screen together (the tab bar at the bottom excluded)
-    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     await page.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 500 });
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(OUT, 'phone-garage-paint.png') });
@@ -6213,7 +6213,7 @@ await group('launch', async (use) => {
   // the garage's Paint tab (U5): six paints per car, applied live to the car and kept for that car
   await check("the garage's Paint tab repaints the car live and keeps the choice", async () => {
     await page.locator('.mp-carline').click();
-    await page.getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     await page.getByRole('radio', { name: 'Sunset Orange' }).click();
     await frames(page, 2);
     const r = await game(page, () => ({ paint: window.__game.car.config.paint, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints?.['rossini-gt'] }));
@@ -6230,7 +6230,7 @@ await group('launch', async (use) => {
     const count = () => game(page, () => { const c = window.__game.car; return { wheels: c.wheels.length, inScene: c.wheels.filter((w) => !!w.steer.parent).length, root: c.root.children.length, style: c.config.wheel }; });
     const a = await count();
     await page.locator('.mp-carline').click();
-    await page.getByRole('button', { name: 'Wheels', exact: true }).click();
+    await page.getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     const chips = await page.locator('.wheel-chip').count();
     await page.getByRole('radio', { name: /Cross Lace/ }).click();
     await frames(page, 2);
@@ -6920,7 +6920,7 @@ await group('store-founders', async (use) => {
   const hexN = (h) => parseInt(h.slice(1), 16);
   const paintTab = async () => {
     if (!(await page.locator('.seg[aria-label="Garage"]').count())) await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
-    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     await page.locator('.fc-card').first().waitFor();
   };
   const carNow = () => game(page, () => { const g = window.__game, c = g.car.config; return { car: c.car, paint: c.paint, finish: c.finish ?? null, caliper: c.caliper ?? null, show: g.revealShow?.look?.id ?? null, showPaint: g.revealShow?.paint ?? null }; });
@@ -7619,7 +7619,7 @@ await group('economy-garage', async (use) => {
     await ECON_VIEW(page, 'econ-hypercar-earned-1280x720.png');
     // the paint tab: Glacier Silver is not offered on the standard car; Marina Teal costs cash, the venue paints need their rung
     await game(page, () => { const g = window.__game; g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
-    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     const paints = await game(page, () => [...document.querySelectorAll('.paint-chip')].map((c) => c.textContent));
     expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Lot 57 Amber.*Local legend at Lot 57/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
@@ -8781,7 +8781,7 @@ await group('scarlatta', async (use) => {
     expect(a.owned && a.packTest && a.lock === null && a.chip === 'Pack car · TEST' && !a.over.length && a.drive === 1 && a.test === 'TEST: lock the pack again' && a.slots === slots0 && ents.length === 0 && cast.unlocked && !cast.owned, `unlocked: ${JSON.stringify({ a, ents, cast })}`);
     await page.locator(`.gcell.car[data-car="${SCAR}"] .drive-car`).click();
     await page.waitForFunction((id) => window.__game.carId === id && window.__game.driving === id && window.__game.car.config?.car === id, SCAR, { timeout: 600000, polling: 250 });
-    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint', exact: true }).click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     await page.waitForFunction((id) => { const sh = window.__game.revealShow; return sh?.car === id && sh.shown > 0 && !!document.querySelector('.paint-stage canvas'); }, SCAR, { timeout: 900000, polling: 500 });
     await frames(page, 3);
     await page.screenshot({ path: path.join(SCAR_OUT, 'garage-paint-390x844.png') });

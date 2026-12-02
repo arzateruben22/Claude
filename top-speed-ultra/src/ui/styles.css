@@ -2408,3 +2408,41 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-info > .car-stats { order: 2; }
   .panel.garage .car-info .carhead span.chip.ice.pack { color: var(--amber); }
 }
+
+/* ---------------------------------------------------------------------------------------- the garage: two views
+   (owner, 2026-12-02, with three screenshots: "make this all more seamless an easier and more aesthetic to navigate so
+   take off anything unnecessary or integrate multiple selections into one") Vehicles, and Paint & Wheels: the car on
+   its stage over its paints, the Founders Collection and its wheels in one scroll. The panel clips without becoming a
+   scroll box (overflow: clip), so the stage can stay at the top of the screen while the picks scroll under it. */
+.panel.garage { overflow: hidden; overflow: clip; }
+.style-view .style-h { margin: 8px 0 0; font: 600 12px/1 var(--f-mono); letter-spacing: 0.32em; text-transform: uppercase; color: var(--amber); }
+.style-view .style-now { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 12px; margin: 0; text-align: center; }
+.style-view .style-now b { font: italic 800 24px/1 var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+.style-view .style-now span { font: 500 13px/1.3 var(--f-ui); color: var(--dim); }
+.style-view .fc-note { margin: -4px 0 0; font: 500 12px/1.3 var(--f-ui); color: var(--faint); text-align: center; }
+@media (max-width: 999px), (max-height: 599px) {
+  /* the tabs: two, each half the row; the view after them (it came before them: the row read as a second one under
+     the paints) */
+  .panel.garage > .seg button { flex: 1 1 0; }
+  .panel.garage > .paints { order: 2; }
+  .panel.garage .garage-head.tab-style .garage-cast { display: none; }
+  /* the car at the top while the picks scroll */
+  .panel.garage .style-view .style-stage { position: sticky; top: 0; z-index: 3; display: grid; gap: 4px; padding-bottom: 10px; margin: 0 -20px; padding-left: 20px; padding-right: 20px;
+    background: linear-gradient(180deg, var(--night-1) 0%, var(--night-1) 84%, rgba(7, 12, 22, 0) 100%); }
+  .panel.garage .style-view .paint-stage.car-stage { margin: 0; }
+  .panel.garage .style-view .style-now b { font-size: 20px; }
+  .panel.garage .style-view .paint-grid:not(.wheel-grid) .paint-chip { min-height: 66px; padding: 6px 4px; }
+  .panel.garage .style-view .wheel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .panel.garage .style-view .wheel-chip { grid-template-columns: 36px 1fr; column-gap: 8px; padding: 8px; }
+  .panel.garage .style-view .wheel-chip .rim-ico { width: 36px; height: 36px; }
+  .panel.garage .style-view .wheel-chip small { font-size: 11px; }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  /* the car on the left, held in view, its picks in a column on the right */
+  .panel.garage > .paints.style-view { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); column-gap: 40px; row-gap: 12px; align-items: start; margin-top: 18px; }
+  .panel.garage .style-view > .style-stage { grid-column: 1; grid-row: 1 / span 12; position: sticky; top: 12px; display: grid; gap: 10px; }
+  .panel.garage .style-view > :not(.style-stage) { grid-column: 2; }
+  .panel.garage .style-view .paint-stage.car-stage { aspect-ratio: 16 / 9; }
+  .panel.garage .style-view .style-now b { font-size: 34px; }
+  .panel.garage .style-view .paint-grid:not(.wheel-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

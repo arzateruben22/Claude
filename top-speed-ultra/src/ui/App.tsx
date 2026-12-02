@@ -1073,7 +1073,7 @@ function useMedia(q: string) {
 }
 // the garage: what you own, pick one; each car shows the miles that open it (progress.ts CAR_MILES) in the menu's unlock slot
 function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter, onStore }: { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; ui?: AppSlots; onClose: () => void; onPick: () => void; onCharacter: () => void; onStore: () => void }) {
-  const [tab, setTab] = useState<'cars' | 'paint' | 'wheels' | 'upgrades' | 'custom'>('cars');
+  const [tab, setTab] = useState<'cars' | 'style'>('cars');
   const wide = useMedia(WIDE_GARAGE);
   const book = game.profile;
   const [, bump] = useState(0);
@@ -1082,9 +1082,9 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
   // a car that just opened glows while the garage shows it; leaving the garage settles it
   useEffect(() => () => { for (const id of Object.keys(CAR_MILES).concat('oc-hyper')) pr.clearGlow(id); }, [pr]);
   const act = (fn: () => string | null, ok: string) => { const e = fn(); setMsg(e ?? ok); game.applyCarChoice(); bump((n) => n + 1); onPick(); };
-  // the Paint tab on a phone: the car and the swatches scrolled into view together
+  // Paint & Wheels on a phone: the car and the swatches scrolled into view together
   useEffect(() => {
-    if (tab !== 'paint') return;
+    if (tab !== 'style') return;
     const el = document.querySelector<HTMLElement>('.paints'); if (!el) return;
     const r = el.getBoundingClientRect();
     if (r.bottom > innerHeight - 80) el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -1096,7 +1096,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     {/* (owner, 2026-12-01, a second picture: "make this the new menu hud too and adjust accoridngly ... like when switching
         cars etc."): the garage in the night look of the loading screen, its map and lit route in the top corner */}
     <div className="garage-map" aria-hidden="true"><img src={garageMap} alt="" /></div>
-    <div className="garage-head">
+    <div className={'garage-head' + (tab === 'style' ? ' tab-style' : '')}>
       <button type="button" className="garage-back" onClick={onClose} aria-label="Back to the menu"><span aria-hidden="true">‹</span>Menu</button>
       <h2>Garage{owner && <span className="chip">{TEST_BUILD ? 'Owner mode · test build' : 'Owner mode'}</span>}</h2>
 
@@ -1112,9 +1112,14 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     ); })()}
     </div>
     {msg && <p className="good" role="status">{msg}</p>}
-    <Seg label="Garage" value={tab} options={['cars', 'paint', 'wheels', 'upgrades', 'custom']} labels={(t) => ({ cars: 'Vehicles', paint: 'Paint', wheels: 'Wheels', upgrades: 'Upgrades', custom: 'Customize' })[t]} onChange={setTab} />
-    {tab === 'paint' && (() => {
-      // the car you drive: its six paints, applied live to the car behind the panel and kept for that car
+    {/* (owner, 2026-12-02, with three screenshots of the garage: "make this all more seamless an easier and more aesthetic
+        to navigate so take off anything unnecessary or integrate multiple selections into one") two views: the cars, and
+        everything the car you drive wears in one place. Until then five tabs: Vehicles, Paint, Wheels, and two that only
+        said "coming later" (Upgrades, Customize), now gone. */}
+    <Seg label="Garage" value={tab} options={['cars', 'style']} labels={(t) => ({ cars: 'Vehicles', style: 'Paint & Wheels' })[t]} onChange={setTab} />
+    {tab === 'style' && (() => {
+      // the car you drive on the stage, and under it its paints, the Founders Collection's finishes and its wheels, each
+      // applied live to the stage and to the car behind the panel and kept for that car
       const car = carById(game.carId), edition = game.hypercarEdition, now = paintForEdition(car, settings.paints, edition);
       // Glacier Silver is the Founder Edition's alone; the earned standard car doesn't offer it
       const list = (PAINTS[car.id] ?? []).filter((x) => !(car.id === 'oc-hyper' && edition === 'standard' && x.hex === carById('oc-hyper').paint));
@@ -1123,12 +1128,16 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
       // garage paint is picked, which takes it off
       const st = equippedPaint(car.id), wearing = st ? st.name : list.find((x) => x.hex === now)?.name ?? 'its own paint';
       const gate = (x: (typeof list)[number]) => owner || (!x.cash && !x.legend) ? null : x.cash ? (pr.ownsCosmetic(cosmeticId(car.id, x.hex)) ? null : `${x.cash.toLocaleString()} cash`) : (pr.rungOf(x.legend!) >= 3 ? null : `Local legend at ${x.legend === 'stoppage' ? "Vega & Vinnie's" : 'Lot 57'}`);
+      const rim = wheelFor(car, settings.wheels), rims = WHEELS[car.id] ?? [], rimName = rims.find((x) => x.style === rim)?.name ?? 'its own rims';
       return (
-        <div className="paints">
+        <div className="paints style-view">
           {/* (owner, 2026-11-24: "when changing the paint have the car be displayed as well") the car on the showroom stage,
-              repainted live as a swatch is picked; on a phone the tab scrolls it and the swatches into view together */}
-          <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} look={st} label={`The ${car.name} in ${wearing}, on the garage's showroom stage`} /></div>
-          <p className="fine">{car.name}: {wearing}{st?.caliper ? ', with its matching calipers' : ''}. The car behind this panel takes it now.</p>
+              repainted and re-wheeled live as a pick is made; on a phone it stays at the top while the picks scroll */}
+          <div className="style-stage">
+            <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} look={st} rim={rim} label={`The ${car.name} in ${wearing} on ${rimName}, on the garage's showroom stage`} /></div>
+            <p className="style-now"><b>{car.name}</b><span>{wearing}{st?.caliper ? ' · matching calipers' : ''} · {rimName}</span></p>
+          </div>
+          <h4 className="style-h">Paint</h4>
           <div className="paint-grid" role="radiogroup" aria-label={`Paint for the ${car.name}`}>
             {list.map((x) => (
               <button key={x.hex} type="button" role="radio" aria-checked={x.hex === now && !st} className={'paint-chip' + (x.hex === now && !st ? ' on' : '') + (gate(x) ? ' locked' : '')}
@@ -1150,19 +1159,12 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
           <FoundersCollection on={st?.id ?? null} owned={has}
             onPick={(e) => { if (equipPaint(car.id, st?.id === e.id ? null : e.id)) { setMsg(st?.id === e.id ? `${e.name} is off` : `${e.name} is on your ${car.name}`); onPick(); bump((n) => n + 1); } }}
             onLocked={(e) => { setMsg(`${e.name} comes with the Founders package`); onStore(); }} />
-          {!has('paint-founders-obsidian') && <p className="fc-note">The Founders Collection comes with the Founders package in the Store. Looks only: no car drives or scores differently.</p>}
-        </div>
-      );
-    })()}
-    {tab === 'wheels' && (() => {
-      // the car you drive: its own rims and a second style, fitted live to the car behind the panel and kept for that car
-      const car = carById(game.carId), now = wheelFor(car, settings.wheels), list = WHEELS[car.id] ?? [];
-      return (
-        <div className="paints">
-          <p className="fine">{car.name}: {list.find((x) => x.style === now)?.name ?? 'its own rims'}. The car behind this panel wears them now.</p>
+          {!has('paint-founders-obsidian') && <p className="fc-note">With the Founders package, in the Store. Looks only.</p>}
+          {/* its own rims and a second style, fitted live (U5) */}
+          <h4 className="style-h">Wheels</h4>
           <div className="paint-grid wheel-grid" role="radiogroup" aria-label={`Wheels for the ${car.name}`}>
-            {list.map((x, i) => (
-              <button key={x.style} type="button" role="radio" aria-checked={x.style === now} className={'paint-chip wheel-chip' + (x.style === now ? ' on' : '')}
+            {rims.map((x, i) => (
+              <button key={x.style} type="button" role="radio" aria-checked={x.style === rim} className={'paint-chip wheel-chip' + (x.style === rim ? ' on' : '')}
                 onClick={() => { update({ wheels: { ...settings.wheels, [car.id]: x.style } }); onPick(); }}>
                 <RimIcon style={x.style} /><b>{x.name}</b><small>{i === 0 ? 'Factory · ' : ''}{x.note}</small>
               </button>
@@ -1171,8 +1173,6 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
         </div>
       );
     })()}
-    {tab === 'upgrades' && <p className="fine soon-note">Upgrades (engine, tyres, aero) bought with cash are coming later. Nothing here costs real money.</p>}
-    {tab === 'custom' && <p className="fine soon-note">Customize (calipers, tint, liveries in our own designs) is coming later. Nothing here costs real money.</p>}
     {/* named for its car: the menu's Drive dock stays on screen beside the garage, and is the only plain "Drive" */}
     {tab === 'cars' && <CarCarousel cars={garageCars(owner, p.vehicles)} start={game.carId} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
         const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition === 'standard', glow = pr.glowing(c.id);
@@ -1228,10 +1228,9 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             </div>
         </>);
       }} />}
-    {/* (the fine print under the tabs since 2026-11-24, so the carousel's centred car and its DRIVE are on a phone's first screen) */}
-    <p className="fine" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles. Cars open by miles driven; cash is earned by driving and spent on looks and Vega &amp; Vinnie's. Nothing here costs real money.</p>
-    {owner && <p className="fine">Owner mode: every car is unlocked to drive (test builds only){TEST_BUILD ? ', and this test build turns it on' : ''}. Your saved garage doesn't change; turn it off in Settings.</p>}
-    <p className="fine">The makes are our own. Each has its own body and interior, and its own numbers underneath.</p>
+    {/* one line of fine print (2026-12-02: the owner-mode and the makes' paragraphs are gone; the header's chip says owner
+        mode, and each car's own blurb is under Car details) */}
+    <p className="fine garage-foot" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles · cars open by miles, cash buys looks · nothing here costs real money</p>
     <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
   </>;
 }
@@ -1271,20 +1270,24 @@ function FounderStage({ game }: { game: Game }) {
 // paint asked for; a new paint repaints it live (Game.openReveal with a car, Game.setRevealPaint). One stage at a time:
 // the Vehicles carousel's centred card or the Paint tab's car. The stage is built a beat after it is asked for, so
 // swiping past a car builds nothing.
-function ShowroomStage({ game, car, paint, look = null, label }: { game: Game; car: string; paint: number; look?: StageLook | null; label: string }) {
+function ShowroomStage({ game, car, paint, look = null, rim, label }: { game: Game; car: string; paint: number; look?: StageLook | null; rim?: ReturnType<typeof wheelFor>; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const paintNow = useRef(paint), lookNow = useRef(look);
+  const paintNow = useRef(paint), lookNow = useRef(look), shown = useRef('');
   paintNow.current = paint; lookNow.current = look;
   // (a layout effect: the new canvas is sized and shows the car's still, or the empty showroom while the car is built,
   // before the browser first paints it; the live stage replaces it only with a real frame: Game.seedStage, renderReveal)
+  // (the same car on other wheels, 2026-12-02: the canvas keeps the car's picture until the re-wheeled car has drawn)
   useLayoutEffect(() => {
     const cv = ref.current; if (!cv) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.max(16, Math.round(cv.clientWidth * dpr)); cv.height = Math.max(9, Math.round(cv.clientHeight * dpr));
-    game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current });
-    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current }), 220);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(16, Math.round(cv.clientWidth * dpr)), h = Math.max(9, Math.round(cv.clientHeight * dpr));
+    if (shown.current !== car || cv.width !== w || cv.height !== h) {
+      cv.width = w; cv.height = h;
+      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim });
+    }
+    shown.current = car;
+    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim }), 220);
     return () => { window.clearTimeout(id); game.closeReveal(); };
-  }, [game, car]);
+  }, [game, car, rim]);
   useEffect(() => { game.setRevealPaint(paint, lookNow.current); }, [game, paint, look?.id]);
   return <canvas ref={ref} role="img" aria-label={label} />;
 }
