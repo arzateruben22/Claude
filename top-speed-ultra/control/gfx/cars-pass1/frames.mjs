@@ -6,7 +6,7 @@
 // traffic reseeded (405) and the world run 5 s ahead, then the simulation held (Game.paused set directly, so no pause
 // screen) and the frame taken once the camera has settled. seat: the same, from the driver's seat. garage: the car's
 // card in the garage's Vehicles carousel on its showroom stage (by day only). Settings: Low, the look (retro: Retro Low,
-// a new player's default; standard: the standard Low look), owner mode and the pack's TEST switch (every car drivable),
+// a new player's default; standard: the standard Low look; ultra: Ultra, the realistic look), owner mode and the pack's TEST switch (every car drivable),
 // Light traffic, clear weather. Prints what each frame saw (car, quality, the frame's draw calls and triangles) as JSON.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -29,7 +29,9 @@ const report = {};
 
 async function open(style, time) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { quality: 'low', style, v: 6, adaptive: false, density: 'light', time, weather: 'clear', packTest: true, owner: true, qualityChosen: true });
+  // (look 'ultra': the Ultra graphics, the realistic look at full quality, adaptive quality off so the frame is Ultra's)
+  const q = style === 'ultra' ? { quality: 'ultra', style: 'standard' } : { quality: 'low', style };
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...q, v: 6, adaptive: false, density: 'light', time, weather: 'clear', packTest: true, owner: true, qualityChosen: true });
   const page = await ctx.newPage(); page.setDefaultTimeout(600000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);
@@ -43,7 +45,7 @@ async function pose(page, id, cam) {
   await page.evaluate(([id, cam, at]) => {
     const g = window.__game;
     g.paused = false;
-    g.profile.choose(id); g.applyCarChoice();
+    g.ownerPick = id; g.profile.choose(id); g.applyCarChoice();   // (owner mode drives any car: Game.carId reads ownerPick)
     const m = g.findMain('I-405 North');
     g.placeCar(m, m.len * at, 1, 40);
     g.traffic.reseed(405); g.traffic.fill(g.view());
@@ -88,12 +90,14 @@ if (VIEWS.includes('garage')) for (const style of LOOKS) {
   for (const id of CARS) {
     await page.evaluate((id) => document.querySelector(`.gcell.car[data-car="${id}"]`).scrollIntoView({ inline: 'center', block: 'nearest' }), id);
     await page.waitForFunction((id) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === id, id, { timeout: 60000, polling: 100 });
-    await page.waitForFunction((id) => window.__game.revealShow?.car === id && window.__game.revealShow.shown > 0, id, { timeout: 900000, polling: 500 });
+    // (the stage's show for that car; the OC Hypercar's Founder reveal never reported shown > 0 here in 10 minutes, so the
+    // wait gives up after 90 s and the frame is taken as the stage stands)
+    const shown = await page.waitForFunction((id) => window.__game.revealShow?.car === id && window.__game.revealShow.shown > 0, id, { timeout: 90000, polling: 500 }).then(() => true, () => false);
     await page.evaluate(() => document.querySelector('.car-rail')?.scrollIntoView({ block: 'start' }));
     await frames(page, 6);
     const n = `garage-${style}-${id}`;
     await page.screenshot({ path: name(n), timeout: 600000 });
-    report[n] = await page.evaluate(() => ({ show: window.__game.revealShow }));
+    report[n] = { shown, ...(await page.evaluate(() => ({ show: window.__game.revealShow }))) };
   }
   report[`errors-garage-${style}`] = errors;
   await ctx.close();

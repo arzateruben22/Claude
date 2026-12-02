@@ -268,7 +268,13 @@ void paintMasks(float pix) {
 // reads luminance x alpha). Its white body lit by the sun sits well over Ultra's 0.85 threshold, and bloomed as a halo
 // round the whole car by day; at 0.3 only what is over about 2.8 (a sun glint in the clear coat) blooms. Every other
 // material writes alpha 1, so the bloom is as it was for them.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number } = {}) {
+// o.candy (cars pass 1, 2026-12-01: reds read pink from the chase camera by day on the realistic looks): the base layer's
+// reflections (the sky and the sun on the colour coat, not the clear coat over it) tinted by this much toward the paint's
+// own hue, as light that has passed through a tinted lacquer onto a metal base comes back the lacquer's colour; and the
+// clear coat over it (its white glints and the pale sky's sheen at a grazing angle) at up to half its strength. Measured
+// on the Rovente and the Rossini GT at the chase camera: the colour coat's sky alone turned the deck salmon, and the clear
+// coat's sheen alone left the haunches pink. Without it the shader is exactly as before.
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -285,18 +291,20 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
     // lift (the OC Hypercar, M1b): the base coat drawn this much lighter than its colour (linear, capped at 0.97), in the
     // shader so it holds when the game repaints the material (PlayerCar.setPaint); without it the shader is unchanged
     const L = o.lift !== undefined && (Array.isArray(o.lift) || o.lift !== 1), lv = Array.isArray(o.lift) ? o.lift : [o.lift ?? 1, o.lift ?? 1, o.lift ?? 1];
+    const CA = (o.candy ?? 0) > 0;
     const uniforms = { uShut: { value: packShut(lines) }, uShutN: { value: Math.min(MAX_SHUT, lines.length) }, uFlake: { value: q === 'high' ? (o.flake ?? 0.15) : 0 },
       ...(L ? { uLift: { value: new THREE.Vector3(lv[0], lv[1], lv[2]) } } : {}),
-      ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}) };
+      ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
+      ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
           diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}
           float pixW = length(fwidth(vOP)) * 0.7 + 1e-5;
@@ -326,11 +334,28 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           if (paintMaskV > 0.0) material.clearcoat *= 1.0 - 0.6 * paintMaskV;` : ''}
           material.clearcoat *= 1.0 - shutLine;
           material.roughness = mix(material.roughness, 0.9, shutLine);`);
+      // (the colour coat's reflections, direct and from the sky, summed, before the clear coat is laid over them; a shut
+      // line's dark gap and a gloss-black mask keep their own. At the physical shader's transmission chunk, which the
+      // toon shader doesn't have: the Retro style (render/style.ts hookFits) still carries this paint's patch over to
+      // its cel-shaded twin, so Retro Low's paint is exactly as it was)
+      if (CA) sh.fragmentShader = sh.fragmentShader.replace('#include <transmission_fragment>', `#include <transmission_fragment>
+          #ifdef STANDARD
+          float candyA = uCandy * (1.0 - shutLine)${M ? ' * (1.0 - paintMaskV)' : ''};
+          totalSpecular *= mix(vec3(1.0), uCandyTint, candyA);
+          #ifdef USE_CLEARCOAT
+          material.clearcoat *= 1.0 - 0.5 * candyA;
+          #endif
+          #endif`);
       if (BL) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
           gl_FragColor.a = ${o.bloom!.toFixed(3)};`);
     });
     return withAO(m, 0.2);
   });
+}
+// the paint's hue at full strength: its linear colour over its largest channel (a red's (1, 0.01, 0.03)); a grey is white
+function candyTint(hex: number) {
+  const c = new THREE.Color(hex), k = Math.max(c.r, c.g, c.b, 1e-4);
+  return new THREE.Vector3(c.r / k, c.g / k, c.b / k);
 }
 export function setShutLines(m: THREE.Material, lines: ShutLine[]) {
   const u = (m.userData as { uniforms?: { uShut: { value: THREE.Vector4[] }; uShutN: { value: number } } }).uniforms;
