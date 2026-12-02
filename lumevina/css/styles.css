@@ -5163,7 +5163,15 @@ html:not(.book-site) .bk-move { display: none; }
 
 /* ─── The Spa: step numbers + phone swipe reels (js/reel.js) ─── */
 .spa-slide-label { display: none; }
-/* the CanvasRebel article's photo, inside the Meet Evelyn box */
+/* About Evelyn's photo: her portrait, or the spa's lobby on The Spa (js/about-photo.js); the article link sits under it */
+.spa-photo { margin: 0 0 1.1rem; max-width: 26rem; }
+.spa-photo-frame { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 14px; background: var(--linen-2); }
+.spa-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: 0; transition: opacity 450ms ease; }
+.spa-photo-img.is-shown { opacity: 1; }
+.spa-photo-img--spa { object-position: 60% 50%; }   /* the whole LUMEVINA / AESTHETICS SPA sign stays in frame, phone or desktop */
+.spa-photo figcaption { margin-top: 0.6rem; font-size: 0.9rem; }
+@media (prefers-reduced-motion: reduce) { .spa-photo-img { transition: none; } }
+/* (older) the CanvasRebel article's photo, inside the Meet Evelyn box */
 .spa-article {
   position: relative; display: block; overflow: hidden; max-width: 26rem; margin: 0 0 1.1rem;
   aspect-ratio: 16 / 10; border-radius: 14px; background: var(--linen-2); text-decoration: none;

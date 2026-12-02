@@ -759,27 +759,31 @@
             <h2 class="display" data-blur-text>Skincare that <em>honors your skin.</em></h2>
           </div>
           <div class="story-copy" data-reveal>
-            <!-- the CanvasRebel interview's photo of Evelyn, linked to the article: the one way to the article (styles: .spa-article) -->
-            <a class="spa-article" href="https://canvasrebel.com/meet-evelyn-romero/" target="_blank" rel="noopener"
-              aria-label="Read Evelyn's interview in CanvasRebel">
-              <img class="spa-article-img" src="img/press/canvasrebel-evelyn.webp" alt="" loading="lazy" decoding="async" width="1200" height="1800">
-              <span class="spa-article-tag">Featured in CanvasRebel <span aria-hidden="true">→</span></span>
-            </a>
+            <!-- Evelyn's portrait for Meet Evelyn and What to Expect; the lobby with the Lumevina sign for The Spa (js/about-photo.js) -->
+            <figure class="spa-photo">
+              <div class="spa-photo-frame">
+                <img class="spa-photo-img is-shown" data-photo="evelyn" src="img/about/evelyn.webp" width="1400" height="876" loading="lazy" decoding="async"
+                  alt="Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics Spa">
+                <img class="spa-photo-img spa-photo-img--spa" data-photo="spa" src="img/about/spa-lobby.webp" width="1400" height="788" loading="lazy" decoding="async"
+                  alt="The Lumevina Aesthetics Spa lobby, with the Lumevina sign on the wall">
+              </div>
+              <figcaption><a class="inline-link spa-article-link" href="https://canvasrebel.com/meet-evelyn-romero/" target="_blank" rel="noopener">Read my CanvasRebel feature <span aria-hidden="true">&rarr;</span></a></figcaption>
+            </figure>
             <div class="story-reel" data-reel data-reel-label="About Evelyn">
-              <div class="spa-slide" data-reel-name="Evelyn">
+              <div class="spa-slide" data-reel-name="Evelyn" data-photo="evelyn">
                 <p class="spa-slide-label">Meet Evelyn</p>
                 <p>Evelyn Romero is a licensed esthetician, acne specialist, and the owner of Lumevina Aesthetics Spa.
                 You&rsquo;ll see Evelyn at every appointment, so she can get to know your skin over time and adjust
                 your care as it changes.</p>
               </div>
-              <div class="spa-slide" data-reel-name="What to expect">
+              <div class="spa-slide" data-reel-name="What to expect" data-photo="evelyn">
                 <p class="spa-slide-label">What to Expect</p>
                 <p>If you have a shelf full of skincare and still aren&rsquo;t sure what&rsquo;s working, bring your routine.
                 At your first visit, Evelyn will go through it with you, talk about your skin concerns and what you&rsquo;ve
                 already tried, and tailor your treatment to what your skin needs that day. You&rsquo;ll leave knowing what
                 to use at home, when to use it, and why it&rsquo;s part of your routine.</p>
               </div>
-              <div class="spa-slide" data-reel-name="The spa">
+              <div class="spa-slide" data-reel-name="The spa" data-photo="spa">
                 <p class="spa-slide-label">The Spa</p>
                 <p>Lumevina is a private skincare studio in Woodland Hills. When you arrive, our receptionist will greet
                 you at the front desk and help you check in. Feel free to grab a coffee, tea, or water and make yourself
@@ -2160,6 +2164,7 @@
   <script src="js/spotlight.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/reel.js"></script>
+  <script src="js/about-photo.js"></script>
   <script src="js/extra-days.js"></script>
   <script src="js/hours.js"></script>
   <script src="js/services.js"></script>
