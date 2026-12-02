@@ -77,7 +77,40 @@
     });
   };
 
-  var paint = function () { paintList(); paintWeek(); say(); };
+  /* the month: tap a day to pick it; closed days are shaded, blocked ones tagged */
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var month = (function () { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+  var paintCal = function () {
+    var grid = $(".hc-grid"), head = $(".hc-month");
+    if (!grid) return;
+    head.textContent = MONTHS[month.getMonth()] + " " + month.getFullYear();
+    grid.textContent = "";
+    ["S", "M", "T", "W", "T", "F", "S"].forEach(function (d) { grid.appendChild(el("span", "apc-dow", d)); });
+    var first = new Date(month.getFullYear(), month.getMonth(), 1), days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    for (var i = 0; i < first.getDay(); i++) grid.appendChild(el("span"));
+    for (var d = 1; d <= days; d++) {
+      var key = H.keyOf(new Date(month.getFullYear(), month.getMonth(), d)), closed = !H.hoursFor(key), blocked = H.blocksFor(key).length;
+      var b = el("button", "apc-day" + (key === today ? " is-today" : "") + (key === dateIn.value ? " is-on" : "") + (closed ? " is-closed" : "") + (key < today ? " is-past" : ""));
+      b.type = "button"; b.dataset.day = key;
+      b.innerHTML = "<b>" + d + "</b>" + (closed ? '<span class="apc-tag">Closed</span>' : blocked ? '<span class="apc-tag">Blocked</span>' : "");
+      grid.appendChild(b);
+    }
+  };
+  card.querySelector(".hc-cal").addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t) return;
+    if (t.classList.contains("hc-prev")) month = new Date(month.getFullYear(), month.getMonth() - 1, 1);
+    else if (t.classList.contains("hc-next")) month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+    else if (t.dataset.day) {
+      if (t.dataset.day < today) return;
+      dateIn.value = t.dataset.day;
+      var h = H.hoursFor(t.dataset.day);
+      say(H.dateOf(t.dataset.day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + ": " + (h ? "open " + H.fmt(h.open) + "–" + H.fmt(h.close) + "." : "closed."));
+    }
+    paintCal();
+  });
+  dateIn.addEventListener("change", function () { var d = H.dateOf(dateIn.value); month = new Date(d.getFullYear(), d.getMonth(), 1); paintCal(); });
+  var paint = function () { paintList(); paintWeek(); paintCal(); say(); };
   H.onChange(paint);
   paint();
 })();

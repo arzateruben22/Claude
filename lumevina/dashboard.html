@@ -562,6 +562,8 @@
     .stx-label { font-size: 0.85rem; font-weight: 600; }
     .stx-input { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.5rem 0.6rem; width: 100%; box-sizing: border-box; }
     .stx-bar { display: flex; gap: 0.6rem; }
+    .hc-cal { margin: 0.6rem 0 0.4rem; max-width: 26rem; }
+    .hc-cal .apc-month { font-size: 1rem; }
     .hc-quick { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: end; margin: 0.6rem 0; }
     .hc-quick label, .hc-day { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
     .hc-quick input, .hc-day input[type=time] { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.55rem; }
@@ -1452,6 +1454,10 @@
         <div class="card" id="hours-card">
           <h2>Hours, days off &amp; blocked times</h2>
           <p class="sub">Close a whole day, block a few hours, or change your usual week. The website's booking calendar stops offering those times right away. Appointments already booked stay; move or cancel them from the calendar.</p>
+          <div class="hc-cal">
+            <div class="apc-top"><button type="button" class="apc-nav hc-prev" aria-label="Previous month">‹</button><h3 class="apc-month hc-month"></h3><button type="button" class="apc-nav hc-next" aria-label="Next month">›</button></div>
+            <div class="apc-grid hc-grid"></div>
+          </div>
           <div class="hc-quick">
             <label>Date <input type="date" class="hc-date"></label>
             <button type="button" class="bk-export hc-off">Close the whole day</button>
