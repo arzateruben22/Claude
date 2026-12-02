@@ -345,6 +345,13 @@ Deno.serve(async (req) => {
       await db.from("site_settings").upsert({ key: "site_photos", value: photos, updated_at: new Date().toISOString() });
       return json({ value: photos });
     }
+    case "plan_prices_set": {
+      // her membership prices for new members (js/plan-prices.js, _shared/membership.ts loadPlanPrices)
+      const value: Record<string, number> = {};
+      for (const k of ["glow", "ageless"]) { const n = Number(body.value?.[k]); if (n >= 50 && n <= 1000) value[k] = Math.round(n * 100) / 100; }
+      await db.from("site_settings").upsert({ key: "plan_prices", value, updated_at: new Date().toISOString() });
+      return json({ value });
+    }
     case "site_text_set": {
       // her wording for the website (js/site-text.js): { key: text }, plain text with **bold**, [links](url) and "- " bullets
       const value: Record<string, string> = {};

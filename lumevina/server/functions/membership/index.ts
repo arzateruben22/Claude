@@ -24,7 +24,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { EMAIL, norm } from "../_shared/contacts.ts";
-import { BANK_AFTER_CANCEL_DAYS, foundingLeft, FOUNDING_CAP, memberFor, MIN_MONTHS, PLANS } from "../_shared/membership.ts";
+import { loadPlanPrices, BANK_AFTER_CANCEL_DAYS, foundingLeft, FOUNDING_CAP, memberFor, MIN_MONTHS, PLANS } from "../_shared/membership.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { issueGift } from "../_shared/gifts.ts";
 import { emailGift } from "../_shared/orders.ts";
@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  await loadPlanPrices(db).catch(() => null);   // her membership prices for new members
   let signedIn: string | null = null;
   const jwt = req.headers.get("Authorization")?.replace("Bearer ", "");
   if (jwt && jwt !== Deno.env.get("SUPABASE_ANON_KEY")) {

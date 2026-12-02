@@ -1393,6 +1393,18 @@
         </div>
 
         <!-- ── Deposits: which services take one, and how much (js/studio-services.js) ── -->
+        <!-- ── Membership prices (inline script below): what new members join at ── -->
+        <div class="card" id="plan-prices-card">
+          <h2>Membership prices</h2>
+          <p class="sub">The monthly price new members join at. Members who already joined keep the rate they signed up with.</p>
+          <div class="hc-quick">
+            <label>Glow $ <input type="number" class="pp-glow" min="50" max="1000" step="1" inputmode="decimal"></label>
+            <label>Glow Premium $ <input type="number" class="pp-ageless" min="50" max="1000" step="1" inputmode="decimal"></label>
+            <button type="button" class="bk-export pp-save">Save prices</button>
+          </div>
+          <p class="st-status pp-msg" role="status"></p>
+        </div>
+
         <!-- ── Photos (js/studio-photos.js): her portrait, the spa, and each group of services ── -->
         <div class="card" id="photos-card">
           <h2>Photos</h2>
@@ -1517,6 +1529,7 @@
   <script src="js/studio-site-text.js"></script>
   <script src="js/site-photos.js"></script>
   <script src="js/studio-photos.js"></script>
+  <script src="js/studio-plan-prices.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>

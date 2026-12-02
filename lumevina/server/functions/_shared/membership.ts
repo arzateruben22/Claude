@@ -18,6 +18,17 @@ export const PLANS: Record<string, { name: string; price_cents: number; founding
   ageless: { name: "Glow Premium", price_cents: 26000, founding_cents: 26000, value_cents: 31000, retail: 0.15, extras: 0, gift: true,
     covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"], facial: "Glow Premium Facial", primary: "glow-premium-facial" },
 };
+// Evelyn's prices (Studio → Membership prices, site_settings "plan_prices"): what a new member joins at. A member keeps the
+// rate they joined at (their Stripe subscription and memberships.price_cents).
+const PLAN_BASE: Record<string, number> = Object.fromEntries(Object.entries(PLANS).map(([k, p]) => [k, p.price_cents]));
+export async function loadPlanPrices(db: any) {
+  const { data } = await db.from("site_settings").select("value").eq("key", "plan_prices").maybeSingle();
+  for (const [k, base] of Object.entries(PLAN_BASE)) {
+    const n = Number(data?.value?.[k]);
+    const cents = n >= 50 && n <= 1000 ? Math.round(n * 100) : base;
+    PLANS[k].price_cents = cents; PLANS[k].founding_cents = cents;
+  }
+}
 export const FOUNDING_CAP = 0, FIVE_CAP = 0, BANK_CAP = 2, MIN_MONTHS = 3, BANK_AFTER_CANCEL_DAYS = 60;
 export const EXTRAS_OFF = 0.15;   // Glow's: add-ons and anything else booked with a membership facial (PLANS[plan].extras)
 /** The medium-depth peels (the Corrective Peel's two options, and the older Medium Chemical Peel id). */
