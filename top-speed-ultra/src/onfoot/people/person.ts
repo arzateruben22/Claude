@@ -48,6 +48,16 @@ const LONG_BOTTOMS: GarmentKind[] = ['jeans', 'trousers', 'cargo', 'workPants', 
 /** (bar-people graphics pass 2) how far a coarse level's hands are let out, as a share of its mesh step (LOD 1, no
  *  handStep: the nearest guests) and in metres at most */
 const HAND_FILL = 0.25, HAND_FILL_MAX = 0.0085;
+/** (people pass 3, 2026-12-02) your avatar's own LOD 1 hands (o.handStep, 16 mm at Low): every hand primitive past the
+ *  wrist let out by this much, so the fingers close up into the hand's mass. Unfilled, a 2 cm finger at a 16 mm step
+ *  meshed as a thin point with the Low look's ink in the gaps: a claw in third person and close up */
+const AVATAR_HAND_FILL = 0.003;
+/** (people pass 3, 2026-12-02) LOD 1's head outside the face (the hair, the ears, the cranium) at 'phone' for a crowd or
+ *  staff body with Look.cleanLod: 15 mm, from 13. The bar's Low frames are drawn within 245.0k triangles and the door
+ *  pose measured 241.1k to 245.2k from run to run; LOD 1's heads were 3.2k to 4.7k of each body's 11k to 13.6k. At 15 mm
+ *  the eight's LOD 1 is 710 to 1,007 triangles lighter (the face's own 6.4 mm mesh and its features are unchanged) and
+ *  the hair's outline, a few pixels at a phone's 3 to 12 m, barely changes (control/gfx/people-pass3, change 6) */
+const COARSE_HEAD_STEP = 0.015;
 /**
  * (bar-people graphics pass 2, 2026-12-01) A coarse level's hands, filled. The reduced field keeps the fingers (a
  * finger's segment counts by its length) but a 9 mm finger and a 27 mm palm are thinner than LOD 1's 34 mm step: the
@@ -764,7 +774,8 @@ export function buildPerson(o: PersonOptions): Person {
     const parts: { pos: Float32Array; nrm: Float32Array; idx: Uint32Array; act: (Int32Array | null)[]; vb: Int32Array; f: Field }[] = [];
     const meshIn = (lo: V3, hi: V3, h: number, keep?: (x: number, y: number, z: number) => boolean, grow?: (y: number) => number) => {
       // (bar-people graphics pass 2) the coarse levels' hands filled (not under a handStep: those hands have their own mesh)
-      const f0 = reduced(rig.field, h, !!o.look.cleanLod), f = h >= 0.02 && !o.handStep ? fillHands(f0, rig, Math.min(HAND_FILL_MAX, HAND_FILL * h), h >= 0.05) : f0, lf = new LodField(f, covers, extras, armZone);
+      // (people pass 3: and your avatar's own hand meshes, at exactly o.handStep, filled by AVATAR_HAND_FILL)
+      const f0 = reduced(rig.field, h, !!o.look.cleanLod), f = h >= 0.02 && !o.handStep ? fillHands(f0, rig, Math.min(HAND_FILL_MAX, HAND_FILL * h), h >= 0.05) : o.handStep && h === o.handStep ? fillHands(f0, rig, AVATAR_HAND_FILL) : f0, lf = new LodField(f, covers, extras, armZone);
       lf.outerWins = !!o.look.cleanLod;
       if (grow) lf.setGrow(grow, FAR_ANKLE_GROW);
       const { mesh, idx } = meshPart(lf, aabbBox(lo, hi, h), h, keep);
@@ -780,6 +791,8 @@ export function buildPerson(o: PersonOptions): Person {
     };
     const hq = quality === 'high';
     let lf: LodField;
+    /** (people pass 3) the triangles of LOD 1's own hand meshes (o.handStep): left out of the clean cuts' budget below */
+    let handTris = 0;
     if (n === 1) {
       // (bar-people graphics pass 1, 2026-12-01; o.handStep, your own avatar's) the hands on their own finer mesh past the
       // wrist seams (LOD 0's planes, within a cylinder round the forearm), the body's mesh stopping just beyond them: at
@@ -801,13 +814,16 @@ export function buildPerson(o: PersonOptions): Person {
           const back = wr[i].p.map((c, k) => c - wr[i].n[k] * 0.045);
           for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], back[k] - 0.05); hi[k] = Math.max(hi[k], back[k] + 0.05); }
           meshIn([lo[0] - 0.02, lo[1] - 0.02, lo[2] - 0.02], [hi[0] + 0.02, hi[1] + 0.02, hi[2] + 0.02], hs, (x, y, z) => handSide(x, y, z, i) > -0.03);
+          handTris += parts[parts.length - 1].idx.length / 3;
         }
       }
       if (o.look.cleanLod) {
         // (fifth pass) the face itself at half the head's step: at 1 cm an eye is one vertex wide and a face a few metres
         // away is a smear; the rest of the head stays coarse. The two overlap by a few millimetres round the face
         const inFace = (x: number, y: number, z: number, m: number) => { const l = hf.toLocal([x, y, z]); return l[2] > -0.012 + m && l[1] > -0.128 + m && l[1] < 0.058 - m; };
-        meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : 0.013, (x, y, z) => y > seam - 0.014 && !inFace(x, y, z, 0.006));
+        // (people pass 3: at 'phone' a crowd body's head outside the face, its hair, ears and cranium, at COARSE_HEAD_STEP;
+        // your own avatar, o.handStep, keeps 13 mm)
+        meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : o.handStep ? 0.013 : COARSE_HEAD_STEP, (x, y, z) => y > seam - 0.014 && !inFace(x, y, z, 0.006));
         meshIn(hf.toBody([-0.1, -0.14, -0.03]), hf.toBody([0.1, 0.075, 0.13]), hq ? 0.0052 : 0.0064, (x, y, z) => y > seam - 0.014 && inFace(x, y, z, 0));
       } else
       meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : 0.013, (_x, y) => y > seam - 0.014);
@@ -869,7 +885,11 @@ export function buildPerson(o: PersonOptions): Person {
     void vPart;
     // (fifth pass, Look.cleanLod) the lines where one look meets another cut clean, inside the level's triangle budget
     // (bar-people graphics pass 1: o.cleanLines, your avatar's, cuts them at LOD 1 without the rest of cleanLod)
-    const cut = o.look.cleanLod || (o.cleanLines && n === 1) ? splitLooks(lf, { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw, comp: pt.comp }, (n === 1 ? (hq ? 20000 : 13600) : 2440) - (o.acc.cap != null ? (n === 1 ? 230 : 110) : 0) - (n === 1 ? 215 : 36) - idx.length / 3, hairId) : { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw };
+    // (people pass 3, 2026-12-02: the budget leaves out your avatar's own hand meshes, handTris. With them counted, a cast
+    // member's 16 mm hands, about 850 triangles, took the whole room: your own Chad at Low had 228 uncut boundary triangles
+    // at the neck and 183 at the wrists against the crowd Chad's 18 and 8, and the toon steps drew the open collar and the
+    // cuffs as a staircase of white and grey shards)
+    const cut = o.look.cleanLod || (o.cleanLines && n === 1) ? splitLooks(lf, { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw, comp: pt.comp }, (n === 1 ? (hq ? 20000 : 13600) : 2440) - (o.acc.cap != null ? (n === 1 ? 230 : 110) : 0) - (n === 1 ? 215 : 36) - (idx.length / 3 - handTris), hairId) : { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw };
     // (fifth pass) a fitted cap at the coarse levels, in the same mesh: a crown, a brim with its under-colour and our OC mark
     // (acc.ts builds the cap for LOD 0 only; without it the far levels showed the bare crown, a black bowl)
     const cap = o.look.cleanLod && o.acc.cap != null ? coarseCap(n) : null;

@@ -14,6 +14,9 @@
 //   &retro=1                                    (pass 2) drawn in the bar's Low look: Lot 57's toon materials and Retro
 //        pass with the bar's ink threshold (0.04); shot('phone<metres>') a phone's portrait camera (78 degrees) at eye
 //        height that far in front (one character: the body; the eight: the row's middle)
+//        shot('handR<deg>'|'handL<deg>')  (people pass 3) that hand close up, 0.55 m away
+//   &avatar=1                                   (people pass 3) one character built as the bar builds your own on Low (seed
+//        9900, 16 mm hands and clean lines at LOD 1: sportsbar/main.ts buildAvatar)
 // window.__cast.ready turns true once built; stats() reports each person's triangles, calls and build time.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -78,6 +81,20 @@ function shot(a: string) {
     // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front
     const d = Number(pm2[1]), cx = view === 'one' ? p.group.position.x : 0;
     camera.fov = 78; camera.position.set(cx, 1.6, d); camera.lookAt(cx, 1.0, 0);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (people pass 3) handR<deg> / handL<deg>: that hand close up (0.55 m, from that many degrees round to the person's right,
+  // a little above), as the bar's close camera sees your own hand
+  const hm = /^hand([LR])(-?\d+)$/.exec(a);
+  if (hm) {
+    const bone = p.group.getObjectByName(hm[1] === 'R' ? 'handR' : 'handL')!, fing = p.group.getObjectByName(hm[1] === 'R' ? 'fingR' : 'fingL')!;
+    p.update(0); p.group.updateMatrixWorld(true);
+    const c = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld).lerp(new THREE.Vector3().setFromMatrixPosition(fing.matrixWorld), 0.6);
+    const r = -Number(hm[2]) * Math.PI / 180;
+    camera.fov = 30; camera.position.set(c.x + Math.sin(r) * 0.55, c.y + 0.12, c.z + Math.cos(r) * 0.55); camera.lookAt(c);
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
@@ -154,6 +171,7 @@ async function main() {
     if (q.get('wear')) { const c = parseInt(q.get('wear')!, 16); o.outfit = o.outfit.map((g, i) => (i > 0 && !/shoe|sneaker|boot|heel|loafer|flat|sandal|oxford|stiletto/i.test(g.kind) ? { ...g, color: c } : g)); }
     if (q.get('face')) o.face = { ...o.face, ...JSON.parse(q.get('face')!) };
     if (q.get('body')) o.body = { ...o.body, ...JSON.parse(q.get('body')!) };
+    if (q.get('avatar') === '1') Object.assign(o, { seed: 9900, handStep: 0.016, cleanLines: true });
     target = add(o, 0);
     target.play('idle');
   } else if (view === 'lineup') {

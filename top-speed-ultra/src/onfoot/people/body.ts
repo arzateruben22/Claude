@@ -233,11 +233,13 @@ export function buildRig(b: BodyShape, face: FaceShape, heel = 0, toeFlat = fals
     f.ell(X(madd(add(elL, [0, 0, 0.006 * s]), dFore, 0.06 * s)), X(dFore), hT, 0.075 * s, 0.022 * ws + 0.008 * mu + 0.25 * fat.arm, 0.03 * ws + 0.006 * mu + 0.2 * fat.arm, gA, 0.02 * s, bF);
     // ---- the hand, relaxed: fingers gently curled, palm toward the thigh
     const hw = hs2 * (m ? 1 : 0.92) * (1 + 0.15 * fat.arm / 0.03);
+    // (people pass 3, BodyShape.handFull: 0 or unset builds every term below exactly as before)
+    const hF = clamp(b.handFull ?? 0);
     const W = (a: number, t: number, n: number): V3 => madd(madd(madd(wrL, hA, a * hs2), hT, t * hw), hN, n * hw);
-    f.ell(X(W(0.05, 0.0, 0.002)), X(hA), X(hN), 0.047 * hs2, 0.0135 * hw, 0.041 * hw, gA, 0.01 * s, bH);       // palm
-    f.ell(X(W(0.012, 0.0, 0.0)), X(hA), X(hN), 0.022 * hs2, 0.0145 * hw, 0.03 * hw, gA, 0.012 * s, bH);       // wrist/carpus
-    f.ell(X(W(0.035, 0.022, 0.009)), X(hA), X(hN), 0.026 * hs2, 0.012 * hw, 0.016 * hw, gA, 0.01 * s, bH);    // thenar pad
-    f.ell(X(W(0.045, -0.026, 0.006)), X(hA), X(hN), 0.03 * hs2, 0.01 * hw, 0.012 * hw, gA, 0.008 * s, bH);    // hypothenar
+    f.ell(X(W(0.05, 0.0, 0.002)), X(hA), X(hN), 0.047 * hs2, 0.0135 * hw * (1 + 0.3 * hF), 0.041 * hw * (1 + 0.05 * hF), gA, 0.01 * s, bH);       // palm
+    f.ell(X(W(0.012, 0.0, 0.0)), X(hA), X(hN), 0.022 * hs2, 0.0145 * hw * (1 + 0.15 * hF), 0.03 * hw, gA, 0.012 * s, bH);       // wrist/carpus
+    f.ell(X(W(0.035, 0.022, 0.009)), X(hA), X(hN), 0.026 * hs2, 0.012 * hw * (1 + 0.35 * hF), 0.016 * hw * (1 + 0.2 * hF), gA, 0.01 * s, bH);    // thenar pad
+    f.ell(X(W(0.045, -0.026, 0.006)), X(hA), X(hN), 0.03 * hs2, 0.01 * hw * (1 + 0.3 * hF), 0.012 * hw, gA, 0.008 * s, bH);    // hypothenar
     const FING = [
       { t: 0.023, back: 0.0, len: [0.044, 0.025, 0.021], r: 0.0093 },
       { t: 0.0075, back: -0.003, len: [0.049, 0.029, 0.023], r: 0.0096 },
@@ -246,12 +248,13 @@ export function buildRig(b: BodyShape, face: FaceShape, heel = 0, toeFlat = fals
     ];
     FING.forEach((fg, i) => {
       const g = (sg > 0 ? G.fingL0 : G.fingR0) + 1 + i;
-      let p = W(0.092 - fg.back, fg.t, 0.001), d = norm(add(hA, mul(hT, fg.t * 1.4)));
-      const curl = [14, 22, 12];
+      // (handFull: the fingers held closer together, curled a little more, fuller and blunter at the tip)
+      let p = W(0.092 - fg.back, fg.t * (1 - 0.08 * hF), 0.001), d = norm(add(hA, mul(hT, fg.t * 1.4 * (1 - 0.6 * hF))));
+      const curl = [14 + 6 * hF, 22 + 10 * hF, 12 + 8 * hF];
       for (let k = 0; k < 3; k++) {
         d = norm(rot(d, norm(cross(hN, d)), -curl[k] * DEG));
         const L = fg.len[k] * hs2, q = madd(p, d, L);
-        const r1 = fg.r * hw * (1 - k * 0.1), r2 = fg.r * hw * (1 - (k + 1) * 0.1) * (k === 2 ? 0.92 : 1);
+        const r1 = fg.r * hw * (1 - k * 0.1) * (1 + 0.12 * hF), r2 = fg.r * hw * (1 - (k + 1) * 0.1) * (k === 2 ? 0.92 + 0.06 * hF : 1) * (1 + 0.12 * hF);
         f.cone(X(p), X(k === 2 ? madd(q, d, -r2 * 0.6) : q), r1, r2, X(hN), 0.88, 1, g, 0.004 * s, bFi);
         p = q;
       }
@@ -260,13 +263,15 @@ export function buildRig(b: BodyShape, face: FaceShape, heel = 0, toeFlat = fals
     {
       const g = sg > 0 ? G.fingL0 : G.fingR0;
       let p = W(0.02, 0.02, 0.008);
-      let d = norm(add(add(mul(hA, 0.62), mul(hT, 0.62)), mul(hN, 0.42)));
-      const L = [0.046, 0.032, 0.029], R = [0.0125, 0.0105, 0.0095];
+      // (handFull: the thumb turned down along the index finger's side instead of out toward the thigh, a little shorter
+      // and thicker)
+      let d = norm(add(add(mul(hA, 0.62 + 0.23 * hF), mul(hT, 0.62 - 0.17 * hF)), mul(hN, 0.42 - 0.22 * hF)));
+      const L = [0.046, 0.032 * (1 - 0.08 * hF), 0.029 * (1 - 0.1 * hF)], R = [0.0125, 0.0105, 0.0095].map((r) => r * (1 + 0.14 * hF));
       for (let k = 0; k < 3; k++) {
         const q = madd(p, d, L[k] * hs2);
-        f.cone(X(p), X(k === 2 ? madd(q, d, -0.005) : q), R[k] * hw, (R[k + 1] ?? 0.0088) * hw, X(hN), 0.88, 1, g, 0.005 * s, k === 0 ? bH : bTh);
+        f.cone(X(p), X(k === 2 ? madd(q, d, -0.005) : q), R[k] * hw, (R[k + 1] ?? 0.0088 * (1 + 0.14 * hF)) * hw, X(hN), 0.88, 1, g, 0.005 * s, k === 0 ? bH : bTh);
         p = q;
-        d = norm(rot(d, norm(cross(hN, d)), -10 * DEG));
+        d = norm(rot(d, norm(cross(hN, d)), -(10 - 4 * hF) * DEG));
       }
     }
   };

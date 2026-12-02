@@ -28,6 +28,10 @@ export interface BodyShape {
   /** (fifth pass, 2026-11-16) a man's pectorals as plates, 0..1: less deep, set a little higher and back, so a big chest
    *  reads as muscle in profile and not as a bust. 0 or unset: as before */
   chestFlat?: number;
+  /** (people pass 3, 2026-12-02) a fuller, relaxed hand, 0..1: a thicker palm and thenar pad, fuller fingers held closer
+   *  together and curled a little more, the thumb thicker, shorter and lying down along the index finger instead of
+   *  standing out toward the thigh as a peg. 0 or unset: as before */
+  handFull?: number;
 }
 
 export interface FaceShape {
