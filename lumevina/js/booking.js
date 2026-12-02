@@ -105,6 +105,7 @@
       s.deposit = window.LumevinaServiceSettings ? window.LumevinaServiceSettings.deposit(s.id) : s.deposit;
       var info = SVX && SVX.get(s.id), hide = !!(info && info.hidden);
       if (info && info.price != null) s.price = Number(info.price);
+      if (info && info.name) s.name = info.name;
       if (info && info.min) s.dur = Math.max(30, Math.ceil(info.min / 30) * 30);
       if (hide) delete byId[s.id]; else byId[s.id] = s;
     });

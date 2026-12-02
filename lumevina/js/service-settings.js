@@ -43,6 +43,10 @@
       if (e.price != null && e.price !== "" && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
       if (e.min != null && e.min !== "" && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
       if (e.hidden) o.hidden = true;
+      [["name", 80], ["line", 80], ["desc", 600], ["about", 4000]].forEach(function (f) {
+        var t = String(e[f[0]] == null ? "" : e[f[0]]).trim().slice(0, f[1]);
+        if (t) o[f[0]] = t;
+      });
       if (Object.keys(o).length) out[id] = o;
     });
     return out;
@@ -70,6 +74,31 @@
   var MENU_DEP = {}, MENU = {};
   if (SV) SV.all.forEach(function (s) { MENU_DEP[s.id] = Number(s.deposit) || 0; MENU[s.id] = { price: s.price, min: s.min }; });
   var editOf = function (id, st) { return (st || read()).services[id] || {}; };
+  /* every menu entry (a service, a heading with options, each option) and its own wording, before hers */
+  var ENTRIES = {}, TXT = {};
+  if (SV) SV.menu.forEach(function (g) { (g.subs || [{ items: g.items }]).forEach(function (sg) { sg.items.forEach(function (it) {
+    ENTRIES[it.id] = it; TXT[it.id] = { name: it.name, line: it.line, desc: it.desc, about: it.about };
+    (it.options || []).forEach(function (o) { ENTRIES[o.id] = o; TXT[o.id] = { name: o.name, line: o.line, desc: o.desc, about: o.about, parent: it.id }; });
+  }); }); });
+  var wording = function (st) {
+    Object.keys(ENTRIES).forEach(function (id) {
+      var it = ENTRIES[id], t = TXT[id], e = editOf(id, st), p = t.parent ? editOf(t.parent, st) : {};
+      it.name = e.name || t.name; it.line = e.line || t.line;
+      /* an option shows its heading's descriptions unless it has its own */
+      it.desc = e.desc || (t.parent && TXT[t.parent].desc === t.desc ? (p.desc || t.desc) : t.desc);
+      it.about = e.about || (t.parent ? (p.about || t.about) : t.about);
+      var row = document.querySelector('.wax-row[data-service="' + id + '"]');
+      if (!row) return;
+      var strong = row.querySelector(".wax-item > strong");
+      if (strong) strong.textContent = strong.classList.contains("wax-opt") ? (it.line || it.name) : it.name;
+      var dm = row.querySelector(".wax-desc-main");
+      if (dm && (e.desc || dm.dataset.edited)) { dm.textContent = it.desc || ""; dm.dataset.edited = "1"; }
+    });
+    document.querySelectorAll(".add-to-cart[data-id], .wax-book[data-id]").forEach(function (b) {
+      var it = ENTRIES[b.dataset.id];
+      if (it && it.name) b.dataset.name = it.name;
+    });
+  };
   var money = function (d) { d = Number(d) || 0; return "$" + (d % 1 ? d.toFixed(2) : d.toLocaleString("en-US")); };
   var depositOf = function (id, st) {
     var d = (st || read()).deposits;
@@ -112,6 +141,7 @@
         [s.min ? s.min + " min" : "", dep].filter(Boolean).forEach(function (x) { facts.appendChild(document.createTextNode(" · " + x)); });
       }
     });
+    wording(st);
     /* a menu heading whose options are all hidden goes too */
     document.querySelectorAll(".wax-row--parent[data-service]").forEach(function (p) {
       var opts = [], n = p.nextElementSibling;
@@ -163,6 +193,8 @@
 
     /* her price, length and hidden switch (dashboard → Services) */
     menuService: function (id) { return MENU[id] || {}; },
+    menuWording: function (id) { return TXT[id] || {}; },
+    entry: function (id) { return ENTRIES[id] || null; },
     serviceEdit: function (id) { return editOf(id); },
     setService: function (id, patch) {
       var st = read(), e = st.services[id] || {};

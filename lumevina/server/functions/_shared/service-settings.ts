@@ -15,7 +15,7 @@ import { CATALOG } from "./catalog.ts";
 
 export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[] };
 export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[] };
-export type ServiceEdit = { price?: number; min?: number; hidden?: boolean };
+export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; name?: string; line?: string; desc?: string; about?: string };
 export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit> };
 
 const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date"];
@@ -47,19 +47,24 @@ export function cleanServiceSettings(v: any): ServiceSettings {
   }
   const services: Record<string, ServiceEdit> = {};
   for (const [k, e] of Object.entries(v?.services ?? {})) {
-    if (!CATALOG[k] || !e || typeof e !== "object") continue;
+    if (!e || typeof e !== "object" || !/^[\w-]{1,60}$/.test(k)) continue;   // a menu heading's wording is kept too
     const o: ServiceEdit = {}, p = Number((e as any).price), m = Number((e as any).min);
-    if ((e as any).price != null && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
-    if ((e as any).min != null && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
-    if ((e as any).hidden) o.hidden = true;
+    const real = !!CATALOG[k];
+    if (real && (e as any).price != null && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
+    if (real && (e as any).min != null && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
+    if (real && (e as any).hidden) o.hidden = true;
+    for (const [f, n] of [["name", 80], ["line", 80], ["desc", 600], ["about", 4000]] as [keyof ServiceEdit, number][]) {
+      const t = txt((e as any)[f], n);
+      if (t) (o as any)[f] = t;
+    }
     if (Object.keys(o).length) services[k] = o;
   }
   return { deposits, forms, formsFor, services };
 }
 
 // the menu's own values, before hers are written over them (a warm function instance keeps CATALOG between requests)
-const BASE: Record<string, { price_cents: number; dur_min: number; offered: boolean }> = {};
-for (const [k, c] of Object.entries(CATALOG)) BASE[k] = { price_cents: c.price_cents, dur_min: c.dur_min, offered: c.offered };
+const BASE: Record<string, { name: string; price_cents: number; dur_min: number; offered: boolean }> = {};
+for (const [k, c] of Object.entries(CATALOG)) BASE[k] = { name: c.name, price_cents: c.price_cents, dur_min: c.dur_min, offered: c.offered };
 
 /** Her prices, lengths and hidden services onto CATALOG (the menu's for any she hasn't changed). */
 export function applyServiceEdits(s: ServiceSettings) {
@@ -68,6 +73,7 @@ export function applyServiceEdits(s: ServiceSettings) {
     c.price_cents = e.price != null ? Math.round(e.price * 100) : b.price_cents;
     c.dur_min = e.min != null ? Math.max(30, Math.ceil(e.min / 30) * 30) : b.dur_min;
     c.offered = b.offered && !e.hidden;
+    c.name = e.name || b.name;
   }
 }
 

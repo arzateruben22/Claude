@@ -98,7 +98,38 @@
             if (!v) { cb.checked = false; inp.disabled = true; }
             ST.setDeposit(s.id, v);
           });
-          row.append(name, pr, mn, tog, amt, vis);
+          /* her wording: the name, the menu line, the short and the full description (an option's descriptions are its heading's) */
+          var wb = el("button", "crm-plan-btn", "Wording"); wb.type = "button";
+          var wbox = el("div", "ss-wording"); wbox.hidden = true;
+          wb.addEventListener("click", function () {
+            if (!wbox.hidden) { wbox.hidden = true; return; }
+            wbox.textContent = "";
+            var host = s.parent || s.id, hostEd = ST.serviceEdit(host) || {}, own = ST.serviceEdit(s.id) || {};
+            var orig = ST.menuWording(s.id), hostOrig = ST.menuWording(host);
+            var field = function (label, val, ph, long) {
+              var lab = el("label", "ss-wfield"), inp = el(long ? "textarea" : "input");
+              if (!long) inp.type = "text"; else inp.rows = 4;
+              inp.value = val || ""; inp.placeholder = ph || "";
+              lab.append(el("span", "", label), inp); wbox.appendChild(lab); return inp;
+            };
+            var fName = field("Name (booking, emails, receipts)", own.name, orig.name);
+            var fLine = s.parent ? field("Line on the menu", own.line, orig.line) : null;
+            var fDesc = field(s.parent ? "Short description (shared by its options)" : "Short description", hostEd.desc, hostOrig.desc, true);
+            var fAbout = field("Full description (the pop-up)", hostEd.about, hostOrig.about, true);
+            var save = el("button", "bk-export", "Save wording"); save.type = "button";
+            var back = el("button", "crm-plan-btn", "Menu wording"); back.type = "button";
+            save.addEventListener("click", function () {
+              ST.setService(s.id, { name: fName.value.trim(), line: fLine ? fLine.value.trim() : null });
+              ST.setService(host, { desc: fDesc.value.trim(), about: fAbout.value.trim() });
+            });
+            back.addEventListener("click", function () {
+              ST.setService(s.id, { name: null, line: null });
+              ST.setService(host, { desc: null, about: null });
+            });
+            var bar = el("div", "ss-wbar"); bar.append(save, back); wbox.appendChild(bar);
+            wbox.hidden = false;
+          });
+          row.append(name, pr, mn, tog, amt, vis, wb);
           if (ed.hidden) row.classList.add("is-off");
           if (changed) {
             var r = el("button", "crm-plan-btn ss-reset", "Menu"); r.type = "button";
@@ -107,6 +138,7 @@
             row.appendChild(r);
           }
           sec.appendChild(row);
+          sec.appendChild(wbox);
         });
         depList.appendChild(sec);
       });

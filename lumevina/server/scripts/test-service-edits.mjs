@@ -29,4 +29,11 @@ await test("nonsense is ignored (unknown service, negative price, 2-minute visit
   const s = S.cleanServiceSettings({ services: { nope: { price: 5 }, "brazilian-wax": { price: -4, min: 2 } } });
   assert.deepEqual(s.services, {});
 });
+await test("her name for a service is what emails and the calendar say; a heading's wording is kept", async () => {
+  const st = await load({ services: { "brazilian-wax": { name: "Brazilian" }, "new-client-menu": { desc: "Start here." } } });
+  assert.equal(CATALOG["brazilian-wax"].name, "Brazilian");
+  assert.equal(st.services["new-client-menu"].desc, "Start here.");
+  await load({});
+  assert.equal(CATALOG["brazilian-wax"].name, "Brazilian Wax");
+});
 console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
