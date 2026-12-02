@@ -49,8 +49,8 @@
     /* the assistant: Claude answers from Evelyn's playbook through the server
        (server/functions/ask). Empty = the keyword answers in js/ask.js. */
     ask: {
-      endpoint: "",   /* e.g. https://<project>.supabase.co/functions/v1/ask */
-      key: ""         /* the Supabase anon key (public), sent with each question */
+      endpoint: "https://jvyfpinskbcuojpbvrhu.supabase.co/functions/v1/ask",   /* e.g. https://<project>.supabase.co/functions/v1/ask */
+      key: "sb_publishable_G_tN1usSB5Lup8AM6eR5XA_0XsaCvyL"         /* the Supabase anon key (public), sent with each question */
     },
     /* the shop's live stock and checkout (server/: the products table and
        shelf view, the create-checkout and studio functions). Empty = demo:
@@ -58,8 +58,8 @@
        in = one shared count for the website and the dashboard, real
        payments through Stripe Checkout, and Lumevina Studio's notifications. */
     shop: {
-      supabase: "",   /* e.g. https://<project>.supabase.co */
-      key: "",        /* the Supabase anon key (public) */
+      supabase: "https://jvyfpinskbcuojpbvrhu.supabase.co",   /* e.g. https://<project>.supabase.co */
+      key: "sb_publishable_G_tN1usSB5Lup8AM6eR5XA_0XsaCvyL",        /* the Supabase anon key (public) */
       /* true = the shelf is counted: Evelyn's Nov 20 inventory (js/catalog.js) is
          the count, so a product at 0 reads "Out of stock" ("Request this product")
          and one that runs low reads "Only N left". Keep the counts right in the
@@ -83,7 +83,7 @@
       /* both calendars in sync: the server's availability function
          (website bookings + her Google Calendar, where GlossGenius writes
          its appointments). Empty = sample times. */
-      availability: ""   /* e.g. https://<project>.supabase.co/functions/v1/availability */
+      availability: "https://jvyfpinskbcuojpbvrhu.supabase.co/functions/v1/availability"   /* e.g. https://<project>.supabase.co/functions/v1/availability */
     }
   };
 
