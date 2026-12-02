@@ -8,7 +8,7 @@
 const FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 R; uniform float sunEl,sunAz,sunRad,sunI,expo,hasAtm,venus,uranus,nosun,tm;
 uniform vec3 bR,bM,aM; uniform float Rp,Ha,HR,HM; uniform vec3 gM; uniform vec4 body; uniform vec3 bodyCol; uniform float bodyWrap,bodyAmb,bodyBands;
-uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim,venusK,bodyRot,deckSpeed;
+uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim,venusK,bodyRot,deckSpeed,camMode,camYaw,camPitch;
 const float PI=3.14159265;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -26,7 +26,11 @@ vec3 atm(vec3 rd){ vec3 ro=vec3(0.,Rp+0.002,0.); vec3 sd=sunDir(); vec2 t=rs(ro,
 vec3 trans(vec3 rd){ vec3 ro=vec3(0.,Rp+0.002,0.); vec2 t=rs(ro,rd,Rp+Ha); float ds=t.y/32.,oR=0.,oM=0.; for(int i=0;i<32;i++){vec3 p=ro+rd*(float(i)+.5)*ds; float h=length(p)-Rp; oR+=exp(-h/HR)*ds; oM+=exp(-h/HM)*ds;} return exp(-(bR*oR+(bM+aM)*oM)); }
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y);
- vec3 rd=normalize(vec3(uv.x*f, (uv.y-horizonY)*f, 1.)); vec3 sd=sunDir(); vec3 col=vec3(0);
+ vec3 rd=normalize(vec3(uv.x*f, (uv.y-horizonY)*f, 1.));
+ if(camMode>.5){ // motion-control camera: centred lens, pitch (up +) then yaw (right +), as scripts/mocon.py
+   vec3 c=normalize(vec3(uv.x*f, uv.y*f, 1.)); float cp=cos(camPitch),sp=sin(camPitch),cy=cos(camYaw),sy=sin(camYaw);
+   c=vec3(c.x, c.y*cp+c.z*sp, -c.y*sp+c.z*cp); rd=vec3(c.x*cy+c.z*sy, c.y, -c.x*sy+c.z*cy); }
+ vec3 sd=sunDir(); vec3 col=vec3(0);
  float el=asin(rd.y); float sang=acos(clamp(dot(rd,sd),-1.,1.));
  if(venus>.5){ // under Venus's cloud deck: diffuse light, no disk
    float glow=exp(-pow(sang,2.)*venusK); col=vec3(1.,.62,.28)*(.30+.75*glow)*(.6+.4*smoothstep(-.1,.6,rd.y))*sunI*venusDim;
