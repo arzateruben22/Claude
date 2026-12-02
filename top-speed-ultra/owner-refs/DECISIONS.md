@@ -175,6 +175,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   amber DONE; the tab bar (Race, Garage, Bests) with Garage underlined in amber. (The two earlier garage pictures came
   inline and were not saved; this one was.)
 
+- (~10:00 PM PT) "okay keep rednderign freeway graphics and cars, etc.": a third freeway pass and the cars pass
+  (`briefs/graphics-passes-2026-12-01.md` item 3) next.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
