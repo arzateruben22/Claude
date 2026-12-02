@@ -232,7 +232,8 @@ export class PlayerCar {
     this.beams.forEach((b, i) => { const s = i ? 1 : -1; b.position.set(s * B.beamAt.x, B.beamAt.y, B.beamAt.z); b.target.position.set(s * B.beamAt.x, 0.9, -70); });
     // the beams' colour: warm white (halogen-like) for the Rossinis and the Vela; the hypercar's ice-blue LED blades
     // throw a cool white-blue, and their pool on the road takes the same cast (the other cars' stays as it was)
-    const ice = !!P.led && c.edition !== 'standard';     // the earned (standard) hypercar's beams are neutral: the cool cast is Founder Ice's
+    // (the Rovente has gold strips but warm-white block headlamps, 2026-12-01: its beams are the warm white too)
+    const ice = !!P.led && P.headStyle === 'blade' && c.edition !== 'standard';     // the earned (standard) hypercar's beams are neutral: the cool cast is Founder Ice's
     const beamC = ice ? 0xd4e8ff : 0xfff4e6, poolC = ice ? [0.86, 0.94, 1.0] : [1, 1, 1];
     for (const b of this.beams) b.color.setHex(beamC);
     (this.pool.material as THREE.MeshBasicMaterial).color.setRGB(POOL_LEVEL * poolC[0], POOL_LEVEL * poolC[1], POOL_LEVEL * poolC[2]);

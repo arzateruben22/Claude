@@ -8914,6 +8914,42 @@ await group('scarlatta', async (use) => {
     }
     return r.map((x) => `${x.a} rad: ${x.near} skin vertices at the rim, none inside, the nearest ${(-x.deepMm).toFixed(2)} mm off the leather`).join('; ');
   });
+  await check('scarlatta: the Rovente\'s own front and rear (the owner\'s sheet, 2026-12-01): chevron tail lamps that take the brake level, block headlamps that light at night with warm beams from them, turn signals and reversing lamps built and hidden, the gold emblems; no light bar, plate or blade', async () => {
+    // (owner-refs/briefs/rovente-front-rear-2026-12-01.md: the sheet's three red chevrons a side are the tail and brake
+    // lamps; the two warm-white blocks a side the headlamps; control/rovente-front-rear/README.md)
+    const r = await game(page, (id) => {
+      const g = window.__game, c = g.car;
+      if (c.config.car !== id) c.configure({ ...c.config, car: id });
+      const ext = c.exterior, has = (k) => !!ext.getObjectByName(k), lamps = ['sigL', 'sigR', 'reverse', 'brakeGlow'].map((k) => ext.getObjectByName(k));
+      const out = { car: c.config.car, built: lamps.every(Boolean), hidden: lamps.every((m) => m && !m.visible), emblem: has('emblem'), bar: has('ledTail'), plate: has('plate'), exhaustOC: has('exhaustOC') };
+      // the chevrons: LED lines (each vertex carries its 'across' half-width, so a phone keeps them a pixel and more wide) on
+      // the tail's face, both sides, in the tail material
+      const tail = ext.getObjectByName('tail'), tp = tail.geometry.attributes.position;
+      let zmin = Infinity, left = 0, right = 0;
+      for (let i = 0; i < tp.count; i++) { zmin = Math.min(zmin, tp.getZ(i)); if (tp.getX(i) < -0.3) left++; if (tp.getX(i) > 0.3) right++; }
+      out.chev = { led: !!tail.geometry.attributes.across, verts: tp.count, zmin: +zmin.toFixed(3), left, right };
+      c.update(0, 1, g.phys, true, g.time); out.brake = c.mats.tail.emissiveIntensity; out.glow = lamps[3].visible;
+      c.update(0, 1, g.phys, false, g.time); out.free = c.mats.tail.emissiveIntensity; out.levels = c.mats.tail.userData.levels; out.glowOff = !lamps[3].visible;
+      // the headlamps: the blocks' material at night and by day, and the right beam from the right upper block
+      c.setHeadlights(1, 1); out.night = c.mats.lamp.emissiveIntensity; out.beamsOn = c.beams.every((b) => b.visible);
+      c.setHeadlights(0, 0); out.day = c.mats.lamp.emissiveIntensity;
+      out.beamHex = c.beams[1].color.getHex();
+      out.lampD = Infinity; ext.updateMatrixWorld(true);
+      const bp = c.beams[1].position.clone(), toExt = ext.matrixWorld.clone().invert();
+      ext.traverse((o) => {
+        if (o.name !== 'lamp' || !o.geometry) return;
+        const p = o.geometry.attributes.position, v = bp.clone(), m = toExt.clone().multiply(o.matrixWorld);
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); out.lampD = Math.min(out.lampD, v.distanceTo(bp)); }
+      });
+      return out;
+    }, SCAR);
+    expect(r.car === SCAR && r.built && r.hidden, `the switched lamps: ${JSON.stringify(r)}`);
+    expect(r.chev.led && r.chev.left > 50 && r.chev.right > 50 && r.chev.zmin > 2.2, `the chevrons: ${JSON.stringify(r.chev)}`);
+    expect(Array.isArray(r.levels) && r.brake === r.levels[1] && r.free === r.levels[0] && r.levels[1] >= 2.5 * r.levels[0] && r.glow && r.glowOff, `the brake level: ${JSON.stringify({ brake: r.brake, free: r.free, levels: r.levels, glow: r.glow, glowOff: r.glowOff })}`);
+    expect(r.night > r.day + 2 && r.beamsOn && r.lampD < 0.05 && r.beamHex === 0xfff4e6, `the headlamps: ${JSON.stringify({ night: r.night, day: r.day, beamsOn: r.beamsOn, lampD: r.lampD, beam: r.beamHex.toString(16) })}`);
+    expect(r.emblem && !r.bar && !r.plate && !r.exhaustOC, `the trim: ${JSON.stringify({ emblem: r.emblem, bar: r.bar, plate: r.plate, exhaustOC: r.exhaustOC })}`);
+    return `chevrons ${r.chev.verts} LED vertices (${r.chev.left} left, ${r.chev.right} right) at the tail; tail ${r.free} → ${r.brake} on the brakes, haze ${r.glow ? 'on' : 'off'}; blocks ${r.day} by day, ${r.night} at night, beam ${fmt(r.lampD * 100)} cm from a block, #${r.beamHex.toString(16)}; signals, reverse and haze built and hidden; gold emblems; no light bar, plate or OC tips`;
+  });
   await check('scarlatta: measured: in Free Drive it reaches the OC Hypercar\'s top speed on the same grip, launching between the Corsa and the hypercar (it has no fan launch); in Pursuit it is the Corsa to the last digit; no ability in either', async () => {
     const r = await game(page, async (ids) => {
       // (the car alone on the road in both modes: Pursuit's traffic and patrol cars are taken off it at every step, so

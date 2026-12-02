@@ -19,7 +19,7 @@ import { Kit, V3, v3, clamp, sstep, withAO } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor, lampMaterials, CarBody } from './car-body';
 import { addWheel, TREAD_V, type WheelStyle } from './car-wheel';
-import { badgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, once } from './car-tex';
+import { badgeTex, goldBadgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, once } from './car-tex';
 import { CarId, shapeFor, rearR, STANDARD_LED, type Edition } from './car-shape';
 import { wakeable } from './car-wake';
 
@@ -110,9 +110,18 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     extra.sigL = sig; extra.sigR = sig;
     extra.reverse = once('m.reverse', () => Object.assign(new THREE.MeshStandardMaterial({ color: 0x202224, emissive: 0xf4f7ff, emissiveIntensity: 2.6, roughness: 0.3 }), { name: 'reverse' }));
   }
+  // (the Rovente's chevrons, P.chevrons: its tail material is an LED line of its own red, whose tail-light and brake
+  // levels PlayerCar reads from userData.levels as it does every tail material's; as an LED it keeps a pixel and more of
+  // width on a phone at the chase camera's distance (car-mats led). Its own colours, so the cached material is its alone)
+  if (P.chevrons) {
+    const t = M.led(0xff3a26, 0xd80c06, q, 0x7a0403);
+    t.userData.levels = q === 'high' ? [2.2, 6.5] : [1.5, 4.8];
+    extra.tail = t;
+  }
   // the tail bar's haze on the brakes (additive, unlit): the bar is 2 cm tall, a pixel or two from the chase camera, so
   // its own brake level hardly shows there; the haze spreads the stop light over the black channel round it
-  if (P.bar) extra.brakeGlow = once('m.brakeGlow', () => Object.assign(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.07, 0.05).multiplyScalar(1.1), map: glowTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), { name: 'brakeGlow' }));
+  // (and over the Rovente's two chevron lamps)
+  if (P.bar || P.chevrons) extra.brakeGlow = once('m.brakeGlow', () => Object.assign(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.07, 0.05).multiplyScalar(1.1), map: glowTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), { name: 'brakeGlow' }));
   // the Founder Edition's LED wake-up (car-wake.ts): the strips, the blades and the red bar light in a sweep. The
   // 'blade' lamps and their tail material are the hypercar's own, so no other car's lights take part
   if (oc && extra.led) { wakeable(extra.led, 'ice', B.ZF, B.ZR); wakeable(lamps.lamp, 'ice', B.ZF, B.ZR); wakeable(lamps.tail, 'bar', B.ZF, B.ZR); if (extra.ledTail) wakeable(extra.ledTail, 'bar', B.ZF, B.ZR); }
@@ -147,7 +156,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // (the references' tips: dark burnt titanium with a bright rolled lip, not the Rossinis' rainbow titanium)
   if (P.exhaust === 'centre') extra.exhaustOC = once('m.exhaustOC', () => new THREE.MeshPhysicalMaterial({ color: 0x4a4d53, metalness: 1, roughness: 0.22, side: THREE.DoubleSide }));
   if (P.plate) extra.plate = once('m.plateOC', () => new THREE.MeshPhysicalMaterial({ map: plateTex(), roughness: 0.38, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }));
-  return {
+  const out: Record<string, THREE.Material> = {
     ...extra,
     paint: carPaint(paint, q, id),
     // the door mirrors' pods and stalks: the same paint without the shut lines (the shader draws them by position, so
@@ -178,6 +187,12 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     ...caliperMaterials(caliper),
     calText: once('m.caltext' + mark, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),
   };
+  // the Rovente's own (absent on every other car, whose materials are exactly as before): its chevron lamps' LED tail
+  // material (above), and the emblem on its nose and tail, a gold ring and R on the paint cut from the map's alpha
+  // (P.goldBadge; the wheels' centre caps keep the enamel badge)
+  if (P.chevrons && extra.tail) out.tail = extra.tail;
+  if (P.goldBadge) out.emblem = once('m.emblemGold', () => new THREE.MeshPhysicalMaterial({ color: 0xd9a649, map: goldBadgeTex(256), alphaTest: 0.5, metalness: 1, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05 }));
+  return out;
 }
 
 // a heuristic for ambient occlusion outside: the underside and the wheel wells are dark, the lower body a little
@@ -238,7 +253,7 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   const mats = carMaterials(o.paint ?? P.paint, q, o.caliper ?? P.caliper, id, o.edition);
   kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
   for (const k of SWITCHED_LAMPS) { const m = g.getObjectByName(k); if (m) m.visible = false; }
-  for (const k of ['led', 'ledTail']) { const m = g.getObjectByName(k); if (m) M.ledScreen(m as THREE.Mesh); }
+  for (const k of P.chevrons ? ['led', 'ledTail', 'tail'] : ['led', 'ledTail']) { const m = g.getObjectByName(k); if (m) M.ledScreen(m as THREE.Mesh); }
   g.userData.thrusters = B.thrusters;
   g.userData.body = B.body;   // its section (top, canopyX): the suite checks the cabin's shapes stay under the skin
   if (o.contactShadow ?? true) g.add(contactPatch(B.ZR - B.ZF, P.WP.reduce((m, [, w]) => Math.max(m, w), 0) * 2,

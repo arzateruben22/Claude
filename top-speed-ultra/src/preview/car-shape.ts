@@ -48,7 +48,7 @@ export interface ShapeParams {
   frontLid: [number, number][];          // bonnet shut line (top plane, x z)
   head: [number, number][];              // headlamp patch on the fender top (x, z): inner-front, outer-front, outer-rear, inner-rear
   bladeSweep?: number;                   // the blade's outer end sweeps this much further back (z += sweep * u^3 along it), so it climbs the fender's corner
-  headStyle: 'twin' | 'round' | 'slim' | 'blade';
+  headStyle: 'twin' | 'round' | 'slim' | 'blade' | 'block';
   // the hypercar's blade (headStyle 'blade'): a lit face h tall standing on the nose along the head quad's front edge
   // (and bladeSweep) out round the fender's corner, narrowing to a point over its inner `tip` share, under a dark lamp
   // socket (the lens) that runs back up the surface until it stands socket[0] (inner end) to socket[1] (outer end)
@@ -56,11 +56,11 @@ export interface ShapeParams {
   // plan). x0, y0: start further in, at x0 off the centre and y0 high, along the lower nose's top edge
   blade?: { h: number; socket: [number, number]; tip?: number; x0?: number; y0?: number };
   noseStyle: 'gt' | 'brio' | 'corsa' | 'vela' | 'hyper';
-  tailStyle: 'gt' | 'brio' | 'corsa' | 'vela' | 'hyper';
+  tailStyle: 'gt' | 'brio' | 'corsa' | 'vela' | 'hyper' | 'rovente';
   noseIntake: [number, number][];        // the main front opening (x, y), convex; inside the nose face's outline
   cornerIntake: [number, number][] | null; // an opening in each front corner (|x|, y): inner-bottom, outer-bottom, outer-top, inner-top
   rearMesh: { w: number; h: number; cy: number } | null;
-  exhaust: 'twin' | 'single' | 'high' | 'none' | 'centre';   // centre: the OC Hypercar's twin round tips side by side on the centre line
+  exhaust: 'twin' | 'single' | 'high' | 'none' | 'centre' | 'oval';   // centre: the OC Hypercar's twin round tips side by side on the centre line; oval: the Rovente's two oval tips in its black lower tail
   diffuser: { half: number; h: number; z0: number; fins: number[]; top?: number; finTail?: number; finW?: number };   // top: the mouth's half-width at its top edge (a trapezoid whose sides lean out to half at the floor); finTail: the fins stand this far out behind the tail as tall blades
   splitter: { w: number; d: number; proud: number; canards: boolean };
   wing: { span: number; chord: number; y: number; z: number; mountX: number; plate?: [number, number] } | null;   // plate: end-plate length, height
@@ -152,6 +152,25 @@ export interface ShapeParams {
   // the Scarlatta Crimson's tail lamps (in place of the hypercar's red blades): an oval gloss-black lens each side, centred
   // cx off the middle, w by h, holding three red Y lights (the tail material, so they brighten on the brakes); amber at its outer end
   yLamps?: { cx: number; w: number; h: number; dy?: number };
+  // The Rovente's own front and rear (owner, 2026-12-01: owner-refs/images/rovente-2026-12-01/rovente-front-rear-redesign.webp,
+  // owner-refs/briefs/rovente-front-rear-2026-12-01.md). Absent on every other car, which then builds exactly as before.
+  // noseDome: the bonnet's raised centre, a rounded ridge on the deck down its middle, h(z) high and w(z) its half-width,
+  // keyed along z (zero past its last key, ahead of the windscreen)
+  noseDome?: { h: [number, number][]; w: [number, number][] };
+  // headBlocks (headStyle 'block'): each headlamp, in the front view (|x|, y): a dark rounded housing centred at c, w by h,
+  // corner radius r, its outer side leaning in by `lean` at the top, laid on the skin; in it the lit blocks, each
+  // [|x| centre, y centre, width, height], slanted parallelograms whose tops sit `slant` further out than their feet
+  headBlocks?: { c: [number, number]; w: number; h: number; r: number; lean: number; blocks: [number, number, number, number][]; slant: number };
+  // faceIntakes: the black intakes under the nose either side of its chin: a convex quad each side in the front view
+  // (|x|, y), set `depth` further back than the face's recess (face), their faces gloss black (a paint mask each)
+  faceIntakes?: { q: [number, number][]; depth: number };
+  // chevrons (tailStyle 'rovente'): the tail lamps: a slim smoked lens each side from its pointed inner end at |x| x0 to its
+  // outer end at x1, centred at height y, h tall at the outer end, holding n red chevrons that point in toward the badge
+  // (the tail material: they brighten on the brakes); the turn signal at its outer end
+  chevrons?: { x0: number; x1: number; y: number; h: number; n: number };
+  tailLower?: number;                    // the plain tail's black lower (the valance) reaches up to this height
+  noseBadge?: { y: number; r: number };  // the badge on the nose's front face at this height in the front view, r its radius
+  goldBadge?: boolean;                   // the badge as a gold ring and R on the paint (car-tex goldBadgeTex), not the enamel disc
 }
 
 const GT: ShapeParams = {
@@ -608,37 +627,58 @@ export const SCARLATTA_CRIMSON: ShapeParams = {
 export const SCARLATTA_RED = 0x9c0c1a;
 const keyed = (K: K, from: number, tail: K): K => [...K.filter(([z]) => z < from), ...tail];
 const nosed = (K: K, to: number, head: K): K => [...head, ...K.filter(([z]) => z > to)];
-// (2026-12-01, second pass. The owner: "change the front to make it look slightly more diff than the OC hyper car still":
-// a low, sharp wedge of our own. The nose is 6 cm lower and comes to a point (the fenders' fronts swept 0.30 m back
-// from it in plan), its leading edge crisp and its chin set back under it; a raised wedge runs up the bonnet from the
-// point to the screen pillars' feet, its edges two hard creases; under the point a wide, low centre intake, and each
-// side of it a tall intake behind a carbon pylon leaning in, the gold-lit fins set deep inside those two; a deeper
-// splitter with tall end fences; the headlamp slashes higher up the fenders' edges.)
+// (2026-12-01, the owner's sheet of the Rovente's new front and rear: owner-refs/images/rovente-2026-12-01/
+// rovente-front-rear-redesign.webp, sent back from the design brief "as i dont want it lloking similar to the oc hyper
+// car"; the brief owner-refs/briefs/rovente-front-rear-2026-12-01.md; control/rovente-front-rear/README.md has the
+// comparisons. In place of the second pass's low pointed wedge, its creased bonnet wedge, the blue blade lamps, the
+// pylons and gold fin stacks, the red light line over a black mesh fascia and the tall finned diffuser:
+//   - the nose smooth and rounded, its centre raised as a rounded ridge between the fender pods (noseDome), the pods
+//     standing further forward (the plan V 0.12 m, was 0.30);
+//   - on each pod's front a dark rounded housing with two stacked warm-white blocks (headBlocks, the 'block' lamps);
+//   - the round gold R on the nose's front (noseBadge, goldBadge);
+//   - under the nose's lip (a crease) a red chin, black intakes set back either side of it as slanted quads
+//     (faceIntakes), a black slot low in the middle, and a thin carbon splitter with a gold line along its edge (no end fences, no step);
+//   - a plain tail: a slim smoked lens each side with three red chevrons pointing in (chevrons: the tail lamps and brake
+//     lamps), a small gold R between them, a black lower with twin oval tips and a low plain diffuser.
+// The side (the flank, its channel, gills and pinstripes), the canopy, the scoop, the mirrors, the wheels, the paint and
+// the cabin are the second pass's, unchanged.)
 const SCARLATTA: ShapeParams = {
   ...HYPER, id: 'rossini-scarlatta', name: 'Rovente', brand: 'rossini', paint: SCARLATTA_RED,
-  // the low nose, and the built-in tail lip (the deck's centre and the haunches' crests rise together to one edge)
-  CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.27], [-2.25, 0.31], [-2.0, 0.375], [-1.75, 0.445]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
-  // (pass 3: and the haunch: the shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
-  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.3], [-2.3, 0.36], [-2.15, 0.44], [-2.0, 0.565], [-1.85, 0.675]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.92], [1.8, 0.89], [1.95, 0.855], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
-  nose: { R: 0.3, p: 2.8, Ry: 0.07, tuck: 0.16, tuckY: 0.4 },
-  noseV: { d: 0.3, x: 0.62, c: 0.05, span: 0.78 },
-  bonnetWedge: { x0: 0.05, x1: 0.45, z0: -2.38, z1: -1.15, h: 0.034, w: 0.06 }, skinT: [68, 36],
+  // the nose's centre a little fuller than the wedge's, and the built-in tail lip (the deck's centre and the haunches'
+  // crests rise together to one edge)
+  CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.3], [-2.3, 0.345], [-2.1, 0.4], [-1.85, 0.452]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
+  // the fender pods stand up sooner off the nose, so their fronts carry the lamps; (pass 3: and the haunch: the
+  // shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
+  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.92], [1.8, 0.89], [1.95, 0.855], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
+  nose: { R: 0.28, p: 2.6, Ry: 0.06, tuck: 0.1, tuckY: 0.36 },
+  noseV: { d: 0.12, x: 0.7, c: 0.22, span: 0.6 },
+  noseDome: { h: [[-2.43, 0.055], [-2.25, 0.1], [-1.9, 0.085], [-1.5, 0.045], [-1.25, 0]], w: [[-2.43, 0.24], [-1.9, 0.32], [-1.25, 0.42]] },
+  bonnetWedge: undefined, skinT: [48, 30],
+  headStyle: 'block', blade: undefined, bladeSweep: undefined,
+  headBlocks: { c: [0.785, 0.505], w: 0.235, h: 0.18, r: 0.05, lean: 0.015, slant: 0.02, blocks: [[0.805, 0.548, 0.14, 0.038], [0.77, 0.476, 0.13, 0.034]] },
+  noseBadge: { y: 0.4, r: 0.05 }, goldBadge: true,
+  // (the lower nose red down to the splitter, as the sheet's fangs and chin; the haunches' carbon behind the rear wheels stays)
+  lowCarbon: [0, 0.38],
   wing: null,
-  // a thin red line under the lip either side of the badge, dropping 13 cm as it runs 22 cm round each corner
-  bar: { len: 1.66, h: 0.024, kick: 0.13, wrap: 0.22, gap: 0.05 }, tailBadge: true,
-  exhaust: 'none', plate: undefined, thrusters: undefined,
-  // the tail under the light: a deeper black fascia, and a tall diffuser with a comb of five gold-lit fins in its middle
-  // and one out at each side
-  tailRecess: { depth: 0.16, inset: 0.03, y0: 0.5, lip: 0.055 },
-  diffuser: { half: 0.67, h: 0.46, z0: 1.7, fins: [-0.5, -0.2, -0.1, 0, 0.1, 0.2, 0.5], top: 0.47, finTail: 0.14, finW: 0.03 },
+  bar: undefined, tailBadge: true,
+  exhaust: 'oval', plate: undefined, thrusters: undefined,
+  // the plain tail: no recess, no mesh; the lamps, the badge, the black lower with the twin oval tips, a low diffuser
+  tailStyle: 'rovente', tailRecess: undefined, rearMesh: null,
+  chevrons: { x0: 0.33, x1: 0.84, y: 0.655, h: 0.12, n: 3 },
+  tailLower: 0.36,
+  diffuser: { half: 0.62, h: 0.17, z0: 1.85, fins: [-0.42, -0.14, 0.14, 0.42], top: 0.5, finW: 0.012 },
   bonnetVents: undefined, ventsQ: undefined,
-  // the face: the lip low across the middle (the wide centre intake) and stepping up at 0.24 to 0.32 m to the tall side
-  // intakes; the dark face 0.20 m back; a carbon pylon each side at the step; the gold-lit fins deep in the side intakes
-  face: { lip: [[0, 0.25], [0.24, 0.262], [0.32, 0.36], [0.45, 0.4], [0.6, 0.43], [0.72, 0.46], [0.81, 0.49]], xf: 0.8, recess: 0.2, fins: [[0.29, 0.035]], v: [0.3, 0.085, 0.49], bar: false, stack: { n: 6, depth: 0.07, x0: 0.37 } },
-  finFwd: 0.2, faceStations: [0.015, 0.25, 0.006, 0.012],
-  splitter: { w: 1.94, d: 0.78, proud: 0.26, canards: false }, splitterFence: [0.36, 0.17],
-  // the slashes higher up the fenders' edges
-  head: [[0.47, -2.24], [0.9, -2.07], [0.915, -2.015], [0.49, -2.19]],
+  // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
+  // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,
+  // keel, fin stacks or cross bar; no corner intakes
+  face: { lip: [[0, 0.33], [0.45, 0.325], [0.75, 0.315], [0.9, 0.31]], xf: 0.92, recess: 0, fins: [], bar: false },
+  faceIntakes: { q: [[0.44, 0.3], [0.76, 0.3], [0.85, 0.1], [0.53, 0.1]], depth: 0.12 },
+  cornerIntake: null,
+  // the black slot low in the middle of the chin (the front cap's opening, its honeycomb behind it)
+  noseIntake: [[-0.4, 0.105], [0.4, 0.105], [0.38, 0.165], [-0.38, 0.165]],
+  finFwd: 0, faceStations: [0.015, 0.3, 0.006, 0.012],
+  // the thin splitter, its edge lit gold (the LED family below): no end fences, no raised step
+  splitter: { w: 1.88, d: 0.52, proud: 0.09, canards: false }, splitterFence: [0, 0], splitterStep: undefined,
   // the side: one scooped opening behind the door. The door's scoop runs deeper and ends in a steep wall (0.14 m of it,
   // leaning back down the side); the intake lies on that wall, so it faces forward out of the scoop, and the lit fins
   // lie across it, inside
@@ -658,7 +698,7 @@ const SCARLATTA: ShapeParams = {
   flankBlade: { z0: -0.845, z1: 1.112, mesh: 0.42, gills: 9 },
   skinS: [34, 18],
   intakeQ: undefined, intakeFins: undefined,
-  // warm gold light (the sheet's gold-lit fins and pinstripes); the headlamp blades keep the lamp material's ice white
+  // warm gold light (the sheet's gold-lit gills, pinstripes and splitter edge); the headlamps are the 'block' lamps' warm white
   led: { color: 0xffd9a0, halo: 0xd08a2e, edge: 0x7a4612 },
   // dark chrome turbine wheels: seven swept blades in a near-black mirror, the red calipers showing through
   wheel: 'blade', rimColor: 0x3a3d42, rimRough: 0.1, caliper: 0xd0121e,
@@ -669,12 +709,10 @@ const SCARLATTA: ShapeParams = {
     // the hypercar's A-pillars and header (its nose's black side wedges and corners are left off: on this car's swept
     // fenders they lay across the paint beside the lamps as black patches)
     ...(HYPER.masks ?? []).filter((m) => m.plane !== 'front' && !(m.plane === 'side' && m.pts[0][0] < -2)),
-    // the dark intake zone under this car's own lip, in three pieces that follow it, and out to the fangs' V
-    { plane: 'front', mirror: true, side: -1, pts: [[-0.05, 0.0], [0.26, 0.0], [0.26, 0.262], [-0.05, 0.248]], soft: 0.004, range: [-3, -1.6] },
-    { plane: 'front', mirror: true, side: -1, pts: [[0.24, 0.0], [0.34, 0.0], [0.34, 0.366], [0.24, 0.258]], soft: 0.004, range: [-3, -1.6] },
-    { plane: 'front', mirror: true, side: -1, pts: [[0.32, 0.0], [0.69, 0.0], [0.69, 0.446], [0.32, 0.356]], soft: 0.004, range: [-3, -1.6] },
-    { plane: 'front', mirror: true, side: -1, pts: [[0.6, 0.0], [0.81, 0.0], [0.72, 0.3], [0.6, 0.3]], soft: 0.004, range: [-3, -1.6] },
-    { plane: 'front', mirror: true, side: -1, pts: [[0.6, 0.29], [0.724, 0.29], [0.808, 0.488], [0.6, 0.408]], soft: 0.004, range: [-3, -1.6] },
+    // the black intakes either side of the chin (faceIntakes.q, a hair larger so the recess's walls are black too), and
+    // the black band low across the chin round the centre slot
+    { plane: 'front', mirror: true, side: -1, pts: [[0.428, 0.318], [0.772, 0.318], [0.87, 0.06], [0.515, 0.06]], soft: 0.004, range: [-3, -1.6] },
+    { plane: 'front', mirror: true, side: -1, pts: [[-0.05, 0.06], [0.53, 0.06], [0.52, 0.18], [-0.05, 0.18]], soft: 0.004, range: [-3, -1.6] },
     // the sheet's TOP: a black spine behind the canopy to the tail's lip (the bonnet's black spine is left off: facing
     // the lights it mirrored them and read as grey primer down the wedge)
     { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [-0.03, 0.95]], soft: 0.006 },
