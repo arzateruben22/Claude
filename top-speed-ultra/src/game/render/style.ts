@@ -119,6 +119,13 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
     rAmb = max( rAmb, RETRO_NIGHT ); rFloor = max( rFloor, RETRO_NIGHT );
   #endif
   reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient * rAmb + uRetroFloor * rFloor ) * BRDF_Lambert( material.diffuseColor );
+  // (cars pass 1, a material's userData.retroSkyShade, the OC Hypercar's paint from the seat: within 3.5 m of the eye, easing
+  // out by 5.5 m (the seat's and the hood camera's bonnet, not the chase camera's car), never darker than the sky's light
+  // (uRetroSky) times the value: its silver in shade reads as silver in shade, a mid grey, where the shade tone and its
+  // hard shadow's edges drew a near-black, wavy-edged blob)
+  #ifdef RETRO_SKY_SHADE
+    reflectedLight.indirectDiffuse += ( 1.0 - smoothstep( 3.5, 5.5, length( geometryPosition ) ) ) * max( uRetroSky * RETRO_SKY_SHADE * uRetroAmbient * rAmb * BRDF_Lambert( material.diffuseColor ) - reflectedLight.directDiffuse - reflectedLight.indirectDiffuse, 0.0 );
+  #endif
 }
 #define RE_Direct RE_Direct_Toon
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
@@ -445,6 +452,7 @@ export class Stylizer {
     // lane markings: the road's paint (vertex coloured, pulled toward the camera over the road, no map)
     const mark = m.userData.retroMark === true || (!!s.isMeshStandardMaterial && m.vertexColors && m.polygonOffset && !s.map);
     if (mark) defines.RETRO_MARK = '';
+    if (typeof m.userData.retroSkyShade === 'number') defines.RETRO_SKY_SHADE = m.userData.retroSkyShade.toFixed(3);   // (cars pass 1: LIGHTS_PARS)
     // (freeway pass 3: the share of the night's near light the road and its paint keep far off, Roads' userData.retroNight)
     if (typeof m.userData.retroNight === 'number') defines.RETRO_NIGHT = m.userData.retroNight.toFixed(3);
     // (and the road surface's own slope-scaled offset on them here, not more: the paint's -3 x the depth slope against
