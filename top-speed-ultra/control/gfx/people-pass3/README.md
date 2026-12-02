@@ -16,6 +16,7 @@ then his LOD 1 and LOD 2 (the crowd's Chads, and your own LOD 1 on Low), then Ch
 - [x] change 1 (the avatar's clean cuts) committed
 - [x] change 2 (Chad's fuller hands, `handFull`) committed
 - [x] change 3 (your avatar's 16 mm hands filled) committed
+- [x] change 4 (the shirt collar over the jacket at LOD 0) committed
 
 ## What a phone showed, worst first (the audit, on ce93a85)
 
@@ -99,11 +100,29 @@ cameras at HD show LOD 0.
 - **Pairs:** `3-avhands-before-low-day-hand.png` / `3-avhands-after-low-day-hand.png`; `3-avhands-*-low-night-hand.png`;
   `3-avhands-*-low-night-third.png`; the sheet: `ref-chad-hands-low.png`.
 
+### 4. The open collar lies over the jacket at LOD 0 (`garments.ts`: `collarLoft`, new argument `over`; `buildGarments`, after its loop)
+
+- **What:** `collarLoft` takes an optional `over` garment: the collar's leaf (its two outer rows) is pushed out of that
+  garment's shell to a clearance of 10.5 mm at the back rising to 15.5 mm at the front (`lerp` by the row's place round the
+  neck), clear of the lapels, which stand 3.5 to 8 mm off the jacket's shell. At the end of `buildGarments`, a collared
+  top (layer 2) under a `suitJacket` has its collar lofted again with the jacket as `over` (the jacket is built after the
+  top). Only Chad wears a suit jacket. The coarse levels do not use the loft.
+- **Why:** audit item 3. Lofted under the jacket, the leaf went in and out of the lapels' collar ends: white points and
+  shards beside the neck from the front, a notched band at the back. Now the wings spread over the lapels' notch, as the
+  face sheet's open collar does, and the back is one clean band over the jacket (`ref-chad-collar.png`).
+- **Cost:** 0 (the loft has the same 116 vertices and 168 triangles): Chad's LOD 0 'high' 200,047 and 'phone' 83,754
+  before and after; LOD 1 13,595, LOD 2 2,242. HD frames: day third 189 / 795,096 both; day face pass 724,250 both (the
+  frame 199 / 800,222 to 201 / 816,721: the sun's map again); night face 216 / 823,668 both.
+- **Pairs:** `4-collar-before-hd-day-face.png` / `4-collar-after-hd-day-face.png`; `4-collar-*-hd-night-face.png`;
+  `4-collar-*-hd-day-third.png` (the back of the collar); the sheet: `ref-chad-collar.png`.
+
 ## Builder functions changed
 
 - `person.ts` `buildPerson` → `buildCoarse` (change 1: the clean cuts' budget; `handTris`).
 - `body.ts` `buildRig` → `buildArm`, the hand (change 2: `handFull`); `params.ts` `BodyShape.handFull` (new field).
 - `person.ts` `buildPerson` → `buildCoarse` → `meshIn` (change 3: `AVATAR_HAND_FILL`, `fillHands` on `o.handStep` meshes).
+- `garments.ts` `collarLoft` (change 4: the `over` argument) and `buildGarments` (change 4: the collar lofted again under a
+  suit jacket).
 
 ## Tried and dropped
 

@@ -104,7 +104,7 @@ export interface GarmentBuild {
 
 /** a shirt or polo collar: a standing band from the neckline and a leaf folded down over it, as a lofted strip,
  *  pushed out of the shirt wherever it would sink in */
-function collarLoft(rig: Rig, shirt: GarmentSdf, open: boolean, polo: boolean, under?: GarmentSdf) {
+function collarLoft(rig: Rig, shirt: GarmentSdf, open: boolean, polo: boolean, under?: GarmentSdf, over?: GarmentSdf) {
   const s = rig.s, ws = rig.ws, L = rig.limb, jug = rig.joints[B.neck][1];
   const nb = L.neckBase, nR = L.neckR;
   const zc = nb[2] + 0.004 * s, rx = nR + 0.012 * ws, rz = nR + 0.012 * s - 0.002;
@@ -142,6 +142,18 @@ function collarLoft(rig: Rig, shirt: GarmentSdf, open: boolean, polo: boolean, u
       const d = under.shell(p[0], p[1], p[2], null, 0);
       if (d > 0.019) break;   // (the top's mesh beside the neck stands well off its shell: 5 and 12 mm left patches; 30 mm none)
       const e = 0.001, n = norm([under.shell(p[0] + e, p[1], p[2], null, 0) - d, under.shell(p[0], p[1] + e, p[2], null, 0) - d, under.shell(p[0], p[1], p[2] + e, null, 0) - d]), k = 0.02 - d;
+      p[0] += n[0] * k; p[1] += n[1] * k; p[2] += n[2] * k;
+    }
+    // (people pass 3, 2026-12-02) a collared top under a suit jacket: the leaf lies over the jacket and its lapels (which
+    // stand 3.5 to 8 mm off the jacket's shell), as an open shirt's collar spreads over a jacket's notch. Lofted under
+    // them, the leaf went in and out of the lapels' collar ends and showed beside the neck as white points and shards
+    // (Chad, LOD 0); unset, as before
+    // (clear of the lapels' 8 mm at the front, 1 cm at the back where the jacket has no collar of its own)
+    const clr = over ? lerp(0.0105, 0.0155, smooth(0.45, 0.85, (Math.cos(lerp(gap, 2 * Math.PI - gap, rows[r].indexOf(p) / N)) + 1) / 2)) : 0;
+    if (over) for (let it = 0; it < 4; it++) {
+      const d = over.shell(p[0], p[1], p[2], null, 0);
+      if (d > clr - 0.001) break;
+      const e = 0.001, n = norm([over.shell(p[0] + e, p[1], p[2], null, 0) - d, over.shell(p[0], p[1] + e, p[2], null, 0) - d, over.shell(p[0], p[1], p[2] + e, null, 0) - d]), k = clr - d;
       p[0] += n[0] * k; p[1] += n[1] * k; p[2] += n[2] * k;
     }
   }
@@ -562,6 +574,10 @@ const armpitL: V3 = [D.chestHalf + 0.004 + 0.8 * rig.fat.T, D.shoulderY - 0.1 * 
     if (trims.length) gb.accent = (x, y, z) => { let a = 0; for (const f of trims) a = Math.max(a, f(x, y, z)); return a; };
     out.push(gb);
   }
+  // (people pass 3, 2026-12-02) a collared top under a suit jacket: its collar lofted again with the leaf over the jacket
+  // (collarLoft's `over`); the jacket is built after the top, so this is done once both are
+  const jk = out.find((x) => x.g.kind === 'suitJacket'), top = out.find((x) => x.layer === 2 && !!x.collar);
+  if (jk && top) top.collar = collarLoft(rig, top.sdf, !!top.g.open || !!top.g.unbutton, top.g.kind === 'polo', undefined, jk.sdf);
   return out;
 }
 
