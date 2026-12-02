@@ -138,7 +138,7 @@ def layers(T):
     html, a = readout_state(T)
     a0 = float(np.clip((T - 1.2) / 0.8, 0, 1)) if c["n"] == 0 else 1.0
     out.append((html, MARGIN_X, READ_Y, "tl", a * a0 * hud_a))
-    out.append((BADGE_HTML, 1920 - MARGIN_X, LABEL_Y + 6, "tr", float(np.clip((T - 2.0) / 0.8, 0, 1)) * (1.0 if T < film.TOTAL - film.END_FADE else 0.0)))
+    out.append((BADGE_HTML, 1920 - MARGIN_X, LABEL_Y + 6, "tr", float(np.clip((T - 2.0) / 0.8, 0, 1)) * hud_a))
     for at, dur, text in c["chips"]:
         if at - 0.01 <= tau <= at + dur + 0.7:
             fi = np.clip((tau - at) / 0.5, 0, 1)
