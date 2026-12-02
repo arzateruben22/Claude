@@ -2279,6 +2279,8 @@ export class Game {
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
     // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
     this.roads.setNight(dark); this.traffic.setNight(dark);
+    // (freeway pass 3: the houses and offices take less of the environment map after dark, props.setBuildingNight)
+    P.setBuildingNight(smoothstep(0.35, 0.8, dark));
     const lamp = P.mats.lampHead() as THREE.MeshStandardMaterial;
     // (freeway pass 2: the heads' lens as warm as their glow, Roads.setNight)
     lamp.emissive.setRGB(1, 0.8, 0.52); lamp.emissiveIntensity = dark > 0.4 ? 3.2 * dark : 0.05;
