@@ -200,6 +200,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   the silver hood with ragged, stair-stepped black vents and a jagged dark band under the windscreen. Both go to the
   cars pass first (`briefs/graphics-passes-2026-12-01.md` item 3).
 
+- (~11:45 PM PT) "Keep rendering the cars for both on displays and for in game": the cars pass covers every car on the
+  garage stage and in the game's own views (chase, hood, seat); the stage's picture itself (sharpness, edges, floor) is
+  done on `claude/pursuit-one` alongside.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
