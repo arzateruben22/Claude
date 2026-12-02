@@ -4,7 +4,9 @@
 
 - a curious, playful plucked pulse in A lydian (100 BPM 8ths = the channel's 50 BPM 16ths) that steps up in key and
   gets brighter with height; a soft pad and bass under it
-- the cabin hum, always
+- an ASMR layer (asmr()): cabin room tone and vent hiss, soft roller clicks matched to the climb, muffled hull wind
+  below ~12 mi, frost crackles in ch3, soft rounded taps for chips, rustles/creaks when Mono moves, a breath-like swell
+  at the payoff; nothing booms in space; the whole mix is low-passed at ~10 kHz
 - wind rush in the lower atmosphere (louder while climbing fast), fading to near-silence above ~12 mi
 - a soft blip per chip, a low thud + downward whoosh for the fall, whooshes for the cloud deck / ISS / rewind,
   an airy sting at the payoff and the channel's signature plucks (A4, E5, D#5, 9 frames apart) on the end card
@@ -134,20 +136,7 @@ def build(t0, t1):
                 ph = rng.random() * 6.28
                 v = np.sin(2 * np.pi * f * (1 + det / 100) * tt + ph) + 0.25 * hl * np.sin(2 * np.pi * 2 * f * tt + ph)
                 out[side, i0:i0 + n2] += 0.016 * envp * g * v
-    # ---- cabin hum
-    hum = 0.018 * np.sin(2 * np.pi * 55 * T) + 0.010 * np.sin(2 * np.pi * 110 * T + 0.3) + 0.004 * band_noise(N, 400, 60)
-    out += hum
-    # ---- wind: louder in thick air and when climbing fast; gone above ~12-15 mi
-    hs = np.array([plan.height(x) for x in np.arange(t0, t1 + 0.1, 0.1)])
-    ts = np.arange(t0, t1 + 0.1, 0.1)[:len(hs)]
-    vel = np.abs(np.gradient(hs, 0.1))
-    air = np.exp(-hs / 4.5) * np.clip(1 - (hs - 10) / 5, 0, 1)
-    live = np.array([1.0 if any(s["t0"] <= x < s["t1"] and s["k"] in ("live", "ext", "cabin") for s in plan.SHOTS) else 0.5 for x in ts])
-    wenv = air * (0.35 + 0.65 * np.clip(vel / 1.5, 0, 1)) * live
-    wenv = np.interp(T, ts, wenv)
-    gust = np.interp(T, np.arange(t0, t1 + 2, 1.7), 0.7 + 0.3 * rng.random(len(np.arange(t0, t1 + 2, 1.7))))
-    for side in (0, 1):
-        out[side] += 0.5 * wenv * gust * band_noise(N, 160, 12)
+    out += 2.5 * asmr(t0, t1, N, T)  # the ASMR layer sits ~9 dB under the music
     # ---- cues
     def add(t, sig, pan=0.0):
         i0 = int((t - t0) * SR)
@@ -166,17 +155,23 @@ def build(t0, t1):
         t, kd = c["t"], c["k"]
         if not (t0 - 6 <= t <= t1):
             continue
-        if kd == "blip":
-            n = int(0.12 * SR); tt = np.arange(n) / SR; f = 1100 + 700 * np.minimum(1, tt / 0.05)
-            add(t, 0.10 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.03))
-        elif kd == "freeze":
-            n = int(0.5 * SR); tt = np.arange(n) / SR
-            add(t, 0.12 * np.sin(2 * np.pi * 880 * tt) * np.exp(-tt / 0.08) + 0.08 * np.sin(2 * np.pi * 1320 * tt) * np.exp(-tt / 0.06))
+        if kd == "tap":  # chips / HUD: a soft, rounded, dull tap (no bright blip)
+            add(t, soft_tap(0.07, 520.0), 0.15); add(t + 0.07, soft_tap(0.035, 690.0), -0.15)
+        elif kd == "freeze":  # the cold-open freeze: one soft tap and a held breath
+            add(t, soft_tap(0.09, 440.0))
         elif kd == "rewind":
-            sig = whoosh(3.6, 60, 6, 0.32, "rise")
+            sig = whoosh(3.6, 120, 14, 0.18, "rise")
             add(t, sig[::-1].copy())
-        elif kd == "cloud":
-            add(t, whoosh(3.0, 120, 10, 0.35))
+        elif kd == "cloud":  # muffled push through the cloud deck (heard through the hull)
+            add(t, whoosh(3.6, 260, 30, 0.22))
+        elif kd == "rustle":  # Mono moves: fabric rustle + a small vinyl creak
+            add(t, rustle(0.5, 0.045), 0.3 * math.sin(t)); add(t + 0.12, creak(0.3, 0.03), -0.2)
+        elif kd == "hatch":  # the door unlatches: a soft muffled clunk, felt (inside the car)
+            add(t, soft_tap(0.12, 180.0, decay=0.06)); add(t + 0.05, soft_tap(0.05, 330.0))
+        elif kd == "letgo":  # he lets go: no boom in a vacuum, only a low soft swell in the cabin
+            add(t, 0.12 * whoosh(4.0, 900, 90, 1.0, "rise")[::-1].copy())
+        elif kd == "breath":  # the payoff: a slow, calm breath-like swell
+            add(t, breath(7.0, 0.16)); add(t + 8.5, breath(7.5, 0.1))
         elif kd == "fall":
             n = int(1.0 * SR); tt = np.arange(n) / SR
             thud = 0.55 * np.sin(2 * np.pi * np.cumsum(60 - 28 * np.minimum(1, tt / 0.5)) / SR) * np.exp(-tt / 0.28) * np.minimum(1, tt / 0.005)
@@ -188,8 +183,8 @@ def build(t0, t1):
             for side, pan in ((0, -1), (1, 1)):
                 pass
             add(t, sig, -0.6); add(t + 0.25, sig * 0.8, 0.6)
-        elif kd == "plane":
-            add(t, whoosh(7.0, 600, 60, 0.10))
+        elif kd == "plane":  # a distant airliner, muffled, under the clouds
+            add(t, whoosh(7.0, 900, 120, 0.06))
         elif kd == "box":
             for j, sm in enumerate((0, 7)):
                 pluck(out, t - t0 + j * 0.3, 440 * 2 ** (sm / 12), 0.16, 0.5)
@@ -201,6 +196,88 @@ def build(t0, t1):
             for j, sm in enumerate((0, 7, 6)):  # A4, E5, D#5 — 9 frames apart
                 pluck(out, t - t0 + j * 9 / 30, 440 * 2 ** (sm / 12), 0.2, 0.45, dur=2.0)
     return out
+
+
+def soft_tap(amp, f, decay=0.025):
+    n = int(0.25 * SR); tt = np.arange(n) / SR
+    body = np.sin(2 * np.pi * f * tt) * np.exp(-tt / decay) + 0.4 * np.sin(2 * np.pi * f * 0.5 * tt) * np.exp(-tt / (decay * 1.6))
+    return amp * body * np.minimum(1.0, tt / 0.003)
+
+
+def rustle(dur, amp):
+    n = int(dur * SR); x = band_noise(n, 30, 6); tt = np.linspace(0, 1, n)
+    grain = np.interp(np.arange(n), np.arange(0, n, 480), 0.4 + 0.6 * rng.random(len(range(0, n, 480))))
+    return amp * np.sin(np.pi * tt) ** 1.5 * grain * x / (np.abs(x).max() + 1e-9)
+
+
+def creak(dur, amp):
+    n = int(dur * SR); tt = np.arange(n) / SR; f = 230 - 50 * tt / dur
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 34 * tt)))
+    s = lowpass_box(lowpass_box(s, 8), 8)
+    return amp * s * np.sin(np.pi * tt / dur) ** 2
+
+
+def breath(dur, amp):
+    n = int(dur * SR); tt = np.linspace(0, 1, n); x = band_noise(n, 240, 40)
+    e = np.where(tt < 0.4, np.sin(np.pi / 2 * tt / 0.4) ** 2, np.cos(np.pi / 2 * (tt - 0.4) / 0.6) ** 2)
+    return amp * e * x / (np.abs(x).max() + 1e-9)
+
+
+def asmr(t0, t1, N, T):
+    """Close, soft, intimate texture under the music: room tone, vent hiss, roller clicks, hull wind, frost crackles."""
+    out = np.zeros((2, N))
+    # cabin room tone: very soft low hum + faint air-vent hiss, independent per side (gentle width)
+    for side in (0, 1):
+        out[side] += 0.006 * np.sin(2 * np.pi * 60 * T + side) + 0.0035 * np.sin(2 * np.pi * 120 * T + 0.7 * side)
+        out[side] += 0.012 * band_noise(N, 600, 120)        # low rumble (~80-400 Hz)
+        hiss = band_noise(N, 14, 5)                           # ~3.4-9.6 kHz air hiss
+        out[side] += 0.010 * hiss * (0.8 + 0.2 * np.sin(2 * np.pi * T / 11.0 + side))
+    # gentle roller clicks on the ribbon, rate matched to the climb (felt more than heard)
+    ts = np.arange(t0, t1 + 0.05, 0.05)
+    v = np.array([min(1.0, math.log10(1 + abs(plan.height(x + 0.25) - plan.height(x - 0.25)) / 0.5 * 4) / 1.2) for x in ts])
+    rate = 0.55 + 3.2 * v
+    phase = np.cumsum(rate) * 0.05 + 0.3
+    ticks = ts[1:][np.diff(np.floor(phase)) > 0]
+    n = int(0.08 * SR); tt = np.arange(n) / SR
+    click = (np.sin(2 * np.pi * 310 * tt) * np.exp(-tt / 0.012) + 0.35 * np.sin(2 * np.pi * 1150 * tt) * np.exp(-tt / 0.004)) * np.minimum(1, tt / 0.0015)
+    for j, tk in enumerate(ticks):
+        i0 = int((tk - t0) * SR)
+        if i0 + n >= N:
+            continue
+        a = 0.028 * (0.85 + 0.3 * rng.random()); pan = 0.25 if j % 2 else -0.25
+        out[0, i0:i0 + n] += a * click * (1 - pan); out[1, i0:i0 + n] += a * click * (1 + pan)
+    # muffled wind against the hull: thick air and speed; near silence above ~12 mi
+    hs = np.array([plan.height(x) for x in ts])
+    air = np.exp(-hs / 4.0) * np.clip(1 - (hs - 9) / 4, 0, 1)
+    wenv = np.interp(T, ts, air * (0.3 + 0.7 * v))
+    gust = np.interp(T, np.arange(t0, t1 + 3, 2.3), 0.7 + 0.3 * rng.random(len(np.arange(t0, t1 + 3, 2.3))))
+    for side in (0, 1):
+        out[side] += 0.16 * wenv * gust * band_noise(N, 420, 45)   # ~110-1000 Hz: through the hull
+    # tiny frost crackles at the window (ch3)
+    if t1 > 149 and t0 < 200:
+        k = 0
+        tc = max(t0, 149.0)
+        while tc < min(t1, 199.0):
+            dens = 0.5 + 5.5 * math.sin(math.pi * (tc - 149.0) / 50.0) ** 2
+            tc += rng.exponential(1.0 / dens)
+            i0 = int((tc - t0) * SR); m = int((0.003 + 0.007 * rng.random()) * SR)
+            if 0 <= i0 < N - m:
+                g = band_noise(m + 64, 9, 3)[32:32 + m] * np.exp(-np.arange(m) / (m / 4))
+                a = 0.012 + 0.02 * rng.random(); pan = rng.random() * 2 - 1
+                out[0, i0:i0 + m] += a * g * (1 - pan) ** 0.5 * 4; out[1, i0:i0 + m] += a * g * (1 + pan) ** 0.5 * 4
+    return out
+
+
+def lowpass_fft(x, fc=9600.0, taps=1023, blk=1 << 18):
+    """Linear-phase FIR low-pass (no harsh highs above ~10 kHz), overlap-add FFT convolution."""
+    f = np.fft.rfftfreq(taps * 4, 1 / SR); resp = np.clip((10400.0 - f) / (10400.0 - fc), 0, 1)
+    h = np.fft.irfft(resp)[: taps * 4]; h = np.roll(h, taps // 2)[:taps] * np.hanning(taps); h /= h.sum()
+    nfft = 1 << int(math.ceil(math.log2(blk + taps))); H_ = np.fft.rfft(h, nfft)
+    y = np.zeros((x.shape[0], x.shape[1] + taps))
+    for i in range(0, x.shape[1], blk):
+        seg = x[:, i:i + blk]; Y = np.fft.irfft(np.fft.rfft(seg, nfft, axis=1) * H_, nfft, axis=1)[:, : seg.shape[1] + taps]
+        y[:, i:i + seg.shape[1] + taps] += Y
+    return y[:, taps // 2: taps // 2 + x.shape[1]]
 
 
 def limit(x, th, blk=240):
@@ -231,7 +308,7 @@ def measure(path):
 def main():
     out = Path(sys.argv[1])
     t0, t1 = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (0.0, plan.END)
-    x = build(t0, t1)
+    x = lowpass_fft(build(t0, t1))
     # fades at the very ends
     n = int(0.05 * SR); x[:, :n] *= np.linspace(0, 1, n); x[:, -n:] *= np.linspace(1, 0, n)
     x /= np.abs(x).max() + 1e-9; x *= 0.5

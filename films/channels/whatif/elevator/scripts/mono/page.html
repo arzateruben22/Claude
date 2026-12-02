@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>elevator mono</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/kits/cinema/vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// The elevator film's animated Mono: the channel's 3D robot (films/channels/whatif/set/robot.js) plus, for the cold open and
+// the twist, the car's open hatch (a white hull with a round doorway and a warm-lit interior). Transparent background:
+// the live view (view.html) and the HUD are composited behind/over it by comp.py.
+import * as THREE from "three";
+import { createRobot, makeEnv } from "/films/channels/whatif/set/robot.js";
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
+renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.05, 200);
+scene.environment = makeEnv(renderer, { top: "#05070c", bot: "#2b4f8a", rim: "#6fb0ff", warm: "#ffd9a0", warmK: 1.0 });
+const bot = createRobot({ height: 1 }); scene.add(bot.group);
+const key = new THREE.DirectionalLight(0xfff4e6, 2.6), rim = new THREE.DirectionalLight(0x6fb0ff, 1.6), fill = new THREE.HemisphereLight(0x9cc0ff, 0x24406e, 0.8);
+key.position.set(3, 4, 2.5); rim.position.set(-3, -1.5, -2); scene.add(key, rim, fill);
+// the hatch: hull plate with a round doorway (ring), a thick white door frame, the warm cabin behind
+const hull = new THREE.Group(); scene.add(hull);
+const hullMat = new THREE.MeshPhysicalMaterial({ color: "#e9ebee", roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+const HR = 1.9, th0 = Math.asin(0.97 / HR);   // the capsule: a sphere shell with a round doorway cut at its front pole
+const shell = new THREE.Mesh(new THREE.SphereGeometry(HR, 96, 64, 0, Math.PI * 2, th0, Math.PI - th0), hullMat);
+shell.rotation.x = Math.PI / 2; shell.position.z = -HR * Math.cos(th0); hull.add(shell);
+const seamMat = new THREE.MeshStandardMaterial({ color: "#9aa0a8", roughness: 0.6 });
+for (const r of [1.32, 1.72]) { const zc = -HR * Math.cos(th0) + Math.sqrt(HR * HR - r * r); const sr = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 6, 128), seamMat); sr.position.z = zc + 0.004; hull.add(sr); }
+for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = 1.16; const zc = -HR * Math.cos(th0) + Math.sqrt(HR * HR - r * r);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshPhysicalMaterial({ color: "#7d838b", roughness: 0.3, metalness: 0.7 })); b.position.set(r * Math.cos(a), r * Math.sin(a), zc); hull.add(b); }
+const frame = new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.09, 24, 96), new THREE.MeshPhysicalMaterial({ color: "#5d636b", roughness: 0.35, metalness: 0.6 })); hull.add(frame);
+const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.9, 64, 1, true), new THREE.MeshStandardMaterial({ color: "#d8cbb4", roughness: 0.8, side: THREE.BackSide }));
+inner.rotation.x = Math.PI / 2; inner.position.z = -0.45; hull.add(inner);
+const back = new THREE.Mesh(new THREE.CircleGeometry(0.95, 64), new THREE.MeshStandardMaterial({ color: "#b9a789", roughness: 0.9 })); back.position.z = -0.9; hull.add(back);
+const lamp = new THREE.PointLight(0xffd7a0, 2.5, 3); lamp.position.set(0, 0.6, -0.5); hull.add(lamp);
+const sill = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.95), new THREE.MeshStandardMaterial({ color: "#8a8f96", roughness: 0.5, metalness: 0.4 })); sill.position.set(0, -0.66, -0.42); hull.add(sill);
+window.draw = (o) => {
+  renderer.setSize(o.w, o.h, false); camera.aspect = o.w / o.h; camera.fov = o.fov || 35;
+  hull.visible = !!o.hatch;
+  bot.set(o.pose || {}); bot.group.position.set(...(o.at || [0, 0, 0])); bot.group.rotation.set(...(o.rot || [0, 0, 0]));
+  bot.group.scale.setScalar(o.scale || 1);
+  camera.position.set(...(o.cam || [0, 0.6, 4])); camera.lookAt(...(o.look || [0, 0.55, 0])); camera.updateProjectionMatrix();
+  renderer.render(scene, camera); return true;
+};
+window.ready = true;
+</script>

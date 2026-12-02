@@ -15,12 +15,33 @@ is NOT in yet (no synthetic stand-in): drop the ElevenLabs clips into `voice/` a
 | Timeline (chapters, shots, chips, cues, height every 2 s) | `timeline/film.json` |
 | Voice slots (code, text, start_s, max_dur_s) | `timeline/voice_slots.json` |
 
-## Renders (2 Dec 2026, no voice)
+## v2: motion + ASMR pass (owner feedback "more animation" + "ASMR background sound")
+- Animated 3D Mono (the channel's robot, `set/robot.js`, in `scripts/mono/page.html` + `render.mjs`, poses from
+  `scripts/mono_anim.py`, 30 fps): cold open at the open hatch (leans out, looks down, looks back at camera, blinks),
+  the twist (steps out, hangs a beat with wide eyes, tumbles away shrinking toward the clouds, arms flailing), the payoff
+  (arms out, slow drift and gentle turn, happy blinks), the bonus (waves bye drifting up and away).
+- Owner plates brought to life: the climber sways, its rollers roll with the climb, the ribbon shivers, Mono blinks /
+  glances / goes wide-eyed at the big beats behind the window glass, a bounce through the cloud deck; the cabin: Mono's
+  head breathes, the light cools with height, frost creeps in from the rim in ch3, a slight shake through the clouds.
+- Coverage: high angle down the ribbon to the shrinking platform (and later to the cloud deck), low angle up the
+  ribbon, slow orbits around the car, two fly-bys, slow push-ins everywhere (freezedetect: none).
+- Living world: cloud wisps streaming past (two parallax layers, speed from the climb), airliners with spreading
+  contrails, gulls in ch1, the ISS with its arrays catching the Sun (smooth, no flash), satellites gliding in the high
+  chapters, the day/night line crossing Earth from ch7 with city lights on the night side, the Moon beside Earth at
+  22,236 mi. Flash check: 0 big luma jumps, 0 flash windows.
+- ASMR layer (sound.py asmr()): cabin room tone + vent hiss, soft roller clicks paced by the climb, muffled hull wind
+  below ~12 mi (gone above), frost crackles in ch3, soft rounded taps for chips (the bright blips are gone), rustles and
+  creaks when Mono moves, a breath-like swell at the payoff; nothing booms in space (the old fall thud and ISS whoosh
+  are removed). Whole mix low-passed at ~10 kHz (energy above 10 kHz: -79 dB). mux_voice.py ducks this whole bed
+  (music + ASMR) -6 dB under the voice. Chapter starts and voice_slots.json are unchanged (9:24).
+- 720p review copy: /tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/review/PL-elevator-into-space-REVIEW-720p-v2.mp4
+
+## Renders (v2, 2 Dec 2026, no voice)
 - Duration 9:24.0 (564.0 s), 16,920 frames, 1920x1080 30 fps H.264 CRF 16, AAC 256 kb/s.
-- Sound bed: -17.0 LUFS integrated, true peak -2.4 dBTP (ffmpeg ebur128). After the voice mux: -16 LUFS, TP <= -1.5.
-- Freeze check (freezedetect, 2 s): only the end card hold (from 559 s). The cold-open freeze is 1.8 s (5.2-7.0 s).
+- Sound bed (music + ASMR): -17.0 LUFS integrated, true peak -2.7 dBTP (ffmpeg ebur128). After the voice mux: -16 LUFS, TP <= -1.5.
+- Freeze check (freezedetect, 2 s): none (the end card drifts). The cold-open freeze is 1.8 s (5.2-7.0 s).
 - The mp4s are larger than 95 MB, so they are NOT committed; they are in the build scratch dir:
-  `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9.mp4` (master, 174 MB), `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9-youtube1440.mp4`, `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/picture.mp4` (no sound),
+  `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9.mp4` (master, 185 MB), `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9-youtube1440.mp4`, `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/picture.mp4` (no sound),
   `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/bed.wav`. Rebuild anywhere with `scripts/render.sh <scratch>` (about 1.5 h on 4 CPUs).
 
 ## Chapters
@@ -70,8 +91,8 @@ voice, and sets the mix to -16 LUFS / true peak <= -1.5 dBTP. (Without --bed it 
 - Art: the plates are the owner's ChatGPT illustrations (AI art: disclose, `timeline/film.json` aiArt true).
 
 ## Known issues / notes
-- Mono outside the car (payoff, bonus) is a cut-out of the owner's ref-robot.png (hands-on-hips pose, a few pixels of
-  floor shadow trimmed at the soles); the fall at the twist is shown as Mono's POV, not as a figure.
+- The 3D Mono is the channel's procedural robot (close to, not identical with, the owner's illustrated Mono); the
+  hatch is a simple white sphere hull with a round door, not the owner's car art.
 - Orbit look (fix after coordinator QA): above ~110 km (ch6 on) the shader switches to an orbit style: ocean-dominant view
   (the camera turns west-northwest over the Gulf of Guinea, then north-up at GEO), thin swirled/streaky soft clouds with
   partial transparency, muted land with soft coasts. Below that, the cumulus look is unchanged.
@@ -83,6 +104,6 @@ voice, and sets the mix to -16 LUFS / true peak <= -1.5 dBTP. (Without --bed it 
   1-9 mph (e.g. 62 mi: 1,057 / 17,547; 22,236 mi: 6,878 = 6,878).
 - Glyphs: every chip/badge/end-card string was audited against its font. Characters Figtree lacks (≈ in "Armstrong limit
   ≈ 12 mi") are drawn from JetBrains Mono (comp.py runs()); the ∵ (in no bundled font) is drawn as three dots.
-- Payoff/bonus: Earth large in the background (~45% of frame height, low left), the empty car and Mono (170 px) in
-  front; Mono floats a little way from the car, and in the bonus drifts slowly up and away from it.
+- Payoff/bonus: Earth large in the background (~45% of frame height, low left), the empty car and the 3D Mono (~190 px)
+  in front; Mono floats a little way from the car, and in the bonus waves and drifts slowly up and away from it.
 - The music bed is procedural (no samples); it was checked by levels only, not listened to.

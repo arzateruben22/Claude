@@ -97,35 +97,45 @@ def time_factor(t):
 
 
 # ---- shots: type, t0, t1, params (comp.py draws them; cross-dissolves of 'xf' seconds at each cut)
-SHOTS = [
-    dict(k="door", t0=0.0, t1=18.4, kb=[[1.0, 0.5, 0.5], [1.12, 0.36, 0.52]], freeze=[5.2, 7.0], rewind=[13.5, 17.6]),
+SHOTS = [  # k: shot kind; cam: live-view camera variant (None = the base POV camera); comp.py draws them
+    dict(k="door", t0=0.0, t1=3.9, kb=[[1.0, 0.5, 0.5], [1.05, 0.42, 0.5]]),
+    dict(k="hatch", t0=3.6, t1=18.4, cam="hatch", seq="cold", freeze=[5.2, 7.0], rewind=[13.5, 17.6]),
     dict(k="plat", t0=18.0, t1=38.0, kb=[[1.0, 0.5, 0.5], [1.16, 0.47, 0.62]], away=[29.0, 38.0]),
-    dict(k="ext", t0=37.0, t1=52.0, sc=0.62, x=0.5),
-    dict(k="cabin", t0=52.0, t1=66.0),
-    dict(k="live", t0=66.0, t1=96.0),
-    dict(k="ext", t0=96.0, t1=108.0, sc=0.58, x=0.6),
+    dict(k="down", t0=37.0, t1=47.0, cam="down"),
+    dict(k="ext", t0=46.0, t1=56.0, sc=0.62, x=0.55, birds=[46.5, 55.5]),
+    dict(k="cabin", t0=56.0, t1=66.0),
+    dict(k="up", t0=66.0, t1=76.0, cam="up"),
+    dict(k="ext", t0=76.0, t1=90.0, sc=0.6, x=0.5, punch=[78.5, 82.5]),
+    dict(k="live", t0=90.0, t1=96.0),
+    dict(k="orbit", t0=96.0, t1=108.0, cam="orbit", sc=0.58, x=0.58, sweep=24.0),
     dict(k="live", t0=108.0, t1=126.0, planes=[[109.0, 121.0, 0.62, 1], [113.5, 125.0, 0.8, -1]]),
-    dict(k="cabin", t0=126.0, t1=160.0, frost=[150.0, 198.0]),
+    dict(k="cabin", t0=126.0, t1=140.0),
+    dict(k="flyby", t0=140.0, t1=146.0, dir=1),
+    dict(k="cabin", t0=146.0, t1=160.0, frost=[149.0, 198.0]),
     dict(k="live", t0=160.0, t1=178.0),
-    dict(k="ext", t0=178.0, t1=198.5, sc=0.6, x=0.62),
+    dict(k="down", t0=178.0, t1=188.0, cam="down"),
+    dict(k="ext", t0=188.0, t1=198.5, sc=0.6, x=0.62),
     dict(k="live", t0=198.0, t1=214.0),
     dict(k="cabin", t0=214.0, t1=234.0),
-    dict(k="ext", t0=234.0, t1=250.0, sc=0.64, x=0.58),
-    dict(k="door", t0=250.0, t1=266.0, kb=[[1.04, 0.5, 0.5], [1.2, 0.3, 0.5]]),
-    dict(k="fall", t0=266.0, t1=274.0),
+    dict(k="orbit", t0=234.0, t1=250.0, cam="orbit", sc=0.62, x=0.56, sweep=-26.0),
+    dict(k="door", t0=250.0, t1=262.0, kb=[[1.04, 0.5, 0.5], [1.18, 0.32, 0.5]]),
+    dict(k="fall", t0=262.0, t1=274.0, cam="hatchdown", seq="fall"),
     dict(k="ext", t0=274.0, t1=302.0, sc=0.55, x=0.46, gap=[276.0, 330.0]),
     dict(k="cabin", t0=302.0, t1=330.0, gap=[276.0, 330.0]),
     dict(k="live", t0=330.0, t1=352.0, iss=[[336.0, 1.3], [346.5, 1.1]]),
     dict(k="cabin", t0=352.0, t1=372.0),
-    dict(k="ext", t0=372.0, t1=392.0, sc=0.6, x=0.6),
-    dict(k="live", t0=392.0, t1=440.0, graph=[400.0, 503.0]),
-    dict(k="ext", t0=440.0, t1=458.0, sc=0.56, x=0.47, graph=[400.0, 503.0]),
-    dict(k="live", t0=458.0, t1=476.0, graph=[400.0, 503.0]),
-    dict(k="cabin", t0=476.0, t1=490.0, graph=[400.0, 503.0]),
+    dict(k="flyby", t0=372.0, t1=378.0, dir=-1),
+    dict(k="ext", t0=378.0, t1=392.0, sc=0.6, x=0.6),
+    dict(k="live", t0=392.0, t1=416.0),
+    dict(k="orbit", t0=416.0, t1=428.0, cam="orbit", sc=0.5, x=0.6, sweep=20.0),
+    dict(k="live", t0=428.0, t1=440.0),
+    dict(k="ext", t0=440.0, t1=458.0, sc=0.56, x=0.47),
+    dict(k="live", t0=458.0, t1=476.0),
+    dict(k="cabin", t0=476.0, t1=490.0),
     dict(k="ext", t0=490.0, t1=503.0, sc=0.42, x=0.79, box=[490.5, 503.0]),
-    dict(k="float", t0=503.0, t1=533.0),
+    dict(k="float", t0=503.0, t1=533.0, seq="float"),
     dict(k="door", t0=533.0, t1=548.0, kb=[[1.0, 0.5, 0.5], [1.08, 0.4, 0.52]], hud_off=True),
-    dict(k="drift", t0=548.0, t1=END),
+    dict(k="drift", t0=548.0, t1=END, seq="drift"),
 ]
 XF = 0.6  # cross-dissolve length (s) at each cut
 
@@ -182,10 +192,13 @@ def voice_slots(film):
 
 # ---- sound cues (sound.py)
 def cues():
-    c = [dict(t=ch["t0"], k="blip") for ch in CHIPS]
-    c += [dict(t=5.2, k="freeze"), dict(t=13.5, k="rewind"), dict(t=79.0, k="cloud"), dict(t=266.0, k="fall"),
-          dict(t=336.0, k="iss"), dict(t=346.5, k="iss"), dict(t=109.0, k="plane"), dict(t=113.5, k="plane"),
-          dict(t=490.5, k="box"), dict(t=505.0, k="sting"), dict(t=558.0, k="end")]
+    c = [dict(t=ch["t0"], k="tap") for ch in CHIPS]
+    c += [dict(t=5.2, k="freeze"), dict(t=13.5, k="rewind"), dict(t=79.0, k="cloud"), dict(t=109.0, k="plane"), dict(t=113.5, k="plane"),
+          dict(t=490.5, k="box"), dict(t=505.0, k="breath"), dict(t=558.0, k="end")]
+    # Mono's moves (soft vinyl creak / fabric rustle)
+    for t in (3.7, 7.2, 9.6, 262.6, 264.4, 265.5, 503.5, 507.0, 513.0, 521.0, 549.5, 553.0):
+        c.append(dict(t=t, k="rustle"))
+    c += [dict(t=264.4, k="hatch"), dict(t=266.6, k="letgo")]
     return sorted(c, key=lambda x: x["t"])
 
 
@@ -200,7 +213,7 @@ def smooth(a, b, x):
     x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 
 
-def camera(t):
+def camera(t, var=None):
     h = height(t); alt = h * 1.609344 + 0.03
     Rk = 6371.0; dip = math.degrees(math.acos(Rk / (Rk + alt)))
     k = 0.08 + 0.92 * smooth(math.log10(300), math.log10(30000), math.log10(max(alt, 1)))
@@ -217,24 +230,34 @@ def camera(t):
         fog = smooth(1.45, 1.58, h) * (1 - smooth(1.7, 1.9, h))
     roll = 0.0
     camX = camZ = 0.0
-    if 266.0 <= t < 274.0:  # the fall at the twist: Mono's POV tips forward and drops
-        u = (t - 266.0) / 8.0; s = smooth(0, 1, u)
-        alt = 100.0 - 40.0 * u * u
-        pitch = -(16.0 + 58.0 * s)
-        roll = 22.0 * math.sin(u * 5.0) * (0.3 + 0.7 * s)
-        yaw = 60.0 + 25.0 * s
     if t >= 548.0:  # bonus: the view backs away (he drifts outward)
         alt += 3000.0 * smooth(549.0, 562.0, t)
+    if var == "hatch":  # outside the car at the 62 mi door, looking out at the curve
+        alt, pitch, yaw, fov, expo = 100.0, -15.0, 60.0 + 3.0 * math.sin(t / 5.0), 50.0, 0.33
+    elif var == "hatchdown":  # above the door, looking down past Mono at Earth
+        alt, pitch, yaw, fov, expo = 101.0, -40.0 - 32.0 * smooth(266.4, 270.5, t), 60.0, 50.0, 0.33
+    elif var == "up":  # from the car's roof, up the ribbon (low angle)
+        pitch = 22.0 + 3.0 * math.sin(t / 3.0)
+    elif var == "down":  # from the car's floor, down the ribbon (high angle)
+        pitch = -80.0; yaw = yaw + 8.0 * math.sin(t / 4.0)
+    elif var == "orbit":  # slow orbit around the car: the background sweeps
+        s0 = next(x for x in SHOTS if x.get("cam") == "orbit" and x["t0"] - 1.5 <= t <= x["t1"] + 1.5)
+        yaw += s0["sweep"] * ((t - s0["t0"]) / (s0["t1"] - s0["t0"]) - 0.5); pitch += 3.0
     far = smooth(110.0, 300.0, alt) if t >= 300.0 else 0.0  # orbit-view cloud/land style (only ch6 on)
-    return dict(far=far, alt=alt, pitch=pitch * D2R, yaw=yaw * D2R, roll=roll * D2R, fovY=fov * D2R, expo=expo, sunI=20.0,
-                fog=fog, drift=t * 0.03, camX=camX, camZ=camZ, sunD=SUN, cOff=COFF, lon0=LON0)
+    # from ch7 on, the day/night line slowly crosses the Earth (the Sun's direction turns ~100 deg about Earth's axis)
+    a = math.radians(100.0) * smooth(392.0, 564.0, t)
+    sun = [SUN[0] * math.cos(a) - SUN[1] * math.sin(a), SUN[0] * math.sin(a) + SUN[1] * math.cos(a), SUN[2]]
+    waves = 1.0 if var == "down" and alt < 3.0 else 0.0
+    return dict(waves=waves, far=far, alt=alt, pitch=pitch * D2R, yaw=yaw * D2R, roll=roll * D2R, fovY=fov * D2R, expo=expo, sunI=20.0,
+                fog=fog, drift=t * 0.03, camX=camX, camZ=camZ, sunD=sun, cOff=COFF, lon0=LON0)
 
 
-LIVE_KINDS = {"live", "cabin", "ext", "fall", "float", "drift"}
-FAST = [(76.0, 86.0), (189.0, 203.0), (266.0, 274.0), (326.0, 336.0)]
+LIVE_KINDS = {"live", "cabin", "ext", "fall", "float", "drift", "hatch", "down", "up", "orbit", "flyby"}
+FAST = [(76.0, 86.0), (189.0, 203.0), (262.0, 274.0), (326.0, 336.0)]
 
 
 def live_times(t0=0.0, t1=END):
+    """(t, variant) pairs the live view must be rendered for; variant None = the base camera."""
     ts = set()
     for s in SHOTS:
         if s["k"] not in LIVE_KINDS:
@@ -243,13 +266,13 @@ def live_times(t0=0.0, t1=END):
         t = math.floor(a * 6) / 6
         while t <= b + 1e-9:
             fast = any(x <= t <= y for x, y in FAST)
-            ts.add(round(t, 3))
+            ts.add((round(t, 3), s.get("cam")))
             t += (1 / 15) if fast else (1 / 6)
-    return sorted(ts)
+    return sorted(ts, key=lambda x: (x[1] or "", x[0]))
 
 
-def frame_name(t):
-    return f"t{int(round(t * 1000)):07d}"
+def frame_name(t, var=None):
+    return (f"{var}_" if var else "") + f"t{int(round(t * 1000)):07d}"
 
 
 if __name__ == "__main__":
@@ -257,7 +280,7 @@ if __name__ == "__main__":
     if "--live" in sys.argv:
         i = sys.argv.index("--live"); out = sys.argv[i + 1]
         a, b = (float(sys.argv[i + 2]), float(sys.argv[i + 3])) if len(sys.argv) > i + 3 else (0.0, END)
-        fr = [dict(name=frame_name(t), **camera(t)) for t in live_times(a, b)]
+        fr = [dict(name=frame_name(t, v), **camera(t, v)) for t, v in live_times(a, b)]
         json.dump(fr, open(out, "w")); print(len(fr), "live frames ->", out); sys.exit()
     slots = voice_slots(film)
     (film / "timeline").mkdir(exist_ok=True)
@@ -266,7 +289,7 @@ if __name__ == "__main__":
     heights = {f"{t:.0f}": round(height(t), 3) for t in range(0, int(END) + 1, 2)}
     film_json = dict(title="What If You Took an Elevator Into Space?", channel="whatif", fps=FPS, size=[1920, 1080],
                      duration_s=END, aiArt=True,
-                     aiArtNote="Plates are the owner's ChatGPT illustrations (art/plates.json); Mono cut-out from the owner's ref-robot.png.",
+                     aiArtNote="Plates are the owner's ChatGPT illustrations (art/plates.json); Mono seen whole (cold open, twist, payoff, bonus) is the channel's 3D robot (set/robot.js), animated.",
                      chapters=[dict(code=c, title=n, start_s=s, end_s=ch_end(c)) for c, n, s in CH],
                      shots=SHOTS, chips=chips, cues=cues(), climbs=CLIMBS, height_every_2s=heights,
                      hud_formulas="calc.py: weight=(R/(R+h))^2, car=w*(R+h), needed=sqrt(GM/(R+h)); R=3959 mi")

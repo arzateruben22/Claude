@@ -27,6 +27,16 @@ r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", mp4, "-vf", "sca
                    capture_output=True, text=True).stderr
 res["freezes"] = [l.split("] ")[1] for l in r.splitlines() if "freeze_start" in l or "freeze_duration" in l]
 res["black"] = [l.split("] ")[1] for l in r.splitlines() if "black_start" in l]
+# flash check: frame-to-frame jumps of mean luma > 10% of full scale; a flash = such a pair of opposite jumps within 0.5 s;
+# fail if 3 or more flashes fall in any 1 s window (WCAG general-flash style). Also lists every big jump.
+r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", mp4, "-vf", "scale=320:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-an", "-f", "null", "-"],
+                   capture_output=True, text=True).stdout
+ys = [float(l.split("=")[1]) for l in r.splitlines() if "YAVG=" in l]
+fps = 30.0; jumps = [(i / fps, ys[i] - ys[i - 1]) for i in range(1, len(ys)) if abs(ys[i] - ys[i - 1]) > 25.5]
+flashes = [a for (a, da), (b, db) in zip(jumps, jumps[1:]) if b - a < 0.5 and da * db < 0]
+res["big_luma_jumps"] = [round(a, 2) for a, _ in jumps]
+res["flash_windows_3_per_s"] = sum(1 for f in flashes if sum(1 for g in flashes if f <= g < f + 1.0) >= 3)
+res["flashes"] = [round(f, 2) for f in flashes]
 fnt = ImageFont.truetype(str(film / "../fonts/JetBrainsMono-VF.ttf"), 22)
 for name, frac in (("qa-contact.jpg", 0.5), ("qa-contact-2.jpg", 0.2)):
     tiles = []

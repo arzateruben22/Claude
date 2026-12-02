@@ -8,9 +8,11 @@ python3 -I scripts/prep_art.py . "$S/art"                       # climber alpha 
 python3 -I scripts/plan.py . --live "$S/live.json"              # the live-view frames to render
 node scripts/shoot.mjs "$S/live.json" "$S/live" 1600 900 0 1 &       # two processes, from both ends of the list
 REV=1 node scripts/shoot.mjs "$S/live.json" "$S/live" 1600 900 0 1; wait
+python3 -I scripts/mono_anim.py "$S/mono" "$S/mono.json"           # the 3D Mono's animation (cold open, twist, payoff, bonus)
+node scripts/mono/render.mjs "$S/mono.json" 0 2 & node scripts/mono/render.mjs "$S/mono.json" 1 2; wait
 python3 -I scripts/sound.py "$S/bed.wav"                        # the music/sfx bed, -17 LUFS
-python3 -I scripts/comp.py . "$S/live" "$S/art" "$S/segA.mp4" 0 282 &
-python3 -I scripts/comp.py . "$S/live" "$S/art" "$S/segB.mp4" 282 564; wait
+python3 -I scripts/comp.py . "$S/live" "$S/art" "$S/segA.mp4" 0 282 --mono "$S/mono" &
+python3 -I scripts/comp.py . "$S/live" "$S/art" "$S/segB.mp4" 282 564 --mono "$S/mono"; wait
 printf "file '%s'\nfile '%s'\n" "$S/segA.mp4" "$S/segB.mp4" > "$S/segs.txt"
 ffmpeg -y -v error -f concat -safe 0 -i "$S/segs.txt" -c copy "$S/picture.mp4"
 ffmpeg -y -v error -i "$S/picture.mp4" -i "$S/bed.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -shortest -movflags +faststart \

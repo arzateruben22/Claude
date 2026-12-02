@@ -65,7 +65,6 @@ WIN_C = (1061.5 * CAB_S - (CABIN.width - W) / 2, 460.5 * CAB_S - (CABIN.height -
 CABIN = CABIN.crop(((CABIN.width - W) // 2, (CABIN.height - H) // 2, (CABIN.width - W) // 2 + W, (CABIN.height - H) // 2 + H))
 CLIMB = Image.open(ART / "climber_clean.png").convert("RGBA")
 CLIMB_EMPTY = Image.open(ART / "climber_empty.png").convert("RGBA")
-MONO_CUT = Image.open(ART / "mono_cut.png").convert("RGBA")
 
 
 def kb(img, z, cx, cy):
@@ -97,11 +96,15 @@ def get_climber(sc, empty=False):
     return CLIMB_CACHE[(sc, empty)]
 
 
-# ---------------- the live view (6-15 fps samples, cross-blended)
-LIVE_T = plan.live_times()
+# ---------------- the live view (6-15 fps samples per camera variant, cross-blended)
+LIVE_T = {}
+for _t, _v in plan.live_times():
+    LIVE_T.setdefault(_v, []).append(_t)
+for _v in LIVE_T:
+    LIVE_T[_v].sort()
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=12)
 def live_frame(name):
     p = next((d / f"{name}.png" for d in LIVE if (d / f"{name}.png").exists()), None)
     if p is None:
@@ -109,22 +112,45 @@ def live_frame(name):
     return np.asarray(Image.open(p).convert("RGB"), dtype=np.float32)
 
 
-def live_at(t):
-    i = bisect.bisect_right(LIVE_T, t) - 1
-    i = min(max(i, 0), len(LIVE_T) - 1)
-    a = LIVE_T[i]; b = LIVE_T[min(i + 1, len(LIVE_T) - 1)]
-    fa = live_frame(plan.frame_name(a)); fb = live_frame(plan.frame_name(b))
+def moon_disc(r=7):
+    """The Moon at its true-ish size beside Earth from 22,236 mi (about half a degree; drawn r=7 px in the 1600 px view)."""
+    S = 8; R = r * S; im = Image.new("RGBA", (2 * R + 4 * S, 2 * R + 4 * S), (0, 0, 0, 0))
+    yy, xx = np.mgrid[-R - 2 * S:R + 2 * S, -R - 2 * S:R + 2 * S].astype(np.float32)
+    d = np.hypot(xx, yy) / R; z = np.sqrt(np.clip(1 - d * d, 0, 1))
+    lam = np.clip(-0.55 * xx / R + 0.25 * yy / R * 0 + 0.82 * z, 0, 1)  # lit from the left (the Sun's side late in the film)
+    rng = np.random.default_rng(3); mare = 0.82 + 0.18 * np.asarray(Image.fromarray((rng.random((12, 12)) * 255).astype(np.uint8)).resize(xx.shape[::-1], Image.BICUBIC), np.float32) / 255
+    a = np.clip((1 - d) * R / S * 1.5, 0, 1)
+    c = (np.stack([lam * mare * 220, lam * mare * 214, lam * mare * 204, a * 255], -1)).astype(np.uint8)
+    return Image.fromarray(c).resize((im.width // S, im.height // S), Image.LANCZOS)
+
+
+MOON = moon_disc()
+
+
+def live_at(t, var=None):
+    ts = LIVE_T.get(var) or LIVE_T[None]
+    i = bisect.bisect_right(ts, t) - 1
+    i = min(max(i, 0), len(ts) - 1)
+    a = ts[i]; b = ts[min(i + 1, len(ts) - 1)]
+    fa = live_frame(plan.frame_name(a, var)); fb = live_frame(plan.frame_name(b, var))
     if fa is None and fb is None:
-        return Image.new("RGB", (1600, 900), (40, 60, 90))
-    if fa is None or fb is None or b <= a or b - a > 0.5:
+        im = Image.new("RGB", (1600, 900), (40, 60, 90))
+    elif fa is None or fb is None or b <= a or b - a > 0.5:
         f = fa if fa is not None else fb
-        return Image.fromarray(f.astype(np.uint8))
-    u = min(1.0, max(0.0, (t - a) / (b - a)))
-    return Image.fromarray((fa * (1 - u) + fb * u + 0.5).astype(np.uint8))
+        im = Image.fromarray(f.astype(np.uint8))
+    else:
+        u = min(1.0, max(0.0, (t - a) / (b - a)))
+        im = Image.fromarray((fa * (1 - u) + fb * u + 0.5).astype(np.uint8))
+    if var is None and t > 452.0:  # the Moon beside Earth near 22,236 mi
+        al = ease((t - 452.0) / 4.0); m = MOON.copy()
+        if al < 1:
+            m.putalpha(Image.fromarray((np.asarray(m.getchannel("A"), np.float32) * al).astype(np.uint8)))
+        im.paste(m, (int(0.735 * im.width), int(0.26 * im.height)), m)
+    return im
 
 
-def live_full(t, z=1.0, cx=0.5, cy=0.5):
-    im = live_at(t)
+def live_full(t, z=1.0, cx=0.5, cy=0.5, var=None):
+    im = live_at(t, var)
     if z == 1.0:
         return im.resize((W, H), Image.BICUBIC)
     bw, bh = im.width / z, im.height / z
@@ -132,7 +158,142 @@ def live_full(t, z=1.0, cx=0.5, cy=0.5):
     return im.transform((W, H), Image.EXTENT, (x0, y0, x0 + bw, y0 + bh), Image.BICUBIC)
 
 
+def climb_speed(t):
+    """Climb speed in a 0..1 'feel' unit (for streaming clouds, roller spin, clicks)."""
+    h0, h1 = plan.height(t - 0.25), plan.height(t + 0.25)
+    v = abs(h1 - h0) / 0.5  # mi per screen second
+    return min(1.0, math.log10(1 + v * 4) / 1.2)
+
+
+# ---------------- the climber, alive: sway, spinning rollers, ribbon vibration, Mono blinking at the window
+CA = np.asarray(CLIMB, np.float32)
+_lum = CA[..., :3].mean(2); _yy, _xx = np.mgrid[0:CA.shape[0], 0:CA.shape[1]]
+ROLLER = (_lum < 95) & (CA[..., 3] > 200) & (_xx > 765) & (_xx < 915) & ((_yy < 190) | (_yy > 745))
+EYES = [(915.0, 412.0, 10.5, 17.5), (976.0, 401.0, 9.5, 16.5)]  # art px: centre x, y, half-width, half-height
+
+
+def eye_state(t):
+    """Mono at the window: blinks every 3-6 s, small look shifts, awe at the big moments."""
+    rng = np.random.default_rng(int(t // 4.7) + 11)
+    ph = rng.random() * 3.0
+    u = (t % 4.7) - ph
+    open_ = 1.0
+    if 0 <= u < 0.18:
+        open_ = abs(u - 0.09) / 0.09 * 0.9 + 0.1
+    lx = 4.0 * math.sin(t * 0.37) + 2.0 * math.sin(t * 1.3 + 1); ly = 2.5 * math.sin(t * 0.29 + 2)
+    awe = max(ease((t - a) / 0.6) * (1 - ease((t - b) / 0.6)) for a, b in ((80.5, 86.0), (200.5, 206.0), (335.5, 341.0), (459.0, 466.0), (490.5, 497.0)))
+    return open_, lx, ly - 3.0 * awe, awe
+
+
+def climber_frame(sc, t, empty=False, speed=0.0):
+    base, cy = get_climber(sc, empty)
+    k = sc * H / 640.0; ext = H + 200
+    im = base.copy()
+    # ribbon vibration: the ribbon above and below the car shivers in small travelling waves (1-2 px)
+    rx0 = int(812 * k); rx1 = int(862 * k) + 1
+    for (y0, y1) in ((0, ext), (ext + int(941 * k), base.height)):
+        strip = base.crop((rx0 - 6, y0, rx1 + 6, y1))
+        im.paste((0, 0, 0, 0), (rx0 - 6, y0, rx1 + 6, y1))
+        n = 16; hseg = max(1, (y1 - y0) // n)
+        for j in range(n + 1):
+            ys = j * hseg
+            if ys >= strip.height:
+                break
+            dx = round((0.7 + 1.6 * speed) * math.sin(ys / 140.0 - t * 9.0) + 0.6 * math.sin(t * 2.3 + j))
+            seg = strip.crop((0, ys, strip.width, min(strip.height, ys + hseg)))
+            im.alpha_composite(seg, (rx0 - 6 + dx, y0 + ys))
+    # rollers: knurl highlights roll with the climb
+    ph = t * (0.6 + 9.0 * speed)
+    ys, xs = np.nonzero(ROLLER)
+    sy = (ys * k + ext).astype(int); sx = (xs * k).astype(int)
+    arr = np.asarray(im).copy()
+    mod = 1.0 + 0.22 * np.sin((ys / 9.0 - ph) * 2 * math.pi / 3.0)
+    arr[sy, sx, :3] = np.clip(arr[sy, sx, :3].astype(np.float32) * mod[:, None], 0, 255).astype(np.uint8)
+    im = Image.fromarray(arr)
+    if not empty:  # Mono's eyes behind the window glass
+        op, lx, ly, awe = eye_state(t)
+        d = ImageDraw.Draw(im)
+        for (ex, ey, rw, rh) in EYES:
+            cx = ex * k; cyy = ey * k + ext
+            d.ellipse((cx - (rw + 5) * k, cyy - (rh + 5) * k, cx + (rw + 5) * k, cyy + (rh + 5) * k), fill=(30, 30, 33, 255))
+        S = 4
+        for (ex, ey, rw, rh) in EYES:
+            hw = rw * k * (1 + 0.15 * awe); hh = max(0.6, rh * k * op * (1 + 0.3 * awe))
+            pw = int((hw + 4) * 2 * S); ph2 = int((rh * k * 1.4 + 4) * 2 * S)
+            patch = Image.new("RGBA", (pw, ph2), (0, 0, 0, 0)); pd = ImageDraw.Draw(patch)
+            pd.ellipse((pw / 2 - hw * S, ph2 / 2 - hh * S, pw / 2 + hw * S, ph2 / 2 + hh * S), fill=(246, 248, 250, 255))
+            patch = patch.resize((pw // S, ph2 // S), Image.LANCZOS)
+            im.alpha_composite(patch, (int(ex * k + lx * k - patch.width / 2), int(ey * k + ext + ly * k - patch.height / 2)))
+    return im, cy
+
+
 # ---------------- small world overlays
+def wisp_tile(seed, w=1024, h=2048, n=70):
+    rng = np.random.default_rng(seed)
+    small = np.zeros((h // 8, w // 8), np.float32)
+    yy, xx = np.mgrid[0:h // 8, 0:w // 8].astype(np.float32)
+    for _ in range(n):
+        cx, cy = rng.random() * w / 8, rng.random() * h / 8; sx, sy = 3 + rng.random() * 14, 8 + rng.random() * 30
+        for dy in (-h / 8, 0, h / 8):  # wrap vertically
+            small += rng.random() * 0.8 * np.exp(-(((xx - cx) / sx) ** 2 + ((yy - cy - dy) / sy) ** 2))
+    a = np.clip(small, 0, 1) ** 1.3
+    a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
+    return a
+
+
+WISP = [None, None]
+
+
+def draw_wisps(img, t, strength):
+    """Cloud wisps streaming down past the car (two parallax layers), speed from the climb."""
+    if strength <= 0.01:
+        return img
+    if WISP[0] is None:
+        WISP[0] = wisp_tile(1); WISP[1] = wisp_tile(2, n=40)
+    sp = climb_speed(t)
+    out = np.asarray(img, np.float32)
+    for li, (scale, speed, amax) in enumerate(((1.0, 380.0, 0.55), (1.8, 900.0, 0.35))):
+        tile = WISP[li]
+        off = int((t * (30 + speed * sp)) % tile.shape[0])
+        rows = (np.arange(H) / scale - off).astype(int) % tile.shape[0]
+        cols = ((np.arange(W) / scale + li * 300 + t * 6) % tile.shape[1]).astype(int)
+        a = tile[rows][:, cols] * amax * strength
+        out = out * (1 - a[..., None]) + np.array([238, 241, 246], np.float32) * a[..., None]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+def wisp_strength(t):
+    h = plan.height(t)
+    near = math.exp(-((h - 1.6) / 0.55) ** 2)            # the cumulus deck
+    high = 0.25 * math.exp(-((h - 5.5) / 1.6) ** 2)      # wisps of cirrus
+    return min(1.0, near + high) * (0.35 + 0.65 * climb_speed(t))
+
+
+def draw_birds(img, t, a, b):
+    if not (a <= t <= b):
+        return
+    d = ImageDraw.Draw(img); u = (t - a) / (b - a)
+    rng = np.random.default_rng(5)
+    for i in range(11):
+        ox, oy = rng.random() * 260, rng.random() * 120
+        x = -200 + (W + 400) * u + ox; y = H * 0.68 + oy - 60 * u + 8 * math.sin(t * 1.3 + i)
+        f = math.sin(t * 9.0 + i * 1.7); s = 9 + rng.random() * 4
+        d.line([(x - s, y - f * s * 0.6), (x, y), (x + s, y - f * s * 0.6)], fill=(40, 44, 52), width=2, joint="curve")
+
+
+def draw_satellites(img, t):
+    """A couple of satellites gliding across the higher chapters: small steady dots (no flashing)."""
+    passes = [(352.0, 20.0, (0.05, 0.12), (0.95, 0.2)), (398.0, 16.0, (0.9, 0.08), (0.2, 0.3)), (430.0, 18.0, (0.1, 0.85), (0.8, 0.15)),
+              (462.0, 22.0, (0.85, 0.9), (0.15, 0.1))]
+    d = ImageDraw.Draw(img, "RGBA")
+    for t0, dur, p0, p1 in passes:
+        if t0 <= t <= t0 + dur:
+            u = (t - t0) / dur; x = (p0[0] + (p1[0] - p0[0]) * u) * W; y = (p0[1] + (p1[1] - p0[1]) * u) * H
+            al = min(1, u * 5, (1 - u) * 5)
+            for r, k in ((4.5, 50), (2.2, 220)):
+                d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 250, 235, int(k * al)))
+
+
 def plane_sprite(L):
     s = Image.new("RGBA", (L * 4, L * 4), (0, 0, 0, 0)); d = ImageDraw.Draw(s); k = 4; c = (226, 228, 232, 255)
     cx = L * 2; cy = L * 2
@@ -155,15 +316,16 @@ def draw_planes(img, t, planes):
             continue
         u = (t - t0) / (t1 - t0); x = (-0.08 + 1.16 * u) * W if dr > 0 else (1.08 - 1.16 * u) * W
         yy = y * H + (u - 0.5) * 40 * dr
-        tail = 420
-        for i in range(24):  # contrail: two faint lines fading behind
-            a0 = i / 24; a1 = (i + 1) / 24
+        tail = 520
+        for i in range(30):  # contrail: two lines spreading and fading behind
+            a0 = i / 30; a1 = (i + 1) / 30
             xa = x - dr * (14 + tail * a0); xb = x - dr * (14 + tail * a1)
-            al = int(150 * (1 - a0) ** 1.5)
-            for off in (-5, 5):
-                d.line([(xa, yy + off - dr * 40 / (t1 - t0) * 0), (xb, yy + off)], fill=(250, 250, 250, al), width=3)
+            al = int(150 * (1 - a0) ** 1.5); spread = 5 + 9 * a0
+            for off in (-spread, spread):
+                d.line([(xa, yy + off), (xb, yy + off)], fill=(250, 250, 250, al), width=int(3 + 4 * a0))
         sp = PLANE if dr > 0 else PLANE.transpose(Image.FLIP_LEFT_RIGHT)
         ov.alpha_composite(sp, (int(x - sp.width / 2), int(yy - sp.height / 2)))
+    ov = ov.filter(ImageFilter.GaussianBlur(0.8))
     img.paste(ov, (0, 0), ov)
 
 
@@ -172,12 +334,14 @@ def draw_iss(img, t, passes, hud):
         if not (t0 <= t <= t0 + dur):
             continue
         u = (t - t0) / dur; x = (-0.1 + 1.2 * u) * W; y = 0.36 * H + 30 * u
+        glint = 0.5 + 0.5 * math.exp(-((u - 0.5) / 0.25) ** 2)  # the arrays catch the Sun mid-pass (smooth, no flash)
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
         for i in range(40):  # motion streak
-            a = i / 40; d.line([(x - 900 * a, y), (x - 900 * (a + 1 / 40), y)], fill=(255, 246, 220, int(200 * (1 - a) ** 2)), width=6)
+            a = i / 40; d.line([(x - 900 * a, y), (x - 900 * (a + 1 / 40), y)], fill=(255, 246, 220, int(170 * (1 - a) ** 2)), width=6)
         d.rectangle([x - 60, y - 5, x + 60, y + 5], fill=(255, 240, 200, 255))  # truss
+        pc = tuple(int(c + (255 - c) * 0.6 * glint) for c in (190, 150, 80))
         for sx in (-52, -30, 30, 52):
-            d.rectangle([x + sx - 8, y - 32, x + sx + 8, y + 32], fill=(214, 170, 90, 255))  # panels
+            d.rectangle([x + sx - 8, y - 32, x + sx + 8, y + 32], fill=pc + (255,))  # solar arrays
         d.rounded_rectangle([x - 16, y - 10, x + 16, y + 10], radius=6, fill=(255, 255, 245, 255))
         ov = ov.filter(ImageFilter.GaussianBlur(1.2))
         img.paste(ov, (0, 0), ov)
@@ -193,38 +357,85 @@ def frost_ring():
     r = np.hypot(xx - WIN_C[0], (yy - WIN_C[1]) * (WIN_R / (380.5 * CAB_S)))
     n = rng.random((H // 8, W // 8)).astype(np.float32)
     n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
-    edge = np.clip((r - WIN_R * 0.72) / (WIN_R * 0.28), 0, 1) ** 1.6
-    a = np.clip(edge * (0.35 + 0.65 * n) * 210, 0, 255).astype(np.uint8)
+    n2 = rng.random((H // 3, W // 3)).astype(np.float32)
+    n2 = np.asarray(Image.fromarray((n2 * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    return r / WIN_R, n, n2
+
+
+def frost_layer(grow):
+    """Frost creeping in from the window rim: grow 0..1 moves the frost front inward."""
+    global FROST
+    if FROST is None:
+        FROST = frost_ring()
+    rr, n, n2 = FROST
+    front = 1.0 - 0.3 * grow
+    edge = np.clip((rr - front + 0.12 * n) / 0.12, 0, 1)
+    a = np.clip(edge * (0.3 + 0.5 * n2) * 220 * min(1.0, grow * 3), 0, 255).astype(np.uint8)
     rgba = np.dstack([np.full((H, W), 236, np.uint8), np.full((H, W), 244, np.uint8), np.full((H, W), 252, np.uint8), a])
-    return Image.fromarray(rgba).filter(ImageFilter.GaussianBlur(1.5))
+    return Image.fromarray(rgba).filter(ImageFilter.GaussianBlur(1.2))
+
+
+# cabin: Mono's head (left) as its own soft-edged layer so it can breathe
+_hm = Image.new("L", (W, H), 0)
+ImageDraw.Draw(_hm).ellipse((int(40 * CAB_S) - 40, int(215 * CAB_S) - 80, int(640 * CAB_S) - 40, int(660 * CAB_S) - 80), fill=255)
+HEAD_MASK = _hm.filter(ImageFilter.GaussianBlur(14))
+
+
+# ---------------- 3D Mono frames (mono_anim.py)
+MONO_DIR = [Path(x) for x in sys.argv[sys.argv.index("--mono") + 1].split(",")] if "--mono" in sys.argv else None
+sys.path.insert(0, str(Path(__file__).parent))
+import mono_anim  # noqa: E402
+
+
+def mono_img(seq, t):
+    if MONO_DIR is None:
+        return None
+    p = next((q for q in (mono_anim.frame_path(d, seq, t) for d in MONO_DIR) if q.exists()), None)
+    return Image.open(p).convert("RGBA") if p else None
+
+
+def rewind_fx(im, s, t):
+    r = ease((t - s["rewind"][0]) / (s["rewind"][1] - s["rewind"][0]))
+    z = 1.0 + 0.3 * r
+    im = kb(im, 1 / max(0.6, 1 - 0.3 * r), 0.5, 0.5) if False else im
+    im = im.filter(ImageFilter.GaussianBlur(10 * r))
+    im = Image.fromarray((np.asarray(im, np.float32) * (1 - 0.55 * r)).astype(np.uint8))
+    a = int(200 * min(1, r * 4) * (1 - ease((r - 0.8) / 0.2)))
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dd = ImageDraw.Draw(ov)
+    for ox in (-70, 10):  # rewind mark: two left-pointing triangles
+        dd.polygon([(W / 2 + ox, H / 2), (W / 2 + ox + 70, H / 2 - 50), (W / 2 + ox + 70, H / 2 + 50)], fill=C["chalk"] + (a,))
+    im.paste(ov, (0, 0), ov)
+    return im
 
 
 # ---------------- shots
 def shot_door(s, t):
     (z0, x0, y0), (z1, x1, y1) = s["kb"]
-    tt = t
-    if "freeze" in s:
-        a, b = s["freeze"]
-        tt = min(t, a) + max(0.0, t - b)
-        span = s["t1"] - s["t0"] - (b - a)
-    else:
-        span = s["t1"] - s["t0"]
-    u = ease((tt - s["t0"]) / span)
-    z = z0 + (z1 - z0) * u; cx = x0 + (x1 - x0) * u; cy = y0 + (y1 - y0) * u
-    if "rewind" in s and t >= s["rewind"][0]:
-        r = ease((t - s["rewind"][0]) / (s["rewind"][1] - s["rewind"][0]))
-        z = max(1.0, z * (1 - 0.3 * r))
-        im = kb(DOOR, z, cx, cy)
-        im = im.filter(ImageFilter.GaussianBlur(10 * r))
-        im = Image.fromarray((np.asarray(im, np.float32) * (1 - 0.55 * r)).astype(np.uint8))
-        d = ImageDraw.Draw(im)
-        a = int(200 * min(1, r * 4) * (1 - ease((r - 0.8) / 0.2)))
-        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dd = ImageDraw.Draw(ov)
-        for ox in (-70, 10):  # rewind mark: two left-pointing triangles
-            dd.polygon([(W / 2 + ox, H / 2), (W / 2 + ox + 70, H / 2 - 50), (W / 2 + ox + 70, H / 2 + 50)], fill=C["chalk"] + (a,))
-        im.paste(ov, (0, 0), ov)
-        return im
-    return kb(DOOR, z, cx, cy)
+    u = ease((t - s["t0"]) / (s["t1"] - s["t0"]))
+    return kb(DOOR, z0 + (z1 - z0) * u, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u)
+
+
+def shot_hatch(s, t):
+    """Cold open: the 3D Mono at the open hatch over the 62 mi view; the freeze holds everything; then the rewind."""
+    a, b = s["freeze"]
+    tt = min(t, a) + max(0.0, t - b) if t > a else t
+    u = (tt - s["t0"]) / (s["t1"] - s["t0"])
+    im = live_full(min(tt, s["rewind"][0]), 1.04 + 0.06 * u, 0.55, 0.5, var="hatch")
+    m = mono_img("cold", min(t, s["rewind"][0]) if not (a <= t <= b) else a)
+    if m is not None:
+        im.paste(m, (0, 0), m)
+    if t >= s["rewind"][0]:
+        im = rewind_fx(im, s, t)
+    return im
+
+
+def shot_fall(s, t):
+    u = (t - s["t0"]) / (s["t1"] - s["t0"])
+    im = live_full(t, 1.03 + 0.05 * u, 0.5, 0.5, var="hatchdown")
+    m = mono_img("fall", t)
+    if m is not None:
+        im.paste(m, (0, 0), m)
+    return im
 
 
 def shot_plat(s, t):
@@ -238,6 +449,57 @@ def shot_plat(s, t):
     return kb(PLAT, z, cx, cy)
 
 
+PLATFORM_TOP = None
+
+
+def platform_top():
+    """The sea platform seen from straight above: concrete disc, rail ring, the ribbon's base."""
+    S = 900; im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = S / 2
+    d.ellipse((c - 440, c - 440, c + 440, c + 440), fill=(150, 152, 150, 255))
+    d.ellipse((c - 425, c - 425, c + 425, c + 425), fill=(178, 178, 172, 255))
+    rng = np.random.default_rng(4)
+    for i in range(14):
+        a = i * math.pi / 7; d.line([(c, c), (c + 425 * math.cos(a), c + 425 * math.sin(a))], fill=(160, 160, 155, 255), width=3)
+    d.ellipse((c - 418, c - 418, c + 418, c + 418), outline=(120, 122, 124, 255), width=5)
+    d.ellipse((c - 60, c - 60, c + 60, c + 60), fill=(140, 142, 146, 255)); d.ellipse((c - 30, c - 30, c + 30, c + 30), fill=(205, 207, 210, 255))
+    return im
+
+
+def shot_down(s, t):
+    """High angle down the ribbon: the platform (or the cloud deck) shrinking below."""
+    u = (t - s["t0"]) / (s["t1"] - s["t0"])
+    im = live_full(t, 1.02 + 0.05 * u, 0.5, 0.5, var="down")
+    cam = plan.camera(t, "down"); alt = cam["alt"]
+    ny = H / 2 + math.tan(math.radians(10)) / math.tan(math.radians(25)) * H / 2 * (1.02 + 0.05 * u)
+    nx = W / 2 - math.tan(cam["yaw"] - plan.camera(t)["yaw"] if False else 0) * 0
+    global PLATFORM_TOP
+    if PLATFORM_TOP is None:
+        PLATFORM_TOP = platform_top()
+    r = math.tan(math.atan(0.05 / max(alt - 0.02, 0.01))) / math.tan(math.radians(25)) * H / 2 * (1.02 + 0.05 * u)
+    if r > 1.5:
+        p = PLATFORM_TOP.resize((max(2, int(2 * r)), max(2, int(2 * r * 0.985))), Image.LANCZOS)
+        sh = Image.new("RGBA", p.size, (0, 0, 0, 0)); sh.putalpha(p.getchannel("A").point(lambda v: v // 3))
+        im.paste(sh, (int(nx - r + r * 0.06), int(ny - r + r * 0.06)), sh)
+        im.paste(p, (int(nx - r), int(ny - r)), p)
+    # the ribbon: from just under the camera down to the platform's centre
+    d = ImageDraw.Draw(im)
+    d.polygon([(nx - 70, -10), (nx + 30, -10), (nx + 2, ny), (nx - 2, ny)], fill=(150, 152, 160))
+    d.polygon([(nx - 70, -10), (nx - 48, -10), (nx - 1, ny), (nx - 2, ny)], fill=(185, 188, 196))
+    if s["t0"] < 60:
+        draw_birds(im, t, s["t0"] + 2.0, s["t1"])
+    return im
+
+
+def shot_up(s, t):
+    """Low angle up the ribbon from the car's roof: the ribbon narrowing into the sky (and the cloud deck above)."""
+    u = (t - s["t0"]) / (s["t1"] - s["t0"])
+    im = live_full(t, 1.02 + 0.06 * u, 0.5, 0.5, var="up")
+    d = ImageDraw.Draw(im); vx = W / 2 + 30 * math.sin(t * 0.4)
+    d.polygon([(vx - 95, H + 10), (vx + 95, H + 10), (vx + 5, -10), (vx - 5, -10)], fill=(140, 142, 150))
+    d.polygon([(vx - 95, H + 10), (vx - 55, H + 10), (vx - 2, -10), (vx - 5, -10)], fill=(176, 179, 188))
+    return draw_wisps(im, t, wisp_strength(t) * 0.8)
+
+
 def shot_live(s, t, hud):
     u = (t - s["t0"]) / max(1e-3, s["t1"] - s["t0"])  # slow push-in and drift, so held heights never look frozen
     im = live_full(t, 1.0 + 0.09 * u, 0.5 + 0.03 * math.sin(t * 0.11), 0.5 + 0.02 * math.sin(t * 0.07))
@@ -245,7 +507,9 @@ def shot_live(s, t, hud):
         draw_planes(im, t, s["planes"])
     if "iss" in s:
         draw_iss(im, t, s["iss"], hud)
-    return im
+    if t > 340:
+        draw_satellites(im, t)
+    return draw_wisps(im, t, wisp_strength(t) * 0.6)
 
 
 def shot_cabin(s, t):
@@ -255,33 +519,61 @@ def shot_cabin(s, t):
     bg = Image.new("RGB", (W, H), (0, 0, 0))
     sway = math.sin(t * 0.7) * 6
     bg.paste(lv, (int(WIN_C[0] - ww / 2 + sway), int(WIN_C[1] - hh / 2 + math.sin(t * 0.53) * 4)))
+    bg = draw_wisps(bg, t, wisp_strength(t))
     fr = s.get("frost")
-    if fr and fr[0] <= t <= fr[1]:
-        global FROST
-        if FROST is None:
-            FROST = frost_ring()
-        a = ease((t - fr[0]) / 4) * (1 - ease((t - fr[1] + 4) / 4))
-        f2 = FROST.copy(); f2.putalpha(Image.fromarray((np.asarray(FROST.getchannel("A"), np.float32) * a).astype(np.uint8)))
-        bg.paste(f2, (0, 0), f2)
-    bg.paste(CABIN, (0, 0), CABIN)
+    if fr and fr[0] - 1 <= t <= fr[1]:
+        g = ease((t - fr[0]) / 30.0) * (1 - ease((t - fr[1] + 3) / 3))
+        if g > 0.005:
+            f2 = frost_layer(g); bg.paste(f2, (0, 0), f2)
+    # cabin light: warm on the ground, cooler and dimmer as the sky goes black
+    h = plan.height(t); cool = min(1.0, math.log10(1 + h) / math.log10(1 + 62))
+    tint = np.array([1.0 - 0.06 * cool, 1.0 - 0.02 * cool, 0.94 + 0.08 * cool], np.float32) * (1.0 - 0.06 * cool + 0.02 * math.sin(t * 0.21))
+    cab = np.asarray(CABIN, np.float32); cab = np.dstack([np.clip(cab[..., :3] * tint, 0, 255), cab[..., 3:]]).astype(np.uint8)
+    cab = Image.fromarray(cab)
+    bg.paste(cab, (0, 0), cab)
+    head = cab.copy(); head.putalpha(Image.fromarray(np.minimum(np.asarray(cab.getchannel("A")), np.asarray(HEAD_MASK))))
+    bob = 3.0 * math.sin(t * 2 * math.pi / 4.2)  # breathing
+    bg.paste(head, (int(0.6 * math.sin(t * 0.9)), int(-abs(bob))), head)
     u = (t - s["t0"]) / max(1e-3, s["t1"] - s["t0"])
-    z = 1.0 + 0.035 * u
-    return kb(bg, z, 0.5 + 0.01 * math.sin(t * 0.2), 0.5)
+    return kb(bg, 1.0 + 0.045 * u, 0.5 + 0.01 * math.sin(t * 0.2), 0.5)
 
 
-def shot_ext(s, t):
-    im = live_full(t, 1.04)
-    tall, cy = get_climber(s["sc"])
-    x = s["x"] * W + math.sin(t * 0.9) * 5 - tall.width / 2
-    y = H / 2 + math.sin(t * 1.3) * 7 - cy
-    im.paste(tall, (int(x), int(y)), tall)
-    return im
+def shot_ext(s, t, sweep=0.0, var=None):
+    u = (t - s["t0"]) / max(1e-3, s["t1"] - s["t0"])
+    im = live_full(t, 1.04 + 0.05 * u, 0.5, 0.5, var=var)
+    bounce = 0.0
+    if "punch" in s:  # a light bounce as the car punches through the cloud deck
+        a, b = s["punch"]
+        if a <= t <= b:
+            bounce = 14 * math.sin((t - a) * 7.0) * math.exp(-(t - a) * 1.3)
+    sp = climb_speed(t)
+    fr, cy = climber_frame(s["sc"], t, False, sp)
+    x = s["x"] * W + math.sin(t * 0.9) * (5 + 4 * sp) - fr.width / 2 - sweep * (u - 0.5) * 14
+    y = H / 2 + math.sin(t * 1.3) * 7 + bounce - cy
+    if "birds" in s:  # gulls below the car (behind it)
+        draw_birds(im, t, *s["birds"])
+    im.paste(fr, (int(x), int(y)), fr)
+    if t > 340:
+        draw_satellites(im, t)
+    return draw_wisps(im, t, wisp_strength(t))
 
 
-def mono_at(im, x, y, h, rot):
-    m = MONO_CUT.resize((round(MONO_CUT.width * h / MONO_CUT.height), round(h)), Image.LANCZOS)
-    m = m.rotate(rot, resample=Image.BICUBIC, expand=True)
-    im.paste(m, (int(x - m.width / 2), int(y - m.height / 2)), m)
+def shot_orbit(s, t):
+    return shot_ext(s, t, sweep=s["sweep"], var="orbit")
+
+
+def shot_flyby(s, t):
+    """The camera flies past the car: it grows from far to close and slides out of frame."""
+    u = (t - s["t0"]) / (s["t1"] - s["t0"]); e = ease(u)
+    im = live_full(t, 1.05 + 0.04 * u, 0.5 + 0.06 * (u - 0.5) * s["dir"], 0.5)
+    sc = 0.28 + 0.62 * e ** 2
+    fr, cy = climber_frame(0.6, t, False, climb_speed(t))
+    k = sc / 0.6; fr = fr.resize((max(2, int(fr.width * k)), max(2, int(fr.height * k))), Image.BILINEAR); cy *= k
+    x = W * (0.5 + s["dir"] * (-0.35 + 1.15 * e ** 1.6)) - fr.width / 2
+    im.paste(fr, (int(x), int(H / 2 - cy + 30 * (u - 0.5))), fr)
+    if t > 340:
+        draw_satellites(im, t)
+    return draw_wisps(im, t, wisp_strength(t))
 
 
 def geo_backdrop(t):
@@ -293,43 +585,44 @@ def geo_backdrop(t):
     return im
 
 
+def paste_mono(im, m, x, y, h):
+    if m is None:
+        return
+    k = h / 400.0  # Mono is ~400 px tall in the 720 px render
+    mm = m.resize((max(2, int(m.width * k)), max(2, int(m.height * k))), Image.LANCZOS)
+    im.paste(mm, (int(x - mm.width / 2), int(y - mm.height * 0.5)), mm)
+
+
 def shot_float(s, t):
     im = geo_backdrop(t)
-    tall, cy = get_climber(0.5, True)
-    im.paste(tall, (int(0.8 * W - tall.width / 2), int(H / 2 + math.sin(t * 1.1) * 5 - cy)), tall)
+    fr, cy = climber_frame(0.5, t, True, 0.0)
+    im.paste(fr, (int(0.8 * W - fr.width / 2), int(H / 2 + math.sin(t * 1.1) * 5 - cy)), fr)
     u = ease((t - s["t0"]) / 3.5)  # he pushes off from the hatch, then floats a little way from the car
-    x = 0.8 * W - 170 - 160 * u; y = H * 0.47 + math.sin(t * 0.8) * 12
-    mono_at(im, x, y, 170, 10 * math.sin(t * 0.45) + 8)
+    x = 0.8 * W - 180 - 170 * u + 20 * math.sin(t * 0.21); y = H * 0.47 + math.sin(t * 0.8) * 14
+    paste_mono(im, mono_img("float", t), x, y, 190)
+    draw_satellites(im, t)
     return im
 
 
 def shot_drift(s, t):
     im = geo_backdrop(t)
-    tall, cy = get_climber(0.5, True)
-    im.paste(tall, (int(0.8 * W - tall.width / 2), int(H / 2 - cy)), tall)
-    u = ease((t - s["t0"] - 0.5) / 9.5)  # he lets go: drifts slowly up and away from the car (outward)
-    x = 0.8 * W - 330 - 170 * u; y = H * 0.47 + math.sin(t * 0.8) * 12 * (1 - u) - 300 * u
-    mono_at(im, x, y, 170 * (1 - 0.45 * u), 8 + 50 * u)
+    fr, cy = climber_frame(0.5, t, True, 0.0)
+    im.paste(fr, (int(0.8 * W - fr.width / 2), int(H / 2 - cy)), fr)
+    u = ease((t - s["t0"] - 0.5) / 9.5)  # he lets go: drifts slowly up and away from the car (outward), waving
+    x = 0.8 * W - 350 - 190 * u; y = H * 0.47 + math.sin(t * 0.8) * 12 * (1 - u) - 300 * u
+    paste_mono(im, mono_img("drift", t), x, y, 190 * (1 - 0.5 * u))
     return im
 
 
+SHOT_FN = dict(door=lambda s, t, h: shot_door(s, t), hatch=lambda s, t, h: shot_hatch(s, t), fall=lambda s, t, h: shot_fall(s, t),
+               plat=lambda s, t, h: shot_plat(s, t), down=lambda s, t, h: shot_down(s, t), up=lambda s, t, h: shot_up(s, t),
+               live=shot_live, cabin=lambda s, t, h: shot_cabin(s, t), ext=lambda s, t, h: shot_ext(s, t),
+               orbit=lambda s, t, h: shot_orbit(s, t), flyby=lambda s, t, h: shot_flyby(s, t),
+               float=lambda s, t, h: shot_float(s, t), drift=lambda s, t, h: shot_drift(s, t))
+
+
 def shot_image(s, t, hud):
-    k = s["k"]
-    if k == "door":
-        return shot_door(s, t)
-    if k == "plat":
-        return shot_plat(s, t)
-    if k in ("live", "fall"):
-        return shot_live(s, t, hud)
-    if k == "cabin":
-        return shot_cabin(s, t)
-    if k == "ext":
-        return shot_ext(s, t)
-    if k == "float":
-        return shot_float(s, t)
-    if k == "drift":
-        return shot_drift(s, t)
-    raise ValueError(k)
+    return SHOT_FN[s["k"]](s, t, hud)
 
 
 def weights(t):
@@ -542,16 +835,17 @@ def draw_end(ov, t):
         return
     al = ease((t - a) / 1.0)
     d = ImageDraw.Draw(ov)
-    d.rectangle((0, 0, W, H), fill=C["graphite"] + (int(225 * al),))
+    d.rectangle((0, 0, W, H), fill=C["graphite"] + (int(205 * al),))
     p = plan.physics(22236.0)
+    dy = -14.0 * (t - a) / 6.0  # the card drifts gently (never a still frame)
     l1 = "Reaching space: 62 mi up."
     l2 = f"Staying up: {p['need']:,.0f} mph sideways at 22,236 mi."
-    d.text((W / 2, 430), "What if you took an elevator into space?", font=F["end"], fill=C["chalk"] + (int(255 * al),), anchor="mm")
-    d.text((W / 2, 560), l1, font=F["box"], fill=C["chalk"] + (int(255 * al),), anchor="mm")
+    d.text((W / 2, 430 + dy), "What if you took an elevator into space?", font=F["end"], fill=C["chalk"] + (int(255 * al),), anchor="mm")
+    d.text((W / 2, 560 + dy), l1, font=F["box"], fill=C["chalk"] + (int(255 * al),), anchor="mm")
     tw = d.textlength(l2, font=F["box"])
-    d.text((W / 2, 650), l2, font=F["box"], fill=C["marker"] + (int(255 * al),), anchor="mm")
-    d.rectangle((W / 2 - tw / 2 - 24, 650 - 44, W / 2 + tw / 2 + 24, 650 + 44), outline=C["marker"] + (int(255 * al),), width=5)
-    d.text((W / 2, 790), "Possibility Lab · a thought experiment · art: AI illustrations", font=F["endsub"], fill=C["chalk2"] + (int(255 * al),), anchor="mm")
+    d.text((W / 2, 650 + dy), l2, font=F["box"], fill=C["marker"] + (int(255 * al),), anchor="mm")
+    d.rectangle((W / 2 - tw / 2 - 24, 650 - 44 + dy, W / 2 + tw / 2 + 24, 650 + 44 + dy), outline=C["marker"] + (int(255 * al),), width=5)
+    d.text((W / 2, 790 + dy), "Possibility Lab · a thought experiment · art: AI illustrations", font=F["endsub"], fill=C["chalk2"] + (int(255 * al),), anchor="mm")
 
 
 def frame(t):
@@ -563,6 +857,9 @@ def frame(t):
         a = np.asarray(im, np.float32) * w
         acc = a if acc is None else acc + a
     img = Image.fromarray(np.clip(acc + 0.5, 0, 255).astype(np.uint8)) if len(ws) > 1 else Image.fromarray(np.clip(acc, 0, 255).astype(np.uint8))
+    if 77.0 <= t <= 84.5:  # a slight shake through the cloud deck (smooth, a few px)
+        k = math.sin(math.pi * (t - 77.0) / 7.5) * 4.0
+        img = img.transform((W, H), Image.AFFINE, (1, 0, k * math.sin(t * 23.0) + 0.5 * k * math.sin(t * 37.0), 0, 1, k * math.sin(t * 19.0 + 1)), Image.BILINEAR)
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw_hud(ov, t, hud)
     draw_gap(ov, t, 276.0, 326.0)
