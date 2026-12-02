@@ -1,0 +1,21 @@
+== OO sunsets: Sun width and light vs Earth (mean distance, AU)
+Mercury          width  2.58x  light  6.6769 (667.69%, 1/0)  vs full Moon 2,670,780x brighter
+Venus            width  1.38x  light  1.9130 (191.30%, 1/1)  vs full Moon 765,215x brighter
+Mars             width  0.66x  light  0.4306 (43.06%, 1/2)  vs full Moon 172,223x brighter
+Jupiter/Europa   width  0.19x  light  0.0369 (3.69%, 1/27)  vs full Moon 14,776x brighter
+Saturn/Titan     width  0.10x  light  0.0110 (1.10%, 1/91)  vs full Moon 4,398x brighter
+Uranus           width  0.05x  light  0.0027 (0.27%, 1/368)  vs full Moon 1,086x brighter
+Neptune/Triton   width  0.03x  light  0.0011 (0.11%, 1/904)  vs full Moon 442x brighter
+Pluto            width  0.03x  light  0.0006 (0.06%, 1/1559)  vs full Moon 257x brighter
+Jupiter from Europa 12.2 deg = 23 full Moons wide
+Europa eclipse ~ 2.9 h (Jupiter's diameter / Europa's orbital speed 13.7 km/s), every 3.55 days
+== PL elevator
+equator speed 1,040 mph
+h=     1 mi  weight  99.9%  car sideways  1,040 mph  needed to stay up  17,691 mph  horizon     89 mi
+h=     7 mi  weight  99.6%  car sideways  1,041 mph  needed to stay up  17,678 mph  horizon    236 mi
+h=    12 mi  weight  99.4%  car sideways  1,042 mph  needed to stay up  17,666 mph  horizon    308 mi
+h=    62 mi  weight  96.9%  car sideways  1,056 mph  needed to stay up  17,556 mph  horizon    703 mi
+h=   250 mi  weight  88.5%  car sideways  1,105 mph  needed to stay up  17,160 mph  horizon  1,429 mi
+h= 22236 mi  weight   2.3%  car sideways  6,877 mph  needed to stay up   6,878 mph  horizon 25,894 mi
+climb to 22,236 mi at 200 mph: 111 h = 4.6 days
+geostationary radius 42,164 km -> height 35,786 km = 22,236 mi

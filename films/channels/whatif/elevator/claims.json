@@ -1,0 +1,86 @@
+[
+ {
+  "key": "c1",
+  "claim": "The equator moves at about 1,040 mph as Earth spins",
+  "source": "derivation: Earth's rotation rate x equatorial radius (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c2",
+  "claim": "Space officially begins at 62 miles (100 km), the Karman line",
+  "source": "FAI statement about the Karman line",
+  "url": "https://www.fai.org/news/statement-about-karman-line",
+  "status": "OPEN"
+ },
+ {
+  "key": "c3",
+  "claim": "Water boils at body temperature above about 12 miles (Armstrong limit, ~62,000 ft)",
+  "source": "Wikipedia: Armstrong limit (secondary)",
+  "url": "https://en.wikipedia.org/wiki/Armstrong_limit",
+  "status": "OPEN"
+ },
+ {
+  "key": "c4",
+  "claim": "Airliners cruise around 35,000 ft (about 7 mi), near the top of the troposphere where most weather happens",
+  "source": "UCAR troposphere",
+  "url": "https://scied.ucar.edu/learning-zone/atmosphere/troposphere",
+  "status": "OPEN"
+ },
+ {
+  "key": "c5",
+  "claim": "At 62 mi you weigh about 97% of your weight on the ground; at 250 mi about 88%; at 22,236 mi Earth's pull is about 2%",
+  "source": "derivation: (R/(R+h))^2 (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c6",
+  "claim": "Staying up at 62 mi takes about 17,556 mph sideways; the elevator moves about 1,056 mph",
+  "source": "derivation: sqrt(GM/r) and Earth's rotation (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c7",
+  "claim": "The ISS flies about 250 miles up at about 17,500 mph",
+  "source": "NASA (ISS facts)",
+  "url": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+  "status": "OPEN"
+ },
+ {
+  "key": "c8",
+  "claim": "Geostationary height is 22,236 mi (35,786 km), where an orbit takes one day",
+  "source": "derivation (calc.py) + Britannica",
+  "url": "https://www.britannica.com/science/geostationary-orbit",
+  "status": "OPEN"
+ },
+ {
+  "key": "c9",
+  "claim": "At 22,236 mi the elevator's sideways speed (~6,877 mph) equals the speed needed to stay up (~6,878 mph)",
+  "source": "derivation (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c10",
+  "claim": "Released above geostationary height, an object drifts outward",
+  "source": "derivation: sideways speed > needed speed",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c11",
+  "claim": "No tether material made today is strong enough for a space elevator",
+  "source": "NASA NTRS 2006 + IEEE Spectrum",
+  "url": "https://ntrs.nasa.gov/citations/20060000015",
+  "status": "OPEN"
+ },
+ {
+  "key": "c12",
+  "claim": "At 200 mph, the climb to 22,236 mi takes about 111 hours (4.6 days)",
+  "source": "assumption (200 mph) + derivation",
+  "url": null,
+  "status": "OPEN"
+ }
+]
