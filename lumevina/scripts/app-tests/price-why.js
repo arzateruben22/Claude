@@ -1,6 +1,6 @@
-// Browser test: why a first visit is $220 and the returning Custom Facial $200, and the menu without Ageless Grace (Dec 2 2026).
-//   1. Services & Pricing: a plain line says why, under New Clients Start Here and under the Lumevina Custom Facial; the same line is in
-//      the service pop-up and, on the website, on the Book section's treatment card
+// Browser test: a first visit is shown as $220 and the returning Custom Facial as $200 with NO sentence explaining why (Evelyn, Dec 2 2026),
+// Glow Premium's wording is never cut short, and the menu has no Ageless Grace and no separate Dermaplaning + Peel service.
+//   1. Services & Pricing, the service pop-up, the first-visit list and the Book section's card show the prices and no price line
 //   2. Glow Premium: "the most comprehensive facial, Evelyn chooses up to three enhancements" is never cut short on a phone
 //   3. Ageless Grace (three ids) and a separate Dermaplaning + Peel service are not on the menu or in the booking; the peels' own
 //      "+ Dermaplaning" options (inside each peel) are
@@ -22,23 +22,33 @@ const settle = (p, ms = 350) => p.waitForTimeout(ms);
     return page;
   };
 
-  console.log("== the menu says why ==");
+  console.log("== the menu shows the prices and no explanation ==");
   let p = await open("/index.html");
-  const why = await p.evaluate(() => {
-    const t = (id) => { const e = document.querySelector('.wax-row[data-service="' + id + '"] .wax-why'); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; };
-    return { first: t("new-client-menu"), custom: t("custom-facial-menu") };
+  const menu = await p.evaluate(() => {
+    const row = (id) => document.querySelector('.wax-row[data-service="' + id + '"]');
+    const text = (id) => { const r = row(id); return r ? r.textContent.replace(/\s+/g, " ") : ""; };
+    return { first: text("new-client-menu"), custom: text("custom-facial-menu"), whyEls: document.querySelectorAll(".wax-why").length,
+      page: document.querySelector("#services").textContent.replace(/\s+/g, " ") };
   });
-  ok("New Clients Start Here explains its $220: it includes the skin consultation and a review of the skincare routine", !!why.first && /\$220/.test(why.first) && /consultation/.test(why.first) && /routine/.test(why.first) && /\$200/.test(why.first), why.first);
-  ok("the Lumevina Custom Facial explains its $200: for returning clients, and why a first visit is $20 more", !!why.custom && /\$200/.test(why.custom) && /\$220/.test(why.custom) && /returning/i.test(why.custom), why.custom);
-  ok("no other service carries a price line (only the two the question is about)", await p.evaluate(() => document.querySelectorAll(".wax-why").length === 2), await p.evaluate(() => document.querySelectorAll(".wax-why").length));
+  ok("New Clients Start Here shows $220", /\$220/.test(menu.first), menu.first.slice(0, 140));
+  ok("the Lumevina Custom Facial shows $200", /\$200/.test(menu.custom), menu.custom.slice(0, 140));
+  ok("no price line under any service", menu.whyEls === 0, menu.whyEls);
+  ok("nowhere on the menu does it say why a first visit costs $20 more", !/because it includes/i.test(menu.page) && !/\$20 more/.test(menu.page));
 
-  console.log("== the pop-up says it too ==");
+  console.log("== the pop-up and the first-visit list ==");
   await p.evaluate(() => document.querySelector('.sector-btn[data-sector="facials"]').scrollIntoView({ block: "center" })); await settle(p, 500);
   await p.click('.sector-btn[data-sector="facials"]'); await settle(p, 700);   // Facials opens in place
   await p.click('.wax-row[data-service="custom-facial-menu"] .wax-item'); await settle(p, 900);
-  const sheet = await p.evaluate(() => { const e = document.querySelector(".svc-sheet .svc-why"); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; });
-  ok("the Custom Facial's pop-up carries the same line", !!sheet && /\$200/.test(sheet) && /\$220/.test(sheet), sheet);
+  const sheet = await p.evaluate(() => ({ why: !!document.querySelector(".svc-sheet .svc-why"), text: document.querySelector(".svc-sheet").textContent.replace(/\s+/g, " ") }));
+  ok("the Custom Facial's pop-up has no price line", !sheet.why && !/because it includes/i.test(sheet.text), sheet.text.slice(0, 160));
   await p.keyboard.press("Escape"); await settle(p, 500);
+  await p.context().close();
+  p = await open("/index.html?preview=v4");
+  const fv = await p.evaluate(() => {
+    const first = document.querySelector("[data-first-visit], .fv-open, .hero-first, #first-visit-btn");
+    return { btn: !!first, whys: document.querySelectorAll(".fv-why").length, hasPrice: /\$220/.test(document.body.textContent) };
+  });
+  ok("no first-visit explanation line exists, and $220 is still on the page", fv.whys === 0 && fv.hasPrice, JSON.stringify(fv));
   await p.context().close();
 
   console.log("== Glow Premium's wording is never cut short ==");
@@ -59,12 +69,12 @@ const settle = (p, ms = 350) => p.waitForTimeout(ms);
   await p.evaluate(() => document.querySelector(".bkl").scrollIntoView({ block: "start" })); await settle(p, 700);
   const card = async (id) => {
     await p.selectOption("#bkl-svc", id); await settle(p, 400);
-    return p.evaluate(() => { const w = document.querySelector(".bkl-why"); return { hidden: w.hidden, text: w.textContent.replace(/\s+/g, " ").trim(), name: document.querySelector(".bkl-pick-name").textContent }; });
+    return p.evaluate(() => { const w = document.querySelector(".bkl-why"); return { hidden: !w || w.hidden, text: w ? w.textContent.replace(/\s+/g, " ").trim() : "", meta: document.querySelector(".bkl-pick-meta").textContent.replace(/\s+/g, " ").trim() }; });
   };
   const c1 = await card("lumevina-custom-facial"), c2 = await card("new-client-consultation"), c3 = await card("brazilian-wax");
-  ok("choosing the Custom Facial shows its line under the card ($200 for returning clients)", !c1.hidden && /\$200/.test(c1.text) && /\$220/.test(c1.text), JSON.stringify(c1));
-  ok("choosing New Clients Start Here shows why it is $220", !c2.hidden && /\$220/.test(c2.text) && /consultation/.test(c2.text), JSON.stringify(c2));
-  ok("a treatment with nothing to explain shows no line", c3.hidden && c3.text === "", JSON.stringify(c3));
+  ok("choosing the Custom Facial shows its price and deposit, and no line under the card", c1.hidden && c1.text === "" && /\$200/.test(c1.meta) && /\$50 deposit/.test(c1.meta), JSON.stringify(c1));
+  ok("choosing New Clients Start Here shows $220 and no reason", c2.hidden && c2.text === "" && /\$220/.test(c2.meta), JSON.stringify(c2));
+  ok("a waxing service shows its own deposit ($30 over $30)", c3.hidden && /\$75/.test(c3.meta) && /\$30 deposit/.test(c3.meta), JSON.stringify(c3));
 
   console.log("== Ageless Grace and a separate Dermaplaning + Peel are off ==");
   const gone = await p.evaluate(() => {

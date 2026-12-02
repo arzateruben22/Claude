@@ -119,7 +119,7 @@ Prices in v3: Glow **$185**, Ageless **$235** a month; the first 25 members keep
 ## 8. Getting found: feeds, listings, ads (MARKETING.md), and selling past the client list (STOREFRONT.md)
 
 **Day one, free (the fastest traffic is the people who already know her):**
-- [ ] Text or email her existing clients the shop link with WELCOME10 (first online order).
+- [ ] Text or email her existing clients the shop link (a free profile gets the $10 welcome reward).
 - [ ] The shop link in the Instagram and TikTok bios, a story and a post, and the Skin School clips (`marketing/ads/out/video/`, 9:16) on TikTok, Reels and Shorts.
 - [ ] Google Business Profile, Apple Maps, Yelp and Nextdoor (copy in `marketing/local-listings.md`).
 - [ ] A QR code to the shop at the studio: counter, bags, receipts.
@@ -129,7 +129,7 @@ Prices in v3: Glow **$185**, Ageless **$235** a month; the first 25 members keep
 
 1. **Google Business Profile, Nextdoor, Yelp, Apple Maps:** claim them with the copy in `marketing/local-listings.md`; the booking link with its UTM tag.
 2. **Product feeds:** `node scripts/build-feed.mjs --site https://<her domain>` → `feed/google.xml` (Google Merchant Center: free Shopping listings and Maps) and `feed/meta.csv` (Meta Commerce Manager: Instagram and Facebook Shop, checkout on the website). Publish the `feed/` folder with the site and point each platform's scheduled fetch at it. Add barcodes to `scripts/gtins.json` as she reads them off the boxes.
-3. **The welcome code** (she said yes, Nov 11): Stripe → Coupons → 10% once → Promotion code WELCOME10, first-time order only (`marketing/welcome-offer.md`). Checkout already accepts codes.
+3. **The welcome offer** (Dec 2 2026): the $10 reward for creating a profile stays; she dropped the WELCOME10 code, so there is nothing to set up in Stripe. Checkout still accepts any promotion code she makes later.
 4. **Ads, when she's ready:** a Meta ad account and a Google Ads account in her name, her card; the Meta pixel and Google conversion tags on the site (Ruben); then the campaigns in `marketing/campaigns.md`, starting at $10/day each, 20 miles around Woodland Hills. Creatives: `node marketing/ads/build-ads.mjs` → `marketing/ads/out/`.
 5. **Every Monday** Claude drafts the week's posts and ad variants into `marketing/weekly/`; she posts what she likes.
 6. **Search and shares, already on the page:** `robots.txt` keeps the dashboard and the working folders out of search; `js/seo.js` writes the studio (hours, Woodland Hills, Instagram) and the whole shelf (price, stock, photo, the product's own link) as structured data for Google; the share tags in `index.html` give iMessage, Instagram DMs and the TikTok bio a title and the pore clip's poster. Once the domain exists: make the `og:image` address absolute (`https://<her domain>/img/school/video/8-2.jpg`), add `Sitemap: https://<her domain>/sitemap.xml` to `robots.txt` with a three-line sitemap (the home page, `docs/school/school.html`, `privacy.html`), and submit it in Google Search Console.

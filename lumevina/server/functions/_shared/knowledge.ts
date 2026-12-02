@@ -173,19 +173,19 @@ Request an appointment outside regular hours or on a day the studio is closed. S
 ## ProCell Microchanneling
 
 ### Custom ProCell Microchanneling ($350 per session)
-$350, 70 min. No deposit.
+$350, 70 min. $100 deposit when booked.
 A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.
 Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
 ### Custom ProCell for Acne Scars (New)
-$450, 70 min. No deposit.
+$450, 70 min. $100 deposit when booked.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
 Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
 
 ### ProCell Microchanneling Packages (Save $300)
-4 treatments, take-home masks and a recovery kit · save $300: $1300, 60 min · Everything in Signature, plus a booster peel and a recovery treatment · save $300: $1700, 60 min · Next session (package already paid): $0, 60 min. No deposit.
+4 treatments, take-home masks and a recovery kit · save $300: $1300, 60 min · Everything in Signature, plus a booster peel and a recovery treatment · save $300: $1700, 60 min · Next session (package already paid): $0, 60 min. $100 deposit when booked.
 Each package includes 4 collagen-stimulating ProCell treatments designed to soften the look of acne scars and fine lines and improve uneven texture and tone.
 Both packages include numbing, extractions as needed, a hydrating sheet mask, and LED light therapy at each visit.
 Book your full series to save. Ask me about payment plans!
@@ -193,11 +193,11 @@ Book your full series to save. Ask me about payment plans!
 ## Peels
 
 ### Refresh Peel
-No-downtime peel: $230, 10 min · With dermaplaning: $270, 15 min. No deposit.
+No-downtime peel: $230, 10 min · With dermaplaning: $270, 15 min. $50 deposit when booked.
 Perfect for new and existing clients, this peel gently exfoliates to renew and brighten the skin with minimal downtime. Some clients may experience 2–3 days of light flaking, while others may not visibly peel, and both are completely normal. Ideal as your first peel or for deeper exfoliation during the summer months. A series is recommended for optimal results. Required aftercare products must be purchased before beginning a peel series.
 
 ### Corrective Peel (Existing clients)
-Medium chemical peel: $240, 60 min · With dermaplaning: $270, 60 min. No deposit.
+Medium chemical peel: $240, 60 min · With dermaplaning: $270, 60 min. $50 deposit when booked.
 This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service.
 
 ## Acne Program
@@ -217,11 +217,11 @@ Recommended for clients who need additional support during their acne journey, e
 ## Consultations
 
 ### In-Person Consultation
-$75, 45 min. $30 deposit when booked.
+$75, 45 min. $75 deposit when booked.
 Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready.
 
 ### Virtual Consultations (Mondays only)
-$75, 45 min. $30 deposit when booked. Message Evelyn first; she confirms the time.
+$75, 45 min. $75 deposit when booked. Message Evelyn first; she confirms the time.
 Have more questions about your skin or not sure where to start? During this consultation, we’ll take a deep dive into your skin type, concerns, and long-term goals. I’ll assess your skin and create a customized treatment plan, including at-home product recommendations to support real, lasting results. Please note: this service is available on Mondays only. Be sure to reach out beforehand before booking.
 
 ## Waxing: Brazilian & Bikini
@@ -258,7 +258,7 @@ $60, 40 min. $30 deposit when booked.
 Includes all hair on the arm.
 
 ### Half Arm
-$30, 30 min. $20 deposit when booked.
+$30, 30 min. No deposit.
 Includes hair on half of the arms (your choice on which half).
 
 ### Full Back
@@ -266,11 +266,11 @@ $60, 45 min. $30 deposit when booked.
 
 
 ### Half Back
-$30, 25 min. $20 deposit when booked.
+$30, 25 min. No deposit.
 
 
 ### Full Stomach Wax
-$35, 45 min. No deposit.
+$35, 45 min. $30 deposit when booked.
 Includes all the hair on the abdomen and between the breast.
 
 ### Stomach Strip Add On
@@ -278,7 +278,7 @@ $10, 10 min. No deposit. Only alongside another service.
 Line of hair underneath the belly button towards the bikini.
 
 ### Full Butt
-$40, 45 min. $20 deposit when booked.
+$40, 45 min. $30 deposit when booked.
 A complete hair removal service that includes the entire butt area, including the cheeks and between the cheeks.
 
 ## Waxing: Face
@@ -429,19 +429,19 @@ Request an appointment outside regular hours or on a day the studio is closed. S
 ## ProCell Microchanneling
 
 ### Custom ProCell Microchanneling ($350 per session)
-$350, 70 min. No deposit.
+$350, 70 min. $100 deposit when booked.
 A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.
 Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
 ### Custom ProCell for Acne Scars (New)
-$450, 70 min. No deposit.
+$450, 70 min. $100 deposit when booked.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
 Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
 
 ### ProCell Microchanneling Packages (Save $300)
-4 treatments, take-home masks and a recovery kit · save $300: $1300, 60 min · Everything in Signature, plus a booster peel and a recovery treatment · save $300: $1700, 60 min · Next session (package already paid): $0, 60 min. No deposit.
+4 treatments, take-home masks and a recovery kit · save $300: $1300, 60 min · Everything in Signature, plus a booster peel and a recovery treatment · save $300: $1700, 60 min · Next session (package already paid): $0, 60 min. $100 deposit when booked.
 Each package includes 4 collagen-stimulating ProCell treatments designed to soften the look of acne scars and fine lines and improve uneven texture and tone.
 Both packages include numbing, extractions as needed, a hydrating sheet mask, and LED light therapy at each visit.
 Book your full series to save. Ask me about payment plans!
@@ -449,11 +449,11 @@ Book your full series to save. Ask me about payment plans!
 ## Peels
 
 ### Refresh Peel
-No-downtime peel: $230, 10 min · With dermaplaning: $270, 15 min. No deposit.
+No-downtime peel: $230, 10 min · With dermaplaning: $270, 15 min. $50 deposit when booked.
 Perfect for new and existing clients, this peel gently exfoliates to renew and brighten the skin with minimal downtime. Some clients may experience 2–3 days of light flaking, while others may not visibly peel, and both are completely normal. Ideal as your first peel or for deeper exfoliation during the summer months. A series is recommended for optimal results. Required aftercare products must be purchased before beginning a peel series.
 
 ### Corrective Peel (Existing clients)
-Medium chemical peel: $240, 60 min · With dermaplaning: $270, 60 min. No deposit.
+Medium chemical peel: $240, 60 min · With dermaplaning: $270, 60 min. $50 deposit when booked.
 This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service.
 
 ## Acne Program
@@ -473,11 +473,11 @@ Recommended for clients who need additional support during their acne journey, e
 ## Consultations
 
 ### In-Person Consultation
-$75, 45 min. $30 deposit when booked.
+$75, 45 min. $75 deposit when booked.
 Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready.
 
 ### Virtual Consultations (Mondays only)
-$75, 45 min. $30 deposit when booked. Message Evelyn first; she confirms the time.
+$75, 45 min. $75 deposit when booked. Message Evelyn first; she confirms the time.
 Have more questions about your skin or not sure where to start? During this consultation, we’ll take a deep dive into your skin type, concerns, and long-term goals. I’ll assess your skin and create a customized treatment plan, including at-home product recommendations to support real, lasting results. Please note: this service is available on Mondays only. Be sure to reach out beforehand before booking.
 
 ## Waxing: Brazilian & Bikini
@@ -514,7 +514,7 @@ $60, 40 min. $30 deposit when booked.
 Includes all hair on the arm.
 
 ### Half Arm
-$30, 30 min. $20 deposit when booked.
+$30, 30 min. No deposit.
 Includes hair on half of the arms (your choice on which half).
 
 ### Full Back
@@ -522,11 +522,11 @@ $60, 45 min. $30 deposit when booked.
 
 
 ### Half Back
-$30, 25 min. $20 deposit when booked.
+$30, 25 min. No deposit.
 
 
 ### Full Stomach Wax
-$35, 45 min. No deposit.
+$35, 45 min. $30 deposit when booked.
 Includes all the hair on the abdomen and between the breast.
 
 ### Stomach Strip Add On
@@ -534,7 +534,7 @@ $10, 10 min. No deposit. Only alongside another service.
 Line of hair underneath the belly button towards the bikini.
 
 ### Full Butt
-$40, 45 min. $20 deposit when booked.
+$40, 45 min. $30 deposit when booked.
 A complete hair removal service that includes the entire butt area, including the cheeks and between the cheeks.
 
 ## Waxing: Face
@@ -2486,6 +2486,18 @@ export const SHELF: ShelfItem[] = [
   "lastsMonths": null
  },
  {
+  "id": "krx-all-day-glow-vitamin-ser",
+  "name": "All Day Glow Vitamin Serum",
+  "brand": "KRX",
+  "type": "Serums",
+  "size": "",
+  "price": 41,
+  "stock": 0,
+  "about": "",
+  "card": "",
+  "lastsMonths": null
+ },
+ {
   "id": "krx-cica-home-care-sheet-ma",
   "name": "KrX Cica Home Care Masks",
   "brand": "KRX",
@@ -2530,6 +2542,18 @@ export const SHELF: ShelfItem[] = [
   "price": 50,
   "stock": 3,
   "about": "PHA & LHA peeling pads.",
+  "card": "",
+  "lastsMonths": null
+ },
+ {
+  "id": "siv-biome-balancing-ser",
+  "name": "Biome Balancing Serum",
+  "brand": "SIV",
+  "type": "Serums",
+  "size": "",
+  "price": 79,
+  "stock": 2,
+  "about": "",
   "card": "",
   "lastsMonths": null
  },

@@ -218,7 +218,7 @@ Deno.serve(async (req) => {
     if (!cp.ok) { console.error("coupon", cp); return json({ reason: "failed" }, 500); }
     f.set("discounts[0][coupon]", String(cp.data?.id));
   } else {
-    f.set("allow_promotion_codes", "true");     // WELCOME10 and the like, set up in Stripe (marketing/welcome-offer.md); never in an ad
+    f.set("allow_promotion_codes", "true");     // any code she makes in Stripe later (WELCOME10 was dropped Dec 2 2026: the $10 profile reward is the welcome offer); never in an ad
   }
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",

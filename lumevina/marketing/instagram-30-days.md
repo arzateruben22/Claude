@@ -41,4 +41,4 @@ Format: **Day · type · caption** (story = a 15-second story or Reel cover; pos
 
 ## Not in any post
 
-Before/after photos of clients, anyone's skin condition, promises ("clears acne", "erases lines"), other brands or stores, prices below the shelf, and the WELCOME10 code (that's the bio and the welcome email).
+Before/after photos of clients, anyone's skin condition, promises ("clears acne", "erases lines"), other brands or stores, prices below the shelf, and the $10 welcome reward (that's the bio and the welcome email).

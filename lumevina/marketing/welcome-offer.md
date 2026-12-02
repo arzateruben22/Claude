@@ -5,21 +5,16 @@ Why not a discount on the shelf price: the brands' minimum advertised price rule
 ## What a first-time customer gets
 
 1. **Free pickup at the studio** (already on the site): no shipping, and a reason to book a facial.
-2. **100 Glow Points on a first booking** (v3; already built): $10 toward the next visit or product.
-3. **WELCOME10:** 10% off a first shop order, entered at checkout. Not printed in ads (that would be an advertised price); given in the welcome email, the Instagram bio ("first order? code in my bio"), and by the chat when someone asks about a first order.
+2. **The $10 welcome reward** (v3; already built): a free profile earns $10 toward a first $75+ booking or skincare order, once. Not printed in ads (that would be an advertised price); given in the welcome email, the Instagram bio and by the chat when someone asks about a first order.
 
-## Setting up WELCOME10 in Stripe (Ruben, 5 minutes)
+Evelyn dropped the WELCOME10 code on Dec 2 2026, so there is nothing to set up in Stripe for it. The website's checkout still accepts a promotion code if she ever makes one (`allow_promotion_codes` in `functions/create-checkout`).
 
-Stripe Dashboard → Product catalog → Coupons → New: 10% off, once. Then Promotion codes → New: code `WELCOME10`, that coupon, **First-time order only** on, no expiry, no minimum (or $40 if she prefers). The website's checkout now accepts promotion codes (`allow_promotion_codes` in `functions/create-checkout`), so the field appears on Stripe's payment page by itself.
+## Where the offer is mentioned
 
-For a local campaign later: `LOCAL15` with the same settings, used only in Nextdoor posts.
-
-## Where the code is mentioned
-
-- The welcome email (the client-invite email from the dashboard, and the chat's answer to "do you have a first-order discount?"). Both say: "First order? WELCOME10 at checkout takes 10% off, once."
-- The Instagram bio: "Woodland Hills · facials, peels, waxing · her shelf online, free pickup · first order: WELCOME10".
+- The welcome email (the client-invite email from the dashboard; it already says "$10 toward your first $75+ booking or skincare order") and the chat's answer to "do you have a first-order discount?".
+- The Instagram bio: "Woodland Hills · facials, peels, waxing · her shelf online, free pickup · a free profile = $10 off a first $75+ order".
 - Not in paid ads, not on the shop page.
 
 ## What it costs
 
-10% of a first order ($5 to $15 on a typical first basket) against a client who, if they come in, is worth a facial a month. If a first order is pickup, the shipping saving alone covers it.
+$10 on a first $75+ booking or order, and only when a new client uses it, against a client who, if they come in, is worth a facial a month. If a first order is pickup, the shipping saving alone covers it.
