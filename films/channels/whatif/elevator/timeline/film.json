@@ -1,987 +1,279 @@
 {
  "title": "What If You Took an Elevator Into Space?",
- "channel": "whatif",
+ "version": "v3 (3D rebuild)",
  "fps": 30,
  "size": [
   1920,
   1080
  ],
- "duration_s": 564.0,
- "aiArt": true,
- "aiArtNote": "Plates are the owner's ChatGPT illustrations (art/plates.json); Mono seen whole (cold open, twist, payoff, bonus) is the channel's 3D robot (set/robot.js), animated.",
+ "duration_s": 558.0,
+ "aiArt": false,
+ "note": "All picture is rendered 3D (three.js + a ray-marched Earth); the owner's ChatGPT plates are no longer used. Mono = the channel's 3D robot.",
  "chapters": [
   {
    "code": "00",
    "title": "Cold open: should he step out?",
-   "start_s": 0.0,
-   "end_s": 18.0
+   "start_s": 0,
+   "end_s": 18
   },
   {
    "code": "01",
-   "title": "Ground floor (0 to 1 mi)",
-   "start_s": 18.0,
-   "end_s": 80.0
+   "title": "The ground floor (the equator)",
+   "start_s": 18,
+   "end_s": 74
   },
   {
    "code": "02",
-   "title": "Above the clouds (to 7 mi)",
-   "start_s": 80.0,
-   "end_s": 140.0
+   "title": "Above the clouds (7 mi)",
+   "start_s": 74,
+   "end_s": 126
   },
   {
    "code": "03",
-   "title": "The deadly line (to 12 mi)",
-   "start_s": 140.0,
-   "end_s": 198.0
+   "title": "The deadly line (12 mi)",
+   "start_s": 126,
+   "end_s": 170
   },
   {
    "code": "04",
-   "title": "Space (to 62 mi)",
-   "start_s": 198.0,
-   "end_s": 260.0
+   "title": "Space (62 mi)",
+   "start_s": 170,
+   "end_s": 222
   },
   {
    "code": "05",
-   "title": "The twist (62 mi)",
-   "start_s": 260.0,
-   "end_s": 330.0
+   "title": "The twist: why he falls",
+   "start_s": 222,
+   "end_s": 320
   },
   {
    "code": "06",
-   "title": "The space station (to 250 mi)",
-   "start_s": 330.0,
-   "end_s": 392.0
+   "title": "The space station (250 mi)",
+   "start_s": 320,
+   "end_s": 370
   },
   {
    "code": "07",
-   "title": "The long climb (to 22,236 mi)",
-   "start_s": 392.0,
-   "end_s": 458.0
+   "title": "The long climb (spinning rope)",
+   "start_s": 370,
+   "end_s": 448
   },
   {
    "code": "08",
    "title": "Arrival (22,236 mi)",
-   "start_s": 458.0,
-   "end_s": 503.0
+   "start_s": 448,
+   "end_s": 490
   },
   {
    "code": "09",
    "title": "He floats",
-   "start_s": 503.0,
-   "end_s": 548.0
+   "start_s": 490,
+   "end_s": 536
   },
   {
    "code": "10",
    "title": "Bonus: any higher?",
-   "start_s": 548.0,
-   "end_s": 564.0
+   "start_s": 536,
+   "end_s": 558.0
   }
  ],
- "shots": [
+ "voice": [
   {
-   "k": "door",
-   "t0": 0.0,
-   "t1": 3.9,
-   "kb": [
-    [
-     1.0,
-     0.5,
-     0.5
-    ],
-    [
-     1.05,
-     0.42,
-     0.5
-    ]
-   ]
+   "code": "pl-00-hook",
+   "text": "Mono took an elevator to space. Should he step out? Guess now.",
+   "start_s": 1.5,
+   "max_dur_s": 5.62,
+   "words": 12
   },
   {
-   "k": "hatch",
-   "t0": 3.6,
-   "t1": 18.4,
-   "cam": "hatch",
-   "seq": "cold",
-   "freeze": [
-    5.2,
-    7.0
-   ],
-   "rewind": [
-    13.5,
-    17.6
-   ]
+   "code": "pl-00-cliff",
+   "text": "Let's go back to the start.",
+   "start_s": 13.69,
+   "max_dur_s": 3.31,
+   "words": 6
   },
   {
-   "k": "plat",
-   "t0": 18.0,
-   "t1": 38.0,
-   "kb": [
-    [
-     1.0,
-     0.5,
-     0.5
-    ],
-    [
-     1.16,
-     0.47,
-     0.62
-    ]
-   ],
-   "away": [
-    29.0,
-    38.0
-   ]
+   "code": "pl-01-hook",
+   "text": "The ride starts on a platform in the ocean, right on the equator.",
+   "start_s": 19.5,
+   "max_dur_s": 6.0,
+   "words": 13
   },
   {
-   "k": "down",
-   "t0": 37.0,
-   "t1": 47.0,
-   "cam": "down"
+   "code": "pl-01-mid",
+   "text": "The equator is the middle of the Earth, where it spins the fastest.",
+   "start_s": 32.0,
+   "max_dur_s": 6.0,
+   "words": 13
   },
   {
-   "k": "ext",
-   "t0": 46.0,
-   "t1": 56.0,
-   "sc": 0.62,
-   "x": 0.55,
-   "birds": [
-    46.5,
-    55.5
-   ]
+   "code": "pl-01-cliff",
+   "text": "Next stop: above the clouds.",
+   "start_s": 70.08,
+   "max_dur_s": 2.92,
+   "words": 5
   },
   {
-   "k": "cabin",
-   "t0": 56.0,
-   "t1": 66.0
+   "code": "pl-02-hook",
+   "text": "Seven miles up, the airplanes are below you.",
+   "start_s": 75.5,
+   "max_dur_s": 4.08,
+   "words": 8
   },
   {
-   "k": "up",
-   "t0": 66.0,
-   "t1": 76.0,
-   "cam": "up"
+   "code": "pl-02-mid",
+   "text": "Almost all the rain and storms happen down there.",
+   "start_s": 100.0,
+   "max_dur_s": 4.46,
+   "words": 9
   },
   {
-   "k": "ext",
-   "t0": 76.0,
-   "t1": 90.0,
-   "sc": 0.6,
-   "x": 0.5,
-   "punch": [
-    78.5,
-    82.5
-   ]
+   "code": "pl-02-cliff",
+   "text": "A little higher, the air gets dangerous.",
+   "start_s": 121.31,
+   "max_dur_s": 3.69,
+   "words": 7
   },
   {
-   "k": "live",
-   "t0": 90.0,
-   "t1": 96.0
+   "code": "pl-03-hook",
+   "text": "Twelve miles up, the air is so thin that water boils at body temperature.",
+   "start_s": 127.5,
+   "max_dur_s": 6.38,
+   "words": 14
   },
   {
-   "k": "orbit",
-   "t0": 96.0,
-   "t1": 108.0,
-   "cam": "orbit",
-   "sc": 0.58,
-   "x": 0.58,
-   "sweep": 24.0
+   "code": "pl-03-cliff",
+   "text": "Keep going. The sky is about to turn black.",
+   "start_s": 164.54,
+   "max_dur_s": 4.46,
+   "words": 9
   },
   {
-   "k": "live",
-   "t0": 108.0,
-   "t1": 126.0,
-   "planes": [
-    [
-     109.0,
-     121.0,
-     0.62,
-     1
-    ],
-    [
-     113.5,
-     125.0,
-     0.8,
-     -1
-    ]
-   ]
+   "code": "pl-04-hook",
+   "text": "Sixty-two miles up. This is where space begins.",
+   "start_s": 171.5,
+   "max_dur_s": 4.08,
+   "words": 8
   },
   {
-   "k": "cabin",
-   "t0": 126.0,
-   "t1": 140.0
+   "code": "pl-04-mid",
+   "text": "The sky is black, even in the daytime, and you can see the Earth curve.",
+   "start_s": 184.0,
+   "max_dur_s": 6.77,
+   "words": 15
   },
   {
-   "k": "flyby",
-   "t0": 140.0,
-   "t1": 146.0,
-   "dir": 1
+   "code": "pl-04-cliff",
+   "text": "So can Mono just step out?",
+   "start_s": 217.69,
+   "max_dur_s": 3.31,
+   "words": 6
   },
   {
-   "k": "cabin",
-   "t0": 146.0,
-   "t1": 160.0,
-   "frost": [
-    149.0,
-    198.0
-   ]
+   "code": "pl-05-hook",
+   "text": "First, a check: up here, Mono still weighs almost the same.",
+   "start_s": 223.5,
+   "max_dur_s": 5.23,
+   "words": 11
   },
   {
-   "k": "live",
-   "t0": 160.0,
-   "t1": 178.0
+   "code": "pl-05-mid1",
+   "text": "So when he steps out... he falls!",
+   "start_s": 232.0,
+   "max_dur_s": 3.69,
+   "words": 7
   },
   {
-   "k": "down",
-   "t0": 178.0,
-   "t1": 188.0,
-   "cam": "down"
+   "code": "pl-05-mid2",
+   "text": "Here's the secret. Throw a ball sideways, and it falls. Throw it faster, and it lands farther. Throw it fast enough, and it falls all the way around the Earth. That's an orbit.",
+   "start_s": 245.5,
+   "max_dur_s": 13.69,
+   "words": 33
   },
   {
-   "k": "ext",
-   "t0": 188.0,
-   "t1": 198.5,
-   "sc": 0.6,
-   "x": 0.62
+   "code": "pl-05-mid3",
+   "text": "To stay up here, you need to go sideways seventeen thousand five hundred miles an hour. The elevator only goes about a thousand.",
+   "start_s": 265.0,
+   "max_dur_s": 9.85,
+   "words": 23
   },
   {
-   "k": "live",
-   "t0": 198.0,
-   "t1": 214.0
+   "code": "pl-05-cliff",
+   "text": "To stay up, you don't need height. You need speed.",
+   "start_s": 314.15,
+   "max_dur_s": 4.85,
+   "words": 10
   },
   {
-   "k": "cabin",
-   "t0": 214.0,
-   "t1": 234.0
+   "code": "pl-06-hook",
+   "text": "Here comes the space station. Same height... but it's going seventeen thousand five hundred miles an hour.",
+   "start_s": 321.5,
+   "max_dur_s": 7.54,
+   "words": 17
   },
   {
-   "k": "orbit",
-   "t0": 234.0,
-   "t1": 250.0,
-   "cam": "orbit",
-   "sc": 0.62,
-   "x": 0.56,
-   "sweep": -26.0
+   "code": "pl-06-cliff",
+   "text": "So how high does the elevator have to go?",
+   "start_s": 364.54,
+   "max_dur_s": 4.46,
+   "words": 9
   },
   {
-   "k": "door",
-   "t0": 250.0,
-   "t1": 262.0,
-   "kb": [
-    [
-     1.04,
-     0.5,
-     0.5
-    ],
-    [
-     1.18,
-     0.32,
-     0.5
-    ]
-   ]
+   "code": "pl-07-hook",
+   "text": "Spin a rope, and the far end swings around the fastest. The ribbon is like that rope.",
+   "start_s": 371.5,
+   "max_dur_s": 7.54,
+   "words": 17
   },
   {
-   "k": "fall",
-   "t0": 262.0,
-   "t1": 274.0,
-   "cam": "hatchdown",
-   "seq": "fall"
+   "code": "pl-07-mid",
+   "text": "The higher Mono climbs, the faster he swings around with the Earth.",
+   "start_s": 400.0,
+   "max_dur_s": 5.62,
+   "words": 12
   },
   {
-   "k": "ext",
-   "t0": 274.0,
-   "t1": 302.0,
-   "sc": 0.55,
-   "x": 0.46,
-   "gap": [
-    276.0,
-    330.0
-   ]
+   "code": "pl-07-cliff",
+   "text": "Almost there.",
+   "start_s": 445.23,
+   "max_dur_s": 1.77,
+   "words": 2
   },
   {
-   "k": "cabin",
-   "t0": 302.0,
-   "t1": 330.0,
-   "gap": [
-    276.0,
-    330.0
-   ]
+   "code": "pl-08-hook",
+   "text": "Twenty-two thousand, two hundred thirty-six miles. Now his speed is exactly the speed he needs.",
+   "start_s": 449.5,
+   "max_dur_s": 6.77,
+   "words": 15
   },
   {
-   "k": "live",
-   "t0": 330.0,
-   "t1": 352.0,
-   "iss": [
-    [
-     336.0,
-     1.3
-    ],
-    [
-     346.5,
-     1.1
-    ]
-   ]
+   "code": "pl-08-cliff",
+   "text": "Now he can step out.",
+   "start_s": 486.08,
+   "max_dur_s": 2.92,
+   "words": 5
   },
   {
-   "k": "cabin",
-   "t0": 352.0,
-   "t1": 372.0
+   "code": "pl-09-hook",
+   "text": "He floats! Earth still pulls on him. He's just moving fast enough to keep missing it.",
+   "start_s": 491.5,
+   "max_dur_s": 7.15,
+   "words": 16
   },
   {
-   "k": "flyby",
-   "t0": 372.0,
-   "t1": 378.0,
-   "dir": -1
+   "code": "pl-09-cliff",
+   "text": "Getting to space takes height. Staying there takes speed.",
+   "start_s": 530.54,
+   "max_dur_s": 4.46,
+   "words": 9
   },
   {
-   "k": "ext",
-   "t0": 378.0,
-   "t1": 392.0,
-   "sc": 0.6,
-   "x": 0.6
-  },
-  {
-   "k": "live",
-   "t0": 392.0,
-   "t1": 416.0
-  },
-  {
-   "k": "orbit",
-   "t0": 416.0,
-   "t1": 428.0,
-   "cam": "orbit",
-   "sc": 0.5,
-   "x": 0.6,
-   "sweep": 20.0
-  },
-  {
-   "k": "live",
-   "t0": 428.0,
-   "t1": 440.0
-  },
-  {
-   "k": "ext",
-   "t0": 440.0,
-   "t1": 458.0,
-   "sc": 0.56,
-   "x": 0.47
-  },
-  {
-   "k": "live",
-   "t0": 458.0,
-   "t1": 476.0
-  },
-  {
-   "k": "cabin",
-   "t0": 476.0,
-   "t1": 490.0
-  },
-  {
-   "k": "ext",
-   "t0": 490.0,
-   "t1": 503.0,
-   "sc": 0.42,
-   "x": 0.79,
-   "box": [
-    490.5,
-    503.0
-   ]
-  },
-  {
-   "k": "float",
-   "t0": 503.0,
-   "t1": 533.0,
-   "seq": "float"
-  },
-  {
-   "k": "door",
-   "t0": 533.0,
-   "t1": 548.0,
-   "kb": [
-    [
-     1.0,
-     0.5,
-     0.5
-    ],
-    [
-     1.08,
-     0.4,
-     0.52
-    ]
-   ],
-   "hud_off": true
-  },
-  {
-   "k": "drift",
-   "t0": 548.0,
-   "t1": 564.0,
-   "seq": "drift"
+   "code": "pl-10-bonus",
+   "text": "And if he lets go any higher? He drifts away from Earth.",
+   "start_s": 537.5,
+   "max_dur_s": 5.62,
+   "words": 12
   }
  ],
- "chips": [
-  {
-   "t0": 7.0,
-   "t1": 12.6,
-   "text": "YES or NO?",
-   "kind": "calc",
-   "big": true
-  },
-  {
-   "t0": 22.5,
-   "t1": 29.0,
-   "text": "Ground floor: 0 mi",
-   "kind": "part",
-   "big": false
-  },
-  {
-   "t0": 64.5,
-   "t1": 72.0,
-   "text": "Horizon: 89 mi away",
-   "kind": "calc",
-   "big": false
-  },
-  {
-   "t0": 110.0,
-   "t1": 117.0,
-   "text": "Airliners cruise ~35,000 ft",
-   "kind": "part",
-   "big": false
-  },
-  {
-   "t0": 118.0,
-   "t1": 125.5,
-   "text": "Most weather happens below here",
-   "kind": "part",
-   "big": false
-  },
-  {
-   "t0": 150.0,
-   "t1": 158.0,
-   "text": "Armstrong limit ≈ 12 mi",
-   "kind": "part",
-   "big": false
-  },
-  {
-   "t0": 205.5,
-   "t1": 212.5,
-   "text": "Kármán line: 62 mi",
-   "kind": "part",
-   "big": false
-  },
-  {
-   "t0": 222.0,
-   "t1": 229.5,
-   "text": "Horizon: 703 mi away",
-   "kind": "calc",
-   "big": false
-  },
-  {
-   "t0": 284.0,
-   "t1": 293.0,
-   "text": "Too slow by 16,500 mph",
-   "kind": "calc",
-   "big": false
-  },
-  {
-   "t0": 356.0,
-   "t1": 363.0,
-   "text": "The car here: 1,105 mph sideways",
-   "kind": "calc",
-   "big": false
-  },
-  {
-   "t0": 373.0,
-   "t1": 380.0,
-   "text": "Weight 88%: he'd still fall",
-   "kind": "calc",
-   "big": false
-  },
-  {
-   "t0": 404.0,
-   "t1": 411.0,
-   "text": "The real climb: 4.6 days at 200 mph",
-   "kind": "anchor",
-   "big": false
-  },
-  {
-   "t0": 470.0,
-   "t1": 477.0,
-   "text": "Geostationary height",
-   "kind": "part",
-   "big": false
-  },
-  {
-   "t0": 515.0,
-   "t1": 523.5,
-   "text": "Earth's pull here: 2%… he floats anyway",
-   "kind": "calc",
-   "big": false
-  },
-  {
-   "t0": 537.0,
-   "t1": 545.0,
-   "text": "At 62 mi: NO.  At 22,236 mi: YES.",
-   "kind": "calc",
-   "big": true
-  }
- ],
- "cues": [
-  {
-   "t": 3.7,
-   "k": "rustle"
-  },
-  {
-   "t": 5.2,
-   "k": "freeze"
-  },
-  {
-   "t": 7.0,
-   "k": "tap"
-  },
-  {
-   "t": 7.2,
-   "k": "rustle"
-  },
-  {
-   "t": 9.6,
-   "k": "rustle"
-  },
-  {
-   "t": 13.5,
-   "k": "rewind"
-  },
-  {
-   "t": 22.5,
-   "k": "tap"
-  },
-  {
-   "t": 64.5,
-   "k": "tap"
-  },
-  {
-   "t": 79.0,
-   "k": "cloud"
-  },
-  {
-   "t": 109.0,
-   "k": "plane"
-  },
-  {
-   "t": 110.0,
-   "k": "tap"
-  },
-  {
-   "t": 113.5,
-   "k": "plane"
-  },
-  {
-   "t": 118.0,
-   "k": "tap"
-  },
-  {
-   "t": 150.0,
-   "k": "tap"
-  },
-  {
-   "t": 205.5,
-   "k": "tap"
-  },
-  {
-   "t": 222.0,
-   "k": "tap"
-  },
-  {
-   "t": 262.6,
-   "k": "rustle"
-  },
-  {
-   "t": 264.4,
-   "k": "rustle"
-  },
-  {
-   "t": 264.4,
-   "k": "hatch"
-  },
-  {
-   "t": 265.5,
-   "k": "rustle"
-  },
-  {
-   "t": 266.6,
-   "k": "letgo"
-  },
-  {
-   "t": 284.0,
-   "k": "tap"
-  },
-  {
-   "t": 356.0,
-   "k": "tap"
-  },
-  {
-   "t": 373.0,
-   "k": "tap"
-  },
-  {
-   "t": 404.0,
-   "k": "tap"
-  },
-  {
-   "t": 470.0,
-   "k": "tap"
-  },
-  {
-   "t": 490.5,
-   "k": "box"
-  },
-  {
-   "t": 503.5,
-   "k": "rustle"
-  },
-  {
-   "t": 505.0,
-   "k": "breath"
-  },
-  {
-   "t": 507.0,
-   "k": "rustle"
-  },
-  {
-   "t": 513.0,
-   "k": "rustle"
-  },
-  {
-   "t": 515.0,
-   "k": "tap"
-  },
-  {
-   "t": 521.0,
-   "k": "rustle"
-  },
-  {
-   "t": 537.0,
-   "k": "tap"
-  },
-  {
-   "t": 549.5,
-   "k": "rustle"
-  },
-  {
-   "t": 553.0,
-   "k": "rustle"
-  },
-  {
-   "t": 558.0,
-   "k": "end"
-  }
- ],
- "climbs": [
-  [
-   30.0,
-   64.0
-  ],
-  [
-   72.0,
-   85.5
-  ],
-  [
-   134.0,
-   144.0
-  ],
-  [
-   190.0,
-   201.5
-  ],
-  [
-   327.0,
-   334.5
-  ],
-  [
-   394.0,
-   461.0
-  ]
- ],
- "height_every_2s": {
-  "0": 62.0,
-  "2": 62.0,
-  "4": 62.0,
-  "6": 62.0,
-  "8": 62.0,
-  "10": 62.0,
-  "12": 62.0,
-  "14": 44.408,
-  "16": 0.45,
-  "18": 0.0,
-  "20": 0.0,
-  "22": 0.0,
-  "24": 0.0,
-  "26": 0.0,
-  "28": 0.0,
-  "30": 0.0,
-  "32": 0.006,
-  "34": 0.022,
-  "36": 0.048,
-  "38": 0.082,
-  "40": 0.123,
-  "42": 0.173,
-  "44": 0.231,
-  "46": 0.297,
-  "48": 0.373,
-  "50": 0.459,
-  "52": 0.553,
-  "54": 0.652,
-  "56": 0.752,
-  "58": 0.847,
-  "60": 0.926,
-  "62": 0.98,
-  "64": 1.0,
-  "66": 1.0,
-  "68": 1.0,
-  "70": 1.0,
-  "72": 1.0,
-  "74": 1.043,
-  "76": 1.161,
-  "78": 1.341,
-  "80": 1.588,
-  "82": 2.1,
-  "84": 4.657,
-  "86": 7.0,
-  "88": 7.0,
-  "90": 7.0,
-  "92": 7.0,
-  "94": 7.0,
-  "96": 7.0,
-  "98": 7.0,
-  "100": 7.0,
-  "102": 7.0,
-  "104": 7.0,
-  "106": 7.0,
-  "108": 7.0,
-  "110": 7.0,
-  "112": 7.0,
-  "114": 7.0,
-  "116": 7.0,
-  "118": 7.0,
-  "120": 7.0,
-  "122": 7.0,
-  "124": 7.0,
-  "126": 7.0,
-  "128": 7.0,
-  "130": 7.0,
-  "132": 7.0,
-  "134": 7.0,
-  "136": 7.404,
-  "138": 8.463,
-  "140": 9.927,
-  "142": 11.346,
-  "144": 12.0,
-  "146": 12.0,
-  "148": 12.0,
-  "150": 12.0,
-  "152": 12.0,
-  "154": 12.0,
-  "156": 12.0,
-  "158": 12.0,
-  "160": 12.0,
-  "162": 12.0,
-  "164": 12.0,
-  "166": 12.0,
-  "168": 12.0,
-  "170": 12.0,
-  "172": 12.0,
-  "174": 12.0,
-  "176": 12.0,
-  "178": 12.0,
-  "180": 12.0,
-  "182": 12.0,
-  "184": 12.0,
-  "186": 12.0,
-  "188": 12.0,
-  "190": 12.0,
-  "192": 13.69,
-  "194": 18.969,
-  "196": 28.777,
-  "198": 43.095,
-  "200": 57.432,
-  "202": 62.0,
-  "204": 62.0,
-  "206": 62.0,
-  "208": 62.0,
-  "210": 62.0,
-  "212": 62.0,
-  "214": 62.0,
-  "216": 62.0,
-  "218": 62.0,
-  "220": 62.0,
-  "222": 62.0,
-  "224": 62.0,
-  "226": 62.0,
-  "228": 62.0,
-  "230": 62.0,
-  "232": 62.0,
-  "234": 62.0,
-  "236": 62.0,
-  "238": 62.0,
-  "240": 62.0,
-  "242": 62.0,
-  "244": 62.0,
-  "246": 62.0,
-  "248": 62.0,
-  "250": 62.0,
-  "252": 62.0,
-  "254": 62.0,
-  "256": 62.0,
-  "258": 62.0,
-  "260": 62.0,
-  "262": 62.0,
-  "264": 62.0,
-  "266": 62.0,
-  "268": 62.0,
-  "270": 62.0,
-  "272": 62.0,
-  "274": 62.0,
-  "276": 62.0,
-  "278": 62.0,
-  "280": 62.0,
-  "282": 62.0,
-  "284": 62.0,
-  "286": 62.0,
-  "288": 62.0,
-  "290": 62.0,
-  "292": 62.0,
-  "294": 62.0,
-  "296": 62.0,
-  "298": 62.0,
-  "300": 62.0,
-  "302": 62.0,
-  "304": 62.0,
-  "306": 62.0,
-  "308": 62.0,
-  "310": 62.0,
-  "312": 62.0,
-  "314": 62.0,
-  "316": 62.0,
-  "318": 62.0,
-  "320": 62.0,
-  "322": 62.0,
-  "324": 62.0,
-  "326": 62.0,
-  "328": 66.346,
-  "330": 101.285,
-  "332": 174.159,
-  "334": 245.598,
-  "336": 250.0,
-  "338": 250.0,
-  "340": 250.0,
-  "342": 250.0,
-  "344": 250.0,
-  "346": 250.0,
-  "348": 250.0,
-  "350": 250.0,
-  "352": 250.0,
-  "354": 250.0,
-  "356": 250.0,
-  "358": 250.0,
-  "360": 250.0,
-  "362": 250.0,
-  "364": 250.0,
-  "366": 250.0,
-  "368": 250.0,
-  "370": 250.0,
-  "372": 250.0,
-  "374": 250.0,
-  "376": 250.0,
-  "378": 250.0,
-  "380": 250.0,
-  "382": 250.0,
-  "384": 250.0,
-  "386": 250.0,
-  "388": 250.0,
-  "390": 250.0,
-  "392": 250.0,
-  "394": 250.0,
-  "396": 252.957,
-  "398": 261.789,
-  "400": 276.716,
-  "402": 298.312,
-  "404": 327.52,
-  "406": 365.693,
-  "408": 414.652,
-  "410": 476.777,
-  "412": 555.126,
-  "414": 653.565,
-  "416": 776.937,
-  "418": 931.237,
-  "420": 1123.801,
-  "422": 1363.489,
-  "424": 1660.829,
-  "426": 2028.088,
-  "428": 2479.221,
-  "430": 3029.621,
-  "432": 3695.588,
-  "434": 4493.441,
-  "436": 5438.168,
-  "438": 6541.572,
-  "440": 7809.898,
-  "442": 9241.029,
-  "444": 10821.433,
-  "446": 12523.238,
-  "448": 14301.9,
-  "450": 16095.11,
-  "452": 17823.588,
-  "454": 19394.348,
-  "456": 20706.75,
-  "458": 21661.237,
-  "460": 22170.068,
-  "462": 22236.0,
-  "464": 22236.0,
-  "466": 22236.0,
-  "468": 22236.0,
-  "470": 22236.0,
-  "472": 22236.0,
-  "474": 22236.0,
-  "476": 22236.0,
-  "478": 22236.0,
-  "480": 22236.0,
-  "482": 22236.0,
-  "484": 22236.0,
-  "486": 22236.0,
-  "488": 22236.0,
-  "490": 22236.0,
-  "492": 22236.0,
-  "494": 22236.0,
-  "496": 22236.0,
-  "498": 22236.0,
-  "500": 22236.0,
-  "502": 22236.0,
-  "504": 22236.0,
-  "506": 22236.0,
-  "508": 22236.0,
-  "510": 22236.0,
-  "512": 22236.0,
-  "514": 22236.0,
-  "516": 22236.0,
-  "518": 22236.0,
-  "520": 22236.0,
-  "522": 22236.0,
-  "524": 22236.0,
-  "526": 22236.0,
-  "528": 22236.0,
-  "530": 22236.0,
-  "532": 22236.0,
-  "534": 22236.0,
-  "536": 22236.0,
-  "538": 22236.0,
-  "540": 22236.0,
-  "542": 22236.0,
-  "544": 22236.0,
-  "546": 22236.0,
-  "548": 22236.0,
-  "550": 22236.0,
-  "552": 22236.0,
-  "554": 22236.0,
-  "556": 22236.0,
-  "558": 22236.0,
-  "560": 22236.0,
-  "562": 22236.0,
-  "564": 22236.0
- },
- "hud_formulas": "calc.py: weight=(R/(R+h))^2, car=w*(R+h), needed=sqrt(GM/(R+h)); R=3959 mi"
+ "timeline_js": "scripts/rework/timeline.js"
 }

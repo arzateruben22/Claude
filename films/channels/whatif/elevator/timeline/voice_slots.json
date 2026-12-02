@@ -1,148 +1,197 @@
 [
  {
   "code": "pl-00-hook",
-  "text": "Mono took an elevator into space. Should he step out? Guess now.",
+  "text": "Mono took an elevator to space. Should he step out? Guess now.",
   "start_s": 1.5,
   "max_dur_s": 5.62,
   "words": 12
  },
  {
   "code": "pl-00-cliff",
-  "text": "Let's go back to the ground floor.",
-  "start_s": 13.31,
-  "max_dur_s": 3.69,
-  "words": 7
+  "text": "Let's go back to the start.",
+  "start_s": 13.69,
+  "max_dur_s": 3.31,
+  "words": 6
  },
  {
   "code": "pl-01-hook",
-  "text": "The ride starts on a platform at sea, right on the equator.",
+  "text": "The ride starts on a platform in the ocean, right on the equator.",
   "start_s": 19.5,
-  "max_dur_s": 5.62,
-  "words": 12
+  "max_dur_s": 6.0,
+  "words": 13
+ },
+ {
+  "code": "pl-01-mid",
+  "text": "The equator is the middle of the Earth, where it spins the fastest.",
+  "start_s": 32.0,
+  "max_dur_s": 6.0,
+  "words": 13
  },
  {
   "code": "pl-01-cliff",
   "text": "Next stop: above the clouds.",
-  "start_s": 76.08,
+  "start_s": 70.08,
   "max_dur_s": 2.92,
   "words": 5
  },
  {
   "code": "pl-02-hook",
-  "text": "Seven miles up, the airliners are below you.",
-  "start_s": 81.5,
+  "text": "Seven miles up, the airplanes are below you.",
+  "start_s": 75.5,
   "max_dur_s": 4.08,
   "words": 8
  },
  {
+  "code": "pl-02-mid",
+  "text": "Almost all the rain and storms happen down there.",
+  "start_s": 100.0,
+  "max_dur_s": 4.46,
+  "words": 9
+ },
+ {
   "code": "pl-02-cliff",
-  "text": "A few miles higher, the air turns deadly.",
-  "start_s": 134.92,
-  "max_dur_s": 4.08,
-  "words": 8
+  "text": "A little higher, the air gets dangerous.",
+  "start_s": 121.31,
+  "max_dur_s": 3.69,
+  "words": 7
  },
  {
   "code": "pl-03-hook",
   "text": "Twelve miles up, the air is so thin that water boils at body temperature.",
-  "start_s": 141.5,
+  "start_s": 127.5,
   "max_dur_s": 6.38,
   "words": 14
  },
  {
   "code": "pl-03-cliff",
   "text": "Keep going. The sky is about to turn black.",
-  "start_s": 192.54,
+  "start_s": 164.54,
   "max_dur_s": 4.46,
   "words": 9
  },
  {
   "code": "pl-04-hook",
-  "text": "Sixty-two miles. Officially, this is space.",
-  "start_s": 199.5,
+  "text": "Sixty-two miles up. This is where space begins.",
+  "start_s": 171.5,
+  "max_dur_s": 4.08,
+  "words": 8
+ },
+ {
+  "code": "pl-04-mid",
+  "text": "The sky is black, even in the daytime, and you can see the Earth curve.",
+  "start_s": 184.0,
+  "max_dur_s": 6.77,
+  "words": 15
+ },
+ {
+  "code": "pl-04-cliff",
+  "text": "So can Mono just step out?",
+  "start_s": 217.69,
   "max_dur_s": 3.31,
   "words": 6
  },
  {
-  "code": "pl-04-cliff",
-  "text": "So why can't Mono just step out?",
-  "start_s": 255.31,
+  "code": "pl-05-hook",
+  "text": "First, a check: up here, Mono still weighs almost the same.",
+  "start_s": 223.5,
+  "max_dur_s": 5.23,
+  "words": 11
+ },
+ {
+  "code": "pl-05-mid1",
+  "text": "So when he steps out... he falls!",
+  "start_s": 232.0,
   "max_dur_s": 3.69,
   "words": 7
  },
  {
-  "code": "pl-05-hook",
-  "text": "He steps out... and falls. Space isn't zero gravity. Up here, he still weighs ninety-seven percent.",
-  "start_s": 261.5,
-  "max_dur_s": 7.15,
-  "words": 16
+  "code": "pl-05-mid2",
+  "text": "Here's the secret. Throw a ball sideways, and it falls. Throw it faster, and it lands farther. Throw it fast enough, and it falls all the way around the Earth. That's an orbit.",
+  "start_s": 245.5,
+  "max_dur_s": 13.69,
+  "words": 33
+ },
+ {
+  "code": "pl-05-mid3",
+  "text": "To stay up here, you need to go sideways seventeen thousand five hundred miles an hour. The elevator only goes about a thousand.",
+  "start_s": 265.0,
+  "max_dur_s": 9.85,
+  "words": 23
  },
  {
   "code": "pl-05-cliff",
   "text": "To stay up, you don't need height. You need speed.",
-  "start_s": 324.15,
+  "start_s": 314.15,
   "max_dur_s": 4.85,
   "words": 10
  },
  {
   "code": "pl-06-hook",
-  "text": "Here comes the space station. Same height... seventeen thousand five hundred miles an hour.",
-  "start_s": 331.5,
-  "max_dur_s": 6.38,
-  "words": 14
+  "text": "Here comes the space station. Same height... but it's going seventeen thousand five hundred miles an hour.",
+  "start_s": 321.5,
+  "max_dur_s": 7.54,
+  "words": 17
  },
  {
   "code": "pl-06-cliff",
   "text": "So how high does the elevator have to go?",
-  "start_s": 386.54,
+  "start_s": 364.54,
   "max_dur_s": 4.46,
   "words": 9
  },
  {
   "code": "pl-07-hook",
-  "text": "Higher means faster. The top of the ribbon swings around with the Earth.",
-  "start_s": 393.5,
-  "max_dur_s": 6.0,
-  "words": 13
+  "text": "Spin a rope, and the far end swings around the fastest. The ribbon is like that rope.",
+  "start_s": 371.5,
+  "max_dur_s": 7.54,
+  "words": 17
+ },
+ {
+  "code": "pl-07-mid",
+  "text": "The higher Mono climbs, the faster he swings around with the Earth.",
+  "start_s": 400.0,
+  "max_dur_s": 5.62,
+  "words": 12
  },
  {
   "code": "pl-07-cliff",
   "text": "Almost there.",
-  "start_s": 455.23,
+  "start_s": 445.23,
   "max_dur_s": 1.77,
   "words": 2
  },
  {
   "code": "pl-08-hook",
-  "text": "Twenty-two thousand, two hundred thirty-six miles. The speeds match.",
-  "start_s": 459.5,
-  "max_dur_s": 4.46,
-  "words": 9
+  "text": "Twenty-two thousand, two hundred thirty-six miles. Now his speed is exactly the speed he needs.",
+  "start_s": 449.5,
+  "max_dur_s": 6.77,
+  "words": 15
  },
  {
   "code": "pl-08-cliff",
   "text": "Now he can step out.",
-  "start_s": 499.08,
+  "start_s": 486.08,
   "max_dur_s": 2.92,
   "words": 5
  },
  {
   "code": "pl-09-hook",
-  "text": "He floats. Earth still pulls on him. He's just moving fast enough to keep missing it.",
-  "start_s": 504.5,
+  "text": "He floats! Earth still pulls on him. He's just moving fast enough to keep missing it.",
+  "start_s": 491.5,
   "max_dur_s": 7.15,
   "words": 16
  },
  {
   "code": "pl-09-cliff",
-  "text": "Reaching space takes height. Staying there takes speed.",
-  "start_s": 542.92,
-  "max_dur_s": 4.08,
-  "words": 8
+  "text": "Getting to space takes height. Staying there takes speed.",
+  "start_s": 530.54,
+  "max_dur_s": 4.46,
+  "words": 9
  },
  {
   "code": "pl-10-bonus",
   "text": "And if he lets go any higher? He drifts away from Earth.",
-  "start_s": 549.5,
+  "start_s": 537.5,
   "max_dur_s": 5.62,
   "words": 12
  }

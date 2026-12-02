@@ -11,7 +11,7 @@ await new Promise((ok) => srv.listen(0, ok)); const port = srv.address().port;
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); page.setDefaultTimeout(0);
 page.on("pageerror", (e) => console.error("PAGE ERROR", e.message)); page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.error("console:", m.text().slice(0, 300)); });
-await page.goto(`http://localhost:${port}/films/channels/whatif/elevator/scripts/rework/index.html`);
+await page.goto(`http://localhost:${port}/films/channels/whatif/elevator/scripts/rework/${process.env.PAGE || "index.html"}`);
 await page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 300000 });
 fs.mkdirSync(out, { recursive: true }); const t0 = Date.now(); let n = 0;
 const list = only || Array.from({ length: f1 - f0 }, (_, i) => f0 + i);
