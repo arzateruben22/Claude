@@ -23,6 +23,8 @@ export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' |
 // (the Rossini Scarlatta, the Chad & Chadaline pack's car: in the game since 2026-12-01, src/game/cars.ts)
 export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta'];
 type K = [number, number][];
+// the headlamps' kind (car-body lampTex): 'gust' and 'bolt' are the Folata's and the Tempesta's own (cars pass 2)
+export type HeadStyle = 'twin' | 'round' | 'slim' | 'blade' | 'block' | 'gust' | 'bolt';
 
 export interface ShapeParams {
   id: CarId; name: string; brand: 'rossini' | 'vela' | 'oc';
@@ -48,7 +50,7 @@ export interface ShapeParams {
   frontLid: [number, number][];          // bonnet shut line (top plane, x z)
   head: [number, number][];              // headlamp patch on the fender top (x, z): inner-front, outer-front, outer-rear, inner-rear
   bladeSweep?: number;                   // the blade's outer end sweeps this much further back (z += sweep * u^3 along it), so it climbs the fender's corner
-  headStyle: 'twin' | 'round' | 'slim' | 'blade' | 'block';
+  headStyle: HeadStyle;
   // the hypercar's blade (headStyle 'blade'): a lit face h tall standing on the nose along the head quad's front edge
   // (and bladeSweep) out round the fender's corner, narrowing to a point over its inner `tip` share, under a dark lamp
   // socket (the lens) that runs back up the surface until it stands socket[0] (inner end) to socket[1] (outer end)
@@ -161,7 +163,11 @@ export interface ShapeParams {
   // headBlocks (headStyle 'block'): each headlamp, in the front view (|x|, y): a dark rounded housing centred at c, w by h,
   // corner radius r, its outer side leaning in by `lean` at the top, laid on the skin; in it the lit blocks, each
   // [|x| centre, y centre, width, height], slanted parallelograms whose tops sit `slant` further out than their feet
-  headBlocks?: { c: [number, number]; w: number; h: number; r: number; lean: number; blocks: [number, number, number, number][]; slant: number };
+  // (cars pass 2, the Folata's and the Tempesta's own faces: tilt, the housing turned its outer end up by that many
+  // radians; dots, round lit lenses [|x|, y, r]; strokes, lit ribbons along a polyline p in the front view, w[0] wide at
+  // its first point to w[1] at its last)
+  headBlocks?: { c: [number, number]; w: number; h: number; r: number; lean: number; blocks: [number, number, number, number][]; slant: number;
+    tilt?: number; dots?: [number, number, number][]; strokes?: { p: [number, number][]; w: [number, number] }[] };
   // faceIntakes: the black intakes under the nose either side of its chin: a convex quad each side in the front view
   // (|x|, y), set `depth` further back than the face's recess (face), their faces gloss black (a paint mask each)
   faceIntakes?: { q: [number, number][]; depth: number };
@@ -230,7 +236,14 @@ const BRIO: ShapeParams = {
   louvre: { z0: 0.95, z1: 1.6, x: 0.3, n: 6 },
   door: [[-0.88, 0.23], [0.34, 0.23], [0.41, 0.895], [-0.84, 0.875]],
   frontLid: [[-0.48, -1.96], [0.48, -1.96], [0.54, -1.15], [-0.54, -1.15]],
-  head: [[0.47, -2.0], [0.77, -1.9], [0.8, -1.74], [0.53, -1.8]], headStyle: 'round',
+  head: [[0.47, -2.0], [0.77, -1.9], [0.8, -1.74], [0.53, -1.8]], headStyle: 'gust',
+  // (cars pass 2, the owner, 2026-12-02: "yes change it", different headlights for the GT and the Folata, which shared a
+  // face at the garage stage's size: owner-refs/briefs/cars-display-2026-12-02.md item 2) the Folata's own lamps, 'gust':
+  // on each front corner, under the fender's lip, a gloss-black capsule turned up toward the outside, holding a round lit
+  // lens at its inner end and a lit streak that runs from it out and up round the corner, thinning as it goes (a gust
+  // carrying the light away). The Rossini GT keeps its twin projectors under the L light guide on the fender tops.
+  headBlocks: { c: [0.615, 0.455], w: 0.34, h: 0.1, r: 0.05, lean: 0, slant: 0, tilt: 0.2, blocks: [],
+    dots: [[0.497, 0.431, 0.034]], strokes: [{ p: [[0.53, 0.438], [0.64, 0.46], [0.752, 0.483]], w: [0.03, 0.01] }] },
   noseStyle: 'brio', tailStyle: 'brio',
   noseIntake: [[-0.27, 0.17], [0.27, 0.17], [0.24, 0.29], [-0.24, 0.29]],
   cornerIntake: [[0.37, 0.2], [0.63, 0.21], [0.59, 0.31], [0.39, 0.3]],
@@ -263,6 +276,12 @@ const CORSA: ShapeParams = {
   louvre: { z0: 0.92, z1: 1.86, x: 0.4, n: 11 },
   frontLid: [[-0.52, -2.2], [0.52, -2.2], [0.57, -1.2], [-0.57, -1.2]],
   head: [[0.4, -2.26], [0.8, -2.17], [0.88, -2.0], [0.52, -2.08]],
+  // (cars pass 2, item 2 of the brief: the Tempesta had the GT's twin lamps) its own, 'bolt': over each corner intake a
+  // slim angular gloss-black housing, leaning, holding one lit stroke that runs out from the inner end, cuts back and down,
+  // and runs out again to the corner: a lightning bolt (the storm)
+  headStyle: 'bolt',
+  headBlocks: { c: [0.66, 0.445], w: 0.4, h: 0.085, r: 0.01, lean: 0.05, slant: 0, tilt: 0.1, blocks: [],
+    strokes: [{ p: [[0.485, 0.436], [0.665, 0.466], [0.615, 0.42], [0.84, 0.452]], w: [0.007, 0.024] }] },
   noseStyle: 'corsa', tailStyle: 'corsa',
   noseIntake: [[-0.45, 0.135], [0.45, 0.135], [0.4, 0.32], [-0.4, 0.32]],
   cornerIntake: [[0.54, 0.15], [0.87, 0.17], [0.81, 0.39], [0.56, 0.35]],
@@ -383,6 +402,7 @@ const HYPER: ShapeParams = {
   // bends back up the fender's corner (bladeSweep), so in the FRONT view it climbs from 0.38 m at the inner end to
   // about 0.52 m at the outer end (the sheet: about 0.30 to 0.48 m), where a straight blade turned down over the corner
   head: [[0.45, -2.335], [0.9, -2.185], [0.915, -2.13], [0.47, -2.285]], headStyle: 'blade', bladeSweep: 0.125,
+  headBlocks: undefined,   // (not the Tempesta's bolt lamps: cars pass 2)
   // M2 (M1b item 2): the blade is the face's main feature. The sheet's FRONT puts each blade's inner tip 0.47 m off the
   // centre and its outer end on the fender's corner (0.93 m), a straight slash under a smoked socket that is about
   // 70 mm deep at the outer end and tapers to nothing at the tip (HEADLIGHT DETAIL), with silver nose between the two
@@ -600,7 +620,7 @@ export const SCARLATTA_CRIMSON: ShapeParams = {
   ...CORSA, id: 'rossini-scarlatta', name: 'Rovente Crimson', brand: 'rossini', paint: SCARLATTA_CRIMSON_RED,
   RH: lowRoof(CORSA.RH, 0.13),
   carbonRoof: false,
-  headStyle: 'slim',
+  headStyle: 'slim', headBlocks: undefined,
   fenderVents: false,
   wing: { ...HYPER.wing!, span: 1.86, plate: [0.5, 0.3] },
   exhaust: 'centre', plate: HYPER.plate,
