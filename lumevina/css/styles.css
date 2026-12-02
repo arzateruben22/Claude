@@ -7659,7 +7659,23 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .rs-panel.is-active .rs-p-hint { opacity: 1; transform: translate(-50%, 0); transition-delay: 200ms; }
 .rs-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .rs-cta { margin-top: 1.8rem; }
-@media (max-width: 620px) { .rs-list { gap: 0.35rem; height: 17rem; } .rs-list.has-active .rs-panel { flex-grow: 0.7; } .rs-list.has-active .rs-panel.is-active { flex-grow: 4; } .rs-open { border-radius: 12px; } }
+.rs-p-tag, .rs-dots { display: none; }
+/* phones: a swipe carousel instead of the strip — one big photo with the next one peeking in, dots underneath */
+@media (max-width: 620px) {
+  .rs-list { height: auto; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    touch-action: auto; user-select: auto; -webkit-user-select: auto; scrollbar-width: none;
+    margin-left: -1rem; margin-right: -1rem; padding: 0 1rem; scroll-padding: 0 1rem; }
+  .rs-list::-webkit-scrollbar { display: none; }
+  .rs-panel, .rs-list.has-active .rs-panel, .rs-list.has-active .rs-panel.is-active { flex: 0 0 86%; scroll-snap-align: start; transition: none; }
+  .rs-panel:last-child { margin-right: 1rem; }
+  .rs-open { aspect-ratio: 4 / 3; height: auto; border-radius: 16px; }
+  .rs-open::after { opacity: 0; }
+  .rs-p-hint { opacity: 1; transform: translate(-50%, 0); }
+  .rs-p-tag { display: block; z-index: 3; }
+  .rs-dots { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
+  .rs-dots span { width: 7px; height: 7px; border-radius: 999px; background: var(--ink); opacity: 0.2; transition: opacity 200ms ease, width 200ms ease; }
+  .rs-dots span.is-on { opacity: 0.85; width: 20px; }
+}
 
 /* the compare viewer */
 .rs-view { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 4rem 4.2rem 4.2rem;

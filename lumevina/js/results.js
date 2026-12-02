@@ -1,7 +1,8 @@
 /* Lumevina — Results: Evelyn's before & afters (index.html #results)
  *
- * The strip: six panels side by side. With a mouse, the one under the pointer widens and the others narrow;
- * a click opens it. On a phone, the first panel starts wide; tapping a narrow one widens it, tapping the wide one opens it.
+ * The strip (wider than 620px): six panels side by side. With a mouse, the one under the pointer widens and the others
+ * narrow; a click opens it. On a touch tablet, the first starts wide; slide a finger across or tap to widen, tap the wide one to open.
+ * Phones (620px and narrower): a swipe carousel instead — one big photo, the next one peeking in, dots that follow; a tap opens it.
  *
  * The viewer: the photo full screen as a drag-to-compare slider (after underneath, before on top, cut at --pos).
  * Drag or tap on the photo; the round handle also takes the arrow keys, Home and End. The ‹ › buttons (and the
@@ -14,6 +15,8 @@
   var panels = [].slice.call(list.querySelectorAll(".rs-panel"));
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var phoneQ = window.matchMedia && matchMedia("(max-width: 620px)");
+  var phone = function () { return !!(phoneQ && phoneQ.matches); };
   var photos = panels.map(function (li) {
     return { after: li.querySelector(".rs-p-after").getAttribute("src"), before: li.querySelector(".rs-p-before").getAttribute("src") };
   });
@@ -25,12 +28,13 @@
     list.classList.toggle("has-active", i >= 0);
     panels.forEach(function (li, j) { li.classList.toggle("is-active", j === i); });
   };
-  if (!fine) widen(0);
+  if (!fine && !phone()) widen(0);
   panels.forEach(function (li, i) {
     var btn = li.querySelector(".rs-open");
     li.addEventListener("mouseenter", function () { if (fine) widen(i); });
-    btn.addEventListener("focus", function () { if (fine || btn.matches(":focus-visible")) widen(i); }); // keyboard focus, not a tap
+    btn.addEventListener("focus", function () { if (!phone() && (fine || btn.matches(":focus-visible"))) widen(i); }); // keyboard focus, not a tap
     btn.addEventListener("click", function () {
+      if (phone()) { open(i, btn); return; } // the carousel: a tap opens it
       if (slid) { slid = false; return; } // the end of a slide, not a tap
       if (!fine && active !== i) { widen(i); return; } // first tap on a phone widens it
       open(i, btn);
@@ -43,7 +47,7 @@
     return Math.max(0, Math.min(panels.length - 1, Math.floor((x - b.left) / b.width * panels.length)));
   };
   list.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || phone()) return; // phones swipe the carousel natively
     slide = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false };
     slid = false;
   });
@@ -69,6 +73,20 @@
   list.addEventListener("pointercancel", stop);
   list.addEventListener("mouseleave", function () { if (fine && !list.contains(document.activeElement)) widen(-1); });
   list.addEventListener("focusout", function (e) { if (fine && !list.contains(e.relatedTarget)) widen(-1); });
+
+  /* the carousel's dots */
+  var dots = document.querySelector("#results .rs-dots"), dotEls = [];
+  if (dots) {
+    panels.forEach(function () { dotEls.push(dots.appendChild(document.createElement("span"))); });
+    var onDot = function () {
+      var w = panels[1] ? panels[1].offsetLeft - panels[0].offsetLeft : 1;
+      var i = Math.max(0, Math.min(panels.length - 1, Math.round(list.scrollLeft / w)));
+      dotEls.forEach(function (d, j) { d.classList.toggle("is-on", j === i); });
+    };
+    list.addEventListener("scroll", onDot, { passive: true });
+    onDot();
+  }
+  if (phoneQ && phoneQ.addEventListener) phoneQ.addEventListener("change", function () { widen(!fine && !phone() ? 0 : -1); });
 
   /* ── the viewer ── */
   var view, card, knob, count, at = 0, opener = null, pos = 50;
@@ -197,7 +215,7 @@
     set(50);
     void card.offsetWidth; // restart the fade-in
     card.classList.add("is-in");
-    if (fine) widen(at);
+    if (fine && !phone()) widen(at);
   };
 
   var open = function (i, from) {
@@ -217,7 +235,8 @@
     document.body.style.overflow = "";
     setTimeout(function () { view.hidden = true; }, still ? 0 : 250);
     var back = panels[at] && panels[at].querySelector(".rs-open");
-    if (!fine) widen(at);
+    if (phone()) list.scrollTo({ left: panels[at].offsetLeft - panels[0].offsetLeft, behavior: still ? "auto" : "smooth" });
+    else if (!fine) widen(at);
     (back || opener) && (back || opener).focus({ preventScroll: true });
   };
 })();
