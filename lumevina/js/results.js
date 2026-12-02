@@ -1,59 +1,133 @@
 /* Lumevina — Results: Evelyn's before & afters (index.html #results)
- * Each photo is a drag-to-compare slider (after underneath, before on top, cut at --pos).
- * Drag or tap anywhere on a photo; with the keyboard, focus the round handle and use the arrow keys, Home and End.
- * Phones can still scroll the page up and down over a photo (touch-action: pan-y in css/styles.css).
- * The first time the section comes into view, the first slider eases a little each way so people see it moves. */
+ *
+ * The strip: six panels side by side. With a mouse, the one under the pointer widens and the others narrow;
+ * a click opens it. On a phone, the first panel starts wide; tapping a narrow one widens it, tapping the wide one opens it.
+ *
+ * The viewer: the photo full screen as a drag-to-compare slider (after underneath, before on top, cut at --pos).
+ * Drag or tap on the photo; the round handle also takes the arrow keys, Home and End. The ‹ › buttons (and the
+ * arrow keys when the handle isn't focused) go to the previous or next photo; × or Escape closes it.
+ */
 (function () {
   "use strict";
-  var cards = [].slice.call(document.querySelectorAll("#results .rs-ba"));
-  if (!cards.length) return;
+  var list = document.querySelector("#results .rs-list");
+  if (!list) return;
+  var panels = [].slice.call(list.querySelectorAll(".rs-panel"));
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var photos = panels.map(function (li) {
+    return { after: li.querySelector(".rs-p-after").getAttribute("src"), before: li.querySelector(".rs-p-before").getAttribute("src") };
+  });
 
-  var set = function (card, pct) {
-    pct = Math.max(0, Math.min(100, pct));
-    card.style.setProperty("--pos", pct + "%");
-    card.setAttribute("data-side", pct < 8 ? "after" : pct > 92 ? "before" : "");
-    var knob = card.querySelector(".rs-ba-knob"), r = Math.round(pct);
+  /* ── the strip ── */
+  var active = -1;
+  var widen = function (i) {
+    active = i;
+    list.classList.toggle("has-active", i >= 0);
+    panels.forEach(function (li, j) { li.classList.toggle("is-active", j === i); });
+  };
+  if (!fine) widen(0);
+  panels.forEach(function (li, i) {
+    var btn = li.querySelector(".rs-open");
+    li.addEventListener("mouseenter", function () { if (fine) widen(i); });
+    btn.addEventListener("focus", function () { if (fine || btn.matches(":focus-visible")) widen(i); }); // keyboard focus, not a tap
+    btn.addEventListener("click", function () {
+      if (!fine && active !== i) { widen(i); return; } // first tap on a phone widens it
+      open(i, btn);
+    });
+  });
+  list.addEventListener("mouseleave", function () { if (fine && !list.contains(document.activeElement)) widen(-1); });
+  list.addEventListener("focusout", function (e) { if (fine && !list.contains(e.relatedTarget)) widen(-1); });
+
+  /* ── the viewer ── */
+  var view, card, knob, count, at = 0, opener = null, pos = 50;
+  var ICON = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+
+  var set = function (pct) {
+    pos = Math.max(0, Math.min(100, pct));
+    card.style.setProperty("--pos", pos + "%");
+    card.setAttribute("data-side", pos < 8 ? "after" : pos > 92 ? "before" : "");
+    var r = Math.round(pos);
     knob.setAttribute("aria-valuenow", r);
     knob.setAttribute("aria-valuetext", r <= 2 ? "All after" : r >= 98 ? "All before" : r + "% before");
-    card._pos = pct;
   };
 
-  cards.forEach(function (card) {
-    var knob = card.querySelector(".rs-ba-knob"), drag = null;
-    set(card, 50);
-    var at = function (x) { var b = card.getBoundingClientRect(); return (x - b.left) / b.width * 100; };
+  var build = function () {
+    view = document.createElement("div");
+    view.className = "rs-view";
+    view.hidden = true;
+    view.setAttribute("role", "dialog");
+    view.setAttribute("aria-modal", "true");
+    view.setAttribute("aria-label", "Before and after");
+    view.innerHTML =
+      '<figure class="rs-ba">' +
+        '<img class="rs-ba-after" alt="" draggable="false"><img class="rs-ba-before" alt="" draggable="false">' +
+        '<span class="rs-tag rs-tag--before" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after" aria-hidden="true">After</span>' +
+        '<span class="rs-ba-line" aria-hidden="true"></span>' +
+        '<span class="rs-ba-knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' +
+        '</span>' +
+      '</figure>' +
+      '<button type="button" class="rs-view-btn rs-view-close" aria-label="Close">' + ICON("M6 18L18 6M6 6l12 12") + '</button>' +
+      '<button type="button" class="rs-view-btn rs-view-prev" aria-label="Previous photo">' + ICON("M15 19l-7-7 7-7") + '</button>' +
+      '<button type="button" class="rs-view-btn rs-view-next" aria-label="Next photo">' + ICON("M9 5l7 7-7 7") + '</button>' +
+      '<p class="rs-view-count" aria-live="polite"></p>';
+    document.body.appendChild(view);
+    card = view.querySelector(".rs-ba");
+    knob = card.querySelector(".rs-ba-knob");
+    count = view.querySelector(".rs-view-count");
 
+    view.addEventListener("click", function (e) {
+      if (e.target.closest(".rs-view-close") || e.target === view) return close();
+      if (e.target.closest(".rs-view-prev")) return show(at - 1);
+      if (e.target.closest(".rs-view-next")) return show(at + 1);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (view.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); return close(); }
+      if (e.key === "Tab") { // keep focus inside the viewer
+        var f = [].slice.call(view.querySelectorAll("button, [tabindex='0']"));
+        var i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+        return;
+      }
+      if (document.activeElement === knob) return; // the handle's own keys, below
+      if (e.key === "ArrowLeft") show(at - 1);
+      if (e.key === "ArrowRight") show(at + 1);
+    });
+
+    /* dragging the slider */
+    var drag = null;
+    var x2pct = function (x) { var b = card.getBoundingClientRect(); return (x - b.left) / b.width * 100; };
     card.addEventListener("pointerdown", function (e) {
       if (e.button !== 0) return;
       card.classList.remove("is-hinting");
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: e.pointerType === "mouse" };
-      if (drag.live) { card.setPointerCapture(e.pointerId); card.classList.add("is-dragging"); set(card, at(e.clientX)); e.preventDefault(); }
+      if (drag.live) { card.setPointerCapture(e.pointerId); card.classList.add("is-dragging"); set(x2pct(e.clientX)); e.preventDefault(); }
     });
     card.addEventListener("pointermove", function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       if (!drag.live) {
-        // touch: a mostly sideways move is a drag; a mostly up-and-down one is the page scrolling
         var dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
         if (dx < 6 && dy < 6) return;
         if (dy > dx) { drag = null; return; }
         drag.live = true;
-        try { card.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+        try { card.setPointerCapture(e.pointerId); } catch (err) { /* released */ }
         card.classList.add("is-dragging");
       }
-      set(card, at(e.clientX));
+      set(x2pct(e.clientX));
     });
     var end = function (e) {
       if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.live && e.type === "pointerup") set(card, at(e.clientX)); // a tap moves the line there
+      if (!drag.live && e.type === "pointerup") set(x2pct(e.clientX)); // a tap moves the line there
       drag = null;
       card.classList.remove("is-dragging");
     };
     card.addEventListener("pointerup", end);
     card.addEventListener("pointercancel", end);
-
     knob.addEventListener("keydown", function (e) {
-      var step = e.shiftKey ? 10 : 5, k = e.key, p = card._pos;
+      var step = e.shiftKey ? 10 : 5, k = e.key, p = pos;
       if (k === "ArrowLeft" || k === "ArrowDown") p -= step;
       else if (k === "ArrowRight" || k === "ArrowUp") p += step;
       else if (k === "Home") p = 0;
@@ -61,25 +135,57 @@
       else return;
       e.preventDefault();
       card.classList.remove("is-hinting");
-      set(card, p);
+      set(p);
     });
-  });
+  };
 
-  // the one-time nudge on the first slider
-  if (still || !("IntersectionObserver" in window)) return;
-  var first = cards[0];
-  var io = new IntersectionObserver(function (list) {
-    if (!list[0].isIntersecting) return;
-    io.disconnect();
-    first.classList.add("is-hinting");
-    var steps = [65, 35, 50], i = 0;
+  var hintTimer = null;
+  var hint = function () { // ease the line a little each way so people see it moves
+    if (still) return;
+    clearTimeout(hintTimer);
+    card.classList.add("is-hinting");
+    var steps = [62, 38, 50], i = 0;
     var next = function () {
-      if (!first.classList.contains("is-hinting")) return; // they grabbed it
-      if (i >= steps.length) { first.classList.remove("is-hinting"); return; }
-      set(first, steps[i++]);
-      setTimeout(next, 750);
+      if (!card.classList.contains("is-hinting")) return; // they grabbed it
+      if (i >= steps.length) { card.classList.remove("is-hinting"); return; }
+      set(steps[i++]);
+      hintTimer = setTimeout(next, 720);
     };
-    setTimeout(next, 400);
-  }, { threshold: 0.6 });
-  io.observe(first);
+    hintTimer = setTimeout(next, 450);
+  };
+
+  var show = function (i) {
+    at = (i + photos.length) % photos.length;
+    card.classList.remove("is-in", "is-hinting");
+    var a = card.querySelector(".rs-ba-after"), b = card.querySelector(".rs-ba-before");
+    a.src = photos[at].after; b.src = photos[at].before;
+    a.alt = "After: a client of Evelyn’s"; b.alt = "Before: the same client";
+    knob.setAttribute("aria-label", "Before and after " + (at + 1) + " of " + photos.length + ": drag to compare");
+    count.textContent = (at + 1) + " / " + photos.length;
+    set(50);
+    void card.offsetWidth; // restart the fade-in
+    card.classList.add("is-in");
+    if (fine) widen(at);
+  };
+
+  var open = function (i, from) {
+    if (!view) build();
+    opener = from;
+    view.hidden = false;
+    document.body.style.overflow = "hidden";
+    show(i);
+    requestAnimationFrame(function () { view.classList.add("is-open"); });
+    knob.focus({ preventScroll: true });
+    hint();
+  };
+
+  var close = function () {
+    clearTimeout(hintTimer);
+    view.classList.remove("is-open");
+    document.body.style.overflow = "";
+    setTimeout(function () { view.hidden = true; }, still ? 0 : 250);
+    var back = panels[at] && panels[at].querySelector(".rs-open");
+    if (!fine) widen(at);
+    (back || opener) && (back || opener).focus({ preventScroll: true });
+  };
 })();
