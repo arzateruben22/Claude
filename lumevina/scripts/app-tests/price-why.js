@@ -26,12 +26,12 @@ const settle = (p, ms = 350) => p.waitForTimeout(ms);
   let p = await open("/index.html");
   const menu = await p.evaluate(() => {
     const row = (id) => document.querySelector('.wax-row[data-service="' + id + '"]');
-    const text = (id) => { const r = row(id); return r ? r.textContent.replace(/\s+/g, " ") : ""; };
-    return { first: text("new-client-menu"), custom: text("custom-facial-menu"), whyEls: document.querySelectorAll(".wax-why").length,
+    const text = (id) => { const r = row(id), f = r && r.querySelector(".wax-facts"); return f ? f.textContent.replace(/\s+/g, " ").trim() : ""; };   // the price · time · deposit line
+    return { first: text("new-client-consultation"), custom: text("lumevina-custom-facial"), whyEls: document.querySelectorAll(".wax-why").length,
       page: document.querySelector("#services").textContent.replace(/\s+/g, " ") };
   });
-  ok("New Clients Start Here shows $220", /\$220/.test(menu.first), menu.first.slice(0, 140));
-  ok("the Lumevina Custom Facial shows $200", /\$200/.test(menu.custom), menu.custom.slice(0, 140));
+  ok("New Clients Start Here shows $220 on its first-visit line", /^\$220\b/.test(menu.first), menu.first);
+  ok("the Lumevina Custom Facial shows $200 on its line", /^\$200\b/.test(menu.custom), menu.custom);
   ok("no price line under any service", menu.whyEls === 0, menu.whyEls);
   ok("nowhere on the menu does it say why a first visit costs $20 more", !/because it includes/i.test(menu.page) && !/\$20 more/.test(menu.page));
 

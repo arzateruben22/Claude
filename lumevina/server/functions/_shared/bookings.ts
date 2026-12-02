@@ -373,7 +373,9 @@ const row = (k: string, v: string) => `<tr><td style="padding:6px 0;color:#7D5A4
 const button = (href: string, label: string) =>
   `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
 
-export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "reminder" | "cancelled" | "moved" | "card", extra: any = {}) {
+const ACTIVES_TXT = "please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if Evelyn has instructed you to.";
+
+export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "reminder" | "form_reminder" | "cancelled" | "moved" | "card", extra: any = {}) {
   const email = norm(b.guest_email);
   if (!email) return false;
   const first = String(b.guest_name ?? "").split(" ")[0];
@@ -391,19 +393,28 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const policy = `<p style="font-size:13px;line-height:1.5;color:#7D5A44">Move or cancel up to 24 hours ahead and your deposit moves with you to a new date that month. You can move an appointment once. Cancelling or rescheduling less than 24 hours before your appointment charges 50% of the service price to your card on file (a deposit you paid counts toward it). A missed appointment is charged 50% of the service. Saturday appointments can't be moved online, and cancelling one counts as late. There's a 10-minute grace period if you're running late.</p>`;
   const arrive = `<p style="font-size:14px;line-height:1.5">Free street parking is available in front of the building or along either side of the building. Please avoid parking in the building's lot.</p>` +
     `<p style="font-size:14px;line-height:1.5">When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait.</p>`;
+  // every facial confirmation: pause actives at least 3 days ahead, or longer if Evelyn has said so (her words, Dec 2 2026)
+  const actives = (b.services ?? []).some((id: string) => FACIALS.includes(id))
+    ? `<p style="font-size:14px;line-height:1.5"><strong>Before your facial:</strong> please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if Evelyn has instructed you to.</p>` : "";
   const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#161412">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {
     const pts = extra.points?.points ? `<p style="font-size:14px;color:#7D5A44">✦ ${extra.points.points} Glow Points earned. The rest of your visit earns more when you check out.</p>` : "";
     subject = `You're booked: ${svc}`;
     title = `You're booked${first ? ", " + first : ""}.`;
-    body = details + pts + formLine + arrive + manage + policy;
+    body = details + pts + formLine + actives + arrive + manage + policy;
     sms = `Lumevina Aesthetics Spa: you're booked for ${svc}, ${when}. Move it once or cancel up to 24h before: ${manageUrl(b)} Reply STOP to stop texts.`;
   } else if (kind === "reminder") {
     subject = `See you ${when.replace(/,.*? at /, " at ")}`;
     title = `See you soon${first ? ", " + first : ""}.`;
     body = details + formLine + `<p style="font-size:14px;line-height:1.5">Before a facial: pause retinol and acids (glycolic, lactic, salicylic, mandelic) for 3 to 5 days, a prescription retinoid about a week, and no waxing your face for 2 days. Keep your cleanser, moisturizer and SPF.</p>` + arrive + manage + policy;
     sms = `Lumevina Aesthetics Spa reminder: ${svc} ${when}. Need to change it? ${manageUrl(b)}`;
+  } else if (kind === "form_reminder") {
+    // about 24 hours before, to every client (client-reminders): finish the pre-visit form, or update it if anything has changed
+    subject = "Before your visit: your pre-visit form";
+    title = `See you soon${first ? ", " + first : ""}.`;
+    body = details + `<p style="font-size:15px;line-height:1.55">Please complete your pre-visit form, or update your answers if anything has changed.</p>` +
+      button(`${site()}/?intake=1`, form ? "Update my pre-visit form" : "Complete my pre-visit form") + actives + manage + policy;
   } else if (kind === "cancelled") {
     subject = "Your Lumevina Aesthetics Spa appointment is cancelled";
     title = "Your appointment is cancelled.";

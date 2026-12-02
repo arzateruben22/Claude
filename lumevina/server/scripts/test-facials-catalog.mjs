@@ -81,9 +81,11 @@ console.log("the facial deposit (Dec 1 2026)");
 const FACIAL_IDS = ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"];
 const member = (plan, email) => ({ id: "m-" + plan, email, plan, status: "active", credits: 1, created_at: new Date().toISOString() });
 const visit = (db, email, services, signedIn = true, reward = "none") => B.priceVisit(db, { services, date: "2027-03-02", start: 600, email, signedIn, reward });
-await test("every facial option carries a $50 deposit in the server's catalog; peels, ProCell and the after-hours fee carry none", () => {
+await test("every facial option carries a $50 deposit in the server's catalog; peels $50, ProCell $100, and the after-hours fee none (Evelyn, Dec 2 2026)", () => {
   for (const id of FACIAL_IDS) assert.equal(C.CATALOG[id].deposit_cents, 5000, id);
-  for (const id of ["refresh-peel", "corrective-peel", "procell-microchanneling", "procell-acne-scars-1", "after-hours-facial"]) assert.equal(C.CATALOG[id].deposit_cents, 0, id);
+  for (const id of ["refresh-peel", "corrective-peel"]) assert.equal(C.CATALOG[id].deposit_cents, 5000, id);
+  for (const id of ["procell-microchanneling", "procell-acne-scars-1"]) assert.equal(C.CATALOG[id].deposit_cents, 10000, id);
+  assert.equal(C.CATALOG["after-hours-facial"].deposit_cents, 0);
 });
 await test("a guest booking any facial owes the $50 deposit", async () => {
   const db = makeDb({ memberships: [], site_settings: [] });

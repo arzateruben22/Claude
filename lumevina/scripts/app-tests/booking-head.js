@@ -201,8 +201,8 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   await p.click(doorBack); await settle(p, 1500);
   const ret = await p.evaluate(() => ({ pressed: (document.querySelector('[data-client="returning"]') || {}).getAttribute && document.querySelector('[data-client="returning"]').getAttribute("aria-pressed"), top: Math.round(document.querySelector(".bkl").getBoundingClientRect().top) }));
   ok("Book your next visit goes to the calendar with Returning client already chosen", ret.pressed === "true" && ret.top >= 0 && ret.top < 140, JSON.stringify(ret));
-  const order = await p.evaluate(() => ["bkl-client", "bkl-pick", "bkl-why", "bkl-addons", "bkl-cal", "bkl-times"].map((c) => { const e = document.querySelector("." + c); return e && !e.hidden && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }));
-  ok("on a phone it reads in the order they choose: client type, treatment, its price line, the extras they can add, then the calendar and times", order.every((y) => y !== null) && order.every((y, i) => i === 0 || y > order[i - 1]), JSON.stringify(order));
+  const order = await p.evaluate(() => ["bkl-client", "bkl-pick", "bkl-addons", "bkl-cal", "bkl-times"].map((c) => { const e = document.querySelector("." + c); return e && !e.hidden && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }));
+  ok("on a phone it reads in the order they choose: client type, treatment, the extras they can add, then the calendar and times", order.every((y) => y !== null) && order.every((y, i) => i === 0 || y > order[i - 1]), JSON.stringify(order));
   await shot(p, "3-next-visit-v4");
   ok("no page errors", p.errs.length === 0, p.errs.join("; "));
   await p.context().close();
@@ -251,9 +251,9 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
         if (!facts || !btn) return;                       // the headings above the options have neither
         const id = row.getAttribute("data-service"), svc = S.get(id);
         if (!svc) return;
-        // what the booking itself uses for this service: the price, the time, the deposit (an option inherits its parent's)
+        // what the booking itself uses for this service: the price, the time, the deposit (an option inherits its parent's; "paid in full" when the deposit is the whole price)
         const priceText = id === "after-hours-facial" ? "+" + money(svc.price) : (svc.from ? "from " : "") + money(svc.price);
-        const want = [priceText].concat(svc.min ? [svc.min + " min"] : [], Number(svc.deposit) > 0 ? [money(svc.deposit) + " deposit"] : []).join(" · ");
+        const want = [priceText].concat(svc.min ? [svc.min + " min"] : [], Number(svc.deposit) > 0 ? [svc.price > 0 && Number(svc.deposit) >= svc.price ? "paid in full" : money(svc.deposit) + " deposit"] : []).join(" · ");
         const got = facts.textContent.replace(/\s+/g, " ").trim();
         const name = row.querySelector(".wax-item"), fb = facts.getBoundingClientRect(), bb = btn.getBoundingClientRect(), nb = name.getBoundingClientRect(), rb = row.getBoundingClientRect();
         const problems = [];
@@ -272,7 +272,8 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
     await p.click(sec(k)); await settle(p, 250);
   }
   ok("every service shows its price, time and any deposit on one line with Book, and nothing overlaps (" + checked + " lines)", checked >= 35 && bad.length === 0, bad.slice(0, 4).join(" | ") || checked);
-  ok("a service with no deposit says none (the peels)", await (async () => { await p.click(sec("peels")); await settle(p, 450); const t = await p.$$eval('.sector-panel[data-sector="peels"] .wax-facts', (e) => e.map((x) => x.textContent)); await p.click(sec("peels")); return t.length === 4 && t.every((x) => !/deposit/.test(x)); })());
+  ok("the four peels each say $50 deposit", await (async () => { await p.click(sec("peels")); await settle(p, 450); const t = await p.$$eval('.sector-panel[data-sector="peels"] .wax-facts', (e) => e.map((x) => x.textContent.trim())); await p.click(sec("peels")); return t.length === 4 && t.every((x) => /· \$50 deposit$/.test(x)); })());
+  ok("a wax at $30 or less says no deposit, and a wax over $30 says $30 deposit", await (async () => { await p.click(sec("waxing")); await settle(p, 450); const t = await p.evaluate(() => { const S = window.LUMEVINA_SERVICES; return Array.from(document.querySelectorAll('.sector-panel[data-sector="waxing"] .wax-row[data-service]')).map((r) => { const f = r.querySelector(".wax-facts"), s = S.get(r.getAttribute("data-service")); return f && s ? { price: s.price, facts: f.textContent.replace(/\s+/g, " ").trim() } : null; }).filter(Boolean); }); await p.click(sec("waxing")); const low = t.filter((x) => x.price <= 30), high = t.filter((x) => x.price > 30); return low.length >= 3 && high.length >= 3 && low.every((x) => !/deposit/.test(x.facts)) && high.every((x) => /· \$30 deposit$/.test(x.facts)); })());
   ok("the five Facials lines say $50 deposit", await (async () => { await p.click(sec("facials")); await settle(p, 450); const a = await p.$$eval('.sector-panel[data-sector="facials"] .wax-row--option .wax-facts', (e) => e.map((x) => x.textContent.trim())); await p.click(sec("facials")); return a.length === 5 && a.every((x) => /· \$50 deposit$/.test(x)); })());
 
   // descriptions: two lines on a phone, the sentence with a link never cut

@@ -9,6 +9,8 @@
 //                  it's missing, prep notes, and the link to move or cancel
 //                  while that's still free (24 hours ahead)
 //   text_reminder  a text the day before, to clients who said yes to texts
+//   form_reminder  email, about 24 hours before (Evelyn, Dec 2 2026): complete the pre-visit form, or update the answers if anything
+//                  has changed; skipped when the three-day reminder only just went out
 //   review         the day after a visit: a short thank-you and Evelyn's
 //                  Google review link (REVIEW_URL), at most once in 90 days
 //   rebook         4 weeks after a visit, with nothing booked since: "time
@@ -42,7 +44,7 @@ const btn = (href: string, label: string) =>
 Deno.serve(async (req) => {
   { const g = await cronGate(req); if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status }); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const sent: Record<string, number> = { reminder: 0, text_reminder: 0, review: 0, rebook: 0, restock: 0, owner_nudge: 0 };
+  const sent: Record<string, number> = { reminder: 0, form_reminder: 0, text_reminder: 0, review: 0, rebook: 0, restock: 0, owner_nudge: 0 };
 
   /** claims a message (kind + ref) before sending it; false when it already went */
   const claim = async (kind: string, ref: string, email: string) => {
@@ -60,8 +62,13 @@ Deno.serve(async (req) => {
   const { data: soon } = await db.from("bookings").select("*").eq("status", "held").gte("date", day(-1)).lte("date", day(4));
   for (const b of soon ?? []) {
     const h = hoursUntil(b.date, b.start_min);
+    let reminderNow = false;
     if (h > 2 && h <= 72 && await claim("reminder", b.id, b.guest_email)) {
+      reminderNow = true;
       if (await sendBookingMessage(db, b, "reminder")) sent.reminder++;
+    }
+    if (!reminderNow && h > 18 && h <= 25 && await claim("form_reminder", b.id, b.guest_email)) {
+      try { if (await sendBookingMessage(db, b, "form_reminder")) sent.form_reminder++; } catch (_e) { /* never stop the rest of the run */ }
     }
     if (b.sms_ok && b.phone && h > 2 && h <= 26 && await claim("text_reminder", b.id, b.guest_email)) {
       if (await sendSMS(b.phone, `Lumevina Aesthetics Spa: see you ${fmtWhen(b.date, b.start_min).replace(/^\w+, /, "")} for ${names(b.services)}. When you arrive, press Call on the intercom and check in at the front desk. Need to change it? ${manageUrl(b)}`)) sent.text_reminder++;

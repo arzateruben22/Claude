@@ -2263,6 +2263,8 @@
           (giftUsed > 0 ? " (gift −" + pay.money(giftUsed) + ")" : "") +
           ((totalAtPay - deposit) <= 0 ? "" : " · Balance due: " + pay.money(totalAtPay - deposit));
       modal.querySelector(".booking-order-id").textContent = result.id;
+      var activesEl = modal.querySelector(".booking-actives");   /* every facial confirmation: pause actives at least 3 days before */
+      if (activesEl) activesEl.hidden = !state.services.some(isFacial);
 
       /* commit the gift redemption: a treatment gift is spent in full;
          a value gift draws down and binds to this account by email */
