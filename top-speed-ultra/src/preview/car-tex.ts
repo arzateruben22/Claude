@@ -467,6 +467,19 @@ export function badgeTex(n = 256, brand: 'rossini' | 'vela' | 'oc' = 'rossini'):
   });
 }
 
+// The Rovente's badge (the owner's sheet, 2026-12-01): our round R as a gold ring and an italic R standing on the paint,
+// the paint showing between them (transparent; the material cuts it at alpha 0.5). Drawn white: the material is gold.
+export function goldBadgeTex(n = 256): THREE.Texture {
+  return once('badgeGold' + n, () => {
+    const [c, g] = canvas(n, n), h = n / 2;
+    g.clearRect(0, 0, n, n);
+    g.strokeStyle = '#ffffff'; g.lineWidth = n * 0.095; g.beginPath(); g.arc(h, h, h * 0.85, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ffffff'; g.font = `italic 900 ${n * 0.66}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('R', h + n * 0.02, h + n * 0.045);
+    return canvasTex(c, true);
+  });
+}
+
 // a wordmark decal: spaced capitals on transparent (chrome letters are tinted by the material)
 export function wordmarkTex(text: string, w = 1024, h = 128, colour = '#ffffff'): THREE.Texture {
   return once('word' + text + w + colour, () => {
