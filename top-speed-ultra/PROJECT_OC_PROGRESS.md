@@ -11431,3 +11431,31 @@ in the overhead view), not to cut what a phone sees.
 `GAME_HTML=<frozen build of 246b940> node tests/regression.mjs --only=cast-venues,cast-pack-venues,venues`: **23/23**,
 with the two cast checks now expecting the crowd from the eight characters. With the bar's budgets at 16 of 16 on the
 same build (previous entry), everything the switch touches passes.
+
+## 2026-12-01 evening PT: the container restarted; the three graphics jobs saved and merged; the Rovente's new front and rear
+
+The container restarted while three Opus jobs were running (the Rovente's front and rear, the people pass 2, the
+freeway pass 2). Each had pushed its code; what was lost was the end of each job: the freeway pass's tests and the
+Rovente's notes and suite run. The notes and frames left in their worktrees were committed on their branches
+(`claude/freeway-gfx` 40e7bb7, `claude/rovente-front-rear` 87924dc), and all three branches were merged into
+`claude/pursuit-one` (f69de4c; one conflict in the handoff, both sides kept). `tsc` clean on both configs; the build has
+one owner-test mark.
+
+- **The Rovente's front and rear** (02b464c, from the owner's sheet): a rounded nose with a raised centre, two
+  warm-white blocks a side in dark housings (the headlamps), the gold R, black intakes either side of a red chin, a
+  thin splitter with a gold edge; at the back a plain tail with three red chevrons a side (the tail and brake lamps), a
+  gold R, twin oval tips and a low diffuser. Every other car's geometry is bit-identical (`src/preview/test-car-geo.ts`
+  hashes it; the OC Hypercar ac4eaad0 phone / ffbc8ac8 high before and after, by the job's own report). **Phone frames
+  on the merged build** (`control/rovente-front-rear/phone-frames-v41j.jpg`, 390 x 844, standard Low): chase by day at
+  101 mph (the chevrons and the tips read), at night (tail 1.5, headlamps 5.4), braking at night (brake on, tail 4.8),
+  the garage card. Sent to the owner with the job's front / three-quarter / rear render.
+- **People pass 2** (c955080): Chad's suit tone, skin and lower face toward his sheet, the coarse levels' hands for all
+  eight, the pocket square at LOD 1 and 2; the job measured the bar's budgets 16 of 16 before and after against the
+  re-based rows (Low door 239.1k, overhead 234.5k). Chad still reads rough up close; more is left on its list.
+- **Freeway pass 2** (eddd7ef, 3007f65): lamps as lamps (no more discs), night clouds, the sunset range's silhouette,
+  sign bridges as box trusses lit at night, Retro's unlit world darker past 14 m at night, the beams' pool as a wedge.
+  Its frame costs: Retro Low +0.4% to +1.1% triangles, draw calls level or 2 to 4 fewer; Ultra +0.2% to +0.6%
+  triangles, 8 to 12 fewer calls. Its own "looks worse": Ultra's range near black at sunset, a flat flare round the
+  lamps at middle distance, Retro night darker past 14 m. The sheet's first part was sent to the owner.
+- **Running now** on a frozen copy of the merged build: `--only=boot,render,perf,scarlatta,cast-pack,store,venues,
+  cast-venues,cast-pack-venues`, then the bar's budgets, then `phone`. Results in the next entry.
