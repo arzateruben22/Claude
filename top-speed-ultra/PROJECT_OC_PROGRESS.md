@@ -11333,3 +11333,9 @@ cards at 390 x 844) was sent to the owner. `--only=boot,scarlatta,pursuit,store,
 started; its result is in the next entry. Open for the owner, from the renaming's report: the round "R" badge on the
 Folata's and the Tempesta's nose, hubs and steering wheel (kept for now); the paint "Rossini Red" still offered on
 the Folata and the Tempesta; runs saved before today keep the old car name in their text.
+
+## 2026-12-01 ~4:25 PM PT: the merged build's checks
+
+`GAME_HTML=<frozen build of 87ef062> node tests/regression.mjs --only=boot,scarlatta,pursuit,store,store-founders`:
+**59/59**. That covers the Rovente's two tunes and its hands (no skin inside the rim), Pursuit's pace rule, the store
+with the new names and the Founders package at $5.
