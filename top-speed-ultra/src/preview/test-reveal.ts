@@ -1,6 +1,6 @@
 // Test page for the Founder Edition's reveal stage (reveal.ts), full frame: ?t=seconds into it (default the end),
 // &kind=reveal|wake, &q=high|phone, &car=<car id> (the garage stage of any car: its hero angle at the end; default the
-// OC Hypercar). Logs the stage's build time and its frame's draw calls and triangles (the whole
+// OC Hypercar), &nocar=1 (the stage without the car). Logs the stage's build time and its frame's draw calls and triangles (the whole
 // stage: the car, the floor, the table and the room's lights; no shadow pass).
 import { makeStage } from './stage';
 import { buildReveal, REVEAL_SECONDS } from './reveal';
@@ -13,6 +13,8 @@ const t = Number(q.get('t') ?? REVEAL_SECONDS);
 const stage = await makeStage({ stretch: false });
 const st = buildReveal(stage.renderer, quality, (q.get('car') ?? undefined) as import('./car-shape').CarId | undefined);
 const pose = st.pose(t, kind);
+// &nocar=1: the stage without its car (with a frame of the car, a mask of the car's pixels: cars pass 2's measurements)
+if (q.get('nocar') === '1') st.car.visible = false;
 WAKE.value = pose.wake;
 stage.renderer.toneMappingExposure = pose.exposure;
 stage.renderer.shadowMap.enabled = false;

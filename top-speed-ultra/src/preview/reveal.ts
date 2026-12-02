@@ -59,6 +59,20 @@ function ringsTex(n = 512) {
   return t;
 }
 
+// a soft light panel's face: bright in the middle, falling off smoothly to nothing at its edges (a softbox's diffuser)
+function softPanelTex(n = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d')!, img = g.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1;
+    const f = Math.max(0, 1 - u * u) ** 1.5 * Math.max(0, 1 - v * v) ** 2, i = (y * n + x) * 4, l = Math.round(255 * f);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = l; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // the room's lights: 18 upright strips on a 12 m ring (the camera stands inside it, so they only show behind the car)
 // and a halo over the car, as one geometry
 function lightsGeometry() {
@@ -84,6 +98,22 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   scene.fog = new THREE.Fog(0x020305, 15, 27);
   const camera = new THREE.PerspectiveCamera(24, 16 / 9, 0.1, 80);
   camera.position.set(-5.5, 1.1, -7.3); camera.lookAt(0.05, 0.52, 0.2);
+  // (cars pass 2: the car larger in its card. At rest (a still, the wake, the reveal's end) the camera frames the car
+  // tighter, 20.5 degrees, aimed a little toward the nose and down so the car sits in the middle of the card's unfaded
+  // area (styles.css fades its outer 14 % at the sides, 16 % at the top, 26 % at the bottom); during the Founder
+  // Edition's reveal it starts at the old framing, 24 degrees, while the table turns the car broadside, and pushes in
+  // as the car settles. `fov169` is the framing's vertical angle on a 16:9 card: a narrower card (a desktop window of
+  // about 1,000 to 1,300 px, where the stage is taller than 16:9) widens it to keep the same horizontal angle, so the car
+  // never runs into the fades at the sides.)
+  const FRAME_TURN = { fov: 24, at: new THREE.Vector3(0.05, 0.52, 0.2) }, FRAME_REST = { fov: 20.5, at: new THREE.Vector3(0.28, 0.44, 0.03) };
+  let fov169 = FRAME_REST.fov;
+  const project = camera.updateProjectionMatrix.bind(camera);
+  camera.updateProjectionMatrix = () => {
+    camera.fov = camera.aspect >= 16 / 9 ? fov169 : 2 * Math.atan(Math.tan(fov169 * Math.PI / 360) * (16 / 9) / camera.aspect) * 180 / Math.PI;
+    project();
+  };
+  const aim = new THREE.Vector3();
+  const frame = (k: number) => { fov169 = FRAME_TURN.fov + (FRAME_REST.fov - FRAME_TURN.fov) * k; camera.lookAt(aim.lerpVectors(FRAME_TURN.at, FRAME_REST.at, k)); camera.updateProjectionMatrix(); };
   const own: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x; };
 
@@ -123,9 +153,23 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     env.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.95, 1).multiplyScalar(3) })));
     const fl = new THREE.CircleGeometry(20, 32); fl.rotateX(-Math.PI / 2);
     env.add(new THREE.Mesh(fl, new THREE.MeshBasicMaterial({ color: 0x07080a })));
+    // (cars pass 2, the owner, 2026-12-02: "keep rdneidng the cars on display to make them look better") two large soft
+    // panels, in the reflections only (off camera: they are not in the room the card shows): the flank the hero camera
+    // sees mirrors the room behind the car on its left, near the horizon, where there were only the thin strips over
+    // black, so every car's side read as a dark slab with a few lines; a broad soft panel there lays one long highlight
+    // down each flank that follows its curve. A dimmer one at the front right does the same for the nose's face.
+    const soft = softPanelTex();
+    const panel = (dir: [number, number, number], d: number, w: number, h: number, k: number) => {
+      const g = new THREE.PlaneGeometry(w, h), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: soft, color: new THREE.Color(0.92, 0.96, 1).multiplyScalar(k), side: THREE.DoubleSide }));
+      m.position.set(...dir).normalize().multiplyScalar(d); m.lookAt(0, m.position.y, 0); env.add(m);
+      return m;
+    };
+    const panels = [panel([-0.6, 0.07, 0.8], 11, 12, 5, 4), panel([0.62, 0.05, -0.78], 11, 7, 3.5, 2), panel([-0.8, 0.06, -0.6], 11, 8, 4, 2)];
     const pm = new THREE.PMREMGenerator(renderer);
     const rt = pm.fromScene(env, 0, 0.1, 60);
     pm.dispose(); eg.dispose(); box.dispose(); fl.dispose(); bright.dispose();
+    for (const p of panels) { p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
+    soft.dispose();
     scene.environment = rt.texture; keep(rt);
   }
   // a cool fill from above, a key from the front left, a blue rim from behind, and the sweep: a bright light that
@@ -139,7 +183,9 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     let up: number, yaw: number, wake: number, s: number, ringK: number;
     if (kind === 'wake') {
       up = 1; yaw = 0; s = -1; ringK = smooth(0, 0.4, t); wake = wakeAt(t - 0.2);
+      frame(1);
     } else {
+      frame(smooth(1.5, 5.6, t));                              // the push-in, once the car is past broadside
       up = smooth(0, 1.1, t);                                  // the room comes up
       yaw = -2.1 * (1 - easeOut(t / 5.6));                      // the table turns it: rear three-quarter, side, then its hero angle
       ringK = smooth(0.3, 1.0, t);

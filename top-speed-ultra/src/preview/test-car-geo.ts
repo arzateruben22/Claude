@@ -1,19 +1,23 @@
 // The garage cars' built geometry as numbers, no rendering: for each car and quality, its meshes (one draw call each
 // when in view, shadows aside), triangles, the bounds of everything it builds, and a hash of every mesh's name, vertex
 // positions and indices (FNV-1a over the float bits), so a change to one car can be shown to leave another exactly as it
-// was. ?cars=id,id (default all) &q=phone,high (default both). Prints one console.warn line per car and quality.
+// was. ?cars=id,id (default all) &q=phone,high (default both) &part=cockpit (the interior the game builds from the seat,
+// buildCockpit with body: false, its steering wheel included, in place of the car outside). Prints one console.warn line
+// per car and quality.
 //   node tools/preview-shoot.mjs src/preview/test-car-geo.ts out.png --size=320x200 --query="cars=oc-hyper"
 import * as THREE from 'three';
 import { buildCar } from './car';
+import { buildCockpit } from './cockpit';
 import { CAR_IDS, CarId } from './car-shape';
 
 const q = new URLSearchParams(location.search);
 const cars = (q.get('cars') ?? CAR_IDS.join(',')).split(',') as CarId[];
 const quals = (q.get('q') ?? 'phone,high').split(',') as ('phone' | 'high')[];
+const part = q.get('part') === 'cockpit' ? 'cockpit' : 'car';
 const rows: Record<string, unknown>[] = [];
 try {
   for (const car of cars) for (const quality of quals) {
-    const g = buildCar({ car, quality });
+    const g = part === 'cockpit' ? buildCockpit({ car, quality, body: false }).group : buildCar({ car, quality });
     g.updateMatrixWorld(true);
     let meshes = 0, tris = 0, h = 0x811c9dc5;
     const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
@@ -32,7 +36,7 @@ try {
       if (m.name !== 'contact-shadow') { geo.computeBoundingBox(); box.union(geo.boundingBox!.clone().applyMatrix4(m.matrixWorld)); }
     });
     const r = (v: number) => Math.round(v * 1e4) / 1e4;
-    const row = { car, quality, meshes, tris, hash: (h >>> 0).toString(16).padStart(8, '0'), min: box.min.toArray().map(r), max: box.max.toArray().map(r), byKey };
+    const row = { car, part, quality, meshes, tris, hash: (h >>> 0).toString(16).padStart(8, '0'), min: box.min.toArray().map(r), max: box.max.toArray().map(r), byKey };
     rows.push(row);
     console.warn('[geo] ' + JSON.stringify(row));
   }

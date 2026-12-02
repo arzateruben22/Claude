@@ -15,7 +15,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import type { ShutLine } from './car-mats';
 import { EYE } from './spec';
-import { CarId, ShapeParams, shapeFor, rearR, seatOffset } from './car-shape';
+import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
 export interface BodyOptions {
@@ -896,6 +896,8 @@ function makeBody(P: ShapeParams) {
         const u = ux + H.r * Math.cos(a), v = uy + H.r * Math.sin(a);
         outline.push([cx + u - H.lean * (v / H.h + 0.5) * (u > 0 ? 1 : 0.3), cy + v]);
       }
+      // (cars pass 2: tilt, the housing turned about its centre, its outer end up by that many radians)
+      if (H.tilt) { const c = Math.cos(H.tilt), s = Math.sin(H.tilt); for (const o of outline) { const dx = o[0] - cx, dy = o[1] - cy; o[0] = cx + dx * c - dy * s; o[1] = cy + dx * s + dy * c; } }
       const at = (ax: number, y: number, o: number, n?: V3) => frontSkin(sd * ax, y, o, n);
       const rows: V3[][] = [];
       for (let j = 0; j <= NR; j++) { const f = j / NR; rows.push(outline.map(([x, y]) => at(cx + (x - cx) * f, cy + (y - cy) * f, off))); }
@@ -918,6 +920,47 @@ function makeBody(P: ShapeParams) {
         for (let i = 0; i <= 2; i++) for (let k = 0; k <= nu; k++) uv.setXY(i * (nu + 1) + k, k / nu, i / 2);
         kit.add('lamp', g);
         if (sd > 0 && b === 0) { const c = at(bx, by, off + 0.003); beamAt.set(c.x, c.y, c.z - 0.03); beamAt.z += vShift(beamAt.x, beamAt.z); }
+      });
+      // (cars pass 2, the Folata's and the Tempesta's own lamps) dots: round lit lenses [|x|, y, r], a fan of rings, the
+      // lamp map's core at the centre and its edge at the rim; strokes: lit ribbons along a polyline in the front view,
+      // w[0] wide at its first point to w[1] at its last (mitred at the bends), the map's core band along the middle and
+      // its edges at the sides. Both 3 mm over the housing; PlayerCar's beams start from the first of them when there are
+      // no blocks.
+      const lit = off + 0.003;
+      (H.dots ?? []).forEach(([dx, dy, dr], b) => {
+        const nu = high ? 32 : 18, nr = 3, dRows: V3[][] = [];
+        for (let i = 0; i <= nr; i++) { const f = i / nr, r: V3[] = []; for (let k = 0; k < nu; k++) { const a = (k / nu) * Math.PI * 2; r.push(at(dx + dr * f * Math.cos(a), dy + dr * f * Math.sin(a), lit)); } dRows.push(r); }
+        let g = gridGeo(dRows, { closeU: true });
+        if (facing(g, (nr + 1) * (nu + 1) - 3) < 0) g = gridGeo(dRows, { closeU: true, flip: true });
+        const uv = g.attributes.uv as THREE.BufferAttribute;
+        for (let i = 0; i <= nr; i++) for (let k = 0; k <= nu; k++) uv.setXY(i * (nu + 1) + k, k / nu, 0.5 - 0.48 * (i / nr));
+        kit.add('lamp', g);
+        if (sd > 0 && b === 0 && !H.blocks.length) { const c = at(dx, dy, lit); beamAt.set(c.x, c.y, c.z - 0.03); beamAt.z += vShift(beamAt.x, beamAt.z); }
+      });
+      (H.strokes ?? []).forEach((st, b) => {
+        // the path resampled every 1 cm (2 cm on phone), keeping its corners; each point's mitred normal in the front view
+        const seg = high ? 0.01 : 0.02, pts: [number, number][] = [], corner: boolean[] = [];
+        for (let i = 0; i < st.p.length - 1; i++) {
+          const [x0, y0] = st.p[i], [x1, y1] = st.p[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / seg));
+          for (let k = 0; k < n; k++) { pts.push([x0 + (x1 - x0) * (k / n), y0 + (y1 - y0) * (k / n)]); corner.push(k === 0 && i > 0); }
+        }
+        pts.push(st.p[st.p.length - 1]); corner.push(false);
+        const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const L = cum[cum.length - 1], A: V3[] = [], B: V3[] = [];
+        const dir = (i: number, j: number) => { const x = pts[j][0] - pts[i][0], y = pts[j][1] - pts[i][1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+        for (let i = 0; i < pts.length; i++) {
+          const din = dir(Math.max(0, i - 1), Math.max(1, i)), dout = dir(Math.min(i, pts.length - 2), Math.min(i + 1, pts.length - 1));
+          let nx = -(din[1] + dout[1]), ny = din[0] + dout[0]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+          const miter = corner[i] ? 1 / Math.max(0.35, nx * -dout[1] + ny * dout[0]) : 1;
+          const w = (st.w[0] + (st.w[1] - st.w[0]) * (cum[i] / L)) / 2 * miter;
+          A.push(at(pts[i][0] + nx * w, pts[i][1] + ny * w, lit)); B.push(at(pts[i][0] - nx * w, pts[i][1] - ny * w, lit));
+        }
+        let g = gridGeo([A, B]);
+        if (facing(g, 1) < 0) g = gridGeo([A, B], { flip: true });
+        const uv = g.attributes.uv as THREE.BufferAttribute;
+        for (let i = 0; i < pts.length; i++) { uv.setXY(i, cum[i] / L, 0); uv.setXY(pts.length + i, cum[i] / L, 1); }
+        kit.add('lamp', g);
+        if (sd > 0 && b === 0 && !H.blocks.length && !H.dots?.length) { const m = pts[Math.floor(pts.length / 2)], c = at(m[0], m[1], lit); beamAt.set(c.x, c.y, c.z - 0.03); beamAt.z += vShift(beamAt.x, beamAt.z); }
       });
       // the turn signal: an amber line just inside the housing's lower edge, under the lower block
       const sp: V3[] = [], sn: V3[] = [];
@@ -1996,7 +2039,7 @@ function makeBody(P: ShapeParams) {
 const ICE_NEUTRAL: Record<string, string> = { '#5eb8ff': '#f4f6f8', '#8fd0ff': '#c9ced6', '#e8f6ff': '#ffffff', '#0c4fb8': '#8a929c', '#2a7ae0': '#b4bbc4', '#9fc6ee': '#c4c9d0' };
 // The lamp textures for each car's style, drawn in code: housings, projector lenses, light guides; the tail atlas
 // has a bar lens on its left half and a round lens on its right.
-function lampTex(kind: 'head' | 'tail', style: 'twin' | 'round' | 'slim' | 'blade' | 'block', neutral = false) {
+function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
   // the standard OC Hypercar's blade is neutral white where the Founder Edition's is Founder Ice blue (the ice colours map to greys)
   const ice = (c: string) => (neutral ? ICE_NEUTRAL[c] ?? c : c);
   const w = kind === 'head' ? 512 : 1024, h = 128;
@@ -2077,6 +2120,18 @@ function lampTex(kind: 'head' | 'tail', style: 'twin' | 'round' | 'slim' | 'blad
       const ends = ge.createLinearGradient(0, 0, w, 0); ends.addColorStop(0, 'rgba(0,0,0,0.3)'); ends.addColorStop(0.06, 'rgba(0,0,0,0)'); ends.addColorStop(0.94, 'rgba(0,0,0,0)'); ends.addColorStop(1, 'rgba(0,0,0,0.3)');
       ge.fillStyle = ends; ge.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(255,250,240,0.9)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5);
+    } else if (style === 'gust' || style === 'bolt') {
+      // (cars pass 2) the Folata's ('gust') and the Tempesta's ('bolt') lit dots and strokes: an LED light guide over the
+      // whole map, across it (v) an edge, a body and a hot core band down the middle, a little dimmer at its ends (u); the
+      // Folata's a cool ice white, the Tempesta's a plain white
+      const cols = style === 'gust' ? [['#9db8dc', '#e4eefc', '#ffffff'], ['#2c4a78', '#a6c2ea', '#eef5ff']] : [['#b9bec6', '#eef0f3', '#ffffff'], ['#45484e', '#d4d8de', '#fffdf8']];
+      for (const [ctx, [edge, body, core]] of [[g, cols[0]], [ge, cols[1]]] as const) {
+        const fg = ctx.createLinearGradient(0, 0, 0, h);
+        fg.addColorStop(0, edge); fg.addColorStop(0.2, body); fg.addColorStop(0.42, core); fg.addColorStop(0.58, core); fg.addColorStop(0.8, body); fg.addColorStop(1, edge);
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
+      }
+      const ends = ge.createLinearGradient(0, 0, w, 0); ends.addColorStop(0, 'rgba(0,0,0,0.25)'); ends.addColorStop(0.05, 'rgba(0,0,0,0)'); ends.addColorStop(0.95, 'rgba(0,0,0,0)'); ends.addColorStop(1, 'rgba(0,0,0,0.25)');
+      ge.fillStyle = ends; ge.fillRect(0, 0, w, h);
     } else {
       // slim: a light guide along the top edge, five matrix cells under it
       for (const [ctx, col] of [[g, '#eef2f8'], [ge, '#ffffff']] as const) { ctx.fillStyle = col; ctx.fillRect(0, 12, w, 10); }
@@ -2122,7 +2177,7 @@ const lampCache = new Map<string, { lamp: THREE.Material; tail: THREE.Material }
 // userData.levels): 1.6 and 5 for every car's lamps, and for the hypercar's thin bar a dim tail light and a bright
 // stop, because a 2 cm bar of saturated red reads the same at 1.6 and 5 once the tone map has clipped it
 const TAIL_LEVELS: Record<'std' | 'blade', [number, number]> = { std: [1.6, 5], blade: [0.5, 6] };
-export function lampMaterials(style: 'twin' | 'round' | 'slim' | 'blade' | 'block' = 'twin', neutral = false) {
+export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
   const key = neutral ? style + '-neutral' : style;
   if (!lampCache.has(key)) {
     const head = lampTex('head', style, neutral), tail = lampTex('tail', style);
