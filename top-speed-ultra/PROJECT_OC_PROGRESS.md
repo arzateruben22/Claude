@@ -11758,3 +11758,35 @@ checks are the three entries above (the combined build: 70/70, 32/32, 17/17, 6/7
 the known sleeves check). No full suite on this build. The owner's answers and the next work (the wheel's carbon on
 the flat bottom only, new headlights for the Folata and the Tempesta, the cars on display) are in
 `owner-refs/DECISIONS.md` and `owner-refs/briefs/cars-display-2026-12-02.md`.
+
+## 2026-12-02 ~10:55 AM PT: the garage and Bests made simple; the arrows' stutter; the preview's eleventh version
+
+The owner (9:20 to 9:45 AM PT, `owner-refs/DECISIONS.md` and `owner-refs/images/garage-nav-2026-12-02/`): "make this all
+more seamless an easier and more aesthetic to navigate so take off anything unnecessary or integrate multiple
+selections into one", "Same with this tab too - Make it more interesting and simple" (Bests), and "when clicking the
+arrow fast between cars ... it tends to stutter / lag so fix that too". Built on `claude/pursuit-one` (6de7181 to
+f83dac5):
+- **The garage in two views**: Vehicles, and Paint & Wheels (the car on its stage over its nine paints, the Founders
+  Collection and its wheels; a wheel pick shows on the stage: the stage's show carries the rim). Upgrades and Customize
+  (each only "coming later") are gone; the fine print is one line; the character card only on Vehicles. On a phone the
+  view follows the tabs (it had come before them: the tab row read as a second one under the paints), and on an
+  upright phone the car stays at the top while the picks scroll (sideways or on a short window it scrolls with them,
+  at most half the screen). Wide: the car on the left held in view, the picks in a column on the right.
+- **Bests**: the garage's night look; four records as big numbers (Pursuit's top score, the Fastest Minute (the best of
+  the three difficulties), the Best drift, the top speed, all on the Open board; Unleashed runs on their own line when
+  there are any); your top five runs in Pursuit or Free Drive, ranked; one line of fine print; Done. The two other rows
+  of choices and the three paragraphs are gone.
+- **The arrows**: they step from the car last asked for (a quick second tap had read the car the scroll was passing and
+  stepped to the same car again); the stage waits 380 ms after the last move; the showroom stills wait while the
+  carousel moves; and on a phone the scene hidden behind the garage and Bests is not drawn (only the stage's pictures;
+  the buffer cleared to the panel's night). Measured on a phone screen in this machine's software renderer, five quick
+  taps: before, 2.5 to 3.9 s a tap with every frame about 350 ms; after, Previous x5 updated in 28 to 61 ms with no frame
+  over 33 ms, Next x5 in 20 to 103 ms after a first tap that waited 3.6 s on a still being built (the first moments
+  after the garage opens).
+Checks on the final build (frozen `dist-nav7` plus the founders checks' update): `--only=modes,progression,launch,
+store-founders,economy-garage,scarlatta` **76/78**, the two failures the founders checks reading the old layout (the
+wheel chips share the paint chips' class; the line under the car moved), fixed in the test (f83dac5), then
+`--only=store-founders` **5/5**; `--only=phone '--check=garage|Founder Edition card'` **3/3**. An earlier run caught two
+real faults, fixed before this one: the held car covered the picks on a sideways screen, and the Founders note had
+lost the words its check reads. Frames: `control/garage-nav-2026-12-02/` (sent to the owner). The preview link is on
+its **eleventh version** with this build. The live link is v42.
