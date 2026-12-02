@@ -952,6 +952,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
+  running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
+  two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live
+  link is v42 (it has neither the garage/Bests changes nor cars pass 2). Next: v43 to the live link on the owner's word;
+  the open items are at the end of the progress log's entry of 2026-12-02 ~12:15 PM PT.
 - **Since ~10:50 AM PT 2026-12-02:** the garage in two views (Vehicles; Paint & Wheels), Bests made simple, and the
   arrows' stutter fixed are on `claude/pursuit-one` and the preview link (version 11); see the log entry "the garage and
   Bests made simple". Not on the live link (v42) until the owner says so. Cars pass 2 still running (below).

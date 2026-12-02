@@ -11813,3 +11813,26 @@ Checks on frozen copies of the start and the final build (`dfdd884a`): `tsc` cle
 `--only=boot,render,scarlatta,store-founders,progression` **77/77** and **77/77**; `--only=phone
 '--check=garage|Founder Edition card|steering wheel'` **5/5** and **5/5**. Geometry hashes: only the Folata's and the
 Tempesta's exteriors and the OC Hypercar's cockpit changed. Not on the live link; for review.
+
+## 2026-12-02 ~12:15 PM PT: cars pass 2 merged and checked; the preview's twelfth version; stopped at the owner's word
+
+Cars pass 2 (its report is the entry above; pairs and `compare.jpg` in `control/gfx/cars-pass2/`, the phone-size
+sheet sent to the owner) reviewed from its pairs and merged (0f6bc83): the OC Hypercar wheel's carbon on the rim's top
+and flat bottom only, the bottom spoke back as before; the Folata's and the Tempesta's own headlamps (the GT
+unchanged); the stage's reflections and framing. Accepted with its "looks worse" list noted (paint a little less
+saturated on the flanks, the Rovente's highlights softer). On a frozen build of the merge (with the garage's two views,
+Bests and the arrows' fix; `tsc` clean on both configs, one owner-test mark):
+`--only=boot,render,scarlatta,store-founders,progression,modes` **104/104**; `--only=phone
+'--check=garage|Founder Edition card|steering wheel'` **5/5**. The preview link
+(https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its **twelfth version** with this build. The live link is
+still **v42**.
+
+Note: the full run's "browser closed" failures at about 10:21 AM PT (economy-garage, scarlatta) were the cars agent's
+`pkill -f playwright_chromiumdev_profile` of its own stuck shoot, which matched every Playwright Chromium on the machine;
+the rerun passed.
+
+The owner (~12:00 PM PT): "Stop once current tuning tasks are completed". Nothing is running now. Left, for a later
+session (from the passes' notes): the cabin through the glass is black on the garage stage; the turntable's lit top is
+the brightest part of the card; the Vela E's lamps are thin at stage size; the Rovente's bronze wheel reads cream on
+Retro; the tan ground disc behind the reflections warms everything at night; Ultra's AO normal pass draws the scene
+twice; the known `sleeves from the seat on a phone` failure; v43 (this build) to the live link only on the owner's word.
