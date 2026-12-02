@@ -123,12 +123,13 @@ def live_at(t):
     return Image.fromarray((fa * (1 - u) + fb * u + 0.5).astype(np.uint8))
 
 
-def live_full(t, z=1.0):
+def live_full(t, z=1.0, cx=0.5, cy=0.5):
     im = live_at(t)
     if z == 1.0:
         return im.resize((W, H), Image.BICUBIC)
     bw, bh = im.width / z, im.height / z
-    return im.transform((W, H), Image.EXTENT, ((im.width - bw) / 2, (im.height - bh) / 2, (im.width + bw) / 2, (im.height + bh) / 2), Image.BICUBIC)
+    x0 = min(max(cx * im.width - bw / 2, 0), im.width - bw); y0 = min(max(cy * im.height - bh / 2, 0), im.height - bh)
+    return im.transform((W, H), Image.EXTENT, (x0, y0, x0 + bw, y0 + bh), Image.BICUBIC)
 
 
 # ---------------- small world overlays
@@ -174,13 +175,13 @@ def draw_iss(img, t, passes, hud):
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
         for i in range(40):  # motion streak
             a = i / 40; d.line([(x - 900 * a, y), (x - 900 * (a + 1 / 40), y)], fill=(255, 246, 220, int(200 * (1 - a) ** 2)), width=6)
-        d.rectangle([x - 30, y - 3, x + 30, y + 3], fill=(255, 240, 200, 255))  # truss
-        for sx in (-26, -14, 14, 26):
-            d.rectangle([x + sx - 4, y - 16, x + sx + 4, y + 16], fill=(214, 170, 90, 255))  # panels
-        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(255, 255, 245, 255))
+        d.rectangle([x - 60, y - 5, x + 60, y + 5], fill=(255, 240, 200, 255))  # truss
+        for sx in (-52, -30, 30, 52):
+            d.rectangle([x + sx - 8, y - 32, x + sx + 8, y + 32], fill=(214, 170, 90, 255))  # panels
+        d.rounded_rectangle([x - 16, y - 10, x + 16, y + 10], radius=6, fill=(255, 255, 245, 255))
         ov = ov.filter(ImageFilter.GaussianBlur(1.2))
         img.paste(ov, (0, 0), ov)
-        hud.append(("pill", x, y - 58, "ISS", "part"))
+        hud.append(("pill", x, y - 72, "ISS", "part"))
 
 
 FROST = None
@@ -238,7 +239,8 @@ def shot_plat(s, t):
 
 
 def shot_live(s, t, hud):
-    im = live_full(t, 1.0)
+    u = (t - s["t0"]) / max(1e-3, s["t1"] - s["t0"])  # slow push-in and drift, so held heights never look frozen
+    im = live_full(t, 1.0 + 0.09 * u, 0.5 + 0.03 * math.sin(t * 0.11), 0.5 + 0.02 * math.sin(t * 0.07))
     if "planes" in s:
         draw_planes(im, t, s["planes"])
     if "iss" in s:
