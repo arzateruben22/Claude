@@ -11748,7 +11748,7 @@ the pass's own group runs on this code (42/42 twice): recorded as flaky, to watc
 '--check=sleeves|steering wheel|forearms'` **5/6** (the known `sleeves from the seat on a phone`). The preview link is
 on its **tenth version** with this build. The live link is still v41.
 
-## 2026-12-02 ~4:10 AM PT: v42 on the live link (the owner: "push it to a live link")
+## 2026-12-02 ~9:15 AM PT: v42 on the live link (the owner: "push it to a live link")
 
 Published `dist/artifact.html` built from 5b8e8af (byte-identical to the preview link's tenth version; one owner-test
 mark) to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV: **version 42**. In it since v41: the garage stage sharp
