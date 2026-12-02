@@ -733,6 +733,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <div className="overlay menu themed" data-panel={panel ?? 'home'}>
           <header className="mp-bar">
             <Brand hero />
+            {/* (owner, 2026-12-01, the garage on an iPhone: the bar names the screen; styles.css shows it on a phone only) */}
+            {panel === 'garage' && <span className="mp-title" aria-hidden="true">Garage</span>}
             <nav className="dock" aria-label="Main menu">
               <button type="button" className="mp-link" aria-current={panel === 'garage' ? 'page' : undefined} onClick={() => (panel === 'garage' ? setPanel(null) : setPanel('garage'))}>Garage</button>
               <button type="button" className="mp-link" aria-current={panel === 'board' ? 'page' : undefined} onClick={() => (panel === 'board' ? setPanel(null) : openBoard())}>Bests</button>
@@ -1201,8 +1203,9 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
                 : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
                 : <em>Locked: opens by miles driven</em>}
+              {!owner && !owned && <span className="lock-chip" aria-hidden="true"><Ico name="lock" />Locked</span>}
             </div>
-            <span>{blurbFor(c, game.hypercarEdition)}</span>
+            <details className="car-more"><summary>Car details</summary><span>{blurbFor(c, game.hypercarEdition)}</span></details>
             {/* the pack's car: what it is and how it opens; in a test build the same labelled TEST switch as the character picker's */}
             {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
               {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
