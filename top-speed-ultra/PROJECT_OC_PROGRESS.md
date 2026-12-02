@@ -11733,3 +11733,17 @@ hypercar's paint now carries `userData.retroSkyShade`, and the Retro style (`ren
 unchanged; no calls, triangles or geometry. Checks: `tsc` clean; `--only=boot,render` 42/42 on the start, on the change
 41/42 then 42/42 (the failure, the hypercar's turn signal while reversing, passed alone and on the rerun). Notes and pairs:
 `control/gfx/cars-pass1/README.md`, section 7.
+
+## 2026-12-02 ~3:25 AM PT: the cars' repair round merged; the preview's tenth version
+
+The cars pass's repair round (the OC Hypercar's bonnet from the seat on Retro Low reads as silver in shade: a floor at
+the sky's light within 3.5 m of the eye, the hypercar's paint only; its report is the entry above) reviewed from its
+pairs (`control/gfx/cars-pass1/hood-repair-pairs.jpg`, sent to the owner) and merged (5b8e8af). The pass could not
+reproduce the owner's near-black bonnet here (its darkest, sun low behind, measured a median of 157, now 176); the
+owner is asked to check it on his iPhone. On a frozen build of the merge (`tsc` clean, one owner-test mark):
+`--only=boot,render` **41/42**: `Retro seat view, every car: ... no near-coplanar cabin layers within 0.1 mm (ray
+probe)` failed once (`oc-hyper: {"cast":0,"cabin":64,"rays":3601,"fights":4,"layers":[["alcW|interior",3]]...`), then
+passed twice alone on the same build (`--only=render '--check=Retro seat view, every car'` 2/2, twice) and passed in
+the pass's own group runs on this code (42/42 twice): recorded as flaky, to watch. `--only=phone
+'--check=sleeves|steering wheel|forearms'` **5/6** (the known `sleeves from the seat on a phone`). The preview link is
+on its **tenth version** with this build. The live link is still v41.
