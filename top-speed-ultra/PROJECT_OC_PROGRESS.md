@@ -11575,3 +11575,17 @@ The owner: "okay keep rednderign freeway graphics and cars, etc." Two Opus agent
 audit; notes to `control/gfx/freeway-pass3/`) and the cars' first pass on `claude/gfx-cars` (the brief's item 3;
 notes to `control/gfx/cars-pass1/`). Each measures its frames' cost and runs its groups against a build of the
 starting point; nothing is merged until the pairs are reviewed here. No results yet.
+
+## 2026-12-01 ~10:30 PM PT: v41 on the live link (the owner: "update the live link")
+
+The owner asked for it directly; the full suite had not yet run on this build (the earlier go was "after the full
+suite"), so it was published first and the suite started right after. Published `dist/artifact.html` built from
+`claude/pursuit-one` 2bf5012 (the last code commit; one owner-test mark; the same build as the preview link's seventh
+version) to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV: **version 41**. Before publishing, the live page was
+checked to be only our own v40 build (the old names, one owner-test mark), so nothing on it was lost. In it since v40:
+Pursuit's pace rule and the cops closing in, the Rovente (its two tunes, its front and rear, the hand off the rim),
+every car its own name, the desktop menu fitting the screen, Chad as the default on foot and every NPC one of the
+eight characters, people passes 1-3, freeway passes 1-2, the Founders package at $5 (test mode), the new loading
+screen and the new garage (wide and phone). Checks that had run on this exact build: phone garage 2/2;
+`--only=scarlatta,economy-garage,store-founders,progression` 40/40. The full suite on a frozen copy
+(`dist-v41-live`) is running; its result follows in the next entry.
