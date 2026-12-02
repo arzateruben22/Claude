@@ -18,9 +18,9 @@ is NOT in yet (no synthetic stand-in): drop the ElevenLabs clips into `voice/` a
 ## Renders (2 Dec 2026, no voice)
 - Duration 9:24.0 (564.0 s), 16,920 frames, 1920x1080 30 fps H.264 CRF 16, AAC 256 kb/s.
 - Sound bed: -17.0 LUFS integrated, true peak -2.4 dBTP (ffmpeg ebur128). After the voice mux: -16 LUFS, TP <= -1.5.
-- Freeze check (freezedetect, 2 s): only the end card hold (558.9-564 s). The cold-open freeze is 1.8 s (5.2-7.0 s).
+- Freeze check (freezedetect, 2 s): only the end card hold (from 559 s). The cold-open freeze is 1.8 s (5.2-7.0 s).
 - The mp4s are larger than 95 MB, so they are NOT committed; they are in the build scratch dir:
-  `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9.mp4` (master, 184 MB), `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9-youtube1440.mp4`, `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/picture.mp4` (no sound),
+  `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9.mp4` (master, 174 MB), `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9-youtube1440.mp4`, `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/picture.mp4` (no sound),
   `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/bed.wav`. Rebuild anywhere with `scripts/render.sh <scratch>` (about 1.5 h on 4 CPUs).
 
 ## Chapters
