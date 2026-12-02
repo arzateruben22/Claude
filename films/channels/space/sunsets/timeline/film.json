@@ -1,0 +1,446 @@
+{
+ "title": "The Same Sunset on Every Planet",
+ "fps": 30,
+ "size": [
+  1920,
+  1080
+ ],
+ "total_s": 556.0,
+ "swap_s": 2.6,
+ "camera": {
+  "fov_rad": 0.35,
+  "horizon_frac": 0.6799999999999999,
+  "figure": {
+   "x": 0.333,
+   "feet": 0.8,
+   "height": 0.3
+  }
+ },
+ "chapters": [
+  {
+   "n": 0,
+   "world": "earth",
+   "title": "Cold open: Earth",
+   "start_s": 0.0,
+   "dur_s": 20.0,
+   "sun_keys": [
+    [
+     0,
+     0.078,
+     0.032
+    ],
+    [
+     20,
+     0.05,
+     0.04
+    ],
+    [
+     25,
+     0.043,
+     0.042
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 6.5,
+     "dur_s": 5.5,
+     "text": "Sun: 1x"
+    }
+   ],
+   "readout": "SUN: 1.00x Earth's | LIGHT: 100%",
+   "hook": "Same Sun. Same sunset. Now watch what changes when we swap the planet.",
+   "cliff": "First stop: the closest planet to the Sun."
+  },
+  {
+   "n": 1,
+   "world": "mercury",
+   "title": "Mercury",
+   "start_s": 20.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.086,
+     0.03
+    ],
+    [
+     42,
+     -0.0135,
+     0.058
+    ],
+    [
+     52,
+     0.0035,
+     0.06
+    ],
+    [
+     59,
+     -0.02,
+     0.064
+    ],
+    [
+     66,
+     -0.04,
+     0.067
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 9.0,
+     "dur_s": 7.5,
+     "text": "No air: no glow, no colour"
+    },
+    {
+     "at_s": 44.0,
+     "dur_s": 8.5,
+     "text": "Near perihelion, the Sun stops and backs up"
+    }
+   ],
+   "readout": "SUN: 2.58x Earth's | LIGHT: 668%",
+   "hook": "On Mercury, the Sun is almost three times wider.",
+   "cliff": "Here, the Sun can rise, set... then rise again."
+  },
+  {
+   "n": 2,
+   "world": "venus",
+   "title": "Venus",
+   "start_s": 81.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.3,
+     0.05
+    ],
+    [
+     61,
+     -0.13,
+     0.08
+    ],
+    [
+     66,
+     -0.15,
+     0.08
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 12.0,
+     "dur_s": 7.5,
+     "text": "Sun rises in the WEST"
+    },
+    {
+     "at_s": 30.0,
+     "dur_s": 7.5,
+     "text": "One day = 117 Earth days"
+    }
+   ],
+   "readout": "SUN: 1.38x Earth's | LIGHT: 191%",
+   "hook": "On Venus, you never see the Sun at all.",
+   "cliff": "Next: a sunset that turns blue."
+  },
+  {
+   "n": 3,
+   "world": "mars",
+   "title": "Mars",
+   "start_s": 142.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.088,
+     0.03
+    ],
+    [
+     46,
+     -0.0035,
+     0.052
+    ],
+    [
+     61,
+     -0.04,
+     0.06
+    ],
+    [
+     66,
+     -0.05,
+     0.062
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 11.0,
+     "dur_s": 7.0,
+     "text": "Sun 0.66x"
+    },
+    {
+     "at_s": 26.0,
+     "dur_s": 7.5,
+     "text": "Less than half the light"
+    }
+   ],
+   "readout": "SUN: 0.66x Earth's | LIGHT: 43%",
+   "hook": "Mars has a dusty orange sky by day...",
+   "cliff": "...and a blue sunset."
+  },
+  {
+   "n": 4,
+   "world": "europa",
+   "title": "Europa",
+   "start_s": 203.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.108,
+     0.135
+    ],
+    [
+     61,
+     0.05,
+     0.005
+    ],
+    [
+     66,
+     0.045,
+     -0.006
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 11.0,
+     "dur_s": 7.5,
+     "text": "Jupiter: 23 full Moons wide"
+    },
+    {
+     "at_s": 28.0,
+     "dur_s": 7.0,
+     "text": "Sun 0.19x"
+    }
+   ],
+   "readout": "SUN: 0.19x Earth's | LIGHT: 3.7%",
+   "hook": "On Europa, the Sun isn't the biggest thing in the sky.",
+   "cliff": "And every three and a half days, Jupiter swallows the Sun."
+  },
+  {
+   "n": 5,
+   "world": "titan",
+   "title": "Titan",
+   "start_s": 264.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.08,
+     0.032
+    ],
+    [
+     46,
+     -0.0006,
+     0.05
+    ],
+    [
+     61,
+     -0.035,
+     0.056
+    ],
+    [
+     66,
+     -0.045,
+     0.058
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 11.0,
+     "dur_s": 7.5,
+     "text": "Air pressure +60% vs Earth"
+    },
+    {
+     "at_s": 28.0,
+     "dur_s": 7.5,
+     "text": "Lakes of liquid methane"
+    }
+   ],
+   "readout": "SUN: 0.10x Earth's | LIGHT: 1.1%",
+   "hook": "Titan is a moon with air thicker than ours.",
+   "cliff": "Out here, sunsets stop making sense."
+  },
+  {
+   "n": 6,
+   "world": "uranus",
+   "title": "Uranus",
+   "start_s": 325.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.034,
+     -0.035
+    ],
+    [
+     20,
+     0.026,
+     0.02
+    ],
+    [
+     40,
+     0.022,
+     0.075
+    ],
+    [
+     61,
+     0.026,
+     0.13
+    ],
+    [
+     66,
+     0.028,
+     0.142
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 11.0,
+     "dur_s": 7.5,
+     "text": "Tilt: 98°"
+    },
+    {
+     "at_s": 29.0,
+     "dur_s": 8.0,
+     "text": "Each pole: ~42 years of day"
+    }
+   ],
+   "readout": "SUN: 0.052x Earth's | LIGHT: 0.27%",
+   "hook": "Uranus is tipped on its side.",
+   "cliff": "Next, the Sun shrinks to a dot."
+  },
+  {
+   "n": 7,
+   "world": "triton",
+   "title": "Triton (Neptune)",
+   "start_s": 386.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.078,
+     0.04
+    ],
+    [
+     46,
+     -0.0004,
+     0.058
+    ],
+    [
+     61,
+     -0.03,
+     0.064
+    ],
+    [
+     66,
+     -0.04,
+     0.066
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 11.0,
+     "dur_s": 7.5,
+     "text": "Sun 1/30 as wide"
+    },
+    {
+     "at_s": 27.0,
+     "dur_s": 8.0,
+     "text": "Still ~400x brighter than our full Moon"
+    }
+   ],
+   "readout": "SUN: 0.033x Earth's | LIGHT: 0.11%",
+   "hook": "From Neptune, the Sun is a blazing dot.",
+   "cliff": "One world left. The Sun is about to become just a star."
+  },
+  {
+   "n": 8,
+   "world": "pluto",
+   "title": "Pluto",
+   "start_s": 447.0,
+   "dur_s": 61.0,
+   "sun_keys": [
+    [
+     0,
+     0.072,
+     0.04
+    ],
+    [
+     46,
+     -0.0004,
+     0.056
+    ],
+    [
+     61,
+     -0.03,
+     0.062
+    ],
+    [
+     66,
+     -0.04,
+     0.064
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 11.0,
+     "dur_s": 8.0,
+     "text": "About 1,000x dimmer than on Earth"
+    },
+    {
+     "at_s": 30.0,
+     "dur_s": 7.0,
+     "text": "Blue haze"
+    }
+   ],
+   "readout": "SUN: 0.025x Earth's | LIGHT: 0.064%",
+   "hook": "On Pluto, high noon looks like our dusk.",
+   "cliff": null
+  },
+  {
+   "n": 9,
+   "world": "earth",
+   "title": "Home: Earth again",
+   "start_s": 508.0,
+   "dur_s": 48.0,
+   "sun_keys": [
+    [
+     0,
+     0.062,
+     0.03
+    ],
+    [
+     32,
+     -0.005,
+     0.046
+    ],
+    [
+     48,
+     -0.04,
+     0.052
+    ],
+    [
+     53,
+     -0.05,
+     0.053
+    ]
+   ],
+   "chips": [
+    {
+     "at_s": 23.0,
+     "dur_s": 9.0,
+     "text": "Only one sky does this"
+    }
+   ],
+   "readout": "SUN: 1.00x Earth's | LIGHT: 100%",
+   "hook": "And then... there's home.",
+   "cliff": null
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+[
+ {
+  "code": "oo-00-hook",
+  "text": "Same Sun. Same sunset. Now watch what changes when we swap the planet.",
+  "start_s": 1.5,
+  "max_dur_s": 6.65,
+  "chapter": 0,
+  "world": "earth"
+ },
+ {
+  "code": "oo-00-cliff",
+  "text": "First stop: the closest planet to the Sun.",
+  "start_s": 14.52,
+  "max_dur_s": 4.48,
+  "chapter": 0,
+  "world": "earth"
+ },
+ {
+  "code": "oo-01-hook",
+  "text": "On Mercury, the Sun is almost three times wider.",
+  "start_s": 21.5,
+  "max_dur_s": 4.91,
+  "chapter": 1,
+  "world": "mercury"
+ },
+ {
+  "code": "oo-01-cliff",
+  "text": "Here, the Sun can rise, set... then rise again.",
+  "start_s": 75.09,
+  "max_dur_s": 4.91,
+  "chapter": 1,
+  "world": "mercury"
+ },
+ {
+  "code": "oo-02-hook",
+  "text": "On Venus, you never see the Sun at all.",
+  "start_s": 82.5,
+  "max_dur_s": 4.91,
+  "chapter": 2,
+  "world": "venus"
+ },
+ {
+  "code": "oo-02-cliff",
+  "text": "Next: a sunset that turns blue.",
+  "start_s": 137.39,
+  "max_dur_s": 3.61,
+  "chapter": 2,
+  "world": "venus"
+ },
+ {
+  "code": "oo-03-hook",
+  "text": "Mars has a dusty orange sky by day...",
+  "start_s": 143.5,
+  "max_dur_s": 4.48,
+  "chapter": 3,
+  "world": "mars"
+ },
+ {
+  "code": "oo-03-cliff",
+  "text": "...and a blue sunset.",
+  "start_s": 199.26,
+  "max_dur_s": 2.74,
+  "chapter": 3,
+  "world": "mars"
+ },
+ {
+  "code": "oo-04-hook",
+  "text": "On Europa, the Sun isn't the biggest thing in the sky.",
+  "start_s": 204.5,
+  "max_dur_s": 5.78,
+  "chapter": 4,
+  "world": "europa"
+ },
+ {
+  "code": "oo-04-cliff",
+  "text": "And every three and a half days, Jupiter swallows the Sun.",
+  "start_s": 257.22,
+  "max_dur_s": 5.78,
+  "chapter": 4,
+  "world": "europa"
+ },
+ {
+  "code": "oo-05-hook",
+  "text": "Titan is a moon with air thicker than ours.",
+  "start_s": 265.5,
+  "max_dur_s": 4.91,
+  "chapter": 5,
+  "world": "titan"
+ },
+ {
+  "code": "oo-05-cliff",
+  "text": "Out here, sunsets stop making sense.",
+  "start_s": 320.39,
+  "max_dur_s": 3.61,
+  "chapter": 5,
+  "world": "titan"
+ },
+ {
+  "code": "oo-06-hook",
+  "text": "Uranus is tipped on its side.",
+  "start_s": 326.5,
+  "max_dur_s": 3.61,
+  "chapter": 6,
+  "world": "uranus"
+ },
+ {
+  "code": "oo-06-cliff",
+  "text": "Next, the Sun shrinks to a dot.",
+  "start_s": 380.96,
+  "max_dur_s": 4.04,
+  "chapter": 6,
+  "world": "uranus"
+ },
+ {
+  "code": "oo-07-hook",
+  "text": "From Neptune, the Sun is a blazing dot.",
+  "start_s": 387.5,
+  "max_dur_s": 4.48,
+  "chapter": 7,
+  "world": "triton"
+ },
+ {
+  "code": "oo-07-cliff",
+  "text": "One world left. The Sun is about to become just a star.",
+  "start_s": 439.78,
+  "max_dur_s": 6.22,
+  "chapter": 7,
+  "world": "triton"
+ },
+ {
+  "code": "oo-08-hook",
+  "text": "On Pluto, high noon looks like our dusk.",
+  "start_s": 448.5,
+  "max_dur_s": 4.48,
+  "chapter": 8,
+  "world": "pluto"
+ },
+ {
+  "code": "oo-09-hook",
+  "text": "And then... there's home.",
+  "start_s": 509.5,
+  "max_dur_s": 2.74,
+  "chapter": 9,
+  "world": "earth"
+ }
+]

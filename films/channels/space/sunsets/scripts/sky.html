@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas><script>
+// Film sky shader (from lookdev/sky.html): single-scattering Rayleigh + Mie, same code for every world.
+// Film changes: compiled once; the Sun disk/glare is drawn by composite.py at full res (nosun=1);
+// stars are drawn by composite.py; 'grade' blends the upper sky toward a tint (Earth blue overhead, Titan orange);
+// 'band' adds a thin haze band on the horizon (Pluto blue haze); 'uranus' = cloud-top vantage (cloud deck below
+// the horizon); body lighting has wrap (thick-atmosphere limb), ambient and a refraction rim (Europa eclipse).
+const FS=`#version 300 es
+precision highp float; out vec4 o; uniform vec2 R; uniform float sunEl,sunAz,sunRad,sunI,expo,hasAtm,venus,uranus,nosun,tm;
+uniform vec3 bR,bM,aM; uniform float Rp,Ha,HR,HM; uniform vec3 gM; uniform vec4 body; uniform vec3 bodyCol; uniform float bodyWrap,bodyAmb,bodyBands;
+uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim;
+const float PI=3.14159265;
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm2(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n2(p);p=p*2.07+vec2(1.7,9.2);a*=.5;}return s;}
+vec2 rs(vec3 ro,vec3 rd,float r){float b=dot(ro,rd),c=dot(ro,ro)-r*r,d=b*b-c;if(d<0.)return vec2(1e9,-1e9);d=sqrt(d);return vec2(-b-d,-b+d);}
+vec3 sunDir(){return vec3(cos(sunEl)*sin(sunAz),sin(sunEl),cos(sunEl)*cos(sunAz));}
+vec3 atm(vec3 rd){ vec3 ro=vec3(0.,Rp+0.002,0.); vec3 sd=sunDir(); vec2 t=rs(ro,rd,Rp+Ha); float tmax=t.y; vec2 tg=rs(ro,rd,Rp); if(tg.x>0.)tmax=min(tmax,tg.x);
+ const int N=24,M=8; float ds=tmax/float(N); vec3 sR=vec3(0),sM=vec3(0); float odR=0.,odM=0.; float mu=dot(rd,sd);
+ float pR=3./(16.*PI)*(1.+mu*mu); vec3 g=gM; vec3 pM=3./(8.*PI)*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,vec3(1.5)));
+ for(int i=0;i<N;i++){ vec3 p=ro+rd*(float(i)+.5)*ds; float h=length(p)-Rp; float dR=exp(-h/HR)*ds,dM=exp(-h/HM)*ds; odR+=dR;odM+=dM;
+  vec2 tl=rs(p,sd,Rp+Ha); float dl=tl.y/float(M),lR=0.,lM=0.; bool sh=false;
+  for(int j=0;j<M;j++){vec3 q=p+sd*(float(j)+.5)*dl; float hq=length(q)-Rp; if(hq<0.){sh=true;break;} lR+=exp(-hq/HR)*dl; lM+=exp(-hq/HM)*dl;}
+  if(!sh){ vec3 tau=bR*(odR+lR)+(bM+aM)*(odM+lM); vec3 at=exp(-tau); sR+=at*dR; sM+=at*dM; } }
+ vec3 r=sunI*(sR*bR*pR+sM*bM*pM); return max(r,vec3(0.)); }
+vec3 trans(vec3 rd){ vec3 ro=vec3(0.,Rp+0.002,0.); vec2 t=rs(ro,rd,Rp+Ha); float ds=t.y/32.,oR=0.,oM=0.; for(int i=0;i<32;i++){vec3 p=ro+rd*(float(i)+.5)*ds; float h=length(p)-Rp; oR+=exp(-h/HR)*ds; oM+=exp(-h/HM)*ds;} return exp(-(bR*oR+(bM+aM)*oM)); }
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y);
+ vec3 rd=normalize(vec3(uv.x*f, (uv.y-horizonY)*f, 1.)); vec3 sd=sunDir(); vec3 col=vec3(0);
+ float el=asin(rd.y); float sang=acos(clamp(dot(rd,sd),-1.,1.));
+ if(venus>.5){ // under Venus's cloud deck: diffuse light, no disk
+   float glow=exp(-pow(sang,2.)*1.2); col=vec3(1.,.62,.28)*(.25+.9*glow)*(.6+.4*smoothstep(-.1,.6,rd.y))*sunI*venusDim;
+ } else {
+   vec3 rdA=rd; if(uranus>.5 && rd.y<0.002) rdA=normalize(vec3(rd.x,0.002,rd.z));
+   if(hasAtm>.5) col=atm(rdA);
+   if(uranus>.5 && rd.y<0.){ // cloud deck seen from just above it
+     float t=1./max(-rd.y,1e-4); vec2 p=rd.xz*t*0.9+vec2(tm*0.004,tm*0.0015);
+     float c=fbm2(p*vec2(1.,2.2))*.75+fbm2(p*6.)*.25; float lit=.55+.6*c; vec3 dc=deckCol*lit*sunI;
+     float fog=1.-exp(-t*.018); col=mix(dc,col,clamp(fog,0.,1.)); }
+   if(body.w>0.){ vec3 bd=normalize(vec3(cos(body.y)*sin(body.x),sin(body.y),cos(body.y)*cos(body.x))); float a=2.*asin(clamp(length(rd-bd)*.5,0.,1.));
+     if(a<body.z){ vec3 up=vec3(0,1,0); vec3 rgt=normalize(cross(up,bd)); vec3 u2=cross(bd,rgt); vec2 q=vec2(dot(rd-bd,rgt),dot(rd-bd,u2))/body.z;
+       float z=sqrt(max(0.,1.-dot(q,q))); vec3 n=normalize(q.x*rgt+q.y*u2-z*bd); float lam=max(0.,(dot(n,sd)+bodyWrap)/(1.+bodyWrap));
+       float bands=1.-bodyBands+bodyBands*(.5+.5*sin(q.y*40.+sin(q.y*9.+q.x*2.)*2.)); float limb=.55+.45*z;
+       vec3 bc=bodyCol*bands*limb*(bodyAmb+lam); vec3 tr=hasAtm>.5?trans(rd):vec3(1); col=bc*sunI*1.2*tr;
+       col*=smoothstep(body.z,body.z*.995,a); }
+     else { float x=(a-body.z)/(body.z*.03); col+=bodyRim*exp(-x*x*.5)*exp(-x*.2); } }
+ }
+ col*=expo; col=aces(col); col=pow(col,vec3(1./2.2));
+ // display-space grade: upper sky toward a tint, kept away from the Sun's glow
+ float keep=exp(-pow(sang/max(gradeSig,1e-3),2.));
+ col=mix(col,grade.rgb,clamp(grade.a*max(gradeFloor,smoothstep(-.005,.13,el))*(1.-keep),0.,1.));
+ col+=band.rgb*band.a*exp(-pow((el-.004)/.010,2.));
+ o=vec4(col,1.); }`;
+let gl,prog;
+window.init=(W,H)=>{const c=document.getElementById('c');c.width=W;c.height=H;gl=c.getContext('webgl2',{preserveDrawingBuffer:true});
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0,1);}`));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ gl.uniform2f(gl.getUniformLocation(prog,'R'),W,H);gl.viewport(0,0,W,H);return true;};
+window.draw=(P)=>{for(const [k,v] of Object.entries(P)){const u=gl.getUniformLocation(prog,k);if(!u)continue;if(Array.isArray(v)){[gl.uniform1f,gl.uniform1f,gl.uniform2f,gl.uniform3f,gl.uniform4f][v.length].call(gl,u,...v)}else gl.uniform1f(u,v);}
+ gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();return true;};
+</script>

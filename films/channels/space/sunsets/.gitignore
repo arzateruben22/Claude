@@ -1,0 +1,5 @@
+__pycache__/
+*.part.mp4
+*.wav
+*.f32
+build/*.npy
