@@ -1167,7 +1167,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
           <FoundersCollection on={st?.id ?? null} owned={has}
             onPick={(e) => { if (equipPaint(car.id, st?.id === e.id ? null : e.id)) { setMsg(st?.id === e.id ? `${e.name} is off` : `${e.name} is on your ${car.name}`); onPick(); bump((n) => n + 1); } }}
             onLocked={(e) => { setMsg(`${e.name} comes with the Founders package`); onStore(); }} />
-          {!has('paint-founders-obsidian') && <p className="fc-note">With the Founders package, in the Store. Looks only.</p>}
+          {!has('paint-founders-obsidian') && <p className="fc-note">With the Founders package in the Store. Looks only.</p>}
           {/* its own rims and a second style, fitted live (U5) */}
           <h4 className="style-h">Wheels</h4>
           <div className="paint-grid wheel-grid" role="radiogroup" aria-label={`Wheels for the ${car.name}`}>
