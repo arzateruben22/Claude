@@ -13,7 +13,7 @@
   var KEY = "lumevina_site_photos";
 
   var SLOTS = [
-    { slot: "about.evelyn", label: "About: Evelyn's portrait (Meet Evelyn, What to Expect)", src: "img/about/evelyn.webp" },
+    { slot: "about.evelyn", label: "About: Evelyn's portrait (Meet Evelyn, Our Approach)", src: "img/about/evelyn.webp" },
     { slot: "about.spa", label: "About: the spa (The Spa slide)", src: "img/about/spa-lobby.webp" },
     { slot: "services.newClients", label: "Services: New Clients / consultations", src: "img/services/consultation.webp" },
     { slot: "services.custom", label: "Services: facials", src: "img/services/custom-facial.webp" },

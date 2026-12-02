@@ -6,7 +6,7 @@
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. New clients book "New Clients Start Here"; for breakouts, the Acne Program's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
+Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Program's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
 Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
@@ -14,7 +14,11 @@ Shop: her professional skincare is sold on the website, shipped (the cost is cal
 
 Contact: the chat on the website. It answers right away and passes anything for Evelyn to her, and she replies within two days.
 
-Not offered: lashes, brows, nails, memberships, an online course or a rewards program (those are paused).
+Glow Membership (the Membership section; join online, billed monthly). Two plans. Glow, $175 a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (regularly $200, so members save $25 a visit); 10% off skincare from her shelf and free shipping; and 15% off eligible add-ons and additional services booked for the same visit (that discount is for Glow members only). Glow Premium, $260 a month: one 90-minute custom facial every month with LED therapy, a hydrating sheet mask, and up to 3 upgrades included (regularly $310, so members save $50 a visit); Evelyn selects the upgrades at each visit based on what the skin needs and can tolerate that day, and the options include dermaplaning, a tightening or CO2 mask, a hydro facial, or a customized peel; 15% off skincare from her shelf and free shipping; and one surprise skincare gift she hand-picks for the first Premium facial. Glow Premium does not have the 15% off add-ons, because its upgrades are included in the facial. Both memberships include: deposit-free booking for eligible appointments with a card on file; a personalized home skincare routine from Evelyn, refreshed each season; and priority skincare support with a personal reply from Evelyn within 24 hours. ProCell Microchanneling and medium-depth peels are excluded from both memberships: they are always booked and paid for separately at regular pricing, with their usual deposit. There is no early access: This Week's Openings are shown to everyone as soon as Evelyn posts them. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Profile.
+
+Glow Points and rewards (Evelyn's update, Nov 30 2026; shown in My Profile): Create a free profile (name and email, a sign-in link, no password) to join. Welcome reward: $10 toward the first eligible $75+ booking or skincare order on the website, once; new and existing clients qualify when they create a profile. Points: 1 point for every $1 on full-price treatments and skincare, online or at the studio; 100 points take $5 off; points cover up to half of a deposit. Points earned before the change keep their original value (100 = $10). No points on a visit or order that used a reward or promo, and none on gift certificates. Give $15, get $15: a friend who creates a profile through a client's referral link gets $15 off their first full-price facial booked online, and the client gets $15 in Glow Points after the friend's visit. Birthday: with a birthday month on the profile, one treat during that month: complimentary dermaplaning with a full-price Custom Returning Facial (the Lumevina Custom Facial), or $10 off an online order of full-price skincare over $40, before tax and shipping. One reward or promo per booking or order (a flash opening's 10% off counts as the promo for that visit).
+
+Not offered: lashes, brows, nails, or an online course.
 
 
 
@@ -36,13 +40,17 @@ and every facial takes a $50 deposit.
 It holds your spot, goes toward your total, and with 24 hours' notice moves to a new date in the same month.
 Pay the rest at your visit: cash preferred, card with a fee, or Klarna, Affirm or Afterpay.
 
+- Glow members book facials with no deposit: your card on file holds the time.
+
 ## Can I pay over time?
 Yes, on purchases that qualify. Klarna, Afterpay and Affirm split a purchase into smaller payments.
 They decide who qualifies, and each has its own smallest and largest amount, so you'll see only the ones that fit your total.
 
 - Shop products and gift certificates: choose one on the payment page, next to card, Apple Pay and Google Pay.
 
-- Treatments: GlossGenius shows the option on the services it's available for when you book.
+- Treatments: pay the rest at your visit from the link Evelyn sends to your phone.
+
+- A deposit is paid by card when you book, because it also keeps your card on file for a late cancellation or reschedule. Memberships are billed monthly by card.
 
 ## Shipping, returns & the actives
 - Shipping is calculated at checkout, or pick up free at the spa when it’s on the shelf. Some products ship straight from the brand to your door, so they can be ordered even when they aren’t on the shelf; those are shipping only. Orders ship from Woodland Hills within two business days by USPS Ground Advantage, with tracking by email.
@@ -52,13 +60,15 @@ They decide who qualifies, and each has its own smallest and largest amount, so 
 - Not local? The Personalized Skin Consultation ($75) can be online: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps.
 
 ## Cancelling & rescheduling
-- Change or cancel at least 24 hours ahead, from the link in your confirmation.
+- Move or cancel up to 24 hours ahead, from the link in your confirmation. Your deposit moves with you to a new date in the same month.
 
-- Less than 24 hours ahead: the deposit is kept and 50% of the service price is charged to the card on file (the deposit counts toward it).
+- An appointment can be moved once online. To change it again, ask the chat.
+
+- Cancelling or rescheduling less than 24 hours ahead charges 50% of the service price to your card on file, automatically. A deposit you paid is kept and counts toward it. Before you confirm, you'll see the exact amount.
 
 - No-shows are charged 50% of the service and may not be able to rebook.
 
-- Saturdays can't be moved or cancelled. Moving one takes a new deposit; cancelling one is charged 50% of the service.
+- Saturdays can't be moved. Cancelling a Saturday appointment is charged the same 50%.
 
 Need to reschedule?
 Move an appointment →
