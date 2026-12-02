@@ -11322,3 +11322,14 @@ Folata and Tempesta instead, and the brief's table now says so.
   with ROVENTE over the cluster's arc). The tail and caliper lettering was not checked in a frame (too small at
   these views).
 - Not merged into `claude/pursuit-one`, not published. Next: the owner sees the garage on a preview link.
+
+## 2026-12-01 ~4:20 PM PT: the car names merged; the preview link on them
+
+`claude/car-names` (366e276) merged into `claude/pursuit-one` (87ef062). Conflicts only in three documents (the
+decisions file, the handoff and this log), resolved by keeping both sides. After the merge: `tsc` clean on both
+configs, `npm run store:check` passes (24 skus, 52 entitlements), the build has one owner-test mark. The preview link
+(https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its third version, with the names; the garage sheet (six
+cards at 390 x 844) was sent to the owner. `--only=boot,scarlatta,pursuit,store,store-founders` on the merged build was
+started; its result is in the next entry. Open for the owner, from the renaming's report: the round "R" badge on the
+Folata's and the Tempesta's nose, hubs and steering wheel (kept for now); the paint "Rossini Red" still offered on
+the Folata and the Tempesta; runs saved before today keep the old car name in their text.
