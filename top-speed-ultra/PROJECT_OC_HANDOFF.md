@@ -982,6 +982,12 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   Left: the owner sees the garage on a preview link; merging into `claude/pursuit-one`. Results: the log entry
   "Every car its own name".
 
+- **Running on Opus at ~5:15 PM PT (owner: "keep rednering everything"):** the Rovente's new front and rear from the
+  owner's sheet (`owner-refs/briefs/rovente-front-rear-2026-12-01.md`, branch `claude/rovente-front-rear`); the eight
+  characters toward their reference sheets, Chad first (`claude/gfx-bar-people-2`; Chad is the default on foot and
+  every NPC is one of the eight since 4:50 PM PT, on `claude/pursuit-one`); the freeway's second pass
+  (`claude/freeway-gfx`). Each is reviewed here before it is merged; nothing goes to the live link (v40) without the
+  owner's word and a full suite run.
 - **Freeway and overall graphics** (owner, 2026-12-01: "rendering freeway graphics now too and overall graphics for
   the game"). A pass on branch `claude/freeway-gfx` (cut from `claude/pursuit-one`): audit frames of the freeway at
   each look, a ranked list, fixes with before and after and frame costs, notes under `control/gfx/freeway-pass1/`.
