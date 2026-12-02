@@ -1455,6 +1455,18 @@ export class Game {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
         // (its AO and denoise targets are drawn full-screen: no depth buffers; the normal pass keeps its depth texture)
         this.gtao.gtaoRenderTarget.depthBuffer = false; this.gtao.pdRenderTarget.depthBuffer = false;
+        // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
+        // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
+        // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
+        // added light (lamp glows and pools, traffic lamps, the beams' pool: see-through, writing no depth, not blended
+        // as a surface), which drew there as solid sheets with no normals and darkened what lay under them
+        const ao = this.gtao, ring = this.env.mountains, dome = this.env.clouds, off: THREE.Object3D[] = [];
+        const light = (m: THREE.Material | THREE.Material[]) => !Array.isArray(m) && m.transparent && !m.depthWrite && m.blending !== THREE.NormalBlending;
+        ao.overrideVisibility = () => {
+          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || ((o as THREE.Mesh).isMesh && light((o as THREE.Mesh).material))) off.push(o); });
+          for (const o of off) o.visible = false;
+        };
+        ao.restoreVisibility = () => { for (const o of off) o.visible = true; off.length = 0; };
         c.addPass(this.gtao);
       }
       // Ultra's bloom is set so the hypercar's LEDs bloom at night without the sky blowing out: a lower threshold
@@ -2297,6 +2309,8 @@ export class Game {
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
     // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
     this.roads.setNight(dark); this.traffic.setNight(dark);
+    // (freeway pass 3: the houses and offices take less of the environment map after dark, props.setBuildingNight)
+    P.setBuildingNight(smoothstep(0.35, 0.8, dark));
     const lamp = P.mats.lampHead() as THREE.MeshStandardMaterial;
     // (freeway pass 2: the heads' lens as warm as their glow, Roads.setNight)
     lamp.emissive.setRGB(1, 0.8, 0.52); lamp.emissiveIntensity = dark > 0.4 ? 3.2 * dark : 0.05;

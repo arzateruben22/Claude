@@ -128,9 +128,19 @@ export const cypress = () => once('g.cypress', () => {
   return paint(g, (_x, y) => [0.06 + y * 0.003, 0.13 + y * 0.004, 0.07]);
 });
 export const shrub = () => once('g.shrub', () => {
-  const g = lumpy(1, 1, 5, 0.6); g.scale(1.4, 0.9, 1.4); g.translate(0, 0.7, 0);
-  const r = rng(17);
-  return paint(g, () => (r() < 0.1 ? [0.78, 0.3, 0.48] : [0.1 + r() * 0.04, 0.2 + r() * 0.06, 0.08]));   // oleander in flower
+  const g0 = lumpy(1, 1, 5, 0.6); g0.scale(1.4, 0.9, 1.4); g0.translate(0, 0.7, 0);
+  // (freeway pass 3: an oleander in flower, one colour a face. Each corner took its own colour, so a pink corner
+  // smeared pink across three faces of green and a light green over the whole bush: from the road it read as a
+  // pale green gem with pink smudges (magenta at night on Ultra). Now each face is one of the dark greens of the
+  // trees' canopies, and a sixth of the faces on its upper half are the flowers' pink)
+  const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, c = new Float32Array(p.count * 3), r = rng(17);
+  for (let f = 0; f + 2 < p.count; f += 3) {
+    const y = (p.getY(f) + p.getY(f + 1) + p.getY(f + 2)) / 3, k = 0.62 + r() * 0.45;
+    const col = y > 0.9 && r() < 0.16 ? [0.6, 0.2, 0.35] : [0.1 * k, 0.2 * k, 0.075 * k];
+    for (let j = 0; j < 3; j++) c.set(col, (f + j) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
 });
 
 // ---------------------------------------------------------------- freeway hardware
@@ -173,10 +183,26 @@ export const WALL: Part = [1, 1, 0], ROOFING: Part = [0, 1, 1], FACADE_PART: Par
 export function packLook(tint: THREE.Color, k: number, j: number) {
   return new THREE.Color(Math.min(tint.r, 0.999) + 2 * k, Math.min(tint.g, 0.999) + 2 * j, tint.b);
 }
+// (freeway pass 3) how much of the environment map the houses and offices take: by day as they were (0.6, 1); at night a
+// fifth of that for the houses and half for the offices (a fifth left the towers a black cut-out). The environment
+// map's ground is a sunlit tan at every hour (Environment's env scene), so after dark it lit their pale walls like a
+// dim day on the realistic looks: a house wall in Ultra's ultra-signs-night read 67,56,44 with it and 30,29,29
+// without, beside a road of 16,18,22. Only these two materials: the cars and the cabin keep what the map gives them.
+// Game.weatherTick sets the night (0 day .. 1 night).
+const BLD_ENV = { house: 0.6, office: 1 } as const, BLD_NIGHT_CUT = { house: 0.8, office: 0.5 } as const;
+let bldNight = 0;
+export function setBuildingNight(k: number) {
+  if (Math.abs(k - bldNight) < 0.004) return;
+  bldNight = k;
+  for (const kind of ['house', 'office'] as const) for (const d of [0, 1]) {
+    const m = memo.get(`m.${kind}${d}`) as THREE.MeshStandardMaterial | undefined;
+    if (m) m.envMapIntensity = BLD_ENV[kind] * (1 - BLD_NIGHT_CUT[kind] * k);
+  }
+}
 export function buildingMat(kind: 'house' | 'office', detail: boolean) {
   return once(`m.${kind}${detail ? 1 : 0}`, () => {
     const a = kind === 'house' ? T.stucco(detail) : T.facade(detail);
-    const m = new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap ?? null, roughnessMap: a.roughnessMap ?? null, roughness: a.roughnessMap ? 1 : 0.9, vertexColors: true, envMapIntensity: kind === 'office' ? 1 : 0.6 });
+    const m = new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap ?? null, roughnessMap: a.roughnessMap ?? null, roughness: a.roughnessMap ? 1 : 0.9, vertexColors: true, envMapIntensity: BLD_ENV[kind] * (1 - BLD_NIGHT_CUT[kind] * bldNight) });
     if (a.normalMap) m.normalScale.set(0.9, 0.9);
     const shift = (kind === 'house' ? T.STUCCO.roofPitch : T.FACADE.pitch) / T.ATLAS_H;
     m.customProgramCacheKey = () => `bld-${kind}-${detail ? 1 : 0}`;
