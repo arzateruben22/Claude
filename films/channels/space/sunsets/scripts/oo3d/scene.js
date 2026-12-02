@@ -16,6 +16,7 @@ renderer.setSize(W, H);
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true;
+renderer.autoClear = false;                                   // accumulation adds into its target: every clear is explicit
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = true;
 document.body.appendChild(renderer.domElement);
@@ -101,7 +102,7 @@ float plateMag(vec3 p){
   float rl = (fcam/Fh) * (Zp/D);
   float rv = fcam * max(camPos.y, 0.05) * Zp*Zp / (Fh * h0 * D*D);
   float u = PW*0.5 + p.x/Zp*Fh;
-  float out_ = smoothstep(PW*0.5 - 60.0, PW*0.5, abs(u - PW*0.5));
+  float out_ = smoothstep(PW*0.5 - 240.0, PW*0.5, abs(u - PW*0.5));
   return max(max(rl, rv), out_*9.0);
 }
 void main(){
@@ -123,7 +124,7 @@ ${NOISE}
 uniform sampler2D plate; uniform sampler2D seaMask; uniform sampler2D foamMask;
 uniform vec3 camPos; uniform float fcam, Fh, h0, PW, PH, HOR, time, wForce;
 uniform vec3 c1, c2, c3, gain, sunDir, sunCol, ambCol, fogCol; uniform float fogAmt, fogDist, lightK;
-uniform vec3 figPos;
+uniform vec3 figPos; uniform vec3 seaCol;
 varying vec3 vW; varying float vMag; varying vec3 vN;
 vec4 plateAt(vec3 p){
   float Zp = -p.z; if (Zp < 11.0) return vec4(0);
@@ -163,10 +164,10 @@ void main(){
   vec4 pl = plateAt(p);
   if (w < 0.004 && pl.a > 0.995){ vec3 col = pl.rgb/pl.a*gain; float dist = distance(camPos, p); fragColor_ = vec4(mix(col, fogCol, fogAmt*(1.0 - exp(-dist/fogDist))), 1.0); return; }
   float d0 = max(sunDir.y, 0.04);
-  float shade = lightK * (0.96 + 0.55*(dot(n, sunDir) - d0)/d0*0.25);
+  float shade = lightK * (0.97 + 0.30*clamp((dot(n, sunDir) - d0)/max(d0, 0.15), -1.0, 1.0));
   shade = clamp(shade, 0.25, 1.8);
   vec3 pc = procColor(q, n) * shade;
-  if (world == 0 && q.y > seaZ){ pc = mix(c3*0.75, vec3(0.08,0.12,0.16), 0.5) * (0.9 + 0.2*vn(vec2(q.x*0.3, q.y*2.0 - time*0.6))); }
+  if (world == 0 && q.y > seaZ){ pc = seaCol * (0.9 + 0.2*vn(vec2(q.x*0.3, q.y*2.0 - time*0.6))) * (1.0 + 0.25*smoothstep(seaZ + 1.5, seaZ, q.y)); }
   float usePlate = pl.a * (1.0 - w);
   vec3 col = mix(pc, pl.rgb / max(pl.a, 1e-3), usePlate);
   col *= gain;
@@ -185,7 +186,7 @@ function terrain(cfg) {
     c1: { value: new THREE.Vector3(...cfg.c1) }, c2: { value: new THREE.Vector3(...cfg.c2) }, c3: { value: new THREE.Vector3(...cfg.c3) },
     gain: { value: new THREE.Vector3(1, 1, 1) }, sunDir: { value: new THREE.Vector3(0, 0.05, 1) }, sunCol: { value: new THREE.Vector3(1, 1, 1) },
     ambCol: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, fogCol: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, fogAmt: { value: 0 }, fogDist: { value: 1500 },
-    lightK: { value: 1 }, figPos: { value: new THREE.Vector3(0, 0, -cfg.ZF) }
+    lightK: { value: 1 }, figPos: { value: new THREE.Vector3(0, 0, -cfg.ZF) }, seaCol: { value: new THREE.Vector3(...(cfg.seaCol || [0.2, 0.25, 0.3])) }
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: U, vertexShader: TERR_VS, fragmentShader: TERR_FS });
   const mesh = new THREE.Mesh(geo, mat);

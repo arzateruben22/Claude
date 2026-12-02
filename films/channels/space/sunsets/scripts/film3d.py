@@ -94,9 +94,15 @@ PLATE_MEAN = {}
 
 def page_cfg(world):
     w = film.WORLDS[world]
+    sea_col = None
     if w["plate"]:
         c1, c2 = plate_colors(world)
         PLATE_MEAN[world] = list((c1 + c2) / 2)
+        if world == "earth":
+            pl = CP.plate(world)
+            m = motion.plate_masks(world, pl) > 0.5
+            rgb = pl[..., :3] / np.maximum(pl[..., 3:4], 1e-3)
+            sea_col = [float(x) for x in rgb[m].mean(0)]
     else:
         c1 = c2 = np.array([0.6, 0.8, 0.85])
     life = {}
@@ -116,7 +122,7 @@ def page_cfg(world):
                 foamMask="/plates/foam-earth.png" if world == "earth" else None,
                 Fh=F_H, h0=H0, PW=W, PH=H + 90, HOR=HOR, ZF=ZF, seaZ=41.0 if world == "earth" else 1e6,
                 c1=[float(min(x * 1.28, 1.0)) for x in c1], c2=[float(min(x * 1.18, 1.0)) for x in c2], c3=C3[world], shadowOpacity=0.5,
-                fig=dict(suit=[0.10, 0.105, 0.12], shell=[0.16, 0.165, 0.18]), rocks=ROCKS.get(world), life=life, spheres=SPHERES)
+                seaCol=sea_col, fig=dict(suit=[0.10, 0.105, 0.12], shell=[0.16, 0.165, 0.18]), rocks=ROCKS.get(world), life=life, spheres=SPHERES)
 
 
 # ---------------- camera ----------------
