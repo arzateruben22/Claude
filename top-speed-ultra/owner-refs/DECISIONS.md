@@ -143,6 +143,19 @@ blue at its edge, the hills in warm grey relief, the street grid faint), one glo
 bright dot near the coast up into the hills; on the left the OC ULTRA lockup, "Loading Orange County" and the percent
 in a large serif ("68%").
 
+## The garage (2026-12-01 ~6:40 PM PT)
+"to the best of ur ability, adjust the menu to make it look like this when switch bewteen cars, colors, etc.", with a
+picture of a garage screen (wide window). The picture came inline in the chat and was not saved as a file in this
+session, so it is described here: a cream panel; at the top a "< MENU" button, a divider, GARAGE in the display face,
+a blue "OWNER MODE · TEST BUILD" tag, and on the right a "CHOOSE A CHARACTER >" button with the avatar; a rule; the
+tabs Vehicles (blue, selected), Paint, Wheels, Upgrades, Customize as slanted buttons in one row; then two columns. On
+the left the car carousel: the centred car large on its dark stage (with "REPLAY REVEAL" on the hypercar), the
+neighbours peeking at the sides with their names ("ROVENTE" with its colour swatch), and under it "< 05 / 06 >"
+centred. On the right the car's details: a blue eyebrow ("FOUNDER EDITION"), the name large (OC HYPERCAR), a "DRIVING
+IT" chip with a check, a 2 x 2 grid of figures (2,012 HP power; 2.6 s 0-60 mph; 336 MPH top speed; 1,690 KG weight)
+with dividers, the paint and light swatches (Glacier Silver, Founder Ice), a "FOUNDER DETAILS >" row, and the serial
+plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the session needs it again.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

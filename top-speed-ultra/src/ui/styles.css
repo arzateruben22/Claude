@@ -854,8 +854,43 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 }
 
 /* ------------------------------------------------------------------ loading: it fades into the menu (U0) */
-.overlay.loading-screen { isolation: isolate; background: radial-gradient(80% 60% at 30% 40%, var(--night-2) 0%, var(--void) 75%); }
+.overlay.loading-screen { isolation: isolate; background: #060d18; }
 .overlay.loading-screen.leaving { pointer-events: none; animation: fade-out 380ms var(--ease-out) forwards; }
+/* the owner's map (2026-12-01): the picture fills the screen; the route lights from the dot into the hills as the game
+   loads (LoadingScreen.tsx); the lockup, what is loading and the percent sit over the ocean on the left (on an upright
+   phone, over a scrim at the foot of the screen) */
+.ls-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ls-unlit { fill: none; stroke: #1d1916; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; opacity: 0.93; }
+.ls-ahead { fill: none; stroke: #ff9a3d; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.32; }
+.ls-lit-glow { fill: none; stroke: #ff8a2a; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; transition: stroke-dasharray 0.35s var(--ease-out); }
+.ls-lit { fill: none; stroke: #ffd9a3; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dasharray 0.35s var(--ease-out); }
+.ls-head, .ls-pan { transition: transform 0.35s var(--ease-out); }
+.ls-head-core { fill: #fffaf0; }
+.ls-head.idle circle:first-child { animation: ls-breathe 1.6s ease-in-out infinite; transform-origin: 0 0; }
+@keyframes ls-breathe { 50% { opacity: 0.45; transform: scale(0.8); } }
+.ls-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 10, 20, 0.55) 0%, rgba(4, 10, 20, 0.25) 26%, rgba(4, 10, 20, 0) 42%); }
+.ls-copy { position: absolute; left: clamp(24px, 6.3vw, 120px); top: 50%; transform: translateY(-58%); display: grid; gap: 14px; justify-items: start; width: min(460px, 38vw); }
+.ls-copy .lockup { --mk: clamp(140px, 15vw, 260px); }
+.ls-what { margin: 10px 0 0; color: #dfe6ee; font: 400 clamp(15px, 1.65vw, 24px)/1.25 "Montserrat", var(--f-ui); letter-spacing: 0.06em; }
+.ls-pct { margin: 0; color: #f6f3ee; font: italic 500 clamp(64px, 7.4vw, 132px)/0.95 "Playfair Display", "Didot", "Bodoni 72", Georgia, "Times New Roman", serif; letter-spacing: -0.01em; font-variant-numeric: lining-nums; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); min-height: 1em; }
+.ls-pct span { font-size: 0.86em; }
+.ls-wait { display: flex; gap: 0.12em; align-items: flex-end; }
+.ls-wait span { width: 0.11em; height: 0.11em; border-radius: 50%; background: #f6f3ee; opacity: 0.35; animation: ls-dot 1.2s ease-in-out infinite; }
+.ls-wait span:nth-child(2) { animation-delay: 0.2s; } .ls-wait span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ls-dot { 40% { opacity: 1; } }
+.ls-copy .loadbar { width: min(300px, 100%); height: 2px; background: rgba(255, 255, 255, 0.12); }
+.ls-copy .loadbar i { background: linear-gradient(90deg, rgba(255, 138, 42, 0), #ff8a2a 40%, #ffd9a3); }
+@media (max-aspect-ratio: 23/20) {
+  .ls-scrim { background: linear-gradient(180deg, rgba(4, 10, 20, 0) 40%, rgba(4, 10, 20, 0.78) 68%, rgba(4, 10, 20, 0.94) 100%); }
+  .ls-copy { top: auto; bottom: max(36px, calc(env(safe-area-inset-bottom) + 24px)); left: 22px; right: 22px; transform: none; width: auto; gap: 10px; }
+  .ls-copy .lockup { --mk: 150px; }
+  .ls-what { font-size: 16px; }
+  .ls-pct { font-size: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-lit, .ls-lit-glow, .ls-head, .ls-pan { transition: none; }
+  .ls-head.idle circle:first-child, .ls-wait span { animation: none; opacity: 1; }
+}
 .loading { display: grid; gap: 22px; justify-items: start; width: min(400px, 100%); }
 .loading p { margin: 0; font: 500 13px/1.3 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .loadbar { position: relative; width: 100%; height: 2px; background: var(--line); overflow: hidden; }
@@ -1549,7 +1584,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
     linear-gradient(45deg, var(--clear) calc(50% - 1.3px), var(--ice-deep) calc(50% - 1.3px) calc(50% + 1.3px), var(--clear) calc(50% + 1.3px)) right top / 26px 26px no-repeat; }
   .panel.narrow, .panel.wide, .panel.settings, .panel.profile { width: 100%; }
   .panel h2 { font-size: 40px; }
-  .loading-screen { align-items: center !important; padding-inline: 20px !important; }
   .grid { grid-template-columns: 1fr 1fr; }
   .grid.nav { grid-template-columns: 1fr 1fr; }
   .result .big { font-size: 64px; }

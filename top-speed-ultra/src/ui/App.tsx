@@ -6,6 +6,7 @@
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
@@ -35,7 +36,7 @@ import { equippedPaint, equipPaint } from '../store/locker';
 import { has } from '../store/entitlements';
 import { FoundersCollection } from './Founders';
 import type { StageLook } from '../game/Game';
-import { OcLockup, OcWatermark } from './Mark';
+import { OcLockup } from './Mark';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
 import { takeGpuRisk } from '../game/render/budget';
@@ -858,11 +859,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !error && (
-        <div className={'overlay center loading-screen' + (loadingOn ? '' : ' leaving')} aria-hidden={loadingOn ? undefined : true}>
-          <OcWatermark /><div className="loading"><Brand /><p>{loadingText}…</p>
-            {loadProgress === null ? <div className="loadbar"><i /></div>
-              : <div className="loadbar det" role="progressbar" aria-label={loadingText} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(loadProgress * 100)}><i style={{ width: `${Math.round(loadProgress * 100)}%` }} /></div>}</div>
-        </div>
+        <LoadingScreen text={loadingText} progress={loadProgress} leaving={!loadingOn} />
       )}
       {bootShown && !lost && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
