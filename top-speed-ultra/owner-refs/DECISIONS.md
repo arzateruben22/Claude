@@ -238,6 +238,14 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~12:00 PM PT) "Stop once current tuning tasks are completed": finish what is running (cars pass 2's merge and its
   checks, the preview update, the log), then start nothing new.
 
+- (~12:30 PM PT) With a screenshot of the menu on a phone during the first-visit graphics check (the card "Checking
+  graphics on this device · Trying Medium · about 5 s" with Skip, over the menu; `images/graphics-check-2026-12-02/`):
+  "What does it mean by trying medium, low, etc.?" and "Also is there a way to just fully load graphics in the loading
+  screen instead of the home menu ?" Answered in chat (the check draws the scene at each quality level for about a
+  second and keeps the fastest this device holds smoothly; it runs once per device). The second is a request: **run the
+  graphics check behind the loading screen, as its last step, instead of over the menu** (Sunday's first item).
+- "We'll continue these updates Sunday" (Sunday 2026-12-06).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

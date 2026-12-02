@@ -952,6 +952,13 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Sunday 2026-12-06 (the owner: "We'll continue these updates Sunday"), first item:** move the first-visit graphics
+  check (`App.tsx` runBench / `Game.benchmark`, the "Checking graphics on this device · Trying Medium" card over the
+  menu) behind the loading screen as its last step ("is there a way to just fully load graphics in the loading screen
+  instead of the home menu?"; `owner-refs/DECISIONS.md`, `owner-refs/images/graphics-check-2026-12-02/`). It needs the
+  scene built to measure, so it belongs after the world loads, with the loading screen's text and percent saying so
+  ("Tuning graphics for this device"); Skip kept; the check's result and toast as now. Then v43 to the live link on
+  the owner's word.
 - **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
   running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
   two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live
