@@ -136,6 +136,36 @@ rednering everything". It is the look to build:
 - Unchanged: the side (gold lines, the slatted side intake), the black canopy and the roof scoop, the dark chrome
   wheels with red calipers, the candy crimson.
 
+## The loading screen (2026-12-01 ~6:15 PM PT)
+"make this the new loading screen as well too", with `images/loading-2026-12-01/loading-screen-mockup.webp`: a dark
+shaded-relief map of the Orange County coast seen from above at night (the ocean deep navy on the left, the coast lit
+blue at its edge, the hills in warm grey relief, the street grid faint), one glowing orange route running from a
+bright dot near the coast up into the hills; on the left the OC ULTRA lockup, "Loading Orange County" and the percent
+in a large serif ("68%").
+
+## The garage (2026-12-01 ~6:40 PM PT)
+"to the best of ur ability, adjust the menu to make it look like this when switch bewteen cars, colors, etc.", with a
+picture of a garage screen (wide window). The picture came inline in the chat and was not saved as a file in this
+session, so it is described here: a cream panel; at the top a "< MENU" button, a divider, GARAGE in the display face,
+a blue "OWNER MODE · TEST BUILD" tag, and on the right a "CHOOSE A CHARACTER >" button with the avatar; a rule; the
+tabs Vehicles (blue, selected), Paint, Wheels, Upgrades, Customize as slanted buttons in one row; then two columns. On
+the left the car carousel: the centred car large on its dark stage (with "REPLAY REVEAL" on the hypercar), the
+neighbours peeking at the sides with their names ("ROVENTE" with its colour swatch), and under it "< 05 / 06 >"
+centred. On the right the car's details: a blue eyebrow ("FOUNDER EDITION"), the name large (OC HYPERCAR), a "DRIVING
+IT" chip with a check, a 2 x 2 grid of figures (2,012 HP power; 2.6 s 0-60 mph; 336 MPH top speed; 1,690 KG weight)
+with dividers, the paint and light swatches (Glacier Silver, Founder Ice), a "FOUNDER DETAILS >" row, and the serial
+plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the session needs it again.
+
+- A second garage picture (~6:55 PM PT), with "make this the new menu hud too and adjust accoridngly" and "like when
+  switching cars etc." (inline in the chat again, not saved as a file): the same garage in the loading screen's night
+  look. Deep navy; the relief map with its glowing orange route in the top right corner; "< MENU", the OC ULTRA
+  lockup and GARAGE in white italic; "CHOOSE A CHARACTER >" with an amber outline; the tabs as dark slanted buttons, the
+  chosen one (Vehicles) bare with a glowing amber underline; the car large on its turntable with no box round it,
+  "REPLAY REVEAL" in an amber-outlined pill under it; under that "< 05 / 06 >" with the numbers in an italic serif and,
+  after a divider, the next car as a thumbnail card ("ROVENTE"); on the right "FOUNDER EDITION", OC HYPERCAR, a
+  "DRIVING IT" chip outlined in amber with a check, the four figures in a 2 x 2 grid in italic serif numerals, the
+  Glacier Silver and Founder Ice swatches, and "FOUNDER DETAILS >".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

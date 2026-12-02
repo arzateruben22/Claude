@@ -854,8 +854,43 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 }
 
 /* ------------------------------------------------------------------ loading: it fades into the menu (U0) */
-.overlay.loading-screen { isolation: isolate; background: radial-gradient(80% 60% at 30% 40%, var(--night-2) 0%, var(--void) 75%); }
+.overlay.loading-screen { isolation: isolate; background: #060d18; }
 .overlay.loading-screen.leaving { pointer-events: none; animation: fade-out 380ms var(--ease-out) forwards; }
+/* the owner's map (2026-12-01): the picture fills the screen; the route lights from the dot into the hills as the game
+   loads (LoadingScreen.tsx); the lockup, what is loading and the percent sit over the ocean on the left (on an upright
+   phone, over a scrim at the foot of the screen) */
+.ls-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ls-unlit { fill: none; stroke: #1d1916; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; opacity: 0.93; }
+.ls-ahead { fill: none; stroke: #ff9a3d; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.32; }
+.ls-lit-glow { fill: none; stroke: #ff8a2a; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; transition: stroke-dasharray 0.35s var(--ease-out); }
+.ls-lit { fill: none; stroke: #ffd9a3; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dasharray 0.35s var(--ease-out); }
+.ls-head, .ls-pan { transition: transform 0.35s var(--ease-out); }
+.ls-head-core { fill: #fffaf0; }
+.ls-head.idle circle:first-child { animation: ls-breathe 1.6s ease-in-out infinite; transform-origin: 0 0; }
+@keyframes ls-breathe { 50% { opacity: 0.45; transform: scale(0.8); } }
+.ls-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 10, 20, 0.55) 0%, rgba(4, 10, 20, 0.25) 26%, rgba(4, 10, 20, 0) 42%); }
+.ls-copy { position: absolute; left: clamp(24px, 6.3vw, 120px); top: 50%; transform: translateY(-58%); display: grid; gap: 14px; justify-items: start; width: min(460px, 38vw); }
+.ls-copy .lockup { --mk: clamp(140px, 15vw, 260px); }
+.ls-what { margin: 10px 0 0; color: #dfe6ee; font: 400 clamp(15px, 1.65vw, 24px)/1.25 "Montserrat", var(--f-ui); letter-spacing: 0.06em; }
+.ls-pct { margin: 0; color: #f6f3ee; font: italic 500 clamp(64px, 7.4vw, 132px)/0.95 "Playfair Display", "Didot", "Bodoni 72", Georgia, "Times New Roman", serif; letter-spacing: -0.01em; font-variant-numeric: lining-nums; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); min-height: 1em; }
+.ls-pct span { font-size: 0.86em; }
+.ls-wait { display: flex; gap: 0.12em; align-items: flex-end; }
+.ls-wait span { width: 0.11em; height: 0.11em; border-radius: 50%; background: #f6f3ee; opacity: 0.35; animation: ls-dot 1.2s ease-in-out infinite; }
+.ls-wait span:nth-child(2) { animation-delay: 0.2s; } .ls-wait span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ls-dot { 40% { opacity: 1; } }
+.ls-copy .loadbar { width: min(300px, 100%); height: 2px; background: rgba(255, 255, 255, 0.12); }
+.ls-copy .loadbar i { background: linear-gradient(90deg, rgba(255, 138, 42, 0), #ff8a2a 40%, #ffd9a3); }
+@media (max-aspect-ratio: 23/20) {
+  .ls-scrim { background: linear-gradient(180deg, rgba(4, 10, 20, 0) 40%, rgba(4, 10, 20, 0.78) 68%, rgba(4, 10, 20, 0.94) 100%); }
+  .ls-copy { top: auto; bottom: max(36px, calc(env(safe-area-inset-bottom) + 24px)); left: 22px; right: 22px; transform: none; width: auto; gap: 10px; }
+  .ls-copy .lockup { --mk: 150px; }
+  .ls-what { font-size: 16px; }
+  .ls-pct { font-size: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-lit, .ls-lit-glow, .ls-head, .ls-pan { transition: none; }
+  .ls-head.idle circle:first-child, .ls-wait span { animation: none; opacity: 1; }
+}
 .loading { display: grid; gap: 22px; justify-items: start; width: min(400px, 100%); }
 .loading p { margin: 0; font: 500 13px/1.3 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .loadbar { position: relative; width: 100%; height: 2px; background: var(--line); overflow: hidden; }
@@ -1549,7 +1584,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
     linear-gradient(45deg, var(--clear) calc(50% - 1.3px), var(--ice-deep) calc(50% - 1.3px) calc(50% + 1.3px), var(--clear) calc(50% + 1.3px)) right top / 26px 26px no-repeat; }
   .panel.narrow, .panel.wide, .panel.settings, .panel.profile { width: 100%; }
   .panel h2 { font-size: 40px; }
-  .loading-screen { align-items: center !important; padding-inline: 20px !important; }
   .grid { grid-template-columns: 1fr 1fr; }
   .grid.nav { grid-template-columns: 1fr 1fr; }
   .result .big { font-size: 64px; }
@@ -2014,7 +2048,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-track > .gcell.car:not(.centred) { opacity: 0.55; transform: scale(0.94); cursor: pointer; }
 /* a neighbour shows its car, its lock and its name and numbers; the blurb, the unlock bar, the list and DRIVE are the
    centred card's (owner, 2026-11-24: "DRIVE on the centred card"), so the row stays as tall as the centred card */
-.car-track > .gcell.car:not(.centred) > :is(span:not(.car-lock), .car-slot, .fe-list, .row) { display: none; }
+.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .fe-more, .row, .car-swatches, .car-plate) { display: none; }
 .car-track > .gcell.car:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 /* the showroom's stage (Game.openReveal with a car): the reveal stage's dark room, 16:9 */
 .car-stage { position: relative; justify-self: stretch; aspect-ratio: 16 / 9; margin: -2px 0 8px; overflow: hidden;
@@ -2032,8 +2066,182 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .gcell.car .car-pack { display: grid; gap: 6px; justify-items: start; min-width: 0; max-width: 100%; }
 .gcell.car .car-pack .btn { white-space: normal; max-width: 100%; }
 .gcell.car .car-pack .fine { margin: 0; }
-.car-track > .gcell.car:not(.centred) > .car-pack { display: none; }
+.car-track > .gcell.car:not(.centred) .car-pack { display: none; }
 .car-dots { display: flex; justify-content: center; gap: 6px; }
+
+/* ------------------------------------------------------------------ the garage at night (owner, 2026-12-01, a second picture:
+   "make this the new menu hud too and adjust accoridngly ... like when switching cars etc."): the garage takes the
+   loading screen's night in either theme: deep navy, the relief map with its lit route in the top corner, white type,
+   the numbers in the loading screen's italic serif, and the route's amber as the accent (the selected tab's underline,
+   the outlines, the chevrons, the Driving it chip). The tokens are re-pointed on the panel, so every part inside follows. */
+.panel.garage {
+  --void: #030915; --night-1: #070c16; --night-2: #0c1320; --night-3: #131d2e;
+  --glass: rgba(9, 15, 27, 0.8); --glass-2: rgba(6, 11, 20, 0.96); --glass-hi: rgba(20, 32, 52, 0.92); --cell: rgba(255, 255, 255, 0.04); --foot: rgba(6, 10, 19, 0.97);
+  --scrim: rgba(4, 7, 13, 0.5); --scrim-2: rgba(4, 7, 13, 0.84); --scrim-3: rgba(4, 7, 13, 0.93); --scrim-0: rgba(4, 7, 13, 0);
+  --shadow: rgba(0, 0, 0, 0.55);
+  --ink: #f4f1ec; --dim: #b7c0cc; --faint: #8b95a5; --line: rgba(230, 222, 210, 0.14); --line-2: rgba(230, 222, 210, 0.26); --line-3: rgba(240, 236, 228, 0.6);
+  --amber: #f29a3e; --amber-hi: #ffc27c; --amber-line: rgba(242, 154, 62, 0.62); --amber-wash: rgba(242, 154, 62, 0.1);
+  --ice: #f29a3e; --ice-text: #ffb766; --ice-hi: #ffd29c; --ice-deep: #d87a22; --ice-deep-2: #c86d1a; --ice-line: rgba(242, 154, 62, 0.58); --ice-wash: rgba(242, 154, 62, 0.1); --ice-glow: rgba(242, 154, 62, 0.32);
+  --cyan: #ffc27c; --cyan-line: rgba(255, 194, 124, 0.62); --cyan-wash: rgba(255, 194, 124, 0.12); --cyan-glow: rgba(255, 194, 124, 0.3);
+  --ice-edge: linear-gradient(90deg, #ffd29c 0%, #f29a3e 50%, #d87a22 100%);
+  --night: #120a02; --on-deep: #fff; --good: #6ff7de; --bad: #ff7a5c;
+  --chrome: #e9edf2; --chrome-lo: #6b7689; --chrome-deep: #26303f; --sheen: rgba(255, 255, 255, 0.07); --field: rgba(255, 255, 255, 0.06);
+  --founder: #ffc27c; --founder-line: rgba(255, 194, 124, 0.5); --founder-wash: rgba(255, 194, 124, 0.08);
+  color: var(--ink); isolation: isolate; overflow: hidden;
+}
+.sheet.sub .panel.in-sheet.garage { background: radial-gradient(120% 90% at 30% 70%, #0c1626 0%, #070d18 55%, #050a13 100%); box-shadow: inset 0 0 0 1px rgba(242, 154, 62, 0.18), 0 24px 70px var(--shadow); }
+.sheet.sub .panel.in-sheet.garage::before { background: linear-gradient(90deg, rgba(242, 154, 62, 0), #f29a3e 40%, #ffc27c 70%, rgba(242, 154, 62, 0)); }
+.garage-map { position: absolute; top: 0; right: 0; width: min(62%, 980px); aspect-ratio: 1720 / 914; z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(200deg, #000 18%, rgba(0, 0, 0, 0.55) 42%, transparent 68%); mask-image: linear-gradient(200deg, #000 18%, rgba(0, 0, 0, 0.55) 42%, transparent 68%); }
+.garage-map img { position: absolute; top: -8%; right: -6%; width: 125%; height: auto; display: block; opacity: 0.92; }
+.panel.garage h2 { color: var(--ink); font-style: italic; }
+.panel.garage h2 .chip { color: #1a0e02; }
+.panel.garage .chip::before { background: var(--amber); }
+.panel.garage .garage-cast.gcell { background: rgba(10, 14, 22, 0.72); box-shadow: inset 0 0 0 1px var(--amber-line); }
+.panel.garage .garage-cast .gc-chev { color: var(--amber); }
+.panel.garage .garage-cast .gc-face { border-radius: 50%; background: radial-gradient(circle at 50% 40%, #d79a62, #8b5528); }
+.panel.garage .garage-cast .gc-text b { color: var(--ink); font-style: italic; }
+/* the tabs: dark slanted buttons with a fine edge; the chosen one bare, bold, with the amber line under it */
+.panel.garage > .seg button { color: var(--dim); font-style: italic; }
+.panel.garage > .seg button::before { background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--line-2); }
+:root .themed .panel.garage > .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+:root .themed .panel.garage > .seg button[aria-pressed="true"]::before { background: none; box-shadow: none; }
+.panel.garage > .seg button[aria-pressed="true"]::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -2px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, rgba(242, 154, 62, 0), #f29a3e 25%, #ffc27c 50%, #f29a3e 75%, rgba(242, 154, 62, 0)); box-shadow: 0 0 12px rgba(242, 154, 62, 0.7); }
+/* the car on its stage, its room fading into the night of the panel */
+.panel.garage .car-stage, .panel.garage .fe-stage, .panel.garage .paint-stage { box-shadow: none; background: none;
+  -webkit-mask-image: radial-gradient(ellipse 54% 56% at 50% 56%, #000 58%, rgba(0, 0, 0, 0.55) 80%, transparent 100%); mask-image: radial-gradient(ellipse 54% 56% at 50% 56%, #000 58%, rgba(0, 0, 0, 0.55) 80%, transparent 100%); }
+.panel.garage .fe-stage::after { display: none; }
+.panel.garage .fe-replay { color: var(--ink); font-style: italic; letter-spacing: 0.22em; }
+.panel.garage .fe-replay::before { background: rgba(8, 12, 20, 0.85); box-shadow: inset 0 0 0 1px var(--amber-line); }
+.panel.garage .gcell, .panel.garage .gcell.car.founder { background: none; box-shadow: none; }
+.panel.garage .gcell.car .row em { color: var(--ink); font-style: italic; letter-spacing: 0.2em; background: rgba(8, 12, 20, 0.6); box-shadow: inset 0 0 0 1px var(--amber-line); transform: skewX(var(--skew)); padding: 6px 14px 6px 8px; border: 0; }
+.panel.garage .gcell.car .row em::before { background: none; color: var(--amber); box-shadow: inset -1px 0 0 var(--amber-line); }
+.panel.garage .carhead b { font-style: italic; }
+.panel.garage .car-stats b { font: italic 500 22px/1 "Playfair Display", Georgia, serif; }
+.panel.garage .fe-more summary { background: rgba(8, 12, 20, 0.6); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); font-style: italic; }
+.panel.garage .fe-more summary::after { color: var(--amber); }
+.panel.garage .car-plate { color: var(--ink); background: linear-gradient(180deg, #2a2f38, #161a21); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--amber-line), 0 2px 6px rgba(0, 0, 0, 0.5); }
+.panel.garage .car-arrow { background: rgba(8, 12, 20, 0.7); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); }
+.car-peek-wrap { display: none; }
+.panel.garage .btn:not(.primary)::before { box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* ------------------------------------------------------------------ the garage after the owner's picture (2026-12-01)
+   "adjust the menu to make it look like this when switch bewteen cars, colors, etc.": a header row (back to the menu,
+   GARAGE and its tag, the character on the right), the tabs, then on a wide screen the carousel on the left with the
+   count and arrows under it, and the centred car's details in a column on the right: an eyebrow, the name large, the
+   Driving it chip, the figures as a 2 x 2 grid, its paint (and lights) as swatches, the details folded, the plate. On
+   a phone the same pieces stack as before. (The details stay inside their card in the page, for screen readers and the
+   suite; on a wide screen they are laid out beside the carousel.) */
+.car-info { display: grid; gap: 4px; justify-items: start; min-width: 0; width: 100%; }
+.garage-head { display: grid; gap: 10px; }
+.garage-head h2 { margin: 0; }
+.garage-back { display: none; }
+.car-stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 14px; row-gap: 2px; }
+.gcell .car-stats > span { display: grid; justify-items: start; color: var(--dim); }
+.car-stats strong { font: 600 12px/1.15 var(--f-mono); letter-spacing: 0.04em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+.car-stats b { font: 800 19px/1 var(--f-display); letter-spacing: 0.02em; color: var(--ink); }
+.gcell.driver .car-stats em { font: 500 9.5px/1.3 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); padding: 0; margin: 2px 0 0; border: 0; }
+.car-stats .sep { display: none; }
+.car-swatches, .car-plate { display: none; }
+.fe-more { width: 100%; }
+.fe-more summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.fe-more summary::-webkit-details-marker { display: none; }
+.fe-more summary::after { content: "›"; font: 400 22px/1 var(--f-ui); color: var(--ice-text); transition: transform 160ms ease; }
+.fe-more[open] summary::after { transform: rotate(90deg); }
+.fe-more summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.fe-more .fe-list { margin-top: 8px; }
+.gcell.car .row em { display: inline-flex; align-items: center; gap: 8px; }
+.gcell.car .row em::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; font: 700 13px/1 var(--f-ui); color: #fff; background: var(--ice); transform: skewX(var(--skew)); }
+@media (max-width: 999px), (max-height: 599px) {
+  .car-stats { grid-template-columns: repeat(4, minmax(0, auto)); }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .sheet.sub .sheet-body:has(> .panel.garage) { width: min(1560px, 100%); }
+  .sheet.sub .panel.in-sheet.garage, .panel.profile.garage { width: 100%; padding: 26px 34px 28px; }
+  .panel.garage .garage-head { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line-2); }
+  .panel.garage .garage-head h2 { grid-column: 2; font-size: 64px; line-height: 0.9; display: flex; align-items: center; gap: 6px; }
+  .panel.garage .garage-head h2 .chip { font-size: 13px; }
+  .panel.garage .garage-back { grid-column: 1; display: inline-flex; align-items: center; gap: 14px; height: 52px; padding: 0 22px; border: 0; cursor: pointer; color: var(--ink); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 var(--line); font: 600 14px/1 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase;
+    border-right: 0; position: relative; }
+  .panel.garage .garage-back span { font: 400 28px/1 var(--f-ui); color: var(--ice-text); letter-spacing: 0; margin-top: -3px; }
+  .panel.garage .garage-back::after { content: ""; position: absolute; right: -11px; top: 6px; bottom: 6px; width: 1px; background: var(--line-2); }
+  .panel.garage .garage-back:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  @media (hover: hover) { .panel.garage .garage-back:hover { box-shadow: inset 0 0 0 1px var(--cyan-line); } }
+  .panel.garage .garage-head .gcell.garage-cast { grid-column: 4; width: auto; min-height: 58px; padding: 6px 16px 6px 10px; column-gap: 16px; }
+  .panel.garage .garage-cast .gc-face { width: 44px; height: 44px; border-radius: 50%; }
+  .panel.garage .garage-cast .gc-text small, .panel.garage .garage-cast .gc-text span { display: none; }
+  .panel.garage .garage-cast .gc-text b { font-size: 26px; white-space: nowrap; }
+  .panel.garage > .seg { margin-top: 18px; }
+  .panel.garage > .seg button { min-width: 160px; min-height: 56px; font-size: 20px; }
+
+  /* the carousel on the left, the details in a column on the right of it */
+  .panel.garage .car-rail { position: relative; --info: clamp(340px, 30%, 440px); padding-right: calc(var(--info) + 44px); --card: 80cqw; min-height: 520px; margin-top: 18px; }
+  .panel.garage .car-rail::after { content: ""; position: absolute; top: 8px; bottom: 8px; right: calc(var(--info) + 22px); width: 1px; background: var(--line-2); }
+  .panel.garage .car-track { order: 1; }
+  .panel.garage .car-rail-head { order: 2; justify-content: center; gap: 26px; }
+  .panel.garage .car-rail-head .car-count { order: 1; margin: 0; gap: 10px; align-items: baseline; }
+  .panel.garage .car-count b { font-size: 44px; }
+  .panel.garage .car-count span { font: 500 22px/1 var(--f-mono); letter-spacing: 0.08em; }
+  .panel.garage .car-count em { display: none; }
+  .panel.garage .car-arrow.prev { order: 0; }
+  .panel.garage .car-arrow.next { order: 2; }
+  .panel.garage .car-arrow { width: 74px; height: 50px; font-size: 32px; }
+  .panel.garage .car-dots { display: none; }
+  .panel.garage .car-track > .gcell.car { position: static; padding: 0; background: none; box-shadow: none; }
+  .panel.garage .car-track > .gcell.car .car-stage, .panel.garage .car-track > .gcell.car .fe-stage { margin: 0; aspect-ratio: auto; height: clamp(300px, calc(100vh - 470px), 560px); }
+  .panel.garage .car-rail { min-height: 0; }
+  .panel.garage .car-track > .gcell.car.centred .car-info { max-height: calc(100% - 8px); }
+  .panel.garage .car-track > .gcell.car:not(.centred) { opacity: 0.7; transform: none; }
+  /* a neighbour: its still and its name (with its paint) under it */
+  .panel.garage .car-track > .gcell.car:not(.centred) .car-info > :not(.carhead) { display: none; }
+  .panel.garage .car-track > .gcell.car:not(.centred) .carhead .chip { display: none; }
+  .panel.garage .car-track > .gcell.car:not(.centred) .carhead b { font: 700 18px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
+  /* the centred car's details: out of the track, into the right-hand column */
+  .panel.garage .car-track > .gcell.car.centred .car-info { position: absolute; top: 0; right: 0; width: var(--info); max-height: 100%; overflow-y: auto; gap: 14px; padding: 6px 2px 6px 0; scrollbar-width: thin; }
+  .panel.garage .car-info .carhead { flex-wrap: wrap; column-gap: 10px; row-gap: 6px; }
+  .panel.garage .car-track > .gcell.car.centred .carhead .paint { display: none; }
+  .panel.garage .car-track > .gcell.car.centred .carhead b { flex-basis: 100%; font: 800 clamp(44px, 3.6vw, 64px)/0.92 var(--f-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--ink); }
+  .panel.garage .car-track > .gcell.car.centred .carhead .chip { order: -1; margin: 0; padding: 0; background: none; box-shadow: none; color: var(--ice-text); font: 600 15px/1.2 var(--f-mono); letter-spacing: 0.32em; text-transform: uppercase; }
+  .panel.garage .car-track > .gcell.car.centred .carhead .chip::before { display: none; }
+  .panel.garage .car-track > .gcell.car.centred .carhead .chip.pack { color: #b66a2a; }
+  .panel.garage .gcell.car .row { margin-top: 0; }
+  .panel.garage .gcell.car .row em { font-size: 15px; padding: 6px 14px 6px 6px; color: var(--ice-text); background: linear-gradient(90deg, var(--ice-wash), transparent); border: 0; }
+  .panel.garage .car-info .car-stats { width: 100%; grid-template-columns: 1fr 1fr; column-gap: 0; row-gap: 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+  .panel.garage .car-info .car-stats > span { padding: 14px 16px; }
+  .panel.garage .car-info .car-stats strong { font: 800 22px/1 var(--f-display); letter-spacing: 0.02em; color: var(--ink); }
+  .panel.garage .car-info .car-stats > span:nth-child(odd) { border-right: 1px solid var(--line-2); }
+  .panel.garage .car-info .car-stats > span:nth-child(-n + 2) { border-bottom: 1px solid var(--line-2); }
+  .panel.garage .car-info .car-stats b { font-size: 40px; }
+  .panel.garage .car-info .car-stats em { font-size: 13px; letter-spacing: 0.2em; margin-top: 6px; }
+  .panel.garage .car-info .car-swatches { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 2px 0 0; }
+  .panel.garage .car-swatches span { display: inline-flex; align-items: center; gap: 10px; font: 700 15px/1 var(--f-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+  .panel.garage .car-swatches i { width: 40px; height: 30px; transform: skewX(var(--skew)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.2); }
+  /* (the blurb is the phone's: the wide garage says it with the figures, as the owner's picture does) */
+  .panel.garage .car-info > span { display: none; }
+  .panel.garage .car-track > .gcell.car::after { display: none; }
+  .sheet-body:has(> .panel.garage) > .back { display: none; }
+  .panel.garage .car-info .car-plate { display: block; justify-self: center; margin: 2px 0 0; padding: 12px 44px; font: 600 18px/1 var(--f-mono); letter-spacing: 0.22em; color: var(--ink); background: linear-gradient(180deg, #2a2f38, #161a21); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--amber-line), 0 2px 6px rgba(0, 0, 0, 0.5); }
+  .panel.garage .car-track > .gcell.car.centred .fe-stage .fe-cap { display: none; }
+  .panel.garage .car-info .car-stats strong { font: italic 600 22px/1 var(--f-display); }
+  .panel.garage .car-info .car-stats b { font: italic 500 50px/0.95 "Playfair Display", Georgia, serif; letter-spacing: -0.01em; }
+  .panel.garage .car-info .car-stats em { color: var(--dim); }
+  .panel.garage .car-count b { font: italic 500 50px/1 "Playfair Display", Georgia, serif; }
+  .panel.garage .car-count span { font: italic 500 24px/1 "Playfair Display", Georgia, serif; color: var(--faint); }
+  .panel.garage .garage-back { background: rgba(8, 12, 20, 0.7); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .panel.garage .garage-back span { color: var(--ink); }
+  .panel.garage .garage-head { border-bottom-color: var(--line-2); }
+  .panel.garage .car-rail::after { background: var(--line-2); }
+  .panel.garage .car-rail { --card: 100cqw; }
+  .panel.garage .drivers.car-track { padding-inline: 0; }
+  .panel.garage .car-track > .gcell.car.centred .fe-replay { top: auto; bottom: 4%; left: 50%; right: auto; transform: translateX(-50%); }
+  .panel.garage .car-peek-wrap { display: flex; order: 3; align-items: center; padding-left: 26px; margin-left: 4px; border-left: 1px solid var(--line-2); }
+  .panel.garage .car-peek { position: relative; isolation: isolate; display: grid; grid-template-columns: 120px auto; align-items: center; gap: 16px; height: 64px; padding: 0 26px 0 12px; border: 0; cursor: pointer; color: var(--ink); background: none; font: italic 700 20px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
+  .panel.garage .car-peek::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); background: rgba(8, 12, 20, 0.7); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .panel.garage .car-peek-img { width: 120px; height: 52px; overflow: hidden; -webkit-mask-image: radial-gradient(70% 90% at 50% 55%, #000 55%, transparent 100%); mask-image: radial-gradient(70% 90% at 50% 55%, #000 55%, transparent 100%); }
+  .panel.garage .car-peek-img canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .panel.garage .car-peek:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+  @media (hover: hover) { .panel.garage .car-peek:hover::before { box-shadow: inset 0 0 0 1px var(--amber-line); } }
+}
 .car-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); transition: width 200ms ease; }
 .car-dots i.on { width: 18px; border-radius: 3px; background: var(--ice); }
 @media (prefers-reduced-motion: reduce) { .car-track > .gcell.car, .car-dots i { transition: none; } .car-track > .gcell.car:not(.centred) { transform: none; } }
@@ -2052,7 +2260,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 
 /* the carousel's numbers wrap between items, never inside one ("1019 / MPH" was split at the card's edge) */
 .gcell.car small.car-stats { letter-spacing: 0.1em; }
-.gcell.car small.car-stats span { display: inline-block; white-space: nowrap; margin-right: 0.6em; font: inherit; color: inherit; letter-spacing: inherit; line-height: inherit; }
+/* (each figure is its value and unit over its label since the garage of 2026-12-01: the grid above lays them out) */
+.gcell.car small.car-stats > span { white-space: nowrap; }
 .car-ph .car-still { display: block; width: 100%; height: 100%; }
 .gcell.car .row { margin-top: 4px; }
 
