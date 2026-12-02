@@ -248,6 +248,11 @@ pass 3 included); "before" is that tree's build, "after" this change.
   unchanged).
 - **Cost.** None in calls or triangles (the frame from the seat at sunrise: 315 calls / 569,029 triangles before and
   after; Ultra 723 / 3,496,339 both); one shader program variant for the hypercar's paint on Retro. No geometry change.
+- **Checks** (frozen copies: the merged tree b0ade27 and this change): `tsc` clean on both configs; geometry hashes of
+  all six cars unchanged; `regression.mjs --only=boot,render` **42/42** on the start; on this change the first run
+  **41/42** (`FAIL  OC Hypercar: seat, beams from the blades, brake bar and haze, turn signals, reversing lamps (M2)
+  reversing (lamps on, no signal): {"gear":-1,"vx":4.22036147116693,"on":true,"signal":-1}`: the car's turn signals while
+  reversing, which this change doesn't touch), that check alone then 2/2, and a second full run **42/42**.
 - **Left.** The dash top's black suede under the windscreen keeps the cabin shell's hard shadows as darker patches, and
   the bonnet's vent wells stay black (both by design); the cabin's white door panel at the left is in shade with the sun
   low behind (the "big flat grey shape", the owner's interior reference's panel), not changed.
