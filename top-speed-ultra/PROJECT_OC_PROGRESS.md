@@ -11710,3 +11710,15 @@ Both agents' reports are the entries above ("cars graphics pass 1", "freeway pas
 Built from b0ade27 (both passes, the garage stage fix): `tsc` clean on both configs, one owner-test mark; the bar page
 built. Its checks (`boot,render,perf,pursuit`, `scarlatta,cast-pack,store-founders,economy-garage`, `progression`, the
 phone garage, sleeves and steering-wheel checks, the bar's cars and budgets) are running on a frozen copy (`dist-fw3m`).
+
+## 2026-12-02 ~2:15 AM PT: the combined build's checks; the preview's ninth version
+
+On a frozen build of b0ade27 (freeway pass 3, cars pass 1, the garage stage fix; `tsc` clean, one owner-test mark):
+`--only=boot,render,perf,pursuit` **70/70**; `--only=scarlatta,cast-pack,store-founders,economy-garage` **32/32**;
+`--only=progression` **17/17**; `--only=phone '--check=garage|Founder Edition card|sleeves|steering wheel'` **6/7**
+(the failure is `sleeves from the seat on a phone`, "straight R: detail 2.28; full lock R: luminance spread 25; full
+lock R: detail 2.16": the same check failed on the first v41 run and in the full run on v41, before either pass);
+the bar page: `sportsbar.mjs --only=cars` **3 of 3**, `sportsbar-s4.mjs --only=budgets --presets=low,hd` **16 of 16**
+(Low door 844x390 235.6k of 245.0k; HD tv-east 755.5k of 785.0k). The preview link
+(https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its **ninth version** with this build. The live link is
+still v41.
