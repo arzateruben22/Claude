@@ -2,7 +2,7 @@
 # Add sound effects to an already-staged batch (video untouched: -c:v copy). The cue sheets come from a later commit.
 # usage: sfx_mux.sh <staged dir> <sfx commit> <channel> <epNN...>     (then: KEEP=0 cta_push2.sh <dir> <channel> + POST import)
 set -e
-S=/tmp/claude-0/-home-user-Claude/4a3ba513-421d-5923-9d9f-eb1b1341c5b2/scratchpad; B=$1; C=$2; CH=$3; shift 3
+S=/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad; B=$1; C=$2; CH=$3; shift 3
 for p in "$@"; do d=$B/films/channels/$CH/$p
   git -C /home/user/Claude show "$C:films/channels/$CH/$p/sfx.json" > $d/sfx.json 2>/dev/null || { echo "$p: no sfx.json at $C"; rm -f $d/sfx.json; continue; }
   for v in $d/out/*-9x16.mp4 $d/out/*-9x16-youtube.mp4; do [ -f "$v" ] || continue

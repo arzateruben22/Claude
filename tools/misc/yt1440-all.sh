@@ -1,7 +1,7 @@
 #!/bin/bash
 # Make YouTube 1440p versions for finished finals that lack one, then push only those files to Prism.
 set -u
-S=/tmp/claude-0/-home-user-Claude/4a3ba513-421d-5923-9d9f-eb1b1341c5b2/scratchpad/yt1440
+S=/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/yt1440
 R=/home/user/Claude
 cd $R
 for spec in "physics-s2 physics 07 07" "made-with-claude-film space 01 06" "space-s2 space 07 07" "made-with-claude-film whatif 01 06" "made-with-claude-film skincare 01 03"; do

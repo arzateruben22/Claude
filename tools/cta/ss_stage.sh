@@ -3,7 +3,7 @@
 # and composite the like/follow pop-up (at the spoken "like" if there is one, else silent at AT_SILENT).
 # usage: ss_stage.sh NN <masters branch> <film branch> <covers dir rel. to repo> [AT_SILENT]
 set -e
-S=/tmp/claude-0/-home-user-Claude/4a3ba513-421d-5923-9d9f-eb1b1341c5b2/scratchpad
+S=/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad
 N=$1; MB=$2; FB=$3; CD=$4; AS=${5:-}
 R=/home/user/Claude; D=films/channels/skincare; B=$S/push-batch/ss$N; W=$S/ss$N-w
 rm -rf $B $W; O=$B/$D/ep$N/out; mkdir -p $O $B/prism-studio/scripts $W

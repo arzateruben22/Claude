@@ -2,7 +2,7 @@
 # Stage a Possibility Lab v3 part (files in epNN/out/v3/) for Prism: v3 files replace out/, pop-up only (sfx already mixed).
 # usage: pl_v3_stage.sh <commit> <epNN> <pN>
 set -e
-S=/tmp/claude-0/-home-user-Claude/4a3ba513-421d-5923-9d9f-eb1b1341c5b2/scratchpad; C=$1; EP=$2; P=$3
+S=/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad; C=$1; EP=$2; P=$3
 B=$S/push-batch/pl-$EP-$C; rm -rf "${B:?}"; mkdir -p $B/prism-studio/scripts; cp /home/user/Claude/prism-studio/scripts/push-media.mjs $B/prism-studio/scripts/
 cd $B; git -C /home/user/Claude archive $C films/channels/whatif/$EP | tar -x; D=films/channels/whatif/$EP
 rm -rf $D/out/cover-options $D/out/*preview*.mp4 $D/out/v2 $D/out/possibility-lab-s3$P-9x16.mp4 $D/out/possibility-lab-s3$P-9x16-youtube.mp4

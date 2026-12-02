@@ -2,7 +2,7 @@
 # usage: push-one.sh <commit> <channel> <relpath-under-channel...>   (e.g. ep07 or compilations/s2)
 set -e
 C=$1; CH=$2; shift 2
-S=/tmp/claude-0/-home-user-Claude/4a3ba513-421d-5923-9d9f-eb1b1341c5b2/scratchpad/push-batch/$CH-$C
+S=/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/push-batch/$CH-$C
 rm -rf "${S:?}"; mkdir -p "$S/prism-studio/scripts"
 cp /home/user/Claude/prism-studio/scripts/push-media.mjs "$S/prism-studio/scripts/"
 cd "$S"

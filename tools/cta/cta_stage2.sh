@@ -3,7 +3,7 @@
 # Sound effects: if the episode has sfx.json (sfx.py cue sheet), its stem is built per file (film.json / film-yt.json) and mixed in.
 # usage: cta_stage2.sh <commit> <channel> <epNN...>   -> $S/push-batch/cta-<ch>-<commit>/ ; QA frames in $S/qa/cta-frames/
 set -e
-S=/tmp/claude-0/-home-user-Claude/4a3ba513-421d-5923-9d9f-eb1b1341c5b2/scratchpad
+S=/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad
 C=$1; CH=$2; shift 2
 B=$S/push-batch/cta-$CH-$C; rm -rf "${B:?}"; mkdir -p "$B/prism-studio/scripts" $S/qa/cta-frames
 cp /home/user/Claude/prism-studio/scripts/push-media.mjs "$B/prism-studio/scripts/"
