@@ -11549,3 +11549,21 @@ earlier merged build is back under its row); `--only=cast-venues,cast-pack-venue
 before/after sheet (collar at Low and at LOD 0, your hand at Low, Chad's hand) was sent to the owner. Chad's face and
 the jacket's drape are left for the people builder's geometry: queued under "Fable queue" in the handoff. The preview
 link is on its sixth version with this. The live link is still v40.
+
+## 2026-12-01 ~9:15 PM PT: the garage on a phone after the owner's iPhone picture; the preview's seventh version
+
+The owner, with `owner-refs/images/garage-2026-12-01/garage-iphone-mockup.webp`: "need something more like thi son
+iphone". Built (9adb400, 2bf5012), on a window under 1000 x 600 only (the wide garage is as it was):
+- the top bar names the screen (the lockup, a divider, GARAGE); the panel fills the screen in the night look, the map
+  and its lit route behind the car; the Menu link above the panel is not shown (the tab bar and Done take you back);
+- the car large on its turntable with only a 14 px hint of its neighbours, "< 01 / 06 >" under it in the italic
+  serif; the name large with its swatch, the eyebrow under it in amber; "Driving it" or a "Locked" chip with a
+  padlock (the locked line keeps its words for screen readers and the suite); the figures two by two; "Car details"
+  folded (the blurb); the car's own card (Founders' Road, the pack's note and TEST switch, the miles); the character;
+  a large amber DONE; the tab bar dark with Garage underlined in amber;
+- kept, though the picture leaves it out: the Vehicles / Paint / Wheels / Upgrades / Customize tabs, as a slim row
+  under the bar (the only way to the paints and wheels on a phone).
+Checks on a frozen copy: `phone '--check=garage|carousel|Paint|character card'` **2/2**;
+`--only=scarlatta,economy-garage,store-founders,progression` **40/40**. Frames in
+`control/garage-2026-12-01/phone-iphone-style.jpg` (the GT driven, the hypercar and the Rovente locked), sent to the
+owner. The preview link is on its seventh version with it; the live link is still v40.
