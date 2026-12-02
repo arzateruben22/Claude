@@ -11425,3 +11425,9 @@ picker's outfits. Low door 241.8k of the 243.0k row; Low overhead 237.4k and 235
 960k inside, 880k outside, 1,085k overhead. Rerun on the same build: **16 of 16** (HD frames 898.0k, 859.8k, 1,017.5k
 and 1,031.1k). The people pass was told the hard line and to find room where a phone cannot see (the far LOD 1 bodies
 in the overhead view), not to cut what a phone sees.
+
+## 2026-12-01 ~5:30 PM PT: the venue checks with Chad by default and the eight-character crowd
+
+`GAME_HTML=<frozen build of 246b940> node tests/regression.mjs --only=cast-venues,cast-pack-venues,venues`: **23/23**,
+with the two cast checks now expecting the crowd from the eight characters. With the bar's budgets at 16 of 16 on the
+same build (previous entry), everything the switch touches passes.
