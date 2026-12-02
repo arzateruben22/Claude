@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Season 4 slates** (owner, 2 Dec 2026) for One More Orbit ("The same sunset on every planet") and Possibility Lab
+  ("An elevator into space"): parts in ep21-ep28 (`SEASON4` in scripts/import-episodes.ts); tests/season3.test.ts updated.
 - **Skin Sense is archived** (owner, 2 Dec 2026: focus on One More Orbit, Reality Rulebook and Possibility Lab).
   `drizzle/0011_archive_skin_sense` sets `channels.archived_at` for `skincare`; nothing is deleted, Settings → Archived
   channels restores it.

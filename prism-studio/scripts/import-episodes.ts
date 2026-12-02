@@ -67,8 +67,18 @@ export const SEASON3: Record<string, Slate> = {
     titles: ["What one shiver does inside you", "Where do your skin cells go?", "What is actually inside a pore?", "How one pore turns into a pimple", "Every hair on you is scheduled to fall out", "Your skin is still healing after it looks healed"] },
 };
 
+// Season 4 (owner, 2 Dec 2026): Skin Sense is archived and Reality Rulebook has no Season 4 yet. One More Orbit and
+// Possibility Lab: a long film first (compilations/<film-slug>/), then up to 8 parts in ep21-ep28 cut from it. As in
+// Season 3, a part's title must equal its line in the film's chapters.txt so the film can link it.
+export const SEASON4: Record<string, Slate> = {
+  space: { series: "Season 4: The same sunset on every planet", objective: "Watch the same sunset on world after world and see exactly what changes, every number sourced.",
+    titles: ["Sunset on Mercury", "Sunset on Venus", "Sunset on Mars", "Sunset on Europa", "Sunset on Titan", "Sunset on Uranus", "Sunset on Triton", "Sunset on Pluto"] },
+  whatif: { series: "Season 4: An elevator into space", objective: "Ride an elevator from the sea to space and find out why reaching space and staying there are different things.",
+    titles: ["The ride starts at sea", "Above the clouds", "The deadly line", "The edge of space", "He steps out and falls", "The space station", "The long climb", "The top of the ribbon"] },
+};
+
 /** Every season's slates, in order. A channel's seasons follow one another with no gap. */
-const SEASONS = [SLATES, SEASON2, SEASON3];
+const SEASONS = [SLATES, SEASON2, SEASON3, SEASON4];
 
 /** Every season of a channel, with its season number and the folder number of its first episode (ep01, ep07, ep13, …):
  *  each season starts right after the previous one's last folder, so a new season needs only its slate. */

@@ -17,14 +17,19 @@ const { SEASON3, importEpisodes, seasonsFor, slateForEpisode } = await import(".
 
 describe("Season 3 slates and folder numbers", () => {
   it("each channel's seasons start right after the previous one's last folder", () => {
-    for (const slug of ["physics", "space", "whatif"]) {
-      expect(seasonsFor(slug).map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([[1, 1, 6], [2, 7, 6], [3, 13, 8]]);
+    expect(seasonsFor("physics").map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([[1, 1, 6], [2, 7, 6], [3, 13, 8]]);
+    // One More Orbit and Possibility Lab have a Season 4 (owner, 2 Dec 2026): it starts right after Season 3, at ep21
+    for (const slug of ["space", "whatif"]) {
+      expect(seasonsFor(slug).map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([[1, 1, 6], [2, 7, 6], [3, 13, 8], [4, 21, 8]]);
     }
+    expect(slateForEpisode("space", 21)).toMatchObject({ season: 4, order: 1, first: 21 });
+    expect(slateForEpisode("whatif", 28)).toMatchObject({ season: 4, order: 8 });
+    expect(slateForEpisode("space", 29)).toBeNull();
     expect(seasonsFor("skincare").map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([[1, 1, 6], [2, 7, 6], [3, 13, 6]]);
     expect(seasonsFor("body").map((s) => s.season)).toEqual([1]);   // no Season 2, so no Season 3 either
-    // Season 4 would start at ep21 (film channels) and ep19 (Skin Sense)
+    // the next season would start at ep21 (Reality Rulebook), ep29 (One More Orbit, Possibility Lab) and ep19 (Skin Sense)
     const next = (slug: string) => { const s = seasonsFor(slug).at(-1)!; return s.first + s.slate.titles.length; };
-    expect(["physics", "space", "whatif"].map(next)).toEqual([21, 21, 21]);
+    expect(["physics", "space", "whatif"].map(next)).toEqual([21, 29, 29]);
     expect(next("skincare")).toBe(19);
   });
 
