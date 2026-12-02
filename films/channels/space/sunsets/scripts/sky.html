@@ -8,7 +8,7 @@
 const FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 R; uniform float sunEl,sunAz,sunRad,sunI,expo,hasAtm,venus,uranus,nosun,tm;
 uniform vec3 bR,bM,aM; uniform float Rp,Ha,HR,HM; uniform vec3 gM; uniform vec4 body; uniform vec3 bodyCol; uniform float bodyWrap,bodyAmb,bodyBands;
-uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim;
+uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim,venusK;
 const float PI=3.14159265;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -29,7 +29,7 @@ void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y
  vec3 rd=normalize(vec3(uv.x*f, (uv.y-horizonY)*f, 1.)); vec3 sd=sunDir(); vec3 col=vec3(0);
  float el=asin(rd.y); float sang=acos(clamp(dot(rd,sd),-1.,1.));
  if(venus>.5){ // under Venus's cloud deck: diffuse light, no disk
-   float glow=exp(-pow(sang,2.)*1.2); col=vec3(1.,.62,.28)*(.25+.9*glow)*(.6+.4*smoothstep(-.1,.6,rd.y))*sunI*venusDim;
+   float glow=exp(-pow(sang,2.)*venusK); col=vec3(1.,.62,.28)*(.30+.75*glow)*(.6+.4*smoothstep(-.1,.6,rd.y))*sunI*venusDim;
  } else {
    vec3 rdA=rd; if(uranus>.5 && rd.y<0.002) rdA=normalize(vec3(rd.x,0.002,rd.z));
    if(hasAtm>.5) col=atm(rdA);

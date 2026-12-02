@@ -36,14 +36,14 @@ SCALE_HI = ["E5", "F#5", "G5", "A5", "B5", "C#6", "D6", "E6"]
 # per world: stem gains (dB), high-pass/low-pass (Hz), low-mid warmth (dB at 250 Hz), hall wet, overall level (dB)
 TONE = {
     "earth":   dict(pad=0, sub=-4, mel=-2, hp=40, lp=7000, warm=1.0, wet=0.32, level=0.0),
-    "mercury": dict(pad=-2, sub=-60, mel=-1, hp=260, lp=5200, warm=-2.0, wet=0.16, level=-4.0),
-    "venus":   dict(pad=0, sub=-2, mel=-9, hp=35, lp=850, warm=4.0, wet=0.45, level=-0.5),
-    "mars":    dict(pad=-1, sub=-12, mel=-3, hp=120, lp=3200, warm=0.0, wet=0.24, level=-2.5),
-    "europa":  dict(pad=-2, sub=-60, mel=-1, hp=280, lp=5600, warm=-2.0, wet=0.14, level=-4.5),
-    "titan":   dict(pad=0, sub=-3, mel=-8, hp=35, lp=1100, warm=3.5, wet=0.42, level=-1.0),
+    "mercury": dict(pad=-2, sub=-60, mel=-1, hp=260, lp=5200, warm=-2.0, wet=0.16, level=5.0),
+    "venus":   dict(pad=0, sub=-2, mel=-9, hp=35, lp=850, warm=4.0, wet=0.45, level=-2.5),
+    "mars":    dict(pad=-1, sub=-12, mel=-3, hp=120, lp=3200, warm=0.0, wet=0.24, level=1.5),
+    "europa":  dict(pad=-2, sub=-60, mel=-1, hp=280, lp=5600, warm=-2.0, wet=0.14, level=4.5),
+    "titan":   dict(pad=0, sub=-3, mel=-8, hp=35, lp=1100, warm=3.5, wet=0.42, level=-2.5),
     "uranus":  dict(pad=0, sub=-6, mel=-4, hp=60, lp=2600, warm=1.5, wet=0.48, level=-1.5),
-    "triton":  dict(pad=-3, sub=-60, mel=0, hp=320, lp=6000, warm=-3.0, wet=0.12, level=-5.5),
-    "pluto":   dict(pad=-3, sub=-60, mel=0, hp=300, lp=4800, warm=-2.0, wet=0.18, level=-5.5),
+    "triton":  dict(pad=-3, sub=-60, mel=0, hp=320, lp=6000, warm=-3.0, wet=0.12, level=6.0),
+    "pluto":   dict(pad=-3, sub=-60, mel=0, hp=300, lp=4800, warm=-2.0, wet=0.18, level=5.5),
 }
 
 

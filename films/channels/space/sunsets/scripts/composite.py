@@ -295,6 +295,9 @@ def world_frame(ch, tau, with_sun=True):
     world = ch["world"]
     w = film.WORLDS[world]
     fr = SKY.get(ch, tau)
+    if world == "uranus":                              # methane: pale cyan, not teal-green
+        lum = fr @ np.array([0.30, 0.55, 0.15], np.float32)
+        fr = fr * 0.35 + lum[..., None] * np.array([0.86, 1.0, 1.05], np.float32) * 0.65
     if world == "earth":                               # golden toward the horizon (the blue overhead stays)
         wv = (np.clip(YY[:, :1] / HORIZON_PX, 0, 1) ** 1.6)[..., None]
         fr *= 1 - wv * np.array([0.0, 0.10, 0.28], np.float32)
