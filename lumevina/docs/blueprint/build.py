@@ -133,15 +133,16 @@ FLOW = [
 ]
 
 BUILT = [
-    (True, "Online booking with $50 facial deposits"),
+    (True, "Online booking on Lumevina, deposits by service ($50 facials and peels, $100 ProCell, $30 waxes over $30)"),
     (True, "Glow Membership: two plans, banked facials"),
     (True, "Glow Points, a $10 welcome reward, referrals, birthday perks"),
-    (True, "Gift certificates and a shop with live stock"),
+    (True, "Gift certificates and a shop with live stock and live carrier shipping rates"),
     (True, "Client accounts, intake and consent forms"),
     (True, "Owner dashboard, invoices, tax export"),
+    (True, "Evelyn edits her own site: prices, services, wording, photos, hours, days off, moving clients, membership prices"),
     (True, "Installs on any phone’s home screen"),
     (True, "Skin School: an online course, 33 lessons (built, held for later)"),
-    (False, "Live payments and data · switching on December 3"),
+    (True, "Live site, database and email on lumevina.com · Stripe switches to live payments on December 3"),
     (False, "Multi-artist booking and payouts · the Stage 2 build"),
 ]
 
@@ -203,7 +204,7 @@ COSTS = [("Live payments", "2.9% + 30¢ per payment"),
          ("Welcome reward", "$10 off a first $75+ booking or order, only when a new client uses it")]
 
 DAYS = [("Day 1 · Thu Dec 3", "Launch: the site, live payments, booking on Lumevina and the Glow Membership open together. A text and email to every client and an Instagram post. Clients start signing up that day."),
-        ("Week 1 · Dec 3–9", "Write down today’s numbers from GlossGenius before they scroll away: bookings, repeat clients, no-shows, average ticket. Offer Glow after every facial."),
+        ("Week 1 · Dec 3–9", "Export GlossGenius’s numbers and client list before turning its online booking off: bookings, repeat clients, no-shows, average ticket. Import and invite the clients. Offer Glow after every facial."),
         ("Weeks 2–6 · to Jan 13", "Holiday gift certificates, and the membership as a gift. Ask every client who does their lashes, brows and nails."),
         ("Month 2 · January", "One-hour attorney consult: the pilot terms, the suite agreement, and rent versus fee."),
         ("Month 3 · February", "Meet the three artists your clients mention most. Day 90 is Tuesday, March 2: with 20 members, offer the pilot to the best two.")]

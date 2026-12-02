@@ -98,7 +98,7 @@ for _w in range(1, 14):
         break
 PAYBACK = ('week %d (%s)' % (PAYBACK_WEEK, fmt_d(DAY1 + _dt.timedelta(days=7 * PAYBACK_WEEK - 1)))) if PAYBACK_WEEK else 'month 4'
 
-PACE = [("Week 1 · " + wk(1, 1), "Day 1, Thursday December 3: the site, live payments, booking on Lumevina and the Glow Membership open together. A text and email to every client and an Instagram post, and clients start signing up that day: a free profile earns a $10 welcome reward toward a first $75+ booking. Evelyn offers Glow after every facial. The first Saturday scoreboard is December 5.", LIKELY[1]),
+PACE = [("Week 1 · " + wk(1, 1), "Day 1, Thursday December 3: the site, live payments, booking on Lumevina and the Glow Membership open together, and GlossGenius online booking goes off. Her GlossGenius client list is imported and invited the same day. A text and email to every client and an Instagram post, and clients start signing up that day: a free profile earns a $10 welcome reward toward a first $75+ booking or order. From then on Evelyn runs the site herself from Studio: hours, days off, moving a client, prices, services, wording and photos.", LIKELY[1]),
         ("Week 2 · " + wk(2, 2), "The first members. Each one’s next facial is booked before she leaves, and Evelyn texts her 20 most loyal clients herself.", LIKELY[2]),
         ("Weeks 3–6 · " + wk(3, 6), "The offer after every facial, next month booked on the spot. Gift certificates for the holidays, and the membership as a gift.", LIKELY[6]),
         ("Weeks 7–9 · " + wk(7, 9), "New year, new routine: the offer after every facial keeps going; one in eight says yes.", LIKELY[9]),
@@ -148,7 +148,7 @@ ENGINE_T = [("Months 4–5", "Sign the two pilot artists, if day 90 passed", "2 
 # ─────────────────────────── if product leads ───────────────────────────
 # Five facials a week, and a monthly product subscription (the Glow Routine) does the rest.
 FPW = 5                                    # facials a week
-F_AVG = 200.0                              # average facial at today's prices: the Custom Facial $200, first visits $220, members on $175 or $260 dues
+F_AVG = round(0.85 * 200 + 0.15 * 250, 2)  # average facial at today's prices (Dec 2 2026): the Custom Facial $200 for most, a first visit $250 for about 1 in 7
 F_MONTH = FPW * 52 / 12.0
 F_KEPT_EACH = F_AVG - (F_AVG * 0.029 + 0.30) - SUPPLIES
 F_SALES, F_KEPT = F_MONTH * F_AVG, F_MONTH * F_KEPT_EACH
