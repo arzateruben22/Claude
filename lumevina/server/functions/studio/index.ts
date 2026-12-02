@@ -9,14 +9,16 @@
 // POST { action: "push_test" }                     → { sent }  a test notification to every phone
 // POST { action: "alerts", limit? }                → { alerts }  the feed (orders, questions, low stock)
 // POST { action: "orders", limit? }                → { orders }  paid orders, newest first
-// POST { action: "shelf_set", id, stock?, price?, hidden? }   a recount, a new price, on/off the site
+// POST { action: "shelf_set", id, stock?, price?, cost?, low_at?, hidden? }   a recount, a new price, her cost (private),
+//                                                    the count she wants a low-stock alert at, on/off the site
+// POST { action: "shelf_private" }                 → { rows: [{ id, cost_cents, low_at }] }  what only she sees: costs and low-stock points
 // POST { action: "sell", id, qty }                 → { stock }  an in-person sale takes stock off (no receipt, no client)
 // POST { action: "sale", email, name?, phone?, items: [{ id, qty }], services?: [ids], discount_cents?, tip_cents?,
 //        method: "card" | "cash" | "link" | "other" }   a sale at the studio to a client (_shared/sales.ts): the
 //                                                    same finish as a web order: stock, receipt, Glow Points, Buy again.
 //                                                    → { order, points } or { url } (a pay link) or { reason }
 // POST { action: "client_orders", email }           → { orders }  what that client bought, newest first
-// POST { action: "shelf_add", id, name, brand?, category?, price, stock? }   a product she brings in
+// POST { action: "shelf_add", id, name, brand?, category?, price, stock?, cost?, low_at? }   a product she brings in
 // POST { action: "questions", limit? }             → { questions }  Client questions: every one waiting, and the
 //                                                    last 30 days answered, each photo as an hour-long link
 // POST { action: "answer", id, reply }             her reply, emailed to the client (reply-to: her), and the
@@ -147,7 +149,20 @@ Deno.serve(async (req) => {
         patch.price_cents = cents;
       }
       if (body.hidden !== undefined) patch.hidden = !!body.hidden;
-      const { data, error } = await db.from("products").update(patch).eq("id", id).select("id, stock, price_cents, hidden").maybeSingle();
+      if (body.cost !== undefined) {   // her own cost: blank clears it
+        if (body.cost === null || body.cost === "") patch.cost_cents = null;
+        else {
+          const c = Math.round(Number(body.cost) * 100);
+          if (!(c >= 0 && c < 1e6)) return json({ reason: "cost" }, 400);
+          patch.cost_cents = c;
+        }
+      }
+      if (body.low_at !== undefined) {
+        const n = Math.round(Number(body.low_at));
+        if (!(n >= 0 && n <= 999)) return json({ reason: "low_at" }, 400);
+        patch.low_at = n;
+      }
+      const { data, error } = await db.from("products").update(patch).eq("id", id).select("id, stock, price_cents, hidden, cost_cents, low_at").maybeSingle();
       if (error || !data) return json({ reason: "not_found" }, 404);
       return json(data);
     }
@@ -158,9 +173,15 @@ Deno.serve(async (req) => {
       const { data, error } = await db.from("products").insert({
         id, name, brand: body.brand ? String(body.brand).slice(0, 60) : null, category: body.category ? String(body.category).slice(0, 60) : null,
         price_cents: cents, stock: body.stock == null || body.stock === "" ? null : Math.max(0, Math.round(Number(body.stock))),
-      }).select("id, stock, price_cents, hidden").single();
+        cost_cents: body.cost == null || body.cost === "" || !(Number(body.cost) >= 0) ? null : Math.round(Number(body.cost) * 100),
+        ...(body.low_at != null && Number(body.low_at) >= 0 && Number(body.low_at) <= 999 ? { low_at: Math.round(Number(body.low_at)) } : {}),
+      }).select("id, stock, price_cents, hidden, cost_cents, low_at").single();
       if (error) return json({ reason: error.code === "23505" ? "exists" : "failed" }, 400);
       return json(data);
+    }
+    case "shelf_private": {   // what only she sees: each product's cost and its low-stock point
+      const { data } = await db.from("products").select("id, cost_cents, low_at");
+      return json({ rows: data ?? [] });
     }
     case "sell": {
       const qty = Math.round(Number(body.qty) || 1);

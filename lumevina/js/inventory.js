@@ -69,7 +69,8 @@
       if (notCounting() && !c.counted) p.stock = null;   // the guide's counts came from screenshots: not trusted yet (a count Evelyn gave herself stands)
       if (s.stock !== undefined && s.stockAt && Date.parse(s.stockAt) > countedAfter()) { p.stock = s.stock; p.stockAt = s.stockAt; }
       if (s.price != null && s.priceSet) { p.price = s.price; p.priceSet = true; }
-      if (s.cost != null) p.cost = s.cost;
+      if (s.costSet || s.cost != null) p.cost = s.cost == null ? null : s.cost;   /* a cost she cleared stays cleared */
+      if (s.lowAt != null) p.lowAt = s.lowAt;
       if (s.confirmed) { p.confirmed = true; p.draft = false; if (s.name) p.name = s.name; }
       if (s.hidden) p.hidden = true;
       return p;
@@ -79,14 +80,17 @@
       var s = saved[id];
       if (!s.custom || inv.some(function (p) { return p.id === id; })) return;
       inv.push({ id: id, brand: s.brand, name: s.name, price: num(s.price), priceSet: true, stock: s.stock,
-        cost: s.cost, cat: s.cat || "More", custom: true, hidden: !!s.hidden });
+        cost: s.cost, lowAt: s.lowAt == null ? undefined : s.lowAt, cat: s.cat || "More", custom: true, hidden: !!s.hidden });
     });
     lay();
   };
   /* the live counts from the server, over whatever this browser saved */
   var LIVE = {};
+  var PRIV = {};   /* live: what only she sees (cost, low-stock point), from functions/studio with her studio key */
   var lay = function () {
     inv.forEach(function (p) {
+      var q = PRIV[p.id];
+      if (q) { p.cost = q.cost; p.costSet = true; if (q.lowAt != null) p.lowAt = q.lowAt; }
       var l = LIVE[p.id];
       if (!l) return;
       p.stock = l.stock;
@@ -98,7 +102,8 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(inv.map(function (p) {
         return { id: p.id, brand: p.brand, name: p.name, price: p.price, priceSet: !!p.priceSet,
-          stock: p.stock, stockAt: p.stockAt || null, cost: p.cost, cat: p.cat, draft: !!p.draft, confirmed: !!p.confirmed,
+          stock: p.stock, stockAt: p.stockAt || null, cost: p.cost == null ? null : p.cost, costSet: !!p.costSet, lowAt: p.lowAt == null ? null : p.lowAt,
+          cat: p.cat, draft: !!p.draft, confirmed: !!p.confirmed,
           hidden: !!p.hidden, custom: !!p.custom, note: p.note || "" };
       })));
     } catch (e) { /* private mode */ }
@@ -152,10 +157,12 @@
      the Stripe webhook sends her a notification instead) ── */
   var AKEY = "lumevina_stock_alerts";
   var alerts = function () { try { return JSON.parse(localStorage.getItem(AKEY)) || []; } catch (e) { return []; } };
+  /* the count a product counts as low at: its own, or 3 */
+  var lowOf = function (p) { return p && p.lowAt != null ? num(p.lowAt) : LOW; };
   var alertIf = function (p, before) {
     if (!p || p.stock == null || before == null) return;
-    var now = num(p.stock);
-    if (now > LOW || (num(before) <= LOW && now !== 0) || (num(before) === 0)) return;   // only when it crosses into low, or reaches zero
+    var now = num(p.stock), low = lowOf(p);
+    if (now > low || (num(before) <= low && now !== 0) || (num(before) === 0)) return;   // only when it crosses into low, or reaches zero
     var list = alerts();
     list.unshift({ id: p.id, name: p.name, brand: p.brand, stock: now, drop: dropship(p), at: new Date().toISOString() });
     try { localStorage.setItem(AKEY, JSON.stringify(list.slice(0, 60))); } catch (e) { /* private mode */ }
@@ -173,7 +180,7 @@
     if (p.kind === "consult") return "in";
     if (p.stock == null) return notCounting() ? "in" : "ask";
     if (num(p.stock) <= 0) return "out";
-    return num(p.stock) <= LOW ? "low" : "in";
+    return num(p.stock) <= lowOf(p) ? "low" : "in";
   };
 
   /* live: a change from the dashboard goes to the server (functions/studio,
@@ -194,6 +201,10 @@
         var was = LIVE[row.id] || {};
         LIVE[row.id] = { stock: row.stock, price: row.price_cents == null ? was.price : row.price_cents / 100,
           hidden: row.hidden == null ? was.hidden : row.hidden };
+        if (row.cost_cents !== undefined || row.low_at !== undefined) {
+          var w = PRIV[row.id] || {};
+          PRIV[row.id] = { cost: row.cost_cents === undefined ? w.cost : row.cost_cents == null ? null : row.cost_cents / 100, lowAt: row.low_at === undefined ? w.lowAt : row.low_at };
+        }
         lay();
         listeners.forEach(function (fn) { fn(); });
       }
@@ -234,7 +245,29 @@
     p.hidden = !!on; persist();
     return remote({ action: "shelf_set", id: p.id, hidden: p.hidden });
   };
-  var setCost = function (id, n) { var p = get(id); if (!p) return; p.cost = Math.max(0, Math.round(num(n) * 100) / 100); persist(); };
+  /* her own cost for a product (private; blank clears it), and the count she wants a low-stock alert at */
+  var setCost = function (id, n) {
+    var p = get(id); if (!p) return Promise.resolve(null);
+    p.cost = n === "" || n == null ? null : Math.max(0, Math.round(num(n) * 100) / 100); p.costSet = true; persist();
+    return remote({ action: "shelf_set", id: p.id, cost: p.cost });
+  };
+  var setLowAt = function (id, n) {
+    var p = get(id); if (!p) return Promise.resolve(null);
+    p.lowAt = n === "" || n == null ? null : Math.max(0, Math.min(999, Math.round(num(n)))); persist();
+    return remote({ action: "shelf_set", id: p.id, low_at: p.lowAt == null ? LOW : p.lowAt });
+  };
+  /* live: her costs and low-stock points from the server (the public shelf never carries them) */
+  var pullPrivate = function () {
+    if (!isLive || !window.fetch || !studioKey()) return Promise.resolve(null);
+    return remote({ action: "shelf_private" }).then(function (j) {
+      if (!j || !Array.isArray(j.rows)) return j;
+      PRIV = {};
+      j.rows.forEach(function (r) { PRIV[r.id] = { cost: r.cost_cents == null ? null : r.cost_cents / 100, lowAt: r.low_at }; });
+      lay();
+      listeners.forEach(function (fn) { fn(); });
+      return j;
+    }, function () { return null; });
+  };
   /* a product she brings in that isn't in the guide yet */
   var add = function (o) {
     var id = String(o.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -245,7 +278,7 @@
       cat: o.cat || "More", custom: true };
     inv.push(p);
     persist();
-    remote({ action: "shelf_add", id: p.id, name: p.name, brand: p.brand, category: p.cat, price: p.price, stock: p.stock })
+    remote({ action: "shelf_add", id: p.id, name: p.name, brand: p.brand, category: p.cat, price: p.price, stock: p.stock, cost: p.cost || null })
       .catch(function () { /* the dashboard says so */ });
     return p;
   };
@@ -297,7 +330,7 @@
     setDropship: function (id, on) { var f = fread(); if (on == null) delete f.products[id]; else f.products[id] = !!on; return fwrite(f); },
     alerts: alerts, clearAlerts: function () { try { localStorage.removeItem(AKEY); } catch (e) { /* private mode */ } listeners.forEach(function (fn) { fn(); }); },
     decrement: decrement, sell: sell, setStock: setStock, setPrice: setPrice,
-    confirm: confirm, setHidden: setHidden, setCost: setCost, add: add,
+    confirm: confirm, setHidden: setHidden, setCost: setCost, setLowAt: setLowAt, lowOf: lowOf, refreshPrivate: pullPrivate, add: add,
     isLive: isLive, refresh: pull,
     render: render,
     onChange: function (fn) { listeners.push(fn); }

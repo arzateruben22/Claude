@@ -166,7 +166,6 @@
     if (!rw || !rw.welcome) return out;
     if (rw.welcome.eligible(sk)) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: rw.welcome.off });
     if (rw.birthday.available() && sk > rw.birthday.shopMin) out.push({ id: "birthday", label: "Birthday treat: $" + rw.birthday.shopOff + " off skincare", off: rw.birthday.shopOff });
-    if (rw.review && rw.review.available() && sk > 0) out.push({ id: "review", label: "Review thank-you: 10% off skincare", off: Math.round(sk * rw.review.rate * 100) / 100 });
     return out;
   };
   var shopReward = function () {
@@ -1004,13 +1003,12 @@
         var earnedEl = modal.querySelector(".rw-earned-cart");
         var used = shopReward() && (shopRewardOff() > 0 || memberOff() > 0) ? shopReward().id : null;
         if (rw && used === "welcome") rw.welcome.use();
-        if (rw && used === "review") rw.review.use();
         if (rw && used === "birthday") rw.birthday.claim();
         if (rw && earnedEl) {
           var q = rw.award(Math.max(0, skincareSubtotal() - memberOff()), { fullPrice: !used }, "Lumevina Aesthetics Spa order");
           earnedEl.textContent = q.points
             ? "✦ +" + q.points + " Glow Points earned · balance " + rw.points() + " ✦"
-            : used ? "✦ Your " + (used === "welcome" ? "welcome reward" : used === "member" ? "member discount" : used === "review" ? "review thank-you" : "birthday treat") + " was used on this order, so it earns no points."
+            : used ? "✦ Your " + (used === "welcome" ? "welcome reward" : used === "member" ? "member discount" : "birthday treat") + " was used on this order, so it earns no points."
             : "✦ Glow Points balance " + rw.points() + " ✦";
           earnedEl.hidden = false;
         }

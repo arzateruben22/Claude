@@ -68,8 +68,10 @@
     go.setAttribute("aria-label", "Book " + label);
     go.addEventListener("click", function () {
       close(true);
-      var b = B();
-      if (b) b.open(id);
+      var b = B(), bs = window.LumevinaBookSection;
+      /* on the website: the calendar on the page, with New client and this treatment already chosen; on GlossGenius: her page */
+      if (b && !b.external && bs && bs.start) bs.start("new", id);
+      else if (b) b.open(id);
     });
     li.appendChild(t); li.appendChild(p); li.appendChild(go);
     return li;
@@ -83,7 +85,10 @@
       li.className = "fv-item";
       var h = document.createElement("h4"); h.className = "fv-name"; h.textContent = s.firstName || s.name;
       li.appendChild(h);
+      /* the service's own name, when its lines are called something else (New Clients Start Here: the one to look for on GlossGenius) */
+      if (s.options && s.firstName && s.firstName !== s.name) { var sv = document.createElement("p"); sv.className = "fv-svc"; sv.textContent = s.name; li.appendChild(sv); }
       if (s.firstNote) { var n = document.createElement("p"); n.className = "fv-note"; n.textContent = s.firstNote; li.appendChild(n); }
+      if (s.priceWhy && s.options) { var w = document.createElement("p"); w.className = "fv-why"; w.textContent = s.priceWhy; li.appendChild(w); }
       var lines = document.createElement("ul");
       lines.className = "fv-lines"; lines.setAttribute("role", "list");
       if (s.options) s.options.forEach(function (o) { lines.appendChild(line(o.line || o.short || o.name, o, o.id)); });

@@ -534,6 +534,9 @@ alter table products enable row level security;  -- no policies: the view below 
 
 create view shelf as select id, stock, price_cents, hidden, kind, consult from products;
 grant select on shelf to anon, authenticated;
+-- Evelyn's own cost for each product (Dec 2 2026): private. The view above (and the later one) name their columns, so cost_cents
+-- never reaches the website; the dashboard reads it through functions/studio (shelf_private) with her studio key.
+alter table products add column if not exists cost_cents int check (cost_cents is null or cost_cents >= 0);
 
 -- take stock off for a list of [{ "id", "qty" }], in one step, never below
 -- zero; returns each product's count after, and whether it's now low
@@ -818,13 +821,13 @@ alter table bookings add column if not exists offer_label text;
 alter table bookings add column if not exists offer_cents int not null default 0;
 create index if not exists bookings_offer on bookings (offer_id) where offer_id is not null;
 
--- ── Website reviews with a thank-you (Nov 30 2026) ──
--- Verified clients only (functions/reviews: a completed visit or a paid order,
--- proven by their sign-in or their booking's link). Every honest review, any
--- rating, earns a one-time 10% off a visit or skincare order (contacts.review_reward_at,
--- spent: review_used_at), and the review is marked rewarded so the website
--- discloses it. Published straight away; Evelyn can reply, and hide one only for
--- spam, abuse or private details. Google reviews are never rewarded.
+-- ── Website reviews (Nov 30 2026; the thank-you came off on Dec 2 2026) ──
+-- Verified clients only (functions/reviews: a completed visit, visits carried over
+-- from GlossGenius, or a paid order, proven by their sign-in or their booking's
+-- link). Nothing is given for a review now. rewarded, contacts.review_reward_at and
+-- review_used_at stay as they are (nothing sets them), so a review that did earn the
+-- 10% keeps its disclosure on the website. Published straight away; Evelyn can reply,
+-- and hide one only for spam, abuse or private details, never for its rating.
 create table if not exists reviews (
   id uuid primary key default gen_random_uuid(),
   email text not null,

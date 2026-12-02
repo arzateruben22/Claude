@@ -128,13 +128,15 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
     const t = (e) => (e ? e.textContent.replace(/\s+/g, " ").trim() : "");
     return {
       shown: !!s && !s.hidden && s.classList.contains("show"), title: t(s.querySelector(".svc-title")), modal: s.getAttribute("aria-modal"),
-      items: Array.from(s.querySelectorAll(".fv-item")).map((li) => ({ name: t(li.querySelector(".fv-name")), note: t(li.querySelector(".fv-note")),
+      items: Array.from(s.querySelectorAll(".fv-item")).map((li) => ({ name: t(li.querySelector(".fv-name")), svc: t(li.querySelector(".fv-svc")), why: t(li.querySelector(".fv-why")), note: t(li.querySelector(".fv-note")),
         lines: Array.from(li.querySelectorAll(".fv-line")).map((l) => ({ t: t(l.querySelector(".fv-line-t strong")), facts: t(l.querySelector(".fv-line-t small")), price: t(l.querySelector(".fv-line-p")), book: !!l.querySelector("button.fv-book") })) })),
       gg: !s.querySelector(".fv-gg").hidden, locked: document.documentElement.classList.contains("svc-open"),
     };
   });
   ok("Book your first visit opens the list of what a new client can book", fv.shown && fv.title === "Book your first visit" && fv.modal === "true", JSON.stringify([fv.shown, fv.title]));
-  ok("it lists New Clients Start Here, Acne Program and the In-Person Consultation, in that order", JSON.stringify(fv.items.map((i) => i.name)) === JSON.stringify(["New Clients Start Here", "Acne Program", "In-Person Consultation"]), JSON.stringify(fv.items.map((i) => i.name)));
+  ok("it shows three clear choices, in this order: a custom facial, an acne program visit, a skincare consultation", JSON.stringify(fv.items.map((i) => i.name)) === JSON.stringify(["Custom facial", "Acne Program visit", "Skincare consultation"]), JSON.stringify(fv.items.map((i) => i.name)));
+  ok("the first choice says which service it is on GlossGenius, and why a first visit is $220 when the returning Custom Facial is $200", fv.items[0].svc === "New Clients Start Here" && /\$220/.test(fv.items[0].why) && /\$200/.test(fv.items[0].why) && /consultation/i.test(fv.items[0].why), JSON.stringify([fv.items[0].svc, fv.items[0].why]));
+  ok("the consultation choice says who it's for", /begin with products first/i.test(fv.items[2].note), fv.items[2].note);
   const flat = fv.items.flatMap((i) => i.lines.map((l) => [l.t, l.facts, l.price].join(" | ")));
   ok("each bookable line has its time, deposit and price", JSON.stringify(flat) === JSON.stringify([
     "Consultation + Custom Facial | 60 min · $50 deposit | $220",
@@ -188,16 +190,19 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("four lines, each with a Book button", bookable.length === 4, JSON.stringify(bookable));
   const ids = await p.evaluate(() => { const S = window.LUMEVINA_SERVICES; const out = []; S.menu.forEach((gr) => (gr.subs || [{ items: gr.items }]).forEach((sg) => sg.items.forEach((s) => { if (s.first) (s.options || [s]).forEach((o) => out.push(o.id)); }))); return out; });
   ok("each one is a service the booking can take on the website", await p.evaluate((l) => l.every((id) => !!window.LumevinaBooking.service(id)), ids), JSON.stringify(ids));
-  await p.click('.fv-line:has-text("Dermaplaning") .fv-book'); await settle(p, 900);
-  const modal = await p.evaluate(() => { const m = document.querySelector(".booking-modal"), o = document.querySelector(".booking-overlay"); return { text: m ? m.textContent.replace(/\s+/g, " ") : "", open: !!o && !o.hidden && getComputedStyle(o).display !== "none", sheet: document.querySelector(".fv-sheet").hidden }; });
-  const dermName = await p.evaluate(() => window.LumevinaBooking.service("new-client-dermaplaning").name);
-  ok("Book on a line closes the list and opens that booking", modal.sheet && modal.open && modal.text.includes(dermName), dermName + " | " + modal.text.slice(0, 120));
-  await shot(p, "3-booking-from-first-visit-v4");
-  await p.evaluate(() => { const x = document.querySelector(".booking-close"); if (x) x.click(); }); await settle(p, 500);
+  await p.click('.fv-line:has-text("New Client Consultation + Treatment") .fv-book'); await settle(p, 1800);
+  const acne = await p.evaluate(() => { const o = document.querySelector(".booking-overlay"), w = document.querySelector(".bkl"), nm = document.querySelector(".bkl-pick-name"), pr = document.querySelector('[data-client="new"]');
+    return { sheet: document.querySelector(".fv-sheet").hidden, modalOpen: !!o && !o.hidden && getComputedStyle(o).display !== "none", client: pr && pr.getAttribute("aria-pressed"), name: nm ? nm.textContent : "", top: Math.round(w.getBoundingClientRect().top),
+      when: (document.querySelector(".bkl-when") || {}).textContent, meta: (document.querySelector(".bkl-meta") || {}).textContent }; });
+  ok("Book on the acne visit closes the list and lands on the calendar, with New client and that visit already chosen (no pop-up in between)", acne.sheet && !acne.modalOpen && acne.client === "true" && /New Client Consultation \+ Treatment/.test(acne.name) && acne.top >= 0 && acne.top < 140, JSON.stringify(acne));
+  ok("the choice carries its time, price and deposit", /80 min/.test(acne.meta) && /\$220/.test(acne.meta) && /\$50 deposit/.test(acne.meta), acne.meta);
+  await shot(p, "3-acne-visit-calendar-v4");
   await jump(p, "#services");
   await p.click(doorBack); await settle(p, 1500);
-  const ret = await p.evaluate(() => ({ pressed: (document.querySelector('[data-client="returning"]') || {}).getAttribute && document.querySelector('[data-client="returning"]').getAttribute("aria-pressed"), top: Math.round(document.querySelector("#book").getBoundingClientRect().top) }));
-  ok("Book your next visit goes to the calendar with Returning client already chosen", ret.pressed === "true" && Math.abs(ret.top) < 130, JSON.stringify(ret));
+  const ret = await p.evaluate(() => ({ pressed: (document.querySelector('[data-client="returning"]') || {}).getAttribute && document.querySelector('[data-client="returning"]').getAttribute("aria-pressed"), top: Math.round(document.querySelector(".bkl").getBoundingClientRect().top) }));
+  ok("Book your next visit goes to the calendar with Returning client already chosen", ret.pressed === "true" && ret.top >= 0 && ret.top < 140, JSON.stringify(ret));
+  const order = await p.evaluate(() => ["bkl-client", "bkl-pick", "bkl-why", "bkl-addons", "bkl-cal", "bkl-times"].map((c) => { const e = document.querySelector("." + c); return e && !e.hidden && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }));
+  ok("on a phone it reads in the order they choose: client type, treatment, its price line, the extras they can add, then the calendar and times", order.every((y) => y !== null) && order.every((y, i) => i === 0 || y > order[i - 1]), JSON.stringify(order));
   await shot(p, "3-next-visit-v4");
   ok("no page errors", p.errs.length === 0, p.errs.join("; "));
   await p.context().close();

@@ -67,6 +67,7 @@ const serve = (dir) => new Promise((resolve) => {
     await p.check(".consent-terms"); await p.fill("#bk-consent-sign", name);
     await p.click(".booking-consent-continue"); await settle(p, 600);
     await p.fill("#bk-card-name", name); await p.fill("#bk-card", "4242 4242 4242 4242"); await p.fill("#bk-expiry", "12/30"); await p.fill("#bk-cvc", "123");
+    await p.check(".bk-policy-input");   // "I've read and agree to the booking policies" (above the confirm button since Dec 2 2026)
     await p.click(".booking-pay"); await settle(p, 2300);
     return p.evaluate(() => ({ success: !document.querySelector(".booking-success").hidden, stored: JSON.parse(localStorage.getItem("lumevina_bookings") || "[]").length }));
   };

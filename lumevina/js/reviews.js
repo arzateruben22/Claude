@@ -1,23 +1,20 @@
-/* Lumevina — client reviews on the website, with a thank-you
+/* Lumevina — client reviews on the website
  *
  * Evelyn's clients review her on her own website. Only verified clients can:
  * someone with a past visit or a paid order under their email (the server
- * checks it live). Every honest review, whatever the rating, earns a
- * one-time 10% off their next visit or skincare order, and every review that
- * earned it says so in a small note, so the reviews stay trustworthy and
- * within the rules for incentivised reviews (any rating, disclosed, real
- * clients only). Evelyn doesn't pick which ones show: she can reply, and can
- * hide one only for spam or abuse (dashboard → Reviews).
+ * checks it live). Nothing is given for a review (the 10% thank-you it used to
+ * carry came off on Dec 2 2026), so a review is just what the client thought.
+ * Evelyn doesn't pick which ones show: she can reply, and can hide one only
+ * for spam or abuse, never for its rating (dashboard → Reviews). An older
+ * review that did earn the thank-you keeps its small disclosure.
  *
- * Google reviews are asked for separately and never rewarded (Google doesn't
- * allow it): the after-visit email links to her Google page.
+ * Google reviews are asked for separately: the after-visit email links to her
+ * Google page.
  *
- *   #reviews section   the average, the reviews, "Write a review"
+ *   #reviews section   the newest three under the heading, "Write a review" below them
+ *                      ("Show all" opens the rest); with none yet, just the line and the button
  *   ?review=1          a link from the after-visit email opens the form
  *   LumevinaReviews.open()
- *
- * The 10% is a reward in js/rewards.js (review.*): picked at checkout like the
- * others, and it's that purchase's one reward.
  *
  * DEMO: saved in this browser (lumevina_reviews); verified against this
  * browser's bookings and orders. LIVE: functions/reviews (submit, list) and
@@ -35,7 +32,10 @@
   var norm = function (e) { return String(e || "").trim().toLowerCase(); };
   var read = function (k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   var account = function () { return window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current(); };
+  /* a review that earned the retired thank-you says so, as it always did */
   var DISCLOSE = "Received 10% off a future visit or order for leaving a review";
+  var SHOWN = 3;            /* the newest three sit under the heading */
+  var expanded = false;
 
   /* what this client has had: past visits and paid orders under their email (demo: this browser) */
   var clientHistory = function (email) {
@@ -73,17 +73,25 @@
   };
   var paint = function () {
     if (!section) return;
-    var sum = section.querySelector(".rv-summary"), ul = section.querySelector(".rv-list");
-    ul.textContent = "";
-    if (!list.length) {
-      sum.textContent = "No reviews yet. Had a visit or an order? Yours could be the first.";
-      return;
+    var sum = section.querySelector(".rv-summary"), ul = section.querySelector(".rv-list"), more = section.querySelector(".rv-more");
+    ul.textContent = ""; sum.textContent = "";
+    ul.hidden = !list.length; sum.hidden = true; more.hidden = true;
+    /* nothing yet: no "No reviews yet", the heading, the line and the button are the section */
+    if (!list.length) return;
+    /* an average means something from a handful of reviews on */
+    if (list.length >= 5) {
+      var avg = list.reduce(function (a, r) { return a + Number(r.rating); }, 0) / list.length;
+      sum.append(el("span", "rv-avg", avg.toFixed(1)), el("span", "rv-stars", stars(Math.round(avg))),
+        el("span", "rv-count", list.length + " reviews from verified clients"));
+      sum.hidden = false;
     }
-    var avg = list.reduce(function (a, r) { return a + Number(r.rating); }, 0) / list.length;
-    sum.textContent = "";
-    sum.append(el("span", "rv-avg", avg.toFixed(1)), el("span", "rv-stars", stars(Math.round(avg))),
-      el("span", "rv-count", list.length + (list.length === 1 ? " review" : " reviews") + " from verified clients"));
-    list.slice(0, 12).forEach(function (r) {
+    if (list.length > SHOWN) {
+      var all = more.querySelector(".rv-all");
+      all.textContent = expanded ? "Show fewer" : "Show all " + list.length + " reviews";
+      all.setAttribute("aria-expanded", String(expanded));
+      more.hidden = false;
+    }
+    (expanded ? list.slice(0, 24) : list.slice(0, SHOWN)).forEach(function (r) {
       var li = el("li", "rv-card");
       li.appendChild(el("p", "rv-card-stars", stars(r.rating))).setAttribute("aria-label", r.rating + " out of 5 stars");
       li.appendChild(el("p", "rv-text", r.text));
@@ -110,7 +118,7 @@
     box.appendChild(x);
     box.appendChild(el("p", "vf-kick", "For Evelyn's clients"));
     box.appendChild(el("h2", "vf-title", "Write a review")).id = "rv-title";
-    box.appendChild(el("p", "vf-intro", "Tell others how your visit or your products went. Every honest review, whatever the rating, gets 10% off your next visit or skincare order, once. Reviews show a small note saying so."));
+    box.appendChild(el("p", "vf-intro", "Tell others how your visit or your products went. Your review shows your first name and last initial."));
     var form = el("form", "vf-form"); form.noValidate = true;
 
     var emailWrap = el("div", "vf-q"), emailIn = el("input");
@@ -161,11 +169,11 @@
     form.append(emailWrap, nameWrap, rateWrap, aboutWrap, textWrap, honest, msg, row);
     box.appendChild(form);
 
-    var done = function (rewarded) {
+    var done = function () {
       box.textContent = "";
       box.appendChild(x);
       box.appendChild(el("h2", "vf-title", "Thank you"));
-      box.appendChild(el("p", "vf-intro", rewarded ? "Your review is up, and your 10% off is ready: choose “Review thank-you” at checkout on your next visit or skincare order." : "Your review is up. (The 10% thank-you is once per client, and you've had it already.)"));
+      box.appendChild(el("p", "vf-intro", "Your review is up. Thank you for taking the time to share it."));
       var ok = el("button", "btn btn-solid", "Done"); ok.type = "button"; ok.addEventListener("click", close); box.appendChild(ok); ok.focus();
       load();
     };
@@ -179,11 +187,10 @@
       if (!hc.checked) { msg.textContent = "Tick the box to confirm it's your own experience."; return; }
       if (!LIVE) {
         if (!clientHistory(email).length) { msg.textContent = "We couldn't find a past visit or order under that email. Reviews are for Evelyn's clients: use the email you booked or ordered with."; return; }
-        var all = read(KEY), first = !all.some(function (r) { return norm(r.email) === email && r.rewarded; });
-        all.push({ id: "r" + Date.now().toString(36), email: email, name: name, rating: rating, text: text, about: aboutSel.value, at: new Date().toISOString(), rewarded: first, hidden: false, reply: "" });
+        var all = read(KEY);
+        all.push({ id: "r" + Date.now().toString(36), email: email, name: name, rating: rating, text: text, about: aboutSel.value, at: new Date().toISOString(), rewarded: false, hidden: false, reply: "" });
         try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (x2) { /* private mode */ }
-        if (first && window.LumevinaRewards && window.LumevinaRewards.review) window.LumevinaRewards.review.earn();
-        done(first);
+        done();
         return;
       }
       go.disabled = true; msg.textContent = "Posting…";
@@ -193,7 +200,7 @@
         body: JSON.stringify({ action: "submit", email: email, name: name, rating: rating, body: text, about: aboutSel.value, token: reviewToken || "" })
       }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
         go.disabled = false;
-        if (j && j.ok) { if (j.rewarded && window.LumevinaRewards && window.LumevinaRewards.refresh) window.LumevinaRewards.refresh(); done(!!j.rewarded); return; }
+        if (j && j.ok) { done(); return; }
         msg.textContent = j && j.reason === "not_client" ? "We couldn't find a past visit or order under that email. Use the email you booked or ordered with."
           : j && j.reason === "sign_in" ? "Sign in to My Profile with that email (or use the link in your after-visit email) to post it."
           : j && j.reason === "slow_down" ? "That's a lot of tries in a row. Try again in a few minutes." : "It didn't post. Check your connection and try again.";
@@ -208,6 +215,8 @@
   if (section) {
     var btn = section.querySelector(".rv-write");
     if (btn) btn.addEventListener("click", open);
+    var allBtn = section.querySelector(".rv-all");
+    if (allBtn) allBtn.addEventListener("click", function () { expanded = !expanded; paint(); });
     load();
   }
   /* the after-visit email's link: ?review=1 (live: ?review=<booking token> proves who they are) */

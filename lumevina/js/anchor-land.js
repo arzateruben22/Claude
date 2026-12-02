@@ -39,6 +39,9 @@
     requestAnimationFrame(tick);
   };
 
+  /* for the scripts that scroll the page themselves (the first visit's Book takes the client to the calendar) */
+  window.LumevinaLand = function (target) { if (target && target.getClientRects().length) watch(target, 2); };
+
   document.addEventListener("click", function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('a[href^="#"]');

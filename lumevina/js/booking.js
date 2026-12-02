@@ -130,6 +130,13 @@
   var depositAmtEl = modal.querySelector(".booking-deposit-amt");
   var payBtn = modal.querySelector(".booking-pay");
   var payStatus = modal.querySelector(".booking-pay-status");
+  /* the box to tick, above the button that confirms: the FAQs and the booking policies (js/policy-sheet.js) */
+  var policyAck = modal.querySelector(".bk-policy-input"), policyBox = modal.querySelector(".bk-policy-ack");
+  var ackMessage = "Please tick “I’ve read and agree to the booking policies” above the button.";
+  if (policyAck) policyAck.addEventListener("change", function () {
+    policyBox.classList.remove("is-missing");
+    if (payStatus.textContent === ackMessage) payStatus.textContent = "";
+  });
   var backBtn = modal.querySelector(".booking-back");
   var consentView = modal.querySelector(".booking-consent-view");
   var consentContinue = modal.querySelector(".booking-consent-continue");
@@ -348,7 +355,6 @@
     if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
     if (rw.welcome && rw.welcome.eligible(payablePrice())) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: Math.min(rw.welcome.off, room) });
     if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: dermaplaning on us", off: Math.min(birthdayDiff(), room) });
-    if (rw.review && rw.review.available() && room > 0) out.push({ id: "review", label: "Review thank-you: 10% off", off: Math.round(room * rw.review.rate * 100) / 100 });
     return out;
   };
   var activeReward = function () {
@@ -358,7 +364,7 @@
     var has = function (id) { return opts.some(function (o) { return o.id === id; }); };
     if (rewardChoice === "none") return null;
     if (rewardChoice && has(rewardChoice)) return rewardChoice;
-    return has("member") ? "member" : has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : has("review") ? "review" : null;
+    return has("member") ? "member" : has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : null;
   };
   var rewardOff = function (id) {
     if (activeReward() !== id) return 0;
@@ -368,9 +374,8 @@
   var referralOff = function () { return rewardOff("referral"); };
   var welcomeOff = function () { return rewardOff("welcome"); };
   var birthdayOff = function () { return rewardOff("birthday"); };
-  var reviewOff = function () { return rewardOff("review"); };
 
-  var sessionTotal = function () { return payablePrice() - flashDiscount() - memberExtrasOff() - referralOff() - welcomeOff() - birthdayOff() - reviewOff(); };
+  var sessionTotal = function () { return payablePrice() - flashDiscount() - memberExtrasOff() - referralOff() - welcomeOff() - birthdayOff(); };
 
   /* a current member books with no deposit: the card on file holds it */
   var visitorMember = function () {
@@ -1023,7 +1028,6 @@
     if (referralOff() > 0) {
       addRow("Friend’s code — $" + REF_OFF + " off your first facial", "−" + pay.money(referralOff()), "sc-flash");
     }
-    if (reviewOff() > 0) addRow("Review thank-you — 10% off", "−" + pay.money(reviewOff()), "sc-flash");
     if (welcomeOff() > 0) {
       addRow("Welcome reward — $" + rw.welcome.off + " off", "−" + pay.money(welcomeOff()), "sc-flash");
     }
@@ -1581,6 +1585,7 @@
       ? { dayKey: pick.dayKey, slot: pick.slot } : null;
     statusEl.textContent = "";
     payStatus.textContent = "";
+    if (policyAck) { policyAck.checked = false; policyBox.classList.remove("is-missing"); }   /* each booking is agreed to on its own */
     /* referral code: first visit only, filled in when they came from a shared link */
     refField.hidden = !rw || loadBookings().length > 0;
     if (!refField.hidden && !refInput.value && incomingRef && !(rw && incomingRef === rw.refCode())) refInput.value = incomingRef;
@@ -2111,6 +2116,13 @@
 
   /* ── Step 2: pay the deposit (shared engine, Stripe-ready) ── */
   payBtn.addEventListener("click", function () {
+    /* the FAQs and the booking policies: looked over and agreed to before the booking is confirmed */
+    if (policyAck && !policyAck.checked) {
+      policyBox.classList.add("is-missing");
+      payStatus.textContent = ackMessage;
+      policyAck.focus();
+      return;
+    }
     if (LIVE) { liveBook(); return; }
     var problems = [];
     if (!usingSavedCard && chargeNow() > 0) {
@@ -2157,7 +2169,7 @@
       var earnQ = rw ? rw.quote(charge, earnOpts) : null;
       var prevLastVisit = rw ? rw.lastVisit() : null;
       var rewardValue = usedReward === "referral" ? referralOff() : usedReward === "welcome" ? welcomeOff()
-        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : usedReward === "member" ? memberExtrasOff() : usedReward === "review" ? reviewOff() : 0;
+        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : usedReward === "member" ? memberExtrasOff() : 0;
       saveBooking({
         referral: usedReward === "referral" ? referralCode() : null,
         referralOff: referralOff(),
@@ -2251,7 +2263,6 @@
       if (rw) {
         if (redeemedPts) rw.spend(redeemedPts, "Redeemed on deposit");
         if (usedReward === "welcome") rw.welcome.use();
-        if (usedReward === "review") rw.review.use();
         if (usedReward === "birthday") rw.birthday.claim(state.dayKey);
         var q = rw.award(charge, earnOpts, "Deposit — " + sessionName());
         earnedEl.textContent = q.points
@@ -2454,6 +2465,7 @@
     services: "One of these treatments can't be booked online. Ask Evelyn and she'll book it for you.",
     email: "Check your name and email (signed in? book with your own email).",
     consent: "Please sign the consent first.",
+    policies: ackMessage,
     payment_unavailable: "Payments aren't available right now. Please try again in a few minutes.",
     slow_down: "That's a lot of tries in a row. Give it a few minutes and try again."
   };
@@ -2465,7 +2477,7 @@
       services: state.services.map(function (x) { return x.id; }),
       name: nameInput.value.trim(), email: emailInput.value.trim(),
       phone: phoneInput ? phoneInput.value.trim() : "", sms_ok: !!(smsCheck && smsCheck.checked),
-      consent: { signature: consentSignature }, flash: flashActive(), offer: currentOffer() ? currentOffer().id : "",
+      consent: { signature: consentSignature, policies: true }, flash: flashActive(), offer: currentOffer() ? currentOffer().id : "",
       client_type: state.clientType || "",
       forms: (collectedForms || []).map(function (r) { return { form_id: r.form_id, answers: r.answers, signed_name: r.signed_name || "", signature_png: r.signature_png || "" }; }), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,

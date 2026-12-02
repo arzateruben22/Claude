@@ -35,7 +35,7 @@ import { approvedFor, mayBuy } from "../_shared/consults.ts";
 import { tooMany } from "../_shared/guard.ts";
 import { payLaterOn } from "../_shared/paylater.ts";
 import { CATALOG } from "../_shared/catalog.ts";
-import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, REVIEW_RATE, reviewAvailable, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "../_shared/points.ts";
+import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "../_shared/points.ts";
 import { getContact } from "../_shared/contacts.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     if (isLive(m)) rate = PLANS[m.plan]?.retail ?? 0;
   }
   // the member's skincare discount is the order's one discount: a reward picked instead turns it off
-  if (rate && (body.reward === "welcome" || body.reward === "birthday" || body.reward === "review")) rate = 0;
+  if (rate && (body.reward === "welcome" || body.reward === "birthday")) rate = 0;
 
   // ── what's in the cart, priced by the server ──
   const want = new Map<string, number>();
@@ -138,13 +138,12 @@ Deno.serve(async (req) => {
   // ── one reward on a skincare order (signed in, buying for themselves) ──
   // welcome: $10 off a first $75+ skincare order; birthday: $10 off skincare over $40 in the birthday month.
   // A reward takes the order's one discount, so Stripe's promotion-code box is off when one applies.
-  let reward: "welcome" | "birthday" | "review" | null = null, rewardCents = 0;
+  let reward: "welcome" | "birthday" | null = null, rewardCents = 0;
   const wantReward = clip(body.reward, 20);
-  if ((wantReward === "welcome" || wantReward === "birthday" || wantReward === "review") && signedIn === email && physicalCents > 0) {
+  if ((wantReward === "welcome" || wantReward === "birthday") && signedIn === email && physicalCents > 0) {
     const c = await getContact(db, email);
     if (wantReward === "welcome" && welcomeAvailable(c) && physicalCents >= WELCOME_MIN_CENTS) { reward = "welcome"; rewardCents = Math.min(WELCOME_CENTS, physicalCents); }
     if (wantReward === "birthday" && birthdayAvailable(c) && physicalCents > BIRTHDAY_SHOP_MIN_CENTS) { reward = "birthday"; rewardCents = Math.min(BIRTHDAY_SHOP_CENTS, physicalCents); }
-    if (wantReward === "review" && reviewAvailable(c)) { reward = "review"; rewardCents = Math.round(physicalCents * REVIEW_RATE); }
   }
 
   // ── the pending order ──
@@ -215,7 +214,7 @@ Deno.serve(async (req) => {
   } else if (reward) {
     // a one-time coupon for this order's reward (one reward or promo per transaction)
     const cp = await stripe("coupons", { amount_off: rewardCents, currency: "usd", duration: "once", max_redemptions: 1,
-      name: reward === "welcome" ? "Welcome reward" : reward === "review" ? "Review thank-you (10%)" : "Birthday treat" });
+      name: reward === "welcome" ? "Welcome reward" : "Birthday treat" });
     if (!cp.ok) { console.error("coupon", cp); return json({ reason: "failed" }, 500); }
     f.set("discounts[0][coupon]", String(cp.data?.id));
   } else {

@@ -66,7 +66,7 @@
   var data = {
     points: 0, legacy: 0, history: [], lastVisit: null,
     birthMonth: null, birthdayClaimed: null, refCode: null,
-    welcomeUsed: false, reviewEarned: false, reviewUsed: false, v: 2
+    welcomeUsed: false, v: 2
   };
 
   var load = function () {
@@ -81,8 +81,6 @@
         if (isFinite(raw.birthdayClaimed) && raw.birthdayClaimed !== null) data.birthdayClaimed = Number(raw.birthdayClaimed);
         if (typeof raw.refCode === "string") data.refCode = raw.refCode;
         if (raw.welcomeUsed) data.welcomeUsed = true;
-        if (raw.reviewEarned) data.reviewEarned = true;
-        if (raw.reviewUsed) data.reviewUsed = true;
         /* points from before the change keep their old value (100 = $10) */
         if (raw.v === 2) data.legacy = Math.min(data.points, Math.max(0, Math.floor(raw.legacy || 0)));
         else data.legacy = data.points;
@@ -177,15 +175,6 @@
     eligible: function (amount) { return welcome.available() && amount >= WELCOME_MIN; },
     use: function () { data.welcomeUsed = true; save(); document.dispatchEvent(new CustomEvent("lumevina:points-changed")); },
     release: function () { data.welcomeUsed = false; save(); }
-  };
-
-  /* ── Review thank-you: 10% off one visit or skincare order, once, for an honest website review (js/reviews.js) ── */
-  var review = {
-    rate: 0.10,
-    available: function () { return data.reviewEarned && !data.reviewUsed && (!LIVE || signedIn()); },
-    earn: function () { data.reviewEarned = true; save(); document.dispatchEvent(new CustomEvent("lumevina:points-changed")); },
-    use: function () { data.reviewUsed = true; save(); document.dispatchEvent(new CustomEvent("lumevina:points-changed")); },
-    release: function () { data.reviewUsed = false; save(); }
   };
 
   /* ── Birthday: one treat in the birthday month (a facial or an order) ── */
@@ -361,7 +350,6 @@
       data.points = Number(j.points) || 0;
       data.legacy = Math.min(data.points, Number(j.legacy) || 0);
       data.welcomeUsed = !!j.welcome_used;
-      data.reviewEarned = !!j.review_earned; data.reviewUsed = !!j.review_used;
       data.birthdayClaimed = j.birthday_claimed_year == null ? null : Number(j.birthday_claimed_year);
       data.history = Array.isArray(j.history) ? j.history : [];
       if (j.ref_code) data.refCode = j.ref_code;
@@ -404,7 +392,6 @@
     referralBonus: REFERRAL_BONUS,
     referralOff: REFERRAL_OFF,
     welcome: welcome,
-    review: review,
     birthday: birthday,
     setBirthMonth: setBirthMonth,
     claimWelcome: claimWelcome,

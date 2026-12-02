@@ -24,8 +24,11 @@
  *   meta      replaces the line of facts under the title in the pop-up
  *   stack     true = the menu line gives its text the full width, with the price and button under it
  *   first     a number: a new client can book this service, and it is that place in the "Book your first visit" list
- *             (js/first-visit.js); firstNote is the line it carries there, in Evelyn's words, and firstName the heading it
- *             goes under there when that isn't the service's own name (the acne first visit sits under "Acne Program")
+ *             (js/first-visit.js); firstName is the choice it is called there ("Custom facial", "Acne Program visit",
+ *             "Skincare consultation"), firstNote the line under it, in Evelyn's words
+ *   priceWhy  one plain line on why this price is what it is (the first-visit facial is $20 more than the returning one); the
+ *             menu, the pop-up, the first-visit list and the Book section's treatment card show it
+ *   lead      how many opening sentences of its description are never cut short on a phone (Glow Premium: 2)
  *   addon     true = only alongside another service
  *   note      a short tag shown beside the name
  *   options   GlossGenius's "2 options": each one books on its own, at its
@@ -62,7 +65,8 @@
          Deposits (Dec 1 2026): every facial takes a $50 deposit, mandatory for non-members; a member books with none (their card
          on file holds it: js/booking.js depositDue, _shared/bookings.ts priceVisit). Her dashboard can change any amount. */
       { id: "new-client-menu", name: "New Clients Start Here", price: 220, from: true, min: 60, deposit: 50, note: "New clients",
-        first: 1, firstNote: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin.",
+        first: 1, firstName: "Custom facial", firstNote: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin.",
+        priceWhy: "A first visit is $220 because it includes your skin consultation and a review of your skincare routine. Returning clients book the Custom Facial at $200.",
         options: [
           { id: "new-client-consultation", name: "New Clients Start Here", short: "Consultation + custom facial", line: "Consultation + Custom Facial", price: 220, min: 60 },
           { id: "new-client-dermaplaning", name: "New Clients Start Here + Dermaplaning", short: "With dermaplaning", line: "Consultation + Custom Facial with Dermaplaning", price: 250, from: true, min: 70, extra: DERMAPLANING }
@@ -71,6 +75,7 @@
         links: [{ text: "Acne Program", book: "new-client-consultation-acne" }],   /* its first-visit booking: New Client Consultation + Treatment */
         about: "Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin. Includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, facial massage, Celluma LED therapy, and cooling cryo globes.\nIf acne is your main concern, start with Acne Program." },
       { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 50, note: "Returning clients",
+        priceWhy: "Returning clients pay $200. A first visit is $220 because it includes the skin consultation.",
         options: [
           { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
           { id: "custom-facial-dermaplaning", name: "Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
@@ -78,7 +83,7 @@
         desc: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.",
         about: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes." },
       /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own at $310 */
-      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 310, min: 90, deposit: 50, note: "Included with Glow Premium",
+      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 310, min: 90, deposit: 50, note: "Included with Glow Premium", lead: 2,
         options: [
           { id: "glow-premium-facial", name: "Glow Premium Facial", short: "Glow Premium Facial", line: "Glow Premium Facial", price: 310, min: 90 }
         ],
@@ -136,7 +141,7 @@
     ] },
     { group: "Acne Program", key: "acne", items: [
       { id: "new-client-consultation-acne", name: "New Client Consultation + Treatment", price: 220, min: 80, deposit: 50, note: "Start here for acne",
-        first: 2, firstName: "Acne Program", firstNote: "If acne is your main concern, start here.",
+        first: 2, firstName: "Acne Program visit", firstNote: "If acne is your main concern, start here.",
         desc: "A personalized plan with Face Reality, voted the #1 acne line, and a regimen made for your skin. Visits every two weeks work best; monthly is fine.",
         about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. With a personalized plan and Face Reality, voted the #1 acne line, we’ll get your skin on track. There are different types of acne, and every skin is unique. I’ll create a regimen tailored to your skin type. For best results, clients typically come in every two weeks and use Face Reality products at home, but monthly visits are available if biweekly isn’t doable. Clear, healthy skin starts here." },
       { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Acne Program clients",
@@ -148,7 +153,7 @@
     ] },
     { group: "Consultations", key: "consult", items: [
       { id: "in-person-consultation", name: "In-Person Consultation", price: 75, min: 45, deposit: 30,
-        first: 3, firstNote: "Great if you'd like to begin with products first and start treatments later, when you're ready.",
+        first: 3, firstName: "Skincare consultation", firstNote: "Great if you'd like to begin with products first and start treatments later, when you're ready.",
         desc: "A deep dive into your skin type, concerns and goals, with a plan and at-home product picks. Start with products, treatments later.",
         about: "Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready." },
       { id: "virtual-consultation", name: "Virtual Consultations", price: 75, min: 45, deposit: 30, ask: true, note: "Mondays only",
@@ -206,7 +211,7 @@
         s.block = block(s.min);
         if (!s.options) { all.push(s); return; }
         s.options.forEach(function (o) {
-          o.parent = s.id; o.deposit = s.deposit; o.desc = o.desc || s.desc; o.about = s.about;
+          o.parent = s.id; o.deposit = s.deposit; o.desc = o.desc || s.desc; o.about = s.about; o.priceWhy = s.priceWhy;
           o.sector = s.sector; o.sectorName = s.sectorName; o.sub = s.sub; o.block = block(o.min);
           if (s.ask) o.ask = true;
           all.push(o);

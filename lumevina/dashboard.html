@@ -352,6 +352,11 @@
     .inv-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--edge); background: #FFFFFF; color: var(--plum); cursor: pointer; font-size: 1rem; line-height: 1; }
     .inv-btn:hover { border-color: var(--plum); }
     .inv-low { color: var(--data); font-weight: 500; }
+    .inv-in { font: inherit; font-size: 0.85rem; color: var(--ink); background: #FFFFFF; border: 1px solid var(--edge); border-radius: 8px; padding: 0.3rem 0.4rem; text-align: right; width: 4.4rem; min-width: 0; }
+    .inv-in--stock, .inv-in--low { width: 3.6rem; }
+    .inv-in:focus-visible { outline: 2px solid var(--plum); outline-offset: 1px; }
+    .inv-cash { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.15rem; color: var(--ink-45); }
+    .inv-show { width: 1.1rem; height: 1.1rem; accent-color: var(--plum); }
     .inv-sell { font: inherit; font-size: 0.78rem; color: #fff; background: var(--plum); border: none;
       border-radius: 999px; padding: 0.3rem 0.9rem; cursor: pointer; }
     .inv-sell:hover { background: var(--data); }
@@ -932,7 +937,7 @@
         <!-- ── Reviews from the website (js/studio-reviews.js) ── -->
         <div class="card" id="reviews-card">
           <h2>Reviews</h2>
-          <p class="sub">What verified clients wrote on your website. Each honest review, any rating, earns them 10% off once (and the review says so). Reply to any of them; hide one only for spam, abuse or private details, never for its rating. Google reviews are asked for in the after-visit email, with no reward (Google doesn't allow it).</p>
+          <p class="sub">What verified clients wrote on your website. The newest three show right under the heading, with Write a review below them; nothing is given for a review. Reply to any of them; hide one only for spam, abuse or private details, never for its rating. Google reviews are asked for in the after-visit email.</p>
           <p class="sub rvd-sum"></p>
           <p class="st-status rvd-msg" role="status"></p>
           <ul class="or-list rvd-list"></ul>
@@ -1002,7 +1007,7 @@
           <div class="crm-head">
             <div>
               <h2>Inventory</h2>
-              <p class="sub">Your shelf: the same count the website shows. Online orders take stock off by themselves; tap Sell for an in-person sale, or − / + after a recount.</p>
+              <p class="sub">Your shelf: the same count the website shows. Type a product's supply, your cost or its retail price right in the table, or tap − / + after a recount; online orders take stock off by themselves, and Sell is for an in-person sale. Your costs are only for you: they never show on the website.</p>
             </div>
             <button class="bk-export" id="inv-add-toggle">+ Add product</button>
           </div>
@@ -1022,8 +1027,9 @@
           <div class="bk-table-wrap"><table class="bk-table" id="inv-table"></table></div>
           <p class="sub" id="inv-sold" style="margin-top:0.9rem"></p>
           <p class="sub" style="margin-top:0.4rem">Sales from your shelf come off the count automatically (online and
-          <strong>Sell</strong>); drop-shipped orders don't touch it. Low stock is flagged here at 3 or fewer, and clients
-          never see a count. <strong>Drop ship</strong>: "Brand" follows the brand switch above; choose On or Off to set one product its own way.</p>
+          <strong>Sell</strong>); drop-shipped orders don't touch it. <strong>Alert at</strong> is the supply where you're told it's running low
+          (3 unless you change it), and clients never see a count. A blank supply means that product isn't counted yet. <strong>On site</strong> shows or hides a product on the website.
+          <strong>Drop ship</strong>: "Brand" follows the brand switch above; choose On or Off to set one product its own way.</p>
         </div>
 
         <!-- ── Online orders, by what each needs: pickup, ship from the spa, drop ship (js/studio-orders.js) ── -->
@@ -2623,11 +2629,12 @@
       var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); };
       var msg = document.getElementById("inv-msg");
       var fail = function (e) {
+        msg.style.color = "var(--bad)";
         msg.textContent = e && e.reason === "studio_key"
           ? "To change the live shelf, add your studio key under Lumevina Studio at the top."
           : "Couldn't save that to the live shelf. Check the connection and try again.";
       };
-      var ok = function () { msg.textContent = ""; };
+      var ok = function () { msg.style.color = "var(--ink-60)"; msg.textContent = "Saved."; clearTimeout(ok.t); ok.t = setTimeout(function () { if (msg.textContent === "Saved.") msg.textContent = ""; }, 2500); };
 
       var SALES_KEY = "lumevina_retail_sales";
       var sales = lget(SALES_KEY) || [];
@@ -2645,18 +2652,43 @@
           return (a.cat || "").localeCompare(b.cat || "") || a.name.localeCompare(b.name);
         });
       };
+      /* what a row says about its value and its status: the full draw and an edit in place both use these */
+      var invValue = function (p) { return p.stock == null ? "—" : money(num(p.stock) * num(p.price)); };
+      var invStatus = function (p) {
+        var st = p.stock == null ? null : num(p.stock);
+        return p.hidden ? "Off the site" : st == null ? "Not counted" : st === 0 ? '<span class="inv-low">Sold out</span>' : st <= INV.lowOf(p) ? '<span class="inv-low">Low</span>' : "OK";
+      };
+      /* typing in a field: a redraw (a save coming back from the server) waits until she's done, so it never takes her cursor */
+      var pendingDraw = false, holding = false;   /* holding: her change is being saved, and the browser is still moving focus (Tab) */
+      var typing = function () { var a = document.activeElement; return !!(a && a.classList && a.classList.contains("inv-in") && document.getElementById("inv-table").contains(a)); };
+      /* a redraw keeps her place: the control that had focus gets it back */
+      var focusKey = function () {
+        var a = document.activeElement, t = document.getElementById("inv-table");
+        if (!a || !a.dataset || !a.dataset.id || !t.contains(a)) return null;
+        return { id: a.dataset.id, cls: String(a.className).split(" ")[0], f: a.dataset.f || "", d: a.dataset.d || "" };
+      };
+      var refocus = function (k) {
+        if (!k) return;
+        var el = document.querySelector('#inv-table .' + k.cls + '[data-id="' + k.id + '"]' + (k.f ? '[data-f="' + k.f + '"]' : "") + (k.d ? '[data-d="' + k.d + '"]' : ""));
+        if (el) el.focus();
+      };
       var render = function () {
+        if (holding || typing()) { pendingDraw = true; return; }
+        pendingDraw = false;
+        var kept = focusKey();
         var list = shelf();
         var counted = list.filter(function (p) { return p.stock != null; });
         var units = counted.reduce(function (a, p) { return a + num(p.stock); }, 0);
         var value = counted.reduce(function (a, p) { return a + num(p.stock) * num(p.price); }, 0);
-        var low = counted.filter(function (p) { return num(p.stock) <= LOW && !p.hidden; }).length;
+        var low = counted.filter(function (p) { return num(p.stock) <= INV.lowOf(p) && !p.hidden; }).length;
+        var atCost = counted.reduce(function (a, p) { return a + num(p.stock) * num(p.cost); }, 0);
         var tiles = [
           { l: "Products", v: String(list.length) },
           { l: "Units on the shelf", v: String(units) },
-          { l: "Retail value", v: money(Math.round(value)) },
-          { l: "Low or sold out", v: String(low), flag: low > 0 }
+          { l: "Retail value", v: money(Math.round(value)) }
         ];
+        if (atCost > 0) tiles.push({ l: "Value at your cost", v: money(Math.round(atCost)) });
+        tiles.push({ l: "Low or sold out", v: String(low), flag: low > 0 });
         document.getElementById("inv-tiles").innerHTML = tiles.map(function (t) {
           return '<div class="bk-tile' + (t.flag ? ' bk-tile--flag' : '') + '"><div class="bk-tv">' +
             t.v + '</div><div class="bk-tl">' + t.l + '</div></div>'; }).join("");
@@ -2679,24 +2711,33 @@
               new Date(a.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + '</small></li>';
           }).join("") + '</ul>' : "";
         }
-        var thead = '<thead><tr><th>Product</th><th>Stock</th><th>Cost</th><th>Retail</th><th>Value</th><th>Status</th><th>Drop ship</th><th></th></tr></thead>';
+        var thead = '<thead><tr><th>Product</th><th>Supply</th><th>Cost</th><th>Retail</th><th>Value</th><th title="You get an alert when the supply reaches this">Alert at</th><th>Status</th><th>Drop ship</th><th>On site</th><th></th></tr></thead>';
         var tbody = '<tbody>' + list.map(function (p) {
           var st = p.stock == null ? null : num(p.stock);
-          var status = p.hidden ? "Off the site" : st == null ? "Not counted" : st === 0 ? '<span class="inv-low">Sold out</span>' : st <= LOW ? '<span class="inv-low">Low</span>' : "OK";
-          return '<tr><td style="text-align:left">' + esc(p.name) + '<br><small style="color:var(--ink-45)">' + esc(p.brand || "") + (p.cat ? " · " + esc(p.cat) : "") + '</small></td><td><span class="inv-adjust">' +
-            '<button class="inv-btn" data-d="-1" data-id="' + esc(p.id) + '" aria-label="One fewer ' + esc(p.name) + '">−</button>' + (st == null ? "—" : st) +
+          var field = function (f, v, attrs, label) {
+            return '<input class="inv-in inv-in--' + f + '" type="number" data-f="' + f + '" data-id="' + esc(p.id) + '" value="' + (v == null ? "" : v) + '" ' + attrs +
+              ' aria-label="' + label + ', ' + esc(p.name) + '">';
+          };
+          return '<tr data-id="' + esc(p.id) + '"><td style="text-align:left">' + esc(p.name) + '<br><small style="color:var(--ink-45)">' + esc(p.brand || "") + (p.cat ? " · " + esc(p.cat) : "") + '</small></td><td><span class="inv-adjust">' +
+            '<button class="inv-btn" data-d="-1" data-id="' + esc(p.id) + '" aria-label="One fewer ' + esc(p.name) + '">−</button>' +
+            field("stock", st, 'min="0" step="1" inputmode="numeric" placeholder="—"', "Current supply") +
             '<button class="inv-btn" data-d="1" data-id="' + esc(p.id) + '" aria-label="One more ' + esc(p.name) + '">+</button></span></td>' +
-            '<td>' + money(num(p.cost)) + '</td><td>' + money(num(p.price)) + '</td>' +
-            '<td>' + (st == null ? "—" : money(st * num(p.price))) + '</td><td>' + status + '</td>' +
+            '<td><span class="inv-cash">$' + field("cost", p.cost == null || p.cost === 0 ? null : p.cost, 'min="0" step="0.01" inputmode="decimal" placeholder="—"', "Your cost") + '</span></td>' +
+            '<td><span class="inv-cash">$' + field("price", p.price, 'min="0" step="0.01" inputmode="decimal"', "Retail price") + '</span></td>' +
+            '<td class="inv-val">' + invValue(p) + '</td>' +
+            '<td>' + field("low", INV.lowOf(p), 'min="0" max="999" step="1" inputmode="numeric"', "Alert at") + '</td>' +
+            '<td class="inv-status">' + invStatus(p) + '</td>' +
             '<td>' + (function () {
               var ov = INV.dropOverride ? INV.dropOverride(p.id) : null, bOn = INV.dropBrands ? !!INV.dropBrands()[p.brand] : false;
               return '<select class="inv-drop-sel" data-id="' + esc(p.id) + '" aria-label="Drop shipping for ' + esc(p.name) + '">' +
                 '<option value="brand"' + (ov === null ? " selected" : "") + '>Brand (' + (bOn ? "on" : "off") + ')</option>' +
                 '<option value="on"' + (ov === true ? " selected" : "") + '>On</option><option value="off"' + (ov === false ? " selected" : "") + '>Off</option></select>';
             })() + '</td>' +
+            '<td><input type="checkbox" class="inv-show" data-id="' + esc(p.id) + '"' + (p.hidden ? "" : " checked") + ' aria-label="Show ' + esc(p.name) + ' on the website"></td>' +
             '<td>' + (st == null || st > 0 ? '<button class="inv-sell" data-id="' + esc(p.id) + '">Sell</button>' : '—') + '</td></tr>';
         }).join("") + '</tbody>';
         document.getElementById("inv-table").innerHTML = thead + tbody;
+        refocus(kept);
 
         /* retail sold this month (both channels) */
         var mUnits = 0, mRev = 0, mCost = 0, kitUnits = 0, kitCost = 0;
@@ -2714,6 +2755,11 @@
       };
       INV.onChange(render);
       render();
+      /* live: her costs and low-stock points are private to her, so they come from the server with her studio key */
+      if (INV.refreshPrivate) {
+        INV.refreshPrivate();
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) INV.refreshPrivate(); });
+      }
 
       /* drop shipping: a product's own setting, and the brand switches */
       document.getElementById("inv-table").addEventListener("change", function (e) {
@@ -2729,6 +2775,41 @@
         if (r && r.then) r.then(ok, fail);
       });
       document.getElementById("inv-alerts").addEventListener("click", function (e) { if (e.target.id === "inv-alerts-clear") INV.clearAlerts(); });
+      /* type a number: the supply (blank = not counted), her cost (blank = none), the retail price, the count she's alerted at; or show/hide a product */
+      document.getElementById("inv-table").addEventListener("change", function (e) {
+        var inp = e.target.closest(".inv-in");
+        if (inp) {
+          var p = INV.get(inp.dataset.id);
+          if (!p) return;
+          holding = true;   /* a change fires as focus is leaving the field: redraw once it has landed */
+          setTimeout(function () { holding = false; if (pendingDraw && !typing()) render(); }, 0);
+          var f = inp.dataset.f, v = inp.value.trim(), r = null;
+          if (f === "stock") r = INV.setStock(p.id, v === "" ? null : v);
+          else if (f === "cost") r = INV.setCost(p.id, v);
+          else if (f === "low") r = INV.setLowAt(p.id, v);
+          else if (f === "price") {
+            if (v === "" || !(Number(v) >= 0)) { inp.value = p.price; return; }   /* a price can't be blank: it stays as it was */
+            r = INV.setPrice(p.id, v);
+          }
+          /* this row, now: the redraw waits while she's still in a field */
+          var tr = inp.closest("tr");
+          if (tr) { tr.querySelector(".inv-val").textContent = invValue(p); tr.querySelector(".inv-status").innerHTML = invStatus(p); }
+          if (r && r.then) r.then(ok, fail); else ok();
+          return;
+        }
+        var show = e.target.closest(".inv-show");
+        if (show) {
+          var rs = INV.setHidden(show.dataset.id, !show.checked);
+          if (rs && rs.then) rs.then(ok, fail); else ok();
+        }
+      });
+      document.getElementById("inv-table").addEventListener("focusout", function () {
+        setTimeout(function () { if (pendingDraw && !typing()) render(); }, 0);
+      });
+      /* Enter in a field is "done": it leaves the field, and the saved number shows */
+      document.getElementById("inv-table").addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && e.target.classList && e.target.classList.contains("inv-in")) { e.preventDefault(); e.target.blur(); }
+      });
       document.getElementById("inv-table").addEventListener("click", function (e) {
         var adj = e.target.closest(".inv-btn");
         if (adj) {

@@ -4424,12 +4424,6 @@ html.svc-open { overflow: hidden; }
 
 /* ─── Glow Rewards / app teaser section ─── */
 
-.section-app {
-  border-top: 1px solid var(--ink-15);
-  background:
-    radial-gradient(70% 60% at 85% 20%, rgba(var(--accent-rgb), 0.085), transparent 60%);
-}
-
 .app-head { max-width: 40rem; }
 
 .app-perks {
@@ -6968,9 +6962,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .watch-more { margin: 1.6rem 0 0; max-width: 42rem; font-size: 0.98rem; line-height: 1.5; color: var(--ink-60); }
 @media (max-width: 760px) { .watch-grid { grid-template-columns: 1fr; gap: 1.4rem; } }
 
-/* ── the app page (v3): the website on the home screen ── */
-.section-app { background: var(--linen); border-top: 1px solid var(--ink-15); }
-.app-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 2.5rem; align-items: center; }
+/* ── the app (v3): a slim banner under the last section ── */
 /* coming soon on the App Store: a badge in Apple's shape (swap for Apple's official badge once the app is listed) */
 .app-store { display: inline-flex; align-items: center; gap: 0.65rem; margin: 1.4rem 0 0; padding: 0.55rem 1.2rem 0.6rem 0.95rem;
   border-radius: 12px; background: #000; color: #fff; line-height: 1.1; }
@@ -6978,17 +6970,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .app-store span { display: flex; flex-direction: column; }
 .app-store small { font-size: 0.7rem; letter-spacing: 0.02em; opacity: 0.8; }
 .app-store b { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
-.app-phone { margin: 0; justify-self: center; width: min(18rem, 100%); }
-.app-phone img { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 40px rgba(63, 57, 51, 0.28)); }
-.app-copy .section-sub { margin-bottom: 0; }
-@media (max-width: 800px) {
-  .app-grid { grid-template-columns: 1fr; gap: 2rem; }
-  .app-phone { width: min(14rem, 100%); }
-  /* on a phone the section stacks: everything centred over the phone picture */
-  .app-copy { text-align: center; }
-  .app-copy .section-sub { margin-left: auto; margin-right: auto; }
-  .app-store { display: flex; width: max-content; margin-left: auto; margin-right: auto; text-align: left; }
-}
 
 /* ─── The water (Nov 15): the hero's light and water carried down the page.
    Book, FAQ and Contact sit on open water (img/water/open.webp, made in
@@ -7581,3 +7562,58 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .fv-line-t small { font-size: 0.8rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
 .fv-line-p { font-variant-numeric: tabular-nums; font-size: 0.95rem; color: var(--ink); white-space: nowrap; }
 .fv-line .fv-book { padding: 0.55rem 1.05rem; min-height: 40px; font-size: 0.88rem; }
+
+/* ─── After the two booking buttons (Dec 2 2026) ─── */
+/* why a price is what it is: a quiet line under a facial's description, the pop-up's text and the treatment card */
+.wax-why { display: block; margin-top: 0.4rem; padding-left: 0.65rem; border-left: 2px solid var(--ink-15); font-size: 0.8rem; line-height: 1.45; color: var(--ink-60); }
+.bkl-why { margin: -0.7rem 0 0.9rem; font-size: 0.82rem; line-height: 1.45; color: var(--ink-60); }
+.bkl-why[hidden] { display: none; }
+.svc-about .svc-why { margin-top: 0.2rem; font-size: 0.9rem; }
+/* the first-visit choices: the treatment's own name under the choice, and the price line */
+.fv-svc { margin: -0.15rem 0 0; font-size: 0.82rem; color: var(--ink-60); }
+.fv-why { margin: 0; padding-left: 0.65rem; border-left: 2px solid var(--ink-15); font-size: 0.82rem; line-height: 1.45; color: var(--ink-60); }
+/* the booking block lands under the header; on a phone: client type, treatment, then the extras, then the day and time */
+.bkl { scroll-margin-top: 4.75rem; }
+@media (max-width: 860px) { .bkl-why { order: 3; } .bkl-addons { order: 3; } }
+/* the chosen treatment's name wraps to two lines instead of being cut (a first visit's "New Client Consultation + Treatment") */
+.bkl-pick-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-overflow: clip; }
+
+/* ─── Reviews, shorter and more inviting (Dec 2 2026) ─── */
+/* no label above the heading, one line under it, the newest three, then the button; less air above and below */
+.section-reviews { padding-top: clamp(2.25rem, 5vw, 3.5rem); padding-bottom: clamp(2.25rem, 5vw, 3.5rem); }
+.rv-head { gap: 0.5rem; }
+.rv-lede { margin: 0; max-width: 42rem; }
+.rv-summary { margin: 0.9rem 0 0; }
+.rv-list { margin-top: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.rv-list[hidden], .rv-summary[hidden], .rv-more[hidden] { display: none; }
+.rv-more { margin: 0.9rem 0 0; font-size: 0.9rem; }
+.rv-actions { margin-top: 1.25rem; }
+
+/* ─── The app, as a slim banner under FAQs & Policies, above the footer (Dec 2 2026) ─── */
+.app-banner { background: var(--linen); border-top: 1px solid var(--ink-15); padding: 1.1rem clamp(1.25rem, 5vw, 3rem); }
+.app-banner-inner { max-width: var(--container); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.app-banner-copy { margin: 0; max-width: 46rem; font-size: 0.92rem; line-height: 1.5; color: var(--ink-60); }
+.app-banner-copy strong { font-family: var(--font-display); font-weight: 650; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--ink); margin-right: 0.35rem; }
+.app-banner-copy em { font-style: normal; color: var(--ink-60); }
+/* the badge, smaller than it was as a section's centrepiece */
+.app-banner .app-store { margin: 0; flex: none; padding: 0.4rem 0.95rem 0.45rem 0.75rem; border-radius: 10px; gap: 0.5rem; }
+.app-banner .app-store svg { width: 1.3rem; height: 1.3rem; }
+.app-banner .app-store small { font-size: 0.62rem; }
+.app-banner .app-store b { font-size: 1rem; }
+@media (max-width: 700px) {
+  .app-banner-inner { flex-direction: column; align-items: flex-start; }
+}
+
+/* ─── Before the booking is confirmed: the FAQs and the booking policies, and a box to tick (Dec 2 2026) ─── */
+.bk-policy-ack { display: grid; gap: 0.55rem; margin: 1rem 0 0.9rem; padding: 0.85rem 1rem; border-radius: 14px; background: rgba(var(--accent-rgb), 0.05); border: 1px solid rgba(var(--accent-rgb), 0.16); }
+.bk-policy-ack.is-missing { border-color: var(--danger, #a4262c); box-shadow: 0 0 0 3px rgba(164, 38, 44, 0.12); }
+.bk-policy-remind { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--ink); }
+.bk-policy-check { margin: 0; }
+.bk-policy-check span { color: var(--ink); font-size: 0.92rem; }
+.bk-policy-check input { width: 1.1rem; height: 1.1rem; }
+/* the FAQs and the booking policies, over the booking (js/policy-sheet.js) */
+.ps-modal { width: min(38rem, calc(100vw - 24px)); }
+.ps-list { margin: 0.3rem 0 0; max-width: none; }
+.ps-term { color: inherit; text-decoration: none; }
+.ps-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 1.2rem; margin-top: 0.5rem; }
+.ps-switch { font-size: 0.9rem; }

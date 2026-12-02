@@ -175,6 +175,8 @@
     var min = (SV && SV.get(state.svc) || {}).min || s.dur;
     var line = (min ? min + " min · " : "") + money(s.price) + " · " + (s.deposit ? money(s.deposit) + " deposit to book" : "no deposit");
     metaEl.textContent = line;
+    var whyEl = root.querySelector(".bkl-why"), why = (SV && SV.get(state.svc) || {}).priceWhy;
+    if (whyEl) { whyEl.textContent = why || ""; whyEl.hidden = !why; }
     if (!pick) return;
     var opt = select.options[select.selectedIndex];
     pick.querySelector(".bkl-pick-name").textContent = opt ? opt.textContent.replace(/ · \$[\d.,]+$/, "") : s.name;
@@ -422,10 +424,23 @@
       if (a.getAttribute("data-door") === "new") return;   /* the first visit opens the list of what a new client can book (js/first-visit.js) */
       e.preventDefault();
       setClient(a.getAttribute("data-door"));
-      root.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      land();
     });
   });
-  window.LumevinaBookSection = { client: setClient, focus: function () { root.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } };
+  /* scroll to the booking block: the client type, the treatment, then the calendar (the page's own order has the shop's cards
+     measured on the way, so js/anchor-land.js moves the last bit if the scroll stopped short or long) */
+  var land = function () {
+    wrap.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (window.LumevinaLand) window.LumevinaLand(wrap);
+  };
+  /* a booking begun elsewhere on the page (the first-visit list): who it's for and which treatment are already chosen, and the
+     client lands on the calendar to pick a day and time */
+  var start = function (who, id) {
+    state.client = who; paintClient(); paintSignin();
+    chooseService(id && B.service(id) ? id : who === "new" ? "new-client-consultation" : "lumevina-custom-facial");
+    land();
+  };
+  window.LumevinaBookSection = { client: setClient, start: start, focus: land };
   select.addEventListener("change", function () { chooseService(select.value); });
   newChips.forEach(function (b) {
     b.addEventListener("click", function () { chooseService(b.getAttribute("data-new")); });

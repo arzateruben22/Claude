@@ -10,7 +10,7 @@
 // nothing due, is confirmed right away.
 //
 // POST { action: "create", services, date, start_min, name, email, phone?, sms_ok?, note?,
-//        consent: { signature }, flash?, offer?, ref_code?, points?, gift_code?, use_member?, returnUrl,
+//        consent: { signature, policies: true }, flash?, offer?, ref_code?, points?, gift_code?, use_member?, returnUrl,
 //        forms?: [{ form_id, answers, signed_name?, signature_png? }] }
 //   offer: one of This Week's Openings (its incentive is checked and priced here, _shared/openings.ts);
 //   forms: Evelyn's forms for these services, filled in at the consent step, saved with the booking
@@ -146,6 +146,8 @@ Deno.serve(async (req) => {
       if (await tooMany(db, req, "book", 6, 30, email)) return json({ reason: "slow_down" }, 429);
       if (signedIn && signedIn !== email) return json({ reason: "email" }, 400);   // signed in: books as themselves
       if (!clip(body.consent?.signature, 200)) return json({ reason: "consent" }, 400);
+      // "I've read and agree to the booking policies", ticked above the button that confirms (js/policy-sheet.js)
+      if (body.consent?.policies !== true) return json({ reason: "policies" }, 400);
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
       if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 30) return json({ reason: "time" }, 400);
       const lead = hoursUntil(date, start);
@@ -193,7 +195,7 @@ Deno.serve(async (req) => {
       const m = price.covered ? price.member : null;
       const { data: b, error } = await db.from("bookings").insert({
         client_id: clientId, guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok,
-        note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString(), policy: { cancelHours: CANCEL_HOURS, lateRate: LATE_RATE } },
+        note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString(), policiesAck: true, policy: { cancelHours: CANCEL_HOURS, lateRate: LATE_RATE } },
         date, start_min: start, dur_min: price.dur_min, services: price.services,
         total_cents: price.total_cents, deposit_cents: price.deposit_cents, points_redeemed: points,
         flash: price.flash, referral_code: price.referral, source: body.source === "app" ? "app" : "web",

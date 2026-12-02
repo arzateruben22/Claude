@@ -35,9 +35,14 @@ const rich = (text, links) => {
 
 /* the description as the menu shows it: its text, which a phone clamps to two lines (the pop-up has all of it), and, when a link
    phrase is in it, the sentence that holds the link on its own, so the link is never clamped away */
-const descHtml = (text, links) => {
+const descHtml = (text, links, lead) => {
   const t = String(text);
   const hit = (links || []).map((l) => t.indexOf(l.text)).find((i) => i !== -1);
+  /* `lead` opening sentences are never clamped on a phone (Glow Premium: what it is and that Evelyn chooses the enhancements) */
+  if (hit === undefined && lead) {
+    const parts = t.split(/(?<=[.!?])\s+/), first = parts.slice(0, lead).join(" "), rest = parts.slice(lead).join(" ");
+    return `<span class="wax-desc"><span class="wax-desc-lead">${esc(first)}</span>${rest ? ` <span class="wax-desc-main">${esc(rest)}</span>` : ""}</span>`;
+  }
   if (hit === undefined) return `<span class="wax-desc"><span class="wax-desc-main">${esc(t)}</span></span>`;
   const before = t.slice(0, hit), cut = Math.max(before.lastIndexOf(". "), before.lastIndexOf("! "), before.lastIndexOf("? "));
   const main = cut === -1 ? "" : t.slice(0, cut + 1), tail = cut === -1 ? t : t.slice(cut + 2);
@@ -66,8 +71,10 @@ const row = (s) => {
    bookable line per option, each at its own price and time */
 const parentRow = (s) => {
   const note = s.note ? `<span class="wax-note">${esc(s.note)}</span>` : "";
-  const desc = s.desc ? descHtml(s.desc, s.links) : "";
-  return `                <li class="wax-row wax-row--parent" data-service="${s.id}"><span class="wax-item" role="button" tabindex="0" aria-label="${esc(s.name)}: full details"><strong>${esc(s.name)}</strong>${note}${desc}</span></li>`;
+  const desc = s.desc ? descHtml(s.desc, s.links, s.lead) : "";
+  /* why this price is what it is (the first-visit facial is $20 more than the returning one) */
+  const why = s.priceWhy ? `<span class="wax-why">${esc(s.priceWhy)}</span>` : "";
+  return `                <li class="wax-row wax-row--parent" data-service="${s.id}"><span class="wax-item" role="button" tabindex="0" aria-label="${esc(s.name)}: full details"><strong>${esc(s.name)}</strong>${note}${desc}${why}</span></li>`;
 };
 /* each bookable line shows its own price, time and deposit, so what's due up front is beside what's being booked */
 const optionRow = (o) => row({ ...o, desc: "", note: "" }).replace('class="wax-row"', 'class="wax-row wax-row--option"');

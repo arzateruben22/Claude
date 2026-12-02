@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
       if (await sendEmail(email, "How was your visit?", page(`Thank you${first ? ", " + esc(first) : ""}.`,
         `<p style="font-size:15px;line-height:1.55">It was lovely to see you. If you have a minute, a few words on Google help other people find the studio, and they mean a lot to me.</p>` +
         btn(review, "Review us on Google") +
-        // the website review is separate from Google's: it's the one with the thank-you (Google doesn't allow rewards)
-        `<p style="font-size:14px;line-height:1.55;color:#4A342A">You can also review your visit on my website. Every honest website review, whatever the rating, gets 10% off your next visit or skincare order: <a href="${esc(site())}/?review=${b.manage_token}#reviews" style="color:#161412">write one here</a>.</p>` +
+        // the website review is separate from Google's (nothing is given for either)
+        `<p style="font-size:14px;line-height:1.55;color:#4A342A">You can also share your visit on my website: <a href="${esc(site())}/?review=${b.manage_token}#reviews" style="color:#161412">write a review here</a>.</p>` +
         `<p style="font-size:15px">— Evelyn</p>` + await footer(email)), Deno.env.get("OWNER_EMAIL") ?? undefined)) sent.review++;
     }
   }

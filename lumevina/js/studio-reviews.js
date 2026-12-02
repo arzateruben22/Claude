@@ -3,8 +3,8 @@
  * What clients wrote on the website, newest first, with each one's rating and
  * what it was for. Evelyn can reply (shown under the review) and can hide one
  * only for spam, abuse or private details: never because of its rating. Hiding
- * a fair low review would break the rules on incentivised reviews (the site
- * gives 10% off for any honest review) and the trust they're for.
+ * a fair low review would break the trust the reviews are for. Nothing is given
+ * for a review.
  *
  * DEMO: this browser's reviews (lumevina_reviews). LIVE: functions/studio →
  * reviews, review_reply, review_hide.
@@ -51,7 +51,7 @@
   var paint = function () {
     listEl.textContent = "";
     var shown = rows.filter(function (r) { return !r.hidden; });
-    if (!rows.length) { sumEl.textContent = "No reviews yet. Clients are invited after each visit, and every honest review gets them 10% off next time."; return; }
+    if (!rows.length) { sumEl.textContent = "No reviews yet. Clients are invited to write one in the email after each visit."; return; }
     var avg = shown.length ? shown.reduce(function (a, r) { return a + Number(r.rating); }, 0) / shown.length : 0;
     sumEl.textContent = shown.length ? avg.toFixed(1) + " average from " + shown.length + (shown.length === 1 ? " review" : " reviews") + (rows.length > shown.length ? " · " + (rows.length - shown.length) + " hidden" : "") : "All reviews are hidden.";
     rows.forEach(function (r) {

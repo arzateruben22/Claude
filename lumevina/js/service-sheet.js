@@ -123,6 +123,7 @@
       if (o && o.extra && i === all.length - 1) p.className = "svc-extra";
       about.appendChild(p);
     });
+    if (s.priceWhy) { var why = document.createElement("p"); why.className = "svc-extra svc-why"; why.textContent = s.priceWhy; about.appendChild(why); }
     var list = $(".svc-options"), foot = $(".svc-foot");
     list.textContent = ""; foot.textContent = "";
     list.hidden = !opts || lone;

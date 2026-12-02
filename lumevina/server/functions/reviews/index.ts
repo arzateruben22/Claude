@@ -1,15 +1,15 @@
 // Lumevina — Supabase Edge Function: reviews (client reviews on the website)
 //
-// Only Evelyn's clients can review: the email must have a completed visit or a
-// paid order. Proof that it's theirs: their sign-in (My Profile), or the link
-// in their after-visit email (?review=<booking token>). Every honest review, any
-// rating, earns a one-time 10% off a visit or skincare order (contacts.
-// review_reward_at; _shared/points.ts → reviewAvailable), and a review that
-// earned it is marked rewarded so the website shows the note. Reviews go up
-// straight away; Evelyn can reply, and hide one only for spam, abuse or private
-// details (functions/studio → review_hide).
+// Only Evelyn's clients can review: the email must have a completed visit, a paid
+// order, or visits carried over from GlossGenius (contacts.visits), so her longtime
+// clients can. Proof that it's theirs: their sign-in (My Profile), or the link
+// in their after-visit email (?review=<booking token>). Nothing is given for a
+// review (the 10% thank-you came off on Dec 2 2026; reviews that earned it keep
+// rewarded = true and their note on the website). Reviews go up straight away;
+// Evelyn can reply, and hide one only for spam, abuse or private details
+// (functions/studio → review_hide), never for its rating.
 //
-// POST { action: "submit", email, name, rating: 1-5, body, about?, token? } → { ok, rewarded } or { reason }
+// POST { action: "submit", email, name, rating: 1-5, body, about?, token? } → { ok } or { reason }
 //   reasons: sign_in (no proof it's their email), not_client (no visit or order), invalid, slow_down
 // The public list is the public_reviews view (server/schema.sql).
 //
@@ -53,20 +53,24 @@ Deno.serve(async (req) => {
   }
   if (!proven) return json({ reason: "sign_in" }, 403);
 
-  // a client: a completed visit or a paid order
+  // a client: a completed visit here, visits carried over from GlossGenius, or a paid order
   const { count: visits } = await db.from("bookings").select("id", { count: "exact", head: true }).eq("guest_email", email).eq("status", "completed");
-  const { count: orders } = visits ? { count: 1 } : await db.from("orders").select("id", { count: "exact", head: true }).eq("email", email).eq("status", "paid");
-  if (!visits && !orders) return json({ reason: "not_client" }, 403);
+  let isClient = !!visits;
+  if (!isClient) {
+    const { data: c0 } = await db.from("contacts").select("visits").eq("email", email).maybeSingle();
+    isClient = (c0?.visits ?? 0) > 0;
+  }
+  if (!isClient) {
+    const { count: orders } = await db.from("orders").select("id", { count: "exact", head: true }).eq("email", email).eq("status", "paid");
+    isClient = !!orders;
+  }
+  if (!isClient) return json({ reason: "not_client" }, 403);
 
-  // the thank-you: once per client
-  const { data: c } = await db.from("contacts").select("review_reward_at").eq("email", email).maybeSingle();
-  const rewarded = !c?.review_reward_at;
   const { error } = await db.from("reviews").insert({
-    email, display_name: shortName(name), rating, body: text, about: about || null, booking_id: fromBooking, rewarded,
+    email, display_name: shortName(name), rating, body: text, about: about || null, booking_id: fromBooking, rewarded: false,
   });
   if (error) { console.error("review", error); return json({ reason: "failed" }, 500); }
   await upsertContact(db, { email, name });
-  if (rewarded) await db.from("contacts").update({ review_reward_at: new Date().toISOString() }).eq("email", email);
   await notifyOwner(db, { kind: "review", title: `New review: ${"★".repeat(rating)}${"☆".repeat(5 - rating)}`, body: `${shortName(name)}: ${text.slice(0, 140)}`, url: "dashboard.html#reviews-card" }).catch(() => {});
-  return json({ ok: true, rewarded });
+  return json({ ok: true });
 });
