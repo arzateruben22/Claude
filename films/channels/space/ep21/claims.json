@@ -1,0 +1,23 @@
+[
+ {
+  "id": "c1",
+  "claim": "The Sun looks about 2.6x wider from Mercury, 1.4x from Venus, 0.66x from Mars, 0.19x from Jupiter, 0.10x from Saturn, 0.05x from Uranus, 0.03x from Neptune than from Earth",
+  "source_title": "derivation: 1/mean distance in AU (calc.py)",
+  "source_url": "",
+  "status": "OPEN"
+ },
+ {
+  "id": "c2",
+  "claim": "Mercury gets about 7x Earth's sunlight; Mars 43%; Saturn 1%",
+  "source_title": "derivation: inverse square (calc.py)",
+  "source_url": "",
+  "status": "OPEN"
+ },
+ {
+  "id": "c3",
+  "claim": "On parts of Mercury the Sun rises, sets and rises again",
+  "source_title": "NASA Mercury facts",
+  "source_url": "https://science.nasa.gov/mercury/facts",
+  "status": "OPEN"
+ }
+]

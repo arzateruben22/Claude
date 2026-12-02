@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "format": "short",
+ "hook": "On Mercury, the Sun looks almost three times wider than ours, and with no air, there is no glow at all.",
+ "titles": [
+  {
+   "text": "The Sun Is Almost 3x Wider on Mercury",
+   "mechanism": "scale shock"
+  },
+  {
+   "text": "Watch the Sunset on Mercury",
+   "mechanism": "curiosity"
+  },
+  {
+   "text": "What a Sunset Looks Like on Mercury",
+   "mechanism": "curiosity"
+  },
+  {
+   "text": "On Mercury, the Sun Can Set Twice",
+   "mechanism": "curiosity"
+  }
+ ],
+ "winner": {
+  "title": "The Sun Is Almost 3x Wider on Mercury",
+  "thumbnail": "A",
+  "thumbnailText": "Mercury",
+  "why": "Names the one visible difference the part shows."
+ },
+ "shortsCover": {
+  "frameSeconds": 15,
+  "text": "Sunset on Mercury"
+ }
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "id": "c1",
+  "claim": "The Sun looks about 2.6x wider from Mercury, 1.4x from Venus, 0.66x from Mars, 0.19x from Jupiter, 0.10x from Saturn, 0.05x from Uranus, 0.03x from Neptune than from Earth",
+  "source_title": "derivation: 1/mean distance in AU (calc.py)",
+  "source_url": "",
+  "status": "OPEN"
+ },
+ {
+  "id": "c4",
+  "claim": "On Venus the Sun rises in the west; a solar day lasts about 117 Earth days",
+  "source_title": "NASA Space Place",
+  "source_url": "https://spaceplace.nasa.gov/all-about-venus/",
+  "status": "OPEN"
+ }
+]

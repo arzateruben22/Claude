@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "format": "short",
+ "hook": "On Venus, the clouds are so thick you never see the Sun at all, and it rises in the west.",
+ "titles": [
+  {
+   "text": "Why You Would Never See the Sun on Venus",
+   "mechanism": "scale shock"
+  },
+  {
+   "text": "Watch the Sunset on Venus",
+   "mechanism": "curiosity"
+  },
+  {
+   "text": "On Venus, the Sun Rises in the West",
+   "mechanism": "curiosity"
+  },
+  {
+   "text": "A Sunset on Venus Takes Weeks",
+   "mechanism": "curiosity"
+  }
+ ],
+ "winner": {
+  "title": "Why You Would Never See the Sun on Venus",
+  "thumbnail": "A",
+  "thumbnailText": "Venus",
+  "why": "Names the one visible difference the part shows."
+ },
+ "shortsCover": {
+  "frameSeconds": 15,
+  "text": "Sunset on Venus"
+ }
+}
