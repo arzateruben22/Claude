@@ -324,6 +324,27 @@ Deno.serve(async (req) => {
       await db.from("site_settings").upsert({ key: "hours", value, updated_at: new Date().toISOString() });
       return json({ value });
     }
+    case "photo_set":
+    case "photo_reset": {
+      // her photos (js/site-photos.js): a web-sized image as a data URL → the public "site-photos" bucket → site_settings "site_photos"
+      const slot = String(body.slot ?? "");
+      if (!/^(about\.(evelyn|spa)|services\.(newClients|custom|procell|peels|acne|brazilian|bodyWax|faceWax))$/.test(slot)) return json({ reason: "slot" }, 400);
+      const { data: row } = await db.from("site_settings").select("value").eq("key", "site_photos").maybeSingle();
+      const photos: Record<string, string> = { ...(row?.value ?? {}) };
+      if (body.action === "photo_reset") delete photos[slot];
+      else {
+        const m = /^data:(image\/(?:jpeg|webp|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data ?? ""));
+        if (!m) return json({ reason: "image" }, 400);
+        const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+        if (bytes.length > 5 * 1024 * 1024) return json({ reason: "too_big" }, 413);
+        const path = `${slot}-${Date.now()}.${m[1] === "image/jpeg" ? "jpg" : m[1].slice(6)}`;
+        const { error } = await db.storage.from("site-photos").upload(path, bytes, { contentType: m[1], upsert: true });
+        if (error) { console.error(error); return json({ reason: "upload" }, 500); }
+        photos[slot] = db.storage.from("site-photos").getPublicUrl(path).data.publicUrl;
+      }
+      await db.from("site_settings").upsert({ key: "site_photos", value: photos, updated_at: new Date().toISOString() });
+      return json({ value: photos });
+    }
     case "site_text_set": {
       // her wording for the website (js/site-text.js): { key: text }, plain text with **bold**, [links](url) and "- " bullets
       const value: Record<string, string> = {};

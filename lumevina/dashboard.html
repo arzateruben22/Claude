@@ -523,6 +523,13 @@
     .or-ship select, .or-ship input { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; }
     /* Deposits and Forms (js/studio-services.js) */
     .ss-group { border-top: 1px solid var(--edge); padding: 0.55rem 0; }
+    .ph-list { display: grid; gap: 0.6rem; }
+    .ph-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; gap: 0.8rem; align-items: center; padding-top: 0.6rem; border-top: 1px dashed var(--edge); }
+    .ph-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--linen-2, #eee); }
+    .ph-info { display: grid; gap: 0.15rem; font-size: 0.88rem; }
+    .ph-info span { font-size: 0.78rem; color: var(--ink-60); }
+    .ph-pick { cursor: pointer; }
+    @media (max-width: 560px) { .ph-row { grid-template-columns: 72px 1fr; } }
     .stx-filter { width: 100%; font: inherit; font-size: 0.9rem; padding: 0.5rem 0.7rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); margin: 0.4rem 0 0.6rem; }
     .stx-list { display: grid; gap: 0.9rem; max-height: 70vh; overflow: auto; }
     .stx-row { display: grid; gap: 0.35rem; padding-top: 0.7rem; border-top: 1px dashed var(--edge); }
@@ -1386,6 +1393,14 @@
         </div>
 
         <!-- ── Deposits: which services take one, and how much (js/studio-services.js) ── -->
+        <!-- ── Photos (js/studio-photos.js): her portrait, the spa, and each group of services ── -->
+        <div class="card" id="photos-card">
+          <h2>Photos</h2>
+          <p class="sub">Replace a photo on your website: tap Replace and pick one from your phone or computer. It's resized for the web and shows on the website right away. "Original photo" puts back the one that was there.</p>
+          <div class="ph-list"></div>
+          <p class="st-status ph-msg" role="status"></p>
+        </div>
+
         <!-- ── Website text (js/studio-site-text.js): her wording for the home page, About and FAQs & Policies ── -->
         <div class="card" id="site-text-card">
           <h2>Website text</h2>
@@ -1500,6 +1515,8 @@
   <script src="js/studio-hours.js"></script>
   <script src="js/site-text.js"></script>
   <script src="js/studio-site-text.js"></script>
+  <script src="js/site-photos.js"></script>
+  <script src="js/studio-photos.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>

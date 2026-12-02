@@ -259,6 +259,8 @@
     menu: MENU,
     all: all,
     get: function (id) { for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; },
-    photo: photo
+    photo: photo,
+    /* Evelyn's own photo for a group (Studio → Photos, js/site-photos.js); New Clients' also shows for consultations */
+    setPhoto: function (key, url) { if (Object.prototype.hasOwnProperty.call(PHOTOS, key)) PHOTOS[key] = url; if (key === "newClients") PHOTOS.consult = url; }
   };
 })(typeof window !== "undefined" ? window : globalThis);
