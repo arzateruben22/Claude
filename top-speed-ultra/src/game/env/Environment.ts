@@ -335,7 +335,11 @@ export class Environment {
     cm.color.setRGB(1, lerp(1, 0.8, warm), lerp(1, 0.64, warm)).multiplyScalar(lerp(0.15, 1 - c.cloudDark * lerp(0.6, 0.9, overcast), day));
     // (freeway pass 1: fair-weather cloud sits a little lower too, in view from the seat and the chase camera, not only overhead)
     this.clouds.scale.y = this.clouds.scale.x * lerp(CLOUD_FLAT, 0.4, overcast);
-    (this.mountains.material as THREE.MeshBasicMaterial).color.copy(c.haze).lerp(MOUNTAIN, 0.14 * day);
+    // (freeway pass 2: with the sun low, the far range against the bright sky a dark silhouette, as it was before pass 1,
+    // instead of the pale lilac of the evening haze: toward a dusk slate as the sun goes down, most at sunset and through
+    // dusk, none with the sun high, so the clear day keeps pass 1's look; under cloud the haze has it)
+    const sil = 0.72 * low * Math.sqrt(day) * (1 - overcast);
+    (this.mountains.material as THREE.MeshBasicMaterial).color.copy(c.haze).lerp(MOUNTAIN, 0.14 * day).lerp(DUSK_RANGE, sil);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
     // 6°); cloud and haze take them away. Hidden outright by day, so they cost no draw call
@@ -582,7 +586,7 @@ export class Environment {
   }
 }
 
-const MOUNTAIN = new THREE.Color(0x5d6470);
+const MOUNTAIN = new THREE.Color(0x5d6470), DUSK_RANGE = new THREE.Color(0x2a2a3b);
 // the cloud deck: how high the dome stands on a clear day (of its radius), and how far its centre sits under the eye
 const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;
 // the stock sky is calibrated for a much lower exposure than this scene; scale its output

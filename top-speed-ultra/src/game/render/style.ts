@@ -44,8 +44,16 @@ export interface RetroOptions {
   // many CSS pixels along and across the road: no multisampling here, so far ones would otherwise break up and vanish
   marks: [number, number];
   shadowReach: number;     // metres along the light within which a caster's shadow shows (see SHADOW_PARS)
+  // (freeway pass 2) at night: the shade's lift (ambient) down to this share of itself, as the sky reflection it stands
+  // in for goes dark on the realistic tiers; and the night's floor light (a dark cabin still reads) reaching the world
+  // past 45 m from the eye at this share, whole within 14 m. 1 and 1 (the defaults) leave the night as it was.
+  nightAmbient?: number;
+  nightFloorFar?: number;
 }
 export const RETRO_DEFAULTS: RetroOptions = { textures: 'auto', lines: 0.07, palette: [32, 64, 32], saturation: 0.5, ink: 0.04, inkFar: 420, ambient: 4.5, marks: [1.6, 1], shadowReach: 24 };
+// the driving game's: the unlit world goes dark at night (trucks, houses and walls read bright under the floor light
+// and the full shade lift; freeway pass 2, item 10 of pass 1's audit)
+export const GAME_RETRO: RetroOptions = { ...RETRO_DEFAULTS, nightAmbient: 0.4, nightFloorFar: 0.2 };
 
 // what the sky needs from the world each frame (the game's Environment has all of it)
 export interface RetroWorld {
@@ -67,6 +75,7 @@ const U = {
   uRetroGround: { value: new THREE.Color(0.2, 0.18, 0.15) },
   uRetroPoster: { value: 7 },
   uRetroFloor: { value: new THREE.Color(0, 0, 0) },    // a little light everywhere at night (a dark cabin still reads)
+  uRetroFloorFar: { value: 1 },                         // how much of it reaches the far world (freeway pass 2)
   uRetroRes: { value: new THREE.Vector2(1, 1) },       // the drawing buffer, in pixels
   uRetroMarks: { value: new THREE.Vector2(1.6, 1) },   // a marking's least size on screen, in pixels (along, across)
   uRetroShadowDepth: { value: 259 },                    // the sun's shadow camera's depth range, metres (far - near)
@@ -81,6 +90,7 @@ uniform vec3 uRetroSky;
 uniform vec3 uRetroGround;
 uniform float uRetroPoster;
 uniform vec3 uRetroFloor;
+uniform float uRetroFloorFar;
 struct ToonMaterial { vec3 diffuseColor; };
 void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
   vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;
@@ -91,7 +101,11 @@ void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryP
   #endif
 }
 void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
-  reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient + uRetroFloor ) * BRDF_Lambert( material.diffuseColor );
+  // (freeway pass 2: the night's floor is for what is near the eye, the cabin, your own car and the traffic round it;
+  // past 14 m it eases down to uRetroFloorFar of itself by 45 m, so the unlit world, the trucks ahead and the houses
+  // past the wall, goes dark at night instead of reading as a dim day)
+  float rNear = 1.0 - smoothstep( 14.0, 45.0, length( geometryPosition ) );
+  reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient + uRetroFloor * mix( uRetroFloorFar, 1.0, rNear ) ) * BRDF_Lambert( material.diffuseColor );
 }
 #define RE_Direct RE_Direct_Toon
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
@@ -483,11 +497,23 @@ export class Stylizer {
     // road decals (pulled toward the camera, like the headlights' pool)
     if (!b.map || !m.polygonOffset || m.onBeforeCompile !== DEFAULT_HOOK) return;
     this.glows.set(m, Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null);
+    // (freeway pass 2: the low beams' pool, its texture marked retroGlow 'pool' (textures.ts beamPool). Four hard steps
+    // drew it as a stepped blob whose faint outer step wrapped round the car's nose from the chase camera. Now a wedge:
+    // near the bumper only the beams' cores show (what is under 0.75 of full strength there is cut), the cut falling
+    // to 0.2 by 10 m out (the strip's v runs 2 to 40 m), so the pool opens out ahead of the car instead of round it; and
+    // what shows is put in three levels through a 4x4 ordered dither, as the fog and the sky's bands are, so it reads as
+    // light falling off on the road rather than as stacked shapes)
+    const pool = (b.map.userData as { retroGlow?: string } | undefined)?.retroGlow === 'pool';
+    const bands = pool ? `float rX = diffuseColor.a / rO, rN = smoothstep( 0.03, 0.22, vMapUv.y );
+      vec2 rD = floor( mod( gl_FragCoord.xy, 4.0 ) ), rD2 = floor( rD * 0.5 ), rD1 = rD - 2.0 * rD2;
+      float rT = fract( dot( rD2, vec2( 0.5, rD2.y * 0.75 ) ) ) * 0.25 + fract( dot( rD1, vec2( 0.5, rD1.y * 0.75 ) ) );
+      diffuseColor.a = step( mix( 0.75, 0.2, rN ), rX ) * min( 1.0, floor( rX * mix( 0.6, 1.0, rN ) * 3.0 + rT ) / 3.0 ) * rO;`
+      : 'diffuseColor.a = floor( diffuseColor.a / rO * 4.0 + 0.35 ) * 0.25 * rO;';
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <alphahash_fragment>',
-        '#include <alphahash_fragment>\n\t{ float rO = max( opacity, 1e-3 ); diffuseColor.a = floor( diffuseColor.a / rO * 4.0 + 0.35 ) * 0.25 * rO; }');
+        `#include <alphahash_fragment>\n\t{ float rO = max( opacity, 1e-3 ); ${bands} }`);
     };
-    m.customProgramCacheKey = () => 'retro-glow';
+    m.customProgramCacheKey = () => (pool ? 'retro-glow-pool' : 'retro-glow');
     m.needsUpdate = true;
   }
 
@@ -521,17 +547,25 @@ const SKY = {
   nightZenith: new THREE.Color(0x060b1c), sun: new THREE.Color(0xfff6dc), moon: new THREE.Color(0xdfe6f2),
   grey: new THREE.Color(0x9aa3ad),
   cloud: new THREE.Color(0xfdfcf6), cloudShade: new THREE.Color(0xb9c6e2), cloudDusk: new THREE.Color(0xc98a8a), cloudNight: new THREE.Color(0x2b3555), farRange: new THREE.Color(0x8f9fc4),
+  // (freeway pass 2) night cloud: a body a shade over the night sky, its base warmed by the city's glow from below,
+  // and a moonlit rim along its tops
+  nightBody: new THREE.Color(0x222a42), nightBase: new THREE.Color(0x2e2834), nightRim: new THREE.Color(0x737f9c),
 };
 for (const c of Object.values(SKY)) c.convertSRGBToLinear();
 
 export class RetroSky {
   readonly mesh: THREE.Mesh;
+  // (freeway pass 2) the cloud belt drawn a second time over the stars at night: the same shader keeping only the
+  // clouds' pixels, on a band of the sphere round the belt, drawn after the stars (the Environment's points, renderOrder
+  // -2.5) and before the mountain ring. One draw call, shown only while the stars can be out.
+  readonly cover: THREE.Mesh;
   private u = {
     uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uRing: { value: new THREE.Color() },
     uGold: { value: 0 }, uDisc: { value: 0.9995 }, uBands: { value: 9 },
     uCloud: { value: new THREE.Color(1, 1, 1) }, uCloudShade: { value: new THREE.Color(0.8, 0.85, 0.95) }, uFar: { value: new THREE.Color(0.6, 0.66, 0.75) },
     uCloudK: { value: 0.6 }, uDrift: { value: 0 }, tClouds: { value: null as THREE.Texture | null },
+    uNight: { value: 0 }, uNightBody: { value: SKY.nightBody.clone() }, uNightBase: { value: SKY.nightBase.clone() }, uRim: { value: SKY.nightRim.clone() },
   };
   private cloudTex: THREE.Texture | null = null;
   private t0 = (typeof performance !== 'undefined' ? performance.now() : 0);
@@ -540,8 +574,8 @@ export class RetroSky {
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
       vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */ `
-uniform vec3 uHorizon, uZenith, uHigh, uSunDir, uSun, uGlow, uRing, uCloud, uCloudShade, uFar;
-uniform float uGold, uDisc, uBands, uCloudK, uDrift;
+uniform vec3 uHorizon, uZenith, uHigh, uSunDir, uSun, uGlow, uRing, uCloud, uCloudShade, uFar, uNightBody, uNightBase, uRim;
+uniform float uGold, uDisc, uBands, uCloudK, uDrift, uNight;
 uniform sampler2D tClouds;
 varying vec3 vDir;
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -560,10 +594,35 @@ void main() {
   float az = atan(d.x, d.z) / 6.2831853;
   float el = asin(clamp(d.y, -1.0, 1.0));
   vec2 cuv = vec2(az * 3.0 + uDrift, (el - 0.075) / 0.36);
+  float cloudy = 0.0;
   if (cuv.y > 0.0 && cuv.y < 1.0) {
+    float thr = 1.0 - uCloudK * 0.999;
     vec4 k = texture2D(tClouds, cuv);
-    c = mix(c, k.r > 0.5 ? uCloud : uCloudShade, step(1.0 - uCloudK * 0.999, k.a) * step(0.02, uCloudK));
+    float on = step(thr, k.a) * step(0.02, uCloudK);
+    vec3 cl = k.r > 0.5 ? uCloud : uCloudShade;
+    // night (freeway pass 2): pass 1's slate tops and brown bases stood as dark blocks against the city's glow low in
+    // the sky. Now a body a shade over the sky, its base warmed from below and dithered out into the sky over its last
+    // few texels (no hard flat bottom), and a moonlit rim along the tops: a texel where the cloud stops just above
+    if (uNight > 0.001) {
+      float up1 = step(thr, texture2D(tClouds, cuv + vec2(0.0, 1.0 / 128.0)).a), up2 = step(thr, texture2D(tClouds, cuv + vec2(0.0, 2.0 / 128.0)).a);
+      float dn1 = step(thr, texture2D(tClouds, cuv - vec2(0.0, 2.0 / 128.0)).a), dn2 = step(thr, texture2D(tClouds, cuv - vec2(0.0, 5.0 / 128.0)).a);
+      float bt = bayer4(gl_FragCoord.xy);
+      float rim = max(1.0 - up1, (1.0 - up2) * step(bt, 0.5));
+      // (never darker than the sky behind it: low down, where the city's glow lights the sky, a cloud lit from below is
+      // a shade lighter than that glow, not a dark block cut out of it)
+      vec3 nc = mix(max(k.r > 0.5 ? uNightBody : uNightBase, c * 1.15 + 0.0015), uRim, rim);
+      float keep = dn2 > 0.5 ? 1.0 : dn1 > 0.5 ? step(bt, 0.62) : step(bt, 0.25);
+      cl = mix(cl, nc, uNight);
+      on *= mix(1.0, max(keep, rim), uNight);
+    }
+    c = mix(c, cl, on);
+    cloudy = on;
   }
+  #ifdef RETRO_COVER
+    if (cloudy < 0.5) discard;
+    gl_FragColor = vec4(c, 1.0);
+    return;
+  #endif
   // a far range behind the near ridge, a shade off the horizon's haze
   float fr = 0.018 + 0.016 * sin(az * 40.0 + 1.3) + 0.012 * sin(az * 97.0) + 0.006 * sin(az * 211.0 + 2.0);
   c = mix(c, uFar, step(el, fr) * step(-0.02, el));
@@ -585,6 +644,12 @@ void main() {
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), m);
     this.mesh.renderOrder = -3; this.mesh.frustumCulled = false; this.mesh.name = 'retro-sky';
     this.mesh.userData.retroSkip = true;
+    // (the belt is 0.075 to 0.435 rad up; the band a little wider, as its facets' chords sag inside the sphere)
+    const cm = m.clone(); cm.uniforms = this.u; cm.defines = { RETRO_COVER: '' };
+    this.cover = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 4, 0, Math.PI * 2, Math.PI / 2 - 0.45, 0.4), cm);
+    this.cover.renderOrder = -2.4; this.cover.frustumCulled = false; this.cover.name = 'retro-sky-clouds'; this.cover.visible = false;
+    this.cover.userData.retroSkip = true;
+    this.mesh.add(this.cover);
   }
   // horizon: the fog's colour as it will reach the screen, so far things fade into the bottom band
   update(camera: THREE.Camera, w: RetroWorld, horizon: THREE.Color) {
@@ -603,13 +668,22 @@ void main() {
     // them (and greyer) under an overcast; the far range between the horizon's haze and the sky above it
     u.uCloud.value.copy(SKY.cloudNight).lerp(SKY.cloud, day).lerp(SKY.goldRing, gold * 0.75).lerp(SKY.grey, overcast * 0.5);
     u.uCloudShade.value.copy(SKY.cloudNight).multiplyScalar(0.7).lerp(SKY.cloudShade, day).lerp(SKY.cloudDusk, gold * 0.8).lerp(SKY.grey, overcast * 0.7).lerp(u.uHigh.value, 0.25);
-    u.uCloudK.value = (0.36 + 0.16 * day) + 0.4 * overcast;      // (fewer by night: the small late ones go)
+    // (fewer by night: freeway pass 2 keeps only the nine big heaps after dark, where pass 1 kept seventeen)
+    u.uCloudK.value = (0.2 + 0.32 * day) + 0.4 * overcast;
     u.uDrift.value = (((typeof performance !== 'undefined' ? performance.now() : 0) - this.t0) / 1000) * 0.0016;
     u.uFar.value.copy(horizon).lerp(u.uHigh.value, 0.5).lerp(SKY.farRange, 0.35 * day);
+    // (night: the moonlit rim and the soft base come in after the sun is down; the cover hides the stars behind the
+    // clouds while the stars can be out, Environment: from about a degree under the horizon, daylight 0.3)
+    const night = Math.max(0, Math.min(1, (0.5 - day) / 0.4));
+    u.uNight.value = night * night * (3 - 2 * night);
+    this.cover.visible = day < 0.45 && u.uCloudK.value > 0.02;
     const far = (camera as THREE.PerspectiveCamera).far ?? 1000;
     this.mesh.position.copy(camera.position); this.mesh.scale.setScalar(far * 0.9);
   }
-  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.cloudTex?.dispose(); }
+  dispose() {
+    this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose();
+    this.cover.geometry.dispose(); (this.cover.material as THREE.Material).dispose(); this.cloudTex?.dispose();
+  }
 }
 // The cloud belt's picture: cumulus as a retro game drew them, heaps of discs on a flat base. Red: 1 the lit top, 0
 // the shaded base; alpha: how soon a pixel shows as the sky fills with cloud (255 in every cloud's heart, less toward
@@ -827,6 +901,10 @@ export class RetroStyle {
     }
     // what the realistic tiers' sky reflection lends the shade at night (their cabin never goes black): a cool floor
     U.uRetroFloor.value.setRGB(0.16, 0.18, 0.25).multiplyScalar(1 - world.daylight);
+    // (freeway pass 2: options.nightAmbient and nightFloorFar, 1 unless a page asks; the game's: GAME_RETRO)
+    const o = this.options, na = o.nightAmbient ?? 1, nf = o.nightFloorFar ?? 1;
+    U.uRetroAmbient.value = o.ambient * (na + (1 - na) * world.daylight);
+    U.uRetroFloorFar.value = nf + (1 - nf) * world.daylight;
     if (world.clouds && world.clouds !== this.clouds) { this.uncut(); this.clouds = world.clouds; this.cut(); }
     if (this.clouds) this.clouds.visible = false;
     if (world.flare) world.flare.visible = false;     // the world shows it again each frame it wants it

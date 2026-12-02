@@ -56,6 +56,18 @@ export class Roads {
     };
     // (a decal's offset, so the Retro style reads it as light on the road, not a film to put away: render/style.ts glow())
     this.glow = new THREE.InstancedMesh(lampGlowGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), GLOW_MAX);
+    // (freeway pass 2: the lens's glow keeps a least size on screen, as the Retro style's lane marks do: past 40 m it
+    // grows with distance, up to four times out at 160 m, so a far row of lamps still reads as a row of lights while
+    // the near ones stay a lens under the head. The head's points are the ones above 6 m in the lamp's frame)
+    (this.glow.material as THREE.Material).onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+	if ( transformed.y > 6.0 ) {
+		vec3 rC = vec3( 0.0, ${LENS_Y.toFixed(2)}, 0.0 );
+		vec4 rV = modelViewMatrix * instanceMatrix * vec4( rC, 1.0 );
+		transformed = rC + ( transformed - rC ) * clamp( length( rV.xyz ) / 40.0, 1.0, 4.0 );
+	}`);
+    };
+    (this.glow.material as THREE.Material).customProgramCacheKey = () => 'lamp-glow';
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
@@ -99,7 +111,9 @@ export class Roads {
     if (Math.abs(k - this.night) < 0.004) return;
     this.night = k;
     const on = smoothstep(0.35, 0.8, k);
-    (this.glow.material as THREE.MeshBasicMaterial).color.setRGB(1.0 * on, 0.8 * on, 0.52 * on);
+    // (freeway pass 2: warmer, toward the sodium amber of the old freeway lamps)
+    (this.glow.material as THREE.MeshBasicMaterial).color.setRGB(1.0 * on, 0.74 * on, 0.44 * on);
+    SIGN_LIT.value = SIGN_NIGHT * on;
     const was = this.glow.visible; this.glow.visible = on > 0.02;
     if (this.glow.visible && !was) this.fillLamps();
     (this.m.shade as THREE.MeshBasicMaterial).opacity = 0.26 - 0.16 * k;
@@ -972,15 +986,37 @@ export class Roads {
   // an overhead sign bridge (posts at left and right): the exit's panel over the lanes on its side, the freeway's own
   // over the others
   private gantry(group: THREE.Group, p: Path, s: number, left: number, right: number, ox: number, oz: number, sg: Sign, sub: string) {
-    const parts: THREE.BufferGeometry[] = [];
+    const parts: THREE.BufferGeometry[] = [], backs: THREE.BufferGeometry[] = [];
     const H = GANTRY_H;
-    for (const x of [left, right]) { const post = new THREE.BoxGeometry(0.45, H + 1.2, 0.45); post.translate(x, (H + 1.2) / 2, 0); parts.push(post); }
-    for (const y of [H, H + 1.1]) { const chord = new THREE.BoxGeometry(right - left, 0.18, 0.18); chord.translate((left + right) / 2, y, 0); parts.push(chord); }
-    for (let x = left + 0.6; x < right; x += 1.2) { const web = new THREE.BoxGeometry(0.08, 1.3, 0.08); web.rotateZ(((x * 10) | 0) % 2 ? 0.7 : -0.7); web.translate(x, H + 0.55, 0); parts.push(web); }
+    const box = (out: THREE.BufferGeometry[], w: number, h: number, d: number, x: number, y: number, z: number, rz = 0, rx = 0, ry = 0) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz);
+      g.translate(x, y, z); out.push(g);
+    };
+    // Freeway pass 2: a box truss, as Caltrans builds its sign bridges, where pass 1's was one flat truss of two bars.
+    // Four chords (1.1 m deep, 0.9 m front to back), a vertical and a diagonal in each bay of the front and back faces
+    // and a cross brace in the top, on a post at each end with a cap under the truss and a plate at its foot (the
+    // post's footprint as it was: the spot is found clear of other roads for it). In this frame +x is the road's right,
+    // +z faces the oncoming driver.
+    const ZT = 0.45, bays = Math.max(2, Math.round((right - left) / 1.5)), bw = (right - left) / bays;
+    for (const x of [left, right]) {
+      box(parts, 0.45, H + 1.25, 0.45, x, (H + 1.25) / 2, 0);
+      box(parts, 0.6, 0.08, 0.6, x, 0.04, 0);
+      box(parts, 0.6, 0.22, 1.1, x, H - 0.16, 0);
+    }
+    for (const y of [H, H + 1.1]) for (const z of [-ZT, ZT]) box(parts, right - left, 0.13, 0.13, (left + right) / 2, y, z);
+    const diag = Math.hypot(bw, 1.1), lean = Math.atan2(1.1, bw), across = Math.hypot(bw, 2 * ZT), yaw = Math.atan2(2 * ZT, bw);
+    for (let i = 0; i < bays; i++) {
+      const x0 = left + i * bw, xm = x0 + bw / 2;
+      for (const z of [-ZT, ZT]) {
+        if (i) box(parts, 0.07, 1.1, 0.07, x0, H + 0.55, z);
+        box(parts, diag, 0.06, 0.06, xm, H + 0.55, z, i % 2 ? lean : -lean);
+      }
+      box(parts, across, 0.05, 0.05, xm, H + 1.1, 0, 0, 0, i % 2 ? yaw : -yaw);
+    }
     const pt = p.sample(s);
     const m = new THREE.Matrix4().makeRotationY(pt.h + Math.PI);
     m.setPosition(pt.x - ox, pt.y, pt.z - oz);
-    const mesh = new THREE.Mesh(mergeGeometries(parts)!, P.mats.metal()); mesh.applyMatrix4(m); mesh.castShadow = true; mesh.userData.own = true; group.add(mesh);
     const holder = new THREE.Group(); holder.applyMatrix4(m); group.add(holder);
     const { route, name } = signText(sg.text);
     const exitPanel = { tex: T.sign({ route, name, sub }), d: sg.side === 'R' ? p.laneCenter(p.lanes - 1) - 0.4 : p.laneCenter(0) + 0.4 };
@@ -989,15 +1025,26 @@ export class Roads {
       const through = { tex: T.sign({ route: `${ROUTE_LABEL[p.route!]} ${DIR_WORD[p.dir!].toUpperCase()}`, name: p.name ?? '', sub: '' }), d: sg.side === 'R' ? p.laneCenter(0) + 1.2 : p.laneCenter(p.lanes - 1) - 1.2 };
       panels.push(through);
     }
+    // Each panel (its text as it was) hung on the front of the truss: an aluminium edge round the sheeting (the
+    // backing 8 cm larger), three upright mounts from the panel back to the truss reaching down to a catwalk 0.36 m
+    // deep under the panel's foot, and three floodlights on the catwalk's front edge aimed up at the face. The face is
+    // lit at night (SIGN_LIT, Roads.setNight), most at its foot over the lights and fading toward its top.
+    const PY = H + 0.55, PZ = ZT + 0.2, FOOT = PY - 1.9, CW = FOOT - 0.1;
     for (const pn of panels) {
-      // in this frame +x is the road's right, +z faces the oncoming driver
       const x = pn.d;
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8), new THREE.MeshStandardMaterial({ map: pn.tex, roughness: 0.45, emissive: 0x0b2a18 }));
-      face.position.set(x, H + 0.55, 0.32); face.castShadow = true; face.userData.own = true; face.userData.ownMat = true;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(7.7, 3.9, 0.12), P.mats.signFace());
-      back.position.set(x, H + 0.55, 0.22); back.castShadow = true; back.userData.own = true;
-      holder.add(back, face);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8), signMaterial(pn.tex));
+      face.position.set(x, PY, PZ + 0.07); face.castShadow = true; face.userData.own = true; face.userData.ownMat = true;
+      holder.add(face);
+      box(backs, 7.76, 3.96, 0.1, x, PY, PZ);
+      for (const dx of [-2.8, 0, 2.8]) {
+        box(backs, 0.1, 3.9 + 0.3, 0.08, x + dx, PY - 0.15, ZT + 0.09);
+        box(backs, 0.06, 0.06, 0.42, x + dx, CW - 0.06, PZ + 0.16);
+        box(backs, 0.5, 0.16, 0.22, x + dx * 0.9, CW + 0.1, PZ + 0.32, 0, -0.5);
+      }
+      box(parts, 7.6, 0.05, 0.36, x, CW, PZ + 0.23);
     }
+    const mesh = new THREE.Mesh(mergeGeometries(parts)!, P.mats.metal()); mesh.applyMatrix4(m); mesh.castShadow = true; mesh.userData.own = true; group.add(mesh);
+    const back = new THREE.Mesh(mergeGeometries(backs)!, P.mats.signFace()); back.castShadow = true; back.userData.own = true; holder.add(back);
   }
 
   // ------------------------------------------------------------------------------------------- a street bridge
@@ -1124,6 +1171,21 @@ export function signText(text: string[]) {
 }
 
 const soundWall = (x: number, z: number) => fbm2(x * 0.0021, z * 0.0021, 2, 13) > 0.45;
+// A guide sign's face (freeway pass 2): by day the sheeting as it was (its faint glow, 0x0b2a18); at night lit by the
+// floodlights under it, its own colours given back as light, SIGN_LIT.value of them at the foot and under half that at
+// the top. One program and one uniform for every face (Roads.setNight sets it); the Retro style's toon twin runs the
+// same patch (it touches nothing a toon shader lacks).
+const SIGN_LIT = { value: 0 }, SIGN_NIGHT = 0.3;
+function signMaterial(map: THREE.Texture) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.45, emissive: 0x0b2a18 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSignLit = SIGN_LIT;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSignLit;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += uSignLit * diffuseColor.rgb * ( 1.3 - 0.75 * vMapUv.y );');
+  };
+  m.customProgramCacheKey = () => 'sign-lit';
+  return m;
+}
 // a sign bridge's truss is GANTRY_H up; its panels' tops are GANTRY_TOP up
 const GANTRY_H = 6.9, GANTRY_TOP = GANTRY_H + 0.55 + 1.95;
 // scratch for a chunk's overlap tests (one chunk is built at a time)
@@ -1138,9 +1200,11 @@ const SHADE_HITS: Hit[] = [], SHADE_AT = { x: 0, y: 0, z: 0, h: 0 }, LAMP_AT = {
 // the lamps' light: at most this many pools at once (a chunk has two or three), and the scratch to place them
 const GLOW_MAX = 640, GLOW_M = new THREE.Matrix4(), GLOW_Q = new THREE.Quaternion(), GLOW_P = new THREE.Vector3();
 const GLOW_Q2 = new THREE.Quaternion(), GLOW_S = new THREE.Vector3(), AXIS_X = new THREE.Vector3(1, 0, 0);
+// the lens under a light standard's head, in the lamp's frame (the road at y = 0)
+const LENS_Y = 12.4;
 // one lamp's light, in its own frame (x across the road, z along it, the road at y = 0): a pool on the road, 13 m
 // along by 9 m across, brightest under the lamp and fading to nothing at its edge (vertex colours, added to what is
-// under it), and a small glow round the head 12.45 m up, facing along the road
+// under it), and the glow of the lamp's lens under its head, facing along the road
 function lampGlowGeometry() {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], N = 14;
   const fan = (cx: number, cy: number, cz: number, at: (a: number, r: number) => [number, number, number], rings: [number, number][], core: number) => {
@@ -1151,9 +1215,14 @@ function lampGlowGeometry() {
       for (let i = 0; i < N; i++) { const j = (i + 1) % N; if (ri === 0) idx.push(base, b + i, b + j); else { const a = b - N; idx.push(a + i, b + i, a + j, a + j, b + i, b + j); } }
     });
   };
-  // (the pool: thrown 3 m past the head onto the lanes, 13 m across and 22 m along the road)
-  fan(3, 0, 0, (a, r) => [3 + Math.cos(a) * 6.5 * r, 0, Math.sin(a) * 11 * r], [[0.4, 0.2], [0.72, 0.07], [1, 0]], 0.34);
-  fan(0, 12.45, 0, (a, r) => [Math.cos(a) * 1.25 * r, 12.45 + Math.sin(a) * 1.25 * r, 0], [[0.3, 0.42], [1, 0]], 1.5);
+  // (the pool: thrown 3 m past the head onto the lanes, 13 m across and 22 m along the road; freeway pass 2: a little
+  // brighter in its heart, so the light reads on the road rather than in the sky)
+  fan(3, 0, 0, (a, r) => [3 + Math.cos(a) * 6.5 * r, 0, Math.sin(a) * 11 * r], [[0.4, 0.24], [0.72, 0.08], [1, 0]], 0.42);
+  // (freeway pass 2: the lens, not a moon. Pass 1's glow was a disc 2.5 m across centred on the head, half of it up in
+  // the sky: from the road it read as a small moon over every pole. Now the hot lens under the head, as wide as the
+  // head and a third as tall (0.9 m by 0.3 m), and a faint flat flare round it, both a little under the head's centre)
+  fan(0, LENS_Y, 0, (a, r) => [Math.cos(a) * 0.5 * r, LENS_Y + Math.sin(a) * 0.17 * r, 0], [[0.55, 0.9], [1, 0]], 1.4);
+  fan(0, LENS_Y - 0.04, 0, (a, r) => [Math.cos(a) * 1.3 * r, LENS_Y - 0.04 + Math.sin(a) * 0.42 * r, 0], [[0.4, 0.07], [1, 0]], 0.16);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   return g;

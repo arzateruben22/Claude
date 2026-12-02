@@ -834,7 +834,9 @@ export function beamPool(): THREE.Texture {
       }
     }
     g.putImageData(img, 0, 0);
-    const t = tex(c, false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = ANISO; return t;
+    const t = tex(c, false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = ANISO;
+    t.userData.retroGlow = 'pool';      // (the Retro style's banding of it: render/style.ts glow(), freeway pass 2)
+    return t;
   });
 }
 
