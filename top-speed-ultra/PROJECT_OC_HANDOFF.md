@@ -952,6 +952,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Since ~9:20 AM PT 2026-12-02:** v42 is on the live link (the owner's go). Running on Opus: cars pass 2, the cars
+  on display (brief `owner-refs/briefs/cars-display-2026-12-02.md`; branch `claude/gfx-cars-2`; notes to
+  `control/gfx/cars-pass2/`): the OC Hypercar wheel's carbon on the flat bottom only, new headlamp signatures for the
+  Folata and the Tempesta, the Folata's white wheels kept (our call), then every car on the garage stage. Not merged
+  until its pairs are reviewed here; nothing to the live link without the owner's word.
 - **Since ~1:20 AM PT 2026-12-02:** freeway pass 3 (b0ade27) and cars pass 1 (f66a7e6) are MERGED into
   `claude/pursuit-one`, with the garage stage fix (sharp stills, edge fade, the floor's fog; 142a93f, 0a507ce). The cars
   pass's repair round (the OC Hypercar's bonnet from the seat on Retro, silver in shade) is merged too (5b8e8af, ~3:20
