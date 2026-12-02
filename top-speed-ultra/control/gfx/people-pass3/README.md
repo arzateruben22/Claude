@@ -14,6 +14,7 @@ then his LOD 1 and LOD 2 (the crowd's Chads, and your own LOD 1 on Low), then Ch
 - [x] before builds frozen (bar page and game of ce93a85, in the scratchpad) and the before tests run (below)
 - [x] the audit frames (before): Low and HD by day, third person and the close cameras
 - [x] change 1 (the avatar's clean cuts) committed
+- [x] change 2 (Chad's fuller hands, `handFull`) committed
 
 ## What a phone showed, worst first (the audit, on ce93a85)
 
@@ -56,14 +57,36 @@ cameras at HD show LOD 0.
 - **Measured** (`scripts/mixed.ts`, Chad as your avatar, LOD 1 'phone'): uncut boundaries at the neck 228 to 18, at the
   wrists 183 to 12, in all 1,453 to 947. The crowd Chad is unchanged (942; 18 and 8).
 - **Cost:** your LOD 1 at Low 13,597 to 14,617 triangles (+1,020), 0 calls; any cast member as your avatar gains about as
-  much. Frames (Low, the same people drawn): day third 233,123 to 233,718; night third 237,027 to 238,047. Only when
-  your avatar is drawn (third person, overhead). LOD 0 and HD untouched.
+  much. Frames at Low: night third 97 / 237,027 to 97 / 238,047 (36 people meshes in both: the +1,020). Day third
+  94 / 233,123 to 92 / 233,718, but the after run drew one person mesh fewer (35 against 34), so that difference is not
+  the change's; the night close-up drew 36 in both and measured 240,965 to 240,095 (who was at which level was not
+  compared). Only when your avatar is drawn (third person, overhead). LOD 0 and HD untouched.
 - **Pairs:** `1-cuts-before-low-day-face.png` / `1-cuts-after-low-day-face.png`; `1-cuts-*-low-night-face.png`;
   `1-cuts-*-low-day-third.png`; `1-cuts-*-low-night-third.png`; `1-cuts-*-low-day-hand.png` (the cuff).
+
+### 2. Chad's hands, fuller and relaxed (`BodyShape.handFull`: `params.ts`; `body.ts` `buildRig` → `buildArm`; Chad's entry in `cast.ts`)
+
+- **What:** a new body field `handFull` (0..1; 0 or unset builds every term exactly as before), set to 1 for Chad only.
+  In `buildArm`'s hand: the palm's thickness x1.3 and width x1.05, the carpus thicker (x1.15), the thenar pad x1.35
+  thick and x1.2 wide, the hypothenar x1.3; the fingers' radii x1.12, held closer together (their spread x0.4), curled
+  more (14/22/12 to 20/32/20 degrees), their tips blunter; the thumb's radii x1.14, its last two joints 8 and 10 %
+  shorter, turned down along the index finger (its direction from 0.62/0.62/0.42 along, forward and toward the palm to
+  0.85/0.45/0.20) and curled less (10 to 6 degrees a joint): it stood out toward the thigh as a peg.
+- **Why:** audit item 4 (and it carries to every level: the field is the hand at LOD 0, the avatar's 16 mm hands and the
+  crowd's filled ones). The sheet's hands are full, the fingers together and curled, the thumb down in front of them
+  (`ref-chad-hands.png`).
+- **Cost** (`scripts/castcost.ts`, Chad): LOD 0 'high' 200,101 to 200,047; LOD 0 'phone' (the picker's budget row)
+  83,727 to 83,754; the crowd's LOD 1 13,595 to 13,595 (at its cut cap; its hand triangles 254 to 278, out of the cut
+  lines' room); LOD 2 2,242 to 2,242; your LOD 1 at Low 14,617 to 14,716. 0 calls. HD day third frame 189 / 795,150 to
+  189 / 795,096. (The HD hand close-up frame measured 193 / 795,932 to 195 / 812,377: its main pass 719,960 to 719,906,
+  the rest is the sun's map, as pass 2 saw; why the map drew more was not established.)
+- **Pairs:** `2-hands-before-hd-day-hand.png` / `2-hands-after-hd-day-hand.png`; `2-hands-*-low-day-hand.png`;
+  `2-hands-*-hd-day-third.png`; the sheet beside the cast page: `ref-chad-hands.png`.
 
 ## Builder functions changed
 
 - `person.ts` `buildPerson` → `buildCoarse` (change 1: the clean cuts' budget; `handTris`).
+- `body.ts` `buildRig` → `buildArm`, the hand (change 2: `handFull`); `params.ts` `BodyShape.handFull` (new field).
 
 ## Tried and dropped
 
