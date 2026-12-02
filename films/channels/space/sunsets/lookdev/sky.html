@@ -2,7 +2,7 @@
 <canvas id="c"></canvas><script>
 const FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 R; uniform float sunEl,sunAz,sunRad,sunI,expo,hasAtm,venus,haze;
-uniform vec3 bR,bM,aM,ground; uniform float Rp,Ha,HR,HM; uniform vec3 gM; uniform vec4 body; uniform vec3 bodyCol; uniform float ringTilt,seed,stars,fov,figure;
+uniform vec3 bR,bM,aM,ground; uniform float Rp,Ha,HR,HM; uniform vec3 gM; uniform vec4 body; uniform vec3 bodyCol; uniform float ringTilt,seed,stars,fov,figure,plate;
 const float PI=3.14159265;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(float x){float i=floor(x),f=fract(x);float a=hash(vec2(i,seed)),b=hash(vec2(i+1.,seed));return mix(a,b,f*f*(3.-2.*f));}
@@ -22,7 +22,7 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y);
  float horizonY=-.18; vec3 rd=normalize(vec3(uv.x*f, (uv.y-horizonY)*f, 1.)); vec3 sd=sunDir(); vec3 col=vec3(0);
  float az=atan(rd.x,rd.z); float el=asin(rd.y);
- float ridge=( .002+ .007*fbm(az*18.+3.) + .002*fbm(az*90.)); bool isGround = el < ridge-0.02*smoothstep(.2,.5,abs(az));
+ float ridge=( .002+ .007*fbm(az*18.+3.) + .002*fbm(az*90.)); bool isGround = plate<.5 && el < ridge-0.02*smoothstep(.2,.5,abs(az));
  if(venus>.5){ // under Venus's cloud deck: diffuse, no disk
    float glow=exp(-pow(acos(clamp(dot(rd,sd),-1.,1.)),2.)*1.2); col=vec3(1.,.62,.28)*(.25+.9*glow)*(.6+.4*smoothstep(-.1,.6,rd.y))*sunI;
  } else {
