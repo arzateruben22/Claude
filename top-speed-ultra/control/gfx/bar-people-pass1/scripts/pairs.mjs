@@ -2,7 +2,7 @@
 // deviceScaleFactor 2 by default), the crowd seeded (week 43, seed 1) and every body built, the scene frozen for each
 // shot, with the frame's draw calls and triangles. Run it on the build before and the build after a change.
 // Usage: node pairs.mjs --page=<sportsbar.html> --out=<dir> --tag=<name> [--q=low] [--clock=day,night] [--shots=a,b]
-//        [--dpr=2] [--zoom=1] (zoom: also a 2x crop round each shot's subject, for close looks)
+//        [--dpr=2] [--nocaption=1] (the talk caption hidden, for both frames of a pair)
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -43,6 +43,8 @@ try {
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
     await page.goto(pathToFileURL(PAGE).href + `?quality=${Q}&day=${day}&hour=${hour}&hint=0`);
     await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: 900000, polling: 500 });
+    // --nocaption: the talk caption hidden (a guest's line over the subject); for both frames of a pair
+    if (A.nocaption) await page.addStyleTag({ content: '#caption { display: none !important; }' });
     console.log('booted', clockName, new Date().toISOString());
     await page.evaluate(([d, h]) => { const o = window.__onfoot; o.setWeek(43); o.seed(1); o.setClock(d, h); o.fastForward(20); }, [day, hour]);
     console.log('fast-forwarded', clockName, new Date().toISOString(), await page.evaluate(() => window.__onfoot.frames));
