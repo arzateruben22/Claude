@@ -35,6 +35,7 @@ import { cardOnly, payLaterOn } from "../_shared/paylater.ts";
 import { cancelBooking, cardFor, chargeFee, confirmBooking, fmtWhen, lateFeeCents, names, noShowFeeCents, priceVisit, sendBookingMessage, site } from "../_shared/bookings.ts";
 import { completeVisit, quoteVisit } from "../_shared/visits.ts";
 import { PLANS } from "../_shared/membership.ts";
+import { addBooking, removeBooking } from "../_shared/google.ts";
 import { esc, money, page, sendEmail } from "../_shared/mail.ts";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -90,6 +91,29 @@ Deno.serve(async (req) => {
           link_pending: !!b.checkout?.pending,
         };
       }) });
+    }
+
+    case "move": {
+      // Evelyn moves an appointment to another day or time (Studio → Calendar, Dec 2 2026). Her hours don't bind her;
+      // another booking at that time does (the bookings table's no-overlap rule). No fee, and it doesn't use up the client's
+      // one online move. The client gets the "moved" email; her Google Calendar follows.
+      const b = await one();
+      if (!b || b.status !== "held") return json({ reason: "not_found" }, 404);
+      const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
+      if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 15) return json({ reason: "time" }, 400);
+      const from = fmtWhen(b.date, b.start_min);
+      const { data: moved, error } = await db.from("bookings").update({ date, start_min: start, google_event_id: null }).eq("id", b.id).eq("status", "held").select("*").single();
+      if (error) {
+        const taken = String(error.message ?? "").includes("no_overlap") || error.code === "23P01";
+        return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
+      }
+      try {
+        if (b.google_event_id) await removeBooking(b.google_event_id);
+        const gid = await addBooking({ id: b.id, date, start_min: start, dur_min: b.dur_min, title: `${names(b.services)} · ${b.guest_name}`, note: b.note ?? "" });
+        if (gid) await db.from("bookings").update({ google_event_id: gid }).eq("id", b.id);
+      } catch (e) { console.error("google", String(e)); }
+      if (body.tell !== false) await sendBookingMessage(db, moved, "moved", { from }).catch((e) => console.error("moved email", String(e)));
+      return json({ ok: true, booking: { id: moved.id, date: moved.date, start_min: moved.start_min } });
     }
 
     case "quote": {
