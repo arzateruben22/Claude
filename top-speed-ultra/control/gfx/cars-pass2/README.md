@@ -6,7 +6,9 @@ connecting part" (`owner-refs/images/hypercar-wheel-2026-12-02/wheel-preview-v10
 headlights for the GT and the Folata), the Folata's wheels "whichever one you think looks best", and "keep rdneidng the
 cars on display to make them look better". Branch `claude/gfx-cars-2`, cut from `claude/pursuit-one` at `c8529833` (v42).
 
-**Status: in progress.** Notes kept current as each change is verified (the container can restart).
+**Status: five changes made and pushed (items 1 and 2, item 3 kept as it is, two stage changes for item 4); the checks
+on the final build are under "Checks on the final build".** `compare.jpg` (labelled) leads with the wheel beside the
+owner's screenshot, then the three faces at garage size and from the front, then the six on the display, phone and wide.
 
 ## Tools
 
@@ -184,6 +186,23 @@ channel) of the car's pixels.
   bottom fade) and the hypercar's nose at 12.6 %; and that framing for the whole reveal: at 1.2 s the broadside
   hypercar's tail reaches the card's right edge (by eye; the box measured then, 10.8 % to 97.9 %, also holds the sweep's
   light on the floor). Both dropped.
+
+## Tried and dropped
+
+(Per change, above.) Also: keeping the Folata's and the Tempesta's lamps on the fender tops with new maps only: from the
+stage's camera that surface is seen nearly edge-on, so any drawing in it is a sliver at phone size (the reason the GT and
+the Folata read alike); not built.
+
+## Left (ranked)
+
+1. **The cabin through the glass** is black on every car on the stage (tinted glass in a dark room): a dim cabin light
+   or less tint on the stage would show the seats; not done (it changes the glass every view shares).
+2. **The turntable's lit top** is still the brightest broad area of the card on a phone; a darker anodised top would let
+   the car stand out more. Left: it is the Founder Edition's stage look.
+3. **The reveal's turn** runs the hypercar's tail into the card's right fade at about 1 to 3 s (before as after).
+4. **The Vela E's lamps** stay its own slim ones, thin at the stage's size.
+5. Not judged this pass: the cars in the game's own views (chase, hood, seat) beyond the wheel; the Paint tab's 2:1
+   stage on a phone (the same scene and framing logic; not shot).
 
 ## Geometry hashes (src/preview/test-car-geo.ts: meshes, triangles, a hash of every vertex and index)
 
