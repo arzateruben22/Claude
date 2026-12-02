@@ -15,6 +15,7 @@ then his LOD 1 and LOD 2 (the crowd's Chads, and your own LOD 1 on Low), then Ch
 - [x] the audit frames (before): Low and HD by day, third person and the close cameras
 - [x] change 1 (the avatar's clean cuts) committed
 - [x] change 2 (Chad's fuller hands, `handFull`) committed
+- [x] change 3 (your avatar's 16 mm hands filled) committed
 
 ## What a phone showed, worst first (the audit, on ce93a85)
 
@@ -83,10 +84,26 @@ cameras at HD show LOD 0.
 - **Pairs:** `2-hands-before-hd-day-hand.png` / `2-hands-after-hd-day-hand.png`; `2-hands-*-low-day-hand.png`;
   `2-hands-*-hd-day-third.png`; the sheet beside the cast page: `ref-chad-hands.png`.
 
+### 3. Your avatar's own Low hands filled (`person.ts`, `buildPerson` → `buildCoarse` → `meshIn`; new `AVATAR_HAND_FILL`)
+
+- **What:** the hand meshes your avatar gets at LOD 1 (`o.handStep`, 16 mm at Low) are meshed from the reduced field
+  with every hand primitive past its wrist let out by `AVATAR_HAND_FILL` = 3 mm (pass 2's `fillHands`, which until now
+  ran only on the crowd's coarse levels, at a quarter of their step). Only a mesh at exactly `o.handStep`; every other
+  body and level as before.
+- **Why:** audit item 2. Even with change 2, a 2 cm finger at a 16 mm step meshed as a thin point with the Low look's
+  ink in the gaps. Filled, the fingers close into the hand's mass with the thumb apart (`ref-chad-hands-low.png`:
+  the starting point, after change 2, after change 3). Tried at 5 mm: no better than 3 on the cast page, and the
+  thumb's notch more ragged from the front.
+- **Cost:** your LOD 1 at Low 14,716 to 14,860 (+144; its hand triangles 938 to 1,082). 0 calls. Crowd bodies unchanged
+  (13,595 / 2,242). Frames at Low, night third 97 / 238,146 to 97 / 238,290 (36 people meshes in both).
+- **Pairs:** `3-avhands-before-low-day-hand.png` / `3-avhands-after-low-day-hand.png`; `3-avhands-*-low-night-hand.png`;
+  `3-avhands-*-low-night-third.png`; the sheet: `ref-chad-hands-low.png`.
+
 ## Builder functions changed
 
 - `person.ts` `buildPerson` → `buildCoarse` (change 1: the clean cuts' budget; `handTris`).
 - `body.ts` `buildRig` → `buildArm`, the hand (change 2: `handFull`); `params.ts` `BodyShape.handFull` (new field).
+- `person.ts` `buildPerson` → `buildCoarse` → `meshIn` (change 3: `AVATAR_HAND_FILL`, `fillHands` on `o.handStep` meshes).
 
 ## Tried and dropped
 

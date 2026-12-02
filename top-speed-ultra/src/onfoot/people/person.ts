@@ -48,6 +48,10 @@ const LONG_BOTTOMS: GarmentKind[] = ['jeans', 'trousers', 'cargo', 'workPants', 
 /** (bar-people graphics pass 2) how far a coarse level's hands are let out, as a share of its mesh step (LOD 1, no
  *  handStep: the nearest guests) and in metres at most */
 const HAND_FILL = 0.25, HAND_FILL_MAX = 0.0085;
+/** (people pass 3, 2026-12-02) your avatar's own LOD 1 hands (o.handStep, 16 mm at Low): every hand primitive past the
+ *  wrist let out by this much, so the fingers close up into the hand's mass. Unfilled, a 2 cm finger at a 16 mm step
+ *  meshed as a thin point with the Low look's ink in the gaps: a claw in third person and close up */
+const AVATAR_HAND_FILL = 0.003;
 /**
  * (bar-people graphics pass 2, 2026-12-01) A coarse level's hands, filled. The reduced field keeps the fingers (a
  * finger's segment counts by its length) but a 9 mm finger and a 27 mm palm are thinner than LOD 1's 34 mm step: the
@@ -764,7 +768,8 @@ export function buildPerson(o: PersonOptions): Person {
     const parts: { pos: Float32Array; nrm: Float32Array; idx: Uint32Array; act: (Int32Array | null)[]; vb: Int32Array; f: Field }[] = [];
     const meshIn = (lo: V3, hi: V3, h: number, keep?: (x: number, y: number, z: number) => boolean, grow?: (y: number) => number) => {
       // (bar-people graphics pass 2) the coarse levels' hands filled (not under a handStep: those hands have their own mesh)
-      const f0 = reduced(rig.field, h, !!o.look.cleanLod), f = h >= 0.02 && !o.handStep ? fillHands(f0, rig, Math.min(HAND_FILL_MAX, HAND_FILL * h), h >= 0.05) : f0, lf = new LodField(f, covers, extras, armZone);
+      // (people pass 3: and your avatar's own hand meshes, at exactly o.handStep, filled by AVATAR_HAND_FILL)
+      const f0 = reduced(rig.field, h, !!o.look.cleanLod), f = h >= 0.02 && !o.handStep ? fillHands(f0, rig, Math.min(HAND_FILL_MAX, HAND_FILL * h), h >= 0.05) : o.handStep && h === o.handStep ? fillHands(f0, rig, AVATAR_HAND_FILL) : f0, lf = new LodField(f, covers, extras, armZone);
       lf.outerWins = !!o.look.cleanLod;
       if (grow) lf.setGrow(grow, FAR_ANKLE_GROW);
       const { mesh, idx } = meshPart(lf, aabbBox(lo, hi, h), h, keep);
