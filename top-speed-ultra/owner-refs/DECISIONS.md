@@ -136,6 +136,13 @@ rednering everything". It is the look to build:
 - Unchanged: the side (gold lines, the slatted side intake), the black canopy and the roof scoop, the dark chrome
   wheels with red calipers, the candy crimson.
 
+## The loading screen (2026-12-01 ~6:15 PM PT)
+"make this the new loading screen as well too", with `images/loading-2026-12-01/loading-screen-mockup.webp`: a dark
+shaded-relief map of the Orange County coast seen from above at night (the ocean deep navy on the left, the coast lit
+blue at its edge, the hills in warm grey relief, the street grid faint), one glowing orange route running from a
+bright dot near the coast up into the hills; on the left the OC ULTRA lockup, "Loading Orange County" and the percent
+in a large serif ("68%").
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
