@@ -18,6 +18,9 @@ then his LOD 1 and LOD 2 (the crowd's Chads, and your own LOD 1 on Low), then Ch
 - [x] change 3 (your avatar's 16 mm hands filled) committed
 - [x] change 4 (the shirt collar over the jacket at LOD 0) committed
 - [x] change 5 (the oxfords' toe box) committed
+- [x] merged origin/claude/pursuit-one at f6fa831 (UI only: the loading screen, the garage); its bar page is byte for
+      byte the bar page of ce93a85, so the bar's before frames stand; the game's before was rebuilt at f6fa831
+- [x] change 6 (room on the Low frame: the crowd's LOD 1 heads at 15 mm) committed
 - [ ] the final build's tests (budgets, cars, regression groups) and the progress log entry
 
 ## What a phone showed, worst first (the audit, on ce93a85)
@@ -138,6 +141,28 @@ cameras at HD show LOD 0.
   sheet: `ref-chad-shoes.png`. The toe reads smoother from above; the shoe is still lower and shorter than the sheet's
   and has no heel lift of its own (left for later).
 
+### 6. Room on the Low frame: the crowd's LOD 1 heads at 15 mm (`person.ts`, `buildCoarse`; new `COARSE_HEAD_STEP`)
+
+- **What:** at 'phone' (Low), a body with `Look.cleanLod` (all eight, so every guest and staff member) meshes LOD 1's head
+  outside the face (the hair, the ears, the cranium and the nape) at 15 mm instead of 13. The face's own 6.4 mm mesh, its
+  laid-on features, the body (34 mm) and HD's LOD 1 (10.5 mm) are unchanged; your own avatar (`o.handStep`) keeps 13 mm.
+- **Why:** the coordinator's heads-up: on `claude/pursuit-one` at f69de4c the budgets check's Low door 844x390 measured
+  245.2k against its 245.0k row. On this machine the starting point measured 241.1k in the check and 243.4k in a second
+  run of the same pose (`scripts/doorbreak.mjs`): the crowd's draw varies from run to run. A body's LOD 1 head was 3.2k to
+  4.7k of its 11k to 13.6k triangles (`scripts/zones.ts`), a few pixels of hair outline at a phone's 3 to 12 m: the room a
+  phone cannot see. 14 mm was measured too (a mean of 436 a body against 15 mm's 869) and left for 15.
+- **Cost (a saving):** LOD 1 'phone' per body (`castcost.ts`): Mateo 13,329 to 12,322; Danny 10,962 to 10,207; Marcus
+  11,691 to 10,919; Leila 13,589 to 12,686; Jas 11,654 to 10,681; Kate 12,508 to 11,505; Chad 13,595 to 12,885;
+  Chadaline 12,249 to 11,420. The Low door pose (`doorbreak.mjs`, the same seven characters at LOD 1 in both runs): the
+  LOD 1 bodies 86,735 to 80,500 (-6,235); the pass 243,445 to 235,212 (that run also drew one far body fewer). Bar frames
+  at Low with the same mesh counts: day entry 237,074 to 232,408, day third 237,811 to 232,165, night entry 234,667 to
+  230,594, night third 236,662 to 231,119; **but which guest stands where differed between the two runs** (the frames show
+  other people at the same spots), so these are not exact pairs of the same bodies.
+- **Pairs and sheets:** `ref-6-heads-eight.png` (the eight at LOD 1 in the Low look, a phone's camera at 3 m, before and
+  after) and `ref-6-heads-near.png` (Leila and Chad at about a metre, front and back): the hair's outline is a little
+  blockier at the back at a metre, the faces are unchanged. The bar frames `6-heads-*-low-night-entry.png` and
+  `6-heads-*-low-day-third.png` (see the caveat above).
+
 ## Builder functions changed
 
 - `person.ts` `buildPerson` → `buildCoarse` (change 1: the clean cuts' budget; `handTris`).
@@ -146,6 +171,7 @@ cameras at HD show LOD 0.
 - `garments.ts` `collarLoft` (change 4: the `over` argument) and `buildGarments` (change 4: the collar lofted again under a
   suit jacket).
 - `garments.ts` `shoe` (change 5: `toeBox` for `oxfords`; the shell's extra volume `outerX`).
+- `person.ts` `buildPerson` → `buildCoarse`, LOD 1's head mesh at 'phone' (change 6: `COARSE_HEAD_STEP`).
 
 ## Tried and dropped
 

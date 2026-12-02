@@ -52,6 +52,12 @@ const HAND_FILL = 0.25, HAND_FILL_MAX = 0.0085;
  *  wrist let out by this much, so the fingers close up into the hand's mass. Unfilled, a 2 cm finger at a 16 mm step
  *  meshed as a thin point with the Low look's ink in the gaps: a claw in third person and close up */
 const AVATAR_HAND_FILL = 0.003;
+/** (people pass 3, 2026-12-02) LOD 1's head outside the face (the hair, the ears, the cranium) at 'phone' for a crowd or
+ *  staff body with Look.cleanLod: 15 mm, from 13. The bar's Low frames are drawn within 245.0k triangles and the door
+ *  pose measured 241.1k to 245.2k from run to run; LOD 1's heads were 3.2k to 4.7k of each body's 11k to 13.6k. At 15 mm
+ *  the eight's LOD 1 is 710 to 1,007 triangles lighter (the face's own 6.4 mm mesh and its features are unchanged) and
+ *  the hair's outline, a few pixels at a phone's 3 to 12 m, barely changes (control/gfx/people-pass3, change 6) */
+const COARSE_HEAD_STEP = 0.015;
 /**
  * (bar-people graphics pass 2, 2026-12-01) A coarse level's hands, filled. The reduced field keeps the fingers (a
  * finger's segment counts by its length) but a 9 mm finger and a 27 mm palm are thinner than LOD 1's 34 mm step: the
@@ -815,7 +821,9 @@ export function buildPerson(o: PersonOptions): Person {
         // (fifth pass) the face itself at half the head's step: at 1 cm an eye is one vertex wide and a face a few metres
         // away is a smear; the rest of the head stays coarse. The two overlap by a few millimetres round the face
         const inFace = (x: number, y: number, z: number, m: number) => { const l = hf.toLocal([x, y, z]); return l[2] > -0.012 + m && l[1] > -0.128 + m && l[1] < 0.058 - m; };
-        meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : 0.013, (x, y, z) => y > seam - 0.014 && !inFace(x, y, z, 0.006));
+        // (people pass 3: at 'phone' a crowd body's head outside the face, its hair, ears and cranium, at COARSE_HEAD_STEP;
+        // your own avatar, o.handStep, keeps 13 mm)
+        meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : o.handStep ? 0.013 : COARSE_HEAD_STEP, (x, y, z) => y > seam - 0.014 && !inFace(x, y, z, 0.006));
         meshIn(hf.toBody([-0.1, -0.14, -0.03]), hf.toBody([0.1, 0.075, 0.13]), hq ? 0.0052 : 0.0064, (x, y, z) => y > seam - 0.014 && inFace(x, y, z, 0));
       } else
       meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : 0.013, (_x, y) => y > seam - 0.014);
