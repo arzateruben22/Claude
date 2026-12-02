@@ -780,6 +780,8 @@ export function buildPerson(o: PersonOptions): Person {
     };
     const hq = quality === 'high';
     let lf: LodField;
+    /** (people pass 3) the triangles of LOD 1's own hand meshes (o.handStep): left out of the clean cuts' budget below */
+    let handTris = 0;
     if (n === 1) {
       // (bar-people graphics pass 1, 2026-12-01; o.handStep, your own avatar's) the hands on their own finer mesh past the
       // wrist seams (LOD 0's planes, within a cylinder round the forearm), the body's mesh stopping just beyond them: at
@@ -801,6 +803,7 @@ export function buildPerson(o: PersonOptions): Person {
           const back = wr[i].p.map((c, k) => c - wr[i].n[k] * 0.045);
           for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], back[k] - 0.05); hi[k] = Math.max(hi[k], back[k] + 0.05); }
           meshIn([lo[0] - 0.02, lo[1] - 0.02, lo[2] - 0.02], [hi[0] + 0.02, hi[1] + 0.02, hi[2] + 0.02], hs, (x, y, z) => handSide(x, y, z, i) > -0.03);
+          handTris += parts[parts.length - 1].idx.length / 3;
         }
       }
       if (o.look.cleanLod) {
@@ -869,7 +872,11 @@ export function buildPerson(o: PersonOptions): Person {
     void vPart;
     // (fifth pass, Look.cleanLod) the lines where one look meets another cut clean, inside the level's triangle budget
     // (bar-people graphics pass 1: o.cleanLines, your avatar's, cuts them at LOD 1 without the rest of cleanLod)
-    const cut = o.look.cleanLod || (o.cleanLines && n === 1) ? splitLooks(lf, { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw, comp: pt.comp }, (n === 1 ? (hq ? 20000 : 13600) : 2440) - (o.acc.cap != null ? (n === 1 ? 230 : 110) : 0) - (n === 1 ? 215 : 36) - idx.length / 3, hairId) : { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw };
+    // (people pass 3, 2026-12-02: the budget leaves out your avatar's own hand meshes, handTris. With them counted, a cast
+    // member's 16 mm hands, about 850 triangles, took the whole room: your own Chad at Low had 228 uncut boundary triangles
+    // at the neck and 183 at the wrists against the crowd Chad's 18 and 8, and the toon steps drew the open collar and the
+    // cuffs as a staircase of white and grey shards)
+    const cut = o.look.cleanLod || (o.cleanLines && n === 1) ? splitLooks(lf, { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw, comp: pt.comp }, (n === 1 ? (hq ? 20000 : 13600) : 2440) - (o.acc.cap != null ? (n === 1 ? 230 : 110) : 0) - (n === 1 ? 215 : 36) - (idx.length / 3 - handTris), hairId) : { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw };
     // (fifth pass) a fitted cap at the coarse levels, in the same mesh: a crown, a brim with its under-colour and our OC mark
     // (acc.ts builds the cap for LOD 0 only; without it the far levels showed the bare crown, a black bowl)
     const cap = o.look.cleanLod && o.acc.cap != null ? coarseCap(n) : null;
