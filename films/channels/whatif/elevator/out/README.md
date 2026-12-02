@@ -1,3 +1,28 @@
+# v3: the 3D rebuild (owner feedback: "simplify for the viewer" + the motion-design reference)
+
+Everything on screen is now rendered 3D: a real-size Earth (ray-marched atmosphere, ocean, Natural Earth continents,
+clouds: `scripts/rework/earth.js`, generated from `scripts/view.html`) behind a three.js world drawn around a floating
+origin (the sea platform, the ribbon, the car, the channel's 3D Mono, Newton's tower, two airliners, the space station).
+The owner's ChatGPT plates are no longer used. One camera rig for the whole film (`scripts/rework/timeline.js`: keys of
+target / direction / log-distance, Hermite with limited tangents, so moves hand into each other and never overshoot),
+sub-frame motion blur (adaptive, 180 deg shutter), depth of field with eased focus, a light grade.
+
+Simplicity rule: at most ONE text element at a time (plus the small green badges); numbers are spoken, a big number only
+when it is the point ("62 miles", "22,236 miles"); comparisons are pictures (two arrows racing, no labels), then <= 5
+words. Explainers: the equator ring, a height ladder of icons (cloud, plane, star, station, flag), airliners below the
+car, a glass of water boiling, a scale dial ("Almost the same!"), Newton's cannonball (three throws, real gravity),
+the two speeds (long fast arrow vs tiny slow one, "Way too slow."), the space station zooming past (real speed, then
+slow motion), the spinning-rope view from above the pole (the car's arrows close in), the arrows becoming equal at
+22,236 mi, Mono floating, Mono drifting away.
+
+Files (scratch, not committed: too big): see the report / `scripts/rework/finish.sh`. Lines: `voice/README.md`
+(Possibility Lab section, v3) and `timeline/voice_slots.json`. Build: `scripts/rework/render_film.mjs` (streams chunks
+straight into ffmpeg, resumable), `scripts/rework/film_sound.py`, `scripts/rework/finish.sh`.
+
+V3_NUMBERS
+
+---
+
 # What If You Took an Elevator Into Space? (Possibility Lab, long video, 16:9)
 
 Built 2 Dec 2026 from TREATMENT.md / SCRIPT.md / calc.py. Picture + sound bed are final-ready; the owner's voice
