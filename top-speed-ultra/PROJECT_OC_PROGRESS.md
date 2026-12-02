@@ -11758,3 +11758,27 @@ checks are the three entries above (the combined build: 70/70, 32/32, 17/17, 6/7
 the known sleeves check). No full suite on this build. The owner's answers and the next work (the wheel's carbon on
 the flat bottom only, new headlights for the Folata and the Tempesta, the cars on display) are in
 `owner-refs/DECISIONS.md` and `owner-refs/briefs/cars-display-2026-12-02.md`.
+
+## 2026-12-02 ~11:32 AM PT: cars pass 2, the cars on display (branch `claude/gfx-cars-2`, not merged)
+
+The brief `owner-refs/briefs/cars-display-2026-12-02.md`, from v42 (`c8529833`). Five changes, each with before/after
+pairs, cost and geometry hashes in `control/gfx/cars-pass2/README.md` (`compare.jpg` labelled):
+1. **The OC Hypercar's wheel:** carbon on the rim's flat bottom (and top) only; the bottom spoke joining it to the hub is
+   the hub's gloss black again without the blue line cars pass 1 added (its brushed V stays); seat pairs on Retro Low and
+   Ultra. Cockpit from the seat 71 calls on both, 118,422 to 118,122 triangles on phone.
+2. **The Folata's and the Tempesta's own headlamps:** on the nose's front corners, which the garage stage's camera
+   faces: the Folata a tilted black capsule with a round lit lens and a lit streak thinning out round the corner; the
+   Tempesta a slim leaning housing over each corner intake holding a lit lightning-strike stroke; the Rossini GT
+   unchanged. Night level as before (2.4 by day, 5.4 at night); beams now start 3.0 and 3.5 cm from the new lamps. No new
+   draw calls; up to +1,432 triangles (the Folata on high).
+3. **The Folata's gloss white wheels** kept (the owner's "whichever you think looks best").
+4. **The garage stage's reflections:** three soft panels off camera in the stage's environment, so every flank and nose
+   shows its shape (the car's pixels, median value on the stage page: GT 45 to 67, Folata 53 to 73, Tempesta 79 to 107,
+   Vela E 91 to 117, OC Hypercar 80 to 87, Rovente 51 to 61); the stage frame's calls and triangles unchanged.
+5. **The stage's framing:** the car about 17 % longer in its card at rest (62 to 72 % of a 16:9 card's width, were 53 to
+   61 %), the Founder Edition's reveal pushing in as the car settles; a card narrower than 16:9 keeps the horizontal
+   angle.
+Checks on frozen copies of the start and the final build (`dfdd884a`): `tsc` clean on both configs;
+`--only=boot,render,scarlatta,store-founders,progression` **77/77** and **77/77**; `--only=phone
+'--check=garage|Founder Edition card|steering wheel'` **5/5** and **5/5**. Geometry hashes: only the Folata's and the
+Tempesta's exteriors and the OC Hypercar's cockpit changed. Not on the live link; for review.

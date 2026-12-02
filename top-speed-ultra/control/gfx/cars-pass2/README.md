@@ -17,8 +17,15 @@ owner's screenshot, then the three faces at garage size and from the front, then
   and triangles, `src/preview/test-car.ts`, phone and high quality), run as they are.
 - `src/preview/test-car-geo.ts` now also takes `&part=cockpit` (the interior the game builds from the seat, its steering
   wheel included), so a cockpit change can be shown to leave the other cars' interiors exactly as they were.
-- The garage on a phone: a copy of the session's `stage/shoot.mjs` (393 x 852, DPR 3, `?device=phone`, owner mode, the
-  governor held at 0.5), with `--wide` for the wide garage (1440 x 900).
+- `garage-shoot.mjs`: the real garage on a phone, a copy of the session's `stage/shoot.mjs` (393 x 852, DPR 3,
+  `?device=phone`, owner mode, the governor held at 0.5), with `--wide` for the wide garage (1440 x 900) and `--out=`; it
+  now also settles on a car whose card shows a still made while it was a neighbour (the stage not built), where the
+  original waited 15 minutes.
+  `node garage-shoot.mjs <dir with top-speed-ultra.html> <tag> <cars,comma,separated> <retro|ultra> [--wide] [--out=dir]`
+- `lampcheck.mjs`: the player's car's headlamps in a game build (the lamp level by day and at night, the beams, how far
+  the right beam starts from the nearest lamp vertex), after the suite's Rovente check, for any car.
+- `vstats.py`, `bbox.py`: the car's pixels on the stage page (`src/preview/test-reveal.ts`, now with `&nocar=1`, the stage
+  without its car): their value and saturation; the car's box as shares of the card.
 
 ## Checks on the starting build (`c8529833`, frozen copy)
 
@@ -187,6 +194,18 @@ channel) of the car's pixels.
   hypercar's tail reaches the card's right edge (by eye; the box measured then, 10.8 % to 97.9 %, also holds the sweep's
   light on the floor). Both dropped.
 
+## Checks on the final build (`dfdd884a`, frozen copy, one `data-build="owner-test"` mark in its `artifact.html`)
+
+- `npx tsc --noEmit` and `npx tsc --noEmit -p tsconfig.game.json`: clean.
+- `--only=boot,render,scarlatta,store-founders,progression`: **77/77** (the start: 77/77). No failures, so none new; the
+  render group's `Retro seat view, every car ... ray probe` passed in the group run on both builds. The hypercar's garage
+  card: the reveal played 63 frames to 6.2 s on both, a stage frame 35 calls / 74,447 triangles on the start and 36 /
+  74,687 on the final build, its last frame's mean 42.13 and 1,750 ice-blue pixels to 48.25 and 2,012.
+- `--only=phone '--check=garage|Founder Edition card|steering wheel'`: **5/5** (the start: 5/5); the OC Hypercar's wheel
+  24 meshes, 12,834 triangles on the start, 12,534 on the final build (the blue line's 300).
+- Geometry hashes on the final tree: as after change 2 (the table below): the Folata's and the Tempesta's exteriors and
+  the OC Hypercar's cockpit changed, every other exterior and cockpit as at the start.
+
 ## Tried and dropped
 
 (Per change, above.) Also: keeping the Folata's and the Tempesta's lamps on the fender tops with new maps only: from the
@@ -208,17 +227,17 @@ the Folata read alike); not built.
 
 The exterior (buildCar) and, with &part=cockpit, the interior the game builds from the seat. Start: c8529833.
 
-| Car | Part | Start, phone | Start, high | After change 1 | After change 2 |
-| --- | --- | --- | --- | --- | --- |
-| Rossini GT | outside | 26, 58,494, `1d6f06c4` | 26, 120,976, `8d309311` | same | same |
-| Folata | outside | 26, 56,342, `783e18e6` | 26, 115,362, `c7c446f4` | same | 26, 56,670, `80b10306` / 26, 116,794, `e41e1a64` |
-| Tempesta | outside | 26, 59,779, `f7238f8c` | 26, 121,639, `82590319` | same | 26, 59,935, `c0f543af` / 26, 122,791, `db08feb3` |
-| Vela E | outside | 26, 53,016, `5fe1aa16` | 26, 112,846, `1ffb4b74` | same | same |
-| OC Hypercar | outside | 33, 71,075, `ac4eaad0` | 33, 141,874, `ffbc8ac8` | same | same |
-| Rovente | outside | 31, 69,125, `d36dffff` | 31, 157,361, `01f5a2f1` | same | same |
-| Rossini GT | cockpit | 47, 30,510, `db454ee8` | 47, 45,529, `6bb200dd` | same | same |
-| Folata | cockpit | 48, 31,886, `421bd6cd` | 48, 45,856, `2568353f` | same | same |
-| Tempesta | cockpit | 49, 31,542, `8325c3a2` | 49, 46,320, `7bc45340` | same | same |
-| Vela E | cockpit | 39, 26,522, `fbe73fa0` | 39, 40,089, `5688c72d` | same | same |
-| OC Hypercar | cockpit | 57, 54,849, `32cdd489` | 57, 73,986, `7393d63c` | 57, 54,549, `d22af799` / 57, 73,686, `d486d10c` | 57, 54,549, `d22af799` / 57, 73,686, `d486d10c` |
-| Rovente | cockpit | 48, 52,293, `f96284ea` | 48, 83,394, `97c397ff` | same | same |
+| Car | Part | Start, phone | Start, high | After change 1 | After change 2 | Final (dfdd884a) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rossini GT | outside | 26, 58,494, `1d6f06c4` | 26, 120,976, `8d309311` | same | same | same |
+| Folata | outside | 26, 56,342, `783e18e6` | 26, 115,362, `c7c446f4` | same | 26, 56,670, `80b10306` / 26, 116,794, `e41e1a64` | 26, 56,670, `80b10306` / 26, 116,794, `e41e1a64` |
+| Tempesta | outside | 26, 59,779, `f7238f8c` | 26, 121,639, `82590319` | same | 26, 59,935, `c0f543af` / 26, 122,791, `db08feb3` | 26, 59,935, `c0f543af` / 26, 122,791, `db08feb3` |
+| Vela E | outside | 26, 53,016, `5fe1aa16` | 26, 112,846, `1ffb4b74` | same | same | same |
+| OC Hypercar | outside | 33, 71,075, `ac4eaad0` | 33, 141,874, `ffbc8ac8` | same | same | same |
+| Rovente | outside | 31, 69,125, `d36dffff` | 31, 157,361, `01f5a2f1` | same | same | same |
+| Rossini GT | cockpit | 47, 30,510, `db454ee8` | 47, 45,529, `6bb200dd` | same | same | same |
+| Folata | cockpit | 48, 31,886, `421bd6cd` | 48, 45,856, `2568353f` | same | same | same |
+| Tempesta | cockpit | 49, 31,542, `8325c3a2` | 49, 46,320, `7bc45340` | same | same | same |
+| Vela E | cockpit | 39, 26,522, `fbe73fa0` | 39, 40,089, `5688c72d` | same | same | same |
+| OC Hypercar | cockpit | 57, 54,849, `32cdd489` | 57, 73,986, `7393d63c` | 57, 54,549, `d22af799` / 57, 73,686, `d486d10c` | 57, 54,549, `d22af799` / 57, 73,686, `d486d10c` | 57, 54,549, `d22af799` / 57, 73,686, `d486d10c` |
+| Rovente | cockpit | 48, 52,293, `f96284ea` | 48, 83,394, `97c397ff` | same | same | same |
