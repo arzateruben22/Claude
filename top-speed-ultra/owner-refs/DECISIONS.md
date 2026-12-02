@@ -190,6 +190,16 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   stage (its picture's sharpness and edges here; the cars' own looks in the cars pass, `briefs/graphics-passes-2026-12-01.md`
   item 3).
 
+- (~11:02 and 11:04 PM PT) Two screenshots from the OC Hypercar's seat at speed on I-405 North, Retro (11:02) and
+  Ultra (11:04), saved in `images/hypercar-seat-2026-12-01/`, with: "Steering wheel too, it should be carbon fiber at
+  the bottom" and "Fix the hood too from this pov on both retro and ultra mode". What they show: on Retro the wheel's
+  top is flat grey and its bottom plain black (no weave anywhere); on Ultra the weave shows on the top and faintly on
+  the bottom. The owner's wheel reference (`images/hyper-wheel/wheel-ref-1.webp`) has carbon on the top section and
+  on the flat bottom section and centre spoke, navy suede grips with blue stitching, silver end caps. The hood from the
+  seat: on Retro a black blob with a wavy outline and a large flat grey shape at the left (the pillar/door); on Ultra
+  the silver hood with ragged, stair-stepped black vents and a jagged dark band under the windscreen. Both go to the
+  cars pass first (`briefs/graphics-passes-2026-12-01.md` item 3).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
