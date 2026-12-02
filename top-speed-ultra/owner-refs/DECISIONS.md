@@ -115,6 +115,14 @@ Asked what "a different name for every car" covers, and which R name the Chad ca
 - On the Folata and the Tempesta, any ROSSINI wordmark becomes FOLATA / TEMPESTA; the round "R" badge stays as it
   is for now (the owner decides).
 
+## The people (2026-12-01 ~4:45 PM PT, on the bar and people pass 1 sheet)
+"Bro that npc is ugly switch it immediately to our default chad for right now and also all the npcs should be our
+character selection and make sure to keep rendering them to get them looking as close to our reference images".
+- The player's own default on-foot character (the default look a save has before a character is picked, shown in
+  the sheet's "Your character" frames) is to be **Chad** for now.
+- **Every NPC is to be one of the characters from the character selection** (no more builder-made random guests).
+- Keep improving them toward the reference images (`images/npc-refs/`, `images/pack/`, the cast's sheets).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
