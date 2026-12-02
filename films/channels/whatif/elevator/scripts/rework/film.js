@@ -439,7 +439,7 @@ function screenSpeed(t) {
 }
 window.seek = (frame) => {
   const t = frame / FPS;
-  const K = Math.max(1, Math.min(KMAX * (TL.HEAVY.some(([a, b]) => t >= a && t < b) ? 2 : 1), Math.ceil(screenSpeed(t) / 5)));
+  const K = Math.max(1, Math.min(KMAX + (TL.HEAVY.some(([a, b]) => t >= a && t < b) ? 4 : 0), Math.ceil(screenSpeed(t) / 6)));
   renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
   for (let s = 0; s < K; s++) {
     const ts = Math.min(DUR, Math.max(0, t + (K > 1 ? ((s + 0.5) / K - 0.5) * (0.5 / FPS) : 0)));

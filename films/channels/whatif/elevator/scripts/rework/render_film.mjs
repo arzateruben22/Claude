@@ -6,7 +6,7 @@ const pwDir = path.dirname(spawnSync("npm", ["root", "-g"], { encoding: "utf8" }
 const { chromium } = createRequire(path.join(pwDir, "x.js"))("playwright");
 const root = path.resolve(import.meta.dirname, "../../../../../..");
 const a = process.argv.slice(2); const opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
-const out = a[0], F0 = +a[1], F1 = +a[2], CH = +opt("--chunk", 450), SH = +opt("--shard", 0), NSH = +opt("--nshards", 1), STEP = +opt("--step", 1), QS = opt("--q", "scale=0.8333&kmax=12"), VF = opt("--vf", null);
+const out = a[0], F0 = +a[1], F1 = +a[2], CH = +opt("--chunk", 450), SH = +opt("--shard", 0), NSH = +opt("--nshards", 1), STEP = +opt("--step", 1), QS = opt("--q", "scale=0.75&kmax=6"), VF = opt("--vf", null);
 const TY = { ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html", ".ttf": "font/ttf", ".png": "image/png" };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": TY[path.extname(f)] || "application/octet-stream" }); r.end(b); } }); });
 await new Promise((ok) => srv.listen(0, ok)); const port = srv.address().port;
