@@ -250,7 +250,7 @@ def world_state(ch, tau, cam, pose=None, life_t=None, fig_visible=True):
         tcol = tr / max(tr.max(), 1e-6)
         disk = [float(x) for x in np.clip((0.72 + 0.28 * tcol) ** 0.8 * np.array(CP.SUNSTYLE.get(world, {"core": (1, 1, 1)})["core"]), 0, 1)]
     hzc = np.asarray(horc) * (0.35 + 0.65 * L)
-    st = dict(mode="world", _world=world, t=float(tau), haze=dict(col=[float(x) for x in hzc], amt=float(hz)), sunDisk=disk if world != "venus" else [0, 0, 0], starVis=float(1 - L) * 0.7 + 0.3, cam=dict(pos=[float(x) for x in cam["pos"]], look=[float(x) for x in cam["look"]], hfov=float(cam["hfov"]),
+    st = dict(mode="world", _world=world, sunGlare=float(CP.SUNSTYLE.get(world, {"glare": (0, 0)})["glare"][1]) * vis, t=float(tau), haze=dict(col=[float(x) for x in hzc], amt=float(hz)), sunDisk=disk if world != "venus" else [0, 0, 0], starVis=float(1 - L) * 0.7 + 0.3, cam=dict(pos=[float(x) for x in cam["pos"]], look=[float(x) for x in cam["look"]], hfov=float(cam["hfov"]),
               vfov=math.degrees(2 * math.atan(math.tan(cam["hfov"] / 2) * H / W))),
               sky={k: (list(map(float, v)) if isinstance(v, (list, tuple, np.ndarray)) else float(v)) for k, v in P.items()},
               sunDir=sun_dir(el, az),

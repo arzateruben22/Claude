@@ -628,6 +628,7 @@ function renderSub(st, target) {
   bu.sky.value = skyRT.texture; bu.invVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); bu.camP.value.copy(camera.position);
   bu.sunDir.value.set(st.sunDir[0], st.sunDir[1], -st.sunDir[2]); bu.sunRad.value = st.sky.sunRad; bu.pxAng.value = st.sky.pxAng;
   bu.sunCol.value.set(...(st.sunDisk || [1, 1, 1])); bu.starAmt.value = st.sky.starAmt * (st.starVis ?? 1);
+  bu.sunGlare.value = st.sunGlare ?? 1;
   bu.hazeCol.value.set(...(st.haze ? st.haze.col : [0, 0, 0])); bu.hazeAmt.value = st.haze ? st.haze.amt : 0;
   TERR.mesh.visible = TERR.shadowMesh.visible = TERR.back.visible = CFG.world !== "uranus";
   bgMesh.visible = true;
@@ -650,9 +651,9 @@ window.OO = {
     skyMesh = new THREE.Mesh(QUAD, mat); skyMesh.frustumCulled = false; skyMesh.renderOrder = -10; scene.add(skyMesh); skyMesh.visible = false;
     bgMesh = new THREE.Mesh(QUAD, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
       uniforms: { sky: { value: null }, invVP: { value: new THREE.Matrix4() }, camP: { value: new THREE.Vector3() }, sunDir: { value: new THREE.Vector3() },
-        sunRad: { value: 0.004 }, pxAng: { value: 0.0003 }, sunCol: { value: new THREE.Vector3(1, 1, 1) }, starAmt: { value: 0 }, hazeCol: { value: new THREE.Vector3() }, hazeAmt: { value: 0 } },
+        sunRad: { value: 0.004 }, pxAng: { value: 0.0003 }, sunCol: { value: new THREE.Vector3(1, 1, 1) }, starAmt: { value: 0 }, hazeCol: { value: new THREE.Vector3() }, hazeAmt: { value: 0 }, sunGlare: { value: 1 } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }",
-      fragmentShader: `uniform sampler2D sky; uniform mat4 invVP; uniform vec3 camP, sunDir, sunCol; uniform float sunRad, pxAng, starAmt, hazeAmt; uniform vec3 hazeCol; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D sky; uniform mat4 invVP; uniform vec3 camP, sunDir, sunCol; uniform float sunRad, pxAng, starAmt, hazeAmt, sunGlare; uniform vec3 hazeCol; varying vec2 vUv;
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main(){ vec3 c = texture2D(sky, vUv).rgb;
           vec4 pw = invVP*vec4(vUv*2.0 - 1.0, 1.0, 1.0); vec3 rd = normalize(pw.xyz/pw.w - camP);
@@ -662,7 +663,9 @@ window.OO = {
             c += vec3(0.85, 0.9, 1.0)*m*starAmt*dark; }
           if (sunRad > 0.0){ float sa = acos(clamp(dot(rd, sunDir), -1.0, 1.0)); float rr = max(sunRad, pxAng*0.9);
             if (sa < rr*1.3){ float mu = sqrt(max(0.0, 1.0 - pow(min(sa/rr, 1.0), 2.0))); float k = smoothstep(rr, rr*0.82, sa)*(1.0 - 0.4*(1.0 - mu));
-              c = mix(c, sunCol*max(1.0, pow(sunRad/rr, 2.0)*1.0), k*min(1.0, pow(sunRad/rr, 2.0)*3.0 + 0.6)); } }
+              c = mix(c, sunCol*max(1.0, pow(sunRad/rr, 2.0)*1.0), k*min(1.0, pow(sunRad/rr, 2.0)*3.0 + 0.6)); }
+            float g = (0.55/(1.0 + pow(sa/(rr*1.7), 2.0)) + 0.16*exp(-sa/(rr*9.0 + pxAng*25.0))) * sunGlare;
+            c = 1.0 - (1.0 - c)*(1.0 - clamp(g*sunCol, 0.0, 1.0)); }
           gl_FragColor = vec4(c, 1.0); }` }));
     bgMesh.frustumCulled = false; bgMesh.renderOrder = -10; bgMesh.visible = false; scene.add(bgMesh);
     TERR = terrain(cfg);
