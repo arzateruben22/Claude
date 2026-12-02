@@ -60,11 +60,12 @@ export class Roads {
     // grows with distance, up to four times out at 160 m, so a far row of lamps still reads as a row of lights while
     // the near ones stay a lens under the head. The head's points are the ones above 6 m in the lamp's frame)
     (this.glow.material as THREE.Material).onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      // (freeway pass 3: the flare's points, lampFlare 1, grow to twice their size at most)
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float lampFlare;').replace('#include <begin_vertex>', `#include <begin_vertex>
 	if ( transformed.y > 6.0 ) {
 		vec3 rC = vec3( 0.0, ${LENS_Y.toFixed(2)}, 0.0 );
 		vec4 rV = modelViewMatrix * instanceMatrix * vec4( rC, 1.0 );
-		transformed = rC + ( transformed - rC ) * clamp( length( rV.xyz ) / 40.0, 1.0, 4.0 );
+		transformed = rC + ( transformed - rC ) * clamp( length( rV.xyz ) / 40.0, 1.0, mix( 4.0, 2.0, lampFlare ) );
 	}`);
     };
     (this.glow.material as THREE.Material).customProgramCacheKey = () => 'lamp-glow';
@@ -1210,11 +1211,11 @@ const LENS_Y = 12.4;
 // along by 9 m across, brightest under the lamp and fading to nothing at its edge (vertex colours, added to what is
 // under it), and the glow of the lamp's lens under its head, facing along the road
 function lampGlowGeometry() {
-  const pos: number[] = [], col: number[] = [], idx: number[] = [], N = 14;
-  const fan = (cx: number, cy: number, cz: number, at: (a: number, r: number) => [number, number, number], rings: [number, number][], core: number) => {
-    const base = pos.length / 3; pos.push(cx, cy, cz); col.push(core, core, core);
+  const pos: number[] = [], col: number[] = [], flare: number[] = [], idx: number[] = [], N = 14;
+  const fan = (cx: number, cy: number, cz: number, at: (a: number, r: number) => [number, number, number], rings: [number, number][], core: number, fl = 0) => {
+    const base = pos.length / 3; pos.push(cx, cy, cz); col.push(core, core, core); flare.push(fl);
     rings.forEach(([r, k], ri) => {
-      for (let i = 0; i < N; i++) { const p = at((i / N) * Math.PI * 2, r); pos.push(p[0], p[1], p[2]); col.push(k, k, k); }
+      for (let i = 0; i < N; i++) { const p = at((i / N) * Math.PI * 2, r); pos.push(p[0], p[1], p[2]); col.push(k, k, k); flare.push(fl); }
       const b = base + 1 + ri * N;
       for (let i = 0; i < N; i++) { const j = (i + 1) % N; if (ri === 0) idx.push(base, b + i, b + j); else { const a = b - N; idx.push(a + i, b + i, a + j, a + j, b + i, b + j); } }
     });
@@ -1224,11 +1225,17 @@ function lampGlowGeometry() {
   fan(3, 0, 0, (a, r) => [3 + Math.cos(a) * 6.5 * r, 0, Math.sin(a) * 11 * r], [[0.4, 0.24], [0.72, 0.08], [1, 0]], 0.42);
   // (freeway pass 2: the lens, not a moon. Pass 1's glow was a disc 2.5 m across centred on the head, half of it up in
   // the sky: from the road it read as a small moon over every pole. Now the hot lens under the head, as wide as the
-  // head and a third as tall (0.9 m by 0.3 m), and a faint flat flare round it, both a little under the head's centre)
+  // head and a third as tall (0.9 m by 0.3 m), and a faint flare round it, both a little under the head's centre)
   fan(0, LENS_Y, 0, (a, r) => [Math.cos(a) * 0.5 * r, LENS_Y + Math.sin(a) * 0.17 * r, 0], [[0.55, 0.9], [1, 0]], 1.4);
-  fan(0, LENS_Y - 0.04, 0, (a, r) => [Math.cos(a) * 1.3 * r, LENS_Y - 0.04 + Math.sin(a) * 0.42 * r, 0], [[0.4, 0.07], [1, 0]], 0.16);
+  // (freeway pass 3: the flare falls off as a glow does, steeply from its heart (about halving every fifth of its
+  // radius) and out to nothing well before its rim, where pass 2's fell off evenly to a ring at 0.4 and on to its edge:
+  // against the night sky, which the display curve lifts most in its faint parts, that read as a flat pale disc round
+  // every lens at middle distance. A little rounder (2.4 x 1.1 m, was 2.6 x 0.84), and it grows with distance to twice
+  // its size at most, not four times as the lens does (Roads' glow material, lampFlare))
+  fan(0, LENS_Y - 0.04, 0, (a, r) => [Math.cos(a) * 1.2 * r, LENS_Y - 0.04 + Math.sin(a) * 0.55 * r, 0], [[0.12, 0.1], [0.28, 0.05], [0.48, 0.02], [0.7, 0.006], [1, 0]], 0.16, 1);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.setAttribute('lampFlare', new THREE.Float32BufferAttribute(flare, 1));
   return g;
 }
 void rng; void clamp;
