@@ -44,9 +44,9 @@ export interface RetroOptions {
   // many CSS pixels along and across the road: no multisampling here, so far ones would otherwise break up and vanish
   marks: [number, number];
   shadowReach: number;     // metres along the light within which a caster's shadow shows (see SHADOW_PARS)
-  // (freeway pass 2) at night: the shade's lift (ambient) down to this share of itself, as the sky reflection it stands
-  // in for goes dark on the realistic tiers; and the night's floor light (a dark cabin still reads) reaching the world
-  // past 45 m from the eye at this share, whole within 14 m. 1 and 1 (the defaults) leave the night as it was.
+  // (freeway pass 2) at night, past 45 m from the eye: the shade's lift (ambient) at this share of itself, as the sky
+  // reflection it stands in for goes dark on the realistic tiers, and the night's floor light at this share; both whole
+  // within 14 m (the cabin, your car and the traffic round it). 1 and 1 (the defaults) leave the night as it was.
   nightAmbient?: number;
   nightFloorFar?: number;
 }
@@ -76,6 +76,7 @@ const U = {
   uRetroPoster: { value: 7 },
   uRetroFloor: { value: new THREE.Color(0, 0, 0) },    // a little light everywhere at night (a dark cabin still reads)
   uRetroFloorFar: { value: 1 },                         // how much of it reaches the far world (freeway pass 2)
+  uRetroAmbientFar: { value: 1 },                       // and how much of the shade's lift (freeway pass 2)
   uRetroRes: { value: new THREE.Vector2(1, 1) },       // the drawing buffer, in pixels
   uRetroMarks: { value: new THREE.Vector2(1.6, 1) },   // a marking's least size on screen, in pixels (along, across)
   uRetroShadowDepth: { value: 259 },                    // the sun's shadow camera's depth range, metres (far - near)
@@ -91,6 +92,7 @@ uniform vec3 uRetroGround;
 uniform float uRetroPoster;
 uniform vec3 uRetroFloor;
 uniform float uRetroFloorFar;
+uniform float uRetroAmbientFar;
 struct ToonMaterial { vec3 diffuseColor; };
 void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
   vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;
@@ -101,11 +103,11 @@ void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryP
   #endif
 }
 void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
-  // (freeway pass 2: the night's floor is for what is near the eye, the cabin, your own car and the traffic round it;
-  // past 14 m it eases down to uRetroFloorFar of itself by 45 m, so the unlit world, the trucks ahead and the houses
-  // past the wall, goes dark at night instead of reading as a dim day)
+  // (freeway pass 2: at night the shade's lift and the floor light are for what is near the eye, the cabin, your own car
+  // and the traffic round it; past 14 m they ease down to uRetroAmbientFar and uRetroFloorFar of themselves by 45 m, so
+  // the unlit world, the trucks ahead and the houses past the wall, goes dark at night instead of reading as a dim day)
   float rNear = 1.0 - smoothstep( 14.0, 45.0, length( geometryPosition ) );
-  reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient + uRetroFloor * mix( uRetroFloorFar, 1.0, rNear ) ) * BRDF_Lambert( material.diffuseColor );
+  reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient * mix( uRetroAmbientFar, 1.0, rNear ) + uRetroFloor * mix( uRetroFloorFar, 1.0, rNear ) ) * BRDF_Lambert( material.diffuseColor );
 }
 #define RE_Direct RE_Direct_Toon
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
@@ -903,7 +905,8 @@ export class RetroStyle {
     U.uRetroFloor.value.setRGB(0.16, 0.18, 0.25).multiplyScalar(1 - world.daylight);
     // (freeway pass 2: options.nightAmbient and nightFloorFar, 1 unless a page asks; the game's: GAME_RETRO)
     const o = this.options, na = o.nightAmbient ?? 1, nf = o.nightFloorFar ?? 1;
-    U.uRetroAmbient.value = o.ambient * (na + (1 - na) * world.daylight);
+    U.uRetroAmbient.value = o.ambient;
+    U.uRetroAmbientFar.value = na + (1 - na) * world.daylight;
     U.uRetroFloorFar.value = nf + (1 - nf) * world.daylight;
     if (world.clouds && world.clouds !== this.clouds) { this.uncut(); this.clouds = world.clouds; this.cut(); }
     if (this.clouds) this.clouds.visible = false;
