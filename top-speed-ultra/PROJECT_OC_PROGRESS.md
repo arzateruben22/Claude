@@ -11459,3 +11459,36 @@ one owner-test mark.
   lamps at middle distance, Retro night darker past 14 m. The sheet's first part was sent to the owner.
 - **Running now** on a frozen copy of the merged build: `--only=boot,render,perf,scarlatta,cast-pack,store,venues,
   cast-venues,cast-pack-venues`, then the bar's budgets, then `phone`. Results in the next entry.
+
+## 2026-12-01 ~7:25 PM PT: the merged build's checks; the loading screen; the garage after the owner's two pictures (in progress)
+
+**Checks on the merged build** (`claude/pursuit-one` f69de4c: the Rovente's front and rear, people pass 2, freeway pass
+2; frozen copy):
+- `--only=boot,render,perf,scarlatta,cast-pack,store,venues,cast-venues,cast-pack-venues`: **126/127**. The one
+  failure, "reset puts the car back on the road, stopped" (27.57 m/s reached in 4 s where it asks for over 30), did
+  not come back: `--only=boot` alone on the same build is **18/18** (40.01 m/s), as on the build before the freeway
+  merge (18/18). Recorded as a flaky check (the run's traffic), not fixed.
+- The bar's budgets: **15 of 16**. Low door 844x390 at 245.2k against its 245.0k row (the hard limit, 250.0k, holds;
+  people pass 2 had measured 239.1k on its own build, before the freeway merge). Not re-based: the people pass 3 is
+  told to take it back under 245k.
+- `--only=phone`: **32/37**. The five failures are the five the first v41 full-suite run already had (the menu's
+  START RUN check waiting for an "Easy" tile, the sleeves from the seat, the hypercar cluster's redraw, two Go To
+  checks waiting for an old menu button); none is new to this batch. Still to be run on the build from the start of
+  this session to say which were there before it.
+
+**The loading screen** (owner, ~6:15 PM PT, with `owner-refs/images/loading-2026-12-01/`), committed 2ff7288:
+`src/ui/LoadingScreen.tsx`. The owner's map (its baked text filled from the ocean round it; `tools/loading/clean.py`),
+the route traced from its bright core (`src/ui/loadingRoute.ts`) and lit from the dot into the hills with the real
+progress, a head at the progress point, the lockup, what is loading and the percent (Playfair Display italic). On an
+upright phone the map slides under the head so it stays on screen. The `.loadbar` stays (the suite and the tour
+scripts wait on it); on the old and new builds a real start clears it the same way. Frames in
+`control/loading-screen/` (phone at 0, 35, 68 and 100 percent; a desktop at 68), sent to the owner.
+
+**The garage** (owner, ~6:40 PM PT and ~6:55 PM PT, two pictures described in `owner-refs/DECISIONS.md`), in progress
+(33cf762 and after): a header row (back to the menu, GARAGE and its tag, the character on the right); on a wide window
+the carousel on the left with "< 05 / 06 >" under it and the next car as a thumbnail, the centred car's details in a
+column on the right (eyebrow, the name, the Driving it chip, the figures as a 2 x 2 grid in italic serif numerals,
+the paint and lights as swatches, the founder details folded, the plate); the night look in either theme (the
+loading screen's map and route in the top corner, amber accents, the stage fading into the panel). On a phone the
+same pieces stack as before, in the night look. The details stay inside their card in the page, so the suite's
+garage checks read them where they did.

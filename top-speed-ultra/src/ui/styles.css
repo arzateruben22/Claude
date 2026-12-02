@@ -2104,12 +2104,12 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* the tabs: dark slanted buttons with a fine edge; the chosen one bare, bold, with the amber line under it */
 .panel.garage > .seg button { color: var(--dim); font-style: italic; }
 .panel.garage > .seg button::before { background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--line-2); }
-.panel.garage > .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
-.panel.garage > .seg button[aria-pressed="true"]::before { background: none; box-shadow: none; }
+:root .themed .panel.garage > .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+:root .themed .panel.garage > .seg button[aria-pressed="true"]::before { background: none; box-shadow: none; }
 .panel.garage > .seg button[aria-pressed="true"]::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -2px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, rgba(242, 154, 62, 0), #f29a3e 25%, #ffc27c 50%, #f29a3e 75%, rgba(242, 154, 62, 0)); box-shadow: 0 0 12px rgba(242, 154, 62, 0.7); }
 /* the car on its stage, its room fading into the night of the panel */
 .panel.garage .car-stage, .panel.garage .fe-stage, .panel.garage .paint-stage { box-shadow: none; background: none;
-  -webkit-mask-image: radial-gradient(120% 115% at 50% 52%, #000 52%, rgba(0, 0, 0, 0.6) 66%, transparent 82%); mask-image: radial-gradient(120% 115% at 50% 52%, #000 52%, rgba(0, 0, 0, 0.6) 66%, transparent 82%); }
+  -webkit-mask-image: radial-gradient(ellipse 54% 56% at 50% 56%, #000 58%, rgba(0, 0, 0, 0.55) 80%, transparent 100%); mask-image: radial-gradient(ellipse 54% 56% at 50% 56%, #000 58%, rgba(0, 0, 0, 0.55) 80%, transparent 100%); }
 .panel.garage .fe-stage::after { display: none; }
 .panel.garage .fe-replay { color: var(--ink); font-style: italic; letter-spacing: 0.22em; }
 .panel.garage .fe-replay::before { background: rgba(8, 12, 20, 0.85); box-shadow: inset 0 0 0 1px var(--amber-line); }
@@ -2188,7 +2188,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-arrow { width: 74px; height: 50px; font-size: 32px; }
   .panel.garage .car-dots { display: none; }
   .panel.garage .car-track > .gcell.car { position: static; padding: 0; background: none; box-shadow: none; }
-  .panel.garage .car-track > .gcell.car .car-stage, .panel.garage .car-track > .gcell.car .fe-stage { margin: 0; }
+  .panel.garage .car-track > .gcell.car .car-stage, .panel.garage .car-track > .gcell.car .fe-stage { margin: 0; aspect-ratio: auto; height: clamp(300px, calc(100vh - 470px), 560px); }
+  .panel.garage .car-rail { min-height: 0; }
+  .panel.garage .car-track > .gcell.car.centred .car-info { max-height: calc(100% - 8px); }
   .panel.garage .car-track > .gcell.car:not(.centred) { opacity: 0.7; transform: none; }
   /* a neighbour: its still and its name (with its paint) under it */
   .panel.garage .car-track > .gcell.car:not(.centred) .car-info > :not(.carhead) { display: none; }
@@ -2214,10 +2216,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-info .car-swatches { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 2px 0 0; }
   .panel.garage .car-swatches span { display: inline-flex; align-items: center; gap: 10px; font: 700 15px/1 var(--f-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
   .panel.garage .car-swatches i { width: 40px; height: 30px; transform: skewX(var(--skew)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.2); }
-  .panel.garage .car-info > span { font-size: 13.5px; line-height: 1.45; color: var(--dim); white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+  /* (the blurb is the phone's: the wide garage says it with the figures, as the owner's picture does) */
+  .panel.garage .car-info > span { display: none; }
   .panel.garage .car-track > .gcell.car::after { display: none; }
   .sheet-body:has(> .panel.garage) > .back { display: none; }
-  .panel.garage .car-info .car-plate { display: block; justify-self: center; margin: 2px 0 0; padding: 12px 44px; font: 600 18px/1 var(--f-mono); letter-spacing: 0.22em; color: var(--ink); background: linear-gradient(180deg, #e7e5e1, #c9c6c0); border-radius: 10px; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 2px 4px rgba(0, 0, 0, 0.2); }
+  .panel.garage .car-info .car-plate { display: block; justify-self: center; margin: 2px 0 0; padding: 12px 44px; font: 600 18px/1 var(--f-mono); letter-spacing: 0.22em; color: var(--ink); background: linear-gradient(180deg, #2a2f38, #161a21); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--amber-line), 0 2px 6px rgba(0, 0, 0, 0.5); }
   .panel.garage .car-track > .gcell.car.centred .fe-stage .fe-cap { display: none; }
   .panel.garage .car-info .car-stats strong { font: italic 600 22px/1 var(--f-display); }
   .panel.garage .car-info .car-stats b { font: italic 500 50px/0.95 "Playfair Display", Georgia, serif; letter-spacing: -0.01em; }
