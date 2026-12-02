@@ -77,6 +77,11 @@ export class Roads {
     this.group.add(this.glow);
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
+    // (freeway pass 3: at night the Retro style keeps this share of its near light on the lanes, the shoulders and the
+    // paint however far off they are, so the road ahead reads while the unlit world past it goes dark: render/style.ts
+    // RETRO_NIGHT. The paint keeps all of it: it is retroreflective, it lights up in the beams)
+    for (const k of ['pcc', 'asphalt', 'shoulder'] as const) this.m[k].userData.retroNight = ROAD_NIGHT;
+    this.m.paint.userData.retroNight = 1;
     this.group.name = 'roads';
     for (const p of net.paths) {
       // (to its end: where a road that just stops was cut back off another's lanes, Network.trimEnds)
@@ -1207,6 +1212,8 @@ const GLOW_MAX = 640, GLOW_M = new THREE.Matrix4(), GLOW_Q = new THREE.Quaternio
 const GLOW_Q2 = new THREE.Quaternion(), GLOW_S = new THREE.Vector3(), AXIS_X = new THREE.Vector3(1, 0, 0);
 // the lens under a light standard's head, in the lamp's frame (the road at y = 0)
 const LENS_Y = 12.4;
+// (freeway pass 3) how much of the Retro style's near night light the road surfaces keep far off (see the constructor)
+const ROAD_NIGHT = 0.9;
 // one lamp's light, in its own frame (x across the road, z along it, the road at y = 0): a pool on the road, 13 m
 // along by 9 m across, brightest under the lamp and fading to nothing at its edge (vertex colours, added to what is
 // under it), and the glow of the lamp's lens under its head, facing along the road

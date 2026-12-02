@@ -107,7 +107,14 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
   // and the traffic round it; past 14 m they ease down to uRetroAmbientFar and uRetroFloorFar of themselves by 45 m, so
   // the unlit world, the trucks ahead and the houses past the wall, goes dark at night instead of reading as a dim day)
   float rNear = 1.0 - smoothstep( 14.0, 45.0, length( geometryPosition ) );
-  reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient * mix( uRetroAmbientFar, 1.0, rNear ) + uRetroFloor * mix( uRetroFloorFar, 1.0, rNear ) ) * BRDF_Lambert( material.diffuseColor );
+  float rAmb = mix( uRetroAmbientFar, 1.0, rNear ), rFloor = mix( uRetroFloorFar, 1.0, rNear );
+  // (freeway pass 3: the road and its paint keep more of both out there, RETRO_NIGHT of the near light at the least
+  // (the material's userData.retroNight): pass 2's cut left the lanes 40 m ahead and their dashes about half as bright
+  // as before, the road ahead hard to read; the trucks, walls and houses keep pass 2's dark)
+  #ifdef RETRO_NIGHT
+    rAmb = max( rAmb, RETRO_NIGHT ); rFloor = max( rFloor, RETRO_NIGHT );
+  #endif
+  reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient * rAmb + uRetroFloor * rFloor ) * BRDF_Lambert( material.diffuseColor );
 }
 #define RE_Direct RE_Direct_Toon
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
@@ -434,6 +441,8 @@ export class Stylizer {
     // lane markings: the road's paint (vertex coloured, pulled toward the camera over the road, no map)
     const mark = m.userData.retroMark === true || (!!s.isMeshStandardMaterial && m.vertexColors && m.polygonOffset && !s.map);
     if (mark) defines.RETRO_MARK = '';
+    // (freeway pass 3: the share of the night's near light the road and its paint keep far off, Roads' userData.retroNight)
+    if (typeof m.userData.retroNight === 'number') defines.RETRO_NIGHT = m.userData.retroNight.toFixed(3);
     // (and the road surface's own slope-scaled offset on them here, not more: the paint's -3 x the depth slope against
     // the surface's -1 pulled a far dot, where the road is seen at a grazing angle, tens of metres toward the camera
     // in the depth buffer, and the ink pass read that jump as a silhouette: the far dashes were drawn as black specks
