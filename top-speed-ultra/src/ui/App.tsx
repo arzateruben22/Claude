@@ -1196,8 +1196,8 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             </p>
             {/* DRIVE right under the name and numbers: on a phone's first screen with the car (owner, 2026-11-24) */}
             <div className="row">
-              {owner ? (driving ? <em>Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { game.chooseOwnerCar(c.id); return null; }, `${c.name} selected (owner mode)`); chosen(); }}>Drive</button>)
-                : owned ? (driving ? <em>Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { book.choose(c.id); return null; }, `${c.name} selected`); chosen(); }}>Drive</button>)
+              {owner ? (driving ? <em className="driving">Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { game.chooseOwnerCar(c.id); return null; }, `${c.name} selected (owner mode)`); chosen(); }}>Drive</button>)
+                : owned ? (driving ? <em className="driving">Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { book.choose(c.id); return null; }, `${c.name} selected`); chosen(); }}>Drive</button>)
                 : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
                 : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
                 : <em>Locked: opens by miles driven</em>}
