@@ -11747,3 +11747,14 @@ passed twice alone on the same build (`--only=render '--check=Retro seat view, e
 the pass's own group runs on this code (42/42 twice): recorded as flaky, to watch. `--only=phone
 '--check=sleeves|steering wheel|forearms'` **5/6** (the known `sleeves from the seat on a phone`). The preview link is
 on its **tenth version** with this build. The live link is still v41.
+
+## 2026-12-02 ~4:10 AM PT: v42 on the live link (the owner: "push it to a live link")
+
+Published `dist/artifact.html` built from 5b8e8af (byte-identical to the preview link's tenth version; one owner-test
+mark) to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV: **version 42**. In it since v41: the garage stage sharp
+on a phone with soft edges and no lit panel behind the turntable; cars pass 1 and its repair; freeway pass 3. Its
+checks are the three entries above (the combined build: 70/70, 32/32, 17/17, 6/7 with the known sleeves check, the bar
+3 of 3 and 16 of 16; the repair's build: 41/42 with the flaky Retro seat ray probe, passing twice alone, and 5/6 with
+the known sleeves check). No full suite on this build. The owner's answers and the next work (the wheel's carbon on
+the flat bottom only, new headlights for the Folata and the Tempesta, the cars on display) are in
+`owner-refs/DECISIONS.md` and `owner-refs/briefs/cars-display-2026-12-02.md`.
