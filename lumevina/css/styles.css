@@ -7642,7 +7642,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
    A strip of six panels: the one under the pointer (or tapped on a phone) widens, the rest narrow and dim.
    Opening one shows the compare viewer: the after underneath, the before on top cut off at --pos, a handle to drag. */
 .rs-head { max-width: 40rem; }
-.rs-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: flex; gap: 0.5rem; height: clamp(18rem, 44vh, 26rem); }
+.rs-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: flex; gap: 0.5rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; height: clamp(18rem, 44vh, 26rem); }
 .rs-panel { flex: 1 1 0; min-width: 0; transition: flex-grow 500ms cubic-bezier(.4,0,.2,1); }
 .rs-list.has-active .rs-panel { flex-grow: 0.5; }
 .rs-list.has-active .rs-panel.is-active { flex-grow: 2; }

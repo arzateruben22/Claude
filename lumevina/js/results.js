@@ -31,10 +31,42 @@
     li.addEventListener("mouseenter", function () { if (fine) widen(i); });
     btn.addEventListener("focus", function () { if (fine || btn.matches(":focus-visible")) widen(i); }); // keyboard focus, not a tap
     btn.addEventListener("click", function () {
+      if (slid) { slid = false; return; } // the end of a slide, not a tap
       if (!fine && active !== i) { widen(i); return; } // first tap on a phone widens it
       open(i, btn);
     });
   });
+  /* sliding a finger (or a pressed mouse) across the strip widens the photo under it */
+  var slide = null, slid = false;
+  var under = function (x) { // by equal slices, so the panels growing under the finger don't make it jump back and forth
+    var b = list.getBoundingClientRect();
+    return Math.max(0, Math.min(panels.length - 1, Math.floor((x - b.left) / b.width * panels.length)));
+  };
+  list.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) return;
+    slide = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false };
+    slid = false;
+  });
+  list.addEventListener("pointermove", function (e) {
+    if (!slide || e.pointerId !== slide.id) return;
+    if (!slide.live) {
+      var dx = Math.abs(e.clientX - slide.x), dy = Math.abs(e.clientY - slide.y);
+      if (dx < 8 && dy < 8) return;
+      if (dy > dx) { slide = null; return; } // scrolling the page
+      slide.live = true;
+      try { list.setPointerCapture(e.pointerId); } catch (err) { /* released */ }
+    }
+    var i = under(e.clientX);
+    if (i !== active) widen(i);
+  });
+  var stop = function (e) {
+    if (!slide || e.pointerId !== slide.id) return;
+    if (slide.live) slid = true;
+    slide = null;
+    setTimeout(function () { slid = false; }, 350); // in case no click follows
+  };
+  list.addEventListener("pointerup", stop);
+  list.addEventListener("pointercancel", stop);
   list.addEventListener("mouseleave", function () { if (fine && !list.contains(document.activeElement)) widen(-1); });
   list.addEventListener("focusout", function (e) { if (fine && !list.contains(e.relatedTarget)) widen(-1); });
 
