@@ -94,7 +94,7 @@
     { id: "deposits", name: "Deposits", title: "Deposits", g: "money", i: "wallet", units: ["#deposits-card"], kw: "deposit amount per service no-show fee" },
     { id: "gifts", name: "Gift cards", title: "Gift certificates", g: "money", i: "gift", units: ["#gifts-card"], kw: "gift certificates balance codes redeem" },
     { id: "members", name: "Memberships", title: "Glow Membership", g: "grow", i: "heart", units: ["#members"], kw: "glow premium members plans facials owed billing" },
-    { id: "openings", name: "Openings", title: "This week’s openings", g: "grow", i: "clock", units: ["#flash-openings"], kw: "last minute slow week available times banner incentive" },
+    { id: "openings", name: "Openings", title: "Last-minute openings", g: "grow", i: "clock", units: ["#flash-openings"], kw: "last minute slow week available times banner incentive flash price exact time gap cancellation" },
     { id: "live", name: "Skin School", title: "Skin School Live", g: "grow", i: "cap", units: ["#live-card"], kw: "class classes live glow party seats" },
     { id: "goals", name: "Goals", title: "Goals", g: "grow", i: "target", units: ["#goals-card"], kw: "targets month plan" },
     { id: "forms", name: "Forms", title: "Forms", g: "studio", i: "file", units: ["#forms-card"], kw: "pre-visit intake consent sign-off questions" },

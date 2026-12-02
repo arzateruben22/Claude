@@ -1,6 +1,6 @@
 // Tests for the booking policy on the website's own booking (Nov 17):
 //   - a booking can be moved online once
-//   - cancelling inside 48 hours (or a Saturday visit) charges the $43 cancellation / rescheduling fee to the card on file, by itself
+//   - cancelling inside 24 hours (or a Saturday visit) charges 50% of the service price, less a deposit already paid, to the card on file, by itself
 //   - a card that can't be charged never undoes the cancellation; Evelyn can refund a fee; AUTO_LATE_FEE=off hands it back
 //   - the visit pay link offers pay-over-time (Klarna / Afterpay / Affirm) only when a card is already on file; PAY_LATER=off hides it
 //
@@ -37,7 +37,7 @@ const H = 3600e3;
 const weekday = (date) => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
 const dayWhere = (from, to, ok) => { for (let d = from; d <= to; d++) { const s = at(Date.now() + d * 24 * H).date; if (ok(weekday(s))) return s; } throw new Error("no such day"); };
 const slots = {
-  late: () => at(Date.now() + 20 * H),                                              // tomorrow-ish: inside 48 hours
+  late: () => at(Date.now() + 20 * H),                                              // tomorrow-ish: inside 24 hours
   past: () => at(Date.now() - 3 * H),
   inTime: () => ({ date: dayWhere(5, 12, (w) => w === 3), start_min: 780 }),         // a Wednesday, 5+ days out
   saturday: () => ({ date: dayWhere(4, 14, (w) => w === 6), start_min: 600 }),       // a Saturday, 4+ days out
@@ -65,7 +65,7 @@ await test("a booking 5+ days out can be moved; the same booking after one move 
   assert.equal(B.movesLeft({ ...b, reschedule_count: 1 }), 0);
   assert.equal(B.movesLeft({ ...b, reschedule_count: 3 }), 0);
 });
-await test("the other rules still come first: Saturday, inside 48 hours, not held", async () => {
+await test("the other rules still come first: Saturday, inside 24 hours, not held", async () => {
   assert.equal(B.moveBlock(booking(slots.saturday())), "saturday");
   assert.equal(B.moveBlock(booking(slots.late())), "late");
   assert.equal(B.moveBlock(booking(slots.inTime(), { status: "cancelled" })), "status");
@@ -100,7 +100,7 @@ await test("two taps at the same moment: one move, one refusal", async () => {
   assert.deepEqual([x.status, y.status].sort(), [200, 409], JSON.stringify([x.j, y.j]));
   assert.equal(row(db, b.id).reschedule_count, 1);
 });
-await test("a Saturday booking and a booking inside 48 hours are refused with their own reason", async () => {
+await test("a Saturday booking and a booking inside 24 hours are refused with their own reason", async () => {
   const s = booking(slots.saturday()); fresh(s);
   assert.equal((await call(bookHandler, { action: "reschedule", token: s.manage_token, ...slots.moveTo() })).j.reason, "saturday");
   const l = booking(slots.late()); fresh(l);
@@ -109,38 +109,38 @@ await test("a Saturday booking and a booking inside 48 hours are refused with th
 await test("what the booking page is told: moves left, the cancellation / rescheduling fee", async () => {
   const b = booking(slots.inTime()); fresh(b);
   const v = (await call(bookHandler, { action: "get", token: b.manage_token })).j.booking;
-  assert.equal(v.moves_left, 1); assert.equal(v.late_fee_cents, 4300); assert.equal(v.free_change, true);
+  assert.equal(v.moves_left, 1); assert.equal(v.late_fee_cents, 10000)   // 50% of the $200 service, nothing paid yet; assert.equal(v.free_change, true);
 });
 
 console.log("\nThe cancellation / rescheduling fee");
-await test("cancelling inside 48 hours charges $43 to the card on file, by itself", async () => {
+await test("cancelling inside 24 hours charges 50% of the service, less the deposit ($50 of $100), to the card on file, by itself", async () => {
   const b = booking(slots.late(), { paid_cents: 5000 }); const db = fresh(b);
   const r = await call(bookHandler, { action: "cancel", token: b.manage_token });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   assert.equal(r.j.kind, "late");
-  assert.deepEqual(r.j.fee, { ok: true, cents: 4300, card: "Visa •••• 4242" });
+  assert.deepEqual(r.j.fee, { ok: true, cents: 5000, card: "Visa •••• 4242" });
   assert.equal(net.stripe.length, 1);
-  assert.equal(net.stripe[0].amount, 4300); assert.equal(net.stripe[0].off_session, "true");
+  assert.equal(net.stripe[0].amount, 5000); assert.equal(net.stripe[0].off_session, "true");
   assert.equal(net.stripe[0].customer, "cus_1"); assert.equal(net.stripe[0].pm, "pm_1");
   const saved = row(db, b.id);
   assert.equal(saved.status, "cancelled"); assert.equal(saved.cancel_kind, "late");
-  assert.equal(saved.fee_cents, 4300); assert.equal(saved.fee_kind, "late_cancel"); assert.equal(saved.fee_charge, "pi_1");
+  assert.equal(saved.fee_cents, 5000); assert.equal(saved.fee_kind, "late_cancel"); assert.equal(saved.fee_charge, "pi_1");
 });
 await test("the client's email says the fee was charged; Evelyn's alert says it was automatic", async () => {
   const b = booking(slots.late(), { paid_cents: 5000 }); const db = fresh(b);
   await call(bookHandler, { action: "cancel", token: b.manage_token });
   const mail = net.emails.find((e) => e.subject.includes("is cancelled"));
-  assert.match(mail.text, /\$43 cancellation \/ rescheduling fee was charged to Visa •••• 4242/);
+  assert.match(mail.text, /\$50 \(50% of the service, less your deposit\) was charged to Visa •••• 4242, as the booking policy says for a change less than 24 hours ahead/);
   assert.match(mail.text, /\$50 deposit is kept/);
-  assert.match(alerts(db).join("\n"), /Late cancellation: Sofia Ramirez \|.*\$43 cancellation \/ rescheduling fee was charged to Visa •••• 4242 automatically/);
+  assert.match(alerts(db).join("\n"), /Late cancellation: Sofia Ramirez \|.*The \$50 late-cancellation charge \(50% of the service\) was charged to Visa •••• 4242 automatically/);
 });
 await test("a Saturday visit cancelled days ahead is charged too", async () => {
   const b = booking(slots.saturday()); const db = fresh(b);
   const r = await call(bookHandler, { action: "cancel", token: b.manage_token });
   assert.equal(r.j.kind, "late"); assert.equal(r.j.fee.ok, true);
-  assert.equal(row(db, b.id).fee_cents, 4300);
+  assert.equal(row(db, b.id).fee_cents, 10000);
 });
-await test("cancelling 48+ hours ahead (not a Saturday) is free: no charge, no fee", async () => {
+await test("cancelling 24+ hours ahead (not a Saturday) is free: no charge, no fee", async () => {
   const b = booking(slots.inTime(), { paid_cents: 5000 }); const db = fresh(b);
   const r = await call(bookHandler, { action: "cancel", token: b.manage_token });
   assert.equal(r.j.kind, "in_time"); assert.equal(r.j.fee, null);
@@ -169,10 +169,10 @@ await test("AUTO_LATE_FEE=off hands the fee back to Evelyn's button", async () =
   const r = await call(bookHandler, { action: "cancel", token: b.manage_token });
   assert.equal(r.j.kind, "late"); assert.equal(r.j.fee, null);
   assert.equal(net.stripe.length, 0);
-  assert.match(alerts(db).join("\n"), /You can charge the \$43 cancellation \/ rescheduling fee from Appointments/);
+  assert.match(alerts(db).join("\n"), /You can charge the \$100 \(50% of the service\) from Appointments/);
   delete env.AUTO_LATE_FEE;
 });
-await test("Evelyn cancelling inside 48 hours never charges a fee", async () => {
+await test("Evelyn cancelling inside 24 hours never charges a fee", async () => {
   const b = booking(slots.late(), { paid_cents: 0 }); const db = fresh(b);
   const r = await B.cancelBooking(db, b, "evelyn", { refund: false });
   assert.equal(r.ok, true); assert.equal(r.kind, "evelyn"); assert.equal(r.fee, null);
@@ -193,8 +193,8 @@ await test("a booking already cancelled isn't cancelled or charged again", async
 });
 await test("a repeat of the same automatic charge is the same Stripe payment (no double charge)", async () => {
   const b = booking(slots.late()); const db = fresh(b);
-  const one = await B.chargeFee(db, b, "late_cancel", 4300, "auto");
-  const two = await B.chargeFee(db, { ...b, fee_cents: null }, "late_cancel", 4300, "auto");   // a stale copy of the row
+  const one = await B.chargeFee(db, b, "late_cancel", 10000, "auto");
+  const two = await B.chargeFee(db, { ...b, fee_cents: null }, "late_cancel", 10000, "auto");   // a stale copy of the row
   assert.equal(one.ok && two.ok, true); assert.equal(one.charge, two.charge);
   assert.equal(net.stripe.filter((s) => s.kind === "charge").length, 1);
 });
@@ -209,7 +209,7 @@ await test("a member's late cancellation: the fee goes to the card their members
   assert.equal(r.fee.card, "Amex •••• 1005");
   assert.equal(db.tables.memberships[0].credits, 0, "a late cancellation doesn't give the facial back");
 });
-await test("a member's cancellation 48+ hours ahead hands the facial back and charges nothing", async () => {
+await test("a member's cancellation 24+ hours ahead hands the facial back and charges nothing", async () => {
   const b = booking(slots.inTime(), { membership_id: "m1" });
   const db = makeDb({ bookings: [b], memberships: [{ id: "m1", credits: 0, email: "client@example.com", status: "active", plan: "glow" }], membership_ledger: [] });
   globalThis.__db = db; net.stripe.length = 0; net.keys.clear();
@@ -222,8 +222,8 @@ console.log("\nEvelyn's side");
 await test("she can still charge a no-show fee, and the cancellation / rescheduling fee when automatic charging is off", async () => {
   const b = booking(slots.late(), { status: "cancelled", cancel_kind: "late" }); const db = fresh(b); env.AUTO_LATE_FEE = "off";
   const r = await call(studioHandler, { action: "fee", id: b.id, kind: "late_cancel" });
-  assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.cents, 4300);
-  assert.equal(row(db, b.id).fee_cents, 4300); assert.ok(row(db, b.id).fee_charge);
+  assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.cents, 10000);
+  assert.equal(row(db, b.id).fee_cents, 10000); assert.ok(row(db, b.id).fee_charge);
   const dup = await call(studioHandler, { action: "fee", id: b.id, kind: "late_cancel" });
   assert.equal(dup.status, 409); assert.equal(dup.j.reason, "already");
   delete env.AUTO_LATE_FEE;
@@ -231,13 +231,13 @@ await test("she can still charge a no-show fee, and the cancellation / reschedul
 await test("she can refund an automatic fee: the money goes back, the booking is marked, it can't be charged again", async () => {
   const b = booking(slots.late()); const db = fresh(b);
   await call(bookHandler, { action: "cancel", token: b.manage_token });
-  assert.equal(row(db, b.id).fee_cents, 4300);
+  assert.equal(row(db, b.id).fee_cents, 10000);
   net.emails.length = 0;
   const w = await call(studioHandler, { action: "waive_fee", id: b.id });
   assert.equal(w.status, 200, JSON.stringify(w.j));
   assert.deepEqual(net.stripe.filter((s) => s.kind === "refund").map((s) => s.payment_intent), [row(db, b.id).fee_charge], "the refund is for the payment that was charged");
   assert.ok(row(db, b.id).fee_waived_at);
-  assert.match(net.emails[0].text, /refunded the \$43 cancellation \/ rescheduling fee/);
+  assert.match(net.emails[0].text, /refunded the \$100 cancellation \/ rescheduling fee/);
   assert.equal((await call(studioHandler, { action: "waive_fee", id: b.id })).j.reason, "already", "no second refund");
   const again = await call(studioHandler, { action: "fee", id: b.id, kind: "late_cancel" });
   assert.equal(again.j.reason, "already", "a refunded fee is never charged again");

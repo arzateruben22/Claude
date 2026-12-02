@@ -12,7 +12,8 @@
 // POST { action: "create", services, date, start_min, name, email, phone?, sms_ok?, note?,
 //        consent: { signature, policies: true }, flash?, offer?, ref_code?, points?, gift_code?, use_member?, returnUrl,
 //        forms?: [{ form_id, answers, signed_name?, signature_png? }] }
-//   offer: one of This Week's Openings (its incentive is checked and priced here, _shared/openings.ts);
+//   offer: one of the Last-Minute Openings (its incentive is checked and priced here, _shared/openings.ts). Times are on the half hour,
+//          except an opening's own exact time (1:15 PM): that start is allowed only with the opening it belongs to;
 //   forms: Evelyn's forms for these services, filled in at the consent step, saved with the booking
 //   → { url } (Stripe) or { confirmed: true, booking } or { reason }
 //     reasons: services, time, hours, members_first, slot_taken, email, consent, payment_unavailable
@@ -149,7 +150,7 @@ Deno.serve(async (req) => {
       // "I've read and agree to the booking policies", ticked above the button that confirms (js/policy-sheet.js)
       if (body.consent?.policies !== true) return json({ reason: "policies" }, 400);
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
-      if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 30) return json({ reason: "time" }, 400);
+      if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 5) return json({ reason: "time" }, 400);
       const lead = hoursUntil(date, start);
       if (lead < 2 || lead > AHEAD_DAYS * 24) return json({ reason: "time" }, 400);
 
@@ -159,6 +160,8 @@ Deno.serve(async (req) => {
         reward: clip(body.reward, 20),
       });
       if (!price.ok) return json({ reason: price.reason }, 400);
+      // the half hour is the grid; only an opening's own exact time (a gap she opened at 1:15) may sit off it
+      if (start % 30 && !price.offer) return json({ reason: "time" }, 400);
 
       // her hours, then her other calendar (GlossGenius appointments and personal blocks)
       const hours = await loadHours(db);
@@ -299,7 +302,7 @@ Deno.serve(async (req) => {
       const hours = await loadHours(db);
       if (!fitsHours(hours, date, start, b.dur_min)) return json({ reason: "hours" }, 409);
       if (await membersOnly(db, hours, date, norm(b.guest_email))) return json({ reason: "members_first" }, 409);
-      // an existing appointment can't be moved into one of This Week's Openings
+      // an existing appointment can't be moved into one of the Last-Minute Openings
       if (await onOpening(db, date, start, b.dur_min)) return json({ reason: "opening" }, 409);
       try {
         if (b.google_event_id) await removeBooking(b.google_event_id);   // its own time shouldn't count against it

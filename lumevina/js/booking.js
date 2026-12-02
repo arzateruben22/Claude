@@ -226,10 +226,12 @@
     return state.services.reduce(function (a, s) { return a + s.price; }, 0);
   };
 
-  /* ── This Week's Openings (js/flash.js) ──
-     Evelyn sets each opening by hand: a day, a time, the treatments, an
-     incentive and who it's for. The calendar no longer stars a time by
-     itself (Evelyn, Nov 30 2026: openings are hers to switch on). */
+  /* ── Last-Minute Openings (js/flash.js) ──
+     Evelyn sets each opening by hand: a day, an exact time, a treatment, a
+     flash price (or another offer) and who it's for. The calendar no longer
+     stars a time by itself (Evelyn, Nov 30 2026: openings are hers to switch
+     on). An opening's exact time (1:15 PM) joins the day's half-hour times
+     for the clients it's for, marked ✦ (candidateStarts). */
   var FLASH_OFF = 0.10;
   var autoFlash = false;   /* the old automatic starred time, kept off */
 
@@ -263,6 +265,9 @@
     if (state.clientType === "returning") return false;
     return loadBookings().length > 0 ? false : null;
   };
+  /* true / false / null from "new" / "returning" / not said (what the Book section and an opening's card pass in) */
+  var asNew = function (t) { return t === "new" ? true : t === "returning" ? false : null; };
+  var stateIds = function () { return state.services.map(function (s) { return s.id; }); };
   /* the opening for this exact day and time that fits these treatments and this client:
      its incentive applies by itself, from its card or from the regular calendar */
   var currentOffer = function () {
@@ -305,7 +310,7 @@
 
   var flashDiscount = function () {
     var o = currentOffer();
-    if (o) return window.LumevinaFlash.discount(o, payablePrice());
+    if (o) return window.LumevinaFlash.discount(o, payablePrice(), state.services.map(function (s) { return { id: s.id, price: s.price }; }), memberActive() ? memberService().id : null);
     return flashActive() ? Math.round(payablePrice() * FLASH_OFF * 100) / 100 : 0;
   };
   var offerLabel = function () { var o = currentOffer(); return o ? window.LumevinaFlash.label(o) : ""; };
@@ -503,7 +508,8 @@
       if (b.date !== dayKey || b.cancelled) return;   /* a booking Evelyn cancelled in the Studio frees its time */
       var d = b.dur ||
         (byId[b.service] ? byId[b.service].dur : 60);
-      for (var t = b.time; t < b.time + d; t += CELL) set[t] = true;
+      /* an appointment on an exact time (a Last-Minute Opening at 1:15) fills the half-hour cells it touches */
+      for (var t = Math.floor(b.time / CELL) * CELL; t < b.time + d; t += CELL) set[t] = true;
     });
     return set;
   };
@@ -521,24 +527,33 @@
   var blockFree = function (dayKey, start, dur, userSet) {
     var h = hoursOf(dayKey);
     if (!h || start < h.open || start + dur > h.close) return false;
-    /* an existing appointment can't be moved into one of This Week's Openings */
+    /* an existing appointment can't be moved into one of the Last-Minute Openings */
     if (rescheduleMode && window.LumevinaFlash && window.LumevinaFlash.holds(dayKey, start, dur)) return false;
     if (overlapsLunch(start, dur, h) || overlapsBlock(dayKey, start, dur) || liveTaken(dayKey, start, dur)) return false;
     /* the appointment, plus her cleaning time before (after the last client)
        and after (before the next one) */
-    for (var t = start - CLEAN; t < start + dur + CLEAN; t += CELL) {
+    /* from the cell the cleaning before it begins in: an exact time (1:15) starts inside a half-hour cell */
+    for (var t = Math.floor((start - CLEAN) / CELL) * CELL; t < start + dur + CLEAN; t += CELL) {
       if (cellSeedBusy(dayKey, t) || userSet[t]) return false;
     }
     return true;
   };
 
-  /* every start time the day's hours allow for a session this long */
-  var candidateStarts = function (dur, dayKey) {
+  /* every start time the day's hours allow for a session this long: the half hours, plus (when the treatments and the kind of
+     client are given) the exact times Evelyn opened that day for them. Moving an existing appointment never gets them. */
+  var candidateStarts = function (dur, dayKey, ids, isNew) {
     var out = [], h = hoursOf(dayKey);
     if (!h) return out;
     for (var t = h.open; t + dur <= h.close; t += CELL) {
       if (overlapsLunch(t, dur, h)) continue;
       out.push(t);
+    }
+    var F = window.LumevinaFlash;
+    if (F && F.slots && ids && ids.length && !rescheduleMode) {
+      F.slots(dayKey, ids, isNew).forEach(function (t) {
+        if (t % CELL && out.indexOf(t) === -1 && t >= h.open && t + dur <= h.close && !overlapsLunch(t, dur, h)) out.push(t);
+      });
+      out.sort(function (a, b) { return a - b; });
     }
     return out;
   };
@@ -695,7 +710,7 @@
     var todayKey = dateKey(new Date());
     var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(key);
-    return candidateStarts(dur, key).filter(function (t) {
+    return candidateStarts(dur, key, stateIds(), isNewClient()).filter(function (t) {
       return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet);
     }).length;
   };
@@ -935,11 +950,13 @@
     var userSet = userBusyCells(state.dayKey);
     var fs = flashStart();
     var open = 0;
-    candidateStarts(dur, state.dayKey).forEach(function (mins) {
+    var LF = window.LumevinaFlash;
+    candidateStarts(dur, state.dayKey, stateIds(), isNewClient()).forEach(function (mins) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "slot-btn";
-      btn.textContent = (mins === fs ? "⚡ " : "") + fmtTime(mins);
+      var lm = LF && LF.match(state.dayKey, mins, stateIds(), isNewClient());   /* one of the Last-Minute Openings */
+      btn.textContent = (mins === fs ? "⚡ " : lm ? "✦ " : "") + fmtTime(mins);
       var past = state.dayKey === todayKey && mins <= nowMins;
       var free = blockFree(state.dayKey, mins, dur, userSet);
       /* a chosen time holds its whole block: any start that would
@@ -966,6 +983,9 @@
       if (mins === fs && !btn.disabled) {
         btn.classList.add("flash");
         btn.title = "Flash opening — 10% off this session";
+      } else if (lm && !btn.disabled) {
+        btn.classList.add("flash");
+        btn.title = "Last-Minute Opening" + (LF.label(lm) ? ": " + LF.label(lm) : "");
       }
       if (state.slot === mins && !btn.disabled) {
         btn.classList.add("selected");
@@ -1018,9 +1038,9 @@
       addRow("Membership facial — included", "−" + pay.money(memberCovered()), "sc-member");
     }
     if (flashDiscount() > 0) {
-      addRow("This week’s opening — " + offerLabel(), "−" + pay.money(flashDiscount()), "sc-flash");
+      addRow("Last-minute opening — " + offerLabel(), "−" + pay.money(flashDiscount()), "sc-flash");
     } else if (currentOffer() && offerLabel()) {
-      addRow("This week’s opening — " + offerLabel(), "Included", "sc-flash");
+      addRow("Last-minute opening — " + offerLabel(), "Included", "sc-flash");
     }
     if (memberExtrasOff() > 0) {
       addRow("Member 15% off the rest of this visit", "−" + pay.money(memberExtrasOff()), "sc-member");
@@ -1673,16 +1693,16 @@
     }
   };
 
-  /* inside 24 hours: the warning with the exact charge, then the move (this device's demo booking) */
+  /* the policy before every move (this device's demo booking): free more than 24 hours ahead; inside it, the warning with the exact charge */
   var demoLateMove = false;
-  var lateMoveWarning = function (booking, go) {
+  var moveWarning = function (booking, late, go) {
     var P = window.LumevinaPolicy;
     if (!P) { go(); return; }
     var service = P.priceOf(booking.services), paid = Number(booking.deposit || 0);
-    P.confirmLate({ action: "reschedule", service: service, paid: paid, fee: P.fee(service, paid),
+    P.confirmChange({ action: "reschedule", late: late, service: service, paid: paid, fee: P.fee(service, paid),
       names: (booking.services || []).map(function (id) { return (byId[id] && byId[id].name) || id; }).join(" + "),
       when: bookingStartOf(booking).toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
-      onConfirm: function () { demoLateMove = true; go(); } });
+      onConfirm: function () { demoLateMove = late; go(); } });
   };
 
   /* her policy: an appointment can be moved online once (the server counts it; the demo counts on the saved booking) */
@@ -1698,11 +1718,7 @@
       moveLimitNotice();
       return;
     }
-    if (bookingStartOf(booking).getTime() - Date.now() <= CANCEL_WINDOW_MS) {
-      lateMoveWarning(booking, function () { openReschedule(booking, index); });
-      return;
-    }
-    openReschedule(booking, index);
+    moveWarning(booking, bookingStartOf(booking).getTime() - Date.now() <= CANCEL_WINDOW_MS, function () { openReschedule(booking, index); });
   };
 
   var renderRepick = function (upcoming) {
@@ -1932,7 +1948,7 @@
           r.j.reason === "late" ? "It's less than 24 hours away now, so moving it is charged 50% of the service. Close this and open Move it again to see the amount." :
           r.j.reason === "limit" ? "This appointment was already moved once, which is the limit online. Reply to your confirmation email and Evelyn will help." :
           r.j.reason === "saturday" ? "Saturday appointments can't be moved (see policies)." :
-          r.j.reason === "opening" ? "That time is one of this week's openings, which are for new bookings only. Pick another time." :
+          r.j.reason === "opening" ? "That time is a Last-Minute Opening, which is for a new booking, so it can't be used to move this appointment. Your appointment stays as scheduled. Pick another time." :
           r.j.reason === "hours" ? "That time isn't open. Pick another." : "It didn't move. Check your connection and try again.";
         if (r.j.reason === "slot_taken") pullBusy();
       }, function () { confirmBtn.disabled = false; statusEl.textContent = "It didn't move. Check your connection and try again."; });
@@ -2466,6 +2482,11 @@
     email: "Check your name and email (signed in? book with your own email).",
     consent: "Please sign the consent first.",
     policies: ackMessage,
+    offer_gone: "That Last-Minute Opening was just booked or taken down. Go back and pick another time.",
+    offer_taken: "That Last-Minute Opening was just booked. Go back and pick another time.",
+    offer_service: "That Last-Minute Opening is for a different treatment. Go back and pick it from the Last-Minute Openings.",
+    offer_for_returning: "That opening is for returning clients, and there's no earlier visit under this email. Go back and pick a regular time, or use the email you've booked with before.",
+    offer_for_new: "That opening is for new clients. Go back and pick a regular time.",
     payment_unavailable: "Payments aren't available right now. Please try again in a few minutes.",
     slow_down: "That's a lot of tries in a row. Give it a few minutes and try again."
   };
@@ -2566,7 +2587,9 @@
     if (v.moves_left === 0) { moveLimitNotice(); return; }
     openReschedule({ services: v.services }, -1);
     liveMove = { token: v.token, done: done, acceptLate: !!v.accept_late };
-    rescheduleNote.textContent = "Moving " + v.names + " (now " + v.when + "). Pick a new day and time: your deposit comes with it. An appointment can be moved online once.";
+    rescheduleNote.textContent = "Moving " + v.names + " (now " + v.when + "). Pick a new day and time: your deposit comes with it. An appointment can be moved online once. " +
+      (v.accept_late ? "It's less than 24 hours away, so moving it is charged 50% of the service price when you confirm the new time."
+        : "More than 24 hours ahead, so there's no charge; moving it less than 24 hours before is charged 50% of the service price.");
   };
 
   /* ── a full day: the waitlist ── */
@@ -2602,11 +2625,11 @@
 
   /* ── for the calendar on the page (js/book-section.js) ──
      the same rules as the booking sheet, for one service's length */
-  var startsOpen = function (key, dur) {
+  var startsOpen = function (key, dur, ids, isNew) {
     var todayKey = dateKey(new Date());
     var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(key);
-    return candidateStarts(dur, key).filter(function (t) {
+    return candidateStarts(dur, key, ids, isNew).filter(function (t) {
       return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet);
     });
   };
@@ -2614,14 +2637,14 @@
   var withAddons = function (s, addons) {
     return s ? s.dur + (addons || []).reduce(function (a, id) { return a + (byId[id] ? byId[id].dur : 0); }, 0) : 0;
   };
-  var publicDay = function (d, serviceId, addons) {
+  var publicDay = function (d, serviceId, addons, clientType) {
     var s = byId[serviceId];
     var kind = extraKind(d);
     var info = { date: d, key: dateKey(d), extra: !!kind, kind: kind, locked: false, count: 0, state: "open" };
     if (d < startOfDay(new Date()) || d > lastBookable()) { info.state = "out"; return info; }
     if (!hoursOf(info.key)) { info.state = "closed"; return info; }
     info.locked = kind === "monday" && lockedForVisitor(d);
-    info.count = s ? startsOpen(info.key, withAddons(s, addons)).length : 0;
+    info.count = s ? startsOpen(info.key, withAddons(s, addons), [serviceId], asNew(clientType)).length : 0;
     info.state = info.count === 0 ? "full" : info.count <= FEW_LEFT ? "few" : "open";
     return info;
   };
@@ -2633,14 +2656,14 @@
     ahead: BOOK_AHEAD_DAYS,
     day: publicDay,
     /* every start the day's hours allow, each marked free or taken */
-    times: function (key, serviceId, addons) {
+    times: function (key, serviceId, addons, clientType) {
       var s = byId[serviceId];
       if (!s) return [];
-      var dur = withAddons(s, addons), free = startsOpen(key, dur), F = window.LumevinaFlash;
-      return candidateStarts(dur, key).map(function (t) {
-        /* one of This Week's Openings at this time, for this treatment */
-        var o = F && F.match(key, t, [serviceId], null);
-        return { slot: t, time: fmtTime(t), free: free.indexOf(t) !== -1, flash: !!o, offer: o ? F.label(o) : "" };
+      var dur = withAddons(s, addons), isNew = asNew(clientType), free = startsOpen(key, dur, [serviceId], isNew), F = window.LumevinaFlash;
+      return candidateStarts(dur, key, [serviceId], isNew).map(function (t) {
+        /* one of the Last-Minute Openings at this time, for this treatment and this kind of client */
+        var o = F && F.match(key, t, [serviceId], isNew);
+        return { slot: t, time: fmtTime(t), free: free.indexOf(t) !== -1, flash: !!o, offer: o ? F.label(o) : "", exact: t % CELL !== 0 };
       });
     },
     closedLabel: function () { return H ? H.closedLabel() : "Closed Sundays and Mondays"; },

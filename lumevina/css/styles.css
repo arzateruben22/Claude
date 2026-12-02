@@ -7316,13 +7316,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .flash-head { max-width: 40rem; }
 .flash-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); }
 .flash-card { position: relative; display: grid; gap: 0.15rem; align-content: start; padding: 1.15rem 1.2rem 1.2rem; background: #fff; border: 1.5px solid rgba(104, 98, 92, 0.5); border-radius: 14px; box-shadow: 0 10px 30px rgba(63, 57, 51, 0.08); }
-.flash-when { margin: 0; font-size: 0.85rem; color: var(--ink-60); }
-.flash-time { margin: 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.flash-what { margin: 0.35rem 0 0; font-size: 0.95rem; }
-.flash-perk { margin: 0.5rem 0 0.9rem; justify-self: start; padding: 0.3rem 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--cream, #FCF7F2); background: var(--cocoa, #6b5d52); border-radius: 999px; }
 .flash-go { justify-self: stretch; }
-.flash-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.flash-aud { font-size: 0.68rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-60); border: 1px solid rgba(104, 98, 92, 0.35); border-radius: 999px; padding: 0.15rem 0.5rem; }
 .flash-fine { margin: 1rem 0 0; font-size: 0.82rem; color: var(--ink-60); }
 /* Evelyn's banner for This Week's Openings (js/flash.js) */
 .openings-banner { display: block; padding: 0.7rem 16px; text-align: center; font-size: 0.9rem; line-height: 1.4; color: var(--cream, #FCF7F2); background: var(--ink, #1d1a17); text-decoration: none; }
@@ -7617,3 +7611,16 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .ps-term { color: inherit; text-decoration: none; }
 .ps-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 1.2rem; margin-top: 0.5rem; }
 .ps-switch { font-size: 0.9rem; }
+
+/* ─── The Last-Minute Opening card (Dec 2 2026):  Thursday at 1:15 PM · Lumevina Custom Facial / $185 · Regularly $200 / who it's for ─── */
+.flash-card { gap: 0.4rem; }
+.flash-kicker { margin: 0; font-size: 0.68rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-60); }
+.flash-title { margin: 0; font-size: 1.12rem; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; text-wrap: balance; color: var(--ink); }
+.flash-price { margin: 0.1rem 0 0; font-size: 0.98rem; color: var(--ink-60); }
+.flash-price strong { margin-right: 0.1rem; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.flash-for { margin: 0.1rem 0 0.7rem; font-size: 0.85rem; line-height: 1.5; color: var(--ink-60); }
+
+/* ─── The policy before any cancellation or move (js/policy.js → confirmChange, Dec 2 2026) ─── */
+.pol-list { margin: 0; padding-left: 1.15rem; display: grid; gap: 0.35rem; font-size: 0.88rem; line-height: 1.5; color: var(--ink-60); }
+.pol-list li::marker { color: var(--mauve); }
+.pol-amount--free { font-weight: 500; }

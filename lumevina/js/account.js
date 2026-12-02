@@ -300,14 +300,15 @@
       var svcPrice = P ? P.priceOf(b.services) : 0, paid = Number(b.deposit || 0), lateFee = P ? P.fee(svcPrice, paid) : 0;
       cancel.textContent = "Cancel";
       cancel.addEventListener("click", function () {
-        if (!inTime && P && cancel.dataset.arm !== "1") {
-          P.confirmLate({ action: "cancel", names: what.textContent, when: when.textContent, service: svcPrice, paid: paid, fee: lateFee,
+        /* the policy first, for every cancellation: free 24+ hours ahead (the deposit carries over), 50% of the service inside it */
+        if (P && cancel.dataset.arm !== "1") {
+          P.confirmChange({ action: "cancel", late: !inTime, saturday: x.start.getDay() === 6, names: what.textContent, when: when.textContent, service: svcPrice, paid: paid, fee: lateFee,
             onConfirm: function () { cancel.dataset.arm = "1"; cancel.click(); } });
           return;
         }
-        if (cancel.dataset.arm !== "1") {
+        if (cancel.dataset.arm !== "1") {   /* the policy script isn't there: two taps */
           cancel.dataset.arm = "1";
-          cancel.textContent = "Tap again to confirm: the deposit is non-refundable" + (b.points ? " and its " + b.points + " Glow Points go back" : "");
+          cancel.textContent = "Tap again to confirm" + (b.points ? ": its " + b.points + " Glow Points go back" : "");
           return;
         }
         var all = loadBookings();

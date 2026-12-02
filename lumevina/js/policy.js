@@ -6,15 +6,18 @@
  * (Saturday appointments still can't be moved online, and cancelling one
  * counts as late.)
  *
- * Before a client confirms a late cancel or move, confirmLate() shows a warning
- * with the exact dollar amount. The server (functions/book) applies the same
- * rule and charges it: _shared/bookings.ts → CANCEL_HOURS, lateFeeCents.
+ * Before a client confirms ANY cancel or move (Dec 2 2026: not only a late one), confirmChange() shows the
+ * policy in a few lines, with what it means for that appointment: inside 24 hours, a warning with the exact dollar
+ * amount (50% of the service, less a deposit already paid); outside it, that nothing is charged and the deposit
+ * carries over. The server (functions/book) applies the same rule and charges it: _shared/bookings.ts →
+ * CANCEL_HOURS, lateFeeCents.
  *
  *   LumevinaPolicy.HOURS                       24
  *   LumevinaPolicy.isLate(startDate)           inside the window?
  *   LumevinaPolicy.fee(serviceDollars, paid)   what's charged to the card, in dollars
  *   LumevinaPolicy.priceOf(ids)                the menu price of a booking's services
- *   LumevinaPolicy.confirmLate({ action, names, when, service, paid, fee, onConfirm, onKeep })
+ *   LumevinaPolicy.confirmChange({ action, late, saturday, names, when, service, paid, fee, onConfirm, onKeep })
+ *   LumevinaPolicy.confirmLate(...)            the same, always as a late one (kept for older callers)
  */
 (function () {
   "use strict";
@@ -36,32 +39,49 @@
       (o.paid ? " (" + money(half) + "), less your " + money(o.paid) + " deposit, which is kept" : "") + ".";
   };
 
+  /* the policy in a few lines: what every cancellation and move is held to */
+  var LINES = [
+    "Cancel or move an appointment up to 24 hours before it at no charge. Your deposit comes with you to a new date in the same month.",
+    "Less than 24 hours before, or cancelling a Saturday appointment: 50% of the service price is charged to your card on file, and a deposit you paid counts toward it.",
+    "No-shows are charged 50% of the service.",
+    "An appointment can be moved once online."
+  ];
+
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  var confirmLate = function (o) {
+  /* shown before ANY cancel or move is confirmed, not only a late one: the policy, and what it means for this appointment.
+     late (default: yes, as confirmLate always was): less than 24 hours away, or a Saturday cancel: the 50% charge is the headline, with its amount */
+  var confirmChange = function (o) {
     var last = document.activeElement;
     var back = el("div", "pol-overlay"), box = el("div", "pol-modal");
     box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "pol-title"); box.tabIndex = -1;
-    var resched = o.action === "reschedule";
-    box.appendChild(el("p", "pol-kick", "Less than 24 hours away"));
-    box.appendChild(el("h2", "pol-title", resched ? "Rescheduling now has a charge" : "Cancelling now has a charge")).id = "pol-title";
+    var resched = o.action === "reschedule", late = o.late !== false;
+    box.appendChild(el("p", "pol-kick", late ? (o.saturday ? "A Saturday appointment" : "Less than 24 hours away") : "Before you " + (resched ? "move" : "cancel") + " it"));
+    box.appendChild(el("h2", "pol-title", late ? (resched ? "Rescheduling now has a charge" : "Cancelling now has a charge")
+      : (resched ? "Moving it is free right now" : "Cancelling is free right now"))).id = "pol-title";
     if (o.names || o.when) box.appendChild(el("p", "pol-what", [o.names, o.when].filter(Boolean).join(" · ")));
-    box.appendChild(el("p", "pol-body", "Our policy: cancelling or rescheduling less than 24 hours before your appointment is charged 50% of the service price."));
-    box.appendChild(el("p", "pol-amount", amountLine(o)));
-    if (resched) box.appendChild(el("p", "pol-body", "It's charged once you confirm the new time. You can still move it only once online."));
+    var ul = el("ul", "pol-list");
+    LINES.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    box.appendChild(ul);
+    if (late) box.appendChild(el("p", "pol-amount", amountLine(o)));
+    else box.appendChild(el("p", "pol-amount pol-amount--free", o.paid ? "No charge for this one. Your " + money(o.paid) + " deposit carries over to a new date this month." : "No charge for this one."));
+    if (resched && late) box.appendChild(el("p", "pol-body", "It's charged once you confirm the new time. You can still move it only once online."));
     var row = el("div", "pol-actions");
-    var go = el("button", "btn btn-solid pol-go", resched ? "Continue and pick a new time" : (o.fee > 0 ? "Cancel and pay " + money(o.fee) : "Cancel my appointment"));
+    var go = el("button", "btn btn-solid pol-go", resched ? "Continue and pick a new time" : (late && o.fee > 0 ? "Cancel and pay " + money(o.fee) : "Cancel my appointment"));
     var keep = el("button", "btn btn-ghost pol-keep", "Keep my appointment");
     go.type = keep.type = "button";
     row.append(go, keep); box.appendChild(row);
-    var done = function () { back.remove(); box.remove(); document.removeEventListener("keydown", onKey); if (last && last.focus) last.focus(); };
-    var onKey = function (e) { if (e.key === "Escape") { done(); if (o.onKeep) o.onKeep(); } };
-    document.addEventListener("keydown", onKey);
+    var done = function () { back.remove(); box.remove(); document.removeEventListener("keydown", onKey, true); if (last && last.focus) last.focus(); };
+    /* Escape means "keep my appointment" and closes this only: the window behind it (My Profile, the appointment) stays open */
+    var onKey = function (e) { if (e.key === "Escape") { e.stopPropagation(); done(); if (o.onKeep) o.onKeep(); } };
+    document.addEventListener("keydown", onKey, true);
     back.addEventListener("click", function () { done(); if (o.onKeep) o.onKeep(); });
     keep.addEventListener("click", function () { done(); if (o.onKeep) o.onKeep(); });
     go.addEventListener("click", function () { done(); o.onConfirm(); });
     document.body.append(back, box);
     keep.focus();
   };
+  /* the late case, as before */
+  var confirmLate = function (o) { confirmChange(Object.assign({}, o, { late: true })); };
 
-  window.LumevinaPolicy = { HOURS: HOURS, RATE: RATE, isLate: isLate, fee: fee, priceOf: priceOf, money: money, amountLine: amountLine, confirmLate: confirmLate };
+  window.LumevinaPolicy = { HOURS: HOURS, RATE: RATE, LINES: LINES, isLate: isLate, fee: fee, priceOf: priceOf, money: money, amountLine: amountLine, confirmChange: confirmChange, confirmLate: confirmLate };
 })();

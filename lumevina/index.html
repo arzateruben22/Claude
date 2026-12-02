@@ -88,8 +88,8 @@
   </div>
 
   <main>
-    <!-- Evelyn's optional banner for This Week's Openings (js/flash.js shows it while she has openings and it's on) -->
-    <a class="openings-banner" id="openings-banner" href="#flash" hidden>A few appointments are available this week. <span>View exclusive openings &rarr;</span></a>
+    <!-- Evelyn's optional banner for the Last-Minute Openings (js/flash.js shows it while she has openings and it's on) -->
+    <a class="openings-banner" id="openings-banner" href="#flash" hidden>Last-minute openings are available. <span>See them &rarr;</span></a>
 
     <!-- ═══════════════ HERO ═══════════════ -->
     <section class="hero">
@@ -453,18 +453,18 @@
       </div>
     </section>
 
-    <!-- ═══════════════ THIS WEEK'S OPENINGS (js/flash.js) ═══════════════
-         Evelyn's last-minute availability, above the calendar: only while she
-         has it switched on and has openings still free; hidden otherwise. -->
+    <!-- ═══════════════ LAST-MINUTE OPENINGS (js/flash.js) ═══════════════
+         Evelyn's last-minute availability, above the calendar: each gap she picked (a treatment, a day, an exact time, a flash
+         price), only while she has it switched on and it's still free; hidden otherwise. -->
     <section class="section section-flash" id="flash" hidden>
       <div class="section-inner">
         <div class="flash-head" data-reveal>
           <p class="eyebrow">Last-minute availability</p>
-          <h2 class="display">This week&rsquo;s <em>openings.</em></h2>
-          <p class="section-sub">Make a little time for your skin. Select appointments this week come with a little something extra.</p>
+          <h2 class="display">A time just <em>opened up.</em></h2>
+          <p class="section-sub">Tap a Last-Minute Opening to book that exact time, with any special price already applied.</p>
         </div>
         <ul class="flash-list" id="flash-list"></ul>
-        <p class="flash-fine">For new bookings only. Existing appointments can&rsquo;t be moved into these openings.</p>
+        <p class="flash-fine">A Last-Minute Opening is for booking a new appointment. It can&rsquo;t be used to move an existing one, so any appointment you already have stays as scheduled.</p>
       </div>
     </section>
 
@@ -1053,7 +1053,8 @@
         <p class="booking-demo-note">Treatments that take a deposit are held with it at
         checkout. Demo mode — no card is charged until payments go live.</p>
         <p class="booking-reschedule-note" hidden>Moving your appointment — pick a new day
-        and time below. Your deposit carries over; there's nothing more to pay.</p>
+        and time below. Your deposit carries over; there's nothing more to pay. Moving it more than 24 hours ahead is free; less than
+        24 hours before, 50% of the service price is charged to your card on file.</p>
 
         <!-- the three steps, in GlossGenius's order: services, a day, your details (js/booking.js → "The steps") -->
         <ol class="bk-steps" aria-label="Booking steps">

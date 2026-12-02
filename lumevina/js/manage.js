@@ -9,9 +9,11 @@
  *   carries over to a new date that month. After the one move, only Cancel
  *   is offered; another change is done with Evelyn.
  *   Less than 24 hours ahead: Move it or Cancel it first shows a warning
- *   (js/policy.js → confirmLate) with the exact amount: 50% of the service
+ *   (js/policy.js → confirmChange) with the exact amount: 50% of the service
  *   price, less a deposit already paid, charged to the card on file by the
  *   server when they confirm. A Saturday can't be moved; cancelling one is late.
+ *   Either way, both buttons show the policy first (Dec 2 2026), so nobody confirms
+ *   a cancellation or a move without having seen it.
  *
  * My Profile (js/account.js) opens the same window for a signed-in
  * client's appointments: LumevinaManage.open(token).
@@ -114,17 +116,17 @@
         close();
         window.LumevinaBooking.moveLive(late ? Object.assign({}, v, { accept_late: true }) : v, function (moved) { document.dispatchEvent(new CustomEvent("lumevina:booking-changed", { detail: moved })); });
       };
-      if (!late || !P) { go(); return; }
-      P.confirmLate({ action: "reschedule", names: v.names, when: v.when, service: (v.service_cents || 0) / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100, onConfirm: go });
+      if (!P) { go(); return; }
+      P.confirmChange({ action: "reschedule", late: late, names: v.names, when: v.when, service: (v.service_cents || 0) / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100, onConfirm: go });
     });
     var cx = box.querySelector(".mg-cancel");
     if (cx) cx.addEventListener("click", function () {
-      if (late && P && cx.dataset.arm !== "1") {
-        P.confirmLate({ action: "cancel", names: v.names, when: v.when, service: (v.service_cents || 0) / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100,
+      if (P && cx.dataset.arm !== "1") {
+        P.confirmChange({ action: "cancel", late: late, saturday: !!v.saturday, names: v.names, when: v.when, service: (v.service_cents || 0) / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100,
           onConfirm: function () { cx.dataset.arm = "1"; cx.click(); } });
         return;
       }
-      if (cx.dataset.arm !== "1") {
+      if (cx.dataset.arm !== "1") {   /* the policy script isn't there: two taps, as before */
         cx.dataset.arm = "1";
         cx.textContent = "Tap again to cancel (deposit carries over)";
         return;

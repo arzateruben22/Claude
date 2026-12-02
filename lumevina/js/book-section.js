@@ -11,7 +11,7 @@
  * picks the treatment and any enhancements (a dermaplaning upgrade, a waxing
  * add-on) before the month shows, so the open days and times are worked out
  * for the whole appointment, add-ons and cleaning time included. A time that's
- * one of This Week's Openings is marked with its perk.
+ * a Last-Minute Opening (its exact time, for the clients it's for) is marked ✦ with its price.
  *
  * When booking runs on GlossGenius (js/site-config.js), the calendar
  * steps aside for a single link to her GlossGenius page.
@@ -145,7 +145,7 @@
   var firstOpen = function () {
     var d = startOfDay(new Date());
     for (var i = 0; i <= B.ahead; i++) {
-      var info = B.day(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i), state.svc, state.addons);
+      var info = B.day(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i), state.svc, state.addons, state.client);
       if (bookable(info)) return info.key;
     }
     return null;
@@ -254,7 +254,7 @@
     var days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     var focusable = null;
     for (var n = 1; n <= days; n++) {
-      var info = B.day(new Date(m.getFullYear(), m.getMonth(), n), state.svc, state.addons);
+      var info = B.day(new Date(m.getFullYear(), m.getMonth(), n), state.svc, state.addons, state.client);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "cal-day is-" + info.state + (info.extra && info.state !== "out" ? " is-extra" : "") +
@@ -290,7 +290,7 @@
       for (var i = 0; i < 62; i++) {
         d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + step);
         if (d < startOfDay(new Date()) || d > lastDay()) return;
-        if (!bookable(B.day(d, state.svc, state.addons))) continue;
+        if (!bookable(B.day(d, state.svc, state.addons, state.client))) continue;
         var key = keyOf(d);
         if (d.getMonth() !== state.month.getMonth()) { moveMonth(d > state.month ? 1 : -1, key); return; }
         var t = grid.querySelector('.cal-day[data-key="' + key + '"]');
@@ -328,7 +328,7 @@
       return;
     }
     whenEl.textContent = dateOf(state.day).toLocaleDateString("en-US", LONG);
-    var free = B.times(state.day, state.svc, state.addons).filter(function (t) { return t.free; });
+    var free = B.times(state.day, state.svc, state.addons, state.client).filter(function (t) { return t.free; });
     if (state.slot !== null && !free.some(function (t) { return t.slot === state.slot; })) state.slot = null;
     free.forEach(function (t) {
       var btn = document.createElement("button");
@@ -336,7 +336,7 @@
       btn.className = "slot-btn" + (t.flash ? " flash" : "") + (t.slot === state.slot ? " selected" : "");
       btn.textContent = (t.flash ? "✦ " : "") + t.time;
       btn.setAttribute("aria-pressed", String(t.slot === state.slot));
-      if (t.flash) btn.title = "This week's opening" + (t.offer ? ": " + t.offer : "");
+      if (t.flash) btn.title = "Last-Minute Opening" + (t.offer ? ": " + t.offer : "");
       btn.addEventListener("click", function () {
         state.slot = state.slot === t.slot ? null : t.slot;
         renderTimes();
@@ -348,7 +348,7 @@
     var note = document.createElement("p");
     note.className = "booking-open-note";
     note.textContent = free.length + (free.length === 1 ? " time" : " times") + " open" +
-      (free.some(function (t) { return t.flash; }) ? " · ✦ marks one of this week's openings" + (free.filter(function (t) { return t.flash; })[0].offer ? " (" + free.filter(function (t) { return t.flash; })[0].offer + ")" : "") : "");
+      (free.some(function (t) { return t.flash; }) ? " · ✦ marks a Last-Minute Opening" + (free.filter(function (t) { return t.flash; })[0].offer ? " (" + free.filter(function (t) { return t.flash; })[0].offer + ")" : "") : "");
     timesEl.appendChild(note);
     paintGo();
   };
@@ -356,7 +356,7 @@
   var paintGo = function () {
     var inner = goBtn;
     if (state.day && state.slot !== null) {
-      var t = B.times(state.day, state.svc, state.addons).filter(function (x) { return x.slot === state.slot; })[0];
+      var t = B.times(state.day, state.svc, state.addons, state.client).filter(function (x) { return x.slot === state.slot; })[0];
       goBtn.disabled = false;
       inner.textContent = "Book " + dateOf(state.day).toLocaleDateString("en-US", SHORT) + " at " + (t ? t.time : "");
     } else {
@@ -379,7 +379,7 @@
   /* everything again: on load, a new treatment, a new booking, new hours */
   var renderAll = function () {
     paintMeta();
-    if (state.day && !bookable(B.day(dateOf(state.day), state.svc, state.addons))) state.day = null;
+    if (state.day && !bookable(B.day(dateOf(state.day), state.svc, state.addons, state.client))) state.day = null;
     if (!state.day) { state.day = firstOpen(); state.slot = null; }
     var sel = state.day ? dateOf(state.day) : new Date();
     if (!state.month) state.month = new Date(sel.getFullYear(), sel.getMonth(), 1);
@@ -408,6 +408,7 @@
     paintClient();
     if (who === "new") chooseService("new-client-consultation");
     else if (/^new-client/.test(state.svc)) chooseService("lumevina-custom-facial");
+    renderAll();   /* the exact times a Last-Minute Opening adds are for one kind of client or the other */
   };
   clientEls.forEach(function (b) { b.addEventListener("click", function () { setClient(b.getAttribute("data-client")); }); });
   /* signed in, or booked here before: a returning client already */

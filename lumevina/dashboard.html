@@ -465,7 +465,7 @@
     .st-row .bk-export:disabled { opacity: 0.45; cursor: not-allowed; }
     .st-status { font-size: 0.82rem; color: var(--ink-60); flex-basis: 100%; min-height: 1.2em; }
     .st-status.is-bad { color: var(--bad); } .st-status.is-ok { color: var(--good); }
-    .fl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.7rem; align-items: end; margin: 0.8rem 0 0.4rem; }
+    .fl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.7rem; align-items: end; margin: 0.8rem 0 0.4rem; }
     .fl-form label { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
     .fl-form label[hidden] { display: none; }
     .fl-form input, .fl-form select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
@@ -477,6 +477,12 @@
     .fl-svc-group legend { font-size: 0.78rem; font-weight: 600; padding: 0 0.3rem; }
     .fl-svc-group label { display: flex !important; align-items: center; gap: 0.35rem; color: var(--ink) !important; font-size: 0.85rem !important; }
     .fl-row { display: flex !important; justify-content: space-between; align-items: center; gap: 0.7rem; }
+    .fl-form .fl-wide { grid-column: 1 / -1; }
+    .fl-money { display: flex; align-items: center; gap: 0.3rem; color: var(--ink-45); }
+    .fl-money input { flex: 1 1 0; width: 0; min-width: 0; }
+    .fl-hint { grid-column: 1 / -1; margin: -0.2rem 0 0; font-size: 0.8rem; color: var(--ink-60); }
+    .fl-more summary { cursor: pointer; font-size: 0.85rem; color: var(--ink-60); }
+    .fl-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.7rem; margin-top: 0.6rem; align-items: end; }
     /* drop shipping and stock alerts (Inventory) */
     .inv-drop { margin: 0.8rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--edge); border-radius: 14px; }
     .inv-drop-h { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; }
@@ -1317,32 +1323,38 @@
           <ul class="st-feed" id="st-feed"></ul>
         </div>
 
-        <!-- ── This week's openings: last-minute availability to fill gaps (js/flash.js) ── -->
+        <!-- ── Last-minute openings: the exact gaps she wants to fill, each with a flash price (js/flash.js) ── -->
         <div class="card" id="flash-openings">
-          <h2>This week&rsquo;s openings</h2>
-          <p class="sub">Slow week or a cancellation? Add the times you'd like to fill. They show above the booking calendar on the website, each with the incentive you choose, and disappear once booked or past. Existing appointments can't be moved into them.</p>
+          <h2>Last-minute openings</h2>
+          <p class="sub">Have a gap to fill? Pick the treatment, the day and the exact time, and a flash price if you'd like. It shows on the website under Last-Minute Availability as a Last-Minute Opening; when a client taps it, the treatment, the time and your flash price are already chosen. It goes by itself once it's booked or the time has passed. It's for a new booking: a client's existing appointment is never moved into it, and it stays exactly as scheduled when they claim one.</p>
           <div class="fl-switches">
-            <label class="ss-check"><input type="checkbox" id="fl-on"> Show This Week&rsquo;s Openings on the website</label>
-            <label class="ss-check"><input type="checkbox" id="fl-banner"> Homepage banner (&ldquo;A few appointments are available this week&rdquo;)</label>
+            <label class="ss-check"><input type="checkbox" id="fl-on"> Show Last-Minute Openings on the website</label>
+            <label class="ss-check"><input type="checkbox" id="fl-banner"> Homepage banner (&ldquo;Last-minute openings are available&rdquo;)</label>
           </div>
-          <form id="flash-form" class="fl-form fl-form--open">
+          <form id="flash-form" class="fl-form fl-form--open" novalidate>
+            <label class="fl-wide">Treatment<select id="fl-svc"></select></label>
             <label>Day<input type="date" id="fl-day"></label>
-            <label>Time<select id="fl-time"></select></label>
-            <label>Incentive<select id="fl-inc">
-              <option value="percent">Percent off</option>
-              <option value="dollar">Dollars off</option>
-              <option value="addon">Complimentary add-on</option>
-              <option value="price">Special price</option>
-              <option value="none">No incentive (just the time)</option>
-            </select></label>
-            <label>Percent off <input type="number" id="fl-inc-val" min="0" step="1" inputmode="decimal"></label>
-            <label hidden>The add-on<input type="text" id="fl-inc-label" maxlength="120" placeholder="Complimentary dermaplaning upgrade"></label>
-            <label>For<select id="fl-aud">
+            <label>Time<input type="time" id="fl-time" step="300" value="13:15"></label>
+            <label>Flash price<span class="fl-money">$<input type="number" id="fl-price" min="0" step="0.01" inputmode="decimal" placeholder="185"></span></label>
+            <label>Who it's for<select id="fl-aud">
               <option value="all">New and returning clients</option>
               <option value="new">New clients only</option>
               <option value="returning">Returning clients only</option>
             </select></label>
-            <div class="fl-svcs-wrap"><p class="fl-svcs-h">Treatments this opening is for</p><div class="fl-svcs" id="fl-svcs"></div></div>
+            <p class="fl-hint" id="fl-reg"></p>
+            <details class="fl-more fl-wide">
+              <summary>Another kind of offer instead of a flash price</summary>
+              <div class="fl-more-grid">
+                <label>Offer<select id="fl-inc">
+                  <option value="">None</option>
+                  <option value="percent">Percent off</option>
+                  <option value="dollar">Dollars off</option>
+                  <option value="addon">Complimentary add-on</option>
+                </select></label>
+                <label hidden>Percent off <input type="number" id="fl-inc-val" min="0" step="1" inputmode="decimal"></label>
+                <label hidden>The add-on<input type="text" id="fl-inc-label" maxlength="120" placeholder="Complimentary dermaplaning upgrade"></label>
+              </div>
+            </details>
             <button class="bk-export" type="submit">Add opening</button>
           </form>
           <p class="st-status" id="fl-msg" role="status"></p>
@@ -1424,6 +1436,7 @@
   <script src="js/giftcards.js"></script>
   <script src="js/save-file.js"></script>
   <script src="js/extra-days.js"></script>
+  <script src="js/hours.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>

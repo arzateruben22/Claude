@@ -31,7 +31,7 @@ import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REF
 import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { depositCents, loadServiceSettings } from "./service-settings.ts";
-import { offerCents, offerLabel, usableOffer } from "./openings.ts";
+import { checkOffer, offerCents, offerLabel } from "./openings.ts";
 
 export const TZ = "America/Los_Angeles";
 /** Her policy (Nov 30, 2026): a late cancellation or move, and a no-show, are each 50% of the service price. */
@@ -123,12 +123,20 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   const covered = coveredId ? CATALOG[coveredId].price_cents : 0;
   let total = list - covered;
 
-  // one of This Week's Openings (_shared/openings.ts): its own incentive, checked here, never trusted from the page
+  // one of the Last-Minute Openings (_shared/openings.ts): its own incentive, checked here, never trusted from the page
   let flash = false, offer: { id: string; label: string; cents: number } | null = null;
-  const op = o.offer ? await usableOffer(db, String(o.offer), o.date, o.start, services, o.email) : null;
-  if (op) {
+  if (o.offer) {
+    const chk = await checkOffer(db, String(o.offer), o.date, o.start, services, o.email);
+    // an opening the page showed that can't be used now (just booked, taken down, or for the other kind of client) is refused,
+    // never quietly booked at the regular price after the client saw the flash price
+    if (!chk.ok) return { ok: false, reason: chk.reason };
+    const op = chk.offer;
     flash = op.incentive.type !== "none";   // just the time (no incentive) leaves their other rewards free to use
-    const cents = offerCents(op, total);
+    // a flash price is for the opening's own treatment: an add-on stays at its regular price, and a treatment a membership
+    // already covers has nothing left to discount
+    const baseId = op.services.length ? services.find((id) => op.services.includes(id)) : services[0];
+    const baseCents = !baseId || baseId === coveredId ? 0 : CATALOG[baseId].price_cents;
+    const cents = offerCents(op, total, baseCents);
     offer = { id: op.id, label: offerLabel(op), cents };
     total -= cents;
   }
