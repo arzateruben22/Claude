@@ -20,13 +20,16 @@ import { checkout, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cl
 import { ownedPaints, equippedPaintId, equipPaint, inGame, FOUNDERS_COLLECTION, paintOf } from '../store/locker';
 import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
+import { carById } from '../game/cars';
 
 const LOOKS_ONLY = 'Looks only: it changes nothing about how any car drives or scores.';
 // the owner's two-tune rule (PROJECT_OC_MONETIZATION.md rule 3a), in the store's words. Free Drive has no clock,
 // but it does keep a score (the distance), a best and a device-only board: hence "stay on your device" and
 // "marked", which the car must do before it is sold (its `needs` in cosmetics.json)
 const FREE_DRIVE_ONLY = 'no clock, your Free Drive bests stay on your device, and its Unleashed runs and run cards are marked';
-const TWO_TUNE = `Unleashed in Free Drive only: ${FREE_DRIVE_ONLY}. In Pursuit it runs a race tune at or under the Rossini Corsa, with its ability off.`;
+// the best car you can earn, whose numbers a race tune stays at or under: its name from src/game/cars.ts
+const RACE_REF = carById('rossini-corsa').name;
+const TWO_TUNE = `Unleashed in Free Drive only: ${FREE_DRIVE_ONLY}. In Pursuit it runs a race tune at or under the ${RACE_REF}, with its ability off.`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 interface StoreHooks { open: (sku: string) => void; preview: (sku: string) => void; close: () => void }
@@ -114,7 +117,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}
           {hyperShown
-            ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the Rossini Corsa everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 500 Road Points by Dec 31, 2026). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
+            ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 500 Road Points by Dec 31, 2026). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
             : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
 
           {!CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}

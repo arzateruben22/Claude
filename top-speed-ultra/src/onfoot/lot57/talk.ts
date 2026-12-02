@@ -46,7 +46,7 @@ export const HELLO = ['Hey!', 'Oh, hey.', 'Come on in.', 'Hi!'];
 export const NAMES = ['Dani', 'Marco', 'Priya', 'Jules', 'Tomás', 'Kenji', 'Rosa', 'Andre', 'Lena', 'Sam', 'Noor', 'Eli'];
 
 /** the game's own cars, by id (ours) */
-export const CAR_NAMES: Record<string, string> = { 'rossini-gt': 'Rossini GT', 'rossini-brio': 'Brio', 'rossini-corsa': 'Corsa', 'vela-e': 'Vela E' };
+export const CAR_NAMES: Record<string, string> = { 'rossini-gt': 'Rossini GT', 'rossini-brio': 'Folata', 'rossini-corsa': 'Tempesta', 'vela-e': 'Vela E' };
 
 /** pick an exchange that suits the clock, seeded (so a test can reproduce a conversation) */
 export function pick(list: Exchange[], night: boolean, seed: number, not?: Exchange): Exchange {

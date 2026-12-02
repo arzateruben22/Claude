@@ -11251,3 +11251,38 @@ and as far as the chad car call it somehting similar that starts with an r". A c
 and NPC passes on `claude/freeway-gfx`. The names were asked back before changing any: what "a different name" covers
 and which R name.
 
+
+## 2026-12-01 ~4:00 PM PT: Every car its own name (branch `claude/car-names`, from `claude/pursuit-one`)
+
+The owner's ask (~2:10 PM PT, "give every a car a different name ... the chad car ... starts with an r") and choices
+are in `owner-refs/DECISIONS.md`; the brief is `owner-refs/briefs/car-names-2026-12-01.md`. The brief's first names for
+the Brio and the Corsa (Raffica, Rombo) were rejected by the owner mid-task ("too many cars with R's"); the owner chose
+Folata and Tempesta instead, and the brief's table now says so.
+
+- **The names as shipped**: Rossini GT, **Folata** (`rossini-brio`), **Tempesta** (`rossini-corsa`), Vela E, OC Hypercar,
+  **Rovente** (`rossini-scarlatta`; its first paint is now Rovente Crimson). Ids, store skus and entitlement ids, saved
+  keys, file names and function names are unchanged. Paints are saved by colour, not name, so old saves load as before;
+  a run filed before today keeps the car name it was saved with (records.ts `Run.car` is a stored name).
+- **Where the names come from**: `src/game/cars.ts` `CARS`. The store's car names (`src/store/catalog.ts` `CAR_NAMES`,
+  "Earn the ... first", "Paint on your ...") and the store's "at or under the ..." line (`src/ui/Store.tsx`) now read
+  them from there. Still literal text: the store's `catalog.json`/`cosmetics.json`, the blurbs in `cars.ts`, the
+  Bests help lines, the character picker's pack note, the Lot 57 small talk's names (`src/onfoot/lot57/talk.ts`).
+- **Player text changed**: the garage cards, menu car line, toasts and boards (all `cars.ts` names); the OC Hypercar's
+  and the Rovente's blurbs ("at the Tempesta's level"); `catalog.json` (Folata and Tempesta wheel sets and kits, the
+  hypercar and the pack's text); `cosmetics.json` (the pack's car, the Tempesta in the notes); `BestsCard.tsx`,
+  `CastPicker.tsx`, `Store.tsx`; the Lot 57 small talk.
+- **Lettering**: the ROSSINI wordmark on the tails and calipers (`src/preview/car.ts`, `wordmarkTex`) now reads each
+  car's own name, FOLATA, TEMPESTA, ROVENTE (the Rovente's body has no tail wordmark; its calipers did read ROSSINI);
+  the Rossini GT keeps ROSSINI. The Rovente's cluster read SCARLATTA and its centre console ROSSINI
+  (`src/preview/car-dash.ts`): both read ROVENTE. The round "R" badge is unchanged on all four Rossini bodies (nose,
+  wheel hubs, steering wheel); whether the Folata and the Tempesta keep it is the owner's open question.
+- **Checks**: `npx tsc --noEmit` and `-p tsconfig.game.json` clean; `npm run build` one `data-build="owner-test"`
+  mark; `npm run store:sync && npm run store:check` ok (24 skus, 52 entitlements). On frozen copies of the build:
+  `--only=boot,scarlatta,store,store-founders,economy-garage,cast-pack` **67/67** (the same groups on
+  `claude/pursuit-one`'s build before the change: 67/67); `--only=progression,economy` **26/26** (the owner-mode garage
+  lists "Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente"; the toast "Unlocked: Folata · 50 miles driven";
+  the Rovente's cluster reads ROVENTE). The tests' expectations were renamed, none loosened.
+- **Screenshots** (390 x 844, DPR 2): `control/car-names/` (six garage cards, three store frames, the Rovente's seat
+  with ROVENTE over the cluster's arc). The tail and caliper lettering was not checked in a frame (too small at
+  these views).
+- Not merged into `claude/pursuit-one`, not published. Next: the owner sees the garage on a preview link.

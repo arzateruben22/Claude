@@ -3113,8 +3113,8 @@ await group('progression', async (use) => {
     });
     expect(!s0.vehicles.includes('vela-e'), `the profile already owns the Vela: ${JSON.stringify(s0)}`);
     // (2026-12-01: six cards, the Rossini Scarlatta the sixth: locked with the others, and owner mode drives it too)
-    expect(off.names.includes('Vela E') && off.names.length === 6 && off.names.includes('OC Hypercar') && off.names[5] === 'Rossini Scarlatta' && !off.chip && off.shop.length >= 4, `owner mode off lists ${off.names.join(', ')}, chip "${off.chip}", locked lines ${off.shop.length}`);
-    expect(on.chip === 'Owner mode' && on.names.includes('Vela E') && on.names.includes('OC Hypercar') && on.names.includes('Rossini Scarlatta') && on.names.length === 6, `owner mode on lists ${on.names.join(', ')}, chip "${on.chip}"`);
+    expect(off.names.includes('Vela E') && off.names.length === 6 && off.names.includes('OC Hypercar') && off.names[5] === 'Rovente' && !off.chip && off.shop.length >= 4, `owner mode off lists ${off.names.join(', ')}, chip "${off.chip}", locked lines ${off.shop.length}`);
+    expect(on.chip === 'Owner mode' && on.names.includes('Vela E') && on.names.includes('OC Hypercar') && on.names.includes('Rovente') && on.names.length === 6, `owner mode on lists ${on.names.join(', ')}, chip "${on.chip}"`);
     expect(on.drive === on.names.length && on.shop.length === 0, `owner mode: ${on.drive} of ${on.names.length} cards drivable, shop buttons ${on.shop.join(', ')}`);
     expect(s1.car === 'vela-e' && s1.built === 'vela-e' && s1.top > s0.top, `picked the Vela: car ${s1.car}, built ${s1.built}, top ${fmt(s1.top)} vs ${fmt(s0.top)} m/s`);
     expect(s1.saved === s0.saved && !s1.vehicles.includes('vela-e') && s1.chosen === s0.chosen, `the profile changed: ${s1.vehicles.join(',')} / ${s1.chosen}`);
@@ -7549,7 +7549,7 @@ await group('economy', async (use) => {
       g.profile.setStoreCars([], ['oc-hyper']);                    // a store sync (signed out): the earned car stays
       return { toasts: [...window.__econToasts], had, still: g.profile.p.vehicles.includes('rossini-brio'), unseen: [...pr.s.unseen], miles: pr.s.miles, saved: JSON.parse(localStorage.getItem('tsu.progress') || '{}').announced };
     });
-    expect(r.toasts.some((t) => /Unlocked: Rossini Brio · 50 miles driven/.test(t)) && r.toasts.filter((t) => /Unlocked/.test(t)).length === 1, `toasts: ${r.toasts.join(' | ')}`);
+    expect(r.toasts.some((t) => /Unlocked: Folata · 50 miles driven/.test(t)) && r.toasts.filter((t) => /Unlocked/.test(t)).length === 1, `toasts: ${r.toasts.join(' | ')}`);
     expect(r.had && r.still && r.unseen.join() === 'rossini-brio' && r.saved.includes('rossini-brio'), JSON.stringify(r));
     return `at ${r.miles.toFixed(2)} mi: toast "${r.toasts.find((t) => /Unlocked/.test(t))}", the Brio is in the garage and stays through a store sync, saved`;
   });
@@ -8679,13 +8679,15 @@ const SCAR = 'rossini-scarlatta', SCAR_OUT = path.join(OUT, 'scarlatta');
 mkdirSync(SCAR_OUT, { recursive: true });
 // the five cars as they were before the Scarlatta joined them (src/game/cars.ts at 14688e2): name, paint, the machine
 // [mass, power, torque, redline, CdA, ClA, grip, final], the hypercar's race tune [mass, power, torque, final, CdA, ClA,
-// grip], each one's own six paints and two wheels
+// grip], each one's own six paints and two wheels. Names: the owner's of 2026-12-01 (every car its own name,
+// owner-refs/briefs/car-names-2026-12-01.md): the Rossini Brio is the Folata and the Rossini Corsa the Tempesta, a
+// deliberate change; everything else in these rows is as it was
 const CARS_BEFORE = {
   'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 530000, 770, 8000, 0.62, 0.5, 1, 4.44], race: null, ability: null,
     paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
-  'rossini-brio': { name: 'Rossini Brio', paint: 0x1d4f9c, spec: [1250, 350000, 520, 8600, 0.57, 0.55, 1.07, 5.0], race: null, ability: null,
+  'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 350000, 520, 8600, 0.57, 0.55, 1.07, 5.0], race: null, ability: null,
     paints: [['Coast Blue', 0x1d4f9c], ['Seafoam', 0x2fa99a], ['Dune', 0xd8c7a0], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2], ['Nero', 0x111214]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
-  'rossini-corsa': { name: 'Rossini Corsa', paint: 0xf5c518, spec: [1410, 611000, 820, 8500, 0.68, 1.0, 1.04, 4.3], race: null, ability: null,
+  'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 611000, 820, 8500, 0.68, 1.0, 1.04, 4.3], race: null, ability: null,
     paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
   'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 760000, 1400, 9000, 0.6, 0.45, 1.0, 4.7], race: null, ability: null,
     paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
@@ -8721,11 +8723,11 @@ await group('scarlatta', async (use) => {
     // torque, final, CdA, ClA, grip])
     const s = info[5], corsa = info[2], hyper = info[4];
     expect(hyper.id === 'oc-hyper' && corsa.id === 'rossini-corsa', `${hyper.id}, ${corsa.id}`);
-    expect(s.name === 'Rossini Scarlatta' && s.pack === 'cast-pack-duo' && !s.founder && s.ability === null, JSON.stringify({ ...s, paints: 0, wheels: 0 }));
+    expect(s.name === 'Rovente' && s.pack === 'cast-pack-duo' && !s.founder && s.ability === null, JSON.stringify({ ...s, paints: 0, wheels: 0 }));
     expect(JSON.stringify(s.spec) === JSON.stringify(hyper.spec) && JSON.stringify(s.figures) === JSON.stringify(hyper.figures), `Free Drive's machine: ${JSON.stringify(s.spec)} / ${JSON.stringify(s.figures)}; the hypercar's ${JSON.stringify(hyper.spec)} / ${JSON.stringify(hyper.figures)}`);
     const cs = corsa.spec, corsaAsRace = [cs[0], cs[1], cs[2], cs[7], cs[4], cs[5], cs[6]];
     expect(JSON.stringify(s.race) === JSON.stringify(corsaAsRace), `the race tune: ${JSON.stringify(s.race)}; the Corsa's ${JSON.stringify(corsaAsRace)}`);
-    expect(s.paints[0][0] === 'Scarlatta Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
+    expect(s.paints[0][0] === 'Rovente Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
     return `${ids.join(', ')}; the five unchanged; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
   });
   await check('scarlatta: the store\'s pack card says where the car is now (in the garage, locked); still coming soon, 18+, nothing to press', async () => {
@@ -8734,7 +8736,7 @@ await group('scarlatta', async (use) => {
     await page.locator('.store-panel [data-sku="cast-pack-duo"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await storeShot(page, path.join('scarlatta', 'store-pack-390x844.png'));
     const d = await page.$eval('.store-panel [data-sku="cast-pack-duo"]', (e) => ({ soon: e.getAttribute('data-soon'), buttons: e.querySelectorAll('button').length, price: e.querySelector('.store-price')?.textContent?.trim(), text: e.textContent.replace(/\s+/g, ' ') }));
-    expect(d.soon === 'true' && d.buttons === 0 && /\$22\.22/.test(d.price ?? '') && /Coming soon/.test(d.text) && /The Rossini Scarlatta is in the garage to see, locked/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text) && !/isn't built/.test(d.text), `the pack's card: ${JSON.stringify(d)}`);
+    expect(d.soon === 'true' && d.buttons === 0 && /\$22\.22/.test(d.price ?? '') && /Coming soon/.test(d.text) && /The Rovente is in the garage to see, locked/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text) && !/isn't built/.test(d.text), `the pack's card: ${JSON.stringify(d)}`);
     await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     return `${d.price}, coming soon, no button: "${d.text.slice(d.text.indexOf('Coming soon'))}"`;
@@ -8756,7 +8758,7 @@ await group('scarlatta', async (use) => {
     expect(/^Chad & Chadaline Pack · 18\+$/.test(c.lock ?? '') && /^Locked: comes with the Chad & Chadaline Pack \(\$22\.22, 18\+\) · coming soon$/.test(c.row ?? '') && /Not on sale yet: nothing can be bought/.test(c.note ?? '') && c.chip === 'Pack car' && c.test === 'TEST: try the pack', `its words: ${JSON.stringify(c)}`);
     return `lock "${c.lock}"; "${c.row}"; ${c.stats}; no Drive button; the GT still driven`;
   });
-  await check('scarlatta: the TEST switch (the characters\' own) unlocks it: Drive appears and drives it, outside the slot count, nothing added to the store\'s items; the Paint tab shows it in Scarlatta Crimson', async () => {
+  await check('scarlatta: the TEST switch (the characters\' own) unlocks it: Drive appears and drives it, outside the slot count, nothing added to the store\'s items; the Paint tab shows it in Rovente Crimson', async () => {
     const slots0 = (await scarCard(page)).slots;
     await page.locator('#garage-pack-test').click();
     await page.waitForFunction((id) => window.__game.profile.p.vehicles.includes(id) && !!document.querySelector(`.gcell.car[data-car="${id}"] .drive-car`), SCAR, { timeout: 60000 });
@@ -8771,7 +8773,7 @@ await group('scarlatta', async (use) => {
     await frames(page, 3);
     await page.screenshot({ path: path.join(SCAR_OUT, 'garage-paint-390x844.png') });
     const p = await game(page, () => ({ chips: [...document.querySelectorAll('.paint-chip b')].map((b) => b.textContent), on: document.querySelector('.paint-chip.on b')?.textContent, show: window.__game.revealShow, side: document.documentElement.scrollWidth > innerWidth }));
-    expect(p.chips[0] === 'Scarlatta Crimson' && p.on === 'Scarlatta Crimson' && p.show.paint === 0x9c0c1a && !p.side, `the Paint tab: ${JSON.stringify(p)}`);
+    expect(p.chips[0] === 'Rovente Crimson' && p.on === 'Rovente Crimson' && p.show.paint === 0x9c0c1a && !p.side, `the Paint tab: ${JSON.stringify(p)}`);
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Vehicles', exact: true }).click();
     return `Drive → driving ${SCAR}; chip "${a.chip}"; slots in use ${a.slots} (was ${slots0}); store items ${ents.length}; the cast's lock open by the same switch; paints ${p.chips.join(', ')}`;
   });
@@ -8833,7 +8835,7 @@ await group('scarlatta', async (use) => {
     expect(r.car === SCAR && r.built === SCAR && r.mode === 'free', `the run: ${JSON.stringify(r)}`);
     expect((r.m > 800 || r.m === -1) && r.v > 30, `30 s on the autopilot at 40 m/s: ${fmt(r.m)} m, ${fmt(r.v)} m/s`);
     expect(!r.hyper && !r.keys && !r.hud.btn && !r.hud.strip && !r.hud.thrust && r.nozzles === null, `Thrust: ${JSON.stringify({ hyper: r.hyper, keys: r.keys, hud: r.hud, nozzles: r.nozzles })}`);
-    expect(r.cluster.badge === 'SCARLATTA' && r.cluster.control === '' && r.cluster.thrust === 'off' && r.cluster.lock === '' && r.cluster.hop === '', `its cluster: ${JSON.stringify(r.cluster)}`);
+    expect(r.cluster.badge === 'ROVENTE' && r.cluster.control === '' && r.cluster.thrust === 'off' && r.cluster.lock === '' && r.cluster.hop === '', `its cluster: ${JSON.stringify(r.cluster)}`);
     return `${r.m === -1 ? 'onto another road' : fmt(r.m) + ' m'} in 30 s, ${fmt(r.v)} m/s; THRUST off (no key, no strip, no nozzles); the cluster reads ${r.cluster.badge}, control "${r.cluster.control}", thrust ${r.cluster.thrust}`;
   });
   await check('scarlatta: the seat view at 390 × 844 builds its own wheel and cabin, the hands on its rim\'s grips; the chase view shows its body', async () => {

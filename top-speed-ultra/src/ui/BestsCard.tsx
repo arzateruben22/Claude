@@ -17,7 +17,7 @@ export const fmtScore = (kind: Kind, v: number) => (kind === 'minute' ? `${v.toF
 const when = (t: number) => new Date(t).toLocaleDateString();
 
 function List({ list, kind, board, mine }: { list: BestEntry[]; kind: Kind; board: Board; mine?: number }) {
-  if (!list.length) return <p className="muted bests-empty">{board === 'unleashed' ? (kind === 'drift' ? 'No Unleashed drives here yet. Only the OC Hypercar and the Rossini Scarlatta in Free Drive count on this board.' : 'No Unleashed runs here yet. Only the OC Hypercar and the Rossini Scarlatta in their Unleashed tunes count on this board; scored runs use their race tunes.') : 'Nothing here yet.'}</p>;
+  if (!list.length) return <p className="muted bests-empty">{board === 'unleashed' ? (kind === 'drift' ? 'No Unleashed drives here yet. Only the OC Hypercar and the Rovente in Free Drive count on this board.' : 'No Unleashed runs here yet. Only the OC Hypercar and the Rovente in their Unleashed tunes count on this board; scored runs use their race tunes.') : 'Nothing here yet.'}</p>;
   return (
     <ol className="bests-list">
       {list.slice(0, 5).map((e, i) => (
@@ -40,7 +40,7 @@ export function BestsBoards() {
       <Seg label="Board" value={b} options={BOARDS} labels={(v) => BOARD_LABEL[v]} onChange={setB} />
       <p className="help">Fastest Minute: the best average speed over any continuous 60 s of a run. A crash or a reset breaks it.</p>
       <List list={bestsFor(b, d)} kind="minute" board={b} />
-      <p className="help">{b === 'open' ? 'Open: every car you can earn; the OC Hypercar and the Rossini Scarlatta only in their race tunes (the timed runs).' : 'Hypercar Unleashed: only the OC Hypercar and the Rossini Scarlatta in their Unleashed tunes (Free Drive). Paid speed never ranks against the open board.'} Global boards need the hosted backend, which isn't built yet.</p>
+      <p className="help">{b === 'open' ? 'Open: every car you can earn; the OC Hypercar and the Rovente only in their race tunes (the timed runs).' : 'Hypercar Unleashed: only the OC Hypercar and the Rovente in their Unleashed tunes (Free Drive). Paid speed never ranks against the open board.'} Global boards need the hosted backend, which isn't built yet.</p>
       <p className="eyebrow">Free Drive · Best drift</p>
       <List list={driftBests(b)} kind="drift" board={b} />
       <p className="help">Your best single drift chain in Free Drive: slip angle times speed, summed over the slide. A crash loses the chain, and 1.5 s out of the slide ends it. A personal best, not a board.</p>

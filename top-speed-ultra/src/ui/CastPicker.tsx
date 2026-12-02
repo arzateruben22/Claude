@@ -83,7 +83,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
             </button>
           ))}
         </div>
-        <p className="fine">Two more drivers, planned to be sold together with the Rossini Scarlatta for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at them here. Looks only: they drive the same as everyone else. Their names are working names.</p>
+        <p className="fine">Two more drivers, planned to be sold together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at them here. Looks only: they drive the same as everyone else. Their names are working names.</p>
         {testOffered && !owned && <>
           {unlocked
             ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: '' } : {}) })}>TEST: lock the pack again</button>

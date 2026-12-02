@@ -6,6 +6,7 @@ import catalogJson from './catalog.json';
 import cosmeticsJson from './cosmetics.json';
 import founderJson from './founder.json';
 import { storeOrder } from './store-order';
+import { carById } from '../game/cars';
 
 // The one founder window (src/store/founder.json): the Founder Pack and the OC Hypercar Founder Edition are sold until
 // the last second of December 31, 2026, Pacific time. catalog.json's founder items name it ("FOUNDER_UNTIL"); the
@@ -90,7 +91,8 @@ export const HYPERCAR_SKU = 'hypercar-founder';
 // the Founder Pack's successor (the owner, 2026-11-17: the Colour Studio merged into it), coming soon
 export const FOUNDERS_SKU = 'founders-package';
 
-export const CAR_NAMES: Record<string, string> = { 'rossini-gt': 'Rossini GT', 'rossini-brio': 'Rossini Brio', 'rossini-corsa': 'Rossini Corsa', 'vela-e': 'Vela E' };
+// the earnable cars' display names, read from src/game/cars.ts (each car's name lives there and only there)
+export const CAR_NAMES: Record<string, string> = Object.fromEntries(['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e'].map((id) => [id, carById(id).name]));
 
 // in the store at all (listed), whether on sale or a "coming soon" card
 export const listed = (s: Pick<Sku, 'listed'>) => s.listed !== false;

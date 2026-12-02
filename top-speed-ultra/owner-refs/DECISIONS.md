@@ -109,6 +109,13 @@ Asked what "a different name for every car" covers, and which R name the Chad ca
 - "Run on opus now too" (after "Switching to opus now" earlier): the work is to run on Opus. This chat's own model is
   set in the app, not from inside the chat; the background agents were moved to Opus from here on.
 
+## Car names, the final two (2026-12-01, afternoon PT; relayed to the car-names session by its coordinator)
+- "Raffica" and "Rombo" rejected: "too many cars with R's".
+- The owner chose **Folata** (rossini-brio; Italian for a gust of wind) and **Tempesta** (rossini-corsa; Italian for
+  storm). The final six: Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente.
+- On the Folata and the Tempesta, any ROSSINI wordmark becomes FOLATA / TEMPESTA; the round "R" badge stays as it is for
+  now (the owner decides).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
