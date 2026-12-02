@@ -11536,3 +11536,16 @@ DPR 2, day and night) and the sheets beside the cast page's renders; notes, cost
   `buildCoarse` (and its `meshIn`), `body.ts` `buildArm`, `garments.ts` `collarLoft`, `buildGarments` and `shoe`;
   `params.ts` gains `BodyShape.handFull`.
 
+
+## 2026-12-01 ~8:45 PM PT: people pass 3 merged; its checks on the merged build; the preview's sixth version
+
+`claude/gfx-people-3` (d9f0763) merged into `claude/pursuit-one` (4c03923; one conflict in this log, both sides kept):
+your own Chad's collar and cuffs at Low (the hand meshes had used up the clean cuts: 228 uncut colour boundaries at
+the neck and 183 at the wrists, now 18 and 12), Chad's hands at every level (`BodyShape.handFull`), your Low hands
+filled by 3 mm, the open collar lying over the jacket at LOD 0, the oxfords' toe box, and the crowd's LOD 1 heads
+meshed at 15 mm outside the face (room on the Low frame). On the merged build (frozen copy): `tsc` clean on both
+configs, one owner-test mark; the bar's budgets **16 of 16** (Low door 844x390 235.6k of 245.0k: the 245.2k of the
+earlier merged build is back under its row); `--only=cast-venues,cast-pack-venues,scarlatta,boot` **40/40**. The
+before/after sheet (collar at Low and at LOD 0, your hand at Low, Chad's hand) was sent to the owner. Chad's face and
+the jacket's drape are left for the people builder's geometry: queued under "Fable queue" in the handoff. The preview
+link is on its sixth version with this. The live link is still v40.
