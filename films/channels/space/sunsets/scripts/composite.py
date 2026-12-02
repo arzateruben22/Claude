@@ -384,12 +384,12 @@ def flight_frame(B_ch, f):
     if 0 <= u <= 1:
         D = 3600 * math.exp(-3.3 * u)
         e = motion.ss(u)
-        motion.draw_world_sphere(fr, a_w, 960 - 300 * e, 700 + D / 2 + 320 * e, D, f * 0.06, 1 - motion.ss((u - 0.78) / 0.22))
+        motion.draw_world_sphere(fr, a_w, 960 - 300 * e, 700 + D / 2 + 320 * e, D, f * 0.06, motion.ss((f - 0.9) / 0.45) * (1 - motion.ss((u - 0.78) / 0.22)))
     v = (f - 2.6) / 2.4
-    if 0 <= v <= 1.0:
+    if 0 <= v <= 1.3:
         D = 50 * math.exp(math.log(3600 / 50) * v)
         e = motion.ss(v)
-        motion.draw_world_sphere(fr, b_w, 1180 + (960 - 1180) * e, 430 + (700 + D / 2 - 430) * e ** 1.6, D, 1.0 + f * 0.06, motion.ss(v / 0.12))
+        motion.draw_world_sphere(fr, b_w, 1180 + (960 - 1180) * e, 430 + (700 + D / 2 - 430) * e ** 1.6, D, 1.0 + f * 0.06, motion.ss(v / 0.12) * (1 - motion.ss((f - 4.7) / 0.9)))
     if f < 1.8:
         img, _ = world_image(A_ch, A_ch["dur"] - motion.FLIGHT_PRE + f)
         g = motion.ss(f / 1.75)

@@ -107,7 +107,7 @@ def stems(total):
         for m in range(rng.integers(1, 3)):
             tn = t0 + rng.uniform(0.8, dur - 1.0)
             nt = SCALE_HI[rng.integers(0, len(SCALE_HI))]
-            add_ping(mel, tn, midi(nt), 0.05, decay=1.8, pan=rng.uniform(0.3, 0.7))
+            add_ping(mel, tn, midi(nt) / 2, 0.045, decay=1.8, pan=rng.uniform(0.3, 0.7))
         t0 += dur
         k += 1
     return pad, sub, mel
@@ -120,8 +120,8 @@ def add_ping(buf, t, f, amp, decay=0.9, pan=0.5, echo=True):
         return
     n = min(n, len(buf) - i0)
     tt = np.arange(n) / SR
-    att = np.clip(tt / 0.006, 0, 1)
-    v = (np.sin(2 * np.pi * f * tt) + 0.18 * np.sin(2 * np.pi * f * 2.0 * tt) * np.exp(-tt / (decay * 0.3))) * np.exp(-tt / decay) * att * amp
+    att = np.sin(np.clip(tt / 0.025, 0, 1) * np.pi / 2) ** 2          # rounded onset (no click), pure sine body
+    v = (np.sin(2 * np.pi * f * tt) + 0.12 * np.sin(2 * np.pi * f * 0.5 * tt)) * np.exp(-tt / decay) * att * amp
     v = v.astype(np.float32)
     buf[i0:i0 + n, 0] += v * (1 - pan) * 2 * 0.7
     buf[i0:i0 + n, 1] += v * pan * 2 * 0.7
@@ -216,16 +216,19 @@ def build(total=film.TOTAL):
             t = c["start"] + at
             if c["n"] == 9 and k == last_chip:             # the channel's signature on the film's last chip
                 for j, nt in enumerate(["E5", "B5", "F#6"]):
-                    add_ping(fx, t + j * 0.2, midi(nt), 0.075, decay=1.3, pan=0.4 + 0.1 * j)
+                    add_ping(fx, t + j * 0.2, midi(nt) / 2, 0.065, decay=1.3, pan=0.4 + 0.1 * j)
             else:
-                add_ping(fx, t, midi("E6" if k == 0 else "B5"), 0.07, decay=0.8, pan=0.62)
+                add_ping(fx, t, midi("E5" if k == 0 else "B4"), 0.06, decay=0.9, pan=0.62)
         if c.get("strip"):
             s0 = c["start"] + c["strip"][0]
             notes = ["E5", "F#5", "G5", "A5", "B5", "C#6", "D6", "E6", "F#6"]
             for i, nt in enumerate(notes):
-                add_ping(fx, s0 + 0.35 * i, midi(nt), 0.035, decay=1.0, pan=0.25 + 0.5 * i / 8, echo=False)
+                add_ping(fx, s0 + 0.35 * i, midi(nt) / 2, 0.032, decay=1.0, pan=0.25 + 0.5 * i / 8, echo=False)
     fx = fx * 0.8 + reverb(fx) * 0.35
-    mix = music + fx
+    import ambience
+    ref = float(np.sqrt(np.mean(np.square(music, dtype=np.float64))))
+    mix = music + fx + ambience.build(total, ref)
+    mix = ambience.band(mix, 20, 10000)                 # nothing above ~10 kHz
     # fade in / out
     t = np.arange(N) / SR
     mix *= np.clip(t / 2.5, 0, 1)[:, None] ** 2

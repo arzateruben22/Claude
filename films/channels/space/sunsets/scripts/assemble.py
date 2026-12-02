@@ -1,6 +1,6 @@
 """Join the chapter segments, add the sound bed, and make the YouTube 1440p version.
 
-    python3 -I scripts/assemble.py [--no1440]
+    python3 -I scripts/assemble.py [--no1440] [--keep-picture]
 
 Inputs (scratch): seg/seg00.mp4 .. seg09.mp4 (composite.py), audio/bed.wav (sound.py).
 Outputs (scratch/final): sunsets-16x9.mp4 (1920x1080 30 fps H.264 CRF 16, AAC 256k, no voice) and
@@ -32,7 +32,8 @@ def main():
     lst = S / "seg" / "list.txt"
     lst.write_text("".join(f"file '{s}'\n" for s in segs))
     video = S / "seg" / "picture.mp4"
-    run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video])
+    if "--keep-picture" not in sys.argv:            # --keep-picture: picture.mp4 already joined (e.g. after splice_flights.py)
+        run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video])
     master = FINAL / "sunsets-16x9.mp4"
     run(["ffmpeg", "-v", "error", "-y", "-i", video, "-i", S / "audio" / "bed.wav", "-map", "0:v:0", "-map", "1:a:0",
          "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", master])
