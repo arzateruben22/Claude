@@ -11388,3 +11388,27 @@ Vega vinnies and the npcs"), run on Opus from about 3:00 PM PT. Notes, the ranke
   build: `tsc` clean on both configs, one owner-test mark; the bar's budgets and `venues,venues-trips,cast-venues,
   scarlatta` were started (result in the next entry).
 - **Pass 2** started on Opus (`claude/gfx-bar-people-2`): the lot's parked cars first, then pass 1's leftovers.
+
+## 2026-12-01 ~5:05 PM PT: Chad is the default on foot; every NPC is one of the eight characters (the owner)
+
+The owner, on pass 1's sheet: "Bro that npc is ugly switch it immediately to our default chad for right now and also
+all the npcs should be our character selection and make sure to keep rendering them to get them looking as close to
+our reference images" (`owner-refs/DECISIONS.md`, "The people").
+
+- **Chad by default on foot** (`src/onfoot/lot57/driver.ts` `DEFAULT_ON_FOOT`): a save with no character, or one it
+  may not play, walks both venues as Chad. The driving seat's arms keep their own default; the picker and the store
+  are unchanged (the pack is still "coming soon").
+- **Every NPC from the character selection** (`src/onfoot/cast.ts` `CROWD_CAST`, `crowdPerson`): the six and the
+  pack's Chad and Chadaline, each exactly as the picker shows them. The tint-varied crowd of before is kept as
+  `crowdVariant`. Staff stay the six in uniform. `sportsbar/crowd.ts` runs its party slots over the eight. The rule
+  "the pack's two never join the crowd" is retired by the owner's ask; `cast-venues` and `cast-pack-venues` now
+  expect the eight.
+- **Measured on a phone** (390 x 844, a new player, Saturday 21:00, through the game): the avatar is `chad`; 42
+  people, none outside the cast: Mateo 7, Marcus 6, Jas 6, Danny 6, Kate 5, Leila 4, Chad 4, Chadaline 4; no page
+  errors. The sheet (third person, close front and back, a crowd group) was sent to the owner, saying plainly that
+  Chad is rough up close (thin hands, the shirt's collar breaking up).
+- `tsc` clean on both configs; one owner-test mark. The bar's budgets with Chad and Chadaline in the crowd, and
+  `cast-venues,cast-pack-venues,venues`, were started on a frozen copy (result in the next entry). On the build just
+  before this change, the bar's budgets were 16 of 16.
+- **The preview link** is on its fourth version with this. The people pass (`claude/gfx-bar-people-2`) was redirected
+  to the eight characters against their reference sheets, Chad first.
