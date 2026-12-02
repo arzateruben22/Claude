@@ -7722,3 +7722,10 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .rs-panel, .rs-open::after, .rs-p-hint, .rs-view, .rs-view .rs-ba, .rs-ba-knob, .rs-tag { transition: none; }
 }
+
+/* ─── Ways to pay (Shop, Gift certificates, Membership): plain text chips, no logos ─── */
+.pay-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.9rem 0 0; padding: 0; }
+.pay-ways--center { justify-content: center; margin: 0.2rem 0 1rem; }
+.pay-ways b { margin-right: 0.15rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--espresso, #5b514a); }
+.pay-ways span { padding: 0.28rem 0.7rem; border: 1px solid rgba(23, 23, 23, 0.16); border-radius: 999px; font-size: 0.8rem; line-height: 1.2; color: var(--ink); background: rgba(255, 255, 255, 0.55); }
+.pay-ways-note { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--espresso, #5b514a); }
