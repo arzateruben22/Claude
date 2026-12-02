@@ -68,6 +68,10 @@ export class Roads {
 	}`);
     };
     (this.glow.material as THREE.Material).customProgramCacheKey = () => 'lamp-glow';
+    // (freeway pass 3: one pass, not two. three draws a double-sided transparent mesh twice, back faces then front
+    // faces; the light is added, so the order changes nothing and one pass with no culling is the same picture for one
+    // draw call and half the triangles)
+    (this.glow.material as THREE.Material).forceSinglePass = true;
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)

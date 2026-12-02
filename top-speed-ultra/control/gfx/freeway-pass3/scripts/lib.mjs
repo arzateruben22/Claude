@@ -41,13 +41,18 @@ export async function start(page, car = 'rossini-gt') {
   await page.evaluate(() => window.__game.setPaused(true));
 }
 
-export async function pose(page, { label, s, lane = 1, v = 30, cam = 'chase', time, traffic = 'seed', density, snap = false }) {
-  await page.evaluate(({ label, s, lane, v, cam, time, traffic, density, snap }) => {
-    const g = window.__game, m = g.findMain(label);
+export async function pose(page, { label, s, lane = 1, v = 30, cam = 'chase', time, weather, traffic = 'seed', density, snap = false, ramp }) {
+  await page.evaluate(({ label, s, lane, v, cam, time, weather, traffic, density, snap, ramp }) => {
+    const g = window.__game;
+    let m = g.findMain(label);
+    // (pass 3) ramp: the first diverge off the main past that s; s is then metres down the ramp
+    if (ramp != null) { const j = m.out.find((o) => o.s > ramp && o.kind === 'diverge' && !o.to.main); if (j) { m = j.to; s = j.toS + s; } }
     const patch = {}; if (time && g.settings.time !== time) patch.time = time; if (density && g.settings.density !== density) patch.density = density;
+    if (weather && g.settings.weather !== weather) patch.weather = weather;
     if (Object.keys(patch).length) g.updateSettings({ ...g.settings, ...patch });
-    // (pass 2: the hour snapped, not eased over a few seconds of frames: a short move left a night frame at dusk)
-    if (snap && patch.time) { g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv(); }
+    // (pass 2: the hour snapped, not eased over a few seconds of frames: a short move left a night frame at dusk; pass 3:
+    // the weather too)
+    if (snap && (patch.time || patch.weather)) { g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv(); }
     g.setPaused(true);
     const ff = traffic === 'none' ? 0.2 : 4;
     g.placeCar(m, s - ff * v, Math.min(lane, m.lanes - 1), v); g.apLane = Math.min(lane, m.lanes - 1);
@@ -56,11 +61,11 @@ export async function pose(page, { label, s, lane = 1, v = 30, cam = 'chase', ti
     if (traffic !== 'none') { g.traffic.reseed(7); g.traffic.fill(g.view()); }
     g.setPaused(false); g.fastForward(ff, {}, v); g.setPaused(true);
     if (traffic === 'none') g.traffic.cars.length = 0;
-  }, { label, s, lane, v, cam, time, traffic, density, snap });
+  }, { label, s, lane, v, cam, time, weather, traffic, density, snap, ramp });
   await frames(page, 3);
   await page.waitForFunction(() => { const g = window.__game, p = g.phys; return g.roads.pending(p.x, p.z) === 0; }, null, { timeout: 900000, polling: 500 }).catch(() => {});
   await frames(page, 4);
 }
 // the frame's draw calls and triangles: every pass of the main view (Game.draw's perfCalls/perfTris), and three's own
 // last-render counts beside them
-export const stats = (page) => page.evaluate(() => { const g = window.__game, i = g.renderer.info; return { calls: g.perfCalls, tris: g.perfTris, lastCalls: i.render.calls, lastTris: i.render.triangles, lamps: g.roads.lampCount ?? null, s: +g.phys.s.toFixed(1), road: g.path.label, st: (() => { try { const s = g.stats; return { roads: s.roads, tiles: s.tiles, traffic: s.traffic }; } catch { return null; } })() }; });
+export const stats = (page) => page.evaluate(() => { const g = window.__game, i = g.renderer.info; return { calls: g.perfCalls, tris: g.perfTris, lastCalls: i.render.calls, lastTris: i.render.triangles, lamps: g.roads.lampCount ?? null, s: +g.phys.s.toFixed(1), road: g.path.label, weather: g.settings.weather, time: g.settings.time, st: (() => { try { const s = g.stats; return { roads: s.roads, tiles: s.tiles, traffic: s.traffic }; } catch { return null; } })() }; });
