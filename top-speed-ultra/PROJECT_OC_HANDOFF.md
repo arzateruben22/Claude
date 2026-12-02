@@ -952,6 +952,15 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Since ~1:20 AM PT 2026-12-02:** freeway pass 3 (b0ade27) and cars pass 1 (f66a7e6) are MERGED into
+  `claude/pursuit-one`, with the garage stage fix (sharp stills, edge fade, the floor's fog; 142a93f, 0a507ce). Still
+  running on Opus: the cars pass's one repair round on `claude/gfx-cars` (the owner's Retro seat frame: the OC
+  Hypercar's bonnet near black with the sun behind; `owner-refs/images/hypercar-seat-2026-12-01/`). Checks on the
+  combined build are in the log. The preview link is on its eighth version (the stage fix only); the live link is v41.
+  Open for the owner: the Folata's gloss white wheels (the pass's own choice), the GT/Folata shared face (headlamp
+  signatures would change a car's face). Left from the passes' READMEs: the Rovente's bronze wheel reads cream on
+  Retro (`render/style.ts` chrome treatment), the tan ground disc behind the reflections warms everything at night,
+  Ultra's AO normal pass draws the scene twice.
 - **Running on Opus from ~10:05 PM PT (owner: "okay keep rednderign freeway graphics and cars, etc."):** the
   freeway's third pass (branch `claude/freeway-gfx-3`, cut from `claude/pursuit-one` 1dbb18d; pass 2's open list
   first: Ultra's sunset range near black, the lamps' flat flare, Retro Low's night past 14 m, the lamp glow's two

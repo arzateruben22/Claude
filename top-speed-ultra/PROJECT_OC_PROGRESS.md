@@ -11693,7 +11693,7 @@ slate; Ultra's beams' pool is much brighter (the AO had darkened it); the Retro 
 Left: the environment map's ground stays tan at night (it lights the cars and cabin too: another agent's area), GTAO's
 second draw of the scene on Ultra, the cloud belt's stepped bases, a sound-wall end under one bridge.
 
-## 2026-12-02 ~1:30 AM PT: cars pass 1 and freeway pass 3 reviewed and merged; one repair round on the cars
+## 2026-12-02 ~1:20 AM PT: cars pass 1 and freeway pass 3 reviewed and merged; one repair round on the cars
 
 Both agents' reports are the entries above ("cars graphics pass 1", "freeway pass 3"), with their pairs in
 `control/gfx/cars-pass1/` and `control/gfx/freeway-pass3/`. Reviewed here from the pairs:
