@@ -190,7 +190,7 @@ const GT: ShapeParams = {
 };
 
 const BRIO: ShapeParams = {
-  ...GT, id: 'rossini-brio', name: 'Rossini Brio', paint: 0x1d4f9c,
+  ...GT, id: 'rossini-brio', name: 'Folata', paint: 0x1d4f9c,
   ZF: -2.12, ZR: 2.1, YSILL: 0.135,
   axle: { zF: -1.24, zR: 1.26, r: 0.332, trackF: 0.8, trackR: 0.79, wF: 0.225, wR: 0.265 },
   arch: [0.378, 0.382],
@@ -223,7 +223,7 @@ const BRIO: ShapeParams = {
 };
 
 const CORSA: ShapeParams = {
-  ...GT, id: 'rossini-corsa', name: 'Rossini Corsa', paint: 0xf5c518,
+  ...GT, id: 'rossini-corsa', name: 'Tempesta', paint: 0xf5c518,
   ZF: -2.42, ZR: 2.36, YSILL: 0.11,
   axle: { zF: -1.33, zR: 1.32, r: 0.345, trackF: 0.868, trackR: 0.855, wF: 0.265, wR: 0.325 },
   arch: [0.39, 0.396],
@@ -573,7 +573,7 @@ const lowRoof = (K: K, drop: number): K => K.map(([z, y], i) => [z, +(y - drop *
 // (2026-11-30, late: not built. The owner sent the first sheet again as the Chad car; SCARLATTA below is the car. This
 // shape and its yLamps stay for a later decision, at no cost to any car)
 export const SCARLATTA_CRIMSON: ShapeParams = {
-  ...CORSA, id: 'rossini-scarlatta', name: 'Rossini Scarlatta Crimson', brand: 'rossini', paint: SCARLATTA_CRIMSON_RED,
+  ...CORSA, id: 'rossini-scarlatta', name: 'Rovente Crimson', brand: 'rossini', paint: SCARLATTA_CRIMSON_RED,
   RH: lowRoof(CORSA.RH, 0.13),
   carbonRoof: false,
   headStyle: 'slim',
@@ -615,7 +615,7 @@ const nosed = (K: K, to: number, head: K): K => [...head, ...K.filter(([z]) => z
 // side of it a tall intake behind a carbon pylon leaning in, the gold-lit fins set deep inside those two; a deeper
 // splitter with tall end fences; the headlamp slashes higher up the fenders' edges.)
 const SCARLATTA: ShapeParams = {
-  ...HYPER, id: 'rossini-scarlatta', name: 'Rossini Scarlatta', brand: 'rossini', paint: SCARLATTA_RED,
+  ...HYPER, id: 'rossini-scarlatta', name: 'Rovente', brand: 'rossini', paint: SCARLATTA_RED,
   // the low nose, and the built-in tail lip (the deck's centre and the haunches' crests rise together to one edge)
   CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.27], [-2.25, 0.31], [-2.0, 0.375], [-1.75, 0.445]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
   // (pass 3: and the haunch: the shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)

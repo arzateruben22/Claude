@@ -150,7 +150,7 @@
     },
     {
       "sku": "wheels-rossini-brio",
-      "name": "Rossini Brio Wheel Set",
+      "name": "Folata Wheel Set",
       "kind": "kit",
       "price_cents": 300,
       "currency": "usd",
@@ -167,7 +167,7 @@
     },
     {
       "sku": "wheels-rossini-corsa",
-      "name": "Rossini Corsa Wheel Set",
+      "name": "Tempesta Wheel Set",
       "kind": "kit",
       "price_cents": 300,
       "currency": "usd",
@@ -281,7 +281,7 @@
     },
     {
       "sku": "kit-rossini-brio-street",
-      "name": "Rossini Brio Street Kit",
+      "name": "Folata Street Kit",
       "kind": "kit",
       "price_cents": 500,
       "currency": "usd",
@@ -296,7 +296,7 @@
     },
     {
       "sku": "kit-rossini-corsa-track",
-      "name": "Rossini Corsa Track Kit",
+      "name": "Tempesta Track Kit",
       "kind": "kit",
       "price_cents": 500,
       "currency": "usd",

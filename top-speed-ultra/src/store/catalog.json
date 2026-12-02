@@ -35,7 +35,7 @@
     "window": { "until": "FOUNDER_UNTIL" },
     "serial": true,
     "grants": ["car-oc-hyper", "plaque-founder-edition", "paint-oc-founder-silver"],
-    "description": "The OC Hypercar, numbered by the server when you buy it: a Founder Edition plaque with your number on the sill and the console, and Glacier Silver paint with Founder Ice lights, reserved to this car. It runs Unleashed in Free Drive only: no clock, your Free Drive bests stay on your device, and its Unleashed runs and run cards are marked. In Speed Survival it runs a race tune at or under the Rossini Corsa, with its ability off. It doesn't take a garage slot and can't be sold for cash. Sold until December 31, 2026. Earn it free by driving, or get the Founder Edition now: 500 Road Points by December 31, 2026 (active miles, and venue time up to 50 points a day) unlock the standard OC Hypercar for free, forever; it drives exactly the same. The Founder Edition is the skip-the-drive collector version, with the numbered plaque, Glacier Silver paint and Founder Ice lights that stay its alone.",
+    "description": "The OC Hypercar, numbered by the server when you buy it: a Founder Edition plaque with your number on the sill and the console, and Glacier Silver paint with Founder Ice lights, reserved to this car. It runs Unleashed in Free Drive only: no clock, your Free Drive bests stay on your device, and its Unleashed runs and run cards are marked. In Speed Survival it runs a race tune at or under the Tempesta, with its ability off. It doesn't take a garage slot and can't be sold for cash. Sold until December 31, 2026. Earn it free by driving, or get the Founder Edition now: 500 Road Points by December 31, 2026 (active miles, and venue time up to 50 points a day) unlock the standard OC Hypercar for free, forever; it drives exactly the same. The Founder Edition is the skip-the-drive collector version, with the numbered plaque, Glacier Silver paint and Founder Ice lights that stay its alone.",
     "available": true
   },
   {
@@ -101,25 +101,25 @@
   },
   {
     "sku": "wheels-rossini-brio",
-    "name": "Rossini Brio Wheel Set",
+    "name": "Folata Wheel Set",
     "kind": "kit",
     "price_cents": 300,
     "currency": "usd",
     "mode": "payment",
     "grants": ["wheels-brio-santa-ana-bronze-twin5", "wheels-brio-fullerton-black-cl10", "wheels-brio-laguna-pearl-aero"],
-    "description": "Three wheel setups for the Rossini Brio, each with its own calipers: Santa Ana Bronze twin-five, Fullerton Black centre-lock, Laguna Pearl aero. Same size wheels and tyres: looks only. Earn the Brio by driving to buy it.",
+    "description": "Three wheel setups for the Folata, each with its own calipers: Santa Ana Bronze twin-five, Fullerton Black centre-lock, Laguna Pearl aero. Same size wheels and tyres: looks only. Earn the Folata by driving to buy it.",
     "listed": false,
     "available": true
   },
   {
     "sku": "wheels-rossini-corsa",
-    "name": "Rossini Corsa Wheel Set",
+    "name": "Tempesta Wheel Set",
     "kind": "kit",
     "price_cents": 300,
     "currency": "usd",
     "mode": "payment",
     "grants": ["wheels-corsa-santa-ana-bronze-twin5", "wheels-corsa-laguna-pearl-five", "wheels-corsa-anaheim-gunmetal-aero"],
-    "description": "Three wheel setups for the Rossini Corsa, each with its own calipers: Santa Ana Bronze twin-five, Laguna Pearl five-spoke, Anaheim Gunmetal aero. Same size wheels and tyres: looks only. Earn the Corsa by driving to buy it.",
+    "description": "Three wheel setups for the Tempesta, each with its own calipers: Santa Ana Bronze twin-five, Laguna Pearl five-spoke, Anaheim Gunmetal aero. Same size wheels and tyres: looks only. Earn the Tempesta by driving to buy it.",
     "listed": false,
     "available": true
   },
@@ -199,25 +199,25 @@
   },
   {
     "sku": "kit-rossini-brio-street",
-    "name": "Rossini Brio Street Kit",
+    "name": "Folata Street Kit",
     "kind": "kit",
     "price_cents": 500,
     "currency": "usd",
     "mode": "payment",
     "grants": ["kit-brio-street-kit"],
-    "description": "A lip, side skirts and a roof spoiler for the Rossini Brio. Looks only: the Brio drives exactly the same.",
+    "description": "A lip, side skirts and a roof spoiler for the Folata. Looks only: the Folata drives exactly the same.",
     "listed": false,
     "available": false
   },
   {
     "sku": "kit-rossini-corsa-track",
-    "name": "Rossini Corsa Track Kit",
+    "name": "Tempesta Track Kit",
     "kind": "kit",
     "price_cents": 500,
     "currency": "usd",
     "mode": "payment",
     "grants": ["kit-corsa-track-kit"],
-    "description": "Canards, a deeper splitter and a swan-neck wing for the Rossini Corsa. Looks only: the Corsa drives exactly the same.",
+    "description": "Canards, a deeper splitter and a swan-neck wing for the Tempesta. Looks only: the Tempesta drives exactly the same.",
     "listed": false,
     "available": false
   },
@@ -278,9 +278,9 @@
     "mode": "payment",
     "min_age": 18,
     "grants": ["cast-pack-duo-characters", "cast-pack-duo-scarlatta"],
-    "description": "Two more playable characters, Chad and Chadaline (working names), and the Rossini Scarlatta, sold together. For players 18 and over. The characters are looks only: every character drives the same, and the six characters in the game today stay free. The Scarlatta is faster than any car you can earn in Free Drive only (no clock, no rivals; its Unleashed runs rank on their own board), and in Pursuit it runs a race tune level with the Rossini Corsa.",
+    "description": "Two more playable characters, Chad and Chadaline (working names), and the Rovente, sold together. For players 18 and over. The characters are looks only: every character drives the same, and the six characters in the game today stay free. The Rovente is faster than any car you can earn in Free Drive only (no clock, no rivals; its Unleashed runs rank on their own board), and in Pursuit it runs a race tune level with the Tempesta.",
     "available": false,
-    "unavailable_reason": "Coming soon. Not on sale yet. The Rossini Scarlatta is in the garage to see, locked, while it is finished."
+    "unavailable_reason": "Coming soon. Not on sale yet. The Rovente is in the garage to see, locked, while it is finished."
   },
   {
     "sku": "club-monthly",

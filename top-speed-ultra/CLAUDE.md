@@ -40,16 +40,19 @@ here, then read:
     `src/store/cosmetics.json`, and the reasons are in `PROJECT_OC_MONETIZATION.md`.
   - Never sell power: no faster-than-earnable cars, and no grip, handling, score, XP or credit boosts.
     - Two exceptions, both the owner's, both under the two-tune rule (`PROJECT_OC_MONETIZATION.md` rule 3a): the
-      OC Hypercar Founder Edition (2026-10-16) and the Rossini Scarlatta in the Chad & Chadaline Pack (2026-12-01,
-      "yes get the OC hypercar speed"). Each is faster than any earnable car in Free Drive only (no clock, no
-      rivals; Unleashed runs rank on their own board) and runs a race tune at or under the Rossini Corsa in every
-      scored mode. Nothing else sold changes how a car drives.
+      OC Hypercar Founder Edition (2026-10-16) and the Rovente (the Rossini Scarlatta until 2026-12-01) in the
+      Chad & Chadaline Pack (2026-12-01, "yes get the OC hypercar speed"). Each is faster than any earnable car in
+      Free Drive only (no clock, no rivals; Unleashed runs rank on their own board) and runs a race tune at or under
+      the Tempesta in every scored mode. Nothing else sold changes how a car drives.
   - Never sell credits. Credits are earned by driving only.
   - No random paid rewards (no loot boxes), no premium currency, no ads at launch.
   - Everything the game has today stays free.
   - Purchases are 13+.
   - Nothing is sold, or pre-sold, before it exists in the game.
-- **Our own brands.** Rossini, Vela and the "R" badge are ours. No real car brands, logos, Hot Wheels or Rolex.
+- **Our own brands.** Rossini, Folata, Tempesta, Rovente, Vela and the "R" badge are ours. No real car brands,
+  logos, Hot Wheels or Rolex. Every car its own name (owner, 2026-12-01, `owner-refs/briefs/car-names-2026-12-01.md`):
+  Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente. The ids stay (`rossini-brio`, `rossini-corsa`,
+  `rossini-scarlatta`); display names live in `src/game/cars.ts`.
 - **Honest claims.**
   - No live weather is fed in; it's simulated.
   - No live occupancy for the future Golden Road area.

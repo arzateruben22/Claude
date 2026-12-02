@@ -124,8 +124,9 @@ const ON = (b: boolean) => (b ? 1 : 0);
 // ------------------------------------------------------------------------------------------------ the OC Hypercar
 const HY = { ICE: '#5eb8ff', DEEP: '#1e6fd8', HOT: '#bfe8ff', TXT: '#e8f2ff', DIM: '#8fa6c0', OFF: '#17283f', RED: '#ff3b30', REDOFF: '#4a1418', TICKR: '#b3262a', NUMR: '#ff6a5c', OVER: '#a32020', GLOW: 'rgba(24,60,110,0.30)', EDGE: 'rgba(94,184,255,0.22)', MARK: true };
 type HyPal = typeof HY;
-// The Rossini Scarlatta's cluster (owner, 2026-11-30, the wheel reference's red-lit cluster behind the rim): the same
-// display in red, its redline in warm gold so it still stands apart from the arc, and no OC mark (the car is a Rossini)
+// The Rovente's cluster (the Rossini Scarlatta's until 2026-12-01; owner, 2026-11-30, the wheel reference's red-lit
+// cluster behind the rim): the same display in red, its redline in warm gold so it still stands apart from the arc, and
+// its own name, ROVENTE, in place of the OC mark
 const HY_RED: HyPal = { ICE: '#ff4a3c', DEEP: '#a8201a', HOT: '#ffd9b0', TXT: '#fff0ea', DIM: '#c79a8e', OFF: '#3a1512', RED: '#ffd76a', REDOFF: '#4a3a14', TICKR: '#c9a24a', NUMR: '#ffcf6a', OVER: '#b08a2a', GLOW: 'rgba(120,26,20,0.32)', EDGE: 'rgba(255,74,60,0.24)', MARK: false };
 // The cluster after the owner's interior reference (2026-11-23, interior.png: "the cockpit needs to match exactly to the
 // reference image"), in our own design: the display's top half (1024 x 256, the screen under the cluster hood). As
@@ -162,7 +163,7 @@ function hyperBase(g: CanvasRenderingContext2D, low: boolean, C: HyPal = HY) {
   // a hairline inside the screen's edge, as the glass's own border
   g.strokeStyle = C.EDGE; g.lineWidth = 2; g.beginPath(); g.roundRect(10, 8, 1004, 240, 26); g.stroke();
   // the OC mark small over the arc
-  if (C.MARK) drawOcMark(g, 488, 16, 48, 16, DIM); else text(g, 'SCARLATTA', 512, 26, 12, DIM, 800, 'center', 120);   // (the Rossini's own name)
+  if (C.MARK) drawOcMark(g, 488, 16, 48, 16, DIM); else text(g, 'ROVENTE', 512, 26, 12, DIM, 800, 'center', 120);   // (the car's own name: the Rovente, the Rossini Scarlatta until 2026-12-01)
   // the arc's unlit track and its redline's dark red; ticks every 500 r/min, numerals every 1,000
   g.lineWidth = 5; g.strokeStyle = OFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, ARC.a0, arcAt(ARC.red)); g.stroke();
   g.strokeStyle = REDOFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), ARC.a1); g.stroke();
@@ -241,7 +242,7 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
     if (r.road) text(g, r.road, BAR.r0, 206, 15, TXT, 600, 'left', BAR.r1 - BAR.r0, 11);
   }
   shown.mph = mph; shown.gear = gear; shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.tune = tune;
-  shown.thrust = live ? `${pct}%` : 'off'; shown.control = C.MARK ? 'JUMP' : ''; shown.badge = C.MARK ? 'OC' : 'SCARLATTA'; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
+  shown.thrust = live ? `${pct}%` : 'off'; shown.control = C.MARK ? 'JUMP' : ''; shown.badge = C.MARK ? 'OC' : 'ROVENTE'; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
   shown.clock = r.clock; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
 }
 export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {
@@ -482,8 +483,8 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
 // of their own.
 //   hyperConsole(q)  512 x 896 on High (the screen 512 x 768, the knobs' strip 3 x 128 under it), half on phones
 export const CONSOLE_SPLIT = 768 / 896;   // the screen's share of the canvas's height (v from 1 - split to 1)
-// (pal 'red': the Rossini Scarlatta's, after the owner's interior picture: the car drawn in bronze lines on a warm
-// black, the Rossini name for the OC mark, and no Thrust tank or wing: that car has neither)
+// (pal 'red': the Rovente's, after the owner's interior picture: the car drawn in bronze lines on a warm
+// black, its own name (ROVENTE) for the OC mark, and no Thrust tank or wing: that car has neither)
 export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {
   return once('dash.hyperConsole2' + q + (pal === 'red' ? '-red' : ''), () => {
     const low = q === 'phone', k = low ? 0.5 : 1, W = 512 * k, H = 896 * k;
@@ -534,7 +535,7 @@ export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): D
         if (!lowNow) { const gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, C.MARK ? 'rgba(30,80,150,0.20)' : 'rgba(150,70,24,0.20)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, C.MARK ? 'rgba(30,80,150,0.14)' : 'rgba(150,70,24,0.14)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 768); }
         g.strokeStyle = DEEP; g.lineWidth = 3; g.beginPath(); g.roundRect(12, 12, 488, 744, 22); g.stroke();
         // the top row: the OC mark, the clock; the profile and the assists
-        if (C.MARK) drawOcMark(g, 34, 30, 66, 22, TXT); else text(g, 'ROSSINI', 34, 42, 19, ICE, 800, 'left', 170);
+        if (C.MARK) drawOcMark(g, 34, 30, 66, 22, TXT); else text(g, 'ROVENTE', 34, 42, 19, ICE, 800, 'left', 170);
         if (r.clock) text(g, r.clock, 478, 42, 24, TXT, 600, 'right', 200);
         const prof = profileWord(r.profile);
         text(g, prof, 34, 86, 20, ICE, 800, 'left', 140);

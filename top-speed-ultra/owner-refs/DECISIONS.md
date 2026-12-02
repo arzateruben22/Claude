@@ -112,6 +112,8 @@ Asked what "a different name for every car" covers, and which R name the Chad ca
 - Then (~2:55 PM PT, on Opus): "Change raffica and Romabo - that's too many cars with R's". Asked again with
   options, the owner chose **Folata** for the Brio (Italian for a gust of wind) and **Tempesta** for the Corsa
   (Italian for storm). The names now: Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente.
+- On the Folata and the Tempesta, any ROSSINI wordmark becomes FOLATA / TEMPESTA; the round "R" badge stays as it
+  is for now (the owner decides).
 
 ## Open (the owner decides)
 - The 1,200 membership price.

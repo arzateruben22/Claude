@@ -951,13 +951,13 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   finishes with matching calipers on every car from the garage's Paint tab, the store card after the owner's mockup,
   on sale in TEST MODE at **$5** (owner, 2026-12-01: "we'll make it $5"), its checks updated to the price. Not done:
   an Ultra driving frame of each finish.
-- **The Rossini Scarlatta, the Chad package's car** (the red sheet is its look; no tall wing). Done: three passes in
+- **The Rovente (the Rossini Scarlatta until 2026-12-01), the Chad package's car** (the red sheet is its look; no tall wing). Done: three passes in
   `control/scarlatta/m3-sheet*/` (its own steering wheel to the owner's picture, a wedge nose, dark chrome wheels; the
   third pass, merged 2026-12-01: its own oxblood cabin, the bronze polished by day, hands on the rim, paddles, the
   flank). Since 2026-12-01 it is IN THE GAME: a sixth garage card, locked, labelled with the pack; the owner-test build's
   "TEST: try the pack" switch and owner mode drive it. **Two tunes since 2026-12-01 (owner: "yes get the OC hypercar
   speed"):** Unleashed in Free Drive on the OC Hypercar's machine with no ability (334 mph measured; 0-60 2.26 s, the
-  hypercar's fan launch stays its own), the Corsa's numbers as its race tune in Pursuit; Unleashed runs on their own
+  hypercar's fan launch stays its own), the Tempesta's (the Corsa's) numbers as its race tune in Pursuit; Unleashed runs on their own
   board; the store text, `cosmetics.json`, rule 3a and `CLAUDE.md` say so. The Chad package
   itself stays "coming soon" (`available: false`): the owner's call. Left before the pack could go on sale: the butterfly doors, the Red Shift skill, an 18+ check at the
   checkout, and the car on foot at the venues (it draws as a GT there). The sheet's sculpted body is beyond the code-built generator: a real 3D model
@@ -971,6 +971,17 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   them is merged or published until reviewed here. Pursuit's pace rule and the Rovente's hands are on
   `claude/pursuit-one` and on the preview link (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw); the live link is
   still v40, and v41 still needs a full suite run on the final build.
+- **Every car its own name** (owner, 2026-12-01 ~2:40 PM PT; `owner-refs/DECISIONS.md` "Car names and the model",
+  brief `owner-refs/briefs/car-names-2026-12-01.md`). Branch `claude/car-names`, cut from `claude/pursuit-one`. The
+  names: Rossini GT, **Folata** (was the Rossini Brio), **Tempesta** (was the Rossini Corsa), Vela E, OC Hypercar,
+  **Rovente** (was the Rossini Scarlatta; its paint Rovente Crimson). The brief's Raffica and Rombo were rejected by the
+  owner ("too many cars with R's") and replaced by Folata and Tempesta. Done: the names in the garage, menu, toasts,
+  boards, run cards, the store's text and the Lot 57 small talk; the tail and caliper lettering reads FOLATA, TEMPESTA,
+  ROVENTE; the Rovente's cluster and console read ROVENTE. Ids, skus, saves and file names unchanged. Open (the
+  owner's): the round "R" badge on the Folata's and the Tempesta's nose, wheels and steering wheel (kept for now).
+  Left: the owner sees the garage on a preview link; merging into `claude/pursuit-one`. Results: the log entry
+  "Every car its own name".
+
 - **Freeway and overall graphics** (owner, 2026-12-01: "rendering freeway graphics now too and overall graphics for
   the game"). A pass on branch `claude/freeway-gfx` (cut from `claude/pursuit-one`): audit frames of the freeway at
   each look, a ranked list, fixes with before and after and frame costs, notes under `control/gfx/freeway-pass1/`.

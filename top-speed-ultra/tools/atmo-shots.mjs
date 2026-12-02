@@ -14,7 +14,7 @@ const [w, h] = opt('size', '1280x720').split('x').map(Number);
 const GAME = path.join(ROOT, 'dist', 'top-speed-ultra.html');
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run npm run build first.`); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
-const CARS = [['rossini-gt', 'Rossini GT'], ['rossini-brio', 'Rossini Brio'], ['rossini-corsa', 'Rossini Corsa'], ['vela-e', 'Vela E'], ['oc-hyper', 'OC Hypercar']];
+const CARS = [['rossini-gt', 'Rossini GT'], ['rossini-brio', 'Folata'], ['rossini-corsa', 'Tempesta'], ['vela-e', 'Vela E'], ['oc-hyper', 'OC Hypercar']];
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: { width: w, height: h } });

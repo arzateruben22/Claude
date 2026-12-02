@@ -83,6 +83,8 @@ export function restyleCar(g: THREE.Object3D, q: Quality, id: CarId, look: { pai
   return true;
 }
 
+// the lettering each Rossini-built body carries (tail and calipers), by car id; the Rossini GT's reads ROSSINI
+const WORDMARK: Partial<Record<CarId, string>> = { 'rossini-brio': 'FOLATA', 'rossini-corsa': 'TEMPESTA', 'rossini-scarlatta': 'ROVENTE' };
 // every material the car's kit can file geometry under
 export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: CarId = 'rossini-gt', edition: Edition = 'founder'): Record<string, THREE.Material> {
   const P = shapeFor(id), B = bodyFor(id), std = edition === 'standard' && P.brand === 'oc';
@@ -92,7 +94,10 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   const [silI, silS] = SIL[P.interior];
   // the OC Hypercar's paint: a bright, cool light silver (less metal than a chrome-like silver, so a warm sky doesn't
   // turn it bronze), a fine flake, and its gloss-black two-tone drawn by the paint shader (P.masks)
-  const word = (w: number, h: number) => (oc ? ocMarkTex(w / 2, h * 1.5) : wordmarkTex(vela ? 'VELA' : 'ROSSINI', w, h));
+  // the wordmark on the tail and the calipers: the car's own name (owner, 2026-12-01, every car its own name:
+  // owner-refs/briefs/car-names-2026-12-01.md); ROSSINI is the GT's maker's, VELA the Vela E's, the OC mark the hypercar's
+  const mark = oc ? 'oc' : vela ? 'VELA' : WORDMARK[id] ?? 'ROSSINI';
+  const word = (w: number, h: number) => (oc ? ocMarkTex(w / 2, h * 1.5) : wordmarkTex(mark, w, h));
   const extra: Record<string, THREE.Material> = {};
   if (P.led) {
     extra.led = std ? M.led(STANDARD_LED.color, STANDARD_LED.halo, q, STANDARD_LED.edge) : M.led(P.led.color, P.led.halo, q, P.led.edge);
@@ -164,14 +169,14 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     lamp: lamps.lamp, tail: lamps.tail,
     chrome: M.chrome(0.12, 0xd8dadd), mirror: M.chrome(0.015, 0xb9bfc6), rubber: M.rubber(),
     badge: once('m.badge' + P.brand, () => new THREE.MeshPhysicalMaterial({ map: badgeTex(256, P.brand), roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 })),
-    word: once('m.word' + P.brand, () => new THREE.MeshStandardMaterial({ color: 0xe4e6e8, alphaMap: word(1024, 128), alphaTest: 0.5, metalness: 1, roughness: 0.18 })),
+    word: once('m.word' + mark, () => new THREE.MeshStandardMaterial({ color: 0xe4e6e8, alphaMap: word(1024, 128), alphaTest: 0.5, metalness: 1, roughness: 0.18 })),
     interior: once('m.cabin' + silI, () => M.patchedStd(silI, 0.6)),
     seatSil: once('m.seatsil' + silS, () => M.patchedStd(silS, 0.55)),
     exhaust: once('m.exhaust', () => new THREE.MeshPhysicalMaterial({ color: 0x8e9097, metalness: 1, roughness: 0.3, iridescence: 0.55, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 420], side: THREE.DoubleSide })),
     tyre: M.tyre(q, TREAD_V, P.tyreTint), machined: M.machined(q), rimPaint: P.wheel === 'multi' ? M.rimPaint(P.rimColor, 0.34, { gun: true }) : M.rimPaint(P.rimColor, P.rimRough), disc: M.disc(q, P.discTint),
     aero: once('m.aero', () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }), { name: 'aero' }))),
     ...caliperMaterials(caliper),
-    calText: once('m.caltext' + P.brand, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),
+    calText: once('m.caltext' + mark, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),
   };
 }
 

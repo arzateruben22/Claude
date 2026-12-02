@@ -71,7 +71,7 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   The purchase pitch lives in the Store only: the menu's Founders' Road widget is the free goal ("312 / 500 to the OC
   Hypercar · N days left") and never carries a price or a buy line next to a countdown. Nothing about how a
   car drives is sold; the Founder Edition's only advantage over an earner is time and the collector finish.
-- **Cars unlock by miles, not cash:** Rossini GT from the start, the Brio at 50 active miles, the Corsa at 150, the Vela E
+- **Cars unlock by miles, not cash:** Rossini GT from the start, the Folata at 50 active miles, the Tempesta at 150, the Vela E
   at 300. The old credit price and level gate is gone from the garage (nothing is bought or sold back; cars you already
   owned stay yours and take no slot). The store never sold these cars, so nothing paid changes.
 - **Cash is the existing credits, shown as "cash". Earned only; never sold; no premium currency.** It comes from runs (as
@@ -145,23 +145,23 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    needs the hosted backend (not built). The Free Drive distance score and its "Unleashed" mark on the old Personal
    bests list are unchanged. The store's copy ("its Unleashed runs ... are marked") still holds and is to be reworded to
    "its Unleashed runs rank on their own board" when the store text is next touched (`src/store/catalog.json`, `cosmetics.json`, `Store.tsx`).
-   **Update (owner, 2026-12-01): a second car under this rule, the Rossini Scarlatta.** Asked whether the Chad &
+   **Update (owner, 2026-12-01): a second car under this rule, the Rovente (the Rossini Scarlatta until 2026-12-01).** Asked whether the Chad &
    Chadaline Pack's car should drive at the OC Hypercar's level in Free Drive, the owner answered "yes get the OC
-   hypercar speed" (`owner-refs/DECISIONS.md`). So the Scarlatta has two tunes too (`src/game/cars.ts`, `machine()`
+   hypercar speed" (`owner-refs/DECISIONS.md`). So the Rovente has two tunes too (`src/game/cars.ts`, `machine()`
    and `hasRaceTune`): in Free Drive it runs the OC Hypercar's Unleashed numbers (mass, power, torque, gearing,
    aero, grip, brakes), without the hypercar's ability (no Cold Thrust, Ground Lock or Thrust Hop), and its Free
    Drive runs go to the Unleashed board, never the Open one; in Pursuit and every other scored mode it runs its race
-   tune, which is the Rossini Corsa's numbers field for field. The regression suite's `scarlatta` group measures
+   tune, which is the Tempesta's (the Rossini Corsa's until 2026-12-01) numbers field for field. The regression suite's `scarlatta` group measures
    both (2026-12-01, alone on the road: Free Drive 334.3 mph after 40 s flat out, the hypercar's 334.3; 0-60 in 2.26 s
-   and 0-100 in 3.83 s, against the hypercar's 1.34 s and 2.63 s and the Corsa's 3.24 s and 5.66 s, the fan launch
-   being the hypercar's own; Pursuit identical to the Corsa). The pack's store text says so; the pack is still marked coming soon (not on sale).
+   and 0-100 in 3.83 s, against the hypercar's 1.34 s and 2.63 s and the Tempesta's 3.24 s and 5.66 s, the fan launch
+   being the hypercar's own; Pursuit identical to the Tempesta). The pack's store text says so; the pack is still marked coming soon (not on sale).
    - **In Free Drive it runs Unleashed:** the highest top speed, the quickest launch and the most grip, downforce
      and braking in the game, and its own ability (Cold Thrust, Ground Lock, Thrust Hop).
    - **In every other mode** (Speed Survival, Races, Time Trial) **it runs the race tune**, with its ability off.
-     The race tune is at or under the best car you can earn, the Rossini Corsa, on every measured number
+     The race tune is at or under the best car you can earn, the Tempesta, on every measured number
      (`PROJECT_OC_HYPERCAR.md` §5.3, arcade handling 0.35):
 
-     | Measured | Race tune | Rossini Corsa |
+     | Measured | Race tune | Tempesta |
      | --- | --- | --- |
      | Top speed | 231 mph | 232 mph |
      | 0-60 / 0-100 mph | 3.12 s / 5.36 s | 3.12 s / 5.35 s |
@@ -172,9 +172,9 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
 
      Those are the plan's measurements: the tune run through the game's `CarPhysics.step` at 120 Hz, outside the
      game. A physics test checks them in the game at both handling extremes (milestone M3 on the hypercar branch; it
-     isn't built yet). If any measurement in the game puts the race tune over the Corsa, the race tune becomes the
-     Corsa's numbers. Races set rivals against your car's own top speed, so a race in the race tune is the same race
-     as in a Corsa.
+     isn't built yet). If any measurement in the game puts the race tune over the Tempesta, the race tune becomes the
+     Tempesta's numbers. Races set rivals against your car's own top speed, so a race in the race tune is the same race
+     as in a Tempesta.
    - **Free Drive's distance earnings are capped at the race tune's top speed** (231 mph), so the paid car doesn't
      earn credits or XP faster.
    - Its Free Drive runs and run cards are marked "Unleashed". **Before `available: true`:** the Free Drive board
@@ -204,7 +204,7 @@ Everything that exists today, and the free customisation the UI pass is adding:
 
 - Every freeway, every real exit start, every mode (Free Drive, Speed Survival, Races, Time Trial) and every race
   course.
-- The four cars, earned with credits by driving: Rossini GT (the starter), Rossini Brio, Rossini Corsa, Vela E.
+- The four cars, earned with credits by driving: Rossini GT (the starter), Folata (the Rossini Brio until 2026-12-01), Tempesta (the Rossini Corsa until 2026-12-01), Vela E.
 - Each car's factory paint, wheels and interior.
 - The free Garage palette from the UI pass (`PROJECT_OC_UI_TARGET.md`, U5): six paints per car and two rim styles per
   car. Paid paints and wheels sit on top of this palette. They never replace it and never duplicate it. When U5 lands,
@@ -230,8 +230,8 @@ Lean on purpose: 11 items you can buy, all small, all cosmetic, all built from p
 | **Coast Paint Pack** | $3 | $2.61 | Laguna Tidepool, Crystal Cove Sand, Dana Point Navy (metallic), Newport Sunset, for every car | Hook (the store pass built the finish hook, `setPaint(hex, finish)`; the paints stay `hook` until their renders are reviewed) |
 | **Freeway Nights Paint Pack** | $3 | $2.61 | 405 Midnight (metallic), Interchange Orange, Toll Road Graphite (satin), Saddleback Dusk (metallic) | Hook (as above) |
 | **Rossini GT Wheel Set** | $3 | $2.61 | Irvine Silver five-spoke, Fullerton Black centre-lock, Tustin Graphite aero, each with its own calipers | Hook |
-| **Rossini Brio Wheel Set** | $3 | $2.61 | Santa Ana Bronze twin-five, Fullerton Black centre-lock, Laguna Pearl aero | Hook |
-| **Rossini Corsa Wheel Set** | $3 | $2.61 | Santa Ana Bronze twin-five, Laguna Pearl five-spoke, Anaheim Gunmetal aero | Hook |
+| **Folata Wheel Set** | $3 | $2.61 | Santa Ana Bronze twin-five, Fullerton Black centre-lock, Laguna Pearl aero | Hook |
+| **Tempesta Wheel Set** | $3 | $2.61 | Santa Ana Bronze twin-five, Laguna Pearl five-spoke, Anaheim Gunmetal aero | Hook |
 | **Vela E Wheel Set** | $3 | $2.61 | Irvine Silver twin-five, Fullerton Black five-spoke, Laguna Pearl centre-lock | Hook. **Caveat:** the hypercar branch hides the Vela E from new players, which makes this set unsellable to them (below) |
 | **Night Shift** driver style | $3 | $2.61 | Black perforated gloves, the **Rossini Notte** steel watch (midnight-blue dial), charcoal bomber cuffs, plum nails | Hook |
 | **Golden Hour** driver style | $3 | $2.61 | Bare hands, the **Rossini Ora** gold watch (champagne sunburst dial), cream linen jacket cuffs, sunset-coral nails | Hook |
@@ -259,7 +259,7 @@ and has been checked in renders (§9).
   never repeat a car's factory wheel (`factory_wheels` in `cosmetics.json`, checked by script). Every style is built
   at one size (`WHEEL` in `car-wheel.ts`) and scaled to the car's own axle, so a wheel set keeps the car's wheel and
   tyre size and changes nothing about grip or gearing (the physics reads `cars.ts`, not the wheel mesh). A
-  car's wheel set can be bought only once that car is in your garage. The store says "Earn the Corsa first", so
+  car's wheel set can be bought only once that car is in your garage. The store says "Earn the Tempesta first", so
   nobody pays for something they can't use.
 - **Driver styles** fit the game's first-person view: your hands, gloves, sleeves and watch are what you look at for
   the whole drive. The watches are our own designs, named for our own makes (Rossini Notte, Rossini Ora, Vela Pulse).
@@ -332,9 +332,9 @@ the catalog as `available: false`, so the paywall can be tested against them.
 
 ### Body kits ("custom kits")
 
-- One kit per car, $5 each: the GT's Coast Aero kit, the Brio's Street kit, the Corsa's Track kit, the Vela E's Aero
+- One kit per car, $5 each: the GT's Coast Aero kit, the Folata's Street kit, the Tempesta's Track kit, the Vela E's Aero
   kit.
-- Looks only. The car's drag and downforce numbers stay the same, and the store says so: "The Corsa drives exactly
+- Looks only. The car's drag and downforce numbers stay the same, and the store says so: "The Tempesta drives exactly
   the same."
 - They need kit parts lofted onto each body (`car-body.ts`) and checked from the seat, hood and chase cameras. That
   is days of work, so they come after launch.
@@ -890,7 +890,7 @@ The build (routine, Opus-class, each checked in renders and the suite):
   built; on the profile: to build), the Founder frame (on the run card: built) and the Founders roll. Then switch on
   each item when it shows in the game.
 - [ ] The Store screen: item renders on your own car or hands, the price, "Looks only", the AB 2426 licence
-  notice, a cart, the age gate, the "Earn the Corsa first" lock.
+  notice, a cart, the age gate, the "Earn the Tempesta first" lock.
 - [ ] Account: sign in, your items, restore, request a refund, and (later) manage the club.
 - [ ] Update `PROJECT_OC_LAUNCH_KIT.md`:
   - Store copy: "Free to play. Optional cosmetics."
