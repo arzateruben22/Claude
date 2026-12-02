@@ -192,8 +192,8 @@ def build(total=film.TOTAL):
     music = np.zeros((N, 2), np.float32)
     for c in film.CHAPTERS:
         tone = TONE[c["world"]]
-        a = max(0.0, c["start"] - 0.3)
-        b = min(total, c["start"] + c["dur"] + film.SWAP + 0.3)
+        a = max(0.0, c["start"] - 1.3)
+        b = min(total, c["start"] + c["dur"] + 2.3)
         i0, i1 = int(a * SR), int(b * SR)
         seg = pad[i0:i1] * db(tone["pad"]) + sub[i0:i1] * db(tone["sub"]) + mel[i0:i1] * db(tone["mel"])
         seg = eq(seg, tone["hp"], tone["lp"], tone["warm"])
@@ -201,15 +201,16 @@ def build(total=film.TOTAL):
         seg *= db(tone["level"])
         # equal-power cross-fade with the neighbours over the visual swap
         t = (np.arange(i0, i1) / SR)
-        fin = np.ones_like(t) if c["n"] == 0 else np.clip((t - (c["start"] - 0.2)) / (film.SWAP + 0.2), 0, 1)
+        fin = np.ones_like(t) if c["n"] == 0 else np.clip((t - (c["start"] - 1.0)) / 3.0, 0, 1)
         nxt = c["start"] + c["dur"]
-        fout = np.ones_like(t) if c["n"] == len(film.CHAPTERS) - 1 else 1 - np.clip((t - (nxt - 0.2)) / (film.SWAP + 0.2), 0, 1)
+        fout = np.ones_like(t) if c["n"] == len(film.CHAPTERS) - 1 else 1 - np.clip((t - (nxt - 1.0)) / 3.0, 0, 1)
         w = (np.sin(fin * np.pi / 2) * np.cos((1 - fout) * np.pi / 2)).astype(np.float32)
         music[i0:i1] += seg * w[:, None]
     fx = np.zeros((N, 2), np.float32)
     for c in film.CHAPTERS:
-        if c["n"] > 0:                                     # the world swap: a slow upward glide
-            add_glide(fx, c["start"] - 0.3, film.SWAP + 1.2, midi("E3"), 7, 0.045)
+        if c["n"] > 0:                                     # the flight between worlds: a slow glide up (lift-off) and down (landing)
+            add_glide(fx, c["start"] - 2.6, 3.4, midi("E3"), 7, 0.040)
+            add_glide(fx, c["start"] + 0.2, 3.4, midi("B3"), -7, 0.032)
         last_chip = len(c["chips"]) - 1
         for k, (at, d, text) in enumerate(c["chips"]):
             t = c["start"] + at

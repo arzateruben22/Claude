@@ -1,6 +1,7 @@
 """Composite the film at 1920x1080 30 fps: sky keyframes (render_sky.mjs, interpolated) + stars + the Sun disk and glare
-drawn sharp at full res + the owner's ground plate (graded by the light) + the figure's long shadow + the figure (rim
-light per world) + world swaps (a radial wipe from the figure's feet) + HUD + payoff strip. Pipes raw frames to x264.
+drawn sharp at full res + the owner's ground plate (graded by the light, ground parallax) + living-world layers + the
+animated astronaut (rig.py) and its long shadow + camera moves + flights between worlds (motion.py) + HUD + payoff
+strip. Pipes raw frames to x264.
 
     python3 -I scripts/composite.py seg <chapter n> [--from s --to s] [--out file.mp4]   # one chapter (segment) file
     python3 -I scripts/composite.py still <T> [<T> ...]                                 # PNG stills to scratch/stills
@@ -17,6 +18,8 @@ from PIL import Image, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import film  # noqa: E402
 import hud  # noqa: E402
+import motion  # noqa: E402
+import rig  # noqa: E402
 
 W, H = film.W, film.H
 ART = film.FILM / "art"
@@ -41,7 +44,7 @@ SUNSTYLE = {
 # ---------------- assets ----------------
 def plate(world):
     """Plate RGBA float32 at 1920x1080, horizon row aligned to the shader horizon. Cached as .npy."""
-    p = CACHE / f"plate-{world}.npy"
+    p = CACHE / f"plate2-{world}.npy"
     if p.exists():
         return np.load(p)
     im = Image.open(ART / film.WORLDS[world]["plate"]).convert("RGBA")
@@ -51,10 +54,11 @@ def plate(world):
     first = np.argmax(a[..., 3] > 0.5, axis=0)
     hr = float(np.median(first))
     off = int(round(HORIZON_PX - 2 - hr))
-    out = np.zeros((H, W, 4), np.float32)
-    y0, y1 = max(0, off), min(H, off + sh)
+    HP = H + 90
+    out = np.zeros((HP, W, 4), np.float32)
+    y0, y1 = max(0, off), min(HP, off + sh)
     out[y0:y1] = a[y0 - off:y1 - off]
-    if off + sh < H:                                   # never happens with these plates; keep ground solid if it did
+    if off + sh < HP:                                  # keep ground solid below the plate
         out[off + sh:] = out[off + sh - 1]
     out[..., :3] *= out[..., 3:4]                      # premultiply
     np.save(p, out)
@@ -79,46 +83,6 @@ def stars(world):
         img[yy[ok], xx[ok]] += g[ok][:, None] * t
     np.save(p, img)
     return img
-
-
-class Figure:
-    def __init__(self):
-        im = Image.open(ART / "figure.png").convert("RGBA")
-        a = np.asarray(im, np.float32) / 255.0
-        ys, xs = np.where(a[..., 3] > 0.5)
-        bx0, bx1, by0, by1 = xs.min(), xs.max(), ys.min(), ys.max()
-        s = film.FIG_H * H / (by1 - by0)
-        im2 = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
-        b = np.asarray(im2, np.float32) / 255.0
-        self.a = b[..., 3:4]
-        lum = b[..., :3].mean(2, keepdims=True)
-        self.rim = np.clip(lum / 0.22, 0, 1) ** 0.8          # the warm rim of the owner's figure, as a mask
-        self.cx = (bx0 + bx1) / 2 * s
-        self.feet = by1 * s
-        self.x = film.FIG_X * W - self.cx
-        self.y = film.FIG_FEET * H - self.feet
-        self.h = (by1 - by0) * s
-        self.feet_x, self.feet_y = film.FIG_X * W, film.FIG_FEET * H
-
-    def draw(self, frame, rim_rgb, rim_k, fill_rgb, feet_fade=0.0):
-        col = np.asarray(fill_rgb, np.float32) + self.rim * (np.asarray(rim_rgb, np.float32) * rim_k)
-        a = self.a
-        if feet_fade > 0:
-            hh = a.shape[0]
-            yy = np.arange(hh, dtype=np.float32)[:, None, None]
-            fade = np.clip((self.feet - yy) / (0.16 * self.h), 0, 1)
-            a = a * (1 - feet_fade + feet_fade * fade)
-        hud.blit(frame, col * a, a, self.x, self.y, 1.0)
-
-
-FIG = None
-
-
-def figure():
-    global FIG
-    if FIG is None:
-        FIG = Figure()
-    return FIG
 
 
 # ---------------- sky ----------------
@@ -249,31 +213,33 @@ def sun_layers(ch, tau, plate_a):
 
 
 # ---------------- shadow ----------------
-def shadow_mask(el, sx, soft):
-    """Long shadow toward the camera (down and away from the Sun), as an alpha map over the frame region below the feet."""
-    fg = figure()
-    fx, fyy = fg.feet_x, fg.feet_y
-    L = float(np.clip(0.025 / max(el, 0.004) * 600, 200, 1100))      # screen length; leaves the frame bottom at low sun
-    shear = float(np.clip((fx - sx) / 800, -1.0, 0.0))           # Sun to the right -> shadow leans left
-    y0, y1 = int(fyy - 6), H
-    x0, x1 = int(max(0, fx - 520)), int(min(W, fx + 200))
-    yy, xx = YY[y0:y1, x0:x1], XX[y0:y1, x0:x1]
-    dyy = yy - fyy
-    v = dyy / L                                                          # 0 at the feet .. 1 at the head's shadow
-    wscale = 1 + 0.9 * np.clip(v, 0, None)
-    srcx = (xx - (fx + shear * dyy)) / wscale + fg.cx
-    srcy = fg.feet - v * fg.h
-    A = fg.a[..., 0]
+def shadow_from(fig, el, sx, soft):
+    """Long shadow toward the camera (down and away from the Sun) from the posed figure's silhouette."""
+    fx, fy = fig["feet"]
+    bx, by = fig["box"]
+    A = fig["alpha"][..., 0]
     hh, ww = A.shape
-    ix = np.clip(np.round(srcx).astype(np.int32), 0, ww - 1)
-    iy = np.clip(np.round(srcy).astype(np.int32), 0, hh - 1)
-    m = A[iy, ix] * ((srcx >= 0) & (srcx < ww) & (srcy >= 0) & (srcy < hh) & (dyy >= -2))
-    m = m * np.clip(1 - 0.45 * v, 0.3, 1)                              # fades with distance from the feet
+    href = 1.8 * fig["scale"]
+    L = float(np.clip(0.025 / max(el, 0.004) * 600, 200, 1100)) * fig["scale"] / rig.S0
+    shear = float(np.clip((fx - sx) / 800, -1.0, 0.0))
+    y0, y1 = int(max(0, fy - 6)), H
+    x0, x1 = int(max(0, fx - 560)), int(min(W, fx + 220))
+    if x1 <= x0 or y1 <= y0:
+        return None, None
+    yy, xx = YY[y0:y1, x0:x1], XX[y0:y1, x0:x1]
+    dyy = yy - fy
+    v = dyy / L
+    wscale = 1 + 0.9 * np.clip(v, 0, None)
+    mx = (fx - bx) + (xx - (fx + shear * dyy)) / wscale
+    my = (fy - by) - v * href
+    ok = (mx >= 0) & (mx < ww - 1) & (my >= 0) & (my < hh - 1) & (dyy >= -2)
+    m = A[np.clip(my, 0, hh - 1).astype(np.int32), np.clip(mx, 0, ww - 1).astype(np.int32)] * ok
+    m = m * np.clip(1 - 0.45 * v, 0.3, 1)
     img = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(soft))
     return np.asarray(img, np.float32)[..., None] / 255.0, (x0, y0, x1, y1)
 
 
-# ---------------- one world ----------------
+# ---------------- one world, one moment ----------------
 def light_level(ch, tau, el, vis):
     w = film.WORLDS[ch["world"]]
     k = ch["world"]
@@ -288,67 +254,6 @@ def light_level(ch, tau, el, vis):
         return 1.0
     s = float(np.clip((el + 0.09) / 0.14, 0, 1))
     return s * s * (3 - 2 * s)
-
-
-def world_frame(ch, tau, with_sun=True):
-    """Everything of one world except the figure and the HUD. Returns (frame, info)."""
-    world = ch["world"]
-    w = film.WORLDS[world]
-    fr = SKY.get(ch, tau)
-    if world == "uranus":                              # methane: pale cyan, not teal-green
-        lum = fr @ np.array([0.30, 0.55, 0.15], np.float32)
-        fr = fr * 0.35 + lum[..., None] * np.array([0.86, 1.0, 1.05], np.float32) * 0.65
-    if world == "earth":                               # golden toward the horizon (the blue overhead stays)
-        wv = (np.clip(YY[:, :1] / HORIZON_PX, 0, 1) ** 1.6)[..., None]
-        fr *= 1 - wv * np.array([0.0, 0.10, 0.28], np.float32)
-    pl = plate(world) if w["plate"] else None
-    pa = pl[..., 3:4] if pl is not None else None
-    sun = sun_layers(ch, tau, pa) if with_sun else None
-    el, az = film.sun_at(ch, tau)
-    vis = sun[4] if sun else (1.0 if el > 0 else 0.0)
-    L = light_level(ch, tau, el, vis)
-    # stars (hidden behind a planet in the sky)
-    if w["stars"] > 0:
-        sa = w["stars"] * (0.30 + 0.70 * (1 - L))
-        st = stars(world)
-        body = w["P"].get("body")
-        if body and body[3] > 0:
-            if not hasattr(world_frame, "_bm"):
-                world_frame._bm = {}
-            if world not in world_frame._bm:
-                world_frame._bm[world] = (ang_map(0, 0, W, H, body[1], body[0]) > body[2] * 1.01).astype(np.float32)[..., None]
-            st = st * world_frame._bm[world]
-        fr += st * sa
-    # Sun disk (under the plate)
-    if sun:
-        drgb, da, glare, (x0, y0, x1, y1), vis, sinfo = sun
-        reg = fr[y0:y1, x0:x1]
-        reg[:] = 1 - (1 - np.clip(reg, 0, 1)) * (1 - drgb)        # screen: the disk never darkens the sky
-    # plate, graded by the light
-    if pl is not None:
-        night = np.asarray(w["night"], np.float32)
-        gain = w["base_gain"] * (night + (1 - night) * L)
-        if world == "earth":
-            warm = np.array([1.0, 0.93, 0.84], np.float32)
-            k = float(np.clip(1 - (el - 0.0) / 0.06, 0, 1)) * L
-            gain = gain * (1 - k + k * warm)
-        prgb = pl[..., :3] * gain
-        # long shadow toward the camera
-        if sun and w["shadow"] > 0 and vis > 0.01:
-            soft = 1.2 + (6.0 if world in ("earth", "mercury", "mars") else 1.5)
-            m, (sx0, sy0, sx1, sy1) = shadow_mask(max(el, 0.0), sun[5][0], soft)
-            op = w["shadow"] * vis * (0.55 + 0.45 * L)
-            prgb[sy0:sy1, sx0:sx1] *= (1 - op * m)
-        fr *= (1 - pa)
-        fr += prgb
-    # glare / bloom over everything, scaled by how much of the Sun shows
-    if sun:
-        drgb, da, glare, (x0, y0, x1, y1), _, _ = sun
-        reg = fr[y0:y1, x0:x1]
-        g = np.clip(glare * vis, 0, 1)
-        reg[:] = 1 - (1 - np.clip(reg, 0, 1)) * (1 - g)
-    info = dict(L=L, vis=vis, el=el)
-    return fr, info
 
 
 def rim_for(ch, info):
@@ -367,6 +272,139 @@ def fill_for(frame):
     return np.clip(0.010 + 0.06 * top, 0, 1)
 
 
+_BM = {}
+
+
+def world_image(ch, tau, figure_on=True, zoom=True):
+    """One world at chapter time tau, home camera applied: sky, life, Sun, plate (parallax), shadow, figure, glare,
+    particles. Returns (frame float HxWx3, info)."""
+    world = ch["world"]
+    w = film.WORLDS[world]
+    cam = motion.camera(ch, tau)
+    fr = SKY.get(ch, tau)
+    if world == "uranus":                              # methane: pale cyan, not teal-green
+        lum = fr @ np.array([0.30, 0.55, 0.15], np.float32)
+        fr = fr * 0.35 + lum[..., None] * np.array([0.86, 1.0, 1.05], np.float32) * 0.65
+    if world == "earth":                               # golden toward the horizon (the blue overhead stays)
+        wv = (np.clip(YY[:, :1] / HORIZON_PX, 0, 1) ** 1.6)[..., None]
+        fr *= 1 - wv * np.array([0.0, 0.10, 0.28], np.float32)
+    el, az = film.sun_at(ch, tau)
+    # plate (graded, animated, parallax) first: the Sun's visibility needs it
+    pw = None
+    if w["plate"]:
+        pl = plate(world)
+        prgb, pa = pl[..., :3].copy(), pl[..., 3:4]
+        prgb = motion.ground_life(world, prgb, pa, tau)
+        pw = motion.ground_warp(np.concatenate([prgb, pa], -1), cam["truck"], cam["ratio"])
+    pa_w = pw[..., 3:4] if pw is not None else None
+    sun = sun_layers(ch, tau, pa_w)
+    vis = sun[4] if sun else (1.0 if el > 0 else 0.0)
+    L = light_level(ch, tau, el, vis)
+    fr = motion.sky_life(world, fr, tau)
+    if w["stars"] > 0:
+        sa = w["stars"] * (0.30 + 0.70 * (1 - L))
+        st = stars(world)
+        if world == "pluto":
+            st = np.roll(st, int(tau * 0.8), axis=1)
+        body = w["P"].get("body")
+        if body and body[3] > 0:
+            if world not in _BM:
+                _BM[world] = (ang_map(0, 0, W, H, body[1], body[0]) > body[2] * 1.01).astype(np.float32)[..., None]
+            st = st * _BM[world]
+        fr += st * sa
+    if sun:
+        drgb, da, glare, (x0, y0, x1, y1), vis, sinfo = sun
+        reg = fr[y0:y1, x0:x1]
+        reg[:] = 1 - (1 - np.clip(reg, 0, 1)) * (1 - drgb)
+    sun_xy = film.project(el, az)
+    if pw is not None:
+        night = np.asarray(w["night"], np.float32)
+        gain = w["base_gain"] * (night + (1 - night) * L)
+        if world == "earth":
+            warm = np.array([1.0, 0.93, 0.84], np.float32)
+            k = float(np.clip(1 - el / 0.06, 0, 1)) * L
+            gain = gain * (1 - k + k * warm)
+        prgb_w = pw[..., :3] * gain
+        fr *= (1 - pa_w)
+        fr += prgb_w
+    if world == "venus":
+        motion.heat_haze(fr, tau)
+    fig = None
+    if figure_on:
+        feet_guess = rig.HOR + (rig.FEET0 - rig.HOR) * cam["ratio"]
+        fig = rig.render(ch["n"], tau, sun_xy, shift_x=motion.truck_at_y(cam["truck"], feet_guess), ground_ratio=cam["ratio"])
+        info0 = dict(L=L, vis=vis, el=el)
+        rim_rgb, rim_k = rim_for(ch, info0)
+        if pw is not None and sun and w["shadow"] > 0 and vis > 0.01:
+            soft = 1.2 + (6.0 if world in ("earth", "mercury", "mars") else 1.5)
+            m, sbox = shadow_from(fig, max(el, 0.0), sun_xy[0], soft)
+            if m is not None:
+                sx0, sy0, sx1, sy1 = sbox
+                op = w["shadow"] * vis * (0.55 + 0.45 * L)
+                fr[sy0:sy1, sx0:sx1] *= (1 - op * m * pa_w[sy0:sy1, sx0:sx1])
+        fill = fill_for(fr)
+        a = fig["alpha"]
+        if world == "uranus":                          # feet fade into the cloud-top mist
+            fx, fy = fig["feet"]
+            rows = np.arange(a.shape[0], dtype=np.float32)[:, None, None] + fig["box"][1]
+            a = a * np.clip((fy - rows) / (0.16 * 1.8 * fig["scale"]), 0.25, 1)
+        col = fill + fig["rim"] * rim_rgb * rim_k * 1.25
+        hud.blit(fr, col * a, a, fig["box"][0], fig["box"][1], 1.0)
+        if world == "uranus":
+            fx, fy = fig["feet"]
+            mist = np.exp(-(((XX - fx) / 170) ** 2 + ((YY - fy + 8) / 28) ** 2))[..., None]
+            fr = fr * (1 - 0.5 * mist) + np.array([0.70, 0.86, 0.88], np.float32) * 0.5 * mist
+    if sun:
+        drgb, da, glare, (x0, y0, x1, y1), _, _ = sun
+        breathe = 1 + 0.04 * math.sin(2 * math.pi * tau / 5.0)
+        reg = fr[y0:y1, x0:x1]
+        g = np.clip(glare * vis * breathe, 0, 1)
+        reg[:] = 1 - (1 - np.clip(reg, 0, 1)) * (1 - g)
+    hand = None
+    if world == "mars" and fig is not None:
+        k = float(np.clip((tau - 12.5) / 1.0, 0, 1) * np.clip((22.0 - tau) / 1.0, 0, 1))
+        gx, gy = fig["caps"][9][0]
+        hand = (gx, gy, k)
+    motion.particles(world, fr, tau, L, hand)
+    if zoom:
+        fr = motion.apply_zoom(fr, cam)
+    return fr, dict(L=L, vis=vis, el=el, cam=cam)
+
+
+def flight_frame(B_ch, f):
+    """Flight into chapter B_ch; f = seconds since the flight began (0..6)."""
+    A_ch = film.CHAPTERS[B_ch["n"] - 1]
+    a_w, b_w = A_ch["world"], B_ch["world"]
+    travel = 700 * motion.ss((f - 1.2) / 3.6)
+    fr = motion.space_bg(travel)
+    ra, rb = motion.sun_px(a_w), motion.sun_px(b_w)
+    r = math.exp(math.log(ra) + (math.log(rb) - math.log(ra)) * motion.ss((f - 2.0) / 2.0))
+    motion.sun_flight(fr, 1600 + 60 * motion.ss((f - 1.2) / 3.6), 250, r, motion.ss((f - 0.6) / 0.9) * (1 - motion.ss((f - 4.4) / 0.7)))
+    u = (f - 0.9) / 2.4
+    if 0 <= u <= 1:
+        D = 3600 * math.exp(-3.3 * u)
+        e = motion.ss(u)
+        motion.draw_world_sphere(fr, a_w, 960 - 300 * e, 700 + D / 2 + 320 * e, D, f * 0.06, 1 - motion.ss((u - 0.78) / 0.22))
+    v = (f - 2.6) / 2.4
+    if 0 <= v <= 1.0:
+        D = 50 * math.exp(math.log(3600 / 50) * v)
+        e = motion.ss(v)
+        motion.draw_world_sphere(fr, b_w, 1180 + (960 - 1180) * e, 430 + (700 + D / 2 - 430) * e ** 1.6, D, 1.0 + f * 0.06, motion.ss(v / 0.12))
+    if f < 1.8:
+        img, _ = world_image(A_ch, A_ch["dur"] - motion.FLIGHT_PRE + f)
+        g = motion.ss(f / 1.75)
+        out = motion.place_world(fr, img, 1350 * g ** 1.4, 1.0)
+        if out is not None:
+            fr = out
+    if f > 4.25:
+        img, _ = world_image(B_ch, f - motion.FLIGHT_PRE)
+        g = motion.ss((motion.FLIGHT - f) / 1.75)
+        out = motion.place_world(fr, img, 1350 * g ** 1.4, 1.0)
+        if out is not None:
+            fr = out
+    return fr
+
+
 # ---------------- payoff strip ----------------
 TILE, TILE_GAP, TILE_Y = 150, 24, 92
 TILE_CROP = 260
@@ -382,7 +420,7 @@ def tile_times():
 
 def make_tiles():
     for world, (c, tau) in tile_times().items():
-        fr, info = world_frame(c, tau)
+        fr, info = world_image(c, tau, figure_on=False, zoom=False)
         el, az = film.sun_at(c, tau)
         sx, sy = film.project(min(el, 0.09), az)
         if world == "venus":
@@ -461,39 +499,21 @@ def ease(x):
     return x * x * x * (x * (6 * x - 15) + 10)
 
 
+def flight_into(T):
+    for c in film.CHAPTERS[1:]:
+        if c["start"] - motion.FLIGHT_PRE <= T < c["start"] + motion.FLIGHT_POST:
+            return c, T - (c["start"] - motion.FLIGHT_PRE)
+    return None, None
+
+
 def frame_at(T, idx=0, with_hud=True):
     ch = film.chapter_at(T)
     tau = T - ch["start"]
-    fr, info = world_frame(ch, tau)
-    rim_rgb, rim_k = rim_for(ch, info)
-    fill = fill_for(fr)
-    feet_fade = 0.75 if ch["world"] == "uranus" else 0.0
-    if ch["n"] > 0 and tau < film.SWAP:
-        pc = film.CHAPTERS[ch["n"] - 1]
-        old, oinfo = world_frame(pc, pc["dur"] + tau)
-        fg = figure()
-        e = ease(tau / film.SWAP)
-        rmax = 1700.0
-        feather = 420.0
-        r = -feather + e * (rmax + 2 * feather)
-        d = np.sqrt((XX - fg.feet_x) ** 2 + ((YY - fg.feet_y) * 1.15) ** 2)
-        m = np.clip((r - d) / feather + 0.5, 0, 1)[..., None]
-        m = m * m * (3 - 2 * m)
-        fr = old * (1 - m) + fr * m
-        orim, ok = rim_for(pc, oinfo)
-        rim_rgb = orim * (1 - e) + rim_rgb * e
-        rim_k = ok * (1 - e) + rim_k * e
-        fill = fill_for(fr)
-        ofade = 0.75 if pc["world"] == "uranus" else 0.0
-        feet_fade = ofade * (1 - e) + feet_fade * e
-    if feet_fade > 0:                                   # Uranus: a little cloud mist at the figure's feet
-        fg = figure()
-        mist = np.exp(-(((XX - fg.feet_x) / 150) ** 2 + ((YY - fg.feet_y + 10) / 26) ** 2))[..., None] * (feet_fade / 0.75)
-        fr = fr * (1 - 0.0 * mist)
-    figure().draw(fr, rim_rgb, rim_k, fill, feet_fade)
-    if feet_fade > 0:
-        mcol = np.array([0.70, 0.86, 0.88], np.float32)
-        fr = fr * (1 - 0.55 * mist) + mcol * 0.55 * mist
+    fc, f = flight_into(T)
+    if fc is not None:
+        fr = flight_frame(fc, f)
+    else:
+        fr, info = world_image(ch, tau)
     if ch.get("strip"):
         draw_strip(fr, tau, ch, HUDC)
     if with_hud:

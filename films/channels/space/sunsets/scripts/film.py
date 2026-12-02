@@ -29,7 +29,7 @@ EARTH_SUN_RAD = 0.00465                                # angular radius of the S
 # ---------- worlds (physics params from lookdev/worlds.json; film tweaks noted) ----------
 BASE = dict(Rp=6371, Ha=100, HR=8, HM=1.2, bR=[0, 0, 0], bM=[0, 0, 0], aM=[0, 0, 0], gM=[0.76] * 3, hasAtm=0, venus=0, uranus=0,
             sunI=1, expo=1, body=[0, 0, 0, 0], bodyCol=[0, 0, 0], bodyWrap=0, bodyAmb=0, bodyBands=0.15, bodyRim=[0, 0, 0],
-            grade=[0, 0, 0, 0], gradeFloor=0, gradeSig=0.09, band=[0, 0, 0, 0], deckCol=[0, 0, 0], venusDim=1, venusK=1.2, nosun=1, tm=0)
+            grade=[0, 0, 0, 0], gradeFloor=0, gradeSig=0.09, band=[0, 0, 0, 0], deckCol=[0, 0, 0], venusDim=1, venusK=1.2, bodyRot=0, deckSpeed=1, nosun=1, tm=0)
 
 AU = dict(mercury=0.387, venus=0.723, earth=1.0, mars=1.524, europa=5.203, titan=9.537, uranus=19.19, triton=30.07, pluto=39.48)
 
@@ -60,7 +60,7 @@ WORLDS = {
                    rim=(0.75, 0.95, 1.0), shadow=0.0, airless=False, stars=0.0, base_gain=1.0, night=(0.5, 0.6, 0.65)),
     "triton": dict(label="TRITON", plate="Triton’s Pale Frost Plain.png",
                    P=dict(Rp=1353, sunI=0.022, expo=6, body=[-0.165, 0.105, 0.0698, 1], bodyCol=[1.3, 2.4, 4.6], bodyWrap=0.5,
-                          bodyAmb=0.16, bodyBands=0.06),
+                          bodyAmb=0.16, bodyBands=0.14),
                    rim=(0.92, 0.96, 1.0), shadow=0.62, airless=True, stars=0.75, base_gain=0.72, night=(0.19, 0.20, 0.24)),
     "pluto": dict(label="PLUTO", plate="Pluto’s Cellular Ice Plain.png",
                   P=dict(Rp=1188, Ha=200, HR=60, HM=60, bR=[2e-05, 5e-05, 0.00013], hasAtm=1, sunI=0.0128, expo=60),
@@ -193,7 +193,11 @@ def sky_params(ch, tau):
     elif k == "venus":
         u = tau / ch["dur"]
         P["venusDim"] = float(1.0 - 0.62 * np.clip(u, 0, 1) ** 1.3)
-    elif k == "europa":
+    if k in ("europa", "triton"):
+        P["bodyRot"] = tau * (0.020 if k == "europa" else 0.012)        # Jupiter's / Neptune's bands drift (rotation)
+    if k == "uranus":
+        P["deckSpeed"] = 6.0
+    if k == "europa":
         jx, jy = WORLDS["europa"]["P"]["body"][:2]
         sep = math.hypot(az - jx, el - jy) - WORLDS["europa"]["P"]["body"][2]
         ecl = float(np.clip(1 - sep / 0.004, 0, 1))      # refraction ring as the Sun goes behind Jupiter
