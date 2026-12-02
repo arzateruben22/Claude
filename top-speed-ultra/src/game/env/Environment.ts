@@ -215,6 +215,8 @@ export class Environment {
   get grip() { return this.cur.grip; }
   get daylight() { return smoothstep(-0.1, 0.14, this.cur.alt); }
   get visibility() { return this.cur.fogFar; }
+  // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
+  get cloudDark() { return this.cur.cloudDark; }
   // the grade under cloud, for the output pass on High and Ultra: a little less saturation (1 = untouched)
   get saturation() { return 1 - 0.15 * this.overcastK; }
 

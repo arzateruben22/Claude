@@ -60,6 +60,10 @@ export interface RetroWorld {
   sunDir: THREE.Vector3;        // toward the sun by day, the moon by night
   daylight: number;             // 0 night .. 1 day
   saturation: number;           // 1 clear .. 0.85 overcast (the Environment's grade under cloud)
+  // (freeway pass 3) the weather, for the sky: how far the fog reaches (1 clear .. 0.14 fog) and how dark its cloud is
+  // (0 clear .. 0.65 rain). Without them the sky is as it was.
+  visibility?: number;
+  cloudDark?: number;
   sky?: THREE.Object3D | null;  // the realistic sky, hidden while this one shows
   hemi?: THREE.HemisphereLight | null;
   clouds?: THREE.Mesh | null;   // the cloud deck: cut out with hard edges while this style shows
@@ -557,6 +561,8 @@ const SKY = {
   goldZenith: new THREE.Color(0x4a5fae), goldGlow: new THREE.Color(0xffb468), goldRing: new THREE.Color(0xf8d49a),
   nightZenith: new THREE.Color(0x060b1c), sun: new THREE.Color(0xfff6dc), moon: new THREE.Color(0xdfe6f2),
   grey: new THREE.Color(0x9aa3ad),
+  // (freeway pass 3) a rain cloud's body and its base, under the overcast's grey
+  rainCloud: new THREE.Color(0x868d97), rainBase: new THREE.Color(0x5b616b),
   cloud: new THREE.Color(0xfdfcf6), cloudShade: new THREE.Color(0xb9c6e2), cloudDusk: new THREE.Color(0xc98a8a), cloudNight: new THREE.Color(0x2b3555), farRange: new THREE.Color(0x8f9fc4),
   // (freeway pass 2) night cloud: a body a shade over the night sky, its base warmed by the city's glow from below,
   // and a moonlit rim along its tops
@@ -683,6 +689,20 @@ void main() {
     u.uCloudK.value = (0.2 + 0.32 * day) + 0.4 * overcast;
     u.uDrift.value = (((typeof performance !== 'undefined' ? performance.now() : 0) - this.t0) / 1000) * 0.0016;
     u.uFar.value.copy(horizon).lerp(u.uHigh.value, 0.5).lerp(SKY.farRange, 0.35 * day);
+    // (freeway pass 3) the weather's own sky. Under rain the heaps go a rain grey with darker bases, under the sky's
+    // tone rather than bright over it, and the last of the blue goes out of the sky (pass 2's rain frame: pale grey
+    // cumulus, 164,169,173, on a slate blue, 77,94,132, a fair day with grey in it). In fog and mist the sky closes in
+    // toward the haze, the clouds and the far range with it (the fog frame kept a blue-slate sky and white heaps over
+    // a white fog band). Rain's own haze closes in a little too.
+    const rain = (w.cloudDark ?? 0) * day, vis = w.visibility ?? 1;
+    const murk = 1 - Math.min(1, Math.max(0, (vis - 0.12) / 0.63)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, (vis - 0.12) / 0.63)));
+    if (rain > 0.001 || murk > 0.001) {
+      u.uZenith.value.lerp(SKY.grey, Math.min(1, rain * 1.2)).lerp(horizon, murk * 0.9);
+      u.uHigh.value.lerp(SKY.grey, Math.min(1, rain * 1.2)).lerp(horizon, murk * 0.9);
+      u.uCloud.value.lerp(SKY.rainCloud, Math.min(1, rain * 1.3)).lerp(u.uHigh.value, murk);
+      u.uCloudShade.value.lerp(SKY.rainBase, Math.min(1, rain * 1.3)).lerp(u.uHigh.value, murk);
+      u.uFar.value.lerp(horizon, murk);
+    }
     // (night: the moonlit rim and the soft base come in after the sun is down; the cover hides the stars behind the
     // clouds while the stars can be out, Environment: from about a degree under the horizon, daylight 0.3)
     const night = Math.max(0, Math.min(1, (0.5 - day) / 0.4));
