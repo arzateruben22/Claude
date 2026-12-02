@@ -6,22 +6,22 @@
   "fps": "30/1",
   "frames": 16680,
   "dur": 556.0,
-  "size_mb": 332.6,
+  "size_mb": 554.8,
   "vcodec": "h264",
   "acodec": "aac",
   "ar": 48000
  },
  "loudness": {
-  "lufs": -17.01,
-  "true_peak": -4.06,
-  "lra": 5.4
+  "lufs": -17.03,
+  "true_peak": -3.56,
+  "lra": 5.1
  },
  "picture": {
   "frames": 16680,
   "transitions": 0,
   "flashes_max_per_s": 0,
-  "longest_near_static_s": 25.47,
-  "near_static_ends_s": 491.97,
+  "longest_near_static_s": 25.43,
+  "near_static_ends_s": 491.93,
   "mean_lum_min": 0.0
  },
  "gates": {
