@@ -11692,3 +11692,21 @@ shows as a faint dark-navy band at night (as on standard and Retro Low), and is 
 slate; Ultra's beams' pool is much brighter (the AO had darkened it); the Retro oleander is still a light faceted mound.
 Left: the environment map's ground stays tan at night (it lights the cars and cabin too: another agent's area), GTAO's
 second draw of the scene on Ultra, the cloud belt's stepped bases, a sound-wall end under one bridge.
+
+## 2026-12-02 ~1:30 AM PT: cars pass 1 and freeway pass 3 reviewed and merged; one repair round on the cars
+
+Both agents' reports are the entries above ("cars graphics pass 1", "freeway pass 3"), with their pairs in
+`control/gfx/cars-pass1/` and `control/gfx/freeway-pass3/`. Reviewed here from the pairs:
+- **Cars** (merged f66a7e6): accepted. The owner's two seat items are done on both looks for the wheel (carbon on the
+  rim's top and bottom and the bottom spoke, silver end caps, the blue line) and on Ultra for the bonnet (the vents'
+  blades no longer drawn from the seat). Not done: the owner's Retro frame shows the bonnet as a near-black shape with
+  the sun behind the car; the pass traced it to Retro's shade tone and left it. Sent back as the pass's one repair round
+  (Retro, the owner's condition, the bonnet in shade reading silver, its outline clean). The Folata's gloss white
+  factory wheels are the pass's own choice (to tell the three Rossini-family cars apart at stage size): shown to the
+  owner as such. The compare sheet was sent to the owner.
+- **Freeway** (merged b0ade27): accepted. Ultra's range by day and at sunset, the lamps' flare, Retro Low's road at
+  night, the glow in one pass, Ultra's houses at night, Retro's rain and fog skies, the shrubs. Its "arguable" list
+  (Ultra's range a pale haze by day, a brighter headlight pool on Ultra at night) is in its README.
+Built from b0ade27 (both passes, the garage stage fix): `tsc` clean on both configs, one owner-test mark; the bar page
+built. Its checks (`boot,render,perf,pursuit`, `scarlatta,cast-pack,store-founders,economy-garage`, `progression`, the
+phone garage, sleeves and steering-wheel checks, the bar's cars and budgets) are running on a frozen copy (`dist-fw3m`).
