@@ -184,24 +184,25 @@ export function packLook(tint: THREE.Color, k: number, j: number) {
   return new THREE.Color(Math.min(tint.r, 0.999) + 2 * k, Math.min(tint.g, 0.999) + 2 * j, tint.b);
 }
 // (freeway pass 3) how much of the environment map the houses and offices take: by day as they were (0.6, 1); at night a
-// fifth of that. The environment map's ground is a sunlit tan at every hour (Environment's env scene), so after dark it
-// lit their pale walls like a dim day on the realistic looks: a house wall in Ultra's ultra-signs-night read 67,56,44
-// with it and 30,29,29 without, beside a road of 16,18,22. Only these two materials: the cars and the cabin keep what
-// the map gives them. Game.weatherTick sets the night (0 day .. 1 night).
-const BLD_ENV = { house: 0.6, office: 1 } as const, BLD_NIGHT_CUT = 0.8;
+// fifth of that for the houses and half for the offices (a fifth left the towers a black cut-out). The environment
+// map's ground is a sunlit tan at every hour (Environment's env scene), so after dark it lit their pale walls like a
+// dim day on the realistic looks: a house wall in Ultra's ultra-signs-night read 67,56,44 with it and 30,29,29
+// without, beside a road of 16,18,22. Only these two materials: the cars and the cabin keep what the map gives them.
+// Game.weatherTick sets the night (0 day .. 1 night).
+const BLD_ENV = { house: 0.6, office: 1 } as const, BLD_NIGHT_CUT = { house: 0.8, office: 0.5 } as const;
 let bldNight = 0;
 export function setBuildingNight(k: number) {
   if (Math.abs(k - bldNight) < 0.004) return;
   bldNight = k;
   for (const kind of ['house', 'office'] as const) for (const d of [0, 1]) {
     const m = memo.get(`m.${kind}${d}`) as THREE.MeshStandardMaterial | undefined;
-    if (m) m.envMapIntensity = BLD_ENV[kind] * (1 - BLD_NIGHT_CUT * k);
+    if (m) m.envMapIntensity = BLD_ENV[kind] * (1 - BLD_NIGHT_CUT[kind] * k);
   }
 }
 export function buildingMat(kind: 'house' | 'office', detail: boolean) {
   return once(`m.${kind}${detail ? 1 : 0}`, () => {
     const a = kind === 'house' ? T.stucco(detail) : T.facade(detail);
-    const m = new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap ?? null, roughnessMap: a.roughnessMap ?? null, roughness: a.roughnessMap ? 1 : 0.9, vertexColors: true, envMapIntensity: BLD_ENV[kind] * (1 - BLD_NIGHT_CUT * bldNight) });
+    const m = new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap ?? null, roughnessMap: a.roughnessMap ?? null, roughness: a.roughnessMap ? 1 : 0.9, vertexColors: true, envMapIntensity: BLD_ENV[kind] * (1 - BLD_NIGHT_CUT[kind] * bldNight) });
     if (a.normalMap) m.normalScale.set(0.9, 0.9);
     const shift = (kind === 'house' ? T.STUCCO.roofPitch : T.FACADE.pitch) / T.ATLAS_H;
     m.customProgramCacheKey = () => `bld-${kind}-${detail ? 1 : 0}`;
