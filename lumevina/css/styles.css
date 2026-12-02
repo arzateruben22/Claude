@@ -7624,3 +7624,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .pol-list { margin: 0; padding-left: 1.15rem; display: grid; gap: 0.35rem; font-size: 0.88rem; line-height: 1.5; color: var(--ink-60); }
 .pol-list li::marker { color: var(--mauve); }
 .pol-amount--free { font-weight: 500; }
+
+/* an answer of more than one paragraph (Location & Parking): a little air between them */
+.policy-body p + p { margin-top: 0.65rem; }

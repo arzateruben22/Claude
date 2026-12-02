@@ -18,7 +18,8 @@
  *                 the shelf isn't counted yet (countStock: false).
  *   checked       What she confirmed in the launch questions, and when.
  *   cat           Grouped by what the name says (a cleanser, a serum…);
- *                 anything the name doesn't make clear goes under "More".
+ *                 anything the name doesn't make clear goes under "More" (until Evelyn places it: on Dec 2 2026 she put
+ *                 the Fulvic Elixir under Serums and the Med Shield Epidermal Cream under Moisturizers).
  *   photo         The product shot, in img/products/, named after the
  *                 product (face-reality-11-mandelic-serum.webp). To add
  *                 one, drop the file there and add photo: "…" to its line.
@@ -107,7 +108,7 @@
     P(GM, "Revitalizing Essence with NAD+", 50, 0, "Serums", { inv: "Revitalizing Essence NAD+", slug: "revitalizing-essence-nadplus", photo: "img/products/glymed-plus-revitalizing-essence-nad.webp", size: "1.35 oz / 40 ml", about: "Part of the GlyMed Plus Elite line; step 2 of its routine: treat." }),
     P(GM, "Skin Recovery Mist", 46, 0, "Toners & mists", { photo: "img/products/glymed-plus-skin-recovery-mist.webp", size: "4 fl oz / 118 ml", about: "Step 2 of the GlyMed Plus routine: treat." }),
     P(GM, "Vitamin C Cleanser", 47, 0, "Cleansers", { photo: "img/products/glymed-plus-vitamin-c-cleanser.webp", size: "6.75 fl oz / 200 ml", about: "Step 1 of the GlyMed Plus routine: cleanse." }),
-    P(GM, "Fulvic Elixir", 69, 0, "More", { inv: "FULVIC ELIXIR", slug: "fulvic-elixir", photo: "img/products/glymed-plus-restoring-fulvic-elixir.webp" }),
+    P(GM, "Fulvic Elixir", 69, 0, "Serums", { inv: "FULVIC ELIXIR", slug: "fulvic-elixir", photo: "img/products/glymed-plus-restoring-fulvic-elixir.webp" }),
     P(GM, "Hydrating Lip Balm", 17, 0, "More", { inv: "HYDRATING LIP BALM", slug: "hydrating-lip-balm", photo: "img/products/glymed-plus-hydrating-lip-balm.webp" }),
     P(GM, "Mega Cream Cleanser", 43, 0, "Cleansers", { inv: "MEGA CREAM CLEANSER", slug: "mega-cream-cleanser", photo: "img/products/glymed-plus-mega-cream-cleanser.webp", size: "6.75 fl oz / 200 ml", about: "Step 1 of the GlyMed Plus routine: cleanse." }),
     /* from her Nov 20 inventory: name, brand, price and count only (no photo, size or label facts yet) */
@@ -127,7 +128,7 @@
     P(FF, "Lash/Brow Growth Serum", 79, 2, "Serums", { inv: "LASH/BROW GROWTH SERUM", slug: "lash-brow-growth-serum", photo: "img/products/factor-five-lash-brow-growth-serum.webp", photos: ["img/products/factor-five-lash-brow-growth-serum-2.webp"], about: "Growth serum with human stem cell factors." }),
     P(KX, "All Day Glow Vitamin Ser…", 41, 0, "More", { draft: true, inv: "ALL DAY GLOW VITAMIN SER…", slug: "all-day-glow-vitamin-ser" }),
     P(KX, "KrX Cica Home Care Masks", 60, 4, "Masks", { inv: "CICA HOME CARE SHEET MA…", slug: "cica-home-care-sheet-ma", photo: "img/products/krx-cica-home-care-masks.webp", size: "30 sheets · 300 ml essence" }),
-    P(DM, "Dermathod Med Shield Epidermal Cream", 64, 4, "More", { inv: "DERMATHOD MED SHIELD E…", slug: "med-shield-e", photo: "img/products/dermathod-med-shield-epidermal-cream.webp" }),
+    P(DM, "Dermathod Med Shield Epidermal Cream", 64, 4, "Moisturizers", { inv: "DERMATHOD MED SHIELD E…", slug: "med-shield-e", photo: "img/products/dermathod-med-shield-epidermal-cream.webp" }),
     P(DM, "Dermathod Revive Triple Action Mask", 5, 4, "Masks", { inv: "DERMATHOD REVIVE TRIPLE ACTION MASK", slug: "revive-triple-action-mask", photo: "img/products/dermathod-revive-triple-action-mask.webp", photos: ["img/products/dermathod-revive-triple-action-mask-2.webp", "img/products/dermathod-revive-triple-action-mask-3.webp"], size: "Single mask" }),
     P(DM, "Dermathod Priming Peel Booster", 50, 3, "More", { inv: "DERMATHOD PRIMING PEEL…", slug: "priming-peel", photo: "img/products/dermathod-priming-peel-booster.webp", photos: ["img/products/dermathod-priming-peel-booster-2.webp", "img/products/dermathod-priming-peel-booster-3.webp"], size: "30 individual pads", about: "PHA & LHA peeling pads." }),
     P(SV, "SIV Biome Balancing Ser…", 79, 2, "More", { draft: true, inv: "SIV BIOME BALANCING SER…", slug: "biome-balancing-ser" }),

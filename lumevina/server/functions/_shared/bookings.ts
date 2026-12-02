@@ -389,7 +389,8 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
     `</table>`;
   const manage = button(manageUrl(b), "Cancel or move it");
   const policy = `<p style="font-size:13px;line-height:1.5;color:#7D5A44">Move or cancel up to 24 hours ahead and your deposit moves with you to a new date that month. You can move an appointment once. Cancelling or rescheduling less than 24 hours before your appointment charges 50% of the service price to your card on file (a deposit you paid counts toward it). A missed appointment is charged 50% of the service. Saturday appointments can't be moved online, and cancelling one counts as late. There's a 10-minute grace period if you're running late.</p>`;
-  const arrive = `<p style="font-size:14px;line-height:1.5">Free parking in the lot. When you arrive, wait in your car and text Evelyn before coming up.</p>`;
+  const arrive = `<p style="font-size:14px;line-height:1.5">Free street parking is available in front of the building or along either side of the building. Please avoid parking in the building's lot.</p>` +
+    `<p style="font-size:14px;line-height:1.5">When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait.</p>`;
   const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#161412">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {

@@ -17,7 +17,7 @@
     "New here? What to book": "What to book", "Deposits & payment": "Deposits", "Can I pay over time?": "Pay over time",
     "Shipping, returns & the actives": "Shipping & returns", "Cancelling & rescheduling": "Cancelling",
     "Late arrivals & refunds": "Late & refunds", "Before & after your facial": "Before & after",
-    "Location & parking": "Location", "Products, virtual visits & gift cards": "Products & gifts"
+    "Location & Parking": "Location", "Products, virtual visits & gift cards": "Products & gifts"
   };
   var bar = document.createElement("div");
   bar.className = "fp-chips";
