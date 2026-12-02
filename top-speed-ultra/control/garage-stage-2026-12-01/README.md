@@ -25,3 +25,6 @@ What was wrong, and the fix (`claude/pursuit-one`):
 Frames (`scratchpad/stage/shoot.mjs`: 393 x 852, DPR 3, Retro Low, the governor's share held at 0.5 as on a busy phone):
 `gt-phone-before-after.jpg` (v41 live against the new build), `gt-stage-zoom.jpg` (close up, 2x nearest),
 `before-retro-rossini-gt-stage.jpg`, `after2-retro-rossini-gt-stage.jpg`.
+- The Rovente: `rovente-phone-before-after.jpg`, `before-retro-rossini-scarlatta-stage.jpg`,
+  `after2-retro-rossini-scarlatta-stage.jpg`. Its card showed the session's still (rendered while it was a neighbour,
+  `stills: 6`, the live stage not built), so this pair is the stills' path, which takes the same fine render.
