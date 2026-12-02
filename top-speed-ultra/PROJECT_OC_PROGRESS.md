@@ -11625,3 +11625,17 @@ Also in: the owner's two seat-view screenshots of the OC Hypercar (Retro and Ult
 carbon fiber at the bottom" and "Fix the hood too from this pov on both retro and ultra mode", and "Keep rendering the
 cars for both on displays and for in game" (`owner-refs/DECISIONS.md`); passed to the cars pass (`claude/gfx-cars`)
 as its first two items.
+
+## 2026-12-02 ~1:05 AM PT: the garage stage's checks; the preview's eighth version
+
+On a frozen build of `claude/pursuit-one` d068940 (the stage fix, the fog, the two updated checks; `tsc` clean, one
+owner-test mark): `--only=progression '--check=garage|hypercar.s garage card'` **6/6** (the carousel, the view never
+black over 209 samples, the Paint tab's stage, the hypercar's reveal: a stage frame 35 calls, 74,447 triangles);
+`--only=phone '--check=garage|Founder Edition card'` **3/3** (the Founder Edition card passes with the edition named
+under the car); `--only=economy '--check=active miles'` **2/2** (braking under 40 mph counted 0: the full run's
+0.0048 was the loaded machine); `--only=store-founders` **5/5**; `--only=cast` **12/12** (the crowd's 01 slots, his
+own tee). (Run alone with `--check=`, the founders' showroom check and the cast check fail at once: each needs an
+earlier check of its group, the finishes unlocked and the cast's info; the full groups pass.) Rovente pair:
+`control/garage-stage-2026-12-01/rovente-phone-before-after.jpg`, sent to the owner. The preview link
+(https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its **eighth version** with this build. The live link is
+still v41.
