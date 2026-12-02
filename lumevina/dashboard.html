@@ -523,6 +523,32 @@
     .or-ship select, .or-ship input { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; }
     /* Deposits and Forms (js/studio-services.js) */
     .ss-group { border-top: 1px solid var(--edge); padding: 0.55rem 0; }
+    .ap-head-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .apc-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(22, 20, 18, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+    .apc-overlay[hidden] { display: none; }
+    .apc-panel { background: var(--panel, #fff); width: min(560px, 100%); max-height: 92vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 1rem 1rem 2rem; box-shadow: 0 -8px 30px rgba(0,0,0,0.15); }
+    @media (min-width: 700px) { .apc-overlay { align-items: center; } .apc-panel { border-radius: 20px; } }
+    .apc-top { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+    .apc-month { flex: 1; text-align: center; font-size: 1.15rem; margin: 0; }
+    .apc-nav, .apc-close { font: inherit; font-size: 1.4rem; line-height: 1; width: 2.4rem; height: 2.4rem; border-radius: 999px; border: 1px solid var(--edge); background: transparent; color: var(--ink); cursor: pointer; }
+    .apc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .apc-dow { text-align: center; font-size: 0.72rem; color: var(--ink-60); padding: 0.2rem 0; }
+    .apc-day { position: relative; aspect-ratio: 1; border: 1px solid var(--edge); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; display: grid; align-content: start; justify-items: center; padding: 0.3rem 0 0; gap: 2px; }
+    .apc-day b { font-size: 0.9rem; font-weight: 600; }
+    .apc-day.is-today { border-color: var(--ink); }
+    .apc-day.is-on { background: var(--ink); color: var(--panel, #fff); }
+    .apc-day.is-closed:not(.is-on) { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.05) 6px 12px); }
+    .apc-day.is-past { opacity: 0.5; }
+    .apc-n { font-size: 0.68rem; min-width: 1.2rem; padding: 0 0.3rem; border-radius: 999px; background: #8a5a44; color: #fff; }
+    .apc-tag { font-size: 0.6rem; letter-spacing: 0.02em; }
+    .apc-msg { min-height: 1.2em; font-size: 0.85rem; margin: 0.6rem 0 0; }
+    .apc-msg.is-bad { color: #a33; }
+    .apc-h { margin: 0.8rem 0 0.2rem; font-size: 1.05rem; }
+    .apc-hint, .apc-sub { font-size: 0.82rem; color: var(--ink-60); margin: 0.2rem 0; }
+    .apc-appt { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px dashed var(--edge); font-size: 0.9rem; }
+    .apc-move, .apc-block { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: end; padding: 0.4rem 0 0.7rem; font-size: 0.85rem; }
+    .apc-move input, .apc-block input { font: inherit; font-size: 0.9rem; padding: 0.4rem 0.5rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); }
+    .apc-tools { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--edge); display: grid; gap: 0.5rem; }
     .ph-list { display: grid; gap: 0.6rem; }
     .ph-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; gap: 0.8rem; align-items: center; padding-top: 0.6rem; border-top: 1px dashed var(--edge); }
     .ph-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--linen-2, #eee); }

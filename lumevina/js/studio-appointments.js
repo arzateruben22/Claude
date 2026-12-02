@@ -70,7 +70,8 @@
   card.innerHTML =
     '<div class="crm-head"><div><h2>Appointments</h2>' +
     '<p class="sub">Today and what’s coming. Check out a visit (card on file, cash or a pay link), charge a no-show fee, refund a late-cancellation charge (50% of the service, charged by itself when a client cancels or moves less than 24 hours ahead), or book for a client.</p></div>' +
-    '<button class="bk-export" type="button" id="ap-new-open">Book for a client</button></div>' +
+    '<div class="ap-head-btns"><button class="bk-export" type="button" id="ap-cal-open">Calendar</button>' +
+    '<button class="bk-export" type="button" id="ap-new-open">Book for a client</button></div></div>' +
     '<p class="ap-msg" id="ap-msg" role="status"></p>' +
     '<form class="ap-new" id="ap-new" hidden autocomplete="off"></form>' +
     '<div class="bk-tiles" id="ap-tiles"></div>' +
@@ -189,6 +190,7 @@
       '<div class="ap-panel" hidden></div></div></li>';
   };
   var paint = function () {
+    if (typeof paintCal === "function") setTimeout(paintCal, 0);
     var held = rows.filter(function (r) { return r.status === "held"; });
     var due = held.filter(function (r) { return r.date < today; });
     var week = new Date(); week.setDate(week.getDate() + 7);
@@ -363,11 +365,150 @@
     return Promise.resolve({ charged: quote.charge_cents });
   };
 
+
+  /* ═══ Calendar pop-up: the month, each day's clients, move them, close a day, block hours ═══ */
+  var calOverlay = null, calMonth = null, calDay = null;
+  var H = window.LumevinaHours;
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var hhmm = function (m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+  var minsOf = function (v) { var m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : null; };
+  var held = function (key) { return rows.filter(function (r) { return r.date === key && r.status === "held"; }).sort(function (a, b) { return a.start_min - b.start_min; }); };
+  var calSay = function (t, bad) { var m = calOverlay && calOverlay.querySelector(".apc-msg"); if (m) { m.textContent = t || ""; m.classList.toggle("is-bad", !!bad); } };
+  var moveTo = function (r, date, start) {
+    if (LIVE && !r.sample) {
+      calSay("Moving…");
+      return call("studio-book", { action: "move", id: r.id, date: date, start_min: start }).then(function () {
+        calSay("Moved to " + keyDate(date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + " at " + fmtTime(start) + ". " + (r.name || "They") + " is emailed.");
+        calDay = date; load();
+      }, function (j) { calSay(j && j.reason === "slot_taken" ? "Someone is already booked then. Pick another time." : "Couldn't move it. Check the connection and try again.", true); });
+    }
+    if (r.sample) { r.date = date; r.start_min = start; calDay = date; paint(); return Promise.resolve(); }
+    var all = lget("lumevina_bookings", []);
+    if (all[r.idx]) { all[r.idx].date = date; all[r.idx].time = start; lset("lumevina_bookings", all); }
+    calDay = date; load(); calSay("Moved (demo).");
+    return Promise.resolve();
+  };
+  var paintCal = function () {
+    if (!calOverlay || calOverlay.hidden) return;
+    var grid = calOverlay.querySelector(".apc-grid"), head = calOverlay.querySelector(".apc-month");
+    head.textContent = MONTHS[calMonth.getMonth()] + " " + calMonth.getFullYear();
+    grid.textContent = "";
+    ["S", "M", "T", "W", "T", "F", "S"].forEach(function (d) { var h = document.createElement("span"); h.className = "apc-dow"; h.textContent = d; grid.appendChild(h); });
+    var first = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1), days = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate();
+    for (var i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement("span"));
+    for (var d = 1; d <= days; d++) {
+      var key = dayKey(new Date(calMonth.getFullYear(), calMonth.getMonth(), d)), n = held(key).length;
+      var closed = H && !H.hoursFor(key), blocked = H && H.blocksFor(key).length;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "apc-day" + (key === today ? " is-today" : "") + (key === calDay ? " is-on" : "") + (closed ? " is-closed" : "") + (key < today ? " is-past" : "");
+      b.dataset.day = key;
+      b.innerHTML = "<b>" + d + "</b>" + (n ? '<span class="apc-n">' + n + "</span>" : "") + (closed ? '<span class="apc-tag">Closed</span>' : blocked ? '<span class="apc-tag">Blocked</span>' : "");
+      b.setAttribute("aria-label", keyDate(key).toDateString() + (n ? ", " + n + " booked" : "") + (closed ? ", closed" : ""));
+      grid.appendChild(b);
+    }
+    paintDay();
+  };
+  var paintDay = function () {
+    var box = calOverlay.querySelector(".apc-dayview");
+    box.textContent = "";
+    if (!calDay) { box.innerHTML = '<p class="apc-hint">Tap a day to see who’s booked, move someone, close the day or block a few hours.</p>'; return; }
+    var title = document.createElement("h3"); title.className = "apc-h";
+    title.textContent = keyDate(calDay).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    box.appendChild(title);
+    var hrs = H && H.hoursFor(calDay), blocks = H ? H.blocksFor(calDay) : [];
+    var info = document.createElement("p"); info.className = "apc-hint";
+    info.textContent = hrs ? "Open " + H.fmt(hrs.open) + "–" + H.fmt(hrs.close) : "Closed: clients can't book this day online.";
+    box.appendChild(info);
+    /* who's booked */
+    var list = held(calDay);
+    if (!list.length) { var none = document.createElement("p"); none.className = "apc-hint"; none.textContent = "No appointments."; box.appendChild(none); }
+    list.forEach(function (r) {
+      var row = document.createElement("div"); row.className = "apc-appt";
+      row.innerHTML = '<div><b>' + esc(fmtTime(r.start_min)) + "</b> · " + esc(r.name || "Client") + '<br><span class="apc-sub">' + esc(r.names || r.services.map(svcName).join(" + ")) + " · " + (r.dur_min || 60) + " min</span></div>";
+      var mv = document.createElement("button"); mv.type = "button"; mv.className = "settle-btn"; mv.textContent = "Move";
+      var form = document.createElement("div"); form.className = "apc-move"; form.hidden = true;
+      form.innerHTML = '<label>Day <input type="date" class="apc-mdate"></label><label>Time <input type="time" class="apc-mtime" step="900"></label><button type="button" class="bk-export apc-mgo">Move &amp; email them</button>';
+      form.querySelector(".apc-mdate").value = r.date; form.querySelector(".apc-mtime").value = hhmm(r.start_min);
+      mv.addEventListener("click", function () { form.hidden = !form.hidden; });
+      form.querySelector(".apc-mgo").addEventListener("click", function () {
+        var dt = form.querySelector(".apc-mdate").value, st = minsOf(form.querySelector(".apc-mtime").value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || st == null) { calSay("Pick a day and a time.", true); return; }
+        if (dt === r.date && st === r.start_min) { form.hidden = true; return; }
+        moveTo(r, dt, st);
+      });
+      row.appendChild(mv);
+      box.appendChild(row); box.appendChild(form);
+    });
+    if (!H) return;
+    /* the day itself */
+    var tools = document.createElement("div"); tools.className = "apc-tools";
+    var off = document.createElement("button"); off.type = "button"; off.className = "settle-btn";
+    var isOff = H.isOff(calDay), isExtra = H.isExtra(calDay), usual = !isOff && !hrs;   /* usual: a day she's normally closed */
+    off.textContent = isOff ? "Open this day again" : usual ? "Open this day (extra day)" : isExtra ? "Close it again" : "Close the whole day";
+    off.addEventListener("click", function () {
+      if (usual) { H.setExtra(calDay, H.STANDARD); calSay("Open " + H.fmt(H.STANDARD.open) + "–" + H.fmt(H.STANDARD.close) + ". Clients can book it now."); return; }
+      if (isExtra) { H.setExtra(calDay, null); calSay("Closed again."); return; }
+      H.setOff(calDay, !isOff);
+      calSay(isOff ? "Open again." : "Closed. The website stops offering this day now." + (list.length ? " The " + list.length + " booked stay: move or cancel them." : ""));
+    });
+    tools.appendChild(off);
+    if (hrs) {
+      var blk = document.createElement("div"); blk.className = "apc-block";
+      blk.innerHTML = '<label>From <input type="time" class="apc-bf" step="900" value="12:00"></label><label>To <input type="time" class="apc-bt" step="900" value="13:00"></label><button type="button" class="settle-btn apc-bgo">Block these hours</button>';
+      blk.querySelector(".apc-bgo").addEventListener("click", function () {
+        var a = minsOf(blk.querySelector(".apc-bf").value), z = minsOf(blk.querySelector(".apc-bt").value);
+        if (a == null || z == null || z <= a) { calSay("The end time has to be after the start time.", true); return; }
+        H.addBlock(calDay, a, z); calSay("Blocked " + H.fmt(a) + "–" + H.fmt(z) + ".");
+      });
+      tools.appendChild(blk);
+    }
+    blocks.forEach(function (r, i) {
+      var t = document.createElement("div"); t.className = "apc-appt";
+      t.innerHTML = '<div>Blocked ' + esc(H.fmt(r[0])) + "–" + esc(H.fmt(r[1])) + "</div>";
+      var un = document.createElement("button"); un.type = "button"; un.className = "settle-btn"; un.textContent = "Open again";
+      un.addEventListener("click", function () { H.removeBlock(calDay, i); });
+      t.appendChild(un); tools.appendChild(t);
+    });
+    box.appendChild(tools);
+  };
+  var openCal = function () {
+    H = window.LumevinaHours;   /* js/hours.js loads after this module */
+    if (!calOverlay) {
+      calOverlay = document.createElement("div");
+      calOverlay.className = "apc-overlay";
+      calOverlay.setAttribute("role", "dialog"); calOverlay.setAttribute("aria-modal", "true"); calOverlay.setAttribute("aria-label", "Calendar");
+      calOverlay.innerHTML = '<div class="apc-panel"><div class="apc-top"><button type="button" class="apc-nav" data-cal="prev" aria-label="Previous month">‹</button>' +
+        '<h2 class="apc-month"></h2><button type="button" class="apc-nav" data-cal="next" aria-label="Next month">›</button>' +
+        '<button type="button" class="apc-close" data-cal="close" aria-label="Close">×</button></div>' +
+        '<div class="apc-grid"></div><p class="apc-msg" role="status"></p><div class="apc-dayview"></div></div>';
+      document.body.appendChild(calOverlay);
+      calOverlay.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-cal], [data-day]");
+        if (e.target === calOverlay) { closeCal(); return; }
+        if (!t) return;
+        if (t.dataset.day) { calDay = t.dataset.day; calSay(""); paintCal(); return; }
+        if (t.dataset.cal === "close") closeCal();
+        if (t.dataset.cal === "prev") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); paintCal(); }
+        if (t.dataset.cal === "next") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); paintCal(); }
+      });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && calOverlay && !calOverlay.hidden) closeCal(); });
+      if (H) H.onChange(paintCal);
+    }
+    var now = new Date();
+    calMonth = calMonth || new Date(now.getFullYear(), now.getMonth(), 1);
+    calDay = calDay || today;
+    calOverlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    paintCal();
+  };
+  var closeCal = function () { calOverlay.hidden = true; document.body.style.overflow = ""; };
+
   /* ── the other actions ── */
   card.addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b) return;
     if (b.id === "ap-new-open") { toggleNew(); return; }
+    if (b.id === "ap-cal-open") { openCal(); return; }
     if (b.dataset.wl) {
       var id = b.dataset.wl;
       if (LIVE) call("studio-book", { action: "waitlist_remove", id: id }).then(load);
