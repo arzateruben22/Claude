@@ -11432,7 +11432,7 @@ in the overhead view), not to cut what a phone sees.
 with the two cast checks now expecting the crowd from the eight characters. With the bar's budgets at 16 of 16 on the
 same build (previous entry), everything the switch touches passes.
 
-## 2026-12-01 evening PT: the container restarted; the three graphics jobs saved and merged; the Rovente's new front and rear
+## 2026-12-01 ~6:00 PM PT: the container restarted; the three graphics jobs saved and merged; the Rovente's new front and rear
 
 The container restarted while three Opus jobs were running (the Rovente's front and rear, the people pass 2, the
 freeway pass 2). Each had pushed its code; what was lost was the end of each job: the freeway pass's tests and the
