@@ -209,6 +209,49 @@ same body.
   would read at the stage's size are distinct headlamp signatures (the Tempesta shares the GT's twin lamps) and a
   contrasting lower front on the Folata. Not done unasked: each changes a car's face.
 
+### 7 (repair round). The OC Hypercar's bonnet from the seat on Retro Low with the sun behind the car
+
+The coordinator, on the owner's Retro seat screenshot (`owner-refs/images/hypercar-seat-2026-12-01/01-seat-retro.webp`):
+the bonnet a near-black blob with a wavy outline. Taken from the merged tree (`claude/pursuit-one` b0ade27, freeway
+pass 3 included); "before" is that tree's build, "after" this change.
+
+- **Reproducing it.** With the day preset's sun (55 degrees up, azimuth 195) the bonnet faces the sun whether it is
+  behind or ahead of the car, and reads lit (its paint's median luminance 198 behind, 204 ahead); on the I-405 North the
+  day's sun is never more than 0.29 behind the car's heading. The bonnet goes into Retro's shade only with the sun low
+  behind the car: the sunrise preset (4 degrees up, in the east, behind a car heading north-west), where its silver
+  measured a slate grey, median 157, with the cabin's hard shadows across it. The owner's frame is darker still (about
+  108 on his iPhone), which SwiftShader here never reached under any sun tried (medians: sunrise 157, sunset 185, the sun
+  8 degrees up ahead 198 and behind 178, 55 up behind 198 and ahead 204; by eye, 15 and 30 up behind and a bridge's
+  shadow over the car, all lighter); the fix is a floor, so it holds whatever darkens the paint.
+- **Files.** `src/preview/car.ts` `carPaint`: the OC Hypercar's paint (any finish) carries `userData.retroSkyShade = 1`
+  (the realistic looks never read it). `src/game/render/style.ts`, two additions and nothing else changed: in
+  `LIGHTS_PARS`, `RE_IndirectDiffuse_Toon`, after the existing line 121 (`reflectedLight.indirectDiffuse += ( irradiance
+  * uRetroAmbient * rAmb + ...`), new lines 122 to 128: under `#ifdef RETRO_SKY_SHADE`, within 3.5 m of the eye (easing
+  out by 5.5 m: the seat's and the hood camera's bonnet, not the chase camera's car) the material's diffuse is raised to
+  at least the sky's light (`uRetroSky`) times the value; and in `Stylizer.convert`, after line 453 (`if (mark)
+  defines.RETRO_MARK = '';`), new line 455: a material's `userData.retroSkyShade` becomes that define. No other
+  material has the define, so every other shader is the one it was.
+- **Measured** (the paint's pixels from the seat, those that change when it is hidden, `tests/out` scratch):
+
+  | Retro Low, seat | Before | After |
+  |---|---|---|
+  | Sun low behind (sunrise): mean RGB, median luminance | 138 144 154, 157 | 155 162 173, 176 |
+  | Mid-day sun behind (55 degrees): mean, median | 181 184 188, 198 | 181 184 188, 198 |
+  | Mid-day sun ahead (55 degrees): mean, median | 182 185 189, 204 | 182 185 189, 204 |
+
+  The darkest tenth of those pixels (about 70 to 85) is Retro's ink along the edges in all of them. Changed pixels (over
+  20 levels) in the band from the windscreen to the wheel: sun low behind 22,231 of 327,600; mid-day sun ahead 293,
+  behind 361 (a few edge pixels); Ultra, sun low behind 1; the chase camera on Retro, sun low behind, the hypercar 1 of
+  102,000 and the Rossini GT 0.
+- **Pairs** (seat unless named): `hyper-hood-retro-sun-behind-low` (the fix), `hyper-hood-retro-sun-behind-midday`,
+  `hyper-hood-retro-sun-ahead-midday`, `hyper-hood-ultra-sun-behind-low`, `hyper-chase-retro-sun-behind-low` (all four
+  unchanged).
+- **Cost.** None in calls or triangles (the frame from the seat at sunrise: 315 calls / 569,029 triangles before and
+  after; Ultra 723 / 3,496,339 both); one shader program variant for the hypercar's paint on Retro. No geometry change.
+- **Left.** The dash top's black suede under the windscreen keeps the cabin shell's hard shadows as darker patches, and
+  the bonnet's vent wells stay black (both by design); the cabin's white door panel at the left is in shade with the sun
+  low behind (the "big flat grey shape", the owner's interior reference's panel), not changed.
+
 ## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, hash of every vertex and index)
 
 | Car | Quality | Start (`1dbb18d`) | After changes 1 to 6 (the final tree) |

@@ -64,8 +64,14 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // Ultra by day, a glint in its clear coat still does; car-mats paint o.bloom)
   const bloom = oc ? 0.3 : undefined;
   const cd = paint === P.paint && PF?.candy !== undefined ? PF.candy : candyFor(paint), candy = cd > 0 ? { candy: cd } : {};
-  if (!finish) return M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy } : { key, flake, rough: vela ? 0.3 : undefined, ...candy });
-  return M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
+  const m = !finish
+    ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy } : { key, flake, rough: vela ? 0.3 : undefined, ...candy })
+    : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
+  // (cars pass 1, repair, the owner from the OC Hypercar's seat on Retro Low: the bonnet in shade drew as a near-black
+  // blob with a wavy edge. On Retro, near the eye, its paint never falls below the sky's light on it (render/style.ts
+  // RETRO_SKY_SHADE, read from this userData by the Retro style; the realistic looks never read it))
+  if (id === 'oc-hyper') m.userData.retroSkyShade = 1;
+  return m;
 }
 
 /** a caliper colour other than the car's own, with its wheel nuts: painted like the factory ones (the same cached
