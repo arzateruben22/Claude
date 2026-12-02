@@ -11589,3 +11589,39 @@ eight characters, people passes 1-3, freeway passes 1-2, the Founders package at
 screen and the new garage (wide and phone). Checks that had run on this exact build: phone garage 2/2;
 `--only=scarlatta,economy-garage,store-founders,progression` 40/40. The full suite on a frozen copy
 (`dist-v41-live`) is running; its result follows in the next entry.
+
+## 2026-12-02 ~12:10 AM PT: the full suite on v41 (stopped at its 2-hour limit); the garage stage sharp on a phone
+
+**The full suite on the published v41 build** (frozen copy `dist-v41-live`, `node tests/regression.mjs`, started 10:31
+PM PT while two Opus agents and the stage shots shared the machine's 4 cores, load 5 to 7.5) was stopped by its
+2-hour limit inside the `cast-seat` group: **285 passed, 9 failed**; not reached: `cast-seat-phone`, `cast-venues`,
+`cast-pack`, `cast-pack-seat`, `cast-pack-seat-phone`, `cast-pack-venues`, `scarlatta` (the last four groups and
+`scarlatta` passed on this code earlier today in targeted runs, logged above). The failures:
+- `menu: START RUN is fully above the tab bar ... every tile` (the "Easy" tile: no such tile; failed the same way on
+  the first v41 run) and `sleeves from the seat on a phone` (the same): known, not new tonight.
+- `the Founder Edition card at 390 × 844 ... caption and Replay apart`: the caption is hidden on purpose since the
+  iPhone-style garage (9adb400: "Founder Edition" sits under the car's name, as in the owner's picture); the check now
+  accepts the edition named under the car (0a507ce). Not re-run yet.
+- `destination set in the OC Hypercar on a phone` and `... on a desktop`: `TypeError: Cannot read properties of
+  undefined (reading 'click')` in the page; to be compared against an older build.
+- `economy: active miles in the game`: "braking under 40 mph counted 0.0048 (14.0 -> 0.0 m/s)"; to be re-run alone
+  (the machine was loaded) and against an older build.
+- `cast: 01 follows the owner's reference ...; the crowd's 01-based looks follow it`: the test sampled the crowd's
+  slots that drew 01 when the crowd was the six (every sixth); since this afternoon's "all the npcs should be our
+  character selection" the crowd is the eight characters, so those slots drew others. The hook now samples every
+  eighth slot and the check expects 01's own tee (d87d730). Not re-run yet.
+- `cast seat: at full lock ...` and `cast-seat-phone stopped`: the browser closed under them when the run was stopped.
+
+**The garage stage on a phone** (owner, ~11:00 PM PT, six iPhone screenshots: "Keep rendering the cars on the display
+menu"): the car drawn blocky, hard lit edges, a lit panel behind the turntable. Fixed on `claude/pursuit-one`
+(142a93f, 0a507ce): a still is rendered at twice the card's resolution in tiles that fit the game's buffer and scaled
+down; the stage's fade reaches nothing at all four edges; a fog in the stage's room hides the wet floor's far edge.
+Notes and frames: `control/garage-stage-2026-12-01/` (393 x 852, DPR 3, Retro Low, the governor's share held at 0.5:
+the Rossini GT on v41 and on the new build), sent to the owner. `tsc` clean on both configs; the build has one
+owner-test mark. Its own checks (the phone garage, the Founder Edition reveal's stage frame, the Paint tab's stage)
+and the Rovente's frame are still to run.
+
+Also in: the owner's two seat-view screenshots of the OC Hypercar (Retro and Ultra): "Steering wheel too, it should be
+carbon fiber at the bottom" and "Fix the hood too from this pov on both retro and ultra mode", and "Keep rendering the
+cars for both on displays and for in game" (`owner-refs/DECISIONS.md`); passed to the cars pass (`claude/gfx-cars`)
+as its first two items.
