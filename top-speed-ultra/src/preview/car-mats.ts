@@ -25,10 +25,12 @@ const S = (q: Quality, high: number, phone: number) => (q === 'high' ? high : ph
 // warm sky; without any option the material is exactly the one every other car has
 // o.weave (the OC Hypercar's outside carbon, judge round 2): a twill of this many times the shared contrast
 // (car-tex carbonMaps), so the splitter, the fins and the wing read near-black with a grey weave, not as flat slabs
-export function carbon(q: Quality, tile = 0.064, o: { env?: number; cc?: number; tint?: number; weave?: number } = {}) {
-  const tint = o.tint, wv = o.weave ?? 1;
-  return once('carbon' + q + tile + (o.env ?? '') + '|' + (o.cc ?? '') + (tint === undefined ? '' : 't' + tint) + (wv === 1 ? '' : 'w' + wv), () => {
-    const t = tiled(X.carbonMaps(S(q, 512, 256), wv), tile);
+// o.tows, o.split (the OC Hypercar's rim, cars pass 1): car-tex carbonMaps' tows a tile and its weft's lift; without
+// them the shared 16 and none
+export function carbon(q: Quality, tile = 0.064, o: { env?: number; cc?: number; tint?: number; weave?: number; tows?: number; split?: number } = {}) {
+  const tint = o.tint, wv = o.weave ?? 1, tw = o.tows ?? 16, sp = o.split ?? 0;
+  return once('carbon' + q + tile + (o.env ?? '') + '|' + (o.cc ?? '') + (tint === undefined ? '' : 't' + tint) + (wv === 1 ? '' : 'w' + wv) + (tw === 16 ? '' : 'n' + tw) + (sp ? 's' + sp : ''), () => {
+    const t = tiled(X.carbonMaps(S(q, 512, 256), wv, tw, sp), tile);
     const m = new THREE.MeshPhysicalMaterial({
       color: tint === undefined ? new THREE.Color(1.9, 1.9, 2.0) : new THREE.Color(tint), map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(0.5, 0.5),
       roughnessMap: t.roughnessMap, roughness: 1, metalness: tint === undefined ? 0.55 : 0.25, clearcoat: tint === undefined ? 1 : 0.55, clearcoatRoughness: o.cc ?? (tint === undefined ? 0.035 : 0.09),

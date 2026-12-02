@@ -114,9 +114,14 @@ export interface SurfaceMaps { map?: THREE.Texture; normalMap: THREE.Texture; ro
 // makes real carbon flicker as you move.
 // weave (the OC Hypercar's outside carbon, judge round 2): the tows' contrast, in albedo and roughness, this many times
 // the shared weave's, so a twill reads at a distance on near-black; 1 is exactly the shared map
-export function carbonMaps(n = 512, weave = 1): SurfaceMaps {
-  return once('carbon' + n + (weave === 1 ? '' : 'w' + weave), () => {
-    const T = n / 16;
+// tows and split (cars pass 1, the OC Hypercar's rim): this many tows a tile, not 16; and the weft's tows this much
+// lighter in albedo than the warp's, so the twill reads as the light and dark blocks real carbon shows. Retro Low's
+// style judges a map by its contrast at a 16 x 16 grid of points (render/style.ts texStats), which lands on every tow
+// at the same place: the shared twill reads there as plain colour and is drawn flat; with a split the points see the
+// light and the dark blocks and the map is kept. Without them the map is exactly the shared one
+export function carbonMaps(n = 512, weave = 1, tows = 16, split = 0): SurfaceMaps {
+  return once('carbon' + n + (weave === 1 ? '' : 'w' + weave) + (tows === 16 ? '' : 't' + tows) + (split ? 's' + split : ''), () => {
+    const T = n / tows;
     const aniso = new Uint8Array(n * n * 4);
     const m = maps(n, (x, y, o) => {
       const i = Math.floor(x / T), j = Math.floor(y / T), fx = x / T - i, fy = y / T - j;
@@ -127,7 +132,7 @@ export function carbonMaps(n = 512, weave = 1): SurfaceMaps {
       const crimp = Math.pow(Math.max(0, Math.sin(Math.PI * along)), 0.45);
       const fib = horiz ? vnoise(x * 0.06, y * 2.2, n * 0.06, n * 2.2, 3) : vnoise(x * 2.2, y * 0.06, n * 2.2, n * 0.06, 3);
       const tone = vnoise(x * 0.02, y * 0.02, n * 0.02, n * 0.02, 5);
-      o.a = 0.022 + weave * (0.022 * round * crimp + 0.012 * fib + (horiz ? 0.004 : 0)) + 0.006 * tone;
+      o.a = 0.022 + weave * (0.022 * round * crimp + 0.012 * fib + (horiz ? 0.004 : 0)) + 0.006 * tone + (horiz ? split * (0.4 + 0.6 * round) : 0);
       o.rough = 0.32 + 0.16 * weave * (1 - round) + 0.06 * fib;
       o.h = round * (0.55 + 0.45 * crimp) + fib * 0.05;
       const a = (y * n + x) * 4;

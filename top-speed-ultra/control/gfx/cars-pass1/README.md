@@ -104,6 +104,38 @@ chase camera in both looks; the seat views show each car's own bonnet and wings.
   first run 15 of 16 (`budgets hd overhead 390x844: ... pass 200/713.3k > 222/713.0k`: the crowd's draw, on the GT both
   pages build alike; the start's same row read 712.6k), a second run 16 of 16 (that row 704.5k).
 
+### 3. The OC Hypercar's steering wheel: carbon top and bottom on both looks, silver end caps
+
+The owner, from the seat on Retro and Ultra (`owner-refs/images/hypercar-seat-2026-12-01/`, `DECISIONS.md`): "Steering
+wheel too, it should be carbon fiber at the bottom", to match `owner-refs/images/hyper-wheel/wheel-ref-1.webp` (carbon
+on the top and the flat bottom and the bottom centre spoke with its blue line, silver end caps where the carbon meets
+the grips).
+
+- **Files.** `src/preview/car-tex.ts` `carbonMaps(n, weave, tows, split)`: two optional arguments, the tows a tile (16)
+  and how much lighter the weft's tows are than the warp's (0), so a twill can read as carbon's light and dark blocks;
+  without them the map is exactly the shared one. `src/preview/car-mats.ts` `carbon()`: the same as `o.tows`,
+  `o.split`. `src/preview/cockpit.ts`: the hypercar's rim carbon (its rim's top and bottom and its one `hubCarbon`
+  part, the bottom centre spoke) is `M.carbon(q, 0.06, { tint: 0x9aa2ac, env: 0.5, cc: 0.3, weave: 3, tows: 12,
+  split: 0.2 })`: 5 mm tows. A polished silver cap (`rimCap`, the hub bezel's chrome) 9 mm long on the carbon's end at
+  each of the four joins, 5 % proud, all on the carbon side, clear of the hands (they hold up to 48 and from 132
+  degrees; the caps are at 52 to 55 and 125 to 128, 226 to 229 and 311 to 314). `src/preview/wheel-sport.ts`
+  `addSportSpokes` (`lower: 'carbon'`, the hypercar's only): a lit blue line (`hubAccent`) down the bottom spoke between
+  its brushed V.
+- **Why it showed no carbon on Retro.** The Retro style judges a map by its contrast at a 16 x 16 grid of points
+  (`render/style.ts` `texStats`) and draws a quiet one as a flat colour; the shared twill has 16 tows a tile, so every
+  point lands on a tow at the same place and the weave measures as plain colour (std 0.01 here, the cut is 0.085). With
+  the weft lighter the grid sees the light and dark blocks (0.12 estimated); measured in the game, the rim's Retro twin
+  now keeps its map (`RETRO_POSTER`, `map: true`; before: no map, flat `#4b4f53`). Nothing in `style.ts` changes.
+- **Pairs** (seat, 390 x 844, by day): `hyper-wheel-seat-retro`, `hyper-wheel-seat-ultra`.
+- **Cost** (the cockpit part from the seat, `VIEW=seat cost.sh`): phone 70 calls / 117,450 triangles to 71 / 118,422;
+  high 70 / 208,089 to 71 / 209,621 (budget 90 / 350,000): the caps' mesh. The suite's wheel check
+  (`--only=phone --check=steering wheel`) 3/3 on this build, the hypercar's wheel 24 meshes, 12,834 triangles (its
+  budget 14,773). The exterior's geometry hashes are unchanged for all six cars.
+- **Tried and dropped:** 12 tows and 6 times the weave's contrast without the split: still measured quiet (Retro drew
+  it flat, `#4b4f53` to `#45484c`); the split at 0.09: 0.07 estimated, still under the cut.
+- **Not done:** the reference's navy suede grips with blue stitching (the grips stay the black leather of the owner's
+  2026-11-23 wheel.png; not asked this time).
+
 ## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, hash of every vertex and index)
 
 | Car | Quality | Start (`1dbb18d`) | After change 1 |

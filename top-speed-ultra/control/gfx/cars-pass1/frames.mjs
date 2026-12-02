@@ -4,7 +4,8 @@
 //        [--cars=id,id] [--views=chase,seat,garage] [--tag=x]
 // chase: Free Drive on the I-405 North, the chase camera; every car placed at the same spot (45 % along it, open sky), at 40 m/s in lane 2, the
 // traffic reseeded (405) and the world run 5 s ahead, then the simulation held (Game.paused set directly, so no pause
-// screen) and the frame taken once the camera has settled. seat: the same, from the driver's seat. garage: the car's
+// screen) and the frame taken once the camera has settled. brake (night only): the chase frame with the brake held.
+// seat: the same, from the driver's seat. garage: the car's
 // card in the garage's Vehicles carousel on its showroom stage (by day only). Settings: Low, the look (retro: Retro Low,
 // a new player's default; standard: the standard Low look; ultra: Ultra, the realistic look), owner mode and the pack's TEST switch (every car drivable),
 // Light traffic, clear weather. Prints what each frame saw (car, quality, the frame's draw calls and triangles) as JSON.
@@ -62,7 +63,7 @@ async function freeDrive(page) {
   await frames(page, 4);
 }
 for (const style of LOOKS) for (const time of TIMES) {
-  if (!VIEWS.includes('chase') && !(VIEWS.includes('seat') && time === 'day')) continue;
+  if (!VIEWS.includes('chase') && !(VIEWS.includes('seat') && time === 'day') && !(VIEWS.includes('brake') && time === 'night')) continue;
   const { ctx, page, errors } = await open(style, time);
   await freeDrive(page);
   for (const id of CARS) {
@@ -71,6 +72,17 @@ for (const style of LOOKS) for (const time of TIMES) {
       const n = `chase-${style}-${time}-${id}`;
       await page.screenshot({ path: name(n), timeout: 600000 });
       report[n] = await state(page);
+    }
+    // brake (at night): the chase frame again with the brake held (the input's brake set while the world is held, so
+    // PlayerCar lights the stop lamps as for a player braking)
+    if (VIEWS.includes('brake') && time === 'night') {
+      await pose(page, id, 'chase');
+      await page.evaluate(() => { window.__game.input.c.brake = 1; });
+      await frames(page, 4);
+      const n = `brake-${style}-${time}-${id}`;
+      await page.screenshot({ path: name(n), timeout: 600000 });
+      report[n] = { ...(await state(page)), lamps: await page.evaluate(() => window.__game.car.lightState) };
+      await page.evaluate(() => { window.__game.input.c.brake = 0; });
     }
     // the seat by day (night's seat is the cabin's lamps: the cockpit, not this pass)
     if (VIEWS.includes('seat') && time === 'day') {
