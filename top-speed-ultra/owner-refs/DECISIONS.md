@@ -218,6 +218,15 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   4. "push it to a live link and keep rdneidng the cars on display to make them look better": the preview build
      (version 10) goes to the live link as v42; a second cars pass on how each car looks on the garage display.
 
+- (~9:20 AM PT) Three iPhone screenshots of the garage on v42 (owner mode), saved in `images/garage-nav-2026-12-02/`:
+  the Upgrades tab and the Customize tab (each only a "coming later" note, under the character card and DONE, then
+  three paragraphs: cash and miles, owner mode, "The makes are our own"), and the Paint tab scrolled down (nine
+  paints, the Founders Collection's five finishes, two notes, then the Vehicles / Paint / Wheels / Upgrades / Customize
+  row a second time). His words: "We need to make this all more seamless an easier and more aesthetic to navigate so
+  take off off anything unnecessary or integrate multiple selections into one". Taken as: fewer tabs (drop the
+  placeholders, put paint, finishes and wheels together), no repeated rows or notes, the car always in view while it
+  is changed.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
