@@ -232,6 +232,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   paragraphs of explanation, "Nothing here yet." twice, "No runs yet."), with: "Same with this tab too - Make it more
   interesting and simple".
 
+- (~9:45 AM PT) "Also when clicking the arrow fast between cars like when selecting it tends to stutter / lag so fix
+  that too": the garage carousel's arrows, tapped quickly.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
