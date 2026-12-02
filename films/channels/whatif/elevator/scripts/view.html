@@ -1,0 +1,118 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas><script>
+// Possibility Lab "elevator": the view from a car climbing a ribbon at the equator.
+// Extends One More Orbit's single-scattering sky (sun-look/sky.html): camera ALTITUDE is a uniform (ro = Rp + alt),
+// the camera looks out and down at an Earth sphere (ocean, Natural Earth land mask, two procedural cloud layers),
+// and the atmosphere is integrated along the view ray from wherever the camera is (inside it or in space).
+// Units: km. World: Earth centre at the origin, the platform at (0, Rp, 0) = lat 0, lon LON0; +x east, +z north.
+const FS=`#version 300 es
+precision highp float; out vec4 o;
+uniform vec2 R; uniform float alt,pitch,yaw,roll,fovY,expo,sunI,fog,drift,camX,camZ;
+uniform vec3 sunD,cOff; uniform sampler2D land; uniform float lon0;
+const float PI=3.14159265, Rp=6371., Ha=80., HR=8., HM=1.2;
+const vec3 bR=vec3(.0058,.0135,.0331); const float bM=.021, aM=.002, g=.76;
+const float CU=2.6, CI=9.5; // cumulus deck (mid, km) and cirrus layer
+// --- noise
+float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// fbm with level of detail: octaves finer than ~2 pixel footprints fade out (no shimmer when seen from far away)
+float fbmL(vec3 p,float lam0,int n,float fp){float s=0.,a=.5,w=0.,lam=lam0;
+ for(int i=0;i<12;i++){ if(i>=n)break; float k=smoothstep(2.,5.,lam/fp); if(k<=0.){ float ar=a/(1.-.52); s+=ar*.5; w+=ar; break; }
+  s+=a*k*vn(p/lam+float(i)*7.13); w+=a*k; s+=a*(1.-k)*.5; w+=a*(1.-k); lam*=.5;a*=.52;} return s/max(w,1e-4);}
+vec2 rs(vec3 ro,vec3 rd,float r){ // stable ray-sphere (shift to closest approach first)
+ float t0=-dot(ro,rd); vec3 p=ro+rd*t0; float d2=r*r-dot(p,p); if(d2<0.)return vec2(1e9,-1e9); float d=sqrt(d2); return vec2(t0-d,t0+d);}
+float chap(float X,float h,float c){ // Chapman approximation (Schuler), optical depth / H
+ float cc=sqrt(X+h); if(c>=0.) return cc/(cc*c+1.)*exp(-h);
+ float x0=sqrt(max(0.,1.-c*c))*(X+h); float c0=sqrt(x0); return 2.*c0*exp(min(X-x0,30.))-cc/(1.-cc*c)*exp(-h);}
+vec3 sunT(vec3 p){ float r=length(p); float c=dot(p/r,sunD); float hR=(r-Rp)/HR, hM=(r-Rp)/HM;
+ float oR=HR*chap(Rp/HR,max(hR,0.),c), oM=HM*chap(Rp/HM,max(hM,0.),c); return exp(-(bR*oR+(bM+aM)*oM)); }
+// single scattering between t0 and t1 along rd (samples dense near the lowest point of the segment)
+void scat(vec3 ro,vec3 rd,float t0,float t1,out vec3 L,out vec3 T){
+ L=vec3(0);T=vec3(1); if(t1<=t0)return; float tm=clamp(-dot(ro,rd),t0,t1);
+ float mu=dot(rd,sunD); float pR=3./(16.*PI)*(1.+mu*mu); float pM=3./(8.*PI)*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
+ float odR=0.,odM=0.; vec3 sR=vec3(0),sM=vec3(0);
+ for(int side=0;side<2;side++){ float a=side==0?t0:tm, b=side==0?tm:t1; if(b-a<1e-4)continue; const int N=16; float prev=side==0?a:a;
+  for(int i=1;i<=N;i++){ float s=float(i)/float(N); float t=a+(b-a)*(1.-(1.-s)*(1.-s)); // side 0: dense toward tm (=b); side 1: dense toward tm (=a)
+   if(side==1) t=a+(b-a)*s*s;
+   float ds=t-prev; float tc=.5*(t+prev); prev=t; vec3 p=ro+rd*tc; float h=length(p)-Rp;
+   float dR=exp(-h/HR)*ds, dM=exp(-h/HM)*ds; odR+=dR*.5; odM+=dM*.5;
+   vec3 at=exp(-(bR*odR+(bM+aM)*odM))*sunT(p); sR+=at*dR; sM+=at*dM; odR+=dR*.5; odM+=dM*.5; } }
+ L=sunI*(sR*bR*pR+sM*bM*pM); T=exp(-(bR*odR+(bM+aM)*odM)); }
+vec3 skyAmb(vec3 p){ // crude ambient sky light on a surface point (blue, fades with height)
+ float h=length(p)-Rp; return vec3(.25,.45,.9)*.06*sunI*exp(-max(h,0.)/12.)*max(dot(normalize(p),sunD)+.2,0.); }
+float cloudD(vec3 p,int layer,float fp){ vec3 q=p+cOff+vec3(drift,0.,drift*.3);
+ if(layer==0){ vec3 w=vec3(fbmL(q,1500.,3,fp*.3),fbmL(q+vec3(5e3),1500.,3,fp*.3),fbmL(q+vec3(9e3),1500.,3,fp*.3));
+  float big=fbmL(q+w*1800.,1100.,5,fp*.5); float d=fbmL(q+w*300.,45.,11,fp);
+  float la=abs(degrees(asin(clamp(p.z/length(p),-1.,1.))));
+  vec2 hz=p.xz; float lb=.08*exp(-dot(hz,hz)/(140.*140.))+.04*exp(-la*la/60.)-.12*exp(-pow((la-24.)/8.,2.))+.06*exp(-pow((la-52.)/10.,2.));
+  float wd=.06+.2*smoothstep(.5,10.,fp); float v=1.5*(big-.5)+.9*(d-.5)-.15+lb; return smoothstep(-wd,wd,v); }
+ vec3 w=vec3(fbmL(q,600.,3,fp*.3),0.,fbmL(q+vec3(7e3),600.,3,fp*.3));
+ float big=fbmL(q+w*600.,800.,4,fp*.5); float d=fbmL(q*vec3(.5,1.,1.4)+w*80.,30.,8,fp); return .3*smoothstep(.7,.95,.9*big+.45*d-.05); }
+vec3 surf(vec3 p,vec3 rd,float fp){ vec3 n=normalize(p); float lat=asin(clamp(n.z,-1.,1.)); float lon=lon0+atan(n.x,n.y);
+ vec2 uv=vec2(fract(lon/(2.*PI)+.5),.5-lat/PI); float m=texture(land,uv).r; float mc=textureLod(land,uv,3.5).r;
+ float nd=dot(n,sunD); vec3 Ts=sunT(p);
+ // ocean: deep blue, turquoise shallows near coasts, fresnel sky + sun glint
+ vec3 oc=mix(vec3(.004,.018,.05),vec3(.01,.07,.09),smoothstep(.02,.4,mc));
+ vec3 hv=normalize(sunD-rd); float ndh=max(dot(n,hv),0.); float cv=max(dot(n,-rd),0.);
+ float fres=.02+.5*pow(1.-cv,5.); float glint=pow(ndh,400.)*.12+pow(ndh,40.)*.02;
+ vec3 ocean=oc*(sunI*max(nd,0.)*Ts/PI*2.+skyAmb(p))+fres*vec3(.25,.45,.9)*.03*sunI*max(nd+.2,0.)+glint*Ts*sunI*.05*max(nd,0.);
+ // land: rainforest near the equator, savanna, then desert (Sahara) by latitude, with noise
+ float la=abs(degrees(lat)); float nz=fbmL(p,300.,6,fp);
+ vec3 forest=vec3(.03,.055,.02), sav=vec3(.10,.085,.04), des=vec3(.32,.19,.08), ice=vec3(.8);
+ vec3 lc=mix(forest,sav,smoothstep(6.,13.,la+nz*8.-2.)); lc=mix(lc,des,smoothstep(14.,20.,la+nz*10.-3.)*(1.-smoothstep(33.,40.,la)));
+ lc=mix(lc,forest*1.3,smoothstep(38.,48.,la)); lc=mix(lc,ice,smoothstep(62.,72.,la+nz*6.)); lc*=.75+.5*nz;
+ vec3 ground=lc*(sunI*max(nd,0.)*Ts/PI*2.+skyAmb(p));
+ vec3 c=mix(ocean,ground,smoothstep(.35,.65,m));
+ // cloud shadows on the ground (cumulus straight up toward the sun)
+ vec2 hc=rs(p,sunD,Rp+CU); float sh=cloudD(p+sunD*hc.y,0,max(fp,.5)); c*=1.-.55*sh;
+ return c; }
+vec3 cloudCol(vec3 p,float d,int layer,vec3 rd){ vec3 Ts=sunT(p); vec3 n=normalize(p); float nd=dot(n,sunD);
+ float lit=layer==0? (.6+.4*d):.9; if(dot(rd,n)>0.) lit*=.5; return vec3(.92,.94,.97)*lit*(sunI*max(nd,0.)*Ts/PI*1.6+skyAmb(p)*1.5); }
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fovY*.5)*2.;
+ // camera basis: pitch about x, then yaw about y, then roll about forward
+ vec3 fw=vec3(0,0,1),up=vec3(0,1,0); float cp=cos(pitch),sp=sin(pitch);
+ fw=vec3(0,sp,cp); up=vec3(0,cp,-sp); float cy=cos(yaw),sy=sin(yaw);
+ fw=vec3(fw.x*cy+fw.z*sy,fw.y,-fw.x*sy+fw.z*cy); up=vec3(up.x*cy+up.z*sy,up.y,-up.x*sy+up.z*cy);
+ vec3 rt=normalize(cross(up,fw)); float cr=cos(roll),sr=sin(roll); vec3 rt2=rt*cr+up*sr; up=up*cr-rt*sr; rt=rt2;
+ vec3 rd=normalize(fw+uv.x*f*rt+uv.y*f*up); vec3 ro=vec3(camX,Rp+alt,camZ);
+ float pixA=f/R.y; // radians per pixel
+ vec2 ta=rs(ro,rd,Rp+Ha); vec2 tg=rs(ro,rd,Rp); bool hitG=tg.x>0.&&tg.x<1e8;
+ float t0=max(ta.x,0.), t1=hitG?tg.x:ta.y; vec3 col=vec3(0);
+ // cloud layers: first visible hit of each shell along the ray
+ float tc[2]; float rc[2]; rc[0]=Rp+CU; rc[1]=Rp+CI;
+ for(int k=0;k<2;k++){ vec2 h=rs(ro,rd,rc[k]); float t=length(ro)>rc[k]? h.x : h.y; tc[k]=(h.x<1e8&&t>0.&&(!hitG||t<tg.x))?t:-1.; }
+ // nearest cloud hit splits the scattering integral
+ int kn=-1; float tn=1e9; for(int k=0;k<2;k++){ if(tc[k]>0.&&tc[k]<tn){tn=tc[k];kn=k;} }
+ vec3 S=vec3(0); // what lies behind (ground, far layer)
+ if(hitG){ vec3 p=ro+rd*tg.x; S=surf(p,rd,max(tg.x*pixA/max(abs(dot(rd,normalize(p))),.08),.02));
+  int kf=kn==0?1:0; if(kn>=0&&tc[kf]>0.){ vec3 q=ro+rd*tc[kf]; float d=cloudD(q,kf,tc[kf]*pixA/max(abs(dot(rd,normalize(q))),.08)); S=mix(S,cloudCol(q,d,kf,rd),d); } }
+ else { // space / sky behind: sun disk
+  float a=acos(clamp(dot(rd,sunD),-1.,1.)); if(a<.00465) S=vec3(1.)*sunI*40.; S+=vec3(1.)*sunI*.0009/(a*a/(.00465*.00465)+.8);
+  if(kn>=0){ int kf=kn==0?1:0; if(tc[kf]>0.){ vec3 q=ro+rd*tc[kf]; float d=cloudD(q,kf,tc[kf]*pixA/max(abs(dot(rd,normalize(q))),.08)); S=mix(S,cloudCol(q,d,kf,rd),d);} } }
+ if(t1<0.) t1=0.;
+ if(kn>=0 && tn>t0 && tn<t1){ vec3 L1,T1,L2,T2; scat(ro,rd,t0,tn,L1,T1); scat(ro,rd,tn,t1,L2,T2);
+  vec3 q=ro+rd*tn; float d=cloudD(q,kn,tn*pixA/max(abs(dot(rd,normalize(q))),.08)); col=L1+T1*mix(L2+T2*S,cloudCol(q,d,kn,rd),d); }
+ else if(ta.y>0.){ vec3 L,T; scat(ro,rd,t0,t1,L,T); col=L+T*S; } else col=S;
+ // inside the cumulus deck: white-out with soft structure
+ if(fog>0.){ float fz=vn(vec3(uv*3.,drift*.7))*.6+vn(vec3(uv*9.,drift*1.3))*.4; vec3 fc=vec3(.85,.88,.93)*sunI*.12*(.75+.35*fz);
+  col=mix(col,fc,clamp(fog*(.75+.5*fz),0.,1.)); }
+ col*=expo; col=aces(col); col=pow(col,vec3(1./2.2)); o=vec4(col,1.); }`;
+let gl,prog;
+window.init=(W,H,landURL)=>new Promise((res,rej)=>{const c=document.getElementById('c');c.width=W;c.height=H;
+ gl=c.getContext('webgl2',{preserveDrawingBuffer:true});
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0,1);}`));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ const img=new Image();img.onload=()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.uniform1i(gl.getUniformLocation(prog,'land'),0);gl.uniform2f(gl.getUniformLocation(prog,'R'),W,H);gl.viewport(0,0,W,H);res(true)};
+ img.onerror=e=>rej('land texture failed');img.src=landURL;});
+window.draw=(P)=>{for(const [k,v] of Object.entries(P)){const u=gl.getUniformLocation(prog,k);if(!u)continue;if(Array.isArray(v)){[null,gl.uniform1f,gl.uniform2f,gl.uniform3f,gl.uniform4f][v.length].call(gl,u,...v)}else gl.uniform1f(u,v);}
+ gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();return true;};
+</script>
