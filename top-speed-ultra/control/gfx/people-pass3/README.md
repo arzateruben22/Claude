@@ -17,6 +17,8 @@ then his LOD 1 and LOD 2 (the crowd's Chads, and your own LOD 1 on Low), then Ch
 - [x] change 2 (Chad's fuller hands, `handFull`) committed
 - [x] change 3 (your avatar's 16 mm hands filled) committed
 - [x] change 4 (the shirt collar over the jacket at LOD 0) committed
+- [x] change 5 (the oxfords' toe box) committed
+- [ ] the final build's tests (budgets, cars, regression groups) and the progress log entry
 
 ## What a phone showed, worst first (the audit, on ce93a85)
 
@@ -82,8 +84,10 @@ cameras at HD show LOD 0.
   lines' room); LOD 2 2,242 to 2,242; your LOD 1 at Low 14,617 to 14,716. 0 calls. HD day third frame 189 / 795,150 to
   189 / 795,096. (The HD hand close-up frame measured 193 / 795,932 to 195 / 812,377: its main pass 719,960 to 719,906,
   the rest is the sun's map, as pass 2 saw; why the map drew more was not established.)
-- **Pairs:** `2-hands-before-hd-day-hand.png` / `2-hands-after-hd-day-hand.png`; `2-hands-*-low-day-hand.png`;
-  `2-hands-*-hd-day-third.png`; the sheet beside the cast page: `ref-chad-hands.png`.
+- **Pairs:** `2-hands-before-hd-day-hand.png` / `2-hands-after-hd-day-hand.png`; `2-hands-*-hd-night-hand.png`;
+  `2-hands-*-low-day-hand.png`; `2-hands-*-hd-day-third.png`; the sheet beside the cast page: `ref-chad-hands.png`.
+  (The night pair's frames measured 210 / 817,331 and 210 / 818,979, the main pass 741,227 and 742,471 with 70 people
+  meshes in both, against the avatar's -54: the +1,244 is not the change's and was not explained.)
 
 ### 3. Your avatar's own Low hands filled (`person.ts`, `buildPerson` → `buildCoarse` → `meshIn`; new `AVATAR_HAND_FILL`)
 
@@ -116,6 +120,24 @@ cameras at HD show LOD 0.
 - **Pairs:** `4-collar-before-hd-day-face.png` / `4-collar-after-hd-day-face.png`; `4-collar-*-hd-night-face.png`;
   `4-collar-*-hd-day-third.png` (the back of the collar); the sheet: `ref-chad-collar.png`.
 
+### 5. The oxfords' toe box (`garments.ts` `shoe`: a new `toeBox` region for `oxfords`, unioned on with the sole)
+
+- **What:** for the `oxfords` kind only (Chad's), an ellipsoid in the foot's own frame (centre 0.4 cm out, 6 cm under the
+  ankle, 12.5 cm forward; half-axes 4.6 x 3.2 x 9 cm, in s units) is added to the shoe's extra volume beside the sole and
+  heel (`Math.min`, blended on by the shell's `kx`); the sole's accent still reads only the sole and heel. The coarse
+  levels take it with the shoe's `sdf.extra`, as they take the sole.
+- **Why:** audit item 6 (the shoes). The upper followed the foot's own toes and ball 3.5 mm out, so the toe read as
+  lumpy, two bumps and creases, a slipper; the sheet's cap-toe oxfords have a smooth, raised toe.
+- **Measured** (`scripts/shoeprof.ts`, the left shoe's top above the ground every 2 cm from the heel): from the ball
+  forward 8.4, 7.9, 6.9, 6.1, 6.0, 5.6, 4.8 cm before; 8.7, 8.6, 8.4, 8.0, 7.6, 6.8, 5.7 after. Chad's far foot (LOD 2)
+  measures 27.7 to 29.1 cm long (`castcost.ts`), LOD 1 30.2 to 30.3.
+- **Cost:** the LOD 0 shoe mesh 10,420 to 10,636; Chad's LOD 0 'high' 200,047 to 200,263, 'phone' 83,754 to 83,850;
+  LOD 1 13,595 and LOD 2 2,242 unchanged (cap; same count); your LOD 1 at Low 14,860 unchanged. 0 calls. HD feet
+  close-up: day 190 / 798,855 to 190 / 799,071, night 205 / 818,242 to 205 / 818,458 (70 people meshes in both): +216.
+- **Pairs:** `5-shoes-before-hd-day-feet.png` / `5-shoes-after-hd-day-feet.png`; `5-shoes-*-hd-night-feet.png`; the
+  sheet: `ref-chad-shoes.png`. The toe reads smoother from above; the shoe is still lower and shorter than the sheet's
+  and has no heel lift of its own (left for later).
+
 ## Builder functions changed
 
 - `person.ts` `buildPerson` → `buildCoarse` (change 1: the clean cuts' budget; `handTris`).
@@ -123,6 +145,7 @@ cameras at HD show LOD 0.
 - `person.ts` `buildPerson` → `buildCoarse` → `meshIn` (change 3: `AVATAR_HAND_FILL`, `fillHands` on `o.handStep` meshes).
 - `garments.ts` `collarLoft` (change 4: the `over` argument) and `buildGarments` (change 4: the collar lofted again under a
   suit jacket).
+- `garments.ts` `shoe` (change 5: `toeBox` for `oxfords`; the shell's extra volume `outerX`).
 
 ## Tried and dropped
 

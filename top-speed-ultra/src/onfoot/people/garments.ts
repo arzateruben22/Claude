@@ -641,6 +641,15 @@ function shoe(rig: Rig, g: Garment): GarmentBuild {
     return Math.max(d, 0.13 - q[2], q[2] - 0.262) * s;
   } : null;
   const extra: Region | null = heelX && toeX ? (x, y, z) => Math.min(heelX(x, y, z), toeX(x, y, z)) : heelX ?? toeX;
+  // (people pass 3, 2026-12-02) an oxford's toe box: one smooth dome over the toes and the ball (an ellipsoid in the foot's
+  // frame, 9.2 wide, 6.4 tall about its centre 6 cm under the ankle, 18 long to its tip at the toes' own, in s units),
+  // unioned on like the sole. The upper followed the foot's own
+  // toes and ball 3.5 mm out, so Chad's shoes read as flat, lumpy slippers from the side; the sheet's are cap-toe oxfords
+  // with a raised, rounded toe. Every other shoe as before
+  const toeBox: Region | null = k === 'oxfords' ? (x, y, z) => {
+    const q = local(x, y, z), ax = (q[0] - 0.004) / 0.046, ay = (q[1] + 0.06) / 0.032, az = (q[2] - 0.125) / 0.09;
+    return (Math.hypot(ax, ay, az) - 1) * 0.032 * s;
+  } : null;
   // the upper's cut, in the foot frame
   const keepUpper: Region = (() => {
     if (k === 'boots') return (_x: number, y: number) => y - (rig.dims.kneeY - 0.13 * s);
@@ -663,7 +672,8 @@ function shoe(rig: Rig, g: Garment): GarmentBuild {
     return (x: number, y: number, z: number) => { const q = local(x, y, z); return (q[1] - (collarY + 0.026 * smooth(-0.01, 0.06, q[2]) * (k === 'sneakers' || k === 'chunkySneakers' ? 1 : k === 'oxfords' ? 0.5 : 0.4))) * s; };
   })();
   const keep: Region = keepUpper;
-  const sdf = new GarmentSdf(A, t, null, 0.004, keep, null, 0.006 * s, extra ? (x, y, z) => Math.min(sole(x, y, z), extra(x, y, z)) : sole);
+  const outerX = toeBox ? (x: number, y: number, z: number) => Math.min(sole(x, y, z), extra ? extra(x, y, z) : 1e9, toeBox(x, y, z)) : extra ? (x: number, y: number, z: number) => Math.min(sole(x, y, z), extra(x, y, z)) : sole;
+  const sdf = new GarmentSdf(A, t, null, 0.004, keep, null, 0.006 * s, outerX);
   const accent: Region = (x, y, z) => {
     const a = sole(x, y, z), b = extra ? extra(x, y, z) : 1e9;
     return Math.min(a, b) < 0.0015 ? 1 : 0;
