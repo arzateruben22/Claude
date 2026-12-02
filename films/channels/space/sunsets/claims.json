@@ -1,0 +1,100 @@
+[
+ {
+  "key": "c1",
+  "claim": "The Sun looks about 2.6x wider from Mercury, 1.4x from Venus, 0.66x from Mars, 0.19x from Jupiter, 0.10x from Saturn, 0.05x from Uranus, 0.03x from Neptune than from Earth",
+  "source": "derivation: 1/mean distance in AU (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c2",
+  "claim": "Mercury gets about 7x Earth's sunlight; Mars 43%; Saturn 1%",
+  "source": "derivation: inverse square (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c3",
+  "claim": "On parts of Mercury the Sun rises, sets and rises again",
+  "source": "NASA Mercury facts",
+  "url": "https://science.nasa.gov/mercury/facts",
+  "status": "OPEN"
+ },
+ {
+  "key": "c4",
+  "claim": "On Venus the Sun rises in the west; a solar day lasts about 117 Earth days",
+  "source": "NASA Space Place",
+  "url": "https://spaceplace.nasa.gov/all-about-venus/",
+  "status": "OPEN"
+ },
+ {
+  "key": "c5",
+  "claim": "Mars sunsets look blue (Curiosity, Gale crater, April 2015)",
+  "source": "NASA/JPL PIA19400",
+  "url": "https://www.jpl.nasa.gov/images/pia19400-sunset-in-mars-gale-crater/",
+  "status": "OPEN"
+ },
+ {
+  "key": "c6",
+  "claim": "From Europa, Jupiter is about 12 degrees wide, about 23 full Moons",
+  "source": "derivation: Jupiter radius 71,492 km, Europa orbit 671,034 km (calc.py)",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c7",
+  "claim": "Europa passes through Jupiter's shadow about every 3.5 days (one orbit) for about 3 hours",
+  "source": "derivation: orbit 3.55 d; Jupiter's diameter / Europa's speed (calc.py); needs a source for 'every orbit'",
+  "url": null,
+  "status": "OPEN"
+ },
+ {
+  "key": "c8",
+  "claim": "Titan's surface air pressure is about 60% greater than Earth's",
+  "source": "NASA Titan facts",
+  "url": "https://science.nasa.gov/saturn/moons/titan/facts/",
+  "status": "OPEN"
+ },
+ {
+  "key": "c9",
+  "claim": "Titan has lakes of liquid methane (and ethane)",
+  "source": "NASA Titan facts",
+  "url": "https://science.nasa.gov/saturn/moons/titan/facts/",
+  "status": "OPEN"
+ },
+ {
+  "key": "c10",
+  "claim": "Uranus is tilted about 98 degrees",
+  "source": "NASA Uranus facts",
+  "url": "https://science.nasa.gov/uranus/facts/",
+  "status": "OPEN"
+ },
+ {
+  "key": "c11",
+  "claim": "Each Uranus pole gets about 42 years of sunlight, then 42 of darkness",
+  "source": "EBSCO research starter (secondary; a NASA page preferred)",
+  "url": "https://www.ebsco.com/research-starters/astronomy-and-astrophysics/uranuss-tilt",
+  "status": "OPEN"
+ },
+ {
+  "key": "c12",
+  "claim": "From Neptune the Sun is still about 400x brighter than our full Moon",
+  "source": "derivation: Sun ~400,000x the full Moon (source) / 904 (calc.py)",
+  "url": "https://discovermagazine.com/the-sciences/bafact-math-the-sun-is-400-000-times-brighter-than-the-full-moon",
+  "status": "OPEN"
+ },
+ {
+  "key": "c13",
+  "claim": "Noon on Pluto is about as bright as Earth near dawn/dusk; the Sun is about 1,000x dimmer",
+  "source": "NASA Pluto Time",
+  "url": "https://science.nasa.gov/dwarf-planets/pluto/plutotime",
+  "status": "OPEN"
+ },
+ {
+  "key": "c14",
+  "claim": "Pluto's haze scatters blue light",
+  "source": "NASA/JPL PIA19964",
+  "url": "https://www.jpl.nasa.gov/images/pia19964-plutos-blue-sky/",
+  "status": "OPEN"
+ }
+]
