@@ -49,6 +49,7 @@
 - Concept: Mono rides a space elevator; at 62 mi he steps out and falls; reaching space takes height, staying up takes sideways speed
   (~17,500 mph); at 22,236 mi the ribbon top moves at orbit speed and he floats. Owner's idea.
 - v2 (DONE, ba5e888) was judged too confusing by the owner ("even I'm like what??").
+- **READ notes/PL-clarity-feedback.md FIRST** (the owner's two screenshot notes in reference/ and the strict rule).
 - v3 (IN PROGRESS): full 3D rebuild (three.js + the Earth shader), smooth camera like the reference, **kid-level clarity**
   (owner: a 3rd grader must follow). STRICT rule: one text element on screen at a time; numbers spoken, max one big number on
   screen; comparisons as pure visuals (long arrow vs tiny arrow, then 3-5 words); icon height ladder; bathroom scale; Newton's

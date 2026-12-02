@@ -7,7 +7,7 @@ Another chat did the work; this pack is its memory. Continue exactly where it st
 1. Get the pack. If a zip named `studio-handoff.zip` is attached, unzip it into your scratchpad. Otherwise run:
    `git fetch origin claude/handoff-2026-12 && git archive FETCH_HEAD | tar -x -C <scratchpad>/studio-handoff` (public repo).
 2. Read in this order: `STATE.md`, `RULES.md`, `RESUME-2026-12-02.md`, then `notes/s3-kickoff-notes.md` (long log; search it),
-   the film docs named in STATE.md (sunsets/ on claude/space-s2, elevator/ on claude/whatif-s2), and `prism-studio/CLAUDE.md`
+   notes/PL-clarity-feedback.md (the owner's clarity rule, with screenshots in reference/), the film docs named in STATE.md (sunsets/ on claude/space-s2, elevator/ on claude/whatif-s2), and `prism-studio/CLAUDE.md`
    on claude/made-with-claude-film. Look at `reference/` (the camera-smoothness reference and approved looks).
 3. Install the tools: `bash tools/install.sh <your scratchpad>`.
 4. Follow RULES.md exactly. Everything is PAUSED. Do not render, push or post anything until I say go.

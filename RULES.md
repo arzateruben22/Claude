@@ -16,6 +16,7 @@
   motion blur, shallow depth of field, swoops.
 - Every film gets an ASMR background layer matched to its theme, under the music, soft, nothing harsh.
 - Explanations a 3rd grader can follow: one text element on screen at a time, numbers spoken, pictures for comparisons.
+  Full rule + the owner's two screenshot notes: notes/PL-clarity-feedback.md (applies to every channel, not only PL).
 - ChatGPT images may be discarded when 3D/code visuals represent the topic better.
 - Voice: ElevenLabs (the owner records/generates lines from the sheets); AI voice must be disclosed (film.json aiVoice true).
 - Shorts may ship without voice for now (music + ASMR), always with the like/follow (TikTok) / like/subscribe (YouTube) pop-up.
