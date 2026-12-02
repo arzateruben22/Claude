@@ -136,6 +136,30 @@ the grips).
 - **Not done:** the reference's navy suede grips with blue stitching (the grips stay the black leather of the owner's
   2026-11-23 wheel.png; not asked this time).
 
+### 4. The OC Hypercar's bonnet from the seat: the vents as clean dark wells on both looks
+
+The owner, the same screenshots: "Fix the hood too from this pov on both retro and ultra mode".
+
+- **Found** (in the game, parts hidden one at a time from the seat, `tests/out` scratch): the "ragged, stair-stepped black
+  vents" are the bonnet's louvre blades and frames (`louvre`, `louvreFrame`): from the driver's eye they lie edge-on, a
+  few pixels each, stripes that step on Ultra and turn to grey streaks and white shards on Retro. The "black blob with a
+  wavy outline" on Retro is the bonnet and fender humps in shade: with the sun low behind the car (sunrise here, the
+  sun 4 degrees up behind) the whole bonnet takes Retro's shade tone, and the body's own shadow over the cowl adds to
+  it; the outline is the humps' silhouette with Retro's ink. The "big flat grey shape at the left" is the cabin's white
+  leather door panel (the owner's interior reference's), flat in Retro's style.
+- **File.** `src/game/vehicle/PlayerCar.ts` `OUTSIDE_ONLY`: `louvre` and `louvreFrame` join the parts shown only from
+  outside (the tinted glass, its frit and the cabin silhouette), so from the seat each vent is its clean dark well (the
+  satin `slat`); the hood, chase and garage views keep the blades. Only the hypercar has those parts.
+- **Pairs** (seat, 390 x 844, by day, the build before and after this change): `hyper-hood-seat-retro`,
+  `hyper-hood-seat-ultra`.
+- **Cost** (the game's whole frame from the seat): Retro Low 317 calls / 575,007 triangles to 315 / 573,895; Ultra
+  768 / 3,935,868 to 764 / 3,933,644. No geometry changes (the hashes are as they were).
+- **Tried:** the body casting no shadow (sun behind at sunrise): the bonnet lightens but stays in Retro's shade tone,
+  as it faces away from the sun; dropped (the car's own shadow on the road ahead goes with it). Not changed: the cabin's
+  white door panel (the owner's reference) and Retro's shade.
+- **Left:** the dash top's far edge against the cowl still steps by a pixel or two on standard Low (no antialiasing
+  there); on Ultra it reads clean at this pose.
+
 ## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, hash of every vertex and index)
 
 | Car | Quality | Start (`1dbb18d`) | After change 1 |

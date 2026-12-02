@@ -54,7 +54,11 @@ export interface CarConfig { car: CarId; paint: number; finish?: PaintFinish | n
 export interface CockpitState { delta: number; rpm: number; gear: number; auto: boolean; limiter: boolean; speed: number; throttle: number; brake: number; paused?: boolean; handling?: number; tank?: number; tcs?: boolean; abs?: boolean; ax?: number; ay?: number }
 
 // the exterior's parts that only make sense from outside: the tinted glass and the dark cabin silhouette behind it
-const OUTSIDE_ONLY = ['glass', 'frit', 'interior', 'seatSil'];
+// (cars pass 1, the owner from the OC Hypercar's seat, 2026-12-01: "Fix the hood too from this pov on both retro and
+// ultra mode": and the bonnet's louvre blades and their frames (the hypercar's alone). From the driver's eye they lie
+// edge-on, a few pixels each, and drew as ragged stair-stepped stripes on Ultra and as grey streaks with white shards
+// on Retro; without them each vent reads from the seat as its clean dark well. Two draw calls fewer from the seat)
+const OUTSIDE_ONLY = ['glass', 'frit', 'interior', 'seatSil', 'louvre', 'louvreFrame'];
 // the beam pool strip: rows along its length (the road's profile is sampled at each), its height above the road,
 // and the light it adds at full (linear, before the tone map: the night road sits near 0.003, a lit lane near 0.2)
 const POOL_ROWS = 14, POOL_LIFT = 0.025, POOL_LEVEL = 0.18;
