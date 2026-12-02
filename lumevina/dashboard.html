@@ -523,6 +523,12 @@
     .or-ship select, .or-ship input { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; }
     /* Deposits and Forms (js/studio-services.js) */
     .ss-group { border-top: 1px solid var(--edge); padding: 0.55rem 0; }
+    .stx-filter { width: 100%; font: inherit; font-size: 0.9rem; padding: 0.5rem 0.7rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); margin: 0.4rem 0 0.6rem; }
+    .stx-list { display: grid; gap: 0.9rem; max-height: 70vh; overflow: auto; }
+    .stx-row { display: grid; gap: 0.35rem; padding-top: 0.7rem; border-top: 1px dashed var(--edge); }
+    .stx-label { font-size: 0.85rem; font-weight: 600; }
+    .stx-input { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.5rem 0.6rem; width: 100%; box-sizing: border-box; }
+    .stx-bar { display: flex; gap: 0.6rem; }
     .hc-quick { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: end; margin: 0.6rem 0; }
     .hc-quick label, .hc-day { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
     .hc-quick input, .hc-day input[type=time] { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.55rem; }
@@ -1380,6 +1386,15 @@
         </div>
 
         <!-- ── Deposits: which services take one, and how much (js/studio-services.js) ── -->
+        <!-- ── Website text (js/studio-site-text.js): her wording for the home page, About and FAQs & Policies ── -->
+        <div class="card" id="site-text-card">
+          <h2>Website text</h2>
+          <p class="sub">Change the words on your website: the line under the home page heading, About, and your FAQs &amp; Policies. Write it simply: a blank line starts a new paragraph, a line starting with "- " is a bullet, **two stars** make it bold, and [words](link) makes a link. Press Save and the website shows it right away.</p>
+          <input type="search" class="stx-filter" placeholder="Find a section (e.g. parking, about, deposits)" aria-label="Find a section">
+          <div class="stx-list"></div>
+          <p class="st-status stx-msg" role="status"></p>
+        </div>
+
         <!-- ── Hours, days off and blocked times (js/studio-hours.js): the website's booking calendar follows them at once ── -->
         <div class="card" id="hours-card">
           <h2>Hours, days off &amp; blocked times</h2>
@@ -1483,6 +1498,8 @@
   <script src="js/extra-days.js"></script>
   <script src="js/hours.js"></script>
   <script src="js/studio-hours.js"></script>
+  <script src="js/site-text.js"></script>
+  <script src="js/studio-site-text.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>

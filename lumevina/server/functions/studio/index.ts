@@ -324,6 +324,15 @@ Deno.serve(async (req) => {
       await db.from("site_settings").upsert({ key: "hours", value, updated_at: new Date().toISOString() });
       return json({ value });
     }
+    case "site_text_set": {
+      // her wording for the website (js/site-text.js): { key: text }, plain text with **bold**, [links](url) and "- " bullets
+      const value: Record<string, string> = {};
+      for (const [k, t] of Object.entries(body.value ?? {}).slice(0, 300)) {
+        if (/^[a-z0-9.-]{1,80}$/.test(k) && typeof t === "string" && t.trim()) value[k] = t.trim().slice(0, 6000);
+      }
+      await db.from("site_settings").upsert({ key: "site_text", value, updated_at: new Date().toISOString() });
+      return json({ value });
+    }
     case "service_settings_set": {
       const value = cleanServiceSettings(body.value);
       await db.from("site_settings").upsert({ key: "service_settings", value, updated_at: new Date().toISOString() });
