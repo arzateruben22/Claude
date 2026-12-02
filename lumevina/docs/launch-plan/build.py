@@ -50,7 +50,7 @@ BILLS = [("Room · suite rent and utilities", 1400),
          ("Laundry and small supplies", 60)]
 BILLS_TOTAL = sum(v for _, v in BILLS)
 
-DUES = round(0.85 * 159 + 0.15 * 209, 2)   # plan mix: most on Glow $159 (custom or acne), about 1 in 7 on Ageless $209
+DUES = round(0.85 * 175 + 0.15 * 260, 2)   # plan mix: most on Glow $175 (custom or acne), about 1 in 7 on Glow Premium $260
 FEE = round(DUES * 0.029 + 0.30, 2)
 SUPPLIES = 16.0                    # product used in the member's monthly facial
 PERKS = 5.5                        # 10% off the shelf, 15% off add-ons, averaged per member
@@ -58,29 +58,29 @@ KEPT = DUES - FEE - SUPPLIES - PERKS
 FLOOR = math.ceil(BILLS_TOTAL / KEPT)
 ARTIST_PERK = 6.0                  # members' 10% with artists, paid by Lumevina, once artists join
 FLOOR_WITH_ARTISTS = math.ceil(BILLS_TOTAL / (KEPT - ARTIST_PERK))
-PLAN_ROOM = 5                      # room above the floor for a cancellation or a slow month
-PLAN = FLOOR + PLAN_ROOM            # the plan by day 90 (month 3): 20, the Growth Blueprint's target
+PLAN = 20                           # the plan by day 90 (month 3): 20, the Growth Blueprint's target
+PLAN_ROOM = PLAN - FLOOR            # room above the floor for a cancellation or a slow month
 MONTH6 = 50                        # the plan by month 6, the Growth Blueprint's target
 PAY = [3000, 4000, 5000]           # Evelyn's monthly pay, before taxes: members for dues to cover the business and her pay
 PAY_DEFAULT = 4000
 pay_members = lambda pay: math.ceil((BILLS_TOTAL + pay) / KEPT)
 
-MEMBER = [("Average dues · the plan mix", "$%d" % round(DUES), "Most on Glow $159 · about 1 in 7 on Ageless $209"),
+MEMBER = [("Average dues · the plan mix", "$%d" % round(DUES), "Most on Glow $175 · about 1 in 7 on Glow Premium $260"),
           ("Card fee", "−$%.2f" % FEE, "2.9% + 30¢"),
           ("Supplies for the monthly facial", "−$%d" % SUPPLIES, "Backbar product used in the treatment"),
           ("Member perks", "−$%.2f" % PERKS, "10% off the shelf and 15% off add-ons, averaged")]
 
 LADDER = [5, FLOOR, PLAN, 30, 40, MONTH6]
 
-ONE_TIME = [("Founding Five kits", "$160", "5 × cleanser + SPF at cost"),
-            ("Attorney consult", "about $480", "Pilot terms, month 2"),
-            ("Chair cards", "$65", "A member card for the treatment room")]
-ONE_TIME_TOTAL = 160 + 480 + 65
+ONE_TIME = [("Attorney consult", "about $480", "Pilot terms, month 2"),
+            ("Chair cards", "$65", "A member card for the treatment room"),
+            ("Welcome rewards", "$10 each", "Not in the total: only when a new client uses one on a first $75+ booking")]
+ONE_TIME_TOTAL = 480 + 65
 
-# Day 1 is launch day: Tuesday, November 24, 2026 (the site, live payments, booking on Lumevina and the
-# Glow Membership all open together). Day 90 is Sunday, February 21, 2027.
+# Day 1 is launch day: Thursday, December 3, 2026 (the site, live payments, booking on Lumevina and the
+# Glow Membership all open together, and clients start signing up that day). Day 90 is Tuesday, March 2, 2027.
 import datetime as _dt
-DAY1 = _dt.date(2026, 11, 24)
+DAY1 = _dt.date(2026, 12, 3)
 DAY90 = DAY1 + _dt.timedelta(days=89)
 fmt_d = lambda d: d.strftime("%b ") + str(d.day)
 wk = lambda a, b: "%s – %s" % (fmt_d(DAY1 + _dt.timedelta(days=7 * (a - 1))), fmt_d(min(DAY90, DAY1 + _dt.timedelta(days=7 * b - 1))))
@@ -90,26 +90,33 @@ LIKELY = [0, 3, 5, 7, 9, 11, 13, 15, 17, 18, 20, 21, 22, 23]
 LOW = [0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15]
 HIGH = [0, 5, 7, 9, 11, 14, 17, 19, 22, 24, 26, 27, 28, 29]
 FLOOR_WEEK = next(i for i, v in enumerate(LIKELY) if v >= FLOOR)
+_cum, PAYBACK_WEEK = 0.0, None
+for _w in range(1, 14):
+    _cum += max(0.0, LIKELY[_w] * KEPT - BILLS_TOTAL) * 12 / 52.0      # a month's surplus, per week
+    if _cum >= ONE_TIME_TOTAL:
+        PAYBACK_WEEK = _w
+        break
+PAYBACK = ('week %d (%s)' % (PAYBACK_WEEK, fmt_d(DAY1 + _dt.timedelta(days=7 * PAYBACK_WEEK - 1)))) if PAYBACK_WEEK else 'month 4'
 
-PACE = [("Week 1 · " + wk(1, 1), "Launch, Tuesday November 24: the site, live payments, booking on Lumevina and the Glow Membership open. A text and email to every client and an Instagram post; the Founding Five opens. The first Saturday scoreboard is November 28.", LIKELY[1]),
-        ("Week 2 · " + wk(2, 2), "The Founding Five fills. Kits handed over in person, and each founder’s next facial booked before she leaves.", LIKELY[2]),
+PACE = [("Week 1 · " + wk(1, 1), "Day 1, Thursday December 3: the site, live payments, booking on Lumevina and the Glow Membership open together. A text and email to every client and an Instagram post, and clients start signing up that day: a free profile earns a $10 welcome reward toward a first $75+ booking. Evelyn offers Glow after every facial. The first Saturday scoreboard is December 5.", LIKELY[1]),
+        ("Week 2 · " + wk(2, 2), "The first members. Each one’s next facial is booked before she leaves, and Evelyn texts her 20 most loyal clients herself.", LIKELY[2]),
         ("Weeks 3–6 · " + wk(3, 6), "The offer after every facial, next month booked on the spot. Gift certificates for the holidays, and the membership as a gift.", LIKELY[6]),
         ("Weeks 7–9 · " + wk(7, 9), "New year, new routine: the offer after every facial keeps going; one in eight says yes.", LIKELY[9]),
-        ("Weeks 10–13 · " + wk(10, 13), "Win-back texts to clients not seen in 60 days, with the member price as the reason to return. Members refer a friend: $15 off for them, 150 Glow Points for the member. Valentine’s gift certificates.", LIKELY[13])]
+        ("Weeks 10–13 · " + wk(10, 13), "Win-back texts to clients not seen in 60 days, with the member price as the reason to return. Members refer a friend: $15 off for them, 300 Glow Points ($15) for the member. Valentine’s gift certificates.", LIKELY[13])]
 
-SOURCES = [("Founding Five launch", "Launch-day text, email and Instagram", 5),
+SOURCES = [("Launch week", "Launch-day text, email and Instagram, and Evelyn’s 20 most loyal clients", 5),
            ("In the chair, after every facial", "About 1 in 8 of the facial clients offered", 7),
            ("Win-back texts", "Clients not seen in 60+ days", 4),
            ("New clients", "Google, reviews, gift certificates, neighbors", 2),
-           ("Member referrals", "$15 off for the friend; 150 Glow Points when their first visit is done", 2)]
+           ("Member referrals", "$15 off for the friend; 300 Glow Points ($15) when their first visit is done", 2)]
 
 SCRIPT = ("The offer, in the chair",
-          "“Your skin renews about every four weeks. As a member it’s $159 a month instead of $195 a visit, and I’ll hold your spot for next month. Want me to book it now?”")
+          "“Your skin renews about every four weeks. As a member it’s $175 a month instead of $200 a visit, and I’ll hold your spot for next month. Want me to book it now?”")
 
 BEHIND = [("Personal invites", "Evelyn texts her 20 most loyal clients herself. Nothing converts like her."),
           ("A member week", "Anyone who joins that week gets a free LED add-on. It costs time, not product."),
-          ("Double referrals", "Members who bring a friend that week get 300 Glow Points instead of 150."),
-          ("Don’t", "Cut the dues or reopen the Founding Five. It teaches clients to wait for a deal.")]
+          ("Double referrals", "Members who bring a friend that week get 600 Glow Points ($30) instead of 300 ($15)."),
+          ("Don’t", "Cut the dues or run a membership sale. It teaches clients to wait for a deal.")]
 
 TALENT = [("Weeks 1–4 · " + wk(1, 4), "Build the list", "Ask every client who does their lashes, brows and nails. Save the name, the Instagram, and how many clients mentioned her. Goal: 15 names."),
           ("Weeks 5–8 · " + wk(5, 8), "Get to know them", "Follow and book the top five as a client. Coffee with three: their business, not a deal yet. The one-hour attorney consult on pilot terms."),
@@ -141,7 +148,7 @@ ENGINE_T = [("Months 4–5", "Sign the two pilot artists, if day 90 passed", "2 
 # ─────────────────────────── if product leads ───────────────────────────
 # Five facials a week, and a monthly product subscription (the Glow Routine) does the rest.
 FPW = 5                                    # facials a week
-F_AVG = 190.0                              # average facial after the price rise, members and non-members
+F_AVG = 200.0                              # average facial at today's prices: the Custom Facial $200, first visits $220, members on $175 or $260 dues
 F_MONTH = FPW * 52 / 12.0
 F_KEPT_EACH = F_AVG - (F_AVG * 0.029 + 0.30) - SUPPLIES
 F_SALES, F_KEPT = F_MONTH * F_AVG, F_MONTH * F_KEPT_EACH
@@ -180,7 +187,7 @@ MODES = [
      "do": [("In the chair", "The Glow Membership at every facial; the routine as a take-home."),
             ("On the site", "Leads with facials and the membership. The Glow Routine sits in the shop."),
             ("Evelyn’s week", "Facial slots open Tuesday to Saturday."),
-            ("Stock", "Shelf products for retail and the kits. No supplement stock."),
+            ("Stock", "Shelf products for retail. No supplement stock."),
             ("Watch", "Members and facial bookings.")]},
     {"id": "even", "name": "50/50", "share": 0.5, "tag": "Half from facials, half from product",
      "do": [("In the chair", "Every facial ends with both: the membership or the routine, whichever fits."),
@@ -241,7 +248,7 @@ PREM = [0.0, 0.1, 0.2, 0.3]
 PREM_WHY = [("The app, on the App Store", "Book in one tap, flash openings first, the magic mirror, the routine and the next box, all on her phone."),
             ("First in line", "Members book first, get the waitlist first, and hear about openings 48 hours early."),
             ("Evelyn, personally", "She picks every routine, answers questions the same day, and does a video skin check each quarter."),
-            ("Raise it well", "Tie it to the app’s launch, give 30 days’ notice, and keep founding members at their price.")]
+            ("Raise it well", "Tie it to the app’s launch, give 30 days’ notice, and keep current members at their price.")]
 CEIL_NOTES = [("One chair has a ceiling", "About %d facials a week is the most one person can do well. All facials, that tops out near %s a month for Evelyn, and every extra dollar costs more of her hours."
                % (CHAIR_MAX, money(round(CHAIR_TOP, -2)))),
               ("Subscribers don’t", "A box ships the same to Woodland Hills or Sacramento. Across California, and later the country, the only limit is packing, and that can be handed off."),
@@ -255,7 +262,7 @@ BANK_RATE = 0.15                    # members who bank their facial in a given m
 BANK_CARRY = 2                      # banked facials are usually used within about two months
 DAY_SLOTS = 6                       # facials in one extra day, the same six as a regular day
 FILL = 0.8                          # how full an extra day gets, beyond the banked facials
-MEMBER_VALUE = 195                  # what a member facial is worth at today's prices
+MEMBER_VALUE = 200                  # what a member facial is worth at today's prices (the Custom Facial)
 EXTRA = [(0, "No extra days"), (26 / 12.0, "A Monday every other week"), (52 / 12.0, "A Monday every week")]
 
 
@@ -290,14 +297,14 @@ SCORE = [("Members", "Against the plan: %d by day 90 (%s)" % (PLAN, fmt_d(DAY90)
          ("Talent list", "15 names by week 4 (" + fmt_d(DAY1 + _dt.timedelta(days=27)) + ")")]
 
 # ─────────────────────────── the story up front ───────────────────────────
-ROADMAP = [("Nov 24", "Launch", "Day 1: live payments, booking on Lumevina and the Glow Membership open together.", True),
-           ("Nov 24 – " + fmt_d(DAY90), "Members", "The offer after every facial, and new clients from Google, reviews and referrals.", True),
+ROADMAP = [(fmt_d(DAY1), "Launch", "Day 1: live payments, booking on Lumevina and the Glow Membership open together.", True),
+           (fmt_d(DAY1) + " – " + fmt_d(DAY90), "Members", "The offer after every facial, and new clients from Google, reviews and referrals.", True),
            ("Alongside", "Talent", "A list of 15 lash, brow and nail artists. Coffee with three, pick two.", True),
            ("Months 4–12", "Artists", "Two artists try Lumevina free for 90 days. Members save 10% with them.", False),
            ("Year 1", "The network", "Go or no-go: their clients start booking Evelyn, or not.", False),
            ("Year 2", "The house", "The Lumevina Collective: a shared space and 6 to 8 artists.", False)]
 MONTH6_LEFT = round(MONTH6 * KEPT - BILLS_TOTAL, -1)
-MILES = [(5, "Week 2", "The Founding Five", "The first members, each with a free kit and next month already booked.", False),
+MILES = [(5, "Week 2", "The first five", "The first members, each with next month already booked.", False),
          (FLOOR, "Week %d" % FLOOR_WEEK, "Lumevina pays for itself", "Dues cover every business bill before the month starts. Everything else she books is hers.", True),
          (PLAN, "By " + fmt_d(DAY90), "The day-90 goal", "Room for a cancellation or a slow month, and the signal to offer two artists the pilot.", False),
          (MONTH6, "Month 6", "Dues pay Evelyn too", "About %s a month left from dues after the bills, before the month’s first facial." % money(MONTH6_LEFT), False)]
@@ -305,9 +312,9 @@ MILES = [(5, "Week 2", "The Founding Five", "The first members, each with a free
 NEW_GOAL = 2                       # new clients a week by week 6
 NEW_CLIENTS = [("Google, first", "Claim the Google Business Profile: hours, photos, and a Book button straight to Lumevina. Most “facial near me” searches end there."),
                ("25 reviews by day 90", "A text with the review link the day after every facial. Reviews are what get a stranger to book."),
-               ("Referrals that pay", "Every client has a code: the friend gets $15 off a first visit, and the client gets 150 Glow Points ($15) when it’s done. Members hear it at every visit."),
+               ("Referrals that pay", "Every client has a code: the friend gets $15 off a first visit, and the client gets 300 Glow Points ($15) when it’s done. Members hear it at every visit."),
                ("One result a week", "A before-and-after, with permission, on Instagram and the Google profile, with the New Client price on it."),
-               ("Gift certificates", "Every certificate puts someone new in the chair. Push them before Valentine’s, Mother’s Day and the holidays."),
+               ("Gift certificates", "Every certificate puts someone new in the chair. Push them now for the holidays, then before Valentine’s Day and Mother’s Day."),
                ("Neighbors", "Chair cards with a first-visit offer at a nearby salon, gym, yoga studio or bridal shop, and send clients their way too.")]
 NEW_PATH = ("New client, new member", "A new client hears about the membership at her first visit and gets the offer at her second, once she’s seen her skin change. That’s when she says yes.")
 
@@ -330,7 +337,7 @@ def pace_svg():
         p.append('<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" class="grid"/>' % (X0, X1, y(v), y(v)))
         p.append('<text x="%d" y="%.1f" class="yl">%d</text>' % (X0 - 10, y(v) + 4, v))
     p.append('<line x1="%d" x2="%d" y1="%d" y2="%d" class="base"/>' % (X0, X1, Y0, Y0))
-    for w, lab in ((0, "Nov 24"), (4, fmt_d(DAY1 + _dt.timedelta(days=28))), (8, fmt_d(DAY1 + _dt.timedelta(days=56))), (13, fmt_d(DAY90))):
+    for w, lab in ((0, fmt_d(DAY1)), (4, fmt_d(DAY1 + _dt.timedelta(days=28))), (8, fmt_d(DAY1 + _dt.timedelta(days=56))), (13, fmt_d(DAY90))):
         anchor = "start" if w == 0 else ("end" if w == 13 else "middle")
         p.append('<text x="%.1f" y="%d" class="xl" text-anchor="%s">%s</text>' % (x(w), Y0 + 22, anchor, lab))
     hi = " ".join("%.1f,%.1f" % (x(w), y(HIGH[w])) for w in ws)
@@ -1026,7 +1033,7 @@ WEB_BODY = """
     <h1 class="h1 reveal" style="margin-top:18px">Ninety days to a spa<br>that <span class="grad">pays you first.</span></h1>
     <p class="lead reveal">Memberships pay Lumevina&rsquo;s bills before the month even starts. Once they do, every facial, wax and
     product Evelyn sells is hers. This is the road there, and what comes after.</p>
-    <p class="lead reveal" style="margin-top:10px"><strong>Day 1 is launch day, Tuesday, November 24, 2026. Day 90 is Sunday, February 21, 2027.</strong></p>
+    <p class="lead reveal" style="margin-top:10px"><strong>Day 1 is launch day, Thursday, December 3, 2026. Day 90 is Tuesday, March 2, 2027.</strong></p>
     <div class="reveal mt2"><div class="cols-h">The road</div><div class="cols-s">Six steps. The first three start on launch day</div>
       <ol class="road">__ROADMAP__</ol></div>
     <div class="reveal mt2"><div class="cols-h">The milestones</div><div class="cols-s">Members, and what each number unlocks</div>
@@ -1153,10 +1160,10 @@ WEB_BODY = """
       <div class="mt2"><div class="cols-h">What each step up the ladder leaves</div><div class="cols-s">Dues only. What&rsquo;s left after the business&rsquo;s bills is what Evelyn pays herself from</div>__LADDER__</div>
       <div class="mt2"><div class="cols-h">Paying Evelyn too</div><div class="cols-s">Members for dues alone to cover the business and her monthly pay, before taxes</div>
         <div class="costs three">__PAY__</div></div>
-      <div class="mt2"><div class="cols-h">One-time launch costs</div><div class="cols-s">About __ONETIME_TOTAL__, paid back from dues above the business&rsquo;s bills by month 5</div>
+      <div class="mt2"><div class="cols-h">One-time launch costs</div><div class="cols-s">About __ONETIME_TOTAL__, paid back from dues above the business&rsquo;s bills by __PAYBACK__</div>
         <div class="costs three">__ONETIME__</div></div>
-      <p class="foot-note">Why it&rsquo;s growth, not moved money: a regular who came every seven weeks spent about $121 a month.
-      As a Glow member she spends $159, comes every month, and pays first.</p>
+      <p class="foot-note">Why it&rsquo;s growth, not moved money: a regular who came every seven weeks spent about $124 a month.
+      As a Glow member she spends $175, comes every month, and pays first.</p>
     </div>
 
     <div class="play-panel" id="p-three" role="tabpanel" aria-labelledby="t-three" hidden>
@@ -1314,7 +1321,7 @@ PRINT_BODY = """
     <p class="lead" style="margin-top:16px;max-width:6.5in">Memberships pay Lumevina&rsquo;s bills before the month even starts.
     Once they do, every facial, wax and product Evelyn sells is hers. This is the road there, and what comes after.</p>
   </div>
-  <p class="lead" style="margin-top:6px"><strong>Day 1 is launch day, Tuesday, November 24, 2026. Day 90 is Sunday, February 21, 2027.</strong></p>
+  <p class="lead" style="margin-top:6px"><strong>Day 1 is launch day, Thursday, December 3, 2026. Day 90 is Tuesday, March 2, 2027.</strong></p>
   <div><div class="cols-h">The road</div><div class="cols-s">Six steps. The first three start on launch day</div>
     <ol class="road">__ROADMAP__</ol></div>
   <div><div class="cols-h">The milestones</div><div class="cols-s">Members, and what each number unlocks</div>
@@ -1412,12 +1419,12 @@ PRINT_BODY = """
   </div>
   <div class="eq"><span>__BILLS_TOTAL__</span><span class="op">÷</span><span>$__KEPT__</span><span class="op">=</span><span class="grad">__FLOOR__ members</span></div>
   <div><div class="cols-h">What each step up the ladder leaves</div><div class="cols-s">Dues only. What&rsquo;s left after the business&rsquo;s bills is what Evelyn pays herself from</div>__LADDER__</div>
-  <div><div class="cols-h">One-time launch costs</div><div class="cols-s">About __ONETIME_TOTAL__, paid back from dues above the business&rsquo;s bills by month 5</div>
+  <div><div class="cols-h">One-time launch costs</div><div class="cols-s">About __ONETIME_TOTAL__, paid back from dues above the business&rsquo;s bills by __PAYBACK__</div>
     <div class="costs three">__ONETIME__</div></div>
   <div><div class="cols-h">Paying Evelyn too</div><div class="cols-s">Members for dues alone to cover the business and her monthly pay, before taxes. Her regular bookings pay her too</div>
     <div class="costs three">__PAY__</div></div>
   <p class="fine" style="font-size:8.5pt;color:var(--text-2)">Why it&rsquo;s growth, not moved money: a regular who came every seven weeks
-  spent about $121 a month. As a Glow member she spends $159, comes every month, and pays first.</p>
+  spent about $124 a month. As a Glow member she spends $175, comes every month, and pays first.</p>
   __F6__
 </section>
 
@@ -1498,7 +1505,7 @@ def fill(h, web):
         "__FLOOR_W__": WORDS.get(FLOOR, str(FLOOR)), "__FLOOR_W_L__": WORDS.get(FLOOR, str(FLOOR)).lower(),
         "__FLOOR__": str(FLOOR), "__PLAN__": str(PLAN), "__FLOOR2__": str(FLOOR_WITH_ARTISTS),
         "__KEPT__": "%d" % round(KEPT), "__BILLS_TOTAL__": money(BILLS_TOTAL), "__ARTIST__": "%d" % ARTIST_PERK,
-        "__BILLS_N__": str(BILLS_TOTAL), "__SUP_N__": "%d" % SUPPLIES, "__DUES_N__": "%d" % DUES, "__PERKS__": "%.2f" % PERKS, "__ONETIME_TOTAL__": money(ONE_TIME_TOTAL), "__BEHIND_N__": str(LIKELY[7] - 2), "__WEEK7__": fmt_d(DAY1 + _dt.timedelta(days=48)),
+        "__BILLS_N__": str(BILLS_TOTAL), "__SUP_N__": "%d" % SUPPLIES, "__DUES_N__": "%d" % DUES, "__PERKS__": "%.2f" % PERKS, "__ONETIME_TOTAL__": money(ONE_TIME_TOTAL), "__PAYBACK__": PAYBACK, "__BEHIND_N__": str(LIKELY[7] - 2), "__WEEK7__": fmt_d(DAY1 + _dt.timedelta(days=48)),
         "__ARTIST_NOTE__": ("and paying for itself then takes %d members" % FLOOR_WITH_ARTISTS) if FLOOR_WITH_ARTISTS > FLOOR
                            else ("and paying for itself still takes %d" % FLOOR),
         "__PACE_SVG__": pace_svg(), "__LANES_SVG__": lanes_svg(),

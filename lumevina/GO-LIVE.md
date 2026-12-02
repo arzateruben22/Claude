@@ -1,5 +1,7 @@
 # Taking Lumevina live
 
+**Launching with booking on the website (Thursday, December 3, 2026)? Start with `LAUNCH-DAY.md`: the gates, tonight's order of work and the morning's switch.** This file is the long version of each step.
+
 A plain checklist, in order. Steps marked **(Claude)** are code work to ask for in a session; everything else is an account to create or a button to press. Keys and passwords never go in chat or in the code: they're pasted into Supabase as "secrets" (step 3).
 
 ## The fast path: the shop live in one sitting (v2, booking stays on GlossGenius)
@@ -103,7 +105,7 @@ One switch, when Evelyn is ready: everything below is built and tested; it needs
    - [ ] Glow Points: the first booking shows 100 + the deposit's points in My Profile.
    - [ ] Skin profile: sign in, My Profile → Build my skin profile, save it; ask the chat a prep question that mentions a product you use ("I use a vitamin C serum…"): the answer fits, and "Noted in your skin profile" appears; forget the note in My Profile.
    - [ ] Teach the chat: answer an everyday skin question in Client questions with "Teach the chat" ticked; a general version appears in Teach the chat; approve it; ask the chat the same question from another browser and it answers in her words.
-5. **Switch:** set `version: "v3"` in `js/site-config.js` and publish. Then Clients → **Invite**: one email to each imported client (their first booking here comes with 100 Glow Points; anything already booked on GlossGenius stands).
+5. **Switch:** set `version: "v3"` in `js/site-config.js` and publish. Then Clients → **Invite**: one email to each imported client (a free profile gets them the $10 welcome reward toward a first $75+ booking or skincare order; anything already booked on GlossGenius stands).
 6. **The weeks after:** GlossGenius appointments already booked stay on her calendar (the two calendars keep seeing each other through Google). Once none are left, GlossGenius can be cancelled.
 
 Prices in v3: Glow **$185**, Ageless **$235** a month; the first 25 members keep the founding rate, **$175** and **$225**, for as long as they stay.

@@ -24,19 +24,30 @@ SHOT = {n: "data:image/jpeg;base64," + b64(os.path.join(HERE, "shots", n + "-s.j
 
 # ─────────────────────────── the numbers ───────────────────────────
 # Added profit per month by month-from-now, for the three cases.
-S1 = {"low": 1730, "likely": 3810, "high": 6510}        # your chair, once ramped (open 5 days: Tue–Sat); prices +7.5% from Oct 2026
-MEMX = {"low": 340, "likely": 860, "high": 1290}       # members 31 to 50 (profit)
-# Membership's share of S1 (the Glow Membership row of CHAIR against the chair's other rows),
-# pulled out so members can follow their own pace: 20 by month 3, 50 by month 6.
-MEM_SHARE = {"low": 650 / 2250.0, "likely": 1600 / 4700.0, "high": 3200 / 8250.0}
-MEM_TARGETS = [(1, 0), (3, 20), (6, 50)]               # (month, members): launch in week 4, 20 by month 3, 50 by month 6
+# Membership was repriced (December 2026): Glow $175 (was $159) and Glow Premium $260 (was the $209 Ageless plan), and a regular's single visit
+# went from $195 to $200. A member's added revenue is what the dues bring beyond what that client spent before (a regular who came every
+# seven weeks spent about $121 a month, now about $124), so the two membership rows scale by how that changed, with the plan mix the First
+# 90 Days plan uses (85% Glow, 15% the higher plan). The other rows don't depend on a price that changed, so they stand.
+_MIX = (0.85, 0.15)
+DUES_THEN, DUES_NOW = _MIX[0] * 159 + _MIX[1] * 209, _MIX[0] * 175 + _MIX[1] * 260        # $166.50 and $187.75 a member a month
+SPEND_THEN, SPEND_NOW = 195 * 52 / 12.0 / 7, 200 * 52 / 12.0 / 7                             # a regular, every seven weeks, a month
+MEM_K = (DUES_NOW - SPEND_NOW) / (DUES_THEN - SPEND_THEN)                                    # about 1.4
+_S1_THEN = {"low": 1730, "likely": 3810, "high": 6510}      # your chair, once ramped (open 5 days: Tue–Sat), at the September prices
+_MEMX_THEN = {"low": 340, "likely": 860, "high": 1290}      # members 31 to 50 (profit), at the September prices
+# the Glow Membership row's share of the chair's profit, pulled out so members can follow their own pace: 20 by month 3, 50 by month 6
+_MEM_SHARE_THEN = {"low": 650 / 2250.0, "likely": 1600 / 4700.0, "high": 3200 / 8250.0}
+_MEM_PART = {k: _S1_THEN[k] * _MEM_SHARE_THEN[k] * MEM_K for k in _S1_THEN}
+_REST = {k: _S1_THEN[k] * (1 - _MEM_SHARE_THEN[k]) for k in _S1_THEN}
+S1 = {k: int(round(_REST[k] + _MEM_PART[k], -1)) for k in _S1_THEN}        # your chair, once ramped, at today's prices
+MEMX = {k: int(round(_MEMX_THEN[k] * MEM_K, -1)) for k in _S1_THEN}        # members 31 to 50 (profit)
+MEM_SHARE = {k: _MEM_PART[k] / (_REST[k] + _MEM_PART[k]) for k in _S1_THEN}
+MEM_TARGETS = [(0, 0), (3, 20), (6, 50)]               # (month, members): membership opens on launch day (Dec 3), 20 by month 3, 50 by month 6
 PILOT = {"low": 1420, "likely": 2840, "high": 4760}     # 2 artists, net: 12% app fee + their clients booking Evelyn
 COLL = {"low": 900, "likely": 3800, "high": 7700}      # 6–8 artists, net: flat suite rent + crossover − space − perks (incl. members' 10%)
 FEE_SHARE = 0.67                                         # share of the pilot that is the app fee (free for its first 90 days)
 # One person's ceiling: fully booked, six treatments a day, five days a week, every week.
-CEIL_DAY, CEIL_DAYS, CEIL_AVG = 6, 5, 185
-CEIL_YEAR = CEIL_DAY * CEIL_DAYS * 52 * CEIL_AVG                                 # $288,600
-LAUNCH = 160                                             # Founding Five, once, in the launch month: 5 kits (cleanser + SPF) at cost, $350 retail
+CEIL_DAY, CEIL_DAYS, CEIL_AVG = 6, 5, 200      # $200: the Custom Facial
+CEIL_YEAR = CEIL_DAY * CEIL_DAYS * 52 * CEIL_AVG                                 # $312,000
 
 
 def members_at(m):
@@ -67,8 +78,7 @@ def added(m, k):
         art = dip + (q - dip) * (m - 16) / 14.0
     else:
         art = q
-    launch = LAUNCH if 1 <= m < 2 else 0                 # membership launches in week 4; the five kits go out that month
-    return s1 + art - launch
+    return s1 + art
 
 
 YEAR = {k: int(round(added(36, k) * 12 / 1000.0)) for k in ("low", "likely", "high")}
@@ -123,25 +133,31 @@ FLOW = [
 ]
 
 BUILT = [
-    (True, "Online booking with 50% deposits"),
+    (True, "Online booking with $50 facial deposits"),
     (True, "Glow Membership: two plans, banked facials"),
-    (True, "Glow Rewards, referrals, birthday perks"),
+    (True, "Glow Points, a $10 welcome reward, referrals, birthday perks"),
     (True, "Gift certificates and a shop with live stock"),
     (True, "Client accounts, intake and consent forms"),
     (True, "Owner dashboard, invoices, tax export"),
     (True, "Installs on any phone’s home screen"),
-    (True, "Skin School: an online course, 33 lessons"),
-    (False, "Live payments and data · about 2–3 weeks"),
+    (True, "Skin School: an online course, 33 lessons (built, held for later)"),
+    (False, "Live payments and data · switching on December 3"),
     (False, "Multi-artist booking and payouts · the Stage 2 build"),
 ]
 
-CHAIR = [("Glow Membership", "$1,600", "$650–$3,200"),
-         ("Add-ons at booking", "$850", "$550–$1,200"),
-         ("Flash openings · 5 days a week", "$850", "$450–$1,300"),
-         ("Retail + auto-refill", "$750", "$300–$1,600"),
-         ("Referrals", "$650", "$300–$950"),
-         ("More members · 50 by month 6", "$1,100", "$450–$1,600")]
-CHAIR_TOTAL = ("Added revenue by month 9", "$5,800", "$2,700–$9,900")
+# the chair's added revenue a month by month 9: likely, low, high. The Glow Membership and "More members" rows follow the dues (MEM_K);
+# the other four don't depend on a price that changed, so they stand.
+_chair_rows = [("Glow Membership", 1600 * MEM_K, 650 * MEM_K, 3200 * MEM_K),
+               ("Add-ons at booking", 850, 550, 1200),
+               ("Last-minute openings · 5 days a week", 850, 450, 1300),
+               ("Retail + auto-refill", 750, 300, 1600),
+               ("Referrals", 650, 300, 950),
+               ("More members · 50 by month 6", 1100 * MEM_K, 450 * MEM_K, 1600 * MEM_K)]
+_rows10 = [(n, int(round(a, -1)), int(round(b, -1)), int(round(c, -1))) for n, a, b, c in _chair_rows]
+_cm = lambda n: "${:,}".format(n)
+CHAIR = [(n, _cm(a), "%s–%s" % (_cm(b), _cm(c))) for n, a, b, c in _rows10]
+CHAIR_SUM = sum(r[1] for r in _rows10)
+CHAIR_TOTAL = ("Added revenue by month 9", _cm(CHAIR_SUM), "%s–%s" % (_cm(sum(r[2] for r in _rows10)), _cm(sum(r[3] for r in _rows10))))
 
 COLLECTIVE = [("Suite rent · 7 suites", "$6,500", "$4,500–$10,000"),
               ("Their clients booking you", "$4,000", "$2,500–$6,000"),
@@ -158,7 +174,7 @@ GUARD = [
 
 # "But guess what": what Evelyn isn't paying for, itemized. Rough US prices:
 # a small design studio, and an experienced freelancer doing the same work.
-GIFT = [("Website with online booking", 6000, 3000, "Every service and price, 50% deposits, reminders and a Google Calendar link"),
+GIFT = [("Website with online booking", 6000, 3000, "Every service and price, deposits, reminders and a Google Calendar link"),
         ("Owner dashboard and the books", 4000, 2000, "Today’s bookings, clients, invoices, reports and the tax export"),
         ("Glow Membership billing", 3000, 1500, "Two plans billed on the 1st, banked facials, pause and cancel"),
         ("Shop with order and inventory control", 3500, 1800, "Live stock, low-stock alerts, product cost and every order in one list"),
@@ -181,28 +197,29 @@ def _gift(i):
 GIFT_BY = {"studio": _gift(0), "free": _gift(1)}
 
 COSTS = [("Live payments", "2.9% + 30¢ per payment"),
-         ("Database and texts", "About $35 a month"),
+         ("Database, email, chat and domain", "About $65 a month; texts later"),
          ("Attorney", "$300–$600 consult; agreements $1.5k–$5k"),
          ("App Store", "$99 a year, at Stage 2"),
-         ("Founding Five", "$160 once: five kits at cost, $375 retail. Add-ons are Evelyn’s time")]
+         ("Welcome reward", "$10 off a first $75+ booking or order, only when a new client uses it")]
 
-DAYS = [("Week 1", "Write down today’s numbers from Acuity: bookings, repeat clients, no-shows, average ticket."),
-        ("Weeks 2–3", "Switch on live payments. Move booking from Acuity to Lumevina."),
-        ("Week 4", "Launch Glow Membership and add-ons. Set aside five Founding Five kits. Ask every client who does their lashes, brows and nails."),
-        ("Month 2", "One-hour attorney consult: the pilot terms, the suite agreement, and rent versus fee."),
-        ("Month 3", "Meet the three artists your clients mention most. Offer the pilot to the best two.")]
+DAYS = [("Day 1 · Thu Dec 3", "Launch: the site, live payments, booking on Lumevina and the Glow Membership open together. A text and email to every client and an Instagram post. Clients start signing up that day."),
+        ("Week 1 · Dec 3–9", "Write down today’s numbers from GlossGenius before they scroll away: bookings, repeat clients, no-shows, average ticket. Offer Glow after every facial."),
+        ("Weeks 2–6 · to Jan 13", "Holiday gift certificates, and the membership as a gift. Ask every client who does their lashes, brows and nails."),
+        ("Month 2 · January", "One-hour attorney consult: the pilot terms, the suite agreement, and rent versus fee."),
+        ("Month 3 · February", "Meet the three artists your clients mention most. Day 90 is Tuesday, March 2: with 20 members, offer the pilot to the best two.")]
 
 
 # ─────────────────────────── membership first ───────────────────────────
-WHY = [("$8,300", "Paid before anyone books.", "50 members by month 6 bill about $8,300 on the 1st of every month. At 20 members, by month 3, about $3,300."),
+_B50, _B20 = "{:,}".format(int(round(50 * DUES_NOW, -2))), "{:,}".format(int(round(20 * DUES_NOW, -2)))
+WHY = [("$" + _B50, "Paid before anyone books.", "50 members by month 6 bill about $" + _B50 + " on the 1st of every month. At 20 members, by month 3, about $" + _B20 + "."),
        ("Stays", "Survives artist turnover.", "A client who joins for 10% off her lashes keeps booking facials with Evelyn, even if her lash artist moves on."),
        ("1 a month", "Fills the calendar ahead.", "Every member is a visit a month, booked in advance. Banked facials are already paid for.")]
 
-ANCHOR = [("Glow · Custom Facial or Monthly Acne", "$195", "$159", "$432"),
-          ("Ageless · Ageless Grace Facial", "$245", "$209", "$432")]
+ANCHOR = [("Glow · Custom Facial or Monthly Acne", "$200", "$175", "$300"),
+          ("Glow Premium · Glow Premium Facial", "$310", "$260", "$600")]
 
 # member perks with the Collective's artists, by plan
-TIERS = [("Glow", "#7D5A44"), ("Ageless", "#fde2ea")]
+TIERS = [("Glow", "#7D5A44"), ("Glow Premium", "#fde2ea")]
 HOUSE = [("10% off with every Lumevina artist", (1, 1)),
          ("First look at openings, 48 hours early", (1, 1)),
          ("Waitlist priority for busy artists", (0, 1)),
@@ -211,7 +228,7 @@ HOUSE = [("10% off with every Lumevina artist", (1, 1)),
 CONVERT = [("At checkout", "Any facial can become month one at the member price, with the single price shown beside it."),
            ("In the chair", "Evelyn offers it before the client leaves, with next month already booked."),
            ("House perks", "10% off with every Lumevina artist, and first look at their openings."),
-           ("Founding Five", "The first five members, any plan: a welcome skincare kit and a free add-on.")]
+           ("Day one", "A free profile earns a $10 welcome reward toward a first $75+ booking, then Glow Points on every full-price visit.")]
 
 MTRACK = [("Members", "20 by month 3, 50 by month 6"),
           ("Share of facial visits from members", "Aim for over half"),
@@ -273,7 +290,7 @@ OFFERS = [
      "ask": "In return: a six-month first term, house standards for cleanliness, license and insurance."},
 ]
 
-CLIENT_PERK = ("For clients", "100 Glow Points ($10 off) on their first booking with any Lumevina artist. Members save 10% with every artist, every time.")
+CLIENT_PERK = ("For clients", "A $10 welcome reward on their first booking with any Lumevina artist. Members save 10% with every artist, every time.")
 
 NEGOTIATE = [
     ("Lead with clients.", "Open with the member count: every member saves 10% with them, and Lumevina pays it, so the artist is paid in full. Demand sells the room better than a discount."),
@@ -328,7 +345,7 @@ def pipe_html():
 def track_html():
     return ('<div class="rows">' + "".join('<div class="row"><span class="rn">%s</span><span class="rv tk">%s</span></div>' % t for t in TRACK)
             + '<div class="row tot"><span class="rn">Perks, member 10% and recruiting</span><span class="rv">$1,200 a month</span>'
-              '<span class="rr">Welcome points, members&rsquo; 10% at the artists, founding rates and ads. Already counted in the numbers.</span></div></div>')
+              '<span class="rr">Welcome rewards, members&rsquo; 10% at the artists, founding rates and ads. Already counted in the numbers.</span></div></div>')
 
 
 def rows(items, total):
@@ -363,10 +380,10 @@ STEPS_JS = js_ascii(open(os.path.join(HERE, "steps.js")).read())
 DEEP = [
     {"n": 1, "when": "Step 1 · Months 0–6", "h": "Grow your chair.", "dim": "Fill every hour.",
      "vb": "0 0 520 452", "aria": "Animation: a week of appointments, Tuesday to Saturday from 8 AM to 6 PM with Sundays and Mondays closed, fills up; add-ons and members appear; hours booked rise from 62% to 94%.",
-     "plan": [("Launch", "Glow Membership from $159 a month, offered at every checkout, plus add-ons at booking, flash openings and give $15 / get $15 referrals."),
+     "plan": [("Launch", "Glow Membership from $175 a month, offered at every checkout, plus add-ons at booking, last-minute openings and give $15 / get $15 referrals."),
               ("Measure", "Members, average visit, and how many hours are booked."),
-              ("Target", "20 members by month 3 and 50 by month 6, a $160+ average visit, 90% of hours booked."),
-              ("Result", "About $5.8k more revenue a month by month 9, from the same five days.")]},
+              ("Target", "20 members by month 3 and 50 by month 6, a $170+ average visit, 90% of hours booked."),
+              ("Result", "About $%.1fk more revenue a month by month 9, from the same five days." % (CHAIR_SUM / 1000.0))]},
     {"n": 2, "when": "Step 2 · Months 6–12", "h": "Pilot two artists.", "dim": "Prove it small.",
      "vb": "0 0 520 400", "aria": "Animation: two artists' clients appear; some cross over to book Evelyn; the share climbs past the 15% go line.",
      "plan": [("Recruit", "Two licensed lash or brow artists who already have a following."),
@@ -1064,7 +1081,7 @@ WEB_JS = r"""
   var imgs = document.querySelectorAll(".live-phone img");
   var dots = document.querySelectorAll(".live-dots i");
   var cap = document.querySelector(".live-cap");
-  var caps = ["The Lumevina site, on a phone", "Booking with a 50% deposit", "Glow Membership", "Glow Rewards", "The owner dashboard"];
+  var caps = ["The Lumevina site, on a phone", "Booking with a $50 deposit", "Glow Membership", "Glow Rewards", "The owner dashboard"];
   var cur = 0;
   var show = function (i) {
     imgs[cur].classList.remove("on"); dots[cur].classList.remove("on");
@@ -1315,7 +1332,7 @@ WEB = """<!DOCTYPE html>
     </div>
     <div class="reveal">
       <div class="bigstat grad num">__CEIL_K__<sup class="est-mark">*</sup></div>
-      <p class="lead" style="margin-top:14px">The most one person can earn in a year: six treatments a day, five days a week, at about $185 each. Fully booked, never sick, before rent, product and taxes.</p>
+      <p class="lead" style="margin-top:14px">The most one person can earn in a year: six treatments a day, five days a week, at about $200 each. Fully booked, never sick, before rent, product and taxes.</p>
       <p class="ceil-math num">__CEIL_MATH__</p>
       <p class="est-note">*Estimates. Real numbers depend on bookings, prices, time off and costs. The same goes for every number in this blueprint.</p>
       <div class="meter"><div class="track"><div class="fill"></div></div>
@@ -1492,7 +1509,7 @@ WEB = """<!DOCTYPE html>
 <section class="close center">
   <div class="wrap reveal">
     <h2 class="h1">Start small.<br>Prove it.<br><span class="grad">Then grow.</span></h2>
-    <p class="fine">Prepared for Evelyn Romero, Lumevina Aesthetics Spa, Woodland Hills, CA · September 2026.<br>All figures are illustrative estimates based on current menu prices and will be updated with real booking numbers. Not financial or legal advice.</p>
+    <p class="fine">Prepared for Evelyn Romero, Lumevina Aesthetics Spa, Woodland Hills, CA · December 2026.<br>All figures are illustrative estimates based on current menu prices and will be updated with real booking numbers. Not financial or legal advice.</p>
   </div>
 </section>
 
@@ -1613,9 +1630,9 @@ PRINT = """<!DOCTYPE html>
   <div class="stats">
     <div class="stat"><div class="v grad num">+$__Y_LIKELY__k</div><div class="k">Likely added profit per year, by year 2&ndash;3</div></div>
     <div class="stat"><div class="v num">3 steps</div><div class="k">Each starts only when the last one worked</div></div>
-    <div class="stat"><div class="v num">90 days</div><div class="k">To go live and test the first artist</div></div>
+    <div class="stat"><div class="v num">90 days</div><div class="k">To build the membership and line up the first artist</div></div>
   </div>
-  <p class="fine">Prepared for Evelyn Romero · Lumevina Aesthetics Spa · Woodland Hills, CA · September 2026</p>
+  <p class="fine">Prepared for Evelyn Romero · Lumevina Aesthetics Spa · Woodland Hills, CA · December 2026</p>
   __F1__
 </section>
 
@@ -1626,7 +1643,7 @@ PRINT = """<!DOCTYPE html>
   </div>
   <div class="ceil">
     <div class="bigstat grad num">__CEIL_K__<sup class="est-mark">*</sup></div>
-    <p class="lead">The most one person can earn in a year: six treatments a day, five days a week, at about $185 each. Fully booked, never sick, before rent, product and taxes.</p>
+    <p class="lead">The most one person can earn in a year: six treatments a day, five days a week, at about $200 each. Fully booked, never sick, before rent, product and taxes.</p>
     <p class="ceil-math num">__CEIL_MATH__</p>
     <p class="est-note">*Estimates, like every number in this blueprint. Real results depend on bookings, prices, time off and costs.</p>
   </div>

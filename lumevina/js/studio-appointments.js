@@ -16,7 +16,7 @@
  *                  don't apply to her), with an email asking for a card.
  *   Waitlist       who's waiting for a full day.
  *   Clients        import the GlossGenius client list (its CSV export), and
- *                  invite them to book here (100 Glow Points on their first).
+ *                  invite them to book here ($10 welcome reward toward a first $75+ booking).
  *   Members        (live) every membership with its facials and billing.
  *
  * LIVE (js/site-config.js → shop, and her studio key saved under Lumevina
@@ -494,7 +494,7 @@
       '<button type="button" class="settle-btn" id="imp-go" hidden>Import</button></div>' +
       '<p class="ap-co-msg" id="imp-msg" role="status"></p>' +
       '<h3 class="ap-h">Invite them to book here</h3>' +
-      '<p class="sub">One email to each imported client who hasn’t booked on the website yet: booking takes a minute here, and their first booking comes with 100 Glow Points. Anything already booked on GlossGenius stands. Each client gets it once, with a link to stop emails.</p>' +
+      '<p class="sub">One email to each imported client who hasn’t booked on the website yet: booking takes a minute here, and a free profile gets them $10 toward a first $75+ booking or skincare order. Anything already booked on GlossGenius stands. Each client gets it once, with a link to stop emails.</p>' +
       '<div class="ap-co-go"><button type="button" class="bk-export" id="invite-go" disabled>Invite</button><span class="ap-co-msg" id="invite-msg"></span></div>';
     var parsed = [];
     /* a small CSV reader: quoted fields, commas and line breaks inside quotes */
