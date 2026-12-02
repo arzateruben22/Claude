@@ -17,7 +17,7 @@
 // Nothing here is live and nobody is a real person: the crowd is simulated from the clock and seeds.
 import * as THREE from 'three';
 import { buildPerson } from '../../people';
-import { crowdPerson, castOf, CAST } from '../../cast';
+import { crowdPerson, castOf, CROWD_CAST } from '../../cast';
 import type { Person, PersonOptions } from '../../people';
 import type { P2, VisState } from '../../engine/venue-def';
 import type { Quality } from '../../engine/mats';
@@ -334,13 +334,14 @@ export class Crowd {
   private newNpc(party: Party, o: { regular?: Regular; opts?: PersonOptions; t: number }): Npc {
     const id = this.nextId++, r = mulberry(hash32('npc', this.seedN, id));
     const reg = o.regular ?? null;
-    // everyone is one of the six (the cast, 2026-11-11): a regular is always the same character (by its seed) unless
-    // their party already has that one; a walk-in's by the party and their place in it; nobody in a party is another
-    // member's double
+    // everyone is one of the characters from the character selection (the six since 2026-11-11, all eight since the
+    // owner's 2026-12-01 ask): a regular is always the same character (by its seed) unless their party already has that
+    // one; a walk-in's by the party and their place in it; nobody in a party is another member's double
     const seedP = reg ? reg.seed % 100000 : hash32('walkin', this.seedN, id) % 100000;
-    let slot = reg ? reg.seed % 6 : party.id * 2 + party.members.length;
+    const NC = CROWD_CAST.length;
+    let slot = reg ? reg.seed % NC : party.id * 2 + party.members.length;
     const taken = new Set(party.members.map((m) => castOf(m.opts)));
-    for (let k = 0; k < 6 && taken.has(CAST[((slot % 6) + 6) % 6].id); k++) slot++;
+    for (let k = 0; k < NC && taken.has(CROWD_CAST[((slot % NC) + NC) % NC].id); k++) slot++;
     const raw = o.opts ?? crowdPerson(seedP, slot), opts = apartFromSkin(raw);
     if (opts !== raw) this.recoloured.add(opts);
     // (S4's fourth pass: no body garment in the wearer's own skin colour, dress.ts; the card and the body agree)
@@ -1316,7 +1317,7 @@ export class Crowd {
   private staffLod1Job(s: StaffRec): BuildJob { return { who: s.id, level: 1, quality: this.pq, reason: 'fill', run: () => { const was = s.body.p.stats().lod; s.body.p.setLod(1); s.body.p.setLod(was as 1 | 2); s.lod1 = true; this.noCast(s.body.p); } }; }
   private spareJob(reason: BuildReason): BuildJob {
     const k = hash32('spare', this.seedN, this.nextId++);
-    return { who: -200, level: 2, quality: this.pq, reason, run: () => { const opts = apartFromSkin(crowdPerson(k % 100000, k % 6)); const p = buildPerson({ ...this.forBuild(opts), quality: this.pq, lod: 2 }); p.group.visible = false; p.group.name = 'spare'; this.noCast(p); this.c.scene.add(p.group); this.spares.push({ p, opts, q: this.pq }); } };
+    return { who: -200, level: 2, quality: this.pq, reason, run: () => { const opts = apartFromSkin(crowdPerson(k % 100000, k % CROWD_CAST.length)); const p = buildPerson({ ...this.forBuild(opts), quality: this.pq, lod: 2 }); p.group.visible = false; p.group.name = 'spare'; this.noCast(p); this.c.scene.add(p.group); this.spares.push({ p, opts, q: this.pq }); } };
   }
   /** the next build in the plan's order: everyone live not yet built (LOD 2, nearest the camera first); then the casters'
    *  LOD 1; then the drawn LOD 1 count's, nearest first; then the 6 spares. A tap puts that person's LOD 1 first. The LOD 1

@@ -223,8 +223,8 @@ export const isCastId = (v: unknown): v is CastId => typeof v === 'string' && ca
 // our own original, fictional adults in the game's stylised 3D look (no likeness of anyone real), built by the same
 // people builder from the owner's reference sheets (owner/pack/chad, owner/pack/chadaline; not shipped).
 // They are playable only with the pack's entitlement (src/game/castPack.ts packUnlocked: the store's entitlement, or
-// in a test-mode build the labelled TEST unlock), and they NEVER join the crowd: the crowd draws only on CAST (the
-// six, unlock 'base').
+// in a test-mode build the labelled TEST unlock). (They were kept out of the crowd until 2026-12-01, when the owner asked
+// for "all the npcs should be our character selection": the crowd now draws on all eight, CROWD_CAST.)
 const PACK_SHEETS = (dir: string, ext: string) => ({ body: `owner/pack/${dir}/body-sheet.${ext}`, face: `owner/pack/${dir}/face-sheet.${ext}` });
 const INK = 0x111113, CREAM_FUR = 0xf6e0b8, WHITE = 0xf4f4f1;
 const PACK_IDENTITIES: CastEntry[] = [
@@ -309,12 +309,22 @@ export function castOf(o: Pick<PersonOptions, 'name'>): CastId | null {
 const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
 const pick = <T>(r: () => number, xs: T[]) => xs[Math.floor(r() * xs.length) % xs.length];
 
+// (owner, 2026-12-01: "all the npcs should be our character selection": every crowd member is one of the eight
+// characters the picker offers, the six and the pack's two, in the outfit the picker shows. Until then the crowd was the
+// six with their clothes' tints varied three times in four: crowdVariant below, kept for a later choice.)
+export const CROWD_CAST: CastEntry[] = [...CAST, ...PACK_IDENTITIES];
 /**
- * A crowd member from the cast. `slot` picks the base character: neighbours (consecutive slots, e.g. the members of
- * one group or party) get different characters, so no two identical people stand side by side; `seed` varies the
- * clothes. The canonical outfit comes up about one time in four.
+ * A crowd member: one of the characters from the character selection, exactly as the picker shows them. `slot` picks
+ * the character: neighbours (consecutive slots, e.g. the members of one group or party) get different characters, so
+ * no two identical people stand side by side.
  */
 export function crowdPerson(seed: number, slot: number): PersonOptions {
+  const n = CROWD_CAST.length;
+  return castPerson(CROWD_CAST[((slot % n) + n) % n].id, seed);
+}
+/** (until 2026-12-01 the crowd member) one of the six with its clothes' tints varied; the canonical outfit about one time
+ *  in four */
+export function crowdVariant(seed: number, slot: number): PersonOptions {
   const base = CAST[((slot % 6) + 6) % 6];
   const r = rnd(seed * 31 + slot * 7 + 11);
   const o = castPerson(base.id, seed);

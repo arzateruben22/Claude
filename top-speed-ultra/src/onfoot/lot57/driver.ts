@@ -7,7 +7,12 @@
 import { DRIVERS, SKINS, lookFor, DriverId, Presentation } from '../../game/drivers';
 import { baseBody, baseLook, defaultFace, HAIR_COLORS, IRIS_COLORS } from '../people/params';
 import type { PersonOptions, Garment, Accessories } from '../people';
-import { playable, castPerson, CastId } from '../cast';
+import { playable, castPerson, castById, CastId } from '../cast';
+
+// (owner, 2026-12-01, of the look a save has before a character is picked: "that npc is ugly switch it immediately to our
+// default chad for right now"): on foot, a save with no character, or one it may not play, walks as Chad. The driving
+// seat's arms keep their own default (drivers.ts), and the picker and the store are unchanged.
+export const DEFAULT_ON_FOOT: CastId = 'chad';
 import { packUnlocked } from '../../game/castPack';
 
 export interface DriverChoice { id: DriverId; pres: Presentation; skin: number; car: string; name: string; character: CastId | null }
@@ -23,7 +28,7 @@ export function readDriver(q: URLSearchParams): DriverChoice {
   const carQ = q.get('car');
   // (a pack character only while the pack is unlocked: the store's entitlement, or in a test-mode build the saved TEST
   // unlock, or on these pages ?pack=test, which a live build ignores as well; else the look without a character)
-  const ch = playable(q.get('char') ?? s.character ?? '', packUnlocked({ packTest: s.packTest === true || q.get('pack') === 'test' }));
+  const ch = playable(q.get('char') ?? s.character ?? '', packUnlocked({ packTest: s.packTest === true || q.get('pack') === 'test' })) ?? castById(DEFAULT_ON_FOOT);
   return { id: def.id, pres: ch ? ch.presentation : pres === 'f' ? 'f' : 'm', skin, car: carQ ?? car, name: ch ? ch.name : def.name, character: ch ? ch.id : null };
 }
 
