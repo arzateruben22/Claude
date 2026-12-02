@@ -6973,7 +6973,7 @@ await group('store-founders', async (use) => {
       expect(c.paint === hexN(e.hex) && c.showPaint === hexN(e.hex) && c.show === e.id, `${e.name}: car paint #${c.paint.toString(16)}, stage ${c.show} #${(c.showPaint ?? 0).toString(16)}`);
       expect(c.finish && c.finish.metalness === e.tune.metalness && c.finish.roughness === e.tune.roughness && c.finish.clearcoat === e.tune.clearcoat && c.finish.flake === e.tune.flake, `${e.name}: finish ${JSON.stringify(c.finish)} against ${JSON.stringify(e.tune)}`);
       expect(c.caliper.hex === hexN(e.caliper.hex) && c.caliper.metal === !!e.caliper.metal, `${e.name}: calipers ${JSON.stringify(c.caliper)} against ${JSON.stringify(e.caliper)}`);
-      const ui = await game(page, () => ({ detail: document.querySelector('.fc-detail')?.textContent ?? '', on: [...document.querySelectorAll('.fc-card.on')].length, chips: [...document.querySelectorAll('.paint-chip.on')].length, line: document.querySelector('.paints > p.fine')?.textContent ?? '' }));
+      const ui = await game(page, () => ({ detail: document.querySelector('.fc-detail')?.textContent ?? '', on: [...document.querySelectorAll('.fc-card.on')].length, chips: [...document.querySelectorAll('.paint-chip.on:not(.wheel-chip)')].length, line: document.querySelector('.style-now')?.textContent ?? '' }));
       expect(ui.on === 1 && ui.chips === 0 && ui.detail.startsWith(e.name) && ui.detail.includes(e.caliper.name.toLowerCase() + ' calipers') && ui.line.includes(e.name) && /matching calipers/.test(ui.line), `${e.name}: ${JSON.stringify(ui)}`);
       seen.push(`${e.name} #${c.paint.toString(16).padStart(6, '0')} / calipers #${c.caliper.hex.toString(16).padStart(6, '0')}${c.caliper.metal ? ' (bare metal)' : ''}`);
     }
@@ -6988,7 +6988,7 @@ await group('store-founders', async (use) => {
     await page.waitForFunction(() => !window.__game.car.config.caliper && !window.__game.revealShow?.look, null, { timeout: 60000, polling: 200 });
     const off = await carNow();
     expect(off.finish === null && off.caliper === null && off.show === null, `after a garage paint: ${JSON.stringify(off)}`);
-    const ui = await game(page, () => ({ on: document.querySelectorAll('.fc-card.on').length, chips: document.querySelectorAll('.paint-chip.on').length, equipped: localStorage.getItem('ocu.store.equipped') }));
+    const ui = await game(page, () => ({ on: document.querySelectorAll('.fc-card.on').length, chips: document.querySelectorAll('.paint-chip.on:not(.wheel-chip)').length, equipped: localStorage.getItem('ocu.store.equipped') }));
     expect(ui.on === 0 && ui.chips === 1, `the picker after a garage paint: ${JSON.stringify(ui)}`);
     const pick = FIN[2];   // Afterglow
     await page.locator(`.fc-card[data-finish="${pick.id}"]`).click();
