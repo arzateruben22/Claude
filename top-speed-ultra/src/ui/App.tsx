@@ -1082,12 +1082,11 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
   // a car that just opened glows while the garage shows it; leaving the garage settles it
   useEffect(() => () => { for (const id of Object.keys(CAR_MILES).concat('oc-hyper')) pr.clearGlow(id); }, [pr]);
   const act = (fn: () => string | null, ok: string) => { const e = fn(); setMsg(e ?? ok); game.applyCarChoice(); bump((n) => n + 1); onPick(); };
-  // Paint & Wheels on a phone: the car and the swatches scrolled into view together
+  // a switch of view starts at the tabs (with the car and the first swatches under them on a phone), never with the tabs
+  // scrolled away above it
   useEffect(() => {
-    if (tab !== 'style') return;
-    const el = document.querySelector<HTMLElement>('.paints'); if (!el) return;
-    const r = el.getBoundingClientRect();
-    if (r.bottom > innerHeight - 80) el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const el = document.querySelector<HTMLElement>('.panel.garage > .seg'); if (!el) return;
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [tab]);
   return <>
     {/* (owner, 2026-12-01, with a picture of the garage: "adjust the menu to make it look like this when switch bewteen cars,

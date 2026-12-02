@@ -2427,8 +2427,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage > .paints { order: 2; }
   .panel.garage .garage-head.tab-style .garage-cast { display: none; }
   /* the car at the top while the picks scroll */
-  .panel.garage .style-view .style-stage { position: sticky; top: 0; z-index: 3; display: grid; gap: 4px; padding-bottom: 10px; margin: 0 -20px; padding-left: 20px; padding-right: 20px;
-    background: linear-gradient(180deg, var(--night-1) 0%, var(--night-1) 84%, rgba(7, 12, 22, 0) 100%); }
+  .panel.garage .style-view .style-stage { position: sticky; top: 0; z-index: 3; display: grid; gap: 4px; padding-bottom: 8px; margin: 0 -20px; padding-left: 20px; padding-right: 20px; background: var(--night-1); }
+  .panel.garage .style-view .style-stage::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px; pointer-events: none; background: linear-gradient(180deg, var(--night-1), rgba(7, 12, 22, 0)); }
   .panel.garage .style-view .paint-stage.car-stage { margin: 0; }
   .panel.garage .style-view .style-now b { font-size: 20px; }
   .panel.garage .style-view .paint-grid:not(.wheel-grid) .paint-chip { min-height: 66px; padding: 6px 4px; }
