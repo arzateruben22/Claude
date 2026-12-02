@@ -11368,3 +11368,23 @@ Vega vinnies and the npcs"), run on Opus from about 3:00 PM PT. Notes, the ranke
   trouser-wearers' feet are short; the hands at 1 m still carry the Retro ink's specks; no phone was measured (these
   are headless draw counts).
 
+
+## 2026-12-01 ~4:35 PM PT: the Rovente's design brief PDF; Vega & Vinnie's and the people pass 1 merged; pass 2 started
+
+- **The Rovente's design brief** (owner: "give me a pdf of the rovente to give to chaatgpt to make different type of
+  model for the front and back as i dont want it lloking similar to the oc hyper car"): `control/rovente-brief/`
+  (five pages: the ask, the car from six sides, the two ends to redesign, the OC Hypercar's front and rear with the
+  four signatures the Rovente shares today, the original reference sheet as mood only). Renders from
+  `tools/preview-shoot.mjs` at build 87ef062. Sent to the owner.
+- **Vega & Vinnie's and the people, pass 1** (`claude/gfx-bar-people`, f41173a and f83b6db) merged into
+  `claude/pursuit-one` (aaa70cd; one conflict in this log, both sides kept). Its report: far guests' bare shins and
+  ankles at LOD 2 (0 of 288 sampled shin slices empty, from 3); your character's hem and hands at Low (7,810 to 9,604
+  triangles); parked-car stand-ins built from each car's profile (140 triangles, from 152); Low patio chairs on four
+  legs (+784 triangles for 28); the lot's light pools at night 1.8x the pole height (no geometry); the bar's budgets
+  16 of 16 before and after, `--only=cars` 3 of 3, `venues,venues-trips,cast-venues` 19/19 before and after. Left: the
+  nearest guests' hands and sandals at LOD 1, blank far faces, trouser-wearers' feet, the Retro outline specks; its
+  legs change touches the people builder's geometry (an overnight review item). In its frames the parked cars on Low
+  still read as boxes from the walk to the door. The labelled before/after sheet was sent to the owner. On the merged
+  build: `tsc` clean on both configs, one owner-test mark; the bar's budgets and `venues,venues-trips,cast-venues,
+  scarlatta` were started (result in the next entry).
+- **Pass 2** started on Opus (`claude/gfx-bar-people-2`): the lot's parked cars first, then pass 1's leftovers.
