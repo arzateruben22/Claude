@@ -27,7 +27,7 @@
   hourly `cleanup_uploaded_media` job erases that episode's `out/*.mp4` from the server and sets `episodes.video_cleared_at`
   (`src/domain/media-cleanup.ts`). Covers, captions and text stay; the importer keeps cleared episodes as they are;
   media-push skips their videos. Never inside a git checkout or a read-only mirror. Compilations are never touched.
-- **Archived channels (owner's request, 10 Nov 2026: Body Backstage, `drizzle/0008`):** `channels.archived_at` set =
+- **Archived channels (owner's request, 10 Nov 2026: Body Backstage, `drizzle/0008`; 2 Dec 2026: Skin Sense, `drizzle/0011`):** `channels.archived_at` set =
   hidden from every screen, list and total, and skipped by everything automatic (schedule, publish, notifications,
   analytics pulls, video cleanup, importer, media push). Paused is different (nothing planned, still shown). Never query
   `channels` or iterate `CHANNELS` for a screen or job: use `activeChannels()` / `onActiveChannel(col)` /

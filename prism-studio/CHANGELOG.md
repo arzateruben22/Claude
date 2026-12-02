@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Skin Sense is archived** (owner, 2 Dec 2026: focus on One More Orbit, Reality Rulebook and Possibility Lab).
+  `drizzle/0011_archive_skin_sense` sets `channels.archived_at` for `skincare`; nothing is deleted, Settings → Archived
+  channels restores it.
 - **Instagram is off** (owner's decision, 12 Nov 2026: "Get rid of the uploaded to Instagram section for every channel,
   and adjust accordingly to our videos that were uploaded to YouTube and TikTok"). One switch, `INSTAGRAM_ON = false` in
   `src/domain/publications.ts`. An episode is uploaded once "Uploaded on YouTube & TikTok" stands, so season archiving,
