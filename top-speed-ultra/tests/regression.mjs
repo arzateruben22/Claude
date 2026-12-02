@@ -4664,12 +4664,16 @@ await group('phone', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'phone-garage-founder.png') });
     const r = await game(page, () => {
       const box = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
-      return { stage: box('.fe-stage'), card: box('.gcell.car.founder'), cap: box('.fe-cap'), btn: box('.fe-replay'), w: innerWidth, side: document.documentElement.scrollWidth > innerWidth, state: window.__game.revealState };
+      // (the night garage puts "Founder Edition" under the car's name, as the owner's iPhone picture does, and hides the
+      // stage's own caption: either names the edition)
+      const capOn = getComputedStyle(document.querySelector('.fe-cap')).display !== 'none';
+      const named = /founder edition/i.test(document.querySelector('.gcell.car.founder .carhead, .gcell.car.founder .car-info')?.textContent ?? '');
+      return { stage: box('.fe-stage'), card: box('.gcell.car.founder'), cap: box('.fe-cap'), capOn, named, btn: box('.fe-replay'), w: innerWidth, side: document.documentElement.scrollWidth > innerWidth, state: window.__game.revealState };
     });
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     const { stage: st, card, cap, btn } = r, hit = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
     expect(st.l >= card.l && st.r <= card.r && st.l >= 0 && st.r <= r.w && Math.abs((st.r - st.l) / (st.b - st.t) - 16 / 9) < 0.03, `stage ${JSON.stringify(st)} in card ${JSON.stringify(card)}`);
-    expect(!hit(cap, btn) && btn.b - btn.t >= 36 && btn.r <= st.r && cap.l >= st.l, `caption ${JSON.stringify(cap)}, Replay ${JSON.stringify(btn)}`);
+    expect((r.capOn ? !hit(cap, btn) && cap.l >= st.l : r.named) && btn.b - btn.t >= 36 && btn.r <= st.r, `caption ${r.capOn ? JSON.stringify(cap) : 'hidden, the edition ' + (r.named ? 'named under the car' : 'NOT named on the card')}, Replay ${JSON.stringify(btn)}`);
     expect(!r.side, 'the page scrolls sideways');
     expect(r.state.built && r.state.frames > 0 && r.state.calls > 0, `stage: ${JSON.stringify(r.state)}`);
     return `stage ${Math.round(st.r - st.l)} × ${Math.round(st.b - st.t)} px in a ${Math.round(card.r - card.l)} px card; a stage frame ${r.state.calls} calls, ${r.state.tris.toLocaleString()} triangles (the phone build), ${r.state.frames} frames so far`;

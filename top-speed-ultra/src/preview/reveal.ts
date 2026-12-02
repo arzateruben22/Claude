@@ -77,6 +77,11 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   const t0 = performance.now();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x020305);
+  // the floor fades into the room's dark well before its edge (owner, 2026-12-01, from his iPhone: the wet floor's
+  // reflection at a grazing angle ran bright to the floor's edge, 20 m out, and stopped in a hard straight line against
+  // the black, a lit panel behind the turntable); the car (about 9 m from the camera) and the floor's pool and
+  // reflections round the table are nearer than the fog's start; the strips keep their own light (no fog)
+  scene.fog = new THREE.Fog(0x020305, 15, 27);
   const camera = new THREE.PerspectiveCamera(24, 16 / 9, 0.1, 80);
   camera.position.set(-5.5, 1.1, -7.3); camera.lookAt(0.05, 0.52, 0.2);
   const own: { dispose(): void }[] = [];
@@ -104,7 +109,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   model.position.y = 0.06; table.add(model);
 
   // the room's lights, seen behind the car and in the floor
-  const lightsMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const lightsMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
   const lights = new THREE.Mesh(keep(lightsGeometry()), lightsMat); scene.add(lights);
   // the environment the paint, the glass and the floor reflect: the same lights, bright, in a near-black room
   {
