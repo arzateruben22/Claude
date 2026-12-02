@@ -25,7 +25,7 @@
     return out.sort(function (a, b) { return a.first - b.first; });
   };
   /* a bookable line: its menu line, then time and deposit, then its price */
-  var facts = function (o) { return [o.min ? o.min + " min" : "", o.deposit ? money(o.deposit) + " deposit" : ""].filter(Boolean).join(" · "); };
+  var facts = function (o) { return [o.min ? o.min + " min" : "", o.deposit ? (o.price > 0 && o.deposit >= o.price ? "paid in full" : money(o.deposit) + " deposit") : ""].filter(Boolean).join(" · "); };
   var priceOf = function (o) { return (o.from ? "from " : "") + money(o.price); };
 
   /* ── the sheet ── */

@@ -2258,10 +2258,10 @@
           (fiveAddon ? " Your free Founding Five add-on (LED or dermaplaning) is included." : "")
         : (memberSvc ? memberSvc.name + " included in your membership" +
           (fiveAddon ? " with your free Founding Five add-on" : "") + " · " : "") +
-          "Deposit paid: " + pay.money(charge) +
+          ((totalAtPay - deposit) <= 0 ? "Paid in full: " : "Deposit paid: ") + pay.money(charge) +
           (redeemedPts ? " (" + redeemedPts + " ✦ applied)" : "") +
           (giftUsed > 0 ? " (gift −" + pay.money(giftUsed) + ")" : "") +
-          " · Balance due: " + pay.money(totalAtPay - deposit);
+          ((totalAtPay - deposit) <= 0 ? "" : " · Balance due: " + pay.money(totalAtPay - deposit));
       modal.querySelector(".booking-order-id").textContent = result.id;
 
       /* commit the gift redemption: a treatment gift is spent in full;

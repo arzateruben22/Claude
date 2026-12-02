@@ -60,7 +60,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   ok("its button says Request a Time, not Ask", (await txt(p, panel + ' [data-request-time] .wax-book-label')) === "Request a Time" && !/\bAsk\b/.test(await txt(p, panel + ' .wax-row[data-service="after-hours-facial"] button') || ""));
   for (const id of ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"]) ok("the " + id + " line shows its $50 deposit beside it", /\$50 deposit/.test(await line(id) || ""), await line(id));
   ok("the headings above them don't repeat the deposit", !/deposit/.test((await line("new-client-menu")) + (await line("custom-facial-menu")) + (await line("glow-premium-menu"))));
-  ok("the peels show no deposit", !/deposit/.test(await txt(p, '.sector-panel[data-sector="peels"]') || ""));
+  ok("the peels show their $50 deposit", /\$50 deposit/.test(await txt(p, '.sector-panel[data-sector="peels"]') || ""));
   const faqDep = await p.evaluate(() => { const d = Array.from(document.querySelectorAll("details.policy")).find((x) => /Deposits/i.test(x.querySelector("summary").textContent)); return d ? d.textContent.replace(/\s+/g, " ") : ""; });
   ok("the Deposits FAQ says every facial takes a $50 deposit", /every facial takes a \$50 deposit/.test(faqDep), faqDep.slice(0, 200));
   ok("while booking runs on GlossGenius it doesn't mention members (they're not on yet)", await p.evaluate(() => { const li = Array.from(document.querySelectorAll("details.policy")).find((x) => /Deposits/i.test(x.querySelector("summary").textContent)).querySelector("ul.only-site"); return !li || getComputedStyle(li).display === "none"; }));
@@ -109,7 +109,7 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   p = await open("/index.html?preview=v4");
   await openFacials(p);
   const deps = await p.evaluate(() => ["new-client-consultation", "new-client-dermaplaning", "lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"].map((id) => window.LumevinaBooking.service(id).deposit));
-  ok("the booking engine charges $50 on all five facial options, and nothing on a peel", deps.every((d) => d === 50) && (await p.evaluate(() => window.LumevinaBooking.service("refresh-peel").deposit)) === 0, JSON.stringify(deps));
+  ok("the booking engine charges $50 on all five facial options, and $50 on a peel", deps.every((d) => d === 50) && (await p.evaluate(() => window.LumevinaBooking.service("refresh-peel").deposit)) === 50, JSON.stringify(deps));
   await p.evaluate(() => window.LumevinaBooking.open()); await settle(p, 800);
   const cards = await p.$$eval(".bk-card-dep", (a) => a.slice(0, 3).map((x) => x.textContent));
   ok("the booking window's first three cards (the facials) say \"$50.00 deposit required\"", cards.length === 3 && cards.every((t) => t === "$50.00 deposit required"), JSON.stringify(cards));

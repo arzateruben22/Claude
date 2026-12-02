@@ -109,7 +109,7 @@
     $(".svc-k").textContent = [s.sectorName, s.sub].filter(Boolean).join(" · ") + (s.note ? " · " + s.note : "");
     $(".svc-title").textContent = it.name;
     var meta = [it.price > 0 ? (it.from ? "from " : "") + money(it.price) : opts ? "Already paid" : "", mins(it.min)];
-    if (s.deposit) meta.push(money(s.deposit) + " deposit when you book");
+    if (s.deposit) meta.push(s.price > 0 && s.deposit >= s.price ? "paid in full when you book" : money(s.deposit) + " deposit when you book");
     else if (!s.ask && !s.addon) meta.push("Nothing due until your visit");
     if (s.ask) meta.push("Message Evelyn first");
     if (s.addon) meta.push("Added to another service");

@@ -135,14 +135,14 @@ const txt = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").t
   });
   ok("Book your first visit opens the list of what a new client can book", fv.shown && fv.title === "Book your first visit" && fv.modal === "true", JSON.stringify([fv.shown, fv.title]));
   ok("it shows three clear choices, in this order: a custom facial, an acne program visit, a skincare consultation", JSON.stringify(fv.items.map((i) => i.name)) === JSON.stringify(["Custom facial", "Acne Program visit", "Skincare consultation"]), JSON.stringify(fv.items.map((i) => i.name)));
-  ok("the first choice says which service it is on GlossGenius, and why a first visit is $220 when the returning Custom Facial is $200", fv.items[0].svc === "New Clients Start Here" && /\$220/.test(fv.items[0].why) && /\$200/.test(fv.items[0].why) && /consultation/i.test(fv.items[0].why), JSON.stringify([fv.items[0].svc, fv.items[0].why]));
+  ok("the first choice says which service it is on GlossGenius, and shows $220 with no sentence explaining why", fv.items[0].svc === "New Clients Start Here" && fv.items[0].why === "" && fv.items[0].lines.some((l) => /\$220/.test(l.price)), JSON.stringify([fv.items[0].svc, fv.items[0].why]));
   ok("the consultation choice says who it's for", /begin with products first/i.test(fv.items[2].note), fv.items[2].note);
   const flat = fv.items.flatMap((i) => i.lines.map((l) => [l.t, l.facts, l.price].join(" | ")));
   ok("each bookable line has its time, deposit and price", JSON.stringify(flat) === JSON.stringify([
     "Consultation + Custom Facial | 60 min · $50 deposit | $220",
     "Consultation + Custom Facial with Dermaplaning | 70 min · $50 deposit | from $250",
     "New Client Consultation + Treatment | 80 min · $50 deposit | $220",
-    "In-Person Consultation | 45 min · $30 deposit | $75",
+    "In-Person Consultation | 45 min · paid in full | $75",
   ]), JSON.stringify(flat));
   ok("every line has its own Book button", fv.items.every((i) => i.lines.every((l) => l.book)));
   ok("New Clients Start Here carries Evelyn's sentence", /^Your first visit includes a skin consultation, a review of your skincare routine, and a facial tailored to your skin\.$/.test(fv.items[0].note), fv.items[0].note);

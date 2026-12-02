@@ -20,7 +20,7 @@ const S = globalThis.LUMEVINA_SERVICES;
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const money = (n) => "$" + n.toLocaleString("en-US");
 const priceLabel = (s) => (s.from ? "from " : "") + money(s.price);
-const meta = (s) => [s.min ? s.min + " min" : "", s.deposit ? money(s.deposit) + " deposit" : ""].filter(Boolean).join(" · ");
+const meta = (s) => [s.min ? s.min + " min" : "", s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full" : money(s.deposit) + " deposit") : ""].filter(Boolean).join(" · ");
 
 /* a description whose link phrases (js/services.js `links`) become booking links: the first mention of the phrase opens that
    service's booking (js/service-sheet.js handles [data-book-service]) */
@@ -64,7 +64,7 @@ const row = (s) => {
   const price = s.addon && s.id === "after-hours-facial" ? "+" + money(s.price) : priceLabel(s);
   const label = s.line || s.short ? `<strong class="wax-opt">${esc(s.line || s.short)}</strong>` : `<strong>${esc(s.name)}</strong>`;
   /* a phone's one line of facts (the price, the time, any deposit), in place of the price at the right and the time under the name */
-  const facts = `<span class="wax-facts"><b>${esc(price)}</b>${[s.min ? s.min + " min" : "", s.deposit ? money(s.deposit) + " deposit" : ""].filter(Boolean).map((x) => " · " + esc(x)).join("")}</span>`;
+  const facts = `<span class="wax-facts"><b>${esc(price)}</b>${[s.min ? s.min + " min" : "", s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full" : money(s.deposit) + " deposit") : ""].filter(Boolean).map((x) => " · " + esc(x)).join("")}</span>`;
   return `                <li class="wax-row${s.stack ? " wax-row--stack" : ""}" data-service="${s.id}"><span class="wax-item" role="button" tabindex="0" aria-label="${esc(s.name)}: full details">${label}${note}${desc}${m}</span><span class="dots"></span><span class="wax-price">${price}</span>${facts}${btn}</li>`;
 };
 /* a service with options: its own line (name, description, deposit), then a

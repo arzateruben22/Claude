@@ -173,7 +173,7 @@
     if (!s) { metaEl.textContent = ""; return; }
     /* the treatment's own time, as on the menu (the calendar holds a 30-minute block) */
     var min = (SV && SV.get(state.svc) || {}).min || s.dur;
-    var line = (min ? min + " min · " : "") + money(s.price) + " · " + (s.deposit ? money(s.deposit) + " deposit to book" : "no deposit");
+    var line = (min ? min + " min · " : "") + money(s.price) + " · " + (s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full to book" : money(s.deposit) + " deposit to book") : "no deposit");
     metaEl.textContent = line;
     var whyEl = root.querySelector(".bkl-why"), why = (SV && SV.get(state.svc) || {}).priceWhy;
     if (whyEl) { whyEl.textContent = why || ""; whyEl.hidden = !why; }
