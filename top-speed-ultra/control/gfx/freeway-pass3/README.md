@@ -137,8 +137,10 @@ lanes', shoulders' and paint's `userData.retroNight`, `ROAD_NIGHT`).
 - **Measured** (the same diagnostic on b6): house wall 67,56,44 → 39,36,32; the other house 73,70,71 → 43,46,54;
   sound wall and road unchanged. At a fifth the office tower went 18,23,26 → 3,5,8, a black cut-out against the range,
   so the offices keep half (b8; the tower reads as a dim block, crop in the sheet).
-- **Pair.** `houses-ultra-signs-night`: HOUSES_PAIR_NOTE
-- **Cost.** None (a material value).
+- **Pair.** `houses-ultra-signs-night` (b4 → b6, each its session's only frame): the big house's wall 65,55,43 →
+  37,34,31, the white house 72,70,71 → 42,45,54; the sound wall 51,50,51 and the road 13,14,18 in both; the office
+  tower 16,23,27 → 4,8,13 at a fifth, 9,14,19 at half (b8, in `shrub-ultra-signs-night`).
+- **Cost.** None: 2,518 calls and 10,425,491 triangles in b4, b6 and b8 alike (each the session's only frame).
 
 ### 6. Retro Low's sky in rain and fog (audit, first)
 

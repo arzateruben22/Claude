@@ -10,8 +10,8 @@
    {"label": "2 Retro Low · night: the lamps' flare", "items": [["before b1", "b1-night-signs.png"], ["after b2", "b2-night-signs.png"]]},
    {"label": "3 Retro Low · night: road and paint far off", "items": [["before b2", "b2-night-traffic.png"], ["after b5", "b5-night-traffic.png"]]}
   ]},
-  {"per_row": 3, "h": 420, "tiles": [
-   {"label": "2 crop: the flare (x2)", "items": [["before", "crop-before-flare-night-signs.png"], ["after", "crop-after-flare-night-signs.png"]]},
+  {"per_row": 3, "h": 300, "tiles": [
+   {"label": "2 crop: the lamps at middle distance (x2)", "items": [["before", "crop-before-flare-night-traffic.png"], ["after", "crop-after-flare-night-traffic.png"]]},
    {"label": "3 crop: the road 30-90 m (x2)", "items": [["before", "crop-before-road-night-night-traffic.png"], ["after", "crop-after-road-night-night-traffic.png"]]},
    {"label": "1 crop: Ultra night road and range (x2)", "items": [["before", "crop-before-range-ultra-night.png"], ["after", "crop-after-range-ultra-night.png"]]}
   ]},

@@ -17,7 +17,7 @@ PAIRS = {
 }
 # crops for the sheet (x0, y0, x1, y1 in the frame's pixels), scaled up 2x
 CROPS = {
-    ('flare', 'night-signs'): (380, 330, 780, 700),
+    ('flare', 'night-traffic'): (0, 580, 520, 700),
     ('road-night', 'night-traffic'): (0, 700, 780, 900),
     ('houses', 'ultra-signs-night'): (1100, 260, 1688, 440),
     ('shrub', 'ramp-sideways'): (1100, 260, 1500, 420),
