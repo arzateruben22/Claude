@@ -91,12 +91,16 @@
     { id: "shipping", name: "Shipping", title: "Shipping", g: "shelf", i: "truck", units: ["#shipping"], kw: "labels pack mail tracking kits boxes" },
     { id: "reports", name: "Reports", title: "Reports", g: "money", i: "chart", units: ["#kpis", "#books .grid2"], kw: "numbers revenue month charts bookings retention rebooking" },
     { id: "books", name: "Bookkeeping", title: "Bookkeeping & profit", g: "money", i: "book", units: ["#books-card"], kw: "profit expenses fees taxes costs money" },
-    { id: "deposits", name: "Deposits", title: "Deposits", g: "money", i: "wallet", units: ["#deposits-card"], kw: "deposit amount per service no-show fee" },
+    { id: "deposits", name: "Services & prices", title: "Services, prices & deposits", g: "studio", i: "wallet", units: ["#deposits-card"], kw: "services prices price length minutes deposit name description wording add new service hide online menu" },
     { id: "gifts", name: "Gift cards", title: "Gift certificates", g: "money", i: "gift", units: ["#gifts-card"], kw: "gift certificates balance codes redeem" },
     { id: "members", name: "Memberships", title: "Glow Membership", g: "grow", i: "heart", units: ["#members"], kw: "glow premium members plans facials owed billing" },
     { id: "openings", name: "Openings", title: "Last-minute openings", g: "grow", i: "clock", units: ["#flash-openings"], kw: "last minute slow week available times banner incentive flash price exact time gap cancellation" },
     { id: "live", name: "Skin School", title: "Skin School Live", g: "grow", i: "cap", units: ["#live-card"], kw: "class classes live glow party seats" },
     { id: "goals", name: "Goals", title: "Goals", g: "grow", i: "target", units: ["#goals-card"], kw: "targets month plan" },
+    { id: "hours", name: "Hours & days off", title: "Hours, days off & blocked times", g: "studio", i: "clock", units: ["#hours-card"], kw: "hours days off closed vacation sick block time open week schedule" },
+    { id: "text", name: "Website text", title: "Website text", g: "studio", i: "pencil", units: ["#site-text-card"], kw: "words wording about faq policies home page text edit" },
+    { id: "photos", name: "Photos", title: "Photos", g: "studio", i: "globe", units: ["#photos-card"], kw: "photos pictures images portrait spa upload replace" },
+    { id: "planprices", name: "Membership prices", title: "Membership prices", g: "grow", i: "heart", units: ["#plan-prices-card"], kw: "membership price glow premium monthly dues" },
     { id: "forms", name: "Forms", title: "Forms", g: "studio", i: "file", units: ["#forms-card"], kw: "pre-visit intake consent sign-off questions" },
     { id: "sync", name: "Calendar sync", title: "Calendar sync", g: "studio", i: "sync", units: ["#sync-card"], kw: "google apple calendar feed subscribe" },
     { id: "account", name: "Account", title: "Account & alerts", g: "studio", i: "user", units: ["#studio"], kw: "sign in sign out notifications key phone home screen install" },
@@ -104,7 +108,7 @@
   ];
   var TOOL = {}; TOOLS.forEach(function (t) { TOOL[t.id] = t; });
   var TONE = {}; GROUPS.forEach(function (g) { TONE[g.id] = g.tone; });
-  var DEFAULT_PINS = ["questions", "orders", "inventory", "members"];
+  var DEFAULT_PINS = ["deposits", "hours", "questions", "orders"];
   var TABS = [
     { id: "home", name: "Home", i: "home", href: "#/home" },
     { id: "checkout", name: "Checkout", i: "card", href: "checkout.html" },
