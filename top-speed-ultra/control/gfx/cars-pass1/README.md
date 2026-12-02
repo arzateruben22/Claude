@@ -180,9 +180,35 @@ The owner, the same screenshots: "Fix the hood too from this pov on both retro a
   GT 289 / 406,005 to 290 / 406,009, every car +1 call and +4 triangles; Retro Low +1 call (+4 to +928 triangles with
   the traffic's streaming).
 
+### 6. The Folata's own wheels gloss white, so the Rossini family reads as three cars on the garage stage
+
+The owner's six iPhone screenshots of the live garage (`owner-refs/images/garage-live-v41-2026-12-01/`, "Keep rendering
+the cars on the display menu"): at the stage's size the Rossini GT, the Folata and the Tempesta read as one body in three
+colours. Judged at the stage's hero angle (`src/preview/test-reveal.ts`, which now takes `&car=`) scaled to the phone's
+size: the Tempesta stands apart (black wheels and red calipers, the black bonnet vent, the big intakes); the GT and the
+Folata did not, both with silver wheels (the GT's machined twin-five, the Folata's metallic silver five-spoke) on the
+same body.
+
+- **Files.** `src/preview/car-shape.ts` (the Folata, `BRIO`): its own five-spoke `rimColor` 0xb8bbbf (metallic silver)
+  to 0xe8eaed with `rimFinish: 'paint'` (a new optional field); `src/preview/car-mats.ts` `rimPaint(..., { paint })`: a
+  solid gloss paint (metalness 0.05, a clear coat), so a white stays white; `src/preview/car.ts` passes it. The
+  machined lip stays. `src/game/cars.ts`: the Wheels tab's note "five-spoke, gloss white". `src/store/cosmetics.json`
+  `factory_wheels` (the store's copy of the factory wheels): the Folata's rim hex; `npm run store:sync` changed nothing
+  on the server copy and `npm run store:check` passes (no paid setup repeats the factory style).
+- **By trim only** (the brief): no body, name or Rovente change. The GT's wheels (machined, in the store's own table)
+  and the Tempesta's are as they were.
+- **Pairs:** `family-stage-phone-size` (the three on the stage at the phone's size, before and after),
+  `folata-stage-hero` (the stage at full size), `folata-garage-ingame` (the game's garage card on a phone; the turntable
+  turns between shots). From the chase camera by day the wheels hardly show (frames in the scratch run, unchanged).
+- **Cost.** None: a material. The car part at the chase camera, before and after: phone 32 calls / 95,206 triangles,
+  high 32 / 207,898; the geometry hashes unchanged.
+- **Left for the owner:** the GT and the Folata still share a silhouette and similar fronts; the next trim steps that
+  would read at the stage's size are distinct headlamp signatures (the Tempesta shares the GT's twin lamps) and a
+  contrasting lower front on the Folata. Not done unasked: each changes a car's face.
+
 ## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, hash of every vertex and index)
 
-| Car | Quality | Start (`1dbb18d`) | After change 1 |
+| Car | Quality | Start (`1dbb18d`) | After changes 1 to 6 (the final tree) |
 | --- | --- | --- | --- |
 | Rossini GT | phone / high | 26, 58,494, `1d6f06c4` / 26, 120,976, `8d309311` | same |
 | Folata | phone / high | 26, 56,342, `783e18e6` / 26, 115,362, `c7c446f4` | same |

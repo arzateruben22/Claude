@@ -97,6 +97,7 @@ export interface ShapeParams {
   bonnetWedge?: { x0: number; x1: number; z0: number; z1: number; h: number; w: number };
   splitterFence?: [number, number];      // the hypercar-style splitter's end fences: length, height (0.22, 0.1)
   rimRough?: number;                     // the painted rim's roughness (0.42): low for a dark chrome
+  rimFinish?: 'paint';                   // the rim colour as a solid gloss paint, not a metallic (car-mats rimPaint o.paint)
   skinT?: [number, number];              // the skin's points across each half of the top, on high and on phone (44, 26): more, for creases
   skinS?: [number, number];              // the same up each side, sill to shoulder (18, 11)
   // (the Scarlatta, pass 3: its own flank in place of the scallop, car-body flank(): a channel that starts as a soft
@@ -238,7 +239,11 @@ const BRIO: ShapeParams = {
   diffuser: { half: 0.5, h: 0.33, z0: 1.6, fins: [-0.5, -0.17, 0.17, 0.5] },
   splitter: { w: 1.4, d: 0.36, proud: 0.03, canards: false },
   mirrorAt: [0.98, 0.965, -0.69], cabinW: 0.826,
-  wheel: 'five', rimColor: 0xb8bbbf, caliper: 0x1a1a1c, interior: 'brio',
+  // (cars pass 1, 2026-12-01, the owner's iPhone garage: "Keep rendering the cars on the display menu": at the stage's
+  // size the Rossini GT, the Folata and the Tempesta read as one body in three colours, the GT's machined twin-five and
+  // the Folata's silver five-spoke both silver. The Folata's own five-spoke now gloss white with its machined lip: blue
+  // over white, beside the GT's silver and the Tempesta's black; it was 0xb8bbbf metallic silver)
+  wheel: 'five', rimColor: 0xe8eaed, rimFinish: 'paint', caliper: 0x1a1a1c, interior: 'brio',
 };
 
 const CORSA: ShapeParams = {

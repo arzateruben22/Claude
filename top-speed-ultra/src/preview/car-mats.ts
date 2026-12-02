@@ -386,9 +386,11 @@ export function machined(q: Quality) {
 }
 // o.gun (the OC Hypercar's rims, 2026-11-23: in the game they read bright silver, the rim's barrel and lip mirroring the
 // sky at a glancing angle, where the references have dark gunmetal): less metal, a satin coat and a calmer sky
-export function rimPaint(color = 0x2b2d31, rough = 0.42, o: { gun?: boolean } = {}) {
-  return once('rimpaint' + color + (rough === 0.42 ? '' : 'r' + rough) + (o.gun ? 'gun' : ''), () => withAO(Object.assign(new THREE.MeshPhysicalMaterial(o.gun
+// o.paint (the Folata's factory rims, cars pass 1): a solid gloss paint, not a metallic: a white that stays white
+export function rimPaint(color = 0x2b2d31, rough = 0.42, o: { gun?: boolean; paint?: boolean } = {}) {
+  return once('rimpaint' + color + (rough === 0.42 ? '' : 'r' + rough) + (o.gun ? 'gun' : '') + (o.paint ? 'paint' : ''), () => withAO(Object.assign(new THREE.MeshPhysicalMaterial(o.gun
     ? { color, metalness: 0.55, roughness: rough, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 0.55 }
+    : o.paint ? { color, metalness: 0.05, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05 }
     : { color, metalness: 0.75, roughness: rough, clearcoat: 0.7, clearcoatRoughness: rough < 0.3 ? 0.04 : 0.12 }), { name: 'rimpaint' })));
 }
 // tint: a dark grey carbon-ceramic disc (the OC Hypercar), so the wheel's face reads black through the spokes
