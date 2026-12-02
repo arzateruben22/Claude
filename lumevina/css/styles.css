@@ -7659,22 +7659,15 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .rs-panel.is-active .rs-p-hint { opacity: 1; transform: translate(-50%, 0); transition-delay: 200ms; }
 .rs-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .rs-cta { margin-top: 1.8rem; }
-.rs-p-tag, .rs-dots { display: none; }
-/* phones: a swipe carousel instead of the strip — one big photo with the next one peeking in, dots underneath */
+.rs-p-tag { display: none; }
+/* phones: the same expanding effect, stacked — each photo a full-width band; the one in the middle of the screen
+   opens up as you scroll (js/results.js), a tap opens a band, a tap on the open one compares */
 @media (max-width: 620px) {
-  .rs-list { height: auto; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-    touch-action: auto; user-select: auto; -webkit-user-select: auto; scrollbar-width: none;
-    margin-left: -1rem; margin-right: -1rem; padding: 0 1rem; scroll-padding: 0 1rem; }
-  .rs-list::-webkit-scrollbar { display: none; }
-  .rs-panel, .rs-list.has-active .rs-panel, .rs-list.has-active .rs-panel.is-active { flex: 0 0 86%; scroll-snap-align: start; transition: none; }
-  .rs-panel:last-child { margin-right: 1rem; }
-  .rs-open { aspect-ratio: 4 / 3; height: auto; border-radius: 16px; }
-  .rs-open::after { opacity: 0; }
-  .rs-p-hint { opacity: 1; transform: translate(-50%, 0); }
-  .rs-p-tag { display: block; z-index: 3; }
-  .rs-dots { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
-  .rs-dots span { width: 7px; height: 7px; border-radius: 999px; background: var(--ink); opacity: 0.2; transition: opacity 200ms ease, width 200ms ease; }
-  .rs-dots span.is-on { opacity: 0.85; width: 20px; }
+  .rs-list { flex-direction: column; height: auto; gap: 0.5rem; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+  .rs-panel, .rs-list.has-active .rs-panel { flex: none; height: 4.25rem; transition: height 450ms cubic-bezier(.4,0,.2,1); }
+  .rs-list.has-active .rs-panel.is-active { height: calc((100vw - 2rem) * 562 / 900); }
+  .rs-open { border-radius: 14px; }
+  .rs-panel.is-active .rs-p-tag { display: block; z-index: 3; }
 }
 
 /* the compare viewer */
@@ -7712,8 +7705,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .rs-ba-knob svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; margin: 0 -3px; }
 .rs-ba:hover .rs-ba-knob, .rs-ba.is-dragging .rs-ba-knob { transform: translate(-50%, -50%) scale(1.06); }
 .rs-ba-knob:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.rs-ba.is-hinting .rs-ba-before { transition: clip-path 700ms cubic-bezier(.45,0,.25,1); }
-.rs-ba.is-hinting .rs-ba-line, .rs-ba.is-hinting .rs-ba-knob { transition: left 700ms cubic-bezier(.45,0,.25,1), transform 300ms ease; }
 .rs-tag { position: absolute; top: 0.7rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
   text-transform: uppercase; color: var(--linen); background: rgba(23, 23, 23, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   pointer-events: none; transition: opacity 200ms ease; }

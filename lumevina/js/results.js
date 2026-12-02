@@ -2,7 +2,8 @@
  *
  * The strip (wider than 620px): six panels side by side. With a mouse, the one under the pointer widens and the others
  * narrow; a click opens it. On a touch tablet, the first starts wide; slide a finger across or tap to widen, tap the wide one to open.
- * Phones (620px and narrower): a swipe carousel instead — one big photo, the next one peeking in, dots that follow; a tap opens it.
+ * Phones (620px and narrower): the same effect stacked — full-width bands; the one in the middle of the screen opens up as
+ * you scroll, a tap opens a band, a tap on the open one compares.
  *
  * The viewer: the photo full screen as a drag-to-compare slider (after underneath, before on top, cut at --pos).
  * Drag or tap on the photo; the round handle also takes the arrow keys, Home and End. The ‹ › buttons (and the
@@ -28,13 +29,12 @@
     list.classList.toggle("has-active", i >= 0);
     panels.forEach(function (li, j) { li.classList.toggle("is-active", j === i); });
   };
-  if (!fine && !phone()) widen(0);
+  if (!fine) widen(0);
   panels.forEach(function (li, i) {
     var btn = li.querySelector(".rs-open");
     li.addEventListener("mouseenter", function () { if (fine) widen(i); });
     btn.addEventListener("focus", function () { if (!phone() && (fine || btn.matches(":focus-visible"))) widen(i); }); // keyboard focus, not a tap
     btn.addEventListener("click", function () {
-      if (phone()) { open(i, btn); return; } // the carousel: a tap opens it
       if (slid) { slid = false; return; } // the end of a slide, not a tap
       if (!fine && active !== i) { widen(i); return; } // first tap on a phone widens it
       open(i, btn);
@@ -47,7 +47,7 @@
     return Math.max(0, Math.min(panels.length - 1, Math.floor((x - b.left) / b.width * panels.length)));
   };
   list.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0 || phone()) return; // phones swipe the carousel natively
+    if (e.button !== 0 || phone()) return; // phones scroll the stack instead
     slide = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false };
     slid = false;
   });
@@ -74,19 +74,19 @@
   list.addEventListener("mouseleave", function () { if (fine && !list.contains(document.activeElement)) widen(-1); });
   list.addEventListener("focusout", function (e) { if (fine && !list.contains(e.relatedTarget)) widen(-1); });
 
-  /* the carousel's dots */
-  var dots = document.querySelector("#results .rs-dots"), dotEls = [];
-  if (dots) {
-    panels.forEach(function () { dotEls.push(dots.appendChild(document.createElement("span"))); });
-    var onDot = function () {
-      var w = panels[1] ? panels[1].offsetLeft - panels[0].offsetLeft : 1;
-      var i = Math.max(0, Math.min(panels.length - 1, Math.round(list.scrollLeft / w)));
-      dotEls.forEach(function (d, j) { d.classList.toggle("is-on", j === i); });
-    };
-    list.addEventListener("scroll", onDot, { passive: true });
-    onDot();
-  }
-  if (phoneQ && phoneQ.addEventListener) phoneQ.addEventListener("change", function () { widen(!fine && !phone() ? 0 : -1); });
+  /* phones: as the page scrolls, open the band in the middle of the screen. Picked by equal slices of the stack, which
+     keeps its height while the bands trade places, so the choice doesn't flicker as they resize. */
+  var tick = null;
+  var follow = function () {
+    tick = null;
+    if (!phone() || (view && !view.hidden)) return;
+    var b = list.getBoundingClientRect(), mid = innerHeight / 2;
+    if (b.bottom < 0 || b.top > innerHeight) return;
+    var i = Math.max(0, Math.min(panels.length - 1, Math.floor((mid - b.top) / b.height * panels.length)));
+    if (i !== active) widen(i);
+  };
+  addEventListener("scroll", function () { if (!tick) tick = requestAnimationFrame(follow); }, { passive: true });
+  if (phoneQ && phoneQ.addEventListener) phoneQ.addEventListener("change", function () { widen(fine ? -1 : 0); });
 
   /* ── the viewer ── */
   var view, card, knob, count, at = 0, opener = null, pos = 50;
@@ -152,7 +152,7 @@
     var x2pct = function (x) { var b = card.getBoundingClientRect(); return (x - b.left) / b.width * 100; };
     card.addEventListener("pointerdown", function (e) {
       if (e.button !== 0) return;
-      card.classList.remove("is-hinting");
+      stopHint();
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: e.pointerType === "mouse" };
       if (drag.live) { card.setPointerCapture(e.pointerId); card.classList.add("is-dragging"); set(x2pct(e.clientX)); e.preventDefault(); }
     });
@@ -184,29 +184,41 @@
       else if (k === "End") p = 100;
       else return;
       e.preventDefault();
-      card.classList.remove("is-hinting");
+      stopHint();
       set(p);
     });
   };
 
-  var hintTimer = null;
+  var hintTimer = null, hintFrame = null;
+  var stopHint = function () { clearTimeout(hintTimer); cancelAnimationFrame(hintFrame); card.classList.remove("is-hinting"); };
   var hint = function () { // ease the line a little each way so people see it moves
     if (still) return;
-    clearTimeout(hintTimer);
+    stopHint();
     card.classList.add("is-hinting");
     var steps = [62, 38, 50], i = 0;
+    var tween = function (to, done) {
+      var from = pos, t0 = null;
+      var frame = function (t) {
+        if (!card.classList.contains("is-hinting")) return; // they grabbed it
+        if (t0 === null) t0 = t;
+        var k = Math.min(1, (t - t0) / 650), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        set(from + (to - from) * e);
+        if (k < 1) hintFrame = requestAnimationFrame(frame); else done();
+      };
+      hintFrame = requestAnimationFrame(frame);
+    };
     var next = function () {
-      if (!card.classList.contains("is-hinting")) return; // they grabbed it
+      if (!card.classList.contains("is-hinting")) return;
       if (i >= steps.length) { card.classList.remove("is-hinting"); return; }
-      set(steps[i++]);
-      hintTimer = setTimeout(next, 720);
+      tween(steps[i++], function () { hintTimer = setTimeout(next, 80); });
     };
     hintTimer = setTimeout(next, 450);
   };
 
   var show = function (i) {
     at = (i + photos.length) % photos.length;
-    card.classList.remove("is-in", "is-hinting");
+    stopHint();
+    card.classList.remove("is-in");
     var a = card.querySelector(".rs-ba-after"), b = card.querySelector(".rs-ba-before");
     a.src = photos[at].after; b.src = photos[at].before;
     a.alt = "After: a client of Evelyn’s"; b.alt = "Before: the same client";
@@ -230,13 +242,12 @@
   };
 
   var close = function () {
-    clearTimeout(hintTimer);
+    stopHint();
     view.classList.remove("is-open");
     document.body.style.overflow = "";
     setTimeout(function () { view.hidden = true; }, still ? 0 : 250);
     var back = panels[at] && panels[at].querySelector(".rs-open");
-    if (phone()) list.scrollTo({ left: panels[at].offsetLeft - panels[0].offsetLeft, behavior: still ? "auto" : "smooth" });
-    else if (!fine) widen(at);
+    if (!fine) widen(at);
     (back || opener) && (back || opener).focus({ preventScroll: true });
   };
 })();
