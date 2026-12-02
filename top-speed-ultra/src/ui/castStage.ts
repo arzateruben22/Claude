@@ -5,7 +5,7 @@
 // phone quality) replaces it a moment later. One renderer, one person at a time; the previous one is disposed.
 import * as THREE from 'three';
 import { buildPerson, Person } from '../onfoot/people';
-import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK } from '../onfoot/cast';
+import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK, CROWD_CAST } from '../onfoot/cast';
 import { packUnlocked, packOwned, packTestOffered, packOffer } from '../game/castPack';
 import { saleState, skuById, forSale } from '../store/catalog';
 
@@ -116,4 +116,5 @@ export const castInfo = (s: { packTest?: boolean } = {}) => ({ packIds: CAST_PAC
   // (2026-11-15) what the looks check reads: the hair, the facial hair, the wardrobe's kinds and colours, the accessories
   hair: c.look.hair, facialHair: c.look.facialHair, acc: c.wardrobe.acc, wear: { top: c.wardrobe.top, outer: c.wardrobe.outer, bottom: c.wardrobe.bottom, shoes: c.wardrobe.shoes }, fat: c.body.fat, sheets: c.sheets })),
   // (2026-11-15) crowd members built on 01 (slots 0, 6, 12, ...): they follow his new appearance, with the tints' variety
-  crowd01: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const o = crowdPerson(500 + k * 13, k * 6); return { name: o.name, hair: o.look.hair, facialHair: o.look.facialHair, cap: o.acc.cap ?? null, capMark: o.acc.capMark ?? null, kinds: o.outfit.map((g) => g.kind), top: o.outfit[0].color }; }), pack: { ...CAST_PACK, identities: CAST_PACK.identities.map((c) => c.id), inCatalog: !!skuById(CAST_PACK.sku), onSale: saleState(skuById(CAST_PACK.sku)!).ok, listed: forSale().some((s) => s.sku === CAST_PACK.sku) } });
+  crowd01: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const o = crowdPerson(500 + k * 13, k * CROWD_CAST.length);   // (the slots that draw 01: the crowd is the eight characters since 2026-12-01)
+ return { name: o.name, hair: o.look.hair, facialHair: o.look.facialHair, cap: o.acc.cap ?? null, capMark: o.acc.capMark ?? null, kinds: o.outfit.map((g) => g.kind), top: o.outfit[0].color }; }), pack: { ...CAST_PACK, identities: CAST_PACK.identities.map((c) => c.id), inCatalog: !!skuById(CAST_PACK.sku), onSale: saleState(skuById(CAST_PACK.sku)!).ok, listed: forSale().some((s) => s.sku === CAST_PACK.sku) } });

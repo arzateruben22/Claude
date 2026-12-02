@@ -8339,13 +8339,14 @@ await group('cast', async (use) => {
     // that part is looked at by eye, tests/out/cast/picker-*.png)
     const pf = path.join(ROOT, 'src', 'ui', 'assets', 'cast', 'mateo-reyes.webp'), kb = statSync(pf).size / 1024, head = readFileSync(pf).subarray(0, 12).toString('latin1');
     expect(kb <= 40 && head.startsWith('RIFF') && head.endsWith('WEBP'), `portrait ${kb.toFixed(1)} KB, ${JSON.stringify(head)}`);
-    // the crowd: every 01-based member keeps the cap with our mark, the curls and the clean jaw, in a tee, jeans and
-    // sneakers; the tee's tint varies
+    // the crowd: every member drawn as 01 keeps the cap with our mark, the curls and the clean jaw, in a tee, jeans and
+    // sneakers, and is 01 as he is picked (owner, 2026-12-01: "all the npcs should be our character selection": the
+    // crowd draws the eight characters themselves, src/onfoot/cast.ts CROWD_CAST; until then 01's tee tint varied)
     const cr = info.crowd01;
     expect(cr.length === 8 && cr.every((o) => o.name === 'cast:mateo-reyes' && o.hair === 'curlsUnderCap' && o.facialHair === 'none' && o.cap != null && o.capMark != null && o.kinds.join() === 'tee,jeans,sneakers'), JSON.stringify(cr).slice(0, 600));
     const tints = new Set(cr.map((o) => o.top)).size;
-    expect(tints >= 2, `the 01 crowd's tees: ${tints} tint`);
-    return `no beard, ${m.hair}, cap #${m.acc.cap.toString(16)} with our mark #${m.acc.capMark.toString(16)} and a #${m.acc.capUnder.toString(16)} under-brim, ${m.wear.top.kind} #${m.wear.top.color.toString(16)} sleeve ${m.wear.top.sleeve}, ${m.wear.bottom.kind} (${m.wear.bottom.leg}), ${m.wear.shoes.kind}; arms ${m.arms.outfit} #${m.arms.sleeve.toString(16)}; portrait ${kb.toFixed(1)} KB; 8 crowd members on 01, ${tints} tee tints, all capped`;
+    expect(tints === 1 && cr[0].top === m.wear.top.color, `the 01 crowd's tees: ${tints} tint(s), #${cr[0].top.toString(16)} against 01's own #${m.wear.top.color.toString(16)}`);
+    return `no beard, ${m.hair}, cap #${m.acc.cap.toString(16)} with our mark #${m.acc.capMark.toString(16)} and a #${m.acc.capUnder.toString(16)} under-brim, ${m.wear.top.kind} #${m.wear.top.color.toString(16)} sleeve ${m.wear.top.sleeve}, ${m.wear.bottom.kind} (${m.wear.bottom.leg}), ${m.wear.shoes.kind}; arms ${m.arms.outfit} #${m.arms.sleeve.toString(16)}; portrait ${kb.toFixed(1)} KB; 8 crowd members drawn as 01, his own tee, all capped`;
   });
   await check('cast: the two-character pack is in the catalog at 2222 cents, 18+, not for sale', async () => {
     const cat = JSON.parse(readFileSync(path.join(ROOT, 'src', 'store', 'catalog.json'), 'utf8')), sku = cat.find((x) => x.sku === 'cast-pack-duo');
