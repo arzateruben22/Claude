@@ -72,9 +72,17 @@ voice, and sets the mix to -16 LUFS / true peak <= -1.5 dBTP. (Without --bed it 
 ## Known issues / notes
 - Mono outside the car (payoff, bonus) is a cut-out of the owner's ref-robot.png (hands-on-hips pose, a few pixels of
   floor shadow trimmed at the soles); the fall at the twist is shown as Mono's POV, not as a figure.
-- The shader's clouds are procedural: convincing from 7-62 mi, a little "cotton-ball" from 250-3,000 mi.
-- At 0 mi the HUD shows 1,039 mph (calc.py's table formula at h = 0, R = 3,959 mi); claims c1 says 1,040 (from
-  R = 6,378 km). Every stated height matches calc.out exactly.
-- Chips are drawn in Figtree; the ≈ and ◆ glyphs come from JetBrains Mono and the ∵ (missing from the bundled
-  JetBrains Mono) is drawn as three dots.
+- Orbit look (fix after coordinator QA): above ~110 km (ch6 on) the shader switches to an orbit style: ocean-dominant view
+  (the camera turns west-northwest over the Gulf of Guinea, then north-up at GEO), thin swirled/streaky soft clouds with
+  partial transparency, muted land with soft coasts. Below that, the cumulus look is unchanged.
+- At 0 mi the HUD shows 1,039 mph, while claims c1 / calc.out's equator line say 1,040 (calc.py uses R = 6,378 km for
+  that line and R = 3,959 mi = 6,371 km for its height table). No single radius gives both 1,040 at 0 mi and the
+  table's values: 1,040 at 0 mi needs R >= 3,959.8 mi, but 1,042 at 12 mi needs R <= 3,959.05 mi. The HUD keeps the
+  table radius so every stated height matches calc.out exactly. Owner's call: either say "about 1,040" (as c1 does),
+  or switch calc.py and the film to the equatorial radius (3,963.2 mi) everywhere, which shifts several numbers by
+  1-9 mph (e.g. 62 mi: 1,057 / 17,547; 22,236 mi: 6,878 = 6,878).
+- Glyphs: every chip/badge/end-card string was audited against its font. Characters Figtree lacks (≈ in "Armstrong limit
+  ≈ 12 mi") are drawn from JetBrains Mono (comp.py runs()); the ∵ (in no bundled font) is drawn as three dots.
+- Payoff/bonus: Earth large in the background (~45% of frame height, low left), the empty car and Mono (170 px) in
+  front; Mono floats a little way from the car, and in the bonus drifts slowly up and away from it.
 - The music bed is procedural (no samples); it was checked by levels only, not listened to.

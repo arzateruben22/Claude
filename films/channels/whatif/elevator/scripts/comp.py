@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import plan  # noqa: E402
 
 W, H = 1920, 1080
-FILM = Path(sys.argv[1]); LIVE = Path(sys.argv[2]); ART = Path(sys.argv[3])
+FILM = Path(sys.argv[1]); LIVE = [Path(x) for x in sys.argv[2].split(",")]; ART = Path(sys.argv[3])
 FONTS = FILM / "../fonts"
 C = dict(graphite=(23, 26, 30), surface=(37, 40, 46), chalk=(244, 242, 236), chalk2=(167, 170, 178),
          marker=(235, 99, 255), assume=(61, 220, 132), anchor=(77, 163, 255))
@@ -103,8 +103,8 @@ LIVE_T = plan.live_times()
 
 @lru_cache(maxsize=8)
 def live_frame(name):
-    p = LIVE / f"{name}.png"
-    if not p.exists():
+    p = next((d / f"{name}.png" for d in LIVE if (d / f"{name}.png").exists()), None)
+    if p is None:
         return None
     return np.asarray(Image.open(p).convert("RGB"), dtype=np.float32)
 
@@ -284,23 +284,32 @@ def mono_at(im, x, y, h, rot):
     im.paste(m, (int(x - m.width / 2), int(y - m.height / 2)), m)
 
 
+def geo_backdrop(t):
+    """Payoff/bonus: the whole Earth large in the background (about 44% of frame height), low-left, car and Mono in front."""
+    lv = live_at(t); k = 1.26 * W / lv.width
+    lv = lv.resize((round(lv.width * k), round(lv.height * k)), Image.BICUBIC)
+    im = Image.new("RGB", (W, H), (0, 0, 0))
+    im.paste(lv, (int(0.34 * W - lv.width / 2), int(0.6 * H - lv.height / 2)))
+    return im
+
+
 def shot_float(s, t):
-    im = live_full(t, 1.0)
-    tall, cy = get_climber(0.46, True)
-    im.paste(tall, (int(0.79 * W - tall.width / 2), int(H / 2 + math.sin(t * 1.1) * 5 - cy)), tall)
-    u = ease((t - s["t0"]) / 3.0)  # he pushes off from the hatch, then floats
-    x = 0.79 * W - 220 * u - 110; y = H * 0.52 + math.sin(t * 0.8) * 14
-    mono_at(im, x, y, 250, 10 * math.sin(t * 0.45) + 8)
+    im = geo_backdrop(t)
+    tall, cy = get_climber(0.5, True)
+    im.paste(tall, (int(0.8 * W - tall.width / 2), int(H / 2 + math.sin(t * 1.1) * 5 - cy)), tall)
+    u = ease((t - s["t0"]) / 3.5)  # he pushes off from the hatch, then floats a little way from the car
+    x = 0.8 * W - 170 - 160 * u; y = H * 0.47 + math.sin(t * 0.8) * 12
+    mono_at(im, x, y, 170, 10 * math.sin(t * 0.45) + 8)
     return im
 
 
 def shot_drift(s, t):
-    im = live_full(t, 1.0)
-    tall, cy = get_climber(0.46, True)
-    im.paste(tall, (int(0.79 * W - tall.width / 2), int(H / 2 - cy)), tall)
-    u = ease((t - s["t0"] - 1.0) / 9.0)
-    x = 0.79 * W - 330 + 160 * u; y = H * 0.52 - 360 * u
-    mono_at(im, x, y, 250 * (1 - 0.6 * u), 8 + 40 * u)
+    im = geo_backdrop(t)
+    tall, cy = get_climber(0.5, True)
+    im.paste(tall, (int(0.8 * W - tall.width / 2), int(H / 2 - cy)), tall)
+    u = ease((t - s["t0"] - 0.5) / 9.5)  # he lets go: drifts slowly up and away from the car (outward)
+    x = 0.8 * W - 330 - 170 * u; y = H * 0.47 + math.sin(t * 0.8) * 12 * (1 - u) - 300 * u
+    mono_at(im, x, y, 170 * (1 - 0.45 * u), 8 + 50 * u)
     return im
 
 
@@ -467,6 +476,39 @@ def draw_box(ov, t, a, b):
         d.line(pts, fill=C["marker"] + (int(255 * al),), width=6, joint="curve")
 
 
+_HAS = {}
+
+
+def has_glyph(fnt, ch):
+    key = (fnt.path, ch)
+    if key not in _HAS:
+        _HAS[key] = list(fnt.getmask(ch)) != list(fnt.getmask("\uffff")) or ch == " "
+    return _HAS[key]
+
+
+def runs(txt, fnt, fb):
+    """Split text into runs; characters the font lacks (tofu) are drawn from the fallback font (JetBrains Mono)."""
+    out = []
+    for ch in txt:
+        f = fnt if has_glyph(fnt, ch) else fb
+        if not has_glyph(f, ch):
+            raise ValueError(f"no font has glyph {ch!r} in {txt!r}")
+        if out and out[-1][1] is f:
+            out[-1][0] += ch
+        else:
+            out.append([ch, f])
+    return out
+
+
+def runs_width(d, rr):
+    return sum(d.textlength(t, font=f) for t, f in rr)
+
+
+def draw_runs(d, x, y, rr, fill):
+    for t, f in rr:
+        d.text((x, y), t, font=f, fill=fill, anchor="lm"); x += d.textlength(t, font=f)
+
+
 def draw_chip(ov, t, c):
     if not (c["t0"] - 0.05 <= t <= c["t1"] + 0.4):
         return
@@ -480,12 +522,12 @@ def draw_chip(ov, t, c):
         d.text((cx, cy), txt, font=fnt, fill=C["marker"] + (int(255 * al),), anchor="mm")
         return
     fnt = F["chip"]; txt = c["text"]; gw = d.textlength(glyph, font=F["chipg"]) if glyph else 0
-    tw = d.textlength(txt, font=fnt) + gw; cx, cy = W / 2, 930 + rise
+    rr = runs(txt, fnt, F["chipg"]); tw = runs_width(d, rr) + gw; cx, cy = W / 2, 930 + rise
     rrect(d, (cx - tw / 2 - 36, cy - 40, cx + tw / 2 + 36, cy + 40), 14, C["surface"] + (int(240 * al),))
     d.rectangle((cx - tw / 2 - 36 + 8, cy - 22, cx - tw / 2 - 36 + 14, cy + 22), fill=col + (int(255 * al),))
     if glyph:
         d.text((cx - tw / 2, cy), glyph, font=F["chipg"], fill=col + (int(255 * al),), anchor="lm")
-    d.text((cx - tw / 2 + gw, cy), txt, font=fnt, fill=C["chalk"] + (int(255 * al),), anchor="lm")
+    draw_runs(d, cx - tw / 2 + gw, cy, rr, C["chalk"] + (int(255 * al),))
 
 
 def draw_pill(ov, x, y, text, kind):

@@ -206,6 +206,10 @@ def camera(t):
     k = 0.08 + 0.92 * smooth(math.log10(300), math.log10(30000), math.log10(max(alt, 1)))
     pitch = -(dip + 4.0 + k * (90 - dip - 4.0))
     yaw = 60.0 + 4.0 * math.sin(t / 37.0)
+    # from the climb to the ISS on, turn to look west-northwest over the open Gulf of Guinea (ocean-dominant view),
+    # then, as the camera tips down toward the whole Earth, to north-up
+    yaw = yaw + (-60.0 - yaw) * smooth(326.0, 340.0, t)
+    yaw = yaw + (0.0 - yaw) * smooth(394.0, 461.0, t)
     fov = 50.0 - 10.0 * smooth(3000, 30000, alt)
     expo = 0.6 - 0.27 * smooth(15, 160, alt)
     fog = 0.0
@@ -220,8 +224,9 @@ def camera(t):
         roll = 22.0 * math.sin(u * 5.0) * (0.3 + 0.7 * s)
         yaw = 60.0 + 25.0 * s
     if t >= 548.0:  # bonus: the view backs away (he drifts outward)
-        alt += 9000.0 * smooth(549.0, 562.0, t)
-    return dict(alt=alt, pitch=pitch * D2R, yaw=yaw * D2R, roll=roll * D2R, fovY=fov * D2R, expo=expo, sunI=20.0,
+        alt += 3000.0 * smooth(549.0, 562.0, t)
+    far = smooth(110.0, 300.0, alt) if t >= 300.0 else 0.0  # orbit-view cloud/land style (only ch6 on)
+    return dict(far=far, alt=alt, pitch=pitch * D2R, yaw=yaw * D2R, roll=roll * D2R, fovY=fov * D2R, expo=expo, sunI=20.0,
                 fog=fog, drift=t * 0.03, camX=camX, camZ=camZ, sunD=SUN, cOff=COFF, lon0=LON0)
 
 

@@ -7,7 +7,7 @@
 // Units: km. World: Earth centre at the origin, the platform at (0, Rp, 0) = lat 0, lon LON0; +x east, +z north.
 const FS=`#version 300 es
 precision highp float; out vec4 o;
-uniform vec2 R; uniform float alt,pitch,yaw,roll,fovY,expo,sunI,fog,drift,camX,camZ;
+uniform vec2 R; uniform float far,alt,pitch,yaw,roll,fovY,expo,sunI,fog,drift,camX,camZ;
 uniform vec3 sunD,cOff; uniform sampler2D land; uniform float lon0;
 const float PI=3.14159265, Rp=6371., Ha=80., HR=8., HM=1.2;
 const vec3 bR=vec3(.0058,.0135,.0331); const float bM=.021, aM=.002, g=.76;
@@ -47,14 +47,19 @@ float cloudD(vec3 p,int layer,float fp){ vec3 q=p+cOff+vec3(drift,0.,drift*.3);
   float big=fbmL(q+w*1800.,1100.,5,fp*.5); float d=fbmL(q+w*300.,45.,11,fp);
   float la=abs(degrees(asin(clamp(p.z/length(p),-1.,1.))));
   vec2 hz=p.xz; float lb=.08*exp(-dot(hz,hz)/(140.*140.))+.04*exp(-la*la/60.)-.12*exp(-pow((la-24.)/8.,2.))+.06*exp(-pow((la-52.)/10.,2.));
-  float wd=.06+.2*smoothstep(.5,10.,fp); float v=1.5*(big-.5)+.9*(d-.5)-.15+lb; return smoothstep(-wd,wd,v); }
+  float wd=.06+.2*smoothstep(.5,10.,fp); float v=1.5*(big-.5)+.9*(d-.5)-.15+lb; float c0=smoothstep(-wd,wd,v);
+  if(far<=0.) return c0;
+  // seen from orbit: thinner, swirled, streaky decks with soft edges and partial transparency
+  float big2=fbmL(q+w*3200.,1300.,5,fp*.5); float st=fbmL((q+w*1100.)*vec3(.3,1.,1.15),70.,8,fp);
+  float v2=1.5*(big2-.5)+.75*(st-.5)-.2+.5*lb; float c1=.8*smoothstep(-.2,.24,v2)*(.55+.45*smoothstep(.35,.7,st));
+  return mix(c0,c1,far); }
  vec3 w=vec3(fbmL(q,600.,3,fp*.3),0.,fbmL(q+vec3(7e3),600.,3,fp*.3));
- float big=fbmL(q+w*600.,800.,4,fp*.5); float d=fbmL(q*vec3(.5,1.,1.4)+w*80.,30.,8,fp); return .3*smoothstep(.7,.95,.9*big+.45*d-.05); }
+ float big=fbmL(q+w*600.,800.,4,fp*.5); float d=fbmL(q*vec3(.5,1.,1.4)+w*80.,30.,8,fp); return .3*(1.-.75*far)*smoothstep(.7,.95,.9*big+.45*d-.05); }
 vec3 surf(vec3 p,vec3 rd,float fp){ vec3 n=normalize(p); float lat=asin(clamp(n.z,-1.,1.)); float lon=lon0+atan(n.x,n.y);
  vec2 uv=vec2(fract(lon/(2.*PI)+.5),.5-lat/PI); float m=texture(land,uv).r; float mc=textureLod(land,uv,3.5).r;
  float nd=dot(n,sunD); vec3 Ts=sunT(p);
  // ocean: deep blue, turquoise shallows near coasts, fresnel sky + sun glint
- vec3 oc=mix(vec3(.004,.018,.05),vec3(.01,.07,.09),smoothstep(.02,.4,mc));
+ vec3 oc=mix(vec3(.004,.018,.05),vec3(.01,.07,.09),smoothstep(.02,.4,mc)*(1.-.6*far))*(1.-.3*far);
  vec3 hv=normalize(sunD-rd); float ndh=max(dot(n,hv),0.); float cv=max(dot(n,-rd),0.);
  float fres=.02+.5*pow(1.-cv,5.); float glint=pow(ndh,400.)*.12+pow(ndh,40.)*.02;
  vec3 ocean=oc*(sunI*max(nd,0.)*Ts/PI*2.+skyAmb(p))+fres*vec3(.25,.45,.9)*.03*sunI*max(nd+.2,0.)+glint*Ts*sunI*.05*max(nd,0.);
@@ -62,9 +67,9 @@ vec3 surf(vec3 p,vec3 rd,float fp){ vec3 n=normalize(p); float lat=asin(clamp(n.
  float la=abs(degrees(lat)); float nz=fbmL(p,300.,6,fp);
  vec3 forest=vec3(.03,.055,.02), sav=vec3(.10,.085,.04), des=vec3(.32,.19,.08), ice=vec3(.8);
  vec3 lc=mix(forest,sav,smoothstep(6.,13.,la+nz*8.-2.)); lc=mix(lc,des,smoothstep(14.,20.,la+nz*10.-3.)*(1.-smoothstep(33.,40.,la)));
- lc=mix(lc,forest*1.3,smoothstep(38.,48.,la)); lc=mix(lc,ice,smoothstep(62.,72.,la+nz*6.)); lc*=.75+.5*nz;
+ lc=mix(lc,forest*1.3,smoothstep(38.,48.,la)); lc=mix(lc,ice,smoothstep(62.,72.,la+nz*6.)); lc*=.75+.5*nz; lc=mix(lc,vec3(dot(lc,vec3(.4,.4,.2)))*vec3(1.,.97,.85),.4*far)*(1.-.2*far);
  vec3 ground=lc*(sunI*max(nd,0.)*Ts/PI*2.+skyAmb(p));
- vec3 c=mix(ocean,ground,smoothstep(.35,.65,m));
+ vec3 c=mix(ocean,ground,smoothstep(.35-.2*far,.65+.2*far,m));
  // cloud shadows on the ground (cumulus straight up toward the sun)
  vec2 hc=rs(p,sunD,Rp+CU); float sh=cloudD(p+sunD*hc.y,0,max(fp,.5)); c*=1.-.55*sh;
  return c; }
