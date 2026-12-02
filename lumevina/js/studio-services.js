@@ -50,13 +50,37 @@
       depList.textContent = "";
       groups().forEach(function (g) {
         var sec = el("details", "ss-group"); sec.open = false;
-        var on = g.items.filter(function (s) { return ST.deposit(s.id) > 0; }).length;
-        sec.appendChild(el("summary", "", g.name + " · " + (on ? on + " with a deposit" : "no deposits")));
+        var off = g.items.filter(function (s) { return (ST.serviceEdit(s.id) || {}).hidden; }).length;
+        sec.appendChild(el("summary", "", g.name + " · " + g.items.length + " services" + (off ? " · " + off + " off online" : "")));
         g.items.forEach(function (s) {
           var row = el("div", "ss-dep-row"), dep = ST.deposit(s.id), menu = ST.menuDeposit(s.id);
           var name = el("div", "ss-dep-name");
           name.appendChild(el("strong", "", s.name));
-          name.appendChild(el("span", "", money(s.price) + (s.from ? "+" : "") + (s.min ? " · " + s.min + " min" : "") + (ST.isCustom(s.id) ? " · menu deposit " + money(menu) : "")));
+          var orig = ST.menuService ? ST.menuService(s.id) : {}, ed = ST.serviceEdit ? ST.serviceEdit(s.id) : {};
+          var changed = ed.price != null || ed.min != null || ST.isCustom(s.id);
+          name.appendChild(el("span", "", changed ? "Menu: " + money(orig.price) + (orig.min ? " · " + orig.min + " min" : "") + " · " + money(menu) + " deposit" : (s.from ? "Price is the lowest option" : "")));
+          /* her price and length */
+          var pr = el("label", "ss-amt"), prIn = el("input");
+          prIn.type = "number"; prIn.min = "0"; prIn.step = "1"; prIn.inputMode = "decimal"; prIn.value = String(s.price);
+          prIn.setAttribute("aria-label", "Price for " + s.name + ", in dollars");
+          pr.append(el("span", "", "Price $"), prIn);
+          prIn.addEventListener("change", function () {
+            var v = Math.max(0, Math.min(10000, Number(prIn.value) || 0));
+            prIn.value = String(v);
+            ST.setService(s.id, { price: v });
+          });
+          var mn = el("label", "ss-amt"), mnIn = el("input");
+          mnIn.type = "number"; mnIn.min = "15"; mnIn.max = "480"; mnIn.step = "5"; mnIn.inputMode = "numeric"; mnIn.value = s.min ? String(s.min) : "";
+          mnIn.setAttribute("aria-label", "Length of " + s.name + ", in minutes");
+          mn.append(mnIn, el("span", "", "min"));
+          mnIn.addEventListener("change", function () {
+            var v = Math.round(Number(mnIn.value) || 0);
+            if (v < 15 || v > 480) { mnIn.value = s.min ? String(s.min) : ""; return; }
+            ST.setService(s.id, { min: v });
+          });
+          var vis = el("label", "ss-tog"), visCb = el("input"); visCb.type = "checkbox"; visCb.checked = !ed.hidden;
+          vis.append(visCb, el("span", "", "Online"));
+          visCb.addEventListener("change", function () { ST.setService(s.id, { hidden: !visCb.checked }); });
           var tog = el("label", "ss-tog"), cb = el("input"); cb.type = "checkbox"; cb.checked = dep > 0;
           tog.append(cb, el("span", "", "Deposit"));
           var amt = el("label", "ss-amt"), inp = el("input");
@@ -74,11 +98,12 @@
             if (!v) { cb.checked = false; inp.disabled = true; }
             ST.setDeposit(s.id, v);
           });
-          row.append(name, tog, amt);
-          if (ST.isCustom(s.id)) {
-            var r = el("button", "crm-plan-btn ss-reset", "Menu amount"); r.type = "button";
-            r.title = "Put back the menu's deposit (" + money(menu) + ")";
-            r.addEventListener("click", function () { ST.resetDeposit(s.id); });
+          row.append(name, pr, mn, tog, amt, vis);
+          if (ed.hidden) row.classList.add("is-off");
+          if (changed) {
+            var r = el("button", "crm-plan-btn ss-reset", "Menu"); r.type = "button";
+            r.title = "Put back the menu's price, length and deposit";
+            r.addEventListener("click", function () { ST.resetService(s.id); ST.resetDeposit(s.id); });
             row.appendChild(r);
           }
           sec.appendChild(row);

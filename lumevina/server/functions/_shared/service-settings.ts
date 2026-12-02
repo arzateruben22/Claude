@@ -6,13 +6,17 @@
 //             overriding catalog.ts; a service not listed keeps catalog.ts's
 //   forms     her intake questions, waivers and consent forms
 //   formsFor  { serviceId: [formId] } which forms go with each service
+//   services  { serviceId: { price?, min?, hidden? } }  her price (dollars) and length (minutes) for a service, or hidden
+//             from online booking (Dec 2 2026); loadServiceSettings writes them onto CATALOG, so every price and calendar
+//             block the server works out uses hers
 
 // deno-lint-ignore-file no-explicit-any
 import { CATALOG } from "./catalog.ts";
 
 export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[] };
 export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[] };
-export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]> };
+export type ServiceEdit = { price?: number; min?: number; hidden?: boolean };
+export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit> };
 
 const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date"];
 const KINDS = ["intake", "waiver", "consent"];
@@ -41,12 +45,37 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     const list = (ids as unknown[]).map(id).filter((x) => known.has(x));
     if (list.length) formsFor[k] = [...new Set(list)];
   }
-  return { deposits, forms, formsFor };
+  const services: Record<string, ServiceEdit> = {};
+  for (const [k, e] of Object.entries(v?.services ?? {})) {
+    if (!CATALOG[k] || !e || typeof e !== "object") continue;
+    const o: ServiceEdit = {}, p = Number((e as any).price), m = Number((e as any).min);
+    if ((e as any).price != null && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
+    if ((e as any).min != null && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
+    if ((e as any).hidden) o.hidden = true;
+    if (Object.keys(o).length) services[k] = o;
+  }
+  return { deposits, forms, formsFor, services };
+}
+
+// the menu's own values, before hers are written over them (a warm function instance keeps CATALOG between requests)
+const BASE: Record<string, { price_cents: number; dur_min: number; offered: boolean }> = {};
+for (const [k, c] of Object.entries(CATALOG)) BASE[k] = { price_cents: c.price_cents, dur_min: c.dur_min, offered: c.offered };
+
+/** Her prices, lengths and hidden services onto CATALOG (the menu's for any she hasn't changed). */
+export function applyServiceEdits(s: ServiceSettings) {
+  for (const [k, b] of Object.entries(BASE)) {
+    const c = CATALOG[k], e = s.services?.[k] ?? {};
+    c.price_cents = e.price != null ? Math.round(e.price * 100) : b.price_cents;
+    c.dur_min = e.min != null ? Math.max(30, Math.ceil(e.min / 30) * 30) : b.dur_min;
+    c.offered = b.offered && !e.hidden;
+  }
 }
 
 export async function loadServiceSettings(db: any): Promise<ServiceSettings> {
   const { data } = await db.from("site_settings").select("value").eq("key", "service_settings").maybeSingle();
-  return cleanServiceSettings(data?.value ?? {});
+  const s = cleanServiceSettings(data?.value ?? {});
+  applyServiceEdits(s);
+  return s;
 }
 
 /** Her deposit for a service, in cents. */

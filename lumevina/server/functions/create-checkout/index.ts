@@ -35,6 +35,7 @@ import { approvedFor, mayBuy } from "../_shared/consults.ts";
 import { tooMany } from "../_shared/guard.ts";
 import { payLaterOn } from "../_shared/paylater.ts";
 import { CATALOG } from "../_shared/catalog.ts";
+import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "../_shared/points.ts";
 import { getContact } from "../_shared/contacts.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
@@ -65,6 +66,7 @@ Deno.serve(async (req) => {
   const email = clip(body.email, 200).toLowerCase();
   if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  await loadServiceSettings(db).catch(() => null);   // a facial certificate is priced at her current price
   // each call opens a Stripe page and a pending order: a handful per person is plenty
   if (await tooMany(db, req, "checkout", 8, 15, email)) return json({ reason: "slow_down" }, 429);
 

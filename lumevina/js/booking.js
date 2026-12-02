@@ -98,9 +98,21 @@
   if (!services.length) return;
   services.sort(function (a, b) { return a.name.localeCompare(b.name); });
   /* Evelyn's deposits (dashboard → Deposits, js/service-settings.js): kept current while the page is open */
-  if (window.LumevinaServiceSettings) window.LumevinaServiceSettings.onChange(function () {
-    services.forEach(function (s) { s.deposit = window.LumevinaServiceSettings.deposit(s.id); });
-  });
+  var ALL = services.slice();
+  var syncEdits = function () {
+    var SVX = window.LUMEVINA_SERVICES;
+    ALL.forEach(function (s) {
+      s.deposit = window.LumevinaServiceSettings ? window.LumevinaServiceSettings.deposit(s.id) : s.deposit;
+      var info = SVX && SVX.get(s.id), hide = !!(info && info.hidden);
+      if (info && info.price != null) s.price = Number(info.price);
+      if (info && info.min) s.dur = Math.max(30, Math.ceil(info.min / 30) * 30);
+      if (hide) delete byId[s.id]; else byId[s.id] = s;
+    });
+    services.length = 0;
+    ALL.forEach(function (s) { if (byId[s.id] === s) services.push(s); });
+  };
+  syncEdits();
+  if (window.LumevinaServiceSettings) window.LumevinaServiceSettings.onChange(syncEdits);
 
   /* ── Modal elements ── */
   var overlay = document.querySelector(".booking-overlay");

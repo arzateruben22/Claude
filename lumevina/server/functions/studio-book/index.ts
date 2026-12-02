@@ -26,6 +26,7 @@
 // Deploy:  supabase functions deploy studio-book --no-verify-jwt
 
 // deno-lint-ignore-file no-explicit-any
+import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { studioGate } from "../_shared/studio.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
@@ -49,6 +50,7 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}));
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  await loadServiceSettings(db).catch(() => null);   // her prices and lengths (dashboard → Services) onto CATALOG
   const one = async () => {
     const { data } = await db.from("bookings").select("*").eq("id", String(body.id ?? "")).maybeSingle();
     return data ?? null;

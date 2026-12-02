@@ -215,6 +215,9 @@
     STANDARD: copy(STANDARD), DAY_NAMES: DAY_NAMES,
     hoursFor: hoursFor, isExtra: isExtra, isOff: isOff, blocksFor: blocksFor,
     week: function () { return read().week; },
+    /* upcoming days off and blocked times, for the dashboard's list */
+    offDays: function () { return Object.keys(read().off).sort(); },
+    blockDays: function () { var b = read().blocks; return Object.keys(b).sort().map(function (k) { return { key: k, list: b[k] }; }); },
     summary: summary, prose: prose, closedLabel: closedLabel, fmt: fmt, fmtShort: fmtShort,
     setWeekday: setWeekday, setOff: setOff, setExtra: setExtra,
     addBlock: addBlock, removeBlock: removeBlock, reset: reset,

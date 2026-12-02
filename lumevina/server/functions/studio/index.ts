@@ -57,6 +57,7 @@
 // Secrets: STUDIO_SIGNIN_EMAILS (or, before the sign-in is on, STUDIO_KEY), VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, OWNER_EMAIL (+ RESEND_API_KEY for replies)
 
 // deno-lint-ignore-file no-explicit-any
+import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanServiceSettings } from "../_shared/service-settings.ts";
 import { cleanFulfillment } from "../_shared/fulfillment.ts";
@@ -111,6 +112,7 @@ Deno.serve(async (req) => {
   if (body.action === "auth_mode") return json({ mode: ownerMode() ? "owner" : "key" });
   { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  await loadServiceSettings(db).catch(() => null);   // her prices and lengths (dashboard → Services) onto CATALOG
   const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 200);
 
   switch (body.action) {

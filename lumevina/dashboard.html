@@ -523,8 +523,15 @@
     .or-ship select, .or-ship input { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; }
     /* Deposits and Forms (js/studio-services.js) */
     .ss-group { border-top: 1px solid var(--edge); padding: 0.55rem 0; }
+    .hc-quick { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: end; margin: 0.6rem 0; }
+    .hc-quick label, .hc-day { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
+    .hc-quick input, .hc-day input[type=time] { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.55rem; }
+    .hc-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.35rem; }
+    .hc-list li { display: flex; justify-content: space-between; gap: 0.8rem; align-items: center; font-size: 0.88rem; padding: 0.45rem 0; border-top: 1px dashed var(--edge); }
+    .hc-days { display: grid; gap: 0.45rem; margin-top: 0.5rem; }
+    .hc-day b { width: 6.5rem; font-weight: 600; }
     .ss-group > summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; padding: 0.2rem 0; }
-    .ss-dep-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.5rem 0.8rem; align-items: center; padding: 0.55rem 0; border-top: 1px dashed var(--edge); }
+    .ss-dep-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(6, auto); gap: 0.5rem 0.8rem; align-items: center; padding: 0.55rem 0; border-top: 1px dashed var(--edge); }
     .ss-dep-name { display: grid; gap: 0.1rem; min-width: 0; }
     .ss-dep-name strong { font-size: 0.9rem; font-weight: 600; }
     .ss-dep-name span { font-size: 0.78rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
@@ -532,7 +539,8 @@
     .ss-amt { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; }
     .ss-amt input { width: 5.5rem; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.45rem 0.6rem; font-variant-numeric: tabular-nums; }
     .ss-amt input:disabled { opacity: 0.45; }
-    @media (max-width: 560px) { .ss-dep-row { grid-template-columns: 1fr auto auto; } .ss-dep-name { grid-column: 1 / -1; } }
+    .ss-dep-row.is-off .ss-dep-name strong { text-decoration: line-through; color: var(--ink-60); }
+    @media (max-width: 760px) { .ss-dep-row { grid-template-columns: repeat(3, auto); justify-content: start; } .ss-dep-name { grid-column: 1 / -1; } }
     .ss-forms, .ss-responses { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.5rem; }
     .ss-form-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.7rem 0.8rem; border: 1px solid var(--edge); border-radius: 14px; }
     .ss-form-row div:first-child { display: grid; gap: 0.15rem; min-width: 0; }
@@ -1362,9 +1370,25 @@
         </div>
 
         <!-- ── Deposits: which services take one, and how much (js/studio-services.js) ── -->
+        <!-- ── Hours, days off and blocked times (js/studio-hours.js): the website's booking calendar follows them at once ── -->
+        <div class="card" id="hours-card">
+          <h2>Hours, days off &amp; blocked times</h2>
+          <p class="sub">Close a whole day, block a few hours, or change your usual week. The website's booking calendar stops offering those times right away. Appointments already booked stay; move or cancel them from the calendar.</p>
+          <div class="hc-quick">
+            <label>Date <input type="date" class="hc-date"></label>
+            <button type="button" class="bk-export hc-off">Close the whole day</button>
+            <label>From <input type="time" class="hc-from" value="12:00" step="900"></label>
+            <label>To <input type="time" class="hc-to" value="14:00" step="900"></label>
+            <button type="button" class="bk-export hc-block">Block these hours</button>
+          </div>
+          <ul class="hc-list"></ul>
+          <details class="hc-week"><summary>Your usual week</summary><div class="hc-days"></div></details>
+          <p class="st-status hc-msg" role="status"></p>
+        </div>
+
         <div class="card" id="deposits-card">
-          <h2>Deposits</h2>
-          <p class="sub">Choose which services take a deposit when clients book online, and how much. Change it any time: the website charges the new amount from then on. Open a group to edit it.</p>
+          <h2>Services, prices &amp; deposits</h2>
+          <p class="sub">Change any service's price, its length in minutes and its deposit, or switch it off so it can't be booked online. The website and booking calendar use your change right away. Open a group to edit it; "Menu" puts back the original.</p>
           <div class="ss-dep"></div>
           <p class="st-status ss-msg" role="status"></p>
         </div>
@@ -1437,6 +1461,7 @@
   <script src="js/save-file.js"></script>
   <script src="js/extra-days.js"></script>
   <script src="js/hours.js"></script>
+  <script src="js/studio-hours.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>

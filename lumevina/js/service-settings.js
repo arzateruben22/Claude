@@ -35,6 +35,18 @@
   var base = LIVE ? SHOP.supabase.replace(/\/$/, "") : "";
   var listeners = [], saveStatus = null;
 
+  /* her price (dollars), length (minutes) and hidden switch per service (dashboard → Services, Dec 2 2026) */
+  var cleanEdits = function (v) {
+    var out = {};
+    Object.keys(v && typeof v === "object" ? v : {}).forEach(function (id) {
+      var e = v[id] || {}, o = {}, p = Number(e.price), m = Number(e.min);
+      if (e.price != null && e.price !== "" && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
+      if (e.min != null && e.min !== "" && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
+      if (e.hidden) o.hidden = true;
+      if (Object.keys(o).length) out[id] = o;
+    });
+    return out;
+  };
   var clean = function (s) {
     s = s && typeof s === "object" ? s : {};
     var dep = {};
@@ -46,6 +58,7 @@
       deposits: dep,
       forms: Array.isArray(s.forms) ? s.forms.filter(function (f) { return f && f.id && f.title; }) : [],
       formsFor: s.formsFor && typeof s.formsFor === "object" ? s.formsFor : {},
+      services: cleanEdits(s.services),
       at: s.at || null
     };
   };
@@ -54,8 +67,10 @@
   };
 
   /* the menu's own deposits, kept before hers are written over them */
-  var MENU_DEP = {};
-  if (SV) SV.all.forEach(function (s) { MENU_DEP[s.id] = Number(s.deposit) || 0; });
+  var MENU_DEP = {}, MENU = {};
+  if (SV) SV.all.forEach(function (s) { MENU_DEP[s.id] = Number(s.deposit) || 0; MENU[s.id] = { price: s.price, min: s.min }; });
+  var editOf = function (id, st) { return (st || read()).services[id] || {}; };
+  var money = function (d) { d = Number(d) || 0; return "$" + (d % 1 ? d.toFixed(2) : d.toLocaleString("en-US")); };
   var depositOf = function (id, st) {
     var d = (st || read()).deposits;
     return Object.prototype.hasOwnProperty.call(d, id) ? d[id] : (MENU_DEP[id] || 0);
@@ -65,17 +80,43 @@
   var apply = function () {
     if (!SV) return;
     var st = read();
-    SV.all.forEach(function (s) { s.deposit = depositOf(s.id, st); });
-    document.querySelectorAll(".add-to-cart[data-id]").forEach(function (b) {
+    SV.all.forEach(function (s) {
+      var e = editOf(s.id, st), m = MENU[s.id] || {};
+      s.deposit = depositOf(s.id, st);
+      s.price = e.price != null ? e.price : m.price;
+      s.min = e.min != null ? e.min : m.min;
+      s.hidden = !!e.hidden;
+    });
+    /* every Book button and menu line: her price, length, deposit, or the line hidden */
+    document.querySelectorAll(".add-to-cart[data-id], .wax-book[data-id]").forEach(function (b) {
       var id = b.dataset.id;
       if (!Object.prototype.hasOwnProperty.call(MENU_DEP, id)) return;
-      var d = depositOf(id, st);
-      b.dataset.deposit = String(d);
-      var row = b.closest(".wax-row"), meta = row && row.querySelector(".wax-meta");
-      if (meta) {
-        var t = meta.textContent.replace(/\s*·\s*\$[\d,.]+ deposit/, "");
-        meta.textContent = t + (d ? " · $" + (d % 1 ? d.toFixed(2) : d) + " deposit" : "");
+      var s = SV.get(id);
+      b.dataset.deposit = String(depositOf(id, st));
+      b.dataset.price = String(s.price);
+      if (s.min) b.dataset.dur = String(Math.max(30, Math.ceil(s.min / 30) * 30));
+    });
+    document.querySelectorAll(".wax-row[data-service]").forEach(function (row) {
+      var id = row.getAttribute("data-service");
+      if (!Object.prototype.hasOwnProperty.call(MENU_DEP, id)) return;
+      var s = SV.get(id), d = depositOf(id, st), b = row.querySelector("[data-id]");
+      row.hidden = s.hidden;
+      var dep = d ? (s.price > 0 && d >= s.price ? "paid in full" : money(d) + " deposit") : "";
+      var priceText = (id === "after-hours-facial" ? "+" : s.from || (b && b.dataset.from) ? "from " : "") + money(s.price);
+      var meta = row.querySelector(".wax-meta"), facts = row.querySelector(".wax-facts"), pr = row.querySelector(".wax-price");
+      if (meta) meta.textContent = [s.min ? s.min + " min" : "", dep].filter(Boolean).join(" · ");
+      if (pr) pr.textContent = priceText;
+      if (facts) {
+        facts.textContent = "";
+        var bold = document.createElement("b"); bold.textContent = priceText; facts.appendChild(bold);
+        [s.min ? s.min + " min" : "", dep].filter(Boolean).forEach(function (x) { facts.appendChild(document.createTextNode(" · " + x)); });
       }
+    });
+    /* a menu heading whose options are all hidden goes too */
+    document.querySelectorAll(".wax-row--parent[data-service]").forEach(function (p) {
+      var opts = [], n = p.nextElementSibling;
+      while (n && n.classList.contains("wax-row--option")) { opts.push(n); n = n.nextElementSibling; }
+      if (opts.length) p.hidden = opts.every(function (o) { return o.hidden; });
     });
   };
 
@@ -93,7 +134,7 @@
     fetch(base + "/functions/v1/studio", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor } })
+      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services } })
     }).then(function (r) { saveStatus = r.ok ? "saved" : "failed"; }, function () { saveStatus = "failed"; }).then(emit);
   };
 
@@ -119,6 +160,19 @@
     isCustom: function (id) { return Object.prototype.hasOwnProperty.call(read().deposits, id); },
     setDeposit: function (id, dollars) { var st = read(); st.deposits[id] = Math.max(0, Number(dollars) || 0); write(st); },
     resetDeposit: function (id) { var st = read(); delete st.deposits[id]; write(st); },
+
+    /* her price, length and hidden switch (dashboard → Services) */
+    menuService: function (id) { return MENU[id] || {}; },
+    serviceEdit: function (id) { return editOf(id); },
+    setService: function (id, patch) {
+      var st = read(), e = st.services[id] || {};
+      Object.keys(patch).forEach(function (k) { if (patch[k] == null || patch[k] === "" || patch[k] === false) delete e[k]; else e[k] = patch[k]; });
+      if (e.price != null && MENU[id] && Number(e.price) === MENU[id].price) delete e.price;
+      if (e.min != null && MENU[id] && Number(e.min) === MENU[id].min) delete e.min;
+      if (Object.keys(e).length) st.services[id] = e; else delete st.services[id];
+      write(st);
+    },
+    resetService: function (id) { var st = read(); delete st.services[id]; write(st); },
 
     forms: function () { return read().forms; },
     form: function (id) { return read().forms.filter(function (f) { return f.id === id; })[0] || null; },
