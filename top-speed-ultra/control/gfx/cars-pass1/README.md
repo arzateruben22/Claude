@@ -226,7 +226,19 @@ same body.
 
 ## Checks
 
-(being run)
+Frozen copies of the starting build (`1dbb18d`) and of the final build (this branch, all six changes; one
+`data-build="owner-test"` mark in its `artifact.html`):
+
+- `npx tsc --noEmit` and `npx tsc --noEmit -p tsconfig.game.json`: clean on the starting source and on the final tree.
+- `GAME_HTML=<copy>/top-speed-ultra.html node tests/regression.mjs --only=boot,render,scarlatta,cast-pack,store-founders,economy-garage`:
+  **74/74** on the starting build, **74/74** on the final build.
+- The bar page (`npx vite build --config src/onfoot/vite.sportsbar.config.ts`, final): `tests/sportsbar.mjs --only=cars`
+  **3 of 3**; `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd` **16 of 16** (the starting bar page: 3 of 3 and
+  16 of 16; change 2's first run 15 of 16, see change 2).
+- `tests/regression.mjs --only=phone --check=steering wheel` on change 3's build: 3/3.
+- `npm run store:check` passes after change 6.
+- The geometry hashes of all six cars at phone and high quality: unchanged on the final tree (table above).
+- The Rovente at night on the final build: its chevrons as they were (no haze).
 
 ## Left (ranked)
 

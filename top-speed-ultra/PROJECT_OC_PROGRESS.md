@@ -11567,3 +11567,32 @@ Checks on a frozen copy: `phone '--check=garage|carousel|Paint|character card'` 
 `--only=scarlatta,economy-garage,store-founders,progression` **40/40**. Frames in
 `control/garage-2026-12-01/phone-iphone-style.jpg` (the GT driven, the hypercar and the Rovente locked), sent to the
 owner. The preview link is on its seventh version with it; the live link is still v40.
+
+## 2026-12-02 ~1:08 AM PT: cars graphics pass 1 (branch `claude/gfx-cars`)
+
+The owner: "keep rednerign every car as well too", "okay keep rednderign freeway graphics and cars, etc.", and during
+the pass (relayed by the coordinator) the OC Hypercar from the seat ("Steering wheel too, it should be carbon fiber at
+the bottom", "Fix the hood too from this pov on both retro and ultra mode"), the garage stage ("Keep rendering the cars
+on the display menu") and "Keep rendering the cars for both on displays and for in game". Audit on a phone (390 x 844,
+DPR 2): the six cars from the chase camera by day and at night on Retro Low and standard Low, the seat, the garage stage,
+Ultra for the reds. Six changes, each with before/after pairs, its cost and the geometry hashes; notes, pairs and
+`compare.jpg` in `control/gfx/cars-pass1/` (with the frame tool `frames.mjs`). Nothing published.
+- **Reds keep their colour on the realistic looks** (`car-mats` paint `o.candy`, `car.ts` `candyFor`): the Rovente's
+  crimson read pink by day (standard Low 14.6 % of its red pixels pale, Ultra 31.4 %) and the GT's red salmon (41 %);
+  after 6.0 / 5.3 % and 9.3 / 10.6 %. Retro Low unchanged. No geometry change.
+- **On foot your Rovente parks as itself** at Lot 57 and Vega & Vinnie's (it drew as a Rossini GT): `lot57/lot.ts`
+  `yourCarId`. At the bar on Low with it in view: 117 calls / 241k (limits 150 / 250k).
+- **The OC Hypercar's wheel**: carbon on the rim's top, bottom and bottom spoke that Retro Low keeps (it drew the
+  twill flat) and Ultra reads, polished silver caps at the joins, a blue line down the bottom spoke. Cockpit +1 call.
+- **The OC Hypercar's bonnet from the seat**: the louvre blades (edge-on, ragged) shown from outside only, so the vents
+  read as clean dark wells on both looks; 2 calls fewer from the seat.
+- **Tail lamps at night** (GT, Folata, Tempesta, Vela E): a red haze over the lamps from dusk, brighter on the brakes,
+  drawn in hard steps on Retro. One call and four triangles at night.
+- **The Folata's own wheels gloss white** (was metallic silver), so the GT, Folata and Tempesta read as three cars on
+  the garage stage; the store's factory table follows (`store:check` passes).
+- **Checks** (frozen copies, start `1dbb18d` and final): `tsc` clean on both configs for both; the regression groups
+  boot, render, scarlatta, cast-pack, store-founders and economy-garage **74/74** and **74/74**; the bar's cars group
+  **3 of 3** and budgets **16 of 16** on the final bar page; geometry hashes of all six cars unchanged.
+- **Left**: the GT and Folata still share a face (headlamp signatures: the owner's call), the Rovente's bronze wheel
+  cream-white on Retro (`render/style.ts` chrome bands), the hypercar's cowl edge on standard Low, the reference's navy
+  grips (`control/gfx/cars-pass1/README.md`, "Left").
