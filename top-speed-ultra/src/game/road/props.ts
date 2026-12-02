@@ -128,9 +128,19 @@ export const cypress = () => once('g.cypress', () => {
   return paint(g, (_x, y) => [0.06 + y * 0.003, 0.13 + y * 0.004, 0.07]);
 });
 export const shrub = () => once('g.shrub', () => {
-  const g = lumpy(1, 1, 5, 0.6); g.scale(1.4, 0.9, 1.4); g.translate(0, 0.7, 0);
-  const r = rng(17);
-  return paint(g, () => (r() < 0.1 ? [0.78, 0.3, 0.48] : [0.1 + r() * 0.04, 0.2 + r() * 0.06, 0.08]));   // oleander in flower
+  const g0 = lumpy(1, 1, 5, 0.6); g0.scale(1.4, 0.9, 1.4); g0.translate(0, 0.7, 0);
+  // (freeway pass 3: an oleander in flower, one colour a face. Each corner took its own colour, so a pink corner
+  // smeared pink across three faces of green and a light green over the whole bush: from the road it read as a
+  // pale green gem with pink smudges (magenta at night on Ultra). Now each face is one of the dark greens of the
+  // trees' canopies, and a sixth of the faces on its upper half are the flowers' pink)
+  const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, c = new Float32Array(p.count * 3), r = rng(17);
+  for (let f = 0; f + 2 < p.count; f += 3) {
+    const y = (p.getY(f) + p.getY(f + 1) + p.getY(f + 2)) / 3, k = 0.62 + r() * 0.45;
+    const col = y > 0.9 && r() < 0.16 ? [0.6, 0.2, 0.35] : [0.1 * k, 0.2 * k, 0.075 * k];
+    for (let j = 0; j < 3; j++) c.set(col, (f + j) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
 });
 
 // ---------------------------------------------------------------- freeway hardware
