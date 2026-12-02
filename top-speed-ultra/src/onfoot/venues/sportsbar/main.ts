@@ -83,6 +83,8 @@ const THING: Record<string, string> = {
 };
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** (bar-people graphics pass 1) your avatar's hands' mesh step at Low (people/person.ts, PersonOptions.handStep) */
+const AVATAR_HAND_STEP = 0.016;
 
 /** S4's repair (the code review): what S4's look and sound made, released (look.ts and audio.ts dispose(), the grade
  *  pass taken out of the composer). Set once the page is built; the page calls it on pagehide, and the live game's
@@ -193,7 +195,11 @@ async function main() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(heads.map((e) => [e.x, e.y + 0.08, e.z]).flat(), 3)); g.computeBoundingSphere();
     const p = new THREE.Points(g, mats.glow); p.name = 'lot-glow'; p.renderOrder = 5; world.add(p);
     const P: number[] = [], U: number[] = [];
-    for (const e of heads) { const r = 1.1 * e.y, h = 0.05; P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
+    // (bar-people graphics pass 1, 2026-12-01) each pool 1.8 times the pole's height across its radius, from 1.1: the
+    // pool texture fades to a quarter at 60% of the radius, so a 6 m pole lit a patch about 4 m round its foot and the
+    // aisles between the poles (12.5 m apart) read black on a phone after dark; now about 6.5 m, the median's pools
+    // meeting. The same seven quads (no triangles added), a little more fill
+    for (const e of heads) { const r = 1.8 * e.y, h = 0.05; P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
     const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
   }
@@ -288,7 +294,13 @@ async function main() {
   const avLast = { view: '', lod0: false, quality: '', hide: false, game: '' };
   const buildAvatar = (qq: Quality) => {
     const old = person;
-    person = buildPerson({ ...personOpts, quality: PRESET[qq].people, lod: 1 as const });
+    // (bar-people graphics pass 1, 2026-12-01) at Low, where your LOD 1 is what third person shows: the hands on their
+    // own 16 mm mesh and the hem, cuffs and collar cut clean (they were pointed blobs, and a ragged grey fringe where
+    // the shirt met the trousers); about 1.8k triangles more for the default driver (7.8k to 9.6k; 12 mm hands were
+    // 0.8k more again, and the Low frame's room is the crowd's), a cast member's own look already cuts its lines. HD
+    // and Ultra show LOD 0 in third person, so their LOD 1 is as before
+    const fine = PRESET[qq].people === 'phone' ? { handStep: AVATAR_HAND_STEP, cleanLines: true } : {};
+    person = buildPerson({ ...personOpts, ...fine, quality: PRESET[qq].people, lod: 1 as const });
     person.group.userData.group = 'avatar';
     scene.add(person.group);
     if (old) { scene.remove(old.group); disposePerson(old, person); }

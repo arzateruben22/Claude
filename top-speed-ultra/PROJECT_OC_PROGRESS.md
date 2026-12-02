@@ -11339,3 +11339,32 @@ the Folata and the Tempesta; runs saved before today keep the old car name in th
 `GAME_HTML=<frozen build of 87ef062> node tests/regression.mjs --only=boot,scarlatta,pursuit,store,store-founders`:
 **59/59**. That covers the Rovente's two tunes and its hands (no skin inside the rim), Pursuit's pace rule, the store
 with the new names and the Founders package at $5.
+## 2026-12-01 ~4:35 PM PT: Vega & Vinnie's and the people, graphics pass 1 (branch `claude/gfx-bar-people` from `claude/pursuit-one` c2ee7fe; not merged, not published)
+
+The brief's item 2 (`owner-refs/briefs/graphics-passes-2026-12-01.md`; the owner: "Keep rendering freeway graphics and
+Vega vinnies and the npcs"), run on Opus from about 3:00 PM PT. Notes, the ranked list, every number and the pairs
+(390 x 844, deviceScaleFactor 2, Retro Low) are in `control/gfx/bar-people-pass1/README.md`.
+
+- **Audit first:** 48 frames at Low (day and a packed Saturday night) and 12 at HD, on the bar's standalone page at
+  phone size, 0 page errors. Worst first: the far-detail guests' broken shins and short feet; your own character's
+  ragged hem and blob hands in third person at Low; the parked cars as boxes with drums on Low; Low's patio chairs as
+  cubes; the lot black at night between the poles. Then (not done): the nearest guests' claw hands and blocky sandals at
+  LOD 1, blank far faces on the builder's random guests, the Retro ink's specks.
+- **Fixed, one at a time:** (1) LOD 2 meshes bare shins at 5 cm from the soles to 80% of the way to the knee, the
+  ankle let out (the bar's crowd sample: 0 of 288 shin slices without a leg, 3 before; 2,041 triangles a body from
+  2,005); (2) at Low
+  your LOD 1 cuts its hem, cuffs and collar clean and has its own 16 mm hands (the default driver 7,810 to 9,604
+  triangles; HD and Ultra unchanged); (3) the parked cars' stand-ins from the car's own profile with dark glass (140
+  triangles from 152; Lot 57's far cars too); (4) Low's patio chair on four legs (+784 triangles in the same batch); (5)
+  the lot's light pools wider and a little brighter at night (no triangles). 0 draw calls added by any of them.
+- **Checks:** `tsc` clean on both configs; one owner-test mark. `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`
+  16 of 16 before and 16 of 16 after (Low's tightest pose 110 calls / 235.7k of 150 / 250k; Low overhead 225.9k of its
+  232.0k row; each after run drew one more live person as a mesh than the before run, not explained, the table is in
+  the README). `tests/sportsbar.mjs --only=cars` 3 of 3. `tests/regression.mjs --only=venues,venues-trips,cast-venues`
+  19/19 on the build before and 19/19 after.
+- **Tried and dropped:** finer legs for every far body (+181 triangles each, left the Low overhead pose at 231.6k of
+  232.0k); a 2 cm seam overlap (the floor showed through); 12 mm hands (+0.8k for little at third-person distance).
+- **Left:** the builder's random guests (Lot 57's) in trousers still lose bits of shin at LOD 2 (6 of 192 slices) and
+  trouser-wearers' feet are short; the hands at 1 m still carry the Retro ink's specks; no phone was measured (these
+  are headless draw counts).
+

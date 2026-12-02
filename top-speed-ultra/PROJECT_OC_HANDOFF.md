@@ -986,6 +986,12 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   the game"). A pass on branch `claude/freeway-gfx` (cut from `claude/pursuit-one`): audit frames of the freeway at
   each look, a ranked list, fixes with before and after and frame costs, notes under `control/gfx/freeway-pass1/`.
   Not merged and not in v41 until its renders are reviewed here; see the log for its state.
+- **Vega & Vinnie's and the people, graphics pass 1** (the brief's item 2; branch `claude/gfx-bar-people`, cut from
+  `claude/pursuit-one` c2ee7fe). Done (2026-12-01 ~4:35 PM PT): the far guests' bare shins and feet, your own hem,
+  cuffs and hands at Low, the parked cars' stand-ins, Low's patio chairs, the lot's light at night; notes and pairs in
+  `control/gfx/bar-people-pass1/README.md`. Not merged: its pairs are for review here first. Left on its list: trouser
+  legs of the builder's random guests (Lot 57), the nearest guests' hands and sandals at LOD 1, blank far faces on
+  random guests, the Retro ink's specks.
 
 ### Vega & Vinnie's: the rename, the outside from the owner's 13 photos, the patio, the walk out (paused 2026-11-23)
 
