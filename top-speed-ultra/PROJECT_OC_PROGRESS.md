@@ -11550,7 +11550,7 @@ before/after sheet (collar at Low and at LOD 0, your hand at Low, Chad's hand) w
 the jacket's drape are left for the people builder's geometry: queued under "Fable queue" in the handoff. The preview
 link is on its sixth version with this. The live link is still v40.
 
-## 2026-12-01 ~9:15 PM PT: the garage on a phone after the owner's iPhone picture; the preview's seventh version
+## 2026-12-01 ~9:55 PM PT: the garage on a phone after the owner's iPhone picture; the preview's seventh version
 
 The owner, with `owner-refs/images/garage-2026-12-01/garage-iphone-mockup.webp`: "need something more like thi son
 iphone". Built (9adb400, 2bf5012), on a window under 1000 x 600 only (the wide garage is as it was):
