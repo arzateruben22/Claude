@@ -178,6 +178,18 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~10:00 PM PT) "okay keep rednderign freeway graphics and cars, etc.": a third freeway pass and the cars pass
   (`briefs/graphics-passes-2026-12-01.md` item 3) next.
 
+## The garage stage on the owner's iPhone (2026-12-01 ~11:00 PM PT)
+
+- (~10:30 PM PT) "update the live link": v41 published (see the progress log).
+- (~11:00 PM PT) Six screenshots of the live link's garage on his iPhone, one per car (Rossini GT, Folata, Tempesta,
+  Vela E, OC Hypercar Founder Edition, Rovente; owner mode), saved in `images/garage-live-v41-2026-12-01/`, with:
+  "Keep rendering the cars on the display menu". What the screenshots show: the car on the turntable drawn blocky
+  (stair-stepped edges on the car and the turntable's rim), the stage's lit floor ending in hard straight edges at the
+  sides and the bottom (the light tube's reflection cut off), the light tubes floating; the Rossini GT, Folata and
+  Tempesta read as one body in three colours at this size. Taken as: keep improving how each car looks on the garage
+  stage (its picture's sharpness and edges here; the cars' own looks in the cars pass, `briefs/graphics-passes-2026-12-01.md`
+  item 3).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
