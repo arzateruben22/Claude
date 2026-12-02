@@ -204,6 +204,20 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   garage stage and in the game's own views (chase, hood, seat); the stage's picture itself (sharpness, edges, floor) is
   done on `claude/pursuit-one` alongside.
 
+## The cars after the night's passes (2026-12-02 morning)
+
+- The owner, with a seat-view screenshot of the OC Hypercar's wheel on the preview link (version 10), saved as
+  `images/hypercar-wheel-2026-12-02/wheel-preview-v10.webp`: "I just need carbon fiber at the bottom of the steering
+  wheel like the flat part, not the connecting part". Taken as: carbon on the rim's flat bottom section only; the
+  bottom spoke that joins the rim to the hub goes back to what it was (the cars pass had made it carbon with a blue
+  line). The rim's top is left as it is (carbon since before the pass, as in his wheel reference).
+- His answers to four questions:
+  1. Does the hypercar's bonnet still go black on Retro with the sun behind? "No".
+  2. The Folata's gloss white wheels or silver? "whichever one you think looks best".
+  3. Different headlights for the GT and the Folata (they share a face at garage size)? "yes change it".
+  4. "push it to a live link and keep rdneidng the cars on display to make them look better": the preview build
+     (version 10) goes to the live link as v42; a second cars pass on how each car looks on the garage display.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
