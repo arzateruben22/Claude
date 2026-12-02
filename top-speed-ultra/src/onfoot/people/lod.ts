@@ -23,11 +23,15 @@ export class LodField implements Sdf {
   /** (fifth pass, Look.cleanLod) where two extras are both the surface (a tee's hem under an open overshirt's), the outer one
    *  is the look: unset, the first one listed is, as before */
   outerWins = false;
+  /** (bar-people graphics pass 1) the surface let out by this much at a height (the far level's ankles); none unset */
+  grow: ((y: number) => number) | null = null;
   constructor(public body: Field, public covers: Cover[], public extras: Extra[], public armZone: (x: number, y: number, z: number) => boolean) {
     this.n = body.n + 1;
     this.tMax = 0.04;
     this.maxK = Math.max(body.maxK, 0.02);
   }
+  /** let the surface out by grow(y), at most `max` (the primitives' reach for the mesher's lists widens by as much) */
+  setGrow(grow: (y: number) => number, max: number) { this.grow = grow; this.tMax = 0.04 + max; }
   thick(x: number, y: number, z: number): [number, number] {
     let t = 0, id = -1, arm = -1;
     for (const c of this.covers) {
@@ -43,7 +47,7 @@ export class LodField implements Sdf {
     if (i < this.body.n) return this.body.prim(i, x, y, z) - this.tMax;
     let d = 1e9;
     for (const e of this.extras) d = Math.min(d, e.d(x, y, z));
-    return d;
+    return d - (this.tMax - 0.04);
   }
   eval(x: number, y: number, z: number, act: Int32Array | null, nAct: number) {
     let n = nAct;
@@ -56,7 +60,7 @@ export class LodField implements Sdf {
       if (e.region) v = Math.max(v, e.region(x, y, z));
       d = smin(d, v, 0.006);
     }
-    return d;
+    return this.grow ? d - this.grow(y) : d;
   }
   /** which look a surface point has: an extra that is the surface there, else the thickest covering, else skin (-1) */
   which(x: number, y: number, z: number) {

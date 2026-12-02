@@ -16,7 +16,7 @@ import { cardMaterial, hairTexture } from './cards';
 import { wavyCapMaterial, growWavyCards } from './hairWavy';
 import { skinMaterial, SkinMaterial } from './skin';
 import { Animator, AnimName } from './anim';
-import { PersonOptions, Quality } from './params';
+import { PersonOptions, Quality, GarmentKind } from './params';
 import { V3, clamp, DEG, lerp, smooth } from './math';
 import { faceMasks, softScalp } from './masks';
 import { MORPHS, MI, FaceController, buildLids, buildLashes, buildBrows, buildTeeth, buildEyes, morphDeltas, EyeParts } from './face';
@@ -38,6 +38,12 @@ export interface Person {
 }
 
 interface FaceMesh { mesh: THREE.SkinnedMesh; map: number[] }
+
+/** (bar-people graphics pass 1) the far level's mesh step below the knee (the rest of it is 6 cm), and how far its
+ *  surface is let out at the ankle */
+const FAR_LEG_STEP = 0.05, FAR_ANKLE_GROW = 0.01;
+/** the bottoms that cover the shins (the far level's finer lower legs are for bare shins only) */
+const LONG_BOTTOMS: GarmentKind[] = ['jeans', 'trousers', 'cargo', 'workPants', 'suitTrousers'];
 
 /** a skinned mesh whose every vertex follows one bone */
 function rigidSkinned(pos: ArrayLike<number>, idx: ArrayLike<number>, bone: number, mat: THREE.Material, extra: (g: THREE.BufferGeometry) => void = () => {}) {
@@ -683,18 +689,46 @@ export function buildPerson(o: PersonOptions): Person {
     const { looks, covers, extras, hairId, armZone } = lodParts();
     const seam = rig.neckSeam, H = rig.H;
     const parts: { pos: Float32Array; nrm: Float32Array; idx: Uint32Array; act: (Int32Array | null)[]; vb: Int32Array; f: Field }[] = [];
-    const meshIn = (lo: V3, hi: V3, h: number, keep?: (x: number, y: number, z: number) => boolean) => {
+    const meshIn = (lo: V3, hi: V3, h: number, keep?: (x: number, y: number, z: number) => boolean, grow?: (y: number) => number) => {
       const f = reduced(rig.field, h, !!o.look.cleanLod), lf = new LodField(f, covers, extras, armZone);
       lf.outerWins = !!o.look.cleanLod;
+      if (grow) lf.setGrow(grow, FAR_ANKLE_GROW);
       const { mesh, idx } = meshPart(lf, aabbBox(lo, hi, h), h, keep);
       parts.push({ pos: mesh.pos, nrm: mesh.nrm, idx, act: mesh.act, vb: mesh.vblock, f });
       buildMs['mesh' + n + '_' + parts.length] = Math.round(mesh.stats.ms);
       return lf;
     };
+    /** (bar-people graphics pass 1) a part's vertices where `at` holds moved d metres in along their normals: under a
+     *  finer part that overlaps it there, so the finer surface is the one seen */
+    const pullIn = (p: { pos: Float32Array; nrm: Float32Array }, at: (x: number, y: number, z: number) => boolean, d: number) => {
+      const P = p.pos, N = p.nrm;
+      for (let v = 0; v < P.length / 3; v++) if (at(P[v * 3], P[v * 3 + 1], P[v * 3 + 2])) for (let k = 0; k < 3; k++) P[v * 3 + k] -= N[v * 3 + k] * d;
+    };
     const hq = quality === 'high';
     let lf: LodField;
     if (n === 1) {
-      lf = meshIn([-0.85, -rig.heel - 0.03, -0.55], [0.85, seam + 0.02, 0.55], hq ? 0.028 : 0.034, (_x, y) => y < seam + 0.006);
+      // (bar-people graphics pass 1, 2026-12-01; o.handStep, your own avatar's) the hands on their own finer mesh past the
+      // wrist seams (LOD 0's planes, within a cylinder round the forearm), the body's mesh stopping just beyond them: at
+      // the body's 34 mm a hand was a pointed blob with the sleeve's colour smeared into it, in third person on a phone
+      const wr = rig.wrist, hs = o.handStep ?? 0;
+      const handSide = (x: number, y: number, z: number, i: number) => {
+        const W = wr[i], sd = side([x, y, z], W.p, W.n);
+        return Math.hypot(x - W.p[0] - W.n[0] * sd, y - W.p[1] - W.n[1] * sd, z - W.p[2] - W.n[2] * sd) < 0.075 * rig.s ? sd : -1;
+      };
+      const pastWrist = (x: number, y: number, z: number, m: number) => hs > 0 && (handSide(x, y, z, 0) > m || handSide(x, y, z, 1) > m);
+      lf = meshIn([-0.85, -rig.heel - 0.03, -0.55], [0.85, seam + 0.02, 0.55], hq ? 0.028 : 0.034, (x, y, z) => y < seam + 0.006 && !pastWrist(x, y, z, 0.006));
+      if (hs) {
+        // the hand's mesh runs 3 cm back up the forearm under the body's last row (a body triangle dropped past the seam
+        // reaches back up to 2.3 cm), and the body's mesh there is pulled 1.5 mm in, so the finer surface always shows
+        pullIn(parts[parts.length - 1], (x, y, z) => pastWrist(x, y, z, -0.03), 0.0015);
+        const handBones = [[B.handL, B.fingL, B.thumbL], [B.handR, B.fingR, B.thumbR]];
+        for (const i of [0, 1]) {
+          const [lo, hi] = fieldBounds(rig.field, (_c, _r, k) => handBones[i].includes(rig.field.bone[k]));
+          const back = wr[i].p.map((c, k) => c - wr[i].n[k] * 0.045);
+          for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], back[k] - 0.05); hi[k] = Math.max(hi[k], back[k] + 0.05); }
+          meshIn([lo[0] - 0.02, lo[1] - 0.02, lo[2] - 0.02], [hi[0] + 0.02, hi[1] + 0.02, hi[2] + 0.02], hs, (x, y, z) => handSide(x, y, z, i) > -0.03);
+        }
+      }
       if (o.look.cleanLod) {
         // (fifth pass) the face itself at half the head's step: at 1 cm an eye is one vertex wide and a face a few metres
         // away is a smear; the rest of the head stays coarse. The two overlap by a few millimetres round the face
@@ -703,7 +737,31 @@ export function buildPerson(o: PersonOptions): Person {
         meshIn(hf.toBody([-0.1, -0.14, -0.03]), hf.toBody([0.1, 0.075, 0.13]), hq ? 0.0052 : 0.0064, (x, y, z) => y > seam - 0.014 && inFace(x, y, z, 0));
       } else
       meshIn(hf.toBody([-0.14, -0.2, -0.26]), hf.toBody([0.14, 0.17, 0.13]), hq ? 0.0105 : 0.013, (_x, y) => y > seam - 0.014);
-    } else lf = meshIn([-0.85, -rig.heel - 0.03, -0.55], [0.85, H + 0.12, 0.55], 0.06);
+    } else {
+      // (bar-people graphics pass 1, 2026-12-01) the far level's lower shins and feet at a finer step. At 6 cm a shin
+      // narrowing to a 5 cm ankle falls between the samples: on a phone the far-detail guests walked on thin, broken
+      // dark sticks with short feet, 3 to 10 m away (12 random guests: 6 of 192 slices of shin had no leg at all, the
+      // shins 0.77 of LOD 1's width, the feet 0.78 of its length; 18 of the bar's crowd: 3 of 288, 0.90, 0.66).
+      // For bare shins (no jeans, trousers, cargo or work or suit trousers: shorts, skirts, dresses), from the soles to
+      // 80% of the way up to the knee the level is meshed at FAR_LEG_STEP, the rest at 6 cm as before; the finer one
+      // runs 5 cm on past the cut, under the coarse one's last row (a 6 cm triangle dropped below the cut reaches 4 cm
+      // above it: with 2 cm the floor showed through in specks), and the coarse one is pulled 2 mm in there, so the
+      // finer surface always shows in the overlap. Round the ankle the surface is let out by up to FAR_ANKLE_GROW (a
+      // 5 cm ankle is still thinner than the finer step's widest gap between samples), fading out over 10 cm above and
+      // below it (at 4 cm the lower shin pinched to half its width just above); it is a few pixels wide on a phone at
+      // this level's distances. Bare shins only because of the bar's Low budget: every body done measured 231.6k
+      // triangles of the overhead pose's 232.0k. Measured (scripts in control/gfx/bar-people-pass1/): the bar's crowd
+      // sample 0 of 288 slices without a leg (all 3 were bare shins), the narrowest slice 0.81 of LOD 1's width (0
+      // before), 2,041 triangles a body on average, from 2,005. Not fixed: the builder's random guests (Lot 57's) in
+      // trousers still miss 6 of 192 slices, and a trouser-wearer's feet are still short (0.69 of LOD 1's length)
+      const D = rig.dims, cut = D.ankleY + 0.8 * (D.kneeY - D.ankleY);
+      const bareShins = !o.outfit.some((g) => LONG_BOTTOMS.includes(g.kind));
+      lf = meshIn([-0.85, -rig.heel - 0.03, -0.55], [0.85, H + 0.12, 0.55], 0.06, bareShins ? (_x, y) => y > cut - 0.004 : undefined);
+      if (bareShins) {
+        pullIn(parts[parts.length - 1], (_x, y) => y < cut + 0.05, 0.002);
+        meshIn([-0.85, -rig.heel - 0.03, -0.55], [0.85, cut + 0.09, 0.55], FAR_LEG_STEP, (_x, y) => y < cut + 0.05, (y) => FAR_ANKLE_GROW * Math.exp(-(((y - D.ankleY) / 0.1) ** 2)));
+      }
+    }
     // one buffer
     let nvT = 0, niT = 0;
     for (const p of parts) { nvT += p.pos.length / 3; niT += p.idx.length; }
@@ -736,7 +794,8 @@ export function buildPerson(o: PersonOptions): Person {
     buildMs['weights' + n] = Math.round(performance.now() - tw);
     void vPart;
     // (fifth pass, Look.cleanLod) the lines where one look meets another cut clean, inside the level's triangle budget
-    const cut = o.look.cleanLod ? splitLooks(lf, { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw, comp: pt.comp }, (n === 1 ? (hq ? 20000 : 13600) : 2440) - (o.acc.cap != null ? (n === 1 ? 230 : 110) : 0) - (n === 1 ? 215 : 36) - idx.length / 3, hairId) : { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw };
+    // (bar-people graphics pass 1: o.cleanLines, your avatar's, cuts them at LOD 1 without the rest of cleanLod)
+    const cut = o.look.cleanLod || (o.cleanLines && n === 1) ? splitLooks(lf, { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw, comp: pt.comp }, (n === 1 ? (hq ? 20000 : 13600) : 2440) - (o.acc.cap != null ? (n === 1 ? 230 : 110) : 0) - (n === 1 ? 215 : 36) - idx.length / 3, hairId) : { pos, nrm, idx, col: pt.col, lod: pt.lod, si, sw };
     // (fifth pass) a fitted cap at the coarse levels, in the same mesh: a crown, a brim with its under-colour and our OC mark
     // (acc.ts builds the cap for LOD 0 only; without it the far levels showed the bare crown, a black bowl)
     const cap = o.look.cleanLod && o.acc.cap != null ? coarseCap(n) : null;

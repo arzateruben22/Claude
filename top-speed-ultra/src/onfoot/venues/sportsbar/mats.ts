@@ -117,7 +117,7 @@ export function setBarNight(m: BarMats, k: number, open: boolean) {
   // them about this base on HD and Ultra
   m.flame.emissiveIntensity = open ? 0.7 + k * 3.0 : 0; m.flame.userData.base = m.flame.emissiveIntensity;
   m.glow.opacity = k * 0.55;
-  m.pool.opacity = k * 0.42;
+  m.pool.opacity = k * 0.5;   // (bar-people graphics pass 1: from 0.42, with the lot's pools wider: main.ts)
 }
 
 /** the patio chairs' perforated steel (HD and Ultra): a 4 x 4 grid of round holes per tile, white where it's metal (the

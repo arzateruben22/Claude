@@ -774,8 +774,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       ftube(steelHi, [bu - fv * 0.18, bv + fu * 0.18, 0.57], [bu - fv * 0.19, bv + fu * 0.19, 1.02], 0.012, 4, CH);
       ftube(steelHi, [bu + fv * 0.18, bv - fu * 0.18, 0.57], [bu + fv * 0.19, bv - fu * 0.19, 1.02], 0.012, 4, CH);
       { const [x, z] = L(bu - fu * 0.01, bv - fv * 0.01); meshHi.box(x, 0.82, z, 0.36, 0.36, 0.008, CH, br); steelHi.box(x, 1.01, z, 0.4, 0.025, 0.025, CH, br); }
-      { const [x, z] = L(su, sv); paintLo.box(x, 0.36 + FL / 2, z, 0.42, 0.42, 0.42, CH); }
-      { const [x, z] = L(bu, bv); paintLo.box(x, 0.8, z, 0.42, 0.44, 0.04, CH, br); }
+      // (bar-people graphics pass 1, 2026-12-01) Low's chair: a seat on four thin legs under its back, as the HD chair
+      // stands (it was a solid 42 cm cube under the back, black blocks across the patio on a phone): 52 triangles
+      // a chair from 24, 784 more for the patio's 28; the bottoms of the seat and back, never seen, left off
+      const noBottom = (_nx: number, _nz: number, ny: number) => (ny < -0.5 ? null : CH);
+      { const [x, z] = L(su, sv); paintLo.box(x, 0.545, z, 0.42, 0.04, 0.42, CH, br, noBottom); }
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [x, z] = L(su + (fu * a - fv * b) * 0.165, sv + (fv * a + fu * b) * 0.165); paintLo.cyl(x, FL, z, 0.018, 0.016, 0.525 - FL, 4, CH, false); }
+      { const [x, z] = L(bu, bv); paintLo.box(x, 0.8, z, 0.42, 0.44, 0.04, CH, br, noBottom); }
     };
     // (2026-11-23, the art review: the long tables, benches and rail stools read as a corridor, not the photos' cafe)
     // seven round tables in two staggered rows, the four chairs of each on its diagonals turned to face it

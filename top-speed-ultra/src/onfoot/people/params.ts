@@ -224,6 +224,12 @@ export interface PersonOptions {
   acc: Accessories;
   quality?: Quality;
   lod?: 0 | 1 | 2;
+  /** (bar-people graphics pass 1) LOD 1's hands meshed on their own at this step (m): your own avatar's, seen close in
+   *  third person; unset, the hands are part of the body's mesh as before */
+  handStep?: number;
+  /** (bar-people graphics pass 1) LOD 1's lines where one look meets another (a hem, a cuff, a collar) cut clean, as
+   *  Look.cleanLod cuts them, without the rest of cleanLod (its finer face): your own avatar's when it has no cleanLod */
+  cleanLines?: boolean;
 }
 
 // ------------------------------------------------------------------------------------------------ palettes

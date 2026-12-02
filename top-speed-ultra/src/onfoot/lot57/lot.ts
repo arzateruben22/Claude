@@ -199,19 +199,56 @@ export class ParkedCars {
   }
 }
 
-/** a stand-in for a far parked car: body, glasshouse and wheels in about 150 triangles (vertex colour x paint) */
-function proxyGeometry(S: { len: number; wid: number; belt: number; roof: number; r: number; track: number; axles: number[]; ws1: number; bl0: number }) {
-  const parts: THREE.BufferGeometry[] = [];
-  const tint = (g: THREE.BufferGeometry, v: number) => { const n = g.attributes.position.count, a = new Float32Array(n * 3).fill(v); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
-  const body = new THREE.BoxGeometry(S.wid, S.belt - S.r * 0.6, S.len * 0.98); body.translate(0, S.r * 0.6 + (S.belt - S.r * 0.6) / 2, 0); parts.push(tint(body, 1));
-  const cabL = Math.min(S.len * 0.55, Math.abs(S.bl0 - S.ws1) + 0.4), cab = new THREE.BoxGeometry(S.wid * 0.86, S.roof - S.belt, cabL);
-  cab.translate(0, S.belt + (S.roof - S.belt) / 2, (S.ws1 + Math.min(S.bl0, S.len / 2 - 0.3)) / 2); parts.push(tint(cab, 0.06));
-  for (const z of S.axles.slice(0, 2)) for (const s of [-1, 1]) { const w = new THREE.CylinderGeometry(S.r, S.r, 0.22, 8).rotateZ(Math.PI / 2); w.translate(s * (S.wid / 2 - 0.1), S.r, z); parts.push(tint(w, 0.04)); }
-  const n = parts.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  let o = 0;
-  for (const g of parts) { pos.set(g.attributes.position.array as Float32Array, o * 3); nor.set(g.attributes.normal.array as Float32Array, o * 3); col.set(g.attributes.color.array as Float32Array, o * 3); o += g.attributes.position.count; }
+/** a stand-in for a far parked car, within the 152 triangles the old one had (vertex colour x paint).
+ *  (bar-people graphics pass 1, 2026-12-01) It was a box with a dark box on top and 8-sided drums for wheels, 128 of its
+ *  152 triangles in the wheels: on Retro Low the lot read as flat boxes. Now the car's own side profile from its spec
+ *  (the bumper, the hood, the raked windscreen, the roof, the back glass and the deck, as the detailed model's top line
+ *  runs), the glasshouse narrower than the body (tumblehome) with dark glass all round and a painted roof, dark bumper
+ *  bands front and back, and lighter wheels: 8-sided, their outer faces and treads only (the inner faces are inside the
+ *  body). 140 triangles each kind */
+function proxyGeometry(S: { len: number; wid: number; belt: number; roof: number; r: number; track: number; axles: number[]; ws0: number; ws1: number; bl0: number; bl1: number; hood: number; deck: number; sill: number }) {
+  const pos: number[] = [], col: number[] = [];
+  const zF = -S.len / 2, zR = S.len / 2, W = S.wid / 2, y0 = Math.max(0.16, S.sill * 0.6);
+  const tri = (a: number[], b: number[], c: number[], t: number) => { pos.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) col.push(t, t, t); };
+  const quad = (a: number[], b: number[], c: number[], d: number[], t: number) => { tri(a, b, c, t); tri(a, c, d, t); };
+  // a prism from a side profile [z, y] (front to back over the top), its two sides at +-w(y) facing out, the faces round
+  // it; `tints`: each edge's (from point i to i + 1) tint, `skip`: the edges left open; the sides take `side`
+  const prism = (prof: [number, number][], w: (y: number) => number, side: number, tints: number[], skip: number[] = []) => {
+    const P = prof.map(([z, y]) => new THREE.Vector2(z, y)), tris = THREE.ShapeUtils.triangulateShape(P, []);
+    const at = (i: number, s: number) => [s * w(prof[i][1]), prof[i][1], prof[i][0]];
+    const area2 = (a: number, b: number, c: number) => (prof[b][0] - prof[a][0]) * (prof[c][1] - prof[a][1]) - (prof[b][1] - prof[a][1]) * (prof[c][0] - prof[a][0]);
+    // (a triangle clockwise in (z, y) faces +x)
+    for (const [a, b, c] of tris) { const [p, q] = area2(a, b, c) > 0 ? [c, b] : [b, c]; tri(at(a, 1), at(p, 1), at(q, 1), side); tri(at(a, -1), at(q, -1), at(p, -1), side); }
+    const ccw = !THREE.ShapeUtils.isClockWise(P);
+    for (let i = 0; i < prof.length; i++) {
+      if (skip.includes(i)) continue;
+      const j = (i + 1) % prof.length;
+      if (ccw) quad(at(i, 1), at(j, 1), at(j, -1), at(i, -1), tints[i]); else quad(at(i, -1), at(j, -1), at(j, 1), at(i, 1), tints[i]);
+    }
+  };
+  const PAINT = 1, GLASS = 0.07, DARK = 0.16;
+  // the body below the glass: the bumper's dark lower band and the nose, the hood, the belt along the glasshouse, the
+  // deck, the tail and its dark lower band (the underside left open)
+  const zw = Math.max(S.ws0, zF + 0.6), zb = Math.min(Math.max(S.bl1, zw + 0.8), zR - 0.25), top = Math.max(S.deck, S.belt), yb = y0 + 0.22;
+  const lower: [number, number][] = [[zF, y0], [zF, yb], [zF, S.hood - 0.1], [zF + 0.28, S.hood], [zw, S.belt], [zb, S.belt], [zR - 0.15, top], [zR, top - 0.08], [zR, yb], [zR, y0]];
+  prism(lower, () => W, PAINT, [DARK, PAINT, PAINT, PAINT, PAINT, PAINT, PAINT, PAINT, DARK, 0], [9]);
+  // the glasshouse: windscreen, roof, back glass, narrower at the roof than at the belt
+  const zr0 = Math.min(S.ws1, zb - 0.5), zr1 = Math.max(Math.min(S.bl0, zb - 0.05), zr0 + 0.3);
+  const glass: [number, number][] = [[zw, S.belt], [zr0, S.roof], [zr1, S.roof], [zb, S.belt]];
+  prism(glass, (y) => W * (0.93 - 0.15 * (y - S.belt) / Math.max(0.1, S.roof - S.belt)), GLASS, [GLASS, PAINT, GLASS, 0], [3]);
+  // the wheels: 8-sided, the outer face and the tread
+  const N = 8, TW = 0.24;
+  for (const z of S.axles.slice(0, 2)) for (const s of [-1, 1]) {
+    const xo = s * (W - 0.02), xi = s * (W - 0.02 - TW), ring = (x: number) => Array.from({ length: N }, (_, k) => { const a = ((k + 0.5) / N) * Math.PI * 2; return [x, S.r + S.r * Math.cos(a), z + S.r * Math.sin(a)]; });
+    const o = ring(xo), i = ring(xi), hub = [xo + s * 0.005, S.r, z];
+    for (let k = 0; k < N; k++) {
+      const k1 = (k + 1) % N;
+      if (s > 0) { tri(hub, o[k], o[k1], 0.3); quad(o[k], i[k], i[k1], o[k1], 0.05); } else { tri(hub, o[k1], o[k], 0.3); quad(o[k], o[k1], i[k1], i[k], 0.05); }
+    }
+  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
   return g;
 }
 
