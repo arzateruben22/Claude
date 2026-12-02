@@ -274,7 +274,7 @@ function apply(t) {
   const alt = cam.length() - Rp;
   bgU.far.value = sm(110, 2500, alt); bgU.expo.value = 0.6 - 0.27 * sm(15, 160, alt); bgU.waves.value = alt < 2.5 ? 1 : 0; bgU.drift.value = t * 0.03;
   // passing through the cloud deck (car-mounted shots): a soft white-out, no hard edge
-  bgU.fog.value = Math.max(0, 1 - Math.abs(alt - 2.6) / 0.45) * 0.85;
+  bgU.fog.value = TL.FOG.some(([a, b]) => t >= a && t < b) ? Math.max(0, 1 - Math.abs(alt - 2.6) / 0.45) * 0.85 : 0;
   bgU.sunD.value.copy(V(0.45, 0.45, 0.77).normalize().applyMatrix4(rz));
   sun.position.copy(bgU.sunD.value).multiplyScalar(100); sun.target.position.set(0, 0, 0);
   const ck = carKmAt(t); carItem.km.copy(ck); ribbonItem.km.copy(ck).add(V(0, 0, -0.00075));
@@ -454,6 +454,7 @@ window.seek = (frame) => {
   fsq(postMat, null); overlay(t);
   return { K, t };
 };
+window.scan = () => { const bad = []; let prev = null; for (let t = 0; t < DUR; t += 0.05) { const c = camState(t); const alt = c.cam.length() - Rp; if (alt < 0.004) bad.push([t.toFixed(2), alt.toFixed(3)]); } return JSON.stringify(bad.slice(0, 40)); };
 window.probe = (ts) => ts.map((t) => { const c = camState(t); return [t.toFixed(2), "camAlt", (c.cam.length() - Rp).toFixed(3), "d", c.focus.toFixed(4), "car", carMi(t).toFixed(2)].join(" "); }).join("\n");
 await document.fonts.ready;
 window.DUR = DUR; document.documentElement.dataset.ready = "1";
