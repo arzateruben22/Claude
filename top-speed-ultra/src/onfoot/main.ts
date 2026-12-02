@@ -18,7 +18,7 @@ import { makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
-import { buildLot, ParkedCars, yourCar } from './lot57/lot';
+import { buildLot, ParkedCars, yourCar, yourCarId } from './lot57/lot';
 import { buildTrees } from './lot57/trees';
 import { ColliderSet, Collider, exportColliders, rayHit } from './lot57/collide';
 import { truckWheel } from './lot57/wheels';
@@ -172,7 +172,7 @@ async function main() {
   let parkedFill: [number, number] = [0, 0];
   world.add(parked.group);
   const choice = readDriver(q);
-  const carId = (['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'].includes(choice.car) ? choice.car : 'rossini-gt') as 'rossini-gt';
+  const carId = yourCarId(choice.car);
   const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
   world.add(mine.group);
   await stage();

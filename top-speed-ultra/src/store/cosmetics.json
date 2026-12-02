@@ -37,7 +37,7 @@
   "factory_wheels": {
     "note": "From src/preview/car-shape.ts (SHAPES). Paid wheel setups never repeat a car's factory combination.",
     "rossini-gt":    { "style": "twin5", "rim": "#2B2D31", "caliper": "#E0A800" },
-    "rossini-brio":  { "style": "five",  "rim": "#B8BBBF", "caliper": "#1A1A1C" },
+    "rossini-brio":  { "style": "five",  "rim": "#E8EAED", "caliper": "#1A1A1C" },
     "rossini-corsa": { "style": "cl10",  "rim": "#16171A", "caliper": "#C0161C" },
     "vela-e":        { "style": "aero",  "rim": "#1E2024", "caliper": "#2D6FD8" }
   },

@@ -112,7 +112,7 @@ export function paintForEdition(c: CarDef, saved: Record<string, number> | undef
 export interface WheelOpt { name: string; style: WheelStyle; note: string }
 export const WHEELS: Record<string, WheelOpt[]> = {
   'rossini-gt': [{ name: 'Forged Twin', style: 'twin5', note: 'twin five-spoke, machined faces' }, { name: 'Cross Lace', style: 'mesh', note: 'twenty spokes laced in pairs' }],
-  'rossini-brio': [{ name: 'Classic Five', style: 'five', note: 'five-spoke, painted silver' }, { name: 'Cross Lace', style: 'mesh', note: 'twenty spokes laced in pairs' }],
+  'rossini-brio': [{ name: 'Classic Five', style: 'five', note: 'five-spoke, gloss white' }, { name: 'Cross Lace', style: 'mesh', note: 'twenty spokes laced in pairs' }],
   'rossini-corsa': [{ name: 'Centre Lock Ten', style: 'cl10', note: 'ten spokes, centre-lock hub' }, { name: 'Turbine Blade', style: 'blade', note: 'seven swept blades' }],
   'vela-e': [{ name: 'Aero Disc', style: 'aero', note: 'a dished cover with turbine slots' }, { name: 'Turbine Blade', style: 'blade', note: 'seven swept blades' }],
   'oc-hyper': [{ name: 'Split Five', style: 'multi', note: 'five spokes forking to ten' }, { name: 'Aero Disc', style: 'aero', note: 'a dished cover with turbine slots' }],

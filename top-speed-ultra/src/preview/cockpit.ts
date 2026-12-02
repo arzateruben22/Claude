@@ -290,6 +290,13 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   mats.hubCover = T.wheel === 'gt' ? M.leather(q, 0x2c2c2f, { tile: 0.06, sheen: 0.5 }) : M.alcantara(q, 0x313135);
   mats.hubBezel = M.brushed(q, 0xc2c6cc, { key: 'hubBezel', tile: 0.05, env: 0.9 });
   mats.hubCarbon = M.carbon(q, 0.026, { env: 0.8, cc: 1 });
+  // (cars pass 1, the owner's wheel-ref-1 and his seat screenshots, 2026-12-01: "it should be carbon fiber at the
+  // bottom". The hypercar's rim carbon (top, bottom and its one 'hubCarbon' part, the bottom centre spoke: its hub has no
+  // chevron) as a clear twill on both looks: 5 mm tows (12 a 6 cm tile), the weft's tows lighter than the warp's (car-tex
+  // carbonMaps split) under a light steel tint, so the weave reads from the seat on Ultra as light and dark blocks and
+  // Retro Low keeps the map, posterized, where it drew the shared twill flat grey and black; the shared 4 cm twill read
+  // plain black at the bottom on Ultra)
+  if (hyper) mats.hubCarbon = M.carbon(q, 0.06, { tint: 0x9aa2ac, env: 0.5, cc: 0.3, weave: 3, tows: 12, split: 0.2 });
   mats.hubAccent = once('m.hubAccent' + T.accent, () => new THREE.MeshPhysicalMaterial({ color: T.accent, metalness: 0.55, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, emissive: T.accent, emissiveIntensity: 0.16, name: 'hub-accent' }));
   mats.hubInsert = mats.hubBezel;
   // the hypercar's hub: the owner's chrome blade emblem in place of the OC mark (owner, 2026-11-23: wheel.png, "use that
@@ -745,6 +752,10 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     zone(G0, G1, rimTop, high ? 56 : 30);
     zone(B0, B1, rimTop, high ? 52 : 28);
     const grips = [zone(B1 - Math.PI * 2, G0, gripK, high ? 64 : 34), zone(G1, B0, gripK, high ? 64 : 34)];
+    // (cars pass 1, the owner's wheel-ref-1, 2026-12-01: "it should be carbon fiber at the bottom": the hypercar's carbon
+    // ends in a polished silver cap, 9 mm of the carbon's end 5 % proud of it, where the carbon meets each grip; all four
+    // are on the carbon's side of the join, clear of the hands, which hold at most 48 and from 132 degrees)
+    if (hyper) for (const [a0, a1] of [[G0, G0 + 0.05], [G1 - 0.05, G1], [B0, B0 + 0.05], [B1 - 0.05, B1]]) zone(a0, a1, 'rimCap', 8, (t) => 1.05 - 0.012 * Math.abs(2 * t - 1));
     // the perforation stops short of the edges: a plain Nappa band where each grip meets the top and bottom (1.5 %
     // proud of the grip it lies on, about 0.3 mm: at the same size its 8 segments and the grip's 34 crossed each other
     // along the band, a depth fight the seat's ray probe found in the GT and the Brio)
@@ -1431,8 +1442,11 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (and a finer weave than the dash's, 4 cm a repeat, so the rim reads as twill at phone size; the thread glows a
   // little so the double stitching reads at night: the default sport wheel's too)
   const wStitch = M.stitch(stitchC, 0.25);
+  // (cars pass 1: the hypercar's rim in its rim carbon, mats.hubCarbon above; the end caps polished silver, its hub
+  // bezel's chrome)
+  const rimCarbon = hyper ? { carbon: mats.hubCarbon, rimCap: mats.hubBezel } : {};
   const wMats = scar ? { ...mats, ...scarlattaWheelMats(q) }
-    : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
+    : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
   wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon'].includes(k) });
   // the sport wheel's parts by name (the suite looks for them): the dials' displays, the knurled rings, the thumb pads,
   // the 12 o'clock stripe

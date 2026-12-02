@@ -97,6 +97,7 @@ export interface ShapeParams {
   bonnetWedge?: { x0: number; x1: number; z0: number; z1: number; h: number; w: number };
   splitterFence?: [number, number];      // the hypercar-style splitter's end fences: length, height (0.22, 0.1)
   rimRough?: number;                     // the painted rim's roughness (0.42): low for a dark chrome
+  rimFinish?: 'paint';                   // the rim colour as a solid gloss paint, not a metallic (car-mats rimPaint o.paint)
   skinT?: [number, number];              // the skin's points across each half of the top, on high and on phone (44, 26): more, for creases
   skinS?: [number, number];              // the same up each side, sill to shoulder (18, 11)
   // (the Scarlatta, pass 3: its own flank in place of the scallop, car-body flank(): a channel that starts as a soft
@@ -111,7 +112,7 @@ export interface ShapeParams {
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
   masks?: PaintMask[];                   // gloss-black regions of the paint (the two-tone), drawn by the paint shader
-  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'
+  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
   tyreTint?: number; discTint?: number;  // darker rubber, a dark grey carbon-ceramic disc
   ventsQ?: [number, number][][];         // louvred vents as quads on the top surface (x, z: inner-front, outer-front, outer-rear, inner-rear; mirrored)
   hoodY?: number;                        // the game's hood camera's height (1.0 m; the hypercar's bonnet sits lower)
@@ -238,7 +239,11 @@ const BRIO: ShapeParams = {
   diffuser: { half: 0.5, h: 0.33, z0: 1.6, fins: [-0.5, -0.17, 0.17, 0.5] },
   splitter: { w: 1.4, d: 0.36, proud: 0.03, canards: false },
   mirrorAt: [0.98, 0.965, -0.69], cabinW: 0.826,
-  wheel: 'five', rimColor: 0xb8bbbf, caliper: 0x1a1a1c, interior: 'brio',
+  // (cars pass 1, 2026-12-01, the owner's iPhone garage: "Keep rendering the cars on the display menu": at the stage's
+  // size the Rossini GT, the Folata and the Tempesta read as one body in three colours, the GT's machined twin-five and
+  // the Folata's silver five-spoke both silver. The Folata's own five-spoke now gloss white with its machined lip: blue
+  // over white, beside the GT's silver and the Tempesta's black; it was 0xb8bbbf metallic silver)
+  wheel: 'five', rimColor: 0xe8eaed, rimFinish: 'paint', caliper: 0x1a1a1c, interior: 'brio',
 };
 
 const CORSA: ShapeParams = {
@@ -704,7 +709,9 @@ const SCARLATTA: ShapeParams = {
   wheel: 'blade', rimColor: 0x3a3d42, rimRough: 0.1, caliper: 0xd0121e,
   // a candy coat: deep and glossy, no pearl lift (second pass: a little less of a mirror, so the showroom's strips lie
   // on the bonnet as soft streaks, not as the rings that read as a target painted on it)
-  paintFinish: { metal: 0.45, rough: 0.22, env: 1.3, lift: 1, tone: [1, 1, 1], flakeMap: 512 },
+  // (cars pass 1, 2026-12-01: it read pink from the chase camera by day on the standard Low look, the pale sky over the
+  // whole deck and haunches at env 1.3: now a full candy coat (car-mats paint o.candy) and the sky at 0.8)
+  paintFinish: { metal: 0.45, rough: 0.22, env: 0.8, lift: 1, tone: [1, 1, 1], flakeMap: 512, candy: 1 },
   masks: [
     // the hypercar's A-pillars and header (its nose's black side wedges and corners are left off: on this car's swept
     // fenders they lay across the paint beside the lamps as black patches)

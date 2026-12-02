@@ -8,7 +8,7 @@ import { PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
 import { buildCar, CarId } from '../../preview/car';
-import { shapeFor } from '../../preview/car-shape';
+import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
 import type { Mats } from './mats';
 import type { Tree } from './venue';
@@ -251,6 +251,10 @@ function proxyGeometry(S: { len: number; wid: number; belt: number; roof: number
   g.computeVertexNormals();
   return g;
 }
+
+/** the car you drove there as the builder knows it: any garage car (the Rovente, `rossini-scarlatta`, included: it
+ *  parked as a Rossini GT while the venues held their own list of five, cars pass 1), else the Rossini GT */
+export const yourCarId = (id: string): CarId => ((CAR_IDS as string[]).includes(id) ? id as CarId : 'rossini-gt');
 
 /** your own car in your stall, with its paint (the game's car builder) */
 export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high') {

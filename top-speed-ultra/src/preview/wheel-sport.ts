@@ -430,8 +430,11 @@ export function addSportSpokes(wk: Kit, o: { high: boolean; lower?: 'carbon' }) 
   }
   if (o.lower === 'carbon') {
     const lo = extrude(roundPoly([[-0.04, -0.044], [0.04, -0.044], [0.072, -0.129], [-0.072, -0.129]], 0.008), 0.013, 0.003, cs);
+    // (cars pass 1, the owner's wheel-ref-1: a lit blue line down its middle between the brushed V; cockpit.ts gives the
+    // hypercar's 'hubCarbon' the rim's own carbon, so this spoke takes the weave the rim's bottom has)
     lo.translate(0, 0, -0.017); wk.add('hubCarbon', lo);   // (gloss carbon, the hub's: the rim's top and bottom are the rim carbon since wheel.png)
     for (const sd of [-1, 1]) wk.add('alu', leg([sd * 0.05, -0.118], [sd * 0.006, -0.06], 0.0028, 0.002, -0.0034), null, 0.02);
+    wk.add('hubAccent', leg([0, -0.068], [0, -0.124], 0.0026, 0.0016, -0.0032), null, 0.02);
     return;
   }
   // the chin: where the legs meet the flat bottom, a gloss bridge with a brushed bar across its face

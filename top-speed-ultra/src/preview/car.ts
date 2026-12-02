@@ -40,6 +40,17 @@ export const SWITCHED_LAMPS = ['sigL', 'sigR', 'reverse', 'brakeGlow'];
 // from src/store/cosmetics.json). flake false: a solid colour with no metallic flake.
 export interface PaintFinish { metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number; flake: boolean }
 
+// (cars pass 1, 2026-12-01) how much of a candy coat a paint takes (car-mats paint o.candy: the colour coat's reflections
+// tinted toward its own hue). Reds and crimsons, factory or chosen (saturated, within 25 degrees of red, neither near
+// black nor pale), take CANDY_RED: the pale sky in their reflections read pink from the chase camera by day on the
+// realistic looks. A car's paintFinish.candy sets its factory paint's own. Every other colour takes none, so its paint
+// is exactly as it was.
+export const CANDY_RED = 1;
+export function candyFor(hex: number): number {
+  const hsl = new THREE.Color(hex).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+  const red = hsl.h < 25 / 360 || hsl.h > 335 / 360;
+  return red && hsl.s > 0.5 && hsl.l > 0.12 && hsl.l < 0.6 ? CANDY_RED : 0;
+}
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
 export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {
   const P = shapeFor(id), B = bodyFor(id), vela = P.brand === 'vela', oc = P.brand === 'oc' || id === 'rossini-scarlatta';   // (the Scarlatta: the hypercar's paint path, its masks and its own finish)
@@ -52,8 +63,9 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // (the hypercar's paint counts 0.3 of its light toward the bloom: its sunlit body no longer blooms into a halo on
   // Ultra by day, a glint in its clear coat still does; car-mats paint o.bloom)
   const bloom = oc ? 0.3 : undefined;
-  if (!finish) return M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}) } : { key, flake, rough: vela ? 0.3 : undefined });
-  return M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}) });
+  const cd = paint === P.paint && PF?.candy !== undefined ? PF.candy : candyFor(paint), candy = cd > 0 ? { candy: cd } : {};
+  if (!finish) return M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy } : { key, flake, rough: vela ? 0.3 : undefined, ...candy });
+  return M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
 }
 
 /** a caliper colour other than the car's own, with its wheel nuts: painted like the factory ones (the same cached
@@ -182,7 +194,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     interior: once('m.cabin' + silI, () => M.patchedStd(silI, 0.6)),
     seatSil: once('m.seatsil' + silS, () => M.patchedStd(silS, 0.55)),
     exhaust: once('m.exhaust', () => new THREE.MeshPhysicalMaterial({ color: 0x8e9097, metalness: 1, roughness: 0.3, iridescence: 0.55, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 420], side: THREE.DoubleSide })),
-    tyre: M.tyre(q, TREAD_V, P.tyreTint), machined: M.machined(q), rimPaint: P.wheel === 'multi' ? M.rimPaint(P.rimColor, 0.34, { gun: true }) : M.rimPaint(P.rimColor, P.rimRough), disc: M.disc(q, P.discTint),
+    tyre: M.tyre(q, TREAD_V, P.tyreTint), machined: M.machined(q), rimPaint: P.wheel === 'multi' ? M.rimPaint(P.rimColor, 0.34, { gun: true }) : M.rimPaint(P.rimColor, P.rimRough, P.rimFinish === 'paint' ? { paint: true } : {}), disc: M.disc(q, P.discTint),
     aero: once('m.aero', () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }), { name: 'aero' }))),
     ...caliperMaterials(caliper),
     calText: once('m.caltext' + mark, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),
