@@ -11567,3 +11567,29 @@ Checks on a frozen copy: `phone '--check=garage|carousel|Paint|character card'` 
 `--only=scarlatta,economy-garage,store-founders,progression` **40/40**. Frames in
 `control/garage-2026-12-01/phone-iphone-style.jpg` (the GT driven, the hypercar and the Rovente locked), sent to the
 owner. The preview link is on its seventh version with it; the live link is still v40.
+
+## 2026-12-02 ~1:20 AM PT: freeway pass 3 (Ultra's far range, the lamps' flare, Retro night road, houses at night, weather sky, oleanders)
+
+Branch `claude/freeway-gfx-3` (cut from `claude/pursuit-one` at 1dbb18d; not merged). Notes, pairs and the labelled
+sheet: `control/gfx/freeway-pass3/` (README, `gfx-compare.jpg`). Seven changes, each with a same-camera phone pair
+(390 x 844 / 844 x 390, DPR 2) and its measured cost:
+1. **Ultra's far range was darkened by the AO** (traced: the same sunset frame with GTAO off 109,100,112, with it
+   43,39,42; the ring has no normals). GTAO's normal pass now leaves out the range, the cloud dome and added light
+   (3aeb359). Ultra's range by day 65,81,101 → 161,178,197 (standard Low's), at sunset 41,36,40 → 107,99,111. The same
+   fault was pass 2's "hard edge across the road" on Ultra at night (the beams' pool): gone. Ultra by day 2,548 →
+   2,525 calls, 7.90M → 7.36M triangles.
+2. **The lamps' flare** falls off as a glow, not a flat disc (ddec5db): +84 triangles a lamp.
+3. **Retro Low at night**: the lanes keep 0.9 and the paint all of the near light far off (ffcab2e); the road 45-80 m
+   ahead 21,23,28 → 28,31,37, dashes 88 → 110; trucks, walls and houses unchanged; no cost.
+4. **The lamp glow in one pass** (`forceSinglePass`, dad4b2b): the same picture, −1 call and −154 triangles a lamp.
+5. **Ultra's houses at night**: lit mostly by the environment map's tan ground; houses take a fifth of it after dark,
+   offices half (f737f06, 1727d0a); a house wall 65,55,43 → 37,34,31; no cost.
+6. **Retro Low's sky in rain and fog** (audit): rain-grey heaps and no blue in rain, the sky closing in toward the haze
+   in fog and mist (2176c37); clear day unchanged; no cost.
+7. **The oleanders** one colour a face, not pale gems with pink smears (b36976f); same triangles.
+Checks, start (b0) and final (b8) frozen copies: `tsc` clean on both configs both; `--only=boot,render,perf,pursuit`
+**70/70** both (boot 18, pursuit 6, render 24, perf 22); one owner-test mark. Looks worse or arguable: Ultra's range now
+shows as a faint dark-navy band at night (as on standard and Retro Low), and is a pale haze by day where it was a dark
+slate; Ultra's beams' pool is much brighter (the AO had darkened it); the Retro oleander is still a light faceted mound.
+Left: the environment map's ground stays tan at night (it lights the cars and cabin too: another agent's area), GTAO's
+second draw of the scene on Ultra, the cloud belt's stepped bases, a sound-wall end under one bridge.

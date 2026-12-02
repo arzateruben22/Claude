@@ -188,7 +188,17 @@ lanes', shoulders' and paint's `userData.retroNight`, `ROAD_NIGHT`).
 
 ## Tests
 
-TESTS_SECTION
+On frozen copies of the start (b0, `1dbb18d`) and of the final build (b8, the branch's final source: the same file,
+md5 `691696b9...`), one after the other, nothing else of mine running (the cars agent's jobs shared the machine):
+
+| Check | Start (b0) | Final (b8) |
+|-------|-----------|------------|
+| `npx tsc --noEmit` | clean | clean |
+| `npx tsc --noEmit -p tsconfig.game.json` | clean | clean |
+| `GAME_HTML=<copy>/top-speed-ultra.html node tests/regression.mjs --only=boot,render,perf,pursuit` | **70/70 passed** (boot 18, pursuit 6, render 24, perf 22) | **70/70 passed** (the same 18, 6, 24, 22) |
+| `npm run build` | one `data-build="owner-test"` mark (`dist/artifact.html`) | one mark (`dist/artifact.html`) |
+
+No failures before or after, so none new. (The start's type checks ran on `git archive 1dbb18d`.)
 
 ## Tried and dropped
 
