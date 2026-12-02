@@ -947,10 +947,22 @@ card at 393x852 and 852x393; one tap cycles the views as on desktop. Proof: phon
 visible, inside the frame, overlaps nothing, and changes `__game.cam`; screenshots at both sizes. Targeted tests:
 `--only=phone`. Queued behind the hypercar cockpit round (lean rule 6).
 
-### In flight (updated 2026-12-01 ~1:20 PM PT; one chat, branch `claude/pursuit-one`; v41 approved by the owner "after the full suite"; see the newest log entry for whether it is published)
+### In flight (updated 2026-12-01 ~10:05 PM PT; one chat, branch `claude/pursuit-one`; v41 approved by the owner "after the full suite"; see the newest log entry for whether it is published)
 
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
+
+- **Running on Opus from ~10:05 PM PT (owner: "okay keep rednderign freeway graphics and cars, etc."):** the
+  freeway's third pass (branch `claude/freeway-gfx-3`, cut from `claude/pursuit-one` 1dbb18d; pass 2's open list
+  first: Ultra's sunset range near black, the lamps' flat flare, Retro Low's night past 14 m, the lamp glow's two
+  passes, Ultra's bright houses at night; then a phone audit of the roadside, ramps, traffic models, sign text and
+  weather; notes to `control/gfx/freeway-pass3/`) and the cars' first pass (branch `claude/gfx-cars`, the brief's
+  item 3: the Rovente's crimson reading pink by day on standard Low, the Rovente drawn as a GT on foot at the venues,
+  red paints on the realistic looks, then every car in chase, seat and garage; notes to `control/gfx/cars-pass1/`;
+  the Rovente's new front and rear and the names are kept). Neither is merged until its pairs are reviewed here.
+  Already merged on `claude/pursuit-one` and on the preview link (version 7): freeway passes 1 and 2, the car names,
+  the Rovente's front and rear, people passes 1-3, the loading screen, the garage (wide and phone). Still owed for v41:
+  the full suite on the final build, then the owner's go for the live link (v40 today).
 
 - **Vega & Vinnie's.** Done: getting out faces a board with the name and an arrow to the entrance (the stall is round
   the side; nothing overrode the view); the phone's top of screen is two rows; the venue groups pass; the outside from

@@ -11567,3 +11567,11 @@ Checks on a frozen copy: `phone '--check=garage|carousel|Paint|character card'` 
 `--only=scarlatta,economy-garage,store-founders,progression` **40/40**. Frames in
 `control/garage-2026-12-01/phone-iphone-style.jpg` (the GT driven, the hypercar and the Rovente locked), sent to the
 owner. The preview link is on its seventh version with it; the live link is still v40.
+
+## 2026-12-01 ~10:05 PM PT: freeway pass 3 and the cars' first pass started (Opus)
+
+The owner: "okay keep rednderign freeway graphics and cars, etc." Two Opus agents, each in its own worktree, cut from
+`claude/pursuit-one` 1dbb18d: the freeway's third pass on `claude/freeway-gfx-3` (pass 2's open list, then a phone
+audit; notes to `control/gfx/freeway-pass3/`) and the cars' first pass on `claude/gfx-cars` (the brief's item 3;
+notes to `control/gfx/cars-pass1/`). Each measures its frames' cost and runs its groups against a build of the
+starting point; nothing is merged until the pairs are reviewed here. No results yet.
