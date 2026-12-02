@@ -10,6 +10,7 @@ import type { Difficulty } from '../game/settings';
 import { BOARDS, BOARD_LABEL, bestsFor, driftBests, shareLine } from '../game/bests';
 import type { Board, BestEntry, Kind } from '../game/bests';
 import { carById } from '../game/cars';
+import { board as runsOf } from '../game/records';
 import { Seg } from './controls';
 
 export const KIND_LABEL: Record<Kind, string> = { minute: 'Fastest Minute', drift: 'Best drift' };
@@ -29,7 +30,40 @@ function List({ list, kind, board, mine }: { list: BestEntry[]; kind: Kind; boar
   );
 }
 
-// the Bests screen: Fastest Minute by difficulty and board, then Free Drive's Best drift
+// The Bests screen's records (owner, 2026-12-02, with a screenshot of the old Bests screen: "Make it more interesting and
+// simple"): four tiles, each your best at one thing, a big number with the car and the run under it (or what sets it):
+// Pursuit's top score, the Fastest Minute (the best of the three difficulties), Free Drive's Best drift and the top speed.
+// All on the Open board; the OC Hypercar's and the Rovente's Unleashed runs keep their own board (rule 3a) and show as
+// one line of their own when there are any. (Until then: two rows of choices, three paragraphs of rules.)
+export function BestsRecords() {
+  const pursuit = runsOf('survival'), free = runsOf('free');
+  const minute = DIFFICULTY_IDS.flatMap((d) => bestsFor('open', d).map((e) => ({ e, d }))).sort((a, b) => b.e.v - a.e.v)[0];
+  const drift = driftBests('open')[0];
+  const fastest = [...pursuit.map((r) => ({ r, m: 'Pursuit' })), ...free.filter((r) => r.tune !== 'Unleashed').map((r) => ({ r, m: 'Free Drive' }))].sort((a, b) => b.r.top - a.r.top)[0];
+  const top = pursuit[0];
+  const recs: { key: string; label: string; value: string | null; unit?: string; sub: string; hint: string }[] = [
+    { key: 'pursuit', label: 'Pursuit', value: top ? top.score.toLocaleString('en-US') : null, unit: 'pts', sub: top ? `${top.top} mph · ${top.streak.toFixed(1)} s streak` : '', hint: 'Your best Pursuit run' },
+    { key: 'minute', label: 'Fastest minute', value: minute ? minute.e.v.toFixed(1) : null, unit: 'mph', sub: minute ? `${DIFFICULTY[minute.d].label} · ${carById(minute.e.car).name}` : '', hint: 'Any 60 s, no crash' },
+    { key: 'drift', label: 'Best drift', value: drift ? drift.v.toLocaleString('en-US') : null, sub: drift ? `Free Drive · ${carById(drift.car).name}` : '', hint: 'One slide in Free Drive' },
+    { key: 'top', label: 'Top speed', value: fastest ? String(fastest.r.top) : null, unit: 'mph', sub: fastest ? fastest.m + (fastest.r.car ? ` · ${fastest.r.car}` : '') : '', hint: 'Your fastest run' },
+  ];
+  const unM = DIFFICULTY_IDS.flatMap((d) => bestsFor('unleashed', d)).sort((a, b) => b.v - a.v)[0], unD = driftBests('unleashed')[0];
+  return (<>
+    <section className="rec-grid" aria-label="Your records on this device">
+      {recs.map((r) => (
+        <div key={r.key} className={'rec' + (r.value ? '' : ' empty')} data-rec={r.key}>
+          <small>{r.label}</small>
+          <b>{r.value ?? '—'}{r.value && r.unit ? <em> {r.unit}</em> : null}</b>
+          <span>{r.value ? r.sub : r.hint}</span>
+        </div>
+      ))}
+    </section>
+    {(unM || unD) && <p className="rec-unleashed" data-board="unleashed"><small>Unleashed</small>{unM && <b>{fmtScore('minute', unM.v)}</b>}{unD && <b>{fmtScore('drift', unD.v)} drift</b>}<span>its own board: the OC Hypercar and the Rovente in Free Drive</span></p>}
+  </>);
+}
+
+// (the boards in full: Fastest Minute by difficulty and board, then Free Drive's Best drift; the end-of-run card shows
+// them with your rank; the Bests screen shows the records above since 2026-12-02)
 export function BestsBoards() {
   const [d, setD] = useState<Difficulty>('easy');
   const [b, setB] = useState<Board>('open');

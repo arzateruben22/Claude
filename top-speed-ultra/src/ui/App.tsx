@@ -31,7 +31,7 @@ import { Touch } from './Touch';
 import { Store } from './Store';
 import { Seg } from './controls';
 import { SettingsPanel } from './Settings';
-import { BestsBoards, BestsCard, fmtScore } from './BestsCard';
+import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint, equipPaint } from '../store/locker';
 import { has } from '../store/entitlements';
@@ -524,14 +524,19 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button><button className="btn" onClick={openFeedback}>Feedback</button></div>
         </>,
       };
+      // (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
+      // look: four records as big numbers, then your top runs in Pursuit or Free Drive, one line of fine print, Done
       case 'board': return {
-        cls: '', body: <>
-          <h2>Personal bests</h2>
-          <BestsBoards />
-          <p className="eyebrow">Run scores</p>
-          <Seg label="Mode" value={boardMode} options={['survival', 'free'] as Mode[]} labels={(m) => MODES[m].label} onChange={setBoardMode} />
-          <Board runs={board(boardMode)} mode={boardMode} highlight={0} />
-          <div className="row"><button className="btn" onClick={() => setPanel(null)}>Back</button></div>
+        cls: 'garage bests', body: <>
+          <div className="garage-map" aria-hidden="true"><img src={garageMap} alt="" /></div>
+          <h2 className="bests-title">Bests</h2>
+          <BestsRecords />
+          <div className="bests-runs">
+            <Seg label="Mode" value={boardMode} options={['survival', 'free'] as Mode[]} labels={(m) => MODES[m].label} onChange={setBoardMode} />
+            <Board runs={board(boardMode)} mode={boardMode} highlight={0} title={false} />
+          </div>
+          <p className="fine bests-foot">Saved on this device · online boards aren't built yet</p>
+          <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div>
         </>,
       };
       case 'settings': return {
@@ -734,7 +739,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <header className="mp-bar">
             <Brand hero />
             {/* (owner, 2026-12-01, the garage on an iPhone: the bar names the screen; styles.css shows it on a phone only) */}
-            {panel === 'garage' && <span className="mp-title" aria-hidden="true">Garage</span>}
+            {(panel === 'garage' || panel === 'board') && <span className="mp-title" aria-hidden="true">{panel === 'garage' ? 'Garage' : 'Bests'}</span>}
             <nav className="dock" aria-label="Main menu">
               <button type="button" className="mp-link" aria-current={panel === 'garage' ? 'page' : undefined} onClick={() => (panel === 'garage' ? setPanel(null) : setPanel('garage'))}>Garage</button>
               <button type="button" className="mp-link" aria-current={panel === 'board' ? 'page' : undefined} onClick={() => (panel === 'board' ? setPanel(null) : openBoard())}>Bests</button>
@@ -1027,13 +1032,14 @@ function Chevron({ left = false }: { left?: boolean }) {
   return <i className="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d={left ? 'M7 1L1 7l6 6' : 'M1 1l6 6-6 6'} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></i>;
 }
 
-function Board({ runs, mode, highlight }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string }[]; mode: Mode; highlight: number }) {
+function Board({ runs, mode, highlight, title = true }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string }[]; mode: Mode; highlight: number; title?: boolean }) {
   return (
     <div className="board">
-      <p className="eyebrow">Local leaderboard · this device only</p>
-      {runs.length === 0 ? <p className="muted">No runs yet.</p> : (
+      {title && <p className="eyebrow">Local leaderboard · this device only</p>}
+      {runs.length === 0 ? <p className="muted">{title ? 'No runs yet.' : `No ${MODES[mode].label} runs yet. Your first one goes here.`}</p> : (
         <ol>{runs.slice(0, 5).map((r, i) => (
           <li key={r.when + ':' + i} className={i + 1 === highlight ? 'me' : ''}>
+            {!title && <i className="board-rank" aria-hidden="true">{i + 1}</i>}
             <b>{r.score.toLocaleString()}</b>
             <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · {r.car ?? 'OC Hypercar'} Unleashed</em> : ''}</span>
             <time>{new Date(r.when).toLocaleDateString()}</time>

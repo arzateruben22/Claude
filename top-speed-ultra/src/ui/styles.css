@@ -2329,15 +2329,15 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-more > span { display: block; margin-top: 8px; text-align: left; }
 @media (min-width: 1000px) and (min-height: 600px) { .panel.garage .car-more { display: none; } }
 @media (max-width: 999px), (max-height: 599px) {
-  .overlay.menu[data-panel="garage"] .mp-title { display: inline-flex; align-items: center; margin-right: auto; padding-left: 14px; margin-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.22); height: 30px; font: italic 800 28px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; color: #f4f1ec; }
-  .overlay.menu[data-panel="garage"] .mp-tabs { background: #070d18; box-shadow: 0 -1px 0 rgba(242, 154, 62, 0.22); }
-  .overlay.menu[data-panel="garage"] .mp-tabs button { color: #b7c0cc; }
-  .overlay.menu[data-panel="garage"] .mp-tabs button[aria-current="page"] { color: #f4f1ec; }
-  .overlay.menu[data-panel="garage"] .mp-tabs button[aria-current="page"]::after { background: #f29a3e; box-shadow: 0 0 10px rgba(242, 154, 62, 0.7); height: 3px; border-radius: 2px; }
-  .overlay.menu[data-panel="garage"] .sheet { background: #070d18; }
-  .overlay.menu[data-panel="garage"] .sheet.sub .sheet-scroll { padding: 0; }
-  .overlay.menu[data-panel="garage"] .sheet.sub .sheet-body { width: 100%; gap: 0; }
-  .overlay.menu[data-panel="garage"] .sheet-body > .back { display: none; }
+  .overlay.menu[data-panel="garage"] .mp-title, .overlay.menu[data-panel="board"] .mp-title { display: inline-flex; align-items: center; margin-right: auto; padding-left: 14px; margin-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.22); height: 30px; font: italic 800 28px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; color: #f4f1ec; }
+  .overlay.menu[data-panel="garage"] .mp-tabs, .overlay.menu[data-panel="board"] .mp-tabs { background: #070d18; box-shadow: 0 -1px 0 rgba(242, 154, 62, 0.22); }
+  .overlay.menu[data-panel="garage"] .mp-tabs button, .overlay.menu[data-panel="board"] .mp-tabs button { color: #b7c0cc; }
+  .overlay.menu[data-panel="garage"] .mp-tabs button[aria-current="page"], .overlay.menu[data-panel="board"] .mp-tabs button[aria-current="page"] { color: #f4f1ec; }
+  .overlay.menu[data-panel="garage"] .mp-tabs button[aria-current="page"]::after, .overlay.menu[data-panel="board"] .mp-tabs button[aria-current="page"]::after { background: #f29a3e; box-shadow: 0 0 10px rgba(242, 154, 62, 0.7); height: 3px; border-radius: 2px; }
+  .overlay.menu[data-panel="garage"] .sheet, .overlay.menu[data-panel="board"] .sheet { background: #070d18; }
+  .overlay.menu[data-panel="garage"] .sheet.sub .sheet-scroll, .overlay.menu[data-panel="board"] .sheet.sub .sheet-scroll { padding: 0; }
+  .overlay.menu[data-panel="garage"] .sheet.sub .sheet-body, .overlay.menu[data-panel="board"] .sheet.sub .sheet-body { width: 100%; gap: 0; }
+  .overlay.menu[data-panel="garage"] .sheet-body > .back, .overlay.menu[data-panel="board"] .sheet-body > .back { display: none; }
   .sheet.sub .panel.in-sheet.garage { clip-path: none; padding: 0 16px 26px; min-height: 100%; box-shadow: none; display: flex; flex-direction: column; gap: 12px; animation: none; }
   .sheet.sub .panel.in-sheet.garage::before { display: none; }
   .panel.garage .garage-map { width: 150%; right: -25%; top: -2%; -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.7) 22%, transparent 40%); mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.7) 22%, transparent 40%); }
@@ -2439,10 +2439,57 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 }
 @media (min-width: 1000px) and (min-height: 600px) {
   /* the car on the left, held in view, its picks in a column on the right */
-  .panel.garage > .paints.style-view { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); column-gap: 40px; row-gap: 12px; align-items: start; margin-top: 18px; }
+  .panel.garage > .paints.style-view { grid-template-columns: minmax(0, 1.15fr) minmax(470px, 1fr); column-gap: 40px; row-gap: 12px; align-items: start; margin-top: 18px; }
   .panel.garage .style-view > .style-stage { grid-column: 1; grid-row: 1 / span 12; position: sticky; top: 12px; display: grid; gap: 10px; }
   .panel.garage .style-view > :not(.style-stage) { grid-column: 2; }
   .panel.garage .style-view .paint-stage.car-stage { aspect-ratio: 16 / 9; }
   .panel.garage .style-view .style-now b { font-size: 34px; }
   .panel.garage .style-view .paint-grid:not(.wheel-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+
+/* ---------------------------------------------------------------------------------------- Bests
+   (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
+   look; four records as big numbers two by two; your top five runs in Pursuit or Free Drive, ranked; one line of fine
+   print; Done. */
+.panel.bests .bests-title { margin: 0; font: italic 800 54px/0.95 var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+.panel.bests .rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line-2); box-shadow: 0 0 0 1px var(--line-2); }
+.panel.bests .rec { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 16px 14px 14px; background: var(--night-1); }
+.panel.bests .rec small { font: 600 11px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); }
+.panel.bests .rec b { font: italic 500 40px/0.95 "Playfair Display", Georgia, serif; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; font-variant-numeric: lining-nums; }
+.panel.bests .rec b em { font: italic 800 15px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.panel.bests .rec span { font: 500 12px/1.35 var(--f-ui); color: var(--dim); }
+.panel.bests .rec.empty b { color: var(--faint); }
+.panel.bests .rec.empty span { color: var(--faint); font-style: italic; }
+.panel.bests .rec-unleashed { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font: 500 12px/1.35 var(--f-ui); color: var(--dim); }
+.panel.bests .rec-unleashed small { font: 600 11px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); }
+.panel.bests .rec-unleashed b { font: italic 500 20px/1 "Playfair Display", Georgia, serif; color: var(--ink); }
+.panel.bests .bests-runs { display: grid; gap: 10px; }
+.panel.bests .bests-runs .seg { flex-wrap: nowrap; }
+.panel.bests .bests-runs .seg button { flex: 1 1 0; color: var(--dim); font-style: italic; }
+:root .themed .panel.bests .bests-runs .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+:root .themed .panel.bests .bests-runs .seg button[aria-pressed="true"]::before { background: none; box-shadow: none; }
+.panel.bests .bests-runs .seg button[aria-pressed="true"]::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -2px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, rgba(242, 154, 62, 0), #f29a3e 25%, #ffc27c 50%, #f29a3e 75%, rgba(242, 154, 62, 0)); box-shadow: 0 0 12px rgba(242, 154, 62, 0.7); }
+.panel.bests .board ol { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--line); box-shadow: 0 0 0 1px var(--line); }
+.panel.bests .board li::before { content: none; display: none; }
+.panel.bests .board li { border-top: 0; display: grid; grid-template-columns: 34px auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 12px 14px; background: var(--night-1); }
+.panel.bests .board li .board-rank { font: italic 500 24px/1 "Playfair Display", Georgia, serif; font-style: italic; color: var(--faint); }
+.panel.bests .board li:first-child .board-rank { color: var(--amber); }
+.panel.bests .board li b { font: italic 500 24px/1 "Playfair Display", Georgia, serif; color: var(--ink); font-variant-numeric: lining-nums; }
+.panel.bests .board li span { min-width: 0; font: 500 12px/1.3 var(--f-ui); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel.bests .board li time { font: 500 11px/1 var(--f-mono); color: var(--faint); }
+.panel.bests .board .muted { margin: 0; padding: 16px 14px; color: var(--faint); font-style: italic; box-shadow: inset 0 0 0 1px var(--line); }
+.panel.bests .bests-foot { margin: 0; text-align: center; }
+@media (max-width: 999px), (max-height: 599px) {
+  .panel.bests .bests-title { display: none; }
+  .panel.bests .rec-grid { order: 1; margin-top: 14px; }
+  .panel.bests .rec-unleashed { order: 1; }
+  .panel.bests .bests-runs { order: 2; margin-top: 6px; }
+  .panel.bests .bests-runs .seg button { min-height: 40px; font-size: 15px; }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .sheet.sub .panel.in-sheet.garage.bests { width: min(1100px, 100%); margin: 0 auto; padding: 30px 38px 30px; display: grid; gap: 22px; }
+  .panel.bests .rec-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .panel.bests .rec { padding: 22px 20px 18px; }
+  .panel.bests .rec b { font-size: 52px; }
 }
