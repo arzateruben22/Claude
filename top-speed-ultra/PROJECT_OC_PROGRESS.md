@@ -11492,3 +11492,20 @@ the paint and lights as swatches, the founder details folded, the plate); the ni
 loading screen's map and route in the top corner, amber accents, the stage fading into the panel). On a phone the
 same pieces stack as before, in the night look. The details stay inside their card in the page, so the suite's
 garage checks read them where they did.
+
+## 2026-12-01 ~8:05 PM PT: the garage after the owner's two pictures; its checks; the preview link updated
+
+- **The garage** (6e4f065 and before): on a window at least 1000 x 600 the header row (Menu, GARAGE and its tag, the
+  character on the right), the tabs, the carousel on the left with "< 05 / 06 >" under it and the next car's
+  thumbnail beside the count, the centred car's details in a column on the right (eyebrow, name, Driving it, the
+  figures two by two in italic serif numerals, the paint and lights as swatches, Founder details folded, the plate).
+  The night look in either theme (the map and its route in the top corner, amber accents, the chosen tab bare with an
+  amber line, the stage fading into the panel). On a phone the same pieces stack, in the night look, the figures two by
+  two; the check mark is only on "Driving it". Frames in `control/garage-2026-12-01/` (a wide window on the OC
+  Hypercar and the Rovente, a phone on the Rossini GT and the OC Hypercar), sent to the owner.
+- **Checks** on frozen copies: `--only=progression,scarlatta,economy-garage,store-founders,economy-phone` 45/47 on the
+  first build: two `scarlatta` checks found a figure's value running past the card's right edge at 390 (the four
+  figures in one row); with the figures two by two, `--only=scarlatta` **13/13**. `phone '--check=garage|carousel|
+  Paint|character card'` **2/2** (the carousel centred 0.4 px off the middle, neighbours peeking 31 and 32 px).
+- **The preview link** (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its fifth version: the loading
+  screen, the night garage, the Rovente's front and rear, freeway pass 2, people pass 2. The live link is still v40.
