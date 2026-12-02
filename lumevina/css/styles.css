@@ -5164,7 +5164,9 @@ html:not(.book-site) .bk-move { display: none; }
 /* ─── The Spa: step numbers + phone swipe reels (js/reel.js) ─── */
 .spa-slide-label { display: none; }
 /* About Evelyn's photo: her portrait, or the spa's lobby on The Spa (js/about-photo.js); the article link sits under it */
-.spa-photo { margin: 0 0 1.1rem; max-width: 26rem; }
+.spa-photo { margin: 1.4rem 0 1.1rem; max-width: 26rem; }
+/* desktop: the photo sits under the heading and stays in view beside the three paragraphs */
+@media (min-width: 900px) { .spa-story > div:first-child { align-self: start; position: sticky; top: 96px; } }
 .spa-photo-frame { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 14px; background: var(--linen-2); }
 .spa-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: 0; transition: opacity 450ms ease; }
 .spa-photo-img.is-shown { opacity: 1; }
