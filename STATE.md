@@ -1,5 +1,7 @@
 # STATE as of 2 Dec 2026 (everything is PAUSED until the owner says go)
 
+> 2 Dec 2026: Skin Sense DROPPED by the owner. Only One More Orbit, Reality Rulebook and Possibility Lab are active.
+
 ## Where things live
 - GitHub repo `arzateruben22/Claude` (public). Working branches: `claude/physics-s2` (Reality Rulebook, films/channels/physics), `claude/space-s2`
   (One More Orbit, films/channels/space), `claude/whatif-s2` (Possibility Lab, films/channels/whatif), Skin Sense on `claude/skincare-s3-masters`,
