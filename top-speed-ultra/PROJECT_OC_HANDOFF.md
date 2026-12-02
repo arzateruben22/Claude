@@ -296,6 +296,23 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### Fable prompt: Chad's face and suit toward his sheets (queued 2026-12-01 ~8:30 PM PT by the people pass 3)
+
+The owner: "keep rendering them to get them looking as close to our reference images" (Chad is the default character
+on foot and every NPC is one of the eight, `owner-refs/DECISIONS.md` "The people"). Three Opus passes moved the
+colours, hands, collar, cuffs and shoes (`control/gfx/bar-people-pass2/`, `control/gfx/people-pass3/`); what is left
+needs the people builder's geometry, which is Fable-class:
+- Chad's face at LOD 0 reads plain next to `owner-refs/images/pack/chad/face-sheet.jpg`: the face's own settings
+  barely move it; it needs the head shapes (`src/onfoot/people/head.ts`).
+- The suit jacket's puffed shoulders and bust-like chest (the drape in `src/onfoot/people/garments.ts`).
+- Then Chadaline and the six against `owner-refs/characters/*/` and `owner-refs/images/pack/chadaline/`.
+Rules: `top-speed-ultra/CLAUDE.md` (our own characters only; never invent results). Proof: reference-beside-render
+sheets per character (`src/onfoot/test-cast.ts`), bar frames at 390 x 844 by day and night, the bar's budgets
+`tests/sportsbar-s4.mjs --only=budgets --presets=low,hd` 16 of 16 (every Low frame at or under 245k),
+`tests/sportsbar.mjs --only=cars` 3 of 3, `tests/regression.mjs --only=venues,cast-venues,cast-pack-venues,cast,
+cast-pack` with no check lost. Branch from `claude/pursuit-one`; notes under `control/gfx/people-pass4/`; log at the
+end of `PROJECT_OC_PROGRESS.md`.
+
 - Review and finish the drift physics (`tsu-drift` worktree, `src/game/vehicle/Physics.ts`); see the overnight
   prompt above.
 - Specs: finger rig for the anatomical hands; expression system coupling cheeks, eyes and the nasolabial fold to
