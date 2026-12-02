@@ -7,7 +7,10 @@ at `1dbb18d`. The six cars: Rossini GT (`rossini-gt`), Folata (`rossini-brio`), 
 (`control/rovente-front-rear/`) and the OC Hypercar's look (`PROJECT_OC_HYPERCAR.md`) are kept. Roads, signs, lamps,
 sky, terrain and traffic models (another pass), the garage UI, the people and the sports bar are not touched.
 
-**Status: in progress.** This file is kept current as the pass goes (the container can restart).
+**Status: six changes made and pushed (below); the checks on the final build are under Checks.**
+Owner input that came in during the pass, taken in this order (the coordinator's relays): the OC Hypercar from the seat
+(the wheel's carbon, the bonnet), then the garage stage as one of the judged views ("Keep rendering the cars on the
+display menu"; "Keep rendering the cars for both on displays and for in game").
 
 ## How the frames are made
 
@@ -221,4 +224,22 @@ same body.
 
 (Per change, above.)
 
-## Left
+## Checks
+
+(being run)
+
+## Left (ranked)
+
+1. **The Rossini GT and the Folata on the stage**: still the same silhouette; the trim steps that would read at the
+   stage's size next are distinct headlamp signatures (the Tempesta shares the GT's twin lamps) and a contrasting
+   lower front on the Folata. Each changes a car's face: the owner's call.
+2. **Retro Low, the Rovente's seat**: its bronze steering wheel reads cream-white (Retro's polished-metal bands are the
+   sky's, untinted by the metal: `render/style.ts` `RETRO_CHROME`, shared with the freeway pass; a per-material flag
+   there would keep the bronze).
+3. **The OC Hypercar's cowl from the seat on standard Low**: the dash top's far edge steps by a pixel or two (no
+   antialiasing on that preset); with the sun low behind the car Retro draws the whole bonnet in its shade tone.
+4. **The reference wheel's navy suede grips** (the grips are the black leather of the owner's 2026-11-23 wheel.png).
+5. **On foot**: the bar's and Lot 57's talk names the OC Hypercar and the Rovente "car" (`lot57/talk.ts` `CAR_NAMES`,
+   the people's code).
+6. **Standard Low** draws at 0.75 of the screen with no antialiasing (every car's edge steps): the preset, not the cars.
+7. Not audited this pass: the hood camera for each car, the seat at night, Ultra for the four non-red cars.
