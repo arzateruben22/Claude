@@ -11759,7 +11759,7 @@ the known sleeves check). No full suite on this build. The owner's answers and t
 the flat bottom only, new headlights for the Folata and the Tempesta, the cars on display) are in
 `owner-refs/DECISIONS.md` and `owner-refs/briefs/cars-display-2026-12-02.md`.
 
-## 2026-12-02 ~10:55 AM PT: the garage and Bests made simple; the arrows' stutter; the preview's eleventh version
+## 2026-12-02 ~10:50 AM PT: the garage and Bests made simple; the arrows' stutter; the preview's eleventh version
 
 The owner (9:20 to 9:45 AM PT, `owner-refs/DECISIONS.md` and `owner-refs/images/garage-nav-2026-12-02/`): "make this all
 more seamless an easier and more aesthetic to navigate so take off anything unnecessary or integrate multiple

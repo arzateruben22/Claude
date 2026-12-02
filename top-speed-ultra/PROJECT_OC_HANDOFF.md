@@ -952,6 +952,9 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Since ~10:50 AM PT 2026-12-02:** the garage in two views (Vehicles; Paint & Wheels), Bests made simple, and the
+  arrows' stutter fixed are on `claude/pursuit-one` and the preview link (version 11); see the log entry "the garage and
+  Bests made simple". Not on the live link (v42) until the owner says so. Cars pass 2 still running (below).
 - **Since ~9:20 AM PT 2026-12-02:** v42 is on the live link (the owner's go). Running on Opus: cars pass 2, the cars
   on display (brief `owner-refs/briefs/cars-display-2026-12-02.md`; branch `claude/gfx-cars-2`; notes to
   `control/gfx/cars-pass2/`): the OC Hypercar wheel's carbon on the flat bottom only, new headlamp signatures for the
