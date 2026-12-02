@@ -115,7 +115,7 @@ def page_cfg(world):
                 seaMask=f"/plates/sea-{world}.png" if world in ("earth", "titan") else None,
                 foamMask="/plates/foam-earth.png" if world == "earth" else None,
                 Fh=F_H, h0=H0, PW=W, PH=H + 90, HOR=HOR, ZF=ZF, seaZ=41.0 if world == "earth" else 1e6,
-                c1=[float(x) for x in c1], c2=[float(x) for x in c2], c3=C3[world], shadowOpacity=0.5,
+                c1=[float(min(x * 1.28, 1.0)) for x in c1], c2=[float(min(x * 1.18, 1.0)) for x in c2], c3=C3[world], shadowOpacity=0.5,
                 fig=dict(suit=[0.10, 0.105, 0.12], shell=[0.16, 0.165, 0.18]), rocks=ROCKS.get(world), life=life, spheres=SPHERES)
 
 
@@ -217,7 +217,7 @@ def world_state(ch, tau, cam, pose=None, life_t=None, fig_visible=True):
     if world == "venus":
         P["sheet"] = [0.35, 3.0, 0.25, 1]; P["sheetCol"] = [0.9, 0.7, 0.45]
     elif world == "titan":
-        P["sheet"] = [0.22, 2.0, 0.18, 2]; P["sheetCol"] = [0.85, 0.5, 0.2]
+        P["sheet"] = [0.11, 2.0, 0.18, 2]; P["sheetCol"] = [0.85, 0.55, 0.25]
     elif world == "uranus":
         P["sheet"] = [0.12, 6.0, 0.6, 3]; P["sheetCol"] = [0.9, 1.0, 1.0]
     if world == "pluto":
@@ -447,7 +447,7 @@ def chapter_keys(n):
             (42.0, (3.0, 1.2, 9.0), (0.5, 0.6, 2.6), 36, "fig", 8),
             (52.0, (2.0, 2.0, -6.0), (0.5, 0.6, 6.0), 40, "fig", 5),
             (58.5, (1.8, 2.2, -8.0), (0.5, 0.6, 8.0), 40, "fig", 4)],
-        6: landing(150) + [(6.0 + 52.5 * k / 12, orbit(-40 + 360 * k / 12, 6.0, 1.5 + 0.3 * math.sin(k)), (0, 1.1, 0), 40, "fig", 4) for k in range(13)],
+        6: landing(150) + [(7.0 + 51.5 * k / 12, orbit(15 - 360 * k / 12, 7.0, 1.6 + 0.3 * math.sin(k)), (0, 1.1, 0), 40, "fig", 4) for k in range(13)],
         7: landing(150) + [
             (7.5, (1.8, 1.1, -4.0), (0.0, 1.2, 0.0), 36, "fig", 6),
             (13.0, (0.6, 1.3, -1.4), (-3.48, 3.92, 23.12), 34, 1.6, 14),

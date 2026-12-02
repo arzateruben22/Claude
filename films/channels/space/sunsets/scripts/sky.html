@@ -59,7 +59,7 @@ void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y
      float k=smoothstep(rr,rr*.8,sa)*(1.-.45*(1.-m)); vec3 tr=hasAtm>.5?trans(sd):vec3(1); col+=sunGain*k*tr*pow(sunRad/rr,2.)/expo; }
  }
  if(sheet.x>0.){ // drifting layers: 1 overhead deck (Venus), 2 low haze sheets (Titan), 3 high streaks (Uranus)
-   float hh=sheet.y; vec2 pp=rd.xz/max(rd.y,.02)*hh+vec2(tm*sheet.z,0.); float n=fbm2(pp*vec2(.6,1.6))*.7+fbm2(pp*3.1)*.3;
+   float hh=sheet.y; vec2 pp=sheet.w<1.5?rd.xz/max(rd.y,.02)*hh+vec2(tm*sheet.z,0.):vec2(atan(rd.x,rd.z)*hh*5.+tm*sheet.z*.3, rd.y*hh*30.); float n=fbm2(pp*vec2(.6,1.6))*.7+fbm2(pp*3.1)*.3;
    float wgt=sheet.w<1.5?smoothstep(.02,.5,rd.y):(sheet.w<2.5?exp(-pow((rd.y-.03)/.05,2.)):smoothstep(.01,.25,rd.y)*smoothstep(.6,.2,rd.y));
    col=mix(col,col*(1.-sheet.x*.6)+sheetCol*sheet.x*(n-.35),wgt*clamp(n*1.4,0.,1.)); }
  col*=expo; col=aces(col); col=pow(col,vec3(1./2.2));

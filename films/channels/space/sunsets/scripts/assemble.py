@@ -25,13 +25,14 @@ def run(cmd):
 
 def main():
     FINAL.mkdir(parents=True, exist_ok=True)
-    segs = [S / "seg" / f"seg{c['n']:02d}.mp4" for c in film.CHAPTERS]
+    segdir = S / (sys.argv[sys.argv.index("--segdir") + 1] if "--segdir" in sys.argv else "seg")
+    segs = [segdir / f"seg{c['n']:02d}.mp4" for c in film.CHAPTERS]
     missing = [s for s in segs if not s.exists()]
     if missing:
         raise SystemExit(f"missing segments: {missing}")
-    lst = S / "seg" / "list.txt"
+    lst = segdir / "list.txt"
     lst.write_text("".join(f"file '{s}'\n" for s in segs))
-    video = S / "seg" / "picture.mp4"
+    video = segdir / "picture.mp4"
     if "--keep-picture" not in sys.argv:            # --keep-picture: picture.mp4 already joined (e.g. after splice_flights.py)
         run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video])
     master = FINAL / "sunsets-16x9.mp4"
