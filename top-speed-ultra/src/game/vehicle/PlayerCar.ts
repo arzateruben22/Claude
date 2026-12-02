@@ -29,6 +29,7 @@ import { EYE } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
+import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
 // pod, it falls back to the shared binnacle: over the left-hand display beside the tachometer (the binnacle at
@@ -74,6 +75,40 @@ const SIG_HZ = 1.5, SIG_RATE = 0.6, SIG_ARM = 0.2, SIG_HOLD = 1.0, SIG_MIN = 6, 
 function disposeGeometry(o: THREE.Object3D) {
   o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });   // materials are shared caches
   o.parent?.remove(o);
+}
+
+// (cars pass 1, 2026-12-01) the tail lamps at night: on Low (no bloom) a tail lamp is a red line one or two pixels tall
+// from the chase camera, and a car's rear read unlit at 8 m. A soft red haze over each side's lamps (its quad a little
+// larger than the lamps' own box on that side, 12 mm behind the tail, in the brake haze's glow map), shown from dusk
+// (PlayerCar.setHeadlights) and stronger on the brakes. One mesh, four triangles, one draw call at night, none by day.
+// The OC Hypercar and the Rovente have none: the hypercar's tail bar and brake haze and the Rovente's chevrons and their
+// brake haze are their own (the owner's references and sheet; a haze over the chevrons blurred them into two red bars)
+const TAIL_GLOW = { night: 0.55, brake: 1.0 };
+function tailGlowFor(ext: THREE.Object3D): THREE.Mesh | null {
+  const tail = ext.getObjectByName('tail') as THREE.Mesh | undefined;
+  if (!tail?.isMesh) return null;
+  ext.updateMatrixWorld(true);
+  const toExt = new THREE.Matrix4().copy(ext.matrixWorld).invert().multiply(tail.matrixWorld);
+  const pos = tail.geometry.attributes.position, v = new THREE.Vector3(), quads: THREE.BufferGeometry[] = [];
+  for (const sd of [-1, 1]) {
+    const box = new THREE.Box3();
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(toExt); if (v.x * sd > 0.05) box.expandByPoint(v); }
+    if (box.isEmpty()) continue;
+    const q = new THREE.PlaneGeometry(box.max.x - box.min.x + 0.14, Math.max(0.04, box.max.y - box.min.y) + 0.12);
+    q.translate((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, box.max.z + 0.012);
+    quads.push(q);
+  }
+  if (!quads.length) return null;
+  const idx: number[] = [], P: number[] = [], U: number[] = [];
+  for (const q of quads) { const o = P.length / 3; P.push(...(q.attributes.position.array as Float32Array)); U.push(...(q.attributes.uv.array as Float32Array)); for (const k of q.index!.array) idx.push(o + k); q.dispose(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(idx);
+  // (marked as a decal, polygonOffset, a unit nearer: the Retro style puts an additive film that isn't one away, and draws
+  // a decal glow in four hard steps, as it does the headlights' pool (render/style.ts glow); measured: without it the haze
+  // never showed on Retro Low)
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.09, 0.06), map: glowTex(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetUnits: -1 }));
+  m.name = 'tailGlow'; m.visible = false; m.renderOrder = 2;
+  return m;
 }
 
 // the distances (m) along the sun's ray from the driver's arms at which PlayerCar.updateSunShade asks for a deck overhead
@@ -138,6 +173,9 @@ export class PlayerCar {
   // long it has pointed one way, which side is signalling (-1 left, 1 right) and until when, the flash phase's start
   private sig = { t: 0, d: 0, s: 0, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, t0: 0 };
   private lit = { signal: 0, blink: false, reverse: false, brake: false };
+  // the tail lamps' night haze (tailGlowFor) and the headlamps' level it follows (setHeadlights: 0 by day, 1 at night)
+  private tailGlow: THREE.Mesh | null = null;
+  private lampsOn = 0;
   private lastJoint = 0;
   // previous and current physics poses, for interpolation
   private prev = { x: 0, y: 0, z: 0, psi: 0 };
@@ -242,6 +280,9 @@ export class PlayerCar {
     for (const b of this.beams) b.color.setHex(beamC);
     (this.pool.material as THREE.MeshBasicMaterial).color.setRGB(POOL_LEVEL * poolC[0], POOL_LEVEL * poolC[1], POOL_LEVEL * poolC[2]);
     this.lamps = { L: ext.getObjectByName('sigL') ?? null, R: ext.getObjectByName('sigR') ?? null, rev: ext.getObjectByName('reverse') ?? null, glow: ext.getObjectByName('brakeGlow') ?? null };
+    (this.tailGlow?.material as THREE.Material | undefined)?.dispose();
+    this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext);
+    if (this.tailGlow) ext.add(this.tailGlow);
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
     this.armsAt.set(...seatOffset(P));
     if (this.arms) this.arms.group.position.copy(this.armsAt);
@@ -542,6 +583,7 @@ export class PlayerCar {
     this.pool.visible = on > 0.02; (this.pool.material as THREE.MeshBasicMaterial).opacity = on * lerp(0.35, 1, clamp(dark, 0, 1));
     const lamp = this.mats.lamp as THREE.MeshPhysicalMaterial | undefined;
     if (lamp) lamp.emissiveIntensity = 2.4 + on * 3;
+    this.lampsOn = on;
   }
 
   snapshot(p: CarPhysics, dt = 1 / 120) {
@@ -655,6 +697,11 @@ export class PlayerCar {
     const tail = this.mats.tail as THREE.MeshPhysicalMaterial | undefined;
     // (the levels as a tail light and on the brakes: 1.6 and 5, the hypercar's bar 0.5 and 6; lampMaterials)
     if (tail) { const lv = (tail.userData.levels as [number, number] | undefined) ?? [1.6, 5]; tail.emissiveIntensity = braking ? lv[1] : lv[0]; }
+    // the tail lamps' haze: with the headlamps, from dusk (and on the brakes at night, stronger)
+    if (this.tailGlow) {
+      const a = this.lampsOn * (braking ? TAIL_GLOW.brake : TAIL_GLOW.night);
+      this.tailGlow.visible = a > 0.02; (this.tailGlow.material as THREE.MeshBasicMaterial).opacity = a;
+    }
     // the hypercar's switched lamps: the signals flash from the moment they start; reverse while backing up
     const g = this.sig, L = this.lit;
     L.signal = g.side; L.blink = g.side !== 0 && ((g.t - g.t0) * SIG_HZ) % 1 < 0.5; L.reverse = p.gear < 0 || p.vx < -0.3; L.brake = braking;

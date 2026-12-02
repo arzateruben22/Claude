@@ -160,6 +160,26 @@ The owner, the same screenshots: "Fix the hood too from this pov on both retro a
 - **Left:** the dash top's far edge against the cowl still steps by a pixel or two on standard Low (no antialiasing
   there); on Ultra it reads clean at this pose.
 
+### 5. Tail lamps that read as lit at night from the chase camera (Rossini GT, Folata, Tempesta, Vela E)
+
+- **Why.** Audit item 4: on Low (no bloom) a tail lamp at night was a red line one or two pixels tall from the chase
+  camera, and the car's rear read unlit at 8 m.
+- **File.** `src/game/vehicle/PlayerCar.ts`: `tailGlowFor()` builds one mesh over the player's car's tail lamps, a
+  quad a side a little larger than that side's lamps (from the `tail` mesh's own vertices, so it fits each car's
+  lamps), 12 mm behind the tail, in the brake haze's glow map (`car-tex glowTex`), additive. It shows with the
+  headlamps (`setHeadlights`: from dusk), at 0.55 as a tail light and 1.0 on the brakes. It is the player's car only
+  (not `buildCar`: the garage, the venues and the geometry hashes are unchanged). The OC Hypercar and the Rovente have
+  none (their bars, chevrons and brake hazes are the owner's; over the Rovente's chevrons a haze blurred them into two
+  red bars). Marked as a decal (`polygonOffset`): the Retro style hides an additive film and draws a decal glow in four
+  hard steps (`render/style.ts` `glow`); without it the haze never showed on Retro Low (the car's box differed in 68
+  pixels).
+- **Pairs** (night, 390 x 844): `tail-gt-chase-retro-night`, `tail-gt-chase-low-night`, `tail-folata-chase-retro-night`,
+  `tail-vela-chase-low-night`, `tail-tempesta-brake-retro-night`. (The "before" build is change 1's, the "after" this
+  change alone: the frames differ only by it.)
+- **Cost.** One draw call and four triangles at night, none by day (hidden). Measured on the game's frame: standard Low
+  GT 289 / 406,005 to 290 / 406,009, every car +1 call and +4 triangles; Retro Low +1 call (+4 to +928 triangles with
+  the traffic's streaming).
+
 ## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, hash of every vertex and index)
 
 | Car | Quality | Start (`1dbb18d`) | After change 1 |
