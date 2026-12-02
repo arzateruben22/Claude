@@ -59,6 +59,20 @@ function ringsTex(n = 512) {
   return t;
 }
 
+// a soft light panel's face: bright in the middle, falling off smoothly to nothing at its edges (a softbox's diffuser)
+function softPanelTex(n = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d')!, img = g.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1;
+    const f = Math.max(0, 1 - u * u) ** 1.5 * Math.max(0, 1 - v * v) ** 2, i = (y * n + x) * 4, l = Math.round(255 * f);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = l; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // the room's lights: 18 upright strips on a 12 m ring (the camera stands inside it, so they only show behind the car)
 // and a halo over the car, as one geometry
 function lightsGeometry() {
@@ -123,9 +137,23 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     env.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.95, 1).multiplyScalar(3) })));
     const fl = new THREE.CircleGeometry(20, 32); fl.rotateX(-Math.PI / 2);
     env.add(new THREE.Mesh(fl, new THREE.MeshBasicMaterial({ color: 0x07080a })));
+    // (cars pass 2, the owner, 2026-12-02: "keep rdneidng the cars on display to make them look better") two large soft
+    // panels, in the reflections only (off camera: they are not in the room the card shows): the flank the hero camera
+    // sees mirrors the room behind the car on its left, near the horizon, where there were only the thin strips over
+    // black, so every car's side read as a dark slab with a few lines; a broad soft panel there lays one long highlight
+    // down each flank that follows its curve. A dimmer one at the front right does the same for the nose's face.
+    const soft = softPanelTex();
+    const panel = (dir: [number, number, number], d: number, w: number, h: number, k: number) => {
+      const g = new THREE.PlaneGeometry(w, h), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: soft, color: new THREE.Color(0.92, 0.96, 1).multiplyScalar(k), side: THREE.DoubleSide }));
+      m.position.set(...dir).normalize().multiplyScalar(d); m.lookAt(0, m.position.y, 0); env.add(m);
+      return m;
+    };
+    const panels = [panel([-0.6, 0.07, 0.8], 11, 12, 5, 4), panel([0.62, 0.05, -0.78], 11, 7, 3.5, 2), panel([-0.8, 0.06, -0.6], 11, 8, 4, 2)];
     const pm = new THREE.PMREMGenerator(renderer);
     const rt = pm.fromScene(env, 0, 0.1, 60);
     pm.dispose(); eg.dispose(); box.dispose(); fl.dispose(); bright.dispose();
+    for (const p of panels) { p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
+    soft.dispose();
     scene.environment = rt.texture; keep(rt);
   }
   // a cool fill from above, a key from the front left, a blue rim from behind, and the sweep: a bright light that

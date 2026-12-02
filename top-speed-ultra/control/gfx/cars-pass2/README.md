@@ -98,6 +98,61 @@ whatever was drawn in it (twin projectors, a round one) was a sliver at phone si
 - **Not done.** No regression check of their own yet (the suite's Rovente check measures its blocks' beam; the same
   numbers for these two are in this note).
 
+### 3. The Folata's wheels: gloss white stays
+
+The owner left it to us ("whichever one you think looks best"). Kept as cars pass 1 made them: on the stage they are what
+sets the Folata apart from the side and the rear three-quarter, where its new lamps don't show. No change.
+
+## Item 4: the six on the garage display
+
+### The audit (ranked; after changes 1 and 2)
+
+The six on the real garage: a phone (393 x 852 at DPR 3, Retro Low, so the stage builds its phone quality, the governor
+held at 0.5) and the wide garage (1440 x 900, Ultra, the stage's high quality); `before-stage-env-phone.jpg` and
+`before-stage-env-wide.jpg` are those frames. Measured on the stage page (`test-reveal.ts`, 16:9 at 960 x 540, phone
+quality; the car's pixels found against the same stage without the car, `&nocar=1`, new): the value (the brightest
+channel) of the car's pixels.
+
+1. **Paint and panel shading: the flanks read as dark slabs.** The side the hero camera sees mirrors the room behind
+   the car on its left, near the horizon, where the stage's reflections held only the thin strips over black; a metallic
+   paint there goes near black between the strips' lines. The car's pixels: Rossini GT median value 45 (43.9 % under 40),
+   Folata 53 (38.5 %), Rovente 51 (42.2 %), Tempesta 79, OC Hypercar 80, Vela E 91. The scallops, the intakes and the
+   doors hardly read on the red and blue cars; the Vela E's side is a flat grey; its aero wheels a black disc.
+2. **Framing: the car is small in its card.** About half the card's width; the strips and the dark above it and the lit
+   turntable below take the rest, so on a phone the car is about 190 CSS px long.
+3. **Wheels and tyres:** dark, the rear wheel lost in shade (much of it the same cause as 1).
+4. **The cabin through the glass:** black on every car (tinted glass in a dark room: not changed).
+5. **Lamps:** the three Rossini-family faces (change 2); the Vela E's slim lamps are thin but its own.
+
+### 4. The stage's reflections: two soft panels off camera, so every flank and nose shows its shape
+
+- **File.** `src/preview/reveal.ts`: the stage's environment (the image the paint, the glass and the floor reflect,
+  made once when the stage is built) gains three large soft panels (`softPanelTex`, bright in the middle, fading to
+  nothing at the edges): one behind the car on its left, at the horizon, 12 x 5 m at 11 m, 4x (what the camera-side
+  flank mirrors); one at the front right, 7 x 3.5 m, 2x (the nose's face); one at the front left, 8 x 4 m, 2x (the front
+  corner and the near wheel). They are in the reflections only: none is in the room the card shows, and all three lie
+  more than 49 degrees off the camera's line, so the floor in frame doesn't mirror them. The room, its strips (`fog:
+  false`), its fog (0a507ce), the lights, the camera and the Founder Edition's reveal are as they were.
+  `src/preview/test-reveal.ts`: `&nocar=1`, the stage without its car (for the measurements).
+- **Why.** Audit item 1.
+- **Measured** (the car's pixels on the stage page, value median, share under 40; before / after): Rossini GT 45, 43.9 %
+  / 67, 35.4 %; Folata 53, 38.5 % / 73, 33.0 %; Tempesta 79, 28.0 % / 107, 23.5 %; Vela E 91, 26.8 % / 117, 21.1 %; OC
+  Hypercar 80, 38.3 % / 87, 37.0 %; Rovente 51, 42.2 % / 61, 38.6 %. The stage without the car: 402 of 518,400 pixels
+  differ by more than 12 levels (most 37), all in one patch at the turntable's right edge (its metal side now catches the
+  front-right panel).
+- **Pairs.** `stage-env-phone` (the six on the real garage on a phone), `stage-env-wide` (the six on the wide garage),
+  `stage-env-flanks` (the GT, the Vela E and the Rovente's sides, close, on the stage page), `stage-env-reveal-t2.5` (the
+  Founder Edition's reveal 2.5 s in, as it plays: it still plays and ends as before).
+- **Cost.** None in the frame: the stage's draw calls and triangles are as they were (the game's stills: phone GT 31
+  calls / 61,430 triangles, the OC Hypercar's reveal frame 34 / 74,205; wide GT 33 / 124,714, OC Hypercar 36 / 145,486,
+  before and after). Three more quads in the one render that makes the stage's environment when it is built. No car's
+  geometry changes (no car file touched).
+- **Looks worse.** The lit band is white, so the paint's saturation on the car's pixels drops a little (mean saturation:
+  GT 0.72 to 0.67, Folata 0.69 to 0.58, Tempesta 0.64 to 0.56, Rovente 0.68 to 0.66); the Rovente's crisp strip lines in
+  its flank are softer; the Vela E's tyres read mid grey where the panel lights their sidewalls.
+- **Tried.** The first two panels at 1.6x and 0.9x, no front-left one: GT median 55, Vela E 102, Rovente 54, hardly
+  visible at phone size; dropped for the stronger set.
+
 ## Geometry hashes (src/preview/test-car-geo.ts: meshes, triangles, a hash of every vertex and index)
 
 The exterior (buildCar) and, with &part=cockpit, the interior the game builds from the seat. Start: c8529833.
