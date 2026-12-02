@@ -130,6 +130,11 @@
             wbox.hidden = false;
           });
           row.append(name, pr, mn, tog, amt, vis, wb);
+          if (/^x-/.test(s.id)) {
+            var rm = el("button", "crm-plan-btn", "Remove"); rm.type = "button";
+            rm.addEventListener("click", function () { if (confirm("Take " + s.name + " off the menu? Appointments already booked stay.")) ST.removeService(s.id); });
+            row.appendChild(rm);
+          }
           if (ed.hidden) row.classList.add("is-off");
           if (changed) {
             var r = el("button", "crm-plan-btn ss-reset", "Menu"); r.type = "button";
@@ -147,6 +152,21 @@
     var repaint = function () { var o = openGroups(); paintDeposits(); [].forEach.call(depList.querySelectorAll("details"), function (d, i) { if (o[i]) d.open = true; }); saveNote(depMsg); };
     paintDeposits();
     ST.onChange(repaint);
+    /* Add a new service */
+    var addBox = depCard.querySelector(".ss-add");
+    if (addBox) {
+      var q = function (c) { return addBox.querySelector(c); };
+      SV.menu.forEach(function (g) { var o = el("option", "", g.group); o.value = g.key; q(".ss-add-sector").appendChild(o); });
+      q(".ss-add-go").addEventListener("click", function () {
+        var name = q(".ss-add-name").value.trim(), price = Number(q(".ss-add-price").value), min = Number(q(".ss-add-min").value), dep = Number(q(".ss-add-dep").value) || 0;
+        if (!name) { depMsg.textContent = "Give the new service a name."; return; }
+        if (!(price >= 0) || q(".ss-add-price").value === "") { depMsg.textContent = "Add its price."; return; }
+        if (!(min >= 15 && min <= 480)) { depMsg.textContent = "Its length should be between 15 and 480 minutes."; return; }
+        ST.addService({ sector: q(".ss-add-sector").value, name: name, price: price, min: Math.round(min), deposit: Math.min(dep, price), desc: q(".ss-add-desc").value.trim() });
+        q(".ss-add-name").value = ""; q(".ss-add-price").value = ""; q(".ss-add-desc").value = "";
+        addBox.open = false;
+      });
+    }
   }
 
   /* ═══ Forms ═══ */

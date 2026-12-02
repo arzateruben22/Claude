@@ -101,6 +101,14 @@
   var ALL = services.slice();
   var syncEdits = function () {
     var SVX = window.LUMEVINA_SERVICES;
+    /* a service Evelyn added (js/service-settings.js puts its row on the page) */
+    document.querySelectorAll(".add-to-cart[data-id], .wax-book[data-id]").forEach(function (btn) {
+      var id = btn.dataset.id;
+      if (!id || /^(retail-|gift-)/.test(id) || ALL.some(function (x) { return x.id === id; })) return;
+      ALL.push({ id: id, name: btn.dataset.name, price: Number(btn.dataset.price), dur: Number(btn.dataset.dur) || 60, deposit: Number(btn.dataset.deposit || 0) });
+    });
+    ALL = ALL.filter(function (s) { return !SVX || SVX.get(s.id) || !/^x-/.test(s.id); });
+    if (typeof convertWaxAdd === "function" && typeof CAL_ICON === "string") document.querySelectorAll(".wax-add").forEach(convertWaxAdd);
     ALL.forEach(function (s) {
       s.deposit = window.LumevinaServiceSettings ? window.LumevinaServiceSettings.deposit(s.id) : s.deposit;
       var info = SVX && SVX.get(s.id), hide = !!(info && info.hidden);
@@ -2448,7 +2456,7 @@
     btn.remove();
   });
 
-  document.querySelectorAll(".wax-add").forEach(function (btn) {
+  function convertWaxAdd(btn) {
     var b = bookControl();
     b.className = "wax-book";
     b.innerHTML = CAL_ICON + '<span class="wax-book-label">Book</span>';
@@ -2458,7 +2466,8 @@
     if (!GG) b.addEventListener("click", function () { openModal(btn.dataset.id); });
     btn.parentNode.insertBefore(b, btn.nextSibling);
     btn.remove();
-  });
+  }
+  document.querySelectorAll(".wax-add").forEach(convertWaxAdd);
 
   /* the shop's "Book a consultation": this calendar, with the in-person consultation chosen (the virtual one is
      Mondays only, by message first). While booking runs on GlossGenius the link goes there (js/shop.js). */

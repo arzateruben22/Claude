@@ -36,4 +36,12 @@ await test("her name for a service is what emails and the calendar say; a headin
   await load({});
   assert.equal(CATALOG["brazilian-wax"].name, "Brazilian Wax");
 });
+await test("a service she added is in the catalog with her price, length and deposit; taking it off removes it", async () => {
+  await load({ added: [{ id: "x-lip-treatment-a1b2", sector: "facials", name: "Hydrating Lip Treatment", price: 45, min: 30, deposit: 20 }] });
+  assert.deepEqual(CATALOG["x-lip-treatment-a1b2"], { name: "Hydrating Lip Treatment", price_cents: 4500, dur_min: 30, deposit_cents: 2000, offered: true });
+  await load({ added: [{ id: "x-lip-treatment-a1b2", sector: "facials", name: "Hydrating Lip Treatment", price: 45, min: 30, deposit: 20 }], services: { "x-lip-treatment-a1b2": { price: 50 } } });
+  assert.equal(CATALOG["x-lip-treatment-a1b2"].price_cents, 5000);
+  await load({});
+  assert.equal(CATALOG["x-lip-treatment-a1b2"], undefined);
+});
 console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

@@ -539,6 +539,12 @@
     .ss-amt { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; }
     .ss-amt input { width: 5.5rem; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.45rem 0.6rem; font-variant-numeric: tabular-nums; }
     .ss-amt input:disabled { opacity: 0.45; }
+    .ss-add { margin: 0.6rem 0; }
+    .ss-add > summary { cursor: pointer; font-weight: 600; }
+    .ss-add-form { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: end; padding: 0.6rem 0; }
+    .ss-add-form label { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--ink-60); }
+    .ss-add-form input, .ss-add-form select, .ss-add-form textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.45rem 0.6rem; }
+    .ss-add-wide { flex-basis: 100%; }
     .ss-wording { display: grid; gap: 0.6rem; padding: 0.6rem 0 0.9rem; }
     .ss-wfield { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--ink-60); }
     .ss-wfield input, .ss-wfield textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.5rem 0.6rem; }
@@ -1393,6 +1399,17 @@
         <div class="card" id="deposits-card">
           <h2>Services, prices &amp; deposits</h2>
           <p class="sub">Change any service's price, its length in minutes and its deposit, or switch it off so it can't be booked online. The website and booking calendar use your change right away. Open a group to edit it; "Menu" puts back the original.</p>
+          <details class="ss-add"><summary>Add a new service</summary>
+            <div class="ss-add-form">
+              <label>Group <select class="ss-add-sector"></select></label>
+              <label>Name <input type="text" class="ss-add-name" maxlength="80" placeholder="e.g. Hydrating Lip Treatment"></label>
+              <label>Price $ <input type="number" class="ss-add-price" min="0" step="1" inputmode="decimal"></label>
+              <label>Minutes <input type="number" class="ss-add-min" min="15" max="480" step="5" value="60" inputmode="numeric"></label>
+              <label>Deposit $ <input type="number" class="ss-add-dep" min="0" step="1" value="0" inputmode="decimal"></label>
+              <label class="ss-add-wide">Description <textarea class="ss-add-desc" rows="3" maxlength="600"></textarea></label>
+              <button type="button" class="bk-export ss-add-go">Add to the menu</button>
+            </div>
+          </details>
           <div class="ss-dep"></div>
           <p class="st-status ss-msg" role="status"></p>
         </div>

@@ -51,6 +51,19 @@
     });
     return out;
   };
+  var SECTORS = ["facials", "procell", "peels", "acne", "consult", "waxing"];
+  var cleanAdded = function (list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).slice(0, 40).forEach(function (a) {
+      a = a || {};
+      var id = String(a.id || ""), name = String(a.name || "").trim().slice(0, 80), price = Number(a.price), min = Number(a.min), dep = Number(a.deposit) || 0;
+      if (!/^x-[\w-]+$/.test(id) || !name || !(price >= 0 && price <= 10000) || !(min >= 15 && min <= 480)) return;
+      if (out.some(function (x) { return x.id === id; })) return;
+      out.push({ id: id, sector: SECTORS.indexOf(a.sector) !== -1 ? a.sector : "facials", name: name, price: Math.round(price * 100) / 100,
+        min: Math.round(min), deposit: Math.max(0, Math.min(price, Math.round(dep * 100) / 100)), desc: String(a.desc || "").trim().slice(0, 600) });
+    });
+    return out;
+  };
   var clean = function (s) {
     s = s && typeof s === "object" ? s : {};
     var dep = {};
@@ -63,6 +76,7 @@
       forms: Array.isArray(s.forms) ? s.forms.filter(function (f) { return f && f.id && f.title; }) : [],
       formsFor: s.formsFor && typeof s.formsFor === "object" ? s.formsFor : {},
       services: cleanEdits(s.services),
+      added: cleanAdded(s.added),
       at: s.at || null
     };
   };
@@ -106,9 +120,55 @@
   };
 
   /* write her deposits onto the menu and the page */
+  /* the services she added: into the menu list (so SV.get, the pop-up and the booking find them) and onto the page */
+  var ADDED_ROWS = {};
+  var addRows = function (st) {
+    var want = {};
+    st.added.forEach(function (a) {
+      want[a.id] = true;
+      var s = SV.get(a.id);
+      if (!s) {
+        s = { id: a.id, added: true };
+        SV.all.push(s);
+        var g = SV.menu.filter(function (x) { return x.key === a.sector; })[0];
+        if (g) { s.sector = g.key; s.sectorName = g.group; }
+      }
+      s.name = a.name; s.price = a.price; s.min = a.min; s.desc = a.desc; s.about = a.desc; s.block = Math.max(30, Math.ceil(a.min / 30) * 30);
+      MENU_DEP[a.id] = a.deposit; MENU[a.id] = { price: a.price, min: a.min };
+      ENTRIES[a.id] = s; TXT[a.id] = { name: a.name, desc: a.desc, about: a.desc };
+      if (document.querySelector('.wax-row[data-service="' + a.id + '"]')) return;
+      var list = document.querySelector('.sector-panel[data-sector="' + a.sector + '"] .wax-list');
+      if (!list) return;
+      var li = document.createElement("li");
+      li.className = "wax-row"; li.setAttribute("data-service", a.id);
+      var item = document.createElement("span"); item.className = "wax-item"; item.setAttribute("role", "button"); item.tabIndex = 0;
+      item.setAttribute("aria-label", a.name + ": full details");
+      var strong = document.createElement("strong"); strong.textContent = a.name; item.appendChild(strong);
+      var meta = document.createElement("span"); meta.className = "wax-meta"; item.appendChild(meta);
+      if (a.desc) { var d = document.createElement("span"); d.className = "wax-desc"; var dm = document.createElement("span"); dm.className = "wax-desc-main"; dm.textContent = a.desc; d.appendChild(dm); item.appendChild(d); }
+      var dots = document.createElement("span"); dots.className = "dots";
+      var pr = document.createElement("span"); pr.className = "wax-price";
+      var facts = document.createElement("span"); facts.className = "wax-facts";
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "wax-add add-to-cart"; btn.textContent = "+";
+      btn.dataset.id = a.id; btn.dataset.name = a.name; btn.dataset.price = String(a.price); btn.dataset.dur = String(s.block); btn.dataset.deposit = String(a.deposit);
+      btn.setAttribute("aria-label", "Add " + a.name + " to cart");
+      li.append(item, dots, pr, facts, btn);
+      list.appendChild(li);
+      ADDED_ROWS[a.id] = li;
+    });
+    /* one she took off again */
+    Object.keys(ADDED_ROWS).forEach(function (id) {
+      if (want[id]) return;
+      if (ADDED_ROWS[id].parentNode) ADDED_ROWS[id].parentNode.removeChild(ADDED_ROWS[id]);
+      delete ADDED_ROWS[id];
+      var i = SV.all.indexOf(SV.get(id)); if (i !== -1) SV.all.splice(i, 1);
+      delete MENU_DEP[id]; delete MENU[id]; delete ENTRIES[id]; delete TXT[id];
+    });
+  };
   var apply = function () {
     if (!SV) return;
     var st = read();
+    addRows(st);
     SV.all.forEach(function (s) {
       var e = editOf(s.id, st), m = MENU[s.id] || {};
       s.deposit = depositOf(s.id, st);
@@ -164,7 +224,7 @@
     fetch(base + "/functions/v1/studio", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services } })
+      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services, added: st.added } })
     }).then(function (r) { saveStatus = r.ok ? "saved" : "failed"; }, function () { saveStatus = "failed"; }).then(emit);
   };
 
@@ -205,6 +265,18 @@
       write(st);
     },
     resetService: function (id) { var st = read(); delete st.services[id]; write(st); },
+    added: function () { return read().added; },
+    addService: function (a) {
+      var st = read(), slug = String(a.name || "service").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "service";
+      a.id = "x-" + slug + "-" + Date.now().toString(36).slice(-4);
+      st.added.push(a); write(st); return a.id;
+    },
+    removeService: function (id) {
+      var st = read();
+      st.added = st.added.filter(function (x) { return x.id !== id; });
+      delete st.services[id]; delete st.deposits[id];
+      write(st);
+    },
 
     forms: function () { return read().forms; },
     form: function (id) { return read().forms.filter(function (f) { return f.id === id; })[0] || null; },

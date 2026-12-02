@@ -16,7 +16,8 @@ import { CATALOG } from "./catalog.ts";
 export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[] };
 export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[] };
 export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; name?: string; line?: string; desc?: string; about?: string };
-export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit> };
+export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
+export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[] };
 
 const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date"];
 const KINDS = ["intake", "waiver", "consent"];
@@ -49,7 +50,7 @@ export function cleanServiceSettings(v: any): ServiceSettings {
   for (const [k, e] of Object.entries(v?.services ?? {})) {
     if (!e || typeof e !== "object" || !/^[\w-]{1,60}$/.test(k)) continue;   // a menu heading's wording is kept too
     const o: ServiceEdit = {}, p = Number((e as any).price), m = Number((e as any).min);
-    const real = !!CATALOG[k];
+    const real = !!CATALOG[k] || /^x-[\w-]+$/.test(k);
     if (real && (e as any).price != null && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
     if (real && (e as any).min != null && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
     if (real && (e as any).hidden) o.hidden = true;
@@ -59,7 +60,14 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     }
     if (Object.keys(o).length) services[k] = o;
   }
-  return { deposits, forms, formsFor, services };
+  const added: AddedService[] = [];
+  for (const a of (Array.isArray(v?.added) ? v.added : []).slice(0, 40)) {
+    const aid = id(a?.id), price = Number(a?.price), min = Number(a?.min), dep = Number(a?.deposit) || 0, name = txt(a?.name, 80);
+    if (!/^x-[\w-]+$/.test(aid) || !name || !(price >= 0 && price <= 10000) || !(min >= 15 && min <= 480) || added.some((x) => x.id === aid)) continue;
+    added.push({ id: aid, sector: ["facials", "procell", "peels", "acne", "consult", "waxing"].includes(a?.sector) ? a.sector : "facials", name, price: Math.round(price * 100) / 100,
+      min: Math.round(min), deposit: Math.max(0, Math.min(price, Math.round(dep * 100) / 100)), desc: txt(a?.desc, 600) || undefined });
+  }
+  return { deposits, forms, formsFor, services, added };
 }
 
 // the menu's own values, before hers are written over them (a warm function instance keeps CATALOG between requests)
@@ -67,7 +75,18 @@ const BASE: Record<string, { name: string; price_cents: number; dur_min: number;
 for (const [k, c] of Object.entries(CATALOG)) BASE[k] = { name: c.name, price_cents: c.price_cents, dur_min: c.dur_min, offered: c.offered };
 
 /** Her prices, lengths and hidden services onto CATALOG (the menu's for any she hasn't changed). */
+const ADDED = new Set<string>();   // the services she added that this instance has put into CATALOG
 export function applyServiceEdits(s: ServiceSettings) {
+  for (const k of ADDED) delete (CATALOG as any)[k];
+  ADDED.clear();
+  for (const a of s.added ?? []) {
+    const e = s.services?.[a.id] ?? {};
+    (CATALOG as any)[a.id] = {
+      name: e.name || a.name, price_cents: Math.round((e.price ?? a.price) * 100), dur_min: Math.max(30, Math.ceil((e.min ?? a.min) / 30) * 30),
+      deposit_cents: Math.round(a.deposit * 100), offered: !e.hidden,
+    };
+    ADDED.add(a.id);
+  }
   for (const [k, b] of Object.entries(BASE)) {
     const c = CATALOG[k], e = s.services?.[k] ?? {};
     c.price_cents = e.price != null ? Math.round(e.price * 100) : b.price_cents;
