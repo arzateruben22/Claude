@@ -11412,3 +11412,16 @@ our reference images" (`owner-refs/DECISIONS.md`, "The people").
   before this change, the bar's budgets were 16 of 16.
 - **The preview link** is on its fourth version with this. The people pass (`claude/gfx-bar-people-2`) was redirected
   to the eight characters against their reference sheets, Chad first.
+
+## 2026-12-01 ~5:15 PM PT: the bar's budget rows with the eight-character crowd
+
+On the switch commit (246b940) the bar's budget check went from 16 of 16 to 10 of 16. Measured by the people pass and
+by this session on frozen copies, the same numbers: Chad's and Chadaline's bodies cost more than the six's (LOD 1
+13,589 and 12,145 triangles; LOD 2 2,246 and 2,333, the six's LOD 2 1,908 to 2,216), and the crowd now wears only the
+picker's outfits. Low door 241.8k of the 243.0k row; Low overhead 237.4k and 235.7k over their 232.0k row; HD tv-east
+753.4k, patio 521.3k, overhead frames 1,032.6k and 1,042.5k over theirs. **Every Low frame stays inside the hard limit
+(150 calls, 250.0k).** The rows were re-based (`tests/sportsbar-s4.mjs`, with the reason beside them): Low's pass rows
+245.0k (5k under the hard limit, the margin the people pass must keep), HD inside 785k, HD outside 545k, HD frames
+960k inside, 880k outside, 1,085k overhead. Rerun on the same build: **16 of 16** (HD frames 898.0k, 859.8k, 1,017.5k
+and 1,031.1k). The people pass was told the hard line and to find room where a phone cannot see (the far LOD 1 bodies
+in the overhead view), not to cut what a phone sees.

@@ -416,8 +416,14 @@ if (want('o38')) {
 // 135 / 480.9k (was 176 / 449.5k), HD overhead 200 / 685.4k (was 222 / 609.4k); HD's frame inside 237 / 853.2k (was
 // 294 / 718.9k). Low outside, HD's other frame rows and every Ultra row are as S4 set them (Ultra was not measured
 // in this pass). Not measured here: a real phone. These are draw counts in headless Chromium, not frame times.
-const PASS = { low: { inside: [118, 243.0e3], outside: [139, 244.3e3], overhead: [118, 232.0e3] }, hd: { inside: [190, 715.0e3], outside: [176, 500.0e3], overhead: [222, 713.0e3] }, ultra: { inside: [302, 1202.6e3], outside: [246, 1086.4e3], overhead: [302, 1180.0e3] } };
-const FRAME = { low: { inside: [150, 250e3], outside: [150, 250e3], overhead: [150, 250e3] }, hd: { inside: [294, 888.0e3], outside: [328, 854.6e3], overhead: [374, 1014.5e3] }, ultra: { inside: [1155, 3259.2e3], outside: [683, 3011.9e3], overhead: [1185, 3396.7e3] } };
+// Re-based again the same day, at ~5:10 PM PT, when the owner made every NPC one of the eight characters in the
+// selection ("all the npcs should be our character selection": Chad's and Chadaline's bodies cost more than the six's,
+// LOD 1 13.6k and 12.1k, and the crowd lost its cheaper outfit variants). Measured on 246b940: Low door 241.8k,
+// Low overhead 237.4k and 235.7k (sideways and upright), HD tv-east 753.4k, HD patio 521.3k, HD overhead frame 1032.6k
+// and 1042.5k. The Low frame's hard limit (FRAME.low, 150 calls and 250.0k) still does not move; Low's pass rows now
+// sit 5k under it, at 245.0k, which is the margin the people work is asked to keep.
+const PASS = { low: { inside: [118, 245.0e3], outside: [139, 244.3e3], overhead: [118, 245.0e3] }, hd: { inside: [190, 785.0e3], outside: [176, 545.0e3], overhead: [222, 713.0e3] }, ultra: { inside: [302, 1202.6e3], outside: [246, 1086.4e3], overhead: [302, 1180.0e3] } };
+const FRAME = { low: { inside: [150, 250e3], outside: [150, 250e3], overhead: [150, 250e3] }, hd: { inside: [294, 960.0e3], outside: [328, 880.0e3], overhead: [374, 1085.0e3] }, ultra: { inside: [1155, 3259.2e3], outside: [683, 3011.9e3], overhead: [1185, 3396.7e3] } };
 const SUN = { hd: { inside: [102, 253.1e3], outside: [137, 405.1e3], overhead: [137, 405.1e3] }, ultra: { inside: [177, 656.5e3], outside: [171, 839.2e3], overhead: [187, 839.2e3] } };
 const POOLMAP = { inside: [177, 98.8e3], overhead: [187, 98.8e3] };
 const POST = { low: 1, hd: 15, ultra: 20 };     // Low: the Retro pass's one full-screen draw
