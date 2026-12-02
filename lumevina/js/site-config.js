@@ -40,7 +40,7 @@
   "use strict";
 
   var CONFIG = window.LUMEVINA_CONFIG = {
-    version: "v2",
+    version: "v3",
     features: [],
     /* pay over time (Klarna, Afterpay, Affirm): true = the site says so (cart, each service, the FAQ).
        The methods themselves are switched on in Evelyn's Stripe Dashboard (GO-LIVE.md); set false here
