@@ -227,6 +227,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   placeholders, put paint, finishes and wheels together), no repeated rows or notes, the car always in view while it
   is changed.
 
+- (~9:27 AM PT) A screenshot of the Bests tab on v42 (`images/garage-nav-2026-12-02/04-bests-tab.webp`: PERSONAL
+  BESTS, three rows of choices (Easy / Pursuit / Extreme, Open / Hypercar Unleashed, Pursuit / Free Drive), three
+  paragraphs of explanation, "Nothing here yet." twice, "No runs yet."), with: "Same with this tab too - Make it more
+  interesting and simple".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
