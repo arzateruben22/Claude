@@ -15,10 +15,28 @@ is NOT in yet (no synthetic stand-in): drop the ElevenLabs clips into `voice/` a
 | Timeline (chapters, shots, chips, cues, height every 2 s) | `timeline/film.json` |
 | Voice slots (code, text, start_s, max_dur_s) | `timeline/voice_slots.json` |
 
-RENDERS_PLACEHOLDER
+## Renders (2 Dec 2026, no voice)
+- Duration 9:24.0 (564.0 s), 16,920 frames, 1920x1080 30 fps H.264 CRF 16, AAC 256 kb/s.
+- Sound bed: -17.0 LUFS integrated, true peak -2.4 dBTP (ffmpeg ebur128). After the voice mux: -16 LUFS, TP <= -1.5.
+- Freeze check (freezedetect, 2 s): only the end card hold (558.9-564 s). The cold-open freeze is 1.8 s (5.2-7.0 s).
+- The mp4s are larger than 95 MB, so they are NOT committed; they are in the build scratch dir:
+  `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9.mp4` (master, 184 MB), `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/elevator-16x9-youtube1440.mp4`, `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/picture.mp4` (no sound),
+  `/tmp/claude-0/-home-user-Claude/7d0e520a-f0c2-539e-9c55-10e51aaa9d43/scratchpad/pl-build/bed.wav`. Rebuild anywhere with `scripts/render.sh <scratch>` (about 1.5 h on 4 CPUs).
 
 ## Chapters
-CHAPTERS_PLACEHOLDER
+| Start | Chapter | Height | Shots |
+|---|---|---|---|
+| 0:00 | Cold open | 62 mi door, counter rewinds to 0 | door art push-in, freeze 1.8 s on "YES or NO?", rewind |
+| 0:18 | Ground floor | 0 to 1 mi | platform art push + pull-away, climber over the sea, cabin window, horizon 89 mi |
+| 1:20 | Above the clouds | 1 to 7 mi | white-out through the deck, climber above it, two airliners below, cabin |
+| 2:20 | The deadly line | 7 to 12 mi | cabin with frost, navy sky, Armstrong limit chip |
+| 3:18 | Space | 12 to 62 mi | black sky, thin blue limb, curve; Karman line, horizon 703 mi |
+| 4:20 | The twist | 62 mi | door art, POV fall (view tips and drops), gap bars NEEDED 17,556 vs SIDEWAYS 1,056 pulsing |
+| 5:30 | The space station | 62 to 250 mi | ISS streaks past twice; 1,105 mph / 88.5% |
+| 6:32 | The long climb | 250 to 22,236 mi | Earth shrinks to a ball, speed graph closes in, "time x5,900" |
+| 7:38 | Arrival | 22,236 mi | whole Earth, boxed SIDEWAYS 6,877 = NEEDED 6,878 mph |
+| 8:23 | He floats | 22,236 mi | Mono floats beside the empty car; Earth's pull 2%; loop to the door, "At 62 mi: NO. At 22,236 mi: YES." |
+| 9:08 | Bonus | 22,236 mi | Mono drifts outward; end card (boxed answer) |
 
 ## Numbers
 HUD (always on, JetBrains Mono, marker): HEIGHT, WEIGHT, SIDEWAYS, NEEDED TO STAY UP, computed every frame with
@@ -51,4 +69,12 @@ voice, and sets the mix to -16 LUFS / true peak <= -1.5 dBTP. (Without --bed it 
   hum, wind below ~12 mi, cues). `scripts/render.sh` runs everything in order.
 - Art: the plates are the owner's ChatGPT illustrations (AI art: disclose, `timeline/film.json` aiArt true).
 
-KNOWN_PLACEHOLDER
+## Known issues / notes
+- Mono outside the car (payoff, bonus) is a cut-out of the owner's ref-robot.png (hands-on-hips pose, a few pixels of
+  floor shadow trimmed at the soles); the fall at the twist is shown as Mono's POV, not as a figure.
+- The shader's clouds are procedural: convincing from 7-62 mi, a little "cotton-ball" from 250-3,000 mi.
+- At 0 mi the HUD shows 1,039 mph (calc.py's table formula at h = 0, R = 3,959 mi); claims c1 says 1,040 (from
+  R = 6,378 km). Every stated height matches calc.out exactly.
+- Chips are drawn in Figtree; the ≈ and ◆ glyphs come from JetBrains Mono and the ∵ (missing from the bundled
+  JetBrains Mono) is drawn as three dots.
+- The music bed is procedural (no samples); it was checked by levels only, not listened to.

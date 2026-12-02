@@ -17,7 +17,7 @@ ffmpeg -y -v error -i "$S/picture.mp4" -i "$S/bed.wav" -map 0:v -map 1:a -c:v co
   "$S/elevator-16x9.mp4"
 # YouTube 1440p: careful Lanczos upscale of the master (as kits/cinema/film/youtube1440.py does for 9:16), sound copied
 ffmpeg -y -v error -i "$S/elevator-16x9.mp4" -vf "scale=2560:1440:flags=lanczos+accurate_rnd+full_chroma_int" -c:v libx264 \
-  -preset slow -crf 15 -aq-mode 3 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
+  -preset medium -crf 15 -aq-mode 3 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
   -c:a copy -movflags +faststart "$S/elevator-16x9-youtube1440.mp4"
 python3 -I scripts/qa.py . "$S/elevator-16x9.mp4" out
 # when the owner's clips are in voice/:  python3 -I scripts/mux_voice.py . "$S/picture.mp4" "$S/elevator-16x9-voiced.mp4" --bed "$S/bed.wav"
