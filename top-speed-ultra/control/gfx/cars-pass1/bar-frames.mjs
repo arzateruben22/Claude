@@ -2,8 +2,8 @@
 // of cars pass 1 (the Rovente parked as a Rossini GT).
 //   node control/gfx/cars-pass1/bar-frames.mjs <sportsbar.html> <outDir> [--car=rossini-scarlatta] [--quality=low] [--tag=x]
 // The page as the game opens it after a drive (?car=<id>, the game's Game.ts mountVenue options), the bar's 'stall' pose
-// (third person by your car's door), then a camera from the lot looking at your car, at 13:00 and at 21:00 on a
-// Saturday. Prints your car as built (yourCarTris: triangles, meshes, the car id it was built as) and the frame's numbers.
+// (third person by your car's door), then a camera from the lot looking at your car's front, at 13:00 and at 21:00 on
+// a Saturday. Prints your car as built (yourCarTris: triangles, meshes, the car id it was built as) and the frame's numbers.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,13 @@ await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError,
 const frames = async (n) => { const f0 = await page.evaluate(() => window.__onfoot.frames); await page.waitForFunction((k) => window.__onfoot.frames >= k, f0 + n, { timeout: 900000, polling: 200 }); };
 const report = { car, quality, boot: await page.evaluate(() => window.__onfootError ?? null) };
 report.yourCar = await page.evaluate(() => window.__onfoot.yourCarTris());
-await page.evaluate(() => window.__onfoot.pose('stall'));
+// the stall pose (third person by your car's door), then the camera 7 m from your stall across the lane in front of it,
+// 1.8 m up, on the car's middle (of six tried, the one with nothing between it and the car)
+report.camera = await page.evaluate(() => {
+  const o = window.__onfoot; o.pose('stall');
+  const y = o.yourCar(), s = y.stall, p = [s.x, 1.8, s.z - 7, s.x, 0.6, s.z];
+  o.camera(p); return { yourCar: y, cam: p };
+});
 for (const hour of [13, 21]) {
   await page.evaluate((h) => window.__onfoot.setClock('Sat', h), hour);
   await frames(4);

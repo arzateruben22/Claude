@@ -26,7 +26,7 @@ import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
 import { Hud, loading, doneLoading } from '../../engine/hud';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
-import { ParkedCars, yourCar } from '../../engine/lot';
+import { ParkedCars, yourCar, yourCarId } from '../../engine/lot';
 import * as C from '../../engine/clock';
 import * as Sch from '../../engine/schedule';
 import type { Quality } from '../../engine/mats';
@@ -252,7 +252,7 @@ async function main() {
   parked.group.userData.group = 'parked'; scene.add(parked.group);
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
-  const carId = (['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'].includes(choice.car) ? choice.car : 'rossini-gt') as 'rossini-gt';
+  const carId = yourCarId(choice.car);
   let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());

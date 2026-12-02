@@ -84,6 +84,26 @@ chase camera in both looks; the seat views show each car's own bonnet and wings.
   more metal (0.75): each moved the numbers a little and left the haunches pink. The candy tint alone (0.5 to 1.0)
   left the clear coat's sheen pink; with the clear coat halved as well it reads red.
 
+### 2. On foot, your Rovente parks as itself, not as a Rossini GT
+
+- **Files.** `src/onfoot/lot57/lot.ts`: `yourCarId(id)`, any garage car (`car-shape.ts` `CAR_IDS`), else the Rossini GT;
+  `src/onfoot/engine/lot.ts` exports it; `src/onfoot/main.ts` (Lot 57) and `src/onfoot/venues/sportsbar/main.ts`
+  (Vega & Vinnie's) take your car through it in place of their own lists of five, which had no `rossini-scarlatta`. One
+  line in each page; nothing else in the bar or the people changes.
+- **Why.** Known problem and item 2 of the audit: the game opens a venue with `car: 'rossini-scarlatta'`
+  (`Game.ts` `mountVenue`), and both pages fell back to the Rossini GT.
+- **Pairs** (`bar-frames.mjs` for the bar; the same camera on Lot 57's page, 7 m in front and behind your stall):
+  `onfoot-bar-day`, `onfoot-bar-night`, `onfoot-lot57-front`, `onfoot-lot57-rear`.
+- **Cost** (the bar on Low, `?car=rossini-scarlatta`): your car as built (`yourCarTris`) 35,102 triangles in 27 meshes
+  (the GT it drew) to 47,269 in 32 (the Rovente); the frame looking at it 116 calls / 226,940 triangles to 117 /
+  241,173 by day, 120 / 226,408 to 121 / 241,170 at 21:00, inside the bar's Low limits (150 calls, 250k). For scale,
+  the OC Hypercar, which the bar already parked as itself: 48,723 in 36 meshes, the same frame 121 / 242,892. The bar's
+  own checks run on its default car (the GT) and are reported under Checks. No driving-game car geometry changes.
+- **Checks** (bar page builds of the start and of this change, frozen copies): `tests/sportsbar.mjs --only=cars`
+  3 of 3 on both; `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd` 16 of 16 on the start; on this change the
+  first run 15 of 16 (`budgets hd overhead 390x844: ... pass 200/713.3k > 222/713.0k`: the crowd's draw, on the GT both
+  pages build alike; the start's same row read 712.6k), a second run 16 of 16 (that row 704.5k).
+
 ## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, hash of every vertex and index)
 
 | Car | Quality | Start (`1dbb18d`) | After change 1 |
