@@ -166,6 +166,15 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   "DRIVING IT" chip outlined in amber with a check, the four figures in a 2 x 2 grid in italic serif numerals, the
   Glacier Silver and Founder Ice swatches, and "FOUNDER DETAILS >".
 
+- The garage on an iPhone (~8:45 PM PT): "need something more like thi son iphone", with
+  `images/garage-2026-12-01/garage-iphone-mockup.webp` (two phone screens): the top bar reads the OC ULTRA lockup,
+  a divider and GARAGE, with the theme button; under it the map with its lit route behind the car, large on its
+  turntable, no neighbours showing; "< 01 / 06 >" under the car; the name large with its paint swatch, the eyebrow
+  under it (FOUNDER EDITION), a "DRIVING IT" chip (or "LOCKED" with a padlock); the four figures two by two; a "CAR
+  DETAILS >" row; for the hypercar the Founders' Road card (30 days left, the progress, VIEW FOUNDERS' ROAD); a large
+  amber DONE; the tab bar (Race, Garage, Bests) with Garage underlined in amber. (The two earlier garage pictures came
+  inline and were not saved; this one was.)
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
