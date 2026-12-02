@@ -1425,6 +1425,18 @@ export class Game {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
         // (its AO and denoise targets are drawn full-screen: no depth buffers; the normal pass keeps its depth texture)
         this.gtao.gtaoRenderTarget.depthBuffer = false; this.gtao.pdRenderTarget.depthBuffer = false;
+        // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
+        // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
+        // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
+        // added light (lamp glows and pools, traffic lamps, the beams' pool: see-through, writing no depth, not blended
+        // as a surface), which drew there as solid sheets with no normals and darkened what lay under them
+        const ao = this.gtao, ring = this.env.mountains, dome = this.env.clouds, off: THREE.Object3D[] = [];
+        const light = (m: THREE.Material | THREE.Material[]) => !Array.isArray(m) && m.transparent && !m.depthWrite && m.blending !== THREE.NormalBlending;
+        ao.overrideVisibility = () => {
+          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || ((o as THREE.Mesh).isMesh && light((o as THREE.Mesh).material))) off.push(o); });
+          for (const o of off) o.visible = false;
+        };
+        ao.restoreVisibility = () => { for (const o of off) o.visible = true; off.length = 0; };
         c.addPass(this.gtao);
       }
       // Ultra's bloom is set so the hypercar's LEDs bloom at night without the sky blowing out: a lower threshold
