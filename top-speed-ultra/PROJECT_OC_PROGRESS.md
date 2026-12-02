@@ -11389,7 +11389,7 @@ Vega vinnies and the npcs"), run on Opus from about 3:00 PM PT. Notes, the ranke
   scarlatta` were started (result in the next entry).
 - **Pass 2** started on Opus (`claude/gfx-bar-people-2`): the lot's parked cars first, then pass 1's leftovers.
 
-## 2026-12-01 ~5:05 PM PT: Chad is the default on foot; every NPC is one of the eight characters (the owner)
+## 2026-12-01 ~4:50 PM PT: Chad is the default on foot; every NPC is one of the eight characters (the owner)
 
 The owner, on pass 1's sheet: "Bro that npc is ugly switch it immediately to our default chad for right now and also
 all the npcs should be our character selection and make sure to keep rendering them to get them looking as close to
