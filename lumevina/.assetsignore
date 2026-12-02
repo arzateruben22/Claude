@@ -1,0 +1,13 @@
+# Not part of the public website (Cloudflare skips these when it serves lumevina/)
+server
+scripts
+knowledge
+marketing
+dist
+node_modules
+*.md
+*.mjs
+*.py
+package.json
+package-lock.json
+.assetsignore

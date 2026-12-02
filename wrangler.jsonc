@@ -1,0 +1,11 @@
+// Cloudflare (Workers & Pages → Create application → From Git repository) serves the Lumevina site
+// from the lumevina/ folder as static files. The deploy command stays the default: npx wrangler deploy.
+// lumevina/.assetsignore keeps the server code, notes and build tools off the public site.
+{
+  "name": "lumevina",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./lumevina",
+    "not_found_handling": "404-page"
+  }
+}
