@@ -11693,7 +11693,7 @@ slate; Ultra's beams' pool is much brighter (the AO had darkened it); the Retro 
 Left: the environment map's ground stays tan at night (it lights the cars and cabin too: another agent's area), GTAO's
 second draw of the scene on Ultra, the cloud belt's stepped bases, a sound-wall end under one bridge.
 
-## 2026-12-02 ~3:10 AM PT: cars pass 1, the repair round: the OC Hypercar's bonnet from the seat on Retro
+## 2026-12-02 ~2:55 AM PT: cars pass 1, the repair round: the OC Hypercar's bonnet from the seat on Retro
 
 On the merged tree (claude/pursuit-one b0ade27, freeway pass 3 in): with the sun low behind the car (the sunrise preset)
 the bonnet from the seat takes Retro's shade and the cabin's hard shadows, a slate grey (its paint's median luminance
