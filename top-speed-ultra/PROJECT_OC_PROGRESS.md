@@ -11537,7 +11537,7 @@ DPR 2, day and night) and the sheets beside the cast page's renders; notes, cost
   `params.ts` gains `BodyShape.handFull`.
 
 
-## 2026-12-01 ~8:45 PM PT: people pass 3 merged; its checks on the merged build; the preview's sixth version
+## 2026-12-01 ~8:35 PM PT: people pass 3 merged; its checks on the merged build; the preview's sixth version
 
 `claude/gfx-people-3` (d9f0763) merged into `claude/pursuit-one` (4c03923; one conflict in this log, both sides kept):
 your own Chad's collar and cuffs at Low (the hand meshes had used up the clean cuts: 228 uncut colour boundaries at
