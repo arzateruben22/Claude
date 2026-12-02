@@ -6,9 +6,9 @@
 // 'band' adds a thin haze band on the horizon (Pluto blue haze); 'uranus' = cloud-top vantage (cloud deck below
 // the horizon); body lighting has wrap (thick-atmosphere limb), ambient and a refraction rim (Europa eclipse).
 const FS=`#version 300 es
-precision highp float; out vec4 o; uniform vec2 R; uniform float sunEl,sunAz,sunRad,sunI,expo,hasAtm,venus,uranus,nosun,tm;
+precision highp float; out vec4 o; in vec3 vDir; uniform vec2 R; uniform float sunEl,sunAz,sunRad,sunI,expo,hasAtm,venus,uranus,nosun,tm;
 uniform vec3 bR,bM,aM; uniform float Rp,Ha,HR,HM; uniform vec3 gM; uniform vec4 body; uniform vec3 bodyCol; uniform float bodyWrap,bodyAmb,bodyBands;
-uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim,venusK,bodyRot,deckSpeed,camMode,camYaw,camPitch;
+uniform vec3 bodyRim; uniform float fov,horizonY; uniform vec4 grade; uniform float gradeFloor,gradeSig; uniform vec4 band; uniform vec3 deckCol; uniform float venusDim,venusK,bodyRot,deckSpeed,camMode,camYaw,camPitch; uniform mat4 invVP; uniform vec3 camP; uniform float starAmt,pxAng,sunGain,bandPhase; uniform vec4 sheet; uniform vec3 sheetCol;
 const float PI=3.14159265;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -30,6 +30,9 @@ void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y
  if(camMode>.5){ // motion-control camera: centred lens, pitch (up +) then yaw (right +), as scripts/mocon.py
    vec3 c=normalize(vec3(uv.x*f, uv.y*f, 1.)); float cp=cos(camPitch),sp=sin(camPitch),cy=cos(camYaw),sy=sin(camYaw);
    c=vec3(c.x, c.y*cp+c.z*sp, -c.y*sp+c.z*cp); rd=vec3(c.x*cy+c.z*sy, c.y, -c.x*sy+c.z*cy); }
+ if(camMode>1.5){ // 3D renderer (scripts/oo3d): ray from the camera matrices; three.js z is flipped
+   vec2 ndc=gl_FragCoord.xy/R*2.-1.; vec4 pw=invVP*vec4(ndc,1.,1.); vec3 d3=normalize(pw.xyz/pw.w-camP); rd=vec3(d3.x,d3.y,-d3.z);
+   if(camMode>2.5){ vec3 d4=normalize(vDir); rd=vec3(d4.x,d4.y,-d4.z); } }
  vec3 sd=sunDir(); vec3 col=vec3(0);
  float el=asin(rd.y); float sang=acos(clamp(dot(rd,sd),-1.,1.));
  if(venus>.5){ // under Venus's cloud deck: diffuse light, no disk
@@ -49,17 +52,27 @@ void main(){ vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; float f=tan(fov*.5)/(.5*R.x/R.y
        col*=smoothstep(body.z,body.z*.995,a); }
      else { float x=(a-body.z)/(body.z*.03); col+=bodyRim*exp(-x*x*.5)*exp(-x*.2); } }
  }
+ if(camMode>1.5 && venus<.5){
+   if(starAmt>0.){ vec3 q=rd*420.; vec3 cell=floor(q); float hs=h21(cell.xy+cell.z*17.31); float on=step(.9965,hs);
+     vec3 f=fract(q)-.5; float g=exp(-dot(f,f)*22.); float m=on*g*(.35+1.3*h21(cell.zy+3.1)); col+=vec3(.85,.9,1.)*m*starAmt/expo*(rd.y>0.?1.:0.); }
+   float sa=acos(clamp(dot(rd,sd),-1.,1.)); float rr=max(sunRad,pxAng*.9); if(nosun>.5 && sa<rr*1.6){ float m=sqrt(max(0.,1.-pow(min(sa/rr,1.),2.)));
+     float k=smoothstep(rr,rr*.8,sa)*(1.-.45*(1.-m)); vec3 tr=hasAtm>.5?trans(sd):vec3(1); col+=sunGain*k*tr*pow(sunRad/rr,2.)/expo; }
+ }
+ if(sheet.x>0.){ // drifting layers: 1 overhead deck (Venus), 2 low haze sheets (Titan), 3 high streaks (Uranus)
+   float hh=sheet.y; vec2 pp=rd.xz/max(rd.y,.02)*hh+vec2(tm*sheet.z,0.); float n=fbm2(pp*vec2(.6,1.6))*.7+fbm2(pp*3.1)*.3;
+   float wgt=sheet.w<1.5?smoothstep(.02,.5,rd.y):(sheet.w<2.5?exp(-pow((rd.y-.03)/.05,2.)):smoothstep(.01,.25,rd.y)*smoothstep(.6,.2,rd.y));
+   col=mix(col,col*(1.-sheet.x*.6)+sheetCol*sheet.x*(n-.35),wgt*clamp(n*1.4,0.,1.)); }
  col*=expo; col=aces(col); col=pow(col,vec3(1./2.2));
  // display-space grade: upper sky toward a tint, kept away from the Sun's glow
  float keep=exp(-pow(sang/max(gradeSig,1e-3),2.));
  col=mix(col,grade.rgb,clamp(grade.a*max(gradeFloor,smoothstep(-.005,.13,el))*(1.-keep),0.,1.));
- col+=band.rgb*band.a*exp(-pow((el-.004)/.010,2.));
+ col+=band.rgb*band.a*exp(-pow((el-.004)/.010,2.))*(1.+.12*sin(atan(rd.x,rd.z)*30.+bandPhase));
  o=vec4(col,1.); }`;
 let gl,prog;
 window.init=(W,H)=>{const c=document.getElementById('c');c.width=W;c.height=H;gl=c.getContext('webgl2',{preserveDrawingBuffer:true});
  const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
-in vec2 a;void main(){gl_Position=vec4(a,0,1);}`));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+in vec2 a; out vec3 vDir; void main(){vDir=vec3(0.,0.,1.); gl_Position=vec4(a,0,1);}`));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  gl.uniform2f(gl.getUniformLocation(prog,'R'),W,H);gl.viewport(0,0,W,H);return true;};
 window.draw=(P)=>{for(const [k,v] of Object.entries(P)){const u=gl.getUniformLocation(prog,k);if(!u)continue;if(Array.isArray(v)){[gl.uniform1f,gl.uniform1f,gl.uniform2f,gl.uniform3f,gl.uniform4f][v.length].call(gl,u,...v)}else gl.uniform1f(u,v);}

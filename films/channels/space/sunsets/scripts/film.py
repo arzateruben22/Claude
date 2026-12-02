@@ -29,7 +29,7 @@ EARTH_SUN_RAD = 0.00465                                # angular radius of the S
 # ---------- worlds (physics params from lookdev/worlds.json; film tweaks noted) ----------
 BASE = dict(Rp=6371, Ha=100, HR=8, HM=1.2, bR=[0, 0, 0], bM=[0, 0, 0], aM=[0, 0, 0], gM=[0.76] * 3, hasAtm=0, venus=0, uranus=0,
             sunI=1, expo=1, body=[0, 0, 0, 0], bodyCol=[0, 0, 0], bodyWrap=0, bodyAmb=0, bodyBands=0.15, bodyRim=[0, 0, 0],
-            grade=[0, 0, 0, 0], gradeFloor=0, gradeSig=0.09, band=[0, 0, 0, 0], deckCol=[0, 0, 0], venusDim=1, venusK=1.2, bodyRot=0, deckSpeed=1, camMode=0, camYaw=0, camPitch=0, nosun=1, tm=0)
+            grade=[0, 0, 0, 0], gradeFloor=0, gradeSig=0.09, band=[0, 0, 0, 0], deckCol=[0, 0, 0], venusDim=1, venusK=1.2, bodyRot=0, deckSpeed=1, camMode=0, camYaw=0, camPitch=0, starAmt=0, pxAng=0.0002, sunGain=0, bandPhase=0, sheet=[0, 0, 0, 0], sheetCol=[0, 0, 0], camP=[0, 0, 0], nosun=1, tm=0)
 
 AU = dict(mercury=0.387, venus=0.723, earth=1.0, mars=1.524, europa=5.203, titan=9.537, uranus=19.19, triton=30.07, pluto=39.48)
 
