@@ -11492,3 +11492,31 @@ the paint and lights as swatches, the founder details folded, the plate); the ni
 loading screen's map and route in the top corner, amber accents, the stage fading into the panel). On a phone the
 same pieces stack as before, in the night look. The details stay inside their card in the page, so the suite's
 garage checks read them where they did.
+
+## 2026-12-01 ~8:20 PM PT: people pass 3, Chad close up (branch `claude/gfx-people-3`)
+
+The owner on the default character ("Bro that npc is ugly ... keep rendering them to get them looking as close to our
+reference images", "keep rendering everything"). Six changes, each with before-and-after frames in the bar (390 x 844
+DPR 2, day and night) and the sheets beside the cast page's renders; notes, costs and pairs in
+`control/gfx/people-pass3/README.md` (`compare.jpg` for the lot). Nothing published.
+- **Your own Chad on Low** (what a phone shows by default): the open collar and the cuffs were staircases of white and
+  grey shards because your 16 mm hands used up the clean cuts' budget (228 uncut boundaries at the neck, against a
+  crowd Chad's 18); the hands now have their own room (18 left), +1,020 triangles on your LOD 1. Your hands no longer
+  claws: filled 3 mm at 16 mm (+144).
+- **Chad's hands at every level** (`BodyShape.handFull`, his only): a fuller palm, the fingers together and curled, the
+  thumb down along them as on the sheet.
+- **LOD 0 (HD, the picker):** the open collar lies over the jacket's lapels as the face sheet's does, a clean band at the
+  back (0 triangles); the oxfords have a smooth raised toe box (+216 at LOD 0).
+- **Room on the Low frame** (the coordinator's heads-up: Low door 844x390 had measured 245.2k on f69de4c): the crowd's
+  LOD 1 heads outside the face at 15 mm instead of 13 (each of the eight 710 to 1,007 triangles lighter; faces
+  unchanged; your own avatar keeps 13 mm).
+- **Checks** (frozen copies; before `claude/pursuit-one` f6fa831, after bdec72e): the bar's budgets **16 of 16** before
+  and after, Low door 844x390 241.1k to 235.6k, every Low frame at or under 235.6k; `--only=cars` **3 of 3** both;
+  `--only=venues,cast-venues,cast-pack-venues,cast,cast-pack` **43/44** both, the same checks passing (the one failure,
+  the 01 crowd check expecting varied tints, was there before). Type checks clean; one owner-test mark.
+- **Left:** Chad's face still plain next to his sheet and the suit's puffed shoulders (both Fable-class: the head
+  field, the jacket's drape), dark wedges in your Low cuffs, white bits at a crowd Chad's collar at the back, shoes
+  still low; Chadaline and the six not started. Builder functions changed (for the overnight review): `person.ts`
+  `buildCoarse` (and its `meshIn`), `body.ts` `buildArm`, `garments.ts` `collarLoft`, `buildGarments` and `shoe`;
+  `params.ts` gains `BodyShape.handFull`.
+

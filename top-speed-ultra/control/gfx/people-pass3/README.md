@@ -21,7 +21,7 @@ then his LOD 1 and LOD 2 (the crowd's Chads, and your own LOD 1 on Low), then Ch
 - [x] merged origin/claude/pursuit-one at f6fa831 (UI only: the loading screen, the garage); its bar page is byte for
       byte the bar page of ce93a85, so the bar's before frames stand; the game's before was rebuilt at f6fa831
 - [x] change 6 (room on the Low frame: the crowd's LOD 1 heads at 15 mm) committed
-- [ ] the final build's tests (budgets, cars, regression groups) and the progress log entry
+- [x] the final build's tests (budgets, cars, regression groups) and the progress log entry
 
 ## What a phone showed, worst first (the audit, on ce93a85)
 
@@ -175,7 +175,39 @@ cameras at HD show LOD 0.
 
 ## Checks
 
-(the final build's tests are running; filled in below when they finish)
+Frozen copies in the scratchpad. **Before** is `claude/pursuit-one` at f6fa831 (its bar page byte for byte the one of
+ce93a85, where the pass began); **after** is this branch at bdec72e (the six changes and the merge of f6fa831).
+
+- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.game.json`: clean. `npm run build`: one `data-build="owner-test"`
+  mark (in `artifact.html`; `top-speed-ultra.html` carries none, as the suite expects).
+- `node tests/sportsbar-s4.mjs --only=budgets --presets=low,hd --page=<copy>/sportsbar/sportsbar.html`: **16 of 16**
+  before and **16 of 16** after. Every Low frame after is at or under 235.6k (the hard limit 150 calls / 250.0k, the rows
+  245.0k). The same people meshes were drawn in every row before and after.
+
+  | Low pose (row 245.0k; outside 244.3k) | Before | After |
+  | --- | --- | --- |
+  | door 844x390 | 109 / 241.1k | 109 / 235.6k |
+  | tv-east | 114 / 233.8k | 114 / 229.8k |
+  | stall (outside) | 101 / 205.9k | 101 / 199.5k |
+  | patio (outside) | 87 / 194.1k | 87 / 189.6k |
+  | overhead 844x390 | 114 / 236.4k | 114 / 235.1k |
+  | door 390x844 | 107 / 240.6k | 107 / 233.0k |
+  | overhead 390x844 | 112 / 236.9k | 112 / 233.7k |
+
+  HD frames before / after: door 205 / 749.2k both; tv-east 238 / 935.2k and 935.4k; stall 213 / 662.1k both; patio
+  224 / 857.9k and 858.3k; overhead 288 / 1033.3k both, and 287 / 1031.5k and 1028.7k; door 390x844 202 / 735.6k both.
+  (The coordinator measured Low door 844x390 at 245.2k on f69de4c; this machine's runs of the starting point gave 241.1k
+  in the check and 243.4k in `doorbreak.mjs`: the crowd's draw varies from run to run.)
+- `BAR_HTML=<copy>/sportsbar/sportsbar.html node tests/sportsbar.mjs --only=cars`: **3 of 3** before and after (Low: 4
+  detailed + 39 stand-ins = 17.7k in 13 calls, cap 18.3k).
+- `GAME_HTML=<copy>/top-speed-ultra.html node tests/regression.mjs --only=venues,cast-venues,cast-pack-venues,cast,cast-pack`:
+  **43/44** before and **43/44** after, the same checks passing. The one failure is the same in both, already there
+  before this pass (the 01 check expects the crowd's 01-based members in tees, jeans and sneakers with varied tints; since
+  the owner's "all the npcs should be our character selection" the crowd is the eight in their picker outfits): "cast: 01
+  follows the owner's reference of 2026-11-15 (...); the crowd's 01-based looks follow it". The phone budget rows
+  (LOD 2 / 1 / 0, 'phone'): Chad 2,242 / 13,595 / 83,727 to 2,242 / 12,885 / 83,850; the six's LOD 1 as in change 6;
+  every LOD 0 of the six unchanged.
+- Every `pairs.mjs` run of the pass: 0 page errors.
 
 ## Tried and dropped
 
