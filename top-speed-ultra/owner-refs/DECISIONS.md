@@ -123,6 +123,19 @@ character selection and make sure to keep rendering them to get them looking as 
 - **Every NPC is to be one of the characters from the character selection** (no more builder-made random guests).
 - Keep improving them toward the reference images (`images/npc-refs/`, `images/pack/`, the cast's sheets).
 
+## The Rovente's new front and rear (2026-12-01 ~5:10 PM PT)
+The owner sent back the sheet made from the design brief (`control/rovente-brief/Rovente-design-brief.pdf`):
+`images/rovente-2026-12-01/rovente-front-rear-redesign.webp` ("ROVENTE, Front and rear redesign"), then "keep
+rednering everything". It is the look to build:
+- **Front:** a smooth rounded nose with a raised centre; on each side a dark rounded headlamp housing with **two
+  stacked warm-white rectangular light blocks**; the round gold "R" badge on the nose; sharp faceted lower intakes in
+  black, angled in a V; a thin carbon splitter with a gold edge line; no blue blades, no canards.
+- **Rear:** a smooth tail with a slim lamp band each side holding **three red chevrons** (">>>" on the left, "<<<" on
+  the right, "three Ys per side"); a small gold "R" in the middle; a black lower with **twin oval exhausts** in the
+  centre and a plain low diffuser; no wing, no mesh panel, no full-width light bar.
+- Unchanged: the side (gold lines, the slatted side intake), the black canopy and the roof scoop, the dark chrome
+  wheels with red calipers, the candy crimson.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
