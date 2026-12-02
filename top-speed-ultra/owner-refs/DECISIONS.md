@@ -235,6 +235,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~9:45 AM PT) "Also when clicking the arrow fast between cars like when selecting it tends to stutter / lag so fix
   that too": the garage carousel's arrows, tapped quickly.
 
+- (~11:30 AM PT) "Stop once current tuning tasks are completed": finish what is running (cars pass 2's merge and its
+  checks, the preview update, the log), then start nothing new.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
