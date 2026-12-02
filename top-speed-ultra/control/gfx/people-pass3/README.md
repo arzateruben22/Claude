@@ -173,6 +173,51 @@ cameras at HD show LOD 0.
 - `garments.ts` `shoe` (change 5: `toeBox` for `oxfords`; the shell's extra volume `outerX`).
 - `person.ts` `buildPerson` → `buildCoarse`, LOD 1's head mesh at 'phone' (change 6: `COARSE_HEAD_STEP`).
 
+## Checks
+
+(the final build's tests are running; filled in below when they finish)
+
 ## Tried and dropped
 
-## Left
+- **Your Low hands filled by 5 mm** (change 3): on the cast page no fuller than 3 mm, and the notch between the thumb and
+  the hand more ragged from the front. 3 mm kept.
+- **The thumb turned in toward the palm** (change 2's first try: its palm-ward share kept, 8 degrees more curl a joint):
+  it poked out toward the thigh as a peg. Replaced by the thumb turned down along the index finger.
+- **The collar's leaf over the jacket at one clearance, 10.5 mm** (change 4's first try): the lapels' collar ends came
+  through the leaf's front corners as black specks. Replaced by 10.5 mm at the back rising to 15.5 mm at the front.
+- **A smaller toe box** (change 5's first try, 2.4 cm half-height): the profile barely moved. 3.2 cm kept.
+- **The face's fields on the cast page** (Chad, LOD 0: `jawSquare` 0.5 and 0.4, `cheekFill` 0.25, `jawRise` 0.65,
+  `hooded` 0.7, `brow` 1.65, `cheeks` 0.85, alone and together): the head shots changed by 400 to 6,000 pixels of
+  500 x 600 and none read as a clear step toward the face sheet. No face data was changed.
+- **Room on the Low frame by the clean cuts' caps** (change 6's alternatives, `castcost`-style trial, not committed): LOD 1's
+  cap at 13,000 saved only on the three at their cap (Chad 600, Leila 600, Mateo 322) and took their hairline's cuts;
+  LOD 2's cap at 2,200 saved 4 to 134 on four characters. A 14 mm head saved half of 15 mm's (a mean of 436 a body).
+
+## Left, worst first
+
+1. **Chad's face at LOD 0 still reads plain next to his sheet** (the brow's depth, the set of the eyes, the lower face's
+   bulge below the cheeks). The face's fields alone did not move it (above); it is the head field's shapes (`head.ts`),
+   Fable-class under CLAUDE.md's triage.
+2. **The suit's shape at every level:** rounded, raised shoulders, the chest reading as a bust, a barrel waist (pass 2's
+   item 1; the suit jacket's drape in `garments.ts`, Fable-class).
+3. **Your Low cuffs:** dark wedges of the jacket sleeve's coarse triangles cut into the white cuff
+   (`ref-chad-hands-low.png`).
+4. **The crowd Chad's LOD 1 collar at the back of the neck:** white bits remain (`ref-6-heads-near.png`, the back), and
+   small white wedges at the collar's sides on your own (`1-cuts-after-low-day-face.png`).
+5. **The shoes:** smoother, but still lower and shorter than the sheet's oxfords, with no heel of their own.
+6. **Chadaline and the six:** not started (only change 6's 15 mm heads touch them).
+7. **Not explained:** the HD close-ups' sun map drawing up to 16.5k triangles more in some after frames with the same
+   main pass; the crowd putting other guests at the same spots from run to run (change 6's frames).
+
+## Scripts (in `scripts/`)
+
+- `pairs.mjs`: pass 1's bar frames with close cameras on your character (`face`, `neck`, `hand`, `hand-front`).
+- `castshoot.mjs`: pass 2's cast page frames; `--root=` serves another copy of the source (the frozen starting point).
+  The cast page (`src/onfoot/test-cast.ts`) gained `&avatar=1` (your avatar's options) and `shot('handR<deg>')`.
+- `castcost.ts`: the eight's triangles per level (LOD 0 now in Node too, with a stand-in canvas; `PARTS=1` each mesh;
+  `WHITE=1` the white pieces at the neck and wrists); a fourth argument `avatar` builds them as your own.
+- `mixed.ts`: a coarse level's uncut look boundaries at the neck and the wrists.
+- `shoeprof.ts`: a shoe's side profile.
+- `zones.ts`: a coarse level's triangles by zone (face, head, hands, body).
+- `doorbreak.mjs`: the budgets check's Low door pose with the frame's draw breakdown and the people drawn.
+- `refpair.py`, `refsheet.py`, `compare.py`: pass 2's sheets.
