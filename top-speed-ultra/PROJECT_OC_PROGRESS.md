@@ -11590,7 +11590,7 @@ screen and the new garage (wide and phone). Checks that had run on this exact bu
 `--only=scarlatta,economy-garage,store-founders,progression` 40/40. The full suite on a frozen copy
 (`dist-v41-live`) is running; its result follows in the next entry.
 
-## 2026-12-02 ~12:10 AM PT: the full suite on v41 (stopped at its 2-hour limit); the garage stage sharp on a phone
+## 2026-12-02 ~12:05 AM PT: the full suite on v41 (stopped at its 2-hour limit); the garage stage sharp on a phone
 
 **The full suite on the published v41 build** (frozen copy `dist-v41-live`, `node tests/regression.mjs`, started 10:31
 PM PT while two Opus agents and the stage shots shared the machine's 4 cores, load 5 to 7.5) was stopped by its
