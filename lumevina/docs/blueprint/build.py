@@ -24,12 +24,12 @@ SHOT = {n: "data:image/jpeg;base64," + b64(os.path.join(HERE, "shots", n + "-s.j
 
 # ─────────────────────────── the numbers ───────────────────────────
 # Added profit per month by month-from-now, for the three cases.
-# Membership was repriced (December 2026): Glow $175 (was $159) and Glow Premium $260 (was the $209 Ageless plan), and a regular's single visit
+# Membership was repriced (December 2026): Glow $175 (was $159) and Glow Premium $240 (was the $209 Ageless plan; Dec 3 2026), and a regular's single visit
 # went from $195 to $200. A member's added revenue is what the dues bring beyond what that client spent before (a regular who came every
 # seven weeks spent about $121 a month, now about $124), so the two membership rows scale by how that changed, with the plan mix the First
 # 90 Days plan uses (85% Glow, 15% the higher plan). The other rows don't depend on a price that changed, so they stand.
 _MIX = (0.85, 0.15)
-DUES_THEN, DUES_NOW = _MIX[0] * 159 + _MIX[1] * 209, _MIX[0] * 175 + _MIX[1] * 260        # $166.50 and $187.75 a member a month
+DUES_THEN, DUES_NOW = _MIX[0] * 159 + _MIX[1] * 209, _MIX[0] * 175 + _MIX[1] * 240        # $166.50 and $187.75 a member a month
 SPEND_THEN, SPEND_NOW = 195 * 52 / 12.0 / 7, 200 * 52 / 12.0 / 7                             # a regular, every seven weeks, a month
 MEM_K = (DUES_NOW - SPEND_NOW) / (DUES_THEN - SPEND_THEN)                                    # about 1.4
 _S1_THEN = {"low": 1730, "likely": 3810, "high": 6510}      # your chair, once ramped (open 5 days: Tue–Sat), at the September prices
@@ -217,7 +217,7 @@ WHY = [("$" + _B50, "Paid before anyone books.", "50 members by month 6 bill abo
        ("1 a month", "Fills the calendar ahead.", "Every member is a visit a month, booked in advance. Banked facials are already paid for.")]
 
 ANCHOR = [("Glow · Custom Facial or Monthly Acne", "$200", "$175", "$300"),
-          ("Glow Premium · Glow Premium Facial", "$310", "$260", "$600")]
+          ("Glow Premium · Glow Premium Facial", "$290", "$240", "$600")]
 
 # member perks with the Collective's artists, by plan
 TIERS = [("Glow", "#7D5A44"), ("Glow Premium", "#fde2ea")]

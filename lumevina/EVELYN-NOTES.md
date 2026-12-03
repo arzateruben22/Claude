@@ -1211,3 +1211,15 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 - **A consultation is paid in full when it is booked**, so the menu, the first-visit list, the service pop-up and the Book card say *paid in full* instead of *$75 deposit*, and the confirmation card says *Paid in full: $75* with no balance line. That is my reading of "full price, no deposit"; tell me if she meant something else.
 - **Deposits as built:** facials $50 (none for members); peels $50; ProCell $100 (members too); a wax $30 when it is over $30 and none at $30 or less; consultations paid in full. Two things she didn't say and I left alone: the Acne Program's deposits are as before, and a member's waiver covers every service except ProCell (she named facials only). Both are worth a yes from her.
 - **Tested:** `server/scripts/test-confirmation-copy.mjs` (6) for the actives line and the 24-hour message; `booking-head.js`, `price-why.js`, `facials.js` and `test-facials-catalog.mjs` now describe the new deposits and the missing price line.
+
+## Dec 3 2026: the website update list
+
+Done from Evelyn's list: Canoga Park, CA everywhere the studio's location is named (the page, the emails and the calendar entries, the chat's knowledge, the product feeds), except `privacy.html`, which is waiting for her OK because it is a legal page. I, we and you in the copy, with her name kept for the About section and the legal consent lines.
+
+- **Results and reviews:** no line under the heading, "Book your visit", Client reviews (one short review, Read all reviews →), or "How was your experience?" until there is one.
+- **Shop and checkout:** the shop landing, the cart and the membership section carry no pickup or shipping copy. Checkout shows pickup, the shipping rate (free for members), and the ways to pay with installments. The product details keep one short note above Add to cart.
+- **Booking:** the new heading, the waitlist and Request a time lines, the intake reminder above Confirm.
+- **FAQs & Policies:** her new list. **No-shows are now 100% of the service** (a deposit kept counts toward it): the page, the booking sheet, the confirmation email, the card-on-file text, the chat's knowledge and the Studio's fee button. Late cancellations and moves stay at 50%.
+- **Glow Memberships:** Glow $175, Glow Premium **$240** (regularly $290, saves $50), 10% off skincare for both; the Bank it / Gift it details are now Membership FAQs.
+- **Glow Points, My Profile, Gift certificates, Ask Lumevina, footer:** as listed. The birthday treat is now **a complimentary upgrade to the Glow Premium Facial** (the Custom Facial's price), not for members.
+- The footer's "Demo storefront" notice goes away when `paymentsLive` is switched to `true` in `js/site-config.js` (the day Stripe takes real payments).

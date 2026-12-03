@@ -50,7 +50,7 @@ BILLS = [("Room · suite rent and utilities", 1400),
          ("Laundry and small supplies", 60)]
 BILLS_TOTAL = sum(v for _, v in BILLS)
 
-DUES = round(0.85 * 175 + 0.15 * 260, 2)   # plan mix: most on Glow $175 (custom or acne), about 1 in 7 on Glow Premium $260
+DUES = round(0.85 * 175 + 0.15 * 240, 2)   # plan mix: most on Glow $175 (custom or acne), about 1 in 7 on Glow Premium $240 (Dec 3 2026)
 FEE = round(DUES * 0.029 + 0.30, 2)
 SUPPLIES = 16.0                    # product used in the member's monthly facial
 PERKS = 5.5                        # 10% off the shelf, 15% off add-ons, averaged per member
@@ -65,7 +65,7 @@ PAY = [3000, 4000, 5000]           # Evelyn's monthly pay, before taxes: members
 PAY_DEFAULT = 4000
 pay_members = lambda pay: math.ceil((BILLS_TOTAL + pay) / KEPT)
 
-MEMBER = [("Average dues · the plan mix", "$%d" % round(DUES), "Most on Glow $175 · about 1 in 7 on Glow Premium $260"),
+MEMBER = [("Average dues · the plan mix", "$%d" % round(DUES), "Most on Glow $175 · about 1 in 7 on Glow Premium $240"),
           ("Card fee", "−$%.2f" % FEE, "2.9% + 30¢"),
           ("Supplies for the monthly facial", "−$%d" % SUPPLIES, "Backbar product used in the treatment"),
           ("Member perks", "−$%.2f" % PERKS, "10% off the shelf and 15% off add-ons, averaged")]
