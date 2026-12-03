@@ -966,6 +966,17 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   display and in the game, within the cars' budgets (`src/preview/spec.ts`). Start from `control/gfx/cars-pass2/README.md`
   "what is left" (the cabin black through the glass on the stage, the Vela E's thin lamps, the turntable the brightest
   part of the card). Lean usage: one cars pass on Opus at a time.
+- **Sunday 2026-12-06, more items (owner, 2026-12-03, `owner-refs/images/rovente-2026-12-03/`, words in
+  `owner-refs/DECISIONS.md`):**
+  3. Drifting on the keyboard works only with the right arrow, not the left: trace the handbrake/drift input per
+     direction on desktop (`src/game/` input and physics), fix, and add a check that a left and a right slide both
+     start a drift.
+  4. The Rovente from the seat: the left hand still pushed into the wheel/dash, and the digital dashboard cut off by
+     the body: the hands clear of every surface (the suite's hands check measures the rim only), the cluster wholly in
+     view and unclipped; seat pairs on Retro and Ultra.
+  5. The Rovente's tail: a metal mesh rear grille and the detail of an exotic hypercar's rear (our own design; keep its
+     front and rear from the owner's sheet, its chevron lamps), with chase pairs by day and night.
+  Items 4-5 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
 - **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
   running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
   two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live

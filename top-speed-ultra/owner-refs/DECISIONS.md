@@ -252,6 +252,16 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   Sunday, bring the Rossini GT, Folata, Tempesta, Vela E and Rovente up to the OC Hypercar's level of detail and finish
   on the garage display and in the game (the hypercar is the bar; it can still be improved too).
 
+- (2026-12-03) Two screenshots of the Rovente in the game (`images/rovente-2026-12-03/`: from the seat, the red pillar
+  and door panel filling the left of the view, the left hand on the rim pushed into the wheel and dash, the digital
+  dashboard cut off by the body; and from the chase camera by day, the tail with its chevron lamps and twin exhausts),
+  with, all for Sunday:
+  - "when drifting, it only drift when i press the right arrow and not the left arrow" (on the computer, the keyboard);
+  - "the hand still seems to be warped into the car right there. and fix the digital dashboard as well too to fully
+    show it accurately and not get warped into the car";
+  - "keep rendering this car too, so it can show the metal rear grille and all the intricate details of a usual exotic
+    hypercar" (the Rovente's tail: a metal mesh grille and the detail of an exotic's rear, our own design).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
