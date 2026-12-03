@@ -976,7 +976,11 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
      view and unclipped; seat pairs on Retro and Ultra.
   5. The Rovente's tail: a metal mesh rear grille and the detail of an exotic hypercar's rear (our own design; keep its
      front and rear from the owner's sheet, its chevron lamps), with chase pairs by day and night.
-  Items 4-5 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
+  6. The OC Hypercar from the seat, the wheel turned left (`owner-refs/images/hypercar-seat-2026-12-03/`): a white line
+     along the rim's bottom left (the silver end cap, a seam, or the sleeve behind showing through: find which), and the
+     cluster's speed digits garbled at speed (a canvas redraw that leaves a broken block after "19"): both fixed on
+     Retro and Ultra, with seat pairs turning left and right and a check that the cluster's digits read the speed.
+  Items 4-6 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
 - **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
   running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
   two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live

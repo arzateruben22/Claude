@@ -262,6 +262,12 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   - "keep rendering this car too, so it can show the metal rear grille and all the intricate details of a usual exotic
     hypercar" (the Rovente's tail: a metal mesh grille and the detail of an exotic's rear, our own design).
 
+- (2026-12-03, 8:15 on his phone) A screenshot of the OC Hypercar from the seat on Retro, the wheel turned left, at
+  about 190 mph (`images/hypercar-seat-2026-12-03/seat-retro-steering-left.webp`): a white line along the rim's bottom
+  left as the wheel turns, and the cluster's speed digits garbled (the "19" followed by a broken block). His words:
+  "For Sunday too, fix the white line when serving left at the bottom of the steering wheel as well as the numbers on
+  the digital dashboard".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
