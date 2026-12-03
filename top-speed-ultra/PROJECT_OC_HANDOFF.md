@@ -984,7 +984,9 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
      `owner-refs/briefs/hypercar-hood-seat-2026-12-03.md`, pictures `owner-refs/images/hypercar-hood-2026-12-03/`):
      silhouette first, then the vents, then the paint; the outside hood kept; then the Rovente, then the others if
      needed. The wheel render there (`01-wheel-reference.webp`) is also the look for item 6's wheel.
-  Items 4-7 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
+  8. The OC Hypercar's steering wheel rebuilt to the owner's reference render (`owner-refs/images/hypercar-hood-2026-12-03/01-wheel-reference.webp`;
+     details in the brief's "The wheel" section), the hub's emblem taken off for now (a new one comes later).
+  Items 4-8 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
 - **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
   running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
   two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live

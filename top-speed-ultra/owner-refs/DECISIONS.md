@@ -273,6 +273,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   driver's seat, then the same for the Rovente and the other cars if necessary, "for Sundays tasks as well too". The
   direction is saved word for word in `briefs/hypercar-hood-seat-2026-12-03.md`.
 
+- (2026-12-03) "and replicate the new steering wheel reference image as well too, we can take off the sign n the middle
+  for now and we'll add a new one later": the OC Hypercar's wheel built to `images/hypercar-hood-2026-12-03/01-wheel-reference.webp`,
+  with no emblem on the hub for now (a new one comes later from the owner).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
