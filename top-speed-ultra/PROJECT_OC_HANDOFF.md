@@ -980,7 +980,11 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
      along the rim's bottom left (the silver end cap, a seam, or the sleeve behind showing through: find which), and the
      cluster's speed digits garbled at speed (a canvas redraw that leaves a broken block after "19"): both fixed on
      Retro and Ultra, with seat pairs turning left and right and a check that the cluster's digits read the speed.
-  Items 4-6 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
+  7. The OC Hypercar's hood from the driver's seat, to the owner's written direction (brief
+     `owner-refs/briefs/hypercar-hood-seat-2026-12-03.md`, pictures `owner-refs/images/hypercar-hood-2026-12-03/`):
+     silhouette first, then the vents, then the paint; the outside hood kept; then the Rovente, then the others if
+     needed. The wheel render there (`01-wheel-reference.webp`) is also the look for item 6's wheel.
+  Items 4-7 can go with item 2's cars pass (one agent); item 3 is a separate small fix.
 - **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
   running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
   two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live

@@ -268,6 +268,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   "For Sunday too, fix the white line when serving left at the bottom of the steering wheel as well as the numbers on
   the digital dashboard".
 
+- (2026-12-03) Two pictures (`images/hypercar-hood-2026-12-03/`: a close render of the hypercar's wheel, and the
+  seat view on the freeway as the sightline guide) with a written direction for the OC Hypercar's hood from the
+  driver's seat, then the same for the Rovente and the other cars if necessary, "for Sundays tasks as well too". The
+  direction is saved word for word in `briefs/hypercar-hood-seat-2026-12-03.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
