@@ -57,8 +57,8 @@ export async function requestConsult(db: any, body: any, names: Map<string, stri
     id = data.id;
   }
   const what = products.map((p) => names.get(p) ?? p).join(", ");
-  await sendEmail(email, "Evelyn will look at this with you", page(name ? `Hi ${esc(first(name))},` : "Hi,",
-    `<p style="font-size:15px;line-height:1.55">Got it. ${what ? `You asked about <strong>${esc(what)}</strong>. ` : ""}Evelyn reads what you wrote and replies within a day, usually sooner. If it's right for your skin she unlocks it for this email address, and you'll get a link straight to it.</p>` +
+  await sendEmail(email, "I'll look at this with you", page(name ? `Hi ${esc(first(name))},` : "Hi,",
+    `<p style="font-size:15px;line-height:1.55">Got it. ${what ? `You asked about <strong>${esc(what)}</strong>. ` : ""}I read what you wrote and reply within a day, usually sooner. If it's right for your skin I unlock it for this email address, and you'll get a link straight to it.</p>` +
     `<p style="font-size:13px;color:#7D5A44">Reply to this email if you want to add anything, like a photo in daylight.</p>`), Deno.env.get("OWNER_EMAIL") ?? undefined);
   await notifyOwner(db, { kind: "consult", title: `${name || email} wants ${what || "an active"}`,
     body: `${note ? note.slice(0, 180) + (note.length > 180 ? "…" : "") : "No note."} Approve or decline in Consults.`, url: "dashboard.html#consults" });
@@ -80,13 +80,13 @@ export async function decideConsult(db: any, body: any, names: Map<string, strin
   const who = encodeURIComponent(c.email);
   const links = list.map((p) => shop ? `<li><a href="${esc(shop)}?product=${esc(p)}&consult=${esc(who)}#shop" style="color:#161412">${esc(names.get(p) ?? p)}</a></li>` : `<li>${esc(names.get(p) ?? p)}</li>`).join("");
   const body2 = status === "approved"
-    ? `<p style="font-size:15px;line-height:1.55">Evelyn looked at what you wrote${what.length ? ` and unlocked <strong>${esc(what.join(", "))}</strong>` : " and unlocked the actives"} for you. Use this email address at checkout and it goes straight through.</p>` +
+    ? `<p style="font-size:15px;line-height:1.55">I looked at what you wrote${what.length ? ` and unlocked <strong>${esc(what.join(", "))}</strong>` : " and unlocked the actives"} for you. Use this email address at checkout and it goes straight through.</p>` +
       (links ? `<ul style="font-size:15px;line-height:1.7">${links}</ul>` : "") +
       (reply ? `<p style="font-size:15px;line-height:1.55;white-space:pre-line">${esc(reply)}</p>` : "")
-    : `<p style="font-size:15px;line-height:1.55">Evelyn read what you wrote and doesn't want you on ${what.length ? `<strong>${esc(what.join(", "))}</strong>` : "that one"} yet.</p>` +
+    : `<p style="font-size:15px;line-height:1.55">I read what you wrote and don't want you on ${what.length ? `<strong>${esc(what.join(", "))}</strong>` : "that one"} yet.</p>` +
       (reply ? `<p style="font-size:15px;line-height:1.55;white-space:pre-line">${esc(reply)}</p>` : "") +
       `<p style="font-size:13px;color:#7D5A44">Reply to this email to talk it through, or book a Personalized Skin Consultation on the website.</p>`;
-  const emailed = await sendEmail(c.email, status === "approved" ? "Evelyn unlocked it for you" : "A note from Evelyn", page(c.name ? `Hi ${esc(first(c.name))},` : "Hi,", body2), Deno.env.get("OWNER_EMAIL") ?? undefined);
+  const emailed = await sendEmail(c.email, status === "approved" ? "I unlocked it for you" : "A note from me", page(c.name ? `Hi ${esc(first(c.name))},` : "Hi,", body2), Deno.env.get("OWNER_EMAIL") ?? undefined);
   return { consult: c, emailed };
 }
 
@@ -99,7 +99,7 @@ export async function consultPaid(db: any, order: any, name: string) {
   await sendEmail(email, "Your Skin Consultation with Evelyn", page(name ? `Hi ${esc(first(name))},` : "Hi,",
     `<p style="font-size:15px;line-height:1.55">Thank you. Here's how it goes:</p>` +
     `<ol style="font-size:15px;line-height:1.7">` +
-    `<li>Evelyn messages you within two business days to set a time that suits you: by video, or at the studio in Woodland Hills.</li>` +
+    `<li>I message you within two business days to set a time that suits you: by video, or at the studio in Canoga Park.</li>` +
     `<li>Before you meet, fill in your skin profile${my ? ` in <a href="${esc(my)}" style="color:#161412">My Profile</a>` : " on the website"}: your skin type, what's going on, what you use now. A photo in daylight, no filter, helps a lot.</li>` +
     `<li>Afterwards you get her guidance on products and next steps in writing, and the actives you need are unlocked.</li></ol>`), Deno.env.get("OWNER_EMAIL") ?? undefined);
   await notifyOwner(db, { kind: "consult", title: `Skin consultation booked: ${name || email}`, body: "Paid on the website. Message them within two business days to set the time, online or at the studio.", url: "dashboard.html#consults", email: true });
@@ -112,8 +112,8 @@ export async function consultDone(db: any, id: string) {
   if (!c) return null;
   const code: string | null = null;   // kept in the reply for the dashboard; no certificate since Nov 16
   const shop = site() ? `${site()}/?consult=${encodeURIComponent(c.email)}#shop` : "";
-  await sendEmail(c.email, "Your routine, from Evelyn", page(c.name ? `Hi ${esc(first(c.name))},` : "Hi,",
-    `<p style="font-size:15px;line-height:1.55">Thank you for your consultation. The actives Evelyn recommended are unlocked for this email address${shop ? ` in <a href="${esc(shop)}" style="color:#161412">the shop</a>` : ""}.</p>` +
+  await sendEmail(c.email, "Your routine, from me", page(c.name ? `Hi ${esc(first(c.name))},` : "Hi,",
+    `<p style="font-size:15px;line-height:1.55">Thank you for your consultation. The actives I recommended are unlocked for this email address${shop ? ` in <a href="${esc(shop)}" style="color:#161412">the shop</a>` : ""}.</p>` +
     `<p style="font-size:13px;color:#7D5A44">Reply to this email any time with a question about your routine.</p>`), Deno.env.get("OWNER_EMAIL") ?? undefined);
   return { consult: c, code };
 }

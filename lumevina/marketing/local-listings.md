@@ -5,11 +5,11 @@ Free, and worth more than the ads in the first months. Paste-ready copy; she add
 ## Google Business Profile
 
 **Category:** Facial spa (primary), Esthetician, Skin care clinic, Waxing hair removal service.
-**Name:** Lumevina Aesthetics Spa. **Area:** Woodland Hills, CA (service-area or address, her choice; the address is sent with confirmations).
+**Name:** Lumevina Aesthetics Spa. **Area:** Canoga Park, CA (service-area or address, her choice; the address is sent with confirmations).
 **Hours:** Tue 12–7, Wed 11–7, Thu 11–7, Fri 10–5, Sat 9:30–6, closed Sun and Mon (the dashboard's hours are the source).
 **Booking link:** `https://lumevina.com/?utm_source=google&utm_medium=organic&utm_campaign=gbp#book`
 **Description (750 chars max):**
-> Lumevina Aesthetics Spa is Evelyn Romero's one-on-one skincare studio in Woodland Hills. Every treatment is with her: customized facials, the 90-minute Glow Premium Facial with up to three enhancements included, ProCell microchanneling, Refresh and Corrective peels, dermaplaning, an Acne Bootcamp with a home routine she adjusts with you, and waxing (Wax Wednesday: a Brazilian is $65). The professional skincare she uses, Face Reality, GlyMed Plus, Mixi and Circadia, is on her website: pick it up free at your visit, or have it shipped. Book online any time; new clients start with a consultation and a fully customized facial.
+> Lumevina Aesthetics Spa is Evelyn Romero's one-on-one skincare studio in Canoga Park. Every treatment is with her: customized facials, the 90-minute Glow Premium Facial with up to three enhancements included, ProCell microchanneling, Refresh and Corrective peels, dermaplaning, an Acne Bootcamp with a home routine she adjusts with you, and waxing (Wax Wednesday: a Brazilian is $65). The professional skincare she uses, Face Reality, GlyMed Plus, Mixi and Circadia, is on her website: pick it up free at your visit, or have it shipped. Book online any time; new clients start with a consultation and a fully customized facial.
 
 **Services to list** (name, price, one line): copy from `js/services.js`: every treatment with its price and her description. **Products to list:** every in-stock product with its photo, price and label line (the feed has them).
 
@@ -21,7 +21,7 @@ Free, and worth more than the ads in the first months. Paste-ready copy; she add
 
 ## Nextdoor
 
-Claim the business page (free). Description: the Google one, shortened to 400 characters. First post: "Hi neighbors, I'm Evelyn, the esthetician behind Lumevina in Woodland Hills. Facials, peels, waxing, and the professional skincare I use is now on my website for free pickup. Book online any time." Then one post every two weeks: a Wax Wednesday reminder, a product back in stock, a seasonal tip in her words (from the playbook once she's answered). Nextdoor Ads, if ever: the `pickup` creative, 5-mile radius, $5/day.
+Claim the business page (free). Description: the Google one, shortened to 400 characters. First post: "Hi neighbors, I'm Evelyn, the esthetician behind Lumevina in Canoga Park. Facials, peels, waxing, and the professional skincare I use is now on my website for free pickup. Book online any time." Then one post every two weeks: a Wax Wednesday reminder, a product back in stock, a seasonal tip in her words (from the playbook once she's answered). Nextdoor Ads, if ever: the `pickup` creative, 5-mile radius, $5/day.
 
 ## Yelp
 

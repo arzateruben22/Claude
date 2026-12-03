@@ -95,6 +95,17 @@
   if (window.ResizeObserver) new ResizeObserver(function () { measured = false; }).observe(document.body);
   if (phoneQ && phoneQ.addEventListener) phoneQ.addEventListener("change", function () { measured = false; widen(fine && !phone() ? -1 : 0); });
 
+  /* "Tap to compare" shows once: on the open photo for a few seconds after the section first comes into view, or until they tap one */
+  list.addEventListener("click", function () { list.removeAttribute("data-hint"); }, true);
+  if ("IntersectionObserver" in window) {
+    var hintIO = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      hintIO.disconnect();
+      setTimeout(function () { list.removeAttribute("data-hint"); }, 4500);
+    }, { threshold: 0.35 });
+    hintIO.observe(list);
+  }
+
   /* ── the viewer ── */
   var view, card, knob, count, at = 0, opener = null, pos = 50;
   var ICON = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
@@ -238,6 +249,7 @@
   };
 
   var open = function (i, from) {
+    list.removeAttribute("data-hint");
     if (!view) build();
     opener = from;
     view.hidden = false;

@@ -7,8 +7,8 @@
  *                  then pay by the card on file, cash, or a pay link the
  *                  client opens on their phone. No tips (Dec 1 2026): nothing here
  *                  asks for one; a tip already recorded on a visit still shows.
- *                  A no-show is charged to the card on file (50% of the
- *                  service). A late cancellation or move (less than 24 hours ahead: 50% of the service, less the deposit) is charged by itself
+ *                  A no-show is charged to the card on file (100% of the
+ *                  service, less a deposit kept). A late cancellation or move (less than 24 hours ahead: 50% of the service, less the deposit) is charged by itself
  *                  when the client cancels (functions/book); she can refund
  *                  it here, and charge it herself if that charge failed. She
  *                  can cancel (refunding the deposit) or ask a client for a card.
@@ -60,10 +60,10 @@
   var svcName = function (id) { var s = SV.get(id); return s ? s.name : id; };
   var svcCents = function (id) { var s = SV.get(id); return s ? Math.round(s.price * 100) : 0; };
   var svcMin = function (id) { var s = SV.get(id); return s ? (s.block || 60) : 60; };
-  /* her policy (Nov 30, 2026): a late cancellation or move (less than 24 hours ahead) and a no-show
-     are each 50% of the service, with a deposit already kept counting toward it (functions/studio-book → fee) */
+  /* her policy: a late cancellation or move (less than 24 hours ahead) is 50% of the service, a no-show 100% (Dec 3, 2026),
+     with a deposit already kept counting toward it (functions/studio-book → fee) */
   var feeCents = function (r) {
-    return Math.max(0, Math.round(r.services.reduce(function (a, id) { return a + svcCents(id); }, 0) * 0.5) - (r.paid_cents || 0));
+    return Math.max(0, Math.round(r.services.reduce(function (a, id) { return a + svcCents(id); }, 0) * (r.status === "no_show" ? 1 : 0.5)) - (r.paid_cents || 0));
   };
 
   /* ── the card's frame ── */
@@ -529,7 +529,7 @@
     var done = function (msg) { say(msg); load(); };
     var fail = function (err) { b.disabled = false; say(err && err.reason === "no_card" ? "There’s no card on file for that." : err && err.reason === "covered" ? "The deposit kept already covers that fee." : "That didn’t go through" + (err && err.reason ? " (" + String(err.reason).replace(/_/g, " ") + ")" : "") + ".", true); };
     if (act === "noshow") two("Tap again: mark no-show", function () {
-      if (LIVE && !r.sample) call("studio-book", { action: "no_show", id: r.id }).then(function () { done("Marked no-show. The fee is 50% of the service, less the deposit kept."); }, fail);
+      if (LIVE && !r.sample) call("studio-book", { action: "no_show", id: r.id }).then(function () { done("Marked no-show. The fee is 100% of the service, less the deposit kept."); }, fail);
       else { if (r.sample) r.status = "no_show"; else { var s = lget(SETTLE, {}); s[r.id] = { status: "no-show", at: new Date().toISOString() }; lset(SETTLE, s); } if (r.sample) paint(); else done("Marked no-show."); }
     });
     var fee = feeCents(r);

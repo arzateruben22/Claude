@@ -49,7 +49,7 @@
     }
     el.className = "btn " + (solid ? "btn-solid" : "btn-ghost") + " svc-book";
     el.textContent = orig && orig.classList.contains("wax-request") ? (orig.textContent.trim() || "Request a Time")
-      : orig && orig.classList.contains("wax-ask") ? "Message Evelyn" : label;
+      : orig && orig.classList.contains("wax-ask") ? "Message me" : label;
     if (el.tagName === "A") el.addEventListener("click", function () { close(true); });
     return el;
   };
@@ -111,7 +111,7 @@
     var meta = [it.price > 0 ? (it.from ? "from " : "") + money(it.price) : opts ? "Already paid" : "", mins(it.min)];
     if (s.deposit) meta.push(s.price > 0 && s.deposit >= s.price ? "paid in full when you book" : money(s.deposit) + " deposit when you book");
     else if (!s.ask && !s.addon) meta.push("Nothing due until your visit");
-    if (s.ask) meta.push("Message Evelyn first");
+    if (s.ask) meta.push("Message me first");
     if (s.addon) meta.push("Added to another service");
     $(".svc-meta").textContent = s.meta || meta.filter(Boolean).join(" · ");
     $(".svc-later").hidden = !(it.price >= 50) || !!s.ask || !!s.addon;

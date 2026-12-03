@@ -154,7 +154,7 @@ await test("no card on file: it still cancels, nothing is charged, Evelyn is tol
   assert.deepEqual(r.j.fee, { ok: false, reason: "no_card" });
   assert.equal(net.stripe.length, 0);
   assert.match(alerts(db).join("\n"), /couldn't be charged \(no card on file\)/);
-  assert.match(net.emails.find((e) => e.subject.includes("is cancelled")).text, /couldn't charge it to your card on file, so Evelyn will be in touch/);
+  assert.match(net.emails.find((e) => e.subject.includes("is cancelled")).text, /couldn't charge it to your card on file, so I'll be in touch/);
 });
 await test("a declined card: it still cancels, the booking records no fee, Evelyn is told", async () => {
   const b = booking(slots.late()); const db = fresh(b); net.mode = "decline";

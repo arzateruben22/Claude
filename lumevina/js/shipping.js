@@ -73,7 +73,7 @@
   };
 
   /* ── Postage estimates ─────────────────────────────────────────
-     The zone is how far the package goes from Woodland Hills (ZIP 913),
+     The zone is how far the package goes from Canoga Park (ZIP 913),
      roughly, from the first three digits of the ZIP: 1 is the LA area,
      8 is the East Coast, Hawaii and Alaska. */
   var ZONES = [
@@ -331,7 +331,7 @@
     var first = String(rec.name || "").split(" ")[0] || "you";
     var when = new Date(rec.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     return '<section class="slip">' +
-      '<header class="slip-head"><p class="slip-brand">LUMEVINA</p><p class="slip-sub">Aesthetics Spa · Woodland Hills</p></header>' +
+      '<header class="slip-head"><p class="slip-brand">LUMEVINA</p><p class="slip-sub">Aesthetics Spa · Canoga Park</p></header>' +
       '<p class="slip-meta"><b>Packing slip</b><span>' + esc(rec.order || rec.id) + ' · ' + esc(when) + '</span></p>' +
       '<p class="slip-for">For ' + esc(rec.name) + '</p>' +
       '<ul class="slip-items">' + rec.items.map(function (it) {

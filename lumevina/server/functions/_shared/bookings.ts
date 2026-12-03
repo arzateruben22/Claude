@@ -34,14 +34,17 @@ import { depositCents, loadServiceSettings } from "./service-settings.ts";
 import { checkOffer, offerCents, offerLabel } from "./openings.ts";
 
 export const TZ = "America/Los_Angeles";
-/** Her policy (Nov 30, 2026): a late cancellation or move, and a no-show, are each 50% of the service price. */
+/** Her policy: a late cancellation or move is 50% of the service price; a no-show is 100% (Dec 3, 2026). */
 export const LATE_RATE = 0.5;
+export const NO_SHOW_RATE = 1;
 /** The service price of a booking (the menu's price for each service on it). */
 export const serviceCents = (b: { services: string[] }) => (b.services ?? []).reduce((a, id) => a + (CATALOG[id]?.price_cents ?? 0), 0);
 /** What's charged to the card for a late change or a no-show: 50% of the service, less a deposit already kept. */
 export const lateFeeCents = (b: { services: string[]; paid_cents?: number | null }) =>
   Math.max(0, Math.round(serviceCents(b) * LATE_RATE) - (b.paid_cents ?? 0));
-export const noShowFeeCents = lateFeeCents;
+/** A no-show: 100% of the service, less a deposit already kept. */
+export const noShowFeeCents = (b: { services: string[]; paid_cents?: number | null }) =>
+  Math.max(0, Math.round(serviceCents(b) * NO_SHOW_RATE) - (b.paid_cents ?? 0));
 export const CANCEL_HOURS = 24;
 /** Her policy: a client can move a booking online once. */
 export const MAX_MOVES = 1;
@@ -159,7 +162,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
       if (owner && owner.email !== norm(o.email) && !count) { referral = code; reward = "referral"; rewardCents = Math.min(REFERRAL_OFF_CENTS, total); }
     }
     if (!reward && (want === "welcome" || !want) && welcomeAvailable(c) && total >= WELCOME_MIN_CENTS) { reward = "welcome"; rewardCents = Math.min(WELCOME_CENTS, total); }
-    if (!reward && (want === "birthday" || !want) && birthdayAvailable(c, o.date) && services.includes(BIRTHDAY_FACIAL) && coveredId !== BIRTHDAY_FACIAL) {
+    if (!reward && (want === "birthday" || !want) && birthdayAvailable(c, o.date) && services.includes(BIRTHDAY_FACIAL) && !m) {   // not for members: they have their own perks
       reward = "birthday"; rewardCents = Math.min(Math.max(0, CATALOG[BIRTHDAY_FACIAL].price_cents - CATALOG[BIRTHDAY_BASE].price_cents), total);
     }
     total -= rewardCents;
@@ -373,7 +376,7 @@ const row = (k: string, v: string) => `<tr><td style="padding:6px 0;color:#7D5A4
 const button = (href: string, label: string) =>
   `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
 
-const ACTIVES_TXT = "please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if Evelyn has instructed you to.";
+const ACTIVES_TXT = "please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if I've instructed you to.";
 
 export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "reminder" | "form_reminder" | "cancelled" | "moved" | "card", extra: any = {}) {
   const email = norm(b.guest_email);
@@ -385,17 +388,17 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const { data: form } = await db.from("intake_forms").select("email").eq("email", email).maybeSingle();
   const details = `<table style="width:100%;border-collapse:collapse;margin:8px 0 4px">` +
     row("When", esc(when)) + row("Treatment", esc(svc)) +
-    row("Where", esc(address || "Lumevina Aesthetics Spa, Woodland Hills") + (address ? "" : "<br><span style=\"font-size:13px;color:#7D5A44\">The address is in your booking text from Evelyn.</span>")) +
+    row("Where", esc(address || "Lumevina Aesthetics Spa, Canoga Park") + (address ? "" : "<br><span style=\"font-size:13px;color:#7D5A44\">The address is in your booking text from me.</span>")) +
     (b.membership_id ? row("Paid", "Your membership facial") : b.paid_cents ? row("Deposit paid", esc(money(b.paid_cents)) + " (it goes toward your total)") : "") +
-    (b.card_label ? row("Card on file", esc(b.card_label) + "<br><span style=\"font-size:13px;color:#7D5A44\">Nothing is charged to it unless you choose to pay with it, or for a cancellation or reschedule less than 24 hours ahead (50% of the service price, charged automatically) or a no-show.</span>") : "") +
+    (b.card_label ? row("Card on file", esc(b.card_label) + "<br><span style=\"font-size:13px;color:#7D5A44\">Nothing is charged to it unless you choose to pay with it, or for a cancellation or reschedule less than 24 hours ahead (50% of the service price, charged automatically) or a no-show (100% of the service price).</span>") : "") +
     `</table>`;
   const manage = button(manageUrl(b), "Cancel or move it");
-  const policy = `<p style="font-size:13px;line-height:1.5;color:#7D5A44">Move or cancel up to 24 hours ahead and your deposit moves with you to a new date that month. You can move an appointment once. Cancelling or rescheduling less than 24 hours before your appointment charges 50% of the service price to your card on file (a deposit you paid counts toward it). A missed appointment is charged 50% of the service. Saturday appointments can't be moved online, and cancelling one counts as late. There's a 10-minute grace period if you're running late.</p>`;
+  const policy = `<p style="font-size:13px;line-height:1.5;color:#7D5A44">Move or cancel up to 24 hours ahead and your deposit moves with you to a new date that month. You can move an appointment once. Cancelling or rescheduling less than 24 hours before your appointment charges 50% of the service price to your card on file (a deposit you paid counts toward it). A missed appointment is charged 100% of the service. Saturday appointments can't be moved online, and cancelling one counts as late. There's a 10-minute grace period if you're running late.</p>`;
   const arrive = `<p style="font-size:14px;line-height:1.5">Free street parking is available in front of the building or along either side of the building. Please avoid parking in the building's lot.</p>` +
     `<p style="font-size:14px;line-height:1.5">When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait.</p>`;
   // every facial confirmation: pause actives at least 3 days ahead, or longer if Evelyn has said so (her words, Dec 2 2026)
   const actives = (b.services ?? []).some((id: string) => FACIALS.includes(id))
-    ? `<p style="font-size:14px;line-height:1.5"><strong>Before your facial:</strong> please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if Evelyn has instructed you to.</p>` : "";
+    ? `<p style="font-size:14px;line-height:1.5"><strong>Before your facial:</strong> please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if I've instructed you to.</p>` : "";
   const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#161412">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {
@@ -420,9 +423,9 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
     title = "Your appointment is cancelled.";
     const deposit = !b.paid_cents ? "" : extra.kind === "in_time" ? `Your ${money(b.paid_cents)} deposit carries over to a new date this month: it comes off automatically when you book with this email.`
       : extra.kind === "late" ? `It was less than 24 hours ahead (or a Saturday), so the ${money(b.paid_cents)} deposit is kept and counts toward the 50% late-cancellation charge, as the policy says.`
-      : extra.refunded ? `Evelyn cancelled this one, so your ${money(b.paid_cents)} deposit is refunded to your card (it shows in a few days).` : "";
+      : extra.refunded ? `I cancelled this one, so your ${money(b.paid_cents)} deposit is refunded to your card (it shows in a few days).` : "";
     const feeLine = extra.fee?.ok ? `${money(extra.fee.cents)} (50% of the service${b.paid_cents ? ", less your deposit" : ""}) was charged to ${esc(extra.fee.card || "your card on file")}, as the booking policy says for a change less than 24 hours ahead.`
-      : extra.fee && extra.fee.reason !== "already" ? `The booking policy charges ${money(lateFeeCents(b))} (50% of the service) for this. We couldn't charge it to your card on file, so Evelyn will be in touch.` : "";
+      : extra.fee && extra.fee.reason !== "already" ? `The booking policy charges ${money(lateFeeCents(b))} (50% of the service) for this. We couldn't charge it to your card on file, so I'll be in touch.` : "";
     body = `<p style="font-size:15px;line-height:1.55">${esc(svc)}, ${esc(when)}.</p>` + (deposit ? `<p style="font-size:15px;line-height:1.55">${deposit}</p>` : "") +
       (feeLine ? `<p style="font-size:15px;line-height:1.55">${feeLine}</p>` : "") +
       (b.membership_id && extra.kind !== "late" ? `<p style="font-size:15px;line-height:1.55">Your membership facial is back on your account.</p>` : "") +
@@ -432,14 +435,14 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
     subject = `Moved: ${svc}, ${when}`;
     title = "Your appointment moved.";
     const moveFee = extra.fee?.ok ? `<p style="font-size:15px;line-height:1.55">It was moved less than 24 hours ahead, so ${money(extra.fee.cents)} (50% of the service${b.paid_cents ? ", less your deposit" : ""}) was charged to ${esc(extra.fee.card || "your card on file")}, as the booking policy says.</p>`
-      : extra.fee && extra.fee.reason !== "already" ? `<p style="font-size:15px;line-height:1.55">It was moved less than 24 hours ahead. The booking policy charges ${money(lateFeeCents(b))} (50% of the service) for that; we couldn't charge your card on file, so Evelyn will be in touch.</p>` : "";
+      : extra.fee && extra.fee.reason !== "already" ? `<p style="font-size:15px;line-height:1.55">It was moved less than 24 hours ahead. The booking policy charges ${money(lateFeeCents(b))} (50% of the service) for that; we couldn't charge your card on file, so I'll be in touch.</p>` : "";
     body = `<p style="font-size:15px;line-height:1.55">It's now ${esc(when)}.${extra.from ? ` (It was ${esc(extra.from)}.)` : ""}</p>` + moveFee +
-      (movesLeft(b) === 0 ? `<p style="font-size:14px;line-height:1.5">That was your one online move. To change it again, reply to this email and Evelyn will help.</p>` : "") + details + manage + policy;
+      (movesLeft(b) === 0 ? `<p style="font-size:14px;line-height:1.5">That was your one online move. To change it again, reply to this email and I'll help.</p>` : "") + details + manage + policy;
     sms = `Lumevina Aesthetics Spa: your appointment moved to ${when}.`;
   } else {
     subject = "One step to hold your Lumevina Aesthetics Spa appointment";
     title = `Almost done${first ? ", " + first : ""}.`;
-    body = `<p style="font-size:15px;line-height:1.55">Evelyn booked ${esc(svc)} for you, ${esc(when)}. Every appointment holds a card on file; nothing is charged to it now.</p>` +
+    body = `<p style="font-size:15px;line-height:1.55">I booked ${esc(svc)} for you, ${esc(when)}. Every appointment holds a card on file; nothing is charged to it now.</p>` +
       button(extra.url, "Add my card") + details + policy;
   }
   const ok = await sendEmail(email, subject, page(title, body), Deno.env.get("OWNER_EMAIL") ?? undefined);

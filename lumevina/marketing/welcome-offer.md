@@ -12,7 +12,7 @@ Evelyn dropped the WELCOME10 code on Dec 2 2026, so there is nothing to set up i
 ## Where the offer is mentioned
 
 - The welcome email (the client-invite email from the dashboard; it already says "$10 toward your first $75+ booking or skincare order") and the chat's answer to "do you have a first-order discount?".
-- The Instagram bio: "Woodland Hills · facials, peels, waxing · her shelf online, free pickup · a free profile = $10 off a first $75+ order".
+- The Instagram bio: "Canoga Park · facials, peels, waxing · her shelf online, free pickup · a free profile = $10 off a first $75+ order".
 - Not in paid ads, not on the shop page.
 
 ## What it costs

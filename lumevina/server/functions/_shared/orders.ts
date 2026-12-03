@@ -57,7 +57,7 @@ export async function emailGift(card: { code: string; amount_cents: number; reci
     `<p style="margin:0;font-size:24px;font-weight:700;letter-spacing:.06em">${esc(card.code)}</p>` +
     `<p style="margin:4px 0 0;font-size:15px">${card.kind === "service" ? `One ${esc(card.label ?? "treatment")}, on the house` : `${money(card.amount_cents)} toward any treatment`}.</p>` +
     `</div>` +
-    `<p style="font-size:14px;line-height:1.5;color:#4A342A">Book with Evelyn${site() ? ` at <a href="${esc(site())}#services" style="color:#161412">${esc(site().replace(/^https?:\/\//, ""))}</a>` : ""}, and show this code at your visit. Anything left stays on it for next time; if the visit costs more, you pay only the difference.</p>`;
+    `<p style="font-size:14px;line-height:1.5;color:#4A342A">Book your visit${site() ? ` at <a href="${esc(site())}#services" style="color:#161412">${esc(site().replace(/^https?:\/\//, ""))}</a>` : ""}, and show this code at your visit. Anything left stays on it for next time; if the visit costs more, you pay only the difference.</p>`;
   return sendEmail(to, card.deliver_to_buyer ? "Your Lumevina Aesthetics Spa gift certificate" : "A gift for you from Lumevina Aesthetics Spa", page("A gift of glow", body));
 }
 
@@ -148,7 +148,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
       : dropped.length ? "It ships straight to you from the supplier, and the tracking number comes by email as soon as it's on its way."
       : "It ships from the spa within two business days, and the tracking number comes by email.")
     : order.delivery === "pickup" ? "It will be waiting for you at Lumevina Aesthetics Spa. We'll email you when it's ready for pickup."
-    : consult ? "Evelyn messages you within two business days to set your consultation, online or at the studio; the details are in the next email."
+    : consult ? "I message you within two business days to set your consultation, online or at the studio; the details are in the next email."
     : order.gifts.some((g: any) => !g.to_buyer) ? "Each certificate is emailed to its recipient (on the date you chose, if you picked one)." : "";
   const track = shelf.length && !studio ? ` Ask Lumevina on the website${site() ? ` (<a href="${esc(site())}" style="color:#161412">${esc(site().replace(/^https?:\/\//, ""))}</a>)` : ""} can tell you where it is any time with this number and your email.` : "";
   // the shelf products, back in the bag in one tap next time (js/cart.js reads ?reorder=; Buy again in My Profile does the same signed in)

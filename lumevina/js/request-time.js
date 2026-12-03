@@ -113,7 +113,7 @@
 
   var signedIn = function () { return window.LumevinaAccount && window.LumevinaAccount.current ? window.LumevinaAccount.current() : null; };
   var labelOf = function (id) {
-    if (id === "unsure") return "Not sure yet (Evelyn can recommend)";
+    if (id === "unsure") return "Not sure yet (I can recommend)";
     var o = svc.querySelector('option[value="' + id + '"]');
     return o ? o.textContent : id;
   };
@@ -140,7 +140,7 @@
     var last = new Date(today.getFullYear(), today.getMonth(), today.getDate() + Math.max(ahead, 60));
     date.max = keyOf(last);
     $("#rq-k").textContent = ITEM.name + " · +$" + ITEM.price;
-    $("#rq-meta").textContent = ITEM.meta || "Evelyn confirms availability before you book";
+    $("#rq-meta").textContent = ITEM.meta || "+$50 on top of your service.";
     $(".rq-lede").textContent = ITEM.desc || "Request an appointment outside regular hours or on a day the studio is closed.";
     $("#rq-title").textContent = "Request a Time";
     form.hidden = false;
@@ -185,8 +185,8 @@
     var acct = signedIn();
     var name = acct ? (acct.name || "") : nameEl.value.trim();
     var email = acct ? acct.email : emailEl.value.trim();
-    if (!acct && name.length < 2) return fail("Add your name so Evelyn knows who is asking.", nameEl);
-    if (!acct && !EMAIL.test(email)) return fail("Add the email Evelyn can reply to.", emailEl);
+    if (!acct && name.length < 2) return fail("Add your name so I know who is asking.", nameEl);
+    if (!acct && !EMAIL.test(email)) return fail("Add the email I can reply to.", emailEl);
     var A = window.LumevinaAsk;
     if (!A || !A.submit) return fail("This didn't send. Please try again in a moment.");
 
@@ -200,7 +200,7 @@
       busy = false; sheet.removeAttribute("aria-busy");
       if (r && r.ok) return done({ service: service, date: longDate(d), time: clock(t), dueAt: r.dueAt });
       sendBtn.disabled = false; sendBtn.textContent = "Send request";
-      if (r && r.needsContact) { who.hidden = false; return fail("Add your name and email so Evelyn can reply.", nameEl); }
+      if (r && r.needsContact) { who.hidden = false; return fail("Add your name and email so I can reply.", nameEl); }
       fail("It didn't send. Check your connection and tap Send request again.");
     });
   });
@@ -219,7 +219,7 @@
       li.appendChild(b); li.appendChild(document.createTextNode(row[1]));
       list.appendChild(li);
     });
-    $(".rq-done-line").textContent = "Evelyn will confirm availability by email, by " + shortDay(r.dueAt) + ", before you book.";
+    $(".rq-done-line").textContent = "I\u2019ll confirm availability by email, by " + shortDay(r.dueAt) + ", before you book.";
     $(".rq-done").hidden = false;
     sendBtn.hidden = true; cancelBtn.hidden = true; doneBtn.hidden = false;
     /* a fresh start next time */

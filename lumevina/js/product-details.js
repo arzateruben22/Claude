@@ -38,7 +38,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this if you struggle with dry or aging skin that needs more hydration or to remove makeup more thoroughly",
     "when": "Morning and night",
-    "desc": "A cleansing oil from Circadia. Evelyn suggests it for dry or aging skin that needs more hydration, or to remove makeup more thoroughly.",
+    "desc": "A cleansing oil from Circadia. I suggest it for dry or aging skin that needs more hydration, or to remove makeup more thoroughly.",
     "points": [
       "Cleansing oil",
       "For dry, dehydrated and mature skin",
@@ -53,10 +53,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: our most hydrating moisturizer. Use this if you struggle with dry skin or are currently on advanced treatments that require extra hydration while healing",
     "when": "Morning and night",
-    "desc": "Dermathod Expert Med Shield Epidermal Cream. The tube lists hydration, skin defense, skin repair and nutrition, and Evelyn calls it her most hydrating moisturizer, for dry skin and skin on advanced treatments.",
+    "desc": "Dermathod Expert Med Shield Epidermal Cream. The tube lists hydration, skin defense, skin repair and nutrition, and I call it my most hydrating moisturizer, for dry skin and skin on advanced treatments.",
     "points": [
       "Hydration, skin defend, skin repair, nutrition",
-      "Evelyn's most hydrating moisturizer",
+      "My most hydrating moisturizer",
       "Morning and night",
       "Dermathod Expert"
     ]
@@ -68,7 +68,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use these on nights where you want a lighter exfoliation or have an event. The glow is unreal.",
     "when": "A few nights a week",
-    "desc": "Derma Priming Peel Booster: PHA and LHA peeling pads, each sealed on its own. Evelyn uses them on nights when you want a lighter exfoliation, or before an event.",
+    "desc": "Derma Priming Peel Booster: PHA and LHA peeling pads, each sealed on its own. I use them on nights when you want a lighter exfoliation, or before an event.",
     "points": [
       "PHA + LHA",
       "Individually wrapped pads",
@@ -97,7 +97,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this in combination with lash/brow serum for best results.",
     "when": "Morning and night",
-    "desc": "An eye and lash cream made with human stem cell factors. Evelyn's tip: pair it with the Lash/Brow Growth Serum.",
+    "desc": "An eye and lash cream made with human stem cell factors. My tip: pair it with the Lash/Brow Growth Serum.",
     "points": [
       "Human stem cell factors",
       "Eye area and lashes",
@@ -111,7 +111,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this in combination with lash/brow cream for best results.",
     "when": "Morning and night",
-    "desc": "A lash and brow growth serum made with human stem cell factors, with a fine brush applicator. Evelyn's tip: pair it with the Eye/Lash Cream.",
+    "desc": "A lash and brow growth serum made with human stem cell factors, with a fine brush applicator. My tip: pair it with the Eye/Lash Cream.",
     "points": [
       "Human stem cell factors",
       "Brush applicator",
@@ -587,7 +587,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Sensitive"
     ],
     "when": "Morning and night",
-    "desc": "A barrier repair cream with amino acids, from the GlyMed Plus Elite line. It's step 3 of the GlyMed routine, balance, and Evelyn suggests it for dry and sensitive skin.",
+    "desc": "A barrier repair cream with amino acids, from the GlyMed Plus Elite line. It's step 3 of the GlyMed routine, balance, and I suggest it for dry and sensitive skin.",
     "points": [
       "Amino acids",
       "GlyMed Plus Elite line",
@@ -602,10 +602,10 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this as an occlusive at night to lock in hydration and moisture. Suggested for dehydrated or dry skin or whose skin is going through advanced treatments like chemical peels or microchanne",
     "when": "Morning and night",
-    "desc": "A balm that's step 3 of the GlyMed Plus routine, balance. Evelyn uses it at night as an occlusive to lock in hydration, especially for dry skin or skin healing after peels or microchanneling.",
+    "desc": "A balm that's step 3 of the GlyMed Plus routine, balance. I use it at night as an occlusive to lock in hydration, especially for dry skin or skin healing after peels or microchanneling.",
     "points": [
       "Step 3: balance",
-      "Evelyn's pick as a night occlusive",
+      "My pick as a night occlusive",
       "For dry and dehydrated skin",
       "2 fl oz / 59 ml"
     ]
@@ -616,7 +616,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: choose this eye cream if you struggle with dry eyes.",
     "when": "Morning and night",
-    "desc": "An eye cream from the GlyMed Plus balance step. Evelyn's pick for clients who struggle with dry eyes.",
+    "desc": "An eye cream from the GlyMed Plus balance step. My pick for clients who struggle with dry eyes.",
     "points": [
       "Step 3: balance",
       "Eye area",
@@ -630,7 +630,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this if you would like to focus on tightening and firming under the eyes.",
     "when": "Morning and night",
-    "desc": "An eye cream from the GlyMed Plus Elite line. Evelyn chooses it when the focus is tightening and firming under the eyes.",
+    "desc": "An eye cream from the GlyMed Plus Elite line. I choose it when the focus is tightening and firming under the eyes.",
     "points": [
       "GlyMed Plus Elite line",
       "Step 3: balance",
@@ -658,7 +658,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Combination"
     ],
     "when": "Morning and night",
-    "desc": "GlyMed Plus Restoring Fulvic Elixir, step two of the routine: treat. It comes in a pump, and Evelyn uses it for dry and combination skin.",
+    "desc": "GlyMed Plus Restoring Fulvic Elixir, step two of the routine: treat. It comes in a pump, and I use it for dry and combination skin.",
     "points": [
       "Fulvic elixir",
       "Step 2: treat",
@@ -673,7 +673,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this as a deeper exfoliating cleanse.",
     "when": "A few nights a week",
-    "desc": "A facial cleanser with 10% glycolic acid, step 1 of the GlyMed Plus routine. Evelyn uses it a few nights a week as a deeper exfoliating cleanse for oily and combination skin.",
+    "desc": "A facial cleanser with 10% glycolic acid, step 1 of the GlyMed Plus routine. I use it a few nights a week as a deeper exfoliating cleanse for oily and combination skin.",
     "points": [
       "10% glycolic acid",
       "Step 1: cleanse",
@@ -703,7 +703,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Acne-prone"
     ],
     "when": "Morning and night",
-    "desc": "A cream cleanser, step 1 of the GlyMed Plus routine. Evelyn uses it for dry, combination, sensitive and acne-prone skin.",
+    "desc": "A cream cleanser, step 1 of the GlyMed Plus routine. I use it for dry, combination, sensitive and acne-prone skin.",
     "points": [
       "Cream cleanser",
       "Step 1: cleanse",
@@ -719,7 +719,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Mature"
     ],
     "when": "Morning and night",
-    "desc": "A revitalizing essence with NAD+, from the GlyMed Plus Elite line. It's step 2, treat, and Evelyn uses it for dry, dehydrated and mature skin.",
+    "desc": "A revitalizing essence with NAD+, from the GlyMed Plus Elite line. It's step 2, treat, and I use it for dry, dehydrated and mature skin.",
     "points": [
       "NAD+",
       "GlyMed Plus Elite line",
@@ -733,7 +733,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dry"
     ],
     "when": "Morning and night",
-    "desc": "A recovery mist, step 2 of the GlyMed Plus routine. Evelyn suggests it for dry skin, morning and night.",
+    "desc": "A recovery mist, step 2 of the GlyMed Plus routine. I suggest it for dry skin, morning and night.",
     "points": [
       "Facial mist",
       "Step 2: treat",
@@ -749,7 +749,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Redness or rosacea"
     ],
     "when": "Morning and night",
-    "desc": "A vitamin C cleanser, step 1 of the GlyMed Plus routine. Evelyn suggests it for dry, sensitive and redness-prone skin.",
+    "desc": "A vitamin C cleanser, step 1 of the GlyMed Plus routine. I suggest it for dry, sensitive and redness-prone skin.",
     "points": [
       "Vitamin C",
       "Step 1: cleanse",
@@ -780,7 +780,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Dehydrated"
     ],
     "when": "Morning and night",
-    "desc": "Silky, smooth hydration with beta-glucan, and it's non-pore-clogging. Evelyn uses it for acne-prone, redness-prone and dehydrated skin.",
+    "desc": "Silky, smooth hydration with beta-glucan, and it's non-pore-clogging. I use it for acne-prone, redness-prone and dehydrated skin.",
     "points": [
       "Beta-glucan",
       "Non-pore-clogging",
@@ -797,7 +797,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
     ],
     "note": "Pro tip: use this if you struggle with rosacea or close comedones.",
     "when": "Morning and night",
-    "desc": "A hydrogen peroxide acne cream from Mixi. Evelyn's pick for clients with rosacea or closed comedones.",
+    "desc": "A hydrogen peroxide acne cream from Mixi. My pick for clients with rosacea or closed comedones.",
     "points": [
       "Hydrogen peroxide",
       "An acne cream",
@@ -813,7 +813,7 @@ window.LUMEVINA_PRODUCT_DETAILS = {
       "Combination"
     ],
     "when": "Morning",
-    "desc": "A medical-grade mineral sunscreen with UVA/UVB protection. Evelyn uses it for dry, combination and acne-prone skin.",
+    "desc": "A medical-grade mineral sunscreen with UVA/UVB protection. I use it for dry, combination and acne-prone skin.",
     "points": [
       "Mineral SPF 50",
       "UVA/UVB protection",

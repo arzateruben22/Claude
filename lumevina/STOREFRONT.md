@@ -21,18 +21,18 @@ Send the emails from her address. The replies go into this file under "Brand ans
 
 Ready-to-send text:
 
-> Subject: Selling [brand] on my website · Lumevina, Woodland Hills
+> Subject: Selling [brand] on my website · Lumevina, Canoga Park
 >
-> Hi [rep], I'm Evelyn Romero (account [number]), licensed esthetician and [Certified Acne Expert / authorized professional] in Woodland Hills, CA. I'm opening the shop on my website, lumevina.com, to the public, with checkout and shipping handled on my own site and a consultation before anyone buys the actives. Three questions so I stay inside the agreement: (1) Is selling on my own website to people who aren't yet my clients allowed, and which products need a consult first? (2) Is there a minimum advertised or minimum selling price I should hold? (3) Are Instagram Shop and TikTok Shop allowed, either with checkout on my site or in the app? Thank you. Evelyn
+> Hi [rep], I'm Evelyn Romero (account [number]), licensed esthetician and [Certified Acne Expert / authorized professional] in Canoga Park, CA. I'm opening the shop on my website, lumevina.com, to the public, with checkout and shipping handled on my own site and a consultation before anyone buys the actives. Three questions so I stay inside the agreement: (1) Is selling on my own website to people who aren't yet my clients allowed, and which products need a consult first? (2) Is there a minimum advertised or minimum selling price I should hold? (3) Are Instagram Shop and TikTok Shop allowed, either with checkout on my site or in the app? Thank you. Evelyn
 
 ## Step 1 · Paperwork (one afternoon)
 
 1. **California seller's permit** (CDTFA, free, online). Required for selling goods in California; she likely has one already if she retails in the studio. If she does, nothing to do. Stripe Tax computes the sales tax at checkout; the permit is what lets her file and pay it. Los Angeles's combined rate is about 9.75% today and rises on October 1, 2026; Stripe keeps the rate current.
-2. **City of Los Angeles Business Tax Registration Certificate.** Woodland Hills is in the City of LA. She probably has this for the studio; confirm it covers retail.
+2. **City of Los Angeles Business Tax Registration Certificate.** Canoga Park is in the City of LA. She probably has this for the studio; confirm it covers retail.
 3. **Stripe, live, in her name** (GO-LIVE.md section 2), with Stripe Tax switched on and her bank account connected.
 4. **A shipping account**: USPS Ground Advantage through Pirate Ship or Stripe's shipping partner; a stack of the small flat boxes and bubble mailers. Cosmetics ship by ground without paperwork; nothing on her shelf is an aerosol.
 5. **Insurance**: ask her esthetician liability carrier to confirm product sales are covered (most policies include "products-completed operations"; the call takes ten minutes).
-6. **Policies on the site**: shipping (ships from Woodland Hills, USPS Ground Advantage 2 to 5 days, calculated at checkout (a flat $6 for now), free for members, free pickup at the studio), returns (unopened within 14 days, opened products are not returnable, damaged in transit replaced), privacy (exists). Claude writes these pages; she reads them once.
+6. **Policies on the site**: shipping (ships from Canoga Park, USPS Ground Advantage 2 to 5 days, calculated at checkout (a flat $6 for now), free for members, free pickup at the studio), returns (unopened within 14 days, opened products are not returnable, damaged in transit replaced), privacy (exists). Claude writes these pages; she reads them once.
 7. **Labeling and FDA**: the brands own the labels and the registrations; a retailer has nothing to file. Benzoyl peroxide products are over-the-counter drugs and sell retail normally.
 
 ## Step 2 · The shop, public and compliant (built October 21; the rest as the brands answer)
@@ -50,7 +50,7 @@ Ready-to-send text:
 2. **Instagram and Facebook**: Commerce Manager with `feed/meta.csv`, checkout on the website (allowed for every brand, since the sale happens on her site); product tags on posts and Reels.
 3. **TikTok, the audience**: a business account, the shop link in bio, three posts a week: the Skin School explainer clips (`marketing/ads/out/video/`, 9:16, captioned), her face explaining one thing, a product on the shelf with the label's line. Comments answered by her or by the chat's drafts.
 4. **TikTok ads with checkout on the site**: TikTok's catalog takes the same feed; Video Shopping Ads link to the product page on lumevina.com. No marketplace, no brand conflict.
-5. **Local first** (MARKETING.md): the 15-mile radius around Woodland Hills gets the ads first, because a local buyer can also book a facial and pick up free.
+5. **Local first** (MARKETING.md): the 15-mile radius around Canoga Park gets the ads first, because a local buyer can also book a facial and pick up free.
 
 ## Step 4 · TikTok Shop and Shopify, only if
 

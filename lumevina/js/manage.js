@@ -70,7 +70,7 @@
     var amount = P && v.service_cents ? P.amountLine({ service: v.service_cents / 100, paid: (v.paid_cents || 0) / 100, fee: feeC / 100 }) : "";
     var rule = !held ? "" : v.saturday ? "Saturday appointments can't be moved online. Cancelling one is charged 50% of the service price. " + amount
       : v.free_change ? (left > 0 ? "You can move this appointment once, or cancel it, up to 24 hours before, and your deposit comes with you. Less than 24 hours before, a change is charged 50% of the service price."
-        : "You've already used your one online move. You can still cancel up to 24 hours before at no charge; to change the time again, reply to your confirmation email and Evelyn will help.")
+        : "You've already used your one online move. You can still cancel up to 24 hours before at no charge; to change the time again, reply to your confirmation email and I’ll help.")
       : "It's less than 24 hours away, so cancelling or rescheduling now is charged 50% of the service price. " + amount;
     box.innerHTML =
       '<button class="mg-x" type="button" aria-label="Close">&times;</button>' +
@@ -93,7 +93,7 @@
       var stamp = function (k, m) { return k.replace(/-/g, "") + "T" + ("0" + Math.floor(m / 60)).slice(-2) + ("0" + (m % 60)).slice(-2) + "00"; };
       gcal.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Lumevina Aesthetics Spa — " + v.names) +
         "&dates=" + stamp(v.date, v.start_min) + "/" + stamp(v.date, v.start_min + v.dur_min) + "&ctz=America/Los_Angeles" +
-        "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Woodland Hills, CA");
+        "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Canoga Park, CA");
     }
     box.querySelector(".mg-x").addEventListener("click", close);
     box.querySelectorAll("[data-mg-close]").forEach(function (a) { a.addEventListener("click", close); });
@@ -143,7 +143,7 @@
           ? (v.paid_cents ? "Cancelled. Your " + money(v.paid_cents) + " deposit carries over: it comes off automatically when you book again this month with the same email." : "Cancelled. Nothing was charged.") + (v.member ? " Your membership facial is back on your account." : "")
           : r.fee && r.fee.ok ? "Cancelled. As the policy says, " + kept + money(r.fee.cents) + " (50% of the service" + (v.paid_cents ? ", less the deposit" : "") + ") was charged to " + (r.fee.card || "your card on file") + "."
           : r.fee && r.fee.reason !== "already" ? "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept. " : "") + "The " + fee + " charge (50% of the service) couldn't go through on your card, so Evelyn will be in touch."
-          : "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept" + (feeC ? "." : " and covers the 50%.") : "50% of the service applies, and Evelyn will be in touch."));
+          : "Cancelled. As the policy says, " + (v.paid_cents ? "the deposit is kept" + (feeC ? "." : " and covers the 50%.") : "50% of the service applies, and I’ll be in touch."));
         document.dispatchEvent(new CustomEvent("lumevina:booking-changed", { detail: r.booking }));
       }, function () { paint(v, "It didn't cancel. Check your connection and try again."); });
     });
@@ -158,7 +158,7 @@
     api({ action: "get", token: token }).then(function (r) {
       if (r.booking) paint(r.booking);
       else box.innerHTML = '<button class="mg-x" type="button" aria-label="Close">&times;</button><h2 class="mg-title" id="mg-title">We couldn’t find that appointment</h2>' +
-        '<p class="mg-rule">The link may be from an older email. Reply to any email from Evelyn and she’ll sort it out.</p>';
+        '<p class="mg-rule">The link may be from an older email. Reply to any email from me and I’ll sort it out.</p>';
       var x = box.querySelector(".mg-x"); if (x) x.addEventListener("click", close);
     }, function () { box.innerHTML = '<p class="mg-rule">Couldn’t reach the booking server. Check your connection and reload.</p>'; });
   };

@@ -7729,3 +7729,107 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .pay-ways b { margin-right: 0.15rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--espresso, #5b514a); }
 .pay-ways span { padding: 0.28rem 0.7rem; border: 1px solid rgba(23, 23, 23, 0.16); border-radius: 999px; font-size: 0.8rem; line-height: 1.2; color: var(--ink); background: rgba(255, 255, 255, 0.55); }
 .pay-ways-note { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--espresso, #5b514a); }
+
+/* ─── Dec 3 2026: Results, then Client reviews right under it ─── */
+.section-results { padding-bottom: clamp(1.25rem, 3vw, 2rem); }
+.rs-head { margin-bottom: 0; }
+.rs-list { margin-top: 1.25rem; }
+.rs-cta { margin: 1.25rem 0 0; }
+.section-reviews { padding-top: clamp(1.25rem, 3vw, 2rem); }
+.rv-title { margin: 0; }
+.rv-feature { margin: 1.1rem 0 0; max-width: 40rem; }
+.rv-feature[hidden], .rv-list[hidden] { display: none; }
+.rv-card--feat { margin: 0; }
+.rv-lede { margin: 1.1rem 0 0; max-width: 40rem; font-size: 1rem; line-height: 1.55; color: var(--ink-60); }
+.rv-actions { margin: 0.35rem 0 0; font-size: 1rem; }
+.rv-all, .rv-write { font: inherit; }
+@media (max-width: 620px) { .rs-list { --band: 5.5rem; } }
+.rs-list:not([data-hint]) .rs-p-hint { display: none; }
+
+/* ─── Dec 3 2026: ways to pay, in checkout ─── */
+.co-pay { margin: 0.9rem 0 0.4rem; }
+.co-pay .checkout-subhead { margin-bottom: 0.5rem; }
+.co-pay .pay-ways { margin: 0; }
+.co-pay-note { margin: 0.5rem 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-60); }
+
+/* ─── Dec 3 2026: FAQs & Policies ─── */
+.policies-head { margin-bottom: 1.25rem; }
+.policies-ask { margin: 1.5rem 0 0; font-size: 1rem; color: var(--ink-60); }
+.faq-hours { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.3rem; }
+.faq-hours li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem; }
+.faq-hours li span:first-child { font-weight: 600; }
+.policy-h { margin: 1.1rem 0 0.15rem; font-size: 1.02rem; font-weight: 650; letter-spacing: -0.01em; }
+.policy-h:first-child { margin-top: 0; }
+.policy-sub { margin: 0.55rem 0 0.2rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-60); }
+
+/* ─── Dec 3 2026: Glow Memberships ─── */
+.mem-shared { margin-top: clamp(1rem, 3vw, 1.6rem); }
+.mem-faq { margin: clamp(1.25rem, 3vw, 2rem) auto 0; max-width: 44rem; }
+.mem-faq .policy-body p { margin: 0; }
+@media (max-width: 760px) { .mem-head { margin-bottom: 0.9rem; } .mem-shared { margin-top: 0.9rem; } }
+
+/* ─── Dec 3 2026: gift certificate choices carry a line under the name ─── */
+.gift-amt { flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left; }
+.gift-amt-note { font-size: 0.8rem; line-height: 1.35; font-weight: 400; color: var(--ink-60); white-space: normal; }
+
+/* ─── Dec 3 2026: Glow Points and My Profile ─── */
+.pts-title { margin: 0; }
+.pts-cta { display: grid; justify-items: start; gap: 0.6rem; margin-top: 1rem; }
+.pts-cta[hidden], .pts-balance[hidden], .pts-offer[hidden] { display: none; }
+.pts-see { background: var(--ink); color: var(--linen); border-color: var(--ink); }
+.pts-signin, .my-signin-line, .my-guest { margin: 0; font-size: 0.95rem; color: var(--ink-60); }
+.pts-balance { margin: 1rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; padding: 0; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.pts-balance b { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pts-balance-val { font-size: 1.05rem; color: var(--ink-60); }
+.pts-bday { margin: 0.4rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; list-style: disc; }
+.pts-bday-note { display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--ink-60); }
+.my-head { max-width: 40rem; }
+.my-head .display { margin: 0; }
+.my-lede { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.55; color: var(--ink-60); }
+.my-signin-line { margin-top: 0.6rem; }
+.my-signin-line[hidden], .my-lede[hidden] { display: none; }
+.my-out { max-width: 26rem; margin-top: 1rem; display: grid; gap: 0.9rem; }
+.my-out[hidden] { display: none; }
+.my-fields { display: grid; gap: 0.9rem; }
+.my-field { display: grid; gap: 0.35rem; }
+.my-field label { font-size: 0.85rem; font-weight: 600; }
+.my-field input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 0.7rem 0.8rem; border: 1px solid rgba(23,23,23,0.22); border-radius: 12px; background: #fff; color: var(--ink); }
+.my-hint { margin: 0; font-size: 0.82rem; color: var(--ink-60); }
+.my-offer { margin: 0; padding: 0.85rem 1rem; border: 0; border-radius: 14px; background: rgba(120, 100, 70, 0.1); font-size: 0.95rem; line-height: 1.5; color: var(--ink); }
+.my-go { width: 100%; background: var(--ink); color: var(--linen); border-color: var(--ink); }
+.my-out.is-signin .my-field--name, .my-out.is-signin .my-offer, .my-out.is-signin .my-guest { display: none; }
+
+/* ─── Dec 3 2026: Ask Lumevina, the card right under the header on the cream ground ─── */
+.section-contact { background: var(--linen); padding-top: 1rem; padding-bottom: clamp(1.5rem, 4vw, 2.5rem); scroll-margin-top: calc(var(--nav-bottom, 4.5rem) + 0.5rem); }
+.section-contact .journal-inner { grid-template-columns: 1fr; max-width: 40rem; margin-left: auto; margin-right: auto; }
+.ask-card { background: #fff; gap: 0.5rem; padding: clamp(1.1rem, 3vw, 1.75rem); }
+.ask-card-h { margin: 0; font: 600 clamp(1.7rem, 6vw, 2.2rem)/1.1 var(--font-display, var(--font-body)); letter-spacing: -0.03em; color: var(--ink); }
+.ask-card-label { margin: 0 0 0.45rem; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-60); }
+.ask-card-form { width: 100%; display: flex; gap: 0.5rem; margin: 0 0 0.35rem; }
+.ask-card-form input { flex: 1; min-width: 0; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 0.85rem 1rem; border: 1px solid rgba(23,23,23,0.22); border-radius: 14px; background: #fff; color: var(--ink); }
+.ask-card-form input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ask-card-send { flex: none; width: 3rem; border: 0; border-radius: 14px; background: var(--ink); color: var(--linen); display: grid; place-items: center; cursor: pointer; }
+.ask-card-chips { width: 100%; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+.ask-card .ask-card-chip { width: 100%; border-radius: 14px; text-align: left; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ask-card-in-view .ask-fab, .ask-fab-away .ask-fab { opacity: 0; pointer-events: none; transform: translateY(10px); }
+@media (max-width: 640px) { .ask-fab { left: auto; right: 1rem; } }
+
+/* ─── Dec 3 2026: footer ─── */
+.footer-line { margin: 0.2rem 0 0; }
+.footer-book { margin: 1.25rem auto 0; }
+.footer-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.25rem; justify-items: center; text-transform: none; letter-spacing: 0; margin-top: 1.25rem; }
+.footer-nav a { text-transform: none; letter-spacing: 0; font-size: 0.95rem; }
+@media (min-width: 761px) { .footer-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.5rem; } }
+.footer-demo[hidden] { display: none; }
+.app-banner-copy { margin: 0; }
+.payments-live .footer-demo { display: none; }
+
+/* ─── Dec 3 2026: fixes from the phone pass ─── */
+@media (max-width: 900px) {
+  .mem-grid[data-reel] > .mem-plan { flex: 0 0 100%; min-width: 100%; scale: 1; }
+  .mem-grid[data-reel] > .is-dim { opacity: 1; }
+}
+.journal-inner > *, .ask-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.gift-amt[aria-pressed="true"] .gift-amt-note { color: rgba(255, 255, 255, 0.8); }
+.pts-facts .pts-bday li { border: 0; padding: 0; margin: 0; background: none; }

@@ -87,27 +87,27 @@
     /* repriced Oct 19, 2026 for her current menu: the Custom Facial and the
        Monthly Acne Treatment are $200, dermaplaning
        now its own option (+$30 to +$40), so it's a member add-on, not covered */
-    { id: "glow", name: "Glow", price: 175, founding: 175, value: 200, popular: true, retail: 0.10, extras: 0.15,
+    { id: "glow", name: "Glow", price: 175, founding: 175, value: 200, retail: 0.10, extras: 0.15,
       primary: "lumevina-custom-facial",
       covers: ["lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Lumevina Custom Facial",
       line: "One facial every month: the Lumevina Custom Facial or the Monthly Acne Treatment",
       /* what is its own; what both include is SHARED below */
-      perks: ["10% off skincare from the Lumevina shelf + free shipping",
-              "15% off eligible add-ons and additional services booked for the same visit"] },
+      perks: ["15% off eligible add-ons and additional services booked for the same visit"] },
     /* extras: 0 (Dec 1 2026): the 15% off add-ons is Glow's alone; Glow Premium's upgrades are in its facial */
-    { id: "ageless", name: "Glow Premium", price: 260, founding: 260, value: 310, retail: 0.15, extras: 0, gift: true,
+    /* Dec 3 2026 (Evelyn's list): $240 a month, "Regularly $290", saves $50 a visit; 10% off skincare, same as Glow */
+    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 290, retail: 0.10, extras: 0, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",
       line: "One 90-minute custom facial every month, with up to 3 upgrades included",
-      perks: ["15% off skincare from the Lumevina shelf + free shipping",
-              "One surprise skincare gift handpicked by Evelyn for your first Premium facial"] }
+      perks: ["One surprise skincare gift handpicked by me for your first Premium facial"] }
   ];
   /* what both memberships include (shown once, below the cards on the site) */
-  var SHARED = ["Deposit-free booking for eligible appointments with a card on file",
-                "A personalized home skincare routine from Evelyn, refreshed each season",
-                "Priority skincare support with a personal reply from Evelyn within 24 hours"];
+  var SHARED = ["10% off skincare from the Lumevina shelf",
+                "Deposit-free booking for eligible appointments with a card on file",
+                "A personalized home routine, updated each season",
+                "Priority skincare support from me within 24 hours"];
   var EXCLUDED_NOTE = "ProCell Microchanneling and medium-depth peels are excluded from both memberships.";
   var byId = {};
   PLANS.forEach(function (p) { byId[p.id] = p; });
@@ -547,7 +547,7 @@
      ["Minimum", MIN_MONTHS + " months, then month to month"],
      ["Cancel", "Online, any time: it ends after your minimum or the month you've paid for"],
      ["Price", "Locked at " + money(price) + " for as long as you stay"]]
-      .concat(chosen.gift ? [["Welcome gift", "A skincare product Evelyn picks for you, at your first Glow Premium facial"]] : [])
+      .concat(chosen.gift ? [["Welcome gift", "A skincare product I pick for you, at your first Glow Premium facial"]] : [])
       .concat([["Not included", "ProCell Microchanneling and medium-depth peels: booked and paid separately at regular price, with their deposit"]]).forEach(function (row) {
       var li = document.createElement("li");
       var a = document.createElement("span"); a.textContent = row[0];

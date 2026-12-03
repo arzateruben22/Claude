@@ -51,7 +51,7 @@
     box.hidden = false;
     meta.textContent = email() ? "for " + email() : "";
     var h = "";
-    if (w.length) h += '<p class="acct-cs-line"><b>Evelyn is looking at:</b> ' + esc(w.map(nameOf).join(", ")) + '. She replies within a day, by email.</p>';
+    if (w.length) h += '<p class="acct-cs-line"><b>I’m looking at:</b> ' + esc(w.map(nameOf).join(", ")) + '. I reply within a day, by email.</p>';
     if (ap === "all") h += '<p class="acct-cs-line"><b>Unlocked for you:</b> every active on the shelf. Use this email at checkout.</p>';
     else if (ap.length) h += '<p class="acct-cs-line"><b>Unlocked for you:</b></p><ul class="acct-cs-list">' + ap.map(function (id) {
       return '<li>' + esc(nameOf(id)) + ' <button type="button" class="linklike acct-cs-add" data-id="' + esc(id) + '">Add to cart</button></li>';
@@ -106,7 +106,7 @@
         '<button class="pd-close" type="button" aria-label="Close">&times;</button>' +
         '<form class="cs-form" novalidate>' +
           '<p class="pd-brand cs-kicker">Needs a quick consult</p>' +
-          '<h2 class="pd-name" id="cs-title">Evelyn checks this one with you first</h2>' +
+          '<h2 class="pd-name" id="cs-title">I check this one with you first</h2>' +
           '<p class="cs-lead">Two minutes about your skin, and she unlocks <strong class="cs-product"></strong> for you, usually within a day. No charge.</p>' +
           '<label for="cs-name">Your name</label><input id="cs-name" name="name" type="text" autocomplete="name" required>' +
           '<label for="cs-email">Email</label><input id="cs-email" name="email" type="email" autocomplete="email" inputmode="email" required>' +
@@ -114,12 +114,12 @@
           '<textarea id="cs-note" name="note" rows="4" placeholder="Breakouts on my chin for a year, I use a foaming cleanser and a drugstore moisturizer, no actives yet. Not pregnant, no prescriptions."></textarea>' +
           '<p class="cs-hint">Pregnant or nursing, on prescriptions, or allergic to anything? Say so here. A photo in daylight helps: reply to the email you’ll get with one.</p>' +
           '<p class="cs-status" role="status"></p>' +
-          '<div class="cs-actions"><button class="btn btn-solid cs-send" type="submit">Send to Evelyn</button>' +
+          '<div class="cs-actions"><button class="btn btn-solid cs-send" type="submit">Send to me</button>' +
           '<button class="btn btn-ghost cs-form-link" type="button">Fill the full skin form instead</button></div>' +
         '</form>' +
         '<div class="cs-done" hidden>' +
           '<p class="pd-brand cs-kicker">Sent</p>' +
-          '<h2 class="pd-name">Evelyn will reply within a day</h2>' +
+          '<h2 class="pd-name">I’ll reply within a day</h2>' +
           '<p class="cs-lead">Usually sooner. If it’s right for your skin she unlocks <strong class="cs-product"></strong> for <strong class="cs-email"></strong>, and you’ll get a link straight to it. Keep browsing: everything else on the shelf is yours to add now.</p>' +
           '<div class="cs-actions"><button class="btn btn-solid cs-ok" type="button">Back to the shop</button></div>' +
         '</div>' +

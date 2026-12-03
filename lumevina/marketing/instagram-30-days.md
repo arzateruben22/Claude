@@ -4,7 +4,7 @@ One post or story a day, local, in Evelyn's voice: warm, short, first person, pl
 
 Format: **Day · type · caption** (story = a 15-second story or Reel cover; post = a feed post with a photo).
 
-1. **Post.** Hi, I'm Evelyn. Lumevina is my one-on-one studio in Woodland Hills: facials, peels, waxing, and the professional skincare I use at home. New here? Start with a facial: we talk, I look at your skin and what you're using, and the rest is customized. Link in bio.
+1. **Post.** Hi, I'm Evelyn. Lumevina is my one-on-one studio in Canoga Park: facials, peels, waxing, and the professional skincare I use at home. New here? Start with a facial: we talk, I look at your skin and what you're using, and the rest is customized. Link in bio.
 2. **Story.** The shelf is online. Everything I stock for clients, free pickup at your visit, or shipped. Swipe up / link in bio.
 3. **Post.** Wax Wednesday: a Brazilian is $65 on Wednesdays, hard wax, 40 minutes, one on one. Book it on a Wednesday only; it's the one day the price is this.
 4. **Story.** Quick one: SPF is the product that protects every other product. Every morning, enough of it, reapplied if you're outside. Mine are on the shelf.

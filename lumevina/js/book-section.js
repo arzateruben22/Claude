@@ -26,7 +26,18 @@
 
   /* hours in the FAQ, from the same settings as the calendar */
   var faqHours = document.querySelector(".faq-hours");
-  var paintFaq = function () { if (faqHours && H) faqHours.textContent = H.prose() + ". " + H.closedLabel() + "."; };
+  var paintFaq = function () {
+    if (!faqHours || !H) return;
+    var w = H.week();
+    faqHours.textContent = "";
+    [2, 3, 4, 5, 6, 0, 1].forEach(function (d) {   /* Tuesday first, Monday last */
+      var li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
+      a.textContent = H.DAY_NAMES[d];
+      b.textContent = w[d] ? H.fmt(w[d].open) + "\u2013" + H.fmt(w[d].close) : "Closed";
+      li.append(a, document.createTextNode(" "), b);
+      faqHours.appendChild(li);
+    });
+  };
   paintFaq();
 
   /* GlossGenius: the only way to book, or a second door beside the calendar */
@@ -322,7 +333,7 @@
       whenEl.textContent = "No openings";
       var none = document.createElement("p");
       none.className = "booking-open-note";
-      none.textContent = "Nothing open for this treatment in the next eight weeks. Ask Evelyn about an extra day.";
+      none.textContent = "Nothing open for this treatment in the next eight weeks. Ask me about an extra day.";
       timesEl.appendChild(none);
       paintGo();
       return;
@@ -442,6 +453,13 @@
     land();
   };
   window.LumevinaBookSection = { client: setClient, start: start, focus: land };
+  /* the FAQ's "Book your first facial" and "Book your acne consultation" start a first visit with that treatment chosen */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-book-new], [data-book-acne]");
+    if (!a) return;
+    e.preventDefault();
+    start("new", a.hasAttribute("data-book-acne") ? "new-client-consultation-acne" : "new-client-consultation");
+  });
   select.addEventListener("change", function () { chooseService(select.value); });
   newChips.forEach(function (b) {
     b.addEventListener("click", function () { chooseService(b.getAttribute("data-new")); });
@@ -466,6 +484,13 @@
     if (R) { R.open({ service: state.svc }); return; }
     var c = document.getElementById("contact");
     if (c) c.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+
+  /* "Join the waitlist.": the booking sheet's waitlist, for the treatment and day chosen here (it asks to pick a day if none yet) */
+  var waitGo = root.querySelector(".bkl-wait-go");
+  if (waitGo) waitGo.addEventListener("click", function () {
+    B.open(state.svc, { dayKey: state.day || undefined, addons: state.addons, clientType: state.client || "" });
+    setTimeout(function () { var w = document.querySelector(".booking-modal .bk-wait"); if (w) w.click(); }, 120);
   });
 
   document.addEventListener("lumevina:booked", renderAll);

@@ -20,7 +20,7 @@ Everything here is ready to paste into Ads Manager and Google Ads. Budgets are s
 
 **Account setup, once:** Meta Business Suite → an ad account in her name with her card → connect the Instagram account → Commerce Manager catalog from `feed/meta.csv` (so products can be tagged) → the Meta pixel on the website (one line in `index.html` once she has the pixel id; Ruben adds it).
 
-**Geo, phase 1:** a 20-mile radius around Woodland Hills, CA. Phase 2: Los Angeles County. Phase 3: Orange County (its own campaign).
+**Geo, phase 1:** a 20-mile radius around Canoga Park, CA. Phase 2: Los Angeles County. Phase 3: Orange County (its own campaign).
 
 **Placements:** Instagram feed, Stories, Reels; Facebook feed. Turn off Audience Network.
 
@@ -29,18 +29,18 @@ Everything here is ready to paste into Ads Manager and Google Ads. Budgets are s
 - Budget: $10/day. Audience: women and men 22–55, radius above, interests: skincare, facials, esthetician, Face Reality, GlyMed, "clean beauty"; plus a lookalike of her client list once it's uploaded (Customers → export from the dashboard).
 - Creatives: `pickup-square`, `pickup-story`, `shelf-square`, `shelf-story`.
 - Primary text (3 variants; keep under 125 characters where it shows above the fold):
-  1. The skincare from Evelyn's treatment room, now online. Pick it up free at your facial in Woodland Hills, or we ship.
+  1. The skincare from Evelyn's treatment room, now online. Pick it up free at your facial in Canoga Park, or we ship.
   2. Face Reality, GlyMed Plus, Mixi, Circadia: the professional shelf, for home. Free pickup at the studio. Shipping calculated at checkout.
   3. Running low on your cleanser? Reorder from Evelyn's shelf and collect it at your next visit.
-- Headline (40 chars): "Her shelf, online" · "Free pickup in Woodland Hills" · "Professional skincare, for home"
-- Description: "Lumevina Aesthetics Spa · Woodland Hills" · Call to action: Shop Now.
+- Headline (40 chars): "Her shelf, online" · "Free pickup in Canoga Park" · "Professional skincare, for home"
+- Description: "Lumevina Aesthetics Spa · Canoga Park" · Call to action: Shop Now.
 
 ### Campaign 2: the first facial
 - Objective: Leads/Traffic to `#book`; later, Sales with the booking confirmation as the event.
 - Budget: $10/day. Audience as above, 25–55, add interests: spa, facial, self-care, wedding (for event glow), exclude current clients (customer list).
 - Creatives: `first-facial-square/story`, `acne-square/story` (as its own ad set so the numbers stay separate), `wax-square/story` (its own ad set, Wednesday-heavy schedule).
 - Primary text:
-  1. New here? Start with a facial: a consultation, a look at what you use now, and a fully customized facial, one on one with Evelyn. 60 minutes, $220, Woodland Hills.
+  1. New here? Start with a facial: a consultation, a look at what you use now, and a fully customized facial, one on one with Evelyn. 60 minutes, $220, Canoga Park.
   2. (acne) Breakouts? Start a plan, not a product. A consultation and treatment, a home routine Evelyn adjusts with you, and a visit every few weeks. Give it 90 days.
   3. (wax) Wax Wednesday: a Brazilian is $65 on Wednesdays. Hard wax, one on one, 40 minutes, free parking.
 - Headline: "Book your first facial" · "Acne Bootcamp: the consultation" · "Wax Wednesday, $65"
@@ -67,8 +67,8 @@ Cost per purchase and cost per booking (target: under $25 for a product order, u
 - Ad group "acne": `acne facial near me`, `acne treatment esthetician`, `face reality esthetician`, `acne bootcamp`, `acne specialist woodland hills`.
 - Ad group "wax": `brazilian wax woodland hills`, `brazilian wax near me`, `wax wednesday`, `bikini wax woodland hills`.
 - Negatives: `free`, `school`, `jobs`, `salary`, `course`, `diy`, `at home`, `laser`, `botox`, `med spa`, `dermatologist`, `cheap`.
-- Headlines (30 chars, Google picks the mix): "Facials in Woodland Hills" · "One On One With Evelyn" · "Book Online, No Phone Call" · "Custom Facial, 60 Minutes" · "Acne Bootcamp: Start Here" · "Brazilian Wax, $65 Wednesdays" · "Free Parking, Easy Booking" · "Professional Skincare Shelf"
-- Descriptions (90 chars): "A consultation, a look at your routine, and a fully customized facial. Book a time online." · "Every treatment is with Evelyn Romero, licensed esthetician. Woodland Hills, free parking."
+- Headlines (30 chars, Google picks the mix): "Facials in Canoga Park" · "One On One With Evelyn" · "Book Online, No Phone Call" · "Custom Facial, 60 Minutes" · "Acne Bootcamp: Start Here" · "Brazilian Wax, $65 Wednesdays" · "Free Parking, Easy Booking" · "Professional Skincare Shelf"
+- Descriptions (90 chars): "A consultation, a look at your routine, and a fully customized facial. Book a time online." · "Every treatment is with Evelyn Romero, licensed esthetician. Canoga Park, free parking."
 - Sitelinks: Book · Services · Shop · Gift certificates.
 
 ### Campaign B: her products (Shopping, free listings first)

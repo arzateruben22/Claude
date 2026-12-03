@@ -43,7 +43,7 @@
   var LINES = [
     "Cancel or move an appointment up to 24 hours before it at no charge. Your deposit comes with you to a new date in the same month.",
     "Less than 24 hours before, or cancelling a Saturday appointment: 50% of the service price is charged to your card on file, and a deposit you paid counts toward it.",
-    "No-shows are charged 50% of the service.",
+    "No-shows are charged 100% of the service.",
     "An appointment can be moved once online."
   ];
 

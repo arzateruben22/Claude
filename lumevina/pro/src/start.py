@@ -1,7 +1,7 @@
 """The "Start here" page that opens every download."""
 
 SHOP = "Lumevina Studio"
-MAKER = ("Designed by Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics in Woodland Hills, "
+MAKER = ("Designed by Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics in Canoga Park, "
          "California, from the forms and tools she uses in her own studio.")
 
 LEGAL = ("These are templates, not legal or medical advice. Rules for estheticians differ from state to state and "

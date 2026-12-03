@@ -379,12 +379,12 @@
     if (!PL) return;
     if (!p || PL.empty(p)) {
       planMeta.textContent = "";
-      planBody.innerHTML = '<p class="acct-plan-empty">After your visit, Evelyn writes your routine here: what to use morning and night, ' +
+      planBody.innerHTML = '<p class="acct-plan-empty">After your visit, I write your routine here: what to use morning and night, ' +
         "what to avoid for now, and what comes next. Ask Lumevina answers from it, any time.</p>";
       planAsk.hidden = true;
       return;
     }
-    planMeta.textContent = "From Evelyn" + (p.updatedAt ? " · updated " + new Date(p.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
+    planMeta.textContent = "From me" + (p.updatedAt ? " · updated " + new Date(p.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
     var steps = function (title, list) {
       if (!list.length) return "";
       return '<p class="acct-plan-k">' + title + '</p><ol class="acct-plan-steps">' + list.map(function (s) {

@@ -34,6 +34,7 @@
   /* the Glow Points section's button: "Create my free profile" with the welcome offer
      above it when signed out, "See my points" once signed in */
   var ptsBtn = document.querySelector("#rewards .pts-see"), ptsOffer = document.querySelector("#rewards .pts-offer");
+  var ptsCta = document.querySelector("#rewards .pts-cta"), ptsBal = document.querySelector("#rewards .pts-balance");
   if (ptsBtn) {
     /* a fresh copy: the account panel's own "open me" listener comes off with the old one */
     ptsBtn.removeAttribute("data-open-account");
@@ -42,15 +43,42 @@
     ptsBtn = fresh;
     ptsBtn.addEventListener("click", function () {
       if (A.current()) { if (window.LumevinaRewards) window.LumevinaRewards.open(); else A.open(); }
-      else { root.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { nameIn.focus({ preventScroll: true }); }, 450); }
+      else { setMode(false); root.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { nameIn.focus({ preventScroll: true }); }, 450); }
     });
+    /* "Sign in" under the button: My Profile, with just the email field */
+    var ptsSign = document.querySelector("#rewards .pts-signin-go");
+    if (ptsSign) ptsSign.addEventListener("click", function () {
+      setMode(true); root.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { emailIn.focus({ preventScroll: true }); }, 450);
+    });
+    if (ptsBal) ptsBal.addEventListener("click", function () { if (window.LumevinaRewards) window.LumevinaRewards.open(); else A.open(); });
   }
+
+  /* sign-in mode: just the email field and a button that sends the link */
+  var signInMode = false;
+  var setMode = function (on) {
+    signInMode = !!on;
+    out.classList.toggle("is-signin", signInMode);
+    go.textContent = signInMode ? "Email me a sign-in link" : "Create my free profile";
+    var line = root.querySelector(".my-signin-line"); if (line) line.hidden = signInMode;
+    status.textContent = "";
+  };
 
   var paint = function () {
     var s = A.current();
     out.hidden = !!s; inn.hidden = !s;
-    if (ptsBtn) ptsBtn.textContent = s ? "See my points" : "Create my free profile";
+    var line = root.querySelector(".my-signin-line"); if (line) line.hidden = !!s || signInMode;
+    var lede = root.querySelector(".my-lede"); if (lede) lede.hidden = false;
+    /* Glow Points: signed out, the offer, the button and "Sign in"; signed in, the points and what they're worth in that spot */
     if (ptsOffer) ptsOffer.hidden = !!s;
+    if (ptsCta) ptsCta.hidden = !!s;
+    if (ptsBal) {
+      ptsBal.hidden = !s;
+      if (s) {
+        var r0 = window.LumevinaRewards, p0 = r0 ? r0.points() : 0;
+        ptsBal.querySelector(".pts-balance-pts").textContent = p0 + " points";
+        ptsBal.querySelector(".pts-balance-val").textContent = "= " + money(r0 && r0.blockPoints ? p0 * r0.blockValue / r0.blockPoints : p0 * 0.05) + " off";
+      }
+    }
     if (!s) return;
     var rw = window.LumevinaRewards, gc = window.LumevinaGiftCards, B = window.LumevinaBooking;
     var first = (s.name || "").split(" ")[0] || "there";
@@ -67,7 +95,7 @@
     if (sel && document.activeElement !== sel) sel.value = bm === null ? "" : String(bm);
     $("my-bday-d").textContent = bm === null ? "Add it for one treat in your birthday month"
       : bd.available() ? "It's your month: pick your treat at checkout"
-      : "Dermaplaning on us with a Custom Returning Facial, or $10 off skincare over $40";
+      : "A Glow Premium Facial upgrade with a Custom Facial, or $10 off skincare over $40";
     var next = B && B.next ? B.next() : null;
     $("my-next").textContent = next ? next.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "None booked";
     $("my-next-d").textContent = next ? next.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "The calendar is a tap away";
@@ -77,8 +105,10 @@
 
   out.addEventListener("submit", function (e) {
     e.preventDefault();
-    var name = nameIn.value.trim(), email = emailIn.value.trim();
-    if (!name || !email || !emailIn.checkValidity()) { status.classList.remove("is-ok"); status.textContent = "Add your name and a valid email, and we'll send the link."; return; }
+    var email = emailIn.value.trim();
+    /* sign-in mode asks for the email only (the panel's form still wants a name: a returning client's is already on their profile) */
+    var name = signInMode ? (nameIn.value.trim() || email.split("@")[0] || "there") : nameIn.value.trim();
+    if (!email || !emailIn.checkValidity() || (!signInMode && !name)) { status.classList.remove("is-ok"); status.textContent = signInMode ? "Add your email and we'll send the link." : "Add your name and a valid email, and we'll send the link."; return; }
     if (!pName || !pEmail || !pGo) { status.textContent = "Sign-in isn't available right now. Try the account button at the top."; return; }
     pName.value = name; pEmail.value = email;
     status.classList.remove("is-ok"); status.textContent = "Sending your sign-in link…"; go.disabled = true;
@@ -96,6 +126,8 @@
     }, 150);
   });
 
+  var headSign = root.querySelector(".my-signin-go");
+  if (headSign) headSign.addEventListener("click", function () { setMode(true); emailIn.focus(); });
   $("my-open").addEventListener("click", function () { if (window.LumevinaRewards) window.LumevinaRewards.open(); else A.open(); });
   var bsel = $("my-bmonth");
   if (bsel) bsel.addEventListener("change", function () { if (window.LumevinaRewards) window.LumevinaRewards.setBirthMonth(bsel.value === "" ? null : Number(bsel.value)); });

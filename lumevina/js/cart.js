@@ -251,7 +251,7 @@
     });
     if (gone.length) {
       noticeEl.textContent = gone.join(" and ") + (gone.length === 1 ? " just sold out and was" : " just sold out and were") +
-        " taken out of your cart. Use \"Request this product\" in the shop and Evelyn will order it in.";
+        " taken out of your cart. Use \"Request this product\" in the shop and I’ll order it in.";
       noticeEl.hidden = false;
     }
     if (changed) save();
@@ -348,11 +348,6 @@
         note.className = "cart-item-note";
         note.textContent = limitNote[id];
         li.appendChild(note);
-      } else if (id.indexOf("retail-") === 0 && id.indexOf("retail-svc-") !== 0) {
-        var how = document.createElement("p");
-        how.className = "cart-item-how";
-        how.textContent = fulfillOf(id) === "drop" ? "Ships to your door from the supplier" : "Free pickup at the spa, or shipping";
-        li.appendChild(how);
       }
       itemsList.appendChild(li);
     });
@@ -363,8 +358,8 @@
     var max = shelfMax(id);
     var have = cart[id] ? cart[id].qty : 0;
     if (have + 1 > max) {
-      limitNote[id] = max === 1 ? "Evelyn has just 1 on the shelf, and it's in your cart."
-        : "Evelyn has " + max + " on the shelf, and they're all in your cart.";
+      limitNote[id] = max === 1 ? "I have just 1 on the shelf, and it's in your cart."
+        : "I have " + max + " on the shelf, and they're all in your cart.";
       render();
       return false;
     }
@@ -382,7 +377,7 @@
   var changeQty = function (id, delta) {
     if (!cart[id]) return;
     if (delta > 0 && cart[id].qty + delta > shelfMax(id)) {
-      limitNote[id] = "That's all Evelyn has on the shelf.";
+      limitNote[id] = "That's all I have on the shelf.";
       render();
       return;
     }
@@ -460,7 +455,7 @@
     var setGift = function (amount) {
       var ok = amount >= GIFT_MIN && amount <= GIFT_MAX && Math.round(amount) === amount;
       giftAddBtn.disabled = !ok;
-      giftAddBtn.textContent = ok ? "Add " + whole(amount) + " gift to cart" : "Choose an amount";
+      giftAddBtn.textContent = ok ? "Add to cart \u00b7 " + whole(amount) : "Choose an amount";
       if (!ok) return;
       giftAddBtn.dataset.id = "gift-any-" + amount;
       giftAddBtn.dataset.price = String(amount);
@@ -484,7 +479,7 @@
       else if (b.dataset.svc) {
         /* a facial: the certificate covers that treatment, at its price */
         giftAddBtn.disabled = false;
-        giftAddBtn.textContent = "Add " + b.dataset.name + " gift to cart";
+        giftAddBtn.textContent = "Add to cart \u00b7 " + whole(Number(b.dataset.amount));
         giftAddBtn.dataset.id = "gift-" + b.dataset.svc;
         giftAddBtn.dataset.price = b.dataset.amount;
         giftAddBtn.dataset.name = "Gift Card · " + b.dataset.name;
@@ -512,11 +507,11 @@
       gcOut.textContent = "Checking…";
       window.LumevinaGiftCards.check(code).then(function (c) {
         if (!c) { gcOut.textContent = "We couldn't find that code. Check it against the certificate email."; return; }
-        if (c.status === "void") { gcOut.textContent = "That certificate was cancelled. Please contact Evelyn."; return; }
+        if (c.status === "void") { gcOut.textContent = "That certificate was cancelled. Please let me know in the chat."; return; }
         if (Number(c.balance) <= 0) { gcOut.textContent = c.code + " is used up (it was worth " + dollars(c.amount) + ")."; return; }
         gcOut.textContent = c.code + " has " + dollars(c.balance) + " left" +
           (Number(c.balance) < Number(c.amount) ? " of " + dollars(c.amount) : "") +
-          ". Show it at your visit and Evelyn takes it off the bill; you pay only what's over.";
+          ". Show it at your visit and I’ll take it off the bill; you pay only what's over.";
       }, function (err) { gcOut.textContent = err && err.reason === "slow_down" ? "That's a lot of tries in a row. Give it a few minutes and try again." : "We couldn't check right now. Please try again in a moment."; });
     });
   }
@@ -650,7 +645,7 @@
     paintShopRewards();
     if (cartHasRetail()) {
       var sh = shipping();
-      addLine("co-ship-line", delivery() === "pickup" ? "Free pickup at Lumevina Aesthetics Spa" :
+      addLine("co-ship-line", delivery() === "pickup" ? "Free pickup in Canoga Park, CA" :
         sh.why === "member" ? "Direct shipping · free for members" : sh.why === "over" ? "Direct shipping · free over $" + FREE_OVER :
         sh.why === "zip" ? "Shipping · enter your ZIP for the price" : sh.why === "live" ? "Shipping · " + sh.label : "Direct shipping to your doorstep",
         sh.why === "zip" ? "—" : sh.fee ? money(sh.fee) : "Free");
@@ -888,7 +883,7 @@
       : (safe(giftNameInput.value.trim()) + " will receive");
     var many = codes.length > 1;
     var html = '<p class="gift-codes-lead">' + who + ' the certificate' + (many ? "s" : "") + ' by email. ' +
-      'Keep the code' + (many ? "s" : "") + ' safe and show ' + (many ? "them" : "it") + ' at the visit: Evelyn takes it off the bill. ' +
+      'Keep the code' + (many ? "s" : "") + ' safe and show ' + (many ? "them" : "it") + ' at the visit: I take it off the bill. ' +
       'Anything left stays on the certificate for next time, and if the visit costs more, you pay only the difference.</p>';
     codes.forEach(function (c) {
       html += '<div class="gift-code-row"><span class="gift-code">' + safe(c.code) +
@@ -1120,7 +1115,7 @@
           ? "Your gift of glow is on its way ✨"
           : wasPickup ? "Your order will be waiting for you at Lumevina Aesthetics Spa. We'll email you when it's ready for pickup ✨"
           : allDrop ? "It ships straight to your door from the supplier. We'll email you the tracking number as soon as it's on its way ✨"
-          : hadRetail ? "Evelyn packs it within 1–2 business days. We'll email you the tracking number as soon as it ships ✨"
+          : hadRetail ? "I pack it within 1–2 business days. We'll email you the tracking number as soon as it ships ✨"
           : "Your order is on its way ✨";
 
         issueGiftCards();

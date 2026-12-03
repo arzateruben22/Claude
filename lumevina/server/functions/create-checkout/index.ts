@@ -231,7 +231,7 @@ Deno.serve(async (req) => {
     f.set("automatic_tax[enabled]", "true");
     if (delivery !== "ship") f.set("billing_address_collection", "required");   // tax needs an address
   }
-  if (delivery === "pickup") f.set("custom_text[submit][message]", "Free pickup at Lumevina Aesthetics Spa in Woodland Hills. We'll email you when it's ready.");
+  if (delivery === "pickup") f.set("custom_text[submit][message]", "Free pickup at Lumevina Aesthetics Spa in Canoga Park. We'll email you when it's ready.");
 
   if (!payLaterOn()) f.set("payment_method_types[0]", "card");   // PAY_LATER=off: no Klarna / Afterpay / Affirm (_shared/paylater.ts)
   if (rate && !reward) {

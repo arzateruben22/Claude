@@ -6,7 +6,7 @@
   var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key, base = LIVE ? SHOP.supabase.replace(/\/$/, "") : "";
   var g = card.querySelector(".pp-glow"), a = card.querySelector(".pp-ageless"), msg = card.querySelector(".pp-msg");
-  var show = function (v) { g.value = String((v && v.glow) || 175); a.value = String((v && v.ageless) || 260); };
+  var show = function (v) { g.value = String((v && v.glow) || 175); a.value = String((v && v.ageless) || 240); };
   show(null);
   if (LIVE) fetch(base + "/rest/v1/site_settings?key=eq.plan_prices&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { if (rows && rows[0]) show(rows[0].value); }, function () {});

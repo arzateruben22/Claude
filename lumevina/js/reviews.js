@@ -34,7 +34,6 @@
   var account = function () { return window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current(); };
   /* a review that earned the retired thank-you says so, as it always did */
   var DISCLOSE = "Received 10% off a future visit or order for leaving a review";
-  var SHOWN = 3;            /* the newest three sit under the heading */
   var expanded = false;
 
   /* what this client has had: past visits and paid orders under their email (demo: this browser) */
@@ -73,11 +72,13 @@
   };
   var paint = function () {
     if (!section) return;
-    var sum = section.querySelector(".rv-summary"), ul = section.querySelector(".rv-list"), more = section.querySelector(".rv-more");
-    ul.textContent = ""; sum.textContent = "";
-    ul.hidden = !list.length; sum.hidden = true; more.hidden = true;
-    /* nothing yet: no "No reviews yet", the heading, the line and the button are the section */
-    if (!list.length) return;
+    var sum = section.querySelector(".rv-summary"), ul = section.querySelector(".rv-list"), more = section.querySelector(".rv-more"),
+        feat = section.querySelector(".rv-feature"), title = section.querySelector(".rv-title");
+    ul.textContent = ""; sum.textContent = ""; feat.textContent = "";
+    ul.hidden = true; sum.hidden = true; more.hidden = true; feat.hidden = true;
+    /* nothing yet: "How was your experience?", the invitation and the Write a review link are the whole section */
+    if (!list.length) { title.innerHTML = "How was your <em>experience?</em>"; return; }
+    title.innerHTML = "Client <em>reviews</em>";
     /* an average means something from a handful of reviews on */
     if (list.length >= 5) {
       var avg = list.reduce(function (a, r) { return a + Number(r.rating); }, 0) / list.length;
@@ -85,24 +86,28 @@
         el("span", "rv-count", list.length + " reviews from verified clients"));
       sum.hidden = false;
     }
-    if (list.length > SHOWN) {
-      var all = more.querySelector(".rv-all");
-      all.textContent = expanded ? "Show fewer" : "Show all " + list.length + " reviews";
-      all.setAttribute("aria-expanded", String(expanded));
-      more.hidden = false;
-    }
-    (expanded ? list.slice(0, 24) : list.slice(0, SHOWN)).forEach(function (r) {
-      var li = el("li", "rv-card");
+    var card = function (r, parent, cls) {
+      var li = el(cls === "feat" ? "blockquote" : "li", "rv-card" + (cls === "feat" ? " rv-card--feat" : ""));
       li.appendChild(el("p", "rv-card-stars", stars(r.rating))).setAttribute("aria-label", r.rating + " out of 5 stars");
       li.appendChild(el("p", "rv-text", r.text));
       var who = el("p", "rv-who");
       who.append(el("strong", "", shortName(r.name)), document.createTextNode(" · Verified client" + (r.about ? " · " + r.about : "") + " · " +
         new Date(r.at).toLocaleDateString("en-US", { month: "short", year: "numeric" })));
       li.appendChild(who);
-      if (r.reply) li.appendChild(el("p", "rv-reply", "Evelyn: " + r.reply));
+      if (r.reply) li.appendChild(el("p", "rv-reply", "My reply: " + r.reply));
       if (r.rewarded) li.appendChild(el("p", "rv-disclose", DISCLOSE));
-      ul.appendChild(li);
-    });
+      parent.appendChild(li);
+    };
+    /* lead with one short review: the newest 4 or 5 star one that is a sentence or two, else simply the newest */
+    var lead = list.filter(function (r) { return Number(r.rating) >= 4 && String(r.text).length <= 260; })[0] || list[0];
+    if (!expanded) { card(lead, feat, "feat"); feat.hidden = false; }
+    if (list.length > 1) {
+      var all = more.querySelector(".rv-all");
+      all.textContent = expanded ? "Show fewer" : "Read all reviews \u2192";
+      all.setAttribute("aria-expanded", String(expanded));
+      more.hidden = false;
+    }
+    if (expanded) { list.slice(0, 24).forEach(function (r) { card(r, ul); }); ul.hidden = false; }
   };
 
   /* ── the form ── */
@@ -116,7 +121,7 @@
     back.addEventListener("click", close);
     var x = el("button", "vf-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close);
     box.appendChild(x);
-    box.appendChild(el("p", "vf-kick", "For Evelyn's clients"));
+    box.appendChild(el("p", "vf-kick", "For my clients"));
     box.appendChild(el("h2", "vf-title", "Write a review")).id = "rv-title";
     box.appendChild(el("p", "vf-intro", "Tell others how your visit or your products went. Your review shows your first name and last initial."));
     var form = el("form", "vf-form"); form.noValidate = true;
@@ -161,7 +166,7 @@
     var tl = el("label", "vf-label", "Your review"); tl.htmlFor = "rv-text";
     textWrap.append(tl, ta);
     var honest = el("label", "vf-agree"), hc = el("input"); hc.type = "checkbox";
-    honest.append(hc, el("span", "", "This is my own honest experience as Evelyn's client."));
+    honest.append(hc, el("span", "", "This is my own honest experience as a client."));
 
     var msg = el("p", "vf-msg"); msg.setAttribute("role", "status");
     var go = el("button", "btn btn-solid", "Post my review"); go.type = "submit";
@@ -186,7 +191,7 @@
       if (text.length < 20) { msg.textContent = "Write a little more (a sentence or two)."; ta.focus(); return; }
       if (!hc.checked) { msg.textContent = "Tick the box to confirm it's your own experience."; return; }
       if (!LIVE) {
-        if (!clientHistory(email).length) { msg.textContent = "We couldn't find a past visit or order under that email. Reviews are for Evelyn's clients: use the email you booked or ordered with."; return; }
+        if (!clientHistory(email).length) { msg.textContent = "We couldn't find a past visit or order under that email. Reviews are for my clients: use the email you booked or ordered with."; return; }
         var all = read(KEY);
         all.push({ id: "r" + Date.now().toString(36), email: email, name: name, rating: rating, text: text, about: aboutSel.value, at: new Date().toISOString(), rewarded: false, hidden: false, reply: "" });
         try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (x2) { /* private mode */ }

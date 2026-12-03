@@ -33,7 +33,7 @@ const send = async (b, kind, tables = {}) => {
   await B.sendBookingMessage(db, b, kind);
   return net.emails[0];
 };
-const ACTIVES = /pause your actives \(retinol, acids and similar\) at least 3 days before your visit, or longer if Evelyn has instructed you to\./;
+const ACTIVES = /pause your actives \(retinol, acids and similar\) at least 3 days before your visit, or longer if I've instructed you to\./;
 
 console.log("\nThe confirmation");
 await test("a facial's confirmation reminds the client to pause their actives at least 3 days before, or longer if Evelyn has said so", async () => {

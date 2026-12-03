@@ -87,7 +87,7 @@
     });
     $(".rt-focus-name").textContent = FOCUS[focus].name;
     $(".rt-focus-line").textContent = FOCUS[focus].line;
-    $(".rt-box").textContent = FOCUS[focus].box + ", chosen by Evelyn";
+    $(".rt-box").textContent = FOCUS[focus].box + ", chosen by me";
   };
   document.querySelectorAll(".rt-focus").forEach(function (group) {
     group.addEventListener("click", function (e) {
@@ -136,7 +136,7 @@
     if (r && r.status === "active") {
       showDone("Your " + FOCUS[r.focus].name + " routine", "Next box: " + fmtDate(r.nextBoxAt) + ", " +
         (r.delivery === "ship" ? "shipped to you." : "waiting at the front.") +
-        " Skip a month or change your focus any time from here, or with Evelyn at your next check-in.");
+        " Skip a month or change your focus any time from here, or with me at your next check-in.");
     } else {
       var s = window.LumevinaAccount && window.LumevinaAccount.current();
       $(".rt-form").hidden = false; $(".rt-done").hidden = true;
@@ -214,7 +214,7 @@
       try { localStorage.setItem(SALES_KEY, JSON.stringify(log)); } catch (e) { /* private mode */ }
       if (window.LumevinaAccount && window.LumevinaAccount.signIn) window.LumevinaAccount.signIn(name, email);
       showDone("Your " + FOCUS[focus].name + " routine is on, " + name.split(" ")[0] + ".",
-        "Evelyn will choose your first box and send a note on what's in it and how to use it. It " +
+        "I’ll choose your first box and send a note on what's in it and how to use it. It " +
         (ship ? "ships " : "is ready at the front ") + fmtDate(rec.nextBoxAt) + ". Your first video check-in comes next " +
         "season, and facials are 10% off from today. Order " + res.id + ".");
       renderCard();

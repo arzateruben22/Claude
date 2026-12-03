@@ -323,7 +323,7 @@ Ruben, Oct 20: an interview where Claude asks Evelyn everything the chat needs, 
 
 - **Not Etsy.** Etsy only allows handmade and vintage, and the brands she carries (Face Reality, GlyMed Plus) generally forbid third-party marketplaces and advertising under their set prices; check her reseller agreements. Her website is the store; Google Shopping's free listings and the Instagram shop are the "marketplaces" that point to it.
 - **Not a loss.** Professional skincare retails at about double wholesale (she should confirm), so she earns at the shelf price. First orders get a perk instead: free pickup, 100 Glow Points on a first booking, and WELCOME10 at checkout, never in an ad.
-- **Local first:** 20 miles around Woodland Hills, then LA County, then OC. A local client is a facial and a membership, not a $8 shipment.
+- **Local first:** 20 miles around Canoga Park, then LA County, then OC. A local client is a facial and a membership, not a $8 shipment.
 - **Built:** MARKETING.md, the campaigns and local listings, the welcome offer, a 30-day Instagram calendar in her voice, 12 ad creatives, the product feeds, a free-pickup line in the shop, and a Monday task that drafts the week. Ads still need her ad accounts, her card and her yes.
 
 ## Skin School, bulked from her answers and the general layer (Oct 21)
@@ -361,7 +361,7 @@ Ruben, Oct 20: an interview where Claude asks Evelyn everything the chat needs, 
 
 ## Found by search, Buy again, and two more clips (Oct 21, later still)
 
-- **Search and shares:** the home page now carries structured data for the studio (hours, Woodland Hills, Instagram) and every product on the shelf (price, in stock or not, photo, its own link), share tags for iMessage and DMs (the pore clip's poster), and a robots file that keeps the dashboard out of Google. Skin School carries the course as structured data too (levels, hours, prices, the two free lessons), and `school.html#learn-1-1` opens the free lesson straight away: that is the link for the TikTok bio.
+- **Search and shares:** the home page now carries structured data for the studio (hours, Canoga Park, Instagram) and every product on the shelf (price, in stock or not, photo, its own link), share tags for iMessage and DMs (the pore clip's poster), and a robots file that keeps the dashboard out of Google. Skin School carries the course as structured data too (levels, hours, prices, the two free lessons), and `school.html#learn-1-1` opens the free lesson straight away: that is the link for the TikTok bio.
 - **Under the clips:** one line pointing at Skin School, the free lessons and the $149. The chat knows the course and its prices now.
 - **Two more solid clips:** *Why a dark spot takes months, not weeks* (lesson 9-3: pigment cells hand melanin up, the surface sheds a month at a time, the shield and the brighteners finish it) and *Every moisturizer is three kinds of ingredients* (lesson 2-2: humectants pull water up, emollients fill the seams, the occlusive film on top). Weeks 13 and 14 in the TikTok pack.
 - **It keeps going on its own:** a scheduled task ("Lumevina: keep rendering and improving", hourly) continues this work in the same session: finishes renders, commits, pushes, republishes the previews, picks the next improvement. Ruben stops it by saying stop (or from the scheduled tasks list). The "Code-rendered motion film" link Ruben sent is a separate running session, not a branch; nothing from it has been pushed yet, so nothing of it is folded in here.
@@ -419,7 +419,7 @@ From her launch questions page (https://claude.ai/artifact/XfuMJKhS4Fm8fdYF5fgYw
 | Order alerts email | Given | Kept out of this public repo: it goes in the `OWNER_EMAIL` server secret at launch. |
 | ProCell: $350 single, 4 for $1,100 (first 10 clients)? | Both right | Nothing to change. |
 | Google review link | Given | The `REVIEW_URL` server secret at launch (the "how was your visit" email). |
-| Studio address for confirmations | Given | The `STUDIO_ADDRESS` server secret at launch. Kept out of this public repo; the site keeps saying Woodland Hills. |
+| Studio address for confirmations | Given | The `STUDIO_ADDRESS` server secret at launch. Kept out of this public repo; the site keeps saying Canoga Park. |
 | A bigger Dew Drop photo | She'll send one | Swap `img/products/` when it arrives. |
 | Liability insurance covers product sales? | Covered | Nothing to do. |
 | Brand emails sent? | Not yet ("no") | The one real blocker before the shop goes public (STOREFRONT.md step 0). |
@@ -586,7 +586,7 @@ The line under the hero's products, "As featured in CanvasRebel · Medical-grade
 
 - **Heading:** "Professional skincare *for your at-home routine.*" (was "The skincare Evelyn uses, for home.")
 - **Paragraph,** in Evelyn's voice: "Browse by brand or skin concern to find the products I stock and recommend for my clients. If something is out of stock, you can request it and I'll order it for you." The shop's search already understands skin concerns (acne, dark spots, sensitive, oily, wrinkles and more), and the brands sit right under it.
-- **Pickup:** "📍 Local pickup is free at the Woodland Hills studio—during your appointment or on an open day. Shipping is $8 per order." The dash stays with "studio" on a phone.
+- **Pickup:** "📍 Local pickup is free at the Canoga Park studio—during your appointment or on an open day. Shipping is $8 per order." The dash stays with "studio" on a phone.
 
 ## The consultation: online or in person, $75 (Nov 16)
 
@@ -713,7 +713,7 @@ You asked whether the website can limit rescheduling to once and charge a fee au
 
 ## A simpler Shop section (Nov 20)
 
-The shop now opens with just **Shop all products** and one line, **Free pickup in Woodland Hills · $8 shipping per order**, and the search bar and brand filters sit right underneath.
+The shop now opens with just **Shop all products** and one line, **Free pickup in Canoga Park · $8 shipping per order**, and the search bar and brand filters sit right underneath.
 
 - **Dropped:** the "01 Shop" label, the intro paragraph, and the 📍 pin.
 - **Sold-out items** now say **Request this product** (it still fills in the Contact form with that product, so Evelyn can order it in). The note a client sees when something sells out of their cart uses the same words.
@@ -746,7 +746,7 @@ The fee's internal names (`late_cancel`, `AUTO_LATE_FEE`) are unchanged so nothi
 
 - **End of the shop:** the two lines under the product grid (shipping and pickup, which already sit at the top of the shop, plus "Not sure what's right for your skin?") are one line: **Need help choosing products? Ask Evelyn →**. It goes to the Contact form.
 - **Less air before booking:** the gap between that line and the booking heading is about half what it was (96px instead of 192px on a phone, 132px instead of 240px on a desktop).
-- **One heading for booking:** "01 Book a facial" and "Book your next appointment." are replaced by **Book a facial**, with **Appointments at Lumevina in Woodland Hills.** under it.
+- **One heading for booking:** "01 Book a facial" and "Book your next appointment." are replaced by **Book a facial**, with **Appointments at Lumevina in Canoga Park.** under it.
 - **The button comes first** (**View availability & book →**, with "Booking through GlossGenius" under it), then the two instructions: **First visit?** Select "New Clients Start Here." If you're coming in for acne, select "Acne Bootcamp's New Client Consultation + Treatment." **Returning client?** Choose your service and preferred time.
 - **"Online booking coming soon" is gone** from the page, since clients can already book online through GlossGenius. When booking moves onto the website, that version keeps a plain "Book a facial" label above "Every opening, at a glance."
 - **Section numbers:** Book no longer carries one, so the numbered labels now run **01 Services & Gift Cards, 02 About Evelyn, 03 FAQ & Policies, 04 Contact**.
@@ -760,7 +760,7 @@ The big white box is gone. The Book section (while booking runs on GlossGenius) 
 > **[ View services & book → ]**
 > First visit? Look for 'New Clients Start Here' or 'Acne Bootcamp' when booking.
 
-"Appointments at Lumevina in Woodland Hills" is replaced by the full name above the heading, and "Booking through GlossGenius" and the returning-client line are dropped. The small first-visit line is there in case new clients pick the wrong service; it's one line to delete if they don't. The section is also a little shorter underneath, since there's less in it. The button still opens her GlossGenius page.
+"Appointments at Lumevina in Canoga Park" is replaced by the full name above the heading, and "Booking through GlossGenius" and the returning-client line are dropped. The small first-visit line is there in case new clients pick the wrong service; it's one line to delete if they don't. The section is also a little shorter underneath, since there's less in it. The button still opens her GlossGenius page.
 
 ## The four featured treatments are now a scrolling deck, no photos (Nov 20)
 
@@ -1185,9 +1185,9 @@ Nov 30: the Factor Five Eye/Lash Cream has a second photo, the ingredients pictu
 
 ## Dec 2 2026: two products out of More, and Location & Parking in her words (from Ruben)
 - **The shop:** *Dermathod Med Shield Epidermal Cream* is now under **Moisturizers** and *GlyMed Plus Fulvic Elixir* under **Serums**; **More from the shelf** keeps its other four products. Only the category changed: her counts, prices, costs and the *On site* setting stay as they are, and her inventory table groups them the same way. To move them on the live shelf, run `server/seed-products.sql` again (it updates names, brands and categories and leaves her counts, prices and costs alone).
-- **Location & Parking (FAQs & Policies):** the question is now *Location & Parking* and says what she wrote, in three short paragraphs: Woodland Hills, CA, with the exact address in the appointment confirmation email; free street parking in front of or along either side of the building, and not in the building's lot; press Call on the intercom, check in at the front desk, then wait in the downstairs lobby with coffee, tea or water. Its quick-link chip still reads *Location*. No street address is on the site (the repo is public): the address comes from the studio's own `STUDIO_ADDRESS` setting.
+- **Location & Parking (FAQs & Policies):** the question is now *Location & Parking* and says what she wrote, in three short paragraphs: Canoga Park, CA, with the exact address in the appointment confirmation email; free street parking in front of or along either side of the building, and not in the building's lot; press Call on the intercom, check in at the front desk, then wait in the downstairs lobby with coffee, tea or water. Its quick-link chip still reads *Location*. No street address is on the site (the repo is public): the address comes from the studio's own `STUDIO_ADDRESS` setting.
 - **The same directions everywhere a client is told how to get in.** The old ones (a free lot; wait in your car and text before coming up) were also in the booking confirmation and reminder emails, the reminder text, the chat's answer about parking, what the chat and the texting bot are built from, and the iPhone app sample. All of them now say what she wrote (the reminder text is the short version: *press Call on the intercom and check in at the front desk*).
-- **One thing to settle before booking moves to the website:** the FAQ now promises the address is in the confirmation email, and that email gets it from `STUDIO_ADDRESS`. Without it the email's *Where* line says only "Lumevina Aesthetics Spa, Woodland Hills" and points to "your booking text from Evelyn", which would not match. Set it at launch (GO-LIVE.md). While clients book on GlossGenius, its own confirmation text should carry the same directions so the two agree.
+- **One thing to settle before booking moves to the website:** the FAQ now promises the address is in the confirmation email, and that email gets it from `STUDIO_ADDRESS`. Without it the email's *Where* line says only "Lumevina Aesthetics Spa, Canoga Park" and points to "your booking text from Evelyn", which would not match. Set it at launch (GO-LIVE.md). While clients book on GlossGenius, its own confirmation text should carry the same directions so the two agree.
 - **Tested:** `scripts/app-tests/location-and-shelf.js` (23): the FAQ's exact words and spacing, no address or digits in it, the chip, the old directions gone from every file a client's words come from, and the two products' groups in the shop, the inventory table and the seed.
 
 ## Dec 2 2026: launching with booking on Lumevina; the growth plans re-dated and repriced; the rose comes off (from Ruben)

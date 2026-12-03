@@ -38,7 +38,7 @@
   };
   var stockText = function (p) {
     var s = cs(p);
-    return s === "in" ? "In stock" : s === "drop" ? "Ships to you" : "Ask Evelyn";
+    return s === "in" ? "In stock" : s === "drop" ? "Ships to you" : "Ask me";
   };
 
   /* "11% Mandelic Serum" → { big: "11%", rest: "Mandelic Serum" } */
@@ -72,8 +72,8 @@
       var w = CS.waiting(p.id);
       var g = el("button", "btn btn-ghost sh-consult" + (w ? " is-waiting" : ""));
       g.type = "button";
-      g.textContent = w ? "Waiting on Evelyn" : compact ? "Consult first" : "Needs a quick consult";
-      g.setAttribute("aria-label", (w ? "Evelyn is reviewing " : "Ask Evelyn about ") + p.name);
+      g.textContent = w ? "I’m reviewing" : compact ? "Consult first" : "Needs a quick consult";
+      g.setAttribute("aria-label", (w ? "I’m reviewing " : "Ask me about ") + p.name);
       g.addEventListener("click", function () { CS.open(p); });
       return g;
     }
@@ -152,10 +152,9 @@
           '<div class="pd-action"></div>' +
           '<div class="pd-more"></div>' +
           '<ul class="pd-notes" role="list">' +
-            '<li class="pd-consult" hidden>Evelyn checks this one with you first: a two-minute note about your skin, and she unlocks it for you, usually within a day.</li>' +
+            '<li class="pd-consult" hidden>I check this one with you first: a two-minute note about your skin, and I unlock it for you, usually within a day.</li>' +
             '<li class="pd-lesson" hidden>From Skin School: <a class="inline-link pd-lesson-link" href="school.html"></a></li>' +
-            '<li>Ships in a few days, or pick it up free at your next visit.</li>' +
-            '<li>Not sure it suits your skin? <button class="linklike pd-ask" type="button">Ask Evelyn</button></li>' +
+            '<li>Not sure it suits your skin? <button class="linklike pd-ask" type="button">Ask me</button></li>' +
           '</ul>' +
         '</div>' +
       '</div>';
@@ -297,8 +296,8 @@
     /* how it gets to them: both ways when it's on her shelf, shipping only when the supplier sends it */
     var how = sheet.querySelector(".pd-how");
     if (!how) { how = el("p", "pd-how"); sheet.querySelector(".pd-buy").insertAdjacentElement("afterend", how); }
-    how.textContent = s === "in" ? "Free pickup at Lumevina Aesthetics Spa, or direct shipping to your doorstep. Shipping is calculated at checkout."
-      : s === "drop" ? "Direct shipping to your doorstep, sent straight from the supplier. Shipping is calculated at checkout." : "";
+    how.textContent = s === "in" ? "Pick it up free at the studio in Canoga Park, CA, or have it shipped. Shipping is calculated at checkout."
+      : s === "drop" ? "Shipped directly by the brand. Shipping is calculated at checkout." : "";
     how.hidden = s === "out";
     var act = sheet.querySelector(".pd-action");
     act.textContent = "";
@@ -609,7 +608,7 @@
     if (!list.length) {
       var none = el("p", "sh-none");
       none.appendChild(document.createTextNode("Nothing matches that yet. "));
-      var ask = el("button", "linklike", "Ask Evelyn for it");
+      var ask = el("button", "linklike", "Ask me for it");
       ask.type = "button";
       ask.addEventListener("click", function () {
         request({ name: state.q || "a product", brand: "", price: 0 });
@@ -706,7 +705,7 @@
         o.addEventListener("click", function () { closePop(); showDetail(p, q); });
         pop.appendChild(o);
       });
-      var foot = el("button", "sh-sg-all", ranked.length > picks.length ? "See all " + ranked.length + " in the shop" : ranked.length ? "Show them in the shop" : "Ask Evelyn for it");
+      var foot = el("button", "sh-sg-all", ranked.length > picks.length ? "See all " + ranked.length + " in the shop" : ranked.length ? "Show them in the shop" : "Ask me for it");
       foot.type = "button"; foot.tabIndex = -1;
       foot.addEventListener("mousedown", function (e) { e.preventDefault(); });
       foot.addEventListener("click", function () {

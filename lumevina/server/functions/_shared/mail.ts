@@ -28,6 +28,6 @@ export function page(title: string, body: string) {
   <p style="margin:0 0 4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7D5A44">Lumevina Aesthetics Spa</p>
   <h1 style="margin:0 0 16px;font-size:22px;letter-spacing:-.02em">${esc(title)}</h1>
   ${body}
-  <p style="margin:24px 0 0;font-size:12px;color:#7D5A44">Lumevina Aesthetics Spa · Woodland Hills, CA</p>
+  <p style="margin:24px 0 0;font-size:12px;color:#7D5A44">Lumevina Aesthetics Spa · Canoga Park, CA</p>
 </div>`;
 }

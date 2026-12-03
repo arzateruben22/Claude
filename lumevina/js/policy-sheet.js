@@ -24,10 +24,9 @@
 
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var clean = function (s) { return String(s || "").replace(/\s+/g, " ").trim(); };
-  /* which questions are the booking policies (the rest are the FAQs), by their own headings */
-  var POLICY = /^(Deposits|Cancelling|Late arrivals|Before & after)/;
-  var START = { faqs: /^New here/, policies: /^Cancelling/ };   /* the one that opens first */
-  var TITLE = { faqs: "FAQs", policies: "Booking policies" };
+  /* one sheet: the whole FAQs & Policies list (Dec 3 2026). "policies" opens on the cancellation rules, "faqs" on the first question */
+  var START = { faqs: /^What should I book/, policies: /^Cancellations/ };   /* the one that opens first */
+  var TITLE = { faqs: "FAQs & Policies", policies: "FAQs & Policies" };
   var INTRO = {
     faqs: "Your treatment and time are saved. Close this and you're back where you left off.",
     policies: "Your treatment and time are saved. Close this and you're back where you left off."
@@ -72,7 +71,6 @@
     var first = null;
     [].forEach.call(list.querySelectorAll("details.policy"), function (d) {
       var heading = clean((d.querySelector("summary") || {}).textContent);
-      if (POLICY.test(heading) !== (which === "policies")) return;
       var c = copyOf(d);
       if (START[which].test(heading)) first = c;
       wrap.appendChild(c);
@@ -80,14 +78,9 @@
     if (first) first.open = true;
     box.appendChild(wrap);
 
-    /* the other half is one tap away */
-    var other = which === "policies" ? "faqs" : "policies";
-    var sw = el("button", "linklike ps-switch", which === "policies" ? "Read the FAQs too" : "Read the booking policies too");
-    sw.type = "button";
-    sw.addEventListener("click", function () { var f = last; close(); open(other, f); });
     var done = el("button", "btn btn-solid ps-done", "Back to my booking"); done.type = "button";
     done.addEventListener("click", close);
-    var row = el("div", "ps-actions"); row.append(sw, done);
+    var row = el("div", "ps-actions"); row.append(done);
     box.appendChild(row);
 
     document.body.append(back, box);

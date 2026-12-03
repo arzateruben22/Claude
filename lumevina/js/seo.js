@@ -2,7 +2,7 @@
  *
  * Writes two JSON-LD blocks into the page from what the site already knows,
  * so nothing here goes stale:
- *   BeautySalon   the studio: name, Woodland Hills, the email and Instagram,
+ *   BeautySalon   the studio: name, Canoga Park, the email and Instagram,
  *                 this week's hours (js/hours.js; the street address stays
  *                 in the confirmation email, as the Contact section says)
  *   ItemList      every product on the shelf (js/inventory.js: confirmed,
@@ -35,8 +35,8 @@
     description: document.querySelector('meta[name="description"]') ? document.querySelector('meta[name="description"]').content : undefined,
     image: abs("img/logo-full.png"), logo: abs("img/logo-mark.png"),
     /* no email here on purpose (Dec 1 2026): questions go through the chat, and Google shouldn't list an address */
-    address: { "@type": "PostalAddress", addressLocality: "Woodland Hills", addressRegion: "CA", addressCountry: "US" },
-    areaServed: ["Woodland Hills", "San Fernando Valley", "Los Angeles"],
+    address: { "@type": "PostalAddress", addressLocality: "Canoga Park", addressRegion: "CA", addressCountry: "US" },
+    areaServed: ["Canoga Park", "San Fernando Valley", "Los Angeles"],
     founder: { "@type": "Person", name: "Evelyn Romero", jobTitle: "Licensed esthetician" },
     sameAs: ["https://www.instagram.com/lumevina"],
     openingHoursSpecification: hours.length ? hours : undefined

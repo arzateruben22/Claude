@@ -20,7 +20,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log("PASS " + na
 const settle = (p, ms = 350) => p.waitForTimeout(ms);
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
-const P1 = "Lumevina Aesthetics Spa is in Woodland Hills, CA. You’ll find the exact address in your appointment confirmation email.";
+const P1 = "Lumevina Aesthetics Spa is in Canoga Park, CA. You’ll find the exact address in your appointment confirmation email.";
 const P2 = "Free street parking is available in front of the building or along either side of the building. Please avoid parking in the building’s lot.";
 const P3 = "When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait.";
 

@@ -46,8 +46,8 @@
   var REFERRAL_OFF = 15;         /* the friend's $15 off a first facial       */
   var WELCOME_OFF = 10, WELCOME_MIN = 75;            /* $10 off a $75+ booking or order */
   var BIRTHDAY_SHOP_OFF = 10, BIRTHDAY_SHOP_MIN = 40;   /* $10 off skincare over $40       */
-  /* the birthday facial: the Custom Facial + Dermaplaning at the Custom Facial's price */
-  var BIRTHDAY_FACIAL = "custom-facial-dermaplaning", BIRTHDAY_BASE = "lumevina-custom-facial";
+  /* the birthday facial (Dec 3 2026): the Glow Premium Facial at the Custom Facial's price */
+  var BIRTHDAY_FACIAL = "glow-premium-facial", BIRTHDAY_BASE = "lumevina-custom-facial";
 
   var money = function (n) { return "$" + n.toFixed(2); };
   var SHOPCFG = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
@@ -201,7 +201,7 @@
     return (live ? location.origin + location.pathname : SITE + "/") + "?ref=" + encodeURIComponent(data.refCode);
   };
   var shareText = function () {
-    return "I love my facials at Lumevina Aesthetics Spa in Woodland Hills. Use my code " + data.refCode + " for $15 off your first facial, after you create your free profile:";
+    return "I love my facials at Lumevina Aesthetics Spa in Canoga Park. Use my code " + data.refCode + " for $15 off your first facial, after you create your free profile:";
   };
   var share = function (statusEl) {
     var url = shareLink(), text = shareText(), all = text + " " + url;

@@ -20,7 +20,7 @@ const norm = (t) => String(t || "").replace(/\s+/g, " ").replace(/ /g, " ").tri
     await p.goto(BASE + "/index.html" + (mode === "v4" ? "?preview=v4" : ""), { waitUntil: "load" });
     await p.waitForTimeout(1800);
 
-    ok(mode + ": the line under the shelf heading says shipping is calculated at checkout", norm(await p.$eval(".shop-local", (e) => e.textContent)) === "Free pickup in Woodland Hills · shipping calculated at checkout");
+    ok(mode + ": the line under the shelf heading says shipping is calculated at checkout", norm(await p.$eval(".shop-local", (e) => e.textContent)) === "Free pickup in Canoga Park · shipping calculated at checkout");
     const faq = await p.evaluate(() => { const d = Array.from(document.querySelectorAll("details.policy")).find((x) => /Shipping, returns/i.test(x.querySelector("summary").textContent)); return d ? d.textContent.replace(/\s+/g, " ") : ""; });
     ok(mode + ": the FAQ says shipping is calculated at checkout, with no price", /Shipping is calculated at checkout, or pick up free at the spa/.test(faq) && !/\$[68]/.test(faq), faq.slice(0, 160));
     const page = await p.evaluate(() => document.body.textContent.replace(/\s+/g, " "));

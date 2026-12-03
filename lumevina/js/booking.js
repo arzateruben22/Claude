@@ -370,7 +370,7 @@
     var hasFacial = state.services.some(function (s) { return s.id === rw.birthday.facial; });
     var base = byId[rw.birthday.base];
     var facial = byId[rw.birthday.facial];
-    return hasFacial && base && facial && !(memberActive() && memberService().id === rw.birthday.facial) ? Math.max(0, facial.price - base.price) : 0;
+    return hasFacial && base && facial && !memberActive() ? Math.max(0, facial.price - base.price) : 0;   /* not for members: they have their own perks */
   };
   /* what each reward could take off right now, before any is applied */
   var rewardOptions = function () {
@@ -380,7 +380,7 @@
     if (memberExtrasRaw() > 0) out.push({ id: "member", label: "Member 15% off the rest of this visit", off: memberExtrasRaw() });
     if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
     if (rw.welcome && rw.welcome.eligible(payablePrice())) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: Math.min(rw.welcome.off, room) });
-    if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: dermaplaning on us", off: Math.min(birthdayDiff(), room) });
+    if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: Glow Premium upgrade", off: Math.min(birthdayDiff(), room) });
     return out;
   };
   var activeReward = function () {
@@ -921,7 +921,7 @@
     if (!state.dayKey && state.services.length) {
       var none = document.createElement("p");
       none.className = "booking-open-note";
-      none.textContent = "No openings for this session in the next eight weeks. Try a shorter session, or ask Evelyn about an extra day.";
+      none.textContent = "No openings for this session in the next eight weeks. Try a shorter session, or ask me about an extra day.";
       slotsEl.appendChild(none);
       return;
     }
@@ -941,7 +941,7 @@
       var lb = document.createElement("strong");
       lb.textContent = "Members book extra Mondays first.";
       lp.appendChild(lb);
-      lp.appendChild(document.createTextNode(" Evelyn opens these days to catch up on facials members have banked. " +
+      lp.appendChild(document.createTextNode(" I open these days to catch up on facials members have banked. " +
         "This one opens to everyone on " + XD.openToAllFrom(dayD).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) +
         ". Members: add the email on your membership below to book it now."));
       lock.appendChild(lp);
@@ -1020,7 +1020,7 @@
       " for this " + dur + "-minute session" +
       (fs !== null ? " · ⚡ the starred time books at 10% off" : "") +
       (extraKind(dayD) === "monday" ? " · an extra Monday, opened for banked facials"
-        : extraKind(dayD) === "day" ? " · an extra day Evelyn opened" : "");
+        : extraKind(dayD) === "day" ? " · an extra day I opened" : "");
     slotsEl.appendChild(note);
   };
 
@@ -1073,7 +1073,7 @@
       addRow("Welcome reward — $" + rw.welcome.off + " off", "−" + pay.money(welcomeOff()), "sc-flash");
     }
     if (birthdayOff() > 0) {
-      addRow("Birthday treat — dermaplaning on us", "−" + pay.money(birthdayOff()), "sc-flash");
+      addRow("Birthday treat — Glow Premium upgrade", "−" + pay.money(birthdayOff()), "sc-flash");
     }
     addRow("Total", pay.money(sessionTotal()), "sc-total");
     addRow(depositDue() > 0 ? "Due now — deposit" : "Due now", depositDue() > 0 ? pay.money(depositDue()) : "Nothing", "sc-due");
@@ -1730,7 +1730,7 @@
   var moveLimitNotice = function () {
     showNotice("This appointment was already moved",
       "An appointment can be moved online once, and this one has been. To change it " +
-      "again, ask the chat and Evelyn will help.");
+      "again, ask the chat and I’ll help.");
   };
 
   var beginReschedule = function (booking, index) {
@@ -1960,8 +1960,8 @@
           liveMove = null;
           closeModal();
           var feeSaid = r.j.fee && r.j.fee.ok ? " As the policy says for a change less than 24 hours ahead, $" + (r.j.fee.cents / 100).toFixed(r.j.fee.cents % 100 ? 2 : 0) + " (50% of the service" + (r.j.booking.paid_cents ? ", less your deposit" : "") + ") was charged to " + (r.j.fee.card || "your card on file") + "."
-            : r.j.fee ? " The 50% late-change charge couldn't go through on your card, so Evelyn will be in touch." : "";
-          showNotice("Appointment moved", r.j.booking.names + " is now " + r.j.booking.when + ". Your deposit came with it; a new confirmation is on its way." + feeSaid + " That was your one online move: to change it again, reply to your confirmation email and Evelyn will help.");
+            : r.j.fee ? " The 50% late-change charge couldn't go through on your card, so I’ll be in touch." : "";
+          showNotice("Appointment moved", r.j.booking.names + " is now " + r.j.booking.when + ". Your deposit came with it; a new confirmation is on its way." + feeSaid + " That was your one online move: to change it again, reply to your confirmation email and I’ll help.");
           if (mv.done) mv.done(r.j.booking);
           return;
         }
@@ -1990,7 +1990,7 @@
     showNotice("Appointment moved",
       sessionName() + " is now " + whenText() + " at " + fmtTime(state.slot) +
       ". Your deposit carried over" + (demoLateMove ? ". As the policy says for a move less than 24 hours ahead, 50% of the service was charged to your card on file (this is a demo: nothing real is charged)" : " — nothing more to pay") + ". That was your one online move: " +
-      "to change it again, reply to your confirmation email and Evelyn will help.");
+      "to change it again, reply to your confirmation email and I’ll help.");
   };
 
   confirmBtn.addEventListener("click", function () {
@@ -2102,7 +2102,7 @@
     var done = collectedForms && collectedForms.length >= need.length;
     var p = document.createElement("p");
     p.textContent = done ? "✓ Your " + (need.length === 1 ? "form is" : need.length + " forms are") + " filled in: " + need.map(function (f) { return f.title; }).join(", ") + "."
-      : "Evelyn asks for " + (need.length === 1 ? "one form" : need.length + " forms") + " with this treatment: " + need.map(function (f) { return f.title; }).join(", ") + ".";
+      : "I ask for " + (need.length === 1 ? "one form" : need.length + " forms") + " with this treatment: " + need.map(function (f) { return f.title; }).join(", ") + ".";
     formsBox.appendChild(p);
     var b = document.createElement("button");
     b.type = "button";
@@ -2334,7 +2334,7 @@
           "&dates=" + icsStamp(lastBooking.start, lastBooking.startMin) + "/" + icsStamp(lastBooking.start, lastBooking.startMin + lastBooking.durMin) +
           "&ctz=America/Los_Angeles" +
           "&details=" + encodeURIComponent("Your appointment at Lumevina Aesthetics Spa. The deposit is paid; the balance is due at your visit.") +
-          "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Woodland Hills, CA");
+          "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Canoga Park, CA");
       }
       calBtn.hidden = !!(window.LumevinaSave && !window.LumevinaSave.canSave("ics"));
       intakeStatusEl.hidden = true;
@@ -2383,7 +2383,7 @@
       "SUMMARY:" + b.title,
       "DESCRIPTION:Your appointment at Lumevina Aesthetics Spa. A 50% deposit " +
         "has been paid; the balance is due at your visit.",
-      "LOCATION:Lumevina Aesthetics Spa\\, Woodland Hills\\, CA",
+      "LOCATION:Lumevina Aesthetics Spa\\, Canoga Park\\, CA",
       "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY",
       "DESCRIPTION:Lumevina Aesthetics Spa appointment tomorrow", "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"
@@ -2502,7 +2502,7 @@
     hours: "That time isn't open any more. Go back and pick another.",
     members_first: "That Monday is for members until the Friday before. Pick another day, or book it from then.",
     time: "That time can't be booked online (it's too soon or too far ahead). Go back and pick another.",
-    services: "One of these treatments can't be booked online. Ask Evelyn and she'll book it for you.",
+    services: "One of these treatments can't be booked online. Ask me and I’ll book it for you.",
     email: "Check your name and email (signed in? book with your own email).",
     consent: "Please sign the consent first.",
     policies: ackMessage,
@@ -2565,7 +2565,7 @@
     if (gcalLink) {
       gcalLink.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(lastBooking.title) +
         "&dates=" + icsStamp(v.date, v.start_min) + "/" + icsStamp(v.date, v.start_min + v.dur_min) + "&ctz=America/Los_Angeles" +
-        "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Woodland Hills, CA");
+        "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Canoga Park, CA");
     }
     calBtn.hidden = !!(window.LumevinaSave && !window.LumevinaSave.canSave("ics"));
     intakeStatusEl.hidden = true;

@@ -12,7 +12,7 @@
 //   their phone (→ { url }); the webhook finishes it. cash / other: recorded.
 //   → { ok, quote, points } or { reason } (a declined card: try the link instead)
 // POST { action: "fee", id, kind: "late_cancel" | "no_show", cents? }  charges the card on file:
-//   late cancellation / move or a no-show: each 50% of the service (less a deposit
+//   late cancellation / move: 50% of the service; a no-show: 100% (each less a deposit
 //   already kept), unless she says otherwise; a no-show is marked no-show either way
 // POST { action: "no_show", id }        marks it, without a fee
 // POST { action: "cancel", id, refund? }  Evelyn cancels: the deposit is refunded (unless refund: false),
@@ -194,8 +194,8 @@ Deno.serve(async (req) => {
       if (!r.ok) return json({ reason: String(r.data?.error?.code ?? "refund_failed") }, 402);
       await db.from("bookings").update({ fee_waived_at: new Date().toISOString() }).eq("id", b.id);
       await sendEmail(norm(b.guest_email), "Your cancellation / rescheduling fee is refunded",
-        page("A refund, from Evelyn.",
-          `<p style="font-size:15px;line-height:1.55">${esc(names(b.services))}, ${esc(fmtWhen(b.date, b.start_min))}. Evelyn has refunded the ${money(b.fee_cents)} cancellation / rescheduling fee to your card. It shows in a few days.</p>`),
+        page("A refund, from me.",
+          `<p style="font-size:15px;line-height:1.55">${esc(names(b.services))}, ${esc(fmtWhen(b.date, b.start_min))}. I've refunded the ${money(b.fee_cents)} cancellation / rescheduling fee to your card. It shows in a few days.</p>`),
         Deno.env.get("OWNER_EMAIL") ?? undefined);
       return json({ ok: true, cents: b.fee_cents });
     }
@@ -271,7 +271,7 @@ async function cardLink(db: any, b: any) {
     mode: "setup", currency: "usd", customer: customer ?? undefined,
     success_url: `${site()}/?card=saved`, cancel_url: `${site()}/`,
     metadata: { kind: "card", booking_id: b.id }, setup_intent_data: { metadata: { kind: "card", booking_id: b.id } },
-    custom_text: { submit: { message: "Nothing is charged now. Your card holds the time; cancelling or rescheduling less than 24 hours ahead, or a no-show, is charged 50% of the service price." } },
+    custom_text: { submit: { message: "Nothing is charged now. Your card holds the time; cancelling or rescheduling less than 24 hours ahead, or a no-show, is charged 50% of the service price, and a no-show 100%." } },
   });
   if (!s.ok || !s.data?.url) return null;
   await sendBookingMessage(db, b, "card", { url: s.data.url });

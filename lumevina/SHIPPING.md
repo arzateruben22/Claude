@@ -71,7 +71,7 @@ Packaging and supplies add about $0.40 for a mailer, $1.10 for a small box and $
 USPS Ground Advantage commercial prices (what Pirate Ship charges) from July 12, 2026. Since that
 date every package under 1 lb costs the same as a 15.99 oz one, by zone:
 
-| Zone | Where, from Woodland Hills | Under 1 lb |
+| Zone | Where, from Canoga Park | Under 1 lb |
 |---|---|---|
 | 1 | LA and Ventura | $6.93 |
 | 2 | San Diego, Orange County, Inland Empire | $6.94 |

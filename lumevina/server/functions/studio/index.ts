@@ -225,9 +225,9 @@ Deno.serve(async (req) => {
       let emailed = false;
       if (reply) {
         const first = String(q.name ?? "").split(" ")[0];
-        emailed = await sendEmail(q.email, "Evelyn replied to your question", page(first ? `Hi ${first},` : "Hi,",
+        emailed = await sendEmail(q.email, "I replied to your question", page(first ? `Hi ${first},` : "Hi,",
           reply.split(/\n{2,}/).map((para) => `<p style="font-size:15px;line-height:1.55">${esc(para).replace(/\n/g, "<br>")}</p>`).join("") +
-          `<p style="margin-top:20px;font-size:13px;color:#7D5A44">You asked: “${esc(q.text)}”<br>Reply to this email to write back to Evelyn.</p>`),
+          `<p style="margin-top:20px;font-size:13px;color:#7D5A44">You asked: “${esc(q.text)}”<br>Reply to this email to write back to me.</p>`),
           Deno.env.get("OWNER_EMAIL") ?? undefined);
       }
       /* a general answer for the chat, from her reply, for her to approve */
@@ -410,7 +410,7 @@ Deno.serve(async (req) => {
       const trackUrl = (t: string) => carrier === "UPS" ? `https://www.ups.com/track?tracknum=${encodeURIComponent(t)}` : carrier === "FedEx" ? `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(t)}` : `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(t)}`;
       const t = tracking || o.tracking;
       const mail: Record<string, [string, string, string]> = {
-        ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order is waiting for you at the front of Lumevina Aesthetics Spa in Woodland Hills. Pick it up at your next visit, or text Evelyn to stop by.</p>`],
+        ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order is waiting for you at the front of Lumevina Aesthetics Spa in Canoga Park. Pick it up at your next visit, or text Evelyn to stop by.</p>`],
         shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? `<p style="margin:18px 0"><a href="${esc(trackUrl(t))}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">Track your package</a></p>` : "")],
         delivered: [`Your order ${o.ref} was delivered`, `Delivered${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shows as delivered. Anything missing or damaged? Reply to this email and Evelyn will make it right.</p>`],
       };

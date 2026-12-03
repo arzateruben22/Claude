@@ -15,18 +15,18 @@ How Evelyn gets shop customers and new facial clients without selling anyone fac
 | Channel | Cost | What it does | Claude's part |
 |---|---|---|---|
 | **Her existing clients** | $0 | The GlossGenius import + Invite (dashboard → Clients) tells everyone she already has that the shelf is online and pickup is free at their visit. Word of mouth starts here. | The email is written; she taps Invite. |
-| **Google Business Profile** | $0 | "Esthetician near me" and "facial Woodland Hills": the map listing, with products, posts, hours, booking link, reviews. The highest-intent local traffic there is. | `marketing/local-listings.md`: the profile copy, product entries, weekly posts. The review request after visits already runs. |
+| **Google Business Profile** | $0 | "Esthetician near me" and "facial Canoga Park": the map listing, with products, posts, hours, booking link, reviews. The highest-intent local traffic there is. | `marketing/local-listings.md`: the profile copy, product entries, weekly posts. The review request after visits already runs. |
 | **Google Shopping free listings** | $0 | Her products show in Google's Shopping tab and on Maps when someone searches the product name, linking to her site. Allowed: it's her own store. | `scripts/build-feed.mjs` → the feed Merchant Center reads. |
 | **Instagram + Facebook Shop** | $0 | Products tagged in posts and stories, checkout on her website. | The same feed, Meta format; the 30-day post calendar in her voice. |
-| **Meta ads, local** | from $10/day | Instagram and Facebook, 25 miles around Woodland Hills first, then OC. Two campaigns: the shelf (pickup at your facial) and the first facial. | `marketing/campaigns.md`: audiences, budgets, copy; `marketing/ads/` creatives. |
-| **Google Search ads, local** | from $10/day | "facial near me", "acne facial Woodland Hills", "Brazilian wax Woodland Hills", the product names. | Keywords, negatives and ad text in `marketing/campaigns.md`. |
+| **Meta ads, local** | from $10/day | Instagram and Facebook, 25 miles around Canoga Park first, then OC. Two campaigns: the shelf (pickup at your facial) and the first facial. | `marketing/campaigns.md`: audiences, budgets, copy; `marketing/ads/` creatives. |
+| **Google Search ads, local** | from $10/day | "facial near me", "acne facial Canoga Park", "Brazilian wax Canoga Park", the product names. | Keywords, negatives and ad text in `marketing/campaigns.md`. |
 | **Nextdoor + Yelp** | $0 to small | Neighborhood trust; a Nextdoor business page and posts; Yelp's free profile with the booking link. | Copy in `marketing/local-listings.md`. |
 
 Shipping outside the area is fine and happens by itself; it's the *ads* that stay local, because a local client is worth a facial, a membership and a shelf, and the shipping cost is zero when they pick up.
 
 ## The local radius
 
-Phase 1 (first 4 weeks): 20 miles around Woodland Hills: the San Fernando Valley, Calabasas, Agoura, the Westside, Pasadena. Phase 2: Los Angeles County. Phase 3: Orange County, once she has a reason to drive there (a client base, or a second pickup point). Each phase keeps its own campaign so the numbers stay readable.
+Phase 1 (first 4 weeks): 20 miles around Canoga Park: the San Fernando Valley, Calabasas, Agoura, the Westside, Pasadena. Phase 2: Los Angeles County. Phase 3: Orange County, once she has a reason to drive there (a client base, or a second pickup point). Each phase keeps its own campaign so the numbers stay readable.
 
 ## What's in this folder
 

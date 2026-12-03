@@ -56,6 +56,6 @@ made), then `python3 build.py` rebuilds everything, photos included.
 
 ## Across everything
 - [ ] Happy with "Designed by Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics in
-      Woodland Hills, California" on every Start Here page and listing.
+      Canoga Park, California" on every Start Here page and listing.
 - [ ] Happy with the note that AI writing and design tools helped, and that you reviewed everything.
 - [ ] The shop name, About story and policies in SHOP.md.

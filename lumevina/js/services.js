@@ -86,14 +86,14 @@
         options: [
           { id: "glow-premium-facial", name: "Glow Premium Facial", short: "Glow Premium Facial", line: "Glow Premium Facial", price: 310, min: 90 }
         ],
-        desc: "Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons. Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. Included once a month with the Glow Premium membership.",
-        about: "Our most comprehensive facial includes up to three enhancements at no extra charge. Evelyn chooses what best suits your skin that day, so you can book without selecting add-ons.\nOptions include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.\nIncluded once a month with the Glow Premium membership." },
+        desc: "Our most comprehensive facial includes up to three enhancements at no extra charge. I choose what best suits your skin that day, so you can book without selecting add-ons. Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. Included once a month with the Glow Premium membership.",
+        about: "Our most comprehensive facial includes up to three enhancements at no extra charge. I choose what best suits your skin that day, so you can book without selecting add-ons.\nOptions include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.\nIncluded once a month with the Glow Premium membership." },
       /* the id stays "after-hours-facial" (it is what Evelyn adds at checkout); it was "After-Hours Add-On" with an Ask button */
       { id: "after-hours-facial", name: "After-Hours Appointment", price: 50, min: 0, deposit: 0, ask: true, addon: true,
         request: true, askLabel: "Request a Time",   /* the button opens the short Request a Time form (js/request-time.js) */
         stack: true,                                  /* a long line of text: it gets the row's full width, the price and button go under it */
-        meta: "+$50 on top of your service · Evelyn confirms availability before you book",
-        desc: "Request an appointment outside regular hours or on a day the studio is closed. Share your preferred date, time, and service. Evelyn will confirm availability before you book." }
+        meta: "+$50 on top of your service.",
+        desc: "Request an appointment outside regular hours or on a day the studio is closed. Share your preferred date, time, and service. I’ll confirm availability before you book." }
     ] },
     { group: "ProCell Microchanneling", key: "procell", items: [
       { id: "procell-microchanneling", name: "Custom ProCell Microchanneling", price: 350, min: 70, deposit: 100, note: "$350 per session",
@@ -146,7 +146,7 @@
       { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Acne Program clients",
         desc: "Double cleanse, enzyme or chemical exfoliation, extractions, high frequency, custom mask, LED and finishing products.",
         about: "This service is for clients already enrolled in the Acne Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed." },
-      { id: "biweekly-acne-treatment", name: "Bi-Weekly Acne Treatment", price: 115, min: 45, deposit: 30, note: "By Evelyn’s recommendation",
+      { id: "biweekly-acne-treatment", name: "Bi-Weekly Acne Treatment", price: 115, min: 45, deposit: 30, note: "By my recommendation",
         desc: "Extra support in the first months or while purging. Customized each visit: a peel, hydration-focused care or other corrective care.",
         about: "Recommended for clients who need additional support during their acne journey, especially during the first few months or while purging. Bi-weekly treatments can help accelerate progress, minimize setbacks, and keep your skin on track. This service is by recommendation only and is not appropriate for everyone; I will determine if bi-weekly visits are beneficial based on your skin’s condition and severity. Treatments are customized at each visit and may include a peel, hydration-focused care, or other corrective treatments. First-time clients: please book Consultation + Treatment." }
     ] },
@@ -156,7 +156,7 @@
         desc: "A deep dive into your skin type, concerns and goals, with a plan and at-home product picks. Start with products, treatments later.",
         about: "Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready." },
       { id: "virtual-consultation", name: "Virtual Consultations", price: 75, min: 45, deposit: 75, ask: true, note: "Mondays only",
-        desc: "Your skin, concerns and long-term goals by video, with a treatment plan and at-home picks. Mondays only; message Evelyn first.",
+        desc: "Your skin, concerns and long-term goals by video, with a treatment plan and at-home picks. Mondays only; message me first.",
         about: "Have more questions about your skin or not sure where to start? During this consultation, we’ll take a deep dive into your skin type, concerns, and long-term goals. I’ll assess your skin and create a customized treatment plan, including at-home product recommendations to support real, lasting results. Please note: this service is available on Mondays only. Be sure to reach out beforehand before booking." }
     ] },
     { group: "Waxing", key: "waxing", subs: [
