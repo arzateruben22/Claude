@@ -959,6 +959,13 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   scene built to measure, so it belongs after the world loads, with the loading screen's text and percent saying so
   ("Tuning graphics for this device"); Skip kept; the check's result and toast as now. Then v43 to the live link on
   the owner's word.
+- **Sunday 2026-12-06, second item (owner, 2026-12-03, with two desktop garage screenshots in
+  `owner-refs/images/garage-wide-2026-12-03/`):** "the oc hyper car looks wonderful (although it can probably still use
+  rendering) but make sure all the other cars are as HD as possible". Bring the Rossini GT, Folata, Tempesta, Vela E and
+  Rovente up to the OC Hypercar's detail and finish (the hypercar is the bar, and can still be improved): on the garage
+  display and in the game, within the cars' budgets (`src/preview/spec.ts`). Start from `control/gfx/cars-pass2/README.md`
+  "what is left" (the cabin black through the glass on the stage, the Vela E's thin lamps, the turntable the brightest
+  part of the card). Lean usage: one cars pass on Opus at a time.
 - **Stopped ~12:15 PM PT 2026-12-02 at the owner's word ("Stop once current tuning tasks are completed").** Nothing is
   running. `claude/pursuit-one` has everything: cars passes 1 and 2, freeway pass 3, the garage stage fix, the garage in
   two views, Bests made simple, the arrows' stutter fix. The preview link is on its twelfth version with it; the live

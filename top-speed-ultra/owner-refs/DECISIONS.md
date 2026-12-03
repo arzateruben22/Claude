@@ -246,6 +246,12 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   graphics check behind the loading screen, as its last step, instead of over the menu** (Sunday's first item).
 - "We'll continue these updates Sunday" (Sunday 2026-12-06).
 
+- (2026-12-03) Two screenshots of the wide garage on a desktop (preview build: the OC Hypercar Founder Edition, and the
+  Rovente), saved in `images/garage-wide-2026-12-03/`, with: "so the oc hyper car looks wonderful (although it can
+  probably still use rendering) but make sure all the other cars are as HD as possible come to Sundays tasks". Taken as:
+  Sunday, bring the Rossini GT, Folata, Tempesta, Vela E and Rovente up to the OC Hypercar's level of detail and finish
+  on the garage display and in the game (the hypercar is the bar; it can still be improved too).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
