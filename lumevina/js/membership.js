@@ -95,8 +95,8 @@
       /* what is its own; what both include is SHARED below */
       perks: ["15% off eligible add-ons and additional services booked for the same visit"] },
     /* extras: 0 (Dec 1 2026): the 15% off add-ons is Glow's alone; Glow Premium's upgrades are in its facial */
-    /* Dec 3 2026 (Evelyn's list): $240 a month, "Regularly $290", saves $50 a visit; 10% off skincare, same as Glow */
-    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 290, retail: 0.10, extras: 0, gift: true,
+    /* Dec 3 2026 (Evelyn): $240 a month, regularly $310 (the Glow Premium Facial), so $70 a visit; 10% off skincare, same as Glow */
+    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 310, retail: 0.10, extras: 0, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",

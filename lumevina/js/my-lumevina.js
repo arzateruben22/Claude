@@ -95,7 +95,7 @@
     if (sel && document.activeElement !== sel) sel.value = bm === null ? "" : String(bm);
     $("my-bday-d").textContent = bm === null ? "Add it for one treat in your birthday month"
       : bd.available() ? "It's your month: pick your treat at checkout"
-      : "A Glow Premium Facial upgrade with a Custom Facial, or $10 off skincare over $40";
+      : "A free add-on with a Custom Facial, or $10 off skincare over $40";
     var next = B && B.next ? B.next() : null;
     $("my-next").textContent = next ? next.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "None booked";
     $("my-next-d").textContent = next ? next.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "The calendar is a tap away";

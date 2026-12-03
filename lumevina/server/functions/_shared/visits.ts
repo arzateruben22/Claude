@@ -55,7 +55,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   // the reward chosen when booking (one per visit)
   if ((b.reward === "welcome" || b.reward === "birthday") && b.reward_cents > 0 && svc > 0) {
     const off = Math.min(b.reward_cents, svc);
-    lines.push({ label: b.reward === "welcome" ? "Welcome reward" : "Birthday treat: Glow Premium upgrade", cents: -off }); svc -= off;
+    lines.push({ label: b.reward === "welcome" ? "Welcome reward" : "Birthday treat: free add-on", cents: -off }); svc -= off;
   }
 
   // products from her shelf, members at their plan's discount

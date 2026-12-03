@@ -15,7 +15,7 @@ export const PLANS: Record<string, { name: string; price_cents: number; founding
   glow: { name: "Glow", price_cents: 17500, founding_cents: 17500, value_cents: 20000, retail: 0.10, extras: 0.15,
     covers: ["lumevina-custom-facial", "monthly-acne-treatment"], facial: "Lumevina Custom Facial", primary: "lumevina-custom-facial" },
   // extras: 0 (Dec 1 2026): the 15% off add-ons is Glow's alone; Glow Premium's facial already includes up to 3 upgrades
-  ageless: { name: "Glow Premium", price_cents: 24000, founding_cents: 24000, value_cents: 29000, retail: 0.10, extras: 0, gift: true,   // Dec 3 2026: $240, regularly $290, 10% off skincare
+  ageless: { name: "Glow Premium", price_cents: 24000, founding_cents: 24000, value_cents: 31000, retail: 0.10, extras: 0, gift: true,   // Dec 3 2026: $240, regularly $310, 10% off skincare
     covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"], facial: "Glow Premium Facial", primary: "glow-premium-facial" },
 };
 // Evelyn's prices (Studio → Membership prices, site_settings "plan_prices"): what a new member joins at. A member keeps the

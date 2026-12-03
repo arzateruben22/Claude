@@ -46,8 +46,8 @@
   var REFERRAL_OFF = 15;         /* the friend's $15 off a first facial       */
   var WELCOME_OFF = 10, WELCOME_MIN = 75;            /* $10 off a $75+ booking or order */
   var BIRTHDAY_SHOP_OFF = 10, BIRTHDAY_SHOP_MIN = 40;   /* $10 off skincare over $40       */
-  /* the birthday facial (Dec 3 2026): the Glow Premium Facial at the Custom Facial's price */
-  var BIRTHDAY_FACIAL = "glow-premium-facial", BIRTHDAY_BASE = "lumevina-custom-facial";
+  /* the birthday treat (Dec 3 2026): a free add-on, dermaplaning, with a full-price Custom Facial: the Custom Facial + Dermaplaning at the Custom Facial's price */
+  var BIRTHDAY_FACIAL = "custom-facial-dermaplaning", BIRTHDAY_BASE = "lumevina-custom-facial";
 
   var money = function (n) { return "$" + n.toFixed(2); };
   var SHOPCFG = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};

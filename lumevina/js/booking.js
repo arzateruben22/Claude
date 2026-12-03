@@ -380,7 +380,7 @@
     if (memberExtrasRaw() > 0) out.push({ id: "member", label: "Member 15% off the rest of this visit", off: memberExtrasRaw() });
     if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
     if (rw.welcome && rw.welcome.eligible(payablePrice())) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: Math.min(rw.welcome.off, room) });
-    if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: Glow Premium upgrade", off: Math.min(birthdayDiff(), room) });
+    if (rw.birthday && rw.birthday.available(state.dayKey) && birthdayDiff() > 0) out.push({ id: "birthday", label: "Birthday treat: free add-on", off: Math.min(birthdayDiff(), room) });
     return out;
   };
   var activeReward = function () {
@@ -1073,7 +1073,7 @@
       addRow("Welcome reward — $" + rw.welcome.off + " off", "−" + pay.money(welcomeOff()), "sc-flash");
     }
     if (birthdayOff() > 0) {
-      addRow("Birthday treat — Glow Premium upgrade", "−" + pay.money(birthdayOff()), "sc-flash");
+      addRow("Birthday treat — free add-on", "−" + pay.money(birthdayOff()), "sc-flash");
     }
     addRow("Total", pay.money(sessionTotal()), "sc-total");
     addRow(depositDue() > 0 ? "Due now — deposit" : "Due now", depositDue() > 0 ? pay.money(depositDue()) : "Nothing", "sc-due");

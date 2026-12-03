@@ -20,7 +20,7 @@ export const POINTS_V2_FROM = "2026-11-30T00:00:00Z";   // spending after this c
 export const REFERRAL_BONUS = 300, REFERRAL_OFF_CENTS = 1500;
 export const WELCOME_CENTS = 1000, WELCOME_MIN_CENTS = 7500;
 export const BIRTHDAY_SHOP_CENTS = 1000, BIRTHDAY_SHOP_MIN_CENTS = 4000;
-export const BIRTHDAY_FACIAL = "glow-premium-facial", BIRTHDAY_BASE = "lumevina-custom-facial";   // Dec 3 2026: a Glow Premium upgrade at the Custom Facial's price
+export const BIRTHDAY_FACIAL = "custom-facial-dermaplaning", BIRTHDAY_BASE = "lumevina-custom-facial";   // Dec 3 2026: a free add-on (dermaplaning) with a full-price Custom Facial
 
 export async function balance(db: any, email: string) {
   const { data } = await db.from("reward_balances").select("points").eq("email", norm(email)).maybeSingle();

@@ -217,7 +217,7 @@ WHY = [("$" + _B50, "Paid before anyone books.", "50 members by month 6 bill abo
        ("1 a month", "Fills the calendar ahead.", "Every member is a visit a month, booked in advance. Banked facials are already paid for.")]
 
 ANCHOR = [("Glow · Custom Facial or Monthly Acne", "$200", "$175", "$300"),
-          ("Glow Premium · Glow Premium Facial", "$290", "$240", "$600")]
+          ("Glow Premium · Glow Premium Facial", "$310", "$240", "$840")]
 
 # member perks with the Collective's artists, by plan
 TIERS = [("Glow", "#7D5A44"), ("Glow Premium", "#fde2ea")]
