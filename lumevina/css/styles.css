@@ -7833,3 +7833,5 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .journal-inner > *, .ask-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .gift-amt[aria-pressed="true"] .gift-amt-note { color: rgba(255, 255, 255, 0.8); }
 .pts-facts .pts-bday li { border: 0; padding: 0; margin: 0; background: none; }
+/* Dec 3 2026: the menu's "New here? Start here" and "Book now" are gone (the Book now button in the header and the links above cover them) */
+.mm-actions { border-top: 1px solid var(--ink-15, rgba(23,23,23,0.15)); padding-top: 1rem; }
