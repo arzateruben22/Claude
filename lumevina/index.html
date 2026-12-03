@@ -1870,35 +1870,40 @@
       <!-- signed out: magic-link sign in, one question at a time on a soft gradient (after the "sign-up" component on
            21st.dev, redone in plain CSS and JS; no passwords: a one-tap email link, js/account.js) -->
       <div class="acct-out" data-step="email">
-        <div class="acct-glow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div class="acct-stage">
+          <p class="acct-sub">View your appointments, see your skin plan, and track your Glow Points.</p>
+          <div class="acct-field">
+            <label for="acct-email">Email address</label>
+            <input id="acct-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+          </div>
+
+          <!-- signing in: just the email, one black button -->
           <div class="acct-q" data-q="email">
-            <p class="acct-h">Welcome to Lumevina</p>
-            <p class="acct-sub">Glow Points, your skin plan, your appointments and the membership, in one place.<span data-feature="rewards"> Create your free profile: $10 toward your first $75+ booking or skincare order on the website.</span></p>
-            <label class="acct-pill">
-              <span class="acct-pill-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span>
-              <span class="sr-only">Email</span>
-              <input id="acct-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Email" required>
-              <button class="acct-go" type="button" data-go="name" aria-label="Continue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            </label>
+            <button class="btn btn-solid acct-link-go" type="button">Email me a sign-in link</button>
+            <p class="acct-fine">No password needed.</p>
+            <div class="acct-alt">
+              <button class="linklike acct-create-go" type="button">Create a free profile</button>
+              <p class="acct-offer" data-feature="rewards">Get $10 off your first online booking or skincare order of $75 or more. New and returning clients both qualify.</p>
+              <button class="linklike acct-guest-go" type="button">Continue as a guest</button>
+            </div>
           </div>
+
+          <!-- creating one: the name too -->
           <div class="acct-q" data-q="name" hidden>
-            <p class="acct-h">What should I call you?</p>
-            <p class="acct-sub">Then check your email: one tap on the link signs you in. No password to remember.</p>
-            <label class="acct-pill">
-              <span class="acct-pill-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.8-3.7 3.6-5.6 7.2-5.6s6.4 1.9 7.2 5.6"/></svg></span>
-              <span class="sr-only">Name</span>
+            <div class="acct-field">
+              <label for="acct-name">Your name</label>
               <input id="acct-name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
-              <button class="acct-go acct-signin" type="button" aria-label="Send my sign-in link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            </label>
-            <button class="acct-back" type="button">&larr; Go back</button>
+            </div>
+            <button class="btn btn-solid acct-signin" type="button">Create my free profile</button>
+            <p class="acct-fine">We&rsquo;ll email you a sign-in link. No password needed.</p>
+            <button class="acct-back" type="button">&larr; Back to sign in</button>
           </div>
+
           <p class="form-status acct-status" role="alert"></p>
-          <p class="acct-fine">Booking as a guest always stays available. Demo mode signs you in right away.</p>
+          <p class="acct-fine acct-demo" hidden>Demo mode signs you in right away.</p>
         </div>
       </div>
 
-      <!-- signed in: skin plan, points, bookings, referral -->
       <div class="acct-in" hidden>
         <p class="acct-greeting"></p>
         <p class="acct-since"></p>

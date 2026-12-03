@@ -147,7 +147,10 @@
   var inView = modal.querySelector(".acct-in");
   var nameInput = modal.querySelector("#acct-name");
   var emailInput = modal.querySelector("#acct-email");
-  var signinBtn = modal.querySelector(".acct-signin");
+  var signinBtn = modal.querySelector(".acct-signin");         /* "Create my free profile" (name + email) */
+  var linkBtn = modal.querySelector(".acct-link-go");           /* "Email me a sign-in link" (email only) */
+  var demoLine = modal.querySelector(".acct-demo");
+  if (demoLine) demoLine.hidden = !!AUTH;                       /* the demo sentence is for the demo only */
   var statusEl = modal.querySelector(".acct-status");
   var greetEl = modal.querySelector(".acct-greeting");
   var sinceEl = modal.querySelector(".acct-since");
@@ -511,10 +514,11 @@
   };
 
   /* ── Open / close ── */
-  var lastFocus = null;
+  var lastFocus = null, spot = { x: 0, y: 0 };
 
   var openModal = function () {
     lastFocus = document.activeElement;
+    spot = { x: window.pageXOffset || 0, y: window.pageYOffset || 0 };   /* the exact place they were browsing */
     statusEl.textContent = "";
     render();
     if (!session && outView.getAttribute("data-step") !== "email") askStep("email");
@@ -531,7 +535,10 @@
     overlay.hidden = true;
     var mm = document.getElementById("mobile-menu");
     document.body.style.overflow = (mm && !mm.hidden) ? "hidden" : "";
-    if (lastFocus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); } }
+    /* focusing, and the page unlocking, must not move them: back to the exact spot */
+    window.scrollTo(spot.x, spot.y);
+    requestAnimationFrame(function () { window.scrollTo(spot.x, spot.y); });
   };
 
   modal.querySelector(".account-close").addEventListener("click", closeModal);
@@ -550,41 +557,41 @@
     });
   });
 
-  /* ── Signed out: one question at a time (email, then name), then the link ── */
+  /* ── Signed out: the email first. Signing in needs only that; "Create a free profile" adds the name ── */
   var askStep = function (which) {
     outView.setAttribute("data-step", which);
     outView.querySelectorAll(".acct-q").forEach(function (q) { q.hidden = q.getAttribute("data-q") !== which; });
     statusEl.textContent = "";
-    setTimeout(function () { (which === "name" ? nameInput : emailInput).focus(); }, 60);
+    statusEl.classList.remove("is-ok");
+    if (which === "name") setTimeout(function () { (emailInput.value.trim() ? nameInput : emailInput).focus(); }, 60);
   };
   var emailOk = function () { return !!emailInput.value.trim() && emailInput.checkValidity(); };
   var paintGo = function () { outView.classList.toggle("email-ok", emailOk()); outView.classList.toggle("name-ok", !!nameInput.value.trim()); };
   emailInput.addEventListener("input", paintGo);
   nameInput.addEventListener("input", paintGo);
-  var toName = function () {
-    if (!emailOk()) { statusEl.textContent = "That email doesn't look complete yet."; return; }
+  modal.querySelector(".acct-create-go").addEventListener("click", function () {
     try { var known = localStorage.getItem(NAME_KEY); if (known && !nameInput.value) nameInput.value = known; } catch (e) { /* private mode */ }
     paintGo();
     askStep("name");
-  };
-  outView.querySelector('[data-go="name"]').addEventListener("click", toName);
-  emailInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); toName(); } });
+  });
+  modal.querySelector(".acct-guest-go").addEventListener("click", function () { closeModal(); });   /* back to where they were, no profile */
+  emailInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); (outView.getAttribute("data-step") === "name" ? signinBtn : linkBtn).click(); } });
   nameInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); signinBtn.click(); } });
   outView.querySelector(".acct-back").addEventListener("click", function () { askStep("email"); });
 
   /* ── Sign in (magic-link mock — see header note) ── */
-  signinBtn.addEventListener("click", function () {
-    var name = nameInput.value.trim();
+  var sendLink = function (btn, needName) {
     var email = emailInput.value.trim();
-    if (!name || !email || !emailInput.checkValidity()) {
-      statusEl.textContent = "Add your name, and we'll send the link.";
-      return;
-    }
-    signinBtn.disabled = true;
+    var known = ""; try { known = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* private mode */ }
+    /* signing in needs only the email: a returning client's name is already on their profile */
+    var name = nameInput.value.trim() || (needName ? "" : (known || email.split("@")[0]));
+    if (!email || !emailInput.checkValidity()) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Add your email and we'll send the link."; emailInput.focus(); return; }
+    if (!name) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Add your name, and we'll send the link."; nameInput.focus(); return; }
+    btn.disabled = true;
     statusEl.classList.remove("is-ok");
     statusEl.textContent = "Sending your sign-in link…";
     if (AUTH) {
-      try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* private mode */ }
+      if (nameInput.value.trim()) { try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* private mode */ } }   /* only a name they typed, never the stand-in used for signing in */
       authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email: email, create_user: true, data: { name: name } })
         .then(function () {
           statusEl.classList.add("is-ok");
@@ -594,11 +601,11 @@
             ? "A link was just sent. Check your email, or try again in a minute."
             : "Couldn't send the link just now. Try again in a minute.";
         })
-        .then(function () { signinBtn.disabled = false; });
+        .then(function () { btn.disabled = false; });
       return;
     }
     setTimeout(function () {
-      signinBtn.disabled = false;
+      btn.disabled = false;
       statusEl.textContent = "";
       session = { name: name, email: email, since: Date.now() };
       save();
@@ -613,7 +620,9 @@
         pointsEl.textContent = String(rw().points());
       }
     }, 900);
-  });
+  };
+  signinBtn.addEventListener("click", function () { sendLink(signinBtn, true); });
+  linkBtn.addEventListener("click", function () { sendLink(linkBtn, false); });
 
   modal.querySelector(".acct-signout").addEventListener("click", function () {
     if (AUTH && auth) authCall("/logout", {}, auth.access).catch(function () { /* the session ends here either way */ });
@@ -645,8 +654,6 @@
   /* ── Boot ── */
   load();
   if (AUTH) {
-    var fine = modal.querySelector(".acct-fine");
-    if (fine) fine.textContent = "We'll email you a one-tap sign-in link: no password to remember.";
     try { auth = JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { auth = null; }
     if (!auth) { session = null; save(); }                 /* a demo session isn't a real sign-in */
     else if (auth.expiresAt - Date.now() < 120000) refresh(); else scheduleRefresh();
