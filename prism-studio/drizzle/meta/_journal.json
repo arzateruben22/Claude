@@ -92,6 +92,13 @@
       "when": 1796507611001,
       "tag": "0012_season_nav_archived",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796508684138,
+      "tag": "0013_nav_archive_pl_season3",
+      "breakpoints": true
     }
   ]
 }
