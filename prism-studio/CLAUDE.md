@@ -43,6 +43,10 @@
   posts, series or lessons for a working screen or job without `onWorkingSeason` / `seriesOnWorkingSeason` /
   `lessonOnWorkingSeason` (screens: `workingSeasons()` in src/lib/data.ts, cached per request). Planning never places
   its posts (a slot one holds counts as free); the importer keeps its render and posts as they are.
+- **Season navigation (owner's request, 5 Dec 2026; `src/domain/season-nav.ts`, `drizzle/0012`):** the season rows at the top of
+  `/m/<channel>` hide episodes marked uploaded and move a finished season to the Archived row (all real episodes uploaded, or
+  moved by hand with `seasons.nav_archived_at`). Navigation only: the Library's archive rule above, the channel's own lists, the
+  Upload Desk and every upload flag are untouched. Never hide an episode in a screen other than that header.
 - **Packaging (owner's rule, 10 Nov 2026; films/channels/PACKAGING.md, `drizzle/0009`):** the importer reads
   `epNN/out/packaging.json` and `compilations/<name>/packaging.json` with zod (`src/domain/packaging.ts`: forgiving, a bad
   or missing file never fails an import, the stored one is kept) into `episodes.packaging` / `lessons.packaging`. The

@@ -131,6 +131,8 @@ export const seasons = pgTable("seasons", {
   seriesId: uuid("series_id").references(() => series.id, { onDelete: "cascade" }).notNull(),
   number: integer("number").notNull(),
   title: text("title").notNull().default(""),
+  // moved to the Archived row of the channel's season navigation by hand (src/domain/season-nav.ts); navigation only
+  navArchivedAt: timestamp("nav_archived_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("seasons_series_number").on(t.seriesId, t.number)]);
 
 export const episodeCounters = pgTable("episode_counters", {

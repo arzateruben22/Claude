@@ -21,7 +21,8 @@ import {
   archivedSeasonOf, inArchivedSeason, lessonOnWorkingSeason, onWorkingSeason, seasonArchive, seriesOnWorkingSeason, type ArchivedSeason, type SeasonArchive,
 } from "@/domain/season-archive";
 import { slotsForDate } from "@/domain/schedule";
-import { INSTAGRAM_ON, onActivePlatform, placementDestinations, platformActive } from "@/domain/publications";
+import { episodeUploaded, INSTAGRAM_ON, onActivePlatform, placementDestinations, platformActive } from "@/domain/publications";
+import { buildNav } from "@/domain/season-nav";
 import { lessonPublished, lessonSeasons, loadSeasonIndex, longVideoLabel, PUBLISHED_AFTER_MS } from "@/domain/published";
 import { addDays, formatLocal, localDate, localMonth, zonedTimeToUtc } from "@/domain/time";
 import { INSTAGRAM_SLUG, rigLayout, type RigPosition } from "@/lib/rig";
@@ -610,8 +611,13 @@ export async function channelExtension(slug: string) {
     packThumb: packagingThumb(lessonFolder(l.videoPath), l.packaging),
   }));
   const season = (await currentSeasons(d, [c])).get(c.slug) ?? null;
+  // the season rows at the top of the screen (src/domain/season-nav.ts): uploaded episodes leave them, finished seasons move to the Archived row
+  const pubRows = eps.length ? await d.select({ episodeId: S.publications.episodeId, platform: S.destinations.platform, status: S.publications.status, simulated: S.publications.simulated })
+    .from(S.publications).innerJoin(S.destinations, eq(S.destinations.id, S.publications.destinationId)).where(inArray(S.publications.episodeId, eps.map((e) => e.id))) : [];
+  const uploadedIds = new Set(eps.filter((e) => episodeUploaded(pubRows.filter((p) => p.episodeId === e.id))).map((e) => e.id));
+  const nav = buildNav({ slug: c.slug, series, loose, seasons: arch.seasons.filter((x) => x.channelId === c.id), archived: arch.archived.filter((x) => x.channelId === c.id), uploadedIds });
   return {
-    tz: s.timezone, stopExternal: s.stopExternalActions, paused: s.globalPause || c.paused, channel: c, accounts, longVideos, season,
+    tz: s.timezone, stopExternal: s.stopExternalActions, paused: s.globalPause || c.paused, channel: c, accounts, longVideos, season, nav,
     upcoming: tasks.filter((t) => !accounts.some((a) => a.next?.p?.id === t.p.id)).slice(0, 16), igAccount: ig ?? null,
     igNext: igNext ? { e: igNext.e, x: igNext.x } : null,
     series, loose, reviewCount: eps.filter((e) => !e.isDemo && ["ready_for_review", "correction_needed"].includes(e.state)).length,

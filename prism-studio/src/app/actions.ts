@@ -11,6 +11,7 @@ import * as S from "@/db/schema";
 import { audit, DomainError, settings } from "@/domain/core";
 import { editExport, transitionEpisode, type EpisodeState } from "@/domain/episodes";
 import { approve } from "@/domain/approvals";
+import { navArchiveSeason, navRestoreSeason } from "@/domain/season-nav-set";
 import { markEpisodeUploaded, markHandedOff, markUploaded, undoEpisodeUploaded, undoUploaded, UPLOAD_GROUP_LABEL, type UploadGroup } from "@/domain/publications";
 import { addFunding, claimReward, recordMetric, releaseReward, setMonthlyCap } from "@/domain/rewards";
 import { chooseCosmetic, completeChallenge, evolve, markEvolutionSeen, onPublicationReported } from "@/domain/living";
@@ -465,6 +466,17 @@ export async function restoreArchivedChannel(_: Result, fd: FormData) {
     const ch = await restoreChannel(db(), z.string().uuid().parse(fd.get("channelId")));
     revalidatePath("/", "layout");   // every screen lists it again
     return ok(`${ch.name.replace(/ \(name TBD\)$/, "")} is back on every screen.`);
+  });
+}
+
+/** Channel → Series: move a season to the Archived row of the channel's season navigation, or back. Navigation only: no
+ *  episode, upload flag or file changes (audit-logged). */
+export async function setSeasonNavArchived(_: Result, fd: FormData) {
+  return run(async () => {
+    const id = z.string().uuid().parse(fd.get("seasonId"));
+    const r = fd.get("restore") === "1" ? await navRestoreSeason(db(), id) : await navArchiveSeason(db(), id);
+    revalidatePath("/", "layout");   // the /m screens list it in the other row
+    return ok(r.navArchivedAt ? "Moved to the Archived row." : "Back in the season rows.");
   });
 }
 

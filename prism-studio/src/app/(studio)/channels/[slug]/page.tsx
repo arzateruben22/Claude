@@ -9,7 +9,7 @@ import { Creation } from "@/creations/Creation";
 import { CREATIONS } from "@/creations/meta";
 import type { CreationKey, Form } from "@/creations/types";
 import { count, moneyIn, PAID_GEN, PLATFORM_LABEL, PROVENANCE_LABEL, STATE_LABEL, stateTone, topicStyle } from "@/lib/format";
-import { saveChannel } from "@/app/actions";
+import { saveChannel, setSeasonNavArchived } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
 import { Lessons } from "@/components/Lessons";
 import { availableForLesson } from "@/domain/lessons";
@@ -197,6 +197,16 @@ export default async function ChannelPage({ params, searchParams }: { params: Pr
                   <div className="faint">{st.uploaded === st.episodes && left.length
                     ? <>Every episode is uploaded. Press &ldquo;Uploaded on YouTube&rdquo; for the long video {left.map((l) => `“${l.title}”`).join(", ")} in <Link href={`/channels/${slug}?tab=lessons`}>Lessons</Link> and this season moves to Archived seasons.</>
                     : <>{st.uploaded} of {st.episodes} episodes uploaded on {UPLOADED_WHERE}. Once all are{left.length ? `, and ${left.length === 1 ? "its long video" : "its long videos"} too` : ""}, this season moves to Archived seasons.</>}</div>
+                ) : null}
+                {st ? (
+                  <div className="row spread">
+                    <span className="faint">{st.navArchivedAt ? "Moved to the Archived row of the season navigation by hand; its episodes are unchanged." : "Shown in the season rows of the channel screen."}</span>
+                    <ActionForm action={setSeasonNavArchived} className="row" submit={st.navArchivedAt ? "Show in the season rows again" : "Move to the Archived row"} submitClass="btn ghost small"
+                      confirm={st.navArchivedAt ? undefined : `Move ${st.label} to the Archived row? Only the season navigation changes: its episodes, uploads and posts stay exactly as they are.`}>
+                      <input type="hidden" name="seasonId" value={st.id} />
+                      <input type="hidden" name="restore" value={st.navArchivedAt ? "1" : "0"} />
+                    </ActionForm>
+                  </div>
                 ) : null}
                 <ol style={{ margin: 0, paddingLeft: 20 }}>{parts.sort((a, b) => (a.seriesOrder ?? 0) - (b.seriesOrder ?? 0)).map((e) => <li key={e.id}><Link href={`/episodes/${e.id}`}>{e.title}</Link>{e.isDemo ? <> <span className="demo-tag">DEMO</span></> : null} <span className="faint">· {STATE_LABEL[e.state]}</span></li>)}</ol>
               </div>

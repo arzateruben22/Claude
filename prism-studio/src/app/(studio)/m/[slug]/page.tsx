@@ -143,30 +143,30 @@ async function ChannelScreen({ slug }: { slug: string }) {
           <Link href="/upload" className="btn ghost small">Upload Desk</Link>
         </div>
         {v.paused ? <div className="notice">{c.paused ? "This channel is paused" : "Publishing is paused"}: nothing new is planned.</div> : null}
-        {v.series.length || v.loose.length || v.archived.length ? (
+        {v.nav.rows.length || v.nav.loose.length || v.nav.chips.length ? (
           <nav className="ep-nav" aria-label="Seasons and episodes">
-            {v.series.map((x) => (
+            {v.nav.rows.map((x) => (
               <div key={x.series.id} className="ep-nav-row">
                 <span className="ep-nav-season">{seasonLabel(x.series.title)}</span>
                 <div className="ep-nav-eps">
-                  {x.episodes.map((e, i) => (
+                  {x.episodes.map((e) => (
                     <Link key={e.id} href={`/episodes/${e.id}`} className="ep-chip" title={e.title}>
-                      <span className="num">{String(i + 1).padStart(2, "0")}</span> {e.title}
+                      <span className="num">{String(e.n).padStart(2, "0")}</span> {e.title}
                     </Link>
                   ))}
                 </div>
               </div>
             ))}
-            {v.loose.length ? (
+            {v.nav.loose.length ? (
               <div className="ep-nav-row">
                 <span className="ep-nav-season">Other</span>
-                <div className="ep-nav-eps">{v.loose.map((e) => <Link key={e.id} href={`/episodes/${e.id}`} className="ep-chip" title={e.title}>{e.title}</Link>)}</div>
+                <div className="ep-nav-eps">{v.nav.loose.map((e) => <Link key={e.id} href={`/episodes/${e.id}`} className="ep-chip" title={e.title}>{e.title}</Link>)}</div>
               </div>
             ) : null}
-            {v.archived.length ? (
+            {v.nav.chips.length ? (
               <div className="ep-nav-row">
                 <span className="ep-nav-season">Archived</span>
-                <div className="ep-nav-eps">{v.archived.map((x) => <Link key={x.id} href={`/library#archived-${c.slug}`} className="ep-chip" title={`${x.label}: uploaded everywhere`}>{x.label} · uploaded</Link>)}</div>
+                <div className="ep-nav-eps">{v.nav.chips.map((x) => <Link key={x.id} href={x.href} className="ep-chip" title={x.title}>{x.text}</Link>)}</div>
               </div>
             ) : null}
           </nav>

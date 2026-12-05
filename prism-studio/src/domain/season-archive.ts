@@ -47,7 +47,7 @@ export type ArchivedLesson = {
  *  built long videos still wait for "Mark uploaded". */
 export type SeasonState = {
   id: string; seriesId: string; channelId: string; number: number; label: string; seriesTitle: string;
-  archived: boolean; uploadedAt: Date | null;
+  archived: boolean; uploadedAt: Date | null; navArchivedAt: Date | null;
   episodes: number; uploaded: number; longVideosLeft: { id: string; name: string; title: string }[];
 };
 export type ArchivedSeason = SeasonState & { episodeList: ArchivedEpisode[]; lessonList: ArchivedLesson[] };
@@ -68,7 +68,7 @@ export type SeasonArchive = {
 
 export const EMPTY_ARCHIVE: SeasonArchive = { seasons: [], archived: [], seasonIds: new Set(), seriesIds: new Set(), episodeIds: new Set(), lessonIds: new Set() };
 
-type SeasonRow = { id: string; seriesId: string; number: number; title: string; seriesTitle: string; channelId: string };
+type SeasonRow = { id: string; seriesId: string; number: number; title: string; seriesTitle: string; channelId: string; navArchivedAt?: Date | null };
 type EpisodeRow = ArchivedEpisode & { seasonId: string | null; state: string };
 type PubRow = Pub & { episodeId: string };
 type LessonRow = ArchivedLesson & { seriesId: string | null };
@@ -100,7 +100,7 @@ export function archiveFrom(rows: { seasons: SeasonRow[]; episodes: EpisodeRow[]
     ].filter((t): t is Date => !!t);
     return {
       id: s.id, seriesId: s.seriesId, channelId: s.channelId, number: s.number, label: s.title || seasonLabel(s.seriesTitle), seriesTitle: s.seriesTitle,
-      archived, uploadedAt: archived && times.length ? new Date(Math.max(...times.map(Number))) : null,
+      archived, uploadedAt: archived && times.length ? new Date(Math.max(...times.map(Number))) : null, navArchivedAt: s.navArchivedAt ?? null,
       episodes: real.length, uploaded: real.filter((e) => episodeUploaded(e.pubs, groups)).length,
       longVideosLeft: longs.filter((l) => lessonCounts(l) && !lessonUploaded(l)).map((l) => ({ id: l.id, name: l.name, title: l.title })),
       eps, longs,
@@ -128,7 +128,7 @@ export function archiveFrom(rows: { seasons: SeasonRow[]; episodes: EpisodeRow[]
 
 /** Every season of the active channels, worked out from the publication records and long videos as they are now. */
 export async function seasonArchive(c: Conn): Promise<SeasonArchive> {
-  const ss = await c.select({ id: seasons.id, seriesId: seasons.seriesId, number: seasons.number, title: seasons.title, seriesTitle: series.title, channelId: series.channelId })
+  const ss = await c.select({ id: seasons.id, seriesId: seasons.seriesId, number: seasons.number, title: seasons.title, seriesTitle: series.title, channelId: series.channelId, navArchivedAt: seasons.navArchivedAt })
     .from(seasons).innerJoin(series, eq(series.id, seasons.seriesId)).where(onActiveChannel(series.channelId))
     .orderBy(asc(series.sort), asc(series.createdAt), asc(seasons.number));
   if (!ss.length) return EMPTY_ARCHIVE;

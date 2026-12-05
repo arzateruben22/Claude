@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Season navigation cleanup** (owner, 5 Dec 2026), the season rows at the top of a channel's /m screen only
+  (`src/domain/season-nav.ts`): an episode marked uploaded leaves its season row (it stays under Channel details →
+  Published, which the Archived row links to as "Uploaded episodes · N"), and a season whose real episodes are all
+  uploaded moves to the Archived row even while its long video waits. A season can also be moved by hand
+  (`seasons.nav_archived_at`, `drizzle/0012`; Series tab → "Move to the Archived row" / "Show in the season rows
+  again", audit-logged). `0012` moves One More Orbit's Season 3. Nothing is deleted or changed: episodes, upload flags,
+  Channel details, the Upload Desk, the Library's archive rule and posting status all stay as they were.
 - **Season 4 slates** (owner, 2 Dec 2026) for One More Orbit ("The same sunset on every planet") and Possibility Lab
   ("An elevator into space"): parts in ep21-ep28 (`SEASON4` in scripts/import-episodes.ts); tests/season3.test.ts updated.
 - **Skin Sense is archived** (owner, 2 Dec 2026: focus on One More Orbit, Reality Rulebook and Possibility Lab).
