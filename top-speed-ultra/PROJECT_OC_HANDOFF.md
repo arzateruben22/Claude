@@ -296,6 +296,27 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### Fable prompt: live proximity chat (owner, 2026-12-06: "also be working on the live proximity chat")
+
+Fable prompt — paste into a Fable 5.1 session on `arzateruben22/claude`, branch `claude/pursuit-one`:
+
+> Design (and only then, if the owner approves the design, build the first slice of) live proximity chat for "Top Speed
+> OC: Ultra" (`top-speed-ultra/`): players near each other on the same freeway hear (voice) and/or read (text) each other.
+> Read first: `top-speed-ultra/CLAUDE.md` (rules: honest claims, multiplayer is roadmap only and must not be claimed until
+> it exists; purchases 13+; privacy), `PROJECT_OC_ROADMAP.md` ("Multiplayer: roadmap only; it needs a server, accounts
+> and anti-cheat"), `server/README.md` and `server/supabase/` (the store's backend, the only server code today),
+> `owner-refs/DECISIONS.md` (the owner's words). Proximity chat needs multiplayer first: shared sessions, presence and
+> positions. Deliver a design document in `top-speed-ultra/PROJECT_OC_MULTIPLAYER.md` covering: the transport (WebRTC
+> voice with a TURN service and an SFU vs. peer-to-peer, or a hosted realtime service), presence and position sync
+> (rate, interpolation, who is "near": distance on the same carriageway), rooms and capacity, accounts and sign-in (the
+> store's Supabase accounts), safety for a 13+ game (voice off by default, push-to-talk, mute and block, report,
+> text filtering, parental and age rules, no voice for under-18 by default if required), privacy (no recording, what
+> is stored, consent prompts, the microphone permission on iOS Safari), cost per concurrent player, the phone's battery
+> and data, and the honest labels in the game until it ships. Then a phased plan with the smallest playable slice
+> (e.g. text-only presence of friends on the same freeway) and its proof. Do not build or claim anything live before
+> the owner approves the design and the hosting it needs. Log in `PROJECT_OC_PROGRESS.md`.
+
+
 ### Fable prompt: Chad's face and suit toward his sheets (queued 2026-12-01 ~8:30 PM PT by the people pass 3)
 
 The owner: "keep rendering them to get them looking as close to our reference images" (Chad is the default character
@@ -952,6 +973,9 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Sunday 2026-12-06, added during the day:** the menu to the owner's phone mockup (`owner-refs/images/menu-mockup-2026-12-06/`;
+  in progress here); abilities from pickups in Pursuit instead of from the character (`owner-refs/briefs/pursuit-pickups-2026-12-06.md`;
+  the next Opus task once a car pass finishes); live proximity chat (Fable-class: the prompt is under "Fable queue").
 - **Sunday 2026-12-06 (the owner: "We'll continue these updates Sunday"), first item:** move the first-visit graphics
   check (`App.tsx` runBench / `Game.benchmark`, the "Checking graphics on this device · Trying Medium" card over the
   menu) behind the loading screen as its last step ("is there a way to just fully load graphics in the loading screen

@@ -291,6 +291,21 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~3:00 PM PT) "make the oc hypercar unlock banner cenetered": the menu's Founders' Road card (0 / 500 to the OC
   Hypercar), on a phone left-aligned and narrower than the rows above it.
 
+- (~3:05 PM PT) A phone mockup of the menu (`images/menu-mockup-2026-12-06/menu-phone-mockup.webp`): the night freeway
+  with the red car as the hero, the OC ULTRA lockup top left, "Any interchange. / Your own pace." in a clean bold
+  sans (sentence case), a band with GARAGE > on the left and the I-405 NORTH start on the right, three car cards (each
+  car pictured, the name italic, a padlock and the miles on a locked one; the driven one outlined in glowing blue),
+  two brushed-metal mode tiles (Free Drive with a road icon and the Offline / Online switch, outlined in blue when
+  picked; Pursuit with a badge icon, "ESCAPE THE COPS"), a wide brushed-silver START RUN with a dark italic label,
+  Founders' Road as a full-width strip (title, the days-left chip, "0 / 500", a bar), the tab bar with a chequered-flag
+  RACE. His words: "make it appear like this and keep rendering the cars".
+- (~3:05 PM PT) "also be working on the live proximity chat". Multiplayer is roadmap only (no servers, accounts or
+  moderation yet): a Fable-class design (networking, voice, safety for a 13+ game, privacy), queued with a Fable
+  prompt in the handoff.
+- (~3:06 PM PT) "were also gonna drop the character skills and add just add mini-items to pick up while driving on the
+  pursuit game mode to use the abilities instead": the characters lose their abilities; in Pursuit, small pickups on
+  the road give the abilities instead.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
