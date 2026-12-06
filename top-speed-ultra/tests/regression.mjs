@@ -5426,7 +5426,10 @@ await group('phone', async (use) => {
   await check('steering wheel: each car\'s parts by name, the centre\'s included; the left dial follows the profile and redraws only on a change; shift lights', async () => {
     const HUB = ['wheel-hub-cover', 'wheel-hub-bezel', 'wheel-hub-stitch', 'wheel-hub-insert', 'wheel-hub-accent', 'wheel-hub-gap', 'wheel-hub-badge'];
     const SIMPLE = ['wheel-hub-bezel', 'wheel-hub-insert', 'wheel-hub-accent', 'wheel-hub-gap', 'wheel-hub-badge'];
-    const LUX = ['wheel-dial-left', 'wheel-dial-right', 'wheel-knurl', 'wheel-thumb-pads', 'wheel-stripe', 'carbon', 'alcW', 'stitch', 'led', 'ledA', 'ledR', ...HUB];
+    // (the OC Hypercar's hub since Sunday pass A, the owner's wheel render of 2026-12-03: a plain gloss cushion, its
+    // emblem off "for now", so no stitching round it; the badge is the render's small horn mark, the accent the knobs'
+    // lit rings, the insert the dark grey bottom spoke)
+    const LUX = ['wheel-dial-left', 'wheel-dial-right', 'wheel-knurl', 'wheel-thumb-pads', 'wheel-stripe', 'carbon', 'alcW', 'stitch', 'led', 'ledA', 'ledR', ...HUB.filter((n) => n !== 'wheel-hub-stitch')];
     const DEFAULT = { 'rossini-gt': ['nappaPerf'], 'rossini-corsa': ['alcW'] };
     const LUX_ONLY = ['wheel-dial-left', 'wheel-dial-right', 'wheel-knurl', 'wheel-hub-cover', 'carbon', 'led', 'ledA', 'ledR'];
     const ACCENT = { 'rossini-gt': 0xc8874c, 'rossini-corsa': 0xf0c020, 'oc-hyper': 0x7cc8ff, 'rossini-brio': 0x8fb0e0, 'vela-e': 0x4fb3ff };

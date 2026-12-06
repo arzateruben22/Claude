@@ -58,7 +58,7 @@ import * as DS from './car-dash';
 import { windscreenDust, badgeTex, plaqueTex, once } from './car-tex';
 import { plaqueNumber } from '../game/founder';
 import { CarMirror } from './car-mirror';
-import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
+import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, hornMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
 import { scarlattaCabinMats } from './scarlatta-cabin';
 
@@ -299,7 +299,19 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // bottom of the steering wheel like the flat part, not the connecting part": the rim's flat bottom keeps this carbon;
   // the bottom spoke that joins it to the hub ('hubCarbon', wheel-sport addSportSpokes) is the hub's gloss black again,
   // as it was before cars pass 1)
-  const rimCarbonMat = hyper ? M.carbon(q, 0.06, { tint: 0x9aa2ac, env: 0.5, cc: 0.3, weave: 3, tows: 12, split: 0.2 }) : null;
+  // (Sunday pass A, the owner's wheel render of 2026-12-03, owner-refs/images/hypercar-hood-2026-12-03/
+  // 01-wheel-reference.webp: a blue-grey twill, its weft tows a clear mid blue over a navy warp: the tint blue, the weft
+  // lighter; on the rim's top a gloss coat whose highlight the render shows, on its flat bottom the same weave under a
+  // satin coat (rimCarbonLow, below))
+  const rimCarbonMat = hyper ? M.carbon(q, 0.06, { tint: 0x86a9e6, env: 0.5, cc: 0.3, weave: 3, tows: 12, split: 0.26 }) : null;
+  // (Sunday pass A, item 6, the owner's iPhone: "the white line when steering left at the bottom of the steering wheel":
+  // found by switching parts and shader terms off from the seat on Retro Low with the wheel turned left (caps hidden:
+  // the line stays; the carbon's hard specular spot off: it goes): Retro's hard sun spot on the rim carbon's clear coat
+  // (render/style.ts draws one where a material's clear coat is over 0.3), which on a round tube is a thin bright line
+  // along it wherever the tube faces the sun's half-angle; the flat bottom, turned left, lies along it. The bottom's
+  // carbon now has its own material, its clear coat at 0.3 (not 0.55), so Retro draws no spot on it and Ultra a calmer
+  // sheen, as the render's satin bottom; one draw call more)
+  const rimCarbonLow = rimCarbonMat ? (() => { const m = (rimCarbonMat as THREE.MeshPhysicalMaterial).clone(); m.clearcoat = 0.3; m.name = 'carbon'; return m; })() : null;
   mats.hubAccent = once('m.hubAccent' + T.accent, () => new THREE.MeshPhysicalMaterial({ color: T.accent, metalness: 0.55, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, emissive: T.accent, emissiveIntensity: 0.16, name: 'hub-accent' }));
   mats.hubInsert = mats.hubBezel;
   // the hypercar's hub: the owner's chrome blade emblem in place of the OC mark (owner, 2026-11-23: wheel.png, "use that
@@ -307,6 +319,15 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (2026-11-24, "look sharper": a polished chrome bezel round a dark leather cover, as wheel.png's)
   if (hyper) { mats.hubBezel = M.chrome(0.06, 0xdfe3e8); mats.hubCover = M.leather(q, 0x1a1b1e, { tile: 0.06, sheen: 0.45 }); }
   if (hyper) { mats.badgeHub = bladeMat(q); mats.hubAccent = once('m.hubAccentH', () => new THREE.MeshPhysicalMaterial({ color: T.accent, metalness: 0.2, roughness: 0.3, clearcoat: 1, emissive: T.accent, emissiveIntensity: 1.6, name: 'hub-accent' })); }
+  // (Sunday pass A, the owner's wheel render of 2026-12-03, "we can take off the sign in the middle for now and we'll add
+  // a new one later": the hub a smooth gloss-black cushion in a slim gloss frame with only the small horn mark low on
+  // it (no blade emblem, no chrome bezel, no stitching, no light under it); the bottom spoke a dark grey satin with its
+  // two light lines in a V; the end caps gloss white; the ice accent now the knobs' lit rings (wheel-sport))
+  if (hyper) {
+    mats.hubCover = M.gloss(0x0b0c0e); mats.hubBezel = M.gloss(0x141518); mats.badgeHub = hornMat(q);
+    mats.hubCarbon = M.softPlastic(q, 0x3a3c41, 0.06);
+    mats.rimCapW = M.gloss(0xe9ecef);
+  }
   // a dark machined ring between the badge's chrome bead and the accent ring, so the accent stands apart from a bright
   // badge (the Rossinis' yellow R: the review of 2026-11-12)
   mats.hubGap = once('m.hubGap', () => new THREE.MeshPhysicalMaterial({ color: 0x141518, metalness: 0.85, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.1, name: 'hub-gap' }));
@@ -316,8 +337,12 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // holds: the Alcantara's nap darkens it)
   const stripeC = new THREE.Color(T.stripe ?? 0xe8b81c);
   mats.stripeW = M.alcantara(q, stripeC.multiplyScalar(Math.min(1.4, 1 / Math.max(stripeC.r, stripeC.g, stripeC.b, 1e-3))).getHex(), 0.05);
-  const shiftLeds = (['ledG', 'ledA', 'ledR'] as const).map((k, i) => once('m.' + k, () => new THREE.MeshPhysicalMaterial({
-    color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0 })));
+  // (Sunday pass A, the owner's wheel render of 2026-12-03: no lights on the rim's carbon. The hypercar's shift lights
+  // are hidden until lit, a dead front: the lens fully clear (opacity 0, nothing drawn over the carbon) while dark and
+  // opaque while lit (update below), drawn every frame either way so no shader is compiled mid-drive)
+  const shiftLeds = (['ledG', 'ledA', 'ledR'] as const).map((k, i) => once('m.' + k + (hyper ? 'H' : ''), () => new THREE.MeshPhysicalMaterial({
+    color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0,
+    ...(hyper ? { transparent: true, opacity: 0, depthWrite: false } : {}) })));
   [mats.led, mats.ledA, mats.ledR] = shiftLeds;
   mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.4 });
   // the default sport wheel's spokes (wheel-sport addDefaultSpokes): brushed graphite (metal: its colour is what it
@@ -758,14 +783,17 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (cars pass 1, the owner's wheel-ref-1, 2026-12-01: "it should be carbon fiber at the bottom": the hypercar's carbon
     // ends in a polished silver cap, 9 mm of the carbon's end 5 % proud of it, where the carbon meets each grip; all four
     // are on the carbon's side of the join, clear of the hands, which hold at most 48 and from 132 degrees)
-    if (hyper) for (const [a0, a1] of [[G0, G0 + 0.05], [G1 - 0.05, G1], [B0, B0 + 0.05], [B1 - 0.05, B1]]) zone(a0, a1, 'rimCap', 8, (t) => 1.05 - 0.012 * Math.abs(2 * t - 1));
+    // (Sunday pass A, the owner's wheel render of 2026-12-03: the caps gloss white and a little wider, 12.5 mm (still on
+    // the carbon's side, 52 to 56 and 124 to 128 degrees above, clear of the hands))
+    if (hyper) for (const [a0, a1] of [[G0, G0 + 0.07], [G1 - 0.07, G1], [B0, B0 + 0.07], [B1 - 0.07, B1]]) zone(a0, a1, 'rimCap', 8, (t) => 1.05 - 0.012 * Math.abs(2 * t - 1));
     // the perforation stops short of the edges: a plain Nappa band where each grip meets the top and bottom (1.5 %
     // proud of the grip it lies on, about 0.3 mm: at the same size its 8 segments and the grip's 34 crossed each other
     // along the band, a depth fight the seat's ray probe found in the GT and the Brio)
     if (gripK === 'nappaPerf') for (const [a0, a1] of [[G0 - 0.09, G0], [B1 - Math.PI * 2, B1 - Math.PI * 2 + 0.09], [G1, G1 + 0.09], [B0 - 0.09, B0]]) zone(a0 - 0.002, a1 + 0.002, 'wheelNappa', 8, 1.015);
     // the centre marker: a 25 mm Alcantara band at the top in the trim colour, a hair proud, its edges rolled down
     // toward the rim over 3 mm (a sleeve of trim, not a painted band)
-    if (sport) zone(Math.PI / 2 - 0.07, Math.PI / 2 + 0.07, 'stripeW', 12, (t) => { const e = Math.min(1, Math.min(t, 1 - t) / 0.13); return 1.006 + 0.022 * e * (2 - e); });
+    // (the hypercar's 32 mm, the owner's wheel render of 2026-12-03)
+    if (sport) zone(Math.PI / 2 - (hyper ? 0.09 : 0.07), Math.PI / 2 + (hyper ? 0.09 : 0.07), 'stripeW', 12, (t) => { const e = Math.min(1, Math.min(t, 1 - t) / 0.13); return 1.006 + 0.022 * e * (2 - e); });
     // double stitching on the inside of each grip, toward the driver
     for (const f of grips) for (const th of [Math.PI * 0.69, Math.PI * 0.81]) {
       const path: V3[] = [], across: V3[] = [], lift: V3[] = [];
@@ -797,7 +825,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // pillowed cover in the trim, a machined bezel, stitching, a carbon chevron, the badge in a raised machined cup with
     // a ring in the car's accent), the others' Nappa airbag cover with a simpler centre (addSimpleCentre; the default
     // sport wheel's a slimmer cover than the Brio's, with its brushed bars). The badge: R, V or the OC mark
-    if (lux) { addSportHub(wk, { high }); addSportCentre(wk, { high, emblem: hyper ? 'blade' : undefined }); }
+    // (the hypercar's since Sunday pass A: a plain gloss cushion with the small horn mark, no emblem, wheel-sport 'plain')
+    if (lux) { addSportHub(wk, { high, plain: hyper }); addSportCentre(wk, { high, emblem: hyper ? 'plain' : undefined }); }
     else if (sport) {
       const hub = extrude(roundRect(0.154, 0.104, 0.034, 0, -0.004), 0.034, 0.012); hub.translate(0, 0, -0.036);
       wk.add('wheelNappa', hub);
@@ -814,7 +843,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     }
     if (lux) {
       // the luxury wheel's spokes, legs, widget sets and chin, its thumb pads, and its two live displays
-      addSportSpokes(wk, { high, lower: hyper ? 'carbon' : undefined });
+      addSportSpokes(wk, { high, lower: hyper ? 'carbon' : undefined, upper: hyper ? 'silver' : undefined });
       addThumbPads(wk, 0.113, -0.006, -0.0012);
       // (the cockpit repair, 2026-11-23: the hypercar's thumb pads each with a knurled roller wheel outboard, in a gloss
       // slot, as the reference's button pads; no new material: the dials' knurl and the gloss)
@@ -1447,7 +1476,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const wStitch = M.stitch(stitchC, 0.25);
   // (cars pass 1: the hypercar's rim in its rim carbon, rimCarbonMat above; the end caps polished silver, its hub
   // bezel's chrome)
-  const rimCarbon = rimCarbonMat ? { carbon: rimCarbonMat, rimCap: mats.hubBezel } : {};
+  // (Sunday pass A: the caps gloss white, the flat bottom its own satin-coated carbon, carbonLow)
+  const rimCarbon = rimCarbonMat ? { carbon: rimCarbonMat, carbonLow: rimCarbonLow!, rimCap: mats.rimCapW } : {};
   const wMats = scar ? { ...mats, ...scarlattaWheelMats(q) }
     : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
   wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon'].includes(k) });
@@ -1541,6 +1571,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       leds[0].emissiveIntensity = f >= 0.62 && !flash ? 2.2 : 0;
       leds[1].emissiveIntensity = f >= 0.76 && !flash ? 2.2 : 0;
       leds[2].emissiveIntensity = dash.redline ? 2.6 : 0;
+      if (hyper) for (const l of leds) l.opacity = l.emissiveIntensity > 0 ? 1 : 0;
     }
     if (tachRed) tachRed.opacity = dash.redline ? 0.9 : 0;
     // (the hypercar's: its driver's display looked at every dashEvery as the others' main display, its console's portrait
