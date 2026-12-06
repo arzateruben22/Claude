@@ -976,6 +976,8 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
 - **Sunday 2026-12-06, added during the day:** the menu to the owner's phone mockup (`owner-refs/images/menu-mockup-2026-12-06/`;
   in progress here); abilities from pickups in Pursuit instead of from the character (`owner-refs/briefs/pursuit-pickups-2026-12-06.md`;
   the next Opus task once a car pass finishes); live proximity chat (Fable-class: the prompt is under "Fable queue").
+  Queued next, in this order as each car pass finishes: the Pursuit pickups (brief above), then freeway pass 4
+  (`owner-refs/briefs/freeway-pass4-2026-12-06.md`, the owner: "And keep rendering freeways").
 - **Sunday 2026-12-06 (the owner: "We'll continue these updates Sunday"), first item:** move the first-visit graphics
   check (`App.tsx` runBench / `Game.benchmark`, the "Checking graphics on this device · Trying Medium" card over the
   menu) behind the loading screen as its last step ("is there a way to just fully load graphics in the loading screen

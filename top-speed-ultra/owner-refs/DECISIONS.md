@@ -306,6 +306,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   pursuit game mode to use the abilities instead": the characters lose their abilities; in Pursuit, small pickups on
   the road give the abilities instead.
 
+- (~3:30 PM PT) "And keep rendering freeways": a fourth freeway pass (brief `briefs/freeway-pass4-2026-12-06.md`),
+  queued behind the two car passes running (two features in flight at a time).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
