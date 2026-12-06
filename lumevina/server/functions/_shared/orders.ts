@@ -40,6 +40,15 @@ const shipBy = () => {
   return d.toISOString();
 };
 
+// a business-day date from now, written for an email: "Tue, Dec 8" (Pacific time, weekends skipped)
+const bizDay = (n: number) => {
+  const d = new Date();
+  for (let added = 0; added < n;) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) added++; }
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
+};
+// the estimate for what ships from the spa: packed within 2 business days, then about 2–5 business days in the mail
+const shipEstimate = () => `It ships from the spa by ${bizDay(2)}, and most orders arrive between ${bizDay(4)} and ${bizDay(7)}. That's an estimate: the tracking number comes by email when it ships.`;
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The certificate email: to the recipient, or to the buyer when it's theirs to hand over. */
@@ -144,9 +153,9 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     `<tr><td style="padding:10px 0;font-weight:700">Total</td><td style="padding:10px 0;font-weight:700;text-align:right">${money(total)}</td></tr></table>`;
   const studio = order.source === "studio";
   const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : ""}.`
-    : order.delivery === "ship" ? (dropped.length && dropped.length < shelf.length ? "Part of it ships from the spa within two business days and part straight from the supplier; each tracking number comes by email."
+    : order.delivery === "ship" ? (dropped.length && dropped.length < shelf.length ? "Part of it ships from the spa by " + bizDay(2) + ", most arriving between " + bizDay(4) + " and " + bizDay(7) + " (an estimate), and part straight from the supplier; each tracking number comes by email."
       : dropped.length ? "It ships straight to you from the supplier, and the tracking number comes by email as soon as it's on its way."
-      : "It ships from the spa within two business days, and the tracking number comes by email.")
+      : shipEstimate())
     : order.delivery === "pickup" ? "It will be waiting for you at Lumevina Aesthetics Spa. We'll email you when it's ready for pickup."
     : consult ? "I message you within two business days to set your consultation, online or at the studio; the details are in the next email."
     : order.gifts.some((g: any) => !g.to_buyer) ? "Each certificate is emailed to its recipient (on the date you chose, if you picked one)." : "";
