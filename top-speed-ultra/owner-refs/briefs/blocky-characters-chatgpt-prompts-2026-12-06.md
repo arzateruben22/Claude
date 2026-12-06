@@ -1,4 +1,4 @@
-# ChatGPT prompts: the eight characters in a blocky toy-figure style (2026-12-06)
+# ChatGPT prompts: the eight characters in a blocky toy-figure style (2026-12-06; first names only, the owner's ask)
 
 The owner: "for the charcters we have, give me a prompt for chatgpt to make each character roblox style instead so its
 easier for you to actually make and have them hd instead, would that be easier ?" (`owner-refs/DECISIONS.md`).
@@ -27,21 +27,21 @@ the chat; I save it).
 
 ## CHARACTER blocks (one per message)
 
-1. **Mateo Reyes**, 27, heavyset and broad, medium-tan skin. Black tightly curled hair showing under a **black cap**
+1. **Mateo**, 27, heavyset and broad, medium-tan skin. Black tightly curled hair showing under a **black cap**
    (a small white "OC" mark on the front, grey under the brim), no beard, clean jaw. **Black T-shirt**, a thin
    **silver chain**, **straight dark jeans**, **low black sneakers**. Mechanic and tuner from Santa Ana.
-2. **Danny Tran**, 31, slim, light-medium skin. Short black hair with a **side part**, clean-shaven, **thin
+2. **Danny**, 31, slim, light-medium skin. Short black hair with a **side part**, clean-shaven, **thin
    glasses**. **White T-shirt under an open olive overshirt**, **grey chino trousers**, **white sneakers**, a **steel
    watch**. Architect from Westminster.
-3. **Marcus Bell**, 38, tall and muscular, deep brown skin. **Bald**, a **short full black beard**, a small scar
+3. **Marcus**, 38, tall and muscular, deep brown skin. **Bald**, a **short full black beard**, a small scar
    through his right eyebrow. **Sunglasses pushed up on his head**. **Light-grey henley**, **khaki chino shorts**,
    **brown sandals**. Lifeguard captain and surf coach from Huntington Beach.
-4. **Leila Farahani**, 29, slim, olive skin. **Long dark-brown flowing waves**. **Gold hoop earrings**. **Fitted
+4. **Leila**, 29, slim, olive skin. **Long dark-brown flowing waves**. **Gold hoop earrings**. **Fitted
    cream top under a camel blazer**, **tailored black trousers**, **low black heels**. Real-estate agent from Irvine.
-5. **Jas Cruz**, 24, petite and athletic, light-tan skin. **High black ponytail** with a black hair tie. **White
+5. **Jas**, 24, petite and athletic, light-tan skin. **High black ponytail** with a black hair tie. **White
    tank top under a black bomber jacket**, **light-wash jeans**, **chunky white sneakers**. Barista and sim racer from
    Anaheim.
-6. **Kate Morgan**, 35, tall and athletic, fair sun-tanned skin with freckles. **Sun-bleached blonde low ponytail**.
+6. **Kate**, 35, tall and athletic, fair sun-tanned skin with freckles. **Sun-bleached blonde low ponytail**.
    **White T-shirt under an open light-blue overshirt**, **olive cargo trousers**, **navy deck shoes**. Ex-pro surfer and
    boat captain from San Clemente.
 7. **Chad**, 28, tall and athletic, light skin. **Swept-back wavy brown hair**, **light stubble**. **A sharp navy
