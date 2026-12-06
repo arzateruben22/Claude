@@ -96,7 +96,7 @@ export const FOV_DEFAULT = 13;
 // low"): Free Drive's traffic picker is gone and Free Drive runs Light; a density saved before it (Moderate, Heavy, Expert)
 // moves to Light, once. The timed runs keep their own traffic (DIFFICULTY). The field of view is fixed (FOV_DEFAULT).
 // The saved ABS | TCS choices are dropped (assistsFor).
-export const SETTINGS_V = 6;
+export const SETTINGS_V = 7;   // 7: the menus open dark (owner, 2026-12-06: "make the default color dark mode")
 
 export interface QualityPreset {
   label: string;
@@ -288,7 +288,7 @@ export function defaults(): Settings {
   return {
     quality: DEFAULT_QUALITY, adaptive: true, qualityChosen: false, showPerf: false, density: 'light', tile: 'free', handling: PROFILES.arcade.h, transmission: 'auto',
     master: 0.8, engine: 0.9, ambient: 0.7, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: '', packTest: false, music: 0.6, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
-    hudStyle: firstHud(), owner: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'auto', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
+    hudStyle: firstHud(), owner: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
   };
 }
 
@@ -384,7 +384,10 @@ function readSettings(): { s: Settings; migrated: boolean } {
       style: style2,
       // the look follows the graphics choice (SETTINGS_V 5): Ultra is the realistic look, Retro Low the retro one
       look: lookFor(graphicsOf({ quality })),
-      theme: v.theme === 'light' || v.theme === 'dark' ? v.theme : 'auto',
+      // (owner, 2026-12-06: "make the default color dark mode") Dark for a new player; a save from before SETTINGS_V 7 that
+      // was on Auto (the old default, which followed the device into Light) moves to Dark once; Light or Dark picked stays,
+      // and Auto picked since stays Auto
+      theme: v.theme === 'light' || v.theme === 'dark' ? v.theme : v.theme === 'auto' && from >= 7 ? 'auto' : 'dark',
       paints: v.paints && typeof v.paints === 'object' ? Object.fromEntries(Object.entries(v.paints).filter(([k, x]) => typeof k === 'string' && Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 0xffffff)) as Record<string, number> : {},
       wheels: v.wheels && typeof v.wheels === 'object' ? Object.fromEntries(Object.entries(v.wheels).filter(([k, x]) => typeof k === 'string' && typeof x === 'string' && /^[a-z0-9]{2,8}$/.test(x))) as Record<string, string> : {},
       radioFavs: Array.isArray(v.radioFavs) ? v.radioFavs.filter((x) => typeof x === 'string').slice(0, 8) : [],

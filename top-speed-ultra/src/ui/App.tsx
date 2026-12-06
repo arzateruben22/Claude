@@ -413,6 +413,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // and the look: the interface's art direction from the owner's style library (styles.css :root[data-look])
   useEffect(() => { document.documentElement.dataset.look = settings.look; }, [settings.look]);
   // the theme (owner, 2026-11-18): Midnight (dark) or Velocity (light), Auto following the device's prefers-color-scheme;
+  // Dark for a new player since 2026-12-06 (owner: "make the default color dark mode"; settings.ts SETTINGS_V 7);
   // styles.css re-points the menu's and Settings' tokens by <html data-theme> (the in-drive HUD keeps its own)
   const [prefersLight, setPrefersLight] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches);
   useEffect(() => {

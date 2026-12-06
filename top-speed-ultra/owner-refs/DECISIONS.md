@@ -285,6 +285,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   visit's graphics check on the loading screen runs to the end, no Skip (the Settings re-run is the player's own ask
   and keeps its card).
 
+- (~2:50 PM PT) "make the default color dark mode": the menus open in the dark theme for a new player (the sun button
+  still switches to light, and a player's own choice is kept).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -1850,6 +1850,7 @@ await group('modes', async (use) => {
     const page60 = await game(page, () => document.body.innerText.match(/the 60 second run|60 sec\b|stay over 100/gi));
     expect(!page60, `the menu says: ${page60}`);
     // contrast of the selected tile in the light theme: its text on its own background (WCAG 4.5:1)
+    await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
     await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 60000 }); await page.waitForTimeout(500);
     await page.locator('.mode-cell.pursuit > [role="radio"]').click();
     const c = await game(page, () => {
@@ -1925,6 +1926,7 @@ await group('modes', async (use) => {
     const geos = {};
     for (const [size, vp] of [['desk', [1280, 720]], ['phone', [390, 844]]]) {
       await page.setViewportSize({ width: vp[0], height: vp[1] });
+      await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
       for (const scheme of ['dark', 'light']) {
         await page.emulateMedia({ colorScheme: scheme }); await page.waitForTimeout(600);
         geos[`${size} ${scheme}`] = await endCardGeometry(page);
@@ -2061,23 +2063,27 @@ await group('modes', async (use) => {
         ultraOld: load({ v: 2, quality: 'ultra', adaptive: false, qualityChosen: true }),
         unpicked: load({ v: 2, quality: 'low' }),
         v4Ultra: load({ v: 4, quality: 'ultra', style: 'standard', adaptive: false, theme: 'light' }),
+        v6Auto: load({ v: 6, quality: 'low', style: 'retro', theme: 'auto' }),
+        v7Auto: load({ v: 7, quality: 'low', style: 'retro', theme: 'auto' }),
         fresh: load(null),
       };
       if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
       return out;
     });
-    const is = (o, q, st) => o.q === q && o.st === st && o.v === 6;   // (settings version 6 since 2026-11-24: Free Drive Light, the fixed field of view)
+    const is = (o, q, st) => o.q === q && o.st === st && o.v === 7;   // (settings version 7 since 2026-12-06: the menus open dark; 6: Free Drive Light, the fixed field of view)
     expect(is(r.medium, 'low', 'retro') && is(r.lowStd, 'low', 'retro') && r.lowStd.look === 'ultra', `Low/Medium: ${JSON.stringify([r.medium, r.lowStd])}`);
-    expect(r.manual.tr === 'auto' && r.manual.v === 6 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
+    expect(r.manual.tr === 'auto' && r.manual.v === 7 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
     expect(is(r.high, 'ultra', 'standard') && r.high.a === true && is(r.ultraOld, 'ultra', 'standard') && r.ultraOld.a === true, `High/Ultra: ${JSON.stringify([r.high, r.ultraOld])}`);
-    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 6, `unpicked: ${JSON.stringify(r.unpicked)}`);
+    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 7, `unpicked: ${JSON.stringify(r.unpicked)}`);
     expect(is(r.v4Ultra, 'ultra', 'standard') && r.v4Ultra.a === false && r.v4Ultra.theme === 'light' && r.v4Ultra.look === 'hd', `a v4 save keeps its graphics and theme (the look follows the graphics): ${JSON.stringify(r.v4Ultra)}`);
-    expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'auto', `first run: ${JSON.stringify(r.fresh)}`);
+    expect(r.v6Auto.theme === 'dark' && r.v7Auto.theme === 'auto', `the old default Auto moves to Dark once; an Auto picked since stays: ${JSON.stringify([r.v6Auto.theme, r.v7Auto.theme])}`);
+    expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
     return `Medium → ${r.medium.q}+${r.medium.st}; Low standard → ${r.lowStd.q}+${r.lowStd.st}; High → ${r.high.q}, adaptive ${r.high.a}; Ultra v2 → ${r.ultraOld.q}, adaptive ${r.ultraOld.a}; a saved manual gearbox → ${r.manual.tr}, look ${r.manual.look}; v4 untouched; first run ${r.fresh.q}+${r.fresh.st}, theme ${r.fresh.theme}`;
   });
   await check('themes: dark is Midnight, light is Velocity; Auto follows prefers-color-scheme, Settings overrides it; the menu and Settings take it, the in-drive HUD does not', async () => {
     const read = () => game(page, () => ({ theme: document.documentElement.dataset.theme, mode: document.documentElement.dataset.themeMode, ink: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--ink').trim(),
       void: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--void').trim(), hud: getComputedStyle(document.querySelector('.hud')).getPropertyValue('--ink').trim(), saved: JSON.parse(localStorage.getItem('tsu.settings')).theme }));
+    await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
     const theme = async (v) => { await page.emulateMedia({ colorScheme: v }); await page.waitForFunction((v) => document.documentElement.dataset.theme === v, v, { timeout: 60000 }); await page.waitForTimeout(500); };
     await theme('dark');
     const d = await read();
@@ -4547,6 +4553,7 @@ await group('phone', async (use) => {
   // themes (owner review, 2026-11-23: it was hidden under RACE / GARAGE / BESTS with only its top edge showing)
   await check('menu: START RUN is fully above the tab bar on the first view, for every tile, in the dark and the light theme', async () => {
     const out = {}, bad = [];
+    await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
     for (const scheme of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.waitForFunction((s) => document.documentElement.dataset.theme === s, scheme, { timeout: 60000 });
