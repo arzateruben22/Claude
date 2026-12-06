@@ -24,6 +24,11 @@ export const TOUCH_HB_HOLD = 0.22;   // s: see Input.hbHold
 const KEYS: Record<string, string> = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   Space: 'handbrake', KeyV: 'back',
+  // (owner, 2026-12-03: "when drifting, it only drift when i press the right arrow and not the left arrow") the game
+  // slides both ways from the keyboard (measured: Up + Space with Left 31 degrees, with Right 22); many keyboards don't
+  // register Up, Left and Space held together, so the handbrake is on Right Shift too: a modifier, wired apart from the
+  // letter and arrow keys, next to the arrows
+  ShiftRight: 'handbrake',
 };
 // the pad's driving buttons (standard mapping): handbrake (A, X), shifts (bumpers), brake and throttle (triggers)
 const DRIVING_PAD = new Set([0, 2, 4, 5, 6, 7]);

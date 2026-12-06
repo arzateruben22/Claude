@@ -6415,6 +6415,31 @@ await group('launch', async (use) => {
     await game(page, (k) => { const g = window.__game, p = g.profile.p; p.story = k.story; p.credits = k.credits; p.xp = k.xp; g.profile.save(); }, keep);
     return `"${job}"; sign ${e.text} ${(e.ahead / 1609.344).toFixed(1)} mi ahead; HUD "${hudNext}"; time-out calls it off; the ramp delivered it, +${Math.round(after.credits - c0)} credits`;
   });
+  // (owner, 2026-12-03: "when drifting, it only drift when i press the right arrow and not the left arrow") from the
+  // keyboard, a handbrake slide starts both ways, with Space and with Right Shift (the second handbrake: many keyboards
+  // can't hold Up, Left and Space at once). The keys are really pressed; the physics is stepped on its own clock, the
+  // input read each step as the frame loop reads it.
+  await check('keyboard drift: Up + Left or Right with Space, and with Right Shift, each starts a slide (over 8 degrees, the right way)', async () => {
+    await page.getByRole('radio', { name: /Free Drive/ }).click();
+    await page.getByRole('button', { name: 'Start run', exact: true }).click();
+    await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar') && !document.querySelector('.overlay.menu'), null, { timeout: 900000, polling: 500 });
+    // (the frame loop held while the physics is stepped here, as holdGame below does for the store's checks)
+    await game(page, () => { const g = window.__game; if (!g.__held) { cancelAnimationFrame(g.raf); g.__held = true; } });
+    const rows = [];
+    for (const hb of ['Space', 'ShiftRight']) for (const side of ['ArrowLeft', 'ArrowRight']) {
+      await game(page, () => { const g = window.__game, m = g.findMain('I-405 North'); g.placeCar(m, 3000, 1, 33.5); g.traffic.cars.length = 0; g.input.c.steer = 0; g.input.c.handbrake = false; });
+      await page.keyboard.down('ArrowUp'); await page.keyboard.down(side);
+      await game(page, () => { const g = window.__game; for (let t = 0; t < 0.25; t += 1 / 120) { g.input.update(1 / 120, g.phys.vx); g.simulate(1 / 120); } });
+      await page.keyboard.down(hb);
+      const r = await game(page, () => { const g = window.__game; let hi = 0, lo = 0, pulled = false; for (let t = 0; t < 1.6; t += 1 / 120) { g.input.update(1 / 120, g.phys.vx); pulled ||= g.input.c.handbrake; g.simulate(1 / 120); hi = Math.max(hi, g.phys.drift.angle); lo = Math.min(lo, g.phys.drift.angle); } return { hi: +hi.toFixed(1), lo: +lo.toFixed(1), pulled }; });
+      await page.keyboard.up(hb); await page.keyboard.up(side); await page.keyboard.up('ArrowUp');
+      rows.push({ hb, side, ...r });
+    }
+    await game(page, () => { const g = window.__game; if (g.__held) { g.__held = false; g.raf = requestAnimationFrame(g.frame); } });
+    // (the last check of the group: the run is left as it is)
+    for (const r of rows) expect(r.pulled && (r.side === 'ArrowLeft' ? r.hi > 8 : r.lo < -8), `${r.hb} + ${r.side}: ${JSON.stringify(r)}`);
+    return rows.map((r) => `${r.hb} + ${r.side.replace('Arrow', '')}: ${r.side === 'ArrowLeft' ? r.hi : r.lo} degrees`).join('; ');
+  });
 });
 
 // ------------------------------------------------------------------------------------------- the store (test mode)
