@@ -190,6 +190,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   settingsRef.current = settings;
   // the graphics check (Game.benchmark): its progress while it runs, and how to stop it
   const [bench, setBench] = useState<null | { i: number; n: number; label: string; manual: boolean }>(null);
+  // (owner, 2026-12-02, with a picture of the check's card over the menu: "is there a way to just fully load graphics in
+  // the loading screen instead of the home menu?") a first visit's graphics check runs behind the loading screen as its
+  // last step: the loading screen stays up until the check ends or is skipped, and says what it is doing
+  const [benchBoot, setBenchBoot] = useState(() => isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
   // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on
@@ -272,7 +276,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadingOn = (screen === 'loading' || busy) && !error;
+  const loadingOn = (screen === 'loading' || busy || benchBoot) && !error;
   // the loading screen fades into the menu (and into the drive): it stays up, fading, a moment after loading ends
   useEffect(() => {
     if (loadingOn) { setLoadShown(true); return; }
@@ -308,8 +312,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useEffect(() => {
     if (!inMenu || benchAsked.current) return;
     benchAsked.current = true;
-    const auto = isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL);
-    if (auto) void runBench(false);
+    if (benchBoot) void runBench(false).finally(() => setBenchBoot(false));
   }, [inMenu, runBench]);
   useEffect(() => { if (!inMenu) setEntering(false); }, [inMenu]);
   // a switch starts at the top of the sheet; if the control that made it went with the old content, focus moves to
@@ -708,7 +711,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
       {playing && radioOpen && game.current && <RadioCard game={game.current} settings={settings} update={update} onClose={() => setRadioOpen(false)} />}
       {(settings.showPerf || PERF_URL) && screen !== 'foot' && game.current && <PerfOverlay game={game.current} />}
-      {bench && (
+      {bench && bench.manual && (
         <div className="bench-card" role="status" aria-live="polite">
           <b>Checking graphics on this device</b>
           <span>{bench.label ? `Trying ${bench.label}` : 'Starting'} · about 5 s</span>
@@ -870,7 +873,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !error && (
-        <LoadingScreen text={loadingText} progress={loadProgress} leaving={!loadingOn} />
+        <LoadingScreen leaving={!loadingOn}
+          // (the first visit's graphics check as the last step: loading fills the bar to 85 %, the check the rest)
+          text={benchBoot && bench ? 'Tuning graphics for this device' : loadingText}
+          progress={!benchBoot ? loadProgress : bench ? 0.85 + 0.15 * Math.min(1, (bench.i + 0.5) / Math.max(1, bench.n)) : loadProgress === null ? null : loadProgress * 0.85}
+          onSkip={benchBoot && bench ? skipBench : undefined} />
       )}
       {bootShown && !lost && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}

@@ -8231,13 +8231,18 @@ await group('perf', async (use) => {
     await p.goto(pathToFileURL(GAME).href + '?bench=1');
     await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
     // (Retro Low is a new player's preset, owner 2026-11-16: the check measures and saves its pick, and changes nothing)
-    await check('graphics check: on a first run it runs on its own, completes and saves a pick, and the preset stays Retro Low', async () => {
+    await check('graphics check: on a first run it runs on its own behind the loading screen (its last step, with Skip), completes and saves a pick, and the preset stays Retro Low', async () => {
       const t0 = Date.now();
       // (while the check runs its rounds are the standard presets: the Retro style is off until it ends)
       const before = await game(p, () => ({ q: window.__game.settings.quality, style: window.__game.settings.style, running: window.__game.benchRunning(), retro: !!window.__game.style }));
-      await p.waitForSelector('.bench-card', { timeout: 60000 });
-      const card = await p.locator('.bench-card').innerText();
-      await p.waitForSelector('.bench-card', { state: 'detached', timeout: 600000 });
+      // (since 2026-12-06 a first visit's check is the loading screen's last step, not a card over the menu: the owner,
+      // "is there a way to just fully load graphics in the loading screen instead of the home menu?")
+      await p.waitForSelector('.loading-screen[data-bench="1"]', { timeout: 60000 });
+      const card = (await p.locator('.loading-screen .ls-copy').innerText()).replace(/\s+/g, ' ');
+      const overMenu = await game(p, () => !!document.querySelector('.bench-card'));
+      expect(/Tuning graphics for this device/.test(card) && /Skip/i.test(card) && !overMenu, `the loading screen during the check: "${card}", a card over the menu ${overMenu}`);
+      await p.waitForSelector('.loading-screen[data-bench="1"]', { state: 'detached', timeout: 600000 });
+      await p.waitForSelector('.loading-screen', { state: 'detached', timeout: 60000 });
       await p.waitForTimeout(500);
       const r = await game(p, () => ({ bench: JSON.parse(localStorage.getItem('tsu.bench')), s: JSON.parse(localStorage.getItem('tsu.settings') || 'null'), q: window.__game.settings.quality, style: window.__game.settings.style, retro: !!window.__game.style, label: window.__game.govLabel(), toast: document.querySelector('.toast')?.textContent ?? '' }));
       expect(before.q === 'low' && before.style === 'retro' && (before.running ? !before.retro : before.retro), `a new player's preset before the check: ${JSON.stringify(before)}`);
