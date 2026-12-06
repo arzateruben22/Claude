@@ -966,6 +966,14 @@
         </div>
 
         <!-- ── Today: her priorities, ranked (js/studio-priorities.js; PRIORITIES.md) ── -->
+        <!-- ── Stripe balance: what's available to pay out (js/studio-balance.js) ── -->
+        <div class="card sb-card" id="stripe-balance-card" hidden>
+          <p class="sb-k">Stripe balance <span class="sb-mode" hidden>Test mode</span></p>
+          <p class="sb-main"><b class="sb-available">&ndash;</b> <span>available</span></p>
+          <p class="sb-sub"><span class="sb-pending">&ndash;</span> on its way (pending)</p>
+          <p class="sb-msg" role="status"></p>
+          <button type="button" class="bk-export sb-refresh">Refresh</button>
+        </div>
         <div class="card pr-card" id="priorities"></div>
 
         <!-- ── Appointments (v3): today, checkout, fees, book for a
@@ -1551,6 +1559,7 @@
   <script src="js/studio-sale.js"></script>
   <script src="js/studio-learn.js"></script>
   <script src="js/studio-priorities.js"></script>
+  <script src="js/studio-balance.js"></script>
   <script src="js/studio-consults.js"></script>
   <script src="js/giftcards.js"></script>
   <script src="js/save-file.js"></script>

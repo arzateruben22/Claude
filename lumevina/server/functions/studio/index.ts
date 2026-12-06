@@ -7,6 +7,7 @@
 // POST { action: "push_subscribe", subscription, label? }     this phone gets notifications
 // POST { action: "push_unsubscribe", endpoint }
 // POST { action: "push_test" }                     → { sent }  a test notification to every phone
+// POST { action: "stripe_balance" }              → { available_cents, pending_cents, live }  Stripe's balance (read-only), for the Home card
 // POST { action: "alerts", limit? }                → { alerts }  the feed (orders, questions, low stock)
 // POST { action: "orders", limit? }                → { orders }  paid orders, newest first
 // POST { action: "shelf_set", id, stock?, price?, cost?, low_at?, hidden? }   a recount, a new price, her cost (private),
@@ -64,6 +65,7 @@ import { cleanFulfillment } from "../_shared/fulfillment.ts";
 import { cleanOpenings } from "../_shared/openings.ts";
 import { notifyOwner, pushAll } from "../_shared/notify.ts";
 import { priorities } from "../_shared/priorities.ts";
+import { stripe } from "../_shared/stripe.ts";
 import { ownerMode, studioGate } from "../_shared/studio.ts";
 import { recordSale } from "../_shared/sales.ts";
 import { BUCKET } from "../_shared/photos.ts";
@@ -132,6 +134,12 @@ Deno.serve(async (req) => {
     }
     case "priorities": {                          // the Today card: what needs her, ranked (_shared/priorities.ts)
       return json({ items: await priorities(db) });
+    }
+    case "stripe_balance": {                      // Home: what Stripe says is available to pay out, and what is still on its way
+      const r = await stripe("balance");
+      if (!r.ok) return json({ reason: "unavailable" }, 502);
+      const usd = (list: any) => (Array.isArray(list) ? list : []).filter((x: any) => x?.currency === "usd").reduce((a: number, x: any) => a + Number(x.amount || 0), 0);
+      return json({ available_cents: usd(r.data.available), pending_cents: usd(r.data.pending), live: !!r.data.livemode });
     }
     case "alerts": {
       const { data } = await db.from("studio_alerts").select("*").order("created_at", { ascending: false }).limit(limit);

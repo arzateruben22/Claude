@@ -128,6 +128,7 @@
   /* ── which card belongs to which screen ── */
   var units = [];
   var tag = function (screen, sel) { $$(sel).forEach(function (el) { el.setAttribute("data-app-screen", screen); units.push(el); }); };
+  tag("home", "#stripe-balance-card");
   tag("home", "#priorities");
   tag("calendar", "#appointments");
   tag("clients", "#crm");

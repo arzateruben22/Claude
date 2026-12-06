@@ -174,3 +174,13 @@ html.app .preview-note { bottom: calc(var(--app-tabs) + env(safe-area-inset-bott
 @keyframes app-push { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 html.app main.app-push { animation: app-push 0.22s ease both; }
 @media (prefers-reduced-motion: reduce) { html.app main.app-push { animation: none; } .app-tile-ico, .app-q-ico, .app-round { transition: none; } }
+
+/* Stripe balance on Home (Dec 6 2026) */
+.sb-card { display: grid; gap: 0.2rem; }
+.sb-card[hidden] { display: none; }
+.sb-k { margin: 0; font-size: 0.78rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.sb-mode { margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(0, 0, 0, 0.08); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: none; }
+.sb-main { margin: 0.15rem 0 0; display: flex; align-items: baseline; gap: 0.5rem; }
+.sb-main b { font-size: 2rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sb-sub, .sb-msg { margin: 0; font-size: 0.88rem; opacity: 0.75; }
+.sb-refresh { justify-self: start; margin-top: 0.5rem; }
