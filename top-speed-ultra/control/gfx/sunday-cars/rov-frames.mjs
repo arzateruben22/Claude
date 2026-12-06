@@ -55,9 +55,12 @@ async function pose(page, id, cam) {
   }, [id, cam, AT]);
   await frames(page, 8);
 }
-// the drawn wheel held at a (the damped angle PlayerCar keeps; paused, its damping has no time to move it)
+// the drawn wheel held at a: the physics' steering angle set to a over the steering ratio (13) while the world is held,
+// so PlayerCar.updateCockpit turns the wheel and the hands to it every frame as it does in a run (exact up to its 0.8 rad
+// knee); then the frames until it is there
 async function wheel(page, a) {
-  await page.evaluate((a) => { const c = window.__game.car; c.wheelAngle = a; if (c.interior) c.interior.wheel.rotation.z = a; c.arms?.setWheelAngle(a, 0); }, a);
+  await page.evaluate((a) => { window.__game.phys.delta = a / 13; }, a);
+  await page.waitForFunction((a) => Math.abs((window.__game.car.interior?.wheel.rotation.z ?? a) - a) < 0.003 || Math.abs(a) > 0.8, a, { timeout: 600000, polling: 200 });
   await frames(page, 4);
 }
 async function freeDrive(page) {

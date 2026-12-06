@@ -669,6 +669,12 @@ const nosed = (K: K, to: number, head: K): K => [...head, ...K.filter(([z]) => z
 // the cabin are the second pass's, unchanged.)
 const SCARLATTA: ShapeParams = {
   ...HYPER, id: 'rossini-scarlatta', name: 'Rovente', brand: 'rossini', paint: SCARLATTA_RED,
+  // (Sunday's cars pass B, the owner 2026-12-03 from the seat: "the hand still seems to be warped into the car right
+  // there". Its wheel is wider at the grips than the hypercar's (0.195 m to the loop's widest, scarlatta-wheel.ts), so
+  // at rest the back of the left hand stood up to 1.5 cm inside the door card's armrest band and upper panel, the watch
+  // in its window switches (control/gfx/sunday-cars hands-probe.mjs). Its driver sits 2.5 cm further in than the
+  // hypercar's: the eye, the wheel, the hands, the display and both seats move with it; the door stays.)
+  seatX: 0.245,
   // the nose's centre a little fuller than the wedge's, and the built-in tail lip (the deck's centre and the haunches'
   // crests rise together to one edge)
   CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.3], [-2.3, 0.345], [-2.1, 0.4], [-1.85, 0.452]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),

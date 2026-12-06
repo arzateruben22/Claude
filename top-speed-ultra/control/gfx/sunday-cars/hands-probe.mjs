@@ -1,10 +1,13 @@
 // The driver's hands against the whole cockpit, not only the rim: for a car in a game build, at each drawn wheel angle,
 // how many of the hands' skin vertices lie inside a surface of the cockpit (the dash, the column, the cluster's hood, the
-// wheel's castings, pads, hub and paddles, the door), and how deep, by part. The rim itself (the leather, its carbon bar
-// and stitching) is left to the suite's rim check (scarlattaRimDepth for the Rovente).
+// wheel's castings, hub and paddles, the door), and how deep, by part. The rim itself (the leather, its carbon bar
+// and stitching) is left to the suite's rim check (scarlattaRimDepth for the Rovente); the touch pads' faces, single
+// surfaces inlaid in the castings, have no inside and are left out.
 //   node control/gfx/sunday-cars/hands-probe.mjs <game html> [--car=rossini-scarlatta] [--angles=0,0.5,-0.5,0.8,-0.8,1.05,-1.05]
-// Inside: the vertex's nearest point on the part's triangles is behind every one of the nearest triangles (their shading
-// normals, within 0.2 mm of the nearest), more than 1 mm deep and less than 2 cm from it. Prints JSON.
+// Inside: the vertex's nearest point on the part's triangles is behind every one of the nearest triangles (within 0.2 mm
+// of the nearest), more than 1 mm deep and less than 2 cm from it. Behind: for the wheel's parts (closed solids) against
+// their shading normals; for the cabin's shells (open, their windings mixed) on the far side from the seat camera's eye,
+// so hidden by that surface from the driver's eye. Prints JSON.
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,22 +29,29 @@ const r = await page.evaluate(([id, angles]) => {
   g.car.configure({ ...g.car.config, car: id });
   const ck = g.car.interior, w = ck.wheel, arms = g.car.arms, a0 = w.rotation.z;
   let root = w; while (root.parent) root = root.parent;
-  const V = w.position.constructor, v = new V(), RIM = new Set(['alcW', 'carbon', 'stitch', 'stripeW']);
+  const V = w.position.constructor, v = new V(), RIM = new Set(['alcW', 'carbon', 'stitch', 'stripeW']), FACES = new Set(['scarPad']);
   const inWheel = new Set(); w.traverse((o) => inWheel.add(o));
   const out = [];
   for (const a of angles) {
     w.rotation.z = a; arms.setWheelAngle(a, 0); root.updateMatrixWorld(true);
+    // (everything in the car's own frame: the cockpit group's)
+    const toCar = new ck.group.matrixWorld.constructor().copy(ck.group.matrixWorld).invert();
     // the hands' skin vertices (car-frame world), and the box round them
-    const hv = [];
+    const hv = [], armNames = [];
     arms.group.traverse((m) => {
       if (!m.isMesh || !m.visible) return;
-      const P = m.geometry.attributes.position;
-      for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); hv.push(v.x, v.y, v.z, hv.length / 3); }
+      const P = m.geometry.attributes.position, nm = armNames.push(m.name || m.parent?.name || '?') - 1;
+      for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(toCar); hv.push(v.x, v.y, v.z, nm); }
     });
     // the wheel's centre and its plane: only vertices within 0.3 m of the hub are the hands at the wheel
-    const hub = new V(); w.getWorldPosition(hub);
+    const hub = new V(); w.getWorldPosition(hub); hub.applyMatrix4(toCar);
+    // the seat camera's eye (PlayerCar's eye, its nudge included), in the car's frame
+    const eye = new V(); g.car.eye.getWorldPosition(eye); eye.applyMatrix4(toCar);
+    // car frame to the wheel's own frame
+    const toWheel = new ck.group.matrixWorld.constructor().copy(w.matrixWorld).invert().multiply(ck.group.matrixWorld);
     const near = [];
-    for (let i = 0; i < hv.length; i += 4) if (Math.hypot(hv[i] - hub.x, hv[i + 1] - hub.y, hv[i + 2] - hub.z) < 0.32) near.push(hv[i], hv[i + 1], hv[i + 2]);
+    const nearArm = [];
+    for (let i = 0; i < hv.length; i += 4) if (Math.hypot(hv[i] - hub.x, hv[i + 1] - hub.y, hv[i + 2] - hub.z) < 0.32) { near.push(hv[i], hv[i + 1], hv[i + 2]); nearArm.push(armNames[hv[i + 3]] + (hv[i] < hub.x ? '/L' : '/R')); }
     let bx0 = Infinity, by0 = Infinity, bz0 = Infinity, bx1 = -Infinity, by1 = -Infinity, bz1 = -Infinity;
     for (let i = 0; i < near.length; i += 3) { bx0 = Math.min(bx0, near[i]); bx1 = Math.max(bx1, near[i]); by0 = Math.min(by0, near[i + 1]); by1 = Math.max(by1, near[i + 1]); bz0 = Math.min(bz0, near[i + 2]); bz1 = Math.max(bz1, near[i + 2]); }
     const pad = 0.03; bx0 -= pad; by0 -= pad; bz0 -= pad; bx1 += pad; by1 += pad; bz1 += pad;
@@ -50,9 +60,9 @@ const r = await page.evaluate(([id, angles]) => {
     const key = (x, y, z) => `${Math.floor(x / C)},${Math.floor(y / C)},${Math.floor(z / C)}`;
     const p0 = new V(), p1 = new V(), p2 = new V(), n0 = new V(), n1 = new V(), n2 = new V();
     ck.group.traverse((m) => {
-      if (!m.isMesh || !m.visible || (inWheel.has(m) && RIM.has(m.name))) return;
+      if (!m.isMesh || !m.visible || (inWheel.has(m) && (RIM.has(m.name) || FACES.has(m.name)))) return;
       const P = m.geometry.attributes.position, N = m.geometry.attributes.normal, I = m.geometry.index, n = I ? I.count : P.count;
-      const nm = new m.matrixWorld.constructor().copy(m.matrixWorld);
+      const nm = new m.matrixWorld.constructor().copy(m.matrixWorld).premultiply(toCar);
       for (let k = 0; k < n; k += 3) {
         const i0 = I ? I.getX(k) : k, i1 = I ? I.getX(k + 1) : k + 1, i2 = I ? I.getX(k + 2) : k + 2;
         p0.fromBufferAttribute(P, i0).applyMatrix4(nm); p1.fromBufferAttribute(P, i1).applyMatrix4(nm); p2.fromBufferAttribute(P, i2).applyMatrix4(nm);
@@ -65,6 +75,13 @@ const r = await page.evaluate(([id, angles]) => {
           nx = n0.x; ny = n0.y; nz = n0.z;
         } else { n0.subVectors(p1, p0).cross(n1.subVectors(p2, p0)).normalize(); nx = n0.x; ny = n0.y; nz = n0.z; }
         const t = tris.length;
+        // (the cabin's shells are open and their windings mixed: for them the side the driver's eye is on is the front;
+        // the wheel's parts are closed solids, their shading normals face out)
+        n1.subVectors(p1, p0).cross(n2.subVectors(p2, p0));
+        // (the paddles, fixed to the column, and the cabin's small closed parts, the window switches' pad and rockers, the
+        // bezels and trim lines, are closed solids as the wheel's parts are)
+        const wheelPart = inWheel.has(m) || ['bronze', 'scarBlade', 'scarMark', 'anod', 'alu', 'gloss'].includes(m.name);
+        if (!wheelPart) { const se = (eye.x - p0.x) * n1.x + (eye.y - p0.y) * n1.y + (eye.z - p0.z) * n1.z; if (se < 0) n1.negate(); nx = n1.x; ny = n1.y; nz = n1.z; }
         tris.push([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, nx, ny, nz, m.name + (inWheel.has(m) ? '@wheel' : '')]);
         for (let x = Math.floor(lo[0] / C); x <= Math.floor(hi[0] / C); x++) for (let y = Math.floor(lo[1] / C); y <= Math.floor(hi[1] / C); y++) for (let z = Math.floor(lo[2] / C); z <= Math.floor(hi[2] / C); z++) {
           const kk = `${x},${y},${z}`; let l = grid.get(kk); if (!l) grid.set(kk, (l = [])); l.push(t);
@@ -109,11 +126,16 @@ const r = await page.evaluate(([id, angles]) => {
       const behind = ties.every(([d, t, c]) => { const T = tris[t]; return (q[0] - c[0]) * T[9] + (q[1] - c[1]) * T[10] + (q[2] - c[2]) * T[11] < 0; });
       if (behind && best > 0.001) {
         inside++; deep = Math.max(deep, best);
-        const part = tris[ties[0][1]][12];
-        const b = byPart[part] ?? (byPart[part] = { n: 0, deepMm: 0 }); b.n++; b.deepMm = Math.max(b.deepMm, +(best * 1000).toFixed(1));
+        const part = tris[ties[0][1]][12] + ' <- ' + nearArm[i / 3];
+        const b = byPart[part] ?? (byPart[part] = { n: 0, deepMm: 0, at: null, wf: null, box: null }); b.n++;
+        // (and in the wheel's own frame: x across, y up its face, z toward the driver)
+        const wq = new V(q[0], q[1], q[2]).applyMatrix4(toWheel);
+        b.box = b.box ? [Math.min(b.box[0], wq.x), Math.max(b.box[1], wq.x), Math.min(b.box[2], wq.y), Math.max(b.box[3], wq.y), Math.min(b.box[4], wq.z), Math.max(b.box[5], wq.z)] : [wq.x, wq.x, wq.y, wq.y, wq.z, wq.z];
+        if (best * 1000 > b.deepMm) { b.deepMm = +(best * 1000).toFixed(1); b.at = q.map((x) => +x.toFixed(3)); b.wf = [wq.x, wq.y, wq.z].map((x) => +x.toFixed(4)); }
       }
     }
-    out.push({ a, handVerts: near.length / 3, tested, tris: tris.length, inside, deepMm: +(deep * 1000).toFixed(1), byPart });
+    for (const b of Object.values(byPart)) b.box = b.box.map((x) => +x.toFixed(4));
+    out.push({ eye: eye.toArray().map((x) => +x.toFixed(3)), a, handVerts: near.length / 3, tested, tris: tris.length, inside, deepMm: +(deep * 1000).toFixed(1), byPart, arms: [...new Set(armNames)].join(',') });
   }
   w.rotation.z = a0; arms.setWheelAngle(a0, 0);
   return out;
