@@ -778,7 +778,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // under the fingers. Carbon only across the top (the shift lights) and the bottom (the sport wheel's flat).
     const G0 = 0.91, G1 = Math.PI - G0, B0 = Math.PI + 0.8, B1 = Math.PI * 2 - 0.8;
     zone(G0, G1, rimTop, high ? 56 : 30);
-    zone(B0, B1, rimTop, high ? 52 : 28);
+    zone(B0, B1, hyper ? 'carbonLow' : rimTop, high ? 52 : 28);   // (the hypercar's flat bottom: its own satin-coated carbon, Sunday pass A)
     const grips = [zone(B1 - Math.PI * 2, G0, gripK, high ? 64 : 34), zone(G1, B0, gripK, high ? 64 : 34)];
     // (cars pass 1, the owner's wheel-ref-1, 2026-12-01: "it should be carbon fiber at the bottom": the hypercar's carbon
     // ends in a polished silver cap, 9 mm of the carbon's end 5 % proud of it, where the carbon meets each grip; all four
@@ -1480,7 +1480,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const rimCarbon = rimCarbonMat ? { carbon: rimCarbonMat, carbonLow: rimCarbonLow!, rimCap: mats.rimCapW } : {};
   const wMats = scar ? { ...mats, ...scarlattaWheelMats(q) }
     : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
-  wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon'].includes(k) });
+  wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon', 'carbonLow'].includes(k) });
   // the sport wheel's parts by name (the suite looks for them): the dials' displays, the knurled rings, the thumb pads,
   // the 12 o'clock stripe
   // and the centre's parts
