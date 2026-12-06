@@ -277,6 +277,14 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   for now and we'll add a new one later": the OC Hypercar's wheel built to `images/hypercar-hood-2026-12-03/01-wheel-reference.webp`,
   with no emblem on the hub for now (a new one comes later from the owner).
 
+## Sunday 2026-12-06
+
+- (~2:25 PM PT) "i also want to make navigation menu just as seamless as possible, a new user should be be to open and
+  know where the option to play is and choose car immediately".
+- (~2:25 PM PT) "also dont give a skip option button, let the graphics fully render before the user can play": the first
+  visit's graphics check on the loading screen runs to the end, no Skip (the Settings re-run is the player's own ask
+  and keeps its card).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

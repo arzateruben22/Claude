@@ -36,15 +36,15 @@ function useViewBox() {
   return vb;
 }
 
-// (onSkip: the first visit's graphics check is the last step, and can be skipped, App.tsx)
-export function LoadingScreen({ text, progress, leaving, onSkip }: { text: string; progress: number | null; leaving: boolean; onSkip?: () => void }) {
+// (tuning: the first visit's graphics check, the last step, runs to its end: App.tsx)
+export function LoadingScreen({ text, progress, leaving, tuning = false }: { text: string; progress: number | null; leaving: boolean; tuning?: boolean }) {
   const vb = useViewBox();
   const p = progress === null ? null : Math.max(0, Math.min(1, progress));
   const pct = p === null ? null : Math.round(p * 100);
   const [hx, hy] = pointAt(p ?? 0);
   const pan = vb === UPRIGHT_VB ? Math.max(0, Math.min(PAN_MAX, hx + 70 - UPRIGHT_MID)) : 0;
   return (
-    <div className={'overlay loading-screen' + (leaving ? ' leaving' : '')} aria-hidden={leaving ? true : undefined} data-progress={pct ?? ''} data-bench={onSkip ? '1' : undefined}>
+    <div className={'overlay loading-screen' + (leaving ? ' leaving' : '')} aria-hidden={leaving ? true : undefined} data-progress={pct ?? ''} data-bench={tuning ? '1' : undefined}>
       <svg className="ls-art" viewBox={vb} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <filter id="ls-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
@@ -75,7 +75,6 @@ export function LoadingScreen({ text, progress, leaving, onSkip }: { text: strin
         {/* (the thin bar the suite and the tour scripts wait on: .loadbar is up while anything is loading) */}
         {p === null ? <div className="loadbar"><i /></div>
           : <div className="loadbar det"><i style={{ width: `${pct}%` }} /></div>}
-        {onSkip && <button type="button" className="btn ls-skip" onClick={onSkip}>Skip</button>}
       </div>
     </div>
   );

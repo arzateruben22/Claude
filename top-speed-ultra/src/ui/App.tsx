@@ -587,9 +587,13 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
         <p className="mp-brief" id="run-brief">{TILE_BRIEF[tile]}</p>
       </div>
-      <button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`${car.name}. Change car`}>
-        <Ico name="garage" /><b>{car.name}</b><i aria-hidden="true" /><span>Change car</span><em aria-hidden="true">›</em>
+      <button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}>
+        <Ico name="garage" /><b>{car.name}</b><i aria-hidden="true" /><span>Garage</span><em aria-hidden="true">›</em>
       </button>
+      {game.current && <section className="mp-carpick" aria-labelledby="mp-cars-h">
+        <p className="mp-label" id="mp-cars-h">Choose your car</p>
+        <MenuCars game={game.current} paints={settings.paints} onPick={() => rerender((n) => n + 1)} onLocked={() => setPanel('garage')} />
+      </section>}
       <section className="mp-modes" aria-labelledby="mp-modes-h">
         <p className="mp-label" id="mp-modes-h">Choose your mode</p>
         <div className="modes two" role="radiogroup" aria-label="Mode" onKeyDown={tileKeys}>
@@ -874,10 +878,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !error && (
         <LoadingScreen leaving={!loadingOn}
-          // (the first visit's graphics check as the last step: loading fills the bar to 85 %, the check the rest)
+          // (the first visit's graphics check as the last step: loading fills the bar to 85 %, the check the rest; no Skip,
+          // owner 2026-12-06: "let the graphics fully render before the user can play")
           text={benchBoot && bench ? 'Tuning graphics for this device' : loadingText}
           progress={!benchBoot ? loadProgress : bench ? 0.85 + 0.15 * Math.min(1, (bench.i + 0.5) / Math.max(1, bench.n)) : loadProgress === null ? null : loadProgress * 0.85}
-          onSkip={benchBoot && bench ? skipBench : undefined} />
+          tuning={benchBoot && !!bench} />
       )}
       {bootShown && !lost && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
@@ -1086,6 +1091,37 @@ function useMedia(q: string) {
   const [on, setOn] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
   useEffect(() => { if (typeof matchMedia !== 'function') return; const m = matchMedia(q), f = () => setOn(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, [q]);
   return on;
+}
+// The cars, on the menu's front page (owner, 2026-12-06: "make navigation menu just as seamless as possible, a new user
+// should be able to open and know where the option to play is and choose car immediately"): every car in a row, the one
+// you drive lit; a tap on one you have drives it at once (the car behind the menu changes with it), a locked one opens
+// the garage, where its card says what opens it. The garage keeps the rest (paints, wheels, the car's numbers).
+function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Settings['paints']; onPick: () => void; onLocked: () => void }) {
+  const book = game.profile, owner = game.ownerMode, p = book.p;
+  return (
+    <div className="mp-cars" role="radiogroup" aria-label="Your car">
+      {garageCars(owner, p.vehicles).map((c) => {
+        const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
+        const miles = (CAR_MILES as Record<string, number>)[c.id];
+        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : miles ? `${miles} mi` : 'Locked';
+        const hex = equippedPaint(c.id)?.hex ?? paintForEdition(c, paints, game.hypercarEdition);
+        return (
+          <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
+            aria-label={owned ? c.name : `${c.name}: locked, ${lock}. Opens the garage`}
+            onClick={() => {
+              if (!owned) { onLocked(); return; }
+              if (on) return;
+              if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
+              game.applyCarChoice(); onPick();
+            }}>
+            <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
+            <b>{c.name}</b>
+            {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 // the garage: what you own, pick one; each car shows the miles that open it (progress.ts CAR_MILES) in the menu's unlock slot
 function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter, onStore }: { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; ui?: AppSlots; onClose: () => void; onPick: () => void; onCharacter: () => void; onStore: () => void }) {

@@ -8231,7 +8231,7 @@ await group('perf', async (use) => {
     await p.goto(pathToFileURL(GAME).href + '?bench=1');
     await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
     // (Retro Low is a new player's preset, owner 2026-11-16: the check measures and saves its pick, and changes nothing)
-    await check('graphics check: on a first run it runs on its own behind the loading screen (its last step, with Skip), completes and saves a pick, and the preset stays Retro Low', async () => {
+    await check('graphics check: on a first run it runs on its own behind the loading screen (its last step, no Skip), completes and saves a pick, and the preset stays Retro Low', async () => {
       const t0 = Date.now();
       // (while the check runs its rounds are the standard presets: the Retro style is off until it ends)
       const before = await game(p, () => ({ q: window.__game.settings.quality, style: window.__game.settings.style, running: window.__game.benchRunning(), retro: !!window.__game.style }));
@@ -8240,7 +8240,8 @@ await group('perf', async (use) => {
       await p.waitForSelector('.loading-screen[data-bench="1"]', { timeout: 60000 });
       const card = (await p.locator('.loading-screen .ls-copy').innerText()).replace(/\s+/g, ' ');
       const overMenu = await game(p, () => !!document.querySelector('.bench-card'));
-      expect(/Tuning graphics for this device/.test(card) && /Skip/i.test(card) && !overMenu, `the loading screen during the check: "${card}", a card over the menu ${overMenu}`);
+      // (no Skip: the owner, 2026-12-06, "let the graphics fully render before the user can play")
+      expect(/Tuning graphics for this device/.test(card) && !/Skip/i.test(card) && !overMenu, `the loading screen during the check: "${card}", a card over the menu ${overMenu}`);
       await p.waitForSelector('.loading-screen[data-bench="1"]', { state: 'detached', timeout: 600000 });
       await p.waitForSelector('.loading-screen', { state: 'detached', timeout: 60000 });
       await p.waitForTimeout(500);
