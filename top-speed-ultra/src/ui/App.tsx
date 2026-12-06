@@ -83,6 +83,15 @@ function TileIcon({ id }: { id: Tile }) {
     </svg>
   );
 }
+// Pursuit's tile: a badge (our own: a shield with a star; the owner's menu mockup, 2026-12-06)
+function BadgeIcon() {
+  return (
+    <svg className="tile-ico badge" viewBox="0 0 64 40" width="64" height="40" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M32 2 46 7v12c0 9-6 15-14 19C24 34 18 28 18 19V7z" />
+      <path d="M32 11.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 // room the economy lane (claude/economy) fills: the menu's Road Points widget and a garage card's unlock bar
 export interface AppSlots { roadPoints?: ReactElement | null; carUnlock?: (carId: string) => ReactElement | null }
 // `?perf` in the address: the performance overlay for this visit (not saved); `?bench=1` lets the first-run graphics
@@ -91,6 +100,7 @@ export interface AppSlots { roadPoints?: ReactElement | null; carUnlock?: (carId
 const QUERY = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
 const PERF_URL = QUERY.has('perf');
 const BENCH_URL = QUERY.get('bench') === '1';
+const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
 const VENUE_LIST = [{ name: 'Lot 57', blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · Claudina Way, Anaheim' }];
@@ -194,6 +204,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the loading screen instead of the home menu?") a first visit's graphics check runs behind the loading screen as its
   // last step: the loading screen stays up until the check ends or is skipped, and says what it is doing
   const [benchBoot, setBenchBoot] = useState(() => isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
+  // and the menu's car pictures (each car's showroom still, the owner's menu mockup of 2026-12-06) are built behind it too,
+  // after the check, at most STILLS_MAX_MS; {ready, total} while they build. (Not under automation: the suite's pages don't
+  // wait on pictures; `?stills=1` asks for it there.)
+  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!navigator.webdriver || QUERY.get('stills') === '1' ? { ready: 0, total: 0 } : null));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
   // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on
@@ -276,7 +290,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadingOn = (screen === 'loading' || busy || benchBoot) && !error;
+  const loadingOn = (screen === 'loading' || busy || benchBoot || !!stillsBoot) && !error;
+  // the menu's car pictures: once the menu is up (under the loading screen) and the graphics check is done, wait for every
+  // card's still (ShowroomStill marks its canvas data-ready) or STILLS_MAX_MS, whichever comes first
+  useEffect(() => {
+    if (!stillsBoot || benchBoot || screen !== 'menu' || busy || error) return;
+    const t0 = performance.now();
+    const id = window.setInterval(() => {
+      const cv = [...document.querySelectorAll<HTMLCanvasElement>('.mp-car .car-still')], ready = cv.filter((c) => c.dataset.ready === '1').length;
+      if ((cv.length > 0 && ready === cv.length) || performance.now() - t0 > STILLS_MAX_MS) { window.clearInterval(id); setStillsBoot(null); return; }
+      setStillsBoot((s) => (s && (s.ready !== ready || s.total !== cv.length) ? { ready, total: cv.length } : s));
+    }, 150);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!stillsBoot, benchBoot, screen, busy, error]);
   // the loading screen fades into the menu (and into the drive): it stays up, fading, a moment after loading ends
   useEffect(() => {
     if (loadingOn) { setLoadShown(true); return; }
@@ -604,7 +631,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <div key={t} className={'mode-cell' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
               <button type="button" className="mode" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} aria-describedby={t === 'free' ? 'run-brief' : 'mode-line'}
                 onClick={() => update({ tile: t === 'free' ? 'free' : lastHeat.current })}>
-                <TileIcon id={t === 'free' ? 'free' : 'extreme'} />
+                {t === 'free' ? <TileIcon id="free" /> : <BadgeIcon />}
                 <span className="mode-text"><i>{String(i + 1).padStart(2, '0')}</i><b>{t === 'free' ? 'Free Drive' : 'Pursuit'}</b>
                   <span>{t === 'free' ? `Best drift ${dbest > 0 ? dbest.toLocaleString('en-US') : '—'}` : 'Escape the cops'}</span></span>
               </button>
@@ -879,10 +906,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !error && (
         <LoadingScreen leaving={!loadingOn}
-          // (the first visit's graphics check as the last step: loading fills the bar to 85 %, the check the rest; no Skip,
-          // owner 2026-12-06: "let the graphics fully render before the user can play")
-          text={benchBoot && bench ? 'Tuning graphics for this device' : loadingText}
-          progress={!benchBoot ? loadProgress : bench ? 0.85 + 0.15 * Math.min(1, (bench.i + 0.5) / Math.max(1, bench.n)) : loadProgress === null ? null : loadProgress * 0.85}
+          // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
+          // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)
+          text={benchBoot && bench ? 'Tuning graphics for this device' : stillsBoot && screen === 'menu' && !busy && !benchBoot ? 'Preparing the cars' : loadingText}
+          progress={benchBoot && bench ? 0.85 + 0.1 * Math.min(1, (bench.i + 0.5) / Math.max(1, bench.n))
+            : stillsBoot && screen === 'menu' && !busy && !benchBoot ? 0.95 + 0.05 * (stillsBoot.total ? stillsBoot.ready / stillsBoot.total : 0)
+            : !benchBoot && !stillsBoot ? loadProgress : loadProgress === null ? null : loadProgress * 0.85}
           tuning={benchBoot && !!bench} />
       )}
       {bootShown && !lost && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
@@ -1105,7 +1134,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : miles ? `${miles} mi` : 'Locked';
-        const hex = equippedPaint(c.id)?.hex ?? paintForEdition(c, paints, game.hypercarEdition);
+        const worn = equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
             aria-label={owned ? c.name : `${c.name}: locked, ${lock}. Opens the garage`}
@@ -1118,6 +1147,9 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
             <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
             <b>{c.name}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
+            {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its showroom still, built behind the
+                loading screen (App: stillsBoot) and kept for the session */}
+            <span className="mp-car-img" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} /></span>
           </button>
         );
       })}

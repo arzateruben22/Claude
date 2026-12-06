@@ -1076,6 +1076,7 @@ export class Game {
   /** the garage's carousel is moving: no showroom still is built for `ms` */
   holdStills(ms = 900) { this.stillHold = Math.max(this.stillHold, performance.now() + ms); }
   private renderStills() {
+    if (this.benchQ) return;   // (never during the graphics check: a car built on the main thread would be counted in its frames)
     if (performance.now() < this.stillHold && !this.stillJob?.compiled) return;
     const r = this.rv;
     if (r && (!r.stage ? !!r.show && !this.showStills.has(this.showKey(r.show)) : !r.compiled || r.dirty || r.playing)) return;   // the live stage first

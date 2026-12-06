@@ -2525,12 +2525,70 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-car:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 @media (hover: hover) { .mp-car:not(.on):hover { box-shadow: inset 0 0 0 1px var(--ice-line); } }
 
-/* (owner, 2026-12-06: "make the oc hypercar unlock banner cenetered") the menu's Founders' Road card on a phone, under
-   START RUN: as wide as the rows above it, its lines centred */
+/* ---------------------------------------------------------------------------------------- the menu on a phone, to the
+   owner's mockup (2026-12-06, owner-refs/images/menu-mockup-2026-12-06/): the night freeway and the car as the hero under
+   a clear bar; the line in a clean bold sans; GARAGE and the start in one band; three car cards with their pictures;
+   two brushed-metal mode tiles, the picked one outlined in blue; a brushed-silver START RUN; Founders' Road as a strip
+   across the page (it replaces the centred card of earlier the same day); the tab bar dark. Labels the picture leaves
+   out stay for screen readers. */
+.mp-car-img { display: none; }
 @media (max-width: 700px) {
-  .mp-side { justify-content: center; }
-  .mp-side .mp-slot { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
-  .mp-slot .pg.hyper { width: 100%; justify-items: center; text-align: center; }
-  .mp-slot .pg.hyper .pg-row { justify-content: center; }
-  .mp-slot .pg.hyper .pg-bar { width: 100%; }
+  .overlay.menu[data-panel="home"] .mp-bar { background: linear-gradient(180deg, rgba(3, 6, 12, 0.55), rgba(3, 6, 12, 0)); box-shadow: none; }
+  .mp-home { column-gap: 0; row-gap: 8px; }
+  .mp-home .mp-eyebrow { display: none; }
+  .mp-home .mp-h { font: 800 clamp(32px, 9.6vw, 42px)/1.04 "Montserrat", var(--f-ui); font-style: normal; letter-spacing: -0.015em; text-transform: none; color: #f6f8fb; }
+  .mp-home .mp-label, .mode-cell.free .mode-text > span, .mode-cell .mode-text i, .mode-cell .heat-one, .mode-cell .net small, .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note, .mp-slot .pg-open {
+    position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+  /* the band: GARAGE >  |  I-405 NORTH */
+  .mp-home .mp-carline, .mp-home .mp-loc { justify-self: stretch; min-height: 50px; border-block: 1px solid rgba(255, 255, 255, 0.12); }
+  .mp-home .mp-carline { padding: 0 14px 0 6px; box-shadow: none; border-left: 0; }
+  .mp-home .mp-carline::before, .mp-home .mp-carline::after { display: none; }
+  .mp-home .mp-carline span { font: 600 15px/1 var(--f-ui); font-style: normal; letter-spacing: 0.2em; }
+  .mp-home .mp-carline .ico, .mp-home .mp-loc .ico { color: #c9d3df; width: 24px; height: 24px; }
+  .mp-home .mp-loc { justify-content: flex-end; padding: 0 6px 0 14px; position: relative; }
+  .mp-home .mp-loc::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: rgba(255, 255, 255, 0.16); }
+  .mp-home .mp-loc b { font: 600 15px/1 var(--f-ui); letter-spacing: 0.14em; }
+  /* the cars: three cards across, each with its car */
+  .mp-home .mp-cars { gap: 8px; padding: 2px 0 4px; margin: 0; }
+  .mp-home .mp-car { width: calc((100vw - 32px - 16px) / 3); min-height: 0; grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: start; row-gap: 4px; padding: 10px 10px 0; border-radius: 6px; clip-path: none;
+    background: linear-gradient(180deg, #151b25, #0b0f16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+  .mp-home .mp-car .sw { display: none; }
+  .mp-home .mp-car b { grid-column: 1; font-size: 13px; letter-spacing: 0.06em; color: #f2f5f9; }
+  .mp-home .mp-car small { grid-column: 1; color: #aeb8c5; font-size: 10px; }
+  .mp-home .mp-car-img { grid-column: 1; display: block; position: relative; height: 54px; margin: 0 -10px; overflow: hidden; border-radius: 0 0 6px 6px;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 80%, transparent); }
+  /* (the still is the showroom's whole frame: drawn larger and centred on the car, so the turntable's rim and the light
+     tubes fall outside the card, as the mockup's cars sit on a dark floor) */
+  .mp-home .mp-car-img canvas { position: absolute; display: block; width: 160%; height: 172%; left: -30%; top: -50%; }
+  .mp-home .mp-car.on { background: linear-gradient(180deg, #17212f, #0c121b); box-shadow: inset 0 0 0 2px #7cc4ff, 0 0 16px rgba(80, 170, 255, 0.45); }
+  /* the modes: brushed metal, the picked one outlined in blue */
+  .mp-home .modes { gap: 12px; }
+  .mp-home .mode-cell, :root .themed .mp-home .mode-cell.on { border-radius: 6px; clip-path: none; color: #f2f5f9;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 45%), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, rgba(0, 0, 0, 0) 1px 3px), #141a23;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+  :root .themed .mp-home .mode-cell.on { box-shadow: inset 0 0 0 2px #7cc4ff, 0 0 22px rgba(80, 170, 255, 0.4); }
+  .mp-home .mode { min-height: 108px; gap: 6px; padding: 12px 8px 6px; }
+  .mp-home .tile-ico { width: 66px; height: 40px; color: #dfe6ee; }
+  .mp-home .mode-cell.on .tile-ico { color: #f4f8fc; }
+  .mp-home .mode-text b { font: 800 21px/1 "Montserrat", var(--f-ui); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
+  .mp-home .mode-text > span { color: #b8c3d0; font: 600 11px/1.2 var(--f-ui); letter-spacing: 0.22em; }
+  .mp-home .net { padding: 0 12px 12px; }
+  .mp-home .net button { min-height: 34px; border-radius: 3px; color: #b8c3d0; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+  .mp-home .net button[aria-pressed="true"] { color: #0b1a2a; background: linear-gradient(180deg, #d6eeff, #8ccaf5); box-shadow: inset 0 0 0 1px #bfe3ff; }
+  /* START RUN in brushed silver */
+  .mp-home .btn.go { min-height: 60px; color: #10161f; font: 800 26px/1 var(--f-display); font-style: italic; letter-spacing: 0.24em; }
+  .mp-home .btn.go::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, rgba(0, 0, 0, 0) 1px 4px), linear-gradient(180deg, #f7f9fb 0%, #d2d9e1 42%, #aab4c0 58%, #e4e8ed 100%);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 26px rgba(80, 170, 255, 0.35), 0 2px 0 #7cc4ff; }
+  :root .themed .mp-home .btn.go.primary { color: #10161f; }
+  /* Founders' Road: a strip across the page */
+  .mp-home .mp-side, .mp-home .mp-side .mp-slot { justify-self: stretch; width: 100%; }
+  .mp-home .mp-side .mp-slot { display: block; }
+  .mp-slot .pg.hyper { width: 100%; background: none; box-shadow: none; border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 4px 2px; gap: 8px; text-align: left; justify-items: stretch; }
+  .mp-slot .pg.hyper h3 { font: 600 15px/1 var(--f-ui); letter-spacing: 0.28em; text-transform: uppercase; color: #f2f5f9; }
+  .mp-slot .pg.hyper .pg-row:first-child { justify-content: flex-start; gap: 18px; }
+  .mp-slot .pg.hyper .pg-chip { color: #9fd3ff; box-shadow: inset 0 0 0 1px #7cc4ff; background: rgba(80, 170, 255, 0.08); }
+  .mp-slot .pg.hyper .pg-big { font: 500 19px/1.1 var(--f-ui); letter-spacing: 0.04em; color: #f2f5f9; }
+  .mp-slot .pg.hyper .pg-bar { width: 100%; height: 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+  /* the tab bar */
+  .overlay.menu[data-panel="home"] .mp-tabs { background: #080b11; box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.12); }
 }
