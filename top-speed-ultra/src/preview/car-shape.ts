@@ -88,6 +88,11 @@ export interface ShapeParams {
                                          // centre's half-width between the two blades (0.11 m; 0: one line across the tail))
   fins?: { x: [number, number]; z: [number, number]; h: number };   // twin fins on the rear deck, front to back
   bonnetVents?: { x: [number, number]; z: [number, number]; n: number; taper?: number };   // a louvred vent each side of the bonnet's centre (x[0] 0: one across it, its front taper times as wide as its rear)
+  // the OC Hypercar's hood from the seat (Sunday pass A, car-body hyperHood): the front fenders raised `lift` over each
+  // front wheel, outboard of one soft crease along the front lid's shut line (frontLid) plus `gap`, the rise taking
+  // `rise` m across; full from z[1] to z[2], easing in from z[0] (the cowl side) and out to z[3] (the nose). Read for
+  // 'oc-hyper' only (the Rovente spreads HYPER's keys and never takes it)
+  hyperHood?: { lift: number; z: [number, number, number, number]; gap: number; rise: number };
   plate?: { w: number; h: number; y: number };   // the rear plate (the OC mark)
   splitterStep?: { w: number; d: number; h: number };   // a second, raised splitter tier behind the blade
   thrusters?: { x: number; y: number; r: number };   // two small nozzles set into the diffuser (fired in a later milestone)
@@ -490,10 +495,22 @@ const HYPER: ShapeParams = {
   // (judge round 2: from the seat those panels sat outside the portrait frame, so none showed; as slim slots up the
   // humps' inner slopes back to the cowl, about 0.2 m across, they stand at both edges of the iPhone's seat view as in
   // the references' interior view, and read from outside as slots along the fender tops, not big squares)
-  ventsQ: [[[0.36, -1.6], [0.5, -1.62], [0.6, -1.2], [0.46, -1.18]]],
+  // (Sunday pass A, the owner's hood direction of 2026-12-03, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md: "Place
+  // one recessed vent just inside each front fender and preserve the smooth silver panel between them": the slots on
+  // the humps' inner slopes are gone (one vent a side), and the black centre vent, which from the seat stood as a dark
+  // jagged band over the dash's middle, is now two louvred vents inside the fenders with the bonnet's smooth silver
+  // between them, below)
+  ventsQ: undefined,
   // (judge round 2: the centre vent set back toward the cowl, z -1.95 to -1.35, so a pearl nose runs ahead of it, as
   // in the references, where it started 0.3 m behind the nose by the badge)
-  bonnetVents: { x: [0, 0.3], z: [-1.95, -1.35], n: 5, taper: 0.6 },   // (round 4: five bold slats and a centre rib, front.png)
+  // (Sunday pass A: one vent just inside each front fender, x 0.16 to 0.40 at its rear, narrowing toward the nose, its
+  // five bold slats as the centre vent's; the smooth silver panel between them 0.32 m wide)
+  bonnetVents: { x: [0.16, 0.4], z: [-1.9, -1.35], n: 5, taper: 0.75 },
+  // (Sunday pass A, the same direction: "Raise the hood slightly over each front wheel and give each side one soft crease
+  // that tapers toward the nose": the fenders 1.6 cm higher over the front wheel outboard of a soft crease that runs
+  // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
+  // cowl, the windscreen's foot and the cockpit fitted to them are as they were)
+  hyperHood: { lift: 0.016, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.12 },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },
