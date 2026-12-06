@@ -7,9 +7,17 @@
   if (!card) return;
   var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key, base = LIVE ? SHOP.supabase.replace(/\/$/, "") : "";
-  if (!LIVE) return;   /* the demo has no Stripe account to ask */
   var $ = function (s) { return card.querySelector(s); };
   var money = function (c) { return "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  if (!LIVE) {   /* the demo has no Stripe account to ask: show sample numbers, clearly marked */
+    $(".sb-available").textContent = money(184250);
+    $(".sb-pending").textContent = money(62000);
+    $(".sb-mode").hidden = true;
+    $(".sb-msg").textContent = "Sample numbers. The real balance shows once the site is live.";
+    $(".sb-refresh").hidden = true;
+    card.hidden = false;
+    return;
+  }
   var key = function () { try { return localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { return ""; } };
   var busy = false;
   var load = function () {
