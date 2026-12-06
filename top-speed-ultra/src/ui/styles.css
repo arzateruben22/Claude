@@ -2556,10 +2556,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .mp-home .mp-car b { grid-column: 1; font-size: 13px; letter-spacing: 0.06em; color: #f2f5f9; }
   .mp-home .mp-car small { grid-column: 1; color: #aeb8c5; font-size: 10px; }
   .mp-home .mp-car-img { grid-column: 1; display: block; position: relative; height: 54px; margin: 0 -10px; overflow: hidden; border-radius: 0 0 6px 6px;
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 80%, transparent); }
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 6%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 6%, #000 80%, transparent); }
   /* (the still is the showroom's whole frame: drawn larger and centred on the car, so the turntable's rim and the light
      tubes fall outside the card, as the mockup's cars sit on a dark floor) */
-  .mp-home .mp-car-img canvas { position: absolute; display: block; width: 160%; height: 172%; left: -30%; top: -50%; }
+  .mp-home .mp-car-img canvas { position: absolute; display: block; width: 124%; height: 140%; left: -12%; top: -24%; }
   .mp-home .mp-car.on { background: linear-gradient(180deg, #17212f, #0c121b); box-shadow: inset 0 0 0 2px #7cc4ff, 0 0 16px rgba(80, 170, 255, 0.45); }
   /* the modes: brushed metal, the picked one outlined in blue */
   .mp-home .modes { gap: 12px; }
