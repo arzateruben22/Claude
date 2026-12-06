@@ -59,3 +59,8 @@ export function buildNav<S extends { id: string }, E extends { id: string }>(inp
   });
   return { rows, loose, chips, uploadedCount };
 }
+
+/** The seasons moved to the Archived row by hand. Their posts (Ready to post and Queue on the channel screen) are left out:
+ *  an archived season asks for nothing more. Only that screen: the Upload Desk, the wall and the calendar are unchanged. */
+export const navArchivedSeasonIds = (seasons: readonly { id: string; navArchivedAt: Date | null }[]): ReadonlySet<string> =>
+  new Set(seasons.filter((x) => x.navArchivedAt).map((x) => x.id));

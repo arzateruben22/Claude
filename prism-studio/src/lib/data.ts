@@ -22,7 +22,7 @@ import {
 } from "@/domain/season-archive";
 import { slotsForDate } from "@/domain/schedule";
 import { episodeUploaded, INSTAGRAM_ON, onActivePlatform, placementDestinations, platformActive } from "@/domain/publications";
-import { buildNav } from "@/domain/season-nav";
+import { buildNav, navArchivedSeasonIds } from "@/domain/season-nav";
 import { lessonPublished, lessonSeasons, loadSeasonIndex, longVideoLabel, PUBLISHED_AFTER_MS } from "@/domain/published";
 import { addDays, formatLocal, localDate, localMonth, zonedTimeToUtc } from "@/domain/time";
 import { INSTAGRAM_SLUG, rigLayout, type RigPosition } from "@/lib/rig";
@@ -587,14 +587,17 @@ export async function channelExtension(slug: string) {
     .sort((a, b) => ["youtube", "tiktok"].indexOf(a.platform) - ["youtube", "tiktok"].indexOf(b.platform));
   // the shared Instagram's block only while Instagram is on (INSTAGRAM_ON): off, the channel shows its YouTube and TikTok
   const [ig] = INSTAGRAM_ON ? await d.select().from(S.destinations).where(and(eq(S.destinations.platform, "instagram"), eq(S.destinations.shared, true))) : [];
-  const tasks = (await loadTasks(d, and(inArray(S.publications.status, [...OPEN_STATUSES]), eq(S.episodes.channelId, c.id), demoFilter(s.showDemo, S.episodes.isDemo)))).filter((t) => !t.p.simulated);
+  // an uploaded (archived) season leaves the seasons, episodes and long videos here for Library → Archived seasons
+  const arch = await workingSeasons();
+  // a season moved to the Archived row by hand (season-nav.ts) asks for no posts on this screen: its Ready to post and Queue entries are left out
+  const handArchived = navArchivedSeasonIds(arch.seasons.filter((x) => x.channelId === c.id));
+  const tasks = (await loadTasks(d, and(inArray(S.publications.status, [...OPEN_STATUSES]), eq(S.episodes.channelId, c.id), demoFilter(s.showDemo, S.episodes.isDemo))))
+    .filter((t) => !t.p.simulated && !(t.e.seasonId && handArchived.has(t.e.seasonId)));
   // the channel's own YouTube and TikTok, then (while Instagram is on) the shared Instagram's next post from this channel, side by side
   const accounts = [...dests, ...(ig ? [ig] : [])].map((dest) => ({ dest, uploadUrl: uploadUrlFor(dest), next: (tasks.find((t) => t.dest.id === dest.id) ?? null) as PostItem | null }));
   // when nothing is planned for Instagram from this channel: its oldest episode not yet on Instagram, caption ready to copy
   const igPubs = ig ? await d.select({ episodeId: S.publications.episodeId }).from(S.publications).where(eq(S.publications.destinationId, ig.id)) : [];
   const igNext = ig ? (await currentExports(d, "instagram", { channelIds: [c.id] })).find((r) => !igPubs.some((p) => p.episodeId === r.e.id)) ?? null : null;
-  // an uploaded (archived) season leaves the seasons, episodes and long videos here for Library → Archived seasons
-  const arch = await workingSeasons();
   const eps = (await episodesFor(c.id, s.showDemo)).filter((e) => !inArchivedSeason(arch, e));
   const ser = await d.select().from(S.series).where(and(eq(S.series.channelId, c.id), demoFilter(s.showDemo, S.series.isDemo), seriesOnWorkingSeason(arch, S.series.id))).orderBy(asc(S.series.sort));
   const series = ser.map((x) => ({ series: x, episodes: eps.filter((e) => e.seriesId === x.id).sort((a, b) => (a.seriesOrder ?? a.number) - (b.seriesOrder ?? b.number)) }));

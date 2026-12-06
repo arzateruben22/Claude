@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, freshDb, S } from "./helpers";
 import type { DB } from "../src/db/client";
-import { buildNav, type NavSeason } from "../src/domain/season-nav";
+import { buildNav, navArchivedSeasonIds, type NavSeason } from "../src/domain/season-nav";
 import { navArchiveSeason, navRestoreSeason } from "../src/domain/season-nav-set";
 import { seasonArchive } from "../src/domain/season-archive";
 
@@ -56,6 +56,14 @@ describe("buildNav: what the season rows show", () => {
   it("hides uploaded loose episodes too", () => {
     const n = buildNav({ ...base, series: [], loose: ["a", "b"].map(ep), seasons: [], uploadedIds: new Set(["a"]) });
     expect(n.loose.map((e) => e.id)).toEqual(["b"]);
+  });
+});
+
+describe("posts of a season moved by hand", () => {
+  it("are identified by the season's own flag, and only that", () => {
+    const ids = navArchivedSeasonIds([{ id: "a", navArchivedAt: new Date() }, { id: "b", navArchivedAt: null }]);
+    expect([...ids]).toEqual(["a"]);
+    expect(navArchivedSeasonIds([]).size).toBe(0);
   });
 });
 
