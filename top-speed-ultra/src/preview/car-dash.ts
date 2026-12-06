@@ -248,8 +248,16 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
 export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): DashPainter {
   return once('dash.hyper' + q + (pal === 'red' ? '-red' : ''), () => {
     const low = q === 'phone', C = pal === 'red' ? HY_RED : HY;
-    const [base, bg] = canvas(1024, 512), [c, g] = canvas(1024, 512);
-    hyperBase(bg, low, C);
+    const [c, g] = canvas(1024, 512);
+    // (Sunday pass A, the owner's iPhone at about 190 mph, 2026-12-03: the speed read "19" and a white block, the MPH,
+    // the arc's ticks and numerals gone. Each redraw laid the base drawn once at load (its own canvas) over the last
+    // frame and drew the live text on it; a browser may drop a 2D canvas's pixels (a lost and restored context under
+    // memory pressure, on iOS too), and a blank base then cleared nothing: every speed shown piled on the last, the
+    // digits that change filling to a white block. The OC Hypercar's display now draws its base into the frame itself
+    // on every redraw, so a redraw always starts from the whole face. The Rovente's red one keeps the cached base:
+    // pass A changes the hypercar only)
+    const direct = pal === 'ice', base = direct ? null : canvas(1024, 512)[0];
+    if (base) hyperBase(base.getContext('2d')!, low, C);
     const t = tex(c), w = watch(24);
     const p: DashPainter = {
       tex: t, draws: 0, shown: {},
@@ -261,7 +269,8 @@ export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): Dash
         k[19] = Math.round(r.kw / 15); k[20] = lowNow ? 0 : Math.round(r.gx * 10); k[21] = lowNow ? 0 : Math.round(r.gy * 10);
         k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : '';
         if (!w.changed()) return false;
-        g.drawImage(base, 0, 0); hyperLive(g, r, lowNow, p.shown, C); t.needsUpdate = true; p.draws++;
+        if (base) g.drawImage(base, 0, 0); else { g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; hyperBase(g, low, C); g.restore(); }
+        hyperLive(g, r, lowNow, p.shown, C); t.needsUpdate = true; p.draws++;
         return true;
       },
     };

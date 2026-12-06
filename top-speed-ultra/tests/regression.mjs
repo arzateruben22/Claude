@@ -444,6 +444,48 @@ function clusterThrustInPage() {
   const sh = g.car.interior.group.userData.dash.main.shown;
   return { control: sh.control, thrust: sh.thrust, lock: sh.lock, hop: sh.hop, pct: Math.round(g.hyper.tank * 100), state: g.hopState() };
 }
+// in the page: the hypercar's cluster's speed, read from its canvas's pixels (Sunday pass A, 2026-12-06: the owner's
+// iPhone at about 190 mph showed "19" and a white block). The figure is drawn centred at (512, 134), 104 px Arial light,
+// in #f4f8ff (its glyphs span y 91-163); the box x 400-624, y 84-172 holds it and no other near-white pixel (the arc is
+// in blues and reds, its numerals and the MPH lie outside). Each run of columns with near-white pixels (all three
+// channels over 200) is a glyph; each glyph is matched against the ten digits drawn in the same font
+// on a scratch canvas (aligned at their boxes' top left, the share of agreeing pixels over the two boxes' union). A
+// glyph that no digit matches to 0.85 reads '?', so a pile of digits drawn over each other reads wrong.
+function clusterSpeedInPage() {
+  const p = window.__game.car.interior.group.userData.dash.main, cv = p.tex.image;
+  const X0 = 400, Y0 = 84, W = 224, H = 88;
+  const mask = (ctx, x0, y0, w, h) => { const d = ctx.getImageData(x0, y0, w, h).data, m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = d[i * 4] > 200 && d[i * 4 + 1] > 200 && d[i * 4 + 2] > 200 ? 1 : 0; return m; };
+  const boxes = (m, w, h) => {
+    const out = []; let x0 = -1;
+    for (let x = 0; x <= w; x++) {
+      let on = false; if (x < w) for (let y = 0; y < h; y++) if (m[y * w + x]) { on = true; break; }
+      if (on && x0 < 0) x0 = x; else if (!on && x0 >= 0) { let y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let xx = x0; xx < x; xx++) if (m[y * w + xx]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); } out.push({ x0, x1: x - 1, y0, y1 }); x0 = -1; }
+    }
+    return out;
+  };
+  const glyph = (m, w, b) => { const gw = b.x1 - b.x0 + 1, gh = b.y1 - b.y0 + 1, g = new Uint8Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) g[y * gw + x] = m[(b.y0 + y) * w + b.x0 + x]; return { g, gw, gh }; };
+  if (!window.__digitT) {
+    const c = document.createElement('canvas'); c.width = 120; c.height = 120; const t = c.getContext('2d', { willReadFrequently: true });
+    window.__digitT = [];
+    for (let k = 0; k < 10; k++) {
+      t.fillStyle = '#020407'; t.fillRect(0, 0, 120, 120); t.fillStyle = '#f4f8ff'; t.textAlign = 'center'; t.textBaseline = 'middle'; t.font = '300 104px Arial, Helvetica, sans-serif';
+      t.fillText(String(k), 60, 60);
+      const m = mask(t, 0, 0, 120, 120), b = boxes(m, 120, 120);
+      window.__digitT.push(glyph(m, 120, { x0: b[0].x0, x1: b[b.length - 1].x1, y0: Math.min(...b.map((q) => q.y0)), y1: Math.max(...b.map((q) => q.y1)) }));
+    }
+  }
+  const m = mask(cv.getContext('2d'), X0, Y0, W, H), read = [], score = [];
+  for (const b of boxes(m, W, H)) {
+    const G = glyph(m, W, b); let best = '?', bs = 0;
+    window.__digitT.forEach((T, k) => {
+      const uw = Math.max(G.gw, T.gw), uh = Math.max(G.gh, T.gh); let agree = 0, any = 0;
+      for (let y = 0; y < uh; y++) for (let x = 0; x < uw; x++) { const a = x < G.gw && y < G.gh ? G.g[y * G.gw + x] : 0, c = x < T.gw && y < T.gh ? T.g[y * T.gw + x] : 0; if (a || c) { any++; if (a && c) agree++; } }
+      const s = any ? agree / any : 0; if (s > bs) { bs = s; best = String(k); }
+    });
+    read.push(bs >= 0.85 ? best : '?'); score.push(+bs.toFixed(2));
+  }
+  return { read: read.join(''), score, shown: p.shown.mph, draws: p.draws };
+}
 // start a mode in the OC Hypercar (owner mode for the test, no traffic) and pause it; the tune it latched
 const hyperIn = (page, mode) => game(page, async (mode) => {
   const g = window.__game;
@@ -3776,6 +3818,39 @@ await group('render', async (use) => {
     expect(r.gauge && !r.rearView && r.back === r.was, `gauge pod ${r.gauge}, rear-view ${r.rearView}, back to ${r.back} (was ${r.was})`);
     expect(r.after.gear > 0 && r.after.vx > 20, `left driving forward: ${JSON.stringify(r.after)}`);
     return `eye ${r.eye.map(fmt)}, cabin ${r.skin.gap.toFixed(3)} m under the skin by the hoop (${r.skin.n} vertices), along the flanks ${r.flank.gap.toFixed(3)} m (${r.flank.worst}, ${r.flank.n} vertices), beam ${r.beam.map(fmt)} (${fmt(r.lampD)} m from the blade); bar ${r.free} → ${r.brake} and its haze; right signal lit ${fmt(r.lane.t)} s into a lane change (${fmt(r.lane.dd)} m); turns at ${r.turn.map((t) => fmt(t.v)).join(' and ')} m/s signal ${r.turn.map((t) => t.signal).join(', ')}; reverse lamps on in gear ${r.rev.gear}, no signal; left driving at ${fmt(r.after.vx)} m/s, 3 frames in ${fmt(warm)} s`;
+  });
+  // the OC Hypercar's cluster reads the speed (Sunday pass A, 2026-12-06; the owner's iPhone at about 190 mph,
+  // owner-refs/images/hypercar-seat-2026-12-03: "19" and a white block): the car held, its speed set and the frame loop
+  // left to feed the cockpit, the display's figure read from its canvas's pixels (clusterSpeedInPage) at a 2-digit and a
+  // 3-digit speed after a climb through the speeds before each (every figure in turn, as an accelerating car shows them);
+  // then again with every canvas the display copies from read as blank (CanvasRenderingContext2D.drawImage into the
+  // display's canvas draws nothing), as a browser that dropped a cached canvas's pixels would: the reading must hold
+  await check('the OC Hypercar\'s cluster digits read the speed (64 and 190 mph, after a climb through the speeds; again with its cached canvases blank)', async () => {
+    await page.evaluate(`window.__clusterSpeed = ${clusterSpeedInPage.toString()}`);
+    await game(page, () => { const g = window.__game; window.__clWas = g.car.config; g.car.configure({ ...g.car.config, car: 'oc-hyper' }); });
+    const at = async (mph) => {
+      await game(page, (v) => { window.__game.phys.vx = v / 2.236936; }, mph);
+      await page.waitForFunction((v) => window.__game.car.interior.group.userData.dash.main.shown.mph === String(v), mph, { timeout: FRAMES_MS, polling: 50 });
+    };
+    const runs = [], fails = [];
+    for (const blank of [false, true]) {
+      if (blank) await game(page, () => {
+        const cv = window.__game.car.interior.group.userData.dash.main.tex.image, P = CanvasRenderingContext2D.prototype;
+        window.__drawImage = P.drawImage;
+        P.drawImage = function (src, ...a) { if (this.canvas === cv && src instanceof HTMLCanvasElement) return; return window.__drawImage.call(this, src, ...a); };
+      });
+      for (const [from, to] of [[52, 64], [178, 190]]) {
+        for (let v = from; v <= to; v += 3) await at(v);
+        await at(to);
+        const r = await game(page, () => window.__clusterSpeed());
+        runs.push(`${blank ? 'blank cache ' : ''}${to} mph read "${r.read}" (${r.score.join('/')})`);
+        if (r.read !== String(to)) fails.push(`${blank ? 'with its cached canvases blank, ' : ''}${to} mph read as "${r.read}" (match ${r.score.join('/')}, shown ${r.shown})`);
+      }
+      if (blank) await game(page, () => { CanvasRenderingContext2D.prototype.drawImage = window.__drawImage; });
+    }
+    await game(page, () => { const g = window.__game; g.car.configure({ ...window.__clWas }); });
+    expect(!fails.length, fails.join('; '));
+    return runs.join(', ');
   });
   // the OC Hypercar's cabin after the owner's interior reference (2026-11-23, control/hypercar/owner-ref-2026-11-15/
   // interior.png: "the cockpit needs to match exactly to the reference image"): white leather where the dash's ends
