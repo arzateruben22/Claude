@@ -288,6 +288,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~2:50 PM PT) "make the default color dark mode": the menus open in the dark theme for a new player (the sun button
   still switches to light, and a player's own choice is kept).
 
+- (~3:00 PM PT) "make the oc hypercar unlock banner cenetered": the menu's Founders' Road card (0 / 500 to the OC
+  Hypercar), on a phone left-aligned and narrower than the rows above it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
