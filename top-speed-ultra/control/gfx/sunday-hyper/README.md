@@ -47,7 +47,8 @@ middle for now and we'll add a new one later" (`hypercar-hood-2026-12-03/01-whee
   badge is the horn mark, with its picture; the accent the knobs' rings, still #7cc8ff; the insert the bottom spoke).
 - **Pairs** (`before-` / `after-`, the seat, 390 x 844 at DPR 2, by day; the starting build and this change alone):
   `wheel-seat-retro-straight`, `-retro-left`, `-retro-right`, `wheel-seat-ultra-straight`, `-ultra-left`,
-  `-ultra-right`.
+  `-ultra-right`. `compare.jpg` row 1 sets the final build's beside the render.
+- **Cost.** Under "Cost of the cockpit" (with change 2). The suite's wheel count: under Checks.
 
 ### 2. The white line along the rim's bottom turning left (item 6, first half)
 
@@ -94,6 +95,105 @@ bottom of the steering wheel".
   canvases blank as above): `cluster-seat-190-blank-cache` (the owner's "19" and block, reproduced, and fixed),
   `cluster-canvas-190-blank-cache` (the display's canvas itself); `cluster-seat-190` (plain, the same on both).
 
+### 4. The hood from the driver's seat, to the owner's written direction (item 7)
+
+The owner's words are in `owner-refs/briefs/hypercar-hood-seat-2026-12-03.md`; the sightline guide is
+`hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp`, the outside `garage-wide-2026-12-03/01-oc-hypercar-wide.webp`.
+The cockpit camera is unchanged.
+
+- **What the seat saw** (Retro Low and Ultra, the exterior's parts drawn in flat colours by name with the cabin hidden,
+  scratch `diag/ids-w2*`): over the dash a thin band of the bonnet just ahead of the cowl; across its middle the black
+  centre vent's well (its louvres and frame are outside-only since cars pass 1), the "black windshield base" that read
+  as a dark jagged band; on the left hump the slot vent's dark well as a notch; the humps rising at both edges. The
+  bonnet's centre falls away at about the same angle as the sightline over the dash (about 18 degrees down from the
+  eye at the driver's x), so at the driver's x it shows as a band a few pixels tall from about 1.3 m ahead to the nose.
+- **The reading taken.** The owner's direction and his guide both put one recessed vent just inside each front fender
+  with the smooth silver between, and the brief reads the garage image that way; the car had one wide black vent across
+  the bonnet's centre and a slot on each hump's slope. So, in the direction's order:
+  - *silhouette*: the centre kept low and broad (the deck's centre curve is not touched, so the lane markings over it are
+    as before); the front fenders 2 cm higher over each front wheel outboard of one soft crease along the front lid's
+    shut line (a 7 cm rise), the lift full from z -1.42 to -1.7 m and fading to nothing at the nose (z -2.25) and at z
+    -1.25 (so the cowl, the windscreen's foot and the cockpit fitted to them are exactly as they were: the cockpit's
+    geometry hash below is the wheel changes' alone);
+  - *vents*: one recessed vent just inside each front fender (x 0.16 to 0.40 m at its rear, narrowing toward the nose,
+    z -1.9 to -1.35 m; outside, its five bold carbon slats and frame as the old centre vent's; from the seat its dark
+    well), the smooth silver panel 0.32 m wide between them; the slots on the humps' slopes are gone (one vent a side).
+    How much of each the driver sees is the geometry's: the right vent shows as a dark wedge beyond the dash, the left
+    one, straight ahead of the driver, mostly under the dash line;
+  - *paint*: not changed (Glacier Silver, its sky reflections show the curvature on Ultra; Retro draws its cel tones).
+- **Files.** `src/preview/car-shape.ts` (the hypercar: `bonnetVents` the pair, `ventsQ` off, a new optional key
+  `hyperHood`), `src/preview/car-body.ts` (`deck`: the lift outboard of the crease, read for `'oc-hyper'` only, since
+  the Rovente spreads the hypercar's keys; the `bonnetVents` pair branch, which only the hypercar reaches, takes its
+  satin wells, slats and taper; the centre rib only on a vent across the centre line).
+- **Pairs** (`before-` / `after-`; the seat: the build with changes 1 to 3 and the final build; the outside: the
+  starting build (the same exterior) or change 2's build and the final one): `hood-seat-retro-straight`, `-left`,
+  `-right`, `hood-seat-ultra-straight`, `-left`, `-right`; outside: `hood-hoodcam-retro`, `hood-hoodcam-ultra` (the
+  hood camera), `hood-chase-retro`, `hood-chase-ultra`, `hood-garage-wide` (the wide garage on a desktop, Ultra, as the
+  owner's frame), `hood-garage-phone` (the garage on a phone, Retro).
+- **Measured.** Pixels over 20 levels apart, before and after: the wide garage's stage 4,839 of 385,314; the phone
+  garage's stage 7,388 of 525,798; the chase camera Retro 16,695 and Ultra 481 of 1,316,640 (traffic and the sky's
+  bands included). The suite's hood checks (the bonnet's share of the frame from the seat): under Checks.
+- **Cost.** The car at the chase camera (`cost.sh`): phone 34 calls / 120,021 triangles to 34 / 119,469, high
+  34 / 258,915 to 34 / 258,363 (budget 60 / 300,000). The game's frame from the seat, Retro Low: 317 calls / 575,151
+  triangles to 317 / 575,007.
+- **Tried.** The same with the fenders 1.6 cm higher over a 12 cm rise (commit 9d921a5): the crease did not read in
+  any frame; 2 cm over 7 cm (this).
+
+## Cost of the cockpit (changes 1 and 2 together)
+
+`VIEW=seat cost.sh` (the cockpit from the seat; budget 90 calls / 350,000 triangles): phone 71 calls / 118,122
+triangles to 68 / 116,708; high 71 / 209,321 to 68 / 206,103. The game's frame from the seat on Retro Low, wheel
+straight, at each build: start 318 / 575,175; change 1 316 / 575,151; change 2 317 / 575,151 (the bottom's own carbon);
+change 3 none (a canvas); change 4 317 / 575,007.
+
+## Geometry hashes (`src/preview/test-car-geo.ts`: meshes, triangles, a hash of every vertex and index)
+
+The exterior (`buildCar`) and, with `&part=cockpit`, the interior the game builds from the seat. Start `6264ea81`
+(`git archive`), final the branch's last code commit (`c678b67d`).
+
+| Car | Part | Start, phone | Start, high | Final, phone | Final, high |
+| --- | --- | --- | --- | --- | --- |
+| Rossini GT | outside | 26, 58,494, `1d6f06c4` | 26, 120,976, `8d309311` | same | same |
+| Folata | outside | 26, 56,670, `80b10306` | 26, 116,794, `e41e1a64` | same | same |
+| Tempesta | outside | 26, 59,935, `c0f543af` | 26, 122,791, `db08feb3` | same | same |
+| Vela E | outside | 26, 53,016, `5fe1aa16` | 26, 112,846, `1ffb4b74` | same | same |
+| OC Hypercar | outside | 33, 71,075, `ac4eaad0` | 33, 141,874, `ffbc8ac8` | 33, 70,523, `1b09ebac` | 33, 141,322, `7ef8964c` |
+| Rovente | outside | 31, 69,125, `d36dffff` | 31, 157,361, `01f5a2f1` | same | same |
+| Rossini GT | cockpit | 47, 30,510, `db454ee8` | 47, 45,529, `6bb200dd` | same | same |
+| Folata | cockpit | 48, 31,886, `421bd6cd` | 48, 45,856, `2568353f` | same | same |
+| Tempesta | cockpit | 49, 31,542, `8325c3a2` | 49, 46,320, `7bc45340` | same | same |
+| Vela E | cockpit | 39, 26,522, `fbe73fa0` | 39, 40,089, `5688c72d` | same | same |
+| OC Hypercar | cockpit | 57, 54,549, `d22af799` | 57, 73,686, `d486d10c` | 56, 54,525, `f69833bf` | 56, 73,742, `86920c95` |
+| Rovente | cockpit | 48, 52,293, `f96284ea` | 48, 83,394, `97c397ff` | same | same |
+
+The hypercar's cockpit hash after change 2 (before the hood) was already `f69833bf` / `86920c95`: the hood leaves the
+cockpit as it was.
+
+## Checks
+
+SUITE_RESULTS
+
 ## Tried and dropped
 
+- The wheel: none beyond what is above (one build, then the bottom's own carbon for change 2).
+- The white line: the rim carbon's clear coat lowered on the top as well (the top keeps the render's highlight; not
+  built).
+- The hood: two other readings, not built: the centre vent kept and split by a wide silver spine (the slots would have
+  stayed, two vents a side from the seat); the centre vent removed and the slots kept as "the vents inside each
+  fender" (the bonnet's bold black vent, the garage's main hood feature, gone). Raising the bonnet's centre so more of
+  it shows from the seat: not done (the owner: keep the centre low; M1b's repair lowered it for the hero view; it would
+  move the windscreen's foot and the cockpit with it).
+
 ## Left
+
+1. **The Rovente's red cluster and the Vela E's display** draw from a cached base canvas the same way
+   (`car-dash.ts` `hyperDash(q, 'red')`, `velaDash`): the same fault would garble them; the same change fixes them (the
+   hypercar's branch, `base` null, for every palette; `velaDash` likewise). Not done: pass A changes the hypercar only.
+2. **The cluster fault on the iPhone** was not reproduced on a phone here, only simulated (a blank cached canvas); the
+   fix removes the cached canvas the fault needs, and the new check holds the display to its speed either way.
+3. **The outside hood changed** (the centre vent is two vents, the slots are gone, the fenders 2 cm higher outboard of a
+   crease): the owner should judge `before-/after-hood-garage-wide.jpg` against his garage picture.
+4. **The hood band from the seat is still thin**: the bonnet's centre falls away at about the sightline's angle; the left
+   vent lies mostly under the dash line from the driver's eye.
+5. **The wheel:** the paddles (fixed to the column) show beside the silver spokes when the wheel turns; the left knob
+   shows the handling profile (the render's is blank; the suite checks it); a new hub emblem waits for the owner.
