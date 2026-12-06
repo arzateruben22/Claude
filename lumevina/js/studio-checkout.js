@@ -322,7 +322,8 @@
     var sub = (qty > 1 ? qty + " × " + money(unit) : "") + (it && it.brand ? (qty > 1 ? " · " : "") + esc(it.brand) : "") + (off ? (qty > 1 || it ? " · " : "") + "−" + money(off).replace("−", "") + " off" : "");
     var thumb = it && it.photo ? '<img src="' + esc(it.photo) + '" alt="" loading="lazy" width="48" height="48">' : I[kind === "s" ? "svc" : "shelf"];
     return '<li><button type="button" class="cl" data-edit="' + kind + ":" + esc(id) + '"><span class="thumb thumb-s">' + thumb + '</span><span class="cl-t"><span class="cl-n">' + esc(name) + "</span>" +
-      (sub ? '<span class="cl-s">' + sub + "</span>" : "") + '</span><span class="cl-p num">' + money(unit * qty - off) + "</span>" + I.go + "</button></li>";
+      (sub ? '<span class="cl-s">' + sub + "</span>" : "") + '</span><span class="cl-p num">' + money(unit * qty - off) + "</span>" + I.go + "</button>" +
+      '<button type="button" class="cl-disc' + (off ? " on" : "") + '" data-edit="' + kind + ":" + esc(id) + '">' + (off ? "Discount: −" + money(off).replace("−", "") + " · change" : "Add a discount") + "</button></li>";
   };
   var promoSummary = function () {
     var bits = [], q = st.quote;
@@ -563,10 +564,27 @@
     var pts = layer.querySelector("#pts-row");
     if (pts && st.quote) { var bal = st.quote.points_balance || 0, val = st.quote.points_value_cents != null ? st.quote.points_value_cents / 100 : Math.floor(bal / 100) * 5; pts.hidden = (bal < 100 || st.quote.promo_on_visit) && !st.points; var t = pts.querySelector("span"); if (t) t.textContent = "Use " + (Math.floor(bal / 100) * 100) + " Glow Points ($" + val + " off). They have " + bal + ". One reward or promo per visit."; }
   };
+  /* one discount row for every service and product in the cart (dollars or percent off each) */
+  var itemDiscRows = function () {
+    var rows = [];
+    svcGroups().forEach(function (g) { rows.push({ k: "s", id: g.id, qty: g.qty, name: svcName(g.id) }); });
+    st.products.forEach(function (p) { var it = itemOf(p.id); rows.push({ k: "p", id: p.id, qty: p.qty, name: it ? it.name : p.id }); });
+    if (!rows.length) return "";
+    return '<p class="f-l sec-l">Discount on each item</p>' + rows.map(function (r) {
+      var key = r.k + ":" + r.id, d = st.ldisc[key] || { mode: "usd", v: 0 }, off = perItemDisc(r.k, r.id) * r.qty;
+      var seg = '<div class="seg" role="group"><button type="button" data-lkey="' + esc(key) + '" data-lmode="usd" aria-pressed="' + (d.mode === "usd") + '">$</button><button type="button" data-lkey="' + esc(key) + '" data-lmode="pct" aria-pressed="' + (d.mode === "pct") + '">%</button></div>';
+      return '<div class="field idisc"><div class="idisc-h"><span class="idisc-n">' + esc(r.name) + '<small>' + (r.qty > 1 ? r.qty + " × " : "") + money(unitCents(r.k, r.id)) + (r.k === "s" ? " · service" : " · product") + "</small></span>" + seg + "</div>" +
+        '<label class="f-l" for="ld-' + esc(key) + '">' + (d.mode === "pct" ? "Percent off each" : "Dollars off each") + '</label>' +
+        '<input id="ld-' + esc(key) + '" class="l-disc" data-lkey="' + esc(key) + '" type="number" inputmode="decimal" min="0" step="' + (d.mode === "pct" ? "1" : "0.5") + '" placeholder="0" value="' + (d.v || "") + '">' +
+        '<p class="f-t idisc-t" data-ltot="' + esc(key) + '">' + (off ? "Takes " + money(off) + " off" : "") + "</p></div>";
+    }).join("");
+  };
   var promosSheet = function () {
     var g = st.gdisc;
     openSheet('<div class="sheet-h"><h2>Promos &amp; discounts</h2><button type="button" class="done-btn" data-close="1">Done</button></div><div class="sheet-body">' +
-      '<div class="field row"><span class="f-l" style="margin:0">Discount on the whole cart</span>' + segHtml("data-gmode", g.mode) + "</div>" +
+      itemDiscRows() +
+      '<p class="f-l sec-l">Discount on the whole cart</p>' +
+      '<div class="field row"><span class="f-l" style="margin:0">Applied after the item discounts</span>' + segHtml("data-gmode", g.mode) + "</div>" +
       '<div class="field"><label class="f-l" for="g-disc">' + (g.mode === "pct" ? "Percent off" : "Dollars off") + '</label><input id="g-disc" type="number" inputmode="decimal" min="0" step="' + (g.mode === "pct" ? "1" : "0.5") + '" placeholder="0" value="' + (g.v || "") + '"></div>' +
       '<div class="field"><label class="f-l" for="g-code">Gift certificate</label><div class="inline"><input id="g-code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="LUM-XXXX-XXXX" value="' + esc(st.gift) + '"><button type="button" class="btn btn-line" data-gapply="1">Apply</button></div></div>' +
       '<p class="f-t" id="gmsg">' + esc(giftNote()) + "</p>" +
@@ -636,6 +654,7 @@
     if (d.edel) { removeLine(); return; }
     if (d.emode && edit) { var key = edit.kind + ":" + edit.id; var cur2 = st.ldisc[key] || { mode: "usd", v: 0 }; st.ldisc[key] = { mode: d.emode, v: cur2.v }; requote(); keepScroll(paintCo); drawEdit(); return; }
     if (d.gmode) { st.gdisc.mode = d.gmode; promosSheet(); requote(); keepScroll(paintCo); return; }
+    if (d.lmode && d.lkey) { var lk = d.lkey, l0 = st.ldisc[lk] || { mode: "usd", v: 0 }; st.ldisc[lk] = { mode: d.lmode, v: l0.v }; promosSheet(); requote(); keepScroll(paintCo); return; }
     if (d.gapply) { var gi = document.getElementById("g-code"); st.gift = gi ? gi.value.trim().toUpperCase() : ""; st.giftTry = !!st.gift; requote(); return; }
     if (d.svc) {
       if (st.services.length >= MAX_SERVICES) { toast("That’s the most services for one visit."); return; }
@@ -662,6 +681,13 @@
     var t = e.target;
     if (t.id === "pq") { qSel = t.value; drawProducts(); }
     else if (t.id === "e-disc" && edit) { var key = edit.kind + ":" + edit.id; var d0 = st.ldisc[key] || { mode: "usd", v: 0 }; st.ldisc[key] = { mode: d0.mode, v: Math.max(0, Number(t.value) || 0) }; var tot = layer.querySelector("#edit-total"); if (tot) tot.textContent = "Total discount: " + money(perItemDisc(edit.kind, edit.id) * (edit.kind === "s" ? svcQty(edit.id) : qtyOf(edit.id))); requote(); }
+    else if (t.classList && t.classList.contains("l-disc") && t.dataset.lkey) {
+      var lk2 = t.dataset.lkey, l1 = st.ldisc[lk2] || { mode: "usd", v: 0 };
+      st.ldisc[lk2] = { mode: l1.mode, v: Math.max(0, Number(t.value) || 0) };
+      var pp = lk2.split(":"), qn = pp[0] === "s" ? svcQty(pp.slice(1).join(":")) : qtyOf(pp.slice(1).join(":")), off2 = perItemDisc(pp[0], pp.slice(1).join(":")) * qn;
+      var tt = layer.querySelector('[data-ltot="' + lk2.replace(/"/g, '\\"') + '"]'); if (tt) tt.textContent = off2 ? "Takes " + money(off2) + " off" : "";
+      requote();
+    }
     else if (t.id === "g-disc") { st.gdisc.v = Math.max(0, Number(t.value) || 0); requote(); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && layer.firstChild) closeSheet(); });

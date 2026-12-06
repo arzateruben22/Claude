@@ -184,3 +184,11 @@ html.app main.app-push { animation: app-push 0.22s ease both; }
 .sb-main b { font-size: 2rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sb-sub, .sb-msg { margin: 0; font-size: 0.88rem; opacity: 0.75; }
 .sb-refresh { justify-self: start; margin-top: 0.5rem; }
+
+/* Dec 6 2026: the app looks the same on a computer as on a phone: one centered column, the same tab bar */
+@media (min-width: 821px) {
+  html.app main { max-width: 46rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; box-sizing: border-box; }
+}
+@media (min-width: 821px) {
+  html.app .app-tabs { left: 50%; right: auto; width: 46rem; transform: translateX(-50%); border-left: 1px solid var(--app-line); border-right: 1px solid var(--app-line); border-radius: 18px 18px 0 0; }
+}

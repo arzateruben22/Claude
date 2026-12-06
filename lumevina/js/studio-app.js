@@ -401,7 +401,7 @@
   var mq = matchMedia("(max-width: 820px)");
   var standalone = function () { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
   var forced = function () { try { return sessionStorage.getItem("lumevina_app"); } catch (e) { return null; } };
-  var wantApp = function () { var f = forced(); return f === "1" || (f !== "0" && (mq.matches || standalone())); };
+  var wantApp = function () { return forced() !== "0"; };   /* the same app on a phone and on a computer; ?app=0 keeps the long page */
   var sync = function () {
     var want = wantApp(), had = root.classList.contains("app");
     root.classList.toggle("app", want);
