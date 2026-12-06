@@ -507,10 +507,10 @@ const HYPER: ShapeParams = {
   // five bold slats as the centre vent's; the smooth silver panel between them 0.32 m wide)
   bonnetVents: { x: [0.16, 0.4], z: [-1.9, -1.35], n: 5, taper: 0.75 },
   // (Sunday pass A, the same direction: "Raise the hood slightly over each front wheel and give each side one soft crease
-  // that tapers toward the nose": the fenders 1.6 cm higher over the front wheel outboard of a soft crease that runs
+  // that tapers toward the nose": the fenders 2 cm higher over the front wheel outboard of a soft crease that runs
   // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
   // cowl, the windscreen's foot and the cockpit fitted to them are as they were)
-  hyperHood: { lift: 0.016, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.12 },
+  hyperHood: { lift: 0.02, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.07 },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },
