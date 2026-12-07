@@ -97,7 +97,7 @@ export const CAST: CastEntry[] = [
     // (2026-11-15) the owner's new reference replaces 01's APPEARANCE: "Use this for one of the male characters to use
     // instead of the Hispanic guy". The slot, the picker place, the name and the backstory stay. The old sheet
     // (characters/01-mateo-reyes: skin fade, boxed beard, charcoal work jacket, navy work pants, work boots) is superseded
-    id: 'mateo-reyes', ref: 'M02', name: 'Mateo', first: 'Mateo', presentation: 'm', age: 27, heightCm: 175, build: 'heavyset, broad frame',
+    id: 'mateo-reyes', ref: 'M02', name: 'Jordy', first: 'Jordy', presentation: 'm', age: 27, heightCm: 175, build: 'heavyset, broad frame',
     from: 'Santa Ana; mechanic and tuner at a Costa Mesa garage', unlock: 'base', portrait: 'cast/mateo-reyes.webp', sheets: { body: 'owner/npc-refs/01-mateo-2026-11-15/body-sheet.png', face: 'owner/npc-refs/01-mateo-2026-11-15/face-sheet.png' },
     body: { ...baseBody('m'), age: 27, height: 1.75, heads: 7.1, fat: 0.7, muscle: 0.6, chestFlat: 1, apple: 0.2, belly: 0.2, shoulders: 0.7, hips: 0.3, waist: 0.5, legs: -0.1, soft: 0.45 },
     face: { ...defaultFace('m'), width: 1.08, length: 0.99, jaw: 1.04, chin: 1.0, chinLen: 0.98, cheekbones: 1.0, cheeks: 1.12, noseW: 1.14, noseLen: 1.0, noseTip: 1.08, brow: 1.1, lipUpper: 0.96, lipLower: 1.02, eyeSize: 1.1, eyeSpacing: 0.98, hooded: 0.25, cheekFill: 1, round: 0.45, noseProj: 0.5 },
@@ -176,7 +176,7 @@ export const CAST: CastEntry[] = [
     notes: ['Nails: a muted nude polish is our provisional choice (the sheets do not show her nails clearly).'],
   },
   {
-    id: 'jas-cruz', ref: 'F01', name: 'Jas', first: 'Jas', presentation: 'f', age: 24, heightCm: 160, build: 'petite, athletic',
+    id: 'jas-cruz', ref: 'F01', name: 'Jessica', first: 'Jessica', presentation: 'f', age: 24, heightCm: 160, build: 'petite, athletic',
     from: 'Anaheim; barista and sim racer', unlock: 'base', portrait: 'cast/jas-cruz.webp', sheets: SHEETS('05-jas-cruz'),
     body: { ...baseBody('f'), age: 24, height: 1.6, heads: 7.25, fat: 0.3, muscle: 0.55, apple: -0.3, bust: 0.58, shoulders: 0.05, hips: 0.3, waist: -0.4, legs: 0.0, soft: 0.15 },
     face: { ...defaultFace('f'), width: 1.03, length: 0.98, jaw: 0.98, chin: 0.94, cheekbones: 1.06, cheeks: 1.06, noseW: 1.04, noseLen: 0.94, noseBridge: 0.88, eyeSize: 1.1, eyeTilt: 0.25, brow: 0.82, lipUpper: 1.08, lipLower: 1.12, cheekFill: 1, noseProj: 0.4, jawRise: 0.4 },
@@ -234,7 +234,11 @@ const INK = 0x111113, CREAM_FUR = 0xf6e0b8, WHITE = 0xf4f4f1;
  *  one flat black shape with no lapels, sleeves or folds. 0x1d1d20 (29, the sheet's middle) is the first step's black.
  *  The cockpit's sleeve keeps INK (the driving game's arms are not this pass's) */
 const SUIT = 0x1d1d20;
-const PACK_IDENTITIES: CastEntry[] = [
+// (owner, 2026-12-07: "get rid of ChadAline and only keep Chad": her entry stays below, built by nobody: she is out of
+// the pack, the picker, the store's words and the crowd; a save that named her falls back to the look without a character.
+// The same day: Mateo is shown as Jordy and Jas as Jessica; the ids stay.)
+const PACK_RETIRED = new Set(['chadaline']);
+const PACK_ALL: CastEntry[] = [
   {
     id: 'chad', ref: 'P01', name: 'Chad', first: 'Chad', presentation: 'm', age: 28, heightCm: 188, build: 'tall, athletic',
     from: 'Newport Beach; pack character (working name)', unlock: 'pack', portrait: 'cast/chad.webp', sheets: PACK_SHEETS('chad', 'png'),
@@ -274,7 +278,8 @@ const PACK_IDENTITIES: CastEntry[] = [
     notes: ['A working name: the owner may rename her; the id stays.', 'The sheet\'s red shoe soles are a real brand\'s trademark: the soles are plain black.', 'Nails: a pale nude polish, as the sheet shows.'],
   },
 ];
-export const CAST_PACK = { sku: 'cast-pack-duo', unlock: 'pack' as const, entitlement: 'cast-pack-duo-characters', identities: PACK_IDENTITIES, planned: { men: 1, women: 1 } };
+const PACK_IDENTITIES = PACK_ALL.filter((c) => !PACK_RETIRED.has(c.id));
+export const CAST_PACK = { sku: 'cast-pack-duo', unlock: 'pack' as const, entitlement: 'cast-pack-duo-characters', identities: PACK_IDENTITIES, planned: { men: 1, women: 0 } };
 export const isPackId = (v: unknown): v is PackCastId => typeof v === 'string' && CAST_PACK.identities.some((c) => c.id === v);
 /** the identities a player may pick: the six base characters, plus the pack's two when the pack is unlocked */
 export const pickable = (ownsPack = false) => [...CAST.filter((c) => c.unlock === 'base'), ...(ownsPack ? CAST_PACK.identities : [])];

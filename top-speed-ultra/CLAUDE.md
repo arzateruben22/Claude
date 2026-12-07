@@ -41,7 +41,7 @@ here, then read:
   - Never sell power: no faster-than-earnable cars, and no grip, handling, score, XP or credit boosts.
     - Two exceptions, both the owner's, both under the two-tune rule (`PROJECT_OC_MONETIZATION.md` rule 3a): the
       OC Hypercar Founder Edition (2026-10-16) and the Rovente (the Rossini Scarlatta until 2026-12-01) in the
-      Chad & Chadaline Pack (2026-12-01, "yes get the OC hypercar speed"). Each is faster than any earnable car in
+      Chad Pack (the Chad & Chadaline Pack until 2026-12-07; 2026-12-01, "yes get the OC hypercar speed"). Each is faster than any earnable car in
       Free Drive only (no clock, no rivals; Unleashed runs rank on their own board) and runs a race tune at or under
       the Tempesta in every scored mode. Nothing else sold changes how a car drives.
   - Never sell credits. Credits are earned by driving only.

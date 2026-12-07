@@ -34,5 +34,5 @@ export const playableCharacter = (s: { character?: string; packTest?: boolean })
 /** the pack's price as the store's catalog has it ("$22.22"), its age rule, and whether it is on sale */
 export function packOffer() {
   const sku = skuById(CAST_PACK.sku);
-  return { price: sku ? '$' + (sku.price_cents / 100).toFixed(2) : '', age: 18, onSale: !!sku?.available, name: sku?.name ?? 'Chad & Chadaline pack' };
+  return { price: sku ? '$' + (sku.price_cents / 100).toFixed(2) : '', age: 18, onSale: !!sku?.available, name: sku?.name ?? 'Chad pack' };
 }

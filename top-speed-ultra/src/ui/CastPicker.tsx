@@ -50,7 +50,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
   useEffect(() => { stage.current?.show(sel); }, [sel]);
   const c = castById(sel)!;
   const locked = c.unlock === 'pack' && !unlocked;
-  const packLine = `Chad & Chadaline pack: coming soon, ${offer.price}, ${offer.age}+`;
+  const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
     <h2>Character</h2>
     <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Lot 57 and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>
@@ -70,8 +70,8 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
           </button>
         ))}
       </div>
-      <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad and Chadaline pack">
-        <header><b>Chad &amp; Chadaline pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? 'TEST unlock on · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
+      <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
+        <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? 'TEST unlock on · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
         <div className="cast-grid" role="radiogroup" aria-label="Pack characters">
           {CAST_PACK.identities.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} className={'cast-card pack' + (unlocked ? '' : ' locked') + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
@@ -84,7 +84,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
             </button>
           ))}
         </div>
-        <p className="fine">Two more drivers, planned to be sold together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at them here. Looks only: they drive the same as everyone else. Their names are working names.</p>
+        <p className="fine">One more driver, planned to be sold together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at him here. Looks only: he drives the same as everyone else.</p>
         {testOffered && !owned && <>
           {unlocked
             ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: '' } : {}) })}>TEST: lock the pack again</button>

@@ -476,6 +476,18 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~2:10 PM PT, 2026-12-07) The owner sent two generated tracks for Pursuit, "Shadow Briefing" and "Shadow Circuit":
   "Goated songs in my opinion". Saved in `audio/pursuit-music-2026-12-07/` with the plan to use both.
 
+## 2026-12-07: the character picker's names; Chadaline out
+
+The owner, with a screenshot of the picker (`owner-refs/images/cast-names-2026-12-07/picker-screenshot.png`):
+"Change Mateo's name to - Jordy. Change Jas name to - Jessica. get rid of ChadAline and only keep Chad".
+
+- Mateo is shown as **Jordy**, Jas as **Jessica** (the ids `mateo-reyes` and `jas-cruz` stay, as `marcus-bell` did
+  for Tyrone).
+- **Chadaline is out**: the pack, the picker, the store's words and the venues' crowd. Chad stays.
+- My calls (the owner did not say): the pack is now named the **Chad Pack**; its price ($22.22), 18+ and the Rovente
+  stay as they were; the sku id `cast-pack-duo` stays; her data stays in `cast.ts` unused (`PACK_RETIRED`), so she
+  can come back with one line.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -69,7 +69,7 @@ export const SCARLATTA_CRIMSON = { name: 'Rovente Crimson', hex: 0x9c0c1a };
   const machine = (c: CarDef) => ({ mass: c.mass, power: c.power, torque: c.torque, redline: c.redline, CdA: c.CdA, ClA: c.ClA, grip: c.grip, final: c.final,
     Cf: c.Cf, Cr: c.Cr, steerGain: c.steerGain, brakeG: c.brakeG, driveFront: c.driveFront, vector: c.vector });
   CARS.push({ ...corsa, ...machine(hyper), race: machine(corsa), id: 'rossini-scarlatta', name: 'Rovente', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
-    blurb: 'The Chad & Chadaline pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive, with the OC Hypercar\'s power and top speed; Pursuit runs its race tune, at the Tempesta\'s level.',
+    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive, with the OC Hypercar\'s power and top speed; Pursuit runs its race tune, at the Tempesta\'s level.',
     atmosphere: { time: 'night', weather: 'clear' } });
 }
 

@@ -271,14 +271,14 @@
   },
   {
     "sku": "cast-pack-duo",
-    "name": "Chad & Chadaline Pack",
+    "name": "Chad Pack",
     "kind": "pack",
     "price_cents": 2222,
     "currency": "usd",
     "mode": "payment",
     "min_age": 18,
     "grants": ["cast-pack-duo-characters", "cast-pack-duo-scarlatta"],
-    "description": "Two more playable characters, Chad and Chadaline (working names), and the Rovente, sold together. For players 18 and over. The characters are looks only: every character drives the same, and the six characters in the game today stay free. The Rovente is faster than any car you can earn in Free Drive only (no clock, no rivals; its Unleashed runs rank on their own board), and in Pursuit it runs a race tune level with the Tempesta.",
+    "description": "One more playable character, Chad, and the Rovente, sold together. For players 18 and over. The character is a look only: every character drives the same, and the six characters in the game today stay free. The Rovente is faster than any car you can earn in Free Drive only (no clock, no rivals; its Unleashed runs rank on their own board), and in Pursuit it runs a race tune level with the Tempesta.",
     "available": false,
     "unavailable_reason": "Coming soon. Not on sale yet. The Rovente is in the garage to see, locked, while it is finished."
   },
