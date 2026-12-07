@@ -4115,6 +4115,45 @@ await group('render', async (use) => {
     expect(r.night > 0 && r.day === 0 && r.outside === 0, `the fill at night ${r.night}, by day ${r.day}, outside ${r.outside}`);
     return `${cabins.map(([k, [lit, n]]) => `${k} ${lit}/${n}`).join(', ')}; the Rovente's lower ${r.tail.filter(Boolean).length}/3; the fill ${fmt(r.night)} at night from the seat, ${r.day} by day, ${r.outside} outside`;
   });
+  // (the cockpit interiors pass, 2026-12-07) the cabin's daylight (cabin-light.ts setCabinDay): on the cabin's trim from
+  // the seat by day (the sky's through the glass, the sun's bounce), different with the car turned round (the heading),
+  // 0 at night and for the outside cameras; the roof's cut on what the trim mirrors on, but not on the Rovente (its
+  // bronze mirrors its own picture of the cabin); the Rovente's and the hypercar's cabins take less of it; and the
+  // Folata's lower spoke carries its inset panel (the wheel's anodised mesh reaches down to it)
+  await check('cockpit interiors: the cabin\'s daylight is on from the seat by day, follows the heading, off at night and outside; the roof\'s cut; the Folata\'s spoke', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c = g.car, cfg = c.config, out = {};
+      const uni = (m) => { const sh = { uniforms: {}, vertexShader: '', fragmentShader: '#include <common>\nvec3 totalDiffuse = x;', defines: {} }; try { m.onBeforeCompile(sh, g.renderer); } catch { /* (another hook's own needs) */ } return sh; };
+      const sum = (v) => +(v.x + v.y + v.z).toFixed(4);
+      const read = (car, yaw) => {
+        c.configure({ ...cfg, car }); c.setOutsideView(false);
+        const body = c.body, y0 = body.rotation.y;
+        body.rotation.y = y0 + yaw; body.updateMatrixWorld(true);
+        const m = c.interior.group.userData.materials.nappa, sh = uni(m), U = sh.uniforms;
+        c.setCabinLight(1, g.cabinSun());
+        const o = { sky: sum(U.uCabinSky.value), bounce: sum(U.uCabinBounce.value), occ: U.uCabinOcc.value, glsl: sh.fragmentShader.includes('uCabinBounceDir') && sh.fragmentShader.includes('uCabinOcc') };
+        c.setCabinLight(0, g.cabinSun()); o.night = sum(U.uCabinSky.value) + sum(U.uCabinBounce.value);
+        c.setCabinLight(1, g.cabinSun()); c.setOutsideView(true); o.outside = sum(U.uCabinSky.value) + sum(U.uCabinBounce.value) + U.uCabinOcc.value;
+        body.rotation.y = y0; body.updateMatrixWorld(true);
+        return o;
+      };
+      out.a = read('rossini-gt', 0); out.b = read('rossini-gt', Math.PI);
+      out.rov = read('rossini-scarlatta', 0); out.hyper = read('oc-hyper', 0);
+      c.configure({ ...cfg, car: 'rossini-brio' });
+      let lowY = 1; c.interior.wheel.traverse((o) => { if (o.isMesh && o.name === 'anod') { o.geometry.computeBoundingBox(); lowY = Math.min(lowY, o.geometry.boundingBox.min.y); } });
+      out.spoke = +lowY.toFixed(3); out.day = +g.env.daylight.toFixed(2);
+      c.configure(cfg);
+      return out;
+    });
+    expect(r.a.glsl, 'the trim\'s shader carries the day terms');
+    expect(r.day < 0.5 || (r.a.sky > 0 && r.a.bounce > 0 && r.b.bounce > 0), `by day from the seat: sky ${r.a.sky}, bounce ${r.a.bounce} / ${r.b.bounce}`);
+    expect(r.day < 0.5 || Math.abs(r.a.bounce - r.b.bounce) > 0.02, `the bounce follows the heading: ${r.a.bounce} one way, ${r.b.bounce} turned round`);
+    expect(r.a.night === 0 && r.a.outside === 0, `off at night (${r.a.night}) and outside (${r.a.outside})`);
+    expect(r.a.occ > 0.5 && r.rov.occ === 0 && r.hyper.occ > 0, `the roof's cut: GT ${r.a.occ}, Rovente ${r.rov.occ}, hypercar ${r.hyper.occ}`);
+    expect(r.day < 0.5 || (r.rov.sky < r.a.sky && r.hyper.sky < r.a.sky), `the Rovente (${r.rov.sky}) and the hypercar (${r.hyper.sky}) take less than the GT (${r.a.sky})`);
+    expect(r.spoke < -0.12, `the Folata's anodised inset reaches y ${r.spoke} on the wheel (the dial alone stops at -0.07)`);
+    return `day ${r.day}: GT sky ${r.a.sky}, bounce ${r.a.bounce} and ${r.b.bounce} turned round, cut ${r.a.occ}; Rovente sky ${r.rov.sky}, cut ${r.rov.occ}; hypercar sky ${r.hyper.sky}; 0 at night and outside; the Folata's inset to y ${r.spoke}`;
+  });
   // (owner, 2026-12-06: "for the blinker lights going left or right make it act more caluclated ... it shouldn't be
   // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
   // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held

@@ -348,7 +348,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0,
     ...(hyper ? { transparent: true, opacity: 0, depthWrite: false } : {}) })));
   [mats.led, mats.ledA, mats.ledR] = shiftLeds;
-  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.4 });
+  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before; the blade's bevelled top edge mirrored the glass as a dotted white hairline across the dark cabin)
   // the default sport wheel's spokes (wheel-sport addDefaultSpokes): brushed graphite (metal: its colour is what it
   // reflects, so a mid tone reads as satin metal against the dark dash without outshining the badge)
   mats.spokeW = M.brushed(q, 0x9097a0, { key: 'spokeW', env: 0.9 });
@@ -893,9 +893,10 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // From the seat the spoke was a flat pale square. Now a dark anodised inset panel sunk in its face under a slim
     // gloss frame, the brushed line down its middle as before, and two small polished fixings at its foot: the brushed
     // block reads as a machined spoke with a pocket in it. The wheel's own materials: no new draw call)
-    const bfr = new RoundedBoxGeometry(0.044, 0.056, 0.0016, 2, 0.0008); bfr.translate(0, -0.102, -0.0022); wk.add('gloss', bfr, null, 0.05);
-    const bin = new RoundedBoxGeometry(0.039, 0.051, 0.0016, 2, 0.0008); bin.translate(0, -0.102, -0.0018); wk.add('anod', bin, null, 0.05);
-    for (const sx of [-1, 1]) { const fx = new THREE.CylinderGeometry(0.0022, 0.0022, 0.0016, 12); fx.rotateX(Math.PI / 2); fx.translate(sx * 0.013, -0.122, -0.0008); wk.add('chrome', fx, null, 0.02); }
+    // (phone quality: two plain boxes, 24 triangles, and no fixings, so Retro Low's count stays level)
+    const bfr = high ? new RoundedBoxGeometry(0.044, 0.056, 0.0016, 2, 0.0008) : new THREE.BoxGeometry(0.044, 0.056, 0.0016); bfr.translate(0, -0.102, -0.0022); wk.add('gloss', bfr, null, 0.05);
+    const bin = high ? new RoundedBoxGeometry(0.039, 0.051, 0.0016, 2, 0.0008) : new THREE.BoxGeometry(0.039, 0.051, 0.0016); bin.translate(0, -0.102, -0.0018); wk.add('anod', bin, null, 0.05);
+    for (const sx of high ? [-1, 1] : []) { const fx = new THREE.CylinderGeometry(0.0022, 0.0022, 0.0016, 12); fx.rotateX(Math.PI / 2); fx.translate(sx * 0.013, -0.122, -0.0008); wk.add('chrome', fx, null, 0.02); }
     // engine start (lower left) and the drive-mode dial (lower right)
     const st = new THREE.CylinderGeometry(0.0135, 0.0142, 0.008, 32); st.rotateX(Math.PI / 2); st.translate(-0.06, -0.05, 0.002); wk.add('red', st);
     const stf = new THREE.CircleGeometry(0.0128, 32); stf.translate(-0.06, -0.05, 0.0062); wk.add('start', stf);
