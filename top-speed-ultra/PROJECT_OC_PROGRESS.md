@@ -11836,3 +11836,40 @@ session (from the passes' notes): the cabin through the glass is black on the ga
 the brightest part of the card; the Vela E's lamps are thin at stage size; the Rovente's bronze wheel reads cream on
 Retro; the tan ground disc behind the reflections warms everything at night; Ultra's AO normal pass draws the scene
 twice; the known `sleeves from the seat on a phone` failure; v43 (this build) to the live link only on the owner's word.
+
+## 2026-12-06 ~4:48 PM PT: Sunday pass A, the OC Hypercar from the driver's seat (branch `claude/sunday-hyper`, not merged)
+
+The brief `owner-refs/briefs/sunday-cars-2026-12-06.md` (pass A) and the owner's words of 2026-12-03, from
+`claude/pursuit-one` `6264ea81`. Four changes, the OC Hypercar only; pairs, costs, hashes and what is left in
+`control/gfx/sunday-hyper/README.md`; `compare.jpg` (labelled) sets each after-frame beside the owner's picture.
+1. **The wheel to the owner's render, no hub emblem** (05b06a6): a blue-grey carbon twill on the rim's top and flat
+   bottom, a 32 mm light-blue marker, gloss white end caps, no lights on the rim at rest (the shift lights hidden until
+   lit), brushed silver upper spokes, the bottom spoke dark grey with its two light lines in a V, the hub a plain
+   gloss-black cushion with only the small horn mark, the knobs ringed in lit ice blue, voice as a speech bubble. The
+   steering-wheel check no longer asks the hypercar's hub for stitching (the render's has none).
+2. **The white line along the rim's bottom turning left** (002a1b9): Retro's hard sun spot on the rim carbon's clear
+   coat, a thin line along the round tube (found by switching parts and terms off from the seat); the flat bottom now
+   has its own carbon with its clear coat at 0.3. Near-white pixels in a box round the bottom, turned left: 25,918 to
+   22,271; straight and turned right unchanged.
+3. **The cluster's digits at speed** (49545d1): the display redrew over a base canvas drawn once at load; with that
+   canvas blank (simulated here, not reproduced on a phone) every speed piled on the last: the owner's "19" and white
+   block. The hypercar's display now draws its base on every redraw. A new render-group check reads the figure from the
+   canvas's pixels at 64 and 190 mph, also with the cached canvases blank: the start build fails that half, this passes.
+4. **The hood from the seat to the owner's direction** (9d921a5, c678b67): one recessed vent just inside each front
+   fender with the bonnet's smooth silver between (the black centre vent, a dark jagged band over the dash's middle from
+   the seat, and the slots on the humps are gone), the front fenders 2 cm higher over each front wheel outboard of one
+   soft crease along the front lid's shut line, fading to the nose; the centre kept low; nothing behind z -1.25 changes
+   (the cockpit's hash is the wheel's alone); the paint not changed. The outside hood changed with it (two vents, not
+   one): for the owner to judge against his garage picture.
+Costs: the cockpit from the seat phone 71 calls / 118,122 triangles to 68 / 116,708, high 71 / 209,321 to 68 / 206,103
+(budget 90 / 350,000); the car at the chase camera phone 34 / 120,021 to 34 / 119,469, high 34 / 258,915 to 34 / 258,363
+(budget 60 / 300,000). Geometry hashes: the other five cars' exteriors and cockpits unchanged.
+Checks on frozen copies of the start and the final build (`c678b67d`, one owner-test mark; this branch's suite on
+both): `tsc` clean on both configs; `--only=boot,render,scarlatta,store-founders,progression` **77/78** (the one
+failure the new cluster check, as it should) and **78/78**; `--only=phone '--check=garage|Founder Edition card|steering
+wheel|forearms'` **6/6** and **6/6** (the hypercar's wheel 12,534 to 12,510 triangles; the left hand seen 75.3 to
+73.3 % at the forearms check's 0.65 rad, floor 70 %); the hood's own checks `--only=phone '--check=hood from the
+seat|seat view on a phone sideways'` **3/3** and **3/3** (the bonnet 2.3 to 2.4 % of the iPhone seat frame).
+Left: the Rovente's red cluster and the Vela E's display draw from a cached base the same way (the same fix; not made,
+pass A changes the hypercar only); the hood band from the seat is still thin (the bonnet falls at about the sightline's
+angle); the paddles show beside the silver spokes when turning; a new hub emblem from the owner.

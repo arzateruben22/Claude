@@ -34,7 +34,7 @@ rows = [
     ]),
     ('3. The cluster at about 190 mph: the owner\'s screenshot | after, 190 mph, its cached canvas blank (the fault simulated)', [
         ('owner: "19" and a block', tile(os.path.join(refs, 'hypercar-seat-2026-12-03/seat-retro-steering-left.webp'), (330, 1500, 1000, 1760))),
-        ('after (this pass\'s display code)', tile(os.path.join(D, 'cluster-c3', 'b-190.png'), (150, 860, 640, 1080))),
+        ('after (the final build)', tile(os.path.join(D, 'cluster-final', 'b-190.png'), (150, 860, 640, 1080))),
     ]),
     ('4. The hood from the seat: the owner\'s sightline guide | after, Retro Low and Ultra (straight)', [
         ('owner: 02-seat-freeway-sightline', tile(os.path.join(refs, 'hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp'), (0, 600, 852, 1000))),

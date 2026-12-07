@@ -5,7 +5,8 @@ Brief: `owner-refs/briefs/sunday-cars-2026-12-06.md` ("Pass A", "Both passes") a
 `hypercar-seat-2026-12-03/`, `garage-wide-2026-12-03/`. Branch `claude/sunday-hyper`, cut from `claude/pursuit-one` at
 `6264ea81`. The OC Hypercar only; the Rovente and the other four cars are pass B's.
 
-**Status: in progress (notes kept current as each change lands).**
+**Status: four changes made, checked and pushed (below); not merged.** `compare.jpg` (labelled) sets each after-frame
+beside the owner's picture it answers.
 
 ## Tools (this folder)
 
@@ -93,7 +94,11 @@ bottom of the steering wheel".
   blank cache 190 mph read "190" (0.93/1/1)`.
 - **Pairs** (the starting build and this change, Retro Low, the seat at 190 mph after a climb, with the display's cached
   canvases blank as above): `cluster-seat-190-blank-cache` (the owner's "19" and block, reproduced, and fixed),
-  `cluster-canvas-190-blank-cache` (the display's canvas itself); `cluster-seat-190` (plain, the same on both).
+  `cluster-canvas-190-blank-cache` (the display's canvas itself); `cluster-seat-190` (plain, the same on both);
+  `cluster-seat-190-blank-cache-final` (the same, the final build: its wheel too).
+- **Cost.** No geometry, no draw call. The display's redraw (its `update()` with the speed changing, 200 in a row, the
+  canvas commands only; scratch `diag/cltime-*`): 0.058 ms (phone drawing) and 0.043 ms (high) on the start, 0.113 ms
+  and 0.635 ms now; it redraws at most 8 times a second on phones (15 on High).
 
 ### 4. The hood from the driver's seat, to the owner's written direction (item 7)
 
@@ -171,7 +176,34 @@ cockpit as it was.
 
 ## Checks
 
-SUITE_RESULTS
+Frozen copies: the starting build (`6264ea81`) and the final build (`c678b67d`, one `data-build="owner-test"` mark in
+its `artifact.html`); `tests/regression.mjs` from this branch on both (so the start runs the new cluster check too).
+
+- `npx tsc --noEmit` and `npx tsc --noEmit -p tsconfig.game.json`: clean on the starting source and on the final tree.
+- `--only=boot,render,scarlatta,store-founders,progression`: start **77/78**, final **78/78**. The start's one failure
+  is the new check, as it should be: `the OC Hypercar's cluster digits read the speed (64 and 190 mph, after a climb
+  through the speeds; again with its cached canvases blank)  with its cached canvases blank, 64 mph read as "?" (match
+  0.13, shown 64); with its cached canvases blank, 190 mph read as "?" (match 0.1, shown 190)`. Without it, 77/77 on
+  both. `Retro seat view, every car ... ray probe` passed in the group run on both.
+- `--only=phone '--check=garage|Founder Edition card|steering wheel|forearms'`: start **6/6**, final **6/6**. The
+  hypercar's wheel 24 meshes, 12,534 triangles to 23 meshes, 12,510 (the check's budget 14,773); at full lock the
+  arms' least clearance over its centre 80.9 to 81.8 mm. The forearms check: the left hand seen 75.3 % / 78.8 % (wheel
+  0.65 / 0.89 rad one way) to 73.3 % / 76.4 % (its floor 70 %: the silver spokes hide a little more of the left
+  fingers), the other way 97.5 % / 98.7 % on both; the forearms 99.6 % and over on both.
+- `--only=phone '--check=hood from the seat|seat view on a phone sideways'` (the hood's own checks): start **3/3**,
+  final **3/3**. The bonnet's share of the frame from the seat on an iPhone 2.3 % (95 mph) to 2.4 % (98 mph); sideways
+  852 x 393 1.9 % (136 mph) to 2.1 % (138 mph); 1280 x 720 2.4 % (110 mph) to 2.5 % (124 mph) (the suite's own speeds,
+  which differ between the runs).
+- Geometry hashes: above. The known `sleeves from the seat on a phone` failure was not run (not in these filters).
+
+## Looks worse (or different)
+
+- On Retro Low the rim's carbon reads a brighter royal blue than the render's navy twill (Ultra reads close to it).
+- The silver spokes hide a little more of the left hand in the forearms check's turns (at 0.65 rad 73.3 % seen, was
+  75.3 %; at 0.89 rad 76.4 %, was 78.8 %; the floor 70 %).
+- The outside hood is not the garage's as it was: two vents where one wide one stood, no slots on the humps, the fenders
+  2 cm higher outboard of a crease (`hood-garage-wide`, `hood-hoodcam-*`).
+- The shift lights, when lit, sit over the carbon as before; at rest there is nothing on the rim (by design).
 
 ## Tried and dropped
 
