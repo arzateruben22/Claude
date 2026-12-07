@@ -380,6 +380,13 @@ export class Game {
   readonly chevrons = new RouteChevrons({ diverge: (p, j) => this.sideOf(p, j), merge: (r, j) => this.sideOfMerge(r, j) });
   // the distance-earnings cap in m/s (cars.ts earnCapFor: the hypercar Unleashed in Free Drive), 0 for none
   private earnCap = 0;
+  // Proximity chat (test), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
+  // the camera moves and before the frame is drawn; null while chat is off (nothing runs). adopt() puts its objects in the
+  // scene (in the Retro style's materials while that style is on) or takes them out.
+  chatFrame: ((dt: number) => void) | null = null;
+  adopt(o: THREE.Object3D, on: boolean) {
+    if (on) { this.scene.add(o); this.style?.restyle(o); } else { this.style?.unstyle(o); this.scene.remove(o); }
+  }
   frames = 0;
   switches = 0;                      // how many times you've moved from one road to another (for tests)
   visited = new Set<string>();       // freeways driven this session (for tests and the profile)
@@ -2218,6 +2225,7 @@ export class Game {
     }
     this.traffic.render(alpha, this.time);
     this.updateCamera(dt);
+    this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.weatherTick(dt);
     this.realism(dt);

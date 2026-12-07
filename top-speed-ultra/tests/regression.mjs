@@ -6,7 +6,8 @@
 //                                         progression, render, phone, nav-hud, launch, store, store-founders, store-live, venues,
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
-//                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta)
+//                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
+//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -9248,6 +9249,340 @@ await group('scarlatta', async (use) => {
     }
     return rows.join('; ');
   });
+});
+
+// ------------------------------------------------------------------------------------------- proximity chat (test), step 1
+// owner-refs/briefs/proximity-chat-local-2026-12-06.md: two pages of the same build in one browser context (file://
+// pages share a BroadcastChannel in this Chromium: checked 2026-12-06), the chat's own browser launched with Chromium's
+// fake microphone. A third page of the same context plays bots on the chat's channel (presence, and voice that answers
+// offers with the fake microphone): "8 others" without booting 8 games.
+// in the page (the bots' page): n bots near the player `target` (its session id), placed around its car at `dist` metres
+// (ahead and behind along its heading, in the lanes beside it); with voice, each answers offers with the fake microphone
+function chatBotsInPage({ target, dist, voice }) {
+  const W = window;
+  if (W.__bots) W.__bots.stop();
+  const bc = new BroadcastChannel('tsu.chat.v1'), room = 'free-drive';
+  const bots = dist.map((d, i) => ({ id: 'ffff' + String(i).padStart(12, '0'), handle: 'Bot' + (i + 1), d, pc: null, ice: [] }));
+  let at = null, mic = null;
+  const post = (from, w) => bc.postMessage({ v: 1, room, from, w });
+  const sig = (b, kind, data) => post(b.id, { k: 'sig', s: { from: b.id, to: target, kind, data } });
+  bc.onmessage = async (e) => {
+    const d = e.data; if (!d || d.v !== 1 || d.room !== room) return;
+    if (d.w.k === 'pres' && d.from === target) at = d.w.p;
+    if (d.w.k !== 'sig' || d.from !== target) return;
+    const s = d.w.s, b = bots.find((x) => x.id === s.to); if (!b) return;
+    if (s.kind === 'bye') { b.pc?.close(); b.pc = null; return; }
+    if (s.kind === 'ice') { if (b.pc?.remoteDescription) await b.pc.addIceCandidate(s.data).catch(() => {}); else b.ice.push(s.data); return; }
+    if (s.kind === 'offer' && voice) {
+      if (!mic) mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      b.pc?.close();
+      const pc = new RTCPeerConnection({ iceServers: [] }); b.pc = pc;
+      mic.getAudioTracks().forEach((t) => pc.addTrack(t, mic));
+      pc.onicecandidate = (ev) => { if (ev.candidate) sig(b, 'ice', ev.candidate.toJSON()); };
+      await pc.setRemoteDescription(s.data);
+      for (const c of b.ice.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+      const a = await pc.createAnswer(); await pc.setLocalDescription(a);
+      sig(b, 'answer', { type: a.type, sdp: a.sdp });
+    }
+  };
+  const tick = () => {
+    if (!at) return;
+    const fx = Math.sin(at.h), fz = Math.cos(at.h), rx = -Math.cos(at.h), rz = Math.sin(at.h);
+    bots.forEach((b, i) => {
+      const ahead = (i % 2 ? -1 : 1) * b.d, lat = 3.66 * ((i % 3) - 1) * (b.d > 6 ? 1 : 0);
+      const x = at.x + fx * ahead + rx * lat, z = at.z + fz * ahead + rz * lat;
+      post(b.id, { k: 'pres', p: { id: b.id, handle: b.handle, x, y: at.y, z, h: at.h, v: at.v, car: 'rossini-gt', mode: 'free', voice: !!voice, talking: !!voice, t: performance.now() } });
+    });
+  };
+  const timer = setInterval(tick, 250);
+  W.__bots = {
+    stop() { clearInterval(timer); bots.forEach((b) => { b.pc?.close(); post(b.id, { k: 'bye', from: b.id }); }); bc.close(); mic?.getTracks().forEach((t) => t.stop()); W.__bots = null; },
+    stats: () => bots.map((b) => ({ id: b.id, d: b.d, state: b.pc ? b.pc.connectionState : '' })),
+  };
+  return bots.map((b) => b.id);
+}
+
+await group('chat', async () => {
+  const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+  const vb = await chromium.launch({ args: [...launchArgs, ...fakeMedia] }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: [...launchArgs, ...fakeMedia] }));
+  const errors = [];
+  // counts what chat off must not do: open a channel, a peer connection or the microphone
+  const COUNTS = () => {
+    const w = window; w.__chatCounts = { bc: 0, rtc: 0, gum: 0 };
+    const BC = w.BroadcastChannel; if (BC) w.BroadcastChannel = class extends BC { constructor(n) { super(n); w.__chatCounts.bc++; } };
+    const PC = w.RTCPeerConnection; if (PC) w.RTCPeerConnection = class extends PC { constructor(c) { super(c); w.__chatCounts.rtc++; } };
+    const md = navigator.mediaDevices; if (md?.getUserMedia) { const g = md.getUserMedia.bind(md); md.getUserMedia = (c) => { w.__chatCounts.gum++; return g(c); }; }
+  };
+  const base = { quality: 'low', style: 'standard', v: 6, adaptive: false, density: 'moderate', time: 'day', weather: 'clear', handling: HANDLING };
+  async function newCtx({ phone = false, settings = {} } = {}) {
+    const ctx = await vb.newContext({ ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : { viewport: { width: 1280, height: 720 } }), permissions: ['microphone'] });
+    await ctx.addInitScript(COUNTS);
+    await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html')) localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
+    return ctx;
+  }
+  async function boot(ctx) {
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(240000);
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    await firstGoto(page, pathToFileURL(GAME).href);
+    await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
+    return page;
+  }
+  const S = (page) => game(page, () => window.__tsuChat?.state() ?? null);
+  const until = (page, fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 200 });
+  // move this page's car to `s` metres along its own road (from where Free Drive started), in a lane, stopped
+  const place = (page, s, lane) => game(page, ([s, lane]) => { const g = window.__game, m = g.path; g.placeCar(m, Math.max(5, Math.min(m.len - 5, s)), Math.min(lane, m.lanes - 1), 0); return { s: g.phys.s, lanes: m.lanes, road: m.label }; }, [s, lane]);
+  const sAt = (page) => game(page, () => window.__game.phys.s);
+  const startChat = async (page) => {
+    await game(page, () => window.__updateSettings({ owner: true, chat: true }));
+    await until(page, () => !!window.__tsuChat?.state, null, 120000);
+  };
+
+  const ctx = await newCtx({ settings: { owner: true, chat: false } });
+  const A = await boot(ctx);
+  try {
+    await check('chat: off by default; off, Free Drive opens no channel, no peer connection and no microphone, and the chat\'s chunk never runs', async () => {
+      await drive(A, 'Free Drive');
+      await frames(A, 3);
+      const r = await game(A, () => ({ counts: window.__chatCounts, loaded: window.__tsuChatLoaded ?? 0, dock: !!document.querySelector('.pchat'), hook: window.__game.chatFrame === null, saved: JSON.parse(localStorage.getItem('tsu.settings')).chat ?? null, def: window.__game.settings.chat }));
+      expect(r.counts.bc === 0 && r.counts.rtc === 0 && r.counts.gum === 0 && r.loaded === 0 && !r.dock && r.hook && r.def === false, JSON.stringify(r));
+      return `owner mode on, chat off: ${JSON.stringify(r.counts)} (BroadcastChannels, peer connections, microphone asks), the chunk run ${r.loaded} times, no dock, Game.chatFrame null`;
+    });
+    await check('chat: Settings shows "Proximity chat (test)" only in owner mode', async () => {
+      const g = await game(A, () => { const g = window.__game; return { owner: g.settings.owner }; });
+      await game(A, () => window.__game.setPaused(true));
+      await A.locator('.panel.paused').waitFor();
+      await A.locator('.panel.paused').getByRole('button', { name: /Settings/ }).first().click();
+      await settingsSection(A, 'testing');
+      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(test\)/ }).count();
+      const on = await row();
+      await game(A, () => window.__updateSettings({ owner: false }));
+      await A.waitForTimeout(400);
+      const off = await row();
+      await game(A, () => window.__updateSettings({ owner: true }));
+      await A.keyboard.press('Escape');
+      expect(g.owner && on === 1 && off === 0, `owner mode: ${on}, without: ${off}`);
+      return `the toggle in Settings > Testing: ${on} with owner mode on, ${off} with it off`;
+    });
+    // B: a second page of the same build in the same browser (its own tab)
+    const B = await boot(ctx);
+    await drive(B, 'Free Drive');
+    await game(A, () => { if (document.querySelector('.panel.paused')) window.__game.setPaused(false); });
+    await startChat(A); await startChat(B);
+    const idA = (await S(A)).id, idB = (await S(B)).id;
+    const s0 = await sAt(A);
+    await check('chat: turned on, the other tab appears within the radius (car, tag) and not outside it', async () => {
+      const a = await place(A, s0, 1), b = await place(B, s0 + 30, 2);
+      await until(A, (id) => window.__tsuChat.state().near.some((n) => n.id === id), idB);
+      await frames(A, 2);
+      const near = await S(A), nearB = await S(B);
+      const counts = await game(A, () => window.__chatCounts);
+      await place(B, s0 + 400, 2);
+      await until(A, () => window.__tsuChat.state().near.length === 0);
+      await frames(A, 2);
+      const far = await S(A);
+      expect(near.near.length === 1 && Math.abs(near.near[0].d - 30) < 8 && near.drawn === 1 && near.tags === 1 && nearB.near[0]?.id === idA, `near: ${JSON.stringify({ near: near.near, drawn: near.drawn, tags: near.tags, b: nearB.near })}`);
+      expect(far.present === 1 && far.drawn === 0 && far.tags === 0 && far.near.length === 0, `far: ${JSON.stringify(far)}`);
+      expect(counts.bc === 1 && counts.rtc === 0 && counts.gum === 0, `chat on, voice off: ${JSON.stringify(counts)}`);
+      return `${a.road} (${a.lanes} lanes): at ${near.near[0].d} m A sees "${near.near[0].handle}" (1 car drawn, 1 tag), B sees A; at 400 m B is present but not near (0 drawn, 0 tags); chat on: ${counts.bc} channel, no peer connection, no microphone until voice is turned on`;
+    });
+    await check('chat: text arrives near (log and bubble) and not far', async () => {
+      await place(B, s0 + 30, 2);
+      await until(A, (id) => window.__tsuChat.state().near.some((n) => n.id === id), idB);
+      // B types it the way a player does: T, the line, Enter
+      await B.locator('canvas.game-canvas').click({ position: { x: 640, y: 300 } }).catch(() => {});
+      await B.keyboard.press('KeyT');
+      await B.locator('.pc-box input').waitFor();
+      await B.waitForFunction(() => !!document.activeElement?.closest?.('.pc-box'));
+      await B.keyboard.type('hello from the next lane');
+      await B.keyboard.press('Enter');
+      await until(A, () => window.__tsuChat.state().log.some((l) => l.text === 'hello from the next lane'));
+      const got = await S(A);
+      // (the tags are placed in the frame: the bubble shows on A's next frame)
+      await until(A, () => !!document.querySelector('.pc-tag.has-bubble .pc-bubble'));
+      const bubble = await game(A, () => { const b = document.querySelector('.pc-tag.has-bubble'); return b && b.style.visibility !== 'hidden' ? b.querySelector('.pc-bubble').textContent : null; });
+      await place(B, s0 + 400, 2);
+      await until(A, () => window.__tsuChat.state().near.length === 0);
+      await B.waitForTimeout(700);
+      const far0 = got.far;
+      await game(B, () => window.__tsuChat.send('can you read this far away'));
+      await A.waitForTimeout(1500);
+      const after = await S(A);
+      // (the line is matched to B by its sender, not by A's near list: under SwiftShader, Playwright's typing starves B's
+      // timers for about 25 s, so B's presence stops and A drops it for that time; the line reaches A by its position)
+      const hB = (await S(B)).handle;
+      expect(got.log.some((l) => l.from === idB && l.handle === hB && !l.mine) && got.bubbles.length === 1 && bubble === 'hello from the next lane', `near: ${JSON.stringify({ log: got.log, bubbles: got.bubbles, bubble, near: got.near, present: got.present, idB, hB })}`);
+      expect(!after.log.some((l) => /far away/.test(l.text)) && after.far === far0 + 1, `far: ${JSON.stringify({ log: after.log, far: after.far })}`);
+      return `at 30 m "${got.log.find((l) => !l.mine).text}" from ${got.log.find((l) => !l.mine).handle}, in the log and a bubble over the car; at 400 m the line never shows (counted far: ${after.far})`;
+    });
+    await check('chat: the filter\'s levels (the owner\'s examples), contact details out, length cap, send rate, and each reader\'s own level', async () => {
+      const f = await game(A, () => {
+        const c = window.__tsuChat, F = c.filter, Z = c.sanitise;
+        return {
+          ass6: F('ass', 6), butt6: F('butt', 6), buttocks6: F('buttocks', 6), line6: F('What an ass, nice butt!', 6),
+          ass1: F('ass', 1), ass4: F('ass', 4), ass3: F('ass', 3), butt9: F('butt', 9), butt10: F('butt', 10), buttocks10: F('buttocks', 10),
+          clean10: F('class bass assassin passenger cocktail hello shell', 10), tricks6: F('a s s, @ss, asssss', 6), damn6: F('damn', 6), damn7: F('damn', 7),
+          threat1: F("i'll kill you", 1), game1: F('you killed that drift', 10),
+          link: Z('see www.example.com or http://x.io/a').text, email: Z('mail me a@b.co').text, phone: Z('call 714-555-0199 now').text, handle: Z('add @someone').text,
+          long: Z('x'.repeat(300)).text.length, speed: Z('doing 120 mph at 3 pm').text,
+        };
+      });
+      const rate = await game(B, () => { const r = []; for (let i = 0; i < 6; i++) r.push(window.__tsuChat.send('ok ' + i)); return r; });
+      const want = { ass6: 'a**', butt6: 'butt', buttocks6: 'buttocks', ass1: 'ass', ass4: 'a**', ass3: 'ass', butt9: 'b***', butt10: 'b***', buttocks10: 'buttocks', damn6: 'damn', damn7: 'd***', threat1: '[message blocked]', game1: 'you killed that drift', clean10: 'class bass assassin passenger cocktail hello shell' };
+      const bad = Object.entries(want).filter(([k, v]) => f[k] !== v);
+      expect(bad.length === 0 && f.line6 === 'What an a**, nice butt!' && f.tricks6 === 'a**, @**, a*****', `filter: ${JSON.stringify(bad)} ${JSON.stringify(f)}`);
+      expect(!/example|x\.io/.test(f.link) && !/a@b/.test(f.email) && !/555/.test(f.phone) && !/someone/.test(f.handle) && f.long === 120 && f.speed === 'doing 120 mph at 3 pm', `sanitise: ${JSON.stringify(f)}`);
+      expect(rate[0] === '' && rate.filter((x) => x === '').length === 1 && rate.slice(1).every((x) => /Slow down/.test(x)), `rate: ${JSON.stringify(rate)}`);
+      // each reader masks at their own level: A at 6 (the default) and at 1
+      await place(B, s0 + 30, 2);
+      await until(A, (id) => window.__tsuChat.state().near.some((n) => n.id === id), idB);
+      await B.waitForTimeout(2500);
+      await game(B, () => window.__tsuChat.send('what an ass move'));
+      await until(A, () => window.__tsuChat.state().log.some((l) => /what an/.test(l.text)));
+      const at6 = (await S(A)).log.filter((l) => /what an/.test(l.text)).pop().text;
+      await game(A, () => window.__tsuChat.setLevel(1));
+      await B.waitForTimeout(2500);
+      await game(B, () => window.__tsuChat.send('what an ass pass'));
+      await until(A, () => window.__tsuChat.state().log.some((l) => /pass/.test(l.text)));
+      const at1 = (await S(A)).log.filter((l) => /pass/.test(l.text)).pop().text;
+      await game(A, () => window.__tsuChat.setLevel(6));
+      expect(at6 === 'what an a** move' && at1 === 'what an ass pass', `reader levels: ${at6} / ${at1}`);
+      return `level 6: ass → ${f.ass6}, butt → ${f.butt6}, buttocks → ${f.buttocks6}; level 1: ${f.ass1}; 4: ${f.ass4}; 9: butt → ${f.butt9}; 10: buttocks → ${f.buttocks10}; a threat at level 1: ${f.threat1}; "${f.tricks6}"; links, email, phone, handle removed ("${f.link}", "${f.phone}"); 300 characters → ${f.long}; 6 sends at once: 1 sent, 5 told to slow down; A reads B's line as "${at6}" at 6 and "${at1}" at 1`;
+    });
+    await check('chat: mute hides a player\'s lines; block hides both players from each other, and unblocks', async () => {
+      await game(A, (id) => window.__tsuChat.mute(id, true), idB);
+      await B.waitForTimeout(2500);
+      await game(B, () => window.__tsuChat.send('muted line'));
+      await A.waitForTimeout(1500);
+      const m = await S(A);
+      await game(A, (id) => window.__tsuChat.mute(id, false), idB);
+      await game(A, (id) => window.__tsuChat.block(id, true), idB);
+      await until(B, () => window.__tsuChat.state().near.length === 0);
+      await frames(A, 2);
+      const a = await S(A), b = await S(B);
+      await B.waitForTimeout(2500);
+      await game(B, () => window.__tsuChat.send('blocked line'));
+      await A.waitForTimeout(1500);
+      const a2 = await S(A);
+      await game(A, (id) => window.__tsuChat.block(id, false), idB);
+      await until(B, (id) => window.__tsuChat.state().near.some((n) => n.id === id), idA);
+      await until(A, (id) => window.__tsuChat.state().near.some((n) => n.id === id), idB);
+      expect(!m.log.some((l) => l.text === 'muted line') && m.mutedHidden >= 1 && m.near.length === 1, `mute: ${JSON.stringify({ log: m.log, hidden: m.mutedHidden })}`);
+      expect(a.near.length === 0 && a.drawn === 0 && b.near.length === 0 && b.blockedBy.includes(idA) && !a2.log.some((l) => l.text === 'blocked line') && a2.blockedHidden >= 1, `block: ${JSON.stringify({ a: a.near, drawn: a.drawn, b: b.near, by: b.blockedBy, hidden: a2.blockedHidden })}`);
+      return `muted: B's line hidden from A, B still near and drawn; blocked: neither sees the other (A ${a.near.length} near, ${a.drawn} drawn; B ${b.near.length} near), B's line hidden; unblocked: both near again`;
+    });
+    await check('chat: voice with the fake microphone: heard only while talking, its gain falling with distance, mute all', async () => {
+      await game(A, () => window.__tsuChat.voiceOn(true)); await game(B, () => window.__tsuChat.voiceOn(true));
+      await place(B, s0 + 12, 1);
+      await until(A, () => window.__tsuChat.state().voice.levels.some((l) => l.state === 'connected'), null, 120000);
+      // (Chromium's fake microphone beeps for a moment every half second: the page reads each voice before and after its
+      // distance gain together every few ms, Voice.measure; the median of after / before is the share the listener hears)
+      const sample = async (ms = 2500) => { const m = (await game(A, (ms) => window.__tsuChat.measure(ms), ms))[0] ?? { inMax: 0, outMax: 0, ratio: 0, heard: 0, applied: -1 }; const d = (await S(A)).near.find((n) => n.id === idB)?.d ?? -1; return { d, inMax: +m.inMax.toFixed(3), outMax: +m.outMax.toFixed(3), ratio: +m.ratio.toFixed(3), heard: m.heard, applied: +m.applied.toFixed(3) }; };
+      const quiet = await sample();
+      await game(B, () => window.__tsuChat.talk(true));
+      // (the first sound over a fresh connection can be slow under SwiftShader: a second window if the first heard nothing)
+      let talking = await sample();
+      if (!talking.heard) talking = await sample();
+      talking.bTalking = (await S(B)).voice.talking;
+      const rows = [];
+      // (each row once A's gain has reached the curve at B's new distance: under SwiftShader A's timers can lag by seconds)
+      const settled = () => until(A, (id) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, idB);
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); rows.push(await sample()); }
+      await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
+      const all = await sample(1500);
+      // (B to 70 m while all is muted, then unmuted: a voice past 60 m stays silent; unmuting at 48 m first would ramp its
+      // gain up for a moment)
+      await place(B, s0 + 70, 1);
+      await until(A, (id) => (window.__tsuChat.state().near.find((n) => n.id === id)?.d ?? 0) > 62, idB);
+      await game(A, () => window.__tsuChat.muteAll(false)); await A.waitForTimeout(1200);
+      const edge = { ...(await sample()), count: (await S(A)).voice.count };
+      await place(B, s0 + 120, 1);
+      await until(A, () => window.__tsuChat.state().voice.count === 0);
+      await game(B, () => window.__tsuChat.talk(false));
+      const counts = await game(A, () => window.__chatCounts);
+      const want = await game(A, (ds) => ds.map((d) => window.__tsuChat.gain(d)), rows.map((r) => r.d));
+      expect(quiet.inMax < 0.01 && talking.inMax > 0.05 && talking.heard > 0, `push-to-talk: not talking ${JSON.stringify(quiet)}, talking ${JSON.stringify(talking)}`);
+      expect(rows.every((r, i) => Math.abs(r.applied - want[i]) < 0.03 && r.heard > 0 && Math.abs(r.ratio - r.applied) < 0.1) && rows.every((r, i) => i === 0 || (r.applied < rows[i - 1].applied && r.ratio < rows[i - 1].ratio)) && rows[0].applied > 0.97,
+        `distance: ${JSON.stringify(rows)} want ${JSON.stringify(want)}`);
+      expect(all.applied < 0.01 && edge.applied < 0.01 && edge.count === 1 && edge.outMax < 0.01, `mute all ${JSON.stringify(all)}, 70 m ${JSON.stringify(edge)}`);
+      expect(counts.gum === 1, `microphone asks: ${JSON.stringify(counts)}`);
+      return `not talking: level ${quiet.inMax}; talking: ${talking.inMax}; ${rows.map((r) => `${r.d} m: gain ${r.applied} (the curve ${(+want[rows.indexOf(r)]).toFixed(3)}), heard ${r.ratio} of it`).join('; ')}; mute all: gain ${all.applied}; ${edge.d} m (past 60 m, inside the 75 m hang-up): gain ${edge.applied}, level ${edge.outMax}; 120 m: hung up; the microphone asked for once, when voice was turned on`;
+    });
+    await check('chat: at most 8 voices: 10 bots talking within 60 m, A connects to the nearest 8', async () => {
+      await place(B, s0 + 900, 1);
+      const bots = await ctx.newPage();
+      bots.on('pageerror', (e) => errors.push('bots: ' + String(e)));
+      await bots.goto(pathToFileURL(WARM).href);
+      await bots.evaluate(`window.__chatBots = ${chatBotsInPage.toString()}`);
+      const dist = [8, 13, 18, 23, 28, 33, 38, 43, 48, 53];
+      const ids = await bots.evaluate((a) => window.__chatBots(a), { target: idA, dist, voice: true });
+      await until(A, () => window.__tsuChat.state().voice.count >= 8, null, 120000);
+      await A.waitForTimeout(3000);
+      const st = await S(A), bs = await bots.evaluate(() => window.__bots.stats());
+      await bots.evaluate(() => window.__bots.stop());
+      await bots.close();
+      const conn = st.voice.levels.map((l) => l.id).sort(), want = ids.slice(0, 8).sort();
+      expect(st.near.length === 8 && st.voice.count === 8 && JSON.stringify(conn) === JSON.stringify(want) && bs.filter((b) => b.state === 'connected').length === 8, `${JSON.stringify({ near: st.near.length, count: st.voice.count, conn, want, bots: bs })}`);
+      return `10 bots talking at 8-53 m: ${st.near.length} near, ${st.voice.count} voices connected (the 8 nearest: ${st.near.map((n) => n.d).join(', ')} m), the 2 farthest not connected; ${st.voice.opened} peer connections opened in this page in all`;
+    });
+    await check('chat: the controls on the screen: the test label, the dock, Nearby with mute, block and report (report kept on this device)', async () => {
+      await place(B, s0 + 30, 2);
+      await until(A, (id) => window.__tsuChat.state().near.some((n) => n.id === id), idB);
+      const label = await A.locator('.pc-test').textContent();
+      await A.locator('.pc-btn.people').click();
+      const row = A.locator('.pc-near li').first();
+      await row.getByRole('button', { name: 'Report' }).click();
+      const note = await A.locator('.pc-notice').textContent();
+      const saved = await game(A, () => JSON.parse(localStorage.getItem('tsu.chat.reports') || '[]'));
+      const reqs = await game(A, () => performance.getEntriesByType('resource').filter((e) => /^https?:/.test(e.name) && !/fonts\.(googleapis|gstatic)\.com/.test(e.name)).length);
+      await A.locator('.pc-btn.people').click();
+      expect(/Test: only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
+      return `"${label.trim()}"; Report: "${note}" (${saved.length} report, ${saved[0].lines.length} of B's lines, on this device); 0 network requests from the page besides the font link`;
+    });
+    await B.close();
+  } finally {
+    await check('chat: no page errors', () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); });
+    await ctx.close();
+  }
+
+  // the phone preset with 8 others near: frame time and draw calls, chat on with nobody near against 8 bots around the car
+  if (!checkOnly || /phone|cost|8 others/.test(checkOnly)) {
+    const pctx = await newCtx({ phone: true, settings: { owner: true, chat: true, quality: 'low', style: 'retro', v: 7 } });
+    const P = await boot(pctx);
+    try {
+      await check('chat: the phone preset with 8 others near: draw calls and frame time against nobody near', async () => {
+        await drive(P, 'Free Drive');
+        await until(P, () => !!window.__tsuChat?.state, null, 120000);
+        await game(P, () => window.__game.setPaused(true));
+        const idP = (await S(P)).id;
+        const measure = async (n = 16) => {
+          await frames(P, 3);
+          return game(P, async (n) => {
+            const g = window.__game, c = window.__tsuChat.session.stats, f0 = c.frames, m0 = c.frameMs;
+            const work = [], calls = [];
+            for (let i = 0; i < n; i++) { await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); work.push(g.workMs); calls.push(g.perfCalls); }
+            const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+            return { work: +med(work).toFixed(1), calls: med(calls), chatMs: +((c.frameMs - m0) / Math.max(1, c.frames - f0)).toFixed(3), maxChat: +c.maxFrameMs.toFixed(2), drawn: window.__tsuChat.state().drawn, retro: !!g.style, phone: g.dev.phone };
+          }, n);
+        };
+        const none = await measure();
+        const bots = await pctx.newPage();
+        await bots.goto(pathToFileURL(WARM).href);
+        await bots.evaluate(`window.__chatBots = ${chatBotsInPage.toString()}`);
+        await bots.evaluate((a) => window.__chatBots(a), { target: idP, dist: [10, 16, 22, 30, 40, 55, 75, 100], voice: false });
+        await until(P, () => window.__tsuChat.state().near.length === 8, null, 60000);
+        const eight = await measure();
+        await bots.evaluate(() => window.__bots.stop()); await bots.close();
+        expect(eight.drawn === 8 && none.drawn === 0 && eight.calls - none.calls <= 5 && eight.chatMs < 3, `${JSON.stringify({ none, eight })}`);
+        return `phone (Retro Low, ${none.phone ? 'phone class' : 'desktop class'}): nobody near ${none.calls} draw calls, frame work ${none.work} ms; 8 others ${eight.calls} draw calls (+${eight.calls - none.calls}), ${eight.work} ms; the chat's own frame work ${eight.chatMs} ms a frame (max ${eight.maxChat} ms) for 8 cars and tags. SwiftShader on this machine's CPU: the absolute times say nothing about a phone`;
+      });
+    } finally {
+      await check('chat (phone): no page errors', () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); });
+      await pctx.close();
+    }
+  }
+  await vb.close();
 });
 
 await browser.close();

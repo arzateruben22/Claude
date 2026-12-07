@@ -303,6 +303,13 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 Text and voice by distance in Free Drive, the controls and safety defaults, a test link between two tabs on one
 device; owner mode only, labelled as a test; the online link is the Fable design below. Then: review, merge, check,
 preview. Pursuit pickups move behind it (they start when the blocky cast lands).
+**Step 1 built (2026-12-06, branch `claude/proximity-chat`, not merged):** `src/net/` and `src/ui/ProximityChat.tsx`
+(one lazy chunk), Settings > Testing > "Proximity chat (test)" (owner mode, off by default), the suite's group `chat`.
+What it is, the `ChatTransport` interface the online version fills in, the radii and the filter: `PROJECT_OC_CHAT.md`;
+counts and costs: `PROJECT_OC_PROGRESS.md`; screenshots: `control/chat/step1/`. Left: review and merge; the owner's
+vetted slur and hate-term list for the filter (it ships empty; threats are blocked); whether the link works between two
+tabs of the hosted preview (not checked: nothing was published); the online version (the Fable prompts below); the same
+chat on foot in Vega & Vinnie's.
 
 ### Fable prompt: live proximity chat (owner, 2026-12-06: "also be working on the live proximity chat")
 
