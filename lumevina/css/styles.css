@@ -5193,7 +5193,8 @@ html:not(.book-site) .bk-move { display: none; }
 /* the studio photo is wide: it shows whole (the full room and the LUMEVINA sign), over a soft blurred copy of itself
    that fills the taller frame, so the frame never changes size as the slides change on a phone */
 .spa-photo-img--spa { object-fit: contain; object-position: 50% 50%; }
-.spa-photo-fill { object-fit: cover; filter: blur(22px) saturate(0.9) brightness(1.02); transform: scale(1.15); }
+.spa-photo-fill { object-fit: cover; transform: scale(1.15); }   /* the file is already blurred (img/about/spa-lobby-fill.webp) */
+.spa-photo-fill.is-live-blur { filter: blur(22px) saturate(0.9) brightness(1.02); }   /* a photo Evelyn swapped in from her Studio */
 .spa-photo figcaption { margin-top: 0.6rem; font-size: 0.9rem; }
 @media (prefers-reduced-motion: reduce) { .spa-photo-img { transition: none; } }
 /* (older) the CanvasRebel article's photo, inside the Meet Evelyn box */
@@ -8181,13 +8182,8 @@ html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
   /* on a phone the whole photo shows, full width under the menu, as framed on a computer; a soft blurred copy of it
      fills the rest of the screen, and the words sit below the face */
   .home-open-frame { min-height: 40rem; max-height: none; place-items: end center; }
-  .home-open-fill { display: block; object-fit: cover; filter: blur(26px) saturate(0.95) brightness(0.9); transform: scale(1.25); }
-  .home-open-img { object-fit: contain; object-position: 50% 4.2rem; }
-  /* the photo's top and bottom edges melt into the blurred copy (the photo is 3840x3040: 79.2vw tall at full width) */
-  .home-open-img, .home-open-canvas {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 4.2rem, #000 calc(4.2rem + 3.5rem), #000 calc(4.2rem + 79.2vw - 6rem), transparent calc(4.2rem + 79.2vw));
-    mask-image: linear-gradient(to bottom, transparent 4.2rem, #000 calc(4.2rem + 3.5rem), #000 calc(4.2rem + 79.2vw - 6rem), transparent calc(4.2rem + 79.2vw));
-  }
+  /* one baked picture (img/home/opening-phone-full.webp): the photo under the menu, already melting into its blurred copy */
+  .home-open-img { object-fit: cover; object-position: 50% 0%; }
   .home-open-scrim {
     background:
       linear-gradient(to bottom, rgba(246, 244, 239, 0) 88%, var(--linen) 100%),
@@ -8308,3 +8304,11 @@ html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
 .rewards-modal .rw-bday-row select { width: auto; min-width: 9rem; padding: 0.45rem 2rem 0.45rem 0.8rem; font-size: 0.9rem; border-radius: 999px; }
 .rewards-modal .rw-history { margin: 0; }
 .rewards-modal .rw-history li { font-size: 0.86rem; }
+
+
+/* ── Phones and tablets (Dec 7 2026): nothing Safari has to re-render live when you pinch-zoom. Zooming redraws every
+   glass blur (backdrop-filter) and layer hint at the new size; on an iPhone that ran the tab out of memory and Safari
+   reloaded the page. The glass surfaces are already nearly opaque, so they look the same without the blur. Photos are untouched. ── */
+@media (hover: none) and (pointer: coarse) {
+  *, *::before, *::after, ::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; will-change: auto !important; }
+}

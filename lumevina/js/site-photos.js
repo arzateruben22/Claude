@@ -33,7 +33,7 @@
     var p = function (slot) { return safe(photos[slot]); };
     if (p("about.evelyn")) document.querySelectorAll('.spa-photo-img[data-photo="evelyn"]').forEach(function (i) { i.removeAttribute("srcset"); i.src = p("about.evelyn"); });
     if (p("about.approach")) document.querySelectorAll('.spa-photo-img[data-photo="approach"]').forEach(function (i) { i.removeAttribute("srcset"); i.src = p("about.approach"); });
-    if (p("about.spa")) document.querySelectorAll('.spa-photo-img[data-photo="spa"]').forEach(function (i) { i.removeAttribute("srcset"); i.src = p("about.spa"); });
+    if (p("about.spa")) document.querySelectorAll('.spa-photo-img[data-photo="spa"]').forEach(function (i) { i.removeAttribute("srcset"); i.src = p("about.spa"); if (i.classList.contains("spa-photo-fill")) i.classList.add("is-live-blur"); });
     var SV = window.LUMEVINA_SERVICES;
     if (SV && SV.setPhoto) SLOTS.forEach(function (s) {
       if (s.slot.indexOf("services.") === 0 && p(s.slot)) SV.setPhoto(s.slot.slice(9), p(s.slot));

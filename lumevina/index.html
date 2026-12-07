@@ -96,8 +96,11 @@
          home page's words over it. The photo is cropped below the eyes. -->
     <section class="home-open" aria-label="Lumevina Aesthetics Spa">
       <div class="home-open-frame">
-        <img class="home-open-fill" src="img/home/opening-fill.webp" alt="" aria-hidden="true" width="480" height="380" decoding="async">
-        <img class="home-open-img" src="img/home/opening.webp" srcset="img/home/opening-phone.webp 1400w, img/home/opening.webp 3840w" sizes="(max-width: 700px) 460px, 100vw" alt="" width="3840" height="3040" decoding="async" fetchpriority="high">
+        <!-- phones: one ready-made picture (the photo already faded into its blurred copy), so a pinch-zoom has no live blur or mask to redraw -->
+        <picture>
+          <source media="(max-width: 760px)" srcset="img/home/opening-phone-full.webp" width="1290" height="2980">
+          <img class="home-open-img" src="img/home/opening.webp" alt="" width="3840" height="3040" decoding="async" fetchpriority="high">
+        </picture>
         <canvas class="home-open-canvas" aria-hidden="true"></canvas>
         <div class="home-open-scrim" aria-hidden="true"></div>
         <div class="home-open-copy">
@@ -847,7 +850,7 @@
                   alt="Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics Spa, giving a facial with cooling globes">
                 <img class="spa-photo-img spa-photo-img--approach" data-photo="approach" src="img/about/approach.webp" srcset="img/about/approach-phone.webp 1000w, img/about/approach.webp 1900w" sizes="(max-width: 700px) 330px, 50vw" width="1896" height="3320" loading="lazy" decoding="async"
                   alt="Evelyn massaging a client's shoulders during a facial, a crystal eye mask over the client's eyes">
-                <img class="spa-photo-img spa-photo-fill" data-photo="spa" src="img/about/spa-lobby.webp" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">
+                <img class="spa-photo-img spa-photo-fill" data-photo="spa" src="img/about/spa-lobby-fill.webp" width="600" height="338" loading="lazy" decoding="async" alt="" aria-hidden="true">
                 <img class="spa-photo-img spa-photo-img--spa" data-photo="spa" src="img/about/spa-lobby.webp" width="1400" height="788" loading="lazy" decoding="async"
                   alt="The Lumevina Aesthetics Spa lobby, with the Lumevina sign on the wall">
               </div>
