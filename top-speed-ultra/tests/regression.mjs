@@ -4119,15 +4119,24 @@ await group('render', async (use) => {
   // without a polygon offset between them over 3 or more rays, in any car (the GT's and the Brio's plain Nappa bands lay on the perforated
   // grips at the same size: 0 mm; now 1.5 % proud). Layers 0.15 mm and more apart are far above the depth buffer's
   // step at the cabin's 0.3-1 m (under a micron with the seat's 0.05 m near plane).
+  // The probe looks at the car as the seat draws it, whatever the checks before it left (Sunday pass A's repair round,
+  // 2026-12-07: the hypercar failed in group runs only, "alcW|interior" over 3 rays): a rebuild makes the outside-only
+  // parts anew and visible (PlayerCar OUTSIDE_ONLY: the tinted glass and the dark cabin silhouette, whose wheel ring
+  // stands where the real rim is), and Game's draw hides them again before every seat frame, so the probe hides them
+  // too; and a rebuild keeps the drawn wheel at the last drive's steering angle (the ring does not turn: at 0.02 rad its
+  // facets lay within 0.1 mm of the rim's grips), so the probe holds the wheel straight.
   await check('Retro seat view, every car: the cabin and arms cast no hard shadow (back on standard); the shadow box on the light\'s texel grid; no near-coplanar cabin layers within 0.1 mm (ray probe)', async () => {
     const CARS5 = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper'], MM = 0.1;
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, quality: 'low', style: 'retro' }); g.setCam('cockpit'); });
     await frames(page, 2, 400000);
     const out = [], bad = [];
+    let leftAt = 0;
     for (const car of CARS5) {
       const r = await game(page, ({ car, mm }) => {
         const g = window.__game, c = g.car, st = g.style;
         st?.unstyle(c.root); c.configure({ ...c.config, car }); st?.restyle(c.root);
+        const wheelLeft = c.interior.wheel.rotation.z;
+        c.interior.wheel.rotation.z = 0; c.setOutsideView(false);
         g.camBlend = 1; g.updateCamera?.(0); c.root.updateMatrixWorld(true); g.camera.updateMatrixWorld(true);
         // casters inside the cabin and the arms
         let cast = 0, cabin = 0, marked = 0;
@@ -4163,8 +4172,10 @@ await group('render', async (use) => {
         // surround: one at 0 mm in 3,600 rays in the hypercar. A layer lying on another is hit along its whole area:
         // the GT's Nappa bands on the grips were 41 rays)
         const layers = Object.entries(pairs).filter(([, k]) => k >= 3);
-        return { cast, cabin, rays, fights, layers, seams: Object.keys(pairs).length - layers.length };
+        return { cast, cabin, rays, fights, layers, seams: Object.keys(pairs).length - layers.length, wheelLeft };
       }, { car, mm: MM });
+      if (Math.abs(r.wheelLeft) > Math.abs(leftAt)) leftAt = r.wheelLeft;
+      delete r.wheelLeft;
       if (r.cast || r.layers.length || r.rays < 2000) bad.push(`${car}: ${JSON.stringify(r)}`);
       out.push(`${car} ${r.cabin} cabin meshes, ${r.cast} casting, ${r.layers.length} coplanar layers (${r.seams} seam${r.seams === 1 ? '' : 's'}) in ${r.rays} rays`);
     }
@@ -4185,7 +4196,7 @@ await group('render', async (use) => {
     expect(bad.length === 0, `Retro seat view: ${bad.join('; ')}`);
     expect(grid.x < 0.02 && grid.y < 0.02, `the shadow box off the light's texel grid: ${JSON.stringify(grid)}`);
     expect(lastMarked > 0 && back.left === 0 && back.cast >= lastMarked, `back on standard: ${back.cast} of ${back.n} cast, the style had turned off ${lastMarked}, ${back.left} left marked`);
-    return `${out.join('; ')}; shadow box on the light's grid (${fmt(grid.x)}, ${fmt(grid.y)} of a ${fmt(grid.texel * 100)} cm texel); standard: ${back.cast} of ${back.n} cabin meshes cast again (the style had turned off ${lastMarked})`;
+    return `${out.join('; ')} (the wheel straight, the outside-only parts hidden; the checks before left it at ${leftAt.toFixed(3)} rad); shadow box on the light's grid (${fmt(grid.x)}, ${fmt(grid.y)} of a ${fmt(grid.texel * 100)} cm texel); standard: ${back.cast} of ${back.n} cabin meshes cast again (the style had turned off ${lastMarked})`;
   });
   // last, because the first frames after a switch compile new shaders and take minutes here
   await check(`High and Ultra presets rebuild mid-drive${slow ? ' and render' : ' (rebuild only; --slow renders them)'}`, async () => {

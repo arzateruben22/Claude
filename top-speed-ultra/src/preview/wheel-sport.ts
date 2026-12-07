@@ -475,7 +475,10 @@ export function addSportSpokes(wk: Kit, o: { high: boolean; lower?: 'carbon'; up
     // (cars pass 2, the owner, 2026-12-02: "carbon fiber at the bottom of the steering wheel like the flat part, not the
     // connecting part": this spoke is the hub's gloss black again with its brushed V, as before cars pass 1, which had
     // given it the rim's carbon and a lit blue line down its middle)
-    lo.translate(0, 0, -0.017); wk.add('hubCarbon', lo);   // (gloss carbon, the hub's: the rim's top and bottom are the rim carbon since wheel.png)
+    // (its face 0.6 mm behind the hub surround's: at the same z -0.004 its top lay on the surround's bottom edge, 0 mm
+    // apart over a band 3 mm tall, which the seat's ray probe found at 3 rays with the wheel at 0.5 rad, Sunday pass A's
+    // repair round)
+    lo.translate(0, 0, -0.0176); wk.add('hubCarbon', lo);   // (gloss carbon, the hub's: the rim's top and bottom are the rim carbon since wheel.png)
     for (const sd of [-1, 1]) wk.add('alu', leg([sd * 0.05, -0.118], [sd * 0.006, -0.06], 0.0028, 0.002, -0.0034), null, 0.02);
     return;
   }
