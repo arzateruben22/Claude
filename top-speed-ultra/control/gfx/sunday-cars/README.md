@@ -8,7 +8,10 @@ garage), `owner-refs/briefs/hypercar-hood-seat-2026-12-03.md` with `owner-refs/i
 `claude/pursuit-one` at `6264ea81`. Pass A (the OC Hypercar) runs at the same time: this pass never changes the OC
 Hypercar.
 
-**Status: in progress.** (This file is the pass's notes; it is kept current with every commit.)
+**Status: five changes made and pushed (items 1, 2 and 3 for the Rovente; two for item 4: the stage's cabin light and the
+Vela E's lamps); the checks on the final build are under "Checks on the final build".** `compare.jpg` (labelled) sets the
+Rovente's after-frames beside the owner's pictures (the seat, the chase camera, the hypercar's sightline, the sheet's
+rear), then the others on the garage stage with the hypercar as the bar, then the Vela E.
 
 ## Tools (this folder)
 
@@ -24,6 +27,7 @@ Hypercar.
   of a grid on it): the window the rim, the hands and the cabin leave, as a map.
 - `geo.sh`: every car's geometry hash (`src/preview/test-car-geo.ts`), outside and `&part=cockpit`, phone and high, from a
   source tree.
+- `compare.py`: the labelled compare sheet (rows of tiles from a JSON list of images, crops and labels).
 - `pair.py`, `sheet.py` (copies of cars pass 2's, writing here). Cars pass 1's `frames.mjs` and `cost.sh` and cars pass
   2's `garage-shoot.mjs` are run as they are.
 
@@ -35,6 +39,24 @@ Hypercar.
   at once with reduced motion: the sweep's progress frame by frame: 0.46, 0.48, 0.49, 0.5, ...` (the first frame it
   read was already 0.46 into the sweep: the machine was shared with pass A's renders; not a car check).
 - `--only=phone '--check=garage|Founder Edition card|steering wheel|forearms'`: **6/6**.
+
+## Checks on the final build (`21334e58`, frozen copy; one `data-build="owner-test"` mark in its `artifact.html`)
+
+- `npx tsc --noEmit` and `npx tsc --noEmit -p tsconfig.game.json`: clean.
+- `--only=boot,render,scarlatta,store-founders,progression`: **78/78** (the start's 77 and the new `scarlatta` check).
+  The Founder Edition's wake, which failed on the start build's group run (above), passed in this one; rerun alone on
+  the start build it passed (2/2: `over 16 frames: dark for 3, then 0.06 -> 0.52 -> 1.07`). `Retro seat view, every car
+  ... ray probe` passed in the group run on both builds.
+- `--only=phone '--check=garage|Founder Edition card|steering wheel|forearms'`: **6/6** (the start: 6/6); the Founder
+  Edition card's stage frame 36 calls / 74,687 triangles on both; the OC Hypercar's wheel 24 meshes / 12,534 triangles on
+  both.
+- The new check on the starting build alone (`--only=scarlatta '--check=hands are clear|hands hold the rim|seat view at
+  390'`): it fails there (`at 0 rad 2017 vertices of the hands are inside the cabin, the deepest 15 mm`) and passes on
+  change 1; in that filtered run the `seat view at 390` check fails on both builds because the check before it, which
+  picks the Rovente, is filtered out (it passes in the group runs).
+- The bar page (`npx vite build --config src/onfoot/vite.sportsbar.config.ts`, the start's and the final source, frozen
+  copies): `tests/sportsbar.mjs --only=cars` **3 of 3** on both; `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`
+  **16 of 16** on both (they run on the bar's default car, the GT; your Rovente or Vela E parked there was not measured).
 
 ## Changes
 
@@ -235,3 +257,56 @@ and Ultra (cars pass 1's `frames.mjs`). Against the hypercar's carbon, LED lines
   (`d05bbf03`), high 26 / 112,846 (`1ffb4b74`) to 26 / 115,850 (`9ab8af4b`); every other car's outside and every cockpit
   as after change 3.
 - **Not measured:** the beams' start against the new lamps (cars pass 2's `lampcheck.mjs` was not run for the Vela E).
+
+## The garage stage at phone size, the Rovente (start to final)
+
+`rovente-stage-phone`: the real garage on a phone, Retro Low, the starting build and this pass (changes 1 to 3: its seats'
+silhouettes moved in with the driver, the lower, broader raised centre; change 4: its cabin lit on the stage): 27,792 of
+525,798 pixels more than 12 levels apart. The other cars' stage pairs are with changes 4 and 5.
+
+## Geometry hashes (`geo.sh`: `src/preview/test-car-geo.ts`, meshes, triangles, a hash of every vertex and index)
+
+The outside (`buildCar`) and, as `cockpit`, the interior the game builds from the seat. Start: `6264ea81`; final: this
+branch after change 5 (`21334e58`).
+
+| Car | Part | Quality | Start | Final | |
+| --- | --- | --- | --- | --- | --- |
+| Rossini GT | outside | phone / high | 26, 58,494, `1d6f06c4` / 26, 120,976, `8d309311` | same | same |
+| Folata | outside | phone / high | 26, 56,670, `80b10306` / 26, 116,794, `e41e1a64` | same | same |
+| Tempesta | outside | phone / high | 26, 59,935, `c0f543af` / 26, 122,791, `db08feb3` | same | same |
+| Vela E | outside | phone / high | 26, 53,016, `5fe1aa16` / 26, 112,846, `1ffb4b74` | 26, 54,220, `d05bbf03` / 26, 115,850, `9ab8af4b` | change 5 |
+| OC Hypercar | outside | phone / high | 33, 71,075, `ac4eaad0` / 33, 141,874, `ffbc8ac8` | same | same |
+| Rovente | outside | phone / high | 31, 69,125, `d36dffff` / 31, 157,361, `01f5a2f1` | 32, 70,192, `252fe087` / 32, 158,428, `f1e95422` | changes 1, 2, 3 |
+| Rossini GT | cockpit | phone / high | 47, 30,510, `db454ee8` / 47, 45,529, `6bb200dd` | same | same |
+| Folata | cockpit | phone / high | 48, 31,886, `421bd6cd` / 48, 45,856, `2568353f` | same | same |
+| Tempesta | cockpit | phone / high | 49, 31,542, `8325c3a2` / 49, 46,320, `7bc45340` | same | same |
+| Vela E | cockpit | phone / high | 39, 26,522, `fbe73fa0` / 39, 40,089, `5688c72d` | same | same |
+| OC Hypercar | cockpit | phone / high | 57, 54,549, `d22af799` / 57, 73,686, `d486d10c` | same | same |
+| Rovente | cockpit | phone / high | 48, 52,293, `f96284ea` / 48, 83,394, `97c397ff` | 48, 52,000, `2a515118` / 48, 83,106, `92d3e51f` | changes 1, 3 |
+
+The OC Hypercar's outside and cockpit are as at the start; so are the GT's, the Folata's and the Tempesta's, and the
+Vela E's cockpit. Change 4 touches no car file.
+
+## Tried and dropped
+
+- The cabin light reaching 2.2 m (3.2, set 12 cm further back): it also lit the floor under the front wheel through the
+  arch and the wheels' inner faces on the stage; 1.3 m reaches the cabin only. At 1.6 / 1.9 m the seats hardly showed.
+- (Per change, above.)
+
+## Left (ranked)
+
+1. **The Rovente's display is small** (21 cm, was 50): wholly in view now, but the owner may want it larger; the only
+   larger display wholly in view would stand over the rim's bar into the bonnet's view, or need a lower rim bar (the
+   owner's wheel). The HUD still keeps its own speed from this seat (`PlayerCar.clusterInView`): with the display now
+   whole it could drop it, as the hypercar's does.
+2. **The OC Hypercar's left hand** (pass A's car, not changed here): `hands-probe.mjs` on the starting build found it 14.9
+   mm inside its door's armrest band at 0.8 rad (478 skin vertices) and 5.5 mm at 1.05 rad, and up to 19.8 mm inside its
+   rim's silver caps (17 to 35 skin vertices, by their own normals) at every angle measured; the same measurement as the
+   new Rovente check (that run's version, before the window switches and bezels were taken as solids), for pass A.
+3. **The Vela E's tail** from the chase camera is a plain white panel with one thin red line (the audit's third); not done.
+4. **The Rovente from the seat on Retro**: the dark corner panel at the A-pillar's foot is a flat black shape with a
+   stepped inner edge; the left pod rises steeply into the pillar (the sheet's pods).
+5. The GT, the Folata and the Tempesta still share a body and plain flanks (their own design); the stage's cabin shows
+   the cabin's simple stand-ins (seats, a dash slab, a wheel ring), dimly.
+6. Not measured: the Vela E's beams against its new lamps (`lampcheck.mjs`); the paint's sky reflections on the
+   Rovente's bonnet from the seat (not tuned).
