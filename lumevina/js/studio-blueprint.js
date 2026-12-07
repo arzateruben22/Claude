@@ -119,65 +119,127 @@
     return "Thanks for the update" + (name ? ", " + name : "") + "! Keep going exactly as your Blueprint says, and send me a photo before your next check-in so I can see your progress.";
   };
 
-  /* ══ the editor ══════════════════════════════════════════ */
-  var sheet = null, c = null, st = null;   /* st: { draft, published, version, changes, published_at, enrolled, guides, mode, part } */
-  var SECTIONS = [["intro", "Welcome"], ["goals", "What we’re working on"], ["routine", "Routine"], ["schedule", "First two weeks"], ["checkin", "Next check-in"], ["personal", "Personal instructions"], ["guides", "Guides"]];
+  /* ══ the editor: sections on the left, one at a time on the right, publish bar at the bottom ══ */
+  var sheet = null, c = null, st = null;   /* st: { draft, version, changes, published_at, guides, mode, part, sec, editStep } */
+  var ICON = {
+    welcome: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+    routine: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    schedule: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01"/>',
+    checkin: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="m9 15 2 2 4-4"/>',
+    personal: '<path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/><circle cx="12" cy="8" r="4"/>',
+    guides: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    pen: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/>',
+    grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>'
+  };
+  var ico = function (k, fill) { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="' + (fill ? "currentColor" : "none") + '" stroke="' + (fill ? "none" : "currentColor") + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + "</svg>"; };
+  var SECS = [["welcome", "Welcome & goals"], ["routine", "Routine"], ["schedule", "First two weeks"], ["checkin", "Next check-in"], ["personal", "Personal note"], ["guides", "Guides"]];
+  var shownOf = function (k) {
+    var d = st.draft;
+    if (k === "welcome") return d.intro.on || d.goals.on;
+    if (k === "guides") return d.guides.some(function (g) { return g.on; });
+    return d[k] && d[k].on !== false;
+  };
   var build = function () {
     sheet = document.createElement("div");
     sheet.className = "ch pe2 bpe"; sheet.hidden = true;
     sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-labelledby", "bpe-title");
-    sheet.innerHTML = '<div class="ch-wrap pe2-wrap">' +
-      '<header class="ch-head"><button type="button" class="ch-back" data-b="close">‹ Back</button><div class="ch-id"><h2 id="bpe-title"></h2><p class="ch-sub bpe-status"></p></div>' +
-        '<div class="ch-head-act"><div class="pe2-seg" role="tablist"><button type="button" role="tab" data-mode="edit" aria-selected="true">Edit</button><button type="button" role="tab" data-mode="preview" aria-selected="false">Preview as client</button></div></div></header>' +
+    sheet.innerHTML = '<div class="ch-wrap pe2-wrap bpe-wrap">' +
+      '<header class="bpe-top"><nav class="bpe-crumb" aria-label="Breadcrumb"><button type="button" data-b="close">Clients</button><span aria-hidden="true">/</span><span class="bpe-crumb-name"></span></nav>' +
+        '<div class="bpe-title-row"><h2 id="bpe-title"></h2><span class="bpe-pill"></span></div><p class="bpe-status"></p>' +
+        '<button type="button" class="bpe-prev" data-mode="preview"></button></header>' +
       '<div class="bpe-body"></div></div>' +
-      '<div class="pe2-bar"><div class="pe2-bar-in">' +
-        '<label class="pe2-chg"><span class="pe2-chg-t"><b>What changed (they see this, dated, when you publish)</b><input type="text" data-b-note placeholder="e.g. Acne Med every other night for a week, because of the dryness around your mouth"></span></label>' +
-        '<div class="pe2-bar-act"><button type="button" class="ch-link" data-b="save">Save draft</button><button type="button" class="ch-btn ghost" data-mode="preview">Preview</button><button type="button" class="ch-btn" data-b="publish">Publish</button></div>' +
+      '<div class="pe2-bar bpe-bar"><div class="bpe-bar-in">' +
+        '<label class="bpe-note"><span class="bpe-note-l"></span><input type="text" data-b-note placeholder="What changed, in a line. They see it, dated, when you publish."></label>' +
+        '<div class="bpe-bar-act"><button type="button" class="bpe-btn ghost" data-b="save">Save draft</button><button type="button" class="bpe-btn" data-b="publish">Publish blueprint</button></div>' +
         '<p class="pe2-status" role="status"></p></div></div>';
     document.body.appendChild(sheet);
     sheet.addEventListener("click", onClick);
     sheet.addEventListener("input", onInput);
     sheet.addEventListener("change", onInput);
+    /* drag a routine step by its handle to reorder */
+    var from = -1;
+    sheet.addEventListener("dragstart", function (e) { var li = e.target.closest && e.target.closest(".bpe-step[draggable]"); if (!li) return; from = +li.getAttribute("data-i"); li.classList.add("is-drag"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(from)); } catch (x) { /* old browser */ } });
+    sheet.addEventListener("dragover", function (e) { var li = e.target.closest && e.target.closest(".bpe-step[draggable]"); if (!li || from < 0) return; e.preventDefault(); sheet.querySelectorAll(".bpe-step.is-over").forEach(function (x) { x.classList.remove("is-over"); }); li.classList.add("is-over"); });
+    sheet.addEventListener("drop", function (e) {
+      var li = e.target.closest && e.target.closest(".bpe-step[draggable]"); if (!li || from < 0) return;
+      e.preventDefault(); var to = +li.getAttribute("data-i"), L = st.draft.routine[st.part];
+      if (to !== from) { L.splice(to, 0, L.splice(from, 1)[0]); st.dirty = true; st.editStep = -1; }
+      from = -1; paint();
+    });
+    sheet.addEventListener("dragend", function () { from = -1; sheet.querySelectorAll(".is-drag,.is-over").forEach(function (x) { x.classList.remove("is-drag", "is-over"); }); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && !sheet.hidden) close(); });
   };
-  var swRow = function (k, label) { var on = st.draft[k] && st.draft[k].on !== false; return '<div class="bpe-h"><h3>' + label + '</h3><label class="bpe-sw"><input type="checkbox" data-on="' + k + '"' + (k === "guides" ? " hidden" : on ? " checked" : "") + '><span></span>' + (k === "guides" ? "" : '<em>' + (on ? "Shown" : "Hidden") + "</em>") + "</label></div>"; };
-  var stepEdit = function (s, i, n) {
-    var p = prod(s.id);
-    var opts = '<option value="">' + (s.id || !s.name ? "Choose a product" : esc(s.name)) + "</option>" + cat().filter(function (x) { return !x.draft; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.brand + " " + x.name) + "</option>"; }).join("");
-    return '<li class="bpe-step">' + (p && p.photo ? '<img src="' + esc(p.photo) + '" alt="" width="44" height="44">' : '<span class="ch-noimg"></span>') +
-      '<div><select data-step-id="' + i + '" aria-label="Product">' + opts + '</select><input data-step-how="' + i + '" value="' + esc(s.how) + '" placeholder="How and how often"></div>' +
-      '<div class="pe2-move"><button type="button" data-up="' + i + '"' + (i ? "" : " disabled") + ' aria-label="Up">↑</button><button type="button" data-down="' + i + '"' + (i < n - 1 ? "" : " disabled") + ' aria-label="Down">↓</button><button type="button" data-rm="' + i + '" aria-label="Remove">×</button></div></li>';
+  var vis = function (k, label) {
+    var on = st.draft[k] && st.draft[k].on !== false;
+    return '<label class="bpe-sw"><input type="checkbox" data-on="' + k + '"' + (on ? " checked" : "") + '><span></span><em>' + (label || (on ? "Visible to client" : "Hidden from client")) + "</em></label>";
+  };
+  var head = function (title, k) { return '<div class="bpe-ph"><h3>' + title + "</h3>" + (k ? vis(k) : "") + "</div>"; };
+  var stepRow = function (s, i, n) {
+    var p = prod(s.id), open = st.editStep === i;
+    var row = '<li class="bpe-step' + (open ? " is-open" : "") + '" draggable="true" data-i="' + i + '">' +
+      '<div class="bpe-step-row"><span class="bpe-grip" title="Drag to reorder">' + ico("grip", true) + '</span><span class="bpe-num">' + ("0" + (i + 1)).slice(-2) + "</span>" +
+      (p && p.photo ? '<img src="' + esc(p.photo) + '" alt="" width="40" height="40">' : "") +
+      '<span class="bpe-step-t"><b>' + esc(p ? p.name : s.name || "New step") + "</b>" + (s.how ? "<small>" + esc(s.how) + "</small>" : "") + "</span>" +
+      '<button type="button" class="bpe-ic" data-edit-step="' + i + '" aria-expanded="' + open + '" aria-label="Edit step ' + (i + 1) + '">' + ico("pen") + "</button></div>";
+    if (open) {
+      var opts = '<option value="">' + (s.id || !s.name ? "Choose a product" : esc(s.name)) + "</option>" + cat().filter(function (x) { return !x.draft; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.brand + " " + x.name) + "</option>"; }).join("");
+      row += '<div class="bpe-step-edit"><label>Product<select data-step-id="' + i + '">' + opts + '</select></label><label>How and how often<input data-step-how="' + i + '" value="' + esc(s.how) + '" placeholder="e.g. A pea-size amount, every night"></label>' +
+        '<div class="bpe-step-act"><button type="button" class="bpe-mini" data-up="' + i + '"' + (i ? "" : " disabled") + '>Move up</button><button type="button" class="bpe-mini" data-down="' + i + '"' + (i < n - 1 ? "" : " disabled") + '>Move down</button>' +
+        '<button type="button" class="bpe-mini danger" data-rm="' + i + '">Remove</button><button type="button" class="bpe-mini solid" data-edit-step="' + i + '">Done</button></div></div>';
+    }
+    return row + "</li>";
+  };
+  var panel = function () {
+    var d = st.draft, lib = st.guides || [], k = st.sec;
+    if (k === "welcome") return head("Welcome & goals") +
+      '<div class="bpe-sub"><div class="bpe-sub-h"><h4>Welcome note</h4>' + vis("intro") + '</div><textarea data-f="intro.text" rows="4">' + esc(d.intro.text) + "</textarea></div>" +
+      '<div class="bpe-sub"><div class="bpe-sub-h"><h4>What we’re working on</h4>' + vis("goals") + '</div><ol class="bpe-goals">' + d.goals.items.map(function (g, i) { return '<li><span>' + (i + 1) + "</span>" + esc(g) + '<button type="button" data-rmg="' + i + '" aria-label="Remove ' + esc(g) + '">×</button></li>'; }).join("") +
+        '</ol><input class="bpe-goal-in" placeholder="Type a goal and press Enter"></div>';
+    if (k === "routine") {
+      var part = st.part || "night", R = d.routine[part];
+      return head("Routine", "routine") +
+        '<div class="bpe-seg" role="tablist">' + ["morning", "night", "weekly"].map(function (x) { return '<button type="button" role="tab" data-part="' + x + '" aria-selected="' + (x === part) + '">' + { morning: "Morning", night: "Night", weekly: "Weekly" }[x] + (d.routine[x].length ? " <span>" + d.routine[x].length + "</span>" : "") + "</button>"; }).join("") + "</div>" +
+        (R.length ? '<ol class="bpe-steps">' + R.map(function (s, i) { return stepRow(s, i, R.length); }).join("") + "</ol>" : '<p class="bpe-empty">No ' + part + " steps yet.</p>") +
+        '<div class="bpe-acts"><button type="button" class="bpe-out" data-b="addstep">' + ico("plus") + 'Add a step</button><button type="button" class="bpe-out" data-b="fromplan">' + ico("routine") + "Import current skin plan</button></div>";
+    }
+    if (k === "schedule") return head("First two weeks", "schedule") +
+      '<div class="bpe-row"><label>Title<input data-f="schedule.title" value="' + esc(d.schedule.title) + '"></label><label>Day 1 is<input type="date" data-f="schedule.start" value="' + esc(d.schedule.start) + '"></label></div>' +
+      '<ol class="bpe-days">' + d.schedule.rows.map(function (r, i) { return '<li><label>From day<input type="number" min="1" data-sch="' + i + '" data-k="from" value="' + r.from + '"></label><label>To day<input type="number" min="0" data-sch="' + i + '" data-k="to" value="' + (r.to || "") + '" placeholder="on"></label><label class="bpe-what">What to do<input data-sch="' + i + '" data-k="what" value="' + esc(r.what) + '"></label><button type="button" class="bpe-x" data-rmsch="' + i + '" aria-label="Remove row">×</button></li>'; }).join("") + "</ol>" +
+      '<div class="bpe-acts"><button type="button" class="bpe-out" data-b="addsch">' + ico("plus") + 'Add a row</button><button type="button" class="bpe-out" data-b="defsch">' + ico("schedule") + "Use the standard Acne Med schedule</button></div>";
+    if (k === "checkin") return head("Next check-in", "checkin") +
+      '<div class="bpe-row"><label>Date<input type="date" data-f="checkin.date" value="' + esc(d.checkin.date) + '"></label></div>' +
+      '<label class="bpe-lab">A note for that visit<input data-f="checkin.note" value="' + esc(d.checkin.note) + '" placeholder="e.g. Bring your products; we’ll check the dryness"></label>';
+    if (k === "personal") return head("Personal note", "personal") +
+      '<p class="bpe-help">Anything just for them, in your words. It shows as “Just for you”, signed by you.</p><textarea data-f="personal.text" rows="6" placeholder="e.g. Around the corners of your mouth, use the Acne Med every other night for now…">' + esc(d.personal.text) + "</textarea>";
+    var inBp = {}; d.guides.forEach(function (g) { inBp[g.id] = 1; });
+    return head("Guides") + '<p class="bpe-help">Short reads from your library. Switch one off to hide it; edit the wording just for this person.</p>' +
+      d.guides.map(function (g, i) { return '<details class="bpe-guide"' + (i === st.openGuide ? " open" : "") + '><summary><label class="bpe-sw sm" title="Visible to client"><input type="checkbox" data-gon="' + i + '"' + (g.on ? " checked" : "") + '><span></span></label><b>' + esc(g.title) + '</b></summary><label class="bpe-lab">Title<input data-g="' + i + '" data-k="title" value="' + esc(g.title) + '"></label><label class="bpe-lab">Text<textarea data-g="' + i + '" data-k="body" rows="7">' + esc(g.body) + '</textarea></label><button type="button" class="bpe-mini danger" data-rmguide="' + i + '">Remove from this Blueprint</button></details>'; }).join("") +
+      '<select class="bpe-add-guide" data-b-addguide aria-label="Add a guide"><option value="">+ Add a guide from your library</option>' + lib.filter(function (g) { return !inBp[g.id]; }).map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.title) + "</option>"; }).join("") + "</select>";
   };
   var paintEdit = function () {
-    var d = st.draft, part = st.part || "night", lib = st.guides || [];
-    var inBp = {}; d.guides.forEach(function (g) { inBp[g.id] = 1; });
-    var R = d.routine[part];
-    return '<div class="bpe-grid">' +
-      '<section class="ch-card bpe-sec">' + swRow("intro", "Welcome") + '<textarea data-f="intro.text" rows="3">' + esc(d.intro.text) + "</textarea></section>" +
-      '<section class="ch-card bpe-sec">' + swRow("goals", "What we’re working on") + '<ol class="pe2-goals bpe-goals">' + d.goals.items.map(function (g, i) { return "<li><span>" + (i + 1) + ".</span> " + esc(g) + '<button type="button" data-rmg="' + i + '" aria-label="Remove">×</button></li>'; }).join("") + '</ol><input class="bpe-goal-in" placeholder="Type a goal and press Enter"></section>' +
-      '<section class="ch-card bpe-sec">' + swRow("routine", "Routine") +
-        '<div class="bpe-rt-h"><div class="pe2-seg" role="tablist">' + ["morning", "night", "weekly"].map(function (k) { return '<button type="button" data-part="' + k + '" aria-selected="' + (k === part) + '">' + { morning: "Morning", night: "Night", weekly: "Weekly" }[k] + " <span>" + d.routine[k].length + "</span></button>"; }).join("") +
-        '</div><button type="button" class="ch-link" data-b="fromplan">Use their current skin plan</button></div>' +
-        '<ol class="bpe-steps">' + R.map(function (s, i) { return stepEdit(s, i, R.length); }).join("") + '</ol><button type="button" class="pe2-add" data-b="addstep">+ Add a step</button></section>' +
-      '<section class="ch-card bpe-sec">' + swRow("schedule", "First two weeks") +
-        '<div class="bpe-row"><label>Title <input data-f="schedule.title" value="' + esc(d.schedule.title) + '"></label><label>Day 1 is <input type="date" data-f="schedule.start" value="' + esc(d.schedule.start) + '"></label></div>' +
-        '<ol class="bpe-days">' + d.schedule.rows.map(function (r, i) { return '<li><label>Days <input type="number" min="1" data-sch="' + i + '" data-k="from" value="' + r.from + '"></label><label>to <input type="number" min="0" data-sch="' + i + '" data-k="to" value="' + (r.to || "") + '" placeholder="on"></label><input data-sch="' + i + '" data-k="what" value="' + esc(r.what) + '"><button type="button" data-rmsch="' + i + '" aria-label="Remove">×</button></li>'; }).join("") +
-        '</ol><div class="bpe-row"><button type="button" class="pe2-add" data-b="addsch">+ Add a row</button><button type="button" class="ch-link" data-b="defsch">Use the standard Acne Med schedule</button></div></section>' +
-      '<section class="ch-card bpe-sec">' + swRow("checkin", "Next check-in") + '<div class="bpe-row"><label>Date <input type="date" data-f="checkin.date" value="' + esc(d.checkin.date) + '"></label></div><input data-f="checkin.note" value="' + esc(d.checkin.note) + '" placeholder="e.g. Bring your products; we’ll check the dryness"></section>' +
-      '<section class="ch-card bpe-sec">' + swRow("personal", "Personal instructions") + '<textarea data-f="personal.text" rows="4" placeholder="Anything just for them, in your words">' + esc(d.personal.text) + "</textarea></section>" +
-      '<section class="ch-card bpe-sec bpe-wide">' + swRow("guides", "Guides") +
-        d.guides.map(function (g, i) { return '<details class="bpe-guide"' + (i === st.openGuide ? " open" : "") + '><summary><label class="bpe-sw sm"><input type="checkbox" data-gon="' + i + '"' + (g.on ? " checked" : "") + '><span></span></label><b>' + esc(g.title) + '</b></summary><input data-g="' + i + '" data-k="title" value="' + esc(g.title) + '"><textarea data-g="' + i + '" data-k="body" rows="7">' + esc(g.body) + '</textarea><button type="button" class="ch-link" data-rmguide="' + i + '">Remove from this Blueprint</button></details>'; }).join("") +
-        '<div class="bpe-row"><select data-b-addguide aria-label="Add a guide"><option value="">+ Add a guide</option>' + lib.filter(function (g) { return !inBp[g.id]; }).map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.title) + "</option>"; }).join("") + "</select></div></section>" +
-      "</div>";
+    return '<div class="bpe-layout"><nav class="bpe-nav" aria-label="Blueprint sections"><p class="bpe-nav-h">Blueprint sections</p><ul>' +
+      SECS.map(function (x) { var on = shownOf(x[0]); return '<li><button type="button" data-sec="' + x[0] + '"' + (st.sec === x[0] ? ' aria-current="true"' : "") + ">" + ico(x[0]) + "<span>" + x[1] + "</span>" + (on ? "" : '<em class="bpe-off">Hidden</em>') + "</button></li>"; }).join("") +
+      '</ul></nav><section class="bpe-panel">' + panel() + "</section></div>";
   };
   var paint = function () {
-    var f = first(c.name) || "Client";
-    sheet.querySelector("#bpe-title").textContent = (c.name || c.email) + (/s$/i.test(c.name || "") ? "’" : "’s") + " Acne Blueprint";
-    sheet.querySelector(".bpe-status").innerHTML = st.version ? '<span class="ch-pill">Published · v' + st.version + "</span> " + esc(BP.nice(st.published_at)) + (st.dirty ? " · <b>unpublished changes</b>" : "") : '<span class="ch-pill bpe-new">Not published yet</span> ' + esc(f) + " sees nothing until you publish";
-    sheet.querySelectorAll("[data-mode]").forEach(function (b) { if (b.getAttribute("role") === "tab") b.setAttribute("aria-selected", String(b.getAttribute("data-mode") === st.mode)); });
+    var f = first(c.name) || "Client", y = window.scrollY;
+    var nm = c.name || c.email;
+    sheet.querySelector("#bpe-title").textContent = nm + (/s$/i.test(nm) ? "’" : "’s") + " Acne Blueprint";
+    sheet.querySelector(".bpe-crumb-name").textContent = nm;
+    var pill = sheet.querySelector(".bpe-pill");
+    pill.textContent = !st.version ? "Draft" : st.dirty ? "Edited · v" + st.version + " live" : "Published · v" + st.version;
+    pill.className = "bpe-pill" + (st.version && !st.dirty ? " is-live" : "");
+    sheet.querySelector(".bpe-status").textContent = st.version ? "Last published " + BP.nice(st.published_at) + (st.dirty ? ". " + f + " still sees that version until you publish." : ".") : f + " sees nothing until you publish.";
+    sheet.querySelector(".bpe-note-l").textContent = "Change note for " + f;
+    var pv = sheet.querySelector(".bpe-prev");
+    pv.setAttribute("data-mode", st.mode === "preview" ? "edit" : "preview");
+    pv.innerHTML = st.mode === "preview" ? ico("back") + "Back to editing" : ico("eye") + "Preview as client";
     var body = sheet.querySelector(".bpe-body");
     body.innerHTML = st.mode === "preview"
-      ? '<div class="bpe-phone"><div class="bpe-phone-in">' + BP.render(st.draft, { first: f, version: st.version + 1, published_at: new Date().toISOString(), changes: [{ at: BP.iso(), text: sheet.querySelector("[data-b-note]").value || "(your What changed note)" }].concat(st.changes || []), preview: true }) + "</div></div>"
+      ? '<div class="bpe-phone"><div class="bpe-phone-in">' + BP.render(st.draft, { first: f, version: st.version + 1, published_at: new Date().toISOString(), changes: [{ at: BP.iso(), text: sheet.querySelector("[data-b-note]").value || "(your change note)" }].concat(st.changes || []), preview: true }) + "</div></div>"
       : paintEdit();
   };
 
@@ -203,16 +265,18 @@
     var d = st.draft, a = b.getAttribute("data-b"), mode = b.getAttribute("data-mode");
     if (a === "close") return close();
     if (mode) { st.mode = mode; paint(); sheet.scrollTop = 0; return; }
-    if (b.hasAttribute("data-part")) { st.part = b.getAttribute("data-part"); paint(); return; }
+    if (b.hasAttribute("data-sec")) { st.sec = b.getAttribute("data-sec"); st.editStep = -1; paint(); var pn = sheet.querySelector(".bpe-panel"); if (pn && window.innerWidth < 900) pn.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    if (b.hasAttribute("data-edit-step")) { var ei = +b.getAttribute("data-edit-step"); st.editStep = st.editStep === ei ? -1 : ei; paint(); return; }
+    if (b.hasAttribute("data-part")) { st.part = b.getAttribute("data-part"); st.editStep = -1; paint(); return; }
     if (b.hasAttribute("data-rmg")) { d.goals.items.splice(+b.getAttribute("data-rmg"), 1); st.dirty = true; paint(); return; }
     if (b.hasAttribute("data-up") || b.hasAttribute("data-down")) {
       var L = d.routine[st.part], from = +(b.getAttribute("data-up") || b.getAttribute("data-down")), to = b.hasAttribute("data-up") ? from - 1 : from + 1;
-      if (to >= 0 && to < L.length) { L.splice(to, 0, L.splice(from, 1)[0]); st.dirty = true; paint(); } return;
+      if (to >= 0 && to < L.length) { L.splice(to, 0, L.splice(from, 1)[0]); st.dirty = true; st.editStep = to; paint(); } return;
     }
-    if (b.hasAttribute("data-rm")) { d.routine[st.part].splice(+b.getAttribute("data-rm"), 1); st.dirty = true; paint(); return; }
+    if (b.hasAttribute("data-rm")) { d.routine[st.part].splice(+b.getAttribute("data-rm"), 1); st.dirty = true; st.editStep = -1; paint(); return; }
     if (b.hasAttribute("data-rmsch")) { d.schedule.rows.splice(+b.getAttribute("data-rmsch"), 1); st.dirty = true; paint(); return; }
     if (b.hasAttribute("data-rmguide")) { d.guides.splice(+b.getAttribute("data-rmguide"), 1); st.dirty = true; paint(); return; }
-    if (a === "addstep") { d.routine[st.part].push({ id: "", name: "", how: "" }); paint(); return; }
+    if (a === "addstep") { d.routine[st.part].push({ id: "", name: "", how: "" }); st.editStep = d.routine[st.part].length - 1; paint(); return; }
     if (a === "addsch") { var last = d.schedule.rows[d.schedule.rows.length - 1]; d.schedule.rows.push({ from: last ? (last.to || last.from) + 1 : 1, to: 0, what: "" }); paint(); return; }
     if (a === "defsch") { d.schedule.rows = copy(BP.FIRST_TWO_WEEKS); d.schedule.on = true; if (!d.schedule.start) d.schedule.start = BP.iso(); st.dirty = true; paint(); return; }
     if (a === "fromplan") {
@@ -223,7 +287,7 @@
       var status = sheet.querySelector(".pe2-status");
       ["morning", "night", "weekly"].forEach(function (k) { d.routine[k] = d.routine[k].filter(function (s) { return s.name; }); });
       var note = sheet.querySelector("[data-b-note]").value.trim();
-      if (a === "publish" && st.version && !note) { status.textContent = "Add a line for What changed, so they know what’s new."; sheet.querySelector("[data-b-note]").focus(); return; }
+      if (a === "publish" && st.version && !note) { status.textContent = "Add a change note, so they know what’s new."; sheet.querySelector("[data-b-note]").focus(); return; }
       b.disabled = true; status.textContent = a === "publish" ? "Publishing…" : "Saving…";
       api.save(c, d, true).then(function () {
         if (a === "save") { st.dirty = false; b.disabled = false; status.textContent = ""; paint(); toast("Draft saved. " + (first(c.name) || "They") + " still sees the last published version."); return; }
@@ -249,7 +313,7 @@
   var open = function (client, plan) {
     if (!sheet) build();
     c = { email: String(client.email || "").toLowerCase(), name: client.name || "", plan: plan || (PLAN ? PLAN.get(client.email) : null) };
-    st = { draft: null, mode: "edit", part: "night" };
+    st = { draft: null, mode: "edit", part: "night", sec: "routine", editStep: -1 };
     sheet.hidden = false; sheet.scrollTop = 0; document.documentElement.classList.add("ch-open");
     sheet.querySelector(".bpe-body").innerHTML = '<p class="ch-none">Loading…</p>';
     api.get(c).then(function (j) {
