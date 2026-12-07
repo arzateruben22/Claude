@@ -1,0 +1,362 @@
+[
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsp-55n-5",
+  "before": {
+   "item": "lampsp-55n-5",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 759,
+   "tris": 1191519,
+   "lastCalls": 759,
+   "lastTris": 1191519,
+   "lamps": 68,
+   "s": 12650.3,
+   "road": "CA-55 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 129,
+    "tiles": 31,
+    "traffic": 124
+   }
+  },
+  "after": {
+   "item": "lampsp-55n-5",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 759,
+   "tris": 1191519,
+   "lastCalls": 759,
+   "lastTris": 1191519,
+   "lamps": 68,
+   "s": 12650.3,
+   "road": "CA-55 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 129,
+    "tiles": 31,
+    "traffic": 124
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsp-55n-5.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsp-crush5-truck",
+  "before": {
+   "item": "lampsp-crush5-truck",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 815,
+   "tris": 2082959,
+   "lastCalls": 815,
+   "lastTris": 2082959,
+   "lamps": 100,
+   "s": 31300.2,
+   "road": "I-5 South",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 204,
+    "tiles": 30,
+    "traffic": 268
+   }
+  },
+  "after": {
+   "item": "lampsp-crush5-truck",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 815,
+   "tris": 2082959,
+   "lastCalls": 815,
+   "lastTris": 2082959,
+   "lamps": 100,
+   "s": 31300.2,
+   "road": "I-5 South",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 204,
+    "tiles": 30,
+    "traffic": 268
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsp-crush5-truck.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsp-405-wall",
+  "before": {
+   "item": "lampsp-405-wall",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 445,
+   "tris": 874913,
+   "lastCalls": 445,
+   "lastTris": 874913,
+   "lamps": 54,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "lampsp-405-wall",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 445,
+   "tris": 874913,
+   "lastCalls": 445,
+   "lastTris": 874913,
+   "lamps": 54,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsp-405-wall.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsp-241-summit",
+  "before": {
+   "item": "lampsp-241-summit",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 355,
+   "tris": 535303,
+   "lastCalls": 355,
+   "lastTris": 535303,
+   "lamps": 59,
+   "s": 35000.3,
+   "road": "CA-241 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 38,
+    "tiles": 31,
+    "traffic": 34
+   }
+  },
+  "after": {
+   "item": "lampsp-241-summit",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 355,
+   "tris": 535303,
+   "lastCalls": 355,
+   "lastTris": 535303,
+   "lamps": 59,
+   "s": 35000.3,
+   "road": "CA-241 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 38,
+    "tiles": 31,
+    "traffic": 34
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsp-241-summit.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsp-crush5-seat",
+  "before": {
+   "item": "lampsp-crush5-seat",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 766,
+   "tris": 2053809,
+   "lastCalls": 766,
+   "lastTris": 2053809,
+   "lamps": 100,
+   "s": 31300.2,
+   "road": "I-5 South",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 204,
+    "tiles": 30,
+    "traffic": 268
+   }
+  },
+  "after": {
+   "item": "lampsp-crush5-seat",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 766,
+   "tris": 2053809,
+   "lastCalls": 766,
+   "lastTris": 2053809,
+   "lamps": 100,
+   "s": 31300.2,
+   "road": "I-5 South",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 204,
+    "tiles": 30,
+    "traffic": 268
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsp-crush5-seat.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsp-405-traffic-hyper",
+  "before": {
+   "item": "lampsp-405-traffic-hyper",
+   "tag": "m0",
+   "look": "retro",
+   "car": "oc-hyper",
+   "calls": 458,
+   "tris": 1320660,
+   "lastCalls": 458,
+   "lastTris": 1320660,
+   "lamps": 58,
+   "s": 20100.4,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 33,
+    "traffic": 154
+   }
+  },
+  "after": {
+   "item": "lampsp-405-traffic-hyper",
+   "tag": "m1",
+   "look": "retro",
+   "car": "oc-hyper",
+   "calls": 458,
+   "tris": 1320660,
+   "lastCalls": 458,
+   "lastTris": 1320660,
+   "lamps": 58,
+   "s": 20100.4,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 33,
+    "traffic": 154
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsp-405-traffic-hyper.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsl-crush5-truck",
+  "before": {
+   "item": "lampsl-crush5-truck",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 1058,
+   "tris": 2180477,
+   "lastCalls": 1058,
+   "lastTris": 2180477,
+   "lamps": 100,
+   "s": 31300.2,
+   "road": "I-5 South",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 204,
+    "tiles": 30,
+    "traffic": 268
+   }
+  },
+  "after": {
+   "item": "lampsl-crush5-truck",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 1058,
+   "tris": 2180477,
+   "lastCalls": 1058,
+   "lastTris": 2180477,
+   "lamps": 100,
+   "s": 31300.2,
+   "road": "I-5 South",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 204,
+    "tiles": 30,
+    "traffic": 268
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsl-crush5-truck.jpg"
+ },
+ {
+  "change": "1-retro-lamps",
+  "frame": "lampsl-405-wall",
+  "before": {
+   "item": "lampsl-405-wall",
+   "tag": "m0",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 480,
+   "tris": 902709,
+   "lastCalls": 480,
+   "lastTris": 902709,
+   "lamps": 54,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "lampsl-405-wall",
+   "tag": "m1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 480,
+   "tris": 902709,
+   "lastCalls": 480,
+   "lastTris": 902709,
+   "lamps": 54,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "file": "pair-1-retro-lamps-lampsl-405-wall.jpg"
+ }
+]

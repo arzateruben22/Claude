@@ -119,9 +119,14 @@ export class Roads {
   // rain darkens the asphalt and makes it glossy (it picks up the sky and the lights)
   setWet(w: number) {
     const a = this.m.asphalt as THREE.MeshStandardMaterial, sh = this.m.shoulder as THREE.MeshStandardMaterial, pc = this.m.pcc as THREE.MeshStandardMaterial;
-    a.roughness = 1 - 0.62 * w; a.color.setHex(0xb9b7b2).multiplyScalar(1 - 0.32 * w); a.envMapIntensity = (1 + 1.2 * w) * this.envK;
-    sh.roughness = 0.95 - 0.5 * w; sh.color.setHex(0xa8a49c).multiplyScalar(1 - 0.3 * w); sh.envMapIntensity = this.envK;
-    pc.roughness = 1 - 0.55 * w; pc.color.setHex(0xd8d4cc).multiplyScalar(1 - 0.3 * w); pc.envMapIntensity = (1 + 1.0 * w) * this.envK;
+    // (the max-graphics pass, 2026-12-07: a wet road is darker than a dry one, with its sheen toward the horizon. The
+    // old numbers made it lighter: the environment map's share lights the surface as well as mirroring in it, so 2.2
+    // times the map on 0.68 of the colour was 1.5 times the dry road's light under an overcast sky, one pale sheet from
+    // the bumper to the horizon. Now the colour goes to 0.4 (asphalt) and 0.48 (concrete) of dry, as wet pavement does,
+    // the map's share up by half only, and the film smoother, so what is added is the mirror at a grazing angle)
+    a.roughness = 1 - 0.72 * w; a.color.setHex(0xb9b7b2).multiplyScalar(1 - 0.6 * w); a.envMapIntensity = (1 + 0.5 * w) * this.envK;
+    sh.roughness = 0.95 - 0.55 * w; sh.color.setHex(0xa8a49c).multiplyScalar(1 - 0.5 * w); sh.envMapIntensity = this.envK;
+    pc.roughness = 1 - 0.66 * w; pc.color.setHex(0xd8d4cc).multiplyScalar(1 - 0.52 * w); pc.envMapIntensity = (1 + 0.5 * w) * this.envK;
     (this.m.paint as THREE.MeshStandardMaterial).envMapIntensity = this.envK;
   }
   // (freeway pass 5) how much of the environment map the road takes at night (envK above), from the car's place; call

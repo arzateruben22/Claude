@@ -1,0 +1,17 @@
+{
+ "lampsp": { "look": "retro", "landscape": 0, "frames": [
+  { "name": "crush5-truck", "label": "I-5 South", "s": 31300, "lane": 3, "time": "night", "density": "heavy" },
+  { "name": "crush22", "label": "CA-22 East", "s": 18950, "lane": 2, "time": "night" },
+  { "name": "55n-5", "label": "CA-55 North", "s": 12650, "lane": 2, "time": "night" },
+  { "name": "241-summit", "label": "CA-241 North", "s": 35000, "lane": 0, "time": "night" },
+  { "name": "405-wall", "label": "I-405 North", "s": 11500, "lane": 3, "time": "night" },
+  { "name": "crush5-seat", "label": "I-5 South", "s": 31300, "lane": 3, "time": "night", "density": "heavy", "cam": "cockpit" },
+  { "name": "405-traffic-hood", "label": "I-405 North", "s": 20100, "lane": 2, "time": "night", "density": "heavy", "cam": "hood" },
+  { "name": "405-traffic-hyper", "label": "I-405 North", "s": 20100, "lane": 2, "time": "night", "density": "heavy", "car": "oc-hyper" }
+ ] },
+ "lampsl": { "look": "retro", "landscape": 1, "frames": [
+  { "name": "crush5-truck", "label": "I-5 South", "s": 31300, "lane": 3, "time": "night", "density": "heavy" },
+  { "name": "405-wall", "label": "I-405 North", "s": 11500, "lane": 3, "time": "night" },
+  { "name": "crush5-seat", "label": "I-5 South", "s": 31300, "lane": 3, "time": "night", "density": "heavy", "cam": "cockpit" }
+ ] }
+}

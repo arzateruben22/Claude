@@ -23,6 +23,7 @@
 // can import RetroStyle and drive it the same way: attach(scene, roots), render(scene, camera, world), detach().
 
 import * as THREE from 'three';
+import { BEAM_POOL } from '../textures';
 
 export interface RetroOptions {
   // surface textures: 'auto' turns near-uniform ones (asphalt, concrete, leather) into their average colour, on the
@@ -230,13 +231,26 @@ const SHADOW_VERTEX = THREE.ShaderChunk.shadowmap_vertex.replace(SHADOW_NB, /* g
         float rNL = abs( dot( normalize( shadowWorldNormal ), rL ) );
         shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias * clamp( 0.3 / max( rNL, 1e-3 ), 1.0, 4.0 ), 0 );
       }`);
-// lamps (the headlight beams) fall off in bands, not a smooth ramp: their cone and their reach each in four steps
+// lamps (the headlight beams) fall off in bands, not a smooth ramp: their cone in four steps, their reach a step each
+// time the light halves
+// (the max-graphics pass, 2026-12-07: the reach was in four steps of the falloff's raw value too, and a beam's
+// 1/d^1.2 is under the lowest of those past 4.5 m: the two headlamps lit nothing beyond the bumper, the traffic ahead a
+// row of silhouettes and the walls the night's slate, where the realistic looks' same lamps light them to 170 m. A
+// falloff spans decades, so its bands are in equal ratios (retroReach: the nearest power of two, the edges at about
+// 4, 7.5, 13, 24, 43, 76 and 135 m for the headlamps), down to a thousandth, under which a lamp gives nothing)
 const LIGHTS_BEGIN = THREE.ShaderChunk.lights_pars_begin
   .replace('float spotAttenuation = getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, angleCos );',
     'float spotAttenuation = retroBand( getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, angleCos ) );')
   .replace(/light\.color \*= getDistanceAttenuation\( lightDistance, (\w+)\.distance, (\w+)\.decay \);/g,
-    'light.color *= retroBand( getDistanceAttenuation( lightDistance, $1.distance, $2.decay ) );')
-  .replace('float getDistanceAttenuation(', 'float retroBand( float x ) { return x >= 1.0 ? x : floor( x * 4.0 + 0.35 ) * 0.25; }\nfloat getDistanceAttenuation(');
+    'light.color *= retroReach( getDistanceAttenuation( lightDistance, $1.distance, $2.decay ) );')
+  // (the pavement, RETRO_NIGHT under 1, takes a spot lamp only past RETRO_POOL_FAR: nearer, the beams' painted pool is
+  // their light on the road (PlayerCar's strip, 2 to 40 m), and the two cones' steps over it drew as stacked rings. The
+  // paint, RETRO_NIGHT 1, lights up in the beams from the bumper out: it is retroreflective)
+  .replace('light.color = spotLight.color * spotAttenuation;', `light.color = spotLight.color * spotAttenuation;
+		#ifdef RETRO_NIGHT
+			light.color *= RETRO_NIGHT < 0.999 ? step( ${BEAM_POOL.far.toFixed(1)}, lightDistance ) : 1.0;
+		#endif`)
+  .replace('float getDistanceAttenuation(', 'float retroBand( float x ) { return x >= 1.0 ? x : floor( x * 4.0 + 0.35 ) * 0.25; }\nfloat retroReach( float x ) { return x >= 1.0 ? x : ( x < 0.001 ? 0.0 : exp2( floor( log2( x ) + 0.5 ) ) ); }\nfloat getDistanceAttenuation(');
 // the fog in six flat bands like the sky's, an ordered dither across each band's edge (in screen pixels, so it holds
 // still as the road moves)
 const FOG = /* glsl */ `#ifdef USE_FOG

@@ -1,0 +1,27 @@
+{
+ "shr": { "look": "retro", "landscape": 0, "frames": [
+  { "name": "405-deck", "label": "I-405 North", "s": 11500, "lane": 3 },
+  { "name": "405-overpass", "label": "I-405 North", "s": 1890, "lane": 2 },
+  { "name": "405-overpass-before", "label": "I-405 North", "s": 1850, "lane": 2 },
+  { "name": "crush22", "label": "CA-22 East", "s": 18950, "lane": 2 },
+  { "name": "405-traffic", "label": "I-405 North", "s": 20100, "lane": 2, "v": 27, "density": "heavy" },
+  { "name": "405-deck-seat", "label": "I-405 North", "s": 11500, "lane": 3, "cam": "cockpit" },
+  { "name": "73-summit-sunset", "label": "CA-73 North", "s": 14300, "lane": 1, "time": "sunset" },
+  { "name": "405-deck-sunset", "label": "I-405 North", "s": 11500, "lane": 3, "time": "sunset" },
+  { "name": "405-deck-hyper", "label": "I-405 North", "s": 11500, "lane": 3, "car": "oc-hyper" }
+ ] },
+ "shrl": { "look": "retro", "landscape": 1, "frames": [
+  { "name": "405-deck", "label": "I-405 North", "s": 11500, "lane": 3 },
+  { "name": "405-overpass", "label": "I-405 North", "s": 1890, "lane": 2 },
+  { "name": "crush22", "label": "CA-22 East", "s": 18950, "lane": 2 }
+ ] },
+ "shu": { "look": "ultra", "landscape": 0, "frames": [
+  { "name": "405-deck", "label": "I-405 North", "s": 11500, "lane": 3 },
+  { "name": "405-traffic", "label": "I-405 North", "s": 20100, "lane": 2, "v": 27, "density": "heavy" },
+  { "name": "73-summit-sunset", "label": "CA-73 North", "s": 14300, "lane": 1, "time": "sunset" },
+  { "name": "405-deck-hyper", "label": "I-405 North", "s": 11500, "lane": 3, "car": "oc-hyper" }
+ ] },
+ "shul": { "look": "ultra", "landscape": 1, "frames": [
+  { "name": "405-deck", "label": "I-405 North", "s": 11500, "lane": 3 }
+ ] }
+}

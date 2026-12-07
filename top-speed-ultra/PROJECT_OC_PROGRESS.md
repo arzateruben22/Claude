@@ -12811,3 +12811,33 @@ in it (still in flight).
 - Also today, no code: the App Store checklist given in chat; the prompts for Pursuit's music
   (`owner-refs/audio/pursuit-music-prompt-2026-12-07.md`); Pursuit's police intro queued
   (`owner-refs/briefs/pursuit-intro-2026-12-07.md`); the on-foot animation pass started (`claude/onfoot-animation`).
+
+## 2026-12-07 ~1:10 PM PT: the max-graphics pass (the freeways and the cars)
+
+- Branch `claude/max-graphics` from `claude/pursuit-one` (94c3ede8 merged in). Brief:
+  `owner-refs/briefs/max-graphics-freeway-cars-2026-12-07.md`. Audit and ranking (re-ranked realism first after the
+  owner's 11:35 AM PT direction): `control/gfx/max-graphics-2026-12-07/AUDIT.md`; notes, numbers, pairs:
+  `control/gfx/max-graphics-2026-12-07/README.md`. Not merged.
+- **1. Retro Low's headlamps lit nothing past 4.5 m** (`style.ts`): the reach banded in ratio steps. A truck's back 55 m
+  ahead at night 78, 84, 110 -> 198, 195, 195; the road 45-70 m ahead 37, 40, 49 -> 56, 57, 61. Same draw calls and
+  triangles on all eight pairs.
+- **2. Shadows ended 22 m (Low) / 34 m (Ultra) from the car** (`Environment.ts`): the sun's shadow box sits 0.6 of its
+  half-width ahead along the view for a camera riding with the car; Ultra's half-width 34 -> 44 m. Reach ahead about
+  35 m on Low, 70 m on Ultra. Ultra: up to +5 draw calls and +2.8 % triangles (1,237 / 3,704,805 -> 1,242 / 3,807,473
+  before a deck); Retro Low level (within 2 calls, 0.1 %).
+- **3. A wet road was lighter than dry** (`Roads.setWet`): wet pavement darker (asphalt 0.40, concrete 0.48 of its
+  colour), smoother, the map's share at most 1.5. Frame mean in rain, the standard look 127, 142, 151 -> 112, 127, 136;
+  Retro Low 111, 110, 113 -> 102, 101, 104. Same counts.
+- Tried and dropped, the pairs read the same: a drift of tone on the pavement (Ultra's tile repeat), and the traffic's
+  brake lamps at a lower level through the tone map.
+- New check (render): "max graphics: the shadow box ahead of the car along the view; a wet road darker than dry;
+  Retro's lamps reach in ratio bands" (fails on the start, passes on the final).
+- Tests, frozen builds, `--only=boot,render,perf,pursuit,scarlatta` and the phone group's four seat checks: start 93/93
+  and 6/6; final 92/94 and 6/6. The two failures ("Pursuit pickups: driving through one ..." and "the Founder
+  Edition's lights wake ...") are timing, in checks nothing here touches; run again alone on the same copy both pass
+  (5/5). `dist/artifact.html`: one `data-build="owner-test"`.
+- Looks worse or traded: Retro Low in rain is darker overall; Ultra's shadow edges slightly softer (the box is 1.3
+  times wider); shadows end 9 m (Low) / 18 m (Ultra) behind the car for a riding camera.
+- Left, ranked for the next pass: reflections of the real surroundings (a local probe); a lamp light pass and the
+  brake lamps' bloom; the pavement's repeat on Ultra; an overcast sky in rain; far shadows (a second box); the
+  low-polygon roadside; haze and the range; the day's tone; Retro's hood slab, lamp pools and washed-out hills.
