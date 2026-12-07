@@ -988,6 +988,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~4:10 PM PT, state:** live v46; preview **version 29** (v28 + the max-graphics pass 1). In flight:
+  `claude/cockpit-interiors`, `claude/onfoot-animation`, `claude/pursuit-intro` (the intro, both shots, plus the owner's
+  two music tracks, `owner-refs/audio/pursuit-music-2026-12-07/`). Next when the cockpit pass lands: the max-graphics
+  pass 2 from the ranked list in `control/gfx/max-graphics-2026-12-07/README.md` (reflections of the real surroundings,
+  a lamp light pass first). Before the next live push: the pursuit group on a quiet machine.
 - **Monday 2026-12-07 ~1:55 PM PT, queued (start when the first running pass lands):** Pursuit's 3-second police intro,
   both shots (`owner-refs/briefs/pursuit-intro-2026-12-07.md`, branch `claude/pursuit-intro`).
 - **Monday 2026-12-07 ~1:35 PM PT:** on `claude/pursuit-one`, not yet on a preview: the menu's character icon and Marcus

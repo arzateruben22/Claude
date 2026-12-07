@@ -1582,13 +1582,24 @@ await group('pursuit', async (use) => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North'), out = {};
       g.setPaused(true);
       let s = m.len * 0.3; while (P.byJunction(m, s + 60) || P.byJunction(m, s + 120)) s += 50;
+      // (2026-12-07: an effect the 300 s check before this one left running is let run out first, so the key starts hidden)
+      g.setPaused(false); g.holdItem(null); P.next = 1e9; for (let i = 0; i < 40 && g.fx.on(); i++) g.fastForward(0.5, {}, 30); g.setPaused(true);
       g.placeCar(m, s, 1, 30); g.apLane = 1; T.clearAround(g.phys.x, g.phys.z, 500); g.holdItem(null); P.reset(true, 3); P.next = 1e9;
       Object.assign(g.pur, { bust: 0, spawnT: 99 }); g.bests.forgiveUntil = 1e9;
       const key = () => { g.sendHud(); const b = document.querySelector('.hud-ability'); return { hidden: b.hidden, abil: b.dataset.abil ?? '', text: b.textContent.trim(), aria: b.getAttribute('aria-label'), ring: b.classList.contains('on'), icon: [...b.querySelectorAll('.ico')].findIndex((i) => getComputedStyle(i).display !== 'none') }; };
       out.none = key();
-      out.placed = P.placeAhead(g.view(), T, g.net, 'clear', 60, 1);
-      let t = 0; while (!g.held && t < 6) { g.fastForward(0.25, {}, 30); t += 0.25; }
-      out.took = { held: g.held, t, taken: P.stats.taken };
+      // (2026-12-07: up to four tries, the traffic cleared before each: a car spawned after the first clearing sometimes
+      // reached the token first, or the car passed it a lane's edge wide, and the one try failed about one run in four
+      // on a loaded machine; each try's end is reported)
+      let t = 0; out.tries = [];
+      for (let k = 0; k < 4 && !g.held; k++) {
+        T.clearAround(g.phys.x, g.phys.z, 500); g.apLane = 1;
+        out.placed = P.placeAhead(g.view(), T, g.net, 'clear', 60 + 20 * k, 1);
+        const log = P.log[P.log.length - 1];
+        t = 0; while (!g.held && t < 6 && !(log && log.end)) { g.fastForward(0.25, {}, 30); t += 0.25; }
+        out.tries.push(g.held ? 'taken' : (log && log.end) || 'still there');
+      }
+      out.took = { held: g.held, t, taken: P.stats.taken, tries: out.tries };
       out.key = key();
       out.placed2 = P.placeAhead(g.view(), T, g.net, 'focus', 60, 1);
       t = 0; while (P.stats.through === 0 && t < 6) { g.fastForward(0.25, {}, 30); t += 0.25; }

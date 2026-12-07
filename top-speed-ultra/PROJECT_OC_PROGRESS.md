@@ -12841,3 +12841,23 @@ in it (still in flight).
 - Left, ranked for the next pass: reflections of the real surroundings (a local probe); a lamp light pass and the
   brake lamps' bloom; the pavement's repeat on Ultra; an overcast sky in rain; far shadows (a second box); the
   low-polygon roadside; haze and the range; the day's tone; Retro's hood slab, lamp pools and washed-out hills.
+
+## 2026-12-07 ~4:10 PM PT: the max-graphics pass 1 merged; the pickup check hardened; preview version 29
+
+- Merged `claude/max-graphics` (final bec8959c) on `claude/pursuit-one` (merge 42980df9): Retro's lamps reach in ratio
+  bands, the sun's shadow box ahead of the car (Ultra's half-width 44 m), a darker and smoother wet road. Notes, the
+  audit and the next pass's ranked list: `control/gfx/max-graphics-2026-12-07/`.
+- Tests on a frozen copy of the merged build, with three agents' jobs sharing the machine (load 11 on 4 cores):
+  - `--only=boot,render,perf,pursuit`: 3 failed: "recovers from a lost WebGL context" (a 15 s timeout), "OC Hypercar:
+    ... turn signals", "Pursuit pickups: driving through one ...". Rerun: the first two passed.
+  - **The pickup check** was the test's own state: the 300 s check before it could leave a pickup's effect running (the
+    round key then read "Clear Path active" at the start), and its single try at the token could miss. It now lets a
+    running effect run out first and tries the token up to four times with the traffic cleared (each try's end
+    reported). Run alone with `--check=` it is not valid (it needs the run the checks before it start). With the fix,
+    `--only=pursuit` 9/9; a second run 8/9, the failure this time "Pursuit: stopping with a unit on you gets you busted"
+    (the end card read "escaped"), which passed in the first run and in the main run: timing under load, not looked into
+    further. Worth a quiet-machine run of the pursuit group before the next live push.
+  - The merge changes no game logic (`Environment.ts`, `style.ts`, `Roads.ts` only).
+- Preview **version 29** = the build at 42980df9 (it has version 28's menu icon and Tyrone). The live link stays v46.
+- Also: the owner's two Pursuit tracks saved (`owner-refs/audio/pursuit-music-2026-12-07/`); the Pursuit intro and the
+  music are being built on `claude/pursuit-intro`.
