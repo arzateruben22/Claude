@@ -399,13 +399,19 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   // every facial confirmation: pause actives at least 3 days ahead, or longer if Evelyn has said so (her words, Dec 2 2026)
   const actives = (b.services ?? []).some((id: string) => FACIALS.includes(id))
     ? `<p style="font-size:14px;line-height:1.5"><strong>Before your facial:</strong> please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if I've instructed you to.</p>` : "";
+  // peels and microchanneling have their own prep (index.html → FAQs → Treatment prep & aftercare)
+  const ids: string[] = b.services ?? [];
+  const isPeel = ids.some((id) => /peel/.test(id)), isPro = ids.some((id) => /^procell/.test(id));
+  const prepLink = `<a href="${esc(site())}/#policies" style="color:#161412">full prep list</a>`;
+  const prep = (isPro ? `<p style="font-size:14px;line-height:1.5"><strong>Before your microchanneling:</strong> pause retinoids, acids and scrubs 5–7 days before; no waxing, laser or tanning on your face for 7 days; Botox or fillers 2 weeks apart; skip alcohol for 24 hours before; and tell me about blood thinners or cold sores. It isn't done during pregnancy or breastfeeding. Here's the ${prepLink}.</p>` : "") +
+    (isPeel ? `<p style="font-size:14px;line-height:1.5"><strong>Before your peel:</strong> pause retinoids, acids and scrubs 5–7 days before (Acne Program clients: Acne Med and mandelic 3 days before); no waxing, laser or tanning on your face for 7 days; and tell me if you get cold sores or are pregnant or breastfeeding. Expect flaking on days 3–5. Here's the ${prepLink}.</p>` : "");
   const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#161412">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {
     const pts = extra.points?.points ? `<p style="font-size:14px;color:#7D5A44">✦ ${extra.points.points} Glow Points earned. The rest of your visit earns more when you check out.</p>` : "";
     subject = `You're booked: ${svc}`;
     title = `You're booked${first ? ", " + first : ""}.`;
-    body = details + pts + formLine + actives + arrive + manage + policy;
+    body = details + pts + formLine + actives + prep + arrive + manage + policy;
     sms = `Lumevina Aesthetics Spa: you're booked for ${svc}, ${when}. Move it once or cancel up to 24h before: ${manageUrl(b)} Reply STOP to stop texts.`;
   } else if (kind === "reminder") {
     subject = `See you ${when.replace(/,.*? at /, " at ")}`;
@@ -417,7 +423,7 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
     subject = "Before your visit: your pre-visit form";
     title = `See you soon${first ? ", " + first : ""}.`;
     body = details + `<p style="font-size:15px;line-height:1.55">Please complete your pre-visit form, or update your answers if anything has changed.</p>` +
-      button(`${site()}/?intake=1`, form ? "Update my pre-visit form" : "Complete my pre-visit form") + actives + manage + policy;
+      button(`${site()}/?intake=1`, form ? "Update my pre-visit form" : "Complete my pre-visit form") + actives + prep + manage + policy;
   } else if (kind === "cancelled") {
     subject = "Your Lumevina Aesthetics Spa appointment is cancelled";
     title = "Your appointment is cancelled.";

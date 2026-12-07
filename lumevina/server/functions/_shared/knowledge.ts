@@ -146,15 +146,23 @@ Peels
 
 Before your visit
 
-- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 3–5 days before. If you use a prescription retinoid like tretinoin, pause it about a week before and tell me you’re on it. Keep your cleanser, moisturizer and SPF.
+- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and exfoliating tools 5–7 days before. A prescription retinoid like tretinoin: pause it 7–10 days before and tell me you’re on it.
 
-- No waxing your face 2 days before.
+- In my Acne Program? Stop your Acne Med and mandelic serum 3 days before, unless I’ve told you otherwise.
 
-- Botox, fillers or permanent makeup: wait 2 weeks, or have your treatment first, the same day or a week before.
+- No waxing, threading, hair-removal cream or laser hair removal on your face for 7 days before. Shaving: not within 2 days.
 
-- Accutane, recent laser, surgery, radiation or chemo: wait 6–12 months or bring physician clearance.
+- No sunburn, tanning or self-tanner for 1 week before. Wear your SPF every day.
 
-- Sunburn, windburn, open wounds or a cold sore? Let me know so we can reschedule.
+- Botox or fillers: wait 2 weeks. Accutane: wait 6–12 months or bring physician clearance.
+
+- Prone to cold sores? Tell me when you book; a peel can trigger one, so ask your doctor about an antiviral beforehand.
+
+- Pregnant or breastfeeding? Tell me first. Some peels aren’t suitable, and I’ll suggest an alternative.
+
+- Plan around it: most peels flake on days 3–5 for about a week, so don’t book one right before a big event.
+
+- Come with a clean face if you can, no makeup.
 
 After your visit
 
@@ -166,15 +174,21 @@ Procell Microchanneling
 
 Before your visit
 
-- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 3–5 days before. If you use a prescription retinoid like tretinoin, pause it about a week before and tell me you’re on it. Keep your cleanser, moisturizer and SPF.
+- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 5–7 days before. A prescription retinoid like tretinoin: pause it about a week before and tell me you’re on it.
 
-- No waxing your face 2 days before.
+- No waxing, threading, hair-removal cream or laser on your face for 7 days before, and no sunburn or tanning for 1 week before.
 
-- Botox, fillers or permanent makeup: wait 2 weeks, or have your treatment first, the same day or a week before.
+- Botox or fillers: wait 2 weeks, or have microchanneling first. Accutane: wait 6–12 months or bring physician clearance.
 
-- Accutane, recent laser, surgery, radiation or chemo: wait 6–12 months or bring physician clearance.
+- Blood thinners, aspirin, fish oil or ibuprofen can mean more pinpoint bleeding and bruising. Tell me what you take, and don’t stop any medication without your doctor. Skip alcohol for 24 hours before.
 
-- Sunburn, windburn, open wounds or a cold sore? Let me know so we can reschedule.
+- An active cold sore, rash, infection, open wound or very inflamed breakout in the area means we reschedule. Prone to cold sores? Ask your doctor about an antiviral beforehand.
+
+- Microchanneling isn’t done during pregnancy or while breastfeeding.
+
+- Drink plenty of water the day before, and come with a clean face, no makeup.
+
+- Expect pinkness for 24–48 hours, so plan it a few days before any big event.
 
 After your visit
 
@@ -470,15 +484,23 @@ Peels
 
 Before your visit
 
-- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 3–5 days before. If you use a prescription retinoid like tretinoin, pause it about a week before and tell me you’re on it. Keep your cleanser, moisturizer and SPF.
+- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and exfoliating tools 5–7 days before. A prescription retinoid like tretinoin: pause it 7–10 days before and tell me you’re on it.
 
-- No waxing your face 2 days before.
+- In my Acne Program? Stop your Acne Med and mandelic serum 3 days before, unless I’ve told you otherwise.
 
-- Botox, fillers or permanent makeup: wait 2 weeks, or have your treatment first, the same day or a week before.
+- No waxing, threading, hair-removal cream or laser hair removal on your face for 7 days before. Shaving: not within 2 days.
 
-- Accutane, recent laser, surgery, radiation or chemo: wait 6–12 months or bring physician clearance.
+- No sunburn, tanning or self-tanner for 1 week before. Wear your SPF every day.
 
-- Sunburn, windburn, open wounds or a cold sore? Let me know so we can reschedule.
+- Botox or fillers: wait 2 weeks. Accutane: wait 6–12 months or bring physician clearance.
+
+- Prone to cold sores? Tell me when you book; a peel can trigger one, so ask your doctor about an antiviral beforehand.
+
+- Pregnant or breastfeeding? Tell me first. Some peels aren’t suitable, and I’ll suggest an alternative.
+
+- Plan around it: most peels flake on days 3–5 for about a week, so don’t book one right before a big event.
+
+- Come with a clean face if you can, no makeup.
 
 After your visit
 
@@ -490,15 +512,21 @@ Procell Microchanneling
 
 Before your visit
 
-- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 3–5 days before. If you use a prescription retinoid like tretinoin, pause it about a week before and tell me you’re on it. Keep your cleanser, moisturizer and SPF.
+- Pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 5–7 days before. A prescription retinoid like tretinoin: pause it about a week before and tell me you’re on it.
 
-- No waxing your face 2 days before.
+- No waxing, threading, hair-removal cream or laser on your face for 7 days before, and no sunburn or tanning for 1 week before.
 
-- Botox, fillers or permanent makeup: wait 2 weeks, or have your treatment first, the same day or a week before.
+- Botox or fillers: wait 2 weeks, or have microchanneling first. Accutane: wait 6–12 months or bring physician clearance.
 
-- Accutane, recent laser, surgery, radiation or chemo: wait 6–12 months or bring physician clearance.
+- Blood thinners, aspirin, fish oil or ibuprofen can mean more pinpoint bleeding and bruising. Tell me what you take, and don’t stop any medication without your doctor. Skip alcohol for 24 hours before.
 
-- Sunburn, windburn, open wounds or a cold sore? Let me know so we can reschedule.
+- An active cold sore, rash, infection, open wound or very inflamed breakout in the area means we reschedule. Prone to cold sores? Ask your doctor about an antiviral beforehand.
+
+- Microchanneling isn’t done during pregnancy or while breastfeeding.
+
+- Drink plenty of water the day before, and come with a clean face, no makeup.
+
+- Expect pinkness for 24–48 hours, so plan it a few days before any big event.
 
 After your visit
 
