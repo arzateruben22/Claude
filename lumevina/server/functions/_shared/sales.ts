@@ -13,11 +13,12 @@ import { EMAIL, getContact, norm, upsertContact } from "./contacts.ts";
 import { fulfillOrder } from "./orders.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { cardOnly } from "./paylater.ts";
+import { productTax, taxRate } from "./tax.ts";
 
 export type SaleInput = {
   email?: string; name?: string; phone?: string;
   items?: { id: string; qty: number }[]; services?: string[];
-  discount_cents?: number; tip_cents?: number;
+  discount_cents?: number; tip_cents?: number; product_discount_cents?: number;
   method?: "card" | "cash" | "link" | "other";
   returnUrl?: string;
 };
@@ -58,14 +59,18 @@ export async function recordSale(db: any, input: SaleInput) {
   const discount = Math.min(gross, Math.max(0, Math.round(Number(input.discount_cents) || 0)));
   const tip = Math.max(0, Math.round(Number(input.tip_cents) || 0));
   if (discount) items.push({ id: "discount", name: "Discount", qty: 1, price_cents: -discount, kind: "adjust" });
+  // sales tax on the products (treatments aren't taxed), at her rate, after the discount on them
+  const productCents = items.filter((i) => !i.kind).reduce((s, i) => s + i.price_cents * i.qty, 0);
+  const rate = productCents > 0 ? await taxRate(db) : 0;
+  const tax = productTax(rate, productCents, gross, discount, input.product_discount_cents);
   if (tip) items.push({ id: "tip", name: "Tip", qty: 1, price_cents: tip, kind: "adjust" });
   const subtotal = gross - discount;
-  const total = subtotal + tip;
+  const total = subtotal + tax + tip;
 
   const contact = await upsertContact(db, { email, name: name || undefined, phone: clip(input.phone, 40) || undefined, source: "studio" }).catch(() => null) ?? await getContact(db, email);
   const { data: order, error } = await db.from("orders").insert({
     email, name: name || contact?.name || null, items, gifts: [], delivery: "none", source: "studio",
-    subtotal_cents: subtotal, shipping_cents: 0, total_cents: total,
+    subtotal_cents: subtotal, shipping_cents: 0, tax_cents: tax, total_cents: total,
   }).select("*").single();
   if (error || !order) { console.error("sale", error); return { ok: false as const, reason: "failed" }; }
 
@@ -77,8 +82,9 @@ export async function recordSale(db: any, input: SaleInput) {
       success_url: `${back}/?paid=studio`, cancel_url: `${back}/?paid=cancelled`,
       expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
       metadata: { order_id: order.id }, payment_intent_data: { metadata: { order_id: order.id }, description: "Lumevina Aesthetics Spa, at the studio" },
-      line_items: items.filter((i) => i.price_cents > 0).map((i) => ({ quantity: i.qty, price_data: { currency: "usd", unit_amount: i.price_cents, product_data: { name: i.name } } })),
-      ...(discount ? { discounts: [] } : {}),
+      // one line for the exact total: the discount and the tax are in it (listing each item at full price charged too much when there was a discount)
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: total, product_data: { name: "Lumevina Aesthetics Spa, at the studio",
+        description: items.filter((i) => i.kind !== "adjust").map((i) => (i.qty > 1 ? i.qty + " × " : "") + i.name).join(", ").slice(0, 300) || undefined } } }],
       ...cardOnly(),
     });
     if (!s.ok || !s.data?.url) {
@@ -101,7 +107,7 @@ export async function recordSale(db: any, input: SaleInput) {
     }
   }
   // cash or other: paid, as of now
-  const done = await fulfillOrder(db, { metadata: { order_id: order.id }, amount_total: total, payment_intent: pi, customer_details: { name: name || contact?.name || "" }, total_details: { amount_shipping: 0, amount_tax: 0 }, paid_how: method });
+  const done = await fulfillOrder(db, { metadata: { order_id: order.id }, amount_total: total, payment_intent: pi, customer_details: { name: name || contact?.name || "" }, total_details: { amount_shipping: 0, amount_tax: tax }, paid_how: method });
   const { data: fresh } = await db.from("orders").select("*").eq("id", order.id).maybeSingle();
   return { ok: true as const, order: fresh ?? order, result: done };
 }

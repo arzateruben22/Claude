@@ -60,6 +60,7 @@ Deno.serve(async (req) => {
     services: Array.isArray(body.services) ? body.services.map(String) : undefined,
     products: Array.isArray(body.products) ? body.products : [],
     tip_cents: body.tip_cents, discount_cents: body.discount_cents, gift_code: body.gift_code, points: body.points,
+    product_discount_cents: body.product_discount_cents,   // the products' part of the discount: what sales tax is figured on
   });
   /** the card that pays: the booking's, else the client's on file, else their membership's */
   const cardOf = (b: any) => cardFor(db, b);

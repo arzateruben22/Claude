@@ -31,6 +31,7 @@
 //                                                    (dashboard → Clients → Import parses the CSV)
 // POST { action: "invite", dry? }                  → { count } or { sent }: "book with me on the website now",
 //                                                    to imported clients who haven't booked here or been invited
+// POST { action: "sales_tax_set", rate_pct }        sales tax on studio product sales (site_settings "sales_tax"); 0 turns it off
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
 // POST { action: "service_settings_set", value }   her deposits per service and her forms (site_settings →
 //                                                    js/service-settings.js; functions/book charges the deposits)
@@ -78,6 +79,7 @@ import { PLANS } from "../_shared/membership.ts";
 import { cleanProfile, getProfile, memories, profileText } from "../_shared/profiles.ts";
 import { addPhoto, applyShare, chartFor, draftFromNote, reminders as chartReminders, saveEntry } from "../_shared/chart.ts";
 import { cleanPlan, planText } from "../_shared/plans.ts";
+import { cleanRate } from "../_shared/tax.ts";
 import { suggestLesson } from "../_shared/learn.ts";
 import { site } from "../_shared/bookings.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
@@ -325,6 +327,12 @@ Deno.serve(async (req) => {
         if (ok) { sent++; await db.from("contacts").update({ invited_at: new Date().toISOString() }).eq("email", c.email); }
       }
       return json({ sent });
+    }
+    case "sales_tax_set": {                       // her sales-tax rate on studio product sales, checked on CDTFA's lookup (_shared/tax.ts)
+      const rate_pct = cleanRate(body.rate_pct);
+      const value = { rate_pct, verified_on: rate_pct ? new Date().toISOString().slice(0, 10) : null };
+      await db.from("site_settings").upsert({ key: "sales_tax", value, updated_at: new Date().toISOString() });
+      return json({ value });
     }
     case "hours_get": {
       const { data } = await db.from("site_settings").select("value").eq("key", "hours").maybeSingle();

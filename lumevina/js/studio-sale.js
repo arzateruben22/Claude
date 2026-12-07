@@ -80,8 +80,13 @@
       st.services.forEach(function (id) { var cents = svcCents(id); gross += cents; out.push({ label: svcName(id), cents: cents }); });
       var disc = Math.min(gross, Math.round((st.discount || 0) * 100));
       if (disc) out.push({ label: "Discount", cents: -disc });
-      var due = gross - disc;
-      return { lines: out, due: due, total: due, disc: disc };
+      /* sales tax on the products only (js/sales-tax.js; the server works it out the same way) */
+      var prodCents = 0;
+      st.items.forEach(function (it) { var p = INV && INV.get(it.id); prodCents += Math.round((p ? p.price : 0) * 100) * it.qty; });
+      var T = window.LumevinaTax, tax = T ? T.product(prodCents, gross, disc) : 0;
+      if (tax) out.push({ label: "Sales tax (" + Math.round(T.rate() * 100000) / 1000 + "%)", cents: tax });
+      var due = gross - disc + tax;
+      return { lines: out, due: due - tax, total: due, disc: disc };
     };
     var paint = function () {
       q("prods").innerHTML = st.items.map(function (it, i) { var p = INV && INV.get(it.id); return '<span class="ap-chip">' + esc((p ? p.name : it.id) + " × " + it.qty) + '<button type="button" data-rm="p' + i + '" aria-label="Remove">&times;</button></span>'; }).join("");

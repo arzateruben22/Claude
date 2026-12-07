@@ -17,11 +17,13 @@ import { getContact, norm } from "./contacts.ts";
 import { addPoints, balance, blocksCents, blocksUnder, earn, REFERRAL_BONUS } from "./points.ts";
 import { covers, excluded, extrasFor, memberFor, PLANS } from "./membership.ts";
 import { fmtWhen, names } from "./bookings.ts";
+import { productTax, taxRate } from "./tax.ts";
 
 const FLASH_OFF = 0.10, REFERRAL_OFF_CENTS = 1500;
 
 export type VisitInput = {
   services?: string[]; products?: { id: string; qty: number }[]; tip_cents?: number; discount_cents?: number;
+  product_discount_cents?: number;   // the part of discount_cents that was on products (Studio knows it); sets the taxable amount
   gift_code?: string; points?: number;
 };
 
@@ -84,6 +86,10 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   let due = Math.max(0, svc) + shelf;
   const discount = Math.min(due, Math.max(0, Math.round(Number(input.discount_cents) || 0)));
   if (discount) { lines.push({ label: "Discount", cents: -discount }); due -= discount; }
+  // sales tax on the products (not the treatments), at her rate, after the discount on them
+  const rateNow = shelf > 0 ? await taxRate(db) : 0;
+  const tax = productTax(rateNow, shelf, Math.max(0, svc) + shelf, discount, input.product_discount_cents);
+  if (tax) { lines.push({ label: `Sales tax (${Math.round(rateNow * 100000) / 1000}% on products)`, cents: tax }); due += tax; }
   const deposit = Math.min(due, b.deposit_cents ?? 0);
   if (deposit) { lines.push({ label: "Deposit, paid when booking", cents: -deposit }); due -= deposit; }
 
@@ -110,7 +116,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     if (points) { lines.push({ label: `Glow Points (${points})`, cents: -use.cents }); due -= use.cents; }
   }
   const tip = Math.max(0, Math.min(100000, Math.round(Number(input.tip_cents) || 0)));
-  return { services, products, lines, due_cents: due, tip_cents: tip, charge_cents: due + tip, gift, points, member_covered: coveredId ?? null,
+  return { services, products, lines, due_cents: due, tip_cents: tip, tax_cents: tax, charge_cents: due + tip, gift, points, member_covered: coveredId ?? null,
     full_price: !promo && !points && !(b.points_redeemed > 0),
     points_balance: await balance(db, email),
     points_value_cents: await blocksCents(db, email, Math.floor((await balance(db, email)) / 100)),
@@ -137,7 +143,7 @@ export async function completeVisit(db: any, b: any, input: VisitInput, pay: { m
     if (error) console.error("gift", error);
   }
   if (q.points) await addPoints(db, email, -q.points, "Used at the visit", { booking_id: b.id });
-  const got = await earn(db, email, q.due_cents, { label: `Visit · ${names(q.services)}`, fullPrice: q.full_price, booking_id: b.id });
+  const got = await earn(db, email, q.due_cents - (q.tax_cents || 0), { label: `Visit · ${names(q.services)}`, fullPrice: q.full_price, booking_id: b.id });
 
   // their record, and a friend's referral on their first completed visit
   const c = await getContact(db, email);

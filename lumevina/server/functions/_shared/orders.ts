@@ -81,7 +81,8 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const name = address?.name || session.customer_details?.name || order.name || "";
   const pi = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;
   const shipping = session.total_details?.amount_shipping ?? order.shipping_cents;
-  const tax = session.total_details?.amount_tax ?? 0;
+  // Stripe Tax's amount online; a studio sale's own tax (in its total) when it's paid by pay link
+  const tax = session.total_details?.amount_tax || order.tax_cents || 0;
   const total = session.amount_total ?? order.subtotal_cents + shipping;
 
   // claim it: only one delivery of the event gets past this

@@ -255,6 +255,14 @@
     return Math.min(base, g.mode === "pct" ? Math.round(base * Math.min(100, g.v) / 100) : Math.round(g.v * 100));
   };
   var discountCents = function () { return lineDiscTotal() + cartDisc(); };
+  /* the products' part of the discount (their own discounts, plus their share of a whole-cart one): sales tax is on what's left */
+  var productDiscCents = function () {
+    var own = 0, prod = 0;
+    st.products.forEach(function (p) { own += perItemDisc("p", p.id) * p.qty; prod += unitCents("p", p.id) * p.qty; });
+    var base = Math.max(0, subtotal() - lineDiscTotal());
+    var share = base > 0 ? Math.round(cartDisc() * Math.max(0, prod - own) / base) : 0;
+    return Math.min(prod, own + share);
+  };
 
   var demoQuote = function (r, inp) {
     var lines = [], due = 0, gift = null;
@@ -262,8 +270,12 @@
     ids.forEach(function (id) { lines.push({ label: svcName(id), cents: svcCents(id) }); due += svcCents(id); });
     if (r.membership_facial && ids.length) { var c = svcCents(ids[0]); lines.push({ label: "Membership facial", cents: -c }); due -= c; }
     (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (!it) return; var c2 = Math.round(it.price * 100) * p.qty; lines.push({ label: it.name + " × " + p.qty, cents: c2 }); due += c2; });
+    var gross = due, prodCents = 0;
+    (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (it) prodCents += Math.round(it.price * 100) * p.qty; });
     var disc = Math.min(Math.max(0, due), Math.round(inp.discount_cents || 0));
     if (disc) { lines.push({ label: "Discount", cents: -disc }); due -= disc; }
+    var T = window.LumevinaTax, tax = T ? T.product(prodCents, gross, disc, inp.product_discount_cents) : 0;
+    if (tax) { lines.push({ label: "Sales tax (" + Math.round(T.rate() * 100000) / 1000 + "% on products)", cents: tax }); due += tax; }
     var dep = Math.min(Math.max(0, due), r.paid_cents || 0);
     if (dep) { lines.push({ label: "Deposit, paid when booking", cents: -dep }); due -= dep; }
     var code = String(inp.gift_code || "").trim().toUpperCase();
@@ -274,7 +286,7 @@
     return { lines: lines, due_cents: Math.max(0, due), points_balance: 0, card: r.card, gift: gift };
   };
   var input = function () {
-    return { services: st.services, products: st.products, discount_cents: discountCents(), points: st.points, gift_code: st.gift || undefined };
+    return { services: st.services, products: st.products, discount_cents: discountCents(), product_discount_cents: productDiscCents(), points: st.points, gift_code: st.gift || undefined };
   };
   var METHODS = {
     card: { name: "Card on file", icon: "card" },

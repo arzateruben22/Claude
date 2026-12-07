@@ -97,6 +97,7 @@
     { id: "openings", name: "Openings", title: "Last-minute openings", g: "grow", i: "clock", units: ["#flash-openings"], kw: "last minute slow week available times banner incentive flash price exact time gap cancellation" },
     { id: "live", name: "Skin School", title: "Skin School Live", g: "grow", i: "cap", units: ["#live-card"], kw: "class classes live glow party seats" },
     { id: "goals", name: "Goals", title: "Goals", g: "grow", i: "target", units: ["#goals-card"], kw: "targets month plan" },
+    { id: "tax", name: "Sales tax", title: "Sales tax", g: "money", i: "chart", units: ["#tax-card"], kw: "sales tax rate cdtfa percent products retail" },
     { id: "hours", name: "Hours & days off", title: "Hours, days off & blocked times", g: "studio", i: "clock", units: ["#hours-card"], kw: "hours days off closed vacation sick block time open week schedule" },
     { id: "text", name: "Website text", title: "Website text", g: "studio", i: "pencil", units: ["#site-text-card"], kw: "words wording about faq policies home page text edit" },
     { id: "photos", name: "Photos", title: "Photos", g: "studio", i: "globe", units: ["#photos-card"], kw: "photos pictures images portrait spa upload replace" },
