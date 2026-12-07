@@ -1,0 +1,3 @@
+node_modules/
+# the game's app build, copied in by scripts/copy-web.mjs (about 11 MB; rebuilt, never committed)
+www/
