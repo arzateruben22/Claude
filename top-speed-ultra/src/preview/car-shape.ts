@@ -127,7 +127,7 @@ export interface ShapeParams {
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
   masks?: PaintMask[];                   // gloss-black regions of the paint (the two-tone), drawn by the paint shader
-  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
+  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
   tyreTint?: number; discTint?: number;  // darker rubber, a dark grey carbon-ceramic disc
   ventsQ?: [number, number][][];         // louvred vents as quads on the top surface (x, z: inner-front, outer-front, outer-rear, inner-rear; mirrored)
   hoodY?: number;                        // the game's hood camera's height (1.0 m; the hypercar's bonnet sits lower)
@@ -587,7 +587,12 @@ const HYPER: ShapeParams = {
   // sky's light on the panels that face the cabin just ahead of the windscreen down by up to three quarters (o.cowl: the
   // deck's ramp, seen near face on from the seat, mirrored the open sky behind the car, where a real one mirrors its own
   // cabin). The Founder Edition's Glacier Silver only (car.ts carPaint); the store's paints are as sold)
-  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], cowl: [-1.27, 0.9, 0.75, 0.55] },
+  // (the hood, round 2, 2026-12-07, the guide's "sculpted chrome-like silver": on the bonnet's upward faces ahead of the
+  // windscreen only (car-mats paint o.hood), the base coat 0.7 as deep, its reflections of the sky 1.4x, and the clear
+  // coat's sky at a grazing angle at 0.7 of full (the flop's 0.5 elsewhere), so the crests catch the light and the broad
+  // faces read a cooler silver, not pale grey. Live-tuned on the round 2 build (Ultra, the seat): the band's luminance
+  // p10/p50/p90 33/175/199 -> 33/168/207, the guide's 27/158/203; a Glacier Silver Founder Edition only, as flop/cowl)
+  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], cowl: [-1.27, 0.9, 0.75, 0.55], hood: [-1.3, 0.7, 1.4, 0.7] },
   tyreTint: 0x7a818e, discTint: 0x5c6068,
   // M1b, the face (the sheet's FRONT and hero): the lip runs from 0.33 m at the centre (the nose's blunt point at the
   // badge) up to the blades' inner tips and on under each blade to the fang; below it, inside the fangs, the nose
