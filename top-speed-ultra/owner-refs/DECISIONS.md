@@ -374,6 +374,13 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   we press accelerate that it'll apply and still have us auto dive". Gas under Auto-drive now speeds the car up while
   the autopilot keeps steering; steering or braking still take over.
 
+- (~11:27 PM PT, 2026-12-06) With a screenshot from the seat (the preview's blocky hands, the Closer's white shirt and
+  gold watch: `images/blocky-hands-2026-12-06/owner-wrist-flicker.png`): "fix the flicker that happens there". The
+  watch band was the sleeve's own size and fought it in the depth buffer.
+
+- (~11:31 PM PT, 2026-12-06) "take off the last names of the characters and only include the first name": the eight
+  are shown as Mateo, Danny, Marcus, Leila, Jas, Kate, Chad, Chadaline (the ids keep the full names, so saves hold).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

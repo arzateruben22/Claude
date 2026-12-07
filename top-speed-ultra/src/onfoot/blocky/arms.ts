@@ -288,15 +288,18 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
       limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, armSkin, 0.011 * k);
     }
-    // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes)
+    // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes), sized
+    // over what is under them: on a long sleeve the band was the sleeve's own size, its faces in the sleeve's planes, and
+    // the two fought in the depth buffer (owner, 2026-12-06, a gold watch on a white sleeve: "fix the flicker")
+    const wristW = sl.kind === 'long' ? foreW + 0.008 : foreW, wristD = sl.kind === 'long' ? foreD + 0.008 : foreD;
     const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
     if (mine(look.watch)) {
       const w = look.watch!;
-      limb(metalM, fb, at(lenF - 0.034 * k), at(lenF - 0.014 * k), foreW + 0.008, foreD + 0.008, s.up, w.band, 0.005, 0.3);
-      const c = at(lenF - 0.024 * k).addScaledVector(s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), foreD / 2 + 0.006);
+      limb(metalM, fb, at(lenF - 0.034 * k), at(lenF - 0.014 * k), wristW + 0.008, wristD + 0.008, s.up, w.band, 0.005, 0.3);
+      const c = at(lenF - 0.024 * k).addScaledVector(s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), wristD / 2 + 0.006);
       limb(clothM, fb, c.clone().addScaledVector(fd, -0.012 * k), c.clone().addScaledVector(fd, 0.012 * k), 0.026 * k, 0.008, s.up, w.face, 0.004, 0.3);
     }
-    if (mine(look.bangle)) limb(metalM, fb, at(lenF - 0.03 * k), at(lenF - 0.02 * k), foreW + 0.012, foreD + 0.012, s.up, look.bangle!.color, 0.004, 0.3);
+    if (mine(look.bangle)) limb(metalM, fb, at(lenF - 0.03 * k), at(lenF - 0.02 * k), wristW + 0.012, wristD + 0.012, s.up, look.bangle!.color, 0.004, 0.3);
   }
 
   // ---- the meshes: the skin (its colour the material's, for setTone), the cloth, the metal

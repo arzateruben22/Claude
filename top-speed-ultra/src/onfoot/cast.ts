@@ -13,7 +13,8 @@
 // shapes allow; not photoreal. The six are cosmetic: they change nothing about driving, scoring or the abilities.
 //
 // The brief's technical IDs are kept as `ref` (M01 Marcus Bell, M02 Mateo Reyes, M03 Danny Tran, F01 Jas Cruz,
-// F02 Leila Farahani, F03 Kate Morgan); the names are ours.
+// F02 Leila Farahani, F03 Kate Morgan); the names are ours. Shown by first name only (owner, 2026-12-06: "take off
+// the last names of the characters and only include the first name"); the ids keep the full names, so saves hold.
 import type { PersonOptions, Garment, Accessories, Look, BodyShape, FaceShape, AnimName } from './people';
 import { baseBody, baseLook, defaultFace } from './people/params';
 
@@ -95,7 +96,7 @@ export const CAST: CastEntry[] = [
     // (2026-11-15) the owner's new reference replaces 01's APPEARANCE: "Use this for one of the male characters to use
     // instead of the Hispanic guy". The slot, the picker place, the name and the backstory stay. The old sheet
     // (characters/01-mateo-reyes: skin fade, boxed beard, charcoal work jacket, navy work pants, work boots) is superseded
-    id: 'mateo-reyes', ref: 'M02', name: 'Mateo Reyes', first: 'Mateo', presentation: 'm', age: 27, heightCm: 175, build: 'heavyset, broad frame',
+    id: 'mateo-reyes', ref: 'M02', name: 'Mateo', first: 'Mateo', presentation: 'm', age: 27, heightCm: 175, build: 'heavyset, broad frame',
     from: 'Santa Ana; mechanic and tuner at a Costa Mesa garage', unlock: 'base', portrait: 'cast/mateo-reyes.webp', sheets: { body: 'owner/npc-refs/01-mateo-2026-11-15/body-sheet.png', face: 'owner/npc-refs/01-mateo-2026-11-15/face-sheet.png' },
     body: { ...baseBody('m'), age: 27, height: 1.75, heads: 7.1, fat: 0.7, muscle: 0.6, chestFlat: 1, apple: 0.2, belly: 0.2, shoulders: 0.7, hips: 0.3, waist: 0.5, legs: -0.1, soft: 0.45 },
     face: { ...defaultFace('m'), width: 1.08, length: 0.99, jaw: 1.04, chin: 1.0, chinLen: 0.98, cheekbones: 1.0, cheeks: 1.12, noseW: 1.14, noseLen: 1.0, noseTip: 1.08, brow: 1.1, lipUpper: 0.96, lipLower: 1.02, eyeSize: 1.1, eyeSpacing: 0.98, hooded: 0.25, cheekFill: 1, round: 0.45, noseProj: 0.5 },
@@ -120,7 +121,7 @@ export const CAST: CastEntry[] = [
     ],
   },
   {
-    id: 'danny-tran', ref: 'M03', name: 'Danny Tran', first: 'Danny', presentation: 'm', age: 31, heightCm: 172, build: 'slim',
+    id: 'danny-tran', ref: 'M03', name: 'Danny', first: 'Danny', presentation: 'm', age: 31, heightCm: 172, build: 'slim',
     from: 'Westminster; architect in Irvine', unlock: 'base', portrait: 'cast/danny-tran.webp', sheets: SHEETS('02-danny-tran'),
     body: { ...baseBody('m'), age: 31, height: 1.72, heads: 7.6, fat: 0.16, muscle: 0.42, apple: 0, shoulders: 0.15, hips: -0.15, waist: 0.05, legs: 0.15, soft: 0.1 },
     face: { ...defaultFace('m'), width: 0.97, length: 1.0, jaw: 1.06, chin: 1.0, chinLen: 1.0, cheekbones: 1.12, cheeks: 0.92, noseW: 1.0, noseBridge: 0.85, noseLen: 1.0, brow: 1.05, eyeTilt: 0.15, hooded: 0.3, lipUpper: 0.92, lipLower: 0.98, cheekFill: 0.8, noseProj: 0.45, jawRise: 0.3 },
@@ -138,7 +139,7 @@ export const CAST: CastEntry[] = [
     notes: [],
   },
   {
-    id: 'marcus-bell', ref: 'M01', name: 'Marcus Bell', first: 'Marcus', presentation: 'm', age: 38, heightCm: 188, build: 'tall, muscular',
+    id: 'marcus-bell', ref: 'M01', name: 'Marcus', first: 'Marcus', presentation: 'm', age: 38, heightCm: 188, build: 'tall, muscular',
     from: 'Huntington Beach; lifeguard captain and surf coach', unlock: 'base', portrait: 'cast/marcus-bell.webp', sheets: SHEETS('03-marcus-bell'),
     body: { ...baseBody('m'), age: 38, height: 1.88, heads: 7.7, fat: 0.16, muscle: 1, bulk: 0.6, chestFlat: 1, apple: -0.35, shoulders: 1, hips: -0.1, waist: -0.65, legs: 0.1, soft: 0 },   // (repair 2026-11-16: leaner and less bulk, so the profile reads as pectorals and a flat stomach, not a bust and a belly; apple below 0 moves mass to the thighs and seat; bulk 0.45, from 0.9: the pectorals at the higher bulk projected like a bust in profile. The chest's own shape is the builder's (body.ts), recorded for the people builder's session)
     face: { ...defaultFace('m'), width: 1.03, length: 1.04, jaw: 1.22, chin: 1.12, chinLen: 1.06, cheekbones: 1.12, noseW: 1.2, noseLen: 1.02, noseTip: 1.08, brow: 1.38, lipUpper: 1.06, lipLower: 1.12, eyeSize: 0.96, forehead: 1.05, cheekFill: 0.9, noseProj: 0.5, jawRise: 0.5 },
@@ -156,7 +157,7 @@ export const CAST: CastEntry[] = [
     notes: ['The eyebrow scar is on his RIGHT eyebrow in both sheets (the brief\'s text says left): built as drawn (Look.scar browR).', 'Muscle past the builder\'s old maximum (BodyShape.bulk, 2026-11-15).'],
   },
   {
-    id: 'leila-farahani', ref: 'F02', name: 'Leila Farahani', first: 'Leila', presentation: 'f', age: 29, heightCm: 168, build: 'slim',
+    id: 'leila-farahani', ref: 'F02', name: 'Leila', first: 'Leila', presentation: 'f', age: 29, heightCm: 168, build: 'slim',
     from: 'Irvine; real-estate agent in Newport Beach', unlock: 'base', portrait: 'cast/leila-farahani.webp', sheets: SHEETS('04-leila-farahani'),
     body: { ...baseBody('f'), age: 29, height: 1.68, heads: 7.6, fat: 0.28, muscle: 0.3, apple: -0.2, bust: 0.42, shoulders: -0.05, hips: 0.05, waist: -0.35, legs: 0.2, soft: 0.15 },
     face: { ...defaultFace('f'), length: 1.03, jaw: 0.96, chin: 0.95, cheekbones: 1.1, noseLen: 1.06, noseBridge: 1.15, noseW: 0.96, noseTip: 1.04, eyeSize: 1.1, eyeTilt: 0.1, brow: 0.95, lipUpper: 1.04, lipLower: 1.08, cheekFill: 0.8, noseProj: 0.7, jawRise: 0.6 },
@@ -174,7 +175,7 @@ export const CAST: CastEntry[] = [
     notes: ['Nails: a muted nude polish is our provisional choice (the sheets do not show her nails clearly).'],
   },
   {
-    id: 'jas-cruz', ref: 'F01', name: 'Jas Cruz', first: 'Jas', presentation: 'f', age: 24, heightCm: 160, build: 'petite, athletic',
+    id: 'jas-cruz', ref: 'F01', name: 'Jas', first: 'Jas', presentation: 'f', age: 24, heightCm: 160, build: 'petite, athletic',
     from: 'Anaheim; barista and sim racer', unlock: 'base', portrait: 'cast/jas-cruz.webp', sheets: SHEETS('05-jas-cruz'),
     body: { ...baseBody('f'), age: 24, height: 1.6, heads: 7.25, fat: 0.3, muscle: 0.55, apple: -0.3, bust: 0.58, shoulders: 0.05, hips: 0.3, waist: -0.4, legs: 0.0, soft: 0.15 },
     face: { ...defaultFace('f'), width: 1.03, length: 0.98, jaw: 0.98, chin: 0.94, cheekbones: 1.06, cheeks: 1.06, noseW: 1.04, noseLen: 0.94, noseBridge: 0.88, eyeSize: 1.1, eyeTilt: 0.25, brow: 0.82, lipUpper: 1.08, lipLower: 1.12, cheekFill: 1, noseProj: 0.4, jawRise: 0.4 },
@@ -192,7 +193,7 @@ export const CAST: CastEntry[] = [
     notes: ['The hair tie is on her right wrist in every view: built there.'],
   },
   {
-    id: 'kate-morgan', ref: 'F03', name: 'Kate Morgan', first: 'Kate', presentation: 'f', age: 35, heightCm: 175, build: 'tall, athletic swimmer',
+    id: 'kate-morgan', ref: 'F03', name: 'Kate', first: 'Kate', presentation: 'f', age: 35, heightCm: 175, build: 'tall, athletic swimmer',
     from: 'San Clemente; ex-pro surfer, boat captain at Dana Point Harbor', unlock: 'base', portrait: 'cast/kate-morgan.webp', sheets: SHEETS('06-kate-morgan'),
     body: { ...baseBody('f'), age: 35, height: 1.75, heads: 7.8, fat: 0.22, muscle: 0.68, apple: 0, bust: 0.34, shoulders: 0.55, hips: -0.05, waist: 0.05, legs: 0.3, soft: 0.05 },
     face: { ...defaultFace('f'), length: 1.04, width: 0.98, jaw: 1.02, chin: 0.98, cheekbones: 1.14, cheeks: 0.94, noseLen: 1.04, noseBridge: 1.05, eyeSize: 1.04, eyeTilt: 0.05, brow: 0.9, lipUpper: 0.96, lipLower: 1.0, cheekFill: 0.75, noseProj: 0.6, jawRise: 0.6 },

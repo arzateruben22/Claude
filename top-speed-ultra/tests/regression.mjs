@@ -3868,6 +3868,44 @@ await group('render', async (use) => {
   // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
   // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held
   // well over at low speed, cancelled when it comes back; never for cruising or a correction inside the lane)
+  // the wrist (owner, 2026-12-06, a screenshot of the Closer's gold watch on the white shirt: "fix the flicker that
+  // happens there"): the watch band was the long sleeve's own size, its faces in the sleeve's planes, and the two fought
+  // in the depth buffer. In each forearm bone's bind frame, the band (and a bangle) must stand clear of what is under it
+  // (the sleeve or the skin) by 2 mm or more on three of its four sides (the fourth carries the watch's face)
+  await check('blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline)', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c0 = g.car.config, res = [];
+      for (const ch of ['', 'chadaline']) {
+        g.car.configure({ ...c0, character: ch });
+        const grp = g.car.arms.group;
+        if (!grp.userData.blocky) { res.push({ ch, why: 'not block arms' }); continue; }
+        const meshes = {}; grp.traverse((m) => { if (m.isSkinnedMesh) meshes[m.name] = m; });
+        const metal = meshes.metal, under = [meshes.sleeves, meshes.skin].filter(Boolean);
+        if (!metal) { res.push({ ch, why: 'no metal mesh', names: Object.keys(meshes) }); continue; }
+        const V = metal.position.constructor;
+        const pts = (m, bi) => {
+          const P = m.geometry.attributes.position, S = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, inv = m.skeleton.boneInverses[bi], out = [];
+          for (let i = 0; i < P.count; i++) if (S.getX(i) === bi && W.getX(i) > 0.99) out.push(new V().fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix).applyMatrix4(inv).toArray());
+          return out;
+        };
+        for (const bi of [1, 4]) {
+          const band = pts(metal, bi); if (!band.length) continue;
+          const low = under.flatMap((m) => pts(m, bi));
+          const ext = (a, k) => a.reduce((e, p) => [Math.min(e[0], p[k]), Math.max(e[1], p[k])], [Infinity, -Infinity]);
+          const along = [0, 1, 2].sort((x, y) => (ext(low, y)[1] - ext(low, y)[0]) - (ext(low, x)[1] - ext(low, x)[0]))[0];
+          const [a0, a1] = ext(band, along), at = low.filter((p) => p[along] >= a0 && p[along] <= a1);
+          const margins = [];
+          for (const k of [0, 1, 2]) { if (k === along) continue; const b = ext(band, k), u = ext(at, k); margins.push(u[0] - b[0], b[1] - u[1]); }
+          margins.sort((x, y) => x - y);
+          res.push({ ch: ch || 'the Closer', side: bi === 4 ? 'L' : 'R', band: band.length, under: at.length, mm: margins.map((m) => +(m * 1000).toFixed(1)) });
+        }
+      }
+      g.car.configure(c0);
+      return res;
+    });
+    expect(r.length >= 3 && r.every((x) => !x.why && x.under > 0 && x.mm[1] >= 2), JSON.stringify(r));
+    return r.map((x) => `${x.ch} ${x.side}: ${x.band} band vertices over ${x.under}, clear by ${x.mm.join(' / ')} mm`).join('; ');
+  });
   await check('turn signals are calculated: none cruising or for a correction inside the lane; a lane change flashes at least 3 times and cancels itself; a slow turn signals and cancels when the wheel comes back', async () => {
     const r = await game(page, () => {
       const g = window.__game, c = g.car;
@@ -8501,12 +8539,12 @@ await group('cast', async (use) => {
     await page.screenshot({ path: path.join(CAST_OUT, 'picker-1450x767.png') });
     await page.locator('.cast-card.on').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(CAST_OUT, 'picker-1450x767-cards.png') });
-    expect(st.cards === 6 && st.sel === 'Kate Morgan' && st.closest === 'Kate Morgan' && st.imgs.every((w) => w > 0), JSON.stringify(st));
+    expect(st.cards === 6 && st.sel === 'Kate' && st.closest === 'Kate' && st.imgs.every((w) => w > 0), JSON.stringify(st));
     return `kept tone #${before.arms.skin.toString(16)} (${before.arms.presentation}); picker opened on ${st.sel}, marked closest; turntable LOD ${st.stage.lod}, ${st.stage.tris} tris (${st.stage.ms} ms)`;
   });
   const ability0 = await game(page, () => window.__game.abilityId);
   await check('cast: the picker saves the choice and a reload restores it', async () => {
-    await page.getByRole('radio', { name: /Leila Farahani/ }).click();
+    await page.getByRole('radio', { name: /^Leila\b/ }).click();
     await page.waitForFunction(() => window.__castStage?.id === 'leila-farahani' && window.__castStage.lod === 0, null, { timeout: 600000 });
     await page.getByRole('button', { name: 'Drive as Leila' }).click();
     const saved = await game(page, () => JSON.parse(localStorage.getItem('tsu.settings')).character);
@@ -8519,7 +8557,7 @@ await group('cast', async (use) => {
     const castLine = await menuCastLine(page);   // the menu's Character entry (in More since the Midnight Performance menu)
     const after = { ...(await game(page, () => ({ s: window.__game.settings.character, arms: window.__game.driverArms }))), menu: castLine };
     await game(page, () => { localStorage.removeItem('tsu.test.keep'); window.name = ''; });
-    expect(saved === 'leila-farahani' && after.s === 'leila-farahani' && /Leila Farahani/.test(after.menu) && after.arms.skin === 0xd3a583, JSON.stringify({ saved, after }).slice(0, 400));
+    expect(saved === 'leila-farahani' && after.s === 'leila-farahani' && /Leila/.test(after.menu) && !/Farahani/.test(after.menu) && after.arms.skin === 0xd3a583, JSON.stringify({ saved, after }).slice(0, 400));
     return `saved ${saved}; reloaded from the saved storage: ${after.s}, the menu reads "${after.menu}", the arms #${after.arms.skin.toString(16)}`;
   });
   await check('cast: the cockpit arms follow the character (tone through setTone, sleeves, wrist); the archetype ability stays', async () => {
@@ -8583,7 +8621,7 @@ await group('cast', async (use) => {
     await page.locator('.cast-card.on').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(CAST_OUT, 'picker-390x844-cards.png') });
     const r = await game(page, () => { const b = [...document.querySelectorAll('.cast-card:not(.pack)')].map((c) => c.getBoundingClientRect()); return { n: b.length, minW: Math.min(...b.map((x) => x.width)), minH: Math.min(...b.map((x) => x.height)), right: Math.max(...b.map((x) => x.right)), vw: innerWidth, mine: document.querySelector('.cast-card.mine b')?.textContent, stage: window.__castStage }; });
-    expect(r.n === 6 && r.minW >= 44 && r.minH >= 44 && r.right <= r.vw && r.mine === 'Jas Cruz', JSON.stringify(r));
+    expect(r.n === 6 && r.minW >= 44 && r.minH >= 44 && r.right <= r.vw && r.mine === 'Jas', JSON.stringify(r));
     return `6 cards, smallest ${Math.round(r.minW)}x${Math.round(r.minH)}; ${r.mine} marked; turntable LOD ${r.stage.lod} ${r.stage.tris} tris`;
   });
 });
