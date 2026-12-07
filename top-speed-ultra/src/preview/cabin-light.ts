@@ -45,6 +45,8 @@ const CABIN_CAP = 0.06;
 //   the glass: the sky's colour, on what faces the windscreen (a squared half-Lambert about the direction up and
 //     forward through it), and a broad sheen of it on smooth trim where the surface mirrors the glass (what makes
 //     leather read as leather: its sheen turns with the form);
+//   the roof: what a smooth trim mirrors of the sky's map is cut (by `occ`) unless its reflection leaves through the
+//     windscreen or the side glass: paddles, bezels, spokes and gloss facing the driver mirror the cabin, not open sky;
 //   the bounce: the sun's colour and strength by how much of it the glass lets in for the car's heading (most with
 //     the sun ahead or abeam and low, least with it overhead or behind), from the side of the cabin the sun lights
 //     (opposite the sun, and a little from below), wrapped so nothing it reaches is black, and stronger low down
@@ -57,18 +59,19 @@ const CABIN_CAP = 0.06;
 export const CABIN_DAY = {
   uCabinSky: { value: new THREE.Vector3() }, uCabinSkyDir: { value: new THREE.Vector3(0, 0.6, -0.8) },
   uCabinBounce: { value: new THREE.Vector3() }, uCabinBounceDir: { value: new THREE.Vector3(0, -0.3, 1) },
-  uCabinSheen: { value: 0 }, uCabinFloor: { value: 0.035 }, uCabinAo: { value: 0.5 }, uCabinLow: { value: 0 },
+  uCabinSheen: { value: 0 }, uCabinFloor: { value: 0.035 }, uCabinAo: { value: 0.5 }, uCabinLow: { value: 0 }, uCabinOcc: { value: 0 }, uCabinRight: { value: new THREE.Vector3(1, 0, 0) },
 };
 /** the day terms' levels (tuned from the seat on the six cabins, the notes' table): sky x the hemisphere light's colour
  *  and strength, bounce x the sun's by how much enters plus `road` x the sky's (the lit road and bonnet through the
  *  glass, whatever the heading), the sheen's strength, and the least colour a trim counts as (linear; black leather's
  *  grain map takes it under 3 %, where it returns nothing) */
-export const CABIN_DAY_LEVEL = { sky: 2.0, bounce: 0.6, road: 1.2, sheen: 0.15, floor: 0.04, ao: 0.25, low: 6 };
-const DAY_UNIFORMS = 'uniform vec3 uCabinSky;\nuniform vec3 uCabinSkyDir;\nuniform vec3 uCabinBounce;\nuniform vec3 uCabinBounceDir;\nuniform float uCabinSheen;\nuniform float uCabinFloor;\nuniform float uCabinAo;\nuniform float uCabinLow;';
+export const CABIN_DAY_LEVEL = { sky: 2.0, bounce: 0.45, road: 1.2, sheen: 0.15, floor: 0.04, ao: 0.25, low: 4, occ: 0.75, ghost: 1 };
+const DAY_UNIFORMS = 'uniform vec3 uCabinSky;\nuniform vec3 uCabinSkyDir;\nuniform vec3 uCabinBounce;\nuniform vec3 uCabinBounceDir;\nuniform float uCabinSheen;\nuniform float uCabinFloor;\nuniform float uCabinAo;\nuniform float uCabinLow;\nuniform float uCabinOcc;\nuniform vec3 uCabinRight;';
 const DAY_GLSL = `#ifdef STANDARD
         if ( uCabinSky.r + uCabinSky.g + uCabinSky.b + uCabinBounce.r + uCabinBounce.g + uCabinBounce.b > 0.0 ) {
-          float dD = ( 1.0 - smoothstep( 1.2, 1.7, length( uCabinFillAt - vCabinW ) ) ) * DAY_AO;
-          if ( dD > 0.0 ) {
+          float dD0 = 1.0 - smoothstep( 1.2, 1.7, length( uCabinFillAt - vCabinW ) );
+          float dD = dD0 * DAY_AO;
+          if ( dD0 > 0.0 ) {
             vec3 dN = inverseTransformDirection( normal, viewMatrix );
             float dG = 0.5 + 0.5 * dot( dN, uCabinSkyDir );
             float dB = 0.6 + 0.4 * dot( dN, uCabinBounceDir );
@@ -76,6 +79,11 @@ const DAY_GLSL = `#ifdef STANDARD
             reflectedLight.indirectDiffuse += dD * dE * BRDF_Lambert( max( material.diffuseColor, vec3( uCabinFloor ) ) );
             vec3 dR = reflect( - inverseTransformDirection( normalize( vViewPosition ), viewMatrix ), dN );
             float dS = pow( max( dot( dR, uCabinSkyDir ), 0.0 ), 5.0 ) * ( 1.0 - material.roughness ) * ( 1.0 - material.roughness );
+            // what a smooth trim mirrors: the sky only where its reflection leaves through the glass (the windscreen, up
+            // and forward; the side glass, abeam), the dark cabin elsewhere: the sky map knows no roof, and every
+            // driver-facing metal and gloss part mirrored open sky as a flat blue-grey plate
+            float dV = max( smoothstep( 0.15, 0.7, dot( dR, uCabinSkyDir ) ), smoothstep( 0.6, 0.92, abs( dot( dR, uCabinRight ) ) ) );
+            reflectedLight.indirectSpecular *= 1.0 - uCabinOcc * dD0 * ( 1.0 - dV );
             reflectedLight.indirectSpecular += dD * uCabinSheen * dS * uCabinSky;
           }
         }
@@ -151,6 +159,11 @@ export function setCabinFill(k: number, cockpit?: THREE.Object3D | null) {
   CABIN_FILL.uCabinFillAt.value.copy(cockpit.localToWorld(at.copy(src)));
 }
 
+// the dash top's ghost in the windscreen (cockpit.ts 'windscreen-reflection'): its colour x this
+function ghostLevel(cockpit: THREE.Object3D | null | undefined, f: number) {
+  const g = cockpit?.userData.ghost as { mat: THREE.MeshBasicMaterial; base: THREE.Color } | undefined;
+  if (g) g.mat.color.copy(g.base).multiplyScalar(f);
+}
 const dq = new THREE.Quaternion(), dqi = new THREE.Quaternion(), dv = new THREE.Vector3(), dw = new THREE.Vector3();
 export interface CabinSun { dir: THREE.Vector3; color: THREE.Color; intensity: number; sky: THREE.Color; skyIntensity: number }
 /** the cabin's daylight for the hour and the car's heading, from the seat: k 0 (off: night, or any view but the seat)
@@ -158,7 +171,7 @@ export interface CabinSun { dir: THREE.Vector3; color: THREE.Color; intensity: n
 export function setCabinDay(k: number, cockpit?: THREE.Object3D | null, sun?: CabinSun | null) {
   const U = CABIN_DAY, L = CABIN_DAY_LEVEL;
   const src = cockpit?.userData.cabinFillAt as THREE.Vector3 | undefined;
-  if (!(k > 0) || !src || !cockpit || !sun) { U.uCabinSky.value.set(0, 0, 0); U.uCabinBounce.value.set(0, 0, 0); U.uCabinSheen.value = 0; return; }
+  if (!(k > 0) || !src || !cockpit || !sun) { U.uCabinSky.value.set(0, 0, 0); U.uCabinBounce.value.set(0, 0, 0); U.uCabinSheen.value = 0; U.uCabinOcc.value = 0; ghostLevel(cockpit, 1); return; }
   CABIN_FILL.uCabinFillAt.value.copy(cockpit.localToWorld(at.copy(src)));
   cockpit.getWorldQuaternion(dq);
   // the sun in the car's frame (x right, y up, the car faces -z)
@@ -166,11 +179,15 @@ export function setCabinDay(k: number, cockpit?: THREE.Object3D | null, sun?: Ca
   // how much of it the glass lets in: through the windscreen (its normal up and forward), or low through the side glass
   const ws = Math.max(0, s.y * 0.5 - s.z * 0.866), side = Math.abs(s.x) * (1 - Math.max(0, s.y)) * 0.8;
   const enter = Math.min(1, Math.max(ws, side)) * Math.max(0, Math.min(1, (s.y + 0.02) / 0.12));
-  const sk = sun.skyIntensity * k;
+  // (a cabin that already reads, by its pale or coloured trim and its ambient lines, takes less: cockpit.ts cabinDayK)
+  const sk = sun.skyIntensity * k * ((cockpit.userData.cabinDayK as number | undefined) ?? 1);
   U.uCabinSky.value.set(sun.sky.r, sun.sky.g, sun.sky.b).multiplyScalar(sk * L.sky);
-  U.uCabinBounce.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * enter * L.bounce * k)
+  U.uCabinBounce.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * enter * L.bounce * k * ((cockpit.userData.cabinDayK as number | undefined) ?? 1))
     .add(dw.set(sun.sky.r, sun.sky.g, sun.sky.b).multiplyScalar(sk * L.road));
-  U.uCabinSheen.value = L.sheen; U.uCabinFloor.value = L.floor; U.uCabinAo.value = L.ao; U.uCabinLow.value = L.low;
+  U.uCabinSheen.value = L.sheen; U.uCabinFloor.value = L.floor; U.uCabinAo.value = L.ao; U.uCabinLow.value = L.low; U.uCabinOcc.value = L.occ * k * ((cockpit.userData.cabinOcc as number | undefined) ?? 1);
+  U.uCabinRight.value.set(1, 0, 0).applyQuaternion(dq);
+  // the dash top's ghost in the glass: brighter with the sun on the dash top (through the windscreen), up to `ghost` times
+  ghostLevel(cockpit, 1 + (L.ghost - 1) * Math.min(1, ws * 1.4) * Math.min(1, sun.intensity / 3) * k);
   U.uCabinSkyDir.value.set(0, 0.6, -0.8).applyQuaternion(dq).normalize();
   // the bounce comes from the side of the cabin the sun lights (opposite it), a little from below, and from behind the
   // wheel (the driver and the seats) whatever the heading

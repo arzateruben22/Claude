@@ -889,6 +889,13 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     if (ws === 'brio') {
     const bot = new RoundedBoxGeometry(0.058, 0.07, 0.02, 3, 0.008); bot.translate(0, -0.102, -0.012); wk.add(spokeK, bot);
     const binl = new THREE.BoxGeometry(0.003, 0.05, 0.002); binl.translate(0, -0.104, -0.0015); wk.add('alu', binl, null, 0.02);
+    // (the cockpit interiors pass, 2026-12-07; the owner's call on the car pass's note: the design kept, a little detail.
+    // From the seat the spoke was a flat pale square. Now a dark anodised inset panel sunk in its face under a slim
+    // gloss frame, the brushed line down its middle as before, and two small polished fixings at its foot: the brushed
+    // block reads as a machined spoke with a pocket in it. The wheel's own materials: no new draw call)
+    const bfr = new RoundedBoxGeometry(0.044, 0.056, 0.0016, 2, 0.0008); bfr.translate(0, -0.102, -0.0022); wk.add('gloss', bfr, null, 0.05);
+    const bin = new RoundedBoxGeometry(0.039, 0.051, 0.0016, 2, 0.0008); bin.translate(0, -0.102, -0.0018); wk.add('anod', bin, null, 0.05);
+    for (const sx of [-1, 1]) { const fx = new THREE.CylinderGeometry(0.0022, 0.0022, 0.0016, 12); fx.rotateX(Math.PI / 2); fx.translate(sx * 0.013, -0.122, -0.0008); wk.add('chrome', fx, null, 0.02); }
     // engine start (lower left) and the drive-mode dial (lower right)
     const st = new THREE.CylinderGeometry(0.0135, 0.0142, 0.008, 32); st.rotateX(Math.PI / 2); st.translate(-0.06, -0.05, 0.002); wk.add('red', st);
     const stf = new THREE.CircleGeometry(0.0128, 32); stf.translate(-0.06, -0.05, 0.0062); wk.add('start', stf);
@@ -1386,6 +1393,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x2a2622, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const gh = new THREE.Mesh(src, gm); gh.name = 'windscreen-reflection'; gh.renderOrder = 3;
     group.add(gh);
+    group.userData.ghost = { mat: gm, base: gm.color.clone() };   // (cabin-light setCabinDay: brighter with the sun on the dash top)
   }
 
   // ---------------------------------------------------------------- build
@@ -1484,7 +1492,11 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
         g.computeVertexNormals(); boxUV(g, 0.1); bakeAO(g, kit.ao);
         // (Sunday's cars pass B: the Rovente's in its headliner's near-black, as the hypercar's dark suede, not its oxblood
         // dash top, whose sheen drew the panel's folds at the windscreen's foot beside the bonnet as a crumpled lump)
-        const sm = new THREE.Mesh(g, scar ? mats.head : mats.dashTop); sm.name = 'cornerShroud'; sm.castShadow = false; sm.receiveShadow = true;
+        // (the cockpit interiors pass, 2026-12-07: the Rovente's in a matte suede of its dash top's oxblood, scarlatta-cabin
+        // `shroud`, its normals turned four fifths of the way to straight up so the folds the skin presses into it take
+        // one even tone: the black panel's outline against the oxblood dash read as a torn rag at the windscreen's foot)
+        if (scar && mats.shroud) { const nn = g.attributes.normal as THREE.BufferAttribute, t = new THREE.Vector3(); for (let i = 0; i < nn.count; i++) { t.fromBufferAttribute(nn, i).lerp(v3(0, 1, 0), 0.8).normalize(); nn.setXYZ(i, t.x, t.y, t.z); } }
+        const sm = new THREE.Mesh(g, scar ? mats.shroud ?? mats.head : mats.dashTop); sm.name = 'cornerShroud'; sm.castShadow = false; sm.receiveShadow = true;
         group.add(sm); built.cornerShroud = sm;
       }
     }
@@ -1610,6 +1622,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // seat at night). Not on the outside's materials (the paint, the lamps, the glass), the cabin's carbon excepted
   group.userData.cabinFillAt = eye.clone().add(v3(0.15, -0.2, -0.65));
   group.userData.cabinFill = CABIN_FILL_NIGHT;
+  if (scar) group.userData.cabinOcc = 0;   // (the Rovente's bronze mirrors its own picture of the cabin, scarlatta-cabin.ts: no cut on top of it)
+  if (hyper) group.userData.cabinDayK = scar ? 0.5 : 0.6;   // (the hypercar's white panels and the Rovente's oxblood leather read at the start: under the wheel 26 and 60 where the Rossinis' was 3)
   group.userData.cabinDay = CABIN_DAY_LEVEL;   // (the cabin's daylight levels, for the probes and the render check)
   cabinFill(group, new Set(Object.values(ext).filter((m) => m !== mats.carbon)));
   return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt };
