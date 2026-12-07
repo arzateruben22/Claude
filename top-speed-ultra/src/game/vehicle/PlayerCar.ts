@@ -30,7 +30,7 @@ import { EYE } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
-import { setCabinFill } from '../../preview/cabin-light';
+import { setCabinFill, setTailFill, tailFill, TAIL_FILL_NIGHT } from '../../preview/cabin-light';
 import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -295,6 +295,14 @@ export class PlayerCar {
     (this.tailGlow?.material as THREE.Material | undefined)?.dispose();
     this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext);
     if (this.tailGlow) ext.add(this.tailGlow);
+    // (the cars and cabins at night, item 2) the Rovente's chevrons light its lower at night on the realistic looks: the
+    // grille's mesh, the carbon and the diffuser under them take a red spill from a point between the chevrons, behind
+    // the tail (cabin-light.ts tailFill; 0 by day and on every other car)
+    if (c.car === 'rossini-scarlatta') {
+      const em = ext.userData.materials as Record<string, THREE.Material>;
+      ext.userData.tailFillAt = new THREE.Vector3(0, 0.55, P.ZR + 0.2); ext.userData.tailFill = TAIL_FILL_NIGHT;
+      tailFill([em.grilleMesh, em.carbon, em.dark]);
+    }
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
     this.armsAt.set(...seatOffset(P));
     if (this.arms) this.arms.group.position.copy(this.armsAt);
@@ -731,6 +739,8 @@ export class PlayerCar {
     const tail = this.mats.tail as THREE.MeshPhysicalMaterial | undefined;
     // (the levels as a tail light and on the brakes: 1.6 and 5, the hypercar's bar 0.5 and 6; lampMaterials)
     if (tail) { const lv = (tail.userData.levels as [number, number] | undefined) ?? [1.6, 5]; tail.emissiveIntensity = braking ? lv[1] : lv[0]; }
+    // (the Rovente's chevrons' spill on its lower at night: cabin-light.ts; off on every other car)
+    setTailFill(this.cfg?.car === 'rossini-scarlatta' ? this.lampsOn * (braking ? TAIL_FILL_NIGHT.brake : 1) : 0, this.exterior);
     // the tail lamps' haze: with the headlamps, from dusk (and on the brakes at night, stronger)
     if (this.tailGlow) {
       const a = this.lampsOn * (braking ? TAIL_GLOW.brake : TAIL_GLOW.night);

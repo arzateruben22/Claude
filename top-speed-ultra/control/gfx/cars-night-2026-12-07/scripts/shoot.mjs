@@ -39,7 +39,7 @@ async function open(style) {
 const frames = async (page, n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 600000 }); };
 const state = (page) => page.evaluate(() => {
   const g = window.__game, s = g.stats, d = g.car.interior?.group.userData.dash?.main?.shown;
-  return { car: g.car.config?.car, q: g.car.config?.quality, cam: g.cam, mph: Math.round(g.phys.vx * 2.236936), wheel: +(g.car.interior?.wheel.rotation.z ?? 0).toFixed(3), cluster: d ? `${d.mph} ${d.gear}` : null, calls: s.calls, tris: s.tris, style: g.settings.style };
+  return { car: g.car.config?.car, q: g.car.config?.quality, cam: g.cam, mph: Math.round(g.phys.vx * 2.236936), wheel: +(g.car.interior?.wheel.rotation.z ?? 0).toFixed(3), cluster: d ? `${d.mph} ${d.gear}` : null, calls: s.calls, tris: s.tris, style: g.settings.style, day: +g.env.daylight.toFixed(3) };
 });
 async function pose(page, cam, steer) {
   await page.evaluate(([id, cam, at, ms]) => {

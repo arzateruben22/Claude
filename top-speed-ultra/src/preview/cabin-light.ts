@@ -26,29 +26,35 @@ export const CABIN_FILL = {
 /** the light at full night (strength x the warm white of the displays), and its reach */
 export const CABIN_FILL_NIGHT = { color: new THREE.Color(1.0, 0.9, 0.78), strength: 3, reach: 0.9 };
 
-const done = new WeakSet<THREE.Material>();
-function fill(m: THREE.Material) {
-  if (done.has(m)) return;
-  done.add(m);
-  patch(m, 'cabinFill', (sh) => {
-    Object.assign(sh.uniforms, CABIN_FILL);
+// a soft point light in the shader of the materials given it (prefix P: its uniforms u<P>Fill, u<P>FillAt, so two can sit on
+// one material): [colour x strength, reach R] and its world position; nothing past 1.8R .. 2.4R. albedo: what the light
+// is multiplied by (the diffuse colour; or the base colour, diffuseColor.rgb, so a rough metal returns it as well)
+type Fill = Record<string, { value: THREE.Vector4 | THREE.Vector3 }>;
+const done = new Map<string, WeakSet<THREE.Material>>();
+function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseColor') {
+  const seen = done.get(P) ?? new WeakSet<THREE.Material>(); done.set(P, seen);
+  if (seen.has(m)) return;
+  seen.add(m);
+  const F = `u${P}Fill`, A = `u${P}FillAt`, W = `v${P}W`;
+  patch(m, P + 'Fill', (sh) => {
+    Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCabW;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 ${W};`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         #ifdef USE_INSTANCING
-          vCabW = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+          ${W} = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
         #else
-          vCabW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+          ${W} = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
         #endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCabW;\nuniform vec4 uCabinFill;\nuniform vec3 uCabinFillAt;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 ${W};\nuniform vec4 ${F};\nuniform vec3 ${A};`)
       .replace('#include <aomap_fragment>', `#ifdef STANDARD
-        if ( uCabinFill.r + uCabinFill.g + uCabinFill.b > 0.0 ) {
-          vec3 cL = uCabinFillAt - vCabW;
+        if ( ${F}.r + ${F}.g + ${F}.b > 0.0 ) {
+          vec3 cL = ${A} - ${W};
           float cD = max( length( cL ), 1e-3 );
           float cN = 0.5 + 0.5 * dot( inverseTransformDirection( normal, viewMatrix ), cL / cD );
-          float cK = cN * cN / ( 1.0 + cD * cD / ( uCabinFill.w * uCabinFill.w ) ) * ( 1.0 - smoothstep( 1.6, 2.2, cD ) );
-          reflectedLight.indirectDiffuse += uCabinFill.rgb * cK * BRDF_Lambert( material.diffuseColor );
+          float cK = cN * cN / ( 1.0 + cD * cD / ( ${F}.w * ${F}.w ) ) * ( 1.0 - smoothstep( 1.8 * ${F}.w, 2.4 * ${F}.w, cD ) );
+          reflectedLight.indirectDiffuse += ${F}.rgb * cK * BRDF_Lambert( ${albedo} );
         }
         #endif
         #include <aomap_fragment>`);
@@ -64,7 +70,7 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const s = m as THREE.MeshStandardMaterial;
       if (!s.isMeshStandardMaterial || s.transparent || s.blending !== THREE.NormalBlending || skip.has(m)) continue;
-      fill(m);
+      fill(m, 'Cabin', CABIN_FILL);
     }
   });
 }
@@ -78,4 +84,33 @@ export function setCabinFill(k: number, cockpit?: THREE.Object3D | null) {
   if (!(k > 0) || !src || !cockpit) { u.set(0, 0, 0, N.reach); return; }
   u.set(N.color.r * N.strength * k, N.color.g * N.strength * k, N.color.b * N.strength * k, N.reach);
   CABIN_FILL.uCabinFillAt.value.copy(cockpit.localToWorld(at.copy(src)));
+}
+
+// ------------------------------------------------------------------------------------------------ the Rovente's tail
+// (the cars and cabins at night, item 2) THE TAIL LAMPS' SPILL ON THE ROVENTE'S LOWER: from the chase camera at night on
+// the realistic looks its black lower, the metal grille across it and the diffuser under it went black once the
+// environment map's ground went dark (freeway pass 4): a face looking back and down mirrors the night road, which is
+// near black, and nothing else lights it. A car's tail lamps light the panels just under them red; the Rovente's
+// chevrons now do, a red glow from a point between them, behind the tail, on the grille's mesh, the carbon lower and
+// the diffuser (by their base colour: the satin grille's wires return it as a rough metal does; before the baked AO).
+// The same shader light as the cabin's, with its own uniforms; 0 by day and on every other car (PlayerCar, with the
+// lamps' night level), so the garage and the store's car are as sold.
+export const TAIL_FILL = {
+  uTailFill: { value: new THREE.Vector4(0, 0, 0, 0.4) },
+  uTailFillAt: { value: new THREE.Vector3() },
+};
+/** the spill with the lamps on (the chevrons' red x strength), on the brakes this many times as strong, and its reach */
+export const TAIL_FILL_NIGHT = { color: new THREE.Color(1.0, 0.14, 0.08), strength: 3, brake: 1.6, reach: 0.4 };
+/** give these materials the tail lamps' spill (the Rovente's exterior: its grille, carbon and diffuser) */
+export function tailFill(mats: (THREE.Material | undefined)[]) {
+  for (const m of mats) if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) fill(m, 'Tail', TAIL_FILL, 'diffuseColor.rgb');
+}
+/** k: the lamps' level (0 by day, 1 at night; x TAIL_FILL_NIGHT.brake on the brakes); `body` the car's exterior group,
+ *  whose userData.tailFillAt places the source (none: off) */
+export function setTailFill(k: number, body?: THREE.Object3D | null) {
+  const u = TAIL_FILL.uTailFill.value, N = TAIL_FILL_NIGHT;
+  const src = body?.userData.tailFillAt as THREE.Vector3 | undefined;
+  if (!(k > 0) || !src || !body) { u.set(0, 0, 0, N.reach); return; }
+  u.set(N.color.r * N.strength * k, N.color.g * N.strength * k, N.color.b * N.strength * k, N.reach);
+  TAIL_FILL.uTailFillAt.value.copy(body.localToWorld(at.copy(src)));
 }
