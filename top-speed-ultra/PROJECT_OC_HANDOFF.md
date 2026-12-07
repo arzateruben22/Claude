@@ -988,6 +988,8 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~1:55 PM PT, queued (start when the first running pass lands):** Pursuit's 3-second police intro,
+  both shots (`owner-refs/briefs/pursuit-intro-2026-12-07.md`, branch `claude/pursuit-intro`).
 - **Monday 2026-12-07 ~1:35 PM PT:** on `claude/pursuit-one`, not yet on a preview: the menu's character icon and Marcus
   renamed Tyrone (08560ac0; boot and cast tests running). Started: `claude/onfoot-animation` (the owner: walking, fast
   walking and sitting smooth, not awkward; brief `owner-refs/briefs/onfoot-animation-2026-12-07.md`). Three top-model

@@ -462,6 +462,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   `claude/onfoot-animation`. Also asked: "what's on the checklist to put this on the Apple Store" (answered in chat from
   `PROJECT_OC_MONETIZATION.md` section 6 and `PROJECT_OC_LAUNCH_90.md` gate B2; no decision made).
 
+- (~1:55 PM PT, 2026-12-07) "Also should we do like a 3 second animation of the cops chasing us when we click pursuit?"
+  Recommended yes (skippable, the full one on the first run of a session, a fair start, a still for reduced motion),
+  and asked which of two shots. The owner: "Yes do both". Brief: `briefs/pursuit-intro-2026-12-07.md`; queued behind
+  the three running passes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
