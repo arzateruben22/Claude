@@ -9,25 +9,25 @@ Keys and passwords go in Supabase / Stripe / Shippo / Resend settings, never in 
 
 ---
 
-## Step 1. The database (Supabase) [you] · about 15 min
-- [ ] Supabase → SQL Editor: paste all of `server/schema.sql` and run it.
+## Step 1. The database (Supabase) ✅ done Dec 7
+- [x] Supabase → SQL Editor: paste all of `server/schema.sql` and run it.
       It creates bookings, orders, stock, skin plans, the private chart, progress photos and the private photo storage.
-- [ ] It should end with "Success. No rows returned". Running it again later is safe: it only adds what's new.
+- [x] It should end with "Success. No rows returned". Running it again later is safe: it only adds what's new.
 
 ## Step 2. Payments (Stripe) [you] · about 30 min
 Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no real money), test everything in Step 10, then switch to live in Step 11.
-- [ ] Turn on live mode. Save the **live secret key** in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`.
-- [ ] Stripe → Developers → Webhooks: add the `stripe-webhook` function's URL; save its **signing secret** as `STRIPE_WEBHOOK_SECRET`.
+- [x] (Sandbox) Save the **live secret key** in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`.
+- [x] (Sandbox) Stripe → Developers → Webhooks: add the `stripe-webhook` function's URL; save its **signing secret** as `STRIPE_WEBHOOK_SECRET`.
 - [ ] Add Evelyn's bank account so payouts arrive.
 - [ ] Settings → Payment methods: turn on Klarna, Afterpay, Apple Pay, Google Pay (and Tap to Pay if she'll take cards on her phone).
 - [ ] Decide on Stripe Tax for online orders (`STRIPE_TAX=on`).
 
-## Step 3. Email (Resend) [you] · 20 min, plus waiting for the domain to verify
-- [ ] Create the Resend account, add lumevina.com, add the DNS records it shows, wait for "Verified".
-- [ ] Secrets: `RESEND_API_KEY`, `FROM_EMAIL` (e.g. `Lumevina Aesthetics Spa <hello@lumevina.com>`), `OWNER_EMAIL` (where Evelyn's alerts go).
+## Step 3. Email (Resend) ✅ done (lumevina.com verified)
+- [x] Create the Resend account, add lumevina.com, add the DNS records it shows, wait for "Verified".
+- [x] Secrets: `RESEND_API_KEY`, `FROM_EMAIL` (e.g. `Lumevina Aesthetics Spa <hello@lumevina.com>`), `OWNER_EMAIL` (where Evelyn's alerts go).
 
-## Step 4. The assistant (Claude) [you] · 5 min
-- [ ] Secret: `ANTHROPIC_API_KEY`. Used by Ask Lumevina (the chat) and by **Draft it** in each client's chart.
+## Step 4. The assistant (Claude) ✅ done Dec 7 (non-expiring key; live chat answered a test question)
+- [x] Secret: `ANTHROPIC_API_KEY`. Used by Ask Lumevina (the chat) and by **Draft it** in each client's chart.
 
 ## Step 5. Shipping (Shippo) [you] · 20 min
 - [ ] Create the Shippo account; add a payment method and the studio's return address.
@@ -35,17 +35,17 @@ Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no rea
 - [ ] Without it, checkout still works and charges a flat $6.
 
 ## Step 6. Evelyn's sign-in and her phone calendar [you] · 10 min
-- [ ] Secret: `STUDIO_SIGNIN_EMAILS` = the email(s) Evelyn signs in to Studio with.
+- [x] Secret: `STUDIO_SIGNIN_EMAILS` = the email(s) Evelyn signs in to Studio with.
 - [ ] Secret: `CALENDAR_TOKEN` = any long random text (24+ characters).
       Then on her iPhone: Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar →
       `webcal://<project>.functions.supabase.co/calendar-feed?t=<that token>`.
       Her bookings then show up in her phone's calendar on their own. Keep that link private.
 
-## Step 7. Deploy the server [you run the commands; I'll walk you through them] · 15 min
-- [ ] `supabase functions deploy <name> --no-verify-jwt` for each:
+## Step 7. Deploy the server ✅ done Dec 7: all 19 redeployed from here and checked (I can redeploy any time)
+- [x] `supabase functions deploy <name> --no-verify-jwt` for each:
       `book`, `availability`, `studio`, `studio-book`, `studio-digest`, `client-plans`, `client-prefs`, `client-reminders`, `profile`,
       `create-checkout`, `shipping-quote`, `stripe-webhook`, `rewards`, `gift-cards`, `membership`, `consult`, `reviews`, `ask`, `calendar-feed`
-- [ ] Each one says "Deployed". If one fails, send me the message.
+- [x] Each one says "Deployed". If one fails, send me the message.
 
 ## Step 8. Set up the shop [you or Evelyn] · about 1 hour
 - [ ] Studio → Inventory: the real **stock count** for every product.
