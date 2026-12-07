@@ -351,6 +351,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~8:25 PM PT, 2026-12-06) "so give me a prompt to give to eleven labs": the music, sound-effect and voiceover
   prompts for the trailer, timed to its cuts: `briefs/trailer-elevenlabs-prompts-2026-12-06.md`.
 
+- (~8:55 PM PT, 2026-12-06) "okay you gotta make that more simple for me" (the ElevenLabs prompts): cut to one music
+  prompt and one optional voice line ("The simple version" in `briefs/trailer-elevenlabs-prompts-2026-12-06.md`), with
+  an upload folder, `audio/trailer-2026-12-06/`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

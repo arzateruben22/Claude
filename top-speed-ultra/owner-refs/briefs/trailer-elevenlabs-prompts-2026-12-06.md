@@ -5,6 +5,21 @@ the 25 s trailer (`briefs/trailer-update-2026-12-06.md`). Its cuts (measured): 4
 ~22.0 (end card), with a black flash at ~2.5. Almost every cut sits on a 120 BPM beat (one beat = 0.5 s). Files back:
 WAV if the plan allows, named as below, placed at the times given.
 
+## The simple version (owner, ~8:55 PM PT: "okay you gotta make that more simple for me")
+
+What the owner was sent: one music prompt (whooshes and hits inside the music, so no separate sound effects), an
+optional single voice line, uploaded to `owner-refs/audio/trailer-2026-12-06/`.
+
+Music (ElevenLabs, Music, length 25 seconds):
+> 25-second instrumental trailer music for a night-time street racing game. 120 BPM. Dark, modern synthwave with big
+> trailer drums. Starts quiet and tense, hits hard at 4 seconds, keeps building, goes darker at 17 seconds, rises
+> again, then one huge final hit at 22 seconds that rings out to silence. Whooshes and impacts on the big hits. No
+> vocals.
+
+Voice (optional; Text to Speech, a deep calm voice): "OC Ultra. Coming soon."
+
+The detailed version below is kept for reference.
+
 ## 1. Music (ElevenLabs Music) -> `music.wav`
 
 Instrumental only, no vocals. Exactly 25 seconds. 120 BPM, D minor. A cinematic dark synthwave trailer cue for a
