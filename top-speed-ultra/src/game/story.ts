@@ -10,11 +10,11 @@ const MI = 1609.344;
 
 export interface Character { id: string; name: string; role: string; where: string; colour: string }
 export const CHARACTERS: Character[] = [
-  { id: 'mara', name: 'Mara Ortiz', role: 'Runs the tyre shop under the Orangewood studio', where: 'Anaheim', colour: '#e8701a' },
-  { id: 'jun', name: 'Jun Park', role: 'Aero engineer; tunes cars on weekends', where: 'Irvine', colour: '#3fa7d6' },
-  { id: 'sal', name: 'Sal Reyes', role: 'Thirty years a courier; knows every exit in the county', where: 'Santa Ana', colour: '#d8b04a' },
-  { id: 'dee', name: 'Dee Okafor', role: 'Organises the Saturday car meet in the hills', where: 'Laguna Hills', colour: '#9b6bd6' },
-  { id: 'nina', name: 'Nina Hale', role: 'Test driver for Vela, the electric carmaker', where: 'Tustin', colour: '#5fd6a8' },
+  { id: 'mara', name: 'Mara', role: 'Runs the tyre shop under the Orangewood studio', where: 'Anaheim', colour: '#e8701a' },
+  { id: 'jun', name: 'Jun', role: 'Aero engineer; tunes cars on weekends', where: 'Irvine', colour: '#3fa7d6' },
+  { id: 'sal', name: 'Sal', role: 'Thirty years a courier; knows every exit in the county', where: 'Santa Ana', colour: '#d8b04a' },
+  { id: 'dee', name: 'Dee', role: 'Organises the Saturday car meet in the hills', where: 'Laguna Hills', colour: '#9b6bd6' },
+  { id: 'nina', name: 'Nina', role: 'Test driver for Vela, the electric carmaker', where: 'Tustin', colour: '#5fd6a8' },
 ];
 export const characterById = (id: string) => CHARACTERS.find((c) => c.id === id);
 
@@ -48,7 +48,7 @@ export const MESSAGES: Message[] = [
     job: { kind: 'drive', road: 'CA-241 North', miles: 6 }, credits: 3500, xp: 800, done: 'Poster\'s printing. Everyone wants to see the car now.' },
   { id: 'sal-3', from: 'sal', unlock: { after: 'sal-2', level: 6 }, text: 'Last lesson. The 5 North through the middle of Santa Ana, eight miles in Free Drive. That\'s a courier\'s commute.',
     job: { kind: 'drive', road: 'I-5 North', miles: 8 }, credits: 4000, xp: 900, done: 'You drive like I used to. Better, honestly. Don\'t tell anyone I said that.' },
-  { id: 'nina-1', from: 'nina', unlock: { level: 8 }, text: 'Nina Hale, test driver at Vela. Jun sent me your traces. We\'re looking at drivers for the E. Show me endurance: fifteen miles in Free Drive, ending on the 91 East toward Riverside.',
+  { id: 'nina-1', from: 'nina', unlock: { level: 8 }, text: 'Nina here, test driver at Vela. Jun sent me your traces. We\'re looking at drivers for the E. Show me endurance: fifteen miles in Free Drive, ending on the 91 East toward Riverside.',
     job: { kind: 'drive', road: 'CA-91 East', miles: 15 }, credits: 6000, xp: 1200, done: 'Fifteen miles without a lift. The E\'s in the showroom whenever you\'re ready.' },
   { id: 'jun-3', from: 'jun', unlock: { after: 'jun-2', level: 10 }, text: 'New aero package idea. I need someone to see 200. Any car, any road, just don\'t hit anything.',
     job: { kind: 'top', mph: 200 }, credits: 8000, xp: 1500, done: '200! The numbers check out. You just made my whole month.' },

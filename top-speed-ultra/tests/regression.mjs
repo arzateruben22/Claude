@@ -6796,7 +6796,7 @@ await group('launch', async (use) => {
     await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
     const badge = await page.locator('.panel .seg button', { hasText: 'Messages' }).locator('.msg-badge').innerText();
     await page.getByRole('button', { name: /^Messages/ }).click();
-    await page.locator('.msg-row', { hasText: 'Mara Ortiz' }).click();
+    await page.locator('.msg-row', { has: page.locator('b', { hasText: /^Mara$/ }) }).click();
     const job = await page.locator('.msg-job').first().innerText();
     await page.screenshot({ path: path.join(OUT, 'launch-story-thread.png') });
     expect(badge === '1', `the Messages badge reads ${badge}`);
@@ -6813,7 +6813,7 @@ await group('launch', async (use) => {
     const text = (await page.locator('.result').innerText()).replace(/\s+/g, ' ');
     const after = await game(page, () => { const p = window.__game.profile.p; return { done: p.story.done, credits: p.credits }; });
     await page.screenshot({ path: path.join(OUT, 'launch-story-done.png') });
-    expect(/Job done for Mara Ortiz/i.test(text), `the results say: ${text.slice(0, 200)}`);
+    expect(/Job done for Mara\b/i.test(text), `the results say: ${text.slice(0, 200)}`);
     expect(after.done.includes('mara-1') && after.credits - c0 >= 600, `done ${after.done}, credits +${Math.round(after.credits - c0)}`);
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
@@ -6828,7 +6828,7 @@ await group('launch', async (use) => {
     const keep = await game(page, () => { const p = window.__game.profile.p; const k = { story: JSON.parse(JSON.stringify(p.story)), credits: p.credits, xp: p.xp }; p.story = { done: ['sal-1'], read: [] }; p.xp = Math.max(p.xp, 400); return k; });
     await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
     await page.getByRole('button', { name: /^Messages/ }).click();
-    await page.locator('.msg-row', { hasText: 'Sal Reyes' }).click();
+    await page.locator('.msg-row', { has: page.locator('b', { hasText: /^Sal$/ }) }).click();
     const card = page.locator('.msg-job', { hasText: 'Imperial Highway' });
     const job = (await card.innerText()).replace(/\s+/g, ' ');
     await card.getByRole('button', { name: 'Set it up' }).click();
@@ -6852,7 +6852,7 @@ await group('launch', async (use) => {
     await page.waitForSelector('.result', { timeout: 10000 });
     const text = (await page.locator('.result').innerText()).replace(/\s+/g, ' ');
     const after = await game(page, () => { const p = window.__game.profile.p; return { done: p.story.done, credits: p.credits, errand: window.__game.errand }; });
-    expect(/Delivered/i.test(text) && /Job done for Sal Reyes/i.test(text), `the results say: ${text.slice(0, 160)}`);
+    expect(/Delivered/i.test(text) && /Job done for Sal\b/i.test(text), `the results say: ${text.slice(0, 160)}`);
     expect(after.done.includes('sal-e1') && after.credits - c0 >= 1400 && after.errand === null, `done ${after.done}, +${Math.round(after.credits - c0)}, errand ${JSON.stringify(after.errand)}`);
     await page.getByRole('button', { name: 'Main menu' }).click();
     await game(page, (k) => { const g = window.__game, p = g.profile.p; p.story = k.story; p.credits = k.credits; p.xp = k.xp; g.profile.save(); }, keep);
