@@ -91,7 +91,8 @@ against it. Applied as written; it applied cleanly.
 - **Cost.** 512 triangles wherever the ring draws, no draw call (the same mesh and material; it was already left out
   of Ultra's AO pass). Measured: every Retro and standard pair shot in the same session order is +512 triangles, calls
   equal (ramp 513 / 1,085,943 → 1,086,455; sky-day-sideways 415 / 890,839 → 891,351; std-sky-day 329 / 571,153 →
-  571,665; ultra-sunset b1 → b3 1,302 / 4,805,413 → 4,805,925). Two pairs differ by more, from the session's order: the
+  571,665; ultra-horizon-day-sideways 1,418 / 5,142,781 → 5,143,293; ultra-sunset b1 → b3 1,302 / 4,805,413 →
+  4,805,925, its sheet being b0 → b3, 1,301 / 4,805,125 → 1,302 / 4,805,925). Two pairs differ by more, from the session's order: the
   upright Retro day and sunset frames (b0's session had been to the seat camera first; b2's had not: 389 / 848,037 →
   388 / 844,949) and Ultra's horizon by day (b0's second frame, b3's first: 1,301 / 4,970,181 → 1,302 / 4,970,981, the
   same extra call and 288 triangles as b0 → b1 at sunset, where nothing was added).
