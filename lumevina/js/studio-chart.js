@@ -400,7 +400,10 @@
     var b = e.target.closest("button, [data-ch]"); if (!b) return;
     var a = b.getAttribute("data-ch");
     if (a === "close") return close();
-    if (a === "plan") { var c = cur; close(); document.dispatchEvent(new CustomEvent("lumevina:edit-plan", { detail: { email: c.email } })); return; }
+    if (a === "plan") {
+      if (window.LumevinaPlanEditor) { window.LumevinaPlanEditor.open(cur, planOf(cur.email), function () { paintAll(); }); return; }
+      var c = cur; close(); document.dispatchEvent(new CustomEvent("lumevina:edit-plan", { detail: { email: c.email } })); return;
+    }
     if (a === "preview") { toast("This is what " + ((cur.name || "they").split(" ")[0]) + " sees in their portal → My skin plan."); return; }
     if (a === "draft" || a === "manual") {
       var ta = sheet.querySelector(".ch-note textarea"), note = ta ? ta.value.trim() : "", date = (sheet.querySelector(".ch-date") || {}).value || today();

@@ -1576,6 +1576,7 @@
   <script src="js/studio-sale.js"></script>
   <script src="js/studio-learn.js"></script>
   <script src="js/studio-chart.js"></script>
+  <script src="js/studio-plan-editor.js"></script>
   <script src="js/studio-priorities.js"></script>
   <script src="js/studio-balance.js"></script>
   <script src="js/studio-consults.js"></script>
@@ -3082,7 +3083,10 @@
             (p.log.length ? line("Last visit note", shortDate(p.log[0].at) + ": " + p.log[0].text) : "") + "</div>"
           : '<p class="crm-plan-empty">No plan yet. Write their routine once: ' + esc(first) + " sees it in My Profile, and Ask Lumevina answers their routine questions from it (what to use tonight, what to avoid, what's next), so fewer of them wait on you.</p>") +
         '<button class="crm-plan-btn" type="button" style="margin-top:0.8rem">' + (p ? "Edit plan" : "Write a plan") + "</button>";
-      box.querySelector(".crm-plan-btn").addEventListener("click", function () { editPlan(box, c); });
+      box.querySelector(".crm-plan-btn").addEventListener("click", function () {
+        if (window.LumevinaPlanEditor) window.LumevinaPlanEditor.open(c, planFor(c.email) || {}, function () { showPlan(box, c); });
+        else editPlan(box, c);
+      });
     };
 
     /* the product's photo, from the shop catalog: in her plan view, the editor, and the client's portal */
@@ -3322,6 +3326,7 @@
       var buys = detail.querySelector(".crm-buys");
       var loadBuys = function () { if (window.LumevinaStudioSale && c.email && !buys.dataset.loaded) { buys.dataset.loaded = "1"; window.LumevinaStudioSale.purchases(buys, c.email); } };
       if (c.email) planEditors[String(c.email).toLowerCase()] = function () {
+        if (window.LumevinaPlanEditor) { window.LumevinaPlanEditor.open(c, planFor(c.email) || {}, function () { showPlan(planBox, c); }); return; }
         li.classList.add("open"); editPlan(planBox, c);
         setTimeout(function () { planBox.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60);
       };
