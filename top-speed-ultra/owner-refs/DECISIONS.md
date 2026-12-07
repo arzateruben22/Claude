@@ -457,6 +457,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~1:20 PM PT, 2026-12-07) "Change the name from Marcus to Tyrone": the character's display name (`cast.ts`); the id
   `marcus-bell` and the file names stay.
 
+- (~1:35 PM PT, 2026-12-07) "Also make sure the walking and speed walking animation is smooth and doesn't look awkward
+  for the characters as well as sitting down etc." Brief: `briefs/onfoot-animation-2026-12-07.md`, branch
+  `claude/onfoot-animation`. Also asked: "what's on the checklist to put this on the Apple Store" (answered in chat from
+  `PROJECT_OC_MONETIZATION.md` section 6 and `PROJECT_OC_LAUNCH_90.md` gate B2; no decision made).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

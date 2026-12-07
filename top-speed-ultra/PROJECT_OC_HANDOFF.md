@@ -988,6 +988,10 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~1:35 PM PT:** on `claude/pursuit-one`, not yet on a preview: the menu's character icon and Marcus
+  renamed Tyrone (08560ac0; boot and cast tests running). Started: `claude/onfoot-animation` (the owner: walking, fast
+  walking and sitting smooth, not awkward; brief `owner-refs/briefs/onfoot-animation-2026-12-07.md`). Three top-model
+  passes in flight with `claude/max-graphics` and `claude/cockpit-interiors`.
 - **Monday 2026-12-07 ~12:50 PM PT:** the owner: "use fable to optimize graphics for the cockpit interior including the
   dashboard". In flight on the top model: `claude/cockpit-interiors` (brief `owner-refs/briefs/cockpit-interiors-2026-12-07.md`,
   notes `control/gfx/cockpit-interiors-2026-12-07/`), alongside `claude/max-graphics` (the freeway and the exteriors).
