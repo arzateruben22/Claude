@@ -1,70 +1,86 @@
-# Lumevina launch checklist (Dec 6, 2026)
+# Lumevina launch checklist (Dec 7, 2026)
 
-Everything marked **[you]** needs an account or a decision only the owner can make. **[me]** is code I can write.
-Nothing here is a secret: put keys in Supabase / Stripe / Shippo, never in this repo.
+Evelyn books everything on lumevina.com now, so there's **no Google Calendar setup**.
+Bookings live in the site's own database; Studio's Calendar shows them and the booking page blocks taken times.
 
-## 1. Payments (Stripe) [you]
-- [ ] Switch Stripe to live mode; save the live secret key in Supabase secrets
-- [ ] Create the live webhook (`stripe-webhook`), save its signing secret
-- [ ] Turn on Klarna, Afterpay and Tap to Pay in the Stripe Dashboard (the "ways to pay" display depends on these)
-- [ ] Add Evelyn's bank account in Stripe so payouts work
-- [ ] Decide on Stripe Tax (`STRIPE_TAX=on`) for online orders
+Do the steps in order: each one needs the one before it.
+**[you]** = needs an account or login only you have. **[me]** = code I write.
+Keys and passwords go in Supabase / Stripe / Shippo / Resend settings, never in this repo or in a chat.
 
-## 2. Deploy the server [you run, I can give the commands]
-- [ ] Run `server/schema.sql` in Supabase (creates `take_stock`, orders, shipments, and the new `client_chart`, `client_photos` tables and the private `client-photos` bucket)
-- [ ] Redeploy: `studio`, `studio-book`, `book`, `client-plans`, `create-checkout`, `stripe-webhook`, `availability`, `calendar-feed`
-  (changed since launch: no-show 100%, $240 Glow Premium, birthday add-on, Stripe balance card, ship dates in the order email, client portal history in `book`)
-- [ ] Set `STUDIO_KEY`-style sign-in for Evelyn and confirm she can open Studio
+---
 
-## 2b. The assistant (Claude) [you]
-- [ ] Set `ANTHROPIC_API_KEY` in Supabase secrets (Ask Lumevina and the chart's "Draft it" both use it)
-- [ ] In Studio, open a client's chart, type a quick note, tap Draft it, and check the drafts make sense
+## Step 1. The database (Supabase) [you] · about 15 min
+- [ ] Supabase → SQL Editor: paste all of `server/schema.sql` and run it.
+      It creates bookings, orders, stock, skin plans, the private chart, progress photos and the private photo storage.
+- [ ] No red errors. (Running it twice is safe.)
 
-## 3. Email (Resend) [you]
-- [ ] Create the Resend account and verify Evelyn's sending domain
-- [ ] Set `RESEND_API_KEY`, `FROM_EMAIL`, `OWNER_EMAIL`
-- [ ] Place a test booking and a test order: confirm both emails arrive
+## Step 2. Payments (Stripe) [you] · about 30 min
+- [ ] Turn on live mode. Save the **live secret key** in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`.
+- [ ] Stripe → Developers → Webhooks: add the `stripe-webhook` function's URL; save its **signing secret** as `STRIPE_WEBHOOK_SECRET`.
+- [ ] Add Evelyn's bank account so payouts arrive.
+- [ ] Settings → Payment methods: turn on Klarna, Afterpay, Apple Pay, Google Pay (and Tap to Pay if she'll take cards on her phone).
+- [ ] Decide on Stripe Tax for online orders (`STRIPE_TAX=on`).
 
-## 4. Calendar [you]
-- [ ] Google Cloud: enable the Calendar API, create the OAuth client
-- [ ] Run `server/scripts/google-auth.mjs` signed in as Evelyn
-- [ ] Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` (and `GOOGLE_BUSY_CALENDARS` if GlossGenius uses another calendar)
-- [ ] If GlossGenius is still in use: turn on its two-way Google Calendar sync
-- [ ] Set `CALENDAR_TOKEN` (24+ random characters) and subscribe to the private calendar link
+## Step 3. Email (Resend) [you] · 20 min, plus waiting for the domain to verify
+- [ ] Create the Resend account, add lumevina.com, add the DNS records it shows, wait for "Verified".
+- [ ] Secrets: `RESEND_API_KEY`, `FROM_EMAIL` (e.g. `Lumevina Aesthetics Spa <hello@lumevina.com>`), `OWNER_EMAIL` (where Evelyn's alerts go).
 
-## 5. Shipping (Shippo) [you]
-- [ ] Create a Shippo account; add a payment method and the studio return address
-- [ ] Set `SHIPPO_API_KEY` (test key first), `SHIP_FROM_ZIP`, optional street/city/state
-- [ ] Redeploy `create-checkout`; place a test order and check the rate looks right
-- [ ] Enter each product's weight (oz) in Studio Inventory
-- [ ] Confirm the estimate wording with Evelyn: ships by 2 business days, arrives 4 to 7 business days
+## Step 4. The assistant (Claude) [you] · 5 min
+- [ ] Secret: `ANTHROPIC_API_KEY`. Used by Ask Lumevina (the chat) and by **Draft it** in each client's chart.
 
-## 6. Inventory [you]
-- [ ] Enter the real starting stock count for every product in Studio Inventory
-- [ ] Check which brands/products are drop-ship and set that in Inventory
-- [ ] Set low-stock levels so alerts mean something
+## Step 5. Shipping (Shippo) [you] · 20 min
+- [ ] Create the Shippo account; add a payment method and the studio's return address.
+- [ ] Secrets: `SHIPPO_API_KEY` (test key first), `SHIP_FROM_ZIP`, optionally `SHIP_FROM_STREET`, `SHIP_FROM_CITY`, `SHIP_FROM_STATE`.
+- [ ] Without it, checkout still works and charges a flat $6.
 
-## 7. Content from Evelyn [you]
-- [ ] Her own "Before your visit" instructions for Peels and Procell (they currently repeat the facial list)
-- [ ] OK to change `privacy.html` from Woodland Hills to Canoga Park
-- [ ] Confirm hours, prices and deposits one last time in Studio (they load from site settings)
+## Step 6. Evelyn's sign-in and her phone calendar [you] · 10 min
+- [ ] Secret: `STUDIO_SIGNIN_EMAILS` = the email(s) Evelyn signs in to Studio with.
+- [ ] Secret: `CALENDAR_TOKEN` = any long random text (24+ characters).
+      Then on her iPhone: Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar →
+      `webcal://<project>.functions.supabase.co/calendar-feed?t=<that token>`.
+      Her bookings then show up in her phone's calendar on their own. Keep that link private.
 
-## 8. Test on a real phone [you, ~30 min]
-- [ ] Site loads, hours and prices show (sandbox showed 401s on settings; confirm they load live)
-- [ ] Book a facial end to end (deposit, confirmation email, shows in Google Calendar)
-- [ ] Buy a product with shipping (receipt email, stock goes down, shows on the Shipping card)
-- [ ] Buy a product for pickup; mark it ready and picked up from the Orders card
-- [ ] Ring up a sale in Studio checkout with a per-item discount
-- [ ] Sign in to My Profile with a magic link; sign out
-- [ ] Studio Home shows the real Stripe balance
+## Step 7. Deploy the server [you run the commands; I'll walk you through them] · 15 min
+- [ ] `supabase functions deploy <name> --no-verify-jwt` for each:
+      `book`, `availability`, `studio`, `studio-book`, `studio-digest`, `client-plans`, `client-prefs`, `client-reminders`, `profile`,
+      `create-checkout`, `shipping-quote`, `stripe-webhook`, `rewards`, `gift-cards`, `membership`, `consult`, `reviews`, `ask`, `calendar-feed`
+- [ ] Each one says "Deployed". If one fails, send me the message.
 
-## 9. Code still to build [me]
-- [ ] 10.25% sales tax on in-studio product sales
-- [ ] Buy and print shipping labels from the Studio Shipping card (optional)
-- [ ] Rewrite the old browser tests in `scripts/app-tests` so a full regression run can be trusted
-- [ ] Set a thumbnail for the preview page (Share menu), optional
+## Step 8. Set up the shop [you or Evelyn] · about 1 hour
+- [ ] Studio → Inventory: the real **stock count** for every product.
+- [ ] Each product's **weight in ounces** (for accurate shipping prices).
+- [ ] Which brands or products are **drop-shipped** by the supplier.
+- [ ] **Low-stock levels**, so the alerts mean something.
 
-## 10. Day-one watch list
-- [ ] Check Stripe for the first real payment and the webhook "delivered" status
-- [ ] Check Supabase function logs for errors
-- [ ] Confirm the first confirmation email and calendar event
+## Step 9. Evelyn's words and final checks [Evelyn] · 30 min
+- [ ] Her own "Before your visit" instructions for **Peels** and **ProCell** (they still repeat the facial list).
+- [ ] OK to change `privacy.html` from Woodland Hills to Canoga Park. **[me, once she says yes]**
+- [ ] One last look at hours, prices and deposits in Studio.
+- [ ] Skin plans for her regulars (Studio → Clients → Chart → Edit skin plan), so they see one the first time they sign in.
+
+## Step 10. Test everything on a real phone [you and Evelyn] · 45 min
+Use a real card for small amounts, then refund in Stripe.
+- [ ] Site loads; hours and prices show.
+- [ ] **Book a facial**: deposit paid → confirmation email → shows in Studio's Calendar and on Evelyn's phone calendar.
+- [ ] **Buy a product to ship**: shipping price shows → receipt email with the ship-by date → stock goes down → on Studio's Shipping card.
+- [ ] **Buy a product for pickup**; mark it Ready, then Picked up, on the Orders card.
+- [ ] **Studio checkout**: ring up a visit with a per-item discount.
+- [ ] **My Profile**: sign in with the email link → Open my portal → My skin plan shows.
+- [ ] **The chart**: Chart → type a quick note → Draft it → save with the routine change ticked → the client's skin plan shows it, dated.
+- [ ] **A progress photo**: upload one, tap "Client can see" → it appears in their portal.
+- [ ] Studio Home shows the **real Stripe balance**.
+- [ ] Cancel the test booking; refund the test payments.
+
+## Step 11. Go live
+- [ ] Swap the Shippo test key for the live one (`shippo_live_…`) in Supabase secrets.
+- [ ] Announce it: Instagram, the client email/text list, a sign at the studio.
+
+## Code I still owe you [me]
+- [ ] 10.25% sales tax on products sold in the studio.
+- [ ] Rewrite the old automated browser tests so a full check-up run can be trusted.
+- [ ] Optional: buy and print shipping labels straight from Studio's Shipping card.
+
+## Day one
+- [ ] Stripe: the first payment came through; the webhook shows "delivered".
+- [ ] Supabase → Edge Functions → Logs: no red errors.
+- [ ] The first confirmation email arrived, and the first booking is on Evelyn's phone calendar.
