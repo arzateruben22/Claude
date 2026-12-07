@@ -25,3 +25,27 @@ export const SHOTS = [
   { id: 's8-menu', bars: 1, seed: 108, car: 'oc-hyper', time: 'night', weather: 'clear', density: 'moderate', quality: 'ultra',
     menu: true, warm: 6, cine: 0, hud: true, note: 'the main menu over its attract drive, as a player first sees it' },
 ];
+
+// The trailer update (2026-12-07; owner-refs/briefs/trailer-update-2026-12-06.md, control/trailer-update-2026-12-07/):
+// the owner's own 25 s cut re-shot on the current build, every cut on a measured beat of his music. `frames` is what
+// is recorded (the cut takes the frames its README lists); `wake` holds the OC Hypercar's LED wake (PlayerCar.wakeHold)
+// at `at` seconds into the sweep on the first recorded frame, then runs it at 1/30 s a frame.
+const PAINT = { electricBlue: 0x2a6fdc, trackYellow: 0xf5c518, roventeCrimson: 0x9c0c1a };
+export const UPDATE = [
+  { id: 'u1-405', frames: 60, seed: 101, car: 'oc-hyper', time: 'day', weather: 'clear', density: 'moderate', quality: 'ultra',
+    start: 'I-405 North', warm: 20, settle: 51, cam: 'cinematic', cine: 3, hud: false, note: 'the Real 405: the drone, high behind, pulling in (cinematic shot 3), as the 11-25 S1 the owner cut' },
+  { id: 'u2-stage', frames: 105, seed: 102, car: 'oc-hyper', time: 'day', quality: 'ultra', reveal: true, revealFrom: 1.6, revealTo: 6.2,
+    hud: false, note: "today's Founder reveal stage: the turn, the light sweep, the push-in to its hero angle" },
+  { id: 'u3-seat', frames: 75, seed: 103, car: 'oc-hyper', time: 'day', weather: 'clear', density: 'moderate', quality: 'ultra',
+    start: 'I-405 North', warm: 25, settle: 51, cruise: 45, cam: 'cockpit', hud: false, note: "the OC Hypercar from the driver's seat at ~100 mph: the blocky hands, the wheel, the cluster, the hood" },
+  { id: 'u4-chase', frames: 60, seed: 104, car: 'vela-e', paint: PAINT.electricBlue, time: 'day', weather: 'clear', density: 'heavy', quality: 'ultra',
+    start: 'I-405 North', warm: 25, settle: 51, cruise: 40, cam: 'chase', hud: true, note: 'the Vela E, Electric Blue, chase cam in heavy traffic, HUD on' },
+  { id: 'u5-drift', frames: 87, seed: 305, car: 'rossini-corsa', paint: PAINT.trackYellow, time: 'sunrise', handling: 1, weather: 'clear', density: 'light', quality: 'ultra',
+    start: 'I-405 North', warm: 12, cruise: 30, cam: 'cinematic', cine: 0, drift: { seed: 305, warm: 16, lane: 'near', dir: 1, cruise: 32, at: 0.4, steer: 0.5, flick: 0.28, thrFlick: 0, hold: 1.6, angle: 18, counter: 0.2, k: 15, thr: 0.95, lift: 12 }, hud: false,
+    note: "the Tempesta's searched drift (drift-search.mjs --shot=u5-drift); at sunrise, the sun behind the camera (no lens-flare ghost in frame); the cut takes 60 of its frames" },
+  { id: 'u6-rovente', frames: 60, seed: 106, car: 'rossini-scarlatta', paint: PAINT.roventeCrimson, time: 'night', weather: 'clear', density: 'heavy', quality: 'ultra',
+    start: 'I-405 North', warm: 30, settle: 51, cruise: 31, cam: 'cinematic', cine: 0, hud: false, note: 'the Rovente, Rovente Crimson, at night: the hero rear three-quarter, its tail and rear grille' },
+  { id: 'u7-tail', frames: 60, seed: 107, car: 'oc-hyper', time: 'night', weather: 'clear', density: 'light', quality: 'ultra',
+    start: 'I-405 North', warm: 30, settle: 51, cruise: 28, cam: 'cinematic', cine: 2, wake: { at: 0.88 }, hud: false,
+    note: "the OC Hypercar at night, the low rear three-quarter (cinematic shot 2): its LED wake held so the red tail bar lights on the shot's first frames (the music's big hit)" },
+];
