@@ -436,6 +436,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   machine; the OC Hypercar, whose numbers the Rovente borrows, last). The Rossini GT stays the car everyone starts with.
   Also asked: "Has the in game pick up power ups been added?" Yes: the Pursuit pickups (tokens on the road) are in v45.
 
+- (~10:00 AM PT, 2026-12-07) The owner set the session to the top model and said: "Run fable to maximize graphics for
+  the whole freeway and cars". This replaces the earlier "don't hand anything to Fable" for this work. Brief:
+  `briefs/max-graphics-freeway-cars-2026-12-07.md`, branch `claude/max-graphics`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

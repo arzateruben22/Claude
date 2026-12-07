@@ -988,6 +988,10 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~10:00 AM PT:** the owner: "Run fable to maximize graphics for the whole freeway and cars". In
+  flight on the top model: `claude/max-graphics` (brief `owner-refs/briefs/max-graphics-freeway-cars-2026-12-07.md`,
+  notes `control/gfx/max-graphics-2026-12-07/`; an audit of the whole network and all six cars first, then fixes from
+  the top). It merges after freeway pass 5 and the cars at night.
 - **Monday 2026-12-07 ~9:50 AM PT, state:** live v45; preview **version 26** = v45 + the cars listed slowest first
   (owner, ~9:15 AM) + first names for the Messages contacts (cf5bdfe2; the progress log's ~9:50 AM entry). Not live:
   the owner hasn't said to push version 26. Still in flight: freeway pass 5 and the cars at night (ETA ~12 PM).
