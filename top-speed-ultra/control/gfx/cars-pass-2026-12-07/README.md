@@ -72,3 +72,30 @@ Commit `6ab9a74a`. Sheet: `3-tempesta-wheel-flash-before-after.jpg` (capture fra
 - **Cost.** None (a shader clamp; the same draw calls and triangles).
 - **Check.** A new `render` check: every car's machined meshes carry the cap (and item 1's paint options on the
   hypercar's Glacier Silver only).
+
+## 3b. The low beams' pool on Retro Low at night (every car, seat and chase)
+
+Sheet: `3-beam-pool-retro-night-before-after.jpg` (all six cars from the seat; the GT, the hypercar and the Rovente from
+the chase camera; Retro Low at night before and after, Ultra as it is beside them).
+
+- **What the audit showed.** Ranked first outside: at night on Retro Low (the default) the beams' pool on the road was a
+  flat grey cloud with a hard scalloped outline over the lanes ahead, on every car; from the seat it filled the lower
+  third of the windscreen. Ultra's is a soft wash of about the same strength.
+- **Found** (scratch `probe.mjs`, the pool's Retro shader swapped live on the start build): the Retro style's wedge
+  (`render/style.ts` `glow`, freeway pass 2) cut the pool's strength with a hard step at the wedge's edge (0.75 of full
+  strength by the bumper, falling to 0.2 by 10 m out), and what passed the cut started at a third of full strength:
+  hence the hard outline. The two bright crescents just past the bonnet are not the pool: they are the beams themselves
+  (the SpotLights, which the Retro style bands; with the beams off the pool stays and the crescents go).
+- **Fix** (`render/style.ts`, the `pool` branch of `glow` only: Retro only, and only the beams' pool): the strength over
+  the cut is ramped from nothing at the cut to full, then put in the same three dithered levels. The wedge keeps its
+  shape and its full-strength middle; the outline dithers out. (Four variants were tried live; a dimmer one, 0.75 of the
+  levels, and a wider one, the far cut at 0.15, read no better.) Not a world or environment file: it is the headlights'
+  own pool, which freeway pass 2 put there.
+- **Measured.** Luminance along one row through the pool from the seat (the GT, 8-pixel mean, every 30 px from the
+  left edge): before `46 45 44 61 85 95 111`, after `46 45 44 46 61 77 101` toward the middle, which is `145 151 151 150`
+  on both: the outline's jump is now a ramp. Calls and triangles are equal before and after in every frame (the sheet).
+- **Cost.** None (the same mesh and shader, a different expression).
+- **Left.** The beams' crescents: the Retro style bands the SpotLights' cone and reach (`style.ts` `LIGHTS_BEGIN`), and
+  with the beams' decay of 1.2 the reach's banding takes everything past about 4.5 m from each lamp to nothing, so on
+  Retro the beams light only the road just past the bonnet and none of the traffic. That is the style's lighting, shared
+  with every spot and point light; see "What is left".
