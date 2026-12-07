@@ -532,7 +532,10 @@ const HYPER: ShapeParams = {
   // in the references, where it started 0.3 m behind the nose by the badge)
   // (Sunday pass A: one vent just inside each front fender, x 0.16 to 0.40 at its rear, narrowing toward the nose, its
   // five bold slats as the centre vent's; the smooth silver panel between them 0.32 m wide)
-  bonnetVents: { x: [0.16, 0.4], z: [-1.88, -1.34], n: 6, taper: 0.75 },
+  // (the hood, round 2, 2026-12-07, the owner's guide's "two slim, dark, recessed vents": from the seat their rear 8 cm
+  // lay on the deck's ramp, which faces the driver, and made 60 % of their height on screen; ending 4.5 cm further from
+  // the windscreen, at the ramp's top, they are slim slots with silver under them; from outside 0.495 m long, was 0.54)
+  bonnetVents: { x: [0.16, 0.4], z: [-1.88, -1.385], n: 6, taper: 0.75 },
   // (Sunday pass A, the same direction: "Raise the hood slightly over each front wheel and give each side one soft crease
   // that tapers toward the nose": the fenders 2 cm higher over the front wheel outboard of a soft crease that runs
   // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
