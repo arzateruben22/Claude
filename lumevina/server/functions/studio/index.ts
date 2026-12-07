@@ -80,6 +80,7 @@ import { cleanProfile, getProfile, memories, profileText } from "../_shared/prof
 import { addPhoto, applyShare, chartFor, draftFromNote, reminders as chartReminders, saveEntry } from "../_shared/chart.ts";
 import { cleanPlan, planText } from "../_shared/plans.ts";
 import { cleanRate } from "../_shared/tax.ts";
+import { blueprintText, cleanBlueprint, draftReply, library, publish as publishBlueprint, shareGuide, templateFor, thread } from "../_shared/blueprint.ts";
 import { suggestLesson } from "../_shared/learn.ts";
 import { site } from "../_shared/bookings.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
@@ -501,6 +502,80 @@ Deno.serve(async (req) => {
       const file = [pl ? planText(cleanPlan(pl.plan), pl.updated_at) : "", pf?.profile ? profileText(pf.profile, pf.updated_at) : ""].filter(Boolean).join("\n\n");
       try { return json({ draft: await draftFromNote(note, file) }); }
       catch (e) { console.error("chart_draft", e); return json({ reason: "draft" }, 502); }
+    }
+    // ── The Acne Blueprint (../_shared/blueprint.ts): her draft, the published version, her guide library, the thread ──
+    case "blueprint_get": {                       // → { row, guides, template }: a template from their skin plan when there's no draft yet
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      const { data: row } = await db.from("client_blueprints").select("*").eq("email", email).maybeSingle();
+      const guides = await library(db);
+      let template = null;
+      if (!row?.draft) {
+        const { data: pl } = await db.from("client_plans").select("plan, name").eq("email", email).maybeSingle();
+        template = templateFor(pl?.plan ?? {}, guides, String(body.name || pl?.name || "").split(" ")[0]);
+      }
+      return json({ row: row ?? null, guides, template });
+    }
+    case "blueprint_save": {                      // her draft (and whether they're enrolled); the client still sees the last published one
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      const patch: any = { email, draft_saved_at: new Date().toISOString() };
+      if (body.draft) patch.draft = cleanBlueprint(body.draft);
+      if (typeof body.enrolled === "boolean") patch.enrolled = body.enrolled;
+      if (body.name) patch.name = String(body.name).slice(0, 120);
+      const { data, error } = await db.from("client_blueprints").upsert(patch).select("*").single();
+      if (error) { console.error("blueprint_save", error); return json({ reason: "not_saved" }, 500); }
+      return json({ row: data });
+    }
+    case "blueprint_publish": {                   // draft → what they see; dated note; routine back into their skin plan; client emailed
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      try { return json(await publishBlueprint(db, email, String(body.note ?? ""))); }
+      catch (e: any) { console.error("publish", e); return json({ reason: e?.reason ?? "not_published" }, 400); }
+    }
+    case "blueprint_list": {                      // her enrolled clients, for sharing a guide
+      const { data } = await db.from("client_blueprints").select("email, name, enrolled, version, published_at, draft_saved_at").eq("enrolled", true).order("name");
+      return json({ clients: data ?? [] });
+    }
+    case "guide_save": {                          // a guide in her library (edit one of hers, or add a new one)
+      const id = String(body.id || "g-" + crypto.randomUUID().slice(0, 8)).replace(/[^a-z0-9-]/gi, "").slice(0, 60);
+      const title = String(body.title ?? "").trim().slice(0, 120), text = String(body.body ?? "").trim().slice(0, 3000);
+      if (!id || !title || !text) return json({ reason: "empty" }, 400);
+      await db.from("blueprint_guides").upsert({ id, title, body: text, sort: Number(body.sort) || 100, updated_at: new Date().toISOString() });
+      return json({ guides: await library(db) });
+    }
+    case "guide_share": {                         // one guide into several clients' Blueprints, each notified with a dated note
+      const g = (await library(db)).find((x) => x.id === String(body.id));
+      if (!g) return json({ reason: "guide" }, 404);
+      const emails = (Array.isArray(body.emails) ? body.emails : []).map(norm).filter((e: string) => EMAIL.test(e));
+      return json({ shared: await shareGuide(db, g, emails, String(body.note ?? "")) });
+    }
+    case "thread": {                              // Message Evelyn, with her drafted replies on waiting messages
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      return json({ messages: await thread(db, email) });
+    }
+    case "message_start": {                       // she writes first (a check-in): saved in the thread, emailed to the client
+      const email = norm(body.email), text = String(body.text ?? "").trim().slice(0, 4000);
+      if (!EMAIL.test(email) || !text) return json({ reason: "empty" }, 400);
+      const now = new Date().toISOString();
+      const { error } = await db.from("questions").insert({ name: String(body.name || email).slice(0, 120), email, kind: "other", text: "", reply: text,
+        status: "answered", answered_at: now, due_at: now, from_evelyn: true, source: "blueprint" });
+      if (error) { console.error("message_start", error); return json({ reason: "not_saved" }, 500); }
+      const first = String(body.name ?? "").split(" ")[0];
+      const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+      const emailed = await sendEmail(email, "A message from Evelyn", page(first ? `Hi ${first},` : "Hi,",
+        text.split(/\n{2,}/).map((para) => `<p style="font-size:15px;line-height:1.55">${esc(para).replace(/\n/g, "<br>")}</p>`).join("") +
+        (site ? `<p style="margin-top:18px"><a href="${esc(site)}/#blueprint" style="color:#161412">Reply from your Blueprint</a></p>` : "")), Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false);
+      return json({ ok: true, emailed, messages: await thread(db, email) });
+    }
+    case "message_draft": {                       // a fresh suggested reply to one waiting message, with their Blueprint in view; she edits it
+      const email = norm(body.email);
+      const { data: q } = await db.from("questions").select("text").eq("id", String(body.id ?? "")).eq("email", email).maybeSingle();
+      if (!q) return json({ reason: "not_found" }, 404);
+      const { data: bp } = await db.from("client_blueprints").select("published, draft").eq("email", email).maybeSingle();
+      try { return json({ draft: await draftReply(blueprintText(bp?.published ? cleanBlueprint(bp.published) : bp?.draft ? cleanBlueprint(bp.draft) : null) || "No Blueprint yet.", q.text) }); }
+      catch (e) { console.error("message_draft", e); return json({ reason: "draft" }, 502); }
     }
     case "chart_reminders":
       return json({ reminders: await chartReminders(db) });
