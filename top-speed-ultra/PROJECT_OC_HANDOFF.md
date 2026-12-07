@@ -988,6 +988,9 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~9:50 AM PT, state:** live v45; preview **version 26** = v45 + the cars listed slowest first
+  (owner, ~9:15 AM) + first names for the Messages contacts (cf5bdfe2; the progress log's ~9:50 AM entry). Not live:
+  the owner hasn't said to push version 26. Still in flight: freeway pass 5 and the cars at night (ETA ~12 PM).
 - **Monday 2026-12-07 ~9:05 AM PT, state:** live **v45** (= preview version 25). In flight: freeway pass 5
   (`claude/freeway-pass5`) and the cars at night (`claude/cars-night`), ETA ~12 PM. The owner's answers are in
   `owner-refs/DECISIONS.md` (~9:00 AM). Queued after those two, from the session's best-judgment calls:
