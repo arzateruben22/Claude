@@ -1539,9 +1539,10 @@ export class Crowd {
       }
       const p = n.p!; p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading; this.setFill(p, n.x, n.z);
       p.play(n.path ? 'walk' : seated ? 'sit' : this.talking(n) ? 'talk' : 'idle');
-      p.update(dt * (n.path ? n.speedK : 1)); this.life.clips.apply(p, dt);
+      const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
+      p.update(dt); this.life.clips.apply(p, dt);
       this.posture(n);
-      C.blob(n.x, this.c.grid.height(n.x, n.z), n.z, seated ? 0.9 : 0.75);
+      C.blob(n.x, floor, n.z, seated ? 0.9 : 0.75);
     }
     for (const s of this.staff) {
       this.applyBody(s.body.p, s.draw, s.caster, s.name);

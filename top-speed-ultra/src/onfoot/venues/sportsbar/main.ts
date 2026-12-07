@@ -580,8 +580,8 @@ async function main() {
     const [a] = available();
     if (which === 2) return life.doSecond();
     if (which !== 1 || !a) return null;
-    if (a === 'Stand') { player.stand(); return 'stand'; }
-    if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s); hud.fadeHint(); return 'sit'; } return null; }
+    if (a === 'Stand') { player.stand(true); return 'stand'; }
+    if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
     if (a === 'Drive') { hud.toast(`${BAR_NAME} is on its own page for now. Driving out comes when it joins the game.`, 4.5); return 'drive'; }
     return null;
@@ -773,8 +773,9 @@ async function main() {
     p.group.rotation.y = player.heading;
     const sp = player.speed;
     p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
-    const k = sp > 0.15 && !player.seat ? clamp(sp / 1.25, 0.6, 2.2) : 1;
-    p.update(dt * k);
+    // (the animator times its own steps from how the body moves over the ground; the floor is for a seated body's feet)
+    p.group.userData.floor = grid.height(player.x, player.z);
+    p.update(dt);
     // S4: your avatar's own fill, as the crowd's (the room's light inside while open, a little at night outside)
     { const kq = quality === 'low' ? 1 : 0.55; if (indoorAt(player.x, player.z) && open) avFill.value.setRGB(0.34 * kq, 0.29 * kq, 0.24 * kq); else avFill.value.setRGB(0.12 * night, 0.11 * night, 0.1 * night); }
     const gameShow = !life.gameCamOn ? '' : life.gameHidesYou ? 'hide' : 'show';
@@ -899,7 +900,7 @@ async function main() {
     else if (a === 'view') setView();
     else if (a === 'overhead') setView('overhead');
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
-    else if (a === 'stand') { if (player.seat) player.stand(); }
+    else if (a === 'stand') { if (player.seat) player.stand(true); }
   };
   // the clock as the life layer reads it, one object filled in place (it's read several times a frame)
   const lifeClock = { day: 0, hour: 0, live: false, open: false, night: 0, share: 0 };

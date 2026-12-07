@@ -52,6 +52,34 @@ export class Player {
   person: Person | null = null;
   private h: Hit = { d: 0, nx: 0, nz: 0 };
   private near: import('./collide').Collider[] = [];
+  /**
+   * The camera's glide through a sit or a stand (the body is put on the seat in one step; the animator carries the
+   * drawn body there, and the camera goes with it): the offset the view started with from where it ends, and how far
+   * along it is. Timed as the animator's own sit and stand (people/anim.ts) so the two stay together.
+   */
+  private gl = { x: 0, y: 0, z: 0, yaw: 0, t: 1, d: 1, sit: true };
+  private glDepth = 0; private glSave = { x: 0, y: 0, z: 0, yaw: 0 };
+  private headY() { return this.y + (this.seat ? this.seat.y + 0.68 : this.eye); }
+  private glideFrom(x: number, y: number, z: number, yaw: number, sit: boolean) {
+    const d = Math.hypot(x - this.x, z - this.z);
+    if (this.reducedMotion || d > 3.2) { this.gl.t = this.gl.d; return; }
+    const g = this.gl; g.x = x - this.x; g.y = y - this.headY(); g.z = z - this.z; g.yaw = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw));
+    g.t = 0; g.sit = sit; g.d = sit ? Math.max(1, Math.min(2, 0.95 + 0.55 * d)) : Math.max(0.9, Math.min(1.8, 0.85 + 0.5 * d));
+  }
+  /** true while the camera is still on its way to a seat or off one */
+  get gliding() { return this.gl.t < this.gl.d; }
+  /** for a camera placement: you, for a moment, where the glide has you (glideOff puts you back) */
+  protected glideOn() {
+    if (this.glDepth++ > 0 || this.gl.t >= this.gl.d) return;
+    const g = this.gl, u = g.t / g.d, sm = (x: number) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
+    const kh = g.sit ? 1 - sm(u / 0.55) : 1 - sm((u - 0.3) / 0.7), kv = g.sit ? 1 - sm((u - 0.38) / 0.62) : 1 - sm(u / 0.5), ky = g.sit ? 1 - sm(u / 0.47) : kh;
+    const s = this.glSave; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw;
+    this.x += g.x * kh; this.z += g.z * kh; this.y += g.y * kv; this.yaw += g.yaw * ky;
+  }
+  protected glideOff() {
+    if (--this.glDepth > 0 || this.gl.t >= this.gl.d) return;
+    const s = this.glSave; this.x = s.x; this.y = s.y; this.z = s.z; this.yaw = s.yaw;
+  }
   // camera scratch (no allocation per frame)
   private cEye = new THREE.Vector3(); private cDir = new THREE.Vector3();
 
@@ -85,6 +113,7 @@ export class Player {
   /** one fixed step of the simulation */
   step(stick: Stick) {
     const dt = STEP;
+    if (this.gl.t < this.gl.d) this.gl.t = Math.min(this.gl.d, this.gl.t + dt);
     if (this.seat) { this.vx = this.vz = 0; return; }
     let sx = stick.x, sy = stick.y;
     // tap to go: steer along the path (any stick input cancels it)
@@ -188,7 +217,7 @@ export class Player {
 
   /** walk to (x, z) by a path round obstacles; returns the path or null when there's no way */
   goTo(x: number, z: number, goal: Goal | null = null): P2[] | null {
-    if (this.seat) this.stand();
+    if (this.seat) this.stand(true);
     const p = this.grid.path(this.x, this.z, x, z);
     this.gaveUp = null; this.pathBlock = '';
     if (!p) { this.path = null; this.pathGoal = null; return p; }
@@ -200,18 +229,23 @@ export class Player {
   private arrive() {
     const g = this.pathGoal;
     this.path = null; this.pathGoal = null; this.vx = this.vz = 0;
-    if (g?.seat) this.sit(g.seat);
+    if (g?.seat) this.sit(g.seat, true);
     else if (g) this.onArrive(g);
   }
-  sit(s: Seat) {
+  /** onto a seat, at once; with `glide` (a walk that arrives, the Sit button) the camera is carried there */
+  sit(s: Seat, glide = false) {
+    const x0 = this.x, y0 = this.headY(), z0 = this.z, yaw0 = this.yaw;
     this.seat = s; this.path = null; this.vx = this.vz = 0;
     this.x = s.x; this.z = s.z; this.heading = s.face; this.yaw = s.face; this.pitch = -0.08;
+    if (glide) this.glideFrom(x0, y0, z0, yaw0, true); else this.gl.t = this.gl.d;
   }
-  stand() {
+  stand(glide = false) {
     const s = this.seat; if (!s) return;
+    const x0 = this.x, y0 = this.headY(), z0 = this.z, yaw0 = this.yaw;
     this.seat = null;
     const p = this.clearance(s.ax, s.az) >= RADIUS && this.grid.isFree(s.ax, s.az) ? [s.ax, s.az] : this.grid.nearestFree(s.ax, s.az);
     if (p) { this.x = p[0]; this.z = p[1]; }
+    if (glide) this.glideFrom(x0, y0, z0, yaw0, false); else this.gl.t = this.gl.d;
   }
 
   /** look by a delta (radians); sitting limits the look to about 100 degrees either side of the seat's facing */
@@ -237,6 +271,12 @@ export class Player {
 
   /** place the camera: first person at the eyes; third person 2.4 m behind, 0.45 m right, 1.75 m up, pulled in by walls */
   camera(cam: THREE.PerspectiveCamera) {
+    this.glideOn();
+    const out = this.cameraNow(cam);
+    this.glideOff();
+    return out;
+  }
+  private cameraNow(cam: THREE.PerspectiveCamera) {
     const eye = this.eyePos(this.cEye), dir = this.lookDir(this.cDir);
     if (this.view === 'first') {
       cam.position.copy(eye);

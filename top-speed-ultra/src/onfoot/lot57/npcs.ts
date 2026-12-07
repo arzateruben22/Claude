@@ -886,7 +886,8 @@ export class Crowd {
   private animate(n: Npc) {
     const step = Math.min(n.acc, 0.25);
     this.aim(n, step);
-    n.p.update(n.route && n.anim === 'walk' ? step * clamp(n.spd / WALK, 0.6, 2.2) : step);
+    if (n.pose === 'sit') n.p.group.userData.floor = this.ctx ? this.ctx.height(n.x, n.z) : 0;
+    n.p.update(step);
     n.acc0 = step; n.acc = 0; n.posedT = this.simT;
     this.pose(n, step);
   }
@@ -964,8 +965,8 @@ export class Crowd {
   private stepSeat(n: Npc, dt: number) {
     const s = n.seat; if (!s) return;
     if (n.sitK > 0 && n.sitK < 1) {
-      // sitting down: from where you'd stand to sit, onto the seat, in half a second
-      n.sitK = Math.min(1, n.sitK + dt / 0.5);
+      // sitting down: onto the seat at once; the animator carries the body there, turns it and lowers it
+      n.sitK = 1;
       if (n.pose !== 'sit') { n.pose = 'sit'; this.setAnim(n, 'sit'); }
       const k = n.sitK;
       n.x = s.ax + (s.x - s.ax) * k; n.z = s.az + (s.z - s.az) * k; n.y = Math.max(-0.1, s.y - 0.47) * k;

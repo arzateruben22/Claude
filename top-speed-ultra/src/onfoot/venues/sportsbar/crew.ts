@@ -198,7 +198,7 @@ export class Server implements StaffBody {
     this.p.group.position.set(this.x, this.y, this.z); this.p.group.rotation.y = this.heading;
   }
   /** the body's own animation (only while it's drawn as a mesh; the crowd's draw pass calls it) */
-  animate(dt: number) { this.p.update(dt * (this.moving ? 1.05 : 1)); this.clips.apply(this.p, dt); }
+  animate(dt: number) { this.p.update(dt); this.clips.apply(this.p, dt); }
   /** how long a walk from here to a point takes: its path on the walk grid over the server's pace (seconds) */
   walkSeconds(t: P2) {
     const p = this.grid.path(this.x, this.z, t[0], t[1]) ?? [t];

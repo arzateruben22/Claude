@@ -49,6 +49,12 @@ export class BarPlayer extends Player {
     return d;
   }
   override camera(cam: THREE.PerspectiveCamera) {
+    this.glideOn();
+    const out = this.barCamera(cam);
+    this.glideOff();
+    return out;
+  }
+  private barCamera(cam: THREE.PerspectiveCamera) {
     if (this.view !== 'third' || this.seat) { this.camEase = -1; return this.capped(cam); }
     const out = super.camera(cam);
     // third person, standing: Lot 57's orbit, with four changes so walking out of the door and along the front never

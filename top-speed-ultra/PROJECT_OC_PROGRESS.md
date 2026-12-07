@@ -12861,3 +12861,32 @@ in it (still in flight).
 - Preview **version 29** = the build at 42980df9 (it has version 28's menu icon and Tyrone). The live link stays v46.
 - Also: the owner's two Pursuit tracks saved (`owner-refs/audio/pursuit-music-2026-12-07/`); the Pursuit intro and the
   music are being built on `claude/pursuit-intro`.
+
+## 2026-12-07 ~2:30 PM PT: the on-foot animation pass (branch `claude/onfoot-animation`, not merged)
+
+The owner: walking, fast walking, sitting down and the rest of on-foot movement smooth, never awkward
+(`owner-refs/briefs/onfoot-animation-2026-12-07.md`). Audit first (`control/gfx/onfoot-animation-2026-12-07/AUDIT.md`,
+strips in `before/`), then the fixes from the top of its ranking (`RESULTS.md`, before-and-after pairs in `after/`).
+
+- **What changed** (`src/onfoot/people/anim.ts`, with small hooks in the venues' callers and `lot57/player.ts`):
+  feet planted in the world with steps timed and sized from the real ground speed (leg IK, heel-to-ball roll, a bob
+  from the legs' reach); a run above about 2 m/s; turns eased at 540 degrees a second at most with the head leading;
+  a sit that carries the body to the seat, turns, lowers with a settle and ends on the seat, and the reverse to stand
+  (1.0 to 2.0 s and 0.9 to 1.8 s by distance), with the player's camera gliding along in both views (reduced motion
+  keeps the cut); a seated pose that fits the blocky body. No draw calls, meshes or materials added; looks and the
+  driving view's arms untouched.
+- **Measured** (motion studio, Mateo, 60 fps, before -> after): foot slide a stride 50.2 -> 5.3 cm (walk 1.4 m/s),
+  54.3 -> 2.9 cm (0.85 m/s), 50.9 -> 5.0 cm (crowd 1.25 m/s), 39.2 -> 9.1 cm (run 3 m/s); the body's jump in the
+  frame it sits 78.3 -> 0.3 cm (stool), 71.9 -> 0.3 cm (bench); hips' peak through a sit 46.9 -> 1.66 m/s; seated
+  underside against the seat top -5.2 -> +0.1 cm (stool), -1.3 cm (bench); turn on the spot 1,078 -> 541 deg/s.
+- **New check**: `control/gfx/onfoot-animation-2026-12-07/scripts/check-motion.mjs` (foot slide a stride and the
+  sit's contact, the eight characters). Final build: all 24 lines pass. Start build (Mateo): 3 of 3 fail.
+- **Suites, from frozen copies, start build (d6eb41f0) and final build (0a53f5d8's source), same results on both**:
+  - `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`: 16 of 16.
+  - `tests/regression.mjs --only=venues,cast,cast-venues`: 29/29.
+  - `tests/sportsbar.mjs`: 148 of 164; the same 16 fail on both (15 "budgets ... the pass without people" rows and
+    "memory: Low -> HD -> Ultra -> HD -> Low"), the known list.
+  - Not run: `tests/onfoot.mjs` (Lot 57's own suite), the full regression suite.
+- **Left, ranked**: the dances' feet still skate (the clip layer moves the root after the legs are solved); a sit at
+  a booth passes the table's corner (straight-line carry); feet hang 2 to 8 cm over the floor on a 0.47 m bench;
+  a sharp corner dips the hips up to 5 cm; Lot 57's far guests not looked at.
