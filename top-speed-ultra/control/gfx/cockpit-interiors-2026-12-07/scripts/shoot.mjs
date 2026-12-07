@@ -7,7 +7,7 @@
 // ahead and held; DPR 2; Retro Low (retro) or Ultra (ultra, adaptive off). Prints each frame's draw calls and
 // triangles (the game's stats, renderer.info) as JSON.
 import { createRequire } from 'node:module';
-const { chromium } = createRequire('/home/user/Claude/.claude/worktrees/agent-a0d31ae2f59148683/top-speed-ultra/package.json')('playwright');
+const { chromium } = createRequire(new URL('../../../../package.json', import.meta.url))('playwright');
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

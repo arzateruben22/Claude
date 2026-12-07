@@ -1,7 +1,7 @@
 // probe: pose the seat view once, then apply JS tweaks and save a hood crop for each
 //   node probe.mjs <html> <outDir> <look retro|ultra> <tweaks.json>   (tweaks: [{name, js}] ; js runs in page with g=window.__game)
 import { createRequire } from 'node:module';
-const require = createRequire('/home/user/Claude/.claude/worktrees/agent-a0d31ae2f59148683/top-speed-ultra/package.json');
+const require = createRequire(new URL('../../../../package.json', import.meta.url));
 const { chromium } = require('playwright');
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

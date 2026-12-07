@@ -348,7 +348,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0,
     ...(hyper ? { transparent: true, opacity: 0, depthWrite: false } : {}) })));
   [mats.led, mats.ledA, mats.ledR] = shiftLeds;
-  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before; the blade's bevelled top edge mirrored the glass as a dotted white hairline across the dark cabin)
+  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before: with the roof's cut, cabin-light.ts, the blades read as dark satin metal, not sky-blue plates; the dotted hairline along the right blade's top edge is not this and is still there)
   // the default sport wheel's spokes (wheel-sport addDefaultSpokes): brushed graphite (metal: its colour is what it
   // reflects, so a mid tone reads as satin metal against the dark dash without outshining the badge)
   mats.spokeW = M.brushed(q, 0x9097a0, { key: 'spokeW', env: 0.9 });
