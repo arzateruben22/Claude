@@ -71,9 +71,9 @@ import { stripe } from "../_shared/stripe.ts";
 import { ownerMode, studioGate } from "../_shared/studio.ts";
 import { recordSale } from "../_shared/sales.ts";
 import { BUCKET } from "../_shared/photos.ts";
-import { esc, page, sendEmail } from "../_shared/mail.ts";
+import { button, esc, infoBox, page, sendEmail } from "../_shared/mail.ts";
 import { EMAIL, norm, unsubscribeUrl } from "../_shared/contacts.ts";
-import { cleanHours, cleanMondays } from "../_shared/hours.ts";
+import { cleanHours, cleanMondays, loadHours } from "../_shared/hours.ts";
 import { WELCOME_CENTS, WELCOME_MIN_CENTS } from "../_shared/points.ts";
 import { PLANS } from "../_shared/membership.ts";
 import { cleanProfile, getProfile, memories, profileText } from "../_shared/profiles.ts";
@@ -430,9 +430,36 @@ Deno.serve(async (req) => {
       const first = String(o.name ?? "").split(" ")[0];
       const trackUrl = (t: string) => carrier === "UPS" ? `https://www.ups.com/track?tracknum=${encodeURIComponent(t)}` : carrier === "FedEx" ? `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(t)}` : `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(t)}`;
       const t = tracking || o.tracking;
+      // ready for pickup: where, when (her hours from the Studio), and what to say at the front
+      let readyBody = "";
+      if (status === "ready") {
+        const addr = (Deno.env.get("STUDIO_ADDRESS") ?? "").trim();
+        const h = await loadHours(db).catch(() => null);
+        const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const t12 = (m: number) => { const hh = Math.floor(m / 60), mm = m % 60, ap = hh >= 12 ? "PM" : "AM", h12 = hh % 12 || 12; return `${h12}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${ap}`; };
+        const rows: string[] = [];
+        if (h) {
+          // days with the same hours share a line (Wed–Thu)
+          let i = 0;
+          while (i < 7) {
+            const d = h.week[i];
+            if (!d) { i++; continue; }
+            let j = i;
+            while (j + 1 < 7 && h.week[j + 1] && h.week[j + 1]!.open === d.open && h.week[j + 1]!.close === d.close) j++;
+            rows.push(`<tr><td style="padding:3px 14px 3px 0;color:#7D5A44">${DAYS[i]}${j > i ? "–" + DAYS[j] : ""}</td><td style="padding:3px 0">${t12(d.open)} – ${t12(d.close)}</td></tr>`);
+            i = j + 1;
+          }
+        }
+        const maps = addr ? `https://maps.apple.com/?q=${encodeURIComponent(addr)}` : "";
+        readyBody = `<p style="font-size:15px;line-height:1.55;margin:0">Your order is set aside and waiting for you at the front of the studio.</p>` +
+          infoBox("Where", addr ? `<p style="margin:0">${esc(addr)}</p>` : `<p style="margin:0">Lumevina Aesthetics Spa, Woodland Hills, CA</p>`) +
+          (rows.length ? infoBox("Studio hours", `<table role="presentation" style="border-collapse:collapse;font-size:15px">${rows.join("")}</table>`) : "") +
+          infoBox("At the front", `<p style="margin:0">Give your name or order number <strong style="white-space:nowrap">${esc(o.ref)}</strong>. It's already paid for.</p>`) +
+          (maps ? button(maps, "Open in Maps") : "");
+      }
       const mail: Record<string, [string, string, string]> = {
-        ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order is waiting for you at the front of Lumevina Aesthetics Spa in Woodland Hills. Pick it up at your next visit, or text Evelyn to stop by.</p>`],
-        shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? `<p style="margin:18px 0"><a href="${esc(trackUrl(t))}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">Track your package</a></p>` : "")],
+        ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, readyBody],
+        shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? button(trackUrl(t), "Track your package") : "")],
         delivered: [`Your order ${o.ref} was delivered`, `Delivered${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shows as delivered. Anything missing or damaged? Reply to this email and Evelyn will make it right.</p>`],
       };
       if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#7D5A44">Order number <strong style="color:#161412">${esc(o.ref)}</strong></p>` + mail[status][2]));
