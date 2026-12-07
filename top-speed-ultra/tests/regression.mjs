@@ -1117,7 +1117,7 @@ await group('boot', async (use) => {
     expect(/^Character: .+\. Choose a character$/.test(r.label) && r.face[0] >= 44 && r.face[1] >= 44 && r.apart && r.inside, `the character icon: ${JSON.stringify(r)}`);
     await page.locator('.mp-who').click();
     await page.waitForFunction(() => /Character/.test(document.querySelector('.panel h2')?.textContent ?? ''), null, { timeout: 30000 });
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.locator('.panel').getByRole('button', { name: 'Back', exact: true }).click();
     await page.waitForFunction(() => !document.querySelector('.panel'), null, { timeout: 30000 });
     return JSON.stringify(r);
   });
