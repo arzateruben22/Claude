@@ -3839,16 +3839,16 @@ await group('render', async (use) => {
       // changes lane, unlike the game's autopilot, which overtakes traffic and moves over for its route) plus the
       // scripted input
       const target = g.path.laneCenter(lane); let pd = null;
-      const run = (secs, ctl, keep = true) => { const log = []; for (let k = 0; k < Math.round(secs / 0.05); k++) { const u = typeof ctl === 'function' ? ctl(k * 0.05) : { ...ctl }; if (keep) { const d = g.phys.d, rate = pd === null ? 0 : (d - pd) / 0.05; u.steer = Math.max(-1, Math.min(1, Math.max(-0.15, Math.min(0.15, 0.05 * (target - d) - 0.08 * rate)) + (u.steer || 0))); } pd = g.phys.d; g.fastForward(0.05, u); c.update(0, 1, g.phys, false, g.time); const st = c.lightState; log.push([st.signal, st.blink ? 1 : 0]); } return log; };
-      const sum = (log) => { let on = 0, flashes = 0, prev = 0, last = -1, side = 0; log.forEach(([sg, b], i) => { if (sg) { on++; last = i; side = side || sg; } if (b && !prev) flashes++; prev = b; }); return { on: +(on * 0.05).toFixed(2), flashes, side, offAt: log.length - 1 - last }; };
-      const out = { lanes: g.path.lanes };
+      const run = (secs, ctl, keep = true, to = target) => { const log = []; for (let k = 0; k < Math.round(secs / 0.05); k++) { const u = typeof ctl === 'function' ? ctl(k * 0.05) : { ...ctl }; if (keep) { const d = g.phys.d, rate = pd === null ? 0 : (d - pd) / 0.05; u.steer = Math.max(-1, Math.min(1, Math.max(-0.15, Math.min(0.15, 0.05 * (to - d) - 0.08 * rate)) + (u.steer || 0))); } pd = g.phys.d; g.fastForward(0.05, u); c.update(0, 1, g.phys, false, g.time); const st = c.lightState; log.push([st.signal, st.blink ? 1 : 0, g.phys.d - target]); } return log; };
+      const sum = (log) => { let on = 0, flashes = 0, prev = 0, last = -1, side = 0; log.forEach(([sg, b], i) => { if (sg) { on++; last = i; side = side || sg; } if (b && !prev) flashes++; prev = b; }); return { on: +(on * 0.05).toFixed(2), flashes, side, offAt: log.length - 1 - last, off: [+Math.min(...log.map((l) => l[2])).toFixed(2), +Math.max(...log.map((l) => l[2])).toFixed(2)] }; };
+      const out = { lanes: g.path.lanes, road: g.path.label, s: Math.round(g.phys.s) };
       place(30); run(1, { steer: 0, throttle: 0.3, brake: 0 });
       out.cruise = sum(run(2, { steer: 0, throttle: 0.3, brake: 0 }));
       place(30); run(1, { steer: 0, throttle: 0.3, brake: 0 });
       out.nudge = sum(run(3, (t) => ({ steer: t < 0.3 ? 0.3 : t < 0.6 ? -0.3 : 0, throttle: 0.3, brake: 0 })));
       place(30); run(1, { steer: 0, throttle: 0.3, brake: 0 });
-      // a lane change right without lane keeping: in, out, then straight (no keeping: it stays in the new lane)
-      out.change = sum(run(1.2, (t) => ({ steer: t < 0.6 ? 0.22 : -0.22, throttle: 0.3, brake: 0 }), false).concat(run(3, { steer: 0, throttle: 0.3, brake: 0 }, false)));
+      // a lane change right: steer in and out by hand, then the keeper holds the new lane
+      out.change = sum(run(1.2, (t) => ({ steer: t < 0.6 ? 0.22 : -0.22, throttle: 0.3, brake: 0 }), false).concat(run(4, { steer: 0, throttle: 0.3, brake: 0 }, true, g.path.laneCenter(lane + 1))));
       for (let k = 0; k < 400 && g.phys.vx > 0.3; k++) g.fastForward(0.05, { steer: 0, throttle: 0, brake: 1 });
       g.fastForward(1.2, { steer: 0, throttle: 0.2, brake: 0 });
       out.turn = sum(run(0.8, { steer: 1, throttle: 0.1, brake: 0 }, false));
@@ -3859,7 +3859,7 @@ await group('render', async (use) => {
     });
     expect(r.lanes >= 2, `a road with lanes to change between: ${r.lanes}`);
     expect(r.cruise.on === 0, `cruising in the lane: signal on ${r.cruise.on} s`);
-    expect(r.nudge.on === 0, `a correction inside the lane: signal on ${r.nudge.on} s`);
+    expect(r.nudge.on === 0, `a correction inside the lane: signal on ${r.nudge.on} s, off the lane centre ${JSON.stringify(r.nudge.off)} m on ${r.road} (${r.lanes} lanes) at s ${r.s}`);
     expect(r.change.side === 1 && r.change.flashes >= 3 && r.change.offAt > 0, `lane change right: ${JSON.stringify(r.change)} (side 1 right, at least 3 flashes, off before the end)`);
     expect(r.turn.side === 1 && r.turn.on > 0 && r.back.offAt > 0 && r.back.on <= 0.5, `slow turn right then the wheel back: ${JSON.stringify(r.turn)} then ${JSON.stringify(r.back)}`);
     return `cruising ${r.cruise.on} s on; a correction ${r.nudge.on} s; a lane change right ${r.change.flashes} flashes over ${r.change.on} s, off ${(r.change.offAt * 0.05).toFixed(2)} s before the end; a slow turn right on after the wheel held, off ${(r.back.on).toFixed(2)} s after it came back`;
