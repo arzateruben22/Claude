@@ -67,7 +67,8 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     p.play('idle');
     turn.add(p.group); person = p;
     turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
-    const h = p.options.body.height;
+    // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
+    const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
     camera.position.set(0, h * 0.62, h * 2.35); camera.lookAt(0, h * 0.52, 0);
     Object.assign(state, { id, lod: 1, tris: p.stats().tris, ms: Math.round(performance.now() - t0) });
     // the close-up body a moment later (it takes a few seconds on a phone: the patio body stays up meanwhile)
@@ -100,13 +101,15 @@ export function castBudget(levels: (0 | 1 | 2)[] = [2, 1, 0], pack = false) {
   return (pack ? CAST_PACK.identities.map((c) => c.id) : CAST_IDS).map((id) => {
     const t0 = performance.now();
     const p = buildPerson({ ...castPerson(id), quality: 'phone', lod: levels[0] });
-    const rows: Record<string, { tris: number; calls: number; ms: number; face: number }> = {};
+    const rows: Record<string, { tris: number; calls: number; ms: number; face: number; decal: number }> = {};
     // (2026-11-16) face: the triangles of the face's features laid on a coarse level's own mesh (person.ts coarseFace; 0 at LOD 0, whose face is its own meshes)
+    // (2026-12-07, the blocky cast) decal: the vertices of the head's front that carry the face decal (blocky/person.ts), at every level
     const face = (l: number) => { let n = 0; p.group.traverse((o) => { if (o.name === 'lod' + l) n = Number(o.userData.faceTris ?? 0); }); return n; };
-    rows[levels[0]] = { ...pick(p.stats()), ms: Math.round(performance.now() - t0), face: face(levels[0]) };
-    for (const l of levels.slice(1)) { const t1 = performance.now(); p.setLod(l); rows[l] = { ...pick(p.stats()), ms: Math.round(performance.now() - t1), face: face(l) }; }
+    const decal = (l: number) => { let n = 0; p.group.traverse((o) => { if (o.name === 'lod' + l) n = Number(o.userData.faceDecal ?? 0); }); return n; };
+    rows[levels[0]] = { ...pick(p.stats()), ms: Math.round(performance.now() - t0), face: face(levels[0]), decal: decal(levels[0]) };
+    for (const l of levels.slice(1)) { const t1 = performance.now(); p.setLod(l); rows[l] = { ...pick(p.stats()), ms: Math.round(performance.now() - t1), face: face(l), decal: decal(l) }; }
     p.dispose();
-    return { id, height: p.options.body.height, ...rows };
+    return { id, height: p.options.body.height, blocky: !!p.group.userData.blocky, ...rows };
   });
 }
 const pick = (s: { tris: number; calls: number }) => ({ tris: s.tris, calls: s.calls });

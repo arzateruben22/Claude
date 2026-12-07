@@ -73,7 +73,7 @@ export interface CastEntry {
   build: string;
   from: string;                // who they are, one line (fictional)
   unlock: Unlock;
-  portrait: string;            // the picker's portrait: src/ui/assets/cast/<id>.webp (cropped from the face sheet)
+  portrait: string;            // the picker's portrait: src/ui/assets/cast/<id>.webp (2026-12-07: rendered from the blocky figure)
   sheets: { body: string; face: string };   // the owner's reference sheets (not shipped; the build uses only the crop)
   body: BodyShape;
   face: FaceShape;

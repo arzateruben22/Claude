@@ -8389,7 +8389,9 @@ await group('cast', async (use) => {
     writeFileSync(path.join(CAST_OUT, 'budget.json'), JSON.stringify(rows, null, 1));
     for (const r of rows) for (const l of [0, 1, 2]) expect(r[l].tris <= CAST_BUDGET[l].tris && r[l].calls <= CAST_BUDGET[l].calls, `${r.id} LOD ${l}: ${JSON.stringify(r[l])} over ${JSON.stringify(CAST_BUDGET[l])}`);
     // (2026-11-16) the coarse levels carry a face: the eyes, brows and mouth as triangles in the level's one mesh (a person a step away at LOD 1 was a blur, at LOD 2 a blank oval)
-    for (const r of rows) expect(r[1].face >= 60 && r[2].face >= 12 && r[1].calls === 1 && r[2].calls === 1, `${r.id}: the face's features at LOD 1 / LOD 2 are ${r[1].face} / ${r[2].face} triangles (want 60+ / 12+, in one draw call)`);
+    // (2026-12-07, the blocky cast) the eight are blocky figures (src/onfoot/blocky): the face is the owner's decal on the head's
+    // front at every level, not triangles, so the check is that the decal is there at LOD 0, 1 and 2, each level one draw call
+    for (const r of rows) expect(r.blocky ? [0, 1, 2].every((l) => r[l].decal > 0 && r[l].calls === 1) : r[1].face >= 60 && r[2].face >= 12 && r[1].calls === 1 && r[2].calls === 1, r.blocky ? `${r.id}: the face decal's vertices at LOD 0/1/2 ${r[0].decal}/${r[1].decal}/${r[2].decal}, calls ${r[0].calls}/${r[1].calls}/${r[2].calls} (want every level's decal, one call each)` : `${r.id}: the face's features at LOD 1 / LOD 2 are ${r[1].face} / ${r[2].face} triangles (want 60+ / 12+, in one draw call)`);
     return rows.map((r) => `${r.id} ${r[2].tris}/${r[1].tris}/${r[0].tris} tris, ${r[0].calls} calls, ${r[2].ms}+${r[1].ms}+${r[0].ms} ms`).join('; ');
   });
   await check('cast: an old save (female, tone 1, no character) keeps its look; the picker opens on the closest character', async () => {
@@ -8637,7 +8639,9 @@ await group('cast-pack', async (use) => {
     writeFileSync(path.join(CAST_OUT, 'budget-pack.json'), JSON.stringify(rows, null, 1));
     for (const r of rows) for (const l of [0, 1, 2]) expect(r[l].tris <= PACK_BUDGET[l].tris && r[l].calls <= PACK_BUDGET[l].calls, `${r.id} LOD ${l}: ${JSON.stringify(r[l])} over ${JSON.stringify(PACK_BUDGET[l])}`);
     // (2026-11-16) the coarse levels carry a face: the eyes, brows and mouth as triangles in the level's one mesh (a person a step away at LOD 1 was a blur, at LOD 2 a blank oval)
-    for (const r of rows) expect(r[1].face >= 60 && r[2].face >= 12 && r[1].calls === 1 && r[2].calls === 1, `${r.id}: the face's features at LOD 1 / LOD 2 are ${r[1].face} / ${r[2].face} triangles (want 60+ / 12+, in one draw call)`);
+    // (2026-12-07, the blocky cast) the eight are blocky figures (src/onfoot/blocky): the face is the owner's decal on the head's
+    // front at every level, not triangles, so the check is that the decal is there at LOD 0, 1 and 2, each level one draw call
+    for (const r of rows) expect(r.blocky ? [0, 1, 2].every((l) => r[l].decal > 0 && r[l].calls === 1) : r[1].face >= 60 && r[2].face >= 12 && r[1].calls === 1 && r[2].calls === 1, r.blocky ? `${r.id}: the face decal's vertices at LOD 0/1/2 ${r[0].decal}/${r[1].decal}/${r[2].decal}, calls ${r[0].calls}/${r[1].calls}/${r[2].calls} (want every level's decal, one call each)` : `${r.id}: the face's features at LOD 1 / LOD 2 are ${r[1].face} / ${r[2].face} triangles (want 60+ / 12+, in one draw call)`);
     return rows.map((r) => `${r.id} ${r[2].tris}/${r[1].tris}/${r[0].tris} tris, ${r[0].calls} calls, ${r[2].ms}+${r[1].ms}+${r[0].ms} ms`).join('; ');
   });
   await check('cast pack: locked without the pack: a saved pack character is not played, the picker shows the two locked with the coming-soon line', async () => {

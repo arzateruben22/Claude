@@ -171,7 +171,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   } else {
     box(B.chest, [0, (uBot + uTop) / 2, 0], [tw, uTop - uBot, td], body, 'major', { taperX: [y.twaist / tw, 1] });
     const bust = L.build.torso.bust ?? 0;
-    if (bust) box(B.chest, [0, uTop - 0.1 * H, fz - 0.03 + bust * H], [tw * 0.72, 0.07 * H, 0.06], body, 'major');
+    if (bust) box(B.chest, [0, uTop - 0.1 * H, td / 2 - 0.03 + bust * H], [tw * 0.72, 0.07 * H, 0.06], body, 'major');
     box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [Math.max(y.thip, y.twaist), lowY1 - lowY0, td * 0.98], lowC, 'major', { taperX: lowTaper });
   }
   if (L.build.torso.belly && !staff) box(B.spine, [0, y.waistY - 0.01 * H, fz - 0.05 + L.build.torso.belly * H], [y.twaist * 0.84, 0.11 * H, 0.1], body, 'major');
@@ -367,15 +367,18 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   };
   switch (L.hair.style) {
     case 'kate': {
-      const t = 0.05 * s;
-      crown(t, 0.13 * s, 0.64, 0.84);
+      const t = 0.042 * s;
+      // (the sides run down to the jaw over the ears: shorter round sides read as ear muffs)
+      crown(t, 0.13 * s, 0.9, 0.84);
+      side2((sd) => clump([sd * (W / 2 + t * 0.7), Hh * 0.16, -D * 0.12], [t * 1.8, Hh * 0.36, D * 0.5], sd === 1 ? hl : hc, { kind: 'minor' }));
       // the fringe swept across the forehead from her right, lower on her left, and a lock down past her left temple
       clump([W * 0.08, Hh - 0.025 * s, D / 2 + 0.006], [W * 0.98, 0.11 * s, 0.075 * s], hc, { q: qz(-0.2) });
       clump([W / 2 - 0.006, Hh * 0.58, D / 2 - 0.02], [0.075 * s, Hh * 0.55, 0.07 * s], hc, { q: qz(0.08), kind: 'minor' });
       clump([-W * 0.18, Hh + 0.075 * s, D * 0.12], [W * 0.62, 0.07 * s, D * 0.62], hl, { q: qz(-0.18), kind: 'minor' });
       // the low ponytail from the nape, out and down, with its navy tie
-      clump([0, Hh * 0.14, -D / 2 - t - 0.035 * s], [0.1 * s, 0.09 * s, 0.085 * s], hc, { kind: 'minor' });
-      clump([0, -0.075 * s, -D / 2 - t - 0.065 * s], [0.11 * s, 0.22 * s, 0.1 * s], hc, { q: qx(0.25), kind: 'minor' });
+      clump([0, Hh * 0.14, -D / 2 - t - 0.035 * s], [0.12 * s, 0.1 * s, 0.09 * s], hc, { kind: 'minor' });
+      clump([0, -0.11 * s, -D / 2 - t - 0.06 * s], [0.16 * s, 0.3 * s, 0.13 * s], hc, { q: qx(0.16), kind: 'minor' });
+      clump([0, -0.25 * s, -D / 2 - t - 0.035 * s], [0.1 * s, 0.1 * s, 0.085 * s], hl, { q: qx(0.3), kind: 'minor' });
       head([0, Hh * 0.24, -D / 2 - t - 0.02 * s], [0.08 * s, 0.03 * s, 0.075 * s], L.hair.tie ?? hc, 'minor', { r: 0.012 });
       break;
     }
@@ -397,7 +400,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     }
     case 'chadaline':
     case 'leila': {
-      const big = L.hair.style === 'chadaline', t = (big ? 0.085 : 0.065) * s;
+      const big = L.hair.style === 'chadaline', t = (big ? 0.09 : 0.072) * s;
       crown(t, (big ? 0.14 : 0.11) * s, 1.0, 0.7);
       if (big) side2((sd) => clump([sd * W * 0.26, Hh - 0.01, D / 2 + 0.004], [W * 0.6, 0.09 * s, 0.07 * s], hc, { q: qz(-sd * 0.34) }));
       else {
@@ -414,8 +417,16 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
         onChest([sd * (W / 2 + t * 0.6), y.headBase - fl / 2 + 0.03, -td * 0.05], [t * 2.6, fl, td * 0.75]);
         // the waves: rounded blocks stepped out and in down the length, lighter on the out-steps
         const n = big ? 4 : 3;
-        for (let k = 0; k < n; k++) onChest([sd * (W / 2 + t * 0.6 + (k % 2 ? 0.025 : -0.004)), y.headBase - 0.01 - k * fl / n, -td * 0.05], [t * 2.6, fl / n * 1.1, td * 0.7], k % 2 ? hl : hc, { kind: 'curl' });
+        // (each step a little further out: the sheets' long hair flares wider than the head toward the shoulders)
+        for (let k = 0; k < n; k++) onChest([sd * (W / 2 + t * 0.6 + k * 0.016 * s + (k % 2 ? 0.025 : -0.004)), y.headBase - 0.01 - k * fl / n, -td * 0.05], [t * 2.6 + k * 0.012 * s, fl / n * 1.1, td * 0.7], k % 2 ? hl : hc, { kind: 'curl' });
         for (let k = 0; k < n; k++) onChest([sd * bw * 0.25 + sd * (k % 2 ? 0.016 : -0.012), yTop - len * (k + 0.5) / n, -td / 2 - t * 2.4], [bw * 0.48, len / n, t * 1.2], k % 2 ? hl : hc, { kind: 'curl' });
+        // over the shoulders in front (the sheets' fronts: the waves fall forward onto the chest, Leila's to the bust,
+        // Chadaline's over the shrug's top); stepped out and in like the sides
+        const fLen = (big ? 0.07 : 0.1) * H, fd = 0.055 * s, fx = W / 2 - 0.012 * s;
+        onChest([sd * fx, y.headBase + 0.02 - fLen / 2, fz + fd / 2 - 0.014], [0.11 * s, fLen + 0.04, fd], hc);
+        onChest([sd * (fx + 0.022 * s), y.headBase - fLen - 0.012 * H, fz + fd / 2 - 0.016], [0.12 * s, 0.05 * H, fd * 0.9], hl, { kind: 'curl' });
+        // the curtain's lower wave out past the jaw: the silhouette widening toward the shoulders
+        clump([sd * (W / 2 + t * 1.5), Hh * 0.02, -D * 0.2], [t * 2.4, Hh * 0.5, D * 0.6], hl, { kind: 'curl' });
       });
       break;
     }

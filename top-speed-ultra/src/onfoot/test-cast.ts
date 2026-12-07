@@ -46,7 +46,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = Number(q.get('exp') ?? 1);   // (blocky cast: &exp= for the proof frames' exposure)
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fa1a6);   // the sheets' neutral grey
+scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg')!, 16) : 0x9fa1a6);   // the sheets' neutral grey (&bg=<hex>: the portraits' lighter grey)
 const pm = new THREE.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8680, 0.6));
@@ -84,8 +84,8 @@ function shot(a: string) {
   if (a === 'portrait') {
     // (blocky cast) the picker's portrait: the head and shoulders, three-quarter on, a little above the eyes
     const r0 = 0.42;
-    camera.fov = 24; camera.position.set(head.x + Math.sin(r0) * 1.55, head.y + 0.06, head.z + Math.cos(r0) * 1.55);
-    camera.lookAt(head.x, head.y - 0.1, head.z);
+    camera.fov = 24; camera.position.set(head.x + Math.sin(r0) * 2.15, head.y + 0.04, head.z + Math.cos(r0) * 2.15);
+    camera.lookAt(head.x, head.y - 0.13, head.z);
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
@@ -153,6 +153,11 @@ function shot(a: string) {
     const d = h * 4.2;
     camera.fov = 22; camera.position.set(p.group.position.x + Math.sin(r) * d, h * 0.53, Math.cos(r) * d);
     camera.lookAt(p.group.position.x, h * 0.5, 0);
+  }
+  // (blocky cast) &lit=view: the key and fill turn with the camera, as each of the owner's sheet views is lit from the front
+  if (q.get('lit') === 'view') {
+    const c = Math.cos(r), s = Math.sin(r);
+    key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
   }
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
