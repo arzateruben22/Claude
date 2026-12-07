@@ -1,16 +1,19 @@
 # The car graphics pass, outside and inside (2026-12-07 PT)
 
+Status: done (about 4:25 AM PT). Ranked results below; what is left at the end.
+
 Brief: `owner-refs/briefs/cars-graphics-pass-2026-12-07.md` (items 1-4 and the ~1:55 AM note on the Tempesta's rear
 wheel). Method: `owner-refs/briefs/graphics-passes-2026-12-01.md`. Branch `claude/cars-pass`, cut from
-`claude/pursuit-one` at `c3c56061`. Cars and cabins only (the car files in `src/preview/`, `src/game/vehicle/`); the
-freeway, roads, sky and environment are freeway pass 4's and were not touched. No car drives differently; the store's
+`claude/pursuit-one` at `c3c56061`. Cars and cabins only (the car files in `src/preview/`, and in `render/style.ts`
+the Retro branch for the headlights' own pool, item 3b); the freeway, roads, terrain, sky and environment
+(`src/game/world/`, `src/game/env/`) are freeway pass 4's and were not touched. No car drives differently; the store's
 cars and paints are as sold; the menu, the garage stage's layout, the people and the blocky driving hands are as they
 were.
 
 Frames: phone 390 x 844 at DPR 2 (the seat helper `control/gfx/sunday-hyper/frames.mjs`: Free Drive on the I-405
 North, 45 % along, 90 mph, traffic reseeded 405, the world held), Retro Low first, then Ultra. Every pair is the same
-camera on the start build (`c3c56061`) and the build after the change. Calls and triangles are the game's own
-`stats` for that frame (`renderer.info`).
+camera on the build before the change and the build after it (item 1 and 3a: the start build `c3c56061`). Calls and
+triangles are the game's own `stats` for that frame (`renderer.info`).
 
 ## 1. The OC Hypercar's hood from the seat (silhouette, then vents, then paint)
 
@@ -75,7 +78,7 @@ Commit `6ab9a74a`. Sheet: `3-tempesta-wheel-flash-before-after.jpg` (capture fra
 
 ## 3b. The low beams' pool on Retro Low at night (every car, seat and chase)
 
-Sheet: `3-beam-pool-retro-night-before-after.jpg` (all six cars from the seat; the GT, the hypercar and the Rovente from
+Commit `d927118e`. Sheet: `3-beam-pool-retro-night-before-after.jpg` (all six cars from the seat; the GT, the hypercar and the Rovente from
 the chase camera; Retro Low at night before and after, Ultra as it is beside them).
 
 - **What the audit showed.** Ranked first outside: at night on Retro Low (the default) the beams' pool on the road was a
@@ -102,7 +105,7 @@ the chase camera; Retro Low at night before and after, Ultra as it is beside the
 
 ## 2a. The Rovente's bronze steering wheel on Retro Low (seat)
 
-Sheet: `2-rovente-bronze-retro-before-after.jpg` (Retro Low by day, with Ultra beside it; Ultra by day, kept; Retro Low
+Commit `242cdfd0`. Sheet: `2-rovente-bronze-retro-before-after.jpg` (Retro Low by day, with Ultra beside it; Ultra by day, kept; Retro Low
 at night). Before and after are single-car runs of the same helper on the builds either side of the change.
 
 - **What the audit showed.** Ranked first inside: the Rovente's wheel (its polished bronze castings, bezel and blade)
@@ -194,6 +197,24 @@ pool read as in portrait; the wheel's lower half sits behind the steering and pe
   reads gently. A stronger spine changes the outside hood, which the brief keeps; no repair round was spent on it.
 - **The Folata's lower spoke** (a bare light-grey block): kept, by the owner's direction on its wheel; for the owner.
 - **The night look** (item 4): recheck after freeway pass 4 lands (the list above).
-- **The suite's turn-signal check** failed once in the final build's first render run here ("a lane change right"
-  with no flash) and passed on the rerun of that check after the two new ones; the start build passed it. It drives
-  through live traffic; see the tests below.
+- **Two timing-sensitive checks** each failed once on the final build and passed on a rerun (the tests below).
+
+## Tests
+
+`GAME_HTML=<frozen build>/top-speed-ultra.html node tests/regression.mjs`, each build built with `npm run build` and its
+`dist` copied to scratch. The final build is the code at `242cdfd0` (the commits after it are notes and sheets).
+
+| Run | Start build (`c3c56061`) | Final build |
+| --- | --- | --- |
+| `--only=boot,render,scarlatta,cast-seat,cast-seat-phone` | 64/64 | 65/66 (the two new checks pass) |
+| `--only=phone "--check=sleeves\|forearms\|steering wheel centre"` | 5/5 | 5/5 |
+| `--only=phone "--check=hood from the seat"` (the iPhone hood check) | 2/2 | 2/2 |
+
+- The final build's one failure: "the Founder Edition's lights wake on the start line": its first sampled frame was
+  already 0.48 of the way into the sweep, where the check wants under 0.3 (the sweep itself ran 0.48 to 1.09 and then
+  steady). Rerun on the same build with the check that runs before it (`--only=render "--check=presets rebuild
+  mid-drive|lights wake on the start line"`): 3/3, the sweep sampled from dark (0.06, 0.52, 1.07). It also passed in an
+  earlier `--only=render` run on the same build, and on the start build. Nothing in this pass touches the lamps.
+- That earlier `--only=render` run on the same build was 28/29: "turn signals are calculated" saw no flash on its lane
+  change right; it passed on a rerun after the two new checks (3 flashes) and in the final run above. It drives through
+  live traffic.

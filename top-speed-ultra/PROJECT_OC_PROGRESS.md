@@ -12425,3 +12425,48 @@ For the owner:
 - Reviewed: the whole-trailer sheet and the seat and tail before/afters.
 - Its one open item, a white square at the Tempesta's rear wheel for 4 drift frames, is added to the car graphics brief.
 
+## 2026-12-07 ~4:25 AM PT: the car graphics pass
+
+Branch `claude/cars-pass`, cut from `claude/pursuit-one` at `c3c56061`. Brief:
+`owner-refs/briefs/cars-graphics-pass-2026-12-07.md` (the owner: "keep rendering freeway graphics and car graphics both
+outside and inside"). Notes and sheets: `control/gfx/cars-pass-2026-12-07/`. Run alongside freeway pass 4; no world or
+environment file was touched (in the shared `render/style.ts`, only the Retro branch for the headlights' own pool). Phone 390 x 844 at DPR 2, Retro Low first, then Ultra; every pair is the same camera
+with the frame's draw calls and triangles, which are unchanged in every pair.
+
+**Fixed, worst first**
+1. **The OC Hypercar's hood from the seat** (item 1, `7861319f`): a rounded spine down the deck, an opaque hex mesh in
+   the two bonnet vents (same draw call), and on its factory Glacier Silver only a paint flop and a "cowl" that takes
+   the sky's reflection down on the panels facing the windscreen (the sky map has no car in it, so the ramp mirrored
+   open sky and read white). Silver in the band from the seat: Ultra median 205 to 170, Retro 209 to 174 (the owner's
+   guide 169). The store's paints are as sold; the outside hood reads as before.
+2. **The beams' pool on Retro Low at night** (item 3, `d927118e`): a flat grey cloud with a hard scalloped outline on
+   every car, from the seat and the chase camera. The Retro style's wedge cut it with a hard step; now the strength
+   over the cut ramps from nothing, in the same dithered levels (`render/style.ts`, the pool branch only).
+3. **The Tempesta's white square at its left rear wheel** (item 3, the trailer's seed 305, `6ab9a74a`): reproduced with
+   the trailer's capture (frame 19: a 100 px white square). The sun's glint along Ultra's anisotropic streak on the
+   machined rim lip ran far over the bloom's threshold and the bloom spread it into a square. The machined material's
+   light is capped at 6 (linear): near-white pixels at the wheel, frame 19, 1,632 to 45.
+4. **The Rovente's bronze steering wheel on Retro Low** (item 2, `242cdfd0`): it read cream-white (the style draws
+   polished metal as uncoloured chrome). Its Retro twin now passes the light through the bronze's colour, as a metal's
+   reflection is; Ultra unchanged (of the 45,418 pixels changed on Retro, 11 differ on Ultra by over 30).
+
+**Checked, not changed:** by day all six cars read well from the chase camera on both looks; the tail, brake and
+signal lamps read at night; at sunset into the sun on Ultra the camera's lens flare sits over the car (not the cars');
+phone landscape by day and at night reads as portrait. Item 4 (the night look) is written up as it stands, with what
+to recheck once freeway pass 4 darkens the env map's ground at night.
+
+**Left:** on Retro Low the beams themselves are banded so their reach ends about 4.5 m past each lamp (two crescents
+past the bonnet, no light on the traffic): the style's lighting (`style.ts` `LIGHTS_BEGIN`), written up with options.
+The hypercar's hood has less contrast than the guide (p90 197 against 209); a stronger spine would change the outside
+hood. The Folata's lower steering-wheel spoke is a bare grey block; its wheel is kept by the owner's direction.
+
+**Tests** (`GAME_HTML=<frozen build> node tests/regression.mjs`; two new `render` checks: the hood's paint options and
+every machined rim lip's cap; the Rovente's bronze hook):
+- Start build (`c3c56061`): `--only=boot,render,scarlatta,cast-seat,cast-seat-phone` 64/64; `--only=phone
+  "--check=sleeves|forearms|steering wheel centre"` 5/5; `--only=phone "--check=hood from the seat"` 2/2.
+- Final build (the code at `242cdfd0`): the same groups 65/66, 5/5, 2/2. The one failure, "the Founder Edition's lights
+  wake on the start line", sampled its first frame 0.48 of the way into the sweep (the check wants under 0.3); rerun
+  with the check before it, 3/3, sampled from dark (0.06, 0.52, 1.07); it passed in an earlier `--only=render` run on
+  the same build and on the start build, and nothing in this pass touches the lamps. That earlier render run's one
+  failure, "turn signals are calculated" (no flash on a lane change right through live traffic), passed on a rerun
+  and in the final run.
