@@ -321,6 +321,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   `briefs/blocky-cast-sheets-2026-12-06.md` (the faces unlabelled; matched by their features). All eight characters'
   sheets are in; the blocky cast is the next build.
 
+- (~6:00 PM PT) The driving view's hands: asked "what do you think?", the recommendation was blocky, matching the
+  character on foot (each character's own cuffs, sleeves, watch and rings from the sheets); the owner: "yes make the
+  hands blocky". Built after the blocky cast lands, with seat pairs on Retro and Ultra, the wheel straight and turned.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -19,7 +19,11 @@ Build (Opus; one agent):
    is one of the eight, `CROWD_CAST`), with the animations those places use today (walk, idle, sit, talk, the walk out
    to the car) driven on the blocky figures; the character picker's portraits and the garage's character card rendered
    from the new figures. The realistic builder stays in the code (not deleted) until the owner has seen the result.
-4. **The driving view's hands stay as they are** (the owner hasn't decided whether they go blocky).
+4. **The driving view's hands become blocky too** (owner, 2026-12-06: "yes make the hands blocky"), the next step
+   after the eight are on foot: block hands with a thumb gripping the rim (no fingers through the rim, the wheel's
+   castings or the door: the hand checks in `regression.mjs` widened by the cars pass, `scarlatta` group), each
+   character's own forearm, sleeve or cuff, watch and rings from the sheets; seat pairs on Retro Low and Ultra, the
+   wheel straight and turned both ways, for the GT, the OC Hypercar and the Rovente; the cockpit's cost.
 Proof: each character in four views beside its sheet's (front, three-quarter, side, back); your character and the crowd
 at Vega & Vinnie's and Lot 57 on a phone (390 x 844, DPR 2) by day and night, Retro and HD; the frame costs against the
 venues' budgets (`tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`, `tests/sportsbar.mjs`), and the cast's suite
