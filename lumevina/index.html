@@ -1435,6 +1435,10 @@
       <button class="intake-close" type="button" aria-label="Close intake form">×</button>
 
       <div class="intake-form-view">
+        <div class="in-back" hidden>
+          <p><strong>Welcome back.</strong> Your last answers are filled in. Change anything that's different, then sign at the bottom.</p>
+          <button type="button" class="btn btn-ghost in-same">Nothing's changed: take me to sign</button>
+        </div>
         <h2 class="booking-title" id="intake-title">Facial intake &amp; consent</h2>
         <p class="intake-intro">All new and existing clients complete this form. Please be as
         thorough as you can so we can give you the facial that's best for your skin. Your
@@ -1598,62 +1602,92 @@
           <input id="in-referral" name="referral" type="text">
         </div>
 
-        <!-- ── Acne treatment consent (only if booking an acne treatment) ── -->
+        <!-- ── Acne Bootcamp questions (Dec 7 2026): only what the general questions above don't already ask.
+             The acne consent statements that used to be here are in the Acne Treatment Consent (Studio → Forms). ── -->
         <details class="in-acne">
-          <summary>Booking an acne treatment? Open the acne consent</summary>
-          <p class="in-note">An acne treatment may include surface cleansing, a mild chemical
-          peel or steam and exfoliation, antibacterial and corrective serums, and extractions
-          (about 45–60 minutes). All implements are disposable or sterilized per State Board of
-          Cosmetology regulations.</p>
-
+          <summary>Coming for acne? A few more questions</summary>
+          <p class="in-note">These help me find what's keeping your skin breaking out. Answer what you can; skip what doesn't apply.</p>
           <fieldset class="in-q">
-            <legend>I have not been exposed to excessive sun, and my skin does not feel
-              sensitive or irritated.</legend>
-            <label class="in-radio"><input type="radio" name="acne_sun" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_sun" value="No"> No</label>
+            <legend>In the last 2 years, have you used any of these? (Retin-A and Accutane are asked above.)</legend>
+            <label class="in-radio"><input type="checkbox" name="acne_meds_used" value="Oral antibiotics"> Oral antibiotics</label>
+            <label class="in-radio"><input type="checkbox" name="acne_meds_used" value="Topical antibiotics (like clindamycin)"> Topical antibiotics (like clindamycin)</label>
+            <label class="in-radio"><input type="checkbox" name="acne_meds_used" value="Benzoyl peroxide"> Benzoyl peroxide</label>
+            <label class="in-radio"><input type="checkbox" name="acne_meds_used" value="Thyroid medication"> Thyroid medication</label>
+            <label class="in-radio"><input type="checkbox" name="acne_meds_used" value="Blood thinners"> Blood thinners</label>
+            <label class="in-radio"><input type="checkbox" name="acne_meds_used" value="Spironolactone"> Spironolactone</label>
+          </fieldset>
+          <div class="field">
+            <label for="in-acne-meds-when">When, and for how long?</label>
+            <input id="in-acne-meds-when" name="acne_meds_when" type="text">
+          </div>
+          <fieldset class="in-q">
+            <legend>Do you use birth control (pill, shot, implant, ring or IUD)?</legend>
+            <label class="in-radio"><input type="radio" name="acne_birth_control" value="Yes"> Yes</label>
+            <label class="in-radio"><input type="radio" name="acne_birth_control" value="No"> No</label>
+          </fieldset>
+          <div class="field">
+            <label for="in-acne-birth-control-which">If yes, which one (and the brand of pill)?</label>
+            <input id="in-acne-birth-control-which" name="acne_birth_control_which" type="text">
+          </div>
+          <fieldset class="in-q">
+            <legend>Are you allergic to any of these?</legend>
+            <label class="in-radio"><input type="checkbox" name="acne_allergy" value="Sulfur"> Sulfur</label>
+            <label class="in-radio"><input type="checkbox" name="acne_allergy" value="Aspirin"> Aspirin</label>
+            <label class="in-radio"><input type="checkbox" name="acne_allergy" value="Latex"> Latex</label>
+            <label class="in-radio"><input type="checkbox" name="acne_allergy" value="None of these"> None of these</label>
+          </fieldset>
+          <div class="field">
+            <label for="in-acne-reaction">Has any product ever irritated your skin or made you break out? Which?</label>
+            <input id="in-acne-reaction" name="acne_reaction" type="text">
+          </div>
+          <div class="field">
+            <label for="in-acne-makeup">Makeup you use (foundation, concealer, powder, blush)</label>
+            <input id="in-acne-makeup" name="acne_makeup" type="text">
+          </div>
+          <div class="field">
+            <label for="in-acne-treatments-now">Acne treatments you use now (prescription or drugstore)</label>
+            <input id="in-acne-treatments-now" name="acne_treatments_now" type="text">
+          </div>
+          <fieldset class="in-q">
+            <legend>Have you used Face Reality products before?</legend>
+            <label class="in-radio"><input type="radio" name="acne_fr_before" value="Yes"> Yes</label>
+            <label class="in-radio"><input type="radio" name="acne_fr_before" value="No"> No</label>
           </fieldset>
           <fieldset class="in-q">
-            <legend>I have not had a chemical peel of any kind within 14 days of this treatment.</legend>
-            <label class="in-radio"><input type="radio" name="acne_peel" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_peel" value="No"> No</label>
+            <legend>Which of these apply to you?</legend>
+            <label class="in-radio"><input type="checkbox" name="acne_life" value="I use fabric softener or dryer sheets"> I use fabric softener or dryer sheets</label>
+            <label class="in-radio"><input type="checkbox" name="acne_life" value="I swim in a chlorinated pool"> I swim in a chlorinated pool</label>
+            <label class="in-radio"><input type="checkbox" name="acne_life" value="I work around chemicals, grease, oils or inks"> I work around chemicals, grease, oils or inks</label>
+            <label class="in-radio"><input type="checkbox" name="acne_life" value="I work nights"> I work nights</label>
+            <label class="in-radio"><input type="checkbox" name="acne_life" value="I get shaving irritation on my face"> I get shaving irritation on my face</label>
+            <label class="in-radio"><input type="checkbox" name="acne_life" value="I play sports or wear helmets, hats or headbands often"> I play sports or wear helmets, hats or headbands often</label>
+          </fieldset>
+          <div class="field">
+            <label for="in-acne-job">Your job (and razor type, if you shave your face)</label>
+            <input id="in-acne-job" name="acne_job" type="text">
+          </div>
+          <fieldset class="in-q">
+            <legend>How stressed have you been lately?</legend>
+            <label class="in-radio"><input type="radio" name="acne_stress" value="Low"> Low</label>
+            <label class="in-radio"><input type="radio" name="acne_stress" value="Medium"> Medium</label>
+            <label class="in-radio"><input type="radio" name="acne_stress" value="High"> High</label>
           </fieldset>
           <fieldset class="in-q">
-            <legend>I have not had facial waxing within 7 days of this treatment.</legend>
-            <label class="in-radio"><input type="radio" name="acne_wax" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_wax" value="No"> No</label>
+            <legend>Which of these do you have 3 or more times a week?</legend>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Fast food or processed food"> Fast food or processed food</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Salty snacks"> Salty snacks</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Milk or yogurt"> Milk or yogurt</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Cheese"> Cheese</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Whey or soy protein (shakes, bars)"> Whey or soy protein (shakes, bars)</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Peanuts or peanut butter"> Peanuts or peanut butter</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Sushi, seaweed, kelp or miso"> Sushi, seaweed, kelp or miso</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Soy foods (tofu, soy milk, edamame)"> Soy foods (tofu, soy milk, edamame)</label>
+            <label class="in-radio"><input type="checkbox" name="acne_diet" value="Seafood or shellfish"> Seafood or shellfish</label>
           </fieldset>
-          <fieldset class="in-q">
-            <legend>I have informed the clinic of all health problems I'm aware of, including
-              herpes simplex / cold sores.</legend>
-            <label class="in-radio"><input type="radio" name="acne_health" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_health" value="No"> No</label>
-          </fieldset>
-          <fieldset class="in-q">
-            <legend>I have informed the clinic of any oral or topical medications, including
-              retinoids (Retin-A, Renova, Avita, Differin, Tazorac) or Accutane.</legend>
-            <label class="in-radio"><input type="radio" name="acne_meds" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_meds" value="No"> No</label>
-          </fieldset>
-          <fieldset class="in-q">
-            <legend>I understand clearing acne is best achieved through a series of treatments
-              and consistency with my recommended home-care routine.</legend>
-            <label class="in-radio"><input type="radio" name="acne_series" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_series" value="No"> No</label>
-          </fieldset>
-
-          <label class="intake-consent">
-            <input type="checkbox" name="acne_warnings" value="agreed">
-            <span><strong>Aftercare warnings — I agree:</strong> avoid direct sunlight and tanning
-            booths for at least 3 days; use sunblock after every treatment; do not pick my skin;
-            Face Reality products are clinical-strength actives; mild tingling on application is
-            possible but should not be irritating — if I experience stinging or irritation I will
-            stop the product and contact my acne expert.</span>
-          </label>
-          <fieldset class="in-q">
-            <legend>I consent to photographs of my face to monitor treatment progress.</legend>
-            <label class="in-radio"><input type="radio" name="acne_photos" value="Yes"> Yes</label>
-            <label class="in-radio"><input type="radio" name="acne_photos" value="No"> No</label>
-          </fieldset>
+          <div class="field">
+            <label for="in-acne-supplements">Vitamins or supplements you take (any with biotin, B12, iodine or kelp?)</label>
+            <input id="in-acne-supplements" name="acne_supplements" type="text">
+          </div>
         </details>
 
         <!-- ── COVID-19 ── -->
@@ -1705,11 +1739,11 @@
         </div>
 
         <fieldset class="in-q">
-          <legend>I give permission for photographs to be used by Evelyn Romero for educational
-            and promotional purposes. Full client confidentiality is maintained at all times.
-            <span class="in-req">*</span></legend>
-          <label class="in-radio"><input type="radio" name="photo_consent" value="I accept"> I accept</label>
-          <label class="in-radio"><input type="radio" name="photo_consent" value="I do not accept"> I do not accept</label>
+          <legend>Progress photos: may I take photos of your skin to track your progress? They stay
+            private in your chart and are never posted. (Sharing your results is a separate, optional
+            Model Release that I'd ask you about first.) <span class="in-req">*</span></legend>
+            <label class="in-radio"><input type="radio" name="photo_consent" value="Yes, private progress photos are fine"> Yes, private progress photos are fine</label>
+            <label class="in-radio"><input type="radio" name="photo_consent" value="Please don't take photos"> Please don't take photos</label>
         </fieldset>
 
         <fieldset class="in-q">

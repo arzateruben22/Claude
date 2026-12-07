@@ -14,7 +14,10 @@
 import { CATALOG } from "./catalog.ts";
 
 export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[] };
-export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[] };
+// status: "draft" until Evelyn approves it, "live" (attached to bookings and sendable), "off" (kept, never used).
+// A form saved before Dec 7 2026 has no status and counts as live. declinable: the client may say no (Model Release).
+export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[]; status?: "draft" | "live" | "off"; declinable?: boolean };
+export const isLive = (f: Form) => (f.status ?? "live") === "live";
 export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; name?: string; line?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
 export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[] };
@@ -33,7 +36,8 @@ export function cleanServiceSettings(v: any): ServiceSettings {
   }
   const forms: Form[] = (Array.isArray(v?.forms) ? v.forms : []).slice(0, 40).map((f: any) => ({
     id: id(f?.id), title: txt(f?.title, 120), kind: KINDS.includes(f?.kind) ? f.kind : "intake",
-    intro: txt(f?.intro, 4000), sign: !!f?.sign, version: Math.max(1, Math.round(Number(f?.version) || 1)),
+    intro: txt(f?.intro, 6000), sign: !!f?.sign, version: Math.max(1, Math.round(Number(f?.version) || 1)),
+    status: ["draft", "live", "off"].includes(f?.status) ? f.status : "live", declinable: !!f?.declinable,
     questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 80).map((q: any) => ({
       id: id(q?.id), type: TYPES.includes(q?.type) ? q.type : "short", label: txt(q?.label, 2000), required: !!q?.required,
       options: (Array.isArray(q?.options) ? q.options : []).slice(0, 20).map((o: unknown) => txt(o, 200)).filter(Boolean),
@@ -110,5 +114,5 @@ export const depositCents = (s: ServiceSettings, serviceId: string) =>
 /** The forms that go with a visit's services (each once). */
 export const formsForServices = (s: ServiceSettings, services: string[]) => {
   const ids = new Set(services.flatMap((sid) => s.formsFor[sid] ?? []));
-  return s.forms.filter((f) => ids.has(f.id));
+  return s.forms.filter((f) => ids.has(f.id) && isLive(f));   // drafts and switched-off forms are never asked for
 };

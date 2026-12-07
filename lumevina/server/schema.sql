@@ -834,6 +834,9 @@ create table if not exists form_requests (
   response_id uuid references form_responses (id) on delete set null
 );
 create index if not exists form_requests_email on form_requests (email, created_at desc);
+alter table form_requests add column if not exists batch text;               -- one link for several forms sent together
+alter table form_requests add column if not exists declined_at timestamptz;  -- "No thanks" on a declinable form (Model Release)
+create index if not exists form_requests_batch on form_requests (batch);
 alter table form_requests enable row level security;
 
 -- ── Drop shipping and order tracking (Nov 30 2026) ──

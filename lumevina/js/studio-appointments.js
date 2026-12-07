@@ -179,6 +179,7 @@
     if (r.fee_cents && !r.fee_waived) acts.push('<button type="button" class="settle-btn" data-ap="waive">Refund the ' + money(r.fee_cents) + " fee</button>");
     if (r.status === "held" && !r.card) acts.push('<button type="button" class="settle-btn" data-ap="cardlink">Ask for a card</button>');
     if (r.status === "held") acts.push('<button type="button" class="settle-btn" data-ap="cancel">Cancel</button>');
+    if (r.status === "held" && r.email) acts.push('<button type="button" class="settle-btn ap-forms" data-email="' + esc(r.email) + '" data-name="' + esc(r.name || "") + '" data-services="' + esc((r.services || []).join(",")) + '" data-date="' + esc(r.date || "") + '">Forms</button>');
     return '<li class="ap-row is-' + esc(r.status) + '" data-id="' + esc(r.id) + '">' +
       '<div class="ap-time">' + fmtTime(r.start_min) + '<small>' + r.dur_min + " min</small></div>" +
       '<div class="ap-main"><div class="ap-who"><strong>' + esc(r.name || r.email) + "</strong>" + badges.join("") + "</div>" +

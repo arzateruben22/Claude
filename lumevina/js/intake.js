@@ -13,6 +13,15 @@
   "use strict";
 
   var STORAGE_KEY = "lumevina_intake";
+  var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+  var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key;
+  var bookCall = function (body) {
+    var tok = window.LumevinaAccount && window.LumevinaAccount.token ? window.LumevinaAccount.token() : "";
+    return fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + (tok || SHOP.key) }, body: JSON.stringify(body)
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw j; return j; }); });
+  };
+  var bookingToken = "";   /* the booking this form was opened from, if any: lets the server file it under that email */
 
   var overlay = document.querySelector(".intake-overlay");
   var modal = document.querySelector(".intake-modal");
@@ -107,11 +116,21 @@
 
     var acct = window.LumevinaAccount && window.LumevinaAccount.current();
     var email = prefill.email || (acct && acct.email) || "";
+    bookingToken = prefill.token || "";
+    var back = modal.querySelector(".in-back");
+    var fill = function (prior) {
+      if (!prior || !prior.answers) return;
+      Object.keys(prior.answers).forEach(function (k) { setValue(k, prior.answers[k]); });
+      if (back) back.hidden = false;   /* returning client: their last answers are in; they change only what's new */
+      if (!nameEl.value && prior.name) nameEl.value = prior.name;
+      syncGuardian();
+    };
+    if (back) back.hidden = true;
     var prior = getFor(email);
-    if (prior && prior.answers) {
-      Object.keys(prior.answers).forEach(function (k) {
-        setValue(k, prior.answers[k]);
-      });
+    fill(prior);
+    /* live and signed in: their last form from the server (another device, or one Evelyn has on file) */
+    if (LIVE && acct && window.LumevinaAccount.token && window.LumevinaAccount.token() && (!prefill.email || prefill.email.toLowerCase() === String(acct.email).toLowerCase())) {
+      bookCall({ action: "intake_get" }).then(function (j) { if (j && j.intake && modal.getAttribute("aria-hidden") === "false") fill(j.intake); }, function () {});
     }
     nameEl.value = prefill.name || (prior && prior.name) || (acct && acct.name) || "";
     emailEl.value = email;
@@ -140,6 +159,12 @@
   overlay.addEventListener("click", closeModal);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && modal.getAttribute("aria-hidden") === "false") closeModal();
+  });
+  modal.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest(".in-same")) return;
+    signEl.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTimeout(function () { signEl.focus({ preventScroll: true }); }, 350);
+    statusEl.textContent = "Type your full name to sign, and you're done.";
   });
   formView.addEventListener("change", function (e) {
     if (e.target && e.target.name === "minor") syncGuardian();
@@ -175,16 +200,23 @@
       answers: answers, signature: sig,
       signedAt: new Date().toISOString()
     };
-    save(record);
-
-    /* LIVE: upsert { email, name, answers, signature, signed_at } into
-       Supabase intake_forms here (see server/README.md). */
-
-    formView.hidden = true;
+    var done = function () {
+      save(record);
+      formView.hidden = true;
     successView.hidden = false;
     modal.querySelector(".intake-done").focus();
-    document.dispatchEvent(new CustomEvent("lumevina:intake-saved",
-      { detail: { email: email } }));
+      document.dispatchEvent(new CustomEvent("lumevina:intake-saved",
+        { detail: { email: email } }));
+    };
+    if (!LIVE) return done();
+    /* live: on the server (functions/book → intake_save), so Evelyn has it on any device */
+    submitBtn.disabled = true; statusEl.textContent = "Saving…";
+    bookCall({ action: "intake_save", name: name, email: email, answers: answers, signature: sig, token: bookingToken || undefined }).then(function () {
+      submitBtn.disabled = false; statusEl.textContent = ""; done();
+    }, function (err) {
+      submitBtn.disabled = false;
+      statusEl.textContent = err && err.reason === "sign_in" ? "You already have a form on file. Sign in to My Profile (same email) to update it." : "It didn't save. Check your connection and try again.";
+    });
   });
 
   window.LumevinaIntake = {

@@ -175,6 +175,33 @@
     var formMsg = formCard.querySelector(".ss-msg");
     var editing = null;
 
+    /* Preview: the form as the client sees it (read-only), from the list, the editor or an appointment */
+    var preview = function (f) {
+      var back = el("div", "fp-back"), box = el("div", "fp-box");
+      box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.tabIndex = -1;
+      var x = el("button", "fp-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close preview");
+      var close = function () { back.remove(); box.remove(); };
+      x.addEventListener("click", close); back.addEventListener("click", close);
+      box.append(x, el("p", "fp-kick", "Preview · what the client sees" + (f.status === "draft" ? " · Draft" : "")), el("h2", "fp-title", f.title || "Untitled form"));
+      String(f.intro || "").split(/\n{2,}/).filter(Boolean).forEach(function (p2) { box.appendChild(el("p", "fp-intro", p2)); });
+      (f.questions || []).forEach(function (q) {
+        var w = el("div", "fp-q");
+        if (q.type === "agree") { var l = el("label", "fp-agree"); var c = el("input"); c.type = "checkbox"; c.disabled = true; l.append(c, el("span", "", q.label + (q.required ? " *" : ""))); w.appendChild(l); }
+        else {
+          w.appendChild(el("p", "fp-label", q.label + (q.required ? " *" : "")));
+          if (q.type === "choice" || q.type === "multi" || q.type === "yesno") {
+            (q.type === "yesno" ? ["Yes", "No"] : q.options || []).forEach(function (o) { var l2 = el("label", "fp-opt"); var r = el("input"); r.type = q.type === "multi" ? "checkbox" : "radio"; r.disabled = true; l2.append(r, el("span", "", o)); w.appendChild(l2); });
+          } else w.appendChild(el("div", "fp-field" + (q.type === "long" ? " is-long" : "")));
+        }
+        box.appendChild(w);
+      });
+      if (f.sign) box.appendChild(el("div", "fp-sign", "Signature: their typed full name and a drawn signature"));
+      if (f.declinable) box.appendChild(el("p", "fp-decl", "They can also tap “No thanks” to decline this form."));
+      document.body.append(back, box); box.focus();
+    };
+    window.LumevinaFormPreview = preview;
+    var STATUS = { draft: "Draft · not used until you approve it", live: "Live", off: "Off · kept, never sent" };
+
     var countFor = function (f) {
       var n = 0; SV.all.forEach(function (s) { if (ST.formIdsFor(s.id).indexOf(f.id) !== -1) n++; }); return n;
     };
@@ -188,14 +215,24 @@
         var n = countFor(f);
         t.appendChild(el("span", "", (KIND[f.kind] || "Form") + " · " + (f.questions || []).length + " question" + ((f.questions || []).length === 1 ? "" : "s") +
           (f.sign ? " · signature" : "") + " · " + (n ? "goes with " + n + " service" + (n === 1 ? "" : "s") : "not on any service yet")));
+        var stt = f.status || "live";
+        t.insertBefore(el("em", "ss-fstat is-" + stt, STATUS[stt]), t.firstChild.nextSibling);
         var ed = el("button", "crm-plan-btn", "Edit"); ed.type = "button"; ed.addEventListener("click", function () { edit(f); });
+        var pv = el("button", "crm-plan-btn", "Preview"); pv.type = "button"; pv.addEventListener("click", function () { preview(f); });
+        /* approve a draft (it goes live), switch a live form off, or back on: the version stays, nobody re-signs */
+        var go = el("button", stt === "live" ? "crm-plan-btn" : "bk-export", stt === "draft" ? "Approve" : stt === "live" ? "Turn off" : "Turn on"); go.type = "button";
+        go.addEventListener("click", function () {
+          var saved = ST.saveForm(Object.assign({}, f, { status: stt === "live" ? "off" : "live" }));
+          formMsg.textContent = saved.status === "live" ? "“" + saved.title + "” is live." + (countFor(saved) ? "" : " It isn't on any service, so it's only sent when you choose it for a client.") : "“" + saved.title + "” is off. It won't be asked for or sent.";
+          paintList();
+        });
         var rm = el("button", "crm-plan-btn", "Delete"); rm.type = "button";
         rm.addEventListener("click", function () {
           if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to delete"; return; }
           if (editing && editing.id === f.id) { editing = null; editor.hidden = true; }
           ST.removeForm(f.id);
         });
-        var act = el("div", "ss-row-actions"); act.append(ed, rm);
+        var act = el("div", "ss-row-actions"); act.append(pv, go, ed, rm);
         li.append(t, act); listEl.appendChild(li);
       });
     };
@@ -208,26 +245,12 @@
         { type: "long", label: "List any allergies or medications.", required: false }] },
       waiver: { title: "Waiver", kind: "waiver", sign: true, intro: "Write your waiver here.", questions: [
         { type: "agree", label: "I have read and understand this waiver.", required: true }] },
-      consent: { title: "Consent form", kind: "consent", sign: true, intro: "Write what the client consents to here.", questions: [
+      blankconsent: { title: "Consent form", kind: "consent", sign: true, intro: "Write what the client consents to here.", questions: [
         { type: "agree", label: "I consent to this treatment.", required: true }] },
-      /* ready to use: the Acne Program agreement in Lumevina's words and current policies; attached to the acne services */
-      acne: { title: "Acne Treatment Consent Form", kind: "consent", sign: true,
-        services: ["new-client-consultation-acne", "biweekly-acne-treatment", "monthly-acne-treatment"],
-        intro: "Clearing acne is a partnership. I do the treatments and adjust your plan; you do your home care every day. About 80% of the progress happens at home, so please read each statement and agree to it before we start.\n\n" +
-          "Your plan is customized for your skin and changes as your skin changes. Some dryness, peeling or a few new breakouts can happen while your skin adjusts, especially in the first weeks. Results vary, and I can't promise a specific result or timeline.\n\n" +
-          "Lumevina's policies: deposits are listed for each service and go toward your total. Cancel or reschedule at least 24 hours ahead using the link in your confirmation email. With less than 24 hours' notice, 50% of the service price is charged (any deposit counts toward it). No-shows are charged 100% of the service price. Saturday appointments can't be rescheduled, and Saturday cancellations carry a 50% fee. There's a 10-minute grace period. Services are non-refundable; if you have a concern after a visit, message me within 24 hours.",
-        questions: [
-          { type: "agree", label: "I'll check in with Evelyn every 2 weeks (in person or by message with a photo) so my home care can be adjusted. If the routine isn't adjusted often enough, my skin adapts and stops improving.", required: true },
-          { type: "agree", label: "Each time my routine gets stronger my skin may get dry or irritated, and I'll tell Evelyn if it becomes uncomfortable.", required: true },
-          { type: "agree", label: "I won't use other products (skincare, makeup, hair or body) that Evelyn hasn't approved while I'm in the program.", required: true },
-          { type: "agree", label: "I won't change my routine without checking with Evelyn first.", required: true },
-          { type: "agree", label: "I won't run out of product. Skipping or running out lets acne start forming in the pores, and it surfaces 30 to 90 days later.", required: true },
-          { type: "agree", label: "I won't have other skin treatments elsewhere while I'm in the program, and I'll tell Evelyn before any laser treatment or waxing.", required: true },
-          { type: "agree", label: "I'll tell Evelyn about any medication I start or stop, including birth control.", required: true },
-          { type: "agree", label: "I'll wear sunscreen every morning, indoors or out, and avoid sunburn and windburn (they pause my active products and treatments).", required: true },
-          { type: "agree", label: "I'll tell Evelyn if I become pregnant or start breastfeeding.", required: true },
-          { type: "agree", label: "If my skin can't improve because of things within my control (home care, products, lifestyle), Evelyn may pause treatments until we sort it out together.", required: true },
-          { type: "agree", label: "I've read and agree to Lumevina's deposit, cancellation, no-show and refund policies above.", required: true }] },
+      /* ready-made templates (Dec 7 2026), in Lumevina's words; each starts as a Draft until she approves it */
+      agreement: {"title": "Acne Bootcamp Agreement", "kind": "consent", "sign": true, "services": ["new-client-consultation-acne", "biweekly-acne-treatment", "monthly-acne-treatment"], "intro": "Clearing acne is a partnership. I do your treatments and adjust your plan; you do your home care every day, and about 80% of your progress happens at home. This agreement covers your part. You sign it once when you start Acne Bootcamp; I'll only ask again if the program changes.", "questions": [{"id": "checkins", "type": "agree", "label": "I'll check in every 2 weeks, in person or by Message Evelyn with a photo, so my routine can be adjusted. If it isn't adjusted often enough, my skin adapts and stops improving.", "required": true}, {"id": "homecare", "type": "agree", "label": "I'll do my home care exactly as written, every morning and night, and I won't run out of product. Skipped days or an empty bottle let new acne form, and it surfaces 30 to 90 days later.", "required": true}, {"id": "irritation", "type": "agree", "label": "I'll message Evelyn if my skin gets uncomfortably dry, stings or burns, itches, swells or gets a rash, and I'll stop the product until I hear back.", "required": true}, {"id": "products", "type": "agree", "label": "I won't add or change products (skincare, makeup, hair or body) or change my routine without checking with Evelyn first, and I'll check new products against the pore-clogging list.", "required": true}, {"id": "changes", "type": "agree", "label": "I'll tell Evelyn when I start or stop any medication (including birth control), if I become pregnant or start breastfeeding, and about big lifestyle changes like a new diet, supplements or a stressful stretch.", "required": true}, {"id": "other_tx", "type": "agree", "label": "I won't have other skin treatments elsewhere while I'm in the program, and I'll tell Evelyn before any laser, waxing or hair removal on my face.", "required": true}, {"id": "sun", "type": "agree", "label": "I'll wear sunscreen every morning, indoors or out, and avoid sunburn and windburn, which pause my active products and treatments.", "required": true}, {"id": "decline", "type": "agree", "label": "If my skin can't improve because of things within my control (home care, products, lifestyle), Evelyn may pause my treatments until we sort it out together.", "required": true}]},
+      consent: {"title": "Acne Treatment Consent", "kind": "consent", "sign": true, "services": ["new-client-consultation-acne", "biweekly-acne-treatment", "monthly-acne-treatment"], "intro": "Your acne treatment is customized at each visit. It can include a deep cleanse, exfoliation (an enzyme or a mild acne peel), steam, extractions, antibacterial and corrective serums, a calming mask and sunscreen, and takes about 45 to 60 minutes. If I recommend a stronger peel during your program, I'll go over it with you first and you can say no. Every tool I use is single-use or properly sterilized. Any progress photos stay private in your chart (you chose this in your pre-visit form) and are never posted without a separate Model Release.\n\nWhat you may notice afterward: redness or pinkness for a few hours, mild sensitivity, light flaking for a few days, and sometimes a short purge as clogged pores come to the surface. Less often: small marks or bruising where extractions were done, temporary darkening or lightening of the skin, a cold sore flare if you're prone to them, or a reaction to a product. Tell me right away about anything that worries you.\n\nAftercare: no direct sun or tanning for 3 days and sunscreen every day; no picking; no heat, saunas or heavy sweat for 24 hours; skip your active products tonight unless I've told you otherwise, then follow your Blueprint.\n\nLumevina's policies: deposits are listed for each service and go toward your total. Cancel or reschedule at least 24 hours ahead using the link in your confirmation email. With less than 24 hours' notice, 50% of the service price is charged (any deposit counts toward it). No-shows are charged 100% of the service price. Saturday appointments can't be rescheduled, and Saturday cancellations carry a 50% fee. There's a 10-minute grace period; after that your appointment may be cancelled and your deposit kept. Services are non-refundable; if you have a concern after a visit, message me within 24 hours.", "questions": [{"id": "before", "type": "agree", "label": "Before each treatment I'll tell Evelyn if my skin is sunburned or irritated, if I've had a peel elsewhere in the last 14 days or facial waxing in the last 7, or if I have a cold sore.", "required": true}, {"id": "health", "type": "agree", "label": "I've told Evelyn about my health conditions (including cold sores) and every medication I use, including retinoids such as Retin-A, Differin or Tazorac, and isotretinoin (Accutane), and I'll tell her about any changes.", "required": true}, {"id": "risks", "type": "agree", "label": "I understand the possible effects and the aftercare above, and that clearing acne takes a series of treatments plus consistent home care. Results vary and aren't guaranteed.", "required": true}, {"id": "policies", "type": "agree", "label": "I've read and agree to Lumevina's deposit, cancellation, no-show, late arrival and refund policies above.", "required": true}]},
+      model: {"title": "Model Release", "kind": "consent", "sign": true, "declinable": true, "services": [], "intro": "I'd love to share your results. This is completely optional: saying no never affects your treatments, your price or your appointments.\n\nYour chart photos and treatment notes are private and stay that way. Nothing is posted unless you agree to it here, and only in the ways you choose below. You can change your mind for future posts at any time by messaging me.", "questions": [{"id": "uses", "type": "multi", "label": "Where may I use photos of you? Choose all that you're comfortable with.", "required": true, "options": ["Cropped before-and-after photos (eyes not shown) on the Lumevina website", "Full-face before-and-after photos on the Lumevina website", "Photos on Lumevina's Instagram and other social media", "Short videos of my treatment on social media", "Printed materials at the studio"]}, {"id": "name_use", "type": "choice", "label": "May I use your name with your photos?", "required": true, "options": ["Don't use my name", "First name only", "First name and last initial"]}, {"id": "approve_each", "type": "choice", "label": "Before anything is posted", "required": true, "options": ["Show me each photo first", "No need to check with me"]}, {"id": "avoid", "type": "long", "label": "Anything you'd like me to avoid? (for example tattoos, a certain angle, or tagging your account)", "required": false}, {"id": "adult", "type": "choice", "label": "Age", "required": true, "options": ["I'm 18 or older", "I'm under 18 (a parent or legal guardian signs below)"]}, {"id": "guardian_name", "type": "short", "label": "Parent or legal guardian's full name (only if under 18)", "required": false}, {"id": "guardian_sign", "type": "short", "label": "Parent or legal guardian: type your full name to sign (only if under 18)", "required": false}, {"id": "release", "type": "agree", "label": "I give Lumevina Aesthetics Spa permission to use photos of me only in the ways I chose above. No payment is owed, and I can withdraw permission for future posts at any time.", "required": true}]},
       pregnancy: { title: "Pregnancy & Breastfeeding Release", kind: "waiver", sign: true, services: [],
         intro: "Congratulations! While you're pregnant or breastfeeding, I need this release on file before I can do treatments or sell you active products (serums and Acne Med).\n\n" +
           "Please show your doctor the ingredient lists for your routine (message me and I'll send them) and ask which products are OK. Many prenatal vitamins contain iodine or biotin, which can trigger breakouts, so ask about those too. If you take Clear Skin Balance or Clear Skin Restore, check with your doctor before continuing.\n\n" +
@@ -317,8 +340,21 @@
       });
       editor.appendChild(svc);
 
+      var opts = el("div", "ss-fopts");
+      var dl = el("label", "ss-check"), dc = el("input"); dc.type = "checkbox"; dc.checked = !!f.declinable;
+      dc.addEventListener("change", function () { f.declinable = dc.checked; });
+      dl.append(dc, el("span", "", "Clients can decline this form (“No thanks”) without it affecting their visit"));
+      opts.appendChild(dl);
+      var rs = null;
+      if (f.id && (f.status || "live") === "live") {
+        var rl = el("label", "ss-check"); rs = el("input"); rs.type = "checkbox";
+        rl.append(rs, el("span", "", "This change needs a new signature: clients who signed version " + (f.version || 1) + " are asked to sign again"));
+        opts.appendChild(rl);
+      }
+      editor.appendChild(opts);
       var msg = el("p", "ss-err"); msg.setAttribute("role", "status");
-      var save = el("button", "bk-export", "Save form"), cancel = el("button", "crm-plan-btn", "Cancel");
+      var save = el("button", "bk-export", "Save form"), cancel = el("button", "crm-plan-btn", "Cancel"), pvw = el("button", "crm-plan-btn", "Preview");
+      pvw.type = "button"; pvw.addEventListener("click", function () { preview(f); });
       save.type = cancel.type = "button";
       cancel.addEventListener("click", function () { editing = null; editor.hidden = true; });
       save.addEventListener("click", function () {
@@ -328,18 +364,18 @@
         if (bad) { msg.textContent = "“" + bad.label + "” needs at least two choices."; return; }
         if (!qs.length && !f.sign) { msg.textContent = "Add a question or ask for a signature."; return; }
         var services = f.services.slice();
-        var saved = ST.saveForm({ id: f.id, title: f.title.trim(), kind: f.kind, intro: f.intro || "", sign: !!f.sign, version: f.version, questions: qs.map(function (q) {
+        var saved = ST.saveForm({ id: f.id, title: f.title.trim(), kind: f.kind, intro: f.intro || "", sign: !!f.sign, version: f.version, status: f.status, declinable: !!f.declinable, questions: qs.map(function (q) {
           return { id: q.id, type: q.type, label: q.label.trim(), required: !!q.required, options: q.type === "choice" || q.type === "multi" ? q.options : undefined };
-        }) });
+        }) }, { resign: !!(rs && rs.checked) });
         SV.all.forEach(function (s) {
           var ids = ST.formIdsFor(s.id), has = ids.indexOf(saved.id) !== -1, want = services.indexOf(s.id) !== -1;
           if (want && !has) ST.setFormsFor(s.id, ids.concat(saved.id));
           if (!want && has) ST.setFormsFor(s.id, ids.filter(function (x) { return x !== saved.id; }));
         });
         editing = null; editor.hidden = true;
-        formMsg.textContent = "Saved “" + saved.title + "”." + (services.length ? " Clients booking those services are asked to fill it in." : " Pick its services (Edit) so clients get it.");
+        formMsg.textContent = "Saved “" + saved.title + "”." + (saved.status === "draft" ? " It's a draft: Preview it, then Approve when it's ready." : saved.status === "off" ? " It's off." : services.length ? " Clients booking those services are asked to fill it in." + (rs && rs.checked ? " Clients who signed an earlier version will be asked to sign again." : "") : " It isn't on any service, so it's only sent when you choose it for a client.");
       });
-      var row = el("div", "ss-actions"); row.append(save, cancel);
+      var row = el("div", "ss-actions"); row.append(save, pvw, cancel);
       editor.append(msg, row);
     };
 

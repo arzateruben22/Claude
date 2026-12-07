@@ -4,7 +4,8 @@
 // email with a private link (SITE_URL/#form=<token>); they fill it in and sign on their phone, and it's saved in
 // form_responses like a booking's forms (booking_id empty), so it shows on the Forms card and in their chart.
 //
-//   sendRequest(db, { email, name, form_id, note })   → the request, emailed
+//   sendRequest(db, { email, name, form_ids, note })  → the requests (one link for all), emailed
+//   declineRequest(db, token)                          → "No thanks" on a declinable form (Model Release)
 //   requestsFor(db, email)                             → their requests, newest first, with signed or waiting
 //   openRequest(db, token)                             → { form, name, note, signed_at } for the client's page
 //   submitRequest(db, token, response)                 → saves the signed form; Evelyn is notified
@@ -39,41 +40,61 @@ export function checkResponse(f: Form, r: any): { answers: Record<string, unknow
   return { answers, signed_name: signed || null, signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null };
 }
 
-export async function sendRequest(db: any, o: { email: string; name: string; form_id: string; note: string }) {
-  const forms = (await loadServiceSettings(db)).forms;
-  const f = forms.find((x) => x.id === o.form_id);
-  if (!f) throw { reason: "form" };
-  const token = newToken();
-  const row = { token, email: o.email, name: clip(o.name, 120) || null, form_id: f.id, form_title: f.title, note: clip(o.note, 600) || null };
-  const { data, error } = await db.from("form_requests").insert(row).select("*").single();
+/** One or more of her live forms to one client: one email, one link (#form=<batch>) that opens them in turn. */
+export async function sendRequest(db: any, o: { email: string; name: string; form_ids: string[]; note: string }) {
+  const all = (await loadServiceSettings(db)).forms;
+  const forms = o.form_ids.map((id) => all.find((x) => x.id === id)).filter((f): f is Form => !!f && (f.status ?? "live") === "live");
+  if (!forms.length) throw { reason: "form" };
+  const batch = newToken();
+  const rows = forms.map((f) => ({ token: newToken(), batch, email: o.email, name: clip(o.name, 120) || null, form_id: f.id, form_title: f.title, note: clip(o.note, 600) || null }));
+  const { data, error } = await db.from("form_requests").insert(rows).select("*");
   if (error) throw error;
   const first = clip(o.name, 120).split(" ")[0];
-  const link = site() ? `${site()}/#form=${token}` : "";
-  const emailed = link ? await sendEmail(o.email, `Please fill in: ${f.title}`, page(first ? `Hi ${first},` : "Hi,",
-    `<p style="font-size:15px;line-height:1.55">Please fill in and sign <strong>${esc(f.title)}</strong> before your next visit. It takes a couple of minutes on your phone.</p>` +
-    (row.note ? `<p style="font-size:15px;line-height:1.55;padding:12px 14px;background:#F6F1EA;border-radius:12px">${esc(row.note)}</p>` : "") +
-    `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#161412;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Open the form</a></p>` +
+  const link = site() ? `${site()}/#form=${batch}` : "";
+  const list = forms.map((f) => `<li style="margin:4px 0">${esc(f.title)}${f.declinable ? ' <span style="color:#7D5A44">(optional)</span>' : ""}</li>`).join("");
+  const one = forms.length === 1;
+  const emailed = link ? await sendEmail(o.email, one ? `Please fill in: ${forms[0].title}` : `Please fill in ${forms.length} forms before your visit`, page(first ? `Hi ${first},` : "Hi,",
+    `<p style="font-size:15px;line-height:1.55">${one ? "Please fill in this form" : "Please fill in these forms"} before your next visit. It takes a few minutes on your phone.</p><ul style="font-size:15px;line-height:1.5;padding-left:18px">${list}</ul>` +
+    (rows[0].note ? `<p style="font-size:15px;line-height:1.55;padding:12px 14px;background:#F6F1EA;border-radius:12px">${esc(rows[0].note)}</p>` : "") +
+    `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#161412;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">${one ? "Open the form" : "Open the forms"}</a></p>` +
     `<p style="margin-top:18px;font-size:13px;color:#7D5A44">This link is just for you. Questions? Reply to this email or message me from your Blueprint.</p>`),
     Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false) : false;
-  return { request: data, emailed: !!emailed, link };
+  return { requests: data, emailed: !!emailed, link };
 }
 
 export async function requestsFor(db: any, email: string) {
-  const { data } = await db.from("form_requests").select("id, form_id, form_title, note, created_at, signed_at, token").eq("email", email).order("created_at", { ascending: false }).limit(40);
+  const { data } = await db.from("form_requests").select("id, form_id, form_title, note, created_at, signed_at, declined_at, token, batch").eq("email", email).order("created_at", { ascending: false }).limit(60);
   return data ?? [];
 }
 
+/** The client's page: every form under this link (a batch, or one request's own token). */
 export async function openRequest(db: any, token: string) {
+  const { data: rows } = await db.from("form_requests").select("*").or(`batch.eq.${token},token.eq.${token}`).order("created_at");
+  if (!rows?.length) return null;
+  const forms = (await loadServiceSettings(db)).forms;
+  const items = rows.map((rq: any) => {
+    const f = forms.find((x) => x.id === rq.form_id) ?? null;
+    return { token: rq.token, form: f && (f.status ?? "live") !== "off" ? f : null, form_title: rq.form_title, signed_at: rq.signed_at, declined_at: rq.declined_at, declinable: !!f?.declinable };
+  });
+  // the first one keeps the old single-form shape too, for links sent before Dec 7 2026
+  return { ...items[0], items, name: rows[0].name, note: rows[0].note };
+}
+
+/** "No thanks" on a form she marked declinable (the Model Release): recorded, nothing else changes. */
+export async function declineRequest(db: any, token: string) {
   const { data: rq } = await db.from("form_requests").select("*").eq("token", token).maybeSingle();
-  if (!rq) return null;
-  const f = (await loadServiceSettings(db)).forms.find((x) => x.id === rq.form_id) ?? null;
-  return { form: f, form_title: rq.form_title, name: rq.name, note: rq.note, signed_at: rq.signed_at };
+  if (!rq) return { status: 404, body: { reason: "not_found" } };
+  const f = (await loadServiceSettings(db)).forms.find((x) => x.id === rq.form_id);
+  if (!f?.declinable) return { status: 400, body: { reason: "required" } };
+  if (!rq.signed_at && !rq.declined_at) await db.from("form_requests").update({ declined_at: new Date().toISOString() }).eq("id", rq.id);
+  return { status: 200, body: { declined: true } };
 }
 
 export async function submitRequest(db: any, token: string, r: any) {
   const { data: rq } = await db.from("form_requests").select("*").eq("token", token).maybeSingle();
   if (!rq) return { status: 404, body: { reason: "not_found" } };
   if (rq.signed_at) return { status: 200, body: { saved: true, already: true } };
+  if (rq.declined_at) await db.from("form_requests").update({ declined_at: null }).eq("id", rq.id);   // changed their mind and signed
   const f = (await loadServiceSettings(db)).forms.find((x) => x.id === rq.form_id);
   if (!f) return { status: 410, body: { reason: "form_gone" } };
   const c = checkResponse(f, r);

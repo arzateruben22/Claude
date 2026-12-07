@@ -1,3 +1,4 @@
+import { formsForServices, loadServiceSettings } from "./service-settings.ts";
 // Lumevina — Evelyn's business priorities, ranked (Lumevina Studio)
 //
 // One ranking, read by the dashboard's Today card (functions/studio →
@@ -78,6 +79,12 @@ export async function priorities(db: any, now = Date.now()): Promise<Priority[]>
   add(1, "intake_missing", noForm.length, `Pre-visit form missing today: ${names(noForm, "guest_name")}`,
     "Send them the form link, or take it on the tablet when they arrive, before the treatment starts.", "dashboard.html#appointments");
 
+  // her forms (Settings → Forms) that go with each upcoming visit's services, not signed yet or signed on an older version
+  const formGaps = await formsOwed(db, today, dayOf(now + 7 * DAY));
+  const owedToday = formGaps.filter((g) => g.date === today), owedWeek = formGaps.filter((g) => g.date !== today);
+  add(1, "forms_missing", owedToday.length, `Forms to sign today: ${owedToday.slice(0, 3).map((g) => `${g.name} (${g.forms.join(", ")})`).join("; ")}${owedToday.length > 3 ? ` and ${owedToday.length - 3} more` : ""}`,
+    "Open the appointment, tap Forms and send them, or have them sign on the tablet before you start.", "dashboard.html#appointments");
+
   // ── 2 today ──
   const sortedToday = [...bookingsToday].sort((a, b) => a.start_min - b.start_min);
   add(2, "appointments_today", sortedToday.length, `${plural(sortedToday.length, "appointment")} today`,
@@ -106,6 +113,8 @@ export async function priorities(db: any, now = Date.now()): Promise<Priority[]>
     "A personal message before their last facial keeps more members than any discount.", "dashboard.html#members");
   add(3, "waitlist", waitlist.length, `${plural(waitlist.length, "person", "people")} on the waitlist this week`,
     "When a day opens up, the first in line is emailed by itself; a text from you fills it faster.", "dashboard.html#appointments");
+  add(3, "forms_week", owedWeek.length, `${plural(owedWeek.length, "client")} with forms to sign before their visit: ${owedWeek.slice(0, 3).map((g) => `${g.name} (${g.forms.join(", ")})`).join("; ")}${owedWeek.length > 3 ? ` and ${owedWeek.length - 3} more` : ""}`,
+    "Updated forms need a new signature too. Open the appointment and tap Forms to send what's missing in one link.", "dashboard.html#appointments");
   add(3, "lessons", lessons.length, `${plural(lessons.length, "answer")} to approve for the chat`,
     "Your replies, made general. Approve them and the chat answers that question for everyone.", "dashboard.html#teach");
   const booked = new Set(ahead.map((b) => String(b.guest_email ?? "").toLowerCase()));
@@ -129,3 +138,22 @@ export const pushBody = (items: Priority[]) => {
 };
 
 export const TIER_NAMES: Record<number, string> = { 1: "Right now", 2: "Today", 3: "This week", 4: "Housekeeping" };
+
+/** Upcoming visits whose required forms aren't signed (or were signed on an older version she's changed since). */
+export async function formsOwed(db: any, from: string, to: string) {
+  const settings = await loadServiceSettings(db);
+  const { data: bk } = await db.from("bookings").select("guest_name, guest_email, date, services").gte("date", from).lte("date", to).in("status", ["pending", "held"]);
+  const visits = (bk ?? []).filter((b: any) => b.guest_email);
+  if (!visits.length) return [];
+  const emails = [...new Set(visits.map((b: any) => String(b.guest_email).toLowerCase()))];
+  const { data: resp } = await db.from("form_responses").select("email, form_id, form_version").in("email", emails);
+  const best = new Map<string, number>();
+  for (const r of resp ?? []) { const k = `${String(r.email).toLowerCase()}|${r.form_id}`; best.set(k, Math.max(best.get(k) ?? 0, Number(r.form_version) || 1)); }
+  const out: { name: string; email: string; date: string; forms: string[] }[] = [];
+  for (const b of visits) {
+    const email = String(b.guest_email).toLowerCase();
+    const owed = formsForServices(settings, b.services ?? []).filter((f) => (best.get(`${email}|${f.id}`) ?? 0) < (f.version ?? 1)).map((f) => f.title);
+    if (owed.length) out.push({ name: b.guest_name || email, email, date: b.date, forms: owed });
+  }
+  return out;
+}

@@ -280,12 +280,15 @@
 
     forms: function () { return read().forms; },
     form: function (id) { return read().forms.filter(function (f) { return f.id === id; })[0] || null; },
-    saveForm: function (f) {
+    /* opts.resign: this change needs a new signature from clients who signed an earlier version (the version goes up).
+       Otherwise (a typo, a draft) the version stays, so nobody is asked to sign again for nothing. */
+    saveForm: function (f, opts) {
       var st = read();
       f = JSON.parse(JSON.stringify(f));
       if (!f.id) f.id = uid("form_");
       f.updatedAt = new Date().toISOString();
-      f.version = (Number(f.version) || 0) + 1;
+      f.version = !f.version ? 1 : (opts && opts.resign ? Number(f.version) + 1 : Number(f.version));
+      if (!f.status) f.status = "draft";
       (f.questions || []).forEach(function (q) { if (!q.id) q.id = uid("q_"); });
       var i = st.forms.map(function (x) { return x.id; }).indexOf(f.id);
       if (i === -1) st.forms.push(f); else st.forms[i] = f;
@@ -298,10 +301,12 @@
       Object.keys(st.formsFor).forEach(function (s) { st.formsFor[s] = (st.formsFor[s] || []).filter(function (x) { return x !== id; }); });
       write(st);
     },
+    /* only live forms go with a booking (a draft waits for her approval; "off" is kept but never asked for) */
     formsFor: function (serviceId) {
       var st = read(), ids = st.formsFor[serviceId] || [];
-      return st.forms.filter(function (f) { return ids.indexOf(f.id) !== -1; });
+      return st.forms.filter(function (f) { return ids.indexOf(f.id) !== -1 && (f.status || "live") === "live"; });
     },
+    isLive: function (f) { return !!f && (f.status || "live") === "live"; },
     formIdsFor: function (serviceId) { return (read().formsFor[serviceId] || []).slice(); },
     setFormsFor: function (serviceId, ids) { var st = read(); st.formsFor[serviceId] = ids.slice(); write(st); },
 

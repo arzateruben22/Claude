@@ -2090,10 +2090,24 @@
   formsBox.className = "booking-forms";
   formsBox.hidden = true;
   consentContinue.parentNode.insertBefore(formsBox, consentContinue);
+  /* a signed-in client's forms already on file (current version) aren't asked again: functions/book → forms_needed */
+  var formsOnFile = null, formsOnFileFor = "";
   var formsNeeded = function () {
     var VF = window.LumevinaVisitForms;
-    return VF ? VF.formsFor(state.services.map(function (s) { return s.id; })) : [];
+    var all = VF ? VF.formsFor(state.services.map(function (s) { return s.id; })) : [];
+    return formsOnFile ? all.filter(function (f) { return formsOnFile.indexOf(f.id) !== -1; }) : all;
   };
+  var checkOnFile = function () {
+    var key = state.services.map(function (s) { return s.id; }).join(","), A = window.LumevinaAccount;
+    var tok = A && A.token ? A.token() : "";
+    if (!LIVE_FORMS || !tok || key === formsOnFileFor) return;
+    formsOnFileFor = key;
+    fetch(SHOP_FORMS.supabase.replace(/\/$/, "") + "/functions/v1/book", { method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP_FORMS.key, Authorization: "Bearer " + tok },
+      body: JSON.stringify({ action: "forms_needed", services: key.split(",") }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.signed_in && Array.isArray(j.forms)) { formsOnFile = j.forms; paintForms(); } }, function () {});
+  };
+  var SHOP_FORMS = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+  var LIVE_FORMS = /^https:\/\//.test(SHOP_FORMS.supabase || "") && !!SHOP_FORMS.key;
   var paintForms = function () {
     var need = formsNeeded();
     formsBox.textContent = "";
@@ -2109,14 +2123,14 @@
     b.className = done ? "linklike" : "btn btn-ghost booking-forms-go";
     b.textContent = done ? "Look over or change them" : "Fill in " + (need.length === 1 ? "the form" : "the forms");
     b.addEventListener("click", function () {
-      window.LumevinaVisitForms.open({ services: state.services.map(function (s) { return s.id; }), collect: true,
+      window.LumevinaVisitForms.open({ services: state.services.map(function (s) { return s.id; }), forms: formsNeeded(), collect: true,
         name: nameInput.value.trim(), email: emailInput.value.trim(),
         onCollect: function (rows) { collectedForms = rows; paintForms(); consentStatus.textContent = ""; } });
     });
     formsBox.appendChild(b);
   };
   /* show them whenever the consent step opens */
-  new MutationObserver(function () { if (!consentView.hidden) paintForms(); }).observe(consentView, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(function () { if (!consentView.hidden) { paintForms(); checkOnFile(); } }).observe(consentView, { attributes: true, attributeFilter: ["hidden"] });
 
   /* consent gate → deposit */
   consentContinue.addEventListener("click", function () {
@@ -2410,7 +2424,7 @@
   intakeBtn.addEventListener("click", function () {
     if (window.LumevinaIntake) {
       window.LumevinaIntake.open(lastBooking
-        ? { name: lastBooking.name, email: lastBooking.email } : {});
+        ? { name: lastBooking.name, email: lastBooking.email, token: lastBooking.token || lastBooking.manage_token || "" } : {});
     }
   });
 

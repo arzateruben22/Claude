@@ -8099,3 +8099,9 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .acct-in, .acct-hello { grid-template-columns: minmax(0, 1fr); }
 .acct-grp, .acct-stat { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .acct-grp .acct-credit-btn { width: auto; flex: none; }
+.vf-optional { margin: 0 0 0.6rem; padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--linen); font-size: 0.86rem; color: var(--ink-60); }
+.vf-no { margin-left: auto; }
+.in-back { margin: 0 0 1rem; padding: 0.85rem 1rem; border-radius: 14px; background: var(--linen); display: grid; gap: 0.55rem; }
+.in-back[hidden] { display: none; }
+.in-back p { margin: 0; line-height: 1.5; }
+.in-back .btn { justify-self: start; }

@@ -130,6 +130,21 @@
       var go = el("button", "btn btn-solid vf-go", i < list.length - 1 ? "Save and next" : "Save and finish"); go.type = "submit";
       var later = el("button", "btn btn-ghost", "Finish later"); later.type = "button"; later.addEventListener("click", close);
       var row = el("div", "vf-actions"); row.append(go, later);
+      /* an optional form (Model Release): "No thanks" is recorded and changes nothing about their visit */
+      var decTok = f.declinable && ((o.reqFor && o.reqFor[f.id]) || o.request);
+      if (decTok) {
+        var no = el("button", "btn btn-ghost vf-no", "No thanks"); no.type = "button";
+        no.addEventListener("click", function () {
+          var after = function () { if (++i < list.length) show(); else { box.textContent = ""; box.appendChild(el("h2", "vf-title", "All set")); box.appendChild(el("p", "vf-intro", "Thank you. Saying no doesn't change anything about your visits."));
+            var ok = el("button", "btn btn-solid", "Done"); ok.type = "button"; ok.addEventListener("click", close); box.appendChild(ok); ok.focus(); } };
+          if (!LIVE) { markDeclined(decTok); after(); return; }
+          no.disabled = true;
+          fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", { method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
+            body: JSON.stringify({ action: "form_request_decline", token: decTok }) }).then(function () { after(); }, function () { no.disabled = false; msg.textContent = "That didn't go through. Try again."; });
+        });
+        row.appendChild(no);
+        form.insertBefore(el("p", "vf-optional", "Optional: you can say no, and it won’t affect your treatments."), form.firstChild);
+      }
       form.append(msg, row);
       box.appendChild(form);
       form.addEventListener("submit", function (e) {
@@ -155,16 +170,18 @@
           var all = saved().filter(function (r) { return !(r.ref && r.ref === row2.ref && r.form_id === row2.form_id); });
           all.push(row2); keep(all); sent++;
           document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
-          if (o.request) markSigned(o.request);
+          var rqt = (o.reqFor && o.reqFor[f.id]) || o.request;
+          if (rqt) markSigned(rqt);
           if (++i < list.length) show(); else { box.textContent = ""; box.appendChild(el("h2", "vf-title", "All set")); box.appendChild(el("p", "vf-intro", o.request ? "Thank you. Evelyn has your signed form." : "Thank you. Evelyn has your forms for this visit."));
             var ok = el("button", "btn btn-solid", "Done"); ok.type = "button"; ok.addEventListener("click", close); box.appendChild(ok); ok.focus(); }
         };
-        if (!LIVE || (!o.token && !o.request) || o.collect) { next(); return; }
+        var reqTok = (o.reqFor && o.reqFor[f.id]) || o.request;
+        if (!LIVE || (!o.token && !reqTok) || o.collect) { next(); return; }
         go.disabled = true; msg.textContent = "Saving…";
         fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", {
           method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
-          body: JSON.stringify(o.request
-            ? { action: "form_request_submit", token: o.request, response: { answers: answers, signed_name: signedName, signature_png: row2.signature_png } }
+          body: JSON.stringify(reqTok
+            ? { action: "form_request_submit", token: reqTok, response: { answers: answers, signed_name: signedName, signature_png: row2.signature_png } }
             : { action: "forms_submit", token: o.token, responses: [{ form_id: f.id, answers: answers, signed_name: signedName, signature_png: row2.signature_png }] })
         }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
           go.disabled = false;
@@ -185,6 +202,9 @@
     if (LIVE) return;
     try { localStorage.setItem(REQ, JSON.stringify(reqs().map(function (r) { if (r.token === token && !r.signed_at) r.signed_at = new Date().toISOString(); return r; }))); } catch (e) { /* private mode */ }
   };
+  var markDeclined = function (token) {
+    try { localStorage.setItem(REQ, JSON.stringify(reqs().map(function (r) { if (r.token === token && !r.signed_at) r.declined_at = new Date().toISOString(); return r; }))); } catch (e) { /* private mode */ }
+  };
   var notice = function (title, text) {
     var back = el("div", "vf-overlay"), box = el("div", "vf-modal"), ok = el("button", "btn btn-solid", "Done");
     box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); ok.type = "button";
@@ -198,15 +218,24 @@
     var got = LIVE
       ? fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", { method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
           body: JSON.stringify({ action: "form_request_get", token: token }) }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
-      : Promise.resolve((function () { var r = reqs().filter(function (x) { return x.token === token; })[0]; return r ? { form: ST.form(r.form_id), form_title: r.form_title, name: r.name, email: r.email, note: r.note, signed_at: r.signed_at } : null; })());
+      : Promise.resolve((function () {
+          var rows = reqs().filter(function (x) { return x.token === token || x.batch === token; });
+          if (!rows.length) return null;
+          var items = rows.map(function (r) { var f = ST.form(r.form_id); return { token: r.token, form: f && f.status !== "off" ? f : null, form_title: r.form_title, signed_at: r.signed_at, declined_at: r.declined_at, declinable: !!(f && f.declinable) }; });
+          return { items: items, name: rows[0].name, email: rows[0].email, note: rows[0].note };
+        })());
     got.then(function (r) {
       try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
       if (!r) return notice("That link didn’t work", "It may have been replaced by a newer one. Check your latest email from Evelyn, or ask her to send it again.");
-      if (r.signed_at) return notice("Already signed", "Thank you. Evelyn has your " + (r.form_title || "form") + ".");
-      if (!r.form) return notice("This form isn’t available", "Evelyn changed her forms since sending this. Ask her to send it again.");
-      var f = Object.assign({}, r.form);
-      if (r.note) f.intro = r.note + (f.intro ? "\n\n" + f.intro : "");
-      open({ forms: [f], request: token, ref: "req:" + token, name: r.name || "", email: r.email || "" });
+      var items = r.items || [{ token: token, form: r.form, form_title: r.form_title, signed_at: r.signed_at, declinable: false }];
+      var todo = items.filter(function (it) { return !it.signed_at && !it.declined_at && it.form; });
+      if (!todo.length) return notice(items.some(function (it) { return it.signed_at; }) ? "All done" : "Nothing to fill in", items.some(function (it) { return !it.form && !it.signed_at; }) ? "Evelyn changed her forms since sending this. Ask her to send it again." : "Thank you. Evelyn has everything she needs.");
+      var reqFor = {}, forms = todo.map(function (it, n) {
+        var f = Object.assign({}, it.form, { declinable: it.declinable || it.form.declinable });
+        if (r.note && n === 0) f.intro = r.note + (f.intro ? "\n\n" + f.intro : "");
+        reqFor[f.id] = it.token; return f;
+      });
+      open({ forms: forms, reqFor: reqFor, ref: "req:" + token, name: r.name || "", email: r.email || "" });
     });
   };
   var fromHash = function () { var m = /^#form=([0-9a-zA-Z]+)$/.exec(location.hash); if (m) openRequest(m[1]); };

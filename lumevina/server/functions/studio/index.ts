@@ -439,10 +439,11 @@ Deno.serve(async (req) => {
       return json({ order: after, emailed });
     }
     // ── Send a form from a client's chart (../_shared/form-requests.ts) ──
-    case "form_request": {                        // { email, name, form_id, note? } → { request, emailed, link }
+    case "form_request": {                        // { email, name, form_ids: [...] (or form_id), note? } → { requests, emailed, link }
       const email = norm(body.email);
-      if (!EMAIL.test(email) || !body.form_id) return json({ reason: "email" }, 400);
-      try { return json(await sendRequest(db, { email, name: String(body.name ?? ""), form_id: String(body.form_id), note: String(body.note ?? "") })); }
+      const ids = (Array.isArray(body.form_ids) ? body.form_ids : body.form_id ? [body.form_id] : []).map(String).slice(0, 12);
+      if (!EMAIL.test(email) || !ids.length) return json({ reason: "email" }, 400);
+      try { return json(await sendRequest(db, { email, name: String(body.name ?? ""), form_ids: ids, note: String(body.note ?? "") })); }
       catch (e: any) { console.error("form_request", e); return json({ reason: e?.reason ?? "not_sent" }, 400); }
     }
     case "form_requests": {                       // { email } → { requests } sent to this client, signed or waiting

@@ -51,7 +51,7 @@ import { notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
-import { TOKEN as REQ_TOKEN, openRequest, submitRequest } from "../_shared/form-requests.ts";
+import { TOKEN as REQ_TOKEN, declineRequest, openRequest, submitRequest } from "../_shared/form-requests.ts";
 import {
   CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
@@ -87,6 +87,15 @@ const view = (b: any) => ({
 });
 
 /** A client's answers to Evelyn's forms, checked against each form as it is now: the rows to save, or the form that's missing something. */
+/** Her forms minus the ones this signed-in client already signed at the current version (everyone else signs each). */
+const notYetSigned = async (db: any, email: string | null, forms: any[]) => {
+  if (!email || !forms.length) return forms;
+  const { data } = await db.from("form_responses").select("form_id, form_version").eq("email", email).in("form_id", forms.map((f) => f.id));
+  const best = new Map<string, number>();
+  for (const r of data ?? []) best.set(r.form_id, Math.max(best.get(r.form_id) ?? 0, Number(r.form_version) || 1));
+  return forms.filter((f) => (best.get(f.id) ?? 0) < (f.version ?? 1));
+};
+
 const formRows = (b: any, forms: any[], responses: any[]) => {
   const rows: any[] = [];
   for (const f of forms) {
@@ -215,7 +224,8 @@ Deno.serve(async (req) => {
       }
 
       // Evelyn's forms for these services, filled in at the consent step: every required one, checked against her form now
-      const fs = formsForServices(await loadServiceSettings(db), price.services);
+      // a signed-in client isn't asked again for a form they've signed at its current version (Dec 7 2026)
+      const fs = (await notYetSigned(db, signedIn, formsForServices(await loadServiceSettings(db), price.services)));
       if (fs.length) {
         const rows = formRows(b, fs, Array.isArray(body.forms) ? body.forms : []);
         if (!rows.ok) {
@@ -398,6 +408,42 @@ Deno.serve(async (req) => {
       if (!REQ_TOKEN.test(t)) return json({ reason: "not_found" }, 404);
       if (await tooMany(db, req, "form_req", 30, 60)) return json({ reason: "slow_down" }, 429);
       const r = await submitRequest(db, t, body.response);
+      return json(r.body, r.status);
+    }
+
+    // ── the pre-visit form (js/intake.js): kept on the server so Evelyn sees it anywhere ──
+    // A signed-in client reads and updates their own (returning clients start from their last answers). A booking
+    // link's token covers that booking's email. Without either, a first form can be saved but never overwritten.
+    // the consent step: which of these services' forms a signed-in client still needs (the rest are on file, current)
+    case "forms_needed": {
+      const services = (Array.isArray(body.services) ? body.services : []).map(String).slice(0, 8);
+      const need = await notYetSigned(db, signedIn, formsForServices(await loadServiceSettings(db), services));
+      return json({ forms: need.map((f: any) => f.id), signed_in: !!signedIn });
+    }
+    case "intake_get": {
+      if (!signedIn) return json({ reason: "sign_in" }, 401);
+      const { data } = await db.from("intake_forms").select("name, answers, signed_at").eq("email", signedIn).maybeSingle();
+      return json({ intake: data ?? null });
+    }
+    case "intake_save": {
+      if (await tooMany(db, req, "intake", 10, 60)) return json({ reason: "slow_down" }, 429);
+      const b = body.token ? await byToken() : null;
+      const email = norm(signedIn || b?.guest_email || body.email);
+      const name = clip(body.name, 120), sig = clip(body.signature, 120);
+      const answers = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : null;
+      if (!EMAIL.test(email) || !name || !sig || !answers || JSON.stringify(answers).length > 40000) return json({ reason: "incomplete" }, 400);
+      const { data: had } = await db.from("intake_forms").select("email").eq("email", email).maybeSingle();
+      if (had && !signedIn && !b) return json({ reason: "sign_in" }, 409);   // an existing form is only changed by its owner
+      const { error } = await db.from("intake_forms").upsert({ email, name, answers, signature: sig, signed_at: new Date().toISOString() });
+      if (error) { console.error("intake", error); return json({ reason: "failed" }, 500); }
+      return json({ saved: true });
+    }
+
+    case "form_request_decline": {
+      const t = String(body.token ?? "");
+      if (!REQ_TOKEN.test(t)) return json({ reason: "not_found" }, 404);
+      if (await tooMany(db, req, "form_req", 30, 60)) return json({ reason: "slow_down" }, 429);
+      const r = await declineRequest(db, t);
       return json(r.body, r.status);
     }
 
