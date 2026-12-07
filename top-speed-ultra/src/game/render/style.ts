@@ -533,13 +533,11 @@ export class Stylizer {
     // at night the pool was a flat grey cloud with a hard scalloped outline over the lanes, on every car. Now the
     // strength over the cut is ramped from nothing at the cut to full, then put in the same dithered levels: the
     // outline dithers out and the wedge keeps its shape; the full-strength middle is as it was)
-    // (freeway pass 5, pass 4's unshot patch rebased onto that: the pass-2 strength kept, 0.6 of it by the bumper, and
-    // only the cut eased, over 0.3 of the falloff)
     const pool = (b.map.userData as { retroGlow?: string } | undefined)?.retroGlow === 'pool';
     const bands = pool ? `float rX = diffuseColor.a / rO, rN = smoothstep( 0.03, 0.22, vMapUv.y ), rC = mix( 0.75, 0.2, rN );
       vec2 rD = floor( mod( gl_FragCoord.xy, 4.0 ) ), rD2 = floor( rD * 0.5 ), rD1 = rD - 2.0 * rD2;
       float rT = fract( dot( rD2, vec2( 0.5, rD2.y * 0.75 ) ) ) * 0.25 + fract( dot( rD1, vec2( 0.5, rD1.y * 0.75 ) ) );
-      diffuseColor.a = min( 1.0, floor( rX * mix( 0.6, 1.0, rN ) * smoothstep( rC, rC + 0.3, rX ) * 3.0 + rT ) / 3.0 ) * rO;`
+      diffuseColor.a = floor( clamp( ( rX - rC ) / ( 1.0 - rC ), 0.0, 1.0 ) * 3.0 + rT ) / 3.0 * rO;`
       : 'diffuseColor.a = floor( diffuseColor.a / rO * 4.0 + 0.35 ) * 0.25 * rO;';
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <alphahash_fragment>',
