@@ -29,20 +29,27 @@ const UPRIGHT_VB = `760 0 780 ${ART_H}`, UPRIGHT_MID = 1150, PAN_MAX = 359;
 function viewBoxFor(w: number, h: number) {
   return w / Math.max(1, h) >= 1.15 ? `0 0 ${ART_W} ${ART_H}` : UPRIGHT_VB;
 }
+// how far the picture may slide in the upright window before its right edge comes into view: the slice fill shows the
+// window's width of the picture, centred on UPRIGHT_MID (owner, 2026-12-06: in a near-square desktop window the fixed
+// PAN_MAX, right for an upright phone, slid the picture past its edge and left a black band down the right side)
+function panMaxFor(w: number, h: number) {
+  const s = Math.max(w / 780, h / ART_H), seen = w / s;
+  return Math.max(0, Math.min(PAN_MAX, ART_W - (UPRIGHT_MID + seen / 2)));
+}
 function useViewBox() {
-  const read = () => (typeof window === 'undefined' ? `0 0 ${ART_W} ${ART_H}` : viewBoxFor(window.innerWidth, window.innerHeight));
-  const [vb, setVb] = useState(read);
-  useEffect(() => { const on = () => setVb(read()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
-  return vb;
+  const read = () => (typeof window === 'undefined' ? { vb: `0 0 ${ART_W} ${ART_H}`, panMax: PAN_MAX } : { vb: viewBoxFor(window.innerWidth, window.innerHeight), panMax: panMaxFor(window.innerWidth, window.innerHeight) });
+  const [v, setV] = useState(read);
+  useEffect(() => { const on = () => setV(read()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  return v;
 }
 
 // (tuning: the first visit's graphics check, the last step, runs to its end: App.tsx)
 export function LoadingScreen({ text, progress, leaving, tuning = false }: { text: string; progress: number | null; leaving: boolean; tuning?: boolean }) {
-  const vb = useViewBox();
+  const { vb, panMax } = useViewBox();
   const p = progress === null ? null : Math.max(0, Math.min(1, progress));
   const pct = p === null ? null : Math.round(p * 100);
   const [hx, hy] = pointAt(p ?? 0);
-  const pan = vb === UPRIGHT_VB ? Math.max(0, Math.min(PAN_MAX, hx + 70 - UPRIGHT_MID)) : 0;
+  const pan = vb === UPRIGHT_VB ? Math.max(0, Math.min(panMax, hx + 70 - UPRIGHT_MID)) : 0;
   return (
     <div className={'overlay loading-screen' + (leaving ? ' leaving' : '')} aria-hidden={leaving ? true : undefined} data-progress={pct ?? ''} data-bench={tuning ? '1' : undefined}>
       <svg className="ls-art" viewBox={vb} preserveAspectRatio="xMidYMid slice" aria-hidden="true">

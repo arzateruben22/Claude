@@ -332,6 +332,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~6:40 PM PT) "okay the npcs should be the new roblox charcters": the crowd at the venues is the eight blocky
   characters (already in the blocky cast build's brief, item 3).
 
+- (~6:45 PM PT, 2026-12-06) A screenshot of the loading screen in the preview on a desktop window about 970 x 880 (`images/13` in
+  the chat: the map slid left at 60 % with a black band down its right side), with: "fix how it goes black on the right
+  side".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
