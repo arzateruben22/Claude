@@ -12672,3 +12672,17 @@ silhouette, then vents, then paint. Real geometry and paint; the cockpit camera 
 - Asked the owner (~8:35 AM): keep the garage's slightly deeper deck and fender tops (hood p50 170 -> 161), or halve it
   (`paintFinish.hood[1]` 0.85) for a paler seat; and whether to move the seat camera toward the centre line (changes
   everyone's driving view).
+
+## 2026-12-07 ~9:00 AM PT: v45 on the live link (the owner: "push to live link")
+
+Published `dist/artifact.html` built from b7f220b3 (the docs commits after it change no code) to
+https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as **version 45**. It is byte-identical to the preview's version 25
+(`cmp` against the frozen copy) and has one owner-test mark. Since v44: the Pursuit pickups and the Driver removal, the
+car graphics pass, freeway pass 4, Vega & Vinnie's pass 4 and the hypercar hood round 2. Its checks are in the entries
+above (abilities 23/23 twice; boot/render/perf/pursuit 78/78; scarlatta 14/14; venues 14/14; boot/render/scarlatta
+61/61 and the phone seat checks 6/6 on the final merge). No full suite on this build, as for v44.
+
+The owner's other answers (`owner-refs/DECISIONS.md`, ~9:00 AM): the hood's balance kept as merged, the seat camera
+left as is, and the session's calls on the older open items (Retro's beam reach and the Folata's spoke queued, the chat
+defaults kept, the chat panel on phones to collapse, Mateo's decal as transcribed, first names for the Messages
+contacts).

@@ -988,6 +988,13 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~9:05 AM PT, state:** live **v45** (= preview version 25). In flight: freeway pass 5
+  (`claude/freeway-pass5`) and the cars at night (`claude/cars-night`), ETA ~12 PM. The owner's answers are in
+  `owner-refs/DECISIONS.md` (~9:00 AM). Queued after those two, from the session's best-judgment calls:
+  - Retro's beams reach (~4.5 m; `style.ts` `LIGHTS_BEGIN` banding): band the reach against the light's level at ~20 m
+    so the beams light the road and traffic ahead on Retro (after freeway pass 5 lands; it owns the pool).
+  - The Folata's lower spoke: a little detail on it, the wheel's design kept (the next car pass).
+  - The phone's chat panel: collapsed to a small button by default on phones (small UI task).
 - **Monday 2026-12-07 ~8:45 AM PT, state:** live v44, preview **version 25** (+ the hood round 2, merged b7f220b3; tests
   in the progress log's ~8:45 AM entry). Waiting on the owner: the hood's garage trade-off and the seat camera (the
   progress entry), plus the open items below.
