@@ -473,6 +473,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~2:15 PM PT, 2026-12-07) Pursuit's background music: the owner will generate it and asked for a prompt in the mood of
   a 1990s spy game's pause-menu theme. The prompts: `audio/pursuit-music-prompt-2026-12-07.md`. Waiting for the file.
 
+- (~2:10 PM PT, 2026-12-07) The owner sent two generated tracks for Pursuit, "Shadow Briefing" and "Shadow Circuit":
+  "Goated songs in my opinion". Saved in `audio/pursuit-music-2026-12-07/` with the plan to use both.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
