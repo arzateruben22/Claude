@@ -58,7 +58,7 @@ Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no rea
 - [ ] Her own "Before your visit" instructions for **Peels** and **ProCell** (they still repeat the facial list).
 - [ ] OK to change `privacy.html` from Woodland Hills to Canoga Park. **[me, once she says yes]**
 - [ ] One last look at hours, prices and deposits in Studio.
-- [ ] Studio → Features → **Sales tax**: look up the studio's address on gis.cdtfa.ca.gov and enter that rate (Evelyn said 10.25%; check it, Canoga Park may be 9.75%).
+- [ ] Studio → Features → **Sales tax**: enter **10.25** (confirmed on gis.cdtfa.ca.gov for the studio's address, Dec 7 2026; jurisdiction City of Los Angeles).
 - [ ] Skin plans for her regulars (Studio → Clients → Chart → Edit skin plan), so they see one the first time they sign in.
 
 ## Step 10. Test everything on a real phone [you and Evelyn] · 45 min
