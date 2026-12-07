@@ -12391,3 +12391,37 @@ For the owner:
   - The white-square sprite.
   - Not published, not merged, no PR.
 
+## 2026-12-07 ~1:55 AM PT: the pickups and the Driver removal checked; preview version 22; the trailer merged
+
+**Builds**
+- The pickups merge (8cd60808, frozen `dist-pick`):
+  - Pursuit + abilities: 32/32.
+  - Modes + boot: 45/45.
+  - The Auto-drive checks: 4/4.
+- The Driver choice removed and the pickups bigger and brighter by day (84d5d93e, frozen `dist-pick2`):
+  - Abilities + Pursuit + boot: 49/50.
+  - The one failure was the new Driver check. It looked for the menu's More button while the abilities group was driving, where that button doesn't exist.
+
+**Two test fixes (a89e8897 and this commit)**
+- **The Driver check now reads the build's text.**
+  - It looks for three strings that only the old Driver panel and its menu entry had: `"gcell driver"`, the Driver heading, and the drive icon followed by "Driver".
+  - v44 has all three. The new build has none.
+- **The pickup helper (`takePickupInPage`) was flaky against live traffic.**
+  - A rerun missed twice.
+    - Focus Time: placed two lanes over at 50 m, so it was passed at 34 m/s before Auto-drive got over.
+    - Clear Path: in the car's own lane at 50 m, not taken in 10 s. A car most likely reached the token first; the old helper didn't record why.
+  - Now a token in another lane is placed at least 50 + 40 m per lane ahead.
+  - If a car reaches the token or the car passes it, the helper places another, up to 8 tries.
+  - A miss now reports what happened to each token.
+- **After both fixes:** abilities 23/23, twice.
+  - Clear Path: taken at 50 m in 1.5 s.
+  - Focus Time: taken in 1.5 s.
+  - Locked In: taken in 3.25 s and 4.25 s.
+
+**Preview version 22:** `dist-pick2` (84d5d93e), published to the preview link. Live stays v44 until the owner says.
+
+**The trailer update:** merged from `claude/trailer-update` c61f0f47 (53576488).
+- It adds only `control/trailer-update-2026-12-07/`, `tools/trailer/`, `control/trailer/` and its progress entry. No game code.
+- Reviewed: the whole-trailer sheet and the seat and tail before/afters.
+- Its one open item, a white square at the Tempesta's rear wheel for 4 drift frames, is added to the car graphics brief.
+

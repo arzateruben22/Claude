@@ -25,3 +25,8 @@ and paints stay as sold. Don't change the freeway, the menu, the garage stage's 
 Proof: before/after pairs from the same camera with each frame's draw calls and triangles; `--only=boot,render` and the
 cars' groups the change touches (`scarlatta`, `cast-seat`, `cast-seat-phone`, `phone '--check=sleeves|forearms|steering
 wheel centre'` for anything near the wheel) on the start and final builds; notes in `control/gfx/cars-pass-2026-12-07/`.
+
+**Added ~1:55 AM PT (from the trailer update):** the Tempesta's drift capture showed a hard white square at its left
+rear wheel for 4 frames as it flicked into the slide (trailer seed 305, `control/trailer-update-2026-12-07/captures/
+u5-drift.json`; the cut uses frames 21–80, so it isn't in the trailer). The cause wasn't found; it would likely show in
+play. Reproduce it from that seed and fix it under item 3.

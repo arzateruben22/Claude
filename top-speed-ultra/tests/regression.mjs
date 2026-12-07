@@ -500,19 +500,26 @@ const hyperIn = (page, mode) => game(page, async (mode) => {
 // Pursuit's pickups (2026-12-06): in the page, put one of `kind` on your road ahead (the game's own placing checks:
 // pickups.ts placeAhead), steer the autopilot into its lane and drive until it is in hand. Returns what happened.
 function takePickupInPage(kind) {
-  const g = window.__game, P = g.pickups, T = g.traffic;
+  const g = window.__game, P = g.pickups, T = g.traffic, ends = [];
   g.holdItem(null); P.next = 1e9;                       // (no scheduled pickup in the way)
   for (let tries = 0; tries < 8 && !g.over; tries++) {
     const mine = g.path.laneOf(g.phys.d), lanes = [mine, mine - 1, mine + 1, mine - 2, mine + 2].filter((l) => l >= 0 && l < g.path.lanes);
-    for (const ahead of [50, 70, 90, 110, 130, 150]) for (const lane of lanes) {
-      if (!P.placeAhead(g.view(), T, g.net, kind, ahead, lane)) continue;
-      g.apLane = lane;
-      let t = 0; while (!g.held && t < 10 && !g.over) { g.pur.spawnT = 99; g.pur.bust = 0; g.fastForward(0.25, {}, 34); t += 0.25; }
-      return { held: g.held, t, ahead, lane, mine };
-    }
-    g.fastForward(3, {}, 34);                            // a junction or a busy road here: a little further on
+    let placed = null;
+    for (const ahead of [50, 70, 90, 110, 130, 150]) { for (const lane of lanes) {
+      // (a token in another lane needs room for Auto-drive to get over: two lanes at 50 m was passed by at 34 m/s)
+      if (ahead < 50 + 40 * Math.abs(lane - mine)) continue;
+      if (P.placeAhead(g.view(), T, g.net, kind, ahead, lane)) { placed = { ahead, lane }; break; }
+    } if (placed) break; }
+    if (!placed) { g.fastForward(3, {}, 34); continue; }   // a junction or a busy road here: a little further on
+    const log = P.log[P.log.length - 1];
+    g.apLane = placed.lane;
+    let t = 0; while (!g.held && !log.end && t < 10 && !g.over) { g.pur.spawnT = 99; g.pur.bust = 0; g.fastForward(0.25, {}, 34); t += 0.25; }
+    if (g.held) return { held: g.held, t, ...placed, mine, tries, ends };
+    // (traffic is live: a car can reach the token first, or a lane change come too late; place another)
+    ends.push(`${log.end || 'still there'}${log.by ? ' by ' + log.by : ''} (${placed.ahead} m, lane ${placed.lane} from ${mine})`);
+    g.fastForward(1, {}, 34);
   }
-  return { held: g.held, none: true };
+  return { held: g.held, none: true, ends };
 }
 
 // ------------------------------------------------------------------------------------------- the groups

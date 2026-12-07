@@ -988,6 +988,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~1:55 AM PT, state:** live v44. Preview **version 22** = the Pursuit pickups (merged
+  8cd60808) + the Driver choice removed + bigger pickups by day (84d5d93e). It goes live only on the owner's word. The
+  trailer update is merged (53576488; `control/trailer-update-2026-12-07/oc-ultra-trailer.mp4`, 25 s). In flight: freeway
+  pass 4 (`claude/freeway-pass4`) and, starting now, the car graphics pass (`claude/cars-pass`, brief
+  `owner-refs/briefs/cars-graphics-pass-2026-12-07.md`). Next: the Vega & Vinnie's pass.
 - **Monday 2026-12-07 ~1:10 AM PT, state:** live v44. In flight: freeway pass 4 (`claude/freeway-pass4`, brief
   `owner-refs/briefs/freeway-pass4-2026-12-06.md`, notes to `control/gfx/freeway-pass4/`), the trailer update
   (`claude/trailer-update`, shots 3-5 of 7 in), the Pursuit pickups wrapping up (`claude/pursuit-pickups`, build7). The
