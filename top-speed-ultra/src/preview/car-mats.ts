@@ -428,12 +428,20 @@ export function tyre(q: Quality, treadV: [number, number], tint?: number) {
   });
 }
 // a machined face: bright, concentric lathe marks (UV u runs round the wheel), anisotropic along them
+// (the car graphics pass, 2026-12-07, the trailer's Tempesta drift, seed 305: as the car flicked into the slide at
+// sunrise, the sun's glint in the left rear rim's lip, along the anisotropic streak 'high' draws, ran far over Ultra's
+// bloom threshold and the bloom's chain spread it into a hard white square for four frames; hiding the lip, or drawing it
+// without the anisotropy, took the square away. The lip's light is now capped at GLINT_CAP (linear): a sun glint still
+// blooms, as a soft glow, and nothing under the cap changes)
+const GLINT_CAP = 6;
 export function machined(q: Quality) {
   return once('machined' + q, () => {
     const t = X.brushedMaps(S(q, 512, 256));
     const rough = t.roughnessMap!.clone(); rough.repeat.set(1, 30); rough.needsUpdate = true;
     const nm = t.normalMap.clone(); nm.repeat.set(1, 30); nm.needsUpdate = true;
-    return withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xd6d9dd, metalness: 1, roughness: 1.0, roughnessMap: rough, normalMap: nm, normalScale: new THREE.Vector2(0.08, 0.08), anisotropy: q === 'high' ? 0.85 : 0, clearcoat: 0.6, clearcoatRoughness: 0.08 }), { name: 'machined' }));
+    const m = Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xd6d9dd, metalness: 1, roughness: 1.0, roughnessMap: rough, normalMap: nm, normalScale: new THREE.Vector2(0.08, 0.08), anisotropy: q === 'high' ? 0.85 : 0, clearcoat: 0.6, clearcoatRoughness: 0.08 }), { name: 'machined' });
+    patch(m, 'glintCap', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight = min( outgoingLight, vec3( ${GLINT_CAP.toFixed(1)} ) );\n#include <opaque_fragment>`); });
+    return withAO(m);
   });
 }
 // o.gun (the OC Hypercar's rims, 2026-11-23: in the game they read bright silver, the rim's barrel and lip mirroring the
