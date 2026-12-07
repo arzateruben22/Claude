@@ -1001,7 +1001,7 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   - the Folata's grey lower spoke (the owner kept that wheel);
   - the night recheck after freeway pass 4.
 
-  Preview version 23 is next, once boot/render/scarlatta pass on the merged build. In flight: freeway pass 4
+  Preview **version 23** has it (boot/render/scarlatta 61/61 on the merged build, ~4:45 AM). In flight: freeway pass 4
   (`claude/freeway-pass4`) and the Vega & Vinnie's pass 4 (`claude/vv-pass4`, brief `owner-refs/briefs/vv-pass-2026-12-06.md`,
   notes `control/gfx/vv-pass4/`).
 - **Monday 2026-12-07 ~1:55 AM PT, state:** live v44. Preview **version 22** = the Pursuit pickups (merged

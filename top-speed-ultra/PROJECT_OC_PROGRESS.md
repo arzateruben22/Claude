@@ -12470,3 +12470,15 @@ every machined rim lip's cap; the Rovente's bronze hook):
   the same build and on the start build, and nothing in this pass touches the lamps. That earlier render run's one
   failure, "turn signals are calculated" (no flash on a lane change right through live traffic), passed on a rerun
   and in the final run.
+
+## 2026-12-07 ~4:45 AM PT: the car graphics pass merged; preview version 23
+
+- **Merge:** `claude/cars-pass` fast-forwarded onto `claude/pursuit-one` (ac6a6620). Its own entry is above, at ~4:25 AM.
+- **Reviewed by the integrator** (the sheets in `control/gfx/cars-pass-2026-12-07/`):
+  - **Tempesta wheel flash** (trailer seed 305, frame 19): gone.
+  - **Retro night headlight pool:** softened at its edge on all six cars, from the seat and the chase camera.
+  - **Hypercar hood from the seat:** the vents' mesh shows, and the silver is darker. The change against the owner's sculpted guide is modest.
+- **Merged build:** `npm run build`, frozen as `dist-cars`. `--only=boot,render,scarlatta`: **61/61**.
+- **Preview version 23:** `dist-cars`, published to the preview link. Live stays v44 until the owner says.
+- **Started:** Vega & Vinnie's pass 4 (`claude/vv-pass4`). Freeway pass 4 is still in flight.
+
