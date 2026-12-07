@@ -312,6 +312,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~4:15 PM PT, on the preview's thirteenth version) "Looks good but have it say something else besides turning on
   graphics just say loading": the loading screen's last steps (the graphics check, the cars' pictures) read "Loading".
 
+- (~5:45 PM PT) Seven blocky character sheets from ChatGPT in the chat (Kate, Chad, Marcus, Chadaline, Leila, Jas, Danny;
+  Mateo's not yet), made from our prompts: transcribed with every colour code in
+  `briefs/blocky-cast-sheets-2026-12-06.md`. The images reached the chat only, not this machine's files: the owner is
+  asked to send them again as files so they are kept in `images/blocky-cast-2026-12-06/`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
