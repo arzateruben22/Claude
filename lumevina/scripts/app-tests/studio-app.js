@@ -34,11 +34,10 @@ const DASH = BASE + "dashboard.html";
     ok("a phone gets the app (html.app)", await p.evaluate(() => document.documentElement.classList.contains("app")));
     ok("the page's own header and footer are gone", !(await vis(p, ".nav")) && !(await vis(p, ".footer")));
     const tabs = await p.$$eval(".app-tab", (a) => a.map((x) => x.querySelector("span:last-child").textContent.trim()));
-    ok("five tabs: Home, Checkout, Calendar, Clients, Features", JSON.stringify(tabs) === JSON.stringify(["Home", "Checkout", "Calendar", "Clients", "Features"]), JSON.stringify(tabs));
+    ok("five tabs: Home, Checkout, Calendar, Clients, More", JSON.stringify(tabs) === JSON.stringify(["Home", "Checkout", "Calendar", "Clients", "More"]), JSON.stringify(tabs));
     ok("Checkout opens her checkout page", await p.$eval('.app-tab[data-tab="checkout"]', (a) => /checkout\.html$/.test(a.getAttribute("href"))));
-    ok("Home is the first screen, with a greeting and her priorities", (await p.$eval("#app-hello", (e) => e.textContent)).indexOf("Evelyn") > -1 && await vis(p, "#priorities"));
+    ok("Home is the first screen: Today at the studio, one item in the spotlight, the Studio overview", (await p.$eval("#app-hello", (e) => e.textContent)) === "Today at the studio" && await vis(p, "#app-spot") && (await p.$$(".app-over .app-row:not([hidden])")).length >= 3);
     ok("the other cards are out of the way (inventory, appointments, clients)", !(await vis(p, "#inventory")) && !(await vis(p, "#appointments")) && !(await vis(p, "#crm")));
-    ok("four quick actions", (await p.$$(".app-quick .app-q")).length === 4);
 
     await p.click('.app-tab[data-tab="calendar"]'); await settle(p);
     ok("Calendar: its address, its card, its title, the active tab", (await hash(p)) === "#/calendar" && await vis(p, "#appointments") && !(await vis(p, "#priorities")) && await p.$eval("header.app-title:not([hidden]) h1", (e) => e.textContent) === "Calendar" && await p.$eval('.app-tab[data-tab="calendar"]', (a) => a.getAttribute("aria-current") === "page"));
@@ -162,17 +161,23 @@ const DASH = BASE + "dashboard.html";
     await p.context().close(); await q.context().close();
   }
 
-  console.log("\n== the quick actions on Home ==");
+  console.log("\n== Home: the spotlight and the Studio overview ==");
   {
     const p = await open(DASH + "?preview=v3");
-    await p.click('.app-q[data-q="sale"]'); await settle(p, 800);
-    ok("New sale: Clients, with the sale panel open", (await hash(p)) === "#/clients" && !(await p.$eval("#crm-sale-top", (e) => e.hidden)));
+    ok("the spotlight names who's next and why", /Check in with/.test(await p.textContent("#app-spot .app-spot-t")) && (await p.textContent("#app-spot .app-spot-s")).length > 3);
+    await p.click("#app-spot .app-spot-go"); await settle(p, 700);
+    ok("one tap opens their chart", await p.evaluate(() => { const c = document.getElementById("client-chart"); return !!c && !c.hidden; }));
+    await p.evaluate(() => window.LumevinaChart.close()); await settle(p, 300);
+    ok("Inventory shows sold out and running low counts", /sold out|running low|in stock/.test(await p.textContent("#app-row-stock")));
+    await p.click('[data-row="stock"]'); await settle(p, 600);
+    ok("Inventory opens the two lists", (await hash(p)) === "#/tool/stock" && (await p.$$("#app-stock .app-stock-h")).length === 2);
     await p.click('.app-tab[data-tab="home"]'); await settle(p, 400);
-    await p.click('.app-q[data-q="book"]'); await settle(p, 800);
-    ok("Book a client: Calendar, with the booking form open", (await hash(p)) === "#/calendar" && !(await p.$eval("#ap-new", (e) => e.hidden)));
+    await p.click('[data-row="payments"]'); await settle(p, 600);
+    ok("Payments opens the Stripe balance (available and pending)", (await hash(p)) === "#/tool/payments" && await vis(p, "#stripe-balance-card"));
     await p.click('.app-tab[data-tab="home"]'); await settle(p, 400);
-    await p.click('.app-q[data-q="questions"]'); await settle(p, 500);
-    ok("Questions: the questions screen", (await hash(p)) === "#/tool/questions" && await vis(p, "#client-questions"));
+    await p.evaluate(() => { document.querySelector("#chart-reminders .cr-list").innerHTML = ""; document.querySelectorAll("#priorities .pr-group.is-t1, #priorities .pr-group.is-t2").forEach((e) => e.remove()); });
+    await settle(p, 500);
+    ok("with nothing due: You're caught up for today", /caught up for today/.test(await p.textContent("#app-spot")));
     await p.context().close();
   }
 
@@ -210,7 +215,7 @@ const DASH = BASE + "dashboard.html";
   {
     const p = await open(BASE + "checkout.html?preview=v3");
     const tabs = await p.$$eval(".tabs .tab", (a) => a.map((x) => [x.textContent.trim(), x.getAttribute("href"), x.getAttribute("aria-current") || ""]));
-    ok("Home, Checkout (current), Calendar, Clients, Features: one app", JSON.stringify(tabs) === JSON.stringify([["Home", "dashboard.html#/home", ""], ["Checkout", "checkout.html", "page"], ["Calendar", "dashboard.html#/calendar", ""], ["Clients", "dashboard.html#/clients", ""], ["Features", "dashboard.html#/features", ""]]), JSON.stringify(tabs));
+    ok("Home, Checkout (current), Calendar, Clients, Features: one app", JSON.stringify(tabs) === JSON.stringify([["Home", "dashboard.html#/home", ""], ["Checkout", "checkout.html", "page"], ["Calendar", "dashboard.html#/calendar", ""], ["Clients", "dashboard.html#/clients", ""], ["More", "dashboard.html#/features", ""]]), JSON.stringify(tabs));
     ok("the old More sheet is gone", (await p.$$("#tab-more")).length === 0);
     await p.click('.tabs .tab[href="dashboard.html#/features"]'); await p.waitForTimeout(1800);
     ok("the Features tab opens the dashboard's Features screen", /dashboard\.html/.test(p.url()) && (await hash(p)) === "#/features" && await vis(p, "#app-features"), p.url());

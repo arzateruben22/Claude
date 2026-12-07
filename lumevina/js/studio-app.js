@@ -3,11 +3,13 @@
  * dashboard.html as an app on Evelyn's phone. On a phone, installed on her Home Screen, or with ?app=1, the long
  * page becomes five tabs and a screen for every tool:
  *
- *   Home      what needs her, in order (the Today card), and four quick actions
+ *   Home      "What needs my attention next?": one item in the spotlight (the most urgent from her list, then
+ *             check-ins and charting; the next one takes its place once it's done), then the Studio overview:
+ *             Inventory (sold out / running low), Payments (her Stripe balance), Skin playbook, Your list
  *   Checkout  checkout.html, with a count of guests still to check out
  *   Calendar  appointments, today and what's coming
  *   Clients   every client: search, check out, a new sale
- *   Features  every other tool as a tile: search, pin favorites (the pencil), a count of what's waiting on each.
+ *   More      every other tool as a tile: search, pin favorites (the pencil), a count of what's waiting on each.
  *             A tool opens as a screen of its own, with a back arrow.
  *
  * Nothing is rebuilt. The cards stay where they are in the page and keep their own scripts; this file only
@@ -69,7 +71,11 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     pin: '<path d="M12 17v5M8 3h8l-1.5 6 3 4H6.5l3-4z"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>'
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    chev: '<path d="M9 5l7 7-7 7"/>',
+    openbook: '<path d="M12 6.5C10 5 6.5 4.4 3 5v13.5c3.5-.6 7 0 9 1.5 2-1.5 5.5-2.1 9-1.5V5c-3.5-.6-7 0-9 1.5z"/><path d="M12 6.5V20"/>',
+    leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19l7-7"/>'
   };
   var svg = function (name) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[name] + "</svg>"; };
 
@@ -106,6 +112,9 @@
     { id: "forms", name: "Forms", title: "Forms", g: "studio", i: "file", units: ["#forms-card"], kw: "pre-visit intake consent sign-off questions" },
     { id: "sync", name: "Calendar sync", title: "Calendar sync", g: "studio", i: "sync", units: ["#sync-card"], kw: "google apple calendar feed subscribe" },
     { id: "account", name: "Account", title: "Account & alerts", g: "studio", i: "user", units: ["#studio"], kw: "sign in sign out notifications key phone home screen install" },
+    { id: "stock", name: "Sold out & low", title: "Sold out & running low", g: "shelf", i: "box", units: ["#app-stock"], kw: "sold out running low restock reorder stock" },
+    { id: "payments", name: "Payments", title: "Payments", g: "money", i: "card", units: ["#stripe-balance-card"], kw: "stripe balance payout available pending money" },
+    { id: "todo", name: "Your list", title: "Your list", g: "talk", i: "check", units: ["#chart-reminders", "#priorities"], kw: "to do today this week check in chart follow up priorities" },
     { id: "site", name: "Your website", title: "Your website", g: "studio", i: "globe", link: true, kw: "site shop booking public" }
   ];
   var TOOL = {}; TOOLS.forEach(function (t) { TOOL[t.id] = t; });
@@ -116,11 +125,11 @@
     { id: "checkout", name: "Checkout", i: "card", href: "checkout.html" },
     { id: "calendar", name: "Calendar", i: "cal", href: "#/calendar" },
     { id: "clients", name: "Clients", i: "users", href: "#/clients" },
-    { id: "features", name: "Features", i: "grid", href: "#/features" }
+    { id: "features", name: "More", i: "grid", href: "#/features" }
   ];
   /* the older links into the page, and the sections' own ids */
   var ALIAS = { top: "home", today: "home", appointments: "calendar", clients: "clients", checkout: "clients",
-    questions: "tool/questions", shelf: "tool/inventory", books: "tool/reports", growth: "tool/members", settings: "tool/account" };
+    questions: "tool/questions", shelf: "tool/inventory", priorities: "tool/todo", "chart-reminders": "tool/todo", books: "tool/reports", growth: "tool/members", settings: "tool/account" };
 
   /* booking runs on the website (v3, v4) only then does Checkout have guests; in v2 it goes to the client list, as the page's own button does */
   var hasCheckout = !!(window.LumevinaFeatures && /^v[34]$/.test(window.LumevinaFeatures.version));
@@ -130,9 +139,6 @@
   /* ── which card belongs to which screen ── */
   var units = [];
   var tag = function (screen, sel) { $$(sel).forEach(function (el) { el.setAttribute("data-app-screen", screen); units.push(el); }); };
-  tag("home", "#chart-reminders");
-  tag("home", "#stripe-balance-card");
-  tag("home", "#priorities");
   tag("calendar", "#appointments");
   tag("clients", "#crm");
   TOOLS.forEach(function (t) { (t.units || []).forEach(function (sel) { tag("tool:" + t.id, sel); }); });
@@ -157,27 +163,102 @@
     units.push(ggCard);
   }
 
-  var QUICK = [
-    { id: "checkout", name: "Check out", i: "card", href: function () { return TABS[1].href; } },
-    { id: "sale", name: "New sale", i: "bag", act: "sale" },
-    { id: "book", name: "Book a client", i: "calplus", act: "book" },
-    { id: "questions", name: "Questions", i: "chat", href: function () { return "#/tool/questions"; } }
-  ];
+  /* ── Home: "What needs my attention next?" ── */
   var homeHead = el("header", "app-home app-only app-keep",
-    '<div class="app-title"><div><h1 id="app-hello">Hello</h1><p id="app-date"></p></div></div>' +
-    '<nav class="app-quick" aria-label="Quick actions">' + QUICK.map(function (q) {
-      var open = q.href ? '<a class="app-q" data-q="' + q.id + '" href="' + esc(q.href()) + '">' : '<button class="app-q" type="button" data-act="' + q.act + '" data-q="' + q.id + '">';
-      return open + '<span class="app-q-ico">' + svg(q.i) + '<i class="app-badge" hidden></i></span><span class="app-q-name">' + esc(q.name) + "</span>" + (q.href ? "</a>" : "</button>");
-    }).join("") + "</nav>");
+    '<p class="app-mark">Lumevina</p>' +
+    '<h1 class="app-home-t" id="app-hello">Today at the studio</h1><p class="app-home-d" id="app-date"></p>' +
+    '<div class="app-spot" id="app-spot" aria-live="polite"></div>' +
+    '<h2 class="app-home-h">Studio overview</h2>' +
+    '<nav class="app-over" aria-label="Studio overview">' +
+      '<a class="app-row" href="#/tool/stock" data-row="stock"><span class="app-row-ico">' + svg("box") + '</span><span class="app-row-t"><b>Inventory</b><small id="app-row-stock">Stock and reorders</small></span>' + svg("chev") + "</a>" +
+      '<a class="app-row" href="#/tool/payments" data-row="payments"><span class="app-row-ico">' + svg("card") + '</span><span class="app-row-t"><b>Payments</b><small>View Stripe balance</small></span>' + svg("chev") + "</a>" +
+      '<a class="app-row" href="#/tool/teach" data-row="playbook" id="app-row-playbook"><span class="app-row-ico">' + svg("openbook") + '</span><span class="app-row-t"><b>Skin playbook</b><small>Review drafted answers</small></span>' + svg("chev") + "</a>" +
+      '<a class="app-row" href="#/tool/todo" data-row="todo" id="app-row-todo" hidden><span class="app-row-ico">' + svg("check") + '</span><span class="app-row-t"><b>Your list</b><small></small></span>' + svg("chev") + "</a>" +
+    "</nav>");
   var todayInner = $("#today .section-inner");
   if (todayInner) todayInner.insertBefore(homeHead, todayInner.firstChild);
 
+  /* the Inventory row's screen: the two lists, sold out and running low */
+  var stockEl = el("div", "card app-stock app-only", "");
+  stockEl.id = "app-stock";
+  if (todayInner) todayInner.appendChild(stockEl);
+  stockEl.setAttribute("data-app-screen", "tool:stock"); units.push(stockEl);
+
+  /* what's next, most urgent first: her list's "Right now", then check-ins and charting, then the rest of today */
+  var spotItems = function () {
+    var out = [];
+    var pr = function (sel) {
+      $$(sel).forEach(function (li) {
+        var a = $("a", li); if (!a) return;
+        var href = a.getAttribute("href") || "";
+        if (/#inventory$/.test(href) || /artifact\//.test(href)) return;   /* inventory and the playbook have their own rows */
+        var b = $("b", a), sm = $("small", a);
+        out.push({ kick: sel.indexOf("t1") !== -1 ? "Right now" : "Today", title: b ? b.textContent : a.textContent, sub: sm ? sm.textContent : "", href: href, ext: a.target === "_blank", go: "Open" });
+      });
+    };
+    pr("#priorities .pr-group.is-t1 .pr-item");
+    $$("#chart-reminders .cr-list li").forEach(function (li) {
+      var t = $(".cr-t", li), btn = $("[data-open-chart]", li); if (!t || !btn) return;
+      var sm = $("small", t), when = sm ? sm.textContent : "", text = t.textContent.slice(0, t.textContent.length - when.length).trim();
+      var kind = $(".cr-ico", li) ? ($(".cr-ico", li).className.match(/cr-(follow|chart|prep)/) || [])[1] : "";
+      var cut = text.indexOf(": "), title = text, sub = "";
+      if (kind === "prep") { cut = text.indexOf(". Check: "); if (cut !== -1) { title = text.slice(0, cut); sub = "Check: " + text.slice(cut + 9); } }
+      else if (cut !== -1) { title = text.slice(0, cut); sub = text.slice(cut + 2); }
+      var kick = kind === "follow" ? (/today/i.test(when) ? "Due today" : "Check-in · " + when.replace(/^Due /, "due ")) : kind === "chart" ? "To chart · " + when : "Tomorrow";
+      out.push({ kick: kick, title: title, sub: sub || (kind === "chart" ? "Add notes while the visit is fresh." : ""), chart: btn.getAttribute("data-open-chart"), name: btn.getAttribute("data-name") || "", go: "Open client chart" });
+    });
+    pr("#priorities .pr-group.is-t2 .pr-item");
+    return out;
+  };
+  var drawSpot = function () {
+    var box = $("#app-spot"); if (!box) return;
+    var list = spotItems(), it = list[0];
+    if (!it) {
+      box.className = "app-spot is-clear";
+      box.innerHTML = '<span class="app-spot-ico">' + svg("leaf") + '</span><p class="app-spot-t">You’re caught up for today</p><p class="app-spot-s">Nothing needs you right now.</p>';
+      return;
+    }
+    box.className = "app-spot";
+    var btn = it.chart
+      ? '<button type="button" class="app-spot-go" data-open-chart="' + esc(it.chart) + '" data-name="' + esc(it.name) + '">' + esc(it.go) + svg("arrow") + "</button>"
+      : '<a class="app-spot-go" href="' + esc(it.href) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : "") + ">" + esc(it.go) + svg("arrow") + "</a>";
+    box.innerHTML = '<p class="app-spot-k">' + esc(it.kick) + '</p><p class="app-spot-t">' + esc(it.title) + "</p>" + (it.sub ? '<p class="app-spot-s">' + esc(it.sub) + "</p>" : "") +
+      '<div class="app-spot-row">' + btn + (list.length > 1 ? '<a class="app-spot-more" href="#/tool/todo">' + (list.length - 1) + " more after this</a>" : "") + "</div>";
+  };
+
+  /* the overview rows: counts from the shelf, the playbook link from her list */
+  var INV = function () { return window.LumevinaInventory; };
+  var stockLists = function () {
+    var I = INV(); if (!I || !I.all) return null;
+    var vis = I.all().filter(function (p) { return !p.hidden && p.stock != null && p.stock !== ""; });
+    var lowOf = function (p) { return I.lowOf ? I.lowOf(p) : 3; };
+    return { out: vis.filter(function (p) { return Number(p.stock) <= 0; }), low: vis.filter(function (p) { var n = Number(p.stock); return n > 0 && n <= lowOf(p); }) };
+  };
+  var drawRows = function () {
+    var L = stockLists(), t = $("#app-row-stock");
+    if (t) t.textContent = !L ? "Stock and reorders" : L.out.length || L.low.length ? [L.out.length ? L.out.length + " sold out" : "", L.low.length ? L.low.length + " running low" : ""].filter(Boolean).join(" · ") : "Everything’s in stock";
+    var pb = $("#app-row-playbook"), pbLink = $$('#priorities .pr-item a[href*="artifact/"]')[0];
+    if (pb && pbLink) { pb.setAttribute("href", pbLink.getAttribute("href")); pb.setAttribute("target", "_blank"); pb.setAttribute("rel", "noopener"); }
+    var todo = $("#app-row-todo"), rest = $$("#priorities .pr-group.is-t3 .pr-item, #priorities .pr-group.is-t4 .pr-item").filter(function (li) { var a = $("a", li); return a && !/#inventory$|artifact\//.test(a.getAttribute("href") || ""); }).length;
+    if (todo) { todo.hidden = !rest; $("small", todo).textContent = rest + (rest === 1 ? " more thing" : " more things") + " this week"; }
+  };
+  var drawStock = function () {
+    var L = stockLists();
+    var li = function (p, low) { return '<li><a href="#/tool/inventory"><b>' + esc(p.name) + "</b><small>" + esc(p.brand || "") + "</small><span>" + (low ? esc(p.stock) + " left" : "Sold out") + "</span></a></li>"; };
+    stockEl.innerHTML = !L ? '<p class="ch-none">Your shelf is still loading.</p>' :
+      '<h3 class="app-stock-h">Sold out <span>' + L.out.length + "</span></h3>" + (L.out.length ? '<ul class="app-stock-l">' + L.out.map(function (p) { return li(p, false); }).join("") + "</ul>" : '<p class="ch-none">Nothing sold out.</p>') +
+      '<h3 class="app-stock-h">Running low <span>' + L.low.length + "</span></h3>" + (L.low.length ? '<ul class="app-stock-l">' + L.low.map(function (p) { return li(p, true); }).join("") + "</ul>" : '<p class="ch-none">Nothing running low.</p>') +
+      '<a class="bk-export app-stock-go" href="#/tool/inventory">Open inventory to restock</a>';
+  };
+  var drawHome = function () { drawSpot(); drawRows(); };
+  if (INV() && INV().onChange) INV().onChange(function () { drawRows(); if (cur && cur.screen === "tool" && cur.id === "stock") drawStock(); });
+
   var featEl = el("section", "app-feat app-only",
-    '<header class="app-title app-title--row"><h1>Features</h1><a class="app-round" href="#/tool/account" aria-label="Account and alerts">' + svg("gear") + "</a></header>" +
+    '<header class="app-title app-title--row"><h1>More</h1><a class="app-round" href="#/tool/account" aria-label="Account and alerts">' + svg("gear") + "</a></header>" +
     '<div class="app-search"><label class="app-field">' + svg("search") + '<span class="sr-only">Search features</span><input id="app-q" type="search" placeholder="Search features" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="app-clear" type="button" aria-label="Clear" hidden>' + svg("x") + "</button></label>" +
     '<button class="app-edit" id="app-edit" type="button" aria-pressed="false" aria-label="Edit pinned features">' + svg("pencil") + "</button></div>" +
     '<p class="app-hint" hidden>Tap a feature to pin it to the top, or to take it off.</p>' +
-    '<div id="app-feat-body"></div>');
+    '<div id="app-feat-body"></div><div id="app-feat-foot"></div>');
   featEl.id = "app-features";
   main.appendChild(featEl);
 
@@ -240,9 +321,8 @@
     var set = function (node, n) { if (!node) return; node.textContent = n > 99 ? "99+" : String(n); node.hidden = !n; };
     set($('.app-tab[data-tab="checkout"] .app-badge'), b.checkout);
     set($('.app-tab[data-tab="features"] .app-badge'), b.features);
-    set($('.app-q[data-q="checkout"] .app-badge'), b.checkout);
-    set($('.app-q[data-q="questions"] .app-badge'), b.tools.questions || 0);
     if (!featEl.hidden) drawFeatures();
+    if (cur && cur.screen === "home") drawHome();
   };
   var badgeTimer = null;
   var soon = function () { clearTimeout(badgeTimer); badgeTimer = setTimeout(refreshBadges, 150); };
@@ -318,23 +398,9 @@
     $(".app-hint", featEl).hidden = true;
   };
 
-  /* ── quick actions on Home ── */
-  homeHead.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-act]");
-    if (!b) return;
-    var act = b.getAttribute("data-act");
-    if (act === "sale") {
-      go("clients");
-      setTimeout(function () { var top = $("#crm-sale-top"), open = $("#crm-sale-new"); if (top && top.hidden && open) open.click(); }, 80);
-    } else if (act === "book") {
-      go("calendar");
-      setTimeout(function () { var f = $("#ap-new"), open = $("#ap-new-open"); if (f && f.hidden && open) open.click(); }, 80);
-    }
-  });
   var greet = function () {
-    var d = new Date(), h = d.getHours();
-    $("#app-hello").textContent = (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", Evelyn";
-    $("#app-date").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    $("#app-date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    drawHome();
   };
 
   /* ── the router: one place decides what shows, from the address ── */
@@ -352,13 +418,14 @@
     featEl.hidden = r.screen !== "features";
     root.classList.toggle("is-tool", r.screen === "tool");
     root.setAttribute("data-app-screen", sid);
-    var name = r.screen === "tool" ? (TOOL[r.id].title || TOOL[r.id].name) : { home: "Home", calendar: "Calendar", clients: "Clients", features: "Features" }[r.screen];
+    var name = r.screen === "tool" ? (TOOL[r.id].title || TOOL[r.id].name) : { home: "Home", calendar: "Calendar", clients: "Clients", features: "More" }[r.screen];
     if (r.screen === "tool") barTitle.textContent = name;
     setTabs(r.screen === "tool" ? "features" : r.screen);
     document.title = name + " · Studio";
     say.textContent = name;
     if (r.screen === "features") drawFeatures(); else resetFeatures();
     if (r.screen === "home") greet();
+    if (r.screen === "tool" && r.id === "stock") drawStock();
   };
   var render = function () {
     if (!root.classList.contains("app")) return;
@@ -418,9 +485,20 @@
   /* keep the counts fresh as the cards fill in and change */
   if ("MutationObserver" in window) {
     var mo = new MutationObserver(soon);
-    ["#priorities", "#appointments"].forEach(function (s) { var n = $(s); if (n) mo.observe(n, { childList: true, subtree: true }); });
+    ["#priorities", "#appointments", "#chart-reminders"].forEach(function (s) { var n = $(s); if (n) mo.observe(n, { childList: true, subtree: true }); });
   }
   document.addEventListener("lumevina:books", soon);
+
+  /* the preview's "Everything Lumevina" pill floats over content: in the app it's a row at the bottom of More instead */
+  var adoptHubBack = function () {
+    var pill = $("a.hub-back"); if (!pill || $("#app-feat-foot .app-hubback")) return;
+    var a = el("a", "app-row app-hubback", '<span class="app-row-ico">' + svg("back") + '</span><span class="app-row-t"><b>Everything Lumevina</b><small>Back to the preview hub</small></span>' + svg("chev"));
+    a.href = pill.getAttribute("href");
+    $("#app-feat-foot").appendChild(a);
+    root.classList.add("has-hubback");
+  };
+  adoptHubBack();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", adoptHubBack); else setTimeout(adoptHubBack, 0);
 
   sync();
   if (root.classList.contains("app")) {

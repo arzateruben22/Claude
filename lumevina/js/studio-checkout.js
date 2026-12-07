@@ -98,13 +98,13 @@
   };
 
   /* ── the tab bar: the same five as the app on the dashboard (js/studio-app.js), so the two pages read as one app.
-        Home, Calendar, Clients and Features open the dashboard's screens (#/home, #/calendar, #/clients, #/features). ── */
+        Home, Calendar, Clients and More open the dashboard's screens (#/home, #/calendar, #/clients, #/features). ── */
   var tabsEl = document.getElementById("tabs");
   var tab = function (href, icon, label, cur) {
     return '<li><a class="tab" href="' + href + '"' + (cur ? ' aria-current="page"' : "") + ">" + I[icon] + "<span>" + label + "</span></a></li>";
   };
   tabsEl.innerHTML = "<ul>" + tab("dashboard.html#/home", "tHome", "Home") + tab("checkout.html", "tCard", "Checkout", true) +
-    tab("dashboard.html#/calendar", "tCal", "Calendar") + tab("dashboard.html#/clients", "tUsers", "Clients") + tab("dashboard.html#/features", "tGrid", "Features") + "</ul>";
+    tab("dashboard.html#/calendar", "tCal", "Calendar") + tab("dashboard.html#/clients", "tUsers", "Clients") + tab("dashboard.html#/features", "tGrid", "More") + "</ul>";
 
   /* ── data: live from the server, or this browser's demo bookings ── */
   var rows = [], sample = false, notice = null, loaded = false;
