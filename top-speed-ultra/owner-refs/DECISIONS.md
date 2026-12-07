@@ -408,6 +408,28 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   (`images/hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp`); brief `briefs/hypercar-hood-round2-2026-12-07.md`.
   It goes ahead of what is queued; freeway pass 4 wraps up at its next clean step to keep two in flight.
 
+- (~9:00 AM PT, 2026-12-07) The owner's answers to the four questions after the hood round 2 (preview version 25):
+  1. The hood's seat-versus-garage balance: "whichever looks more aesthetically appealing and HD". The session's call:
+     keep round 2's balance as merged. From the seat it is closer to the guide (darker, slimmer vents; the crest's
+     highlights at the guide's level), and in the garage the deck behind the vents is a shade deeper with crisper
+     highlights, which reads more sculpted, not dull. Halving it would make the seat's hood paler again.
+  2. The seat camera (the guide is drawn from the centre line, the driver sits 0.27 m left): "leave as is".
+  3. "push to live link": v45 = preview version 25 (car pass, freeway pass 4, Vega & Vinnie's pass 4, the hood round
+     2, the Pursuit pickups and the Driver removal).
+  4. The older open items: "use ur best judgment". The session's calls:
+     - Retro's beams reach only ~4.5 m: fix it (the beams should light the road and the traffic ahead on Retro), in the
+       pass after freeway pass 5, which owns the headlight pool now.
+     - The Folata's grey lower spoke: keep the wheel's design, give the spoke a little detail so it isn't a flat grey
+       block; the next car pass.
+     - Chat: the slur list stays empty in the on-device test (owner mode only, no other players can connect); the
+       online version uses a server-side moderation service with a maintained, vetted list chosen then (the Fable
+       design). V talks only while voice is on: keep. The ranges (text 250 m, voice 60 m): keep. Two tabs of the hosted
+       preview: check when the chat is on a preview. The phone's chat panel over the road: collapse it to a small
+       button by default on phones (a small UI task, queued).
+     - Mateo's face decal: keep the version transcribed from the chat image; if the owner wants an exact match, they
+       can send the file again.
+     - The Messages contacts: first names only (Mara, Jun, Sal, Dee, Nina), as for the cast; done this morning.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
