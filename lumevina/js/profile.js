@@ -302,6 +302,15 @@
     /* the chat: does this client have a profile, and note what the server remembered */
     has: function () { var s = session(); return !!s && cache.email === s.email && !empty(cache.profile); },
     remembered: function () { if (LIVE) load(); },
+    /* the welcome questions (js/account.js): skin type and concerns, merged into whatever they already told us */
+    quick: function (patch) {
+      return load().then(function (c) {
+        var p = Object.assign(blank(), (c && c.profile) || {});
+        if (patch.skinType) p.skinType = patch.skinType;
+        if (patch.concerns && patch.concerns.length) p.concerns = patch.concerns.filter(function (x) { return CONCERNS.indexOf(x) !== -1; });
+        return saveProfile(p);
+      }).then(function (c) { paint(); return c; });
+    },
     refresh: load,
     /* the preview chat (js/ask.js): what this client told us, and one more fact to keep (demo only, same filter as learn) */
     snapshot: function () { var s = session(); return s && cache.email === s.email ? { profile: cache.profile, memories: cache.memories || [] } : null; },

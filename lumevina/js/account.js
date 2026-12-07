@@ -31,6 +31,16 @@
     } catch (err) { /* corrupt storage: stay signed out */ }
   };
 
+  /* a name a person gave us: never their email, nor the part before the @ an older version stood in with */
+  var realName = function (n, email) {
+    n = String(n || "").trim();
+    var stand = String(email || "").toLowerCase().split("@")[0];
+    return n && !/@/.test(n) && n.toLowerCase() !== stand ? n : "";
+  };
+  var firstOf = function (n) { n = String(n || "").trim().split(/\s+/)[0] || ""; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ""; };
+  var welcomed = function (email) { try { return !!(JSON.parse(localStorage.getItem("lumevina_welcomed")) || {})[String(email).toLowerCase()]; } catch (e) { return false; } };
+  var markWelcomed = function (email) { try { var w = JSON.parse(localStorage.getItem("lumevina_welcomed")) || {}; w[String(email).toLowerCase()] = 1; localStorage.setItem("lumevina_welcomed", JSON.stringify(w)); } catch (e) { /* private mode */ } };
+
   var save = function () {
     try {
       if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
@@ -134,7 +144,7 @@
     return authCall("/user", null, auth.access).then(function (u) {
       var typed = ""; try { typed = localStorage.getItem(NAME_KEY) || ""; localStorage.removeItem(NAME_KEY); } catch (e) { /* private mode */ }
       var meta = u.user_metadata || {};
-      session = { name: meta.name || typed || String(u.email).split("@")[0], email: u.email, since: Date.parse(u.created_at) || Date.now() };
+      session = { name: realName(meta.name, u.email) || realName(typed, u.email), email: u.email, since: Date.parse(u.created_at) || Date.now() };
       save();
       scheduleRefresh();
       return true;
@@ -158,6 +168,8 @@
   var greetEl = modal.querySelector(".acct-greeting");
   var sinceEl = modal.querySelector(".acct-since");
   var welcomeEl = modal.querySelector(".acct-welcome");
+  var avatarEl = modal.querySelector(".acct-avatar"), emailEl = modal.querySelector(".acct-email");
+  var helloEl = modal.querySelector(".acct-hello");
   var pointsEl = modal.querySelector(".acct-points");
   var refEl = modal.querySelector(".acct-ref-code");
   modal.querySelector(".acct-share").addEventListener("click", function () {
@@ -352,16 +364,20 @@
   var render = function () {
     var signedIn = !!session;
     outView.hidden = signedIn;
-    inView.hidden = !signedIn;
     welcomeEl.hidden = true;
+    var real = signedIn ? realName(session.name, session.email) : "";
+    /* first time here (or we still don't know what to call them): three quick questions first */
+    var hello = signedIn && (!real || !welcomed(session.email));
+    inView.hidden = !signedIn || hello;
+    if (helloEl) helloEl.hidden = !hello;
     if (!signedIn) return;
+    if (hello) { paintHello(real); return; }
 
-    var first = (session.name || "").split(" ")[0] || "glow-getter";
-    greetEl.textContent = "Welcome back, " + first + ".";
-    sinceEl.textContent = session.email + " · member since " +
-      new Date(session.since).toLocaleDateString("en-US", {
-        month: "long", year: "numeric"
-      });
+    var first = firstOf(real);
+    greetEl.textContent = first ? "Hi, " + first : "Hi there";
+    if (avatarEl) avatarEl.textContent = first ? first.charAt(0) : "L";
+    sinceEl.textContent = "Member since " + new Date(session.since).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    if (emailEl) emailEl.textContent = "Signed in as " + session.email;
     pointsEl.textContent = rw() ? String(rw().points()) : "0";
     refEl.textContent = rw() ? rw().refCode() : "—";
     renderBookings();
@@ -384,6 +400,7 @@
     planWrap.hidden = !PL;
     if (!PL) return;
     if (!p || PL.empty(p)) {
+      planWrap.hidden = true;
       planMeta.textContent = "";
       planBody.innerHTML = '<p class="acct-plan-empty">After your visit, I write your routine here: what to use morning and night, ' +
         "what to avoid for now, and what comes next. Ask Lumevina answers from it, any time.</p>";
@@ -451,6 +468,7 @@
     var cards = (gc && session) ? gc.cardsForEmail(session.email) : [];
     var total = (gc && session) ? gc.accountCredit(session.email) : 0;
     creditAmtEl.textContent = money(total);
+    var mirror = modal.querySelector(".acct-credit-mirror"); if (mirror) mirror.textContent = money(total);
     creditListEl.textContent = "";
     cards.forEach(function (c) {
       var li = document.createElement("li");
@@ -517,6 +535,77 @@
   };
 
   /* ── Open / close ── */
+  /* ── Welcome: what to call them, their skin, what they're working on (the last two save to their skin profile) ── */
+  var SKIN = ["Dry", "Normal", "Combination", "Oily", "Sensitive", "Acne-prone"];
+  var CONCERNS = ["Breakouts", "Dark spots", "Redness", "Dryness", "Oiliness", "Fine lines", "Texture", "Dullness", "Sensitivity"];
+  var hi = { step: 0, name: "", skin: "", concerns: [] };
+  var paintHello = function (known) {
+    if (!helloEl) return;
+    if (!hi.name && known) hi.name = firstOf(known);
+    var dots = '<div class="acct-hi-dots" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<span class="' + (i <= hi.step ? "on" : "") + '"></span>'; }).join("") + "</div>";
+    var chips = function (list, picked, multi) {
+      return '<div class="acct-hi-chips" role="group">' + list.map(function (o) {
+        var on = multi ? picked.indexOf(o) !== -1 : picked === o;
+        return '<button type="button" class="acct-hi-chip" data-hi-pick="' + esc(o) + '" aria-pressed="' + on + '">' + esc(o) + "</button>";
+      }).join("") + "</div>";
+    };
+    var f = firstOf(hi.name);
+    var body = hi.step === 0
+      ? '<p class="acct-hi-k">Welcome to Lumevina</p><h3 class="acct-hi-q">What should we call you?</h3>' +
+        '<label class="sr-only" for="acct-hi-name">Your first name</label><input id="acct-hi-name" class="acct-hi-in" type="text" autocomplete="given-name" placeholder="Your first name" value="' + esc(hi.name) + '">' +
+        '<button type="button" class="btn btn-solid acct-hi-next">Continue</button><p class="acct-hi-err" role="alert"></p>'
+      : hi.step === 1
+      ? '<p class="acct-hi-k">Nice to meet you, ' + esc(f) + '</p><h3 class="acct-hi-q">What’s your skin like most days?</h3>' + chips(SKIN, hi.skin, false) +
+        '<button type="button" class="btn btn-solid acct-hi-next">Continue</button><button type="button" class="linklike acct-hi-skip">Skip for now</button>'
+      : '<p class="acct-hi-k">Last one</p><h3 class="acct-hi-q">What are you working on?</h3><p class="acct-hi-sub">Tap all that fit.</p>' + chips(CONCERNS, hi.concerns, true) +
+        '<p class="acct-hi-fine">Saved to your skin profile, so Evelyn and the chat can tailor what they tell you. Only you and Evelyn see it.</p>' +
+        '<button type="button" class="btn btn-solid acct-hi-next">Finish</button><button type="button" class="linklike acct-hi-skip">Skip for now</button>';
+    helloEl.innerHTML = dots + '<div class="acct-hi-body">' + body + "</div>" + (hi.step ? '<button type="button" class="acct-hi-back">&larr; Back</button>' : "");
+    setTimeout(function () { var i = helloEl.querySelector("#acct-hi-name"); if (i && !hi.name) i.focus(); }, 60);
+  };
+  var finishHello = function () {
+    var email = session.email, n = hi.name.trim();
+    markWelcomed(email);
+    var done = function () {
+      render();
+      welcomeEl.textContent = "You’re all set, " + firstOf(n) + ". Your portal has your routine, visits and products; your skin profile is below.";
+      welcomeEl.hidden = false;
+      hi = { step: 0, name: "", skin: "", concerns: [] };
+    };
+    var P = window.LumevinaProfile;
+    var quick = (hi.skin || hi.concerns.length) && P && P.quick ? P.quick({ skinType: hi.skin, concerns: hi.concerns }).catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([window.LumevinaAccount.setName(n), quick]).then(done, done);
+  };
+  if (helloEl) {
+    helloEl.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-hi-pick")) {
+        var v = b.getAttribute("data-hi-pick");
+        if (hi.step === 1) hi.skin = hi.skin === v ? "" : v;
+        else { var at = hi.concerns.indexOf(v); if (at === -1) hi.concerns.push(v); else hi.concerns.splice(at, 1); }
+        paintHello(); return;
+      }
+      if (b.classList.contains("acct-hi-back")) { hi.step = Math.max(0, hi.step - 1); paintHello(); return; }
+      if (b.classList.contains("acct-hi-skip")) { if (hi.step === 1) { hi.skin = ""; hi.step = 2; paintHello(); } else { hi.concerns = []; finishHello(); } return; }
+      if (b.classList.contains("acct-hi-next")) {
+        if (hi.step === 0) {
+          var v0 = helloEl.querySelector("#acct-hi-name").value.trim();
+          if (!realName(v0, session.email)) { helloEl.querySelector(".acct-hi-err").textContent = "Add your first name to continue."; helloEl.querySelector("#acct-hi-name").focus(); return; }
+          hi.name = v0; hi.step = 1; paintHello(); return;
+        }
+        if (hi.step === 1) { hi.step = 2; paintHello(); return; }
+        finishHello();
+      }
+    });
+    helloEl.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "acct-hi-name") { e.preventDefault(); helloEl.querySelector(".acct-hi-next").click(); } });
+  }
+  modal.addEventListener("click", function (e) {
+    var g = e.target.closest && e.target.closest('[data-go="credit"]'); if (!g) return;
+    var grp = modal.querySelector("#acct-credit-grp"); if (!grp) return;
+    grp.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(function () { var i = modal.querySelector(".acct-credit-input"); if (i) i.focus({ preventScroll: true }); }, 400);
+  });
+
   var lastFocus = null, spot = { x: 0, y: 0 };
 
   var openModal = function () {
@@ -637,15 +726,15 @@
     var email = emailInput.value.trim();
     var known = ""; try { known = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* private mode */ }
     /* signing in needs only the email: a returning client's name is already on their profile */
-    var name = nameInput.value.trim() || (needName ? "" : (known || email.split("@")[0]));
+    var name = nameInput.value.trim() || (needName ? "" : known);
     if (!email || !emailInput.checkValidity()) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Add your email and we'll send the link."; emailInput.focus(); return; }
-    if (!name) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Add your name, and we'll send the link."; nameInput.focus(); return; }
+    if (needName && !name) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Add your name, and we'll send the link."; nameInput.focus(); return; }
     btn.disabled = true;
     statusEl.classList.remove("is-ok");
     statusEl.textContent = "Sending your sign-in code…";
     if (AUTH) {
       if (nameInput.value.trim()) { try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* private mode */ } }   /* only a name they typed, never the stand-in used for signing in */
-      authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email: email, create_user: true, data: { name: name } })
+      authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), name ? { email: email, create_user: true, data: { name: name } } : { email: email, create_user: true })
         .then(function () {
           statusEl.classList.add("is-ok");
           statusEl.textContent = "Check your email: we sent a sign-in code and link to " + email + ".";

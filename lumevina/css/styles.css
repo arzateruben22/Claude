@@ -8028,3 +8028,74 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .acct-code-err:empty { display: none; }
 .acct-code .acct-fine { margin: 0; }
 .acct-code-alt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; }
+
+/* ── My Profile, signed in (Dec 2026): a calm stack of cards on the cream sheet ── */
+.acct-in { display: grid; gap: 0.85rem; }
+.acct-in > * { margin: 0; }
+.acct-hero { display: flex; align-items: center; gap: 0.85rem; margin-top: 0.25rem; }
+.acct-avatar { flex: none; width: 3.1rem; height: 3.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--espresso); color: #fff; font-size: 1.3rem; font-weight: 600; letter-spacing: 0; }
+.acct-hero-t { min-width: 0; }
+.acct-in .acct-greeting { margin: 0; font-size: clamp(1.6rem, 6vw, 1.9rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+.acct-in .acct-since { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--ink-35); }
+.acct-portal { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; font: inherit; color: #fff; background: var(--ink); border: 0; border-radius: 20px; padding: 1rem 1.15rem; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.acct-portal[hidden] { display: none; }
+.acct-portal b { display: block; font-size: 1.05rem; font-weight: 600; }
+.acct-portal small { display: block; margin-top: 0.1rem; font-size: 0.84rem; color: rgba(255,255,255,0.68); }
+.acct-portal-arrow { font-size: 1.3rem; transition: transform .15s ease; }
+.acct-portal:hover .acct-portal-arrow { transform: translateX(3px); }
+.acct-portal:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.acct-in .acct-welcome { padding: 0.8rem 1rem; border-radius: 16px; background: rgba(var(--sage-rgb), 0.1); color: var(--sage); font-size: 0.9rem; line-height: 1.5; }
+
+.acct-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.acct-in .acct-stat { display: grid; align-content: start; gap: 0.15rem; padding: 0.9rem 1rem; border-radius: 18px; background: #fff; border: 1px solid var(--panel-edge-soft); margin: 0; box-shadow: none; }
+.acct-stat .acct-glow-line { display: grid; gap: 0.15rem; }
+.acct-stat-n, .acct-in .acct-points { font-size: 1.65rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; font-family: inherit; }
+.acct-stat-k, .acct-in .acct-glow-label { font-size: 0.8rem; color: var(--ink-60); }
+.acct-stat .linklike { justify-self: start; margin-top: 0.45rem; font-size: 0.8rem; padding: 0; }
+
+.acct-grp { display: grid; gap: 0.65rem; padding: 1.05rem 1.1rem 1.15rem; border-radius: 20px; background: #fff; border: 1px solid var(--panel-edge-soft); }
+.acct-grp-h { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-35); }
+.acct-grp .btn { width: 100%; justify-content: center; text-align: center; margin: 0; }
+.acct-grp .acct-bookings, .acct-grp .acct-intake-line { margin: 0; }
+.acct-grp .acct-plan, .acct-grp .acct-profile, .acct-grp .acct-consults, .acct-grp .acct-again { margin: 0; }
+.acct-grp .booking-label { margin: 0 0 0.35rem; font-size: 0.88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.acct-grp .acct-plan-card { background: var(--linen); border: 0; border-radius: 14px; }
+.acct-grp .acct-member > * { margin-top: 0; }
+.acct-grp .acct-credit { background: none; border: 0; padding: 0; margin: 0; }
+.acct-grp .acct-ref { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-60); }
+.acct-grp .acct-ref-code { font-weight: 700; color: var(--ink); }
+.acct-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.3rem 0.2rem 0.2rem; }
+.acct-email { margin: 0; font-size: 0.8rem; color: var(--ink-35); overflow-wrap: anywhere; }
+.acct-foot .acct-signout { font-size: 0.85rem; width: auto; padding: 0; }
+
+/* the welcome questions */
+.acct-hello { display: grid; gap: 1.1rem; padding-top: 0.25rem; }
+.acct-hello[hidden] { display: none; }
+.acct-hi-dots { display: flex; gap: 0.35rem; }
+.acct-hi-dots span { width: 1.6rem; height: 4px; border-radius: 999px; background: var(--khaki); transition: background .2s; }
+.acct-hi-dots span.on { background: var(--ink); }
+.acct-hi-body { display: grid; gap: 0.75rem; }
+@media (prefers-reduced-motion: no-preference) { .acct-hi-body { animation: acct-hi-in .28s ease-out; } @keyframes acct-hi-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
+.acct-hi-k { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--camel); }
+.acct-hi-q { margin: 0; font-size: clamp(1.45rem, 5.5vw, 1.75rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance; }
+.acct-hi-sub { margin: -0.4rem 0 0; color: var(--ink-60); font-size: 0.9rem; }
+.acct-hi-in { font: inherit; font-size: 1.15rem; width: 100%; padding: 0.85rem 1rem; border-radius: 14px; border: 1px solid var(--panel-edge); background: #fff; color: var(--ink); }
+.acct-hi-in:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.acct-hi-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.acct-hi-chip { font: inherit; font-size: 0.95rem; padding: 0.55rem 0.95rem; border-radius: 999px; border: 1px solid var(--panel-edge); background: #fff; color: var(--ink); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.acct-hi-chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.acct-hi-chip:focus-visible, .acct-hi-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.acct-hello .btn { width: 100%; justify-content: center; text-align: center; margin-top: 0.25rem; }
+.acct-hello .linklike { justify-self: center; font-size: 0.9rem; }
+.acct-hi-fine { margin: 0; font-size: 0.8rem; color: var(--ink-35); line-height: 1.45; }
+.acct-hi-err { margin: 0; color: var(--danger); font-size: 0.88rem; }
+.acct-hi-err:empty { display: none; }
+.acct-hi-back { justify-self: start; font: inherit; font-size: 0.88rem; font-weight: 600; background: none; border: 0; padding: 0.2rem 0; color: var(--ink-60); cursor: pointer; }
+.acct-in *, .acct-hello * { box-sizing: border-box; }
+.acct-in { min-width: 0; }
+.acct-stats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.acct-grp .acct-booking { background: var(--linen); border: 0; border-radius: 14px; margin: 0; }
+.acct-grp .acct-bookings { display: grid; gap: 0.5rem; }
+.acct-in, .acct-hello { grid-template-columns: minmax(0, 1fr); }
+.acct-grp, .acct-stat { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.acct-grp .acct-credit-btn { width: auto; flex: none; }

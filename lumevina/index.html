@@ -1935,12 +1935,49 @@
         </div>
       </div>
 
+      <!-- signed in, first time: three quick questions (js/account.js → hello) -->
+      <div class="acct-hello" hidden></div>
+
       <div class="acct-in" hidden>
-        <p class="acct-greeting"></p>
-        <button class="btn btn-solid pt-entry acct-portal-go" type="button" data-open-portal hidden>Open my portal: routine, treatments, products</button>
-        <p class="acct-since"></p>
+        <!-- who's signed in, and the one thing most people came for -->
+        <div class="acct-hero">
+          <span class="acct-avatar" aria-hidden="true"></span>
+          <div class="acct-hero-t">
+            <p class="acct-greeting"></p>
+            <p class="acct-since"></p>
+          </div>
+        </div>
+        <button class="acct-portal pt-entry acct-portal-go" type="button" data-open-portal hidden>
+          <span><b>Open my portal</b><small>Your routine, treatments and products</small></span><span class="acct-portal-arrow" aria-hidden="true">&rarr;</span>
+        </button>
         <p class="acct-welcome" hidden></p>
 
+        <!-- quick numbers -->
+        <div class="acct-stats">
+          <div class="acct-stat acct-pts" data-feature="rewards">
+            <div class="acct-glow-line">
+              <span class="acct-points acct-stat-n">0</span>
+              <span class="acct-glow-label acct-stat-k">Glow Points <svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg></span>
+            </div>
+            <button class="linklike acct-open-rewards" type="button">History &amp; birthday</button>
+          </div>
+          <div class="acct-stat">
+            <span class="acct-stat-n acct-credit-mirror">$0</span>
+            <span class="acct-stat-k">Gift credit</span>
+            <button class="linklike" type="button" data-go="credit">Add a gift card</button>
+          </div>
+        </div>
+
+        <section class="acct-grp">
+          <h3 class="acct-grp-h">Appointments</h3>
+          <ul class="acct-bookings" role="list"></ul>
+          <button class="btn btn-solid acct-book" type="button">Book an appointment</button>
+          <p class="acct-intake-line"><span class="acct-intake-status"></span></p>
+          <button class="btn btn-ghost acct-intake" type="button">Complete pre-visit form</button>
+        </section>
+
+        <section class="acct-grp">
+          <h3 class="acct-grp-h">Your skin</h3>
         <div class="acct-plan" hidden>
           <div class="acct-plan-head">
             <p class="booking-label">Your skin plan</p>
@@ -1951,7 +1988,6 @@
             <button class="btn btn-ghost acct-plan-ask" type="button" hidden>Ask about my routine</button>
           </div>
         </div>
-
         <!-- your skin profile, and what the chat remembers (js/profile.js) -->
         <div class="acct-profile">
           <div class="acct-plan-head">
@@ -1960,7 +1996,6 @@
           </div>
           <div class="acct-plan-card acct-pf-card"></div>
         </div>
-
         <!-- the consult gate: what Evelyn is looking at, and what she unlocked (js/consult.js) -->
         <div class="acct-consults" hidden>
           <div class="acct-plan-head">
@@ -1969,7 +2004,6 @@
           </div>
           <div class="acct-plan-card acct-cs-card"></div>
         </div>
-
         <div class="acct-again" hidden>
           <div class="acct-plan-head">
             <p class="booking-label">Buy again</p>
@@ -1977,19 +2011,23 @@
           </div>
           <div class="acct-plan-card acct-ag-card"></div>
         </div>
+        </section>
 
-        <div class="acct-glow" data-feature="rewards">
-          <div class="acct-glow-line">
-            <span class="acct-points">0</span>
-            <span class="acct-glow-label">Glow Points <svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg></span>
-          </div>
-          <button class="btn btn-ghost acct-open-rewards" type="button">History, referrals and birthday</button>
-        </div>
+        <section class="acct-grp" data-feature="membership">
+          <h3 class="acct-grp-h">Membership</h3>
+          <div class="acct-member"></div>
+        </section>
 
-        <p class="booking-label" data-feature="membership">Membership</p>
-        <div class="acct-member" data-feature="membership"></div>
+        <section class="acct-grp" data-feature="rewards">
+          <h3 class="acct-grp-h">Share Lumevina</h3>
+        <p class="acct-ref" data-feature="rewards"><code class="acct-ref-code"></code> — a friend gets $15 off their
+        first visit, and you earn 150 <svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg> ($15) once it's complete.</p>
+        <button class="btn btn-ghost acct-share" type="button" data-feature="rewards">Share my code</button>
+        <p class="acct-ref acct-share-status" role="status" hidden data-feature="rewards"></p>
+        </section>
 
-        <p class="booking-label">Gift credit</p>
+        <section class="acct-grp" id="acct-credit-grp">
+          <h3 class="acct-grp-h">Gift credit</h3>
         <div class="acct-credit">
           <div class="acct-credit-line">
             <span class="acct-credit-amt">$0</span>
@@ -2005,22 +2043,12 @@
           </form>
           <p class="acct-credit-status" role="status"></p>
         </div>
+        </section>
 
-        <p class="booking-label">Upcoming appointments</p>
-        <ul class="acct-bookings" role="list"></ul>
-        <button class="btn btn-solid acct-book" type="button">Book an appointment</button>
-
-        <p class="booking-label">Pre-visit form</p>
-        <p class="acct-intake-line"><span class="acct-intake-status"></span></p>
-        <button class="btn btn-ghost acct-intake" type="button">Complete pre-visit form</button>
-
-        <p class="booking-label" data-feature="rewards">Your referral code</p>
-        <p class="acct-ref" data-feature="rewards"><code class="acct-ref-code"></code> — a friend gets $15 off their
-        first visit, and you earn 150 <svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg> ($15) once it's complete.</p>
-        <button class="btn btn-ghost acct-share" type="button" data-feature="rewards">Share my code</button>
-        <p class="acct-ref acct-share-status" role="status" hidden data-feature="rewards"></p>
-
-        <button class="btn btn-ghost acct-signout" type="button">Sign out</button>
+        <div class="acct-foot">
+          <p class="acct-email"></p>
+          <button class="linklike acct-signout" type="button">Sign out</button>
+        </div>
       </div>
     </div>
   </div>
