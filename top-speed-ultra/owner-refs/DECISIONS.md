@@ -362,6 +362,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~9:15 PM PT, 2026-12-06) Looking at the OC Hypercar's wheel from the seat (the hood round 2 sheet, the carbon on the
   rim reading blue): "make the blue carbon fiber more black or closer looing to actual carbon fiber".
 
+- (~9:40 PM PT, 2026-12-06) On the carbon comparison sheet (the "A dark grey · ultra-left" frame, the wheel turned
+  left): "fix the white lline at the bottom left" (the white end cap where the bottom carbon meets the left grip).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -797,7 +797,11 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // are on the carbon's side of the join, clear of the hands, which hold at most 48 and from 132 degrees)
     // (Sunday pass A, the owner's wheel render of 2026-12-03: the caps gloss white and a little wider, 12.5 mm (still on
     // the carbon's side, 52 to 56 and 124 to 128 degrees above, clear of the hands))
-    if (hyper) for (const [a0, a1] of [[G0, G0 + 0.07], [G1 - 0.07, G1], [B0, B0 + 0.07], [B1 - 0.07, B1]]) zone(a0, a1, 'rimCap', 8, (t) => 1.05 - 0.012 * Math.abs(2 * t - 1));
+    // (the owner, 2026-12-06 ~9:40 PM PT, on the seat view turned left: "fix the white lline at the bottom left": the
+    // two bottom caps were round rings on the flat bottom's D-shaped section, so their white stood out of it as a
+    // jagged sliver at each end, brightest turning left. The bottom's carbon now meets the grips with no cap; the two
+    // top caps, on the round section, stay. control/gfx/wheel-carbon-2026-12-06/)
+    if (hyper) for (const [a0, a1] of [[G0, G0 + 0.07], [G1 - 0.07, G1]]) zone(a0, a1, 'rimCap', 8, (t) => 1.05 - 0.012 * Math.abs(2 * t - 1));
     // the perforation stops short of the edges: a plain Nappa band where each grip meets the top and bottom (1.5 %
     // proud of the grip it lies on, about 0.3 mm: at the same size its 8 segments and the grip's 34 crossed each other
     // along the band, a depth fight the seat's ray probe found in the GT and the Brio)
