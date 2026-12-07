@@ -1,0 +1,353 @@
+// The driving view's arms as the blocky figures' (owner, 2026-12-06: "yes make the hands blocky"; the brief's item 4,
+// owner-refs/briefs/blocky-cast-build-2026-12-06.md). The realistic arms' contract (src/preview/hands.ts
+// buildDriverArms, DriverArms), so PlayerCar takes one or the other: both hands on the rim at ten and two (on a car's
+// own rim where it has one: the Rovente's, at nine and three), the forearms, sleeves and upper arms up to the
+// shoulders, the same two-bone reach and close-door swing (hands.ts armRoom), the same off-wheel poses, the same sun
+// shade in the cabin (hands-sun.ts) and the same bones (upper, fore, hand: 0-2 right, 3-5 left), so the suite's reads
+// of the arms (the sleeves' mesh, the hand's bone) read these too.
+//
+// Each hand is a block fist closed round the rim: the back of the hand on the driver's side, the fingers over the rim's
+// outer edge and round behind it, the palm against its inner side and the thumb a block along the inner face toward
+// twelve. It is built in the rim's own frame (along the rim, across it, toward the driver) and bent round the rim's
+// line, the section's size followed under it, so its inner faces lie on the box round the rim's section a hair off the
+// leather wherever the rim curves or thickens: nothing of the hand goes into the rim. The arms are each character's
+// own (spec.ts LOOKS, the sheets): a long sleeve to the wrist with the suit's shirt cuff or the bomber's ribbing, a
+// rolled or a short sleeve on the upper arm, the fur shrug, bare arms; the watch, the bangle and the rings.
+import * as THREE from 'three';
+import type { DriverLook } from '../../game/drivers';
+import type { DriverArms, HandPose } from '../../preview/hands';
+import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
+import { reach } from '../../preview/hands-sdf';
+import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, rimAt, rimA, rimB } from '../../preview/spec';
+import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
+import { sunUniform, armRotUniform, worldUniform, withSunShade, SUN_PTS } from '../../preview/hands-sun';
+import { MeshBuild, V3 } from './geo';
+import { LOOKS } from './spec';
+import type { FaceId } from './faces';
+
+/** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
+export interface ArmLook {
+  skin: number;
+  /** a long sleeve to the wrist; a short one or a rolled one on the upper arm; none; the fur shrug over the upper arm */
+  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number };
+  watch?: { band: number; face: number; side: 'L' | 'R' };
+  bangle?: { color: number; side: 'L' | 'R' };
+  rings?: number;
+  gloves?: number | null;
+  /** 0.9: the female presentation's smaller hands */
+  scale: number;
+}
+
+/** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
+export function armLookOf(character: string | null | undefined, d: DriverLook): ArmLook {
+  const L = character ? LOOKS[character as FaceId] : undefined;
+  if (L) {
+    const o = L.outer, t = L.top;
+    const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
+      : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined }
+      : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, bangle: L.acc.bangle, rings: L.acc.rings, gloves: null, scale: d.scale };
+  }
+  const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
+  return {
+    skin: d.skin, watch, rings: d.ring ? 0xd4af37 : undefined, bangle: d.bracelet ? { color: 0xd4af37, side: 'R' } : undefined, gloves: d.gloves, scale: d.scale,
+    // (the Closer's pressed shirt to the wrist, the Ace's fire suit with knit cuffs, the Wrench's work shirt rolled up)
+    sleeve: d.sleeve === null ? { kind: 'rolled', color: 0x5b6640 } : { kind: 'long', color: d.sleeve, rib: d.outfit === 'suit' ? d.sleeve : undefined },
+  };
+}
+
+/** the driving view's arms are the blocky ones (false: the realistic arms, src/preview/hands.ts, which stay in the code) */
+export const BLOCKY_HANDS = true;
+
+export interface BlockyArmsOptions {
+  look: ArmLook;
+  quality?: 'phone' | 'high';
+  /** a close door: hands.ts HandsOptions.room */
+  room?: number;
+  /** the rim the hands close round: the shared one (spec.ts rimAt, every car but one) or the Rovente's own */
+  rim?: 'shared' | 'scarlatta';
+}
+
+// ------------------------------------------------------------------------------------------------ the rim's frame
+/** the rim under the right hand, s metres along it from the grip's middle (s > 0 toward twelve): the centreline
+ *  point, the direction along it, the outward normal in the wheel's plane, the section's half-sizes across the plane
+ *  (a) and toward the driver (b) and its roll about the rim's line (the wheel's own frame: x right, y up, z toward the
+ *  driver) */
+interface RimAt { p: THREE.Vector3; t: THREE.Vector3; n: THREE.Vector3; a: number; b: number; roll: number }
+type Rim = (s: number) => RimAt;
+function sharedRim(): Rim {
+  const a0 = (GRIP.right.deg * Math.PI) / 180;
+  return (s) => {
+    const ang = a0 + s / RIM_R;
+    return { p: rimAt(ang), t: new THREE.Vector3(-Math.sin(ang), Math.cos(ang), 0), n: new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0), a: rimA(ang), b: rimB(ang), roll: 0 };
+  };
+}
+function scarlattaRim(): Rim {
+  // f: the share of the loop clockwise from twelve; the right grip's middle at GRIP_U / 2, toward twelve is down in f
+  let len = 0;
+  const q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
+  for (let i = 0; i < 1000; i++) { SCAR_RIM.at(i / 1000, q0); SCAR_RIM.at((i + 1) / 1000, q1); len += q0.distanceTo(q1); }
+  const f0 = SCAR_GRIP_U / 2;
+  return (s) => {
+    const f = f0 - s / len, F = SCAR_RIM.frame(f), D = SCAR_RIM.dims(SCAR_RIM.uOf(f));
+    const t = SCAR_RIM.at(f - 0.0015).sub(SCAR_RIM.at(f + 0.0015)).normalize();
+    // (the section's thumb swell: hands.ts's thumb rest, a few % at the grip's upper end; taken as a bigger box)
+    return { p: F.p, t, n: F.n, a: D.a * (1 + D.thumb), b: D.b * (1 + D.thumb), roll: D.roll };
+  };
+}
+
+// ------------------------------------------------------------------------------------------------ the builder
+const qTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL_TILT);
+const qTiltInv = qTilt.clone().invert();
+/** the wheel's frame (its rotation 0) to the car's */
+const wheelToCar = (w: THREE.Vector3) => w.clone().applyQuaternion(qTilt).add(WHEEL_AT);
+
+export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
+  const t0 = performance.now();
+  const look = o.look, high = (o.quality ?? 'high') === 'high', room = o.room;
+  const rim = o.rim === 'scarlatta' ? scarlattaRim() : sharedRim();
+  const k = Math.sqrt(look.scale);                    // (the female presentation's hands and arms a little smaller)
+  // (the fist's blocks are cut along the rim finely enough to follow its bend, across it enough to keep a vertex near
+  // where each inner face touches the leather)
+  const seg = high ? 3 : 2, div: V3 = high ? [0.005, 0.008, 0.008] : [0.008, 0.012, 0.012];
+  const group = new THREE.Group();
+  group.name = 'driver-arms';
+  group.userData.blocky = true;                      // (the suite's checks read it: block arms have fewer vertices)
+  const skinM = new MeshBuild([0, 0]), clothM = new MeshBuild([0, 0]), metalM = new MeshBuild([0, 0]);
+
+  // ---- the fist, in the rim's frame (S along it, X across it, outward positive, Z toward the driver), then bent
+  const r0 = rim(0), A0 = r0.a, B0 = r0.b, gap = 0.0006;
+  const HW = 0.043 * k, tB = 0.026 * k, tO = 0.022 * k, tF = 0.015 * k, tP = 0.015 * k;
+  const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
+  /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
+  const bend = (S: number, X: number, Z: number, nrm?: [number, number, number]) => {
+    const R = rim(S), cr = Math.cos(R.roll), sr = Math.sin(R.roll);
+    const x = X * (R.a / A0), z = Z * (R.b / B0);
+    const p = R.p.clone().addScaledVector(R.n, x * cr + z * sr).add(new THREE.Vector3(0, 0, z * cr - x * sr));
+    let n: THREE.Vector3 | null = null;
+    if (nrm) n = R.t.clone().multiplyScalar(nrm[0]).addScaledVector(R.n, nrm[1] * cr + nrm[2] * sr).add(new THREE.Vector3(0, 0, nrm[2] * cr - nrm[1] * sr)).normalize();
+    return { p, n };
+  };
+  // the hand's points (block frame): the wrist (where the forearm meets the back of the hand), the grip's middle, the
+  // knuckles; the hand's length (wrist to knuckles) and its back's normal for the off-wheel poses
+  const WRIST_B: V3 = [-0.006 * k, -0.004 * k, zi + tB + 0.004 * k];
+  const handFrame = (side: number) => {
+    const m = (v: THREE.Vector3) => (side ? v.set(-v.x, v.y, v.z) : v);
+    const wristW = m(bend(...WRIST_B).p), gripW = m(bend(0, A0 * 0.2, 0).p), knW = m(bend(0, xi + tO * 0.5, zi * 0.4).p);
+    const back = m(bend(0, 0, 1, [0, 0, 1]).n!.clone()).applyQuaternion(qTilt);
+    return { wristW, grip: wheelToCar(gripW), knuckles: wheelToCar(knW), wristC: wheelToCar(wristW), back };
+  };
+  const HF = [handFrame(0), handFrame(1)];
+
+  /** a block of the fist: S, X, Z ranges in the block frame; added to M on the hand's bone, bent and (left) mirrored */
+  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, rough = 0.68) => {
+    const v0 = M.verts, i0 = M.idx.length;
+    M.box(bone, [(s[0] + s[1]) / 2, (x[0] + x[1]) / 2, (z[0] + z[1]) / 2], [s[1] - s[0], x[1] - x[0], z[1] - z[0]], color, { r, seg, div, rough });
+    for (let v = v0; v < M.verts; v++) {
+      const b = bend(M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2], [M.nrm[v * 3], M.nrm[v * 3 + 1], M.nrm[v * 3 + 2]]);
+      const p = b.p, n = b.n!;
+      if (side) { p.x = -p.x; n.x = -n.x; }
+      p.applyQuaternion(qTilt).add(WHEEL_AT); n.applyQuaternion(qTilt);
+      M.pos[v * 3] = p.x; M.pos[v * 3 + 1] = p.y; M.pos[v * 3 + 2] = p.z;
+      M.nrm[v * 3] = n.x; M.nrm[v * 3 + 1] = n.y; M.nrm[v * 3 + 2] = n.z;
+    }
+    if (side) for (let i = i0; i < M.idx.length; i += 3) { const t = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = t; }
+  };
+  const handC = look.gloves ?? 0xffffff;          // (the skin's colour is its material's: setTone changes it)
+  // (the Rovente: its bronze castings meet the rim's inner side under the grip, in the wheel's face, their fronts at
+  // most 2 mm behind the rim's middle (scarlatta-wheel.ts CAST). There the palm stays on the driver's side of them, and
+  // the fingertips behind the rim don't reach in past its inner face, so the casting passes between the palm and the
+  // fingers as a spoke does; on every other wheel the palm closes round the rim's whole depth)
+  const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
+  for (const side of [0, 1]) {
+    const bone = side * 3 + 2;
+    // the back of the hand over the driver's side of the rim
+    fistBlock(skinM, bone, side, [-HW, HW], [-xi - tP, xi + tO - 0.001], [zi, zi + tB], handC, 0.008 * k);
+    // the fingers over the outer edge and round behind it (their tips' block a little narrower)
+    fistBlock(skinM, bone, side, [-HW + 0.001, HW - 0.001], [xi, xi + tO], [-zi - tF + 0.001, zi + tB - 0.002], handC, 0.008 * k);
+    fistBlock(skinM, bone, side, [-HW + 0.004, HW - 0.004], [tipX0, xi + tO - 0.002], [-zi - tF, -zi], handC, 0.006 * k);
+    // the palm on the inner side, and the thumb along the inner face toward twelve
+    fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [palmZ0, zi + tB - 0.002], handC, 0.006 * k);
+    fistBlock(skinM, bone, side, [HW - 0.016 * k, HW + 0.022 * k], [-xi - 0.019 * k, -xi], [-0.003, zi + 0.012 * k], handC, 0.007 * k);
+    // rings: a gold band across the fingers' block (the index and middle fingers)
+    if (look.rings != null) for (const s0 of [0.006, -0.014]) fistBlock(metalM, bone, side, [s0 * k, s0 * k + 0.007 * k], [xi + tO - 0.004, xi + tO + 0.002], [-0.01, zi + 0.004], look.rings, 0.002, 0.3);
+  }
+
+  // ---- the bones and the reach (hands.ts's, for block arms)
+  const L1 = 0.31 * k, L2 = 0.285 * k;
+  const sides = [0, 1].map((side) => {
+    const sh = side ? GRIP.left.shoulder : GRIP.right.shoulder;
+    const shoulder0: V3 = [sh.x, sh.y, sh.z];
+    const shoulderR: V3 = [room === undefined ? sh.x : side ? Math.max(sh.x, EYE.x - room - ROOM_SHOULDER) : Math.min(sh.x, EYE.x + room + ROOM_SHOULDER), sh.y, sh.z];
+    const pole: V3 = side ? [-0.45, -1, -0.15] : [0.45, -1, -0.15];
+    const upper = new THREE.Bone(), fore = new THREE.Bone(), hand = new THREE.Bone();
+    upper.name = `upper${side}`; fore.name = `fore${side}`; hand.name = `hand${side}`;
+    group.add(upper, fore, hand);
+    return { side, shoulder0, shoulderR, pole, upper, fore, hand, wristW: HF[side].wristW, up: HF[side].back.clone(), bindFore: new THREE.Quaternion(), bindForeDir: new THREE.Vector3(), bindUpper: new THREE.Quaternion(), bindUpperDir: new THREE.Vector3(), E0: new THREE.Vector3(), S0: new THREE.Vector3(), W0: new THREE.Vector3() };
+  });
+  const basis = (dir: THREE.Vector3, up: THREE.Vector3) => {
+    const y = dir.clone().normalize(), x = up.clone().sub(y.clone().multiplyScalar(up.dot(y))).normalize(), z = new THREE.Vector3().crossVectors(x, y);
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  };
+  // the off-wheel poses (hands.ts POSES): where the wrist goes, which way the hand points and its back faces
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).normalize();
+  const basisOf = (a: THREE.Vector3, b: THREE.Vector3) => { const x = a.clone().normalize(), z = new THREE.Vector3().crossVectors(x, b).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z); };
+  const lenC = HF.map((h) => h.knuckles.clone().sub(h.wristC).normalize()), backC = HF.map((h) => h.back.clone());
+  const poseFor = (side: number, wrist: THREE.Vector3, len: THREE.Vector3, back: THREE.Vector3, wave: boolean) => {
+    const quat = new THREE.Quaternion().setFromRotationMatrix(basisOf(len, back).multiply(basisOf(lenC[side], backC[side]).invert()));
+    const pos = wrist.clone().sub(HF[side].wristC.clone().sub(WHEEL_AT).applyQuaternion(quat));
+    return { side, pos, quat: quat.multiply(qTilt), wave, axis: len.clone() };
+  };
+  const POSES: Record<Exclude<HandPose, 'wheel'>, ReturnType<typeof poseFor>> = {
+    knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),
+    watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),
+    wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),
+  };
+  const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, axis: new THREE.Vector3(0, 1, 0) }));
+  let lastT = performance.now(), wavePhase = 0;
+  const Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), wq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), waveQ = new THREE.Quaternion();
+  const wristV = new THREE.Vector3(), Sv = new THREE.Vector3(), Ev = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3();
+  const wristA: V3 = [0, 0, 0], ik = { shoulder: [0, 0, 0] as V3, elbow: [0, 0, 0] as V3 };
+  const gripRel = HF.map((h) => h.grip.clone().sub(WHEEL_AT).applyQuaternion(qTiltInv));
+  const sunPts = Array.from({ length: SUN_PTS }, () => new THREE.Vector3());
+  const pose = (angle: number, bind: boolean, dtIn?: number) => {
+    const now = performance.now();
+    const dt = bind ? 0 : dtIn !== undefined ? (Number.isFinite(dtIn) ? Math.min(0.1, Math.max(0, dtIn)) : 0) : Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    wavePhase += dt * 13.8;
+    wq.setFromAxisAngle(Z, angle).premultiply(qTilt);
+    for (const s of sides) {
+      const of = off[s.side];
+      of.t += Math.max(-dt / 0.3, Math.min(dt / 0.3, of.goal - of.t));
+      const kk = of.t * of.t * (3 - 2 * of.t);
+      s.hand.position.copy(WHEEL_AT).lerp(of.pos, kk); s.hand.quaternion.copy(wq).slerp(of.quat, kk);
+      if (of.wave && kk > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(of.axis, Math.sin(wavePhase) * 0.35 * kk));
+      dq.copy(s.hand.quaternion).multiply(qTiltInv);
+      const wrist = wristV.copy(s.wristW).applyQuaternion(s.hand.quaternion).add(s.hand.position);
+      wristA[0] = wrist.x; wristA[1] = wrist.y; wristA[2] = wrist.z;
+      reach(bind ? s.shoulder0 : s.shoulderR, wristA, L1, L2, s.pole, 0.94, ik);
+      const S = Sv.set(ik.shoulder[0], ik.shoulder[1], ik.shoulder[2]), E = Ev.set(ik.elbow[0], ik.elbow[1], ik.elbow[2]);
+      if (s.side === 1 && room !== undefined && !bind) armRoom(S, wrist, E, EYE.x - room);
+      const fdir = vA.copy(wrist).sub(E).normalize(), udir = vB.copy(E).sub(S).normalize();
+      if (bind) {
+        s.bindFore.copy(basis(fdir, s.up)); s.bindForeDir.copy(fdir);
+        s.bindUpper.copy(basis(udir, s.up)); s.bindUpperDir.copy(udir);
+        s.S0.copy(S); s.E0.copy(E); s.W0.copy(wrist);
+      }
+      const swing = tmpQ.setFromUnitVectors(s.bindForeDir, fdir);
+      const tw = 2 * Math.atan2(dq.x * fdir.x + dq.y * fdir.y + dq.z * fdir.z, dq.w);
+      const twist = twistQ.setFromAxisAngle(fdir, tw * 0.5);
+      s.fore.position.copy(E); s.fore.quaternion.copy(twist).multiply(swing).multiply(s.bindFore);
+      s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
+      const o3 = s.side * 3;
+      sunPts[o3].copy(gripRel[s.side]).applyQuaternion(s.hand.quaternion).add(s.hand.position);
+      sunPts[o3 + 1].copy(wrist); sunPts[o3 + 2].copy(E);
+    }
+  };
+  pose(0, true);
+  group.updateMatrixWorld(true);
+
+  // ---- the arms in the bind pose: blocks along the upper arm and the forearm, their backs to the hand's back
+  /** a block from a to b (car frame, bind), w across, d front to back, its back (+z) toward `up`; `cut` (m): its sides
+   *  cut across at about that spacing along its length */
+  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0) => {
+    const dir = b.clone().sub(a), len = dir.length(); dir.divideScalar(len);
+    const z = up.clone().sub(dir.clone().multiplyScalar(up.dot(dir))).normalize(), x = new THREE.Vector3().crossVectors(dir, z);
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, dir, z));
+    const c = a.clone().add(b).multiplyScalar(0.5);
+    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, div: cut > 0 ? [0, cut, 0] : undefined });
+  };
+  const sl = look.sleeve, foreW = 0.064 * k, foreD = 0.06 * k, upW = 0.078 * k, upD = 0.074 * k;
+  // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
+  // suite's wheel-centre check reads the arms' vertices over the centre; uncut, the block had none between its ends)
+  const foreCut = 0.03 * k;
+  for (const s of sides) {
+    const sideL = s.side === 1, fb = s.side * 3 + 1, ub = s.side * 3;
+    const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
+    const at = (t: number) => s.E0.clone().addScaledVector(fd, t);          // along the forearm from the elbow (m)
+    const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
+    const armSkin = 0xffffff;                    // (white: the skin mesh's material carries the tone, or the gloves')
+    // the forearm: the sleeve to the wrist, or skin
+    if (sl.kind === 'long') {
+      limb(clothM, fb, E1, at(lenF - 0.006 * k), foreW + 0.008, foreD + 0.008, s.up, sl.color, 0.011 * k, 0.72, foreCut);
+      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), foreW + 0.002, foreD + 0.002, s.up, sl.cuff, 0.008 * k);
+      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), foreW + 0.004, foreD + 0.004, s.up, sl.rib, 0.009 * k, 0.9);
+      limb(skinM, fb, at(lenF - 0.03 * k), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
+    } else limb(skinM, fb, E1, W1, foreW, foreD, s.up, armSkin, 0.01 * k, 0.72, foreCut);
+    // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
+    const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
+    const atU = (t: number) => S1.clone().addScaledVector(ud, t);
+    if (sl.kind === 'long') limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k);
+    else if (sl.kind === 'fur') {
+      limb(clothM, ub, S1, atU(lenU * 0.62), upW + 0.05 * k, upD + 0.05 * k, s.up, sl.color, 0.024 * k, 0.95);
+      limb(skinM, ub, atU(lenU * 0.5), E2, upW, upD, s.up, armSkin, 0.011 * k);
+    } else if (sl.kind === 'none') limb(skinM, ub, S1, E2, upW, upD, s.up, armSkin, 0.011 * k);
+    else {
+      const cut = lenU * (sl.kind === 'rolled' ? 0.58 : 0.48);
+      limb(clothM, ub, S1, atU(cut), upW + 0.006, upD + 0.006, s.up, sl.color, 0.011 * k);
+      limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
+      limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, armSkin, 0.011 * k);
+    }
+    // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes)
+    const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
+    if (mine(look.watch)) {
+      const w = look.watch!;
+      limb(metalM, fb, at(lenF - 0.034 * k), at(lenF - 0.014 * k), foreW + 0.008, foreD + 0.008, s.up, w.band, 0.005, 0.3);
+      const c = at(lenF - 0.024 * k).addScaledVector(s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), foreD / 2 + 0.006);
+      limb(clothM, fb, c.clone().addScaledVector(fd, -0.012 * k), c.clone().addScaledVector(fd, 0.012 * k), 0.026 * k, 0.008, s.up, w.face, 0.004, 0.3);
+    }
+    if (mine(look.bangle)) limb(metalM, fb, at(lenF - 0.03 * k), at(lenF - 0.02 * k), foreW + 0.012, foreD + 0.012, s.up, look.bangle!.color, 0.004, 0.3);
+  }
+
+  // ---- the meshes: the skin (its colour the material's, for setTone), the cloth, the metal
+  const bones = sides.flatMap((s) => [s.upper, s.fore, s.hand]);
+  const skeleton = new THREE.Skeleton(bones);
+  const bindIdentity = new THREE.Matrix4();
+  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform();
+  const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82, envMapIntensity: 0.5 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });
+  // (a near-black sleeve keeps the dark cloth's fill: hands-sun.ts paleOf reads the material's albedo)
+  if (sl.kind !== 'none') clothMat.userData.albedo = new THREE.Color(sl.color);
+  const meshes: THREE.SkinnedMesh[] = [];
+  for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
+    if (!M.verts) continue;
+    const mesh = new THREE.SkinnedMesh(M.build(), mat);
+    mesh.name = name;
+    meshes.push(mesh);
+  }
+  for (const m of meshes) {
+    m.bind(skeleton, bindIdentity);
+    m.frustumCulled = false;
+    m.castShadow = true;
+    m.receiveShadow = false;
+    withSunShade(m.material as THREE.Material, sunU, rotU, worldU);
+    group.add(m);
+  }
+  let tris = 0;
+  for (const m of meshes) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const buildMs = performance.now() - t0;
+  return {
+    group,
+    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); },
+    setPose(p: HandPose, immediate = false) {
+      for (const of of off) of.goal = 0;
+      if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; }
+      if (immediate) for (const of of off) of.t = of.goal;
+    },
+    setTone(hex: number) { if (look.gloves == null) skinMat.color.setHex(hex); },
+    dispose() {
+      for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+      skeleton.dispose();
+      group.removeFromParent();
+    },
+    stats: { buildMs, tris, calls: meshes.length, meshMs: 0, accMs: 0 },
+    grip: { right: HF[0].grip.clone(), left: HF[1].grip.clone() },
+    sunPoints: sunPts,
+    setSunVisibility(v: ArrayLike<number>, world = 1) {
+      worldU.value = Math.min(1, Math.max(0, Number.isFinite(world) ? world : 1));
+      for (let i = 0; i < SUN_PTS; i++) { const p = sunPts[i]; sunU.value[i].set(p.x, p.y, p.z, Math.min(1, Math.max(0, Number.isFinite(v[i]) ? v[i] : 1))); }
+      rotU.value.setFromMatrix4(group.matrixWorld);
+    },
+  };
+}

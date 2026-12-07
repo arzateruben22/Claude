@@ -28,6 +28,9 @@ export interface BoxOpts {
   taperZ?: [number, number];
   /** the box's centre moves this far in z from bottom to top (a lean: a hair panel, a stiletto) */
   shearZ?: number;
+  /** the flat faces cut at about this spacing (m), for a block bent afterwards (or per axis x, y, z; 0 uncut); unset:
+   *  one span between the bevels */
+  div?: number | V3;
 }
 
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -53,11 +56,17 @@ function mergeClose(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 const lin = (hex: number) => new THREE.Color(hex);
 
-/** the positions along one tangent axis of a face: the core coordinate and the tangent of the bevel's angle there */
-function axis(core: number, n: number): { c: number; t: number }[] {
-  if (n <= 0) return [{ c: -core, t: 0 }, { c: core, t: 0 }];
+/** the positions along one tangent axis of a face: the core coordinate and the tangent of the bevel's angle there;
+ *  with a spacing `div` (m), the flat span between the bevels is cut at about that spacing (a block that is bent
+ *  afterwards: the driving view's hands round the rim) */
+function axis(core: number, n: number, div = 0): { c: number; t: number }[] {
+  const mid: { c: number; t: number }[] = [];
+  const cuts = div > 0 ? Math.max(0, Math.ceil((2 * core) / div) - 1) : 0;
+  for (let i = 1; i <= cuts; i++) mid.push({ c: -core + (2 * core * i) / (cuts + 1), t: 0 });
+  if (n <= 0) return [{ c: -core, t: 0 }, ...mid, { c: core, t: 0 }];
   const out: { c: number; t: number }[] = [];
   for (let k = n; k >= 0; k--) out.push({ c: -core, t: -Math.tan((Math.PI / 4) * (k / n)) });
+  out.push(...mid);
   for (let k = 0; k <= n; k++) out.push({ c: core, t: Math.tan((Math.PI / 4) * (k / n)) });
   return out;
 }
@@ -91,7 +100,8 @@ export class MeshBuild {
     const rough = o.rough ?? 0.68;
     const faces: [number, number, number, number][] = [[0, 1, 1, 2], [0, -1, 2, 1], [1, 1, 2, 0], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 1, 0]];
     for (const [a, s, b, cc] of faces) {
-      const Lb = axis(core[b], n), Lc = axis(core[cc], n);
+      const dv = (k: number) => (typeof o.div === 'number' ? o.div : o.div ? o.div[k] : 0);
+      const Lb = axis(core[b], n, dv(b)), Lc = axis(core[cc], n, dv(cc));
       const base = this.verts;
       const decal = o.decal && a === 2 && s === 1 ? o.decal : null;
       for (let j = 0; j < Lc.length; j++) for (let i = 0; i < Lb.length; i++) {

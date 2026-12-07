@@ -351,7 +351,7 @@ export function scarlattaGrip(): { turn: number; shift: [number, number, number]
   const g = rimAt(a0), c = Math.cos(turn), sn = Math.sin(turn);
   return { turn, shift: [F.p.x - s * (g.x * c - g.y * sn), F.p.y - s * (g.x * sn + g.y * c), 0.0015], scale: s };
 }
-const GRIP_U = 0.43;
+export const GRIP_U = 0.43;   // (exported for the blocky hands: their grip on this rim, src/onfoot/blocky/arms.ts)
 
 // ------------------------------------------------------------------------------------------------ materials
 // the touch pads' picture: two square halves (left pad, right pad), four thin white line icons each on gloss black,
