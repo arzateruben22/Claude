@@ -106,31 +106,36 @@
     c.globalCompositeOperation = "source-over";
     /* the rings: spreading and fading */
     var flat = sp.flat || FLAT;
-    sp.ripples = sp.ripples.filter(function (rp) { return now - rp.t0 < (rp.big ? 3600 : 2000); });
+    sp.ripples = sp.ripples.filter(function (rp) { return now - rp.t0 < (rp.big ? 3600 : 2600); });
     sp.ripples.forEach(function (rp) {
-      var life = rp.big ? 3600 : 2000, reach = rp.big ? sp.reach : rp.small ? 55 : 170, count = rp.small ? 2 : 3;
-      for (var k = 0; k < count; k++) {
-        var a = (now - rp.t0) / life - k * 0.13;
-        if (a <= 0 || a >= 1) continue;
-        var e = 1 - Math.pow(1 - a, 3), rad = (rp.big ? 30 : 8) * r + reach * e * r, fade = Math.pow(1 - a, 2) * (rp.small ? 0.7 : 1);
-        c.beginPath();
-        c.ellipse(rp.x, rp.y + 2 * r, rad * 1.04, rad * flat * 1.04, 0, 0, Math.PI * 2);
-        c.strokeStyle = "rgba(100, 94, 88, " + (fade * 0.3) + ")";
-        c.lineWidth = Math.max(0.7, 2.6 * (1 - a)) * r;
-        c.stroke();
+      /* one soft ring per tap (Dec 7 2026): eases out, fades in and out, a feathered edge instead of a hard line */
+      var life = rp.big ? 3600 : 2600, reach = rp.big ? sp.reach : rp.small ? 55 : 150;
+      var a = (now - rp.t0) / life;
+      if (a <= 0 || a >= 1) return;
+      var e = 1 - Math.pow(1 - a, 4), rad = (rp.big ? 30 : 6) * r + reach * e * r;
+      var fade = Math.min(1, a * 10) * Math.pow(1 - a, 1.8) * (rp.small ? 0.7 : 1);
+      var lw = (1.2 + 2.2 * (1 - e)) * r;
+      c.beginPath();
+      c.ellipse(rp.x, rp.y + 1.5 * r, rad * 1.03, rad * flat * 1.03, 0, 0, Math.PI * 2);
+      c.strokeStyle = "rgba(100, 94, 88, " + (fade * 0.12) + ")";
+      c.lineWidth = lw * 2.2;
+      c.stroke();
+      [[3.2, 0.14], [1.9, 0.28], [1, 0.6]].forEach(function (L) {
         c.beginPath();
         c.ellipse(rp.x, rp.y, rad, rad * flat, 0, 0, Math.PI * 2);
-        c.strokeStyle = "rgba(255, 252, 246, " + (fade * 0.95) + ")";
-        c.lineWidth = Math.max(0.7, 2.8 * (1 - a)) * r;
+        c.strokeStyle = "rgba(255, 252, 246, " + (fade * L[1]) + ")";
+        c.lineWidth = lw * L[0];
         c.stroke();
-      }
+      });
     });
   };
 
   var running = false, last = 0;
   var frame = function (now) {
     running = false;
-    var go = false, due = now - last >= 40;
+    /* while a ring is spreading, draw every frame so it moves smoothly; otherwise the water is fine at 25 fps */
+    var rippling = spots.some(function (sp) { return sp.visible && sp.ripples.length; });
+    var go = false, due = rippling || now - last >= 40;
     if (due) last = now;
     spots.forEach(function (sp) {
       if (!sp.visible) return;
@@ -222,7 +227,7 @@
       if (x < 0 || y < 0 || x > b.width || y > b.height) return;
       if (sp.mode === "pool" && y < sp.map(0, sp.water)[1]) return;   /* the statue isn't water */
       sp.ripples.push({ x: x * sp.r, y: y * sp.r, t0: performance.now() });
-      if (sp.ripples.length > 8) sp.ripples.shift();
+      if (sp.ripples.length > 3) sp.ripples.shift();
       kick();
     });
     if (seen) seen.observe(host);
