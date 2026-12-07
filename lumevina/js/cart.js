@@ -690,6 +690,32 @@
       coRewards.appendChild(b);
     });
   };
+  /* pickup times: the server's open windows (functions/pickup → slots), soonest first */
+  var pickupSlotsAt = 0;
+  var loadPickupSlots = function () {
+    var sel = modal.querySelector("#co-pickup-slot");
+    if (!sel || !LIVE || Date.now() - pickupSlotsAt < 5 * 60000) return;
+    pickupSlotsAt = Date.now();
+    fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/pickup", {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
+      body: JSON.stringify({ action: "slots" })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var keep = sel.value;
+      sel.textContent = "";
+      (j.slots || []).forEach(function (sl, i) {
+        var op = document.createElement("option");
+        op.value = sl.day + "|" + sl.window;
+        var d = new Date(sl.day + "T12:00:00");
+        op.textContent = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + " · " + sl.start + "–" + sl.end + (i === 0 ? " (soonest)" : "");
+        sel.appendChild(op);
+      });
+      if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
+    }, function () { pickupSlotsAt = 0; sel.innerHTML = '<option value="">The soonest open time</option>'; });
+  };
+  var pickupChoice = function () {
+    var sel = modal.querySelector("#co-pickup-slot"), v = sel ? sel.value.split("|") : [];
+    return v.length === 2 ? { day: v[0], window: v[1] } : null;
+  };
   var syncShip = function () {
     /* pickup is offered only when everything is on her shelf; otherwise it ships */
     var ok = pickupOk(), pick = modal.querySelector('input[name="delivery"][value="pickup"]');
@@ -705,6 +731,8 @@
       why.textContent = ok ? "" : "Not available for this order: " + drops.join(", ") + (drops.length === 1 ? " ships" : " ship") + " straight to you from the supplier.";
     }
     shipAddress.hidden = delivery() !== "ship" || (LIVE && isMember() && !INLINE());
+    var pt = modal.querySelector(".co-pickup-time");
+    if (pt) { pt.hidden = delivery() !== "pickup" || !LIVE; if (!pt.hidden) loadPickupSlots(); }
     if (payBox) { resetInline(); checkoutStatus.textContent = "Details changed. Tap Continue to payment to see your new total."; }   /* delivery changed: the price may change, so the payment box starts again */
     var saveRow = modal.querySelector(".co-save-addr");
     if (saveRow) saveRow.hidden = LIVE || delivery() !== "ship" || !(window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current());
@@ -1021,7 +1049,8 @@
         save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
         zip: zipNow(),
         email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
-        returnUrl: location.href.split(/[?#]/)[0], embedded: embed, elements: inline
+        returnUrl: location.href.split(/[?#]/)[0], embedded: embed, elements: inline,
+        pickup: delivery() === "pickup" ? pickupChoice() : null
       })
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) { return { ok: res.ok, j: j }; });

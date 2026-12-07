@@ -49,7 +49,8 @@
     return { id: o.ref || o.id, key: o.id, at: o.paid_at || o.created_at, name: o.name || "", email: o.email, delivery: o.delivery,
       items: (o.items || []).filter(function (i) { return !i.kind; }).map(function (i) { return { id: i.id, name: i.name, qty: i.qty, fulfill: i.fulfill || (o.delivery === "pickup" ? "pickup" : "spa") }; }),
       fulfillment: o.fulfillment || (o.delivery === "pickup" ? "pickup" : "spa"), status: o.fulfill_status || "new",
-      tracking: o.tracking || "", carrier: o.carrier || "", address: o.address, total: (o.total_cents || 0) / 100, history: o.status_history || [] };
+      tracking: o.tracking || "", carrier: o.carrier || "", address: o.address, total: (o.total_cents || 0) / 100, history: o.status_history || [],
+      pickupDay: o.pickup_day || "", pickupWindow: o.pickup_window || "" };
   };
   var demoRead = function () { try { return JSON.parse(localStorage.getItem("lumevina_orders")) || []; } catch (e) { return []; } };
   var load = function () {
@@ -131,6 +132,12 @@
       items.appendChild(line);
     });
     li.appendChild(items);
+    /* the pickup time the client chose (or changed to): it's at the building's front desk by then */
+    if (o.delivery === "pickup" && o.pickupDay) {
+      var pw = { am: { 6: "Morning 9:30 AM–11:30 AM", x: "Morning 8:30 AM–12:30 PM" }, pm: { 6: "Midday 11:30 AM–1:30 PM", 5: "Afternoon 12:30 PM–4:30 PM", x: "Afternoon 12:30 PM–6:30 PM" } };
+      var pd = new Date(o.pickupDay + "T12:00:00"), dw = pd.getDay(), tbl = pw[o.pickupWindow] || pw.am;
+      li.appendChild(el("p", "or-pickup", "Pickup: " + pd.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + " · " + (tbl[dw] || tbl.x) + " · leave it at the front desk before then"));
+    }
     if (o.address && o.delivery === "ship") {
       var a = o.address;
       li.appendChild(el("p", "or-addr", "Ship to: " + [a.name || o.name, a.street + (a.apt ? " " + a.apt : ""), a.city + ", " + a.state + " " + a.zip].filter(Boolean).join(" · ")));

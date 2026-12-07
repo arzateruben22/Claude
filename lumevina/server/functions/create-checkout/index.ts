@@ -41,6 +41,7 @@ import { getContact } from "../_shared/contacts.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
 import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
 import { cleanZip, FLAT_CENTS, liveRates, type ShipOption } from "../_shared/shipping.ts";
+import { open as pickupOpen, slots as pickupSlots } from "../_shared/pickup.ts";
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
 const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial"];   // the Ageless Grace Facial came off the menu Dec 1 2026
@@ -138,6 +139,14 @@ Deno.serve(async (req) => {
   const retailCents = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
   const physicalCents = physical.reduce((s, i) => s + i.price_cents * i.qty, 0);
   const delivery = !physical.length ? "none" : body.delivery === "pickup" ? "pickup" : "ship";
+  // pickup: the day and window they chose (functions/_shared/pickup.ts); one that's no longer open → the soonest that is
+  let pickupDay: string | null = null, pickupWindow: string | null = null;
+  if (delivery === "pickup") {
+    const want = body.pickup && typeof body.pickup === "object" ? body.pickup : {};
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(want.day ?? "")) ? String(want.day) : "", w = want.window === "pm" ? "pm" : "am";
+    if (d && pickupOpen(d, w)) { pickupDay = d; pickupWindow = w; }
+    else { const first = pickupSlots()[0]; if (first) { pickupDay = first.day; pickupWindow = first.window; } }
+  }
   if (delivery === "pickup" && physical.some((i) => i.fulfill === "drop")) return json({ reason: "pickup_unavailable" }, 409);
   for (const i of physical) i.fulfill = delivery === "pickup" ? "pickup" : i.fulfill === "drop" ? "drop" : "spa";
   const freeOver = FREE_OVER_CENTS > 0 && physicalCents >= FREE_OVER_CENTS;
@@ -167,6 +176,7 @@ Deno.serve(async (req) => {
     email, name: clip(body.name, 120) || null, items, gifts, delivery,
     fulfillment: orderKind(physical), fulfill_status: "new", save_address: delivery === "ship" && !!body.save_address && signedIn === email,
     subtotal_cents: subtotal, shipping_cents: shippingCents, reward: reward ?? (rate ? "member" : null), reward_cents: rewardCents,
+    ...(pickupDay ? { pickup_day: pickupDay, pickup_window: pickupWindow, pickup_token: crypto.randomUUID().replace(/-/g, "") } : {}),
   }).select("id").single();
   if (error || !order) { console.error(error); return json({ reason: "failed" }, 500); }
 

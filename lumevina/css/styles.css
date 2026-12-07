@@ -8348,3 +8348,29 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 .pay-row-t { display: grid; gap: 0.1rem; min-width: 0; }
 .pay-row-t b { font-weight: 500; font-size: 0.98rem; }
 .pay-row-t small { font-size: 0.8rem; color: var(--ink-60); line-height: 1.35; }
+
+/* ── Pickup time at checkout (js/cart.js → functions/pickup) ── */
+.co-pickup-time { margin: 0.75rem 0 0.25rem; }
+.co-pickup-time[hidden] { display: none; }
+.co-pickup-time select { width: 100%; }
+.co-pickup-note { margin: 0.4rem 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-60); }
+.or-pickup { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--ink); }
+
+/* ── Change pickup time (js/pickup.js, from the pickup email) ── */
+.pk { position: fixed; inset: 0; z-index: 2147482000; background: rgba(var(--shadow-rgb), 0.42); display: flex; align-items: flex-end; justify-content: center; }
+.pk-card { width: min(30rem, 100%); max-height: 92dvh; overflow-y: auto; background: var(--porcelain); border-radius: 22px 22px 0 0; padding: 1.1rem 1.2rem max(1.2rem, env(safe-area-inset-bottom)); }
+.pk-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
+.pk-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 1.7rem; }
+.pk-x { width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 1px solid var(--panel-edge-soft); background: none; font-size: 1.3rem; color: var(--ink-60); cursor: pointer; }
+.pk-body { display: grid; gap: 0.55rem; }
+.pk-body > p { margin: 0; }
+.pk-ref { font-size: 0.82rem; color: var(--ink-60); }
+.pk-k { margin-top: 0.4rem !important; font-size: 0.8rem; color: var(--ink-60); }
+.pk-cur { font-family: var(--font-display); font-size: 1.3rem; font-variant-numeric: lining-nums; }
+.pk-next { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border: 1px solid var(--ink); border-radius: 16px; background: #fff; }
+.pk-sel { width: 100%; padding: 0.8rem 0.9rem; border-radius: 14px; border: 1px solid var(--panel-edge); font: inherit; background: #fff; }
+.pk-btn { width: 100%; justify-content: center; }
+.pk-note { font-size: 0.86rem; color: var(--ink-60); }
+.pk-msg { font-size: 0.88rem; color: var(--plum, #7a3b3b); min-height: 1.2em; }
+.pk-ok { font-family: var(--font-display); font-size: 1.6rem; }
+@media (min-width: 761px) { .pk { align-items: center; } .pk-card { border-radius: 22px; } }

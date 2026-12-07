@@ -10,6 +10,7 @@
 import { issueGift } from "./gifts.ts";
 import { consultPaid, isConsultItem } from "./consults.ts";
 import { esc, infoBox, money, page, sendEmail } from "./mail.ts";
+import { pickupBlock, shortLabel } from "./pickup.ts";
 import { notifyOwner } from "./notify.ts";
 import { earn, useReward } from "./points.ts";
 import { upsertContact } from "./contacts.ts";
@@ -146,7 +147,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     ...order.items.map((i: any) => [i.kind ? i.name : `${i.name} × ${i.qty}`, (i.price_cents < 0 ? "−" : "") + money(Math.abs(i.price_cents * i.qty))]),
     ...order.gifts.map((g: any, k: number) => [`Gift certificate${g.recipient_name ? " for " + g.recipient_name : ""}${codes[k] && g.to_buyer ? " · " + codes[k] : ""}`, money(g.amount_cents)]),
     ...(order.delivery === "ship" ? [["Shipping", shipping ? money(shipping) : "Free"]] : []),
-    ...(order.delivery === "pickup" ? [["Free pickup at Lumevina Aesthetics Spa", "Free"]] : []),
+    ...(order.delivery === "pickup" ? [["Free local pickup", "Free"]] : []),
     ...(tax ? [["Sales tax", money(tax)]] : []),
   ];
   const table = `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.4">` +
@@ -164,11 +165,9 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   // the shelf products, back in the bag in one tap next time (js/cart.js reads ?reorder=; Buy again in My Profile does the same signed in)
   const shelfIds = shelf.map((i: any) => i.id).filter((id: string) => !isConsultItem(id));
   const again = shelfIds.length && site() ? `<p style="font-size:14px;line-height:1.5;margin-top:14px;color:#4A342A">Running low later? <a href="${esc(site())}/?reorder=${encodeURIComponent(shelfIds.join(","))}#shop" style="color:#161412">Put these back in your bag</a> in one tap, or sign in and open Buy again under My Profile.</p>` : "";
-  // pickup: the three steps, so they know what happens and what to bring
-  const pickup = !studio && order.delivery === "pickup" ? infoBox("Pickup at the studio",
-    `<p style="margin:0 0 6px"><strong>1.</strong> Evelyn sets your order aside, usually within one business day.</p>` +
-    `<p style="margin:0 0 6px"><strong>2.</strong> You'll get a <em>Ready for pickup</em> email with the studio's address and hours.</p>` +
-    `<p style="margin:0"><strong>3.</strong> Stop by and give your name or order number <strong style="white-space:nowrap">${esc(order.ref)}</strong>. Nothing to pay; it's all taken care of.</p>`) : "";
+  // pickup: when and where, in Evelyn's words, with "Change pickup time" (functions/_shared/pickup.ts)
+  const pickup = !studio && order.delivery === "pickup" ? (pickupBlock(order) || infoBox("Pickup",
+    `<p style="margin:0">We'll email you as soon as your order is ready at the front desk.</p>`)) : "";
   await sendEmail(order.email, studio ? "Your Lumevina Aesthetics Spa receipt" : `Your Lumevina Aesthetics Spa order ${order.ref}`, page(`Thank you${name ? ", " + name.split(" ")[0] : ""}!`,
     `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#7D5A44">Order number <strong style="color:#161412">${esc(order.ref)}</strong></p>` + table + pickup +
     (next || track ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0">${esc(next)}${next ? " " : ""}${track.trim()}</p>` : "") + again));
@@ -189,7 +188,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   if (!studio) await notifyOwner(db, {
     kind: order.gifts.length && !order.items.length ? "gift" : "order",
     title: `New order ${order.ref}: ${money(total)}`,
-    body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at their visit." : ""}${zipNote(session, address)}`,
+    body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at the front desk: " + (shortLabel(order.pickup_day, order.pickup_window) || "time to set") + "." : ""}${zipNote(session, address)}`,
     url: "dashboard.html#orders-card", email: true,
   });
   for (const l of low) {

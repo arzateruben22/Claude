@@ -1013,3 +1013,8 @@ alter default privileges in schema public grant usage, select, update on sequenc
 alter default privileges in schema public grant execute on functions to service_role;
 grant select on bookings, client_memory, client_plans, client_profiles, contacts, membership_ledger, memberships, orders, questions, rewards_ledger, shipments, site_settings to authenticated;
 grant select, insert, update, delete on clients, intake_forms, push_tokens to authenticated;
+
+-- Local pickup scheduling (Dec 7 2026): the day and window the client chose at checkout (or changed to from the
+-- "Change pickup time" link in their email), and the private code in that link. functions/_shared/pickup.ts.
+alter table public.orders add column if not exists pickup_day date, add column if not exists pickup_window text, add column if not exists pickup_token text;
+create unique index if not exists orders_pickup_token_idx on public.orders (pickup_token) where pickup_token is not null;
