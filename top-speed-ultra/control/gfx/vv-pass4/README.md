@@ -13,18 +13,23 @@ models or hands (`src/onfoot/blocky/`).
   and HD, 390x844 and 844x390. Each frame records its cost (frame calls and triangles). The phone context is DPR 2,
   mobile with touch, Saturday, week 43, seed 1.
 - Before and after use the same command: `--golden=16.375`, same cameras. Before is the start build (ac6a6620); after is
-  the final build (e4a38c5e, byte for byte the `b7` page the after frames were shot on). The first frame after boot
-  shows the attribution popover open in both sets.
-- The crowd is not deterministic between runs, so a frame's calls move by up to ±3 and its triangles by about ±12k
-  with the people. Over all 60 frames the venue's own changes add no calls: every call delta tracks a live-count
-  delta. Per-frame costs are in `costs-before.json` and `costs-after.json`.
+  the final build (e01c7278). The first frame after each boot shows the attribution popover open in both sets. The
+  start set's HD 844x390 noon and night were shot in a second run (the first timed out while the tests shared the
+  machine).
+- The crowd is not deterministic between runs, so a frame's calls move by up to about ±4 and its triangles by about
+  ±20k with the people. In the 48 of 60 frames where the live count and people meshes match, calls differ by -1 to +1
+  (cards and items). The venue's own changes add no calls. Per-frame costs are in `costs-before.json` and
+  `costs-after.json`.
 - Close probes: `scripts/probe.mjs` (any JS steps, a screenshot after each). `steps6.json` holds the scarves cameras.
+- The bar test's door walk, alone: `scripts/walkprobe.mjs` (HD Sat 15:00 at 640x360, the near-black share at every
+  read within 2 m of a door).
 
 ## Sheets (`sheets/`)
 
 - `pairs-{low,hd}-{390x844,844x390}.jpg`: every frame, before and after side by side, labelled with its frame cost.
 - `fix1-roof-shadow.jpg`, `fix2-pergola-tagline.jpg`, `fix3-6-patio.jpg`, `fix4-ground.jpg`, `fix5-scarves.jpg`:
   each fix close, before above after (fix 5 side by side).
+- `fix1b-door-walk.jpg`: item 1's repair, the door walk at the front threshold (start, item 1 alone, final).
 
 ## The audit, worst first (start build), and what was done
 
@@ -38,6 +43,11 @@ models or hands (`src/onfoot/blocky/`).
    - With the roof casting, the room read darker at noon than at night. So at HD and Ultra the interior channel keeps
      its night level by day (`setBarNight(..., shaded)`, GLOW.c 0.68 while open). Low keeps 0.26 by day.
    - Floor means at noon: bar 67 to 42, pool 61 to 37. Sun-map triangles +0.8k at most. No new calls.
+   - Repair (`e01c7278`, the one round). With the roof casting, the front door stands in the building's shadow by day.
+     The bar test's door walk then read 17.9% near-black at the threshold: the limit is 15%, and the start build read
+     9.0%. Cause: the walk passes 0.7 m from the door's near-black steel jamb (0x141416), which fell below luma 10.
+     The door runs' own jambs now take the facade's charcoal (0x2c2a2b); the mullions stay near-black. The walk's
+     worst door read is now 6.4%.
 2. **The entrance tagline "SPORTS BAR & CANTINA" was hidden behind the front pergola** from the lot camera
    (landscape). FIXED (item 2, `f78f9442`).
    - The pergola's header and rafters at 3.0 m projected onto the tagline at 3.6 m. They now sit at 2.72 m, with the
@@ -88,8 +98,22 @@ Checked and fine:
 
 ## Tests (start build ac6a6620 and final build e4a38c5e)
 
-See `PROJECT_OC_PROGRESS.md` (2026-12-07, "Vega & Vinnie's pass 4") for the numbers. Logs are in the scratchpad
-only.
+Each build was frozen to the scratchpad: the bar page, plus `npm run build`'s dist for the venues group.
+
+| | start (ac6a6620) | final (e01c7278) |
+|---|---|---|
+| `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd` | 16/16 | 16/16 |
+| `BAR_HTML=<frozen> node tests/sportsbar.mjs` | 148/164 | 148/164 |
+| `GAME_HTML=<frozen> node tests/regression.mjs --only=venues` | 14/14 | 14/14 |
+| `sportsbar-s4.mjs --only=shots` (the stock command) | 20/20 | 20/20 |
+
+- The budget rows are unchanged in calls. Low tv-east is still 117 of 118 pass calls. The HD and Ultra sun maps gain at
+  most 0.8k triangles (HD stall 246.1k to 246.9k).
+- `tests/sportsbar.mjs` fails the same 16 checks on both builds: 15 "pass without people" budget rows and the memory
+  round trip.
+- The door walk was 9.0% near-black on the start build and is 6.4% on the final build. A first final run, before item
+  1's repair, failed it at 17.9%, making 147/164.
+- The `tsc` checks (`tsconfig.json` and `tsconfig.game.json`) are clean.
 
 ## Scripts (`scripts/`)
 
