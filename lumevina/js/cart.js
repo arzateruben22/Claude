@@ -955,26 +955,32 @@
     }).then(function (h) {
       payBox = h;
       checkoutForm.querySelector(".co-pay").hidden = true;
-      checkoutStatus.textContent = "";
-      payLabel("Pay " + h.total());
-      paintShipChoices();
-      payBtn.disabled = false;
+      /* hand Stripe the details now, so the Pay tap can open Apple Pay straight away */
+      return h.prepare(whoNow()).then(function (err) {
+        checkoutStatus.textContent = err ? (err.message || "Check your address and try again.") : "";
+        payLabel("Pay " + h.total());
+        paintShipChoices();
+        payBtn.disabled = false;
+      });
     });
+  };
+  var whoNow = function () {
+    var ship = cartHasRetail() && delivery() === "ship" && window.LumevinaShip;
+    return { email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
+      address: ship ? window.LumevinaShip.readAddress(modal, "co").address : null };
   };
   var payInline = function () {
     var payBtn = checkoutForm.querySelector(".checkout-pay");
+    checkoutStatus.textContent = "";
+    /* straight to Stripe in this tap (Apple Pay needs it): nothing awaited before confirm */
+    var paying = payBox.pay(whoNow());
     payBtn.disabled = true;
-    checkoutStatus.textContent = "Paying…";
-    var ship = cartHasRetail() && delivery() === "ship" && window.LumevinaShip;
-    payBox.pay({
-      email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
-      address: ship ? window.LumevinaShip.readAddress(modal, "co").address : null
-    }).then(function (err) {
+    paying.then(function (err) {
       payBtn.disabled = false;
       checkoutStatus.textContent = (err && err.message) || "That payment didn't go through. Check the details and try again.";
-    }, function () {
+    }, function (e) {
       payBtn.disabled = false;
-      checkoutStatus.textContent = "That payment didn't go through. Check your connection and try again.";
+      checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Please try again.";
     });
   };
 
@@ -1017,7 +1023,8 @@
       return res.json().catch(function () { return {}; }).then(function (j) { return { ok: res.ok, j: j }; });
     }).then(function (r) {
       if (r.ok && r.j.client_secret && r.j.inline) {
-        openInline(r.j.client_secret).catch(function () {
+        openInline(r.j.client_secret).catch(function (e) {
+          try { console.error("payment box:", e && (e.message || e)); } catch (x) { /* old browser */ }
           /* the box couldn't load here: the panel, or Stripe's page, instead */
           checkoutForm.dataset.noInline = "1"; resetInline(); payBtn.disabled = false; payBtn.click();
         });

@@ -101,23 +101,29 @@
           shippingOptions: function () { return (session && session.shippingOptions) || []; },
           shippingOption: function () { return session && session.shippingOption ? session.shippingOption.id : ""; },
           chooseShipping: function (id) { return actions.updateShippingOption(id).then(function (r) { if (r.type === "success") session = r.session; return r; }); },
-          pay: function (who) {
-            var steps = Promise.resolve({ type: "success" });
+          /* the name, email and address go to Stripe as soon as the box opens, so that "Pay" can start Apple Pay
+             in the same tap (Safari only opens the Apple Pay sheet straight from a tap, with nothing awaited first) */
+          prepare: function (who) {
+            var steps = [];
+            /* the email is already on the session (the server sets it), and Stripe refuses it twice */
             if (who.address) {
               var a = who.address;
-              steps = steps.then(function () {
-                return actions.updateShippingAddress({ name: who.name, address: { line1: a.street, line2: a.apt || "", city: a.city, state: a.state, postal_code: a.zip, country: "US" } });
-              });
+              steps.push(actions.updateShippingAddress({ name: who.name, address: { line1: a.street, line2: a.apt || "", city: a.city, state: a.state, postal_code: a.zip, country: "US" } }));
             }
-            return steps.then(function (r) {
-              if (r && r.type === "error") return r.error || { message: "Check your address and try again." };
-              if (r && r.session) session = r.session;
-              handle.total();   /* Stripe asks that the current total is read before paying */
-              return actions.confirm({ email: who.email }).then(function (c) {
-                /* success: Stripe is taking the page to the thank-you address */
-                return c && c.type === "error" ? (c.error || { message: "That payment didn't go through." }) : new Promise(function () {});
-              });
+            return Promise.all(steps).then(function (rs) {
+              var bad = null;
+              rs.forEach(function (r) { if (r && r.type === "error" && !bad) bad = r.error || { message: "Check your address and try again." }; if (r && r.session) session = r.session; });
+              return bad;
             });
+          },
+          pay: function (who) {
+            handle.total();   /* Stripe asks that the current total is read before paying */
+            var go;
+            try { go = actions.confirm(); } catch (e) { return Promise.resolve({ message: (e && e.message) || "That payment didn't go through." }); }
+            return Promise.resolve(go).then(function (c) {
+              /* success: Stripe is taking the page to the thank-you address */
+              return c && c.type === "error" ? (c.error || { message: "That payment didn't go through." }) : new Promise(function () {});
+            }, function (e) { return { message: (e && e.message) || "That payment didn't go through." }; });
           },
           destroy: function () { try { element.destroy(); } catch (e) { /* gone */ } container.textContent = ""; }
         };
