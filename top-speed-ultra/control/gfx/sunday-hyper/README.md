@@ -144,6 +144,76 @@ The cockpit camera is unchanged.
 - **Tried.** The same with the fenders 1.6 cm higher over a 12 cm rise (commit 9d921a5): the crease did not read in
   any frame; 2 cm over 7 cm (this).
 
+### 4b. The hood from the seat, repair round (the coordinator's review of round 1)
+
+The review, against `02-seat-freeway-sightline.webp`: in the guide the silver hood is a clear band beyond the black
+windscreen base, about a quarter of the height from the dash top to the horizon, both recessed vents plainly visible
+either side of a smooth centre panel, the fenders rising at the sides, the lanes over the centre; round 1 showed a thin
+strip, the left vent under the dash line and the right one barely there. Merged first: `claude/pursuit-one` 9a058f51
+(round 1 and the session's other work); "before" below is that merge's build, "after" this round's (`aaf328eb`).
+
+- **Why round 1 read as a strip.** From the unchanged seat camera (the car's frame: eye (-0.27, 1.02, -0.12), looking
+  21.6 degrees down, 92.4 degrees tall on the iPhone: the horizon at y 524 of the 1688-pixel frame) the dash's top edge
+  sits at y 825 to 829 over the centre, and the bonnet's middle fell away toward the nose at about the sightline's own
+  slope: its silver showed from y 771 to the dash there (18 % of the dash-to-horizon height, measured as below), and the
+  vents, low on that slope, mostly under the dash line. The hood had to stand higher about 1.3 to 1.6 m ahead of the
+  eye, where the bonnet's middle was about 0.54 m.
+- **Silhouette.** The bonnet between the front lid's shut lines (less 6 cm, fading out over 10 cm, where the humps'
+  inner slopes stand higher anyway) is raised to a deck rising toward the windscreen: from nothing at z -1.29 up a
+  13 cm ramp to 0.655 m at z -1.42, 0.645 m at z -1.62, then easing back down to the old surface by z -2.2 (the nose,
+  its lip and blades as they were), joined to the old surface by a soft maximum 4 cm wide, which leaves a soft knee
+  where the deck meets each hump's slope. The cowl behind z -1.29, the windscreen's foot and the cockpit fitted to them
+  are unchanged (the cockpit's hash below). Round 1's fenders, 2 cm higher over the wheels outboard of the crease, stay.
+  The deck stays well under the humps' crests, so from the side it hides behind them.
+- **Vents.** Their rear at the ramp by the cowl: z -1.88 to -1.34 (was -1.9 to -1.35 on the old, lower surface), x 0.16
+  to 0.40 each side, six slats (five); they now lie up the ramp and over the deck's rear, facing the driver, so both read
+  as dark recessed wells either side of the smooth centre panel (their louvres and frames stay outside-only, as since
+  cars pass 1).
+- **Paint.** No material change. The centre panel between the vents is crowned 1.8 cm (a soft ridge 15 cm each side of
+  the centre line) so the sky's reflection shades across it on Ultra, and the knee into the humps catches it; Retro
+  draws its cel tones. The paint is one material for the whole car, so a seat-only paint change would also change the
+  outside the owner likes: not done.
+- **Clean edges.** The skin has stations every 1.5 cm (phone) and 1 cm (high) up the ramp, and the hypercar's vent wells
+  36 rows (12 before) and their frames 24 points a side (8), so the skin's facets stay under the wells on the ramp; a
+  build without them showed white shards of skin through both vents.
+- **Files.** `src/preview/car-shape.ts` (the hypercar: `hyperHood.deck`, the vents' z and slats), `src/preview/car-body.ts`
+  (`deckLift` in `deck`, read for `'oc-hyper'` only; the ramp's stations in `buildBody`; the hypercar's vent wells'
+  resolution in `topVent`).
+- **Measured** (Retro Low, wheel straight, the 780 x 1688 frame; per column the first row from the top that leaves the
+  road's colour and the first row under it that is the dash's dark, as a share of the dash's row less the horizon's):
+  the centre panel's columns x 470 and 560: 17.9 % and 18.4 % before, 32.2 % and 34.1 % after; left of the driver,
+  x 300: 17.3 % to 25.2 %. The guide's centre column the same way, its horizon read by eye: about 26 to 28 %. The suite's
+  iPhone hood check: under "Checks, repair round". Outside, pixels over 20 levels apart before and after: the wide
+  garage's stage 3,286 of 385,314, the phone garage's 5,169 of 525,798, the chase camera Retro 2,781 and Ultra 747 of
+  1,316,640.
+- **What changed outside, plainly.** The bonnet is fuller: its middle stands up to about 13 cm higher just ahead of the
+  windscreen (on the centre line at z -1.42, about 0.54 m before and 0.67 m now with the crown, from the shape's curves;
+  about 5 cm higher 0.3 m out), a deck between the humps where there was a deep hollow, sloping down to the nose as
+  before; the two vents keep nearly the same span but sit on the deck's rear and its ramp; from the front
+  three-quarter (the garage) both vents now show and the bonnet reads as a raised panel between the fenders rather
+  than a sunken channel. From the side and from behind it is all but unchanged (the deck hides behind the humps). The
+  nose, lip, blades, splitter and face are as they were.
+- **Pairs** (`before-` / `after-`: the merged start's build and this round's): the seat `hood2-seat-retro-straight`,
+  `-left`, `-right`, `hood2-seat-ultra-straight`, `-left`, `-right`; outside `hood2-garage-wide`, `hood2-garage-phone`,
+  `hood2-chase-retro`, `hood2-chase-ultra`, `hood2-hoodcam-retro`, `hood2-hoodcam-ultra`. `hood2-vs-guide.jpg`: the
+  six seat frames beside the owner's guide; `compare.jpg` rebuilt from this round's frames (rows 4 and 5 the hood).
+- **Cost.** The car at the chase camera (`cost.sh`): phone 34 calls / 119,469 triangles to 34 / 124,813, high
+  34 / 258,363 to 34 / 268,587 (budget 60 / 300,000): the ramp's stations and the finer wells. The game's frame from the
+  seat: Retro Low 317 calls / 575,007 triangles to 317 / 579,519; Ultra 745 / 3,800,179 to 745 / 3,818,963.
+  (`VIEW=seat cost.sh` builds the preview's cockpit with its own outside body, so it moved too: phone 68 / 116,708 to
+  68 / 120,260, high 68 / 206,103 to 68 / 214,535; the game's cockpit, built without that body, is unchanged.)
+- **Geometry hashes** (the merged start 9a058f51 and this round, `test-car-geo.ts`): the hypercar's exterior phone
+  33 / 70,523 `1b09ebac` to 33 / 74,091 `56e9e44f`, high 33 / 141,322 `7ef8964c` to 33 / 147,330 `c9b4af2f`; its cockpit
+  unchanged (56 / 54,525 `f69833bf`, 56 / 73,742 `86920c95`); every other car's exterior and cockpit unchanged (the
+  values in the table below).
+- **Tried.** The deck at 0.70 / 0.69 m with the vents z -1.75 to -1.33 and no crown: from the front three-quarter the
+  vents nearly hidden at the deck's rear (preview renders). At 0.685 / 0.675 with the crown and the vents to z -1.88:
+  white shards of skin through the vents on the ramp (fixed by the stations and wells above), then clean, but the band
+  37 to 39 % of the dash-to-horizon height at the centre panel, over the guide's; 3 cm lower (this) gives 32 to 34 %
+  with both vents still plain.
+
+SUITE2
+
 ## Cost of the cockpit (changes 1 and 2 together)
 
 `VIEW=seat cost.sh` (the cockpit from the seat; budget 90 calls / 350,000 triangles): phone 71 calls / 118,122
@@ -202,7 +272,9 @@ its `artifact.html`); `tests/regression.mjs` from this branch on both (so the st
 - The silver spokes hide a little more of the left hand in the forearms check's turns (at 0.65 rad 73.3 % seen, was
   75.3 %; at 0.89 rad 76.4 %, was 78.8 %; the floor 70 %).
 - The outside hood is not the garage's as it was: two vents where one wide one stood, no slots on the humps, the fenders
-  2 cm higher outboard of a crease (`hood-garage-wide`, `hood-hoodcam-*`).
+  2 cm higher outboard of a crease (round 1), and since the repair round a raised deck between the humps up to about
+  13 cm higher just ahead of the windscreen, so the bonnet reads fuller and less sunken (`hood2-garage-wide`,
+  `hood2-hoodcam-*`).
 - The shift lights, when lit, sit over the carbon as before; at rest there is nothing on the rim (by design).
 
 ## Tried and dropped
@@ -210,11 +282,11 @@ its `artifact.html`); `tests/regression.mjs` from this branch on both (so the st
 - The wheel: none beyond what is above (one build, then the bottom's own carbon for change 2).
 - The white line: the rim carbon's clear coat lowered on the top as well (the top keeps the render's highlight; not
   built).
-- The hood: two other readings, not built: the centre vent kept and split by a wide silver spine (the slots would have
-  stayed, two vents a side from the seat); the centre vent removed and the slots kept as "the vents inside each
-  fender" (the bonnet's bold black vent, the garage's main hood feature, gone). Raising the bonnet's centre so more of
-  it shows from the seat: not done (the owner: keep the centre low; M1b's repair lowered it for the hero view; it would
-  move the windscreen's foot and the cockpit with it).
+- The hood, round 1: two other readings, not built: the centre vent kept and split by a wide silver spine (the slots
+  would have stayed, two vents a side from the seat); the centre vent removed and the slots kept as "the vents inside
+  each fender". Round 1 kept the bonnet's centre low (the owner's words; M1b's repair had lowered it for the hero
+  view); the repair round raised it (4b) to make the band the guide shows, the cowl and cockpit untouched.
+- The hood, repair round: see 4b's "Tried".
 
 ## Left
 
@@ -223,9 +295,10 @@ its `artifact.html`); `tests/regression.mjs` from this branch on both (so the st
    hypercar's branch, `base` null, for every palette; `velaDash` likewise). Not done: pass A changes the hypercar only.
 2. **The cluster fault on the iPhone** was not reproduced on a phone here, only simulated (a blank cached canvas); the
    fix removes the cached canvas the fault needs, and the new check holds the display to its speed either way.
-3. **The outside hood changed** (the centre vent is two vents, the slots are gone, the fenders 2 cm higher outboard of a
-   crease): the owner should judge `before-/after-hood-garage-wide.jpg` against his garage picture.
-4. **The hood band from the seat is still thin**: the bonnet's centre falls away at about the sightline's angle; the left
-   vent lies mostly under the dash line from the driver's eye.
+3. **The outside hood changed** (two vents for one, the slots gone, the fenders 2 cm higher outboard of a crease, the
+   raised deck): the owner should judge `before-/after-hood2-garage-wide.jpg` against his garage picture.
+4. **The hood from the seat** is now a band with both vents (4b), about a third of the dash-to-horizon height at the
+   centre panel (the guide's about a quarter); the vents read as flat dark wells (their louvres are outside-only), where
+   the guide shows a mesh inside; the paint is unchanged (one material for the whole car).
 5. **The wheel:** the paddles (fixed to the column) show beside the silver spokes when the wheel turns; the left knob
    shows the handling profile (the render's is blank; the suite checks it); a new hub emblem waits for the owner.
