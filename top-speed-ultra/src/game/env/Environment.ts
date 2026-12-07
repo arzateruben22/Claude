@@ -89,6 +89,7 @@ export class Environment {
   private shadowSize = 0;
   private snapX = new THREE.Vector3();
   private snapY = new THREE.Vector3();
+  private snapF = new THREE.Vector3();
   private farPlane = 2000;
   private renderer: THREE.WebGLRenderer;
   private envSky: Sky;
@@ -483,7 +484,10 @@ export class Environment {
     if (shadowSize > 0) {
       const s = this.sun.shadow;
       s.mapSize.set(shadowSize, shadowSize);
-      const half = shadowSize >= 4096 ? 34 : shadowSize >= 2048 ? 28 : 22;
+      // (the max-graphics pass: Ultra's and High's boxes a little wider, 34 to 44 m and 28 to 32 m of half-width, 2.1 and
+      // 3.1 cm a texel; with the box ahead of the car (follow) Ultra's shadows now reach 70 m up the road, High's 51 m,
+      // Retro's and Medium's 35 m on their 1,024 map, whose hard-edged texels are as wide as they can be at 4.3 cm)
+      const half = shadowSize >= 4096 ? 44 : shadowSize >= 2048 ? 32 : 22;
       const cam = s.camera as THREE.OrthographicCamera;
       cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half; cam.near = 1; cam.far = 260;
       cam.updateProjectionMatrix();
@@ -506,6 +510,16 @@ export class Environment {
     if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); else ax.normalize();
     const ay = this.snapY.copy(this.sunDir).cross(ax);
     const t = s.target.position.copy(target);
+    // (the max-graphics pass, 2026-12-07) the box sits where the camera looks, not round the car: SHADOW_AHEAD of its
+    // half-width ahead of the car along the view (level), so the picture's side of it reaches 1.6 half-widths out and
+    // 0.4 stays behind the car (its own shadow and the road under the chase camera). Centred, half of the map lay behind
+    // the car where no camera looks, and a deck's, a wall's or a gantry's shadow came on 22 m (Retro) or 34 m (Ultra)
+    // ahead of the bumper. Only for a camera riding with the car (the seat, the hood, the chase: within SHADOW_RIDE of
+    // it); a roadside or drone camera keeps the box round the car.
+    if (camera.position.distanceToSquared(target) < SHADOW_RIDE * SHADOW_RIDE) {
+      const f = camera.getWorldDirection(this.snapF); f.y = 0;
+      if (f.lengthSq() > 1e-6) t.addScaledVector(f.normalize(), SHADOW_AHEAD * (cam.right - cam.left) / 2);
+    }
     const px = t.dot(ax), py = t.dot(ay);
     t.addScaledVector(ax, Math.round(px / texel) * texel - px).addScaledVector(ay, Math.round(py / texel) * texel - py);
     s.position.copy(t).addScaledVector(this.sunDir, 120);
@@ -652,6 +666,9 @@ export class Environment {
   }
 }
 
+// the sun's shadow box: how far ahead of the car it is centred, in half-widths, and how near a camera must be to count
+// as riding with the car (Environment.follow)
+export const SHADOW_AHEAD = 0.6, SHADOW_RIDE = 16;
 const MOUNTAIN = new THREE.Color(0x5d6470), DUSK_RANGE = new THREE.Color(0x2a2a3b);
 // (freeway pass 5) the foothills in front of the far range: their radius and the most of the far crest's
 // height they reach as seen from the middle (of the ring's 4200 m), and their crest's colour (the far crest's 0.74, 0.79, 0.9)

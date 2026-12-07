@@ -4115,6 +4115,44 @@ await group('render', async (use) => {
     expect(r.night > 0 && r.day === 0 && r.outside === 0, `the fill at night ${r.night}, by day ${r.day}, outside ${r.outside}`);
     return `${cabins.map(([k, [lit, n]]) => `${k} ${lit}/${n}`).join(', ')}; the Rovente's lower ${r.tail.filter(Boolean).length}/3; the fill ${fmt(r.night)} at night from the seat, ${r.day} by day, ${r.outside} outside`;
   });
+  // (the max-graphics pass, 2026-12-07) the sun's shadow box sits ahead of the car along the view for a camera riding
+  // with it (Environment.follow, SHADOW_AHEAD: 0.6 of its half-width, still on the light's texel grid); a wet road is
+  // darker than a dry one and takes at most half as much again of the environment map (Roads.setWet: it was lighter
+  // than dry); the pavement carries its drift of tone (the realistic looks); the brake lamps' level follows the tone
+  // map (Traffic.hdr); and on Retro Low every lit program bands a lamp's reach in ratios (style.ts retroReach: the
+  // headlamps lit nothing past 4.5 m)
+  await check('max graphics: the shadow box ahead of the car along the view; a wet road darker than dry; the pavement\'s drift; the brake lamps by the tone map; Retro\'s lamps reach in ratio bands', async () => {
+    const before = await game(page, () => { const g = window.__game, s = { quality: g.settings.quality, style: g.settings.style, cam: g.cam }; g.updateSettings({ ...g.settings, quality: 'low', style: 'retro' }); g.setCam('chase'); return s; });
+    await frames(page, 3, 400000);
+    const r = await game(page, () => {
+      const g = window.__game, out = {};
+      g.camBlend = 1; g.updateCamera?.(0); g.camera.updateMatrixWorld(true);
+      const sun = g.env.sun, sc = sun.shadow.camera, half = (sc.right - sc.left) / 2;
+      g.env.follow(g.car.root.position, g.camera, 0);
+      const t = sun.target.position, V3 = t.constructor, f = g.camera.getWorldDirection(new V3()); f.y = 0; f.normalize();
+      const d = new V3().subVectors(t, g.car.root.position), ahead = d.dot(f);
+      out.half = half; out.ahead = ahead; out.off = d.addScaledVector(f, -ahead).length(); out.texel = (2 * half) / sun.shadow.mapSize.x;
+      out.camDist = g.camera.position.distanceTo(g.car.root.position);
+      const R = g.roads, m = R.m, lin = (k) => m[k].color.r;
+      R.setWet(0); const dry = [lin('asphalt'), lin('pcc')];
+      R.setWet(1); out.wet = [lin('asphalt') / dry[0], lin('pcc') / dry[1]]; out.env = [m.asphalt.envMapIntensity, m.pcc.envMapIntensity]; out.rough = [m.asphalt.roughness, m.pcc.roughness];
+      R.setWet(g.env.wet);
+      out.drift = ['asphalt', 'pcc'].map((k) => m[k].customProgramCacheKey() === 'road-drift');
+      out.hdr = g.traffic.hdr; out.post = !!g.composer;
+      const gl = g.renderer.getContext(); out.lit = 0; out.reach = 0;
+      for (const p of g.renderer.info.programs ?? []) { const src = gl.getShaderSource(p.fragmentShader) ?? ''; if (src.includes('float retroBand(')) { out.lit++; if (src.includes('retroReach( getDistanceAttenuation( lightDistance, spotLight.distance')) out.reach++; } }
+      return out;
+    });
+    await game(page, (b) => { const g = window.__game; g.updateSettings({ ...g.settings, quality: b.quality, style: b.style }); g.setCam(b.cam); }, before);
+    await frames(page, 2, 400000);
+    expect(r.camDist < 16, `the chase camera ${fmt(r.camDist)} m from the car`);
+    expect(Math.abs(r.ahead - 0.6 * r.half) <= 2 * r.texel && r.off <= 2 * r.texel, `the box's centre ${fmt(r.ahead)} m ahead of the car along the view, ${fmt(r.off)} m off it (half-width ${r.half}, texel ${fmt(r.texel)})`);
+    expect(r.wet.every((k) => k > 0.3 && k < 0.56) && r.env.every((k) => k <= 1.5001) && r.rough.every((k) => k < 0.4), `wet/dry colour ${r.wet.map(fmt)}, map share ${r.env.map(fmt)}, roughness ${r.rough.map(fmt)}`);
+    expect(r.drift.every(Boolean), `the drift on asphalt, concrete: ${r.drift}`);
+    expect(r.hdr === r.post && !r.post, `on Retro Low: the brake lamps' tone-map level ${r.hdr}, a composer ${r.post}`);
+    expect(r.lit > 0 && r.reach === r.lit, `Retro's lit programs with the reach in ratio bands: ${r.reach} of ${r.lit}`);
+    return `the box ${fmt(r.ahead)} m ahead (0.6 x ${r.half}); wet/dry ${r.wet.map(fmt)}, map x${r.env.map(fmt)}, roughness ${r.rough.map(fmt)}; drift on both; ${r.reach}/${r.lit} lit Retro programs band the reach in ratios`;
+  });
   // (owner, 2026-12-06: "for the blinker lights going left or right make it act more caluclated ... it shouldn't be
   // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
   // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held

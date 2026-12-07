@@ -1,0 +1,11 @@
+{
+ "shr2": { "look": "retro", "landscape": 0, "frames": [
+  { "name": "405-deck-30", "label": "I-405 North", "s": 11470, "lane": 3 },
+  { "name": "405-deck-45", "label": "I-405 North", "s": 11455, "lane": 3 },
+  { "name": "405-deck-30-seat", "label": "I-405 North", "s": 11470, "lane": 3, "cam": "cockpit" }
+ ] },
+ "shu2": { "look": "ultra", "landscape": 0, "frames": [
+  { "name": "405-deck-50", "label": "I-405 North", "s": 11450, "lane": 3 },
+  { "name": "405-deck-30", "label": "I-405 North", "s": 11470, "lane": 3 }
+ ] }
+}

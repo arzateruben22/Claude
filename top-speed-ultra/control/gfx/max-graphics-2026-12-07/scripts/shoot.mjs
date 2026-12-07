@@ -33,8 +33,10 @@ for (const [sess, job] of Object.entries(jobs)) {
       await page.screenshot({ path: file, timeout: 900000 });
       const st = await stats(page);
       const row = { item: `${sess}-${f.name}`, tag, look: job.look, car, ...st };
-      const i = log.findIndex((l) => l.item === row.item && l.tag === tag); if (i >= 0) log[i] = row; else log.push(row);
-      writeFileSync(lf, JSON.stringify(log, null, 1));
+      // (read again before each write: two sessions of one build can be shooting at once)
+      const now = existsSync(lf) ? JSON.parse(readFileSync(lf, 'utf8')) : log;
+      const i = now.findIndex((l) => l.item === row.item && l.tag === tag); if (i >= 0) now[i] = row; else now.push(row);
+      writeFileSync(lf, JSON.stringify(now, null, 1));
       console.log(tag, row.item, st.calls, st.tris, Math.round((Date.now() - t0) / 1000) + ' s');
     } catch (e) { console.log(tag, sess, f.name, 'FAILED', String(e).slice(0, 200)); }
   }

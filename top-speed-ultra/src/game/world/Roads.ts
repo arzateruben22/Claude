@@ -23,6 +23,8 @@ interface Row { x: number; y: number; z: number; h: number; s: number; ax: numbe
 const DCELL = 400;
 const dKey = (cx: number, cz: number) => (cx + 512) * 1024 + (cz + 512);
 
+// how far the pavement's tone drifts over the world, as a share of its colour (the realistic looks; Roads' constructor)
+const ROAD_DRIFT = 0.09;
 export class Roads {
   readonly group = new THREE.Group();
   private descs: Desc[] = [];
@@ -62,6 +64,28 @@ export class Roads {
       // the shade under a street bridge, on the lanes it crosses: a dark, see-through decal
       shade: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
     };
+    // (the max-graphics pass) the pavement's tone drifts over the world, so a tile's own mottle and wheel paths, the
+    // same in every lane and every slab, stop reading as a grid from the chase camera: two smooth noises of the
+    // world's x and z, 31 m and 7 m across, up to 9 % of the colour together. The realistic looks only (the Retro
+    // style's toon twin skips it: its road is two flat tones). No texture, no draw call.
+    for (const k of ['pcc', 'asphalt'] as const) {
+      const m = this.m[k];
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoadW;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRoadW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vRoadW;
+float roadHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+float roadNoise( vec2 p ) {
+	vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( roadHash( i ), roadHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( roadHash( i + vec2( 0.0, 1.0 ) ), roadHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}`).replace('#include <map_fragment>', `#include <map_fragment>
+#ifndef TOON
+	diffuseColor.rgb *= 1.0 + ${ROAD_DRIFT.toFixed(3)} * ( ( roadNoise( vRoadW / 31.0 ) - 0.5 ) * 1.3 + ( roadNoise( vRoadW / 7.0 + 19.0 ) - 0.5 ) * 0.7 );
+#endif`);
+      };
+      m.customProgramCacheKey = () => 'road-drift';
+    }
     // (a decal's offset, so the Retro style reads it as light on the road, not a film to put away: render/style.ts glow())
     this.glow = new THREE.InstancedMesh(lampGlowGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), GLOW_MAX);
     // (freeway pass 2: the lens's glow keeps a least size on screen, as the Retro style's lane marks do: past 40 m it
@@ -119,9 +143,14 @@ export class Roads {
   // rain darkens the asphalt and makes it glossy (it picks up the sky and the lights)
   setWet(w: number) {
     const a = this.m.asphalt as THREE.MeshStandardMaterial, sh = this.m.shoulder as THREE.MeshStandardMaterial, pc = this.m.pcc as THREE.MeshStandardMaterial;
-    a.roughness = 1 - 0.62 * w; a.color.setHex(0xb9b7b2).multiplyScalar(1 - 0.32 * w); a.envMapIntensity = (1 + 1.2 * w) * this.envK;
-    sh.roughness = 0.95 - 0.5 * w; sh.color.setHex(0xa8a49c).multiplyScalar(1 - 0.3 * w); sh.envMapIntensity = this.envK;
-    pc.roughness = 1 - 0.55 * w; pc.color.setHex(0xd8d4cc).multiplyScalar(1 - 0.3 * w); pc.envMapIntensity = (1 + 1.0 * w) * this.envK;
+    // (the max-graphics pass, 2026-12-07: a wet road is darker than a dry one, with its sheen toward the horizon. The
+    // old numbers made it lighter: the environment map's share lights the surface as well as mirroring in it, so 2.2
+    // times the map on 0.68 of the colour was 1.5 times the dry road's light under an overcast sky, one pale sheet from
+    // the bumper to the horizon. Now the colour goes to 0.4 (asphalt) and 0.48 (concrete) of dry, as wet pavement does,
+    // the map's share up by half only, and the film smoother, so what is added is the mirror at a grazing angle)
+    a.roughness = 1 - 0.72 * w; a.color.setHex(0xb9b7b2).multiplyScalar(1 - 0.6 * w); a.envMapIntensity = (1 + 0.5 * w) * this.envK;
+    sh.roughness = 0.95 - 0.55 * w; sh.color.setHex(0xa8a49c).multiplyScalar(1 - 0.5 * w); sh.envMapIntensity = this.envK;
+    pc.roughness = 1 - 0.66 * w; pc.color.setHex(0xd8d4cc).multiplyScalar(1 - 0.52 * w); pc.envMapIntensity = (1 + 0.5 * w) * this.envK;
     (this.m.paint as THREE.MeshStandardMaterial).envMapIntensity = this.envK;
   }
   // (freeway pass 5) how much of the environment map the road takes at night (envK above), from the car's place; call
