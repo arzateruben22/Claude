@@ -12470,3 +12470,60 @@ every machined rim lip's cap; the Rovente's bronze hook):
   the same build and on the start build, and nothing in this pass touches the lamps. That earlier render run's one
   failure, "turn signals are calculated" (no flash on a lane change right through live traffic), passed on a rerun
   and in the final run.
+
+## 2026-12-07 ~7:20 AM PT: Vega & Vinnie's pass 4
+
+Branch `claude/vv-pass4`, cut from `claude/pursuit-one` at ac6a6620. Not merged and nothing published. The owner: "keep
+rendering vega vinnies and the npcs". This pass covered the venue and how the blocky people sit in it, in venue files
+only (`src/onfoot/venues/sportsbar/`). Notes, sheets, per-frame costs and scripts are in `control/gfx/vv-pass4/`.
+
+Before and after frames: S4's cameras at the entrance, bar, TV, pool tables and patio; at noon, golden hour (16:22)
+and 21:00; Low and HD; 390x844 and 844x390. Each frame is labelled with its cost. No fix adds draw calls.
+
+**Fixed, worst first**
+1. **HD and Ultra: the sun (and the moon) lit the floor through the roof.** (`63451c00`; repair `e01c7278`)
+   - Cause: three.js renders a one-sided mesh's back faces into the shadow map, so the roof's up-facing cap never cast,
+     and neither did the patio cover.
+   - Fix: a down-facing face under each, in batches that already cast. With the roof casting, the interior's day
+     level at HD and Ultra now holds its night value (0.68).
+   - Noon floor means: bar 67 to 42, pool 61 to 37. The sun through the south windows stays.
+   - Repair (the one round): the front door now stands in the building's shadow by day. The bar test's door walk read
+     17.9% near-black (limit 15%), so the door's own jambs take the facade's charcoal. It now reads 6.4% (start
+     9.0%).
+2. **The pergola hid the tagline.** (`f78f9442`) The front pergola hid "SPORTS BAR & CANTINA" from the lot camera. It
+   now sits at 2.72 m (was 3.02).
+3. **The patio was the darkest place at every hour.** (`b4af1f08`) The slab is lighter and the ceiling warmer. HD
+   night 31 to 37, golden 26 to 29.5. Low did not move.
+4. **Low: the lot's ground read as a mustard field.** (`994a7051`) It is now a sage tint.
+5. **The scarves wall read as a paint-chip card.** (`b668af2b`) It is now twelve scarves from our own leagues, with
+   barred ends, fringe and nicknames, in the same atlas region.
+6. **Low: the patio ceiling was a black band by day.** (`e4a38c5e`) The ceiling now has no baked occlusion and a glow
+   of its own on the interior channel. Ceiling R: Low noon 7 to 19, night 14 to 41.
+
+**Checked, fine:**
+- The bartenders' height and the people's scale against the pool tables, high-tops, booths and patio sets.
+- Seated guests at the booths, high-tops and patio tables (HD 21:00 probe).
+- The night entrance.
+
+**Left:**
+- The bar stools look empty in the S4 shots. This is crowd logic, not the room:
+  - Fillers never take the counter, and after 30 sim minutes only 4 to 5 of the 9 stools are filled at HD 21:00.
+  - After the shots' clock jump from noon to 21:00, 28 of 70 live guests leave at once, because the noon parties'
+    `stayUntil` is in the past.
+  - For a crowd pass: re-roll `stayUntil` on a clock jump, and let busy-hour singles and pairs prefer the counter.
+- The HD noon room now sits close to its night look.
+- Low's patio slab is unchanged.
+- Guests sometimes block the S4 tv and patio cameras in landscape.
+
+**Tests**
+- Start build (ac6a6620):
+  - `sportsbar-s4.mjs --only=budgets --presets=low,hd` 16/16;
+  - `tests/sportsbar.mjs` 148/164;
+  - `regression.mjs --only=venues` 14/14;
+  - the stock shots 20/20.
+- Final build (e01c7278): the same, 16/16, 148/164, 14/14 and 20/20.
+  - The same 16 sportsbar checks fail on both builds (15 "pass without people" budget rows and the memory round
+    trip).
+  - Budget rows are unchanged in calls: Low tv-east is still 117 of 118. HD sun maps gain at most 0.8k triangles.
+  - The first final run, before the repair, was 147/164 (the door walk).
+- `tsc` is clean on both configs.
