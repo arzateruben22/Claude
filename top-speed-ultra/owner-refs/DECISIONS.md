@@ -494,6 +494,13 @@ The owner, asked to confirm the generator's licence before the two Pursuit track
 labs is good to use for commercial use". The tracks (`owner-refs/audio/pursuit-music-2026-12-07/`) are cleared for
 the game on the owner's word. Not checked by me: the plan's terms themselves.
 
+## 2026-12-07: no freeway debris, no cut-off freeways
+
+The owner: "Make sure there's do freeway debris or freeways that parts cut off on the side etc either and keep
+making everything look as realistically possible". My reading: nothing stray on or beside the road, and no freeway
+whose side or end is visibly cut off; Pursuit's pickups stay (they are meant to be there). Brief:
+`owner-refs/briefs/freeway-clean-edges-2026-12-07.md`, branch `claude/freeway-clean-edges`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
