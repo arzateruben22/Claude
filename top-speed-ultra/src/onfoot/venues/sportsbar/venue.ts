@@ -899,15 +899,19 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // of the paint's and the steel's parts; Ultra's sun map has no room for it)
     {
       const fPaint = new Batch(paint.uvScale), fSteel = new Batch(steel.uvScale); fPaint.ao = paint.ao; fSteel.ao = steel.ao;
-      const WOOD = 0x2a221c, PD = 2.6, PY = 3.02;
+      // (VV pass 4: from the lot its header and rafters at 3.0 m crossed the sign's tagline, "SPORTS BAR & CANTINA", which
+      // sits 3.6 m up on the wall: the header came out at 3.6 to 3.8 m on the wall from a standing eye 7.6 m out. At
+      // 2.72 m every piece of it projects below the sign's bottom edge from there, as the photo's covered front sits
+      // under the sign; the heaters under it are 2.4 m at most, the bulbs' swags 2.1 m above the walk at their lowest)
+      const WOOD = 0x2a221c, PD = 2.6, PY = 2.72, SAG = 0.26;
       for (const sp of [0.5, 4.35, 7.25]) { const c = FS_D(PD, sp); fbox(fPaint, c[0] - 0.07, c[0] + 0.07, c[1] - 0.07, c[1] + 0.07, FL, PY, WOOD); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.12, 'pole', false)); }
       const h0 = FS_D(PD, 0.35), h1 = FS_D(PD, 7.4);
       ftube(fPaint, [h0[0], h0[1], PY - 0.06], [h1[0], h1[1], PY - 0.06], 0.09, 4, WOOD);
       for (let sp = 0.5; sp < 7.4; sp += 0.85) { const a = FS_D(0.05, sp), b = FS_D(PD + 0.25, sp); ftube(fPaint, [a[0], a[1], PY + 0.08], [b[0], b[1], PY + 0.08], 0.05, 4, WOOD); }
       for (const [s0, s1] of [[0.5, 4.35], [4.35, 7.25]] as [number, number][]) {
         const a = FS_D(PD - 0.05, s0), b = FS_D(PD - 0.05, s1), n = 7;
-        for (let k = 1; k < n; k++) { const t = k / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, y = PY - 0.2 - 0.32 * 4 * t * (1 - t); fcyl(neon, u, v, y - 0.05, 0.014, 0.03, 0.065, 4, 0xffb24a, false); }
-        for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, y0 = PY - 0.12 - 0.32 * 4 * t0 * (1 - t0), y1 = PY - 0.12 - 0.32 * 4 * t1 * (1 - t1); ftube(steelHi, [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, y0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1, y1], 0.006, 3, 0x111111); }
+        for (let k = 1; k < n; k++) { const t = k / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, y = PY - 0.2 - SAG * 4 * t * (1 - t); fcyl(neon, u, v, y - 0.05, 0.014, 0.03, 0.065, 4, 0xffb24a, false); }
+        for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, y0 = PY - 0.12 - SAG * 4 * t0 * (1 - t0), y1 = PY - 0.12 - SAG * 4 * t1 * (1 - t1); ftube(steelHi, [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, y0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1, y1], 0.006, 3, 0x111111); }
         const m = FS_D(PD - 0.3, (s0 + s1) / 2); light(m[0], m[1], PY - 0.4, 2.4, 0, 4.5, 0.6);
       }
       // the pyramid flame heater: a black base, four posts, a glass tube with the flame, a cap
