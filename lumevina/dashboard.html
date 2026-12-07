@@ -694,11 +694,17 @@
     .pe-chip { font: inherit; font-size: 0.8rem; padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid var(--edge); background: #FFFFFF; color: var(--ink-70); cursor: pointer; }
     .pe-chip[aria-pressed="true"] { background: var(--plum); color: #fff; border-color: var(--plum); }
     .pe-steps { display: grid; gap: 0.45rem; }
-    .pe-step { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 2rem; gap: 0.45rem; align-items: start; }
-    .pe-step select { grid-column: 1; grid-row: 1; }
-    .pe-step .pe-how { grid-column: 2; grid-row: 1; }
-    .pe-step .pe-x { grid-column: 3; grid-row: 1; }
-    .pe-step .pe-other { grid-column: 1; grid-row: 2; }
+    .pe-step { display: grid; grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1fr) 2rem; gap: 0.45rem; align-items: start; }
+    .pe-step .pe-thumb { grid-column: 1; grid-row: 1 / 3; }
+    .pe-step select { grid-column: 2; grid-row: 1; }
+    .pe-step .pe-how { grid-column: 3; grid-row: 1; }
+    .pe-step .pe-x { grid-column: 4; grid-row: 1; }
+    .pe-step .pe-other { grid-column: 2; grid-row: 2; }
+    .pe-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: contain; background: #F3F1EC; display: block; flex: none; }
+    .pe-thumb.is-none { border: 1px dashed var(--edge); background: none; }
+    .crm-plan-steps { list-style: none; padding: 0; margin: 0.3rem 0 0; display: grid; gap: 0.4rem; }
+    .crm-plan-steps li { display: flex; gap: 0.6rem; align-items: center; }
+    .crm-plan-steps small { display: block; }
     .pe-x { width: 2rem; height: 2.25rem; border-radius: 8px; border: 1px solid var(--edge); background: none; color: var(--ink-45); cursor: pointer; font-size: 1rem; }
     .pe-add { font: inherit; font-size: 0.8rem; color: var(--ink-70); background: none; border: 1px dashed var(--edge); border-radius: 8px; padding: 0.45rem 0.8rem; cursor: pointer; justify-self: start; }
     .pe-log { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.35rem; font-size: 0.84rem; color: var(--ink-70); }
@@ -1550,6 +1556,7 @@
   <script src="js/site-config.js"></script>
   <script src="js/studio-auth.js"></script>
   <script src="js/catalog.js"></script>
+  <script src="js/sample-clients.js"></script>
   <script src="js/skin-plans.js"></script>
   <script src="js/inventory.js"></script>
   <script src="js/services.js"></script>
@@ -3040,8 +3047,8 @@
       if (!PLAN) { box.hidden = true; return; }
       var p = planFor(c.email), first = (c.name || "").split(" ")[0] || "They";
       var steps = function (t, list) {
-        return list.length ? '<div><span class="k">' + t + '</span><ol>' + list.map(function (x) {
-          return "<li>" + esc(x.name) + (x.how ? " <small>" + esc(x.how) + "</small>" : "") + "</li>"; }).join("") + "</ol></div>" : "";
+        return list.length ? '<div><span class="k">' + t + '</span><ol class="crm-plan-steps">' + list.map(function (x) {
+          return "<li>" + thumb(x.id) + "<span>" + esc(x.name) + (x.how ? " <small>" + esc(x.how) + "</small>" : "") + "</span></li>"; }).join("") + "</ol></div>" : "";
       };
       var line = function (t, v) { return v ? '<div><span class="k">' + t + "</span>" + esc(v) + "</div>" : ""; };
       box.innerHTML = '<div class="crm-plan-head"><h3>Skin plan</h3>' +
@@ -3056,6 +3063,9 @@
       box.querySelector(".crm-plan-btn").addEventListener("click", function () { editPlan(box, c); });
     };
 
+    /* the product's photo, from the shop catalog: in her plan view, the editor, and the client's portal */
+    var photoOf = function (id) { var p = id && PLAN.shelf().filter(function (x) { return x.id === id; })[0]; return p && p.photo ? p.photo : ""; };
+    var thumb = function (id) { var src = photoOf(id); return src ? '<img class="pe-thumb" src="' + esc(src) + '" alt="" loading="lazy" width="40" height="40">' : '<span class="pe-thumb is-none" aria-hidden="true"></span>'; };
     var productOptions = function (sel) {
       var groups = {}, order = [];
       PLAN.shelf().forEach(function (p) { if (!groups[p.cat]) { groups[p.cat] = []; order.push(p.cat); } groups[p.cat].push(p); });
@@ -3068,12 +3078,15 @@
       var row = document.createElement("div");
       row.className = "pe-step";
       var other = s && !s.id && s.name;
-      row.innerHTML = '<select aria-label="Product">' + productOptions(other ? "__other" : (s && s.id) || "") + "</select>" +
+      row.innerHTML = thumb(other ? "" : (s && s.id) || "") + '<select aria-label="Product">' + productOptions(other ? "__other" : (s && s.id) || "") + "</select>" +
         '<input class="pe-other" type="text" placeholder="Product name" aria-label="Product name" value="' + esc(other ? s.name : "") + '"' + (other ? "" : " hidden") + ">" +
         '<input class="pe-how" type="text" placeholder="How: amount, how often, how to start" aria-label="How to use it" value="' + esc(s && s.how) + '">' +
         '<button class="pe-x" type="button" aria-label="Remove this step">×</button>';
       var sel = row.querySelector("select"), oth = row.querySelector(".pe-other");
-      sel.addEventListener("change", function () { oth.hidden = sel.value !== "__other"; if (!oth.hidden) oth.focus(); });
+      sel.addEventListener("change", function () {
+        oth.hidden = sel.value !== "__other"; if (!oth.hidden) oth.focus();
+        row.querySelector(".pe-thumb").outerHTML = thumb(sel.value === "__other" ? "" : sel.value);
+      });
       row.querySelector(".pe-x").addEventListener("click", function () { row.remove(); });
       return row;
     };

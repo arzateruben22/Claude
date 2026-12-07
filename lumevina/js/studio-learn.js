@@ -141,7 +141,62 @@
         : '<p class="crm-plan-empty">They haven’t filled in a skin profile yet. Clients build one in My Profile (about two minutes); the chat and you both see it here.</p>') +
       (memories.length ? '<div class="crm-plan-view"><div><span class="k">What they’ve told the chat</span><ul class="crm-mem">' + memories.map(function (m) {
         return "<li>" + esc(m.fact) + " <small>" + esc(day(m.at)) + "</small></li>";
-      }).join("") + "</ul></div></div>" : "");
+      }).join("") + "</ul></div></div>" : "") +
+      '<button class="crm-plan-btn" type="button" data-pf-edit style="margin-top:0.8rem">' + (has ? "Edit their profile" : "Fill it in for them") + "</button>";
+    box.querySelector("[data-pf-edit]").addEventListener("click", function () { editProfile(box, email, p || {}, updated, memories); });
+  };
+
+  /* Evelyn edits it: same fields as the client's own (js/profile.js); they see the change in their portal */
+  var SKIN = ["Dry", "Normal", "Combination", "Oily", "Sensitive", "Acne-prone"];
+  var CONCERNS = ["Breakouts", "Dark spots", "Redness", "Dryness", "Oiliness", "Fine lines", "Texture", "Dullness", "Sensitivity", "Ingrown hairs"];
+  var editProfile = function (box, email, p, updated, memories) {
+    var chips = function (key, opts, picked, single) {
+      return '<div class="pe-chips" data-key="' + key + '"' + (single ? ' data-single="1"' : "") + ">" + opts.map(function (o) {
+        var on = single ? picked === o : (picked || []).indexOf(o) !== -1;
+        return '<button type="button" class="pe-chip" aria-pressed="' + on + '">' + esc(o) + "</button>"; }).join("") + "</div>";
+    };
+    var area = function (k, label, ph) { return "<label>" + label + '<textarea name="' + k + '" placeholder="' + esc(ph) + '">' + esc(p[k] || "") + "</textarea></label>"; };
+    box.innerHTML = '<div class="crm-plan-head"><h3>Their skin profile</h3><span class="crm-plan-when">Editing</span></div>';
+    var f = document.createElement("form");
+    f.className = "pe"; f.setAttribute("autocomplete", "off");
+    f.innerHTML = '<div><p class="pe-k">Skin type</p>' + chips("skinType", SKIN, p.skinType, true) + "</div>" +
+      '<div><p class="pe-k">Working on</p>' + chips("concerns", CONCERNS, p.concerns, false) + "</div>" +
+      area("goal", "Their goal", "What they’d love their skin to do") +
+      area("morning", "Morning routine now", "Cleanser, vitamin C, moisturizer, SPF…") +
+      area("night", "Night routine now", "Cleanser, retinol, moisturizer…") +
+      area("weekly", "Once or twice a week", "Masks, exfoliants, tools") +
+      area("supplements", "Supplements", "Vitamins, collagen, zinc…") +
+      area("treatments", "Treatments they’ve had", "Here or elsewhere, and roughly when") +
+      area("sensitivities", "What their skin reacts to", "Ingredients or products") +
+      '<div class="pe-foot"><button class="bk-export" type="submit">Save profile</button><button class="crm-plan-btn" type="button" data-cancel>Cancel</button><span class="pe-status" role="status"></span>' +
+      '<p class="pe-note">They see these changes in their portal. Medicines and health conditions stay on the pre-visit form, not here.</p></div>';
+    box.appendChild(f);
+    f.addEventListener("click", function (e) {
+      var b = e.target.closest(".pe-chip"); if (!b) return;
+      var row = b.parentNode;
+      if (row.getAttribute("data-single")) row.querySelectorAll(".pe-chip").forEach(function (x) { if (x !== b) x.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    });
+    f.querySelector("[data-cancel]").addEventListener("click", function () { drawProfile(box, email, p, updated, memories); });
+    var status = f.querySelector(".pe-status");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var picked = function (key) { return Array.prototype.filter.call(f.querySelectorAll('[data-key="' + key + '"] .pe-chip'), function (x) { return x.getAttribute("aria-pressed") === "true"; }).map(function (x) { return x.textContent; }); };
+      var np = { skinType: picked("skinType")[0] || "", concerns: picked("concerns") };
+      ["goal", "morning", "night", "weekly", "supplements", "treatments", "sensitivities"].forEach(function (k) { np[k] = f[k].value.trim(); });
+      status.className = "pe-status"; status.textContent = "Saving…";
+      if (!LIVE) {
+        var all = lget("lumevina_profiles", {}), now = new Date().toISOString();
+        all[email] = { profile: np, consent_at: (all[email] && all[email].consent_at) || now, updated: now };
+        lset("lumevina_profiles", all);
+        document.dispatchEvent(new CustomEvent("lumevina:profile-changed", { detail: { email: email } }));
+        drawProfile(box, email, np, now, memories);
+        return;
+      }
+      call({ action: "client_profile_save", email: email, profile: np }).then(function (j) {
+        drawProfile(box, email, j.profile || np, j.updated_at, memories);
+      }, function () { status.className = "pe-status is-error"; status.textContent = "Couldn’t save just now. Try again in a minute."; });
+    });
   };
   var attach = function (box, email) {
     email = String(email || "").toLowerCase();

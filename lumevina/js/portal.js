@@ -36,12 +36,12 @@
 
   /* the same groups as server/functions/_shared/treatments.ts */
   var KINDS = [
-    { id: "facial", many: "Facials", one: "facial" },
-    { id: "microneedling", many: "Microneedling (ProCell)", one: "microneedling session" },
-    { id: "peel", many: "Peels", one: "peel" },
-    { id: "acne", many: "Acne treatments", one: "acne treatment" },
-    { id: "consult", many: "Consultations", one: "consultation" },
-    { id: "wax", many: "Waxing", one: "waxing visit" }
+    { id: "facial", many: "Facials", one: "Facial" },
+    { id: "microneedling", many: "Microneedling (ProCell)", one: "Microneedling (ProCell)" },
+    { id: "peel", many: "Peels", one: "Peel" },
+    { id: "acne", many: "Acne treatments", one: "Acne treatment" },
+    { id: "consult", many: "Consultations", one: "Consultation" },
+    { id: "wax", many: "Waxing visits", one: "Waxing visit" }
   ];
   var kindOf = function (id) {
     var s = String(id || "");
@@ -71,7 +71,10 @@
     var t = today(), done = [], up = [];
     lget("lumevina_bookings", []).forEach(function (b) {
       if (norm(b.email) !== email || b.cancelled) return;
-      var v = { date: b.date, services: b.services || [], names: (b.services || []).map(svcName).join(" + "), when: day(b.date) };
+      var tm = Number(b.time), hh = Math.floor(tm / 60), mm = tm % 60;
+      var when = new Date(b.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) +
+        (isFinite(tm) && b.time != null ? " at " + ((hh % 12) || 12) + ":" + ("0" + mm).slice(-2) + (hh >= 12 ? " PM" : " AM") : "");
+      var v = { date: b.date, services: b.services || [], names: (b.services || []).map(svcName).join(" + "), when: when };
       (b.date < t ? done : up).push(v);
     });
     done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -105,54 +108,39 @@
     return out;
   };
 
-  /* the sample, for the preview only: shows what a client with a few visits sees */
-  var demoSample = function () {
-    var iso = function (daysAgo) { var d = new Date(Date.now() - daysAgo * 864e5); return d.toISOString().slice(0, 10); };
-    var visits = [
-      { date: iso(12), services: ["procell-microchanneling"] },
-      { date: iso(40), services: ["procell-microchanneling"] },
-      { date: iso(68), services: ["custom-facial-dermaplaning"] },
-      { date: iso(96), services: ["refresh-peel"] },
-      { date: iso(130), services: ["lumevina-custom-facial"] },
-      { date: iso(165), services: ["lumevina-custom-facial"] },
-      { date: iso(200), services: ["new-client-consultation"] }
-    ].map(function (v) { v.names = v.services.map(svcName).join(" + "); return v; });
-    var counts = {};
-    visits.forEach(function (v) { v.services.forEach(function (id) { var k = kindOf(id); counts[k] = (counts[k] || 0) + 1; }); });
-    var up = new Date(Date.now() + 9 * 864e5);
-    return {
-      history: { visits: visits, counts: counts, total: visits.length, first: visits[visits.length - 1].date, last: visits[0].date,
-        upcoming: [{ date: up.toISOString().slice(0, 10), when: up.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + " at 11:00 AM", names: svcName("procell-microchanneling") }] },
-      plan: {
-        skinType: "Combination", concerns: ["Acne scarring", "Uneven texture"], goal: "Smoother texture and fewer breakouts", phase: "ProCell series: 2 of 4 done",
-        morning: [{ id: "fr-barrier-cream-cleanser", how: "Lukewarm water, 30 seconds" }, { id: "fr-hydrabalance-gel", how: "A pea-sized amount on damp skin" }, { id: "fr-brilliant-defense-50", how: "Every morning, even indoors" }],
-        night: [{ id: "fr-barrier-cream-cleanser", how: "Twice if you wore makeup" }, { id: "fr-8pct-mandelic-serum", how: "Every other night to start, 2 to 3 drops" }, { id: "fr-barrier-gel-cream", how: "A little more than the morning" }],
-        weekly: [{ id: "", name: "Hydrating mask", how: "Once a week, 15 minutes" }],
-        avoid: "Retinol and scrubs for 5 days after each ProCell session.", next: "ProCell session 3, then we check your progress.",
-        note: "Your texture is already smoother since session 2. Keep the SPF going every day.",
-        log: [{ at: visits[0].date, text: "ProCell session 2. Skin healed well from session 1, a little redness that settled the same day." },
-              { at: visits[1].date, text: "ProCell session 1. Started the series for the scarring on your cheeks." },
-              { at: visits[2].date, text: "Facial with dermaplaning. Texture better; added mandelic serum at night." }]
-      },
-      bought: [{ id: "fr-hydrabalance-gel", last: visits[2].date, times: 2 }, { id: "fr-brilliant-defense-50", last: visits[0].date, times: 1 }]
-    };
+  /* their skin profile, in their own words (js/profile.js); Evelyn can edit it in Studio */
+  var profileLive = function () {
+    return fetch(base + "/functions/v1/profile", {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + token() },
+      body: JSON.stringify({ action: "get" })
+    }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(function (j) { return j && j.profile ? { profile: j.profile, updated: j.updated_at } : null; });
   };
+  var profileDemo = function (email) { var p = lget("lumevina_profiles", {})[email]; return Promise.resolve(p && p.profile ? { profile: p.profile, updated: p.updated } : null); };
+
+  /* the preview: look at a sample client without signing in as them (js/sample-clients.js) */
+  var viewAs = "";
+  var samples = function () { return LIVE ? [] : (window.LumevinaSamples || []); };
 
   var load = function () {
     var s = A.current && A.current();
     if (!s) return Promise.resolve(null);
-    var email = norm(s.email), PL = window.LumevinaPlans;
+    var sm = null;
+    samples().forEach(function (c) { if (c.email === viewAs) sm = c; });
+    var email = sm ? sm.email : norm(s.email), PL = window.LumevinaPlans;
     var useLive = LIVE && !!token();
     return Promise.all([
       useLive ? historyLive() : historyDemo(email),
       useLive ? ordersLive() : ordersDemo(email),
-      PL ? (useLive && PL.live ? PL.mine().then(null, function () { return PL.get(email); }) : Promise.resolve(PL.get(email))) : Promise.resolve(null)
+      PL ? (useLive && PL.live ? PL.mine().then(null, function () { return PL.get(email); }) : Promise.resolve(PL.get(email))) : Promise.resolve(null),
+      useLive ? profileLive() : profileDemo(email)
     ]).then(function (r) {
       var h = r[0] || { visits: [], upcoming: [], counts: {}, total: 0 };
-      var d = { who: s, history: h, plan: r[2], bought: boughtFrom(r[1]) };
-      sample = false;
-      if (!LIVE && !h.total && !(h.upcoming || []).length && !d.bought.length && !d.plan) {
-        var x = demoSample(); x.who = s; sample = true; return x;
+      var d = { who: sm ? { name: sm.name, email: sm.email } : s, history: h, plan: r[2], bought: boughtFrom(r[1]), profile: r[3] };
+      sample = !!sm;
+      /* the preview, nothing of their own yet: show the first sample client */
+      if (!sm && !viewAs && samples().length && !h.total && !(h.upcoming || []).length && !d.bought.length && !d.plan && !d.profile) {
+        viewAs = samples()[0].email;
+        return load();
       }
       return d;
     });
@@ -170,7 +158,7 @@
       var n = h.counts[k.id];
       var last = null;
       (h.visits || []).some(function (v) { if (v.services.some(function (id) { return kindOf(id) === k.id; })) { last = v.date; return true; } return false; });
-      return '<li><b>' + n + '</b><span class="pt-ck">' + esc(k.many) + '</span>' + (big && last ? '<span class="pt-cd">Last one ' + esc(day(last, true)) + "</span>" : "") + "</li>";
+      return '<li><b>' + n + '</b><span class="pt-ck">' + esc(n === 1 ? k.one : k.many) + '</span>' + (big && last ? '<span class="pt-cd">Last one ' + esc(day(last, true)) + "</span>" : "") + "</li>";
     }).join("") + "</ul>";
   };
 
@@ -182,6 +170,22 @@
       return '<li>' + img + '<span class="pt-sn">' + esc(name) + '</span>' + (st.how ? '<span class="pt-sh">' + esc(st.how) + "</span>" : "") +
         (p ? '<button type="button" class="linklike pt-add" data-id="' + esc(p.id) + '">Add to cart</button>' : "") + "</li>";
     }).join("") + "</ol>";
+  };
+
+  /* "Your skin": Evelyn's plan first, then what they told us (their profile, which she can edit too) */
+  var skinCard = function (P, pr) {
+    var f = pr && pr.profile ? pr.profile : null;
+    if (!P && !f) return "";
+    var row = function (k, v) { return v ? "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>" : ""; };
+    var type = (P && P.skinType) || (f && f.skinType) || "";
+    var working = (P && P.concerns && P.concerns.length ? P.concerns : (f && f.concerns) || []).join(", ");
+    return '<section class="pt-card pt-wide"><h3>Your skin</h3>' +
+      (type ? '<p class="pt-type"><span>' + esc(type) + "</span>" + (working ? " " + esc(working) : "") + "</p>" : "") +
+      '<dl class="pt-dl">' + row("Goal", (P && P.goal) || (f && f.goal)) + row("Where you are now", P && P.phase) + row("Next step", P && P.next) +
+      row("Reacts to", f && f.sensitivities) + row("Supplements", f && f.supplements) + row("Treatments before", f && f.treatments) + "</dl>" +
+      (P && P.note ? '<blockquote class="pt-note">' + esc(P.note) + "<cite>Evelyn</cite></blockquote>" : "") +
+      (f ? '<p class="pt-sub pt-fine">Your skin profile' + (pr.updated ? ", updated " + esc(day(pr.updated, true)) : "") + ". I keep it up to date after your visits; anything to change, tell me in the chat.</p>" : "") +
+      "</section>";
   };
 
   var overview = function (d) {
@@ -197,22 +201,17 @@
         (h.first ? '<p class="pt-sub">Since ' + esc(day(h.first, true)) + (h.last ? " · last on " + esc(day(h.last)) : "") + "</p>" : "") + countsHtml(h) + "</section>" +
       (pts != null ? '<section class="pt-card"><h3>Glow Points</h3><p class="pt-big">' + pts + '</p><p class="pt-sub">Earned on every visit and order.</p></section>' : "") +
       '<section class="pt-card pt-mem" data-feature="membership"><h3>Membership</h3><div class="pt-mem-body"></div></section>' +
-      (P ? '<section class="pt-card pt-wide"><h3>Your skin</h3>' +
-        '<dl class="pt-dl">' + (P.skinType ? "<dt>Skin type</dt><dd>" + esc(P.skinType) + "</dd>" : "") +
-        (P.concerns && P.concerns.length ? "<dt>Working on</dt><dd>" + esc(P.concerns.join(", ")) + "</dd>" : "") +
-        (P.goal ? "<dt>Goal</dt><dd>" + esc(P.goal) + "</dd>" : "") + (P.phase ? "<dt>Where you are now</dt><dd>" + esc(P.phase) + "</dd>" : "") +
-        (P.next ? "<dt>Next step</dt><dd>" + esc(P.next) + "</dd>" : "") + "</dl>" +
-        (P.note ? '<blockquote class="pt-note">' + esc(P.note) + "<cite>Evelyn</cite></blockquote>" : "") + "</section>" : "") +
+      skinCard(P, d.profile) +
       "</div>";
   };
 
   var routine = function (d) {
     var P = d.plan;
-    if (!P || !(P.morning.length || P.night.length || (P.weekly || []).length)) {
+    if (!P || !((P.morning || []).length || (P.night || []).length || (P.weekly || []).length)) {
       return '<p class="pt-empty">After your visit, I write your routine here: what to use morning and night, and how. Until then, ask me anything in the chat.</p>';
     }
     var part = sheet.getAttribute("data-rt") || "morning";
-    var has = { morning: P.morning.length, night: P.night.length, weekly: (P.weekly || []).length };
+    var has = { morning: (P.morning || []).length, night: (P.night || []).length, weekly: (P.weekly || []).length };
     if (!has[part]) part = has.morning ? "morning" : has.night ? "night" : "weekly";
     var label = { morning: "Morning", night: "Night", weekly: "Weekly" };
     return '<div class="pt-seg" role="tablist" aria-label="Routine">' + ["morning", "night", "weekly"].filter(function (k) { return has[k]; }).map(function (k) {
@@ -277,6 +276,15 @@
     var first = String((data.who && data.who.name) || "").split(" ")[0];
     $(".pt-hi").textContent = first ? "Hi, " + first : "Your portal";
     $(".pt-sample").hidden = !sample;
+    var pv = $(".pt-preview"), list = samples();
+    if (pv) {
+      pv.hidden = !list.length;
+      var me = A.current && A.current();
+      pv.innerHTML = list.length ? '<span class="pt-pv-k">Preview as</span>' + list.map(function (c) {
+        var type = (c.plan && c.plan.skinType) || "";
+        return '<button type="button" data-viewas="' + esc(c.email) + '" aria-pressed="' + (viewAs === c.email) + '">' + esc(c.name.split(" ")[0]) + (type ? " <small>" + esc(type) + "</small>" : "") + "</button>";
+      }).join("") + (me ? '<button type="button" data-viewas="" aria-pressed="' + (!viewAs || viewAs === "__me") + '">Me</button>' : "") : "";
+    }
     sheet.querySelectorAll(".pt-tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab)); });
     $(".pt-body").innerHTML = VIEWS[tab](data);
     var mem = $(".pt-mem-body"), M = window.LumevinaMembership;
@@ -318,6 +326,12 @@
     if (!t) return;
     if (t.classList.contains("pt-close")) return close();
     if (t.hasAttribute("data-tab")) { tab = t.getAttribute("data-tab"); paint(); $(".pt-body").scrollTop = 0; return; }
+    if (t.hasAttribute("data-viewas")) {
+      viewAs = t.getAttribute("data-viewas") || "__me";
+      $(".pt-body").innerHTML = '<p class="pt-empty">Loading…</p>';
+      load().then(function (d) { data = d; if (d) paint(); });
+      return;
+    }
     if (t.hasAttribute("data-rt")) { sheet.setAttribute("data-rt", t.getAttribute("data-rt")); paint(); return; }
     if (t.classList.contains("pt-add")) {
       var C = window.LumevinaCart; if (!C) return;

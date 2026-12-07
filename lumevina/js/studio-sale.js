@@ -171,7 +171,15 @@
     };
     el.innerHTML = "<h3>Purchases</h3><div class=\"crm-none\">Loading…</div>";
     if (LIVE) call({ action: "client_orders", email: email }).then(function (j) { paint(j.orders || []); }, function () { el.innerHTML = "<h3>Purchases</h3><div class=\"crm-none\">Couldn’t load them.</div>"; });
-    else paint(lget().filter(function (s) { return s.email === email; }));
+    else {
+      /* demo: her studio sales plus the website orders in this browser (each price in dollars there) */
+      var web = []; try { web = JSON.parse(localStorage.getItem("lumevina_orders")) || []; } catch (e) { /* private mode */ }
+      web = web.filter(function (o) { return String(o.email || "").toLowerCase() === email; }).map(function (o) {
+        return { at: o.at, items: (o.items || []).map(function (i) { return { name: i.name, qty: i.qty, price_cents: Math.round((i.price || 0) * 100) }; }),
+          total_cents: Math.round((o.total || 0) * 100) };
+      });
+      paint(lget().filter(function (s) { return s.email === email; }).concat(web).sort(function (a, b) { return String(a.at) < String(b.at) ? 1 : -1; }));
+    }
   };
 
   window.LumevinaStudioSale = { open: open, purchases: purchases, all: lget };

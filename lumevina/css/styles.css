@@ -7932,3 +7932,12 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .acct-portal-go { width: 100%; margin: 0.25rem 0 0.75rem; }
 .pt-entry[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) { .portal:not([hidden]) .pt-inner { animation: pt-in 0.28s ease-out; } @keyframes pt-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } } }
+.pt-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.pt-preview[hidden] { display: none; }
+.pt-pv-k { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-35); margin-right: 0.2rem; }
+.pt-preview button { font: inherit; font-size: 0.88rem; font-weight: 600; padding: 0.4rem 0.8rem; border-radius: 10px; border: 1px dashed var(--ink-35); background: none; color: var(--ink-60); cursor: pointer; }
+.pt-preview button small { font-weight: 400; color: var(--ink-35); }
+.pt-preview button[aria-pressed="true"] { border-style: solid; border-color: var(--ink); color: var(--ink); background: var(--porcelain); }
+.pt-type { margin: 0; font-size: 0.98rem; color: var(--ink-60); }
+.pt-type span { display: inline-block; margin-right: 0.35rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--ink); color: var(--linen); font-size: 0.85rem; font-weight: 600; }
+.pt-fine { font-size: 0.82rem; margin-top: 0.3rem; }

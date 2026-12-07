@@ -45,6 +45,7 @@
 // POST { action: "extra_mondays_set", every: 0 | 1 | 2 }  extra Mondays (site_settings → js/extra-days.js)
 // POST { action: "members" }                       → { members }  every membership with its facials and billing
 // POST { action: "client_profile", email }         → { profile, updated_at, memories }  what a client told us, and the chat
+// POST { action: "client_profile_save", email, profile } → { profile, updated_at }  Evelyn edits it; the client sees it in their portal
 // POST { action: "lessons" }                       → { lessons }  suggested and approved answers (Teach the chat)
 // POST { action: "lesson_save", id, question?, answer?, status? }   edit, approve ("approved") or dismiss ("dismissed")
 // POST { action: "lesson_add", question, answer }  one of her own, approved
@@ -74,7 +75,7 @@ import { EMAIL, norm, unsubscribeUrl } from "../_shared/contacts.ts";
 import { cleanHours, cleanMondays } from "../_shared/hours.ts";
 import { WELCOME_CENTS, WELCOME_MIN_CENTS } from "../_shared/points.ts";
 import { PLANS } from "../_shared/membership.ts";
-import { getProfile, memories } from "../_shared/profiles.ts";
+import { cleanProfile, getProfile, memories } from "../_shared/profiles.ts";
 import { suggestLesson } from "../_shared/learn.ts";
 import { site } from "../_shared/bookings.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
@@ -443,6 +444,16 @@ Deno.serve(async (req) => {
       const mem = await memories(db, email, 60);
       return json({ profile: p?.profile ?? null, updated_at: p?.updated_at ?? null,
         memories: mem.map((m) => ({ id: m.id, kind: m.kind, fact: m.fact, at: m.created_at })) });
+    }
+    case "client_profile_save": {                 // Evelyn corrects or fills in a client's skin profile; the client sees it in their portal
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      const profile = cleanProfile(body.profile);
+      const now = new Date().toISOString();
+      const had = await getProfile(db, email);
+      const { error } = await db.from("client_profiles").upsert({ email, profile, consent_at: had?.consent_at ?? now, updated_at: now });
+      if (error) { console.error("client_profile_save", error); return json({ reason: "not_saved" }, 500); }
+      return json({ profile, updated_at: now });
     }
     case "lessons": {
       const { data } = await db.from("learned_answers").select("id, question, answer, kind, status, created_at, decided_at")
