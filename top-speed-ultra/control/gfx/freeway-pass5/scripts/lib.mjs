@@ -43,10 +43,11 @@ export async function start(page, car = 'rossini-gt') {
   await page.evaluate(() => window.__game.setPaused(true));
 }
 
-export async function pose(page, { label, s, lane = 1, v = 30, cam = 'chase', time, weather, traffic = 'seed', density, snap = false, ramp }) {
-  await page.evaluate(({ label, s, lane, v, cam, time, weather, traffic, density, snap, ramp }) => {
+export async function pose(page, { label, s, lane = 1, v = 30, cam = 'chase', time, weather, traffic = 'seed', density, snap = false, ramp, pathId }) {
+  await page.evaluate(({ label, s, lane, v, cam, time, weather, traffic, density, snap, ramp, pathId }) => {
     const g = window.__game;
-    let m = g.findMain(label);
+    // (pass 5) pathId: any road of the network by its id (a connector with no street lamps, lampscan.mjs)
+    let m = pathId != null ? g.net.paths.find((p) => p.id === pathId) : g.findMain(label);
     // (pass 3) ramp: the first diverge off the main past that s; s is then metres down the ramp
     if (ramp != null) { const j = m.out.find((o) => o.s > ramp && o.kind === 'diverge' && !o.to.main); if (j) { m = j.to; s = j.toS + s; } }
     const patch = {}; if (time && g.settings.time !== time) patch.time = time; if (density && g.settings.density !== density) patch.density = density;
@@ -63,7 +64,7 @@ export async function pose(page, { label, s, lane = 1, v = 30, cam = 'chase', ti
     if (traffic !== 'none') { g.traffic.reseed(7); g.traffic.fill(g.view()); }
     g.setPaused(false); g.fastForward(ff, {}, v); g.setPaused(true);
     if (traffic === 'none') g.traffic.cars.length = 0;
-  }, { label, s, lane, v, cam, time, weather, traffic, density, snap, ramp });
+  }, { label, s, lane, v, cam, time, weather, traffic, density, snap, ramp, pathId });
   await frames(page, 3);
   await page.waitForFunction(() => { const g = window.__game, p = g.phys; return g.roads.pending(p.x, p.z) === 0; }, null, { timeout: 900000, polling: 500 }).catch(() => {});
   await frames(page, 4);

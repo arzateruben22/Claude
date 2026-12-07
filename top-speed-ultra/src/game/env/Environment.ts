@@ -195,6 +195,18 @@ export class Environment {
       col.push(1.06, 1.06, 1.05, 0.74, 0.79, 0.9);
       if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     }
+    // (freeway pass 5: by day the ring read as one flat tone from foot to ridge, a single far range with nothing in it.
+    // Now a nearer, lower line of foothills stands in front of it in the same mesh (no draw call more; 512 triangles),
+    // its crest darker and less hazed than the far one's, so the far range reads behind a ridge line as layered haze
+    // does. It stays under the far crest in every direction (its height at most FOOT_K of the far one's, as seen from
+    // the middle), so the sun still sets behind the far ridge (ridgeAltitude))
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2, R = 4200 * FOOT_R;
+      const h = Math.min(this.ridge[i] * FOOT_R * FOOT_K, 70 + 260 * fbm2(Math.cos(a) * 6 - 21, Math.sin(a) * 6 + 4, 4, 11) ** 1.3 * 2);
+      pos.push(Math.cos(a) * R, -60, Math.sin(a) * R, Math.cos(a) * R, h, Math.sin(a) * R);
+      col.push(1.0, 1.0, 1.0, FOOT_CREST[0], FOOT_CREST[1], FOOT_CREST[2]);
+      if (i < n) { const k = (n + 1 + i) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
     const mg = new THREE.BufferGeometry();
     mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); mg.setIndex(idx);
     // it writes depth, so the clouds (drawn later, being transparent) stop showing through the ridges; the stars
@@ -641,6 +653,9 @@ export class Environment {
 }
 
 const MOUNTAIN = new THREE.Color(0x5d6470), DUSK_RANGE = new THREE.Color(0x2a2a3b);
+// (freeway pass 5) the foothills in front of the far range: their radius and the most of the far crest's
+// height they reach as seen from the middle (of the ring's 4200 m), and their crest's colour (the far crest's 0.74, 0.79, 0.9)
+const FOOT_R = 0.86, FOOT_K = 0.8, FOOT_CREST = [0.6, 0.65, 0.78];
 // (freeway pass 4) the night sky's glow low down, as a multiple of the haze's colour, and the range's share of its colour
 // at night (Environment.apply)
 const NIGHT_GLOW = 1.4, RANGE_NIGHT = 0.5;

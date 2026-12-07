@@ -1,5 +1,6 @@
 // Freeway pass 5's frames: pass 4's shoot.mjs, with the range by day from the horizon camera (sky-day and
-// sky-day-sideways on Retro and standard, ultra-horizon-day and its sideways twin on Ultra).
+// sky-day-sideways on Retro and standard, ultra-horizon-day and its sideways twin on Ultra), and a road with no street
+// lamps at night (dark-night, ultra-dark-night: the CA-241 North connector, lampscan.mjs).
 // Pass 4's note: pass 3's shoot.mjs (the same cameras as passes 1-3), on any build (a frozen copy), with
 // sideways Ultra frames, the seat at night on Ultra, a choice of car, and the AO pass's own cost on Ultra.
 //   node control/gfx/freeway-pass5/scripts/shoot.mjs <game.html> <outdir> <tag> <look=retro|std|ultra> <item,item,...> [car] [ao]
@@ -19,6 +20,8 @@ const SPOT = {
   horizon: { label: 'I-405 North', s: 31800, lane: 2, v: 31 }, barrier: { label: 'I-405 North', s: 1150, lane: 0, v: 31 },
   // (pass 3) the first exit ramp off the I-405 North past 3,000 m, 120 m down it
   ramp: { label: 'I-405 North', s: 120, lane: 0, v: 24, ramp: 3000 },
+  // (pass 5) the CA-241 North connector (path 638, 4 km), no street lamp within 300 m of it anywhere (lampscan.mjs)
+  dark: { pathId: 638, s: 2000, lane: 0, v: 27 },
 };
 // item: [landscape, spot, camera, hour, weather]
 const ITEMS = {
@@ -46,6 +49,8 @@ const ITEMS = {
   // (pass 5) the range by day from the horizon camera
   'sky-day': [0, 'horizon', 'chase', 'day'], 'sky-day-sideways': [1, 'horizon', 'chase', 'day'],
   'ultra-horizon-day': [0, 'horizon', 'chase', 'day'], 'ultra-horizon-day-sideways': [1, 'horizon', 'chase', 'day'],
+  // (pass 5) a road with no street lamps at night
+  'dark-night': [0, 'dark', 'chase', 'night'], 'ultra-dark-night': [0, 'dark', 'chase', 'night'], 'ultra-dark-night-sideways': [1, 'dark', 'chase', 'night'],
 };
 const list = only.split(',').filter(Boolean).map((k) => { if (!ITEMS[k]) throw new Error('no item ' + k); return [k, ...ITEMS[k]]; });
 const settings = look === 'ultra' ? { quality: 'ultra', style: 'standard', adaptive: false } : look === 'std' ? { quality: 'low', style: 'standard' } : { quality: 'low', style: 'retro' };
