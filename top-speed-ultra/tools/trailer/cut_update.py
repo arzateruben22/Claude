@@ -40,7 +40,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--owner', required=True); ap.add_argument('--music', required=True)
 ap.add_argument('--frames', required=True); ap.add_argument('--lt', required=True)
 ap.add_argument('--out', required=True); ap.add_argument('--work', required=True)
-ap.add_argument('--drift-from', type=int, default=12)
+ap.add_argument('--drift-from', type=int, default=21)   # f17-20 carry a white particle square at the rear wheel
 a = ap.parse_args()
 
 # (shot, first new frame, frame count, first source frame)
