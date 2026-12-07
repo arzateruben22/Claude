@@ -157,7 +157,6 @@ export class Roads {
   private lampLights: THREE.PointLight[] = [];
   private lampKeys: number[] = [];
   private lampNear: { key: number; x: number; y: number; z: number; d: number }[] = [];
-  private lampScan = { x: 1e9, z: 1e9, chunks: -1, n: -1 };
   lampLevel = LAMP_CD;               // a lamp light's intensity at full night (cd); tests and tuning
   realLamps(n: number, show: boolean, dark: number, x: number, y: number, z: number) {
     const lights = this.lampLights, on = smoothstep(0.35, 0.8, dark);
@@ -167,10 +166,11 @@ export class Roads {
     }
     for (let i = 0; i < lights.length; i++) lights[i].visible = show && i < n;
     if (!n || !show) return;
-    // the n + 1 nearest standards on the car's level, looked for again when it has moved 4 m or a chunk came or went
-    const near = this.lampNear, sc = this.lampScan;
-    if (Math.abs(x - sc.x) + Math.abs(z - sc.z) > 4 || sc.chunks !== this.built.size || sc.n !== n) {
-      sc.x = x; sc.z = z; sc.chunks = this.built.size; sc.n = n; near.length = 0;
+    // the n + 1 nearest standards on the car's level, every call (a few hundred lamps at most: a stale list let a
+    // lamp into the nearest n while the one it replaced was still lit, a step of a third of a light's level)
+    const near = this.lampNear;
+    {
+      near.length = 0;
       for (const b of this.built.values()) {
         const L = b.lamps; if (!L) continue;
         for (let i = 0; i < L.length; i += 6) {

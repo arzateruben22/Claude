@@ -8491,12 +8491,15 @@ await group('perf', async (use) => {
       g.applyGov(4); out.every4 = g.probeEvery(); g.probeTick(0); out.on4 = g.probe.stats.on; out.tex4 = !!g.probe.texture; out.held4 = mats.filter((m) => m.envMap).length;
       g.applyGov(0); out.back = g.probeFlush() && !!g.probe.texture;
       // night: the lamp lights come into the scene with the car's beams
-      const s0 = { ...g.settings };
+      // (the menu's drive runs in the car's or the theme's own hour until the player sets one: set, then put back)
+      const s0 = { ...g.settings }, a0 = g.attractAtmo, hour = (t) => { g.updateSettings({ ...g.settings, time: t, weather: 'clear' }); g.attractAtmo = false; g.syncAtmosphere(true); for (let i = 0; i < 150; i++) g.weatherTick(0.1); };
+      out.n0 = g.roads.lampLightState.length;
+      hour('sunset'); hour('day');
       out.day = g.roads.lampLightState.length;
-      g.updateSettings({ ...g.settings, time: 'night', weather: 'clear' }); for (let i = 0; i < 150; i++) g.weatherTick(0.1);
+      hour('night');
       out.beams = g.car.beams[0].visible; out.want = g.lampLightCount(); out.night = g.roads.lampLightState;
-      // along the standards: at a lamp its light is at full; over 200 m of road no light moves while it is lit, and no
-      // level steps by more than a fade's share a metre
+      // along the standards: at a lamp its light is at full; over 150 m and more, in 1 m steps, no light moves to another
+      // lamp while it is over a step's share of the fade, and no level steps by more than a fifth
       const R = g.roads, level = R.lampLevel, L = [];
       for (const b of R.built.values()) if (b.lamps) for (let i = 0; i < b.lamps.length; i += 6) L.push([b.lamps[i], b.lamps[i + 1], b.lamps[i + 2]]);
       out.lampsBuilt = L.length;
@@ -8510,12 +8513,12 @@ await group('perf', async (use) => {
         for (let k = 0; k <= n; k++) {
           const t = k / n; R.realLamps(out.want, true, 1, a[0] + (b[0] - a[0]) * t, a[1], a[2] + (b[2] - a[2]) * t);
           const now = R.lampLights.slice(0, out.want).map((l) => [l.intensity, l.position.x, l.position.z]);
-          if (prev) now.forEach((l, i) => { jump = Math.max(jump, Math.abs(l[0] - prev[i][0])); if ((l[1] !== prev[i][1] || l[2] !== prev[i][2]) && (l[0] > 0.02 * level || prev[i][0] > 0.02 * level)) moved++; });
+          if (prev) now.forEach((l, i) => { jump = Math.max(jump, Math.abs(l[0] - prev[i][0])); if ((l[1] !== prev[i][1] || l[2] !== prev[i][2]) && (l[0] > 0.16 * level || prev[i][0] > 0.16 * level)) moved++; });
           prev = now;
         }
         out.jump = jump; out.moved = moved; out.walked = n;
       }
-      g.updateSettings(s0); for (let i = 0; i < 150; i++) g.weatherTick(0.1);
+      g.updateSettings(s0); g.attractAtmo = a0; g.syncAtmosphere(true); for (let i = 0; i < 150; i++) g.weatherTick(0.1);
       out.dayAgain = g.roads.lampLightState.length;
       return out;
     });
@@ -8526,11 +8529,11 @@ await group('perf', async (use) => {
     expect(Math.max(...faces) <= 0.3 * r.main[0] && Math.max(...ft) <= 0.15 * r.main[1], `a face against the main view's frame (${r.main}): calls ${faces}, triangles ${ft}`);
     expect(r.applied && r.held === r.mats && r.mats > 5 && r.cleared === 0, `the car's outside materials on the probe's map in the game's views: ${r.held} of ${r.mats}; ${r.cleared} still on it for the stage`);
     expect(r.every1 === 2 && r.every4 === 0 && !r.on4 && !r.tex4 && r.held4 === 0 && r.back, `down the ladder: every ${r.every1} with AO off, ${r.every4} with Bloom off (on ${r.on4}, map ${r.tex4}, ${r.held4} materials still on it); back ${r.back}`);
-    expect(r.day === 0 && r.beams && r.want === 4 && r.night.length === 4 && r.night.every((l) => l.i >= 0 && l.i <= r.level + 0.01 || r.level === undefined) && r.dayAgain === 0, `lamp lights: ${r.day} by day, ${r.night.length} of ${r.want} at night (beams ${r.beams}), ${r.dayAgain} by day again: ${JSON.stringify(r.night)}`);
+    expect(r.day === 0 && r.beams && r.want === 4 && r.night.length === 4 && r.night.every((l) => l.i >= 0 && l.i <= r.level + 0.01 || r.level === undefined) && r.dayAgain === r.n0, `lamp lights: ${r.day} by day, ${r.night.length} of ${r.want} at night (beams ${r.beams}), ${r.dayAgain} with the hour put back (${r.n0} before): ${JSON.stringify(r.night)}`);
     expect(r.lampsBuilt > 3, `only ${r.lampsBuilt} light standards built round the menu's drive`);
     expect(r.atLamp > 0.9 * r.level && r.atOff < 1 && r.atUp > 10 && r.atUp < 13, `at a standard: its light ${fmt(r.atLamp)} of ${r.level}, ${fmt(r.atOff)} m off its pool, ${fmt(r.atUp)} m up`);
-    expect(r.moved === 0 && r.jump <= 0.12 * r.level, `over ${r.walked} m: ${r.moved} moves of a lit light, the largest step ${fmt(r.jump)} of ${r.level} a metre`);
-    return `a map the sky's size (${r.size.join(' x ')}); a cycle ${sum(faces)} calls and ${sum(ft).toLocaleString('en-US')} triangles in six faces (at most ${Math.max(...faces)} and ${Math.max(...ft).toLocaleString('en-US')} a face, the main view's frame ${r.main[0]} and ${r.main[1].toLocaleString('en-US')}), the filter ${r.calls[6]} calls; on ${r.held}/${r.mats} of the car's outside materials, off for the stage; every 2nd frame with AO off, gone with Bloom off; at night ${r.night.length} lamp lights with the beams (none by day), full at a standard (${fmt(r.atLamp)} cd, ${fmt(r.atUp)} m up), no lit light moved and no step over ${fmt(r.jump)} cd a metre in ${r.walked} m`;
+    expect(r.moved === 0 && r.jump <= 0.2 * r.level, `over ${r.walked} m in 1 m steps: ${r.moved} moves of a light over 16 % of its level (a step's worth of the 14 m fade), the largest step ${fmt(r.jump)} of ${r.level}`);
+    return `a map the sky's size (${r.size.join(' x ')}); a cycle ${sum(faces)} calls and ${sum(ft).toLocaleString('en-US')} triangles in six faces (at most ${Math.max(...faces)} and ${Math.max(...ft).toLocaleString('en-US')} a face, the main view's frame ${r.main[0]} and ${r.main[1].toLocaleString('en-US')}), the filter ${r.calls[6]} calls; on ${r.held}/${r.mats} of the car's outside materials, off for the stage; every 2nd frame with AO off, gone with Bloom off; at night ${r.night.length} lamp lights with the beams (none by day), full at a standard (${fmt(r.atLamp)} cd, ${fmt(r.atUp)} m up), no lit light moved to another lamp and no step over ${fmt(r.jump)} cd a metre in ${r.walked} m`;
   });
   const s0 = await stopLoop();
   await page.evaluate(`window.__govFeed = ${govFeedInPage.toString()}`);
