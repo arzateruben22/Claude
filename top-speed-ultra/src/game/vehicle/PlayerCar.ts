@@ -30,6 +30,7 @@ import { EYE } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
+import { setCabinFill } from '../../preview/cabin-light';
 import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -42,7 +43,7 @@ import { ORIGIN, LANE_W } from '../world/Path';
 import type { Path } from '../world/Path';
 import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
-import { clamp, damp, lerp } from '../util';
+import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 
 export type CarQuality = 'phone' | 'high';
@@ -481,6 +482,9 @@ export class PlayerCar {
   // the view leaves the seat (setOutsideView(true), also for the sky camera) and before a rebuild.
   private cabinBase = new Map<THREE.MeshStandardMaterial, { e: number; env: number }>();
   setCabinLight(day: number) {
+    // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
+    // realistic looks only, nothing by day or at sunset)
+    setCabinFill(1 - smoothstep(0.1, 0.45, day), this.interior?.group);
     const mats = this.interior?.group.userData.materials as Record<string, THREE.Material> | undefined;
     if (!mats || !this.liveCluster) return;
     const k = clamp(day, 0, 1), high = this.cfg!.quality === 'high';
@@ -500,6 +504,7 @@ export class PlayerCar {
   }
   private scarLit = false;
   private restoreCabinLight() {
+    setCabinFill(0);
     for (const [m, b] of this.cabinBase) { m.emissiveIntensity = b.e; m.envMapIntensity = b.env; }
     this.cabinBase.clear();
     if (this.scarLit) { scarlattaCabinLight(1); this.scarLit = false; }   // (its shared materials back to daylight, for the garage's stage)
