@@ -47,7 +47,7 @@
        if she doesn't switch them on. PAY_LATER=off on the server hides them on Stripe's page too. */
     payLater: true,
     /* flip to true the day Stripe takes real payments: the footer's "Demo storefront" notice goes away (GO-LIVE.md) */
-    paymentsLive: false,
+    paymentsLive: true,
     /* the assistant: Claude answers from Evelyn's playbook through the server
        (server/functions/ask). Empty = the keyword answers in js/ask.js. */
     ask: {
@@ -147,4 +147,22 @@
     };
     if (document.body) note(); else document.addEventListener("DOMContentLoaded", note);
   }
+})();
+
+/* The home page always opens at the top (Dec 7 2026): a refresh, or coming back to it, starts at the opening photo
+   instead of wherever the page was left. Plain section addresses (#shop, #services…) are dropped on a refresh;
+   private links that do something (#form=…, ?intake=1, a booking's manage link) are left alone. */
+(function () {
+  if (!/(^|\/)(index\.html)?$/.test(location.pathname)) return;
+  try { history.scrollRestoration = "manual"; } catch (e) { /* old browser */ }
+  var nav = null;
+  try { nav = performance.getEntriesByType("navigation")[0]; } catch (e) { /* old browser */ }
+  var reload = nav ? nav.type === "reload" || nav.type === "back_forward" : false;
+  if (reload && /^#[A-Za-z][\w-]*$/.test(location.hash)) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
+  }
+  var top = function () { if (!location.hash) window.scrollTo(0, 0); };
+  top();
+  window.addEventListener("load", function () { top(); setTimeout(top, 0); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) top(); });
 })();
