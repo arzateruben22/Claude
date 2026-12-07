@@ -988,6 +988,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Sunday 2026-12-06 ~11:55 PM PT, state:** **live link v43** (the owner's "yes push live"), byte-identical to preview
+  v20 (ad3b4d58 build): the blocky cast and hands, the wrist flicker fix, first names only, gas under Auto-drive, the
+  turn signals, the wheel's carbon. In flight: the Pursuit pickups (`claude/pursuit-pickups`, its build 4), the trailer
+  update (starting now). Next: the Vega & Vinnie's pass, freeway pass 4. Offered: slimmer blocky forearms and bigger
+  fists (~1 h).
 - **Sunday 2026-12-06 ~11:35 PM PT, state:** merged on `claude/pursuit-one`: the blocky cast, all four steps (on foot,
   the picker and card, the driving hands; c2e34353, from `claude/blocky-cast` b3cf6684; the owner asked for it "done in
   the next 20 minutes"), gas under Auto-drive (0d6528c7), the turn signals tightened (SIG_NEAR 0.6). Preview v19 has

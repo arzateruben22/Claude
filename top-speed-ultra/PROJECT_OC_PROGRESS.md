@@ -12205,3 +12205,40 @@ first (f57d7bfc).
   sleeves' creases floor and the wheel centre's height band. What each asserts is unchanged.
 - **Frames.** `seat-retro.jpg`, `seat-ultra.jpg` (GT, OC Hypercar and Rovente, straight and turned both ways) and
   `seat-cast.jpg` (the eight).
+
+## 2026-12-06 ~11:50 PM PT: the wrist flicker, first names, and v43 on the live link
+
+- **The wrist flicker** (owner, ~11:27 PM, a screenshot of the Closer's gold watch on the white shirt from the seat).
+  - Cause: the blocky watch band was the long sleeve's own size (foreW + 8 mm both), so their faces shared planes and
+    fought in the depth buffer.
+  - Fix: the band and the bangle now size over what is under them (`src/onfoot/blocky/arms.ts`).
+  - Proof: `control/blocky-cast/wrist-flicker-before-after.jpg`, the Ultra and Retro seat views, wheel straight and
+    left. Before, white breaks through the gold; after, a solid band.
+  - New render check: 'blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer,
+    Chadaline)'.
+    - On the old build (dist-hands, c2e34353) it **fails**: the Closer L clear by 0/0/0/0 mm.
+    - On the new build it **passes**: the Closer L 4/4/4/4 mm, Chadaline R 4 mm, Chadaline L (the bangle) 6 mm.
+- **First names only** (owner, ~11:31 PM): `src/onfoot/cast.ts` `name` is the first name for the six. The ids are
+  unchanged, so saves hold. Four test lines that read the full names were updated.
+- **Checks on the frozen build** (ad3b4d58 = `dist-wrist`):
+  - `--only=cast`: **12/12**. The picker opened on "Kate"; the menu reads "CharacterLeila" after a reload.
+  - `--only=scarlatta,cast-seat,cast-seat-phone`: **19/19**.
+  - The wrist check: 2/2.
+- **Checks on the merge build before these two changes** (c2e34353 = `dist-hands`):
+  - `--only=scarlatta,cast-seat,cast-seat-phone`: 19/19.
+  - `--only=phone '--check=sleeves|forearms|steering wheel centre'`: 5/5.
+- **The agent's own clean run on its b5:**
+  - `--only=scarlatta,cast-seat,cast-seat-phone,cast-pack-seat,cast-pack-seat-phone`: 25/25.
+  - The phone arm checks: 5/5.
+  - `--only=render '--check=Retro seat view'`: 2/2.
+- **Checks on the blocky merge's steps 1-3** (33fe2422 = `dist-blocky`): `--only=boot` **18/18**, `--only=cast`
+  **12/12**.
+- **Preview version 20** is this build.
+- **The live link:** the owner said "yes push live" (~11:50 PM).
+  - `dist/artifact.html` (byte-identical to the preview's version 20, one owner-test mark) was published to
+    https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as **version 43**.
+  - In it since v42: the blocky cast (menu card, picker, on foot, crowd and staff, driving hands), gas under
+    Auto-drive, the tighter turn signals, the OC Hypercar's hood passes and the charcoal wheel carbon, the Sunday car
+    passes, the loading screen's band fix, the Pursuit work merged since 12-02, and proximity chat (owner mode only).
+  - No full suite on this build. The checks are the targeted runs above and in the entries since v42.
+
