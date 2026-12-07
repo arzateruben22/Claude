@@ -585,39 +585,51 @@
   /* ── Sign in (magic-link mock — see header note) ── */
   /* the email also carries a 6-digit code: typing it here signs in on this device, even when the email app opens links elsewhere */
   var codeBox = null, codeFor = "";
+  var hideCode = function () { if (codeBox) codeBox.hidden = true; outView.classList.remove("is-code"); };
   var showCode = function (email) {
     codeFor = email;
     if (!codeBox) {
       codeBox = document.createElement("div");
       codeBox.className = "acct-code";
-      codeBox.innerHTML = '<label for="acct-code-in">Or type the 6-digit code from the email</label>' +
-        '<div class="acct-code-row"><input id="acct-code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="123456">' +
-        '<button type="button" class="btn btn-solid acct-code-go">Sign in</button></div>';
-      statusEl.parentNode.insertBefore(codeBox, statusEl.nextSibling);
-      var inp = codeBox.querySelector("input"), go = codeBox.querySelector(".acct-code-go");
-      inp.addEventListener("input", function () { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); if (inp.value.length === 6) go.click(); });
+      codeBox.innerHTML = '<p class="acct-code-h">Enter your code</p>' +
+        '<p class="acct-sub acct-code-to"></p>' +
+        '<label class="sr-only" for="acct-code-in">6-digit code</label>' +
+        '<input id="acct-code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="······" aria-describedby="acct-code-err">' +
+        '<button type="button" class="btn btn-solid acct-code-go">Sign in</button>' +
+        '<p class="acct-code-err" id="acct-code-err" role="alert"></p>' +
+        '<p class="acct-fine">Or tap <b>Sign in</b> in the email. The code works once and expires in an hour.</p>' +
+        '<div class="acct-code-alt"><button type="button" class="linklike acct-code-again">Send a new code</button><button type="button" class="linklike acct-code-back">Use a different email</button></div>';
+      statusEl.parentNode.insertBefore(codeBox, statusEl);
+      var inp = codeBox.querySelector("input"), go = codeBox.querySelector(".acct-code-go"), err = codeBox.querySelector(".acct-code-err");
+      inp.addEventListener("input", function () { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); err.textContent = ""; if (inp.value.length === 6) go.click(); });
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
+      codeBox.querySelector(".acct-code-back").addEventListener("click", function () { hideCode(); statusEl.textContent = ""; emailInput.focus(); });
+      codeBox.querySelector(".acct-code-again").addEventListener("click", function () { hideCode(); linkBtn.click(); });
       go.addEventListener("click", function () {
         var code = inp.value.trim();
-        if (!/^\d{6}$/.test(code)) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Type the 6 numbers from the email."; inp.focus(); return; }
-        go.disabled = true; statusEl.classList.remove("is-ok"); statusEl.textContent = "Signing you in…";
+        if (!/^\d{6}$/.test(code)) { err.textContent = "Type the 6 numbers from the email."; inp.focus(); return; }
+        if (go.disabled) return;
+        go.disabled = true; go.textContent = "Signing you in…"; err.textContent = "";
         authCall("/verify", { type: "email", email: codeFor, token: code }).then(function (j) {
           keepAuth(tokensFrom(j));
           return signedIn();
         }).then(function (ok) {
-          go.disabled = false;
+          go.disabled = false; go.textContent = "Sign in";
           if (!ok) throw new Error("user");
-          statusEl.textContent = ""; inp.value = ""; codeBox.hidden = true;
+          inp.value = ""; hideCode(); statusEl.textContent = "";
           render();
           document.dispatchEvent(new CustomEvent("lumevina:account-changed"));
         }).catch(function () {
-          go.disabled = false;
-          statusEl.textContent = "That code didn't work. Check the newest email, or send a new one.";
+          go.disabled = false; go.textContent = "Sign in";
+          err.textContent = "That code didn't work. Check the newest email, or send a new code.";
           inp.select();
         });
       });
     }
-    codeBox.hidden = false;
+    codeBox.querySelector(".acct-code-to").textContent = "We emailed a 6-digit code to " + email + ".";
+    codeBox.querySelector(".acct-code-err").textContent = "";
+    statusEl.textContent = "";
+    codeBox.hidden = false; outView.classList.add("is-code");
     setTimeout(function () { var i = codeBox.querySelector("input"); if (i) i.focus(); }, 50);
   };
 
@@ -630,7 +642,7 @@
     if (!name) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Add your name, and we'll send the link."; nameInput.focus(); return; }
     btn.disabled = true;
     statusEl.classList.remove("is-ok");
-    statusEl.textContent = "Sending your sign-in link…";
+    statusEl.textContent = "Sending your sign-in code…";
     if (AUTH) {
       if (nameInput.value.trim()) { try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* private mode */ } }   /* only a name they typed, never the stand-in used for signing in */
       authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email: email, create_user: true, data: { name: name } })

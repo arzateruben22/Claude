@@ -8015,10 +8015,16 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .sp-help { margin-top: 0.25rem; }
 @media (max-width: 560px) { .sp-prods { grid-template-columns: 1fr 1fr; gap: 0.55rem; } .sp-prods li { padding: 0.6rem; } .sp-prods p { display: none; } .sp-prods .btn { padding: 0.5rem 0.6rem; font-size: 0.88rem; } }
 
-/* My Profile: type the 6-digit code from the sign-in email (js/account.js) */
-.acct-code { display: grid; gap: 0.45rem; margin-top: 0.75rem; }
+/* My Profile: the "Enter your code" step after the email is sent (js/account.js) */
+.acct-out.is-code .acct-stage > :not(.acct-code):not(.acct-status) { display: none !important; }
+.acct-code { display: grid; gap: 0.7rem; }
 .acct-code[hidden] { display: none; }
-.acct-code label { font-size: 0.9rem; font-weight: 600; }
-.acct-code-row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
-.acct-code input { font: inherit; font-size: 1.25rem; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px solid var(--panel-edge); background: var(--field); min-width: 0; }
+.acct-code-h { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+.acct-code-to { margin: -0.3rem 0 0.2rem; }
+.acct-code input { font: inherit; font-size: 1.9rem; font-weight: 600; text-align: center; letter-spacing: 0.45em; padding: 0.7rem 0.5rem 0.7rem 0.95rem; font-variant-numeric: tabular-nums; border-radius: 14px; border: 1px solid var(--panel-edge); background: var(--field); width: 100%; min-width: 0; }
 .acct-code input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.acct-code .acct-code-go { width: 100%; }
+.acct-code-err { margin: 0; color: var(--danger); font-size: 0.9rem; }
+.acct-code-err:empty { display: none; }
+.acct-code .acct-fine { margin: 0; }
+.acct-code-alt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; }
