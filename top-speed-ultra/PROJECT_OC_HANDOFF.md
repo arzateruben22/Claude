@@ -988,6 +988,13 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Sunday 2026-12-06 ~11:35 PM PT, state:** merged on `claude/pursuit-one`: the blocky cast, all four steps (on foot,
+  the picker and card, the driving hands; c2e34353, from `claude/blocky-cast` b3cf6684; the owner asked for it "done in
+  the next 20 minutes"), gas under Auto-drive (0d6528c7), the turn signals tightened (SIG_NEAR 0.6). Preview v19 has
+  all of it; the live link is still v42 and waits on the owner's "yes, push live". Open for the owner: the blocky
+  forearms read as long pale planks and cover more of the GT's dials; fists small and dark (a slimmer forearm and
+  bigger fists offered). In flight: the Pursuit pickups (`claude/pursuit-pickups`). Next: the trailer update (now
+  unblocked), the Vega & Vinnie's pass, freeway pass 4.
 - **Sunday 2026-12-06 ~10:35 PM PT, state:** merged on `claude/pursuit-one`: proximity chat step 1 (e0f54cf9; owner
   mode only, between tabs on one device; `PROJECT_OC_CHAT.md`) and the calculated turn signals (b48c175e). In flight:
   the blocky cast and hands (`claude/blocky-cast`), the Pursuit pickups (`claude/pursuit-pickups`, brief
