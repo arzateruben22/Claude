@@ -1,0 +1,22 @@
+{
+ "shot": "u7-tail",
+ "seed": 107,
+ "frames": 60,
+ "road": "I-405 North",
+ "mph": 63,
+ "traffic": 100,
+ "log": {
+  "mph": [
+   63,
+   63
+  ],
+  "collisions": 0,
+  "firstHit": null,
+  "flareFrames": [],
+  "wake": [
+   0.88,
+   2.85
+  ]
+ },
+ "errors": []
+}

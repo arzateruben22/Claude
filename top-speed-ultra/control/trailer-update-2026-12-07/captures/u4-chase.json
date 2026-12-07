@@ -1,0 +1,18 @@
+{
+ "shot": "u4-chase",
+ "seed": 104,
+ "frames": 60,
+ "road": "I-405 North",
+ "mph": 90,
+ "traffic": 100,
+ "log": {
+  "mph": [
+   89,
+   90
+  ],
+  "collisions": 0,
+  "firstHit": null,
+  "flareFrames": []
+ },
+ "errors": []
+}

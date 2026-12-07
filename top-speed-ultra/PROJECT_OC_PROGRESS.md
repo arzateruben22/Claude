@@ -12332,3 +12332,62 @@ For the owner:
 - The Driver choice is now looks only; it could go if it means nothing to you.
 - The cast group's check named "the archetype ability stays" still passes (it compares the item in hand, null both
   times), but its name is now wrong; it is the blocky cast branch's file to rename.
+
+## 2026-12-07 ~1:46 AM PT: the trailer update, cut to the owner's music (branch `claude/trailer-update`)
+
+- **Brief:** `owner-refs/briefs/trailer-update-2026-12-06.md`, its last table.
+- **Output:** `control/trailer-update-2026-12-07/`; its README has the shot list, seeds, frame ranges and beats.
+- **Inputs:**
+  - The owner's cut and his music (`Midnight_Runout_2026-12-07T044630.mp4`, audio 25.003 s).
+  - The capture tools and plan from `claude/trailer`, checked out by path only.
+  - The build: `claude/pursuit-one` e8a3a254 (7b9dc000 plus the handoff note), `npm install && npm run build`.
+- **The beats, measured:**
+  - The low band's onsets fold onto x.005 / x.505 s. The cuts sit on frames 120, 180, 285, 360, 420, 480, 540 and
+    600.
+  - The hit's onset is at 18.004 s, the strongest in the track.
+- **Shots:** seven new ones, all seeded, Ultra, game cameras, one browser at a time. Each capture's log is in
+  `captures/`.
+  - Real 405 (u1, seed 101): 69-70 mph.
+  - Stage (u2, seed 102): the reveal from 1.6 s to 6.2 s.
+  - Seat (u3, seed 103): OC Hypercar, blocky hands, 101 mph.
+  - Vela E chase (u4, seed 104): HUD on, 89-90 mph.
+  - Tempesta drift (u5, seed 305): sunrise; capture frames 21-80 used.
+  - Rovente at night (u6, seed 106): 69-70 mph.
+  - Tail bar (u7, seed 107): 63 mph, the wake held so the bar lights over 18.03-18.23 s.
+  - Every log: **no page errors.** Every driving shot: **0 collisions, no sun-flare frame.** The stage has no drive.
+  - The drift: peak slip 34.2 deg, wall 4.72 m at the closest.
+- **The one re-shoot round:** the tail. The 1080p take showed the car under half the frame, against the owner's
+  close-up. It was re-shot as the same shot rendered at 3840x2160 with a 1920x1080 window kept, a new `size`/`clip`
+  option in `capture.mjs`.
+- **The drift's window** skips a white square sprite at the Tempesta's left rear wheel in capture frames 17-20. It is
+  measured by near-white pixel count: 1,090-2,354 in those frames, under 40 elsewhere. The cause is not traced.
+- **The cut** (`tools/trailer/cut_update.py`):
+  - **The file:** `oc-ultra-trailer.mp4`, 25.000 s, 750 frames, 25,604,640 bytes.
+  - **Encode:** H.264 High, yuv420p, BT.709, CRF 18, faststart; AAC LC 48 kHz stereo.
+  - **The owner's kept frames:**
+    - Kept: his 0-119 and his end card (660-749), whose last frame is held over 690-749.
+    - Luma PSNR against his file: 48.7 dB (min 47.7), 55.7 dB and 55.9 dB.
+  - **Near-black frames:** his own flashes and frame 599 (the dip) only.
+  - **The audio:** -12.6 dB at the 18 s hit, -76 dB by 24.5 s (the fade).
+- **The lower thirds:**
+  - Re-set in the game's `.word` chrome by `tools/trailer/lower-thirds.mjs`, fitted to his frames.
+  - IoU with his lettering: 0.90, 0.71 and 0.77.
+  - "Six cars. One coast. Your pace."
+- **Proof:**
+  - `sheet-trailer-2fps.jpg` and seven `before-after-*.jpg`, all looked at.
+  - The opening and the end card match his.
+  - The new shots show no clipping, black frame, HUD glitch or wall hit.
+- **Low disk** (the coordinator's ask):
+  - Each checked shot was packed into one clip of its own JPEGs (`tools/trailer/pack_shot.py`, byte-identical,
+    verified), with the loose frames deleted.
+  - The cut and the sheets stream the owner's frames rather than writing PNG folders.
+  - The scratch went from 906 MB to 180 MB.
+- **Container restarts:** three during the shoot (~12:28, ~12:55 and ~1:08 AM PT). Each lost at most the shot in
+  flight, and each shot was committed as it landed.
+- **Left:**
+  - The drift's sky is greyer than his low sun.
+  - The tail close-up is from behind, not from the side.
+  - The end card holds its last frame 2.0 s.
+  - The white-square sprite.
+  - Not published, not merged, no PR.
+
