@@ -599,6 +599,10 @@
     .ss-wfield { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--ink-60); }
     .ss-wfield input, .ss-wfield textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.5rem 0.6rem; }
     .ss-wbar { display: flex; gap: 0.6rem; }
+    .ss-buf { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; font-size: 0.85rem; }
+    .ss-buf .ss-amt input { width: 4.2rem; }
+    .ss-buf-k { font-weight: 600; }
+    .ss-buf-note { color: var(--ink-60); font-size: 0.78rem; }
     .ss-dep-row.is-off .ss-dep-name strong { text-decoration: line-through; color: var(--ink-60); }
     @media (max-width: 760px) { .ss-dep-row { grid-template-columns: repeat(3, auto); justify-content: start; } .ss-dep-name { grid-column: 1 / -1; } }
     .ss-forms, .ss-responses { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -1527,7 +1531,7 @@
 
         <div class="card" id="deposits-card">
           <h2>Services, prices &amp; deposits</h2>
-          <p class="sub">Change any service's price, its length in minutes and its deposit, or switch it off so it can't be booked online. The website and booking calendar use your change right away. Open a group to edit it; "Menu" puts back the original.</p>
+          <p class="sub">Change any service's price, its length in minutes and its deposit, or switch it off so it can't be booked online. Under each one, "Blocked time" keeps minutes free before it (prep) and after it (cleaning, a break): clients only see the treatment's length, and no one can book into that time. The website and booking calendar use your change right away. Open a group to edit it; "Menu" puts back the original.</p>
           <details class="ss-add"><summary>Add a new service</summary>
             <div class="ss-add-form">
               <label>Group <select class="ss-add-sector"></select></label>

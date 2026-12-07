@@ -41,7 +41,8 @@
 import { kindOf } from "../_shared/treatments.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { CATALOG } from "../_shared/catalog.ts";
-import { addBooking, isBusy, removeBooking } from "../_shared/google.ts";
+import { addBooking, removeBooking } from "../_shared/google.ts";
+import { clashes, takenBetween } from "../_shared/taken.ts";
 import { fitsHours, isExtraMonday, loadHours, MEMBERS_FIRST_HOURS, type Hours } from "../_shared/hours.ts";
 import { isLive, memberFor } from "../_shared/membership.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
@@ -174,13 +175,15 @@ Deno.serve(async (req) => {
       // the half hour is the grid; only an opening's own exact time (a gap she opened at 1:15) may sit off it
       if (start % 30 && !price.offer) return json({ reason: "time" }, 400);
 
-      // her hours, then her other calendar (GlossGenius appointments and personal blocks)
+      // her hours, then everything already on her day (website bookings and her other calendar), each with the time she
+      // keeps around it, and this visit's own prep before and clean-up after (Studio → Services)
       const hours = await loadHours(db);
       if (!fitsHours(hours, date, start, price.dur_min)) return json({ reason: "hours" }, 409);
       if (await membersOnly(db, hours, date, email)) return json({ reason: "members_first" }, 409);
-      try {
-        if (await isBusy(date, start - 30, price.dur_min + 60)) return json({ reason: "slot_taken" }, 409);
-      } catch (e) { console.error("google", String(e)); }   // unreachable: the database still guards website bookings
+      {
+        const { busy } = await takenBetween(db, date, date);
+        if (clashes(busy[date] ?? [], start, price.dur_min, price.pre_min, price.post_min)) return json({ reason: "slot_taken" }, 409);
+      }
 
       // what's due now: the deposit, less points (signed in, up to half), a gift and a carried-over deposit
       const contact = await upsertContact(db, { email, name, phone: clip(body.phone, 40), sms_ok: !!body.sms_ok });
@@ -210,7 +213,7 @@ Deno.serve(async (req) => {
       const { data: b, error } = await db.from("bookings").insert({
         client_id: clientId, guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok,
         note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString(), policiesAck: true, policy: { cancelHours: CANCEL_HOURS, lateRate: LATE_RATE } },
-        date, start_min: start, dur_min: price.dur_min, services: price.services,
+        date, start_min: start, dur_min: price.dur_min, pre_min: price.pre_min, post_min: price.post_min, services: price.services,
         total_cents: price.total_cents, deposit_cents: price.deposit_cents, points_redeemed: points,
         flash: price.flash, referral_code: price.referral, source: body.source === "app" ? "app" : "web",
         offer_id: price.offer?.id ?? null, offer_label: price.offer?.label ?? null, offer_cents: price.offer?.cents ?? 0,
@@ -318,7 +321,10 @@ Deno.serve(async (req) => {
       if (await onOpening(db, date, start, b.dur_min)) return json({ reason: "opening" }, 409);
       try {
         if (b.google_event_id) await removeBooking(b.google_event_id);   // its own time shouldn't count against it
-        if (await isBusy(date, start - 30, b.dur_min + 60)) {
+        const { busy } = await takenBetween(db, date, date);
+        // its own row is still at the old time: leave it out when the day is the same
+        const others = (busy[date] ?? []).filter(([a, z]) => !(date === b.date && a === b.start_min - (b.pre_min ?? 0) && z === b.start_min + b.dur_min + (b.post_min ?? 30)));
+        if (clashes(others, start, b.dur_min, b.pre_min ?? 0, b.post_min ?? 30)) {
           if (b.google_event_id) await addBooking({ id: b.id, date: b.date, start_min: b.start_min, dur_min: b.dur_min, title: `${names(b.services)} · ${b.guest_name}` }).catch(() => null);
           return json({ reason: "slot_taken" }, 409);
         }

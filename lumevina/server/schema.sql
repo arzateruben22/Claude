@@ -79,14 +79,17 @@ create table if not exists bookings (
 );
 
 -- THE double-booking guard: two live bookings can never overlap, and each
--- one carries Evelyn's 30 minutes of cleaning time after it, so the next
--- appointment starts at least 30 minutes after the last one ends.
+-- one carries the time Evelyn keeps around it: pre_min before (prep) and
+-- post_min after (cleaning, a break), set per service in Studio → Services
+-- (Dec 7 2026; before that, a flat 30 minutes after). The defaults keep the old rule.
 -- This is what localStorage could not do — one calendar for everyone.
+alter table bookings add column if not exists pre_min int not null default 0 check (pre_min between 0 and 120);
+alter table bookings add column if not exists post_min int not null default 30 check (post_min between 0 and 120);
 alter table bookings drop constraint if exists no_overlap;
 alter table bookings add constraint no_overlap
   exclude using gist (
     date with =,
-    int4range(start_min, start_min + dur_min + 30) with &&
+    int4range(start_min - pre_min, start_min + dur_min + post_min) with &&
   ) where (status in ('pending', 'held', 'completed'));
 
 create index if not exists bookings_by_day on bookings (date) where status in ('pending', 'held');

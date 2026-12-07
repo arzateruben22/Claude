@@ -603,14 +603,16 @@
       call("studio-book", body).then(function (j) {
         ok("Booked " + body.name + " for " + svcName(services[0]) + ", " + dayTitle(body.date) + " at " + fmtTime(start) + ". " +
           (j.card ? "Their " + j.card + " holds it." : j.card_link_sent ? "They’re emailed the confirmation and a link to add a card." : "They’re emailed the confirmation."));
-      }, function (err) { btn.disabled = false; say(err && err.reason === "slot_taken" ? "That time overlaps another appointment (with your 30 minutes to clean). Pick another." : "That didn’t book. Check the details and try again.", true); });
+      }, function (err) { btn.disabled = false; say(err && err.reason === "slot_taken" ? "That time runs into another appointment or the prep and clean-up time around it. Pick another." : "That didn’t book. Check the details and try again.", true); });
       return;
     }
     /* demo: on this browser's calendar, so the website sees the time as taken */
     var all = lget("lumevina_bookings", []);
     var dur = services.reduce(function (a, id) { return a + svcMin(id); }, 0);
-    var clash = all.some(function (b) { return !b.cancelled && b.date === body.date && start < b.time + b.dur + 30 && b.time < start + dur + 30; });
-    if (clash) { btn.disabled = false; say("That time overlaps another appointment (with your 30 minutes to clean). Pick another.", true); return; }
+    var ST = window.LumevinaServiceSettings, bufOf = function (ids) { return ST && ST.buffers ? ST.buffers(ids || []) : { pre: 0, post: 30 }; }, mine = bufOf(services);
+    var clash = all.some(function (b) { if (b.cancelled || b.date !== body.date) return false; var o = bufOf(b.services);
+      return start - mine.pre < b.time + b.dur + o.post && b.time - o.pre < start + dur + mine.post; });
+    if (clash) { btn.disabled = false; say("That time runs into another appointment or the prep and clean-up time around it. Pick another.", true); return; }
     all.push({ order: "LUM-STUDIO-" + Date.now().toString(36).toUpperCase(), source: "admin", date: body.date, time: start, dur: dur, services: services,
       name: body.name, email: body.email, phone: body.phone, sms: body.sms_ok, note: body.note, deposit: 0, paid: 0,
       total: services.reduce(function (a, id) { return a + svcCents(id) / 100; }, 0) });

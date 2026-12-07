@@ -29,6 +29,9 @@
   "use strict";
 
   var KEY = "lumevina_service_settings";
+  /* the time kept free around an appointment when a service doesn't say: none before, 30 minutes of cleaning after
+     (server: _shared/service-settings.ts → BUFFER) */
+  var BUFFER = { pre: 0, post: 30 };
   var SV = window.LUMEVINA_SERVICES;
   var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key;
@@ -43,6 +46,11 @@
       if (e.price != null && e.price !== "" && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
       if (e.min != null && e.min !== "" && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
       if (e.hidden) o.hidden = true;
+      /* minutes she keeps free before (prep) and after (clean-up, a break) it: never shown to clients (Dec 7 2026) */
+      ["pre", "post"].forEach(function (f) {
+        var n = Number(e[f]);
+        if (e[f] != null && e[f] !== "" && isFinite(n) && n >= 0 && n <= 120) o[f] = Math.round(n);
+      });
       [["name", 80], ["line", 80], ["desc", 600], ["about", 4000]].forEach(function (f) {
         var t = String(e[f[0]] == null ? "" : e[f[0]]).trim().slice(0, f[1]);
         if (t) o[f[0]] = t;
@@ -175,6 +183,8 @@
       s.price = e.price != null ? e.price : m.price;
       s.min = e.min != null ? e.min : m.min;
       s.hidden = !!e.hidden;
+      s.pre = e.pre != null ? e.pre : BUFFER.pre;
+      s.post = e.post != null ? e.post : BUFFER.post;
     });
     /* every Book button and menu line: her price, length, deposit, or the line hidden */
     document.querySelectorAll(".add-to-cart[data-id], .wax-book[data-id]").forEach(function (b) {
@@ -261,8 +271,25 @@
       Object.keys(patch).forEach(function (k) { if (patch[k] == null || patch[k] === "" || patch[k] === false) delete e[k]; else e[k] = patch[k]; });
       if (e.price != null && MENU[id] && Number(e.price) === MENU[id].price) delete e.price;
       if (e.min != null && MENU[id] && Number(e.min) === MENU[id].min) delete e.min;
+      if (e.pre === BUFFER.pre) delete e.pre;
+      if (e.post === BUFFER.post) delete e.post;
       if (Object.keys(e).length) st.services[id] = e; else delete st.services[id];
       write(st);
+    },
+    /* her prep before and clean-up after a service, and for a visit (several treatments are one appointment: the longest of each) */
+    bufferDefault: BUFFER,
+    buffer: function (id) {
+      /* apply() keeps these on the menu entry (fast: the booking calendar asks for every time it shows) */
+      var s = SV && SV.get(id);
+      if (s && s.post != null) return { pre: s.pre || 0, post: s.post };
+      var e = editOf(id) || {};
+      return { pre: e.pre != null ? e.pre : BUFFER.pre, post: e.post != null ? e.post : BUFFER.post };
+    },
+    buffers: function (ids) {
+      var api = this, out = { pre: 0, post: 0 };
+      if (!ids || !ids.length) return { pre: BUFFER.pre, post: BUFFER.post };
+      ids.forEach(function (id) { var b = api.buffer(id); out.pre = Math.max(out.pre, b.pre); out.post = Math.max(out.post, b.post); });
+      return out;
     },
     resetService: function (id) { var st = read(); delete st.services[id]; write(st); },
     added: function () { return read().added; },

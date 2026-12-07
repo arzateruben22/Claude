@@ -9,14 +9,15 @@
 //
 // Request:  GET ?from=YYYY-MM-DD&to=YYYY-MM-DD   (up to 45 days)
 // Response: { busy: { "2026-10-21": [[720, 780], …] }, google: true|false }
-//           minutes after midnight, studio time (Los Angeles); the appointments
-//           themselves. The website adds Evelyn's 30 minutes of cleaning time
-//           on each side (js/booking.js → CLEAN), and the database enforces it.
+//           minutes after midnight, studio time (Los Angeles). Since Dec 7 2026 each
+//           stretch already includes the time Evelyn keeps around it (prep before,
+//           clean-up after, per service in Studio → Services); the website adds the
+//           new visit's own (js/booking.js), and the database enforces both.
 //
 // Deploy:  supabase functions deploy availability --no-verify-jwt
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { busyBetween, googleOn, type Busy } from "../_shared/google.ts";
+import { takenBetween } from "../_shared/taken.ts";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -32,28 +33,8 @@ Deno.serve(async (req) => {
     return json({ error: "from and to are dates, at most 45 days apart" }, 400);
   }
 
-  const busy: Busy = {};
-  const add = (day: string, a: number, z: number) => (busy[day] ??= []).push([a, z]);
-
-  // 1) website bookings
+  // website bookings with their own prep and clean-up, her Google Calendar with the usual clean-up after (../_shared/taken.ts)
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: rows } = await db.from("bookings").select("date, start_min, dur_min")
-    .gte("date", from).lte("date", to).in("status", ["pending", "held", "completed"]);
-  for (const r of rows ?? []) add(r.date, r.start_min, r.start_min + r.dur_min);
-
-  // 2) her Google Calendar: GlossGenius appointments and personal blocks
-  let google = googleOn();
-  if (google) {
-    try {
-      const g = await busyBetween(from, to);
-      for (const [day, list] of Object.entries(g)) for (const [a, z] of list) add(day, a, z);
-    } catch (err) {
-      // Google unreachable: say so, and the website still won't double-book its
-      // own times; functions/book checks Google again before holding a time
-      console.error(String(err));
-      google = false;
-    }
-  }
-  for (const day of Object.keys(busy)) busy[day].sort((a, b) => a[0] - b[0]);
+  const { busy, google } = await takenBetween(db, from, to);
   return json({ busy, google }, 200, { "Cache-Control": "public, max-age=30" });
 });

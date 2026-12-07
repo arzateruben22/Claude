@@ -227,7 +227,7 @@ Deno.serve(async (req) => {
       const m = price.covered ? price.member : null;
       const { data: b, error } = await db.from("bookings").insert({
         guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok, note: clip(body.note, 500) || null,
-        date, start_min: start, dur_min: price.dur_min, services: price.services, total_cents: price.total_cents, deposit_cents: 0,
+        date, start_min: start, dur_min: price.dur_min, pre_min: price.pre_min, post_min: price.post_min, services: price.services, total_cents: price.total_cents, deposit_cents: 0,
         source: "admin", membership_id: m?.id ?? null,
       }).select("*").single();
       if (error) {

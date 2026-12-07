@@ -30,7 +30,7 @@ import { getContact, norm, upsertContact } from "./contacts.ts";
 import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
-import { depositCents, loadServiceSettings } from "./service-settings.ts";
+import { buffersFor, depositCents, loadServiceSettings } from "./service-settings.ts";
 import { checkOffer, offerCents, offerLabel } from "./openings.ts";
 
 export const TZ = "America/Los_Angeles";
@@ -91,7 +91,7 @@ const monthEnd = (date: string) => { const [y, m] = date.split("-").map(Number);
 
 // ── pricing ──
 export type Priced = {
-  ok: true; services: string[]; dur_min: number; list_cents: number; total_cents: number; deposit_cents: number;
+  ok: true; services: string[]; dur_min: number; pre_min: number; post_min: number; list_cents: number; total_cents: number; deposit_cents: number;
   flash: boolean; referral: string | null; member: any | null; covered: string | null; covered_cents: number; extras_off_cents: number;
   reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null; reward_cents: number;
   offer: { id: string; label: string; cents: number } | null;
@@ -119,6 +119,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     if (excluded(id)) { procellDeposit += depositCents(settings, id); procellCents += s.price_cents; }   // ProCell and the medium-depth peels keep their deposit and price for members
   }
   dur = Math.max(30, Math.ceil(dur / 30) * 30);
+  const buf = buffersFor(settings, services);   // her prep and clean-up time around it (not part of the visit, never shown)
 
   // a member's facial: only when they're signed in, so nobody spends someone else's
   const m = o.signedIn && o.useMember !== false ? await memberFor(db, o.email) : null;
@@ -171,7 +172,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   total = Math.max(0, total);
   const memberNow = isLive(m) && o.signedIn;
   return {
-    ok: true, services, dur_min: dur, list_cents: list, total_cents: total,
+    ok: true, services, dur_min: dur, pre_min: buf.pre, post_min: buf.post, list_cents: list, total_cents: total,
     deposit_cents: memberNow ? Math.min(procellDeposit, total) : Math.min(deposit, total),
     flash, referral, member: m, covered: coveredId, covered_cents: covered, extras_off_cents: extras,
     reward, reward_cents: rewardCents, offer,

@@ -129,7 +129,23 @@
             var bar = el("div", "ss-wbar"); bar.append(save, back); wbox.appendChild(bar);
             wbox.hidden = false;
           });
-          row.append(name, pr, mn, tog, amt, vis, wb);
+          /* the time she keeps free around it: prep before, clean-up or a break after (Dec 7 2026). Clients never see it. */
+          var bf = el("div", "ss-buf"), cur = ST.buffer ? ST.buffer(s.id) : { pre: 0, post: 30 };
+          var bufIn = function (label, key, val) {
+            var lab = el("label", "ss-amt"), i = el("input");
+            i.type = "number"; i.min = "0"; i.max = "120"; i.step = "5"; i.inputMode = "numeric"; i.value = String(val);
+            i.setAttribute("aria-label", label + " " + s.name + ", in minutes");
+            lab.append(el("span", "", label), i, el("span", "", "min"));
+            i.addEventListener("change", function () {
+              var v = Math.max(0, Math.min(120, Math.round((Number(i.value) || 0) / 5) * 5));
+              i.value = String(v);
+              var patch = {}; patch[key] = v; ST.setService(s.id, patch);
+            });
+            return lab;
+          };
+          bf.append(el("span", "ss-buf-k", "Blocked time"), bufIn("Prep before", "pre", cur.pre), bufIn("Clean-up after", "post", cur.post),
+            el("span", "ss-buf-note", "Only you see this"));
+          row.append(name, pr, mn, tog, amt, vis, wb, bf);
           if (/^x-/.test(s.id)) {
             var rm = el("button", "crm-plan-btn", "Remove"); rm.type = "button";
             rm.addEventListener("click", function () { if (confirm("Take " + s.name + " off the menu? Appointments already booked stay.")) ST.removeService(s.id); });

@@ -43,6 +43,14 @@
      appointment: the 30 minutes come after the whole visit. It doesn't
      apply to times she blocks herself or to the end of her day. */
   var CLEAN = 30;
+  /* Since Dec 7 2026 Evelyn sets that time per service in Studio → Services: minutes kept free before (prep) and after
+     (clean-up, a break), CLEAN after and none before unless she changes it. Clients never see it: some start times
+     just aren't offered. A visit of several treatments takes the longest of each. */
+  var bufferOf = function (ids) {
+    var ST = window.LumevinaServiceSettings;
+    if (!ids) ids = stateIds();
+    return ST && ST.buffers ? ST.buffers(ids) : { pre: 0, post: CLEAN };
+  };
   /* the usual day, used when hours.js isn't on the page */
   var STD = { open: 11 * 60, close: 19 * 60, lunch: null, lunchEnd: null };
   var H = window.LumevinaHours || null;
@@ -442,9 +450,10 @@
   var AV = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.booking && window.LUMEVINA_CONFIG.booking.availability) ||
     (LIVE ? SHOPCFG.supabase.replace(/\/$/, "") + "/functions/v1/availability" : "");
   var liveBusy = null;
-  var liveTaken = function (dayKey, start, dur) {
-    /* with her cleaning time on both sides of every appointment */
-    return (liveBusy && liveBusy[dayKey] || []).some(function (b) { return start - CLEAN < b[1] && start + dur + CLEAN > b[0]; });
+  var liveTaken = function (dayKey, start, dur, buf) {
+    /* every taken stretch already includes the time she keeps around it (server/functions/availability);
+       this visit adds its own prep before and clean-up after */
+    return (liveBusy && liveBusy[dayKey] || []).some(function (b) { return start - buf.pre < b[1] && start + dur + buf.post > b[0]; });
   };
   var pullBusy = function () {
     if (!AV || !window.fetch) return;
@@ -545,16 +554,16 @@
 
   /* a session block fits if the day is open, every cell is free,
      and it stays clear of lunch and anything blocked out */
-  var blockFree = function (dayKey, start, dur, userSet) {
-    var h = hoursOf(dayKey);
+  var blockFree = function (dayKey, start, dur, userSet, ids) {
+    var h = hoursOf(dayKey), buf = bufferOf(ids);
     if (!h || start < h.open || start + dur > h.close) return false;
     /* an existing appointment can't be moved into one of the Last-Minute Openings */
     if (rescheduleMode && window.LumevinaFlash && window.LumevinaFlash.holds(dayKey, start, dur)) return false;
-    if (overlapsLunch(start, dur, h) || overlapsBlock(dayKey, start, dur) || liveTaken(dayKey, start, dur)) return false;
+    if (overlapsLunch(start, dur, h) || overlapsBlock(dayKey, start, dur) || liveTaken(dayKey, start, dur, buf)) return false;
     /* the appointment, plus her cleaning time before (after the last client)
        and after (before the next one) */
     /* from the cell the cleaning before it begins in: an exact time (1:15) starts inside a half-hour cell */
-    for (var t = Math.floor((start - CLEAN) / CELL) * CELL; t < start + dur + CLEAN; t += CELL) {
+    for (var t = Math.floor((start - Math.max(buf.pre, CLEAN)) / CELL) * CELL; t < start + dur + buf.post; t += CELL) {
       if (cellSeedBusy(dayKey, t) || userSet[t]) return false;
     }
     return true;
@@ -1574,7 +1583,7 @@
       if (extraKind(d) === "monday" && lockedForVisitor(d)) continue;
       var userSet = userBusyCells(key);
       var free = candidateStarts(s.dur, key).filter(function (t) {
-        return !(key === todayKey && t <= soon) && blockFree(key, t, s.dur, userSet);
+        return !(key === todayKey && t <= soon) && blockFree(key, t, s.dur, userSet, [serviceId]);
       });
       if (!free.length) continue;
       var want = PREFER[out.length % PREFER.length];
@@ -2689,7 +2698,7 @@
     var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(key);
     return candidateStarts(dur, key, ids, isNew).filter(function (t) {
-      return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet);
+      return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet, ids);
     });
   };
   /* a session's length with any add-ons picked before the times show (the Book section) */

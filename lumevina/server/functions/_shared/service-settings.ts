@@ -6,7 +6,9 @@
 //             overriding catalog.ts; a service not listed keeps catalog.ts's
 //   forms     her intake questions, waivers and consent forms
 //   formsFor  { serviceId: [formId] } which forms go with each service
-//   services  { serviceId: { price?, min?, hidden? } }  her price (dollars) and length (minutes) for a service, or hidden
+//   services  { serviceId: { price?, min?, hidden?, pre?, post? } }  her price (dollars) and length (minutes) for a service, or hidden
+//             pre / post: minutes she keeps free before and after it (prep, clean-up, a break; Dec 7 2026). Clients never see
+//             them. Unset = 0 before and 30 after (BUFFER below), the cleaning time every appointment had before
 //             from online booking (Dec 2 2026); loadServiceSettings writes them onto CATALOG, so every price and calendar
 //             block the server works out uses hers
 
@@ -18,7 +20,7 @@ export type Question = { id: string; type: string; label: string; required?: boo
 // A form saved before Dec 7 2026 has no status and counts as live. declinable: the client may say no (Model Release).
 export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[]; status?: "draft" | "live" | "off"; declinable?: boolean };
 export const isLive = (f: Form) => (f.status ?? "live") === "live";
-export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; name?: string; line?: string; desc?: string; about?: string };
+export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; pre?: number; post?: number; name?: string; line?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
 export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[] };
 
@@ -58,6 +60,10 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     if (real && (e as any).price != null && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
     if (real && (e as any).min != null && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
     if (real && (e as any).hidden) o.hidden = true;
+    for (const f of ["pre", "post"] as const) {
+      const n = Number((e as any)[f]);
+      if (real && (e as any)[f] != null && (e as any)[f] !== "" && isFinite(n) && n >= 0 && n <= 120) o[f] = Math.round(n);
+    }
     for (const [f, n] of [["name", 80], ["line", 80], ["desc", 600], ["about", 4000]] as [keyof ServiceEdit, number][]) {
       const t = txt((e as any)[f], n);
       if (t) (o as any)[f] = t;
@@ -106,6 +112,21 @@ export async function loadServiceSettings(db: any): Promise<ServiceSettings> {
   applyServiceEdits(s);
   return s;
 }
+
+/** Time she keeps free around an appointment when a service doesn't say: none before, 30 minutes of cleaning after. */
+export const BUFFER = { pre: 0, post: 30 };
+
+/** The time kept free before and after a visit: the longest of its services' (several treatments are one appointment). */
+export const buffersFor = (s: ServiceSettings, services: string[]) => {
+  if (!services.length) return { ...BUFFER };
+  let pre = 0, post = 0;
+  for (const id of services) {
+    const e = s.services[id] ?? {};
+    pre = Math.max(pre, e.pre ?? BUFFER.pre);
+    post = Math.max(post, e.post ?? BUFFER.post);
+  }
+  return { pre, post };
+};
 
 /** Her deposit for a service, in cents. */
 export const depositCents = (s: ServiceSettings, serviceId: string) =>
