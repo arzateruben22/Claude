@@ -130,8 +130,14 @@ export const slotsFor = (level: number) => Math.min(6, 1 + Math.floor(level / 4)
 // what the garage lists: every car. (The Vela E was hidden until owned, owner 2026-10-16; the miles ladder of 2026-11-19
 // lists it with its "Unlocks at 300 mi" card, so nothing is hidden now.) Owner mode lists every car.
 export const GARAGE_HIDDEN: string[] = [];
+// In order of top speed, slowest first (owner, 2026-12-07 ~9:15 AM PT: "switch the order of available cars to play to
+// make the slowest car first then to fastest"): the top speed the garage card shows (figures(), Free Drive's numbers):
+// Folata 201, Rossini GT 211, Vela E 224, Tempesta 232, Rovente 336, OC Hypercar 336 mph. The two at 336 share one
+// machine; the OC Hypercar, whose numbers the Rovente borrows, goes last. CARS itself keeps its order (CARS[0], the
+// Rossini GT, is still the car everyone starts with).
+const BY_SPEED = CARS.map((c, i) => ({ c, i, top: figures(c).topMph })).sort((a, b) => a.top - b.top || +!!a.c.founder - +!!b.c.founder || a.i - b.i).map((x) => x.c);
 export function garageCars(owner: boolean, owned: string[]) {
-  return CARS.filter((c) => owner || owned.includes(c.id) || !GARAGE_HIDDEN.includes(c.id));
+  return BY_SPEED.filter((c) => owner || owned.includes(c.id) || !GARAGE_HIDDEN.includes(c.id));
 }
 
 // put a car's numbers into the physics (one car drives at a time)

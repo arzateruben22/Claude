@@ -430,6 +430,12 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
        can send the file again.
      - The Messages contacts: first names only (Mara, Jun, Sal, Dee, Nina), as for the cast; done this morning.
 
+- (~9:15 AM PT, 2026-12-07) "And switch the order of available cars to play to make the slowest car first then to
+  fastest etc." The garage carousel and the menu's car list, by the top speed each card shows (Free Drive's numbers):
+  Folata 201, Rossini GT 211, Vela E 224, Tempesta 232, Rovente 336, OC Hypercar 336 mph (the two at 336 share one
+  machine; the OC Hypercar, whose numbers the Rovente borrows, last). The Rossini GT stays the car everyone starts with.
+  Also asked: "Has the in game pick up power ups been added?" Yes: the Pursuit pickups (tokens on the road) are in v45.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
