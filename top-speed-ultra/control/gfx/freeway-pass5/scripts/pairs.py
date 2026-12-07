@@ -1,4 +1,4 @@
-# Freeway pass 5: pass 4's pairs.py as it was. Pass 4's note: each before/after pair as one labelled JPEG (the two frames side by side, each captioned with its
+# Freeway pass 5: pass 4's pairs.py, with a crop's optional "gain" (the crop brightened, for the night sky). Pass 4's note: each before/after pair as one labelled JPEG (the two frames side by side, each captioned with its
 # build and that frame's draw calls and triangles; an optional crop of both, enlarged, under them), and every pair's
 # counts in pairs-stats.json.
 #   python3 pairs.py <frames dir (PNGs <tag>-<frame>.png and stats.json)> <out dir> <pairs.json>
@@ -43,7 +43,10 @@ for p in json.load(open(SPEC)):
     crops = []
     if crop:
         for im in ims:
-            c = im.crop(tuple(crop)); c = c.resize((c.width * z, c.height * z), Image.NEAREST); crops.append(c)
+            c = im.crop(tuple(crop)); c = c.resize((c.width * z, c.height * z), Image.NEAREST)
+            # (pass 5) gain: the crop brightened that many times (a night sky's few levels), and said so on the sheet
+            if p.get('gain'): c = c.point(lambda v, g=p['gain']: min(255, int(v * g)))
+            crops.append(c)
         cw, ch_ = crops[0].size
         # fit the two crops side by side in the pair's width
         k = min(1.0, (2 * W + pad) / (2 * cw + pad))
@@ -51,7 +54,7 @@ for p in json.load(open(SPEC)):
     TW = 2 * W + 3 * pad
     TH = top + H + capH + (ch_ + pad + 6 if crops else 0) + pad
     o = Image.new('RGB', (TW, TH), (14, 14, 18)); d = ImageDraw.Draw(o)
-    d.text((pad, 10), f"{ch} · {fr}" + (f" · {p['note']}" if p.get('note') else ''), fill=(240, 236, 226), font=font(26))
+    d.text((pad, 10), f"{ch} · {fr}" + (f" · {p['note']}" if p.get('note') else '') + (f" · crop x{p['gain']} brightness" if p.get('gain') else ''), fill=(240, 236, 226), font=font(26))
     for k, (im, tag, side) in enumerate(zip(ims, (b, a), ('before', 'after'))):
         x = pad + k * (W + pad)
         o.paste(im, (x, top))
