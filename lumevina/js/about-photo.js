@@ -1,7 +1,7 @@
 /* Lumevina — About Evelyn's photo follows the slide (Evelyn, Dec 2 2026)
-   Meet Evelyn and Our Approach show her portrait; The Spa shows the lobby with the Lumevina sign.
+   Meet Evelyn shows her at work, Our Approach a treatment, The Spa the lobby with the Lumevina sign (Dec 7 2026).
    Phones (a swipe reel): the slide in view (js/reel.js marks it .is-active).
-   Desktop (the three side by side with the photo): the spa photo while the pointer is on The Spa paragraph, else the portrait. */
+   Desktop (the three side by side with the photo): the photo of the paragraph under the pointer, else Evelyn's. */
 (function () {
   "use strict";
   var frame = document.querySelector(".spa-photo-frame");

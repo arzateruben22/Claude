@@ -349,7 +349,7 @@ Deno.serve(async (req) => {
     case "photo_reset": {
       // her photos (js/site-photos.js): a web-sized image as a data URL → the public "site-photos" bucket → site_settings "site_photos"
       const slot = String(body.slot ?? "");
-      if (!/^(about\.(evelyn|spa)|services\.(newClients|custom|procell|peels|acne|brazilian|bodyWax|faceWax))$/.test(slot)) return json({ reason: "slot" }, 400);
+      if (!/^(about\.(evelyn|approach|spa)|services\.(newClients|custom|procell|peels|acne|brazilian|bodyWax|faceWax))$/.test(slot)) return json({ reason: "slot" }, 400);
       const { data: row } = await db.from("site_settings").select("value").eq("key", "site_photos").maybeSingle();
       const photos: Record<string, string> = { ...(row?.value ?? {}) };
       if (body.action === "photo_reset") delete photos[slot];

@@ -13,7 +13,8 @@
   var KEY = "lumevina_site_photos";
 
   var SLOTS = [
-    { slot: "about.evelyn", label: "About: Evelyn's portrait (Meet Evelyn, Our Approach)", src: "img/about/evelyn.webp" },
+    { slot: "about.evelyn", label: "About: Evelyn at work (Meet Evelyn)", src: "img/about/evelyn-at-work.webp" },
+    { slot: "about.approach", label: "About: a treatment (Our Approach)", src: "img/about/approach.webp" },
     { slot: "about.spa", label: "About: the spa (The Spa slide)", src: "img/about/spa-lobby.webp" },
     { slot: "services.newClients", label: "Services: New Clients / consultations", src: "img/services/consultation.webp" },
     { slot: "services.custom", label: "Services: facials", src: "img/services/custom-facial.webp" },
@@ -31,6 +32,7 @@
     photos = photos || read();
     var p = function (slot) { return safe(photos[slot]); };
     if (p("about.evelyn")) document.querySelectorAll('.spa-photo-img[data-photo="evelyn"]').forEach(function (i) { i.src = p("about.evelyn"); });
+    if (p("about.approach")) document.querySelectorAll('.spa-photo-img[data-photo="approach"]').forEach(function (i) { i.src = p("about.approach"); });
     if (p("about.spa")) document.querySelectorAll('.spa-photo-img[data-photo="spa"]').forEach(function (i) { i.src = p("about.spa"); });
     var SV = window.LUMEVINA_SERVICES;
     if (SV && SV.setPhoto) SLOTS.forEach(function (s) {

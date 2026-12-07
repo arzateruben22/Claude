@@ -121,6 +121,32 @@
     </section>
 
     <!-- ═══════════════ SHOP (own retail + the brands we use) ═══════════════ -->
+    <!-- the treatments reel (js/treatment-reel.js): one slide per treatment, a glass-bubble change between photos -->
+    <section class="reel" id="treatments" aria-roledescription="carousel" aria-label="Treatments">
+      <div class="reel-frame">
+        <div class="reel-stack" aria-hidden="true">
+          <img src="img/reel/1.webp" alt="" decoding="async" class="is-on">
+          <img src="img/reel/4.webp" alt="" decoding="async" loading="lazy">
+          <img src="img/reel/6.webp" alt="" decoding="async" loading="lazy">
+          <img src="img/reel/5.webp" alt="" decoding="async" loading="lazy">
+          <img src="img/reel/3.webp" alt="" decoding="async" loading="lazy">
+          <img src="img/reel/2.webp" alt="" decoding="async" loading="lazy">
+        </div>
+        <canvas class="reel-canvas" aria-hidden="true"></canvas>
+        <div class="reel-scrim" aria-hidden="true"></div>
+        <span class="reel-num" aria-hidden="true">01</span>
+        <span class="reel-total" aria-hidden="true">06</span>
+        <div class="reel-copy">
+          <h2 class="reel-title"></h2>
+          <p class="reel-text"></p>
+          <a class="reel-link" href="#services">Explore <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <ol class="reel-nav" aria-label="Choose a treatment"></ol>
+        <button type="button" class="reel-pause" aria-pressed="false" aria-label="Pause the slideshow"><span class="reel-pause-i" aria-hidden="true"></span></button>
+        <p class="sr-only reel-live" aria-live="polite"></p>
+      </div>
+    </section>
+
     <section class="section section-shelf section-tools section-store" id="shop">
       <div class="section-inner">
         <div class="shop-head" data-reveal>
@@ -831,11 +857,13 @@
           <div data-reveal>
             <p class="eyebrow">About Evelyn</p>
             <h2 class="display" data-blur-text>Behind the glow.</h2>
-            <!-- Evelyn's portrait for Meet Evelyn and What to Expect; the lobby with the Lumevina sign for The Spa (js/about-photo.js) -->
+            <!-- Evelyn at work for Meet Evelyn, a treatment for Our Approach, the lobby with the Lumevina sign for The Spa (js/about-photo.js) -->
             <figure class="spa-photo">
               <div class="spa-photo-frame">
-                <img class="spa-photo-img is-shown" data-photo="evelyn" src="img/about/evelyn.webp" width="1400" height="876" loading="lazy" decoding="async"
-                  alt="Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics Spa">
+                <img class="spa-photo-img is-shown" data-photo="evelyn" src="img/about/evelyn-at-work.webp" width="945" height="1664" loading="lazy" decoding="async"
+                  alt="Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics Spa, giving a facial with cooling globes">
+                <img class="spa-photo-img spa-photo-img--approach" data-photo="approach" src="img/about/approach.webp" width="948" height="1660" loading="lazy" decoding="async"
+                  alt="Evelyn massaging a client's shoulders during a facial, a crystal eye mask over the client's eyes">
                 <img class="spa-photo-img spa-photo-img--spa" data-photo="spa" src="img/about/spa-lobby.webp" width="1400" height="788" loading="lazy" decoding="async"
                   alt="The Lumevina Aesthetics Spa lobby, with the Lumevina sign on the wall">
               </div>
@@ -850,7 +878,7 @@
                 She offers custom and corrective facials for a wide range of skin concerns and has a soft spot for clients
                 who come in feeling like they&rsquo;ve tried everything.</p>
               </div>
-              <div class="spa-slide" data-reel-name="Our approach" data-photo="evelyn">
+              <div class="spa-slide" data-reel-name="Our approach" data-photo="approach">
                 <p class="spa-slide-label">Our Approach</p>
                 <p>Every treatment at Lumevina begins with a conversation. Evelyn takes a close look at your skin and asks
                 about its history, its sensitivities, and your current routine. She tailors your treatment to what your skin
@@ -2400,6 +2428,7 @@
   <script src="js/product-details.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/treatment-reel.js"></script>
   <script src="js/anchor-land.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/buy-again.js"></script>
