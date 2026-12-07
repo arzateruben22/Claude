@@ -151,6 +151,8 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 
           {cur[0] === 'testing' && <section className="sgroup" id="set-testing">
             <Toggle label="Owner mode (all cars unlocked, test builds only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
+            {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
+            {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {testBuild && <p className="fine" id="owner-test-note"><b>This test build turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
             <p className="fine">Your saved garage, cash and level stay as you earned them. A switch on this device, not a sign-in; opening the game with #owner turns it on.</p>
           </section>}

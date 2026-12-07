@@ -5,7 +5,7 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
-import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import garageMap from './assets/loading-oc.webp';
 import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -13,7 +13,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { formatReport, copyText } from './feedback';
-import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -56,6 +56,9 @@ type Panel = null | 'settings' | 'start' | 'nav' | 'board' | 'profile' | 'driver
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
 const TEST_BUILD = ownerTestBuild();
+// Proximity chat (test), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
+// "Proximity chat (test)" are on and a Free Drive runs (off: no chunk run, no channel opened)
+const ProximityChat = lazy(() => import('./ProximityChat'));
 // The menu's hero by tile (owner, 2026-11-18, "01 / Midnight Performance"; 2026-11-22: Free Drive and three difficulties): the
 // headline over the live car, and the chips under it. Free Drive has no clock, so none of the Fastest Minute copy is on it.
 // The three difficulties say one thing: your Fastest Minute is your best 60 s average speed; Easy forgives two crashes; a
@@ -740,6 +743,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           if (p === 'nav') { setPanel('nav'); return; }
           g.setPaused(true); setPanel(p);
         }} />
+      )}
+      {ownerAllowed() && settings.owner && settings.chat && mode === 'free' && (playing || screen === 'paused') && game.current && (
+        <Suspense fallback={null}><ProximityChat game={game.current} settings={settings} visible={playing} coarse={coarse} /></Suspense>
       )}
       {playing && radioOpen && game.current && <RadioCard game={game.current} settings={settings} update={update} onClose={() => setRadioOpen(false)} />}
       {(settings.showPerf || PERF_URL) && screen !== 'foot' && game.current && <PerfOverlay game={game.current} />}
