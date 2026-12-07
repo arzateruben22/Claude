@@ -99,3 +99,26 @@ the chase camera; Retro Low at night before and after, Ultra as it is beside the
   with the beams' decay of 1.2 the reach's banding takes everything past about 4.5 m from each lamp to nothing, so on
   Retro the beams light only the road just past the bonnet and none of the traffic. That is the style's lighting, shared
   with every spot and point light; see "What is left".
+
+## 2a. The Rovente's bronze steering wheel on Retro Low (seat)
+
+Sheet: `2-rovente-bronze-retro-before-after.jpg` (Retro Low by day, with Ultra beside it; Ultra by day, kept; Retro Low
+at night). Before and after are single-car runs of the same helper on the builds either side of the change.
+
+- **What the audit showed.** Ranked first inside: the Rovente's wheel (its polished bronze castings, bezel and blade)
+  read cream-white from the seat on Retro Low, by day and by night (silvery lilac), where Ultra's reads bronze.
+- **Found.** The Retro style draws polished metal (metalness over 0.8, roughness under 0.25) as chrome: a band of the
+  sky and the ground added to its light, and a hard specular spot, both uncoloured (`render/style.ts` `RETRO_CHROME`,
+  `RETRO_SPEC`). Right for chrome; wrong for bronze, whose reflections take the metal's own colour. A live probe of the
+  Retro twin showed re-tinting toward the bronze's hue at the same brightness did nothing (the cream was over 1 in
+  every channel and clipped); passing the light through the bronze's colour did it.
+- **Fix** (`scarlatta-cabin.ts` `retroBronze`, on `polishedBronze` and `bladeBronze` only): a hook the Retro (toon)
+  twin carries (the style keeps a material's own hook when it fits the toon shader) that multiplies the light by the
+  bronze's colour, as a metal's reflection is (its F0). Ultra's physical material compiles without it (`#ifndef
+  STANDARD`). The satin and brushed bronze are not polished, so the style already tints them; they are as they were.
+- **Measured** (the pixels the change touched, sRGB medians): Retro day 230 210 206 to 239 150 107 (Ultra's same pixels
+  133 76 42: Retro stays the brighter, flatter look, now bronze); Retro night 115 81 82 to 90 53 25. Ultra: of those
+  45,418 pixels, 11 differ by over 30 (mean difference 3.8, the scene's own noise). Calls and triangles equal (Retro
+  308 / 541,176, Ultra 724 / 3,677,805 by day; Retro 319 / 554,938 at night).
+- **Cost.** None (one multiply in the twin's shader).
+- **Check.** A new `render` check: the Rovente's polished bronze and blade carry the hook, the satin bronze none.

@@ -139,17 +139,29 @@ export function scarlattaCabinOff() {
 }
 
 // ------------------------------------------------------------------------------------------------ the bronze
+// (the car graphics pass, 2026-12-07) THE BRONZE ON RETRO: the Retro style draws polished metal (metalness over 0.8,
+// roughness under 0.25) as chrome, a band of the sky and the ground added to its light, and its hard specular spot,
+// both uncoloured (render/style.ts RETRO_CHROME, RETRO_SPEC): right for chrome, wrong for bronze, whose reflections
+// take the metal's own colour. So the wheel's castings and bezel and the blade read cream-white from the seat on Retro
+// Low (sRGB about 239 227 222) where Ultra's read bronze. The Retro (toon) twin carries this hook and takes its light
+// through the bronze's colour, as a metal's reflection is (its F0); Ultra's material compiles without it (STANDARD).
+function retroBronze<T extends THREE.Material>(m: T): T {
+  patch(m, 'retroBronze', (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#ifndef STANDARD\noutgoingLight *= diffuseColor.rgb;\n#endif\n#include <opaque_fragment>');
+  });
+  return m;
+}
 /** polished bronze: the wheel's castings and bezel, the paddles */
 export function polishedBronze(): THREE.MeshPhysicalMaterial {
-  return once('scarBronzeP', () => cabinLit(new THREE.MeshPhysicalMaterial({
+  return once('scarBronzeP', () => retroBronze(cabinLit(new THREE.MeshPhysicalMaterial({
     color: 0xd9a066, metalness: 1, roughness: 0.15, clearcoat: 0.5, clearcoatRoughness: 0.06, emissive: 0x7a4a22, emissiveIntensity: 0.05, name: 'bronze',
-  }), { day: 1, night: 1, eDay: 0.05, eNight: 0.05 }));
+  }), { day: 1, night: 1, eDay: 0.05, eNight: 0.05 })));
 }
 /** the blade emblem's brighter bronze */
 export function bladeBronze(): THREE.MeshPhysicalMaterial {
-  return once('scarBronzeB', () => cabinLit(new THREE.MeshPhysicalMaterial({
+  return once('scarBronzeB', () => retroBronze(cabinLit(new THREE.MeshPhysicalMaterial({
     color: 0xf0bd84, metalness: 1, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xd08a4a, emissiveIntensity: 0.22, name: 'bronze-blade',
-  }), { day: 1.1, night: 1.1, eDay: 0.22, eNight: 0.3 }));
+  }), { day: 1.1, night: 1.1, eDay: 0.22, eNight: 0.3 })));
 }
 /** satin bronze: the paddles' faces, inside their polished bevels (lit a little: they stand in the rim's shadow) */
 export function satinBronze(): THREE.MeshPhysicalMaterial {

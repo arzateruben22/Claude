@@ -4060,6 +4060,24 @@ await group('render', async (use) => {
     expect(lips.every(([, [n, cap]]) => n === cap), `lips without the cap: ${JSON.stringify(r.lips)}`);
     return `flop ${r.silver.flop.map(fmt)}, cowl ${r.silver.cowl.map(fmt)}; machined meshes capped ${lips.map(([k, [n, cap]]) => `${k} ${cap}/${n}`).join(', ')}`;
   });
+  // (the car graphics pass, 2026-12-07) the Rovente's polished bronze (the steering wheel's castings, bezel and blade)
+  // carries the Retro hook that takes its light through the bronze's colour (scarlatta-cabin retroBronze: the Retro style
+  // draws polished metal as uncoloured chrome, so it read cream-white); the satin bronze is not polished and keeps none
+  await check('cars pass: the Rovente\'s polished bronze carries its Retro tint, the satin bronze none', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c = g.car, cfg = c.config, out = {};
+      c.configure({ ...cfg, car: 'rossini-scarlatta' });
+      const seen = new Set();
+      for (const root of [c.root, c.interior?.group]) root?.traverse((o) => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && /^bronze/.test(m.name)) seen.add(m); });
+      for (const m of seen) { const k = out[m.name] ?? (out[m.name] = [0, 0]); k[0]++; if (m.customProgramCacheKey().includes('retroBronze')) k[1]++; }
+      c.configure(cfg);
+      return out;
+    });
+    expect(r.bronze?.[0] > 0 && r.bronze[0] === r.bronze[1], `the polished bronze: ${JSON.stringify(r)}`);
+    expect(!r['bronze-blade'] || r['bronze-blade'][0] === r['bronze-blade'][1], `the blade: ${JSON.stringify(r)}`);
+    expect(!r['bronze-satin'] || r['bronze-satin'][1] === 0, `the satin bronze took it: ${JSON.stringify(r)}`);
+    return Object.entries(r).map(([k, [n, t]]) => `${k} ${t}/${n}`).join(', ');
+  });
   // (owner, 2026-12-06: "for the blinker lights going left or right make it act more caluclated ... it shouldn't be
   // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
   // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held
