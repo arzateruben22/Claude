@@ -48,7 +48,7 @@ pass's cut (`rC`), and shot against it (b0 = the car pass's ramp, b1 = the patch
   80 108 121 129`. The patch's ease is shorter: its pool rises in two steps to a flat grey middle with a narrow
   dithered rim, the "grey puff with an outline" the car pass had already softened. The car pass's ramp reads better
   in every frame (night-traffic, night-seat, night-traffic-sideways), so `style.ts` is the car pass's again.
-- **Final build** (b3): the pool's row from the seat is b0's to the level (`43 60 81 103 122 136 147`).
+- **Final build** (b3): the pool's row from the seat is b0's within a level (`44 60 81 103 122 136 147`).
 - **Pairs.** `pair-1-pool-dropped-night-traffic`, `-night-seat`, `-night-traffic-sideways` (kept left, dropped right);
   `pair-final-retro-night-night-traffic` (b0 → b3, the pool as it was).
 
