@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { canvasTex, rand } from '../../engine/geom';
 import { BAR_NAME, BAR_SIGN, BAR_LINE, BAR_PYLON_LINE, PALETTE } from './brand';
+import { LEAGUES } from '../../engine/sim/leagues';
 
 const SANS = '"Avenir Next", "Segoe UI", system-ui, Arial, sans-serif';
 const WIDE = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
@@ -251,9 +252,26 @@ export function signsAtlas() {
     g.fillStyle = kg; g.fillRect(256, 360, 384, 200);
     g.fillStyle = '#9aa0a6'; g.fillRect(256, 470, 384, 14); g.fillStyle = '#6a6e72'; for (let x = 280; x < 620; x += 70) g.fillRect(x, 400, 46, 60);
     g.fillStyle = '#f4f0e6'; for (let x = 270; x < 630; x += 34) g.fillRect(x, 368, 22, 28);
-    // the scarves wall: fictional colours, two per scarf, no names
-    const cols = [[PALETTE.coral, PALETTE.chalk], ['#2a6fdb', '#f2c230'], ['#1f8a5a', '#f1efe7'], ['#7a2d8f', '#c3f23a'], ['#d13a2f', '#1b1b1b'], ['#f08c1a', '#22305e'], ['#2bb3c0', '#f1efe7'], ['#9a6b43', '#c3f23a']];
-    for (let i = 0; i < 16; i++) { const [a, b] = cols[i % cols.length], x = i * 64; for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? a : b; g.fillRect(x + 6, 640 + k * 15, 52, 15); } }
+    // the scarves wall (VV pass 4, 2026-12-07: sixteen striped blocks read as a paint-chip card, not scarves): our own
+    // leagues' scarves (engine/sim/leagues.ts, every name and colour ours), pinned end to end in three rows the way a
+    // pub hangs them: knit body in the first colour, barred ends and fringe in the second, the nickname across the
+    // middle. 4.5 x 0.6 m on the wall, so a 34 px row is a 0.17 m scarf and a 250 px one is 1.1 m long
+    {
+      const teams = [...LEAGUES.marigold.teams, ...LEAGUES.gridiron.teams.slice(0, 4)];
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      teams.forEach((t, i) => {
+        const [a, b] = t.colors, row = Math.floor(i / 4), k = i % 4, y = 643 + row * 39, h = 34;
+        const len = 226 + ((i * 7) % 4) * 6, x = k * 256 + (256 - len) / 2 + (row === 1 ? 6 : -4), F = 9;
+        g.fillStyle = b; for (let s = x - F; s < x + len + F; s += 3) { if (s < x || s >= x + len) g.fillRect(s, y + 2, 1.6, h - 4); }   // the fringe
+        g.fillStyle = a; g.fillRect(x, y, len, h);
+        g.fillStyle = 'rgba(0,0,0,0.13)'; for (let s = x + 2; s < x + len; s += 4) g.fillRect(s, y, 1, h);   // the knit's ribs
+        g.fillStyle = b; for (const e of [x + 4, x + len - 24]) { g.fillRect(e, y, 6, h); g.fillRect(e + 14, y, 6, h); }   // the barred ends
+        const word = (t.name.replace(/ FC$/, '').split(' ').pop() ?? t.abbr).toUpperCase(), room = len - 64;
+        let px = 22; g.font = `900 ${px}px ${WIDE}`; const w = g.measureText(word).width; if (w > room) { px = Math.floor(px * room / w); g.font = `900 ${px}px ${WIDE}`; }
+        g.fillStyle = b; g.fillText(word, x + len / 2, y + h / 2 + 1);
+      });
+      g.textBaseline = 'alphabetic';
+    }
     // the menu board (S2a fills the items)
     g.fillStyle = '#1b1932'; g.fillRect(640, 360, 384, 260); g.fillStyle = PALETTE.chalk; g.font = `800 30px ${WIDE}`; g.fillText('MENU', 832, 410);
     g.font = `500 22px ${SANS}`; ['Wings · Fries · Tacos', 'Nachos · Sliders', 'Sodas · Aguas frescas', 'Coffee · Zero-proof beer'].forEach((t, i) => g.fillText(t, 832, 460 + i * 36));
