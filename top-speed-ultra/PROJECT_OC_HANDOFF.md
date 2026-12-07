@@ -988,6 +988,22 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~4:30 AM PT, state:** live v44. The car graphics pass is merged (fast-forward to ac6a6620;
+  notes `control/gfx/cars-pass-2026-12-07/`):
+  - the hypercar hood from the seat (spine, meshed vents, a darker factory silver);
+  - the Retro night headlight pool's hard outline softened;
+  - the Tempesta's rim-glint flash capped;
+  - the Rovente's bronze wheel on Retro.
+
+  Left from it, for the owner or a later pass:
+  - Retro's beams reach only ~4.5 m (in `style.ts`, shared);
+  - the hood's highlights are still softer than the guide;
+  - the Folata's grey lower spoke (the owner kept that wheel);
+  - the night recheck after freeway pass 4.
+
+  Preview version 23 is next, once boot/render/scarlatta pass on the merged build. In flight: freeway pass 4
+  (`claude/freeway-pass4`) and the Vega & Vinnie's pass 4 (`claude/vv-pass4`, brief `owner-refs/briefs/vv-pass-2026-12-06.md`,
+  notes `control/gfx/vv-pass4/`).
 - **Monday 2026-12-07 ~1:55 AM PT, state:** live v44. Preview **version 22** = the Pursuit pickups (merged
   8cd60808) + the Driver choice removed + bigger pickups by day (84d5d93e). It goes live only on the owner's word. The
   trailer update is merged (53576488; `control/trailer-update-2026-12-07/oc-ultra-trailer.mp4`, 25 s). In flight: freeway
