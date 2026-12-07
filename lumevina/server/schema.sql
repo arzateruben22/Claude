@@ -940,3 +940,39 @@ alter table client_photos enable row level security;  -- no policies: links come
 
 insert into storage.buckets (id, name, public) values ('client-photos', 'client-photos', false)
   on conflict (id) do nothing;
+
+-- ─────────────────────────────────────────────────────────────
+-- Dec 7 2026: The Acne Blueprint (functions/studio → blueprint_*, functions/client-plans → blueprint, messages)
+-- One private Blueprint per Acne Bootcamp client. Evelyn edits a draft; the client only ever sees
+-- the last published version (read through functions/client-plans, never directly: no client policy here,
+-- so a draft can't leak). Each publish is dated and says what changed.
+-- Guides are her library (written in her voice); a guide shared with several clients is copied into
+-- each one's Blueprint as its own section.
+-- ─────────────────────────────────────────────────────────────
+create table if not exists client_blueprints (
+  email text primary key check (email = lower(email)),
+  name text,
+  enrolled boolean not null default true,
+  draft jsonb,                       -- what she's working on (only she sees it)
+  draft_saved_at timestamptz,
+  published jsonb,                   -- what the client sees
+  published_at timestamptz,
+  version int not null default 0,
+  changes jsonb not null default '[]',   -- [{ at, version, text }] newest first: the dated "What changed" notes
+  created_at timestamptz not null default now()
+);
+alter table client_blueprints enable row level security;   -- no policies: only the edge functions read or write it
+
+create table if not exists blueprint_guides (
+  id text primary key,               -- e.g. "what-to-expect", or "g-…" for one she adds
+  title text not null,
+  body text not null,
+  sort int not null default 100,
+  updated_at timestamptz not null default now()
+);
+alter table blueprint_guides enable row level security;    -- no policies: her library, through the edge functions
+
+-- Message Evelyn: the thread is the questions table (Ask Lumevina's), so her replies, the reminders and the
+-- drafts already work. source marks where it came from; a message she starts has from_evelyn = true.
+alter table questions add column if not exists source text not null default 'chat';
+alter table questions add column if not exists from_evelyn boolean not null default false;
