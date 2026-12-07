@@ -100,6 +100,39 @@
     }
   ];
 
+  /* Jordan is in Acne Bootcamp: a published Acne Blueprint and a Message Evelyn thread (js/blueprint.js) */
+  (function () {
+    try { if (localStorage.getItem("lumevina_samples_bp1")) return; } catch (e) { return; }
+    var cat0 = (window.LUMEVINA_CATALOG && window.LUMEVINA_CATALOG.products) || [];
+    var nm = function (id) { for (var i = 0; i < cat0.length; i++) if (cat0[i].id === id) return cat0[i].name; return id; };
+    var J = CLIENTS[1], P = J.plan, steps = function (l) { return l.map(function (x) { return { id: x.id, name: nm(x.id), how: x.how }; }); };
+    var GUIDE = function (id, title, body) { return { id: id, title: title, body: body, on: true }; };
+    var bp = {
+      intro: { on: true, text: "Jordan, this is your Acne Blueprint: everything we went over, in one place. Open it any night you’re not sure what to do, and message me any time." },
+      goals: { on: true, items: P.goals },
+      routine: { on: true, morning: steps(P.morning), night: steps(P.night), weekly: steps(P.weekly) },
+      schedule: { on: true, title: "Your Acne Med, two weeks in", start: iso(-5), rows: [
+        { from: 1, to: 3, what: "Acne Med on for 15 minutes, then wash it off" }, { from: 4, to: 7, what: "Acne Med on for 30 minutes, then wash it off" },
+        { from: 8, to: 10, what: "Acne Med on for 1 hour, then wash it off" }, { from: 11, to: 13, what: "Acne Med on for 2 hours, then wash it off" },
+        { from: 14, to: 0, what: "Leave Acne Med on overnight, if your skin isn’t dry or irritated." }] },
+      checkin: { on: true, date: iso(4), note: "Bi-weekly acne treatment. We’ll look at the dryness around your mouth." },
+      personal: { on: true, text: "Around the corners of your mouth, use the Acne Med every other night for now, with a thin layer of Vaseline there first. Everywhere else, keep going as written." },
+      guides: [] };
+    var lib = (window.LumevinaBlueprint && window.LumevinaBlueprint.GUIDES) || [];
+    ["what-to-expect", "when-to-message", "acne-med", "ingredients"].forEach(function (id) { lib.forEach(function (g) { if (g.id === id) bp.guides.push(GUIDE(g.id, g.title, g.body)); }); });
+    var store = {}; try { store = JSON.parse(localStorage.getItem("lumevina_blueprints")) || {}; } catch (e) { /* new */ }
+    store[J.email] = { email: J.email, name: J.name, enrolled: true, draft: bp, draft_saved_at: at(-5), published: bp, published_at: at(-5), version: 2,
+      changes: [{ at: iso(-5), version: 2, text: "Acne Med every other night around your mouth, with Vaseline first, because of the dryness there." },
+                { at: iso(-14), version: 1, text: "Your first Blueprint." }] };
+    var th = {}; try { th = JSON.parse(localStorage.getItem("lumevina_bp_messages")) || {}; } catch (e) { /* new */ }
+    th[J.email] = [
+      { id: "sj1", from: "client", text: "Hi Evelyn! The corners of my mouth are getting dry and a little flaky. Should I stop the Acne Med?", at: at(-6), photos: [] },
+      { id: "sj1:r", from: "evelyn", text: "Thanks for telling me, Jordan. Don’t stop: around your mouth only, use it every other night with a thin layer of Vaseline first. I updated your Blueprint.", at: at(-5), photos: [] },
+      { id: "sj2", from: "client", text: "Way better already. Is my makeup okay? It’s the Maybelline Fit Me matte one.", at: at(-0.2), photos: [], waiting: true,
+        draft: "Glad it’s calmer, Jordan! Send me a photo of the ingredient list and I’ll check it for pore-cloggers. Until then, keep it to a thin layer and wash it off as soon as you’re home." }];
+    try { localStorage.setItem("lumevina_blueprints", JSON.stringify(store)); localStorage.setItem("lumevina_bp_messages", JSON.stringify(th)); localStorage.setItem("lumevina_samples_bp1", "1"); } catch (e) { /* private mode */ }
+  })();
+
   var SEED = "lumevina_samples_v2";
   try { if (localStorage.getItem(SEED)) { window.LumevinaSamples = CLIENTS; return; } } catch (e) { return; }
   var lget = function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };

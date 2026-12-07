@@ -533,6 +533,9 @@ Deno.serve(async (req) => {
       try { return json(await publishBlueprint(db, email, String(body.note ?? ""))); }
       catch (e: any) { console.error("publish", e); return json({ reason: e?.reason ?? "not_published" }, 400); }
     }
+    case "blueprint_guides": {                    // her guide library, for Features → Blueprint guides
+      return json({ guides: await library(db) });
+    }
     case "blueprint_list": {                      // her enrolled clients, for sharing a guide
       const { data } = await db.from("client_blueprints").select("email, name, enrolled, version, published_at, draft_saved_at").eq("enrolled", true).order("name");
       return json({ clients: data ?? [] });

@@ -1,0 +1,111 @@
+/* Lumevina — The Acne Blueprint (js/blueprint.js renders it; js/portal.js shows it to the client,
+   js/studio-blueprint.js previews it for Evelyn). Loaded by both pages, so the preview is exact.
+   Soft cream ground, white cards, one ink; tan marks what's personal, sage marks "tonight". */
+.bp, .bp-thread { --bp-ground: #F5F1EA; --bp-card: #FFFFFF; --bp-ink: #161412; --bp-soft: rgba(22,20,18,0.64); --bp-faint: rgba(22,20,18,0.44);
+  --bp-line: rgba(74,52,42,0.12); --bp-tan: #8A6A50; --bp-tan-bg: #F3ECE2; --bp-sage: #4E6A45; --bp-sage-bg: #E9EFE5;
+  color: var(--bp-ink); font-family: var(--font-body, Inter, system-ui, sans-serif); }
+.bp { display: grid; gap: 0.85rem; min-width: 0; }
+.bp *, .bp-thread * { box-sizing: border-box; }
+.bp h2, .bp h3 { text-wrap: balance; }
+.bp-preview-tag { margin: 0; padding: 0.55rem 0.85rem; border-radius: 12px; background: var(--bp-tan-bg); color: var(--bp-tan); font-size: 0.82rem; font-weight: 600; text-align: center; }
+.bp-k { margin: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bp-faint); }
+
+/* head */
+.bp-head { padding: 1.35rem 1.25rem 1.2rem; border-radius: 22px; background: var(--bp-ground); border: 1px solid var(--bp-line); }
+.bp-eyebrow { margin: 0 0 0.35rem; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bp-tan); }
+.bp-head h2 { margin: 0; font-size: clamp(1.8rem, 6.5vw, 2.5rem); font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; }
+.bp-date { margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--bp-faint); }
+.bp-intro { margin: 0.75rem 0 0; line-height: 1.55; color: var(--bp-soft); max-width: 60ch; }
+
+/* tonight: the first thing they look for */
+.bp-tonight { display: grid; gap: 0.6rem; padding: 1.1rem 1.15rem; border-radius: 22px; background: var(--bp-ink); color: #fff; }
+.bp-tonight .bp-k { color: rgba(255,255,255,0.6); }
+.bp-tonight .bp-big { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+.bp-mini { margin: 0; padding: 0; list-style: none; counter-reset: bm; display: grid; gap: 0.4rem; }
+.bp-mini li { counter-increment: bm; display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 0.4rem; line-height: 1.35; }
+.bp-mini li::before { content: counter(bm); grid-row: span 2; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: rgba(255,255,255,0.14); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; }
+.bp-mini small { grid-column: 2; color: rgba(255,255,255,0.62); font-size: 0.84rem; }
+.bp-tonight .bp-msg-go { justify-self: start; font: inherit; font-size: 0.88rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35); background: none; color: #fff; cursor: pointer; }
+
+/* sections */
+.bp-sec { display: grid; gap: 0.7rem; padding: 1.1rem 1.15rem; border-radius: 22px; background: var(--bp-card); border: 1px solid var(--bp-line); min-width: 0; }
+.bp-sec > h3, .bp-rt-h h3, .bp-th-h h3 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.015em; }
+.bp-sec p { margin: 0; line-height: 1.55; }
+.bp-sec ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; line-height: 1.5; }
+.bp-sub { margin: 0; font-size: 0.9rem; color: var(--bp-soft); }
+.bp-big { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.bp-changed { background: var(--bp-tan-bg); border-color: transparent; }
+.bp-changed .bp-k { color: var(--bp-tan); }
+.bp-changed details summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--bp-tan); }
+.bp-changed details ul { list-style: none; padding: 0.5rem 0 0; font-size: 0.9rem; }
+.bp-changed time { font-weight: 600; margin-right: 0.3rem; }
+.bp-checkin .bp-book { justify-self: start; }
+.bp-personal { border-color: var(--bp-tan); }
+.bp-sign { font-style: italic; color: var(--bp-tan); }
+.bp-goals { margin: 0; padding: 0; list-style: none; counter-reset: bg; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.bp-goals li { counter-increment: bg; padding: 0.45rem 0.85rem; border-radius: 999px; background: var(--bp-ground); font-size: 0.95rem; }
+.bp-goals li::before { content: counter(bg) ". "; font-weight: 700; color: var(--bp-tan); }
+
+/* routine */
+.bp-rt-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.bp-seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: #EDE6DC; }
+.bp-seg button { font: inherit; font-size: 0.88rem; font-weight: 600; border: 0; background: none; padding: 0.45rem 0.9rem; border-radius: 999px; color: var(--bp-soft); cursor: pointer; }
+.bp-seg button[aria-selected="true"] { background: #fff; color: var(--bp-ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.bp-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+.bp-step { display: grid; grid-template-columns: 64px 1fr; gap: 0.85rem; align-items: center; padding: 0.55rem; border-radius: 16px; background: var(--bp-ground); }
+.bp-step img, .bp-noimg { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #fff; display: block; }
+.bp-noimg { border: 1px dashed var(--bp-line); }
+.bp-step b { display: block; font-weight: 600; line-height: 1.3; }
+.bp-step p { margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--bp-soft); line-height: 1.4; }
+.bp-step .bp-k { display: block; margin-bottom: 0.1rem; }
+
+/* the two-week schedule */
+.bp-days { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+.bp-days li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.75rem; padding: 0.65rem 0.8rem; border-radius: 14px; background: var(--bp-ground); font-variant-numeric: tabular-nums; }
+.bp-days span { font-size: 0.85rem; font-weight: 600; color: var(--bp-soft); }
+.bp-days b { font-weight: 500; line-height: 1.4; }
+.bp-days li.is-now { background: var(--bp-sage-bg); box-shadow: inset 0 0 0 1.5px var(--bp-sage); }
+.bp-days li.is-now span { color: var(--bp-sage); }
+@media (max-width: 420px) { .bp-days li { grid-template-columns: 1fr; gap: 0.15rem; } }
+
+/* guides */
+.bp-guide { border-radius: 18px; background: var(--bp-card); border: 1px solid var(--bp-line); padding: 0 1.15rem; }
+.bp-guide summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; font-weight: 600; }
+.bp-guide summary::-webkit-details-marker { display: none; }
+.bp-guide summary::after { content: "+"; font-size: 1.3rem; font-weight: 400; color: var(--bp-faint); }
+.bp-guide[open] summary::after { content: "–"; }
+.bp-guide p, .bp-guide ul { margin: 0 0 1rem; line-height: 1.6; color: var(--bp-soft); max-width: 62ch; }
+.bp-guide ul { padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+.bp-bul { display: block; padding-left: 0.9rem; text-indent: -0.9rem; }
+.bp-bul::before { content: "• "; }
+.bp-help { background: var(--bp-ground); }
+.bp-help .btn { justify-self: start; }
+
+/* Message Evelyn */
+.bp-th-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bp-lock { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--bp-tan-bg); color: var(--bp-tan); }
+.bp-msgs { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+.bp-msgs li { display: grid; gap: 0.2rem; max-width: 85%; }
+.bp-msgs li.me { justify-self: end; justify-items: end; }
+.bp-bub { padding: 0.7rem 0.9rem; border-radius: 18px; background: var(--bp-ground); line-height: 1.5; }
+.bp-msgs li.me .bp-bub { background: var(--bp-ink); color: #fff; border-bottom-right-radius: 6px; }
+.bp-msgs li.her .bp-bub { border-bottom-left-radius: 6px; }
+.bp-msgs time { font-size: 0.75rem; color: var(--bp-faint); }
+.bp-msg-ph { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
+.bp-msg-ph img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; display: block; }
+.bp-wait { font-style: italic; }
+.bp-compose { display: grid; gap: 0.55rem; }
+.bp-compose textarea { font: inherit; width: 100%; padding: 0.75rem 0.9rem; border-radius: 14px; border: 1px solid var(--bp-line); background: var(--bp-ground); color: var(--bp-ink); resize: vertical; }
+.bp-compose textarea:focus { outline: 2px solid var(--bp-ink); outline-offset: 1px; }
+.bp-shots { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.bp-shot { position: relative; }
+.bp-shot img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; display: block; }
+.bp-shot button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--bp-ink); color: #fff; cursor: pointer; line-height: 1; }
+.bp-shot-add { font-size: 0.88rem; font-weight: 600; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px dashed rgba(22,20,18,0.3); cursor: pointer; }
+.bp-shot-add:focus-within { outline: 2px solid var(--bp-ink); outline-offset: 2px; }
+.bp-err { margin: 0; color: #A4432F; font-size: 0.88rem; }
+.bp-err:empty { display: none; }
+.bp-compose .bp-send { justify-self: start; }
+.bp button:focus-visible, .bp-thread button:focus-visible { outline: 2px solid var(--bp-ink); outline-offset: 2px; }
+.bp-thread { margin-top: 0; }
+.bp-later { margin: 0; padding-top: 0.55rem; border-top: 1px solid rgba(255,255,255,0.14); font-size: 0.9rem; color: rgba(255,255,255,0.75); line-height: 1.45; }

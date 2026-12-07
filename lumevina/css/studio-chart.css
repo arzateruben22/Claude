@@ -243,3 +243,71 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 .pe2 .pe2-chip:focus-visible, .pe2 .pe2-add:focus-visible, .pe2 .pe2-prod:focus-visible, .pe2-seg button:focus-visible, .pe2-move button:focus-visible { outline: 2px solid var(--ch-ink); outline-offset: 2px; }
 .pe2-quick { display: none; }
 .pe2-step:focus-within .pe2-quick, .pe2-step.no-how .pe2-quick { display: flex; }
+
+/* ── The Acne Blueprint editor (js/studio-blueprint.js): sections as cards, switches to show or hide each ── */
+.bpe-body { display: grid; gap: 1rem; }
+.bpe-grid { display: grid; gap: 0.9rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .bpe-grid { grid-template-columns: 1fr 1fr; align-items: start; } .bpe-grid > .bpe-sec:nth-child(3), .bpe-wide { grid-column: 1 / -1; } }
+.bpe-sec textarea, .bpe-sec input:not([type=checkbox]), .bpe-sec select, .bpg-edit input, .bpg-edit textarea, .bpc-reply textarea, .bpc-new textarea, .bpg-share input[data-gnote] {
+  font: inherit; font-size: 0.95rem; width: 100%; padding: 0.6rem 0.75rem; border-radius: 12px; border: 1px solid var(--ch-line); background: #FBF9F5; color: var(--ch-ink); }
+.bpe-sec textarea:focus, .bpe-sec input:focus, .bpe-sec select:focus, .bpc-reply textarea:focus, .bpc-new textarea:focus { outline: 2px solid var(--ch-ink); outline-offset: 1px; }
+.bpe-h { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.bpe-h h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.bpe-sw { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; font-size: 0.82rem; color: var(--ch-soft); }
+.bpe-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.bpe-sw span { width: 38px; height: 22px; border-radius: 999px; background: #DDD5CB; position: relative; transition: background .15s; flex: none; }
+.bpe-sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+.bpe-sw input:checked + span { background: var(--ch-sage); }
+.bpe-sw input:checked + span::after { transform: translateX(16px); }
+.bpe-sw input:focus-visible + span { outline: 2px solid var(--ch-ink); outline-offset: 2px; }
+.bpe-sw em { font-style: normal; font-weight: 600; }
+.bpe-sw.sm span { width: 32px; height: 18px; } .bpe-sw.sm span::after { width: 12px; height: 12px; } .bpe-sw.sm input:checked + span::after { transform: translateX(14px); }
+.bpe-rt-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bpe-steps, .bpe-days { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.bpe-step { display: grid; grid-template-columns: 44px 1fr auto; gap: 0.6rem; align-items: center; padding: 0.5rem; border-radius: 14px; background: #FBF9F5; border: 1px solid var(--ch-line); }
+.bpe-step img, .bpe-step .ch-noimg { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; }
+.bpe-step > div:not(.pe2-move) { display: grid; gap: 0.35rem; min-width: 0; }
+.bpe-step .pe2-move { flex-direction: row; }
+.bpe-step .pe2-move button, .bpe-days button { font: inherit; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #EDE6DC; color: var(--ch-soft); cursor: pointer; }
+.bpe-step .pe2-move button:disabled { opacity: 0.35; cursor: default; }
+.bpe-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1rem; }
+.bpe-row label { display: grid; gap: 0.2rem; font-size: 0.8rem; font-weight: 600; color: var(--ch-soft); }
+.bpe-days li { display: grid; grid-template-columns: 4.5rem 4.5rem 1fr 30px; gap: 0.45rem; align-items: end; }
+.bpe-days label { display: grid; gap: 0.15rem; font-size: 0.72rem; font-weight: 600; color: var(--ch-faint); }
+@media (max-width: 560px) { .bpe-days li { grid-template-columns: 1fr 1fr 30px; } .bpe-days li > input { grid-column: 1 / 3; grid-row: 2; } .bpe-days li > button { grid-row: 1; grid-column: 3; } }
+.bpe-goals li { padding-right: 0.4rem; }
+.bpe-guide { border-radius: 14px; border: 1px solid var(--ch-line); background: #FBF9F5; padding: 0 0.8rem; }
+.bpe-guide summary { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0; cursor: pointer; list-style: none; }
+.bpe-guide summary::-webkit-details-marker { display: none; }
+.bpe-guide[open] { padding-bottom: 0.8rem; display: grid; gap: 0.45rem; }
+.bpe-guide[open] > * + * { margin-top: 0.4rem; }
+.bpe-new { background: var(--ch-tan-bg); color: #86644A; }
+.bpe-phone { display: grid; justify-items: center; padding: 0.5rem 0 2rem; }
+.bpe-phone-in { width: min(100%, 26rem); padding: 1rem 0.85rem; border-radius: 36px; background: #fff; border: 1px solid var(--ch-line); box-shadow: 0 18px 50px rgba(64,61,57,0.12); }
+
+/* in the chart: the Blueprint status and the thread */
+.bpc-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.bpc-thread { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.75rem; }
+.bpc-thread > li { display: grid; gap: 0.25rem; max-width: 92%; }
+.bpc-thread > li.me { justify-self: end; justify-items: end; }
+.bpc-b { padding: 0.7rem 0.9rem; border-radius: 18px; background: #fff; border: 1px solid var(--ch-line); line-height: 1.5; }
+.bpc-b p { margin: 0; }
+.bpc-thread > li.me .bpc-b { background: var(--ch-ink); color: #fff; border-color: var(--ch-ink); }
+.bpc-thread time { font-size: 0.75rem; color: var(--ch-faint); }
+.bpc-ph { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
+.bpc-ph img { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; display: block; }
+.bpc-reply { width: 100%; min-width: min(30rem, 80vw); display: grid; gap: 0.4rem; padding: 0.75rem; border-radius: 16px; background: var(--ch-tan-bg); }
+.bpc-act { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.75rem; }
+.bpc-new { display: grid; gap: 0.5rem; }
+.bpc-new .ch-btn { justify-self: end; }
+
+/* Features → Blueprint guides */
+.bpg-list { margin: 0.5rem 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.bpg-list > li { display: grid; gap: 0.25rem; padding: 0.8rem 0.9rem; border-radius: 14px; border: 1px solid var(--ch-line); background: #fff; }
+.bpg-list > li > span { font-size: 0.88rem; color: var(--ch-soft); line-height: 1.45; }
+.bpg-list .bpc-act { justify-content: flex-start; }
+.bpg-edit { gap: 0.5rem !important; }
+.bpg-share { display: grid; gap: 0.6rem; margin-top: 0.75rem; padding: 1rem; border-radius: 16px; background: var(--ch-tan-bg); }
+.bpg-share h3 { margin: 0; font-size: 1.05rem; }
+.bpg-people { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+.bpg-people label { display: flex; gap: 0.5rem; align-items: center; cursor: pointer; }

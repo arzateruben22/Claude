@@ -126,6 +126,67 @@
   var photosDemo = function (email) { return Promise.resolve((lget("lumevina_client_photos", {})[email] || []).filter(function (p) { return p.shared; })); };
   var profileDemo = function (email) { var p = lget("lumevina_profiles", {})[email]; return Promise.resolve(p && p.profile ? { profile: p.profile, updated: p.updated } : null); };
 
+  /* The Acne Blueprint: only what Evelyn published, and the private Message Evelyn thread (js/blueprint.js) */
+  var cp = function (body) {
+    return fetch(base + "/functions/v1/client-plans", {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + token() },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw j; return j; }); });
+  };
+  var bpLive = function () {
+    return Promise.all([cp({ action: "blueprint" }), cp({ action: "messages" }).then(null, function () { return {}; })]).then(function (r) {
+      var b = r[0] || {};
+      return b.blueprint ? { blueprint: b.blueprint, published_at: b.published_at, version: b.version, changes: b.changes || [], messages: r[1].messages || [] } : null;
+    }, function () { return null; });
+  };
+  var bpDemo = function (email) {
+    var BP = window.LumevinaBlueprint, row = BP && BP.store.row(email);
+    if (!row || row.enrolled === false || !row.published) return Promise.resolve(null);
+    return Promise.resolve({ blueprint: row.published, published_at: row.published_at, version: row.version, changes: row.changes || [],
+      messages: BP.store.thread(email).map(function (m) { var x = Object.assign({}, m); delete x.draft; return x; }) });
+  };
+  var bpSend = function (email, text, photos) {
+    if (LIVE && token() && !sample) return cp({ action: "message_send", text: text, photos: photos.map(function (p) { return p.full; }) }).then(function (j) { return j.messages || []; });
+    var BP = window.LumevinaBlueprint;
+    BP.store.addMessage(email, { id: "m" + Date.now().toString(36), from: "client", text: text || "Sent a photo", at: new Date().toISOString(),
+      photos: photos.map(function (p) { return p.small; }), waiting: true, draft: "" });
+    return Promise.resolve(BP.store.thread(email).map(function (m) { var x = Object.assign({}, m); delete x.draft; return x; }));
+  };
+  var bpShots = [], bpPart = "";
+  var shrinkPhoto = function (file, max, q) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", q));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error("photo")); };
+      img.src = url;
+    });
+  };
+  var stamp = function (iso) { return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  var threadHtml = function (d) {
+    var msgs = (d.bp && d.bp.messages) || [];
+    return '<section class="bp-sec bp-thread" id="bp-thread"><div class="bp-th-h"><h3>Message Evelyn</h3><span class="bp-lock">Private: only you and Evelyn</span></div>' +
+      (msgs.length ? '<ol class="bp-msgs">' + msgs.map(function (m) {
+        return '<li class="' + (m.from === "evelyn" ? "her" : "me") + '"><div class="bp-bub">' + (m.text ? "<p>" + esc(m.text).replace(/\n/g, "<br>") + "</p>" : "") +
+          (m.photos && m.photos.length ? '<div class="bp-msg-ph">' + m.photos.map(function (u) { return '<img src="' + esc(u) + '" alt="Your photo" loading="lazy">'; }).join("") + "</div>" : "") +
+          "</div><time>" + (m.from === "evelyn" ? "Evelyn · " : "") + esc(stamp(m.at)) + "</time></li>";
+      }).join("") + "</ol>" : '<p class="bp-sub">Ask anything about your routine. A photo in daylight helps.</p>') +
+      (msgs.length && msgs[msgs.length - 1].from !== "evelyn" ? '<p class="bp-sub bp-wait">Evelyn usually replies within a day.</p>' : "") +
+      '<div class="bp-compose"><textarea id="bp-text" rows="3" placeholder="How’s your skin doing? Anything stinging, dry or new?"></textarea>' +
+      '<div class="bp-shots">' + bpShots.map(function (sh, i) { return '<span class="bp-shot"><img src="' + sh.small + '" alt="Photo ' + (i + 1) + '"><button type="button" data-bp-unshot="' + i + '" aria-label="Remove photo ' + (i + 1) + '">&times;</button></span>'; }).join("") +
+        (bpShots.length < 3 ? '<label class="bp-shot-add"><input type="file" accept="image/*" multiple class="sr-only" id="bp-file">' + (bpShots.length ? "Add another photo" : "Add a photo") + "</label>" : "") + "</div>" +
+      '<p class="bp-err" role="alert"></p><button type="button" class="btn btn-solid bp-send">Send to Evelyn</button></div></section>';
+  };
+  var blueprint = function (d) {
+    var BP = window.LumevinaBlueprint;
+    if (!BP || !d.bp) return '<p class="pt-empty">Your Acne Blueprint shows up here once Evelyn shares it.</p>';
+    return BP.render(d.bp.blueprint, { first: firstName(d), version: d.bp.version, published_at: d.bp.published_at, changes: d.bp.changes, part: bpPart }) + threadHtml(d);
+  };
+
   /* the preview: look at a sample client without signing in as them (js/sample-clients.js) */
   var viewAs = "";
   var samples = function () { return LIVE ? [] : (window.LumevinaSamples || []); };
@@ -142,10 +203,11 @@
       useLive ? ordersLive() : ordersDemo(email),
       PL ? (useLive && PL.live ? PL.mine().then(null, function () { return PL.get(email); }) : Promise.resolve(PL.get(email))) : Promise.resolve(null),
       useLive ? profileLive() : profileDemo(email),
-      useLive ? photosLive() : photosDemo(email)
+      useLive ? photosLive() : photosDemo(email),
+      useLive ? bpLive() : bpDemo(email)
     ]).then(function (r) {
       var h = r[0] || { visits: [], upcoming: [], counts: {}, total: 0 };
-      var d = { who: sm ? { name: sm.name, email: sm.email } : s, history: h, plan: r[2], bought: boughtFrom(r[1]), profile: r[3], photos: r[4] || [] };
+      var d = { who: sm ? { name: sm.name, email: sm.email } : s, history: h, plan: r[2], bought: boughtFrom(r[1]), profile: r[3], photos: r[4] || [], bp: r[5] };
       sample = !!sm;
       /* the preview, nothing of their own yet: show the first sample client */
       if (!sm && !viewAs && samples().length && !h.total && !(h.upcoming || []).length && !d.bought.length && !d.plan && !d.profile) {
@@ -351,7 +413,7 @@
     return '<ul class="pt-visits" role="list">' + up + past + loose + "</ul>";
   };
 
-  var VIEWS = { overview: overview, routine: routine, treatments: treatments, products: products, visits: visits };
+  var VIEWS = { blueprint: blueprint, overview: overview, routine: routine, treatments: treatments, products: products, visits: visits };
 
   /* their first name: what they told us, else what Evelyn has on file, else the name they booked under; never their email */
   var firstName = function (d) {
@@ -377,7 +439,11 @@
         return '<button type="button" data-viewas="' + esc(c.email) + '" aria-pressed="' + (viewAs === c.email) + '">' + esc(c.name.split(" ")[0]) + (type ? " <small>" + esc(type) + "</small>" : "") + "</button>";
       }).join("") + (me ? '<button type="button" data-viewas="" aria-pressed="' + (!viewAs || viewAs === "__me") + '">Me</button>' : "") : "";
     }
-    sheet.querySelectorAll(".pt-tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab)); });
+    if (tab === "blueprint" && !data.bp) tab = "routine";
+    sheet.querySelectorAll(".pt-tabs [data-tab]").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab));
+      if (b.getAttribute("data-tab") === "blueprint") b.hidden = !data.bp;
+    });
     $(".pt-body").innerHTML = VIEWS[tab](data);
     var mem = $(".pt-mem-body"), M = window.LumevinaMembership;
     if (mem) {
@@ -405,7 +471,7 @@
     setTimeout(function () { var c = $(".pt-close"); if (c) c.focus({ preventScroll: true }); }, 30);
     load().then(function (d) {
       data = d; if (!d) return close();
-      if (!tab) tab = d.plan && ((d.plan.morning || []).length || (d.plan.night || []).length) ? "routine" : "overview";
+      if (!tab) tab = d.bp ? "blueprint" : d.plan && ((d.plan.morning || []).length || (d.plan.night || []).length) ? "routine" : "overview";
       paint();
     });
   };
@@ -431,7 +497,23 @@
     if (t.hasAttribute("data-viewas")) {
       viewAs = t.getAttribute("data-viewas") || "__me";
       $(".pt-body").innerHTML = '<p class="pt-empty">Loading…</p>';
-      load().then(function (d) { data = d; if (d) paint(); });
+      bpShots = [];
+      load().then(function (d) { data = d; if (d) { if (d.bp) tab = "blueprint"; else if (tab === "blueprint") tab = "routine"; paint(); } });
+      return;
+    }
+    /* the Blueprint */
+    if (t.hasAttribute("data-bp-part")) { bpPart = t.getAttribute("data-bp-part"); paint(); var rt = $(".bp-rt-h"); if (rt) rt.scrollIntoView({ block: "nearest" }); return; }
+    if (t.classList.contains("bp-msg-go")) { var th = $("#bp-thread"); if (th) { th.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { var x = $("#bp-text"); if (x) x.focus({ preventScroll: true }); }, 350); } return; }
+    if (t.classList.contains("bp-book")) { close(); if (window.LumevinaBooking && window.LumevinaBooking.open) window.LumevinaBooking.open(); else location.hash = "#book"; return; }
+    if (t.hasAttribute("data-bp-unshot")) { var keep = $("#bp-text").value; bpShots.splice(+t.getAttribute("data-bp-unshot"), 1); paint(); $("#bp-text").value = keep; return; }
+    if (t.classList.contains("bp-send")) {
+      var ta = $("#bp-text"), txt = ta.value.trim(), err = $(".bp-err");
+      if (!txt && !bpShots.length) { err.textContent = "Write a message or add a photo first."; ta.focus(); return; }
+      t.disabled = true; t.textContent = "Sending…"; err.textContent = "";
+      bpSend(data.who.email, txt, bpShots).then(function (msgs) {
+        bpShots = []; data.bp.messages = msgs; paint();
+        var th2 = $("#bp-thread"); if (th2) th2.scrollIntoView({ block: "end" });
+      }, function () { t.disabled = false; t.textContent = "Send to Evelyn"; err.textContent = "That didn’t send. Check your connection and try again; your message is still here."; });
       return;
     }
     if (t.hasAttribute("data-rt")) { sheet.setAttribute("data-rt", t.getAttribute("data-rt")); paint(); return; }
@@ -454,6 +536,17 @@
     if (t.classList.contains("pt-account")) { close(); if (A.open) A.open(); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
+  sheet.addEventListener("change", function (e) {
+    if (e.target.id !== "bp-file") return;
+    var keep = $("#bp-text").value, files = Array.prototype.slice.call(e.target.files || [], 0, 3 - bpShots.length);
+    Promise.all(files.map(function (f) {
+      return shrinkPhoto(f, 1568, 0.85).then(function (full) { return shrinkPhoto(f, 480, 0.72).then(function (small) { return { full: full, small: small }; }); }).catch(function () { return null; });
+    })).then(function (got) {
+      var bad = got.filter(function (x) { return !x; }).length;
+      bpShots = bpShots.concat(got.filter(Boolean)).slice(0, 3); paint(); $("#bp-text").value = keep;
+      if (bad) $(".bp-err").textContent = "That photo didn’t open. Try a screenshot of it, or a JPEG.";
+    });
+  });
   sheet.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "pt-name-in") { e.preventDefault(); $(".pt-name-go").click(); } });
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-open-portal]");
@@ -468,7 +561,7 @@
   document.addEventListener("lumevina:account-changed", function () { paintButtons(); if (!sheet.hidden && !(A.current && A.current())) close(); });
   document.addEventListener("lumevina:plan-changed", function () { if (!sheet.hidden) load().then(function (d) { if (d) { data = d; paint(); } }); });
   paintButtons();
-  var fromHash = function () { if (location.hash === "#portal") open(); };
+  var fromHash = function () { if (location.hash === "#portal") open(); else if (location.hash === "#blueprint") open("blueprint"); };
   window.addEventListener("hashchange", fromHash);
   setTimeout(fromHash, 400);
 

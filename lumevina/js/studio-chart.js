@@ -253,11 +253,12 @@
       '<div class="ch-wrap">' +
         '<header class="ch-head"><button type="button" class="ch-back" data-ch="close" aria-label="Back to clients">‹ Clients</button>' +
           '<div class="ch-id"><h2 id="ch-name"></h2><p class="ch-sub"></p></div>' +
-          '<div class="ch-head-act"><button type="button" class="ch-btn ghost" data-ch="plan">Edit skin plan</button><button type="button" class="ch-btn ghost" data-ch="preview">Client view</button></div></header>' +
-        '<nav class="ch-nav" aria-label="Chart sections"><a href="#ch-today">Today</a><a href="#ch-left">Where we left off</a><a href="#ch-hist">History</a><a href="#ch-photos">Photos</a></nav>' +
+          '<div class="ch-head-act"><button type="button" class="ch-btn ghost" data-ch="blueprint">Acne Blueprint</button><button type="button" class="ch-btn ghost" data-ch="plan">Edit skin plan</button><button type="button" class="ch-btn ghost" data-ch="preview">Client view</button></div></header>' +
+        '<nav class="ch-nav" aria-label="Chart sections"><a href="#ch-today">Today</a><a href="#ch-left">Where we left off</a><a href="#ch-msgs">Messages</a><a href="#ch-hist">History</a><a href="#ch-photos">Photos</a></nav>' +
         '<div class="ch-grid">' +
           '<aside class="ch-side" id="ch-left"></aside>' +
           '<main class="ch-main"><section class="ch-card ch-today" id="ch-today"></section>' +
+            '<section class="ch-sec" id="ch-msgs" hidden></section>' +
             '<section class="ch-sec" id="ch-hist"><div class="ch-sec-h"><h3>History</h3><span class="ch-lock">Private to you</span></div><ol class="ch-tl"></ol></section>' +
             '<section class="ch-sec" id="ch-photos"><div class="ch-sec-h"><h3>Progress photos</h3><label class="ch-btn ghost ch-up">Add photos<input type="file" accept="image/*" multiple hidden></label></div>' +
               '<p class="ch-hint">Every photo is private until you tap <b>Client can see</b>.</p><ul class="ch-ph" role="list"></ul></section>' +
@@ -404,6 +405,7 @@
       if (window.LumevinaPlanEditor) { window.LumevinaPlanEditor.open(cur, planOf(cur.email), function () { paintAll(); }); return; }
       var c = cur; close(); document.dispatchEvent(new CustomEvent("lumevina:edit-plan", { detail: { email: c.email } })); return;
     }
+    if (a === "blueprint") { if (window.LumevinaBlueprintStudio) window.LumevinaBlueprintStudio.open(cur, planOf(cur.email)); return; }
     if (a === "preview") { toast("This is what " + ((cur.name || "they").split(" ")[0]) + " sees in their portal → My skin plan."); return; }
     if (a === "draft" || a === "manual") {
       var ta = sheet.querySelector(".ch-note textarea"), note = ta ? ta.value.trim() : "", date = (sheet.querySelector(".ch-date") || {}).value || today();
@@ -459,6 +461,8 @@
     data = { entries: [], photos: [] }; dr = null;
     lastFocus = document.activeElement;
     sheet.hidden = false; document.documentElement.classList.add("ch-open");
+    /* the Message Evelyn thread and the Blueprint status (js/studio-blueprint.js) fill in their own section */
+    document.dispatchEvent(new CustomEvent("lumevina:chart-opened", { detail: { email: cur.email, name: cur.name, box: sheet.querySelector("#ch-msgs"), plan: function () { return planOf(cur.email); } } }));
     sheet.scrollTop = 0;
     paintAll();
     load(cur.email).then(function (d) { data = d; paintAll(); }, function () { toast("Couldn’t load the chart just now."); });

@@ -112,9 +112,10 @@
         (m.published_at ? '<p class="bp-date">Updated ' + esc(nice(m.published_at)) + (m.version ? " · version " + m.version : "") + "</p>" : "") +
         (b.intro.on && b.intro.text ? "<p class=\"bp-intro\">" + esc(b.intro.text) + "</p>" : "") + "</header>" +
       /* tonight, first: the question they open it with */
-      '<section class="bp-tonight"><p class="bp-k">' + (part === "night" ? "Tonight" : "This morning") + (t && t.row ? " · day " + t.day : "") + "</p>" +
-        (t && t.row ? '<p class="bp-big">' + esc(t.row.what) + "</p>" : "") +
+      '<section class="bp-tonight"><p class="bp-k">' + (part === "night" ? "Tonight" : "This morning") + (t && t.row && part === "night" ? " · day " + t.day : "") + "</p>" +
+        (t && t.row && part === "night" ? '<p class="bp-big">' + esc(t.row.what) + "</p>" : "") +
         (b.routine.on && b.routine[part].length ? '<ol class="bp-mini">' + b.routine[part].map(function (s) { var p = prod(s.id); return "<li>" + esc(p ? p.name : s.name) + (s.how ? "<small>" + esc(s.how) + "</small>" : "") + "</li>"; }).join("") + "</ol>" : "") +
+        (t && t.row && part !== "night" ? '<p class="bp-later">Tonight, day ' + t.day + ": " + esc(t.row.what) + "</p>" : "") +
         '<button type="button" class="bp-msg-go">Message Evelyn</button></section>' +
       (last && last.text ? '<section class="bp-sec bp-changed"><p class="bp-k">What changed · ' + esc(nice(last.at)) + "</p><p>" + esc(last.text) + "</p>" +
         (changes.length > 1 ? '<details><summary>Earlier changes</summary><ul>' + changes.slice(1, 12).map(function (c) { return "<li><time>" + esc(nice(c.at)) + "</time> " + esc(c.text) + "</li>"; }).join("") + "</ul></details>" : "") + "</section>" : "") +
