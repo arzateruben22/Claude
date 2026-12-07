@@ -12748,3 +12748,28 @@ Checks: `GAME_HTML=<frozen copy> node tests/regression.mjs --only=boot,render,pe
 
 For the owner: the foothills give the range a second ridge line on every look and hour (some may prefer one). Left:
 Retro's doubled cloud bases (a new belt generator); the cabins at night (the car pass's night recheck).
+
+## 2026-12-07 ~10:55 AM PT: the cars and cabins at night
+
+- Branch `claude/cars-night` from `claude/pursuit-one` at 0e915fcc (preview version 25 plus briefs). Brief:
+  `owner-refs/briefs/cars-night-recheck-2026-12-07.md`. Notes, numbers and sheets:
+  `control/gfx/cars-night-2026-12-07/README.md`. Not merged.
+- **1. Ultra cabins at night (worst):** after freeway pass 4 darkened the map's ground, the GT, Folata, Tempesta and Vela
+  E cabins were black below the binnacle (68-72 % of the cabin box under 6; the wheel's lower rim 3). Added the cabin's own
+  faint light, the displays' spill (`src/preview/cabin-light.ts`): a shader term on the cabin's trim only, from the seat
+  after dusk only, no new light, pass or draw call; compiled out of Retro. Black share now 47-48 % on the Rossini cars,
+  56 % Vela E, 42 % hypercar, 36 % Rovente; the rims 3 -> 15. One repair round: pale trim (the Vela E's headliner and
+  pillars, the hypercar's white door panel) lit too bright, so the trim's colour is capped for this light (Vela
+  headliner 29 -> 13, pillar 47 -> 19).
+- **2. Paint and the Rovente's diffuser from the chase camera:** dark paints keep their shape (no change). The Rovente's
+  grille and diffuser were black; the chevrons' red spill now lights them (the grille's box 4, 4, 5 -> 27, 8, 8), Ultra
+  only, with the lamps.
+- **3. The hypercar's hood from the seat at night:** `paintFinish.cowl[2]` probed at 0.75 to 0: no visible change at
+  night (the darkness is the map's); left as it is. `paintFinish.hood` untouched.
+- **4. Retro's chrome band and the Rovente's bronze:** nothing that drives them changed; unchanged (Retro pairs differ by
+  0.03-0.12 levels on the cabins).
+- Sunset (daylight 0.911) and day: unchanged (the light is 0; spot-check sheet).
+- Tests, frozen builds: start 61/61 and phone 6/6; final `--only=boot,render,scarlatta` 61/62 (new `cars at night` check
+  passes; `recovers from a lost WebGL context` timed out at 15 s under machine load, passed when rerun alone) and phone 6/6.
+- Left for the owner: the Rovente's red-lit lower (a choice; `TAIL_FILL_NIGHT.strength` 0 turns it off); pale pillars
+  brighter than before; the area under the wheel and the footwells still dark.

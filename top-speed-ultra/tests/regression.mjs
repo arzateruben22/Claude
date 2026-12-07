@@ -4083,6 +4083,38 @@ await group('render', async (use) => {
     expect(!r['bronze-satin'] || r['bronze-satin'][1] === 0, `the satin bronze took it: ${JSON.stringify(r)}`);
     return Object.entries(r).map(([k, [n, t]]) => `${k} ${t}/${n}`).join(', ');
   });
+  // (the cars and cabins at night, 2026-12-07) every cabin's trim carries its own faint light at night (cabin-light.ts
+  // cabinFill: the displays' spill, on the realistic looks), the paint none (the bonnet is the outside's); the light is
+  // on from the seat at night only, off by day and for the outside cameras (the garage and the menu draw as before);
+  // and the Rovente's grille, carbon lower and diffuser carry its chevrons' spill (tailFill)
+  await check('cars at night: every cabin\'s trim carries the night fill (the paint none), on from the seat at night only; the Rovente\'s lower carries its tail lamps\' spill', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c = g.car, cfg = c.config, out = { cabins: {} };
+      const fillU = (m) => { const sh = { uniforms: {}, vertexShader: '', fragmentShader: '', defines: {} }; try { m.onBeforeCompile(sh, g.renderer); } catch { /* (another hook's own needs) */ } return sh.uniforms.uCabinFill?.value; };
+      let u = null;
+      for (const car of ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta']) {
+        c.configure({ ...cfg, car });
+        const seen = new Set(); let lit = 0, paint = 0;
+        c.interior.group.traverse((o) => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) seen.add(m); });
+        for (const m of seen) if (m.customProgramCacheKey().includes('CabinFill')) { lit++; if (m === c.mats.paint) paint++; u = u ?? fillU(m); }
+        out.cabins[car] = [lit, seen.size, paint];
+      }
+      c.configure({ ...cfg, car: 'rossini-scarlatta' });
+      const em = c.exterior.userData.materials;
+      out.tail = ['grilleMesh', 'carbon', 'dark'].map((k) => !!em[k]?.customProgramCacheKey().includes('TailFill'));
+      c.setOutsideView(false);
+      c.setCabinLight(0); out.night = u ? u.x : null;
+      c.setCabinLight(1); out.day = u ? u.x : null;
+      c.setCabinLight(0); c.setOutsideView(true); out.outside = u ? u.x : null;
+      c.configure(cfg);
+      return out;
+    });
+    const cabins = Object.entries(r.cabins);
+    expect(cabins.every(([, [lit, n, paint]]) => lit >= n / 2 && paint === 0), `the cabins' trim (lit, of, paint): ${JSON.stringify(r.cabins)}`);
+    expect(r.tail.every(Boolean), `the Rovente's grille, carbon, diffuser: ${JSON.stringify(r.tail)}`);
+    expect(r.night > 0 && r.day === 0 && r.outside === 0, `the fill at night ${r.night}, by day ${r.day}, outside ${r.outside}`);
+    return `${cabins.map(([k, [lit, n]]) => `${k} ${lit}/${n}`).join(', ')}; the Rovente's lower ${r.tail.filter(Boolean).length}/3; the fill ${fmt(r.night)} at night from the seat, ${r.day} by day, ${r.outside} outside`;
+  });
   // (owner, 2026-12-06: "for the blinker lights going left or right make it act more caluclated ... it shouldn't be
   // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
   // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held

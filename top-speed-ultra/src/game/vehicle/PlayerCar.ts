@@ -30,6 +30,7 @@ import { EYE } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
+import { setCabinFill, setTailFill, tailFill, TAIL_FILL_NIGHT } from '../../preview/cabin-light';
 import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -42,7 +43,7 @@ import { ORIGIN, LANE_W } from '../world/Path';
 import type { Path } from '../world/Path';
 import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
-import { clamp, damp, lerp } from '../util';
+import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 
 export type CarQuality = 'phone' | 'high';
@@ -294,6 +295,14 @@ export class PlayerCar {
     (this.tailGlow?.material as THREE.Material | undefined)?.dispose();
     this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext);
     if (this.tailGlow) ext.add(this.tailGlow);
+    // (the cars and cabins at night, item 2) the Rovente's chevrons light its lower at night on the realistic looks: the
+    // grille's mesh, the carbon and the diffuser under them take a red spill from a point between the chevrons, behind
+    // the tail (cabin-light.ts tailFill; 0 by day and on every other car)
+    if (c.car === 'rossini-scarlatta') {
+      const em = ext.userData.materials as Record<string, THREE.Material>;
+      ext.userData.tailFillAt = new THREE.Vector3(0, 0.55, P.ZR + 0.2); ext.userData.tailFill = TAIL_FILL_NIGHT;
+      tailFill([em.grilleMesh, em.carbon, em.dark]);
+    }
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
     this.armsAt.set(...seatOffset(P));
     if (this.arms) this.arms.group.position.copy(this.armsAt);
@@ -481,6 +490,9 @@ export class PlayerCar {
   // the view leaves the seat (setOutsideView(true), also for the sky camera) and before a rebuild.
   private cabinBase = new Map<THREE.MeshStandardMaterial, { e: number; env: number }>();
   setCabinLight(day: number) {
+    // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
+    // realistic looks only, nothing by day or at sunset)
+    setCabinFill(1 - smoothstep(0.1, 0.45, day), this.interior?.group);
     const mats = this.interior?.group.userData.materials as Record<string, THREE.Material> | undefined;
     if (!mats || !this.liveCluster) return;
     const k = clamp(day, 0, 1), high = this.cfg!.quality === 'high';
@@ -500,6 +512,7 @@ export class PlayerCar {
   }
   private scarLit = false;
   private restoreCabinLight() {
+    setCabinFill(0);
     for (const [m, b] of this.cabinBase) { m.emissiveIntensity = b.e; m.envMapIntensity = b.env; }
     this.cabinBase.clear();
     if (this.scarLit) { scarlattaCabinLight(1); this.scarLit = false; }   // (its shared materials back to daylight, for the garage's stage)
@@ -726,6 +739,8 @@ export class PlayerCar {
     const tail = this.mats.tail as THREE.MeshPhysicalMaterial | undefined;
     // (the levels as a tail light and on the brakes: 1.6 and 5, the hypercar's bar 0.5 and 6; lampMaterials)
     if (tail) { const lv = (tail.userData.levels as [number, number] | undefined) ?? [1.6, 5]; tail.emissiveIntensity = braking ? lv[1] : lv[0]; }
+    // (the Rovente's chevrons' spill on its lower at night: cabin-light.ts; off on every other car)
+    setTailFill(this.cfg?.car === 'rossini-scarlatta' ? this.lampsOn * (braking ? TAIL_FILL_NIGHT.brake : 1) : 0, this.exterior);
     // the tail lamps' haze: with the headlamps, from dusk (and on the brakes at night, stronger)
     if (this.tailGlow) {
       const a = this.lampsOn * (braking ? TAIL_GLOW.brake : TAIL_GLOW.night);
