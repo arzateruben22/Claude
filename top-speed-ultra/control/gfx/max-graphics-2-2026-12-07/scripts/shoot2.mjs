@@ -25,26 +25,31 @@ for (const [sess, job] of Object.entries(jobs)) {
   await start(page, car);
   console.log(tag, sess, 'booted', Math.round((Date.now() - T0) / 1000) + ' s');
   for (const f of job.frames) {
-    const t0 = Date.now(), last = path.join(out, `${tag}${NOPROBE ? '' : 'on'}-${sess}-${f.name}.png`);
+    const t0 = Date.now(), last = path.join(out, `${tag}${job.modes ? Object.keys(job.modes).pop() : NOPROBE ? '' : 'on'}-${sess}-${f.name}.png`);
     if (existsSync(last) && !process.env.RESHOOT) continue;
     try {
       const want = f.car ?? 'rossini-gt';
       if (want !== car) { car = want; await page.evaluate((id) => { const g = window.__game; g.ownerPick = id; g.profile.choose(id); g.applyCarChoice(); }, car); await frames(page, 3); }
       await pose(page, { label: f.label ?? 'I-405 North', s: f.s ?? 1150, lane: f.lane ?? 2, v: f.v ?? 31, cam: f.cam ?? 'chase', time: f.time ?? 'day', weather: f.weather ?? 'clear', density: f.density ?? 'moderate', traffic: f.traffic ?? 'seed', snap: true });
       if (f.eval) { const r = await page.evaluate(`(() => { const g = window.__game; ${f.eval} })()`); if (r !== undefined) console.log(tag, sess, f.name, 'eval', JSON.stringify(r)); await frames(page, 2); }
-      for (const mode of NOPROBE ? [''] : ['off', 'on']) {
-        if (mode) await page.evaluate((off) => { const g = window.__game; g.probeOff = off; if (!off) g.probeFlush(); }, mode === 'off');
+      // a job's "modes": { "<suffix>": "<page script, the game as g>" }: the frame once per mode, in order
+      const modes = job.modes ?? (NOPROBE ? { '': '' } : { off: 'g.probeOff = true; g.lampsOff = true;', on: 'g.probeOff = false; g.lampsOff = false;' });
+      for (const [mode, script] of Object.entries(modes)) {
+        if (script) await page.evaluate(`(() => { const g = window.__game; ${script} })()`);
+        await frames(page, 3);
+        await page.evaluate(() => { const g = window.__game; if (g.probeFlush && !g.probeOff) g.probeFlush(); });
         await frames(page, 3);
         await page.screenshot({ path: path.join(out, `${tag}${mode}-${sess}-${f.name}.png`), timeout: 900000 });
         const st = await stats(page);
         const extra = await page.evaluate(() => {
           const g = window.__game, gl = g.renderer.getContext(), p = g.probe;
           if (!p) return {};
+          const lamps = g.roads.lampLightState ?? null;
           // (a one-pixel read-back makes the software renderer finish: gl.finish alone returns at once here)
           const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
           const time = (fn) => { let best = 1e9; for (let k = 0; k < 3; k++) { sync(); const t = performance.now(); fn(); sync(); best = Math.min(best, performance.now() - t); } return +best.toFixed(1); };
           const mainMs = time(() => g.draw(performance.now(), 0));
-          const out = { mainMs, mainCalls: g.perfCalls, mainTris: g.perfTris, probe: null };
+          const out = { mainMs, mainCalls: g.perfCalls, mainTris: g.perfTris, probe: null, lamps };
           if (p.stats.on) { const cycleMs = time(() => g.probeFlush()); out.probe = { every: p.stats.every, calls: p.stats.calls, tris: p.stats.tris, cycleMs, mats: p.materialCount }; }
           return out;
         });

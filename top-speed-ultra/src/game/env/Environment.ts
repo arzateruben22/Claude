@@ -98,6 +98,14 @@ export class Environment {
   private envGround = new THREE.MeshBasicMaterial({ color: ENV_GROUND });
   private envLampMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
   private envLamps: THREE.Mesh;
+  /** the environment map's street-lamp glints (a ring of discs 50 m out, shown after dark): the reflection probe draws
+   *  them behind the real surroundings too, so the car's map by night is the sky map's with the place standing in it */
+  get lampRing(): THREE.Mesh { return this.envLamps; }
+  /** the environment map's own sky (brighter than the visible one under cloud: see apply): the probe's backdrop, so
+   *  the car is lit from the same sky as everything that takes the sky map */
+  get mapSky(): THREE.Object3D { return this.envSky; }
+  /** the rain's streaks (they ride with the main camera: left out of the probe's faces), or null in the dry */
+  get rainLines(): THREE.Object3D | null { return this.rain; }
   // (freeway pass 4) the game turns this on (Game): the environment map's ground darkens after dark and the street
   // lamps' glints come up in its sky; and the visible sky glows low down at night over a darker range. Off, the map
   // and the sky are as they were at every hour (the on-foot pages dim its ground themselves, and the preview pages

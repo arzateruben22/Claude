@@ -332,6 +332,11 @@ export class Game {
     if (this.probeOff || !this.composer || !this.live.bloom || this.style) return 0;
     return this.dev.phone ? 3 : this.live.ao ? 1 : 2;
   }
+  lampsOff = false;                  // (tests and the before/after frames: no lamp lights, the painted pools alone)
+  private lampLightCount(): number {
+    if (this.lampsOff || !this.composer || this.style) return 0;
+    return !this.dev.phone && this.live.ao ? 4 : 2;
+  }
   private probeArgs() {
     const e = this.env, far = Math.min(PROBE_FAR, this.camera.far);
     // what the map leaves out: the car itself and what rides with it; the traffic (its instanced meshes are never
@@ -340,6 +345,7 @@ export class Game {
     // ground and the buildings stay.
     const hide = this.probeHide; hide.length = 0;
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
+    if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
       const im = o as THREE.InstancedMesh;
       if (!im.isInstancedMesh) continue;
@@ -347,15 +353,21 @@ export class Game {
       ud.probeTris ??= ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * im.count;
       if (ud.probeTris > PROBE_HEAVY) hide.push(im);
     }
-    return { far, skyFar: this.camera.far, sky: [e.sky, e.stars, e.mountains, e.clouds] as THREE.Object3D[], hide,
+    return { far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
       key: `${this.settings.time}|${this.settings.weather}|${e.daylight.toFixed(2)}|${this.driving}` };
   }
   private probeTick(dt: number) {
     const every = this.probeEvery(), pr = this.probe;
     if (!every || this.covered) { if (pr.stats.on && !every) pr.dispose(); pr.frameCalls = 0; pr.frameTris = 0; return; }
     const p = this.phys;
+    // (the sky map's own sky and lamp glints stand round the car for the faces, and go back to their scene's centre after)
+    this.probeBackdrop(true);
     pr.update(this.renderer, this.scene, this.car.root.position, this.carVel.set(Math.sin(p.psi) * p.vx, 0, Math.cos(p.psi) * p.vx), p.psi, { ...this.probeArgs(), every, dt });
+    this.probeBackdrop(false);
     if (pr.stats.cycles !== this.probeCycle) { this.probeCycle = pr.stats.cycles; pr.setMaterials(this.car.outsideMaterials(this.probeSet)); this.probeSet.clear(); }
+  }
+  private probeBackdrop(on: boolean) {
+    for (const o of [this.env.lampRing, this.env.mapSky]) { if (on) o.position.copy(this.car.root.position); else o.position.set(0, 0, 0); o.updateMatrixWorld(true); }
   }
   private probeCycle = -1;
   private probeHide: THREE.Object3D[] = [];
@@ -363,7 +375,9 @@ export class Game {
   /** the probe's whole map now (the warm-up, tests, proof frames): six faces and the filter in one call */
   probeFlush() {
     if (!this.probeEvery()) { this.probe.dispose(); return false; }
+    this.probeBackdrop(true);
     this.probe.flush(this.renderer, this.scene, this.car.root.position, this.phys.psi, this.probeArgs());
+    this.probeBackdrop(false);
     this.probeCycle = this.probe.stats.cycles; this.probe.setMaterials(this.car.outsideMaterials(this.probeSet)); this.probeSet.clear();
     return true;
   }
@@ -2463,6 +2477,9 @@ export class Game {
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
     // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
     this.roads.setNight(dark); this.traffic.setNight(dark);
+    // (the max-graphics pass 2: the nearest standards as real lights where the probe runs, High and Ultra: four on
+    // Ultra in full, two below it and on a phone; in the scene with the car's beams)
+    this.roads.realLamps(this.lampLightCount(), this.car.beams[0]?.visible ?? false, dark, this.phys.x, this.phys.y, this.phys.z);
     // (freeway pass 3: the houses and offices take less of the environment map after dark, props.setBuildingNight)
     P.setBuildingNight(smoothstep(0.35, 0.8, dark));
     const lamp = P.mats.lampHead() as THREE.MeshStandardMaterial;

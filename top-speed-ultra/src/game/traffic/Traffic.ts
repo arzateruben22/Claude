@@ -46,6 +46,7 @@ export class Traffic {
   readonly group = new THREE.Group();
   readonly classes: CarClass[] = buildClasses();
   cars: TrafficCar[] = [];
+  brakeLevel = 3.2;                  // a braking car's tail lamps against its running lamps' 1 (the instance colour; through the bloom on High and Ultra)
   private meshes: { body: THREE.InstancedMesh; glass: THREE.InstancedMesh; tail: THREE.InstancedMesh; head: THREE.InstancedMesh; wheels: THREE.InstancedMesh; blink: THREE.InstancedMesh; trim: THREE.InstancedMesh | null }[] = [];
   private r = rng(91);
   private nextId = 1;
@@ -478,7 +479,7 @@ export class Traffic {
       this.m4.compose(this.p3, this.q, this.sc);
       m.body.setMatrixAt(i, this.m4); m.glass.setMatrixAt(i, this.m4); m.tail.setMatrixAt(i, this.m4); m.head.setMatrixAt(i, this.m4); m.trim?.setMatrixAt(i, this.m4);
       m.body.setColorAt(i, c.color);
-      const brake = c.acc < -0.9 || c.stopT > 0 ? 3.2 : 1;
+      const brake = c.acc < -0.9 || c.stopT > 0 ? this.brakeLevel : 1;
       m.tail.instanceColor!.setXYZ(i, brake, brake, brake);
       cl.wheels.forEach(([x, y, z], w) => {
         this.wq.setFromAxisAngle(X_AXIS, -c.spin);
