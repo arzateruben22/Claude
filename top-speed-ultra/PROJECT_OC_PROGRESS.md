@@ -11999,3 +11999,29 @@ signal still on), each passing in the other runs; the phone filter above **5/5**
 Left: the vents read as dark wells from the seat (the guide shows a mesh in them); the band a little over the guide's;
 the silhouette and the real cockpit both drawn from outside (not measured there); the outside hood for the owner to
 judge (`before-/after-hood2-garage-wide.jpg`).
+
+## 2026-12-06 ~10:05 PM PT: pass A's repair round merged; the wheel's carbon charcoal, the white line and a glint gone; the preview's sixteenth version
+
+- **Merged** `claude/sunday-hyper` (ac7ec57f): the OC Hypercar's raised deck from the seat with both vents on it, the
+  seat ray probe testing the car as the seat draws it (its entry above). On a frozen build of the merge (`dist-hood2`,
+  one owner-test mark, `tsc` clean): `--only=boot,render` **41/43** (`recovers from a lost WebGL context` and `Retro
+  style on Low ...`, both `waitForFunction` 15 s timeouts with the machine at load 6.5–8 on 4 cores: both passed alone
+  on the next build, `--only=render '--check=lost WebGL context|Retro style on Low'` **3/3**).
+- **The rim's carbon** (owner, ~9:15 PM PT: "make the blue carbon fiber more black or closer looing to actual carbon
+  fiber"): the hypercar's rim carbon tint from blue `0x86a9e6` to a cool charcoal `0x5c6068` (49888fe8); `0x3e4148` was
+  rendered too and lost the twill on Retro Low. `control/gfx/wheel-carbon-2026-12-06/carbon-compare.jpg`.
+- **The white line at the bottom left** (owner, ~9:40 PM PT, on that sheet: "fix the white lline at the bottom left"):
+  the two white end caps on the flat bottom were round rings on its D-shaped section and stood out as jagged slivers,
+  brightest turning left; the bottom carbon now meets the grips with no cap, the two top caps stay (70f330af).
+  `white-line-before-after.jpg`.
+- **A glint found on the way:** turning right on Ultra a white square showed under the hub (164 pixels at 250+ in that
+  region; none on the build before the repair round). Cause: the repair round's 0.6 mm move of the bottom spoke behind
+  the hub surround uncovered the surround's gloss bottom edge, which caught the sun. The spoke now sits 0.6 mm in front
+  instead (b61a3493): no bright pixels there (max 225), and the probe `--only=render '--check=ray probe'` **2/2**
+  (oc-hyper 0 coplanar layers, 0 seams).
+- On the final build (`dist-cfA` for the phone run: the tint, no other change; the cap and spoke builds rendered and
+  probed as above): `--only=phone '--check=hood from the seat|steering wheel|forearms|garage|menu: one sheet'` **7/7**.
+  Seat frames beside the owner's sightline guide: `seat-final-vs-guide.jpg`. The preview link is on its **sixteenth
+  version** (b61a3493); the live link is still v42.
+- Honest read: the hood from the seat is much nearer the guide's band than before, but reads flatter and whiter than
+  the guide's shaded silver, and the vents show as dark shapes without the guide's mesh.
