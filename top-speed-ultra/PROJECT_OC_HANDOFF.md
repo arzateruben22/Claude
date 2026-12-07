@@ -988,6 +988,12 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~6:10 AM PT, state:** live v44, preview version 23 (the car pass).
+  - The owner, after the hood before/after: "Keep rendering the hood".
+    - The hood round 2 has started on `claude/hood-round2` (brief `owner-refs/briefs/hypercar-hood-round2-2026-12-07.md`, notes `control/gfx/hood-round2-2026-12-07/`).
+    - It does up to three rounds toward the seat guide `images/hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp`. ETA ~9 AM.
+  - Freeway pass 4 (`claude/freeway-pass4`, items 1-3 pushed) is asked to wrap up at its next clean step and report. Its remaining items go to pass 5.
+  - Vega & Vinnie's pass 4 is in flight (`claude/vv-pass4`).
 - **Monday 2026-12-07 ~4:30 AM PT, state:** live v44. The car graphics pass is merged (fast-forward to ac6a6620;
   notes `control/gfx/cars-pass-2026-12-07/`):
   - the hypercar hood from the seat (spine, meshed vents, a darker factory silver);
