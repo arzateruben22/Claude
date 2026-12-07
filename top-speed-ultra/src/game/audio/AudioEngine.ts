@@ -28,6 +28,7 @@ export class AudioEngine {
   private thrustQuiet = true;      // the last values setThrust applied were all zero (so every other car costs nothing)
   private muffleF: BiquadFilterNode | null = null;
   musicBus: GainNode | null = null;
+  scoreBus: GainNode | null = null;    // Pursuit's music (Score.ts): follows the master volume, outside the muffle
   get context() { return this.ctx; }
   get noiseBuffer() { return this.noise; }
   // 20 kHz is open; lower is muffled (Ultra Realism at speed)
@@ -50,6 +51,7 @@ export class AudioEngine {
     this.muffleF = ctx.createBiquadFilter(); this.muffleF.type = 'lowpass'; this.muffleF.frequency.value = 20000; this.muffleF.Q.value = 0.5; this.muffleF.connect(comp);
     this.master = ctx.createGain(); this.master.connect(this.muffleF);
     this.musicBus = ctx.createGain(); this.musicBus.gain.value = 0.5; this.musicBus.connect(comp);
+    this.scoreBus = ctx.createGain(); this.scoreBus.gain.value = this.vol.master; this.scoreBus.connect(comp);
     this.engineBus = ctx.createGain(); this.engineBus.connect(this.master);
     this.ambientBus = ctx.createGain(); this.ambientBus.connect(this.master);
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
@@ -110,6 +112,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.vol.master, t, 0.05);
+    this.scoreBus?.gain.setTargetAtTime(this.vol.master, t, 0.05);
     this.engineBus.gain.setTargetAtTime(this.vol.engine, t, 0.05);
     this.ambientBus.gain.setTargetAtTime(this.vol.ambient, t, 0.05);
   }

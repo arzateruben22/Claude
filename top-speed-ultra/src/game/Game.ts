@@ -50,6 +50,7 @@ import { Leaderboard, Run, recordRun } from './records';
 import { ProfileBook, Earned } from './profile';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
+import { Score } from './audio/Score';
 import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
 const STILL_AT = 0.95;                // reduced motion's still: shot 1 as it is at this moment
 const UP = new THREE.Vector3(0, 1, 0);
@@ -268,6 +269,8 @@ export class Game {
   readonly skyCam = new THREE.PerspectiveCamera(50, 1, 5, 2500);
   readonly input: Input;
   readonly audio = new AudioEngine();
+  readonly soundtrack = new Score(this.audio);     // Pursuit's music
+  private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
   private roads!: Roads;
@@ -713,6 +716,7 @@ export class Game {
   }
 
   private startAttract() {
+    this.soundtrack?.stop(); this.soundtrack?.free();
     this.attract = true; this.over = false; this.mode = 'free';
     this.held = null; this.pickups.reset(false);
     if (this.gov.rungs.length) this.govLadder(true);
@@ -750,6 +754,9 @@ export class Game {
     this.audio.start();
     this.audio.vol = { master: this.settings.master, engine: this.settings.engine, ambient: this.settings.ambient };
     this.audio.applyVolumes();
+    // Pursuit's music: fetched and decoded behind the loading screen (never in Free Drive, never at volume 0)
+    this.soundtrack.stop(); this.scoreHot = false; this.soundtrack.setVolume(this.settings.pursuitMusic);
+    if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
     this.mode = mode; this.attract = false; this.over = false;
     this.govLadder(true);              // Speed Survival's ladder has no traffic step: the steps taken carry over
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
@@ -785,6 +792,7 @@ export class Game {
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
     this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
     if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
+    if (run === this.starts && this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
   }
   // ------------------------------------------------------------------------------------------ Pursuit's intro
   // (pursuitIntro.ts; owner, 2026-12-07.) The run is already made when it plays: start() has placed the car, filled
@@ -880,6 +888,7 @@ export class Game {
     if (this.introHoldT !== null) I.t = this.introHoldT; else I.t += dt;
     if (I.t >= (I.kind === 'full' ? INTRO.TOTAL : INTRO.STILL)) { this.endIntro('done'); return; }
     if (I.kind === 'full' && !I.siren && I.t >= INTRO.SHOT1 - 0.15) { I.siren = true; this.audio.siren(1.3, 2.5); }   // the siren rises into the cut
+    if (I.t >= (I.kind === 'full' ? INTRO.SHOT1 : 0)) this.soundtrack.play();                       // the music comes in with the second shot
     if (I.kind === 'full' && !I.hud && I.t >= INTRO.HUD_AT) { I.hud = true; this.ev.intro?.('hud'); }
     this.acc = 0;
     this.introPose();
@@ -915,6 +924,7 @@ export class Game {
     this.chaseFwd.set(Math.sin(this.phys.psi), 0, Math.cos(this.phys.psi));
     this.acc = 0; this.camBlend = 1; this.last = performance.now();
     if (why !== 'done') this.audio.sirenStop();
+    if (this.pur.on && !this.over && !this.attract && (why === 'done' || why === 'skip' || why === 'pause' || why === 'test')) this.soundtrack.play();
     this.introLog.push({ kind: I.kind, end: why, t: I.t, same: this.introSnap() === I.before, purT: this.pur.t, steps: this.steps });
     this.ev.intro?.('off');
   }
@@ -977,6 +987,7 @@ export class Game {
     { const a = assistsFor(s); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
     this.audio.vol = { master: s.master, engine: s.engine, ambient: s.ambient }; this.audio.applyVolumes();
     this.audio.setMusicVolume(s.music);
+    this.soundtrack.setVolume(s.pursuitMusic);
     if (d && this.traffic) this.applyDensity();
     if (q) {
       this.stopBench();                    // a graphics check running on the menu is moot once the player picks a preset
@@ -2427,6 +2438,7 @@ export class Game {
       const fx = Math.sin(p.psi), fz = Math.cos(p.psi);
       this.jets.update(this.paused ? 0 : dt, h.live ? this.car.nozzleWorld() : null, fx, fz, fx * p.vx + fz * p.vy, fz * p.vx - fx * p.vy, this.env.daylight);
     }
+    if (!this.paused) this.soundtrack.update(dt);
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear);
     this.updateCamera(dt);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
@@ -2738,6 +2750,9 @@ export class Game {
       P.bust += dt * (1 + (pace - v) / pace);
     } else P.bust = Math.max(0, P.bust - dt * 1.5);
     if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
+    // the music: the second track while a unit is within 60 m or the meter is up; back to the first once clear of 110 m
+    this.scoreHot = P.bust > 0 || (this.scoreHot ? near < 110 : near < 60);
+    this.soundtrack.setIntensity(this.scoreHot ? 1 : 0);
     this.score += dt * 8 * P.heat;
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
@@ -2784,6 +2799,7 @@ export class Game {
 
   private endRun(reason: string) {
     this.over = true; this.autoDrive = false;
+    this.soundtrack.stop(1.5);
     this.profile.endRun();
     const score = Math.round(this.score);
     const best = loadBest(this.mode), newBest = score > best;

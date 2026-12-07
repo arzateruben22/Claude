@@ -144,6 +144,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           {cur[0] === 'sound' && <section className="sgroup" id="set-sound">
             <Toggle label="Radio" value={radioOn} disabled={inMenu || !game} onChange={radioSwitch} help={inMenu ? 'Plays while you drive. In the drive: the radio button or B.' : 'Fictional stations, composed live in code. In the drive: the radio button or B.'} />
             <Range label="Radio volume" min={0} max={1} step={0.05} value={settings.music} fmt={pct} onChange={(v) => update({ music: v })} help="The in-game radio's level." />
+            <Range label="Music" min={0} max={1} step={0.05} value={settings.pursuitMusic} fmt={pct} onChange={(v) => update({ pursuitMusic: v })} help="Pursuit's soundtrack. At 0 it is never loaded." />
             <Range label="Master volume" min={0} max={1} step={0.05} value={settings.master} fmt={pct} onChange={(v) => update({ master: v })} help="Everything at once." />
             <Range label="Engine" min={0} max={1} step={0.05} value={settings.engine} fmt={pct} onChange={(v) => update({ engine: v })} />
             <Range label="Road and wind" min={0} max={1} step={0.05} value={settings.ambient} fmt={pct} onChange={(v) => update({ ambient: v })} />

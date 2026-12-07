@@ -1758,6 +1758,70 @@ await group('pursuit', async (use) => {
     await check("Pursuit's intro: no page errors", () => { expect(h.errors.length === 0, h.errors.slice(0, 3).join(' | ')); });
     await h.ctx.close();
   }
+  // ---- Pursuit's music (owner, 2026-12-07; src/game/audio/Score.ts). Its own page. The cross-fade is checked on two
+  // stand-in buffers made in the page (Score.fake), so it does not depend on this browser having an AAC decoder; the
+  // real files are then asked for, and the check says which way that went here.
+  {
+    const h = await open({ settings: { density: 'light', start: 'I-405 North', tile: 'medium' } });
+    const mp = h.page;
+    const mstate = () => game(mp, () => { const g = window.__game, s = g.soundtrack; return { state: s.state, loads: s.loads, decoded: s.decoded, x: s.x, target: s.target, vol: s.vol, ...s.levels, ctx: g.audio.context?.state ?? 'none', near: g.pur.near, mode: g.mode }; });
+    await check("Pursuit's music: none on the menu or in Free Drive (the tracks are not asked for)", async () => {
+      const a = await mstate();
+      await game(mp, async () => { const g = window.__game; await g.start('free', 'I-405 North'); g.setPaused(true); g.fastForward(5, {}, 30); g.setPaused(false); });
+      await frames(mp, 3);
+      const b = await mstate();
+      expect(a.state === 'off' && a.loads === 0 && b.state === 'off' && b.loads === 0 && b.held === 0 && b.out === 0, JSON.stringify({ a, b }));
+      return `menu: ${a.state}, ${a.loads} loads; Free Drive after 5 s: ${b.state}, ${b.loads} loads, nothing decoded`;
+    });
+    await check("Pursuit's music: the first track is up after control; it cross-fades to the second as a patrol car closes in and back when clear; it pauses with the game and stops at the run's end", async () => {
+      await game(mp, async () => {
+        const g = window.__game;
+        // two 3 s tones with 0.1 s of silence at each end (the padding a decoder can leave)
+        g.soundtrack.fake = (ctx, i) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * (i ? 0.09 : 0.05)) + 0.01; } return b; };
+        await g.start('survival', 'I-405 North', 'medium'); g.pur.spawnT = 99;
+      });
+      await mp.waitForFunction(() => window.__game.soundtrack.state === 'playing' && window.__game.soundtrack.levels.a > 0.45, null, { timeout: 120000 });
+      const a = await mstate();
+      expect(a.ctx === 'running' && a.b < 0.01 && a.x === 0 && a.loads === 0 && Math.abs(a.loop[0][0] - 0.1) < 0.002 && Math.abs(a.loop[0][1] - 2.9) < 0.002 && Math.abs(a.out - 0.5) < 0.01, 'the first track: ' + JSON.stringify(a));
+      // a patrol car 20 m behind
+      await game(mp, () => { const g = window.__game; g.setPaused(true); g.traffic.spawnCop(g.view(), 20); g.fastForward(0.5, {}, 30); g.setPaused(false); });
+      await mp.waitForFunction(() => window.__game.soundtrack.x === 1, null, { timeout: 240000 });
+      await mp.waitForTimeout(400);
+      const b = await mstate();
+      expect(b.target === 1 && b.near >= 0 && b.near < 60 && b.b > 0.3 && b.a < 0.03, 'closing in: ' + JSON.stringify(b));
+      // the patrol car gone
+      await game(mp, () => { const g = window.__game; g.setPaused(true); g.traffic.cars = g.traffic.cars.filter((c) => !c.cop); g.fastForward(0.5, {}, 30); g.setPaused(false); });
+      const mid = await mstate();
+      await mp.waitForFunction(() => window.__game.soundtrack.x === 0, null, { timeout: 240000 });
+      await mp.waitForTimeout(400);
+      const c = await mstate();
+      expect(mid.target === 0 && c.near === -1 && c.a > 0.45 && c.b < 0.03, 'clear: ' + JSON.stringify({ mid, c }));
+      await game(mp, () => window.__game.setPaused(true));
+      await mp.waitForFunction(() => window.__game.audio.context.state === 'suspended', null, { timeout: 60000 });
+      await game(mp, () => window.__game.setPaused(false));
+      await mp.waitForFunction(() => window.__game.audio.context.state === 'running', null, { timeout: 60000 });
+      await game(mp, () => window.__game.crashEnd('Hit the wall'));
+      const d = await mstate();
+      expect(d.state === 'ready' && d.out === 0 && d.target === 0, "the run's end: " + JSON.stringify(d));
+      return `after control: track 1 at ${fmt(a.a)}, track 2 at ${fmt(a.b)}, the loop ${fmt(a.loop[0][0])}-${fmt(a.loop[0][1])} s of a 3 s buffer; a unit at ${fmt(b.near)} m: ${fmt(b.a)} / ${fmt(b.b)}; clear again: ${fmt(c.a)} / ${fmt(c.b)}; the context suspended by the pause; stopped at the crash`;
+    });
+    await check("Pursuit's music: with Music at 0 nothing is asked for or decoded; raised mid-run it loads; the real files decode or fall back to silence, without an error", async () => {
+      await game(mp, () => { const g = window.__game; g.soundtrack.fake = null; g.quitToMenu(); window.__updateSettings({ pursuitMusic: 0 }); });
+      const n0 = (await mstate()).decoded;
+      await game(mp, async () => { const g = window.__game; await g.start('survival', 'I-405 North', 'medium'); g.setPaused(true); g.fastForward(3, {}, 30); g.setPaused(false); });
+      await frames(mp, 3);
+      const a = await mstate();
+      expect(a.loads === 0 && a.state === 'off' && a.held === 0 && a.decoded === n0 && a.vol === 0, 'Music 0: ' + JSON.stringify(a));
+      await game(mp, () => window.__updateSettings({ pursuitMusic: 0.5 }));
+      await mp.waitForFunction(() => ['playing', 'failed'].includes(window.__game.soundtrack.state), null, { timeout: 240000 });
+      const b = await mstate();
+      expect(b.loads === 1, JSON.stringify(b));
+      if (b.state === 'playing') expect(b.held === 2 && b.loop.every(([s, e]) => Math.abs(e - s - 119) < 0.03), 'the loops: ' + JSON.stringify(b.loop));
+      return `Music 0: ${a.loads} loads, ${a.state}; raised to 50% in the run: asked for once, then "${b.state}" here` + (b.state === 'playing' ? `, loops ${b.loop.map(([s, e]) => fmt(e - s)).join(' and ')} s` : ' (this browser has no AAC decoder: silence, no error)');
+    });
+    await check("Pursuit's music: no page errors", () => { expect(h.errors.length === 0, h.errors.slice(0, 3).join(' | ')); });
+    await h.ctx.close();
+  }
 });
 
 await group('modes', async (use) => {

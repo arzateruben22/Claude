@@ -58,6 +58,7 @@ export interface Settings {
   // purchase and not a store entitlement
   packTest: boolean;
   music: number;            // radio volume
+  pursuitMusic: number;     // Settings' Music: Pursuit's soundtrack (audio/Score.ts); 0 never loads it
   ultra: boolean;           // Ultra Realism (opens at level 5), and its three parts
   ultraTunnel: boolean;
   ultraShake: boolean;
@@ -290,7 +291,7 @@ export const DEFAULT_STYLE: Style = 'retro';
 export function defaults(): Settings {
   return {
     quality: DEFAULT_QUALITY, adaptive: true, qualityChosen: false, showPerf: false, density: 'light', tile: 'free', handling: PROFILES.arcade.h, transmission: 'auto',
-    master: 0.8, engine: 0.9, ambient: 0.7, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: '', packTest: false, music: 0.6, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
+    master: 0.8, engine: 0.9, ambient: 0.7, pursuitMusic: 0.5, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: '', packTest: false, music: 0.6, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
     hudStyle: firstHud(), owner: false, chat: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
   };
 }
