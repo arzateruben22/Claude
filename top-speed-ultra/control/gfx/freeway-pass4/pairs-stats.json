@@ -675,6 +675,360 @@
   "file": "pair-1-env-night-ultra-day.jpg"
  },
  {
+  "change": "3-ao-reach",
+  "frame": "ultra-day",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-day",
+   "calls": 2517,
+   "tris": 7191629,
+   "aoCalls": 1241,
+   "aoTris": 3326846
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-day",
+   "calls": 1541,
+   "tris": 4694635,
+   "aoCalls": 265,
+   "aoTris": 829852
+  },
+  "file": "pair-3-ao-reach-ultra-day.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-day-sideways",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-day-sideways",
+   "calls": 3673,
+   "tris": 8036501,
+   "aoCalls": 1819,
+   "aoTris": 3749282
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-day-sideways",
+   "calls": 2120,
+   "tris": 5116465,
+   "aoCalls": 266,
+   "aoTris": 829246
+  },
+  "file": "pair-3-ao-reach-ultra-day-sideways.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-traffic-day",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-traffic-day",
+   "calls": 1473,
+   "tris": 6968009,
+   "aoCalls": 719,
+   "aoTris": 3226740
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-traffic-day",
+   "calls": 1017,
+   "tris": 4756183,
+   "aoCalls": 263,
+   "aoTris": 1014914
+  },
+  "file": "pair-3-ao-reach-ultra-traffic-day.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-night",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-night",
+   "calls": 1501,
+   "tris": 7129927,
+   "aoCalls": 731,
+   "aoTris": 3291500
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-night",
+   "calls": 1039,
+   "tris": 4892849,
+   "aoCalls": 269,
+   "aoTris": 1054422
+  },
+  "file": "pair-3-ao-reach-ultra-night.jpg"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "sky-sunset-sideways",
+  "before": {
+   "item": "sky-sunset-sideways",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 421,
+   "tris": 891107,
+   "lastCalls": 421,
+   "lastTris": 891107,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 47,
+    "tiles": 32,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "sky-sunset-sideways",
+   "tag": "b5",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 421,
+   "tris": 891161,
+   "lastCalls": 421,
+   "lastTris": 891161,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 47,
+    "tiles": 32,
+    "traffic": 86
+   }
+  },
+  "file": "pair-2-clouds-sky-sunset-sideways.jpg"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "ramp-sideways",
+  "before": {
+   "item": "ramp-sideways",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 554,
+   "tris": 1112135,
+   "lastCalls": 554,
+   "lastTris": 1112135,
+   "lamps": 0,
+   "s": 117.8,
+   "road": "CA-133 South",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 126,
+    "tiles": 31,
+    "traffic": 120
+   }
+  },
+  "after": {
+   "item": "ramp-sideways",
+   "tag": "b5",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 554,
+   "tris": 1112183,
+   "lastCalls": 554,
+   "lastTris": 1112183,
+   "lamps": 0,
+   "s": 117.8,
+   "road": "CA-133 South",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 126,
+    "tiles": 31,
+    "traffic": 120
+   }
+  },
+  "file": "pair-2-clouds-ramp-sideways.jpg"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "interchange",
+  "before": {
+   "item": "interchange",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 658,
+   "tris": 1156341,
+   "lastCalls": 658,
+   "lastTris": 1156341,
+   "lamps": 0,
+   "s": 3150.1,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 133,
+    "tiles": 34,
+    "traffic": 120
+   }
+  },
+  "after": {
+   "item": "interchange",
+   "tag": "b5",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 658,
+   "tris": 1156401,
+   "lastCalls": 658,
+   "lastTris": 1156401,
+   "lamps": 0,
+   "s": 3150.1,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 133,
+    "tiles": 34,
+    "traffic": 120
+   }
+  },
+  "file": "pair-2-clouds-interchange.jpg"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "road-paint",
+  "before": {
+   "item": "road-paint",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 517,
+   "tris": 1355743,
+   "lastCalls": 517,
+   "lastTris": 1355743,
+   "lamps": 0,
+   "s": 1150.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  "after": {
+   "item": "road-paint",
+   "tag": "b5",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 517,
+   "tris": 1355833,
+   "lastCalls": 517,
+   "lastTris": 1355833,
+   "lamps": 0,
+   "s": 1150.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  "file": "pair-2-clouds-road-paint.jpg"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "signs",
+  "before": {
+   "item": "signs",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 635,
+   "tris": 1119749,
+   "lastCalls": 635,
+   "lastTris": 1119749,
+   "lamps": 0,
+   "s": 2860.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 146,
+    "tiles": 38,
+    "traffic": 115
+   }
+  },
+  "after": {
+   "item": "signs",
+   "tag": "b5",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 635,
+   "tris": 1119773,
+   "lastCalls": 635,
+   "lastTris": 1119773,
+   "lamps": 0,
+   "s": 2860.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 146,
+    "tiles": 38,
+    "traffic": 115
+   }
+  },
+  "file": "pair-2-clouds-signs.jpg"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "sky-sunset",
+  "before": {
+   "item": "sky-sunset",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 394,
+   "tris": 844705,
+   "lastCalls": 394,
+   "lastTris": 844705,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 47,
+    "tiles": 32,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "sky-sunset",
+   "tag": "b5",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 394,
+   "tris": 844759,
+   "lastCalls": 394,
+   "lastTris": 844759,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 47,
+    "tiles": 32,
+    "traffic": 86
+   }
+  },
+  "file": "pair-2-clouds-sky-sunset.jpg"
+ },
+ {
   "change": "2-clouds-first-cut",
   "frame": "sky-sunset-sideways",
   "before": {
@@ -943,89 +1297,5 @@
    }
   },
   "file": "pair-2-wall-ultra-wall.jpg"
- },
- {
-  "change": "3-ao-reach",
-  "frame": "ultra-day",
-  "before": {
-   "tag": "b3-aoall",
-   "item": "ultra-day",
-   "calls": 2517,
-   "tris": 7191629,
-   "aoCalls": 1241,
-   "aoTris": 3326846
-  },
-  "after": {
-   "tag": "b3-ao200",
-   "item": "ultra-day",
-   "calls": 1541,
-   "tris": 4694635,
-   "aoCalls": 265,
-   "aoTris": 829852
-  },
-  "file": "pair-3-ao-reach-ultra-day.jpg"
- },
- {
-  "change": "3-ao-reach",
-  "frame": "ultra-day-sideways",
-  "before": {
-   "tag": "b3-aoall",
-   "item": "ultra-day-sideways",
-   "calls": 3673,
-   "tris": 8036501,
-   "aoCalls": 1819,
-   "aoTris": 3749282
-  },
-  "after": {
-   "tag": "b3-ao200",
-   "item": "ultra-day-sideways",
-   "calls": 2120,
-   "tris": 5116465,
-   "aoCalls": 266,
-   "aoTris": 829246
-  },
-  "file": "pair-3-ao-reach-ultra-day-sideways.jpg"
- },
- {
-  "change": "3-ao-reach",
-  "frame": "ultra-traffic-day",
-  "before": {
-   "tag": "b3-aoall",
-   "item": "ultra-traffic-day",
-   "calls": 1473,
-   "tris": 6968009,
-   "aoCalls": 719,
-   "aoTris": 3226740
-  },
-  "after": {
-   "tag": "b3-ao200",
-   "item": "ultra-traffic-day",
-   "calls": 1017,
-   "tris": 4756183,
-   "aoCalls": 263,
-   "aoTris": 1014914
-  },
-  "file": "pair-3-ao-reach-ultra-traffic-day.jpg"
- },
- {
-  "change": "3-ao-reach",
-  "frame": "ultra-night",
-  "before": {
-   "tag": "b3-aoall",
-   "item": "ultra-night",
-   "calls": 1501,
-   "tris": 7129927,
-   "aoCalls": 731,
-   "aoTris": 3291500
-  },
-  "after": {
-   "tag": "b3-ao200",
-   "item": "ultra-night",
-   "calls": 1039,
-   "tris": 4892849,
-   "aoCalls": 269,
-   "aoTris": 1054422
-  },
-  "file": "pair-3-ao-reach-ultra-night.jpg"
  }
 ]

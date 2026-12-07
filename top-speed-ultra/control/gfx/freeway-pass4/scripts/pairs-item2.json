@@ -43,13 +43,6 @@
   "after": "b5"
  },
  {
-  "change": "2-clouds",
-  "frame": "night-sideways",
-  "before": "b1",
-  "after": "b5",
-  "note": "b5 also has item 4's beam pool"
- },
- {
   "change": "2-clouds-first-cut",
   "frame": "sky-sunset-sideways",
   "before": "b1",
