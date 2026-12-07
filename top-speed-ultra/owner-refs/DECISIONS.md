@@ -451,6 +451,12 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~12:50 PM PT, 2026-12-07) "And use fable to optimize graphics for the cockpit interior including the dashboard".
   Brief: `briefs/cockpit-interiors-2026-12-07.md`, branch `claude/cockpit-interiors` (top model).
 
+- (~1:05 PM PT, 2026-12-07) "Also make there be a new character display icon on the main menu": the chosen character's
+  round portrait with the name, beside the car line on the menu (the portrait alone, top right of the headline, on a
+  phone); a tap opens the character picker.
+- (~1:20 PM PT, 2026-12-07) "Change the name from Marcus to Tyrone": the character's display name (`cast.ts`); the id
+  `marcus-bell` and the file names stay.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

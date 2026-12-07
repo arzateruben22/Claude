@@ -592,9 +592,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
         <p className="mp-brief" id="run-brief">{TILE_BRIEF[tile]}</p>
       </div>
+      <div className="mp-carrow">
       <button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}>
         <Ico name="garage" /><b>{car.name}</b><i aria-hidden="true" /><span>Garage</span><em aria-hidden="true">›</em>
       </button>
+      {/* (owner, 2026-12-07: "make there be a new character display icon on the main menu") who drives, on the menu
+          itself: the character's portrait in a round frame with the name, beside the car line; a tap opens the picker */}
+      <button type="button" className="mp-who" onClick={() => setPanel('cast')} aria-label={`Character: ${castNow ? castNow.name : 'none chosen'}. Choose a character`}>
+        <span className="mp-who-face" aria-hidden="true">{castNow ? <img src={PORTRAITS[castNow.id]} alt="" width={44} height={44} /> : <Ico name="driver" />}</span>
+        <span className="mp-who-text"><small>Character</small><b>{castNow ? castNow.name : 'Choose'}</b></span>
+      </button>
+      </div>
       {game.current && <section className="mp-carpick" aria-labelledby="mp-cars-h">
         <p className="mp-label" id="mp-cars-h">Choose your car</p>
         <MenuCars game={game.current} paints={settings.paints} onPick={() => rerender((n) => n + 1)} onLocked={() => setPanel('garage')} />

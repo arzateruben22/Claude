@@ -1108,6 +1108,19 @@ await group('boot', async (use) => {
     expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(text), 'no OSM/Overture credit');
     expect(!(await page.getByRole('button', { name: /^Controls$/ }).count()), 'a Controls button is back');
   });
+  // (owner, 2026-12-07: "make there be a new character display icon on the main menu") the character's round portrait on
+  // the menu, clear of the car line, at least 44 px, and a tap opens the character picker
+  await check('menu: the character icon (a round portrait, clear of the car line; it opens the character picker)', async () => {
+    await page.waitForSelector('.mp-who');
+    const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
+      return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth }; });
+    expect(/^Character: .+\. Choose a character$/.test(r.label) && r.face[0] >= 44 && r.face[1] >= 44 && r.apart && r.inside, `the character icon: ${JSON.stringify(r)}`);
+    await page.locator('.mp-who').click();
+    await page.waitForFunction(() => /Character/.test(document.querySelector('.panel h2')?.textContent ?? ''), null, { timeout: 30000 });
+    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector('.panel'), null, { timeout: 30000 });
+    return JSON.stringify(r);
+  });
   // The field of view's default is +10 (owner, 2026-11-16: "make the standard pov set at +10"). A device that saved
   // the old default (0, before settings version 2) moves to +10 once, and the move is written back; a 0 saved since
   // (version 2: the player's own) stays 0; any other value saved before stays as it was. Each in its own page, the

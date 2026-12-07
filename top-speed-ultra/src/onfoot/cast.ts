@@ -12,6 +12,7 @@
 // Honest scope: stylised real-time 3D for a phone browser, matched to the owner's sheets as closely as the builder's
 // shapes allow; not photoreal. The six are cosmetic: they change nothing about driving, scoring or the abilities.
 //
+// (owner, 2026-12-07: Marcus is now Tyrone; the id 'marcus-bell' stays, as the cars' ids do)
 // The brief's technical IDs are kept as `ref` (M01 Marcus Bell, M02 Mateo Reyes, M03 Danny Tran, F01 Jas Cruz,
 // F02 Leila Farahani, F03 Kate Morgan); the names are ours. Shown by first name only (owner, 2026-12-06: "take off
 // the last names of the characters and only include the first name"); the ids keep the full names, so saves hold.
@@ -139,7 +140,7 @@ export const CAST: CastEntry[] = [
     notes: [],
   },
   {
-    id: 'marcus-bell', ref: 'M01', name: 'Marcus', first: 'Marcus', presentation: 'm', age: 38, heightCm: 188, build: 'tall, muscular',
+    id: 'marcus-bell', ref: 'M01', name: 'Tyrone', first: 'Tyrone', presentation: 'm', age: 38, heightCm: 188, build: 'tall, muscular',
     from: 'Huntington Beach; lifeguard captain and surf coach', unlock: 'base', portrait: 'cast/marcus-bell.webp', sheets: SHEETS('03-marcus-bell'),
     body: { ...baseBody('m'), age: 38, height: 1.88, heads: 7.7, fat: 0.16, muscle: 1, bulk: 0.6, chestFlat: 1, apple: -0.35, shoulders: 1, hips: -0.1, waist: -0.65, legs: 0.1, soft: 0 },   // (repair 2026-11-16: leaner and less bulk, so the profile reads as pectorals and a flat stomach, not a bust and a belly; apple below 0 moves mass to the thighs and seat; bulk 0.45, from 0.9: the pectorals at the higher bulk projected like a bust in profile. The chest's own shape is the builder's (body.ts), recorded for the people builder's session)
     face: { ...defaultFace('m'), width: 1.03, length: 1.04, jaw: 1.22, chin: 1.12, chinLen: 1.06, cheekbones: 1.12, noseW: 1.2, noseLen: 1.02, noseTip: 1.08, brow: 1.38, lipUpper: 1.06, lipLower: 1.12, eyeSize: 0.96, forehead: 1.05, cheekFill: 0.9, noseProj: 0.5, jawRise: 0.5 },
