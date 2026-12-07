@@ -269,7 +269,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       for (let k = 0; k <= nb; k++) {
         const s = r.s0 + ((r.s1 - r.s0) * k) / nb, [u, v] = [w.a[0] + t[0] * s + n[0] * T * 0.5, w.a[1] + t[1] * s + n[1] * T * 0.5];
         if (r.kind === 'door' && k > 0 && k < nb) continue;
-        const [x, z] = L(u, v); S.full.box(x, (g0 + g1) / 2, z, 0.07, g1 - g0, T * 0.9, STEEL, wallRot);
+        // (VV pass 4) a door's own jambs in the facade's charcoal, not the mullions' near-black: once the roof cast (item
+        // 1) the front door stood in the building's shadow by day, and the third-person walk out passes 0.7 m from
+        // the jamb, which then filled the frame's edge below luma 10 (the bar test's door-walk check, 15% at most)
+        const [x, z] = L(u, v); S.full.box(x, (g0 + g1) / 2, z, 0.07, g1 - g0, T * 0.9, r.kind === 'door' ? FACADE : STEEL, wallRot);
       }
       if (r.kind === 'glass') {
         S.glass.quad(at(r.s0, T * 0.5, g0), at(r.s1, T * 0.5, g0), at(r.s1, T * 0.5, g1), at(r.s0, T * 0.5, g1), 0xffffff);
@@ -336,6 +339,12 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   }
   // the roof over our unit and the ceiling under it (both hidden in the overhead view)
   unitRoof.cap(ring(room.outer), TOP, 0x8f8c86);
+  // (VV pass 4, 2026-12-07) the roof's underside, a face for the sun's map only: three.js draws a one-sided mesh's back
+  // faces into a shadow map, so the up-facing cap above never reached it, and at HD and Ultra the sun (the moon after
+  // dark) lit the room's floor through the roof (the bar and the pool tables at noon), with long dark stripes where the
+  // walls did cast; what comes in through the south windows is real and stays. Facing down, 5 cm under
+  // the roof (above the ceiling, behind the parapet, back-facing from above): never seen, in the roof's own call
+  unitRoof.plane(room.outer, [], (u, v) => P3(u, v, TOP - 0.05), [0, -1, 0], 0x8f8c86);
   // the ceiling: a suspended acoustic-tile ceiling, as a strip-mall unit has, in a pale violet-grey on a dark T-bar grid
   // (2 x 4 ft tiles), with square supply diffusers. S1 shipped it as one cap in near-black paint, which read as a room
   // open to a black sky at noon and at night. The tiles are subdivided so the baked interior light reads on them, and
@@ -673,7 +682,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // (vv-look r3, the art review: it read as beige square tiles) a darker brown-grey stain mottled per metre (vertex
     // colours), the concrete map spread 4x (its score joints 4 m apart, its grain a soft mottle), not the walks' 1 m grid
     {
-      const st = new Batch(16); st.ao = false; const base = new THREE.Color(0x524a44), cw = new THREE.Color(0x665648), cc = new THREE.Color();
+      // (VV pass 4: the patio was the darkest place in the venue at every hour, at noon as dark as at night on both
+      // looks, and after dark its floor about half the photos' value under the same bulbs) the stain a step lighter,
+      // still the brown-grey of the photos: 0x524a44 to 0x605750, its warm mottle 0x665648 to 0x776452 (about 1.4x)
+      const st = new Batch(16); st.ao = false; const base = new THREE.Color(0x605750), cw = new THREE.Color(0x776452), cc = new THREE.Color();
       const nz = (u: number, v: number) => 0.5 + 0.25 * Math.sin(u * 1.7 + v * 2.3) + 0.15 * Math.sin(u * 0.53 - v * 3.1 + 1.3) + 0.1 * Math.sin(u * 4.1 + 0.7);
       const NU = Math.ceil(U1 - U0), NV = 6;
       const at = (i: number, j: number): [number, number, number, number, number] => {
@@ -731,8 +743,20 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fbox(pSteel, U0 - 0.05, U1 + 0.05, V0 - 0.07, V0 + 0.07, PH - 0.26, PH, STEEL);
     {
       const DOWN = [0, -1, 0], UPF = [0, 1, 0];
-      paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x2b2724, 1.4);
+      // (VV pass 4) the ceiling 0x2b2724 to 0x3d322a: it read black at noon and after dark; the photos' ceiling is a
+      // dark textured brown that the bulbs warm
+      // (VV pass 4, item 6) and at Low it was still a black band over the top third of the patio frames by day: a
+      // face turned down gets no sun and too little sky to clear the toon's first step, and the baked occlusion
+      // halved it again. No occlusion here, and a glow of its own on the interior's channel (the light bouncing
+      // off the sunlit slab by day, the bulbs and the doorway after dark; off when the bar is closed)
+      paint.ao = false; paint.emit = [0, 0, 2.0];
+      paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x3d322a, 1.4);
+      paint.ao = true; paint.emit = null;
       paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.16), UPF, 0x3a3a3c, 4.0);
+      // (VV pass 4) the cover's face for the sun's map: the paint batch casts nothing, so the sun reached the patio's
+      // floor through its own ceiling at HD and Ultra. Facing down between the underside and the top, in the concrete
+      // batch's shared part (which casts at HD and Ultra): hidden by the underside below and the fascia round it
+      concrete.plane(pr, [], (u, v) => P3(u, v, PH + 0.09), DOWN, 0x2b2724);
       paint.walls(ring([[U0 - 0.05, V0 - 0.08], [U1 + 0.05, V0 - 0.08], [U1 + 0.05, wallV(U1)], [U0 - 0.05, wallV(U0)]]), PH, PH + 0.18, 0x141416);
     }
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every
@@ -889,15 +913,19 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // of the paint's and the steel's parts; Ultra's sun map has no room for it)
     {
       const fPaint = new Batch(paint.uvScale), fSteel = new Batch(steel.uvScale); fPaint.ao = paint.ao; fSteel.ao = steel.ao;
-      const WOOD = 0x2a221c, PD = 2.6, PY = 3.02;
+      // (VV pass 4: from the lot its header and rafters at 3.0 m crossed the sign's tagline, "SPORTS BAR & CANTINA", which
+      // sits 3.6 m up on the wall: the header came out at 3.6 to 3.8 m on the wall from a standing eye 7.6 m out. At
+      // 2.72 m every piece of it projects below the sign's bottom edge from there, as the photo's covered front sits
+      // under the sign; the heaters under it are 2.4 m at most, the bulbs' swags 2.1 m above the walk at their lowest)
+      const WOOD = 0x2a221c, PD = 2.6, PY = 2.72, SAG = 0.26;
       for (const sp of [0.5, 4.35, 7.25]) { const c = FS_D(PD, sp); fbox(fPaint, c[0] - 0.07, c[0] + 0.07, c[1] - 0.07, c[1] + 0.07, FL, PY, WOOD); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.12, 'pole', false)); }
       const h0 = FS_D(PD, 0.35), h1 = FS_D(PD, 7.4);
       ftube(fPaint, [h0[0], h0[1], PY - 0.06], [h1[0], h1[1], PY - 0.06], 0.09, 4, WOOD);
       for (let sp = 0.5; sp < 7.4; sp += 0.85) { const a = FS_D(0.05, sp), b = FS_D(PD + 0.25, sp); ftube(fPaint, [a[0], a[1], PY + 0.08], [b[0], b[1], PY + 0.08], 0.05, 4, WOOD); }
       for (const [s0, s1] of [[0.5, 4.35], [4.35, 7.25]] as [number, number][]) {
         const a = FS_D(PD - 0.05, s0), b = FS_D(PD - 0.05, s1), n = 7;
-        for (let k = 1; k < n; k++) { const t = k / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, y = PY - 0.2 - 0.32 * 4 * t * (1 - t); fcyl(neon, u, v, y - 0.05, 0.014, 0.03, 0.065, 4, 0xffb24a, false); }
-        for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, y0 = PY - 0.12 - 0.32 * 4 * t0 * (1 - t0), y1 = PY - 0.12 - 0.32 * 4 * t1 * (1 - t1); ftube(steelHi, [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, y0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1, y1], 0.006, 3, 0x111111); }
+        for (let k = 1; k < n; k++) { const t = k / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, y = PY - 0.2 - SAG * 4 * t * (1 - t); fcyl(neon, u, v, y - 0.05, 0.014, 0.03, 0.065, 4, 0xffb24a, false); }
+        for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, y0 = PY - 0.12 - SAG * 4 * t0 * (1 - t0), y1 = PY - 0.12 - SAG * 4 * t1 * (1 - t1); ftube(steelHi, [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, y0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1, y1], 0.006, 3, 0x111111); }
         const m = FS_D(PD - 0.3, (s0 + s1) / 2); light(m[0], m[1], PY - 0.4, 2.4, 0, 4.5, 0.6);
       }
       // the pyramid flame heater: a black base, four posts, a glass tube with the flame, a cap

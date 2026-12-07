@@ -1,0 +1,992 @@
+{
+ "low-390x844-noon-entrance": {
+  "frame": {
+   "calls": 87,
+   "tris": 135786
+  },
+  "pass": {
+   "calls": 86,
+   "tris": 135784
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-390x844-noon-bar": {
+  "frame": {
+   "calls": 94,
+   "tris": 143265
+  },
+  "pass": {
+   "calls": 93,
+   "tris": 143263
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-noon-tv": {
+  "frame": {
+   "calls": 87,
+   "tris": 138307
+  },
+  "pass": {
+   "calls": 86,
+   "tris": 138305
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-noon-pool": {
+  "frame": {
+   "calls": 96,
+   "tris": 144969
+  },
+  "pass": {
+   "calls": 95,
+   "tris": 144967
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-noon-patio": {
+  "frame": {
+   "calls": 72,
+   "tris": 125020
+  },
+  "pass": {
+   "calls": 71,
+   "tris": 125018
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-390x844-golden-entrance": {
+  "frame": {
+   "calls": 89,
+   "tris": 133094
+  },
+  "pass": {
+   "calls": 88,
+   "tris": 133092
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-390x844-golden-bar": {
+  "frame": {
+   "calls": 97,
+   "tris": 141218
+  },
+  "pass": {
+   "calls": 96,
+   "tris": 141216
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-golden-tv": {
+  "frame": {
+   "calls": 89,
+   "tris": 135800
+  },
+  "pass": {
+   "calls": 88,
+   "tris": 135798
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-golden-pool": {
+  "frame": {
+   "calls": 98,
+   "tris": 142274
+  },
+  "pass": {
+   "calls": 97,
+   "tris": 142272
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-golden-patio": {
+  "frame": {
+   "calls": 74,
+   "tris": 122651
+  },
+  "pass": {
+   "calls": 73,
+   "tris": 122649
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-390x844-night-entrance": {
+  "frame": {
+   "calls": 90,
+   "tris": 133508
+  },
+  "pass": {
+   "calls": 89,
+   "tris": 133506
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-390x844-night-bar": {
+  "frame": {
+   "calls": 95,
+   "tris": 142214
+  },
+  "pass": {
+   "calls": 94,
+   "tris": 142212
+  },
+  "state": "inside",
+  "live": 35,
+  "people": 35,
+  "maps": {}
+ },
+ "low-390x844-night-tv": {
+  "frame": {
+   "calls": 90,
+   "tris": 137864
+  },
+  "pass": {
+   "calls": 89,
+   "tris": 137862
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-night-pool": {
+  "frame": {
+   "calls": 102,
+   "tris": 144516
+  },
+  "pass": {
+   "calls": 101,
+   "tris": 144514
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-390x844-night-patio": {
+  "frame": {
+   "calls": 75,
+   "tris": 128052
+  },
+  "pass": {
+   "calls": 74,
+   "tris": 128050
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-844x390-noon-entrance": {
+  "frame": {
+   "calls": 123,
+   "tris": 177034
+  },
+  "pass": {
+   "calls": 122,
+   "tris": 177032
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-844x390-noon-bar": {
+  "frame": {
+   "calls": 95,
+   "tris": 142763
+  },
+  "pass": {
+   "calls": 94,
+   "tris": 142761
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-noon-tv": {
+  "frame": {
+   "calls": 89,
+   "tris": 141247
+  },
+  "pass": {
+   "calls": 88,
+   "tris": 141245
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-noon-pool": {
+  "frame": {
+   "calls": 103,
+   "tris": 145059
+  },
+  "pass": {
+   "calls": 102,
+   "tris": 145057
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-noon-patio": {
+  "frame": {
+   "calls": 78,
+   "tris": 125078
+  },
+  "pass": {
+   "calls": 77,
+   "tris": 125076
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-844x390-golden-entrance": {
+  "frame": {
+   "calls": 121,
+   "tris": 169246
+  },
+  "pass": {
+   "calls": 120,
+   "tris": 169244
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-844x390-golden-bar": {
+  "frame": {
+   "calls": 97,
+   "tris": 140552
+  },
+  "pass": {
+   "calls": 96,
+   "tris": 140550
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-golden-tv": {
+  "frame": {
+   "calls": 91,
+   "tris": 138600
+  },
+  "pass": {
+   "calls": 90,
+   "tris": 138598
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-golden-pool": {
+  "frame": {
+   "calls": 105,
+   "tris": 142364
+  },
+  "pass": {
+   "calls": 104,
+   "tris": 142362
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-golden-patio": {
+  "frame": {
+   "calls": 80,
+   "tris": 124033
+  },
+  "pass": {
+   "calls": 79,
+   "tris": 124031
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-844x390-night-entrance": {
+  "frame": {
+   "calls": 122,
+   "tris": 171678
+  },
+  "pass": {
+   "calls": 121,
+   "tris": 171676
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "low-844x390-night-bar": {
+  "frame": {
+   "calls": 98,
+   "tris": 142396
+  },
+  "pass": {
+   "calls": 97,
+   "tris": 142394
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-night-tv": {
+  "frame": {
+   "calls": 94,
+   "tris": 143604
+  },
+  "pass": {
+   "calls": 93,
+   "tris": 143602
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-night-pool": {
+  "frame": {
+   "calls": 106,
+   "tris": 144554
+  },
+  "pass": {
+   "calls": 105,
+   "tris": 144552
+  },
+  "state": "inside",
+  "live": 36,
+  "people": 36,
+  "maps": {}
+ },
+ "low-844x390-night-patio": {
+  "frame": {
+   "calls": 81,
+   "tris": 129434
+  },
+  "pass": {
+   "calls": 80,
+   "tris": 129432
+  },
+  "state": "outside",
+  "live": 36,
+  "people": 12,
+  "maps": {}
+ },
+ "hd-390x844-noon-entrance": {
+  "frame": {
+   "calls": 196,
+   "tris": 422450
+  },
+  "pass": {
+   "calls": 115,
+   "tris": 209756
+  },
+  "state": "outside",
+  "live": 53,
+  "people": 24,
+  "maps": {
+   "sun": [
+    66,
+    212679
+   ]
+  }
+ },
+ "hd-390x844-noon-bar": {
+  "frame": {
+   "calls": 160,
+   "tris": 292844
+  },
+  "pass": {
+   "calls": 111,
+   "tris": 233294
+  },
+  "state": "inside",
+  "live": 53,
+  "people": 53,
+  "maps": {
+   "sun": [
+    34,
+    59535
+   ]
+  }
+ },
+ "hd-390x844-noon-tv": {
+  "frame": {
+   "calls": 153,
+   "tris": 289186
+  },
+  "pass": {
+   "calls": 104,
+   "tris": 229636
+  },
+  "state": "inside",
+  "live": 53,
+  "people": 53,
+  "maps": {
+   "sun": [
+    34,
+    59535
+   ]
+  }
+ },
+ "hd-390x844-noon-pool": {
+  "frame": {
+   "calls": 166,
+   "tris": 301356
+  },
+  "pass": {
+   "calls": 117,
+   "tris": 241806
+  },
+  "state": "inside",
+  "live": 53,
+  "people": 53,
+  "maps": {
+   "sun": [
+    34,
+    59535
+   ]
+  }
+ },
+ "hd-390x844-noon-patio": {
+  "frame": {
+   "calls": 169,
+   "tris": 387358
+  },
+  "pass": {
+   "calls": 88,
+   "tris": 174624
+  },
+  "state": "outside",
+  "live": 53,
+  "people": 24,
+  "maps": {
+   "sun": [
+    66,
+    212719
+   ]
+  }
+ },
+ "hd-390x844-golden-entrance": {
+  "frame": {
+   "calls": 196,
+   "tris": 436890
+  },
+  "pass": {
+   "calls": 114,
+   "tris": 206548
+  },
+  "state": "outside",
+  "live": 68,
+  "people": 24,
+  "maps": {
+   "sun": [
+    67,
+    230327
+   ]
+  }
+ },
+ "hd-390x844-golden-bar": {
+  "frame": {
+   "calls": 187,
+   "tris": 318844
+  },
+  "pass": {
+   "calls": 136,
+   "tris": 241846
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 69,
+  "maps": {
+   "sun": [
+    36,
+    76983
+   ]
+  }
+ },
+ "hd-390x844-golden-tv": {
+  "frame": {
+   "calls": 179,
+   "tris": 315316
+  },
+  "pass": {
+   "calls": 128,
+   "tris": 238326
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 70,
+  "maps": {
+   "sun": [
+    36,
+    76975
+   ]
+  }
+ },
+ "hd-390x844-golden-pool": {
+  "frame": {
+   "calls": 196,
+   "tris": 329614
+  },
+  "pass": {
+   "calls": 145,
+   "tris": 252672
+  },
+  "state": "inside",
+  "live": 70,
+  "people": 70,
+  "maps": {
+   "sun": [
+    36,
+    76927
+   ]
+  }
+ },
+ "hd-390x844-golden-patio": {
+  "frame": {
+   "calls": 174,
+   "tris": 404666
+  },
+  "pass": {
+   "calls": 90,
+   "tris": 174188
+  },
+  "state": "outside",
+  "live": 66,
+  "people": 24,
+  "maps": {
+   "sun": [
+    69,
+    230463
+   ]
+  }
+ },
+ "hd-390x844-night-entrance": {
+  "frame": {
+   "calls": 211,
+   "tris": 445932
+  },
+  "pass": {
+   "calls": 123,
+   "tris": 208254
+  },
+  "state": "outside",
+  "live": 70,
+  "people": 24,
+  "maps": {
+   "sun": [
+    73,
+    237663
+   ]
+  }
+ },
+ "hd-390x844-night-bar": {
+  "frame": {
+   "calls": 186,
+   "tris": 326758
+  },
+  "pass": {
+   "calls": 133,
+   "tris": 241736
+  },
+  "state": "inside",
+  "live": 68,
+  "people": 68,
+  "maps": {
+   "sun": [
+    38,
+    85007
+   ]
+  }
+ },
+ "hd-390x844-night-tv": {
+  "frame": {
+   "calls": 183,
+   "tris": 323924
+  },
+  "pass": {
+   "calls": 130,
+   "tris": 238862
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 69,
+  "maps": {
+   "sun": [
+    38,
+    85047
+   ]
+  }
+ },
+ "hd-390x844-night-pool": {
+  "frame": {
+   "calls": 200,
+   "tris": 339030
+  },
+  "pass": {
+   "calls": 147,
+   "tris": 253968
+  },
+  "state": "inside",
+  "live": 70,
+  "people": 70,
+  "maps": {
+   "sun": [
+    38,
+    85047
+   ]
+  }
+ },
+ "hd-390x844-night-patio": {
+  "frame": {
+   "calls": 180,
+   "tris": 414318
+  },
+  "pass": {
+   "calls": 92,
+   "tris": 176596
+  },
+  "state": "outside",
+  "live": 70,
+  "people": 24,
+  "maps": {
+   "sun": [
+    73,
+    237707
+   ]
+  }
+ },
+ "hd-844x390-noon-entrance": {
+  "frame": {
+   "calls": 223,
+   "tris": 543220
+  },
+  "pass": {
+   "calls": 142,
+   "tris": 330566
+  },
+  "state": "outside",
+  "live": 53,
+  "people": 24,
+  "maps": {
+   "sun": [
+    66,
+    212639
+   ]
+  }
+ },
+ "hd-844x390-noon-bar": {
+  "frame": {
+   "calls": 161,
+   "tris": 292342
+  },
+  "pass": {
+   "calls": 112,
+   "tris": 232792
+  },
+  "state": "inside",
+  "live": 53,
+  "people": 53,
+  "maps": {
+   "sun": [
+    34,
+    59535
+   ]
+  }
+ },
+ "hd-844x390-noon-tv": {
+  "frame": {
+   "calls": 155,
+   "tris": 292202
+  },
+  "pass": {
+   "calls": 106,
+   "tris": 232652
+  },
+  "state": "inside",
+  "live": 53,
+  "people": 53,
+  "maps": {
+   "sun": [
+    34,
+    59535
+   ]
+  }
+ },
+ "hd-844x390-noon-pool": {
+  "frame": {
+   "calls": 173,
+   "tris": 301012
+  },
+  "pass": {
+   "calls": 124,
+   "tris": 241679
+  },
+  "state": "inside",
+  "live": 53,
+  "people": 53,
+  "maps": {
+   "sun": [
+    34,
+    59318
+   ]
+  }
+ },
+ "hd-844x390-noon-patio": {
+  "frame": {
+   "calls": 176,
+   "tris": 388322
+  },
+  "pass": {
+   "calls": 95,
+   "tris": 175805
+  },
+  "state": "outside",
+  "live": 53,
+  "people": 24,
+  "maps": {
+   "sun": [
+    66,
+    212502
+   ]
+  }
+ },
+ "hd-844x390-golden-entrance": {
+  "frame": {
+   "calls": 223,
+   "tris": 558832
+  },
+  "pass": {
+   "calls": 141,
+   "tris": 328592
+  },
+  "state": "outside",
+  "live": 68,
+  "people": 24,
+  "maps": {
+   "sun": [
+    67,
+    230225
+   ]
+  }
+ },
+ "hd-844x390-golden-bar": {
+  "frame": {
+   "calls": 187,
+   "tris": 320552
+  },
+  "pass": {
+   "calls": 136,
+   "tris": 243093
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 69,
+  "maps": {
+   "sun": [
+    36,
+    77444
+   ]
+  }
+ },
+ "hd-844x390-golden-tv": {
+  "frame": {
+   "calls": 182,
+   "tris": 320158
+  },
+  "pass": {
+   "calls": 131,
+   "tris": 242651
+  },
+  "state": "inside",
+  "live": 70,
+  "people": 70,
+  "maps": {
+   "sun": [
+    36,
+    77492
+   ]
+  }
+ },
+ "hd-844x390-golden-pool": {
+  "frame": {
+   "calls": 199,
+   "tris": 329792
+  },
+  "pass": {
+   "calls": 148,
+   "tris": 252333
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 69,
+  "maps": {
+   "sun": [
+    36,
+    77444
+   ]
+  }
+ },
+ "hd-844x390-golden-patio": {
+  "frame": {
+   "calls": 179,
+   "tris": 393526
+  },
+  "pass": {
+   "calls": 96,
+   "tris": 168667
+  },
+  "state": "outside",
+  "live": 68,
+  "people": 24,
+  "maps": {
+   "sun": [
+    68,
+    224844
+   ]
+  }
+ },
+ "hd-844x390-night-entrance": {
+  "frame": {
+   "calls": 239,
+   "tris": 570294
+  },
+  "pass": {
+   "calls": 151,
+   "tris": 331508
+  },
+  "state": "outside",
+  "live": 70,
+  "people": 24,
+  "maps": {
+   "sun": [
+    73,
+    238771
+   ]
+  }
+ },
+ "hd-844x390-night-bar": {
+  "frame": {
+   "calls": 189,
+   "tris": 328854
+  },
+  "pass": {
+   "calls": 136,
+   "tris": 242764
+  },
+  "state": "inside",
+  "live": 68,
+  "people": 68,
+  "maps": {
+   "sun": [
+    38,
+    86075
+   ]
+  }
+ },
+ "hd-844x390-night-tv": {
+  "frame": {
+   "calls": 187,
+   "tris": 332000
+  },
+  "pass": {
+   "calls": 134,
+   "tris": 245870
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 69,
+  "maps": {
+   "sun": [
+    38,
+    86115
+   ]
+  }
+ },
+ "hd-844x390-night-pool": {
+  "frame": {
+   "calls": 203,
+   "tris": 338938
+  },
+  "pass": {
+   "calls": 150,
+   "tris": 252768
+  },
+  "state": "inside",
+  "live": 69,
+  "people": 69,
+  "maps": {
+   "sun": [
+    38,
+    86155
+   ]
+  }
+ },
+ "hd-844x390-night-patio": {
+  "frame": {
+   "calls": 187,
+   "tris": 418704
+  },
+  "pass": {
+   "calls": 99,
+   "tris": 179874
+  },
+  "state": "outside",
+  "live": 70,
+  "people": 24,
+  "maps": {
+   "sun": [
+    73,
+    238815
+   ]
+  }
+ }
+}
