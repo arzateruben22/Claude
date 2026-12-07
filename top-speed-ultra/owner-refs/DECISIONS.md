@@ -399,6 +399,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~1:08 AM PT, 2026-12-07) "Keep rendering graphics": freeway pass 4 started now (`claude/freeway-pass4`), alongside
   the trailer and the pickups' wrap-up; the car graphics pass follows when the trailer lands.
 
+- (~1:35 AM PT, 2026-12-07) On the Pursuit pickups' three questions: (1) the daytime visibility "use ur best judgment"
+  (made bigger and brighter by day); (2) Free Drive items: "I think just pursuit" (none in Free Drive); (3) the Driver
+  choice (the Closer, the Ace, the Wrench), looks only since the pickups: "remove it".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
