@@ -11,10 +11,14 @@ Nothing here is a secret: put keys in Supabase / Stripe / Shippo, never in this 
 - [ ] Decide on Stripe Tax (`STRIPE_TAX=on`) for online orders
 
 ## 2. Deploy the server [you run, I can give the commands]
-- [ ] Run `server/schema.sql` in Supabase (creates `take_stock`, orders, shipments, etc.)
-- [ ] Redeploy: `studio`, `studio-book`, `book`, `create-checkout`, `stripe-webhook`, `availability`, `calendar-feed`
+- [ ] Run `server/schema.sql` in Supabase (creates `take_stock`, orders, shipments, and the new `client_chart`, `client_photos` tables and the private `client-photos` bucket)
+- [ ] Redeploy: `studio`, `studio-book`, `book`, `client-plans`, `create-checkout`, `stripe-webhook`, `availability`, `calendar-feed`
   (changed since launch: no-show 100%, $240 Glow Premium, birthday add-on, Stripe balance card, ship dates in the order email, client portal history in `book`)
 - [ ] Set `STUDIO_KEY`-style sign-in for Evelyn and confirm she can open Studio
+
+## 2b. The assistant (Claude) [you]
+- [ ] Set `ANTHROPIC_API_KEY` in Supabase secrets (Ask Lumevina and the chart's "Draft it" both use it)
+- [ ] In Studio, open a client's chart, type a quick note, tap Draft it, and check the drafts make sense
 
 ## 3. Email (Resend) [you]
 - [ ] Create the Resend account and verify Evelyn's sending domain

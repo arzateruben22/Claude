@@ -49,6 +49,15 @@ export function cleanPlan(p: any) {
     next: str(p?.next, 400),
     note: str(p?.note, 800),
     log,
+    // Dec 7 2026: the skin plan page
+    goals: list(p?.goals).slice(0, 8).map((g) => str(g, 80)).filter(Boolean),
+    skinMap: list(p?.skinMap).slice(0, 10).map((z) => ({ zone: str(z?.zone, 60), note: str(z?.note, 160) })).filter((z) => z.zone && z.note),
+    treatments: list(p?.treatments).slice(0, 6).map((t) => ({ name: str(t?.name, 80), every: str(t?.every, 80) })).filter((t) => t.name),
+    care: list(p?.care).slice(0, 12).map((c) => str(c, 240)).filter(Boolean),
+    changes: list(p?.changes).slice(0, 60).map((e) => ({
+      at: /^\d{4}-\d{2}-\d{2}$/.test(String(e?.at)) ? String(e.at) : new Date().toISOString().slice(0, 10),
+      text: str(e?.text, 400),
+    })).filter((e) => e.text),
   };
 }
 export type Plan = ReturnType<typeof cleanPlan>;
@@ -70,6 +79,11 @@ export function planText(p: Plan, updated?: string) {
   if (p.avoid) out.push(`- Avoid for now: ${p.avoid}`);
   if (p.next) out.push(`- Next step: ${p.next}`);
   if (p.note) out.push(`- Her note to them: ${p.note}`);
+  if (p.goals.length) out.push(`- What we're working on: ${p.goals.join("; ")}`);
+  if (p.skinMap.length) out.push("- Skin map: " + p.skinMap.map((z) => `${z.zone}: ${z.note}`).join("; "));
+  if (p.treatments.length) out.push("- Treatment plan: " + p.treatments.map((t) => t.name + (t.every ? ` (${t.every})` : "")).join("; "));
+  if (p.care.length) out.push("- Care tips and aftercare:\n" + p.care.map((c) => `  - ${c}`).join("\n"));
+  if (p.changes.length) out.push("- Recent changes, newest first:\n" + p.changes.slice(0, 5).map((e) => `  ${day(e.at)}: ${e.text}`).join("\n"));
   if (p.log.length) out.push("- Her visit notes, newest first:\n" + p.log.slice(0, 6).map((e) => `  ${day(e.at)}: ${e.text}`).join("\n"));
   return out.join("\n");
 }

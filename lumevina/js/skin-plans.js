@@ -15,6 +15,12 @@
  *           avoid, next, note, log[], updatedAt }
  *   morning / night / weekly: [{ id, name, how }]   id = a shelf product, or "" for one she names
  *   log: [{ at: "YYYY-MM-DD", text }]               her visit notes, newest first
+ * Dec 7 2026, the skin plan page (js/portal.js → My skin plan):
+ *   goals: ["Glowy skin", …]                        what we're working on, in order
+ *   skinMap: [{ zone, note }]                       e.g. { zone: "Cheek (client left)", note: "Excess oil, scarring" }
+ *   treatments: [{ name, every }]                   her treatment plan: { name: "Custom Chemical Peel", every: "every 4–6 weeks" }
+ *   care: ["Wear SPF every morning…", …]            care tips and aftercare
+ *   changes: [{ at, text }]                         dated: what changed in the plan, newest first (shared with the client)
  * (the same shape as server/functions/_shared/plans.ts)
  */
 (function () {
@@ -59,12 +65,19 @@
       log: (Array.isArray(p.log) ? p.log : []).slice(0, 40).map(function (e) {
         return { at: /^\d{4}-\d{2}-\d{2}$/.test(String(e && e.at)) ? e.at : new Date().toISOString().slice(0, 10), text: str(e && e.text, 600) };
       }).filter(function (e) { return e.text; }),
+      goals: (Array.isArray(p.goals) ? p.goals : []).slice(0, 8).map(function (g) { return str(g, 80); }).filter(Boolean),
+      skinMap: (Array.isArray(p.skinMap) ? p.skinMap : []).slice(0, 10).map(function (z) { return { zone: str(z && z.zone, 60), note: str(z && z.note, 160) }; }).filter(function (z) { return z.zone && z.note; }),
+      treatments: (Array.isArray(p.treatments) ? p.treatments : []).slice(0, 6).map(function (t) { return { name: str(t && t.name, 80), every: str(t && t.every, 80) }; }).filter(function (t) { return t.name; }),
+      care: (Array.isArray(p.care) ? p.care : []).slice(0, 12).map(function (c) { return str(c, 240); }).filter(Boolean),
+      changes: (Array.isArray(p.changes) ? p.changes : []).slice(0, 60).map(function (e) {
+        return { at: /^\d{4}-\d{2}-\d{2}$/.test(String(e && e.at)) ? e.at : new Date().toISOString().slice(0, 10), text: str(e && e.text, 400) };
+      }).filter(function (e) { return e.text; }),
       updatedAt: p.updatedAt || ""
     };
   };
   var empty = function (p) {
     return !p || !(p.skinType || p.concerns.length || p.goal || p.phase || p.morning.length || p.night.length ||
-      p.weekly.length || p.avoid || p.next || p.note || p.log.length);
+      p.weekly.length || p.avoid || p.next || p.note || p.log.length || p.goals.length || p.care.length || p.treatments.length);
   };
 
   /* ── the server ── */

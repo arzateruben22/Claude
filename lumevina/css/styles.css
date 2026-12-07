@@ -7958,3 +7958,59 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .pt-name span { display: flex; gap: 0.5rem; }
 .pt-name input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 0.6rem 0.8rem; border: 1px solid rgba(23,23,23,0.22); border-radius: 12px; background: #fff; }
 .pt-name .btn { padding: 0.6rem 1.1rem; }
+
+/* ─── Dec 7 2026: My skin plan (js/portal.js → planPage): one calm page, top to bottom ─── */
+.sp { display: grid; gap: 1rem; max-width: 46rem; }
+.sp-head { padding: 1.4rem 1.3rem 1.2rem; border-radius: 22px; background: var(--porcelain); border: 1px solid var(--panel-edge-soft); }
+.sp-date { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-35); }
+.sp-head h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.8rem, 6vw, 2.5rem); letter-spacing: -0.02em; line-height: 1.1; }
+.sp-head p:last-child { margin: 0.5rem 0 0; color: var(--ink-60); line-height: 1.5; }
+.sp-sec { display: grid; gap: 0.75rem; padding: 1.15rem 1.2rem; border-radius: 22px; background: var(--porcelain); border: 1px solid var(--panel-edge-soft); }
+.sp-sec > h3, .sp-rt-h h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: -0.01em; }
+.sp-goals { margin: 0; padding: 0; list-style: none; counter-reset: sg; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.sp-goals li { counter-increment: sg; padding: 0.45rem 0.85rem; border-radius: 999px; background: var(--blush); font-size: 0.95rem; }
+.sp-goals li::before { content: counter(sg) ". "; font-weight: 700; color: var(--ink-35); }
+.sp-map, .sp-tx, .sp-care { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.sp-map li, .sp-tx li { display: grid; gap: 0.1rem; padding: 0.7rem 0.85rem; border-radius: 14px; background: var(--linen); }
+.sp-map b, .sp-tx b { font-weight: 600; font-size: 0.98rem; }
+.sp-map span, .sp-tx span { color: var(--ink-60); font-size: 0.92rem; }
+.sp-now, .sp-avoid, .sp-next { margin: 0; padding: 0.8rem 0.95rem; border-radius: 14px; background: var(--linen); line-height: 1.5; }
+.sp-now span, .sp-avoid span, .sp-next span { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-35); margin-bottom: 0.15rem; }
+.sp-rt-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.sp-sub { margin: -0.3rem 0 0; font-size: 0.9rem; color: var(--ink-60); }
+.sp-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+.sp-step { display: grid; grid-template-columns: 84px 1fr; gap: 1rem; align-items: center; padding: 0.8rem; border-radius: 18px; background: #fff; border: 1px solid var(--panel-edge-soft); }
+.sp-step img, .sp-step .pt-noimg { width: 84px; height: 84px; object-fit: contain; border-radius: 14px; background: var(--linen); display: block; }
+.sp-k { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-35); }
+.sp-step b { display: block; font-size: 1.02rem; font-weight: 600; line-height: 1.3; margin-top: 0.15rem; }
+.sp-brand { display: block; font-size: 0.85rem; color: var(--ink-35); }
+.sp-step p { margin: 0.35rem 0 0; font-size: 0.93rem; line-height: 1.5; color: var(--ink-60); }
+@media (max-width: 420px) { .sp-step { grid-template-columns: 64px 1fr; gap: 0.8rem; } .sp-step img, .sp-step .pt-noimg { width: 64px; height: 64px; } }
+.sp-prods { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.75rem; }
+.sp-prods li { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border-radius: 18px; background: #fff; border: 1px solid var(--panel-edge-soft); }
+.sp-prods img, .sp-prods .pt-noimg { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 12px; background: var(--linen); display: block; margin-bottom: 0.3rem; }
+.sp-prods b { font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
+.sp-prods p { margin: 0.1rem 0 0; font-size: 0.84rem; line-height: 1.45; color: var(--ink-60); flex: 1; }
+.sp-price { font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 0.3rem; }
+.sp-prods .btn { margin-top: 0.4rem; padding: 0.55rem 1rem; width: 100%; }
+.sp-prods .btn.is-in { background: var(--sage); border-color: var(--sage); color: #fff; }
+.sp-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.3rem; }
+.sp-total span { font-size: 0.95rem; color: var(--ink-60); }
+.sp-total b { color: var(--ink); font-size: 1.15rem; font-variant-numeric: tabular-nums; margin-left: 0.3rem; }
+.sp-total .btn { flex: 1 1 14rem; }
+.sp-care li { position: relative; padding-left: 1.4rem; line-height: 1.55; }
+.sp-care li::before { content: ""; position: absolute; left: 0.25rem; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: var(--camel); }
+.sp-photos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.6rem; }
+.sp-photos img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 14px; display: block; background: var(--linen); }
+.sp-photos span { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: var(--ink-60); }
+.sp-changes { margin: 0; padding: 0 0 0 1rem; list-style: none; display: grid; gap: 0.7rem; border-left: 1px solid var(--ink-15); }
+.sp-changes li { position: relative; }
+.sp-changes li::before { content: ""; position: absolute; left: calc(-1rem - 4px); top: 0.4rem; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.sp-changes time { font-size: 0.78rem; font-weight: 600; color: var(--ink-35); }
+.sp-changes p { margin: 0.1rem 0 0; line-height: 1.5; }
+.sp-letter { background: var(--blush); }
+.sp-letter p { margin: 0; font-size: 1.02rem; line-height: 1.6; }
+.sp-sign { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink-60); }
+.sp-next .linklike { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.sp-help { margin-top: 0.25rem; }
+@media (max-width: 560px) { .sp-prods { grid-template-columns: 1fr 1fr; gap: 0.55rem; } .sp-prods li { padding: 0.6rem; } .sp-prods p { display: none; } .sp-prods .btn { padding: 0.5rem 0.6rem; font-size: 0.88rem; } }

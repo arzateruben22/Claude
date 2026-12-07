@@ -75,7 +75,9 @@ import { EMAIL, norm, unsubscribeUrl } from "../_shared/contacts.ts";
 import { cleanHours, cleanMondays } from "../_shared/hours.ts";
 import { WELCOME_CENTS, WELCOME_MIN_CENTS } from "../_shared/points.ts";
 import { PLANS } from "../_shared/membership.ts";
-import { cleanProfile, getProfile, memories } from "../_shared/profiles.ts";
+import { cleanProfile, getProfile, memories, profileText } from "../_shared/profiles.ts";
+import { addPhoto, applyShare, chartFor, draftFromNote, reminders as chartReminders, saveEntry } from "../_shared/chart.ts";
+import { cleanPlan, planText } from "../_shared/plans.ts";
 import { suggestLesson } from "../_shared/learn.ts";
 import { site } from "../_shared/bookings.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
@@ -454,6 +456,68 @@ Deno.serve(async (req) => {
       const { error } = await db.from("client_profiles").upsert({ email, profile, consent_at: had?.consent_at ?? now, updated_at: now });
       if (error) { console.error("client_profile_save", error); return json({ reason: "not_saved" }, 500); }
       return json({ profile, updated_at: now });
+    }
+    // ── Dec 7 2026: her private chart, progress photos and the charting assistant (../_shared/chart.ts) ──
+    case "chart": {                               // everything before they come in: chart entries and photos (with links for an hour)
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      return json(await chartFor(db, email));
+    }
+    case "chart_save": {                          // one entry; plus, only what she ticked, into their skin plan
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      try {
+        const entry = await saveEntry(db, email, body.entry ?? {});
+        const shared = body.share && (body.share.change || body.share.visit_note || (body.share.routine ?? []).length)
+          ? await applyShare(db, email, { ...body.share, at: entry.visit_date }, cleanPlan) : null;
+        return json({ entry, shared });
+      } catch (e) { console.error("chart_save", e); return json({ reason: "not_saved" }, 500); }
+    }
+    case "chart_delete": {
+      const email = norm(body.email), id = String(body.id ?? "");
+      if (!EMAIL.test(email) || !/^[0-9a-f-]{36}$/.test(id)) return json({ reason: "id" }, 400);
+      await db.from("client_chart").delete().eq("id", id).eq("email", email);
+      return json({ deleted: true });
+    }
+    case "chart_followup_done": {
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json({ reason: "id" }, 400);
+      await db.from("client_chart").update({ follow_up_done: true }).eq("id", id);
+      return json({ done: true });
+    }
+    case "chart_draft": {                         // her quick note → chart entry, routine changes, a line for the client, a follow-up; she reviews all of it
+      const email = norm(body.email), note = String(body.note ?? "").trim().slice(0, 2000);
+      if (!EMAIL.test(email) || !note) return json({ reason: "note" }, 400);
+      const { data: pl } = await db.from("client_plans").select("plan, updated_at").eq("email", email).maybeSingle();
+      const pf = await getProfile(db, email);
+      const file = [pl ? planText(cleanPlan(pl.plan), pl.updated_at) : "", pf?.profile ? profileText(pf.profile, pf.updated_at) : ""].filter(Boolean).join("\n\n");
+      try { return json({ draft: await draftFromNote(note, file) }); }
+      catch (e) { console.error("chart_draft", e); return json({ reason: "draft" }, 502); }
+    }
+    case "chart_reminders":
+      return json({ reminders: await chartReminders(db) });
+    case "photo_add": {
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      try { return json({ photo: await addPhoto(db, email, body.photo, body.taken_on, body.caption, body.shared) }); }
+      catch (e) { console.error("photo_add", e); return json({ reason: "photo" }, 400); }
+    }
+    case "photo_update": {                        // share with the client or not, caption, date
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json({ reason: "id" }, 400);
+      const patch: any = {};
+      if (typeof body.shared === "boolean") patch.shared = body.shared;
+      if (typeof body.caption === "string") patch.caption = body.caption.trim().slice(0, 200) || null;
+      await db.from("client_photos").update(patch).eq("id", id);
+      return json({ updated: true });
+    }
+    case "photo_delete": {
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json({ reason: "id" }, 400);
+      const { data } = await db.from("client_photos").select("path").eq("id", id).maybeSingle();
+      if (data?.path) await db.storage.from("client-photos").remove([data.path]);
+      await db.from("client_photos").delete().eq("id", id);
+      return json({ deleted: true });
     }
     case "lessons": {
       const { data } = await db.from("learned_answers").select("id, question, answer, kind, status, created_at, decided_at")

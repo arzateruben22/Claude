@@ -874,3 +874,46 @@ alter table memberships add column if not exists gift_at timestamptz;
 -- No policy: only the functions (the service role) touch them, and they touch neither now.
 alter table flash_slots enable row level security;
 alter table notifications enable row level security;
+
+-- ─────────────────────────────────────────────────────────────
+-- Dec 7 2026: Evelyn's private chart and progress photos (functions/studio → chart_*, photo_*).
+-- The chart is hers alone: what she did, how the skin responded, what she
+-- changed, what to check next time, and a follow-up date. No client policy
+-- on purpose. What she chooses to share goes into client_plans (the skin
+-- plan the client sees): a visit note, or a dated "what changed" line.
+-- Progress photos live in the private client-photos bucket; the client gets
+-- short-lived links (functions/client-plans → mine) only to the ones she
+-- marks shared.
+-- ─────────────────────────────────────────────────────────────
+create table if not exists client_chart (
+  id uuid primary key default gen_random_uuid(),
+  email text not null check (email = lower(email)),
+  visit_date date not null default current_date,
+  did text,                          -- what she did that day
+  response text,                     -- how the skin responded
+  changed text,                      -- what she changed in the routine
+  check_next text,                   -- what to check at the next visit
+  follow_up_on date,                 -- remind her to check in (null: no reminder)
+  follow_up_done boolean not null default false,
+  shared_note text,                  -- what went to their skin plan, if anything (a copy, for her record)
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists client_chart_email on client_chart (email, visit_date desc);
+create index if not exists client_chart_follow on client_chart (follow_up_on) where follow_up_on is not null and not follow_up_done;
+alter table client_chart enable row level security;   -- no policies: only the edge functions (service role) read or write it
+
+create table if not exists client_photos (
+  id uuid primary key default gen_random_uuid(),
+  email text not null check (email = lower(email)),
+  path text not null,                -- in the private client-photos bucket
+  taken_on date not null default current_date,
+  caption text,
+  shared boolean not null default false,   -- the client sees it in their skin plan only when true
+  created_at timestamptz not null default now()
+);
+create index if not exists client_photos_email on client_photos (email, taken_on desc);
+alter table client_photos enable row level security;  -- no policies: links come from the edge functions
+
+insert into storage.buckets (id, name, public) values ('client-photos', 'client-photos', false)
+  on conflict (id) do nothing;

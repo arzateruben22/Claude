@@ -23,6 +23,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanPlan } from "../_shared/plans.ts";
+import { withLinks } from "../_shared/chart.ts";
 import { studioGate } from "../_shared/studio.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -48,7 +49,9 @@ Deno.serve(async (req) => {
       const { data: u } = await db.auth.getUser(jwt);
       if (!u.user?.email) return json({ reason: "signed_out" }, 401);
       const { data } = await db.from("client_plans").select("plan, updated_at").eq("email", u.user.email.toLowerCase()).maybeSingle();
-      return json(data ? { plan: cleanPlan(data.plan), updatedAt: data.updated_at } : { plan: null });
+      const { data: ph } = await db.from("client_photos").select("*").eq("email", u.user.email.toLowerCase()).eq("shared", true).order("taken_on", { ascending: false }).limit(24);
+      const photos = await withLinks(db, ph ?? []);   // only the ones Evelyn shared
+      return json(data ? { plan: cleanPlan(data.plan), updatedAt: data.updated_at, photos } : { plan: null, photos });
     }
 
     case "list": {

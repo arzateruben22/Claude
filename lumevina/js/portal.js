@@ -116,6 +116,14 @@
       body: JSON.stringify({ action: "get" })
     }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(function (j) { return j && j.profile ? { profile: j.profile, updated: j.updated_at } : null; });
   };
+  /* the progress photos Evelyn shared (live: functions/client-plans → mine; demo: this browser) */
+  var photosLive = function () {
+    return fetch(base + "/functions/v1/client-plans", {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + token() },
+      body: JSON.stringify({ action: "mine" })
+    }).then(function (r) { return r.ok ? r.json() : {}; }, function () { return {}; }).then(function (j) { return (j.photos || []).filter(function (p) { return p.url; }); });
+  };
+  var photosDemo = function (email) { return Promise.resolve((lget("lumevina_client_photos", {})[email] || []).filter(function (p) { return p.shared; })); };
   var profileDemo = function (email) { var p = lget("lumevina_profiles", {})[email]; return Promise.resolve(p && p.profile ? { profile: p.profile, updated: p.updated } : null); };
 
   /* the preview: look at a sample client without signing in as them (js/sample-clients.js) */
@@ -133,10 +141,11 @@
       useLive ? historyLive() : historyDemo(email),
       useLive ? ordersLive() : ordersDemo(email),
       PL ? (useLive && PL.live ? PL.mine().then(null, function () { return PL.get(email); }) : Promise.resolve(PL.get(email))) : Promise.resolve(null),
-      useLive ? profileLive() : profileDemo(email)
+      useLive ? profileLive() : profileDemo(email),
+      useLive ? photosLive() : photosDemo(email)
     ]).then(function (r) {
       var h = r[0] || { visits: [], upcoming: [], counts: {}, total: 0 };
-      var d = { who: sm ? { name: sm.name, email: sm.email } : s, history: h, plan: r[2], bought: boughtFrom(r[1]), profile: r[3] };
+      var d = { who: sm ? { name: sm.name, email: sm.email } : s, history: h, plan: r[2], bought: boughtFrom(r[1]), profile: r[3], photos: r[4] || [] };
       sample = !!sm;
       /* the preview, nothing of their own yet: show the first sample client */
       if (!sm && !viewAs && samples().length && !h.total && !(h.upcoming || []).length && !d.bought.length && !d.plan && !d.profile) {
@@ -240,17 +249,60 @@
         (used.length ? '<h3 class="pt-h">Products you’re using</h3>' + tiles(used) : "") +
         (starters.length ? '<h3 class="pt-h">Where most of my routines start</h3><p class="pt-sub">A gentle cleanser, a balancing toner, a light moisturizer and daily SPF. I’ll tailor yours at your visit.</p>' + tiles(starters) : "");
     }
-    var part = sheet.getAttribute("data-rt") || "morning";
+    return planPage(d);
+  };
+
+  /* ── My skin plan: everything we went over, in one place (the page the video shows) ── */
+  var STEP = { "Cleansers": "Cleanser", "Serums": "Serum", "Moisturizers": "Moisturizer", "Sun care": "SPF", "Toners & mists": "Toner / mist", "Masks": "Mask",
+    "Eye care": "Eye care", "Acne & spot care": "Treatment", "Supplements": "Supplement" };
+  var planPage = function (d) {
+    var P = d.plan, first = firstName(d);
+    var hour = new Date().getHours();
+    var part = sheet.getAttribute("data-rt") || (hour >= 15 || hour < 4 ? "night" : "morning");
     var has = { morning: (P.morning || []).length, night: (P.night || []).length, weekly: (P.weekly || []).length };
     if (!has[part]) part = has.morning ? "morning" : has.night ? "night" : "weekly";
-    var label = { morning: "Morning", night: "Night", weekly: "Weekly" };
-    return '<div class="pt-seg" role="tablist" aria-label="Routine">' + ["morning", "night", "weekly"].filter(function (k) { return has[k]; }).map(function (k) {
-      return '<button type="button" role="tab" aria-selected="' + (k === part) + '" data-rt="' + k + '">' + label[k] + "</button>";
-    }).join("") + "</div>" +
-      '<p class="pt-sub pt-rt-sub">' + (part === "morning" ? "Every morning, in this order." : part === "night" ? "Every night, in this order." : "Once or twice a week.") + "</p>" +
-      stepsHtml(P[part] || []) +
-      (P.avoid ? '<div class="pt-card pt-avoid"><h3>Avoid for now</h3><p>' + esc(P.avoid) + "</p></div>" : "") +
-      '<p class="pt-sub">Something not working, or ran out? <button type="button" class="linklike pt-ask">Ask me in the chat</button>.</p>';
+    var label = { morning: "Morning", night: "Night", weekly: "Weekly" }, icon = { morning: "☀", night: "☾", weekly: "✦" };
+    var steps = (P[part] || []).map(function (st, i) {
+      var p = product(st.id);
+      var kind = p ? STEP[p.cat] || p.cat : "";
+      return '<li class="sp-step">' + (p && p.photo ? '<img src="' + esc(p.photo) + '" alt="" width="84" height="84" loading="lazy">' : '<span class="pt-noimg"></span>') +
+        '<div><span class="sp-k">Step ' + (i + 1) + (kind ? " · " + esc(kind) : "") + '</span><b>' + esc(p ? p.name : st.name) + "</b>" + (p ? '<span class="sp-brand">' + esc(p.brand) + "</span>" : "") +
+        (st.how ? "<p>" + esc(st.how) + "</p>" : "") + "</div></li>";
+    }).join("");
+    /* every product in the plan, once, with the total */
+    var seen = {}, prods = [];
+    ["morning", "night", "weekly"].forEach(function (k) { (P[k] || []).forEach(function (st) { var p = product(st.id); if (p && !seen[p.id]) { seen[p.id] = 1; prods.push(p); } }); });
+    var total = prods.reduce(function (a, p) { return a + Number(p.price || 0); }, 0);
+    var goals = (P.goals && P.goals.length ? P.goals : P.concerns || []);
+    var photos = d.photos || [];
+    var when = P.updatedAt ? day(P.updatedAt, true) : "";
+    var sec = function (title, body, cls) { return body ? '<section class="sp-sec' + (cls ? " " + cls : "") + '"><h3>' + title + "</h3>" + body + "</section>" : ""; };
+    return '<article class="sp">' +
+      '<header class="sp-head">' + (when ? '<p class="sp-date">Updated ' + esc(when) + "</p>" : "") +
+        "<h3>" + esc(first ? first + "’s skin plan" : "Your skin plan") + "</h3><p>Everything we went over, in one place. Come back any time; I keep it up to date.</p></header>" +
+      sec("What we’re working on", goals.length ? '<ol class="sp-goals">' + goals.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ol>" : "") +
+      sec("Your skin map", (P.skinMap || []).length ? '<ul class="sp-map">' + P.skinMap.map(function (z) { return "<li><b>" + esc(z.zone) + "</b><span>" + esc(z.note) + "</span></li>"; }).join("") + "</ul>" : "") +
+      sec("Your treatment plan", (P.treatments || []).length ? '<ul class="sp-tx">' + P.treatments.map(function (t) { return "<li><b>" + esc(t.name) + "</b>" + (t.every ? "<span>" + esc(t.every) + "</span>" : "") + "</li>"; }).join("") + "</ul>" +
+        (P.phase ? '<p class="sp-now"><span>Where you are now</span>' + esc(P.phase) + "</p>" : "") : (P.phase ? '<p class="sp-now"><span>Where you are now</span>' + esc(P.phase) + "</p>" : "")) +
+      '<section class="sp-sec sp-routine"><div class="sp-rt-h"><h3>' + icon[part] + " " + label[part] + " routine</h3>" +
+        '<div class="pt-seg" role="tablist" aria-label="Routine">' + ["morning", "night", "weekly"].filter(function (k) { return has[k]; }).map(function (k) {
+          return '<button type="button" role="tab" aria-selected="' + (k === part) + '" data-rt="' + k + '">' + label[k] + "</button>"; }).join("") + "</div></div>" +
+        '<p class="sp-sub">' + (part === "morning" ? "Every morning, in this order." : part === "night" ? "Every night, in this order." : "Once or twice a week.") + "</p>" +
+        '<ol class="sp-steps">' + steps + "</ol></section>" +
+      (prods.length ? '<section class="sp-sec"><h3>Your products</h3><ul class="sp-prods" role="list">' + prods.map(function (p) {
+          return '<li>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy">' : '<span class="pt-noimg"></span>') + '<b>' + esc(p.name) + '</b><span class="sp-brand">' + esc(p.brand) + "</span>" +
+            (p.about ? "<p>" + esc(p.about) + "</p>" : "") + '<span class="sp-price">' + price(p.price) + '</span><button type="button" class="btn btn-solid pt-add" data-id="' + esc(p.id) + '">Shop</button></li>';
+        }).join("") + '</ul><div class="sp-total"><span>Total <b>' + price(total) + '</b></span><button type="button" class="btn btn-solid sp-all">Shop all products</button></div></section>' : "") +
+      sec("Care tips and aftercare", ((P.care || []).length || P.avoid) ? '<ul class="sp-care">' + (P.care || []).map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" +
+        (P.avoid ? '<p class="sp-avoid"><span>Avoid for now</span>' + esc(P.avoid) + "</p>" : "") : "") +
+      sec("Your progress", photos.length ? '<ul class="sp-photos" role="list">' + photos.map(function (ph) {
+          return '<li><img src="' + esc(ph.url) + '" alt="' + esc(ph.caption || "Progress photo") + '" loading="lazy"><span>' + esc(day(ph.taken_on, true)) + (ph.caption ? " · " + esc(ph.caption) : "") + "</span></li>"; }).join("") + "</ul>" : "") +
+      sec("What changed", (P.changes || []).length ? '<ol class="sp-changes">' + P.changes.slice(0, 12).map(function (c) {
+          return '<li><time>' + esc(day(c.at, true)) + "</time><p>" + esc(c.text) + "</p></li>"; }).join("") + "</ol>" : "") +
+      (P.note ? '<section class="sp-sec sp-letter"><p>' + esc(P.note) + '</p><p class="sp-sign">Warmly,<br>Evelyn</p></section>' : "") +
+      (P.next ? '<p class="sp-next"><span>Next step</span>' + esc(P.next) + ' <button type="button" class="linklike pt-book">Book it</button></p>' : "") +
+      '<p class="pt-sub sp-help">Something not working, or ran out? <button type="button" class="linklike pt-ask">Ask me in the chat</button>.</p>' +
+      "</article>";
   };
 
   var treatments = function (d) {
@@ -344,14 +396,18 @@
   var open = function (which) {
     if (!(A.current && A.current())) { if (A.open) A.open(); return; }
     lastFocus = document.activeElement; spot = { x: window.pageXOffset || 0, y: window.pageYOffset || 0 };
-    if (which && VIEWS[which]) tab = which;
+    if (which && VIEWS[which]) tab = which; else tab = "";
     var acct = document.querySelector(".account-modal");
     if (acct && acct.getAttribute("aria-hidden") === "false") { var x = acct.querySelector(".account-close"); if (x) x.click(); }
     sheet.hidden = false; sheet.setAttribute("aria-hidden", "false");
     document.documentElement.classList.add("pt-open");
     $(".pt-body").innerHTML = '<p class="pt-empty">Loading your portal…</p>';
     setTimeout(function () { var c = $(".pt-close"); if (c) c.focus({ preventScroll: true }); }, 30);
-    load().then(function (d) { data = d; if (!d) return close(); paint(); });
+    load().then(function (d) {
+      data = d; if (!d) return close();
+      if (!tab) tab = d.plan && ((d.plan.morning || []).length || (d.plan.night || []).length) ? "routine" : "overview";
+      paint();
+    });
   };
   var close = function () {
     sheet.hidden = true; sheet.setAttribute("aria-hidden", "true");
@@ -384,6 +440,13 @@
       var r = C.add(t.dataset.id);
       t.textContent = r.ok || r.reason === "max" ? "In your cart" : r.reason === "consult" ? "Needs a quick consult" : "Not available right now";
       t.classList.toggle("is-in", r.ok || r.reason === "max");
+      return;
+    }
+    if (t.classList.contains("sp-all")) {
+      var C2 = window.LumevinaCart, n = 0; if (!C2) return;
+      sheet.querySelectorAll(".sp-prods .pt-add").forEach(function (x) { var r2 = C2.add(x.dataset.id); if (r2.ok || r2.reason === "max") { n++; x.textContent = "In your cart"; x.classList.add("is-in"); } });
+      t.textContent = n ? "Added " + n + " to your cart" : "Nothing to add right now";
+      if (n && C2.open) setTimeout(function () { close(); C2.open(); }, 500);
       return;
     }
     if (t.classList.contains("pt-book")) { close(); var bk = document.querySelector("[data-open-booking]"); if (window.LumevinaBooking && window.LumevinaBooking.open) window.LumevinaBooking.open(); else if (bk) bk.click(); else location.hash = "#book"; return; }
