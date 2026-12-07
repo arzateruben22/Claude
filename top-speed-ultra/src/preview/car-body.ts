@@ -2176,11 +2176,12 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
       const ends = ge.createLinearGradient(0, 0, w, 0); ends.addColorStop(0, 'rgba(0,0,0,0.3)'); ends.addColorStop(0.06, 'rgba(0,0,0,0)'); ends.addColorStop(0.94, 'rgba(0,0,0,0)'); ends.addColorStop(1, 'rgba(0,0,0,0.3)');
       ge.fillStyle = ends; ge.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(255,250,240,0.9)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5);
-    } else if (style === 'gust' || style === 'bolt') {
+    } else if (style === 'gust' || style === 'bolt' || style === 'sail') {
       // (cars pass 2) the Folata's ('gust') and the Tempesta's ('bolt') lit dots and strokes: an LED light guide over the
       // whole map, across it (v) an edge, a body and a hot core band down the middle, a little dimmer at its ends (u); the
       // Folata's a cool ice white, the Tempesta's a plain white
-      const cols = style === 'gust' ? [['#9db8dc', '#e4eefc', '#ffffff'], ['#2c4a78', '#a6c2ea', '#eef5ff']] : [['#b9bec6', '#eef0f3', '#ffffff'], ['#45484e', '#d4d8de', '#fffdf8']];
+      // (Sunday's cars pass B: the Vela E's 'sail', a cool white with a faint blue edge, its own)
+      const cols = style === 'gust' ? [['#9db8dc', '#e4eefc', '#ffffff'], ['#2c4a78', '#a6c2ea', '#eef5ff']] : style === 'sail' ? [['#a9c4e4', '#eaf2fb', '#ffffff'], ['#3b6ea8', '#c4dcf5', '#f6fbff']] : [['#b9bec6', '#eef0f3', '#ffffff'], ['#45484e', '#d4d8de', '#fffdf8']];
       for (const [ctx, [edge, body, core]] of [[g, cols[0]], [ge, cols[1]]] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
         fg.addColorStop(0, edge); fg.addColorStop(0.2, body); fg.addColorStop(0.42, core); fg.addColorStop(0.58, core); fg.addColorStop(0.8, body); fg.addColorStop(1, edge);

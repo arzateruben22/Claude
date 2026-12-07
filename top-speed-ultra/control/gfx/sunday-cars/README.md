@@ -203,7 +203,8 @@ and Ultra (cars pass 1's `frames.mjs`). Against the hypercar's carbon, LED lines
 - **Measured** (the real garage on a phone, Retro Low, before and after: the stage's pixels more than 12 levels apart,
   of 525,798, and those pixels' value before and after): Rossini GT 3,870 (median 5 to 35), Folata 3,080 (3 to 28),
   Tempesta 3,847 (2 to 29), Vela E 4,223 (12 to 36), Rovente 2,590 (32 to 55), **OC Hypercar 0**. On the stage page at
-  960 x 540 (phone quality) the changed pixels are the cabin through the side window and the windscreen only (a first
+  960 x 540 (phone quality) the changed pixels are the cabin through the side window and the windscreen, and a few on
+  the far door mirror's housing (a first
   try reaching 2.2 m also lit the floor under the front wheel through the arch and the wheels' inner faces: dropped).
 - **Pairs** (the real garage on a phone): `stage-cabin-light-phone` (the GT, the Folata, the Tempesta, the Vela E, the
   Rovente and the OC Hypercar, half size), `stage-cabin-light-phone-gt-close`, `stage-cabin-light-phone-vela-close` (the
@@ -213,3 +214,24 @@ and Ultra (cars pass 1's `frames.mjs`). Against the hypercar's carbon, LED lines
   built (the stage renders only while it moves).
 - **Looks worse / left.** Through the windscreen the dash stays dark (the light sits behind it); the cabin's stand-ins
   are simple shapes (seats, a dash slab, a wheel ring), which a brighter light would show as boxes.
+
+### 5. The Vela E's own slim lamps, moved onto its front corners
+
+- **Files.** `src/preview/car-shape.ts` (`VELA`): `headStyle` 'sail' (new, the Vela E's only) and `headBlocks` (cars pass
+  2's lamps on the nose's front skin): on each front corner, over the corner intake, a slim gloss-black housing 33 by
+  5.2 cm turned up 0.1 rad toward the outside, one long light guide along its top edge (11 to 15 mm wide) and five small
+  matrix cells (17 mm) in a row under it: the old fender-top lamp's light guide and five cells, where the stage's camera
+  and the road see them. A car with `headBlocks` builds no fender-top lamp, so its fender tops are plain paint.
+  `src/preview/car-body.ts` `lampTex`: the 'sail' head map, a cool white light guide with a faint blue edge (the
+  Folata's and the Tempesta's branch, its own colours). Its tail, wheels, name and badge are unchanged; PlayerCar's beams
+  start from its first cell, as for the Folata's dot.
+- **Pairs.** `vela-stage-phone` (the real garage on a phone, Retro Low; before: change 4's build), `vela-stage-phone-close`
+  (1.6x), `vela-front` and `vela-front-night` (the preview page straight from the front, by day and at night with the
+  headlamps at the game's night level; before: the starting source).
+- **Cost.** The car part at the chase camera (`cost.sh`): phone 32 calls / 86,584 triangles to 32 / 87,788; high
+  32 / 196,630 to 32 / 199,634 (budget 60 / 300,000). No new draw call (the housing joins the gloss trim, the lit parts
+  the lamp mesh). The garage stage's frame with the Vela E: 32 calls / 57,956 triangles after.
+- **Geometry** (`geo.sh`): only the Vela E's outside: phone 26 meshes / 53,016 triangles (`5fe1aa16`) to 26 / 54,220
+  (`d05bbf03`), high 26 / 112,846 (`1ffb4b74`) to 26 / 115,850 (`9ab8af4b`); every other car's outside and every cockpit
+  as after change 3.
+- **Not measured:** the beams' start against the new lamps (cars pass 2's `lampcheck.mjs` was not run for the Vela E).

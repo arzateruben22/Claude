@@ -24,7 +24,7 @@ export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' |
 export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta'];
 type K = [number, number][];
 // the headlamps' kind (car-body lampTex): 'gust' and 'bolt' are the Folata's and the Tempesta's own (cars pass 2)
-export type HeadStyle = 'twin' | 'round' | 'slim' | 'blade' | 'block' | 'gust' | 'bolt';
+export type HeadStyle = 'twin' | 'round' | 'slim' | 'blade' | 'block' | 'gust' | 'bolt' | 'sail';
 
 export interface ShapeParams {
   id: CarId; name: string; brand: 'rossini' | 'vela' | 'oc';
@@ -326,7 +326,16 @@ const VELA: ShapeParams = {
   intake: null, louvre: null,
   door: [[-0.9, 0.24], [0.52, 0.24], [0.6, 0.915], [-0.86, 0.885]],
   frontLid: [[-0.52, -2.18], [0.52, -2.18], [0.58, -1.25], [-0.58, -1.25]],
-  head: [[0.52, -2.235], [0.84, -2.13], [0.87, -2.06], [0.56, -2.18]], headStyle: 'slim',
+  head: [[0.52, -2.235], [0.84, -2.13], [0.87, -2.06], [0.56, -2.18]], headStyle: 'sail',
+  // (Sunday's cars pass B, the owner 2026-12-03: "make sure all the other cars are as HD as possible"; cars pass 2 left
+  // the Vela E's lamps "thin at the stage's size") its slim lamps lay on the fender tops, which the garage stage's camera
+  // sees nearly edge-on: at phone size its nose read as white paint with no lamp. Its own slim signature, 'sail', moved
+  // onto each front corner (which faces the stage's camera and the road), as cars pass 2 did for the Folata and the
+  // Tempesta: a slim gloss-black housing turned up a little toward the outside, one long cool-white light guide along
+  // its top edge and five small matrix cells in a row under it (the old lamp's light guide and five cells)
+  headBlocks: { c: [0.615, 0.462], w: 0.33, h: 0.052, r: 0.02, lean: 0, slant: 0, tilt: 0.1, blocks: [],
+    dots: [[0.515, 0.449, 0.0085], [0.557, 0.453, 0.0085], [0.599, 0.457, 0.0085], [0.641, 0.461, 0.0085], [0.683, 0.466, 0.0085]],
+    strokes: [{ p: [[0.462, 0.466], [0.766, 0.497]], w: [0.011, 0.015] }] },
   noseStyle: 'vela', tailStyle: 'vela',
   noseIntake: [[-0.34, 0.17], [0.34, 0.17], [0.31, 0.235], [-0.31, 0.235]],
   cornerIntake: [[0.47, 0.2], [0.55, 0.2], [0.58, 0.41], [0.51, 0.41]],
