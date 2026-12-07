@@ -1,13 +1,21 @@
 /* ═══════════════════════════════════════════════════════════
    Lumevina Aesthetics Spa
-   Sand: oat-linen ground, cream cards, walnut text, clay accent, Inter.
+   Sand: oat-linen ground, cream cards, walnut text, clay accent, Cormorant Garamond + Jost.
    Keynote-style type — big, tight, bold headlines with a gray
    second clause; everything else quiet.
    ═══════════════════════════════════════════════════════════ */
 
-/* Self-hosted font: Inter (variable weight + optical size), the open
-   cousin of Apple's SF Pro. One file covers every weight on the page. */
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/inter-var.woff2") format("woff2"); }
+/* Self-hosted fonts: Cormorant Garamond for headings (an elegant serif in the
+   spirit of the logo) and Jost for everything else. Bold weights map to the
+   heaviest real file so the browser never fakes a bold. */
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 300 400; font-display: swap; src: url("../fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 600 900; font-display: swap; src: url("../fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 300 400; font-display: swap; src: url("../fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500 900; font-display: swap; src: url("../fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 100 300; font-display: swap; src: url("../fonts/jost-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/jost-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 500 900; font-display: swap; src: url("../fonts/jost-latin-500-normal.woff2") format("woff2"); }
 
 /* Sand palette — oat-linen ground, cream cards, walnut text, clay accent.
    Token names are kept from the first theme so every component keeps
@@ -58,8 +66,8 @@
   --glass-rgb: 251, 250, 247;
   --sage-rgb: 78, 106, 69;
   --danger-rgb: 164, 67, 47;
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
+  --font-body: "Jost", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 1.5rem;
@@ -123,7 +131,7 @@ body::after {
 
 main, .footer { position: relative; z-index: 1; }
 
-h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; }
+h1, h2, h3 { margin: 0; font-weight: 500; letter-spacing: -0.005em; }
 p { margin: 0 0 var(--space-3); }
 a { color: inherit; }
 em { font-style: normal; }
@@ -143,9 +151,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .display {
   font-family: var(--font-display);
   font-size: clamp(2.3rem, 5.2vw, 4rem);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.04;
-  letter-spacing: -0.038em;
+  letter-spacing: -0.005em;
   margin-bottom: var(--space-4);
   text-wrap: balance;
   color: var(--plum);
@@ -359,14 +367,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .nav-brand {
   font-family: var(--font-display);
   font-size: 1.28rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   text-decoration: none;
   line-height: 1;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .nav-ev { font-style: normal; color: inherit; }   /* Nov 16: the whole name in near-black */
@@ -483,7 +491,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   font-family: var(--font-display);
   font-size: 1.08rem;
   font-weight: 600;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.005em;
   color: var(--ink);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -680,7 +688,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   font-family: var(--font-display);
   font-size: 29.9px;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
   fill: var(--plum);
 }
 
@@ -697,7 +705,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   font-size: clamp(2.46rem, 8vw, 5.46rem);
   font-weight: 600;
   line-height: 1.02;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
   color: var(--plum);
   margin-bottom: var(--space-4);
 }
@@ -712,7 +720,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
    line), a little smaller on wide screens, and the text under it a little wider */
 .hero-title .line-inner { text-wrap: balance; }
 .hero-inner .hero-sub { max-width: 36rem; }
-@media (min-width: 901px) { .hero-title { font-size: clamp(2.46rem, 5.4vw, 4.4rem); } .hero-inner .hero-sub { max-width: 42rem; } }
+@media (min-width: 901px) { .hero-title { font-size: clamp(2.8rem, 6vw, 5rem); } .hero-inner .hero-sub { max-width: 42rem; } }
 
 .hero-sub {
   max-width: 33rem;
@@ -752,7 +760,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   font-family: var(--font-display);
   font-weight: 600;
   font-size: clamp(3.52rem, 13.5vw, 11rem);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
   line-height: 1;
   white-space: nowrap;
   background: var(--grad-rose);
@@ -984,10 +992,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .product-name {
   font-family: var(--font-display);
   font-size: 1.32rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   margin-bottom: 0.35rem;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .product-desc {
@@ -1343,10 +1351,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .wax-title {
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 3vw, 1.94rem);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   margin-bottom: var(--space-2);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .wax-sub {
@@ -1394,10 +1402,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .sector-name {
   font-family: var(--font-display);
   font-size: 1.32rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   line-height: 1.1;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .sector-sub {
@@ -1443,12 +1451,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .wax-group-title {
   font-family: var(--font-display);
   font-size: 1.23rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   padding-bottom: var(--space-2);
   margin: 0 0 var(--space-2);
   border-bottom: 1px solid rgba(var(--accent-rgb), 0.34);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .wax-list { list-style: none; margin: 0; padding: 0; }
@@ -1583,10 +1591,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .ritual-card-title {
   font-family: var(--font-display);
   font-size: 1.41rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   margin-bottom: var(--space-3);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 /* ─── Policies accordion ─── */
@@ -1621,10 +1629,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   list-style: none;
   font-family: var(--font-display);
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   transition: background-color 200ms ease;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .policy summary::-webkit-details-marker { display: none; }
@@ -1934,9 +1942,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .retail-name {
   font-family: var(--font-display);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.25;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
   color: var(--plum);
   margin-bottom: 0.3rem;
   text-wrap: balance;
@@ -1995,9 +2003,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .shop-card-name {
   font-family: var(--font-display);
   font-size: 1.32rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 .shop-card-desc {
   flex: 1;
@@ -2166,10 +2174,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .footer-brand {
   font-family: var(--font-display);
   font-size: 1.32rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   margin-bottom: 0.25rem;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .footer-line {
@@ -2177,7 +2185,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   color: var(--mauve);
   margin-bottom: var(--space-4);
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .footer-social {
@@ -2278,9 +2286,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .cart-title {
   font-family: var(--font-display);
   font-size: 1.41rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .cart-close, .checkout-close {
@@ -2395,7 +2403,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   color: var(--plum);
   margin-bottom: var(--space-2);
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .cart-subtotal-value { font-variant-numeric: tabular-nums; }
@@ -2471,7 +2479,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
 .svc-k { margin: 0 3rem 0.4rem 0; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cocoa); }
 .svc-title {
   margin: 0 3rem 0.45rem 0; font-family: var(--font-display); font-size: clamp(1.45rem, 5vw, 1.8rem); font-weight: 650;
-  letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); text-wrap: balance;
+  letter-spacing: -0.005em; line-height: 1.1; color: var(--ink); text-wrap: balance;
 }
 .svc-photo:not([hidden]) ~ .svc-k, .svc-photo:not([hidden]) ~ .svc-title { margin-right: 0; }
 .svc-meta { margin: 0 0 1rem; font-size: 0.875rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
@@ -2600,10 +2608,10 @@ html.svc-open { overflow: hidden; }
 .booking-title {
   font-family: var(--font-display);
   font-size: 1.67rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   margin-bottom: var(--space-2);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .booking-demo-note {
@@ -2708,8 +2716,8 @@ html.svc-open { overflow: hidden; }
 .fam-item:not(.fam-service) .fam-item-label {
   font-family: var(--font-display);
   font-size: 0.924rem;
-  font-weight: 700;
-  letter-spacing: -0.022em;
+  font-weight: 500;
+  letter-spacing: -0.005em;
 }
 
 .fam-item-sub {
@@ -3128,7 +3136,7 @@ html.svc-open { overflow: hidden; }
   color: var(--plum);
   margin-bottom: var(--space-3);
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .booking-success { text-align: center; }
@@ -3203,10 +3211,10 @@ html.svc-open { overflow: hidden; }
 .checkout-title {
   font-family: var(--font-display);
   font-size: 1.67rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--plum);
   margin-bottom: var(--space-2);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .checkout-demo-note {
@@ -3246,7 +3254,7 @@ html.svc-open { overflow: hidden; }
   font-size: 1.1rem;
   color: var(--plum);
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .checkout-total-value { font-variant-numeric: tabular-nums; }
@@ -3456,7 +3464,7 @@ html.svc-open { overflow: hidden; }
   color: var(--plum);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .rw-balance-label { color: var(--mauve); font-size: 0.9rem; }
@@ -3666,7 +3674,7 @@ html.svc-open { overflow: hidden; }
   font-weight: 600;
   color: var(--plum);
   line-height: 1.1;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .lp-desc {
@@ -3830,7 +3838,7 @@ html.svc-open { overflow: hidden; }
   margin: var(--space-4) 0 0.4rem;
   padding-top: var(--space-3);
   border-top: 1px solid var(--ink-15);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .in-q {
@@ -4132,7 +4140,7 @@ html.svc-open { overflow: hidden; }
   color: var(--plum);
   margin-bottom: 0.2rem;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .acct-since {
@@ -4163,7 +4171,7 @@ html.svc-open { overflow: hidden; }
   color: var(--plum);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .acct-glow-label { color: var(--mauve); font-size: 0.85rem; }
@@ -4188,7 +4196,7 @@ html.svc-open { overflow: hidden; }
   color: var(--plum);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .acct-credit-label { color: var(--mauve); font-size: 0.85rem; }
@@ -4300,7 +4308,7 @@ html.svc-open { overflow: hidden; }
 .pf-progress { height: 4px; border-radius: 999px; background: var(--linen-2); overflow: hidden; margin-right: 2rem; }
 .pf-progress span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width 260ms ease; }
 .pf-k { margin: 0.2rem 0 0; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cocoa); }
-.pf-q { margin: 0; font-family: var(--font-display); font-size: clamp(1.3rem, 4.5vw, 1.55rem); font-weight: 650; letter-spacing: -0.02em;
+.pf-q { margin: 0; font-family: var(--font-display); font-size: clamp(1.3rem, 4.5vw, 1.55rem); font-weight: 650; letter-spacing: -0.005em;
   line-height: 1.2; color: var(--ink); text-wrap: balance; }
 .pf-hint { margin: -0.3rem 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-60); }
 .pf-answer { display: grid; gap: 0.6rem; }
@@ -4453,7 +4461,7 @@ html.svc-open { overflow: hidden; }
   font-weight: 600;
   color: var(--ink);
   margin-bottom: 0.4rem;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .app-perk p { font-size: 0.85rem; color: var(--ink-60); }
@@ -4515,7 +4523,7 @@ a.appstore-badge:hover { transform: translateY(-2px); }
   font-family: var(--font-display);
   font-size: 1.14rem;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 /* ─── Glow Rewards × Connect (merged) ─── */
@@ -4671,7 +4679,7 @@ a.appstore-badge:hover { transform: translateY(-2px); }
   font-family: var(--font-display);
   font-weight: 600;
   font-size: clamp(1.32rem, 3vw, 2.11rem);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.005em;
   color: var(--ink);
   padding-right: 0;
 }
@@ -4696,7 +4704,7 @@ a.appstore-badge:hover { transform: translateY(-2px); }
   font-size: 1.01em;
   color: var(--rose);
   margin-right: 0.7em;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4740,10 +4748,10 @@ a.appstore-badge:hover { transform: translateY(-2px); }
   margin: 0 0 0.3rem;
   font-family: var(--font-display);
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.15;
   color: var(--plum);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.005em;
 }
 
 .install-lead {
@@ -5196,8 +5204,8 @@ html:not(.book-site) .bk-move { display: none; }
   bottom: -1.4rem;
   font-family: var(--font-display);
   font-size: 6.5rem;
-  font-weight: 800;
-  letter-spacing: -0.06em;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   line-height: 1;
   color: transparent;
   -webkit-text-stroke: 1px rgba(var(--accent-rgb), 0.17);
@@ -6266,12 +6274,12 @@ html:not(.has-app) [data-feature~="app"] { display: none !important; }
   color: var(--brand-ink, var(--ink-60));
 }
 .sh-big {
-  font-family: var(--font-display); font-size: 2.7rem; font-weight: 700; line-height: 0.92;
-  letter-spacing: -0.055em; color: var(--plum); font-variant-numeric: tabular-nums;
+  font-family: var(--font-display); font-size: 2.7rem; font-weight: 500; line-height: 0.92;
+  letter-spacing: -0.005em; color: var(--plum); font-variant-numeric: tabular-nums;
 }
 .sh-label-name {
   font-family: var(--font-display); font-size: 1.08rem; font-weight: 650; line-height: 1.12;
-  letter-spacing: -0.025em; color: var(--plum); text-wrap: balance;
+  letter-spacing: -0.005em; color: var(--plum); text-wrap: balance;
 }
 .sh-label.has-photo { padding: 0; }
 .sh-label.has-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -7083,7 +7091,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 
 .bk-back { background: none; border: 0; padding: 0.3rem 0; margin: 0 0 0.9rem; font: inherit; font-size: 0.9rem; color: var(--ink-60); cursor: pointer; }
 .bk-back:hover { color: var(--ink); }
-.bk-h { margin: 0 0 1rem; font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; letter-spacing: -0.022em; color: var(--plum); }
+.bk-h { margin: 0 0 1rem; font-family: var(--font-display); font-size: 1.4rem; font-weight: 500; letter-spacing: -0.005em; color: var(--plum); }
 .bk-your { display: grid; gap: 0.2rem; padding: 0 0 1.1rem; border-bottom: 1px solid var(--ink-15); margin-bottom: 1.1rem; }
 .bk-your-name { margin: 0; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.45; color: var(--ink); }
 .bk-your-from { margin: 0; font-size: 0.95rem; color: var(--ink-60); }
@@ -7597,7 +7605,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .app-banner { background: var(--linen); border-top: 1px solid var(--ink-15); padding: 1.1rem clamp(1.25rem, 5vw, 3rem); }
 .app-banner-inner { max-width: var(--container); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .app-banner-copy { margin: 0; max-width: 46rem; font-size: 0.92rem; line-height: 1.5; color: var(--ink-60); }
-.app-banner-copy strong { font-family: var(--font-display); font-weight: 650; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--ink); margin-right: 0.35rem; }
+.app-banner-copy strong { font-family: var(--font-display); font-weight: 650; font-size: 1.05rem; letter-spacing: -0.005em; color: var(--ink); margin-right: 0.35rem; }
 .app-banner-copy em { font-style: normal; color: var(--ink-60); }
 /* the badge, smaller than it was as a section's centrepiece */
 .app-banner .app-store { margin: 0; flex: none; padding: 0.4rem 0.95rem 0.45rem 0.75rem; border-radius: 10px; gap: 0.5rem; }
@@ -7865,7 +7873,7 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .pt-inner { max-width: 60rem; margin: 0 auto; padding: max(1rem, env(safe-area-inset-top)) 1rem calc(2rem + env(safe-area-inset-bottom)); display: grid; gap: 1rem; }
 .pt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; }
 .pt-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-35); }
-.pt-hi { margin: 0.15rem 0 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.9rem, 6vw, 2.6rem); letter-spacing: -0.02em; line-height: 1.1; }
+.pt-hi { margin: 0.15rem 0 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.9rem, 6vw, 2.6rem); letter-spacing: -0.005em; line-height: 1.1; }
 .pt-sample { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--ink-60); background: var(--blush); border-radius: 10px; padding: 0.5rem 0.7rem; max-width: 34rem; }
 .pt-sample[hidden] { display: none; }
 .pt-close { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ink-15); background: var(--porcelain); font-size: 1.6rem; line-height: 1; color: var(--ink); cursor: pointer; }
@@ -7881,7 +7889,7 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .pt-card[hidden] { display: none; }
 .pt-card h3 { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-35); }
 .pt-card p { margin: 0; }
-.pt-big { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; }
+.pt-big { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.005em; }
 .pt-sub { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--ink-60); }
 .pt-empty { margin: 0; padding: 1.5rem 1.15rem; border: 1px dashed var(--ink-15); border-radius: 18px; color: var(--ink-60); line-height: 1.55; }
 .pt-next .btn { justify-self: start; margin-top: 0.4rem; }
@@ -7963,10 +7971,10 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 .sp { display: grid; gap: 1rem; max-width: 46rem; }
 .sp-head { padding: 1.4rem 1.3rem 1.2rem; border-radius: 22px; background: var(--porcelain); border: 1px solid var(--panel-edge-soft); }
 .sp-date { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-35); }
-.sp-head h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.8rem, 6vw, 2.5rem); letter-spacing: -0.02em; line-height: 1.1; }
+.sp-head h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.8rem, 6vw, 2.5rem); letter-spacing: -0.005em; line-height: 1.1; }
 .sp-head p:last-child { margin: 0.5rem 0 0; color: var(--ink-60); line-height: 1.5; }
 .sp-sec { display: grid; gap: 0.75rem; padding: 1.15rem 1.2rem; border-radius: 22px; background: var(--porcelain); border: 1px solid var(--panel-edge-soft); }
-.sp-sec > h3, .sp-rt-h h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: -0.01em; }
+.sp-sec > h3, .sp-rt-h h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: -0.005em; }
 .sp-goals { margin: 0; padding: 0; list-style: none; counter-reset: sg; display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .sp-goals li { counter-increment: sg; padding: 0.45rem 0.85rem; border-radius: 999px; background: var(--blush); font-size: 0.95rem; }
 .sp-goals li::before { content: counter(sg) ". "; font-weight: 700; color: var(--ink-35); }
