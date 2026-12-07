@@ -488,6 +488,12 @@ The owner, with a screenshot of the picker (`owner-refs/images/cast-names-2026-1
   stay as they were; the sku id `cast-pack-duo` stays; her data stays in `cast.ts` unused (`PACK_RETIRED`), so she
   can come back with one line.
 
+## 2026-12-07: the music's licence
+
+The owner, asked to confirm the generator's licence before the two Pursuit tracks are sold in a game: "Yes eleven
+labs is good to use for commercial use". The tracks (`owner-refs/audio/pursuit-music-2026-12-07/`) are cleared for
+the game on the owner's word. Not checked by me: the plan's terms themselves.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
