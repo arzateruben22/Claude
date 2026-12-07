@@ -49,9 +49,13 @@ export const liveRatesOn = () => !!env("SHIPPO_API_KEY") && !!cleanZip(env("SHIP
 
 // up to two choices for the client: the cheapest, and the cheapest that arrives within 2 days when that's a different one.
 // null: no live price (not set up, no ZIP, Shippo down or slow); the caller charges FLAT_CENTS.
+/** Why the last lookup gave no live price (for the quote's reply; never contains the key). */
+export let lastWhy = "";
 export async function liveRates(lines: ShipLine[], toZip: string, timeoutMs = 6000): Promise<ShipOption[] | null> {
   const zip = cleanZip(toZip);
-  if (!zip || !liveRatesOn() || !lines.length) return null;
+  lastWhy = !zip ? "to_zip" : !lines.length ? "no_products" : "";
+  if (lastWhy) return null;
+  if (!liveRatesOn()) { lastWhy = !env("SHIPPO_API_KEY") ? "no_key" : "from_zip_not_5_digits"; console.warn("shippo: not set up", lastWhy); return null; }
   const parcel = parcelFor(lines);
   const from: Record<string, string> = { zip: cleanZip(env("SHIP_FROM_ZIP")), country: "US", name: "Lumevina Aesthetics Spa" };
   if (env("SHIP_FROM_STREET")) from.street1 = env("SHIP_FROM_STREET");
@@ -68,7 +72,7 @@ export async function liveRates(lines: ShipLine[], toZip: string, timeoutMs = 60
         parcels: [{ length: String(parcel.length), width: String(parcel.width), height: String(parcel.height), distance_unit: "in", weight: String(parcel.oz), mass_unit: "oz" }],
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) { const t = (await res.text().catch(() => "")).slice(0, 300); lastWhy = `shippo_${res.status}: ${t}`; console.warn("shippo", res.status, t); return null; }   // never the key
     const j: any = await res.json();
     const rates: ShipOption[] = (Array.isArray(j?.rates) ? j.rates : [])
       .filter((r: any) => String(r?.currency ?? "USD").toUpperCase() === "USD" && Number(r?.amount) > 0)
@@ -78,12 +82,13 @@ export async function liveRates(lines: ShipLine[], toZip: string, timeoutMs = 60
         days: Number.isFinite(Number(r.estimated_days)) && Number(r.estimated_days) > 0 ? Math.round(Number(r.estimated_days)) : null,
       }))
       .sort((a: ShipOption, b: ShipOption) => a.cents - b.cents);
-    if (!rates.length) return null;
+    if (!rates.length) { lastWhy = "no_rates: " + JSON.stringify((j?.messages ?? []).map((m: any) => m?.text ?? m)).slice(0, 500); console.warn("shippo", lastWhy); return null; }
     const out = [rates[0]];
     const fast = rates.find((r) => r.days != null && r.days <= 2);
     if (fast && fast !== rates[0] && !(rates[0].days != null && rates[0].days <= 2)) out.push(fast);
     return out;
-  } catch (_e) {
+  } catch (e) {
+    lastWhy = "no_answer: " + String((e as any)?.name ?? "error"); console.warn("shippo", lastWhy);
     return null;
   } finally {
     clearTimeout(timer);

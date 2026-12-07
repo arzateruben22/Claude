@@ -15,7 +15,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { tooMany } from "../_shared/guard.ts";
-import { cleanZip, FLAT_CENTS, liveRates } from "../_shared/shipping.ts";
+import { cleanZip, FLAT_CENTS, liveRates, lastWhy } from "../_shared/shipping.ts";
 
 Deno.serve(async (req) => {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
@@ -36,8 +36,9 @@ Deno.serve(async (req) => {
     if (id && qty > 0 && qty <= 20) want.set(id, (want.get(id) ?? 0) + qty);
   }
   if (!want.size) return json({ reason: "empty" }, 400);
-  const { data: rows } = await db.from("products").select("id, category, weight_oz, kind").in("id", [...want.keys()]);
+  const { data: rows, error: rowsErr } = await db.from("products").select("id, category, weight_oz, kind").in("id", [...want.keys()]);
+  if (rowsErr) console.error("shipping-quote products", rowsErr);
   const lines = (rows ?? []).filter((r: any) => r.kind !== "consult").map((r: any) => ({ qty: want.get(r.id) ?? 0, weight_oz: r.weight_oz, category: r.category }));
   const options = await liveRates(lines, zip);
-  return options ? json({ options, live: true }) : json({ options: [{ label: "Shipping", cents: FLAT_CENTS, days: null }], live: false });
+  return options ? json({ options, live: true }) : json({ options: [{ label: "Shipping", cents: FLAT_CENTS, days: null }], live: false, why: (rowsErr ? "products: " + String(rowsErr.message ?? rowsErr).slice(0, 200) : lastWhy) || undefined });
 });
