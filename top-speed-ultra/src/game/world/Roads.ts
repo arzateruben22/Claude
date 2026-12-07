@@ -361,6 +361,26 @@ export class Roads {
       }
       return best;
     };
+    // (clean edges) How far under a barrier's back at (row, d) the ground can be: the lowest the terrain may put any
+    // corner of the triangle under that point (Terrain.build: the map's ground less its noise, or a road's height where
+    // one within reach pulls the ground to it). A bound, not the ground itself (Roads doesn't know which tile, at
+    // which detail, is under it): the back goes this far down and the ground hides what it doesn't need. 0 where
+    // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
+    // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
+    const fillDepth = (row: Row, d: number, sg: number) => {
+      if (row.y - net.ground(row.ax, row.az) > 4.5) return FILL_MIN;
+      const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
+      let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
+      if (crowded) for (const h of net.near(x, z, 36, FILL_HITS)) {
+        const q = h.path;
+        if (q === p) continue;
+        const yq = q.height(clamp(h.s, 0, q.len));
+        if (yq - 1.3 < low) low = yq - 1.3;
+      }
+      const depth = clamp(y - low, FILL_MIN, FILL_MAX);
+      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 0.6)) return 0;
+      return depth;
+    };
     // Is (s, d) on row i, at height y, over a better-ranked carriageway's travel lanes (widened by margin) by 0.05 m to
     // CLEAR_TOP? There this road's surface goes, and its deck, barriers and paint with it: the levelling holds a road
     // over a carriageway's lanes at grade with it or clear of it (Network.laneRuns), and this is where it couldn't (a
@@ -763,6 +783,21 @@ export class Roads {
           // its back no lower than clearance over a carriageway's travel lanes (CLEAR): a Jersey's back cut to 0.35 m
           // hung to 4.45 m over the CA-91 East's lanes from the CA-91 West's edge 4.8 m over them
           const bd = rowsOf.map((row) => (crowded && clearUnder(rowIdx.get(row)!) ? Math.min(-back, Math.max(DECK_EDGE, headroom(row.s, w + 0.6 * sg, row.y))) : -back));
+          // (clean edges) and down to the ground behind it, as a retaining wall: the ground's grid is 12 m (40 m far off),
+          // so where it falls away from the road's edge (a lower carriageway or ramp alongside takes the ground between
+          // them, a hillside) the back's 1.4 m didn't reach it, and from the lower road the barrier hung in the sky with
+          // the sky under it (the road's surface isn't drawn from below): 80 km of edges, 40 km on the carriageways.
+          // Looked at every 4th row (8 m), each row taking the deeper of the looks either side.
+          if (kd !== 2) {
+            const last = rowsOf.length - 1, look = new Float32Array(rowsOf.length);
+            for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
+            if (last % 4) look[last] = fillDepth(rowsOf[last], w + 0.6 * sg, sg);
+            for (let i = 0; i <= last; i++) {
+              const a = i - (i % 4), b = Math.min(last, a + 4), f = i === a ? look[a] : Math.max(look[a], look[b]);
+              // (not where it's been thinned to clear a carriageway under it, nor where a look found a road under it)
+              if (bd[i] >= -back && look[a] > 0 && look[b] > 0 && f > bd[i]) bd[i] = f;
+            }
+          }
           // (the textures run up the face by its height: the wall's whole 4.6 m, the barrier's 0.82 m; the back takes the top's)
           const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % 1;
           let g = this.strip(rowsOf, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
@@ -1255,7 +1290,8 @@ function signMaterial(map: THREE.Texture) {
 // a sign bridge's truss is GANTRY_H up; its panels' tops are GANTRY_TOP up
 const GANTRY_H = 6.9, GANTRY_TOP = GANTRY_H + 0.55 + 1.95;
 // scratch for a chunk's overlap tests (one chunk is built at a time)
-const ROW_HITS: Hit[] = [], ROW_P: Path[] = [], ROW_S: number[] = [], DECK_HITS: Hit[] = [], CLEAR_Q: Path[] = [], CLEAR_S: number[] = [];
+const FILL_HITS: Hit[] = [], FILL_MIN = 1.4, FILL_MAX = 40;
+const ROW_HITS: Hit[] = [],ROW_P: Path[] = [], ROW_S: number[] = [], DECK_HITS: Hit[] = [], CLEAR_Q: Path[] = [], CLEAR_S: number[] = [];
 // a cut side's pieces (m) (how far from a carriageway's travel lanes one must stay is Network's SIDE_CLEAR)
 export const SIDE_PIECE = 0.3;
 const SIDE_HITS: Hit[] = [], SIDE_AT = { x: 0, y: 0, z: 0, h: 0 };
