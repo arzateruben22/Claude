@@ -501,6 +501,12 @@ making everything look as realistically possible". My reading: nothing stray on 
 whose side or end is visibly cut off; Pursuit's pickups stay (they are meant to be there). Brief:
 `owner-refs/briefs/freeway-clean-edges-2026-12-07.md`, branch `claude/freeway-clean-edges`.
 
+## 2026-12-07: App Store preparation starts
+
+The owner, after the list of what is left for the Apple App Store: "Okay make a checklist on everything you can do
+our end right now in the meantime and work on that". The checklist is `PROJECT_OC_APP_STORE.md` (part A is ours, now;
+B is the owner's; C needs a Mac). Brief: `owner-refs/briefs/app-store-prep-2026-12-07.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
