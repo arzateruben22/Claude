@@ -53,11 +53,6 @@ export class Traffic {
   scale = 1;                                           // a temporary thinning (the Clear Path ability)
   pace = 1;                                            // how fast everyone drives (slower in rain and fog)
   viewAhead = 1600;
-  // (the max-graphics pass) whether the picture goes through the tone map (High and Ultra's composer): there a brake
-  // lamp at 3.2 times its glow went past what the film curve keeps red, a white blob with a pink fringe like a
-  // headlamp; at 1.7 it is a brighter red. The other looks write the lamps straight to the screen, where 3.2 clips to
-  // a full red, as it was.
-  hdr = false;
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
   private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh };
   // how dark it is, for the lamps' glow (0 by day: no glow drawn; 1 at night)
@@ -483,7 +478,7 @@ export class Traffic {
       this.m4.compose(this.p3, this.q, this.sc);
       m.body.setMatrixAt(i, this.m4); m.glass.setMatrixAt(i, this.m4); m.tail.setMatrixAt(i, this.m4); m.head.setMatrixAt(i, this.m4); m.trim?.setMatrixAt(i, this.m4);
       m.body.setColorAt(i, c.color);
-      const brake = c.acc < -0.9 || c.stopT > 0 ? (this.hdr ? 1.7 : 3.2) : 1;
+      const brake = c.acc < -0.9 || c.stopT > 0 ? 3.2 : 1;
       m.tail.instanceColor!.setXYZ(i, brake, brake, brake);
       cl.wheels.forEach(([x, y, z], w) => {
         this.wq.setFromAxisAngle(X_AXIS, -c.spin);

@@ -4118,10 +4118,9 @@ await group('render', async (use) => {
   // (the max-graphics pass, 2026-12-07) the sun's shadow box sits ahead of the car along the view for a camera riding
   // with it (Environment.follow, SHADOW_AHEAD: 0.6 of its half-width, still on the light's texel grid); a wet road is
   // darker than a dry one and takes at most half as much again of the environment map (Roads.setWet: it was lighter
-  // than dry); the brake lamps' level follows the tone
-  // map (Traffic.hdr); and on Retro Low every lit program bands a lamp's reach in ratios (style.ts retroReach: the
+  // than dry); and on Retro Low every lit program bands a lamp's reach in ratios (style.ts retroReach: the
   // headlamps lit nothing past 4.5 m)
-  await check('max graphics: the shadow box ahead of the car along the view; a wet road darker than dry; the brake lamps by the tone map; Retro\'s lamps reach in ratio bands', async () => {
+  await check('max graphics: the shadow box ahead of the car along the view; a wet road darker than dry; Retro\'s lamps reach in ratio bands', async () => {
     const before = await game(page, () => { const g = window.__game, s = { quality: g.settings.quality, style: g.settings.style, cam: g.cam }; g.updateSettings({ ...g.settings, quality: 'low', style: 'retro' }); g.setCam('chase'); return s; });
     await frames(page, 3, 400000);
     const r = await game(page, () => {
@@ -4137,7 +4136,6 @@ await group('render', async (use) => {
       R.setWet(0); const dry = [lin('asphalt'), lin('pcc')];
       R.setWet(1); out.wet = [lin('asphalt') / dry[0], lin('pcc') / dry[1]]; out.env = [m.asphalt.envMapIntensity, m.pcc.envMapIntensity]; out.rough = [m.asphalt.roughness, m.pcc.roughness];
       R.setWet(g.env.wet);
-      out.hdr = g.traffic.hdr; out.post = !!g.composer;
       const gl = g.renderer.getContext(); out.lit = 0; out.reach = 0;
       for (const p of g.renderer.info.programs ?? []) { const src = gl.getShaderSource(p.fragmentShader) ?? ''; if (src.includes('float retroBand(')) { out.lit++; if (src.includes('retroReach( getDistanceAttenuation( lightDistance, spotLight.distance')) out.reach++; } }
       return out;
@@ -4147,7 +4145,6 @@ await group('render', async (use) => {
     expect(r.camDist < 16, `the chase camera ${fmt(r.camDist)} m from the car`);
     expect(Math.abs(r.ahead - 0.6 * r.half) <= 2 * r.texel && r.off <= 2 * r.texel, `the box's centre ${fmt(r.ahead)} m ahead of the car along the view, ${fmt(r.off)} m off it (half-width ${r.half}, texel ${fmt(r.texel)})`);
     expect(r.wet.every((k) => k > 0.3 && k < 0.56) && r.env.every((k) => k <= 1.5001) && r.rough.every((k) => k < 0.4), `wet/dry colour ${r.wet.map(fmt)}, map share ${r.env.map(fmt)}, roughness ${r.rough.map(fmt)}`);
-    expect(r.hdr === r.post && !r.post, `on Retro Low: the brake lamps' tone-map level ${r.hdr}, a composer ${r.post}`);
     expect(r.lit > 0 && r.reach === r.lit, `Retro's lit programs with the reach in ratio bands: ${r.reach} of ${r.lit}`);
     return `the box ${fmt(r.ahead)} m ahead (0.6 x ${r.half}); wet/dry ${r.wet.map(fmt)}, map x${r.env.map(fmt)}, roughness ${r.rough.map(fmt)}; ${r.reach}/${r.lit} lit Retro programs band the reach in ratios`;
   });

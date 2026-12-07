@@ -482,7 +482,7 @@ export class Game {
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
     this.terrain = new Terrain(this.net, q); this.scene.add(this.terrain.group);
     if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
-    this.traffic.viewAhead = q.drawDistance * 0.95; this.traffic.hdr = q.post;
+    this.traffic.viewAhead = q.drawDistance * 0.95;
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
   }
@@ -1489,7 +1489,6 @@ export class Game {
     this.camera.far = far; this.camera.updateProjectionMatrix();
     this.env.setQuality(q.shadows, far);
     if (this.traffic) this.traffic.viewAhead = this.live.drawDistance * 0.95;
-    if (this.traffic) this.traffic.hdr = q.post;
     if (rebuild && this.net) {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
