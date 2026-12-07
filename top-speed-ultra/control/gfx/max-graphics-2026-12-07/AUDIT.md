@@ -19,14 +19,16 @@ from the running game: 20 carriageways, 824 km, 247 overpasses).
   Sheet: `audit-retro-network-day.jpg`.
 - **Retro Low, the hours and the weather:** sunset at four places, night at five, rain, mist, fog, rain at night, rain
   at sunset. Sheet: `audit-retro-hours.jpg`.
-- **Retro Low sideways:** 13 network frames and the six cars (chase and seat): still being shot when this was
-  written; the sheet `audit-retro-sideways.jpg` is added when they land.
+- **Retro Low sideways:** 13 network frames and the six cars (chase and seat). Sheet: `audit-retro-sideways.jpg`
+  (added after the first push; nothing in it changes the ranking: sideways the same frames read better, the road
+  takes less of the picture).
 - **All six cars, Retro Low:** chase, hood and seat by day; chase by night; chase at sunset on the SR-73 summit (30
   frames). Sheets: `audit-retro-cars.jpg`, `audit-retro-cars-night-sunset.jpg`.
 - **Ultra:** a frame takes 3 to 16 minutes here (SwiftShader, with two other passes shooting on the same four
   cores), so Ultra is one session with the most telling frames first: the network by day, sunset, night and rain, and
-  the cars' chase, hood and seat frames between them. What had been shot when this was written is listed under
-  "Ultra, so far" below; the sheet `audit-ultra.jpg` and this section are updated as the rest lands.
+  the cars' chase, hood and seat frames between them: 21 frames in all (`audit-ultra.jpg`), listed under "Ultra"
+  below. Ultra sideways and the rest of the list were not shot (stopped at 11:30 AM PT to free the machine for the
+  fixes' pairs).
 
 Not shot: every combination of place, hour, weather, look and orientation (the brief's own limit: targeted frames).
 Standard Low (the realistic look on Low) is not a look the menu offers; it was left to the earlier passes' frames.
@@ -57,7 +59,30 @@ dark paints at night are the cars-night pass's.
 What reads well and should be left alone: Retro's sky, sun and cloud belt by day and at sunset; the signs and gantries;
 the six cars' silhouettes from the chase camera by day; the seat (the owner's, as is); Ultra's sunset.
 
-## Ultra, so far
+## Realism first (the owner, ~11:35 AM PT, after the ranking above was pushed)
+
+"Keep rendering to make the game look as realistic as possible": Ultra first, then the standard looks, should read like
+real footage of a Southern California freeway and real cars; Retro Low keeps its style and only what is broken there is
+fixed. The same findings, re-ranked by that (the numbers in brackets are the table's):
+
+| # | Realism, worst first | Why it reads as a game | Cost | Whose |
+|---|----------------------|------------------------|------|-------|
+| R1 | **The sun's shadows stop 34 m from the car** [2] | Light and shadow don't agree with the sun past the bumper: decks, walls, gantries, trees and trucks ahead stand on a road with no shadow, and a deck's shadow switches on as you arrive. | Small: the box where the camera looks, a little wider. | Mine |
+| R2 | **A wet road is paler than a dry one, one flat sheet** [6] | Wet asphalt and concrete are darker than dry, with the sky's mirror only toward the horizon. The cause is in the numbers: the map's share lights the surface as well as mirroring in it. | Small: the wet materials' colour, map share and roughness. | Mine |
+| R3 | **Nothing reflects its real surroundings** [8] | The paint, the glass and the wet road mirror one sky and one flat disc. Under a deck or beside a wall a car is lit and mirrored as in the open; no road, wall, deck or traffic stands in the paint. | Large: a local probe (a cube camera at the car, one face a frame or less) or a proxy scene per place. Ultra only. | Next pass, first |
+| R4 | **The night is not lit by its lamps** [3, 9] | Street lamps are a glow, a lens and a painted pool: they light no car, wall or barrier. The brake lamps bloom white. Only your own beams are real lights. | The brake lamps: small. A lamp light pass (the nearest lamps as real lights, or a light texture over the road and what stands on it): medium, pass 5's left list too. | The brake lamps mine; the lamp light next pass |
+| R5 | **The pavement is one even tone that repeats** [7] | The largest surface in every frame: the same slab in every lane, no drift of tone along a real road's kilometres. | Small: a drift in the road's shader. | Mine |
+| R6 | **The roadside is low-polygon** [11] | Trees are faceted blobs, the offices are boxes with a window texture, the hills are smooth green cones. | Large: new tree and building sets within the budget (stand-ins far, detail near). | Next pass |
+| R7 | **The far picture is haze and a painted range** [5] | The haze is by distance alone (no height, no sun glow in it) and the range is the same ring everywhere, though pass 5 gave it foothills. | Medium: haze by height and toward the sun; the range from the real terrain. | Next pass |
+| R8 | **Day's tone**: the concrete road in full sun is near white next to a pale sky; little contrast between the lit and the shaded side of things. | A camera would expose for the road. | Small to medium: the sun and sky balance and the exposure through the day; needs the owner's eye on pairs. | Next pass |
+
+Retro Low, what is broken (not made realistic): the headlamps (1, mine); the flat bonnet from the hood camera (4) and the
+smooth lamp pools (9) are next.
+
+So phase 2, in order: Retro's lamps (broken, and already in hand when the direction came), then R1, R2, R4's brake
+lamps and R5 on Ultra and the standard looks.
+
+## Ultra
 
 - `i5n-hill` (day): 1,010 calls, 4,215,799 triangles. Reads well; the pavement's repeat (7).
 - `22e-crush-night`: 1,622 calls, 5,096,383 triangles. The lamps' white bloom (3), the lid (10); one street lamp lit in
@@ -66,7 +91,7 @@ the six cars' silhouettes from the chase camera by day; the seat (the owner's, a
 - `73n-summit-sunset`: 813 calls, 3,982,115 triangles. The best frame of the three; no shadows from the trees, the
   posts or the barrier (2).
 
-## Phase 2, in order
+## Phase 2, in order (as first pushed; the realism-first order above replaces it)
 
 1. Retro's lamps (1). 2. The shadows' reach, Retro and Ultra (2). 3. Ultra's tail lamps (3), then the pavement's
 repeat (7) if the time allows. Each with before/after pairs from the same camera and the frame's counts; a change that
