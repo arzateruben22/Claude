@@ -709,7 +709,7 @@ async function main() {
     if (a === 'act') doAction(1); else if (a === 'act2') doAction(2);
     else if (a === 'view') setView();
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
-    else if (a === 'stand') { if (hud.orderOpen) doings.closeSheet(); else if (doings.joined || doings.pending) doings.leave(); else if (player.seat) player.stand(); }
+    else if (a === 'stand') { if (hud.orderOpen) doings.closeSheet(); else if (doings.joined || doings.pending) doings.leave(); else if (player.seat) player.stand(true); }
   };
 
   // ------------------------------------------------------------------------------------------ test hooks

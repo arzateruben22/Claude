@@ -580,8 +580,8 @@ async function main() {
     const [a] = available();
     if (which === 2) return life.doSecond();
     if (which !== 1 || !a) return null;
-    if (a === 'Stand') { player.stand(); return 'stand'; }
-    if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s); hud.fadeHint(); return 'sit'; } return null; }
+    if (a === 'Stand') { player.stand(true); return 'stand'; }
+    if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
     if (a === 'Drive') { hud.toast(`${BAR_NAME} is on its own page for now. Driving out comes when it joins the game.`, 4.5); return 'drive'; }
     return null;
@@ -900,7 +900,7 @@ async function main() {
     else if (a === 'view') setView();
     else if (a === 'overhead') setView('overhead');
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
-    else if (a === 'stand') { if (player.seat) player.stand(); }
+    else if (a === 'stand') { if (player.seat) player.stand(true); }
   };
   // the clock as the life layer reads it, one object filled in place (it's read several times a frame)
   const lifeClock = { day: 0, hour: 0, live: false, open: false, night: 0, share: 0 };

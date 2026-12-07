@@ -66,7 +66,7 @@ if (ONLY.includes('you')) {
         if (p.sitting !== null && sat < 0) sat = i;
         const near = sat >= 0 || Math.hypot(p.x - s.approach.x, p.z - s.approach.z) < 1.0;
         if (near) { await page.screenshot({ path: path.join(dir, `f${String(n).padStart(3, '0')}.png`), clip: CLIP }); n++; }
-        if (sat >= 0 && i - sat >= 7) break;
+        if (sat >= 0 && i - sat >= 22) break;
       }
       if (view === 'third') { await H('window.__onfoot.camera(null)'); await H('window.__onfoot.walkStep(1, { read: false })'); await page.screenshot({ path: path.join(dir, 'chase.png'), clip: CLIP }); }
       log[`you-${kind}-${view}`] = { seat: s, from: at, tap: !!tap, frames: n, satAt: sat, cam, rec };
