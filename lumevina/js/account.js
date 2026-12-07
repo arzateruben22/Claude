@@ -128,6 +128,9 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* old browser */ }
     if (!q.access_token) { linkError = /expired/i.test(q.error_description || "") ? "That sign-in link has expired. Send yourself a new one." : "That sign-in link didn't work. Send yourself a new one."; return null; }
     keepAuth(tokensFrom(q));
+    return signedIn();
+  };
+  var signedIn = function () {
     return authCall("/user", null, auth.access).then(function (u) {
       var typed = ""; try { typed = localStorage.getItem(NAME_KEY) || ""; localStorage.removeItem(NAME_KEY); } catch (e) { /* private mode */ }
       var meta = u.user_metadata || {};
@@ -580,6 +583,44 @@
   outView.querySelector(".acct-back").addEventListener("click", function () { askStep("email"); });
 
   /* ── Sign in (magic-link mock — see header note) ── */
+  /* the email also carries a 6-digit code: typing it here signs in on this device, even when the email app opens links elsewhere */
+  var codeBox = null, codeFor = "";
+  var showCode = function (email) {
+    codeFor = email;
+    if (!codeBox) {
+      codeBox = document.createElement("div");
+      codeBox.className = "acct-code";
+      codeBox.innerHTML = '<label for="acct-code-in">Or type the 6-digit code from the email</label>' +
+        '<div class="acct-code-row"><input id="acct-code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="123456">' +
+        '<button type="button" class="btn btn-solid acct-code-go">Sign in</button></div>';
+      statusEl.parentNode.insertBefore(codeBox, statusEl.nextSibling);
+      var inp = codeBox.querySelector("input"), go = codeBox.querySelector(".acct-code-go");
+      inp.addEventListener("input", function () { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); if (inp.value.length === 6) go.click(); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
+      go.addEventListener("click", function () {
+        var code = inp.value.trim();
+        if (!/^\d{6}$/.test(code)) { statusEl.classList.remove("is-ok"); statusEl.textContent = "Type the 6 numbers from the email."; inp.focus(); return; }
+        go.disabled = true; statusEl.classList.remove("is-ok"); statusEl.textContent = "Signing you in…";
+        authCall("/verify", { type: "email", email: codeFor, token: code }).then(function (j) {
+          keepAuth(tokensFrom(j));
+          return signedIn();
+        }).then(function (ok) {
+          go.disabled = false;
+          if (!ok) throw new Error("user");
+          statusEl.textContent = ""; inp.value = ""; codeBox.hidden = true;
+          render();
+          document.dispatchEvent(new CustomEvent("lumevina:account-changed"));
+        }).catch(function () {
+          go.disabled = false;
+          statusEl.textContent = "That code didn't work. Check the newest email, or send a new one.";
+          inp.select();
+        });
+      });
+    }
+    codeBox.hidden = false;
+    setTimeout(function () { var i = codeBox.querySelector("input"); if (i) i.focus(); }, 50);
+  };
+
   var sendLink = function (btn, needName) {
     var email = emailInput.value.trim();
     var known = ""; try { known = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* private mode */ }
@@ -595,7 +636,8 @@
       authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email: email, create_user: true, data: { name: name } })
         .then(function () {
           statusEl.classList.add("is-ok");
-          statusEl.textContent = "Check your email: we sent a sign-in link to " + email + ". Open it on this phone or computer.";
+          statusEl.textContent = "Check your email: we sent a sign-in code and link to " + email + ".";
+          showCode(email);
         }, function (err) {
           statusEl.textContent = err && err.status === 429
             ? "A link was just sent. Check your email, or try again in a minute."
