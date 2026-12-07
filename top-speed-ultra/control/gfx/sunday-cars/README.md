@@ -132,3 +132,43 @@ with the twin oval tips.
 - **Looks worse / left.** On Retro Low the mesh reads as a flat grey band (Retro's poster colours; its frame lighter);
   close up the grille is the brightest metal on the car. Not done: a third brake lamp or a rain light (the sheet's rear
   has neither: its lamps are the owner's).
+
+### 3. The Rovente's bonnet from the seat: one clean, shallow band, its middle low and broad
+
+The owner's direction for the hypercar's hood from the seat (`owner-refs/briefs/hypercar-hood-seat-2026-12-03.md`, with
+`owner-refs/images/hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp` as the sightline), "apply the same principle
+for the rovente": a shallow band just beyond the windscreen's base, the centre low and broad so the lane markings stay
+clear, raised over each front wheel; the silhouette first; the car's own shapes from its sheet.
+
+- **Found** (the seat frames of change 1): the bonnet's band read as a wave: the left pod up to the A-pillar, a dip, a
+  hump in the middle, a dip, the right pod. The hump is the sheet's raised centre (`noseDome`) at its far end, 10 cm over
+  the deck near the nose: from the driver's eye (1.02 m up) that end is the highest point of the bonnet's middle, about
+  2.5 degrees over the deck without it. At the windscreen's foot on the left, the corner panel that closes the A-pillar's
+  foot (`cornerShroud`, in the oxblood dash top) drew its folds as a crumpled lump beside the band.
+- **Files.**
+  - `src/preview/car-shape.ts` (`SCARLATTA.noseDome`): the raised centre about a third lower and broader (h 0.05 / 0.07 /
+    0.055 / 0.025 / 0 at z -2.43 / -2.25 / -1.9 / -1.5 / -1.3; was 0.055 / 0.1 / 0.085 / 0.045 / 0 to -1.25; w 0.3 /
+    0.42 / 0.5, was 0.24 / 0.32 / 0.42). From the seat the band's middle is one smooth, low line from pod to pod; from
+    outside the raised centre between the pods is still there, a little lower and broader.
+  - `src/preview/cockpit.ts`: the Rovente's corner panel in its headliner's near-black (`scar ? mats.head : mats.dashTop`),
+    as the hypercar's dark suede, so the windscreen's base at the pillar reads as one dark corner.
+  - The pods, the lamps, the paint and the cockpit camera are unchanged (paint not tuned this pass).
+- **Pairs.** The seat at rest by day, the build of change 1 before (change 2 changes nothing seen from the seat: the tail
+  and the engine cover are behind it) and this change after: `rovente-hood-seat-retro-phone`,
+  `rovente-hood-seat-ultra-phone` (390 x 844, the windscreen's band), `rovente-hood-seat-retro-desktop`,
+  `rovente-hood-seat-ultra-desktop` (1280 x 720, the band at 0.75x). Outside (the preview page, change 2's source before):
+  `rovente-hood-outside-hero` (the front three-quarter), `rovente-hood-outside-front`. The garage stage at phone size:
+  under Checks on the final build (`rovente-stage-phone`).
+- **Cost.** No mesh or triangle added (the same meshes and triangles inside and out). The cockpit from the seat
+  (`VIEW=seat cost.sh`, which draws the bonnet through the glass): phone 64 / 119,763 to 64 / 119,835, high 64 / 252,031
+  to 64 / 252,103. The car at the chase camera as after change 2 (34 / 118,406; 34 / 285,374). The game's frame from the
+  seat at rest (change 1's build to this one, changes 2 and 3 between them): Retro Low 1280 x 720 342 / 607,718 to 341 /
+  607,142, 390 x 844 319 / 575,006 to 318 / 574,430; Ultra 1280 x 720 1,014 / 5,404,681 to 1,012 / 5,400,769, 390 x 844
+  748 / 3,877,253 to 746 / 3,872,933.
+- **Geometry** (`geo.sh`): the Rovente's outside phone `f0f507ef` to `252fe087`, high `7ce4d849` to `f1e95422` (same 32
+  meshes and triangles); its cockpit phone `2350d7cb` to `2a515118`, high `d3dc3656` to `92d3e51f` (same 48 meshes and
+  triangles: the cabin's parts fitted to the deck at the cowl follow it; with the old dome and the new corner panel the
+  cockpit hashes `2350d7cb` / `d3dc3656`, so the panel's colour changes no geometry). Every other car as at the start.
+- **Looks worse / left.** On Retro Low the dark corner panel is a flat black shape with a stepped inner edge (its outline,
+  which the oxblood hid less); the left pod still rises steeply into the A-pillar from the seat (the pods are the sheet's).
+  The paint's sky reflections were not tuned.

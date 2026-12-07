@@ -1445,7 +1445,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       const g = mergeGeometries(parts, false);
       if (g) {
         g.computeVertexNormals(); boxUV(g, 0.1); bakeAO(g, kit.ao);
-        const sm = new THREE.Mesh(g, mats.dashTop); sm.name = 'cornerShroud'; sm.castShadow = false; sm.receiveShadow = true;
+        // (Sunday's cars pass B: the Rovente's in its headliner's near-black, as the hypercar's dark suede, not its oxblood
+        // dash top, whose sheen drew the panel's folds at the windscreen's foot beside the bonnet as a crumpled lump)
+        const sm = new THREE.Mesh(g, scar ? mats.head : mats.dashTop); sm.name = 'cornerShroud'; sm.castShadow = false; sm.receiveShadow = true;
         group.add(sm); built.cornerShroud = sm;
       }
     }

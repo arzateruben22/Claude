@@ -693,7 +693,13 @@ const SCARLATTA: ShapeParams = {
   FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.92], [1.8, 0.89], [1.95, 0.855], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
   nose: { R: 0.28, p: 2.6, Ry: 0.06, tuck: 0.1, tuckY: 0.36 },
   noseV: { d: 0.12, x: 0.7, c: 0.22, span: 0.6 },
-  noseDome: { h: [[-2.43, 0.055], [-2.25, 0.1], [-1.9, 0.085], [-1.5, 0.045], [-1.25, 0]], w: [[-2.43, 0.24], [-1.9, 0.32], [-1.25, 0.42]] },
+  // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
+  // "the same principle for the rovente": from the driver's eye the ridge's far end, 10 cm over the deck near the nose,
+  // stood up in the middle of the bonnet's band as a hump between two dips, the pods either side. A third lower and
+  // broader, so the band's middle is low and broad, one smooth line from pod to pod, the lane markings clear over it;
+  // from outside the raised centre between the pods reads as before. Was h 0.055 / 0.1 / 0.085 / 0.045 / 0 at z -2.43 /
+  // -2.25 / -1.9 / -1.5 / -1.25, w 0.24 / 0.32 / 0.42 at -2.43 / -1.9 / -1.25)
+  noseDome: { h: [[-2.43, 0.05], [-2.25, 0.07], [-1.9, 0.055], [-1.5, 0.025], [-1.3, 0]], w: [[-2.43, 0.3], [-1.9, 0.42], [-1.3, 0.5]] },
   bonnetWedge: undefined, skinT: [48, 30],
   headStyle: 'block', blade: undefined, bladeSweep: undefined,
   headBlocks: { c: [0.785, 0.505], w: 0.235, h: 0.18, r: 0.05, lean: 0.015, slant: 0.02, blocks: [[0.805, 0.548, 0.14, 0.038], [0.77, 0.476, 0.13, 0.034]] },
