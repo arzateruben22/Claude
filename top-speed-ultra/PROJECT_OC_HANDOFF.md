@@ -988,6 +988,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~4:35 PM PT:** the on-foot animation pass merged (c29e02b5; venue and cast tests running; next
+  preview version 30). Started: the max-graphics pass 2 (`claude/max-graphics-2`, brief
+  `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`). In flight with it: `claude/cockpit-interiors`,
+  `claude/pursuit-intro`. Left from the animation pass (its RESULTS.md): dances skate, the booth's straight-line carry,
+  feet hanging on tall seats, Lot 57's guests unchecked (`tests/onfoot.mjs` not run).
 - **Monday 2026-12-07 ~4:10 PM PT, state:** live v46; preview **version 29** (v28 + the max-graphics pass 1). In flight:
   `claude/cockpit-interiors`, `claude/onfoot-animation`, `claude/pursuit-intro` (the intro, both shots, plus the owner's
   two music tracks, `owner-refs/audio/pursuit-music-2026-12-07/`). Next when the cockpit pass lands: the max-graphics
