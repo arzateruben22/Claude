@@ -273,7 +273,9 @@ Deno.serve(async (req) => {
     }
     case "contacts": {
       const q = String(body.q ?? "").trim().toLowerCase().replace(/[%,()]/g, "");
-      let query = db.from("contacts").select("*").order("last_visit", { ascending: false, nullsFirst: false }).limit(Math.min(limit * 10, 500));
+      // paged (Clients list loads them all, 500 at a time): { offset }
+      const from = Math.max(0, Math.floor(Number(body.offset) || 0)), size = Math.min(limit * 10, 500);
+      let query = db.from("contacts").select("*").order("last_visit", { ascending: false, nullsFirst: false }).order("email").range(from, from + size - 1);
       if (q) query = query.or(`email.ilike.%${q}%,name.ilike.%${q}%,phone.ilike.%${q}%`);
       const { data } = await query;
       return json({ contacts: (data ?? []).map((c: any) => ({ ...c, stripe_customer: undefined, payment_method: undefined })) });

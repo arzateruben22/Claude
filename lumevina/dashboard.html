@@ -3316,8 +3316,10 @@
       sum.className = "crm-summary";
       sum.innerHTML =
         '<div class="crm-name">' + escH(c.name || "—") + '<small>' + escH(c.email || "") + '</small></div>' +
-        '<div class="crm-meta">' + visits.length + ' visit' + (visits.length === 1 ? "" : "s") +
-          ' · ' + money(c.spent) + (last ? ' · last ' + fmtDate(last.date) : "") + '</div>' +
+        '<div class="crm-meta">' + (function () {
+          var n = Math.max(visits.length, c.visitCount || 0), lv = last ? last.date : String(c.lastVisit || "").slice(0, 10);
+          return n + ' visit' + (n === 1 ? "" : "s") + (c.spent ? ' · ' + money(c.spent) : "") + (lv ? ' · last ' + fmtDate(lv) : "") + (c.imported && !visits.length ? ' · from GlossGenius' : "");
+        })() + '</div>' +
         '<span class="crm-chips"><button type="button" class="crm-chip act chart" data-open-chart="' + escH((c.email || "").toLowerCase()) + '" data-name="' + escH(c.name || "") + '">Chart</button><button type="button" class="crm-chip act" data-sale>Check out</button><span class="crm-chip ' + (hasForm ? "on" : "off") + '">' +
           (hasForm ? "Form on file" : "No form yet") + '</span>' +
           (planFor(c.email) ? '<span class="crm-chip plan">Skin plan</span>' : "") + '</span>' +
@@ -3417,6 +3419,48 @@
       shown.forEach(function (c) { listEl.appendChild(renderRow(c)); });
     };
     draw("");
+
+    /* her clients imported from GlossGenius (and everyone who has booked, bought or signed up), from the server's
+       contact list: they join the list, and the samples go away. Loaded 500 at a time; waits for her sign-in. */
+    (function () {
+      var SHOPC = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+      if (!/^https:\/\//.test(SHOPC.supabase || "") || !SHOPC.key) return;
+      var page = function (offset) {
+        return fetch(SHOPC.supabase.replace(/\/$/, "") + "/functions/v1/studio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SHOPC.key, Authorization: "Bearer " + SHOPC.key, "x-studio-key": studioKey() },
+          body: JSON.stringify({ action: "contacts", limit: 50, offset: offset })
+        }).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+      };
+      var all = [], tries = 0;
+      var load = function (offset) {
+        if (!studioKey()) { if (++tries < 20) setTimeout(function () { load(0); }, 1500); return; }
+        page(offset).then(function (j) {
+          var got = j.contacts || [];
+          all = all.concat(got);
+          if (got.length === 500) { load(offset + 500); return; }
+          merge();
+        }, function () { if (++tries < 20) setTimeout(function () { all = []; load(0); }, 2000); });
+      };
+      var merge = function () {
+        if (!all.length) return;
+        if (usingSample) { clients = []; usingSample = false; }
+        var have = {};
+        clients.forEach(function (c) { have[(c.email || "").toLowerCase()] = c; });
+        all.forEach(function (ct) {
+          var em = String(ct.email || "").toLowerCase(); if (!em) return;
+          var c = have[em];
+          if (c) { if (!c.phone) c.phone = ct.phone; if (!c.name || c.name === c.email) c.name = ct.name || c.name; c.visitCount = Math.max(c.visitCount || 0, ct.visits || 0); c.lastVisit = c.lastVisit || ct.last_visit; return; }
+          have[em] = { name: ct.name || em, email: em, phone: ct.phone || "", visits: [], spent: 0, intake: null,
+            visitCount: ct.visits || 0, lastVisit: ct.last_visit || "", imported: !!ct.imported_at };
+          clients.push(have[em]);
+        });
+        clients.sort(function (a, b) { return (b.spent - a.spent) || String(b.lastVisit || "").localeCompare(String(a.lastVisit || "")) || String(a.name).localeCompare(String(b.name)); });
+        document.getElementById("crm-sub").textContent = clients.length + " client" + (clients.length === 1 ? "" : "s") + " · visits, spend, and pre-visit forms.";
+        draw(document.getElementById("crm-search").value || "");
+      };
+      load(0);
+    })();
     document.getElementById("crm-search").addEventListener("input", function () {
       draw(this.value);
     });
