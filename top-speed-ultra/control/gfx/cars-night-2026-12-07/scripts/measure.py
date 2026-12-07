@@ -30,7 +30,7 @@ for f in sorted(os.listdir(bdir)):
             L = (M[y0:y1, x0:x1] * [0.2126, 0.7152, 0.0722]).sum(axis=2)
             r[k] = {'cabinMean': round(float(L.mean()), 1), 'black': round(float((L < 6).mean()), 3)}
     if n.startswith('rossini-scarlatta-chase-'):
-        x0, y0, x1, y1 = box('tail', '310,1020,470,1042') if H > W else box('tailL', '760,330,930,360')
+        x0, y0, x1, y1 = box('tail', '310,1020,470,1042') if H > W else box('tailL', '750,524,818,538')
         r['tail'] = [list(np.round(M[y0:y1, x0:x1].mean(axis=(0, 1)), 1)) for M in (A, B)]
     out[n] = r
 print(json.dumps(out, indent=1))
