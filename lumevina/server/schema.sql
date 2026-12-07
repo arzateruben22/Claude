@@ -744,6 +744,7 @@ create table if not exists site_settings (
 alter table site_settings enable row level security;
 drop policy if exists "anyone reads the site settings" on site_settings;
 create policy "anyone reads the site settings" on site_settings for select using (true);
+grant select on site_settings to anon, authenticated;   -- the policy needs the table grant too (Dec 7 2026: the site got "permission denied" without it)
 
 -- ── A brake on the public functions (functions/_shared/guard.ts) ───────────
 -- One row per call to create-checkout, book or ask, keyed by the caller
