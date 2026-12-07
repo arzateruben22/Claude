@@ -16,21 +16,21 @@
    "held": null,
    "daylight": 1,
    "calls": 447,
-   "tris": 880359
+   "tris": 880131
   },
   "hidden": {
    "ahead": 120,
    "held": null,
    "daylight": 1,
    "calls": 445,
-   "tris": 880261
+   "tris": 880033
   },
   "near": {
    "ahead": 45,
    "held": null,
    "daylight": 1,
    "calls": 462,
-   "tris": 885157
+   "tris": 882657
   },
   "taken": {
    "held": "clear",
@@ -52,15 +52,15 @@
   },
   "before": {
    "cars": 86,
-   "seen": 25,
+   "seen": 31,
    "scale": 1,
    "world": 1,
    "held": "clear"
   },
   "during": {
-   "cars": 64,
-   "kept": 25,
-   "of": 25,
+   "cars": 63,
+   "kept": 30,
+   "of": 31,
    "scale": 0.65,
    "world": 1,
    "held": null,
@@ -84,7 +84,7 @@
    "held": null,
    "daylight": 0,
    "calls": 477,
-   "tris": 890151
+   "tris": 885767
   },
   "errors": []
  },
@@ -104,22 +104,22 @@
    "ahead": 120,
    "held": null,
    "daylight": 1,
-   "calls": 1461,
-   "tris": 5904249
+   "calls": 1460,
+   "tris": 5912791
   },
   "hidden": {
    "ahead": 120,
    "held": null,
    "daylight": 1,
    "calls": 1457,
-   "tris": 5904053
+   "tris": 5912597
   },
   "near": {
    "ahead": 45,
    "held": null,
    "daylight": 1,
-   "calls": 1463,
-   "tris": 5589317
+   "calls": 1462,
+   "tris": 5587339
   },
   "taken": {
    "held": "focus",
@@ -141,15 +141,15 @@
   },
   "before": {
    "cars": 260,
-   "seen": 93,
+   "seen": 91,
    "scale": 1,
    "world": 1,
    "held": "focus"
   },
   "during": {
    "cars": 259,
-   "kept": 93,
-   "of": 93,
+   "kept": 91,
+   "of": 91,
    "scale": 1,
    "world": 0.7,
    "held": null,
@@ -172,8 +172,8 @@
    "ahead": 120,
    "held": null,
    "daylight": 0,
-   "calls": 1367,
-   "tris": 5234593
+   "calls": 1366,
+   "tris": 5252063
   },
   "errors": []
  }
