@@ -1,0 +1,180 @@
+{
+ "retro": {
+  "look": {
+   "quality": "low",
+   "style": "retro",
+   "mode": "survival"
+  },
+  "tries": 0,
+  "placed": {
+   "lane": 1,
+   "road": "I-405 North",
+   "s": 5651
+  },
+  "ahead": {
+   "ahead": 120,
+   "held": null,
+   "daylight": 1,
+   "calls": 447,
+   "tris": 880359
+  },
+  "hidden": {
+   "ahead": 120,
+   "held": null,
+   "daylight": 1,
+   "calls": 445,
+   "tris": 880261
+  },
+  "near": {
+   "ahead": 45,
+   "held": null,
+   "daylight": 1,
+   "calls": 462,
+   "tris": 885157
+  },
+  "taken": {
+   "held": "clear",
+   "t": 1.42,
+   "log": "taken",
+   "by": ""
+  },
+  "key": {
+   "hidden": false,
+   "text": "Clear Path",
+   "aria": "Use Clear Path",
+   "abil": "Clear Path",
+   "box": {
+    "x": 238,
+    "y": 686,
+    "w": 62,
+    "h": 62
+   }
+  },
+  "before": {
+   "cars": 86,
+   "seen": 25,
+   "scale": 1,
+   "world": 1,
+   "held": "clear"
+  },
+  "during": {
+   "cars": 64,
+   "kept": 25,
+   "of": 25,
+   "scale": 0.65,
+   "world": 1,
+   "held": null,
+   "last": "clear",
+   "keyRing": true,
+   "keyHidden": false
+  },
+  "after": {
+   "scale": 1,
+   "world": 1,
+   "held": null,
+   "keyHidden": true
+  },
+  "nightPlaced": {
+   "lane": 1,
+   "road": "I-405 North",
+   "s": 6377
+  },
+  "night": {
+   "ahead": 120,
+   "held": null,
+   "daylight": 0,
+   "calls": 477,
+   "tris": 890151
+  },
+  "errors": []
+ },
+ "ultra": {
+  "look": {
+   "quality": "ultra",
+   "style": "standard",
+   "mode": "survival"
+  },
+  "tries": 0,
+  "placed": {
+   "lane": 1,
+   "road": "I-405 North",
+   "s": 5651
+  },
+  "ahead": {
+   "ahead": 120,
+   "held": null,
+   "daylight": 1,
+   "calls": 1461,
+   "tris": 5904249
+  },
+  "hidden": {
+   "ahead": 120,
+   "held": null,
+   "daylight": 1,
+   "calls": 1457,
+   "tris": 5904053
+  },
+  "near": {
+   "ahead": 45,
+   "held": null,
+   "daylight": 1,
+   "calls": 1463,
+   "tris": 5589317
+  },
+  "taken": {
+   "held": "focus",
+   "t": 1.42,
+   "log": "taken",
+   "by": ""
+  },
+  "key": {
+   "hidden": false,
+   "text": "Focus Time",
+   "aria": "Use Focus Time",
+   "abil": "Focus Time",
+   "box": {
+    "x": 238,
+    "y": 686,
+    "w": 62,
+    "h": 62
+   }
+  },
+  "before": {
+   "cars": 260,
+   "seen": 93,
+   "scale": 1,
+   "world": 1,
+   "held": "focus"
+  },
+  "during": {
+   "cars": 259,
+   "kept": 93,
+   "of": 93,
+   "scale": 1,
+   "world": 0.7,
+   "held": null,
+   "last": "focus",
+   "keyRing": true,
+   "keyHidden": false
+  },
+  "after": {
+   "scale": 1,
+   "world": 1,
+   "held": null,
+   "keyHidden": true
+  },
+  "nightPlaced": {
+   "lane": 1,
+   "road": "I-405 North",
+   "s": 6377
+  },
+  "night": {
+   "ahead": 120,
+   "held": null,
+   "daylight": 0,
+   "calls": 1367,
+   "tris": 5234593
+  },
+  "errors": []
+ }
+}

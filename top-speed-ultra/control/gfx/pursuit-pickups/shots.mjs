@@ -10,14 +10,15 @@
 //              then the effect's end and the key hidden again,
 //   6 night  : the same look at night, a pickup ahead,
 // and the cost: draw calls and triangles with the pickup on screen against the same frame with the pickups' group hidden.
-// Usage: node shots.mjs <frozen build dir>     (writes the frames and results.json next to this script)
+// Usage: node shots.mjs <frozen build dir> [retro|ultra]   (writes the frames and results.json next to this script;
+// with a look named, only that look, merged into results.json)
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 const require = createRequire('/home/user/Claude/top-speed-ultra/');
 const { chromium } = require('playwright');
-const [dir] = process.argv.slice(2);
+const [dir, only] = process.argv.slice(2);
 const OUT = path.dirname(new URL(import.meta.url).pathname);
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
@@ -25,7 +26,8 @@ const LOOKS = [
   { tag: 'retro', settings: { quality: 'low', style: 'retro' }, kind: 'clear' },
   { tag: 'ultra', settings: { quality: 'ultra', style: 'standard' }, kind: 'focus' },
 ];
-const results = {};
+const RES = path.join(path.dirname(new URL(import.meta.url).pathname), 'results.json');
+const results = existsSync(RES) ? JSON.parse(readFileSync(RES, 'utf8')) : {};
 const frames = async (page, n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 900000, polling: 100 }); };
 const shot = (page, name, clip) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 86, ...(clip ? { clip } : {}) });
 
@@ -50,7 +52,7 @@ const status = () => {
 };
 
 try {
-  for (const look of LOOKS) {
+  for (const look of LOOKS.filter((l) => !only || l.tag === only)) {
     const r = (results[look.tag] = {});
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { v: 6, adaptive: false, density: 'moderate', time: 'day', weather: 'clear', handling: 0.35, start: 'I-405 North', ...look.settings });
@@ -124,7 +126,7 @@ try {
     await shot(page, `${look.tag}-6-night-ahead`);
     r.errors = errors;
     console.log(look.tag, JSON.stringify(r));
+    writeFileSync(RES, JSON.stringify(results, null, 1) + '\n');
     await ctx.close();
   }
 } finally { await browser.close(); }
-writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1) + '\n');

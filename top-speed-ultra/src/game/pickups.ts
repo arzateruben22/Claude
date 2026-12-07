@@ -23,8 +23,10 @@
 // closed (no free spot on the whole stretch), the first free one. The run's first is placed PICKUP.first s in. A car that still reaches one (a lane change into it, a patrol car overtaking you) takes it off
 // the road, so a token never shows inside a car. Free Drive has none (Game.start turns them on in Pursuit only).
 //
-// Cost: at most MAX tokens alive, each two draw calls (the disc: 96 triangles; the glow and beam: one sprite, 2), no
-// shadows, three 128 px disc textures and one 64 x 256 glow made once. The logic runs only in Pursuit's tick.
+// Cost: at most MAX tokens alive, each two draw calls (the disc: 96 triangles; the glow and beam: one quad turned to the
+// camera, 2), no shadows, three 128 px disc textures and one 64 x 256 glow made once. (The glow is a mesh, not a
+// THREE.Sprite: Ultra's AO normal pass leaves out see-through additive meshes only, and drew a sprite there as a solid
+// sheet, a dark column over the road by day, 2026-12-07.) The logic runs only in Pursuit's tick.
 
 import * as THREE from 'three';
 import { Path, ORIGIN } from './world/Path';
@@ -57,7 +59,7 @@ export const PICKUP = {
 };
 const MAX = 3;
 const GROW = 0.5, POP = 0.3;            // seconds: a new one grows in; a taken one pops up and out
-const GLOW_C = 0.14;                    // the glow's centre, up from the sprite texture's foot (the beam rises from it)
+const GLOW_C = 0.14;                    // the glow's centre, up from the glow texture's foot (the beam rises from it)
 export const PICKUP_COLOR: Record<AbilityId, string> = { clear: '#ffd166', focus: '#b9a6ff', grip: '#7dffa8' };
 // the HUD keys' icons (src/ui/Icons.tsx road, focus, grip; 24-unit box), circles written as arcs
 const GLYPH: Record<AbilityId, string> = {
@@ -94,23 +96,25 @@ export class Pickups {
   why = { ramp: 0, junction: 0, road: 0, busy: 0 };
   private bag: AbilityId[] = [];
   private r = rng(1);
-  private slots: { disc: THREE.Mesh; glow: THREE.Sprite }[] = [];
+  private slots: { disc: THREE.Mesh; glow: THREE.Mesh }[] = [];
   private discMat = {} as Record<AbilityId, THREE.MeshBasicMaterial>;
-  private glowMat = {} as Record<AbilityId, THREE.SpriteMaterial>;
+  private glowMat = {} as Record<AbilityId, THREE.MeshBasicMaterial>;
   private hits: Hit[] = [];
   private eye = new THREE.Vector3();
+  private face = new THREE.Quaternion();
 
   constructor() {
     const geo = discGeometry(PICKUP.R, PICKUP.T, 24), glow = glowTexture();
+    const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5 - GLOW_C, 0);   // (its glow's centre at the origin)
     for (const k of ABILITY_IDS) {
       this.discMat[k] = new THREE.MeshBasicMaterial({ map: discTexture(k), toneMapped: false, fog: false });
-      this.glowMat[k] = new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(PICKUP_COLOR[k]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+      this.glowMat[k] = new THREE.MeshBasicMaterial({ map: glow, color: new THREE.Color(PICKUP_COLOR[k]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false });
     }
     for (let i = 0; i < MAX; i++) {
       const disc = new THREE.Mesh(geo, this.discMat.clear);
       disc.name = 'pickup'; disc.userData.retroSkip = true; disc.visible = false;
-      const g = new THREE.Sprite(this.glowMat.clear);
-      g.name = 'pickup-glow'; g.center.set(0.5, GLOW_C); g.visible = false; g.renderOrder = 3;
+      const g = new THREE.Mesh(quad, this.glowMat.clear);
+      g.name = 'pickup-glow'; g.userData.retroSkip = true; g.visible = false; g.renderOrder = 3;
       this.group.add(disc, g); this.slots.push({ disc, glow: g });
     }
     this.group.name = 'pickups';
@@ -164,7 +168,7 @@ export class Pickups {
   frame(cam: THREE.Camera, night: number, holding: boolean, show: boolean) {
     const dim = holding ? 0.42 : 1, glow = (0.4 + 0.6 * clamp(night, 0, 1)) * (holding ? 0.35 : 1);
     for (const k of ABILITY_IDS) { this.discMat[k].color.setScalar(dim); this.glowMat[k].opacity = glow; }
-    cam.getWorldPosition(this.eye);
+    cam.getWorldPosition(this.eye); cam.getWorldQuaternion(this.face);
     let n = 0;
     if (show && this.on) for (const k of this.list) {
       if (n >= MAX) break;
@@ -172,7 +176,7 @@ export class Pickups {
       const pop = k.gone >= 0 ? clamp((this.t - k.gone) / POP, 0, 1) : 0, grow = smoothstep(0, GROW, this.t - k.born) * (1 - pop);
       sl.disc.material = this.discMat[k.kind]; sl.glow.material = this.glowMat[k.kind];
       const x = k.x - ORIGIN.x, z = k.z - ORIGIN.z, y = k.y + PICKUP.lift + Math.sin(this.t * 2.2 + k.s) * 0.08 + pop * 0.8;
-      sl.disc.position.set(x, y, z); sl.glow.position.set(x, y, z);
+      sl.disc.position.set(x, y, z); sl.glow.position.set(x, y, z); sl.glow.quaternion.copy(this.face);
       sl.disc.rotation.y = Math.atan2(this.eye.x - x, this.eye.z - z) + Math.sin(this.t * 1.7 + k.s) * 0.35;
       sl.disc.scale.setScalar(Math.max(1e-3, grow * (1 + pop * 0.4)));
       sl.glow.scale.set(Math.max(1e-3, 3.2 * grow), Math.max(1e-3, 12.8 * grow), 1);
@@ -329,7 +333,7 @@ function discTexture(k: AbilityId) {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
   return t;
 }
-// the glow and the beam, in white (each kind's sprite tints it): a soft round glow at the disc and a narrow column of
+// the glow and the beam, in white (each kind's material tints it): a soft round glow at the disc and a narrow column of
 // light rising 11 m from it, fading as it goes up
 function glowTexture() {
   const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
