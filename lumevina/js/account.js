@@ -681,6 +681,16 @@
     /* the live session for the server (Ask Lumevina, the skin plan); "" in the demo */
     token: function () { return auth && session && auth.expiresAt - Date.now() > 10000 ? auth.access : ""; },
     open: openModal,
-    signIn: signIn
+    signIn: signIn,
+    /* the client's real name (the portal asks when all we have is their email) */
+    setName: function (name) {
+      name = String(name || "").trim().slice(0, 80);
+      if (!session || !name) return Promise.resolve(false);
+      session.name = name; save();
+      document.dispatchEvent(new CustomEvent("lumevina:account-changed"));
+      if (!AUTH || !auth) return Promise.resolve(true);
+      return fetch(AUTH + "/user", { method: "PUT", headers: { apikey: SHOP.key, "Content-Type": "application/json", Authorization: "Bearer " + auth.access },
+        body: JSON.stringify({ data: { name: name } }) }).then(function (r) { return r.ok; }, function () { return false; });
+    }
   };
 })();

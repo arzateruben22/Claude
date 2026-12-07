@@ -68,7 +68,7 @@
     }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
   };
   var historyDemo = function (email) {
-    var t = today(), done = [], up = [];
+    var t = today(), done = [], up = [], bookedName = "";
     lget("lumevina_bookings", []).forEach(function (b) {
       if (norm(b.email) !== email || b.cancelled) return;
       var tm = Number(b.time), hh = Math.floor(tm / 60), mm = tm % 60;
@@ -76,12 +76,13 @@
         (isFinite(tm) && b.time != null ? " at " + ((hh % 12) || 12) + ":" + ("0" + mm).slice(-2) + (hh >= 12 ? " PM" : " AM") : "");
       var v = { date: b.date, services: b.services || [], names: (b.services || []).map(svcName).join(" + "), when: when };
       (b.date < t ? done : up).push(v);
+      if (b.name && !/@/.test(b.name)) bookedName = b.name;
     });
     done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     up.sort(function (a, b) { return a.date > b.date ? 1 : -1; });
     var counts = {};
     done.forEach(function (v) { v.services.forEach(function (id) { var k = kindOf(id); counts[k] = (counts[k] || 0) + 1; }); });
-    return Promise.resolve({ visits: done, upcoming: up, counts: counts, total: done.length,
+    return Promise.resolve({ name: bookedName, visits: done, upcoming: up, counts: counts, total: done.length,
       first: done.length ? done[done.length - 1].date : null, last: done.length ? done[0].date : null });
   };
   var ordersLive = function () {
@@ -162,6 +163,16 @@
     }).join("") + "</ul>";
   };
 
+  /* product photo tiles: what they use, or where most routines start */
+  var STARTERS = ["fr-ultra-gentle-cleanser", "fr-hydrabalance-gel", "fr-moisture-balance-toner", "fr-brilliant-defense-50"];
+  var tiles = function (list) {
+    return '<ul class="pt-tiles" role="list">' + list.map(function (p) {
+      return '<li>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy" width="120" height="120">' : '<span class="pt-noimg"></span>') +
+        '<span class="pt-tn">' + esc(p.brand + " " + p.name) + '</span><span class="pt-tp">' + price(p.price) + "</span>" +
+        '<button type="button" class="linklike pt-add" data-id="' + esc(p.id) + '">Add to cart</button></li>';
+    }).join("") + "</ul>";
+  };
+
   var stepsHtml = function (list) {
     return '<ol class="pt-steps">' + list.map(function (st) {
       var p = product(st.id);
@@ -188,6 +199,16 @@
       "</section>";
   };
 
+  var routineStrip = function (P) {
+    if (!P) return "";
+    var seen = {}, list = [];
+    ["morning", "night", "weekly"].forEach(function (k) { (P[k] || []).forEach(function (st) { var p = product(st.id); if (p && !seen[p.id]) { seen[p.id] = 1; list.push(p); } }); });
+    if (!list.length) return "";
+    return '<section class="pt-card pt-wide"><h3>Products in your routine</h3><ul class="pt-strip" role="list">' + list.map(function (p) {
+      return '<li>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy" width="96" height="96">' : '<span class="pt-noimg"></span>') + "<span>" + esc(p.name) + "</span></li>";
+    }).join("") + '</ul><button type="button" class="linklike pt-go-routine" data-tab="routine">See how to use them</button></section>';
+  };
+
   var overview = function (d) {
     var h = d.history, P = d.plan, R = window.LumevinaRewards;
     var next = (h.upcoming || [])[0];
@@ -201,6 +222,7 @@
         (h.first ? '<p class="pt-sub">Since ' + esc(day(h.first, true)) + (h.last ? " · last on " + esc(day(h.last)) : "") + "</p>" : "") + countsHtml(h) + "</section>" +
       (pts != null ? '<section class="pt-card"><h3>Glow Points</h3><p class="pt-big">' + pts + '</p><p class="pt-sub">Earned on every visit and order.</p></section>' : "") +
       '<section class="pt-card pt-mem" data-feature="membership"><h3>Membership</h3><div class="pt-mem-body"></div></section>' +
+      routineStrip(P) +
       skinCard(P, d.profile) +
       "</div>";
   };
@@ -208,7 +230,15 @@
   var routine = function (d) {
     var P = d.plan;
     if (!P || !((P.morning || []).length || (P.night || []).length || (P.weekly || []).length)) {
-      return '<p class="pt-empty">After your visit, I write your routine here: what to use morning and night, and how. Until then, ask me anything in the chat.</p>';
+      var f = d.profile && d.profile.profile;
+      var own = f && (f.morning || f.night || f.weekly) ? '<div class="pt-card"><h3>Your routine now, in your words</h3><dl class="pt-dl">' +
+        (f.morning ? "<dt>Morning</dt><dd>" + esc(f.morning) + "</dd>" : "") + (f.night ? "<dt>Night</dt><dd>" + esc(f.night) + "</dd>" : "") +
+        (f.weekly ? "<dt>Weekly</dt><dd>" + esc(f.weekly) + "</dd>" : "") + "</dl></div>" : "";
+      var used = d.bought.map(function (b) { return product(b.id); }).filter(Boolean);
+      var starters = STARTERS.map(product).filter(function (p) { return p && used.indexOf(p) === -1; });
+      return '<p class="pt-empty">After your visit, I write your routine here: what to use morning and night, and how. Until then, ask me anything in the chat.</p>' + own +
+        (used.length ? '<h3 class="pt-h">Products you’re using</h3>' + tiles(used) : "") +
+        (starters.length ? '<h3 class="pt-h">Where most of my routines start</h3><p class="pt-sub">A gentle cleanser, a balancing toner, a light moisturizer and daily SPF. I’ll tailor yours at your visit.</p>' + tiles(starters) : "");
     }
     var part = sheet.getAttribute("data-rt") || "morning";
     var has = { morning: (P.morning || []).length, night: (P.night || []).length, weekly: (P.weekly || []).length };
@@ -271,10 +301,20 @@
 
   var VIEWS = { overview: overview, routine: routine, treatments: treatments, products: products, visits: visits };
 
+  /* their first name: what they told us, else what Evelyn has on file, else the name they booked under; never their email */
+  var firstName = function (d) {
+    var em = String((d.who && d.who.email) || "").toLowerCase(), stand = em.split("@")[0];
+    var real = function (n) { n = String(n || "").trim(); return n && !/@/.test(n) && n.toLowerCase() !== stand ? n : ""; };
+    var n = real(d.who && d.who.name) || real(d.plan && d.plan.name) || real(d.history && d.history.name);
+    return n ? n.split(/\s+/)[0].replace(/^./, function (c) { return c.toUpperCase(); }) : "";
+  };
+
   var paint = function () {
     if (!data) return;
-    var first = String((data.who && data.who.name) || "").split(" ")[0];
-    $(".pt-hi").textContent = first ? "Hi, " + first : "Your portal";
+    var first = firstName(data);
+    var askName = $(".pt-name");
+    if (askName) askName.hidden = !!first || sample;
+    $(".pt-hi").textContent = first ? "Hi, " + first : "Hi there";
     $(".pt-sample").hidden = !sample;
     var pv = $(".pt-preview"), list = samples();
     if (pv) {
@@ -325,6 +365,12 @@
     var t = e.target.closest ? e.target.closest("button") : null;
     if (!t) return;
     if (t.classList.contains("pt-close")) return close();
+    if (t.classList.contains("pt-name-go")) {
+      var v = $(".pt-name input").value.trim();
+      if (!v) { $(".pt-name input").focus(); return; }
+      A.setName(v).then(function () { if (data && data.who) data.who = { name: v, email: data.who.email }; paint(); });
+      return;
+    }
     if (t.hasAttribute("data-tab")) { tab = t.getAttribute("data-tab"); paint(); $(".pt-body").scrollTop = 0; return; }
     if (t.hasAttribute("data-viewas")) {
       viewAs = t.getAttribute("data-viewas") || "__me";
@@ -345,6 +391,7 @@
     if (t.classList.contains("pt-account")) { close(); if (A.open) A.open(); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
+  sheet.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "pt-name-in") { e.preventDefault(); $(".pt-name-go").click(); } });
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-open-portal]");
     if (!t) return;

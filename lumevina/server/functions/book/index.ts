@@ -412,7 +412,7 @@ Deno.serve(async (req) => {
     // the client portal: every visit they've had with her (completed), counted by kind, plus what's coming up
     case "history": {
       if (!signedIn) return json({ reason: "sign_in" }, 401);
-      const { data } = await db.from("bookings").select("date, start_min, services, status, membership_id")
+      const { data } = await db.from("bookings").select("date, start_min, services, status, membership_id, guest_name")
         .eq("guest_email", signedIn).in("status", ["completed", "held"]).order("date", { ascending: false }).limit(300);
       const today = new Date().toISOString().slice(0, 10);
       const rows = data ?? [];
@@ -422,6 +422,7 @@ Deno.serve(async (req) => {
       return json({
         visits: done.map((b: any) => ({ date: b.date, services: b.services ?? [], names: names(b.services ?? []), member: !!b.membership_id })),
         upcoming: rows.filter((b: any) => b.status === "held" && b.date >= today).map((b: any) => ({ date: b.date, when: fmtWhen(b.date, b.start_min), names: names(b.services ?? []) })).reverse(),
+        name: rows.map((b: any) => String(b.guest_name ?? "").trim()).find((n: string) => n && !n.includes("@")) ?? null,
         counts, total: done.length, first: done.length ? done[done.length - 1].date : null, last: done.length ? done[0].date : null,
       });
     }
