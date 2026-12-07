@@ -981,6 +981,12 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Sunday 2026-12-06 ~10:05 PM PT, state:** merged and on the preview (v16): the hood repair round, the rim's carbon
+  charcoal, the bottom white caps gone, the spoke glint fixed. In flight: the blocky cast and its driving hands
+  (`claude/blocky-cast`); proximity chat step 1 (`claude/proximity-chat`). Next, in order: the trailer update
+  (`owner-refs/briefs/trailer-update-2026-12-06.md`, the owner's music in `owner-refs/audio/trailer-2026-12-06/`;
+  starts when the blocky hands merge), the Pursuit pickups (after the chat), the Vega & Vinnie's pass, freeway pass 4.
+  Open on the hood from the seat: reads flatter and whiter than the guide; the vents have no mesh.
 - **Sunday 2026-12-06 ~5:50 PM PT, in flight:** the OC Hypercar's hood repair round (`claude/sunday-hyper`); the blocky
   cast build (`claude/blocky-cast`, brief `owner-refs/briefs/blocky-cast-build-2026-12-06.md`, the owner's sheets
   transcribed in `owner-refs/briefs/blocky-cast-sheets-2026-12-06.md`). Merged today on `claude/pursuit-one`: cars
