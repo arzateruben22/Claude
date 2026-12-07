@@ -12701,3 +12701,75 @@ contacts).
     garage", which pinned the old order (the Rovente sixth). The check now wants the Folata first and the OC Hypercar
     sixth; rerun alone, 2/2. The carousel check pins the full new order and passes.
 - Preview **version 26** = the build at 255f6fce. The live link stays v45.
+
+## 2026-12-07 ~10:50 AM PT: freeway graphics pass 5
+
+Owner, 2026-12-07: "keep rendering freeway graphics and car graphics both outside and inside"; brief
+`owner-refs/briefs/freeway-pass5-2026-12-07.md`. Branch `claude/freeway-pass5` from `claude/pursuit-one` at `0e915fcc`
+(not merged). Notes, pairs and scripts: `control/gfx/freeway-pass5/` (README). Car bodies, paint, cockpits, the
+garage, the menu, the people and Retro's beam reach (`LIGHTS_BEGIN`) not touched; no new render pass. Phone frames,
+390 x 844 and 844 x 390 at DPR 2, SwiftShader, from frozen builds, each pair captioned with its calls and triangles.
+
+1. **Pass 4's unshot patch** (`control/gfx/freeway-pass4/pass5-item4-wip.patch`).
+   - Retro's beam pool: **dropped**. Rebased onto the car pass's ramp (`d927118e`) and shot against it; the patch's
+     shorter ease gave back a flatter grey blob with a narrow rim (from the seat, luminance from the pool's edge in:
+     car pass `43 60 81 103 122 136`, patch `43 54 87 115 128 137`). `style.ts` stays the car pass's; the final build's
+     pool is the start's to the level.
+   - Ultra and standard's night sky: **kept** (`Environment.ts`, the game's sky only). A glow of the haze's navy low in
+     the sky as the lamps come on, the range at half its colour: Ultra's sky low down 0,0,0 -> up to 6,8,16, the range
+     5,7,14 -> 4,4,6, a silhouette against the glow where it was a lighter band under a black lid. Sunset unchanged;
+     calls and triangles equal (ultra-night 1,039 / 4,892,373).
+2. **Ultra's range by day** (`Environment.ts`): a nearer, lower line of foothills in the range's own mesh, its crest
+   darker than the far crest, held under it everywhere (the sun still sets behind the far ridge). Ultra where the
+   foothills stand 166,182,199 -> 140,161,187 with the far range above unchanged; the same on standard and Retro Low,
+   at sunset a darker silhouette in front. +512 triangles where the range draws, no draw call.
+3. **Pass 4's "looks worse" list.**
+   - Lamp glints on roads with no lamps: **fixed** (`Roads.ts` `lampLight`, `Game.ts` `weatherTick`). A scan of the
+     network (`scripts/lampscan.mjs`): the 20 freeway carriageways (9,651 lamps) are lit end to end; 38 stretches of
+     ramps and connectors (30.9 km) have no lamp within 150 m. At night the road's surfaces and paint now take the
+     environment map by the nearest lamp's distance (all within 90 m, none past 160 m). On an unlit connector the road
+     4,4,5 -> 1,2,3 and the lines past the beams 90,95,109 -> 61,70,93; a lit freeway unchanged (road 22,22,24 both).
+     No calls or triangles.
+   - The oleander's flowers on Retro: **fixed** (`props.ts`): the leaves' albedo no longer takes the pink down,
+     154,89,114 -> 217,142,175, the leaves 66,84,60 unchanged. One more shader program per look, no calls.
+   - Retro's doubled cloud bases: **noted, not changed** (a cheap merge pulls high clouds down by degrees; painting
+     near over far was pass 4's rejected cut).
+4. **Pass 3's leftovers**: all done by pass 4 or above except the light pass, far shadows and batching/stand-ins
+   (new passes or budget decisions; not this pass).
+
+Checks: `GAME_HTML=<frozen copy> node tests/regression.mjs --only=boot,render,perf,pursuit`:
+- start build (`0e915fcc`): 77/78 (boot 18, pursuit 9, render 28/29, perf 22). Failed: "the Founder Edition's
+  lights wake on the start line ..." (the sweep read frame by frame), on the untouched build.
+- final build (b3, source at `c6b96886`): 75/78 (boot 18, pursuit 8/9, render 27/29, perf 22); the start's failure
+  passes. The three failures each passed when run again on the same frozen copy (the pursuit group 9/9; the OC
+  Hypercar's lamps check and the lost-context check pass): the run shared 4 cores with four other agents' jobs (load
+  11-17), and none touches the sky, the range, the road's materials or the shrubs.
+- `dist/artifact.html`: one `data-build="owner-test"`.
+
+For the owner: the foothills give the range a second ridge line on every look and hour (some may prefer one). Left:
+Retro's doubled cloud bases (a new belt generator); the cabins at night (the car pass's night recheck).
+
+## 2026-12-07 ~10:55 AM PT: the cars and cabins at night
+
+- Branch `claude/cars-night` from `claude/pursuit-one` at 0e915fcc (preview version 25 plus briefs). Brief:
+  `owner-refs/briefs/cars-night-recheck-2026-12-07.md`. Notes, numbers and sheets:
+  `control/gfx/cars-night-2026-12-07/README.md`. Not merged.
+- **1. Ultra cabins at night (worst):** after freeway pass 4 darkened the map's ground, the GT, Folata, Tempesta and Vela
+  E cabins were black below the binnacle (68-72 % of the cabin box under 6; the wheel's lower rim 3). Added the cabin's own
+  faint light, the displays' spill (`src/preview/cabin-light.ts`): a shader term on the cabin's trim only, from the seat
+  after dusk only, no new light, pass or draw call; compiled out of Retro. Black share now 47-48 % on the Rossini cars,
+  56 % Vela E, 42 % hypercar, 36 % Rovente; the rims 3 -> 15. One repair round: pale trim (the Vela E's headliner and
+  pillars, the hypercar's white door panel) lit too bright, so the trim's colour is capped for this light (Vela
+  headliner 29 -> 13, pillar 47 -> 19).
+- **2. Paint and the Rovente's diffuser from the chase camera:** dark paints keep their shape (no change). The Rovente's
+  grille and diffuser were black; the chevrons' red spill now lights them (the grille's box 4, 4, 5 -> 27, 8, 8), Ultra
+  only, with the lamps.
+- **3. The hypercar's hood from the seat at night:** `paintFinish.cowl[2]` probed at 0.75 to 0: no visible change at
+  night (the darkness is the map's); left as it is. `paintFinish.hood` untouched.
+- **4. Retro's chrome band and the Rovente's bronze:** nothing that drives them changed; unchanged (Retro pairs differ by
+  0.03-0.12 levels on the cabins).
+- Sunset (daylight 0.911) and day: unchanged (the light is 0; spot-check sheet).
+- Tests, frozen builds: start 61/61 and phone 6/6; final `--only=boot,render,scarlatta` 61/62 (new `cars at night` check
+  passes; `recovers from a lost WebGL context` timed out at 15 s under machine load, passed when rerun alone) and phone 6/6.
+- Left for the owner: the Rovente's red-lit lower (a choice; `TAIL_FILL_NIGHT.strength` 0 turns it off); pale pillars
+  brighter than before; the area under the wheel and the footwells still dark.

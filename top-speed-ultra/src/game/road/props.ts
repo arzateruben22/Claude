@@ -43,7 +43,17 @@ export const mats = {
   // (freeway pass 4) the oleanders' own copy of the foliage: on Retro Low (style.ts, userData.retroAlbedo) their leaves
   // a darker green. The toon's shade lift and the low bush's sunlit tops made the trees' dark green a light, bright
   // green there; the realistic looks draw it as the foliage
-  shrub: () => once('m.shrub', () => Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), { userData: { retroAlbedo: SHRUB_RETRO } })),
+  // (freeway pass 5: the flowers keep their pink there. The albedo is the leaves': a face redder than it is green is a
+  // flower and takes it back out, in the toon twin only (TOON; the realistic looks compile the line out). Pass 4's
+  // albedo had taken the pink to a dull mauve with the leaves)
+  shrub: () => once('m.shrub', () => {
+    const m = Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), { userData: { retroAlbedo: SHRUB_RETRO } });
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n#ifdef TOON\n\tif ( vColor.r > vColor.g ) diffuseColor.rgb *= ${(1 / SHRUB_RETRO).toFixed(3)};\n#endif`);
+    };
+    m.customProgramCacheKey = () => 'shrub-flowers';
+    return m;
+  }),
   bark: () => once('m.bark', () => new THREE.MeshStandardMaterial({ map: T.bark(), roughness: 0.95 })),
   trunk: () => once('m.trunk', () => new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.95 })),
   frond: () => once('m.frond', () => new THREE.MeshStandardMaterial({ map: T.frond(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true })),

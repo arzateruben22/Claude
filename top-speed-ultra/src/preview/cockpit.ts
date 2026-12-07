@@ -61,6 +61,7 @@ import { CarMirror } from './car-mirror';
 import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, hornMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
 import { scarlattaCabinMats } from './scarlatta-cabin';
+import { cabinFill, CABIN_FILL_NIGHT } from './cabin-light';
 
 export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition }
 // each car's trim: seat colour and kind, thread, the dash top's material, the fascia band, the wheel, the binnacle
@@ -1604,5 +1605,11 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     setNeedle(rpmShown + Math.sin(flutter * 23) * 12 + Math.sin(flutter * 7.3) * 18);
   };
   group.userData.materials = mats;
+  // (the cars and cabins at night, 2026-12-07) the cabin's own faint light after dusk on the realistic looks: the
+  // displays' spill from ahead of the driver at the gauges' height, on the trim only (cabin-light.ts; off but from the
+  // seat at night). Not on the outside's materials (the paint, the lamps, the glass), the cabin's carbon excepted
+  group.userData.cabinFillAt = eye.clone().add(v3(0.15, -0.2, -0.65));
+  group.userData.cabinFill = CABIN_FILL_NIGHT;
+  cabinFill(group, new Set(Object.values(ext).filter((m) => m !== mats.carbon)));
   return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt };
 }

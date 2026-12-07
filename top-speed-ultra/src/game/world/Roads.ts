@@ -37,6 +37,14 @@ export class Roads {
   private glowAt = { x: 0, z: 0 };
   private lampsDirty = false;
   private night = 0;
+  // (freeway pass 5) the road's share of the environment map (setWet): the map's sky carries the street lamps' glints
+  // after dark (Environment.nightLights, freeway pass 4), one map for the whole scene, so off the lit freeways (the
+  // connectors and ramps with no standards, control/gfx/freeway-pass5/scripts/lampscan.mjs) the road took them as if
+  // under the lamps, 8 levels up. Now at night the road's surfaces and paint take the map in step with how near the
+  // nearest lamp is (all of it within 90 m, none past 160 m: the mains' lamps are 66 m apart and never leave the
+  // middle of a carriageway more than 80 m from one). By day, and on Retro (no map), nothing changes.
+  private envK = 1;
+  private lampAt = { x: 1e9, z: 1e9, chunks: -1, near: 1 };
 
   constructor(private net: Network, private q: QualityPreset) {
     const a = T.asphalt(), sh = T.shoulder(), c = T.concrete(), pc = T.pcc(), bw = T.blockWall(), jz = T.jersey();
@@ -111,9 +119,27 @@ export class Roads {
   // rain darkens the asphalt and makes it glossy (it picks up the sky and the lights)
   setWet(w: number) {
     const a = this.m.asphalt as THREE.MeshStandardMaterial, sh = this.m.shoulder as THREE.MeshStandardMaterial, pc = this.m.pcc as THREE.MeshStandardMaterial;
-    a.roughness = 1 - 0.62 * w; a.color.setHex(0xb9b7b2).multiplyScalar(1 - 0.32 * w); a.envMapIntensity = 1 + 1.2 * w;
-    sh.roughness = 0.95 - 0.5 * w; sh.color.setHex(0xa8a49c).multiplyScalar(1 - 0.3 * w);
-    pc.roughness = 1 - 0.55 * w; pc.color.setHex(0xd8d4cc).multiplyScalar(1 - 0.3 * w); pc.envMapIntensity = 1 + 1.0 * w;
+    a.roughness = 1 - 0.62 * w; a.color.setHex(0xb9b7b2).multiplyScalar(1 - 0.32 * w); a.envMapIntensity = (1 + 1.2 * w) * this.envK;
+    sh.roughness = 0.95 - 0.5 * w; sh.color.setHex(0xa8a49c).multiplyScalar(1 - 0.3 * w); sh.envMapIntensity = this.envK;
+    pc.roughness = 1 - 0.55 * w; pc.color.setHex(0xd8d4cc).multiplyScalar(1 - 0.3 * w); pc.envMapIntensity = (1 + 1.0 * w) * this.envK;
+    (this.m.paint as THREE.MeshStandardMaterial).envMapIntensity = this.envK;
+  }
+  // (freeway pass 5) how much of the environment map the road takes at night (envK above), from the car's place; call
+  // before setWet. The nearest lamp is looked for again only when the car has moved 10 m or a chunk came or went.
+  lampLight(x: number, z: number, dark: number) {
+    const on = smoothstep(0.35, 0.8, dark);
+    if (on <= 0) { this.envK = 1; return; }
+    const at = this.lampAt;
+    if (Math.abs(x - at.x) + Math.abs(z - at.z) > 10 || at.chunks !== this.built.size) {
+      let best = 1e18;
+      for (const b of this.built.values()) {
+        const L = b.lamps; if (!L) continue;
+        for (let i = 0; i < L.length; i += 6) { const dx = L[i] - x, dz = L[i + 2] - z, d2 = dx * dx + dz * dz; if (d2 < best) best = d2; }
+      }
+      at.x = x; at.z = z; at.chunks = this.built.size;
+      at.near = 1 - smoothstep(90, 160, Math.sqrt(best));
+    }
+    this.envK = 1 - on * (1 - at.near);
   }
 
   // how dark it is (0 day .. 1 night): the lamps' pools and glows come up through dusk, the bridges' shade fades
