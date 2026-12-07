@@ -136,9 +136,14 @@ blade's reflection of the sky; see what is left. On Retro Low the GT's and the T
 Frozen builds, the machine shared.
 - **Start (b0)**: `--only=boot,render,scarlatta,cast-seat,cast-seat-phone` 67/67;
   `--only=phone "--check=hood from the seat|sleeves|forearms|steering wheel centre"` 6/6.
-- **Final (b4)**: see the progress log's entry (written when the run finished).
+- **Final (b4, the code at `eec5bb01`; the head's build is byte-identical to it, `cmp`: the one later source edit is
+  a comment)**: `--only=boot,render,scarlatta,cast-seat,cast-seat-phone` 68/68 (the new check among them);
+  `--only=phone "--check=hood from the seat|sleeves|forearms|steering wheel centre"` 6/6. No check failed or was
+  rerun on either build.
 - New `render` check: "cockpit interiors: the cabin's daylight is on from the seat by day, follows the heading, off
-  at night and outside; the roof's cut; the Folata's spoke".
+  at night and outside; the roof's cut; the Folata's spoke". Its reading on b4: day 1: the GT's sky 2.739, bounce
+  2.667 and 3.827 with the car turned round, cut 0.75; the Rovente's sky 1.370, cut 0; the hypercar's sky 1.643; 0 at
+  night and outside; the Folata's inset down to y -0.127 on the wheel.
 
 ## Looks worse, or needs the owner's eye
 
