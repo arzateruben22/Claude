@@ -1,6 +1,7 @@
 # Lumevina launch checklist (Dec 7, 2026)
 
 Evelyn books everything on lumevina.com now, so there's **no Google Calendar setup**.
+Until launch, the site runs privately at **lumevina.arzateruben22.workers.dev** (locked with Cloudflare Access to Ruben and Evelyn); lumevina.com stays off.
 Bookings live in the site's own database; Studio's Calendar shows them and the booking page blocks taken times.
 
 Do the steps in order: each one needs the one before it.
@@ -74,6 +75,9 @@ Use a real card for small amounts, then refund in Stripe.
 - [ ] Cancel the test booking; refund the test payments.
 
 ## Step 11. Go live
+- [ ] Cloudflare → Workers & Pages → lumevina → **Access**: remove the lock (or switch it to "Previews only"). With "All traffic" it would also block clients on lumevina.com.
+- [ ] Cloudflare → lumevina → **Domains**: reconnect lumevina.com.
+- [ ] Supabase → Secrets `SITE_URL` = `https://lumevina.com`, and Authentication → URL Configuration: Site URL `https://lumevina.com`, Redirect URLs include `https://lumevina.com/**`.
 - [ ] Stripe: turn off Sandbox, add the same webhook (same URL, same 8 events) in live mode, and replace `STRIPE_SECRET_KEY` (sk_live_…) and `STRIPE_WEBHOOK_SECRET` (the live endpoint's whsec_…) in Supabase.
 - [ ] Supabase: upgrade to Pro so the project never pauses and gets daily backups.
 - [ ] Swap the Shippo test key for the live one (`shippo_live_…`) in Supabase secrets.
