@@ -122,3 +122,78 @@ at night). Before and after are single-car runs of the same helper on the builds
   308 / 541,176, Ultra 724 / 3,677,805 by day; Retro 319 / 554,938 at night).
 - **Cost.** None (one multiply in the twin's shader).
 - **Check.** A new `render` check: the Rovente's polished bronze and blade carry the hook, the satin bronze none.
+
+## The audit, ranked (items 2 and 3)
+
+All six cars from the seat (wheel straight) and the chase camera, Retro Low and Ultra, by day and at night (scratch
+`audit.mjs`, a copy of the seat helper that takes every car and the time of day), then at sunset and in landscape on
+the final build. Worst first; what was done.
+
+Inside, from the seat (item 2):
+1. The Rovente's polished bronze wheel cream-white on Retro Low: **fixed** (2a).
+2. The Folata's wheel: its lower spoke is a bare light-grey block (brushed aluminium, 58 x 70 mm, the side spokes'
+   material, with nothing on it but a 3 mm inlay), flat in both looks. **Not changed**: the owner's direction keeps the
+   Folata's and the Vela E's wheels as they are (the sport wheel's entry in the progress log); a candidate for the
+   owner's eye.
+3. The OC Hypercar's hood: item 1.
+4. The Rossini cabins (GT, Folata, Tempesta) read dark and plain by day: their black trim, by design. The Vela E's and
+   the hypercar's read well; the Rovente's oxblood and bronze read well on Ultra and now on Retro.
+
+Outside, from the chase and hood cameras (item 3):
+1. The beams' pool on Retro Low at night, a hard-edged grey cloud on every car: **fixed** (3b).
+2. The Tempesta's white square at its left rear wheel (the trailer's seed 305): **fixed** (3a).
+3. The beams' two crescents just past the bonnet on Retro Low at night: **left** (the style's light banding; below).
+4. By day all six read well on both looks: paint, clear coat, glass, wheels, tail lamps. At night the tail, brake and
+   signal lamps read on both looks (the GT's, Folata's and Tempesta's red bars, the Vela E's slim bar, the hypercar's
+   blue and red, the Rovente's chevrons).
+5. At sunset into the sun on Ultra the lens flare's rings sit over the car from the chase camera and over the wheel
+   from the seat (the camera's flare, not the cars'); the cars' backlit edges bloom soft, with no hard square (the
+   glint cap holds).
+
+## 4. The night look, as things stand (to recheck after freeway pass 4)
+
+Sheet: `4-night-sunset-as-it-stands.jpg` (the six cars from the seat and the chase camera at night and at sunset, both
+looks, as the final build draws them). Freeway pass 4's item 1 (the environment map's tan ground darkened at night) has
+not landed on this branch, so this is the before for that recheck.
+
+- **Ultra at night now:** the cabins' pillars, roof lining and windscreen frame read a warm tan-grey from the seat (the
+  GT, Folata, Tempesta and Vela E most: the env map's tan ground lights them), and the hypercar's silver hood and the
+  Rovente's red hood read pale. The cars' bodies from the chase camera read warm (the white Vela E light grey).
+- **Retro Low at night now:** the cabins read dark with the arms lit, the hood bands read, the pool is the soft wedge
+  (3b) with the beams' crescents in it.
+- **Recheck when freeway pass 4 lands** (Retro Low first, then Ultra; the same helper, `--time=night`):
+  - that the dark cabins on Ultra still show the dash's shapes and the arms (the gauges and screens are lit; the
+    trim and the arms take the env map's light);
+  - the hypercar's hood from the seat: the cowl (item 1) takes the sky's light down by up to 0.75 by the windscreen,
+    so with a darker ground the deck may go too dark against the road; ease `paintFinish.cowl[2]` if so;
+  - the paint from the chase camera: with no warm ground under it, a dark paint (the Folata's blue, the GT's red) may
+    lose its shape; the clear coat's reflection of the street lamps should carry it;
+  - the Retro chrome band (`style.ts` `RETRO_CHROME`, `uRetroSky` / `uRetroGround`) if pass 4 drives those from the
+    env map: chrome trim on every car and the Rovente's bronze (2a) take it;
+  - the beams' pool against a darker road (it is added light: its contrast grows as the road darkens).
+- The Rovente's bronze mirrors its own cabin picture (`scarlatta-cabin.ts` `cabinEnv`), not the world's, so pass 4
+  does not change it on Ultra.
+
+Phone landscape (844 x 390 @2x, `4-landscape-day-night.jpg`: the hypercar, the Rovente and the GT from the seat and
+the chase camera, both looks, by day and at night, final build): the hood band, the vents' mesh, the bronze and the
+pool read as in portrait; the wheel's lower half sits behind the steering and pedal controls, as it did. Nothing new.
+
+## What is left, or worse
+
+- **Nothing reads worse** in the frames taken (every pair; sunset and landscape on the final build). Calls and
+  triangles are unchanged in every pair.
+- **The beams on Retro Low** (outside, night): the style bands the SpotLights' reach (`style.ts` `LIGHTS_BEGIN`,
+  `retroBand` of the distance term). With the beams' physical fall-off (decay 1.2, intensity 70) the reach is under
+  one band past about 4.5 m from the lamp, so on Retro the beams draw two crescents on the road just past the bonnet
+  and light none of the traffic or the walls. Options for whoever owns the style: band the reach relative to the
+  light's level at, say, 20 m (a per-light uniform), or band the product of reach and intensity; car-side, a narrower
+  cone (0.12 rad) would keep the near road outside it on both looks but changes Ultra's beams. Not done here: it is the
+  style's lighting for every spot and point light.
+- **The OC Hypercar's hood from the seat** (item 1): the band's median now matches the guide's (Ultra 170, the guide
+  169), but the guide's highlights are brighter (p90 209 against 197: more contrast, a crisper spine), and the spine
+  reads gently. A stronger spine changes the outside hood, which the brief keeps; no repair round was spent on it.
+- **The Folata's lower spoke** (a bare light-grey block): kept, by the owner's direction on its wheel; for the owner.
+- **The night look** (item 4): recheck after freeway pass 4 lands (the list above).
+- **The suite's turn-signal check** failed once in the final build's first render run here ("a lane change right"
+  with no flash) and passed on the rerun of that check after the two new ones; the start build passed it. It drives
+  through live traffic; see the tests below.
