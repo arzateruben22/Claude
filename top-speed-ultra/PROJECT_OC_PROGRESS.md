@@ -12154,4 +12154,7 @@ still have us auto drive").
   - The real W key on rendered frames: 69.4 to 122.5 mph, Auto-drive still on.
   - The existing Auto-drive checks still pass: hand-offs to CA-55 North, top 69.4 mph, D and Down take over and W
     doesn't; and a missed exit reroutes.
-
+- Published to the preview (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) as **version 17**.
+  - The build is 0d6528c7 (`dist/artifact.html`, one owner-test mark, titled "OC Ultra v41 preview").
+  - It has the chat in owner mode (Settings > Testing), the tighter turn signals and gas under Auto-drive.
+  - The live link stays on v42 until the owner says to publish.
