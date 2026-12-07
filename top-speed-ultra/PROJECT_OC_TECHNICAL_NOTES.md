@@ -669,6 +669,30 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   - `PlayerCar.setLook()` and `setPose('wave' | 'watch' | 'knee' | null)` handle the hands: Clear Path waves the left
     hand at the window for 1.6 s, Focus Time brings the left wrist up for a 0.9 s watch check, Locked In rests the
     right hand on the console for its duration.
+- **`pursuitIntro.ts`** (2026-12-07). Pursuit's intro: the timings (`INTRO`), the patrol car's gap (`copGap`) and the
+  two shots' cameras per orientation (`introCam`). `Game.start(mode, start, diff, { intro: true })` (App's `drive()`
+  passes it; the suite's own starts don't) plans it: the two shots on the session's first Pursuit run, a half-second
+  wash of the lights over the HUD after that, one still under reduced motion.
+  - The run is made before it plays and nothing is stepped until control. `Game.introStep` runs in place of the
+    simulation: the player's car is put back along its road with `phys.placeAt` and brought up to its start; the
+    traffic is drawn back with it (`Traffic.rewind`, drawing only); the patrol car is `Traffic.setGhost`, drawn only,
+    never in `cars`. `endIntro` places the car with the arguments `start()` used. `introSnap` before and after is the
+    check that the run is the same.
+  - Any key, tap or click ends it (`introSkip`, capture on the window, the event swallowed); so do a pause,
+    `fastForward` and a new start. `updateCamera` calls `introCamera` over the driving camera it has just worked out.
+  - UI: `GameEvents.intro(phase)`, `.app[data-intro]` and `.pintro` in `styles.css` (the HUD, top bar, corner and touch
+    controls wait, then fade in). Sound: `AudioEngine.siren()`, made from oscillators.
+  - Test hooks: `introState`, `introLog`, `introHold(t)`, `introFrame()`, `introForget()`, `skipIntro()`. The suite's
+    `drive()` helper ends the intro unless asked to keep it. Frames: `tests/pursuit-intro-shoot.mjs`, strips:
+    `tests/pursuit-intro-strips.py`.
+- **`audio/Score.ts`** (2026-12-07). Pursuit's music, the owner's two tracks (`owner-refs/audio/pursuit-music-2026-12-07/`),
+  as 119 s loops in `src/game/audio/music/` (made by `tools/pursuit-music.py`: the seam is cross-faded into the file,
+  96 kbps AAC). They live in the `pursuitTracks` chunk, imported on a Pursuit run's start only when Settings' Music
+  (`Settings.pursuitMusic`) is over 0; the single-file page carries them as data URIs inside that chunk
+  (`scripts/single-file.mjs` MEDIA). Both decode to buffers (at 32 kHz) and loop together from the same instant;
+  `Game.pursuitTick` picks the track (a unit within 60 m or the Busted meter up; back once clear of 110 m) and
+  `Score.update` cross-fades over 2 s, equal power. Out through `AudioEngine.scoreBus` (the master volume, outside the
+  muffle). `Game.soundtrack` is the instance; `Score.fake` lets a test stand in two buffers.
 - **Start at your exit.** `Game.exitsFor(label)` lists a carriageway's real exits from `net.signs` (key, sign text,
   s, miles, side), de-duplicated by key `'<carriageway> @ <metres>'`. `Settings.exit` holds a key; `Game.start()`
   resolves it to the sign (within 20 m, so a rebuilt data file still matches) and places the car at `sign.s - 450`

@@ -12921,3 +12921,29 @@ before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `R
 - **Left, ranked**: the Rossinis' side displays; footwell and lower-dash detail; the displays' glow at night; the
   landscape silhouettes; a windscreen reflection that reads as the dash; the paddle's hairline; grain and stitching at
   phone size; Retro Low's pale tachometer face; the hypercar's shroud facets.
+
+## 2026-12-07 ~2:45 PM PT: Pursuit's intro (the police chasing you, 3 s) and Pursuit's music
+
+- Branch `claude/pursuit-intro` from `claude/pursuit-one` (83d47013). Briefs: `owner-refs/briefs/pursuit-intro-2026-12-07.md`
+  and `owner-refs/audio/pursuit-music-2026-12-07/README.md`. Notes, strips and everything that looks off:
+  `control/pursuit-intro-2026-12-07/README.md`. Not merged.
+- **The intro** (`src/game/pursuitIntro.ts`, `Game.ts`): two shots in the game's own scene, both cars in each. Shot 1,
+  1.2 s, from ahead of the player's car on the lane line, low, looking back, the patrol car closing in the next lane.
+  Shot 2, 1.8 s, from behind the patrol car, sweeping forward past it into the player's chosen driving camera, the
+  siren rising, the HUD fading in from 2.0 s. Any key, tap or click skips. The two shots on the session's first Pursuit
+  run; the lights' half-second wash on later runs; one still under reduced motion.
+- **Fair**: the run is made before the intro and nothing is simulated until control; the cars are only drawn back along
+  the road. The run's state is the same before and after (checked after a full intro, a tap, a key and the still).
+- **The music** (`src/game/audio/Score.ts`): the owner's two tracks as 119 s loops, 96 kbps AAC (1.49 and 1.47 MB,
+  `tools/pursuit-music.py`), in an on-demand chunk. Shadow Briefing, then a 2 s equal-power cross-fade to Shadow Circuit
+  while a unit is within 60 m or the Busted meter is up, back once clear of 110 m. Settings > Sound > Music, default
+  50 %; at 0 nothing is loaded. `dist/artifact.html` 6,702,374 -> 10,666,697 bytes.
+- Strips (Retro Low and Ultra, 390 x 844 and 844 x 390, each shot): `control/pursuit-intro-2026-12-07/*.jpg`.
+- Tests, frozen builds, `--only=boot,pursuit,abilities,perf`: start 73/73; final 81/82. Nine new checks, all passing.
+  The failure, "Pursuit: stopping with a unit on you ... (the end card says so)", read the end card of the run before
+  it; rerun with the group's "Pursuit:" checks 8/8, and the check now waits for its own card. The `pursuit` group again
+  after that: 17/18, the known pickup check ("driving through one ...") meeting an effect left on by the check before
+  it; rerun with that check 5/5.
+- Not done: no listen and no phone run (the music's level, the loop seam, frame times at the cut, memory: about 61 MB
+  decoded while a Pursuit run is on); night, rain and the other cars not shot; the shots' patrol car is gone at control;
+  the owner still has to confirm the music generator's licence covers a game that may be sold.

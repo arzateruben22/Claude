@@ -20,7 +20,7 @@ const chunkFiles = files.filter((f) => f.endsWith('.js') && f !== entry);
 let js = readFileSync(join(assets, entry), 'utf8');
 const chunks = new Map(chunkFiles.map((f) => [f, readFileSync(join(assets, f), 'utf8')]));
 let css = files.filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(assets, f), 'utf8')).join('\n');
-const MEDIA = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' };
+const MEDIA = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', m4a: 'audio/mp4' };   // (m4a: Pursuit's two tracks, inside their on-demand chunk)
 let inlined = 0;
 for (const f of files) {
   const type = MEDIA[f.split('.').pop().toLowerCase()];

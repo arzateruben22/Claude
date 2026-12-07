@@ -50,6 +50,10 @@ import { Leaderboard, Run, recordRun } from './records';
 import { ProfileBook, Earned } from './profile';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
+import { Score } from './audio/Score';
+import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
+const STILL_AT = 0.95;                // reduced motion's still: shot 1 as it is at this moment
+const UP = new THREE.Vector3(0, 1, 0);
 import { playableCharacter, packCarUnlocked, PACK_CAR } from './castPack';
 import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor, hasRaceTune } from './cars';
 import { settle, characterById, jobText, type RunFacts, type Job } from './story';
@@ -247,6 +251,9 @@ export interface GameEvents {
   corner: (mode: Settings['corner']) => void;
   /** on foot at a venue (the game's UI hides; the venue's page is up) or back in the car */
   foot?: (on: boolean) => void;
+  /** Pursuit's intro (pursuitIntro.ts): a shot is up ('full', or 'still' for reduced motion), the HUD fades in ('hud'),
+   *  a retry's flash of the lights ('flash'), or it is over and the player has control ('off') */
+  intro?: (phase: IntroPhase) => void;
 }
 
 /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
@@ -262,6 +269,8 @@ export class Game {
   readonly skyCam = new THREE.PerspectiveCamera(50, 1, 5, 2500);
   readonly input: Input;
   readonly audio = new AudioEngine();
+  readonly soundtrack = new Score(this.audio);     // Pursuit's music
+  private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
   private roads!: Roads;
@@ -707,6 +716,7 @@ export class Game {
   }
 
   private startAttract() {
+    this.soundtrack?.stop(); this.soundtrack?.free();
     this.attract = true; this.over = false; this.mode = 'free';
     this.held = null; this.pickups.reset(false);
     if (this.gov.rungs.length) this.govLadder(true);
@@ -724,8 +734,11 @@ export class Game {
 
   // `diff`: one of the menu's three difficulties (a timed run, Speed Survival's rules: pass 'survival'); null is Free Drive, with the
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null) {
-    mode = modeOf(mode);               // only Free Drive and Speed Survival exist; anything older starts Free Drive
+  // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
+  // (introPlan). A start without it (the suite's, restart()) has none.
+  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean } = {}) {
+    mode = modeOf(mode);
+    this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
     // a graphics check still running on the menu ends here, and the player's preset is back before the warm-up prepares
     // it (the check would otherwise put it back mid-drive, a new composer and its targets on a driven frame)
@@ -741,6 +754,9 @@ export class Game {
     this.audio.start();
     this.audio.vol = { master: this.settings.master, engine: this.settings.engine, ambient: this.settings.ambient };
     this.audio.applyVolumes();
+    // Pursuit's music: fetched and decoded behind the loading screen (never in Free Drive, never at volume 0)
+    this.soundtrack.stop(); this.scoreHot = false; this.soundtrack.setVolume(this.settings.pursuitMusic);
+    if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
     this.mode = mode; this.attract = false; this.over = false;
     this.govLadder(true);              // Speed Survival's ladder has no traffic step: the steps taken carry over
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
@@ -764,6 +780,8 @@ export class Game {
     this.endAbility(); this.held = null;
     this.pickups.reset(mode === 'survival');   // Pursuit's pickups; Free Drive has none
     this.input.recenter();
+    const run = this.starts, intro = this.introPlan(mode, !!opts.intro);
+    this.introPrewarm(intro);
     const warm = this.warmNeeded();
     await this.prebuild('Merging onto ' + m.label, 0, warm ? 0.5 : 1);
     await this.warmUp(`Preparing ${presetFor(this.settings).label}`, 0.5, 1);   // High and Ultra: every camera ready before you drive
@@ -773,9 +791,145 @@ export class Game {
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
     this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
+    if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
+    if (run === this.starts && this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
+  }
+  // ------------------------------------------------------------------------------------------ Pursuit's intro
+  // (pursuitIntro.ts; owner, 2026-12-07.) The run is already made when it plays: start() has placed the car, filled
+  // the traffic and set Pursuit's clock, and none of that is stepped until control. While a shot is up the frame loop
+  // runs introStep in place of the simulation: the player's car is drawn back along its road and brought up to its
+  // start at its start speed (phys.placeAt, the same call that placed it; control puts it back with the same
+  // arguments), the traffic is drawn back with it (Traffic.rewind), and the patrol car is Traffic's ghost. So the
+  // chase clock, the Busted meter, the pickups and the patrol cars' own logic begin at control exactly as without it
+  // (introSnap before and after is the suite's check). Any key, tap or click ends it at once; so do a pause, the
+  // suite's fastForward and a new start. The full intro plays on the session's first Pursuit run the player starts;
+  // later ones get the lights' half-second flash over the HUD, with control at once. Reduced motion: one still.
+  private intro: { kind: 'full' | 'still'; t: number; path: Path; s0: number; d0: number; v0: number; run: number; copD: number; hud: boolean; siren: boolean; before: string } | null = null;
+  private introSeen = false;
+  private introOutside = false;      // the shot is from outside the car (the seat's cabin view waits for the sweep's end)
+  private introHoldT: number | null = null;
+  private introN = 0;
+  private icam: IntroCam = { p: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50, w: 0, shot: 1 };
+  private iC = new THREE.Vector3(); private iF = new THREE.Vector3(); private iQ = new THREE.Quaternion(); private iM = new THREE.Matrix4();
+  /** (tests) every intro this session: its kind, how it ended, the intro clock then, the run's state before and after */
+  introLog: { kind: IntroKind; end: string; t: number; same: boolean; purT: number; steps: number }[] = [];
+  /** (tests) the intro now: null with none up */
+  get introState() { const I = this.intro; return I ? { kind: I.kind, t: I.t, shot: I.kind === 'still' ? 1 : this.icam.shot, w: this.icam.w, hud: I.hud, s: this.phys.s, s0: I.s0 } : null; }
+  /** (tests) hold the intro's clock at t (null: let it run), for a frame at a chosen moment; and forget the session's first */
+  introHold(t: number | null) { this.introHoldT = t; }
+  introForget() { this.introSeen = false; }
+  skipIntro() { this.endIntro('skip'); }
+  /** (tests) where the two cars are on the screen in the intro's frame (-1..1 across and up; `front`: ahead of the camera) */
+  introFrame() {
+    const g = this.traffic.ghostCar; if (!this.intro || !g) return null;
+    this.camera.updateMatrixWorld();
+    const at = (v: THREE.Vector3) => { const front = v.clone().applyMatrix4(this.camera.matrixWorldInverse).z < 0; v.project(this.camera); return { x: v.x, y: v.y, front }; };
+    const p = this.car.root.position;
+    return { player: at(new THREE.Vector3(p.x, p.y + 0.6, p.z)), cop: at(new THREE.Vector3(g.x - ORIGIN.x, g.y + 0.7, g.z - ORIGIN.z)),
+      cam: this.camera.position.toArray().map((v, i) => v + (i === 0 ? ORIGIN.x : i === 2 ? ORIGIN.z : 0)), fov: this.camera.fov, steady: this.traffic.barsSteady };
+  }
+  private introPlan(mode: Mode, asked: boolean): IntroKind | null {
+    if (!asked || mode !== 'survival') return null;
+    return this.introSeen ? 'flash' : reducedMotion() ? 'still' : 'full';
+  }
+  // behind the loading screen: the patrol car and its light bar drawn once by the warm-up's hidden frames, so the
+  // first shot's first frame has nothing to build
+  private introPrewarm(kind: IntroKind | null) {
+    if (kind !== 'full' && kind !== 'still') return;
+    const p = this.phys, path = this.path;
+    this.traffic.setGhost(path, Math.max(0, p.s - 10), this.introCopD(), p.vx);
+    this.traffic.render(0, 0);
+  }
+  private introCopD() { const path = this.path, lane = path.laneOf(this.phys.d); return lane + 1 < path.lanes ? path.laneCenter(lane + 1) : lane > 0 ? path.laneCenter(lane - 1) : this.phys.d + 1.9; }
+  // the run's state the intro must leave as it found it
+  private introSnap() {
+    const p = this.phys, T = this.traffic;
+    let ts = 0, tv = 0; for (const c of T.cars) { ts += c.s; tv += c.v; }
+    return JSON.stringify([this.path.id, p.s, p.d, p.x, p.z, p.y, p.psi, p.vx, p.vy, p.r, p.gear, p.rpm, this.pur, this.score, this.distance, this.steps, this.top, this.held, this.overtakes, T.cars.length, T.cops.length, ts, tv, this.pickups.stats]);
+  }
+  private beginIntro(kind: IntroKind | null) {
+    if (!kind) return;
+    if (kind === 'flash') {
+      this.traffic.setGhost(null);
+      this.introLog.push({ kind, end: 'flash', t: 0, same: true, purT: this.pur.t, steps: this.steps });
+      this.ev.intro?.('flash');
+      const n = ++this.introN;
+      setTimeout(() => { if (this.introN === n && !this.intro) this.ev.intro?.('off'); }, INTRO.FLASH * 1000);
+      return;
+    }
+    this.introSeen = true; this.introN++;
+    const p = this.phys, span = INTRO.TOTAL + INTRO.LEAD;
+    const run = kind === 'full' && p.vx > 1 ? Math.max(0, Math.min(p.vx * span, p.s - 30)) : 0;
+    this.intro = { kind, t: -INTRO.LEAD, path: this.path, s0: p.s, d0: p.d, v0: p.vx, run, copD: this.introCopD(), hud: false, siren: false, before: this.introSnap() };
+    this.traffic.barsSteady = kind === 'still';
+    this.introOutside = true; this.acc = 0;
+    this.introPose();
+    addEventListener('keydown', this.introSkip, true); addEventListener('pointerdown', this.introSkip, true);
+    this.ev.intro?.(kind);
+    if (kind === 'still') { this.intro.siren = true; this.audio.siren(1.1, INTRO.STILL + 0.3); }
+  }
+  private introSkip = (e: Event) => {
+    if (!this.intro || (e as KeyboardEvent).repeat) return;
+    e.stopImmediatePropagation();                                  // (the key or tap that skips does nothing else: no pause, no gear)
+    if (e.type === 'keydown' && e.cancelable) e.preventDefault();
+    this.endIntro('skip');
+  };
+  // the cars where the intro's clock has them: the player's car `run` metres back at the start, at its start at the end
+  private introPose() {
+    const I = this.intro!, span = INTRO.TOTAL + INTRO.LEAD;
+    const left = I.kind === 'full' ? clamp((INTRO.TOTAL - I.t) / span, 0, 1) : 0, s = I.s0 - I.run * left;
+    this.phys.placeAt(I.path, s, I.d0, I.v0);
+    this.car.teleport(this.phys);
+    this.traffic.setGhost(I.path, Math.max(0, s - copGap(I.kind === 'full' ? I.t : STILL_AT)), I.copD, I.v0);
+    this.traffic.rewind = I.v0 > 1 ? (I.run * left) / I.v0 : 0; this.traffic.rewindPath = I.path; this.traffic.rewindV = I.v0;
+  }
+  private introStep(dt: number) {
+    const I = this.intro!;
+    if (this.introHoldT !== null) I.t = this.introHoldT; else I.t += dt;
+    if (I.t >= (I.kind === 'full' ? INTRO.TOTAL : INTRO.STILL)) { this.endIntro('done'); return; }
+    if (I.kind === 'full' && !I.siren && I.t >= INTRO.SHOT1 - 0.15) { I.siren = true; this.audio.siren(1.3, 2.5); }   // the siren rises into the cut
+    if (I.t >= (I.kind === 'full' ? INTRO.SHOT1 : 0)) this.soundtrack.play();                       // the music comes in with the second shot
+    if (I.kind === 'full' && !I.hud && I.t >= INTRO.HUD_AT) { I.hud = true; this.ev.intro?.('hud'); }
+    this.acc = 0;
+    this.introPose();
+  }
+  // the shot's camera, over the driving camera updateCamera has just worked out (wantP, wantQ, its field of view)
+  private introCamera(fov: number): number {
+    const I = this.intro!, g = this.traffic.ghostCar;
+    if (!g) return fov;
+    const psi = this.phys.psi;
+    this.iC.set(g.x - ORIGIN.x, g.y, g.z - ORIGIN.z); this.iF.set(Math.sin(psi), 0, Math.cos(psi));
+    const c = introCam(I.kind === 'full' ? I.t : STILL_AT, this.camera.aspect < 0.95, this.car.root.position, this.iC, this.iF, this.icam);
+    this.iQ.setFromRotationMatrix(this.iM.lookAt(c.p, c.look, UP));
+    if (c.w <= 0) { this.wantP.copy(c.p); this.wantQ.copy(this.iQ); }
+    else {
+      this.wantP.lerpVectors(c.p, this.wantP, c.w); this.wantP.y += Math.sin(Math.PI * c.w) * 0.4;   // a low arc over the patrol car's shoulder
+      this.iQ.slerp(this.wantQ, c.w); this.wantQ.copy(this.iQ);
+    }
+    this.introOutside = c.w < 0.93;
+    const f = lerp(c.fov, fov, c.w);
+    this.camBlend = 1;
+    if (this.camera.fov !== f) { this.camera.fov = f; this.camera.updateProjectionMatrix(); }
+    return f;
+  }
+  // control: the run as start() made it, the driving camera, the HUD
+  private endIntro(why: string) {
+    const I = this.intro;
+    if (!I) return;
+    this.intro = null; this.introOutside = false;
+    removeEventListener('keydown', this.introSkip, true); removeEventListener('pointerdown', this.introSkip, true);
+    this.phys.placeAt(I.path, I.s0, I.d0, I.v0);
+    this.car.teleport(this.phys);
+    this.traffic.setGhost(null); this.traffic.rewind = 0; this.traffic.rewindPath = null; this.traffic.barsSteady = false;
+    this.chaseFwd.set(Math.sin(this.phys.psi), 0, Math.cos(this.phys.psi));
+    this.acc = 0; this.camBlend = 1; this.last = performance.now();
+    if (why !== 'done') this.audio.sirenStop();
+    if (this.pur.on && !this.over && !this.attract && (why === 'done' || why === 'skip' || why === 'pause' || why === 'test')) this.soundtrack.play();
+    this.introLog.push({ kind: I.kind, end: why, t: I.t, same: this.introSnap() === I.before, purT: this.pur.t, steps: this.steps });
+    this.ev.intro?.('off');
   }
 
-  quitToMenu() { this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; this.profile.save(); this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
+  quitToMenu() { this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; this.profile.save(); this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
   cycleRadio() { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info'); }
   // tune a station directly (the radio card), -1 for off
   tuneRadio(i: number) { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
@@ -794,6 +948,7 @@ export class Game {
   setPaused(on: boolean) {
     if (this.attract && on) return;
     if (this.paused === on) return;
+    if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
     this.paused = on;
     if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); } else { this.audio.resume(); this.last = performance.now(); }
     this.ev.pause(on);
@@ -832,6 +987,7 @@ export class Game {
     { const a = assistsFor(s); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
     this.audio.vol = { master: s.master, engine: s.engine, ambient: s.ambient }; this.audio.applyVolumes();
     this.audio.setMusicVolume(s.music);
+    this.soundtrack.setVolume(s.pursuitMusic);
     if (d && this.traffic) this.applyDensity();
     if (q) {
       this.stopBench();                    // a graphics check running on the menu is moot once the player picks a preset
@@ -2256,7 +2412,8 @@ export class Game {
     if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsN / this.fpsT); this.fpsN = 0; this.fpsT = 0; }
     this.adapt(interval);
     this.actions();
-    if (!this.paused) {
+    if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
+    else if (!this.paused) {
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
       else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
@@ -2281,7 +2438,8 @@ export class Game {
       const fx = Math.sin(p.psi), fz = Math.cos(p.psi);
       this.jets.update(this.paused ? 0 : dt, h.live ? this.car.nozzleWorld() : null, fx, fz, fx * p.vx + fz * p.vy, fz * p.vx - fx * p.vy, this.env.daylight);
     }
-    this.traffic.render(alpha, this.time, this.car.root.position, this.aoTrafficNear);
+    if (!this.paused) this.soundtrack.update(dt);
+    this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear);
     this.updateCamera(dt);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
@@ -2330,7 +2488,7 @@ export class Game {
       return;
     }
     this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
-    const view = this.view3(), seat = view === 'cockpit' || view === 'free';
+    const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
     if (this.outputSat) this.outputSat.value = this.env.saturation;
@@ -2592,6 +2750,9 @@ export class Game {
       P.bust += dt * (1 + (pace - v) / pace);
     } else P.bust = Math.max(0, P.bust - dt * 1.5);
     if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
+    // the music: the second track while a unit is within 60 m or the meter is up; back to the first once clear of 110 m
+    this.scoreHot = P.bust > 0 || (this.scoreHot ? near < 110 : near < 60);
+    this.soundtrack.setIntensity(this.scoreHot ? 1 : 0);
     this.score += dt * 8 * P.heat;
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
@@ -2638,6 +2799,7 @@ export class Game {
 
   private endRun(reason: string) {
     this.over = true; this.autoDrive = false;
+    this.soundtrack.stop(1.5);
     this.profile.endRun();
     const score = Math.round(this.score);
     const best = loadBest(this.mode), newBest = score > best;
@@ -2818,6 +2980,7 @@ export class Game {
       this.tmpQ.setFromEuler(this.tmpE.set(c.lookPitch * 0.5, c.lookYaw, 0)); this.wantQ.multiply(this.tmpQ);
       fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6;
     }
+    if (this.intro) fov = this.introCamera(fov);
     // Ultra Realism's road shake at speed: a smooth vibration from three incommensurate sines on the game clock (was
     // fresh Math.random() every frame, which read as the whole view jittering and kept going on the pause screen, where
     // the speed stays set: owner, 2026-11-22, "why does it shake like the outside of the car when paused and driving").
@@ -2844,7 +3007,7 @@ export class Game {
       this.camera.quaternion.slerpQuaternions(this.camFrom.q, this.wantQ, t);
     } else { this.camera.position.copy(this.wantP); this.camera.quaternion.copy(this.wantQ); }
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
-    this.camera.near = (view === 'chase' || view === 'cinematic') && !lookBack ? 0.15 : 0.05;
+    this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
   }
 
   // the top safe area as a fraction of the stage's height, from the --sa-t the HUD lays itself out by (styles.css; the
@@ -3510,6 +3673,7 @@ export class Game {
   // testing aids: run the simulation ahead with fixed controls (or the autopilot), without waiting for frames
   // (`gas`: the driver's gas under Auto-drive, as a held key gives it)
   fastForward(seconds: number, c: Partial<Controls> = {}, cruise = 0, gas = 0) {
+    this.endIntro('test');                                        // (the suite's own clock: an intro still up ends, control first)
     Object.assign(this.input.c, c);
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {

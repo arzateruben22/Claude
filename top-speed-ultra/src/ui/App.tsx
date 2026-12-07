@@ -166,6 +166,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [result, setResult] = useState<Result | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
   const [hudOn, setHudOn] = useState(true);
+  // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
+  const [introUi, setIntroUi] = useState<'full' | 'still' | 'flash' | 'hud' | 'off'>('off');
   const [lost, setLost] = useState(false);
   const [lostNote, setLostNote] = useState('');                       // what the game did about a lost context (a step down)
   const [lostBack, setLostBack] = useState(false);                    // back, with a note: the panel stays until Resume
@@ -257,6 +259,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         context: (l, note) => { setLostNote(note ?? ''); setLostBack(!l); setLost(l || !!note); },
         settings: (p) => update(p),
         hudToggle: (on) => setHudOn(on),
+        intro: (phase) => setIntroUi(phase),
         corner: (c) => update({ corner: c }),
         foot: (on) => { setRadial(null); setRadioOpen(false); setPanel(null); setScreen(on ? 'foot' : 'playing'); },
       });
@@ -368,7 +371,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const drive = (t: Tile = tile) => {
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
-    void game.current?.start(t === 'free' ? 'free' : 'survival', settings.start, t === 'free' ? null : t);
+    void game.current?.start(t === 'free' ? 'free' : 'survival', settings.start, t === 'free' ? null : t, { intro: true });
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
@@ -668,7 +671,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
 
   return (
-    <div ref={appRef} className={'app' + (idle ? ' hud-idle' : '') + (settings.hudStyle === 'minimal' ? ' hud-min' : '')} data-hud={layout} data-skin={retroOn(settings) ? 'retro' : 'ultra'}
+    <div ref={appRef} className={'app' + (idle ? ' hud-idle' : '') + (settings.hudStyle === 'minimal' ? ' hud-min' : '')} data-hud={layout} data-intro={playing && introUi !== 'off' ? introUi : undefined} data-skin={retroOn(settings) ? 'retro' : 'ultra'}
       style={{ '--map': `${cornerPx}px`, '--vis-t': `${vis.t}px`, '--vis-r': `${vis.r}px`, '--vis-b': `${vis.b}px`, '--vis-l': `${vis.l}px` } as CSSProperties}>
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
@@ -757,6 +760,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <Touch input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
       )}
 
+      {/* Pursuit's intro: the lights at the screen's edges, and the whole screen a skip target while a shot is up (the
+          game ends it on any key, tap or click); a retry's flash lets the taps through to the controls */}
+      {playing && introUi !== 'off' && (
+        <div className={'pintro ' + introUi} data-pintro={introUi} aria-hidden={introUi === 'flash'}>
+          <i className="pintro-l" /><i className="pintro-r" />
+          {introUi !== 'flash' && <span className="pintro-skip">{coarse ? 'Tap to skip' : 'Press any key to skip'}</span>}
+        </div>
+      )}
       {error && <div className="overlay center"><div className="panel narrow"><Brand /><p>{error}</p></div></div>}
 
       {inMenu && (
