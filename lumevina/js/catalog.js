@@ -143,6 +143,7 @@
     P("Lumevina", "Spa Headband & Wrist Bands", 22, 0, "Tools & accessories", { id: "lv-headband-wrist-set", hidden: true, size: "1 headband · 2 wrist bands", about: "Keeps hair off your face and water off your arms while you cleanse." }),
     P("Lumevina", "Claw Clip", 14, 0, "Tools & accessories", { id: "lv-claw-clip", hidden: true, size: "One clip", about: "A matte claw clip to hold your hair back for your routine." }),
     P("Lumevina", "Clean Face Towels", 18, 0, "Tools & accessories", { id: "lv-face-towels", hidden: true, size: "50 disposable towels", about: "A fresh, soft towel every time you wash, so nothing gets rubbed back into your skin." }),
+    P("Lumevina", "Compressed Face Towels", 12, 0, "Tools & accessories", { id: "lv-compressed-towels", hidden: true, size: "20 bamboo towel coins · pouch", about: "Bamboo towel coins that open into a fresh face towel with a splash of water. Made for travel and the gym bag." }),
     P("Lumevina", "Silicone Face Scrubber", 14, 0, "Tools & accessories", { id: "lv-face-scrubber", hidden: true, size: "One scrubber", about: "Soft silicone bristles that work your cleanser in gently, and rinse clean and dry fast." }),
     P("Lumevina", "Reusable Cleansing Rounds", 16, 0, "Tools & accessories", { id: "lv-cleansing-rounds", hidden: true, size: "16 bamboo rounds · wash bag", about: "Soft bamboo rounds for toner and makeup removal. Toss them in the wash bag and reuse." }),
 
