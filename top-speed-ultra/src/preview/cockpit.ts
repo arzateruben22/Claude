@@ -61,7 +61,7 @@ import { CarMirror } from './car-mirror';
 import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, hornMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
 import { scarlattaCabinMats } from './scarlatta-cabin';
-import { cabinFill, CABIN_FILL_NIGHT } from './cabin-light';
+import { cabinFill, CABIN_FILL_NIGHT, CABIN_DAY_LEVEL } from './cabin-light';
 
 export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition }
 // each car's trim: seat colour and kind, thread, the dash top's material, the fascia band, the wheel, the binnacle
@@ -1610,6 +1610,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // seat at night). Not on the outside's materials (the paint, the lamps, the glass), the cabin's carbon excepted
   group.userData.cabinFillAt = eye.clone().add(v3(0.15, -0.2, -0.65));
   group.userData.cabinFill = CABIN_FILL_NIGHT;
+  group.userData.cabinDay = CABIN_DAY_LEVEL;   // (the cabin's daylight levels, for the probes and the render check)
   cabinFill(group, new Set(Object.values(ext).filter((m) => m !== mats.carbon)));
   return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt };
 }
