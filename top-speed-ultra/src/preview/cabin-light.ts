@@ -11,7 +11,8 @@
 // WHAT: one soft source in the cabin, the displays' spill: a warm white, at a point ahead of the driver at the gauges'
 // height (the cockpit's userData.cabinFillAt, in its own frame), falling off with distance (1 / (1 + d^2 / R^2), and
 // nothing past 2.2 m, so the bonnet and the car outside are untouched), with a wrapped facing term (a face turned away
-// keeps a quarter), added to the trim's ambient light (diffuse only) before the baked AO takes it down in the creases.
+// keeps a quarter) and most of it kept off the roof (the displays' hoods), added to the trim's ambient light (diffuse
+// only) before the baked AO takes it down in the creases.
 // Ultra and the standard looks only (STANDARD): the Retro style's toon twins carry the hook but compile without it
 // (Retro's cabins have their own floor light, style.ts uRetroFloor). Its strength is 0 except from the seat after
 // dusk (PlayerCar.setCabinLight), so the garage, the menu and every outside camera draw exactly as before.
@@ -25,13 +26,17 @@ export const CABIN_FILL = {
 };
 /** the light at full night (strength x the warm white of the displays), and its reach */
 export const CABIN_FILL_NIGHT = { color: new THREE.Color(1.0, 0.9, 0.78), strength: 3, reach: 0.9 };
+// the displays sit under the dash's hoods, which keep most of their light off the roof: 0.75 of it is gone 0.45 m over the
+// source (the first frames: the Vela E's pale headliner 7 -> 54 and its left pillar 7 -> 48 without it, the GT's 7 -> 12)
+const CABIN_HOOD = 0.75;
 
 // a soft point light in the shader of the materials given it (prefix P: its uniforms u<P>Fill, u<P>FillAt, so two can sit on
 // one material): [colour x strength, reach R] and its world position; nothing past 1.8R .. 2.4R. albedo: what the light
-// is multiplied by (the diffuse colour; or the base colour, diffuseColor.rgb, so a rough metal returns it as well)
+// is multiplied by (the diffuse colour; or the base colour, diffuseColor.rgb, so a rough metal returns it as well).
+// hood: this much of it kept off what is above the source, fading in over 0.45 m (a binnacle's hood over the displays)
 type Fill = Record<string, { value: THREE.Vector4 | THREE.Vector3 }>;
 const done = new Map<string, WeakSet<THREE.Material>>();
-function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseColor') {
+function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseColor', hood = 0) {
   const seen = done.get(P) ?? new WeakSet<THREE.Material>(); done.set(P, seen);
   if (seen.has(m)) return;
   seen.add(m);
@@ -54,6 +59,7 @@ function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseC
           float cD = max( length( cL ), 1e-3 );
           float cN = 0.5 + 0.5 * dot( inverseTransformDirection( normal, viewMatrix ), cL / cD );
           float cK = cN * cN / ( 1.0 + cD * cD / ( ${F}.w * ${F}.w ) ) * ( 1.0 - smoothstep( 1.8 * ${F}.w, 2.4 * ${F}.w, cD ) );
+          ${hood > 0 ? `cK *= 1.0 - ${hood.toFixed(2)} * smoothstep( 0.0, 0.45, ${W}.y - ${A}.y );` : ''}
           reflectedLight.indirectDiffuse += ${F}.rgb * cK * BRDF_Lambert( ${albedo} );
         }
         #endif
@@ -70,7 +76,7 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const s = m as THREE.MeshStandardMaterial;
       if (!s.isMeshStandardMaterial || s.transparent || s.blending !== THREE.NormalBlending || skip.has(m)) continue;
-      fill(m, 'Cabin', CABIN_FILL);
+      fill(m, 'Cabin', CABIN_FILL, 'material.diffuseColor', CABIN_HOOD);
     }
   });
 }
