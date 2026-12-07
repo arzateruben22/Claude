@@ -597,9 +597,9 @@ async function main() {
     p.group.rotation.y = player.heading;
     const sp = player.speed;
     p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
-    // the walk cycle's cadence matched to the speed (the builder's walk is tuned for 1.25 m/s)
-    const k = sp > 0.15 && !player.seat ? clamp(sp / 1.25, 0.6, 2.2) : 1;
-    p.update(dt * k);
+    // (the animator times its own steps from how the body moves over the ground; the floor is for a seated body's feet)
+    p.group.userData.floor = grid.height(player.x, player.z);
+    p.update(dt);
     // holding something: the right hand comes up with it (the shadow shows it in first person too)
     doings.poseAvatar(p, player.heading, player.view === 'third' || !!fixedCam);
     const third = player.view === 'third', key = (third ? 1 : 0) + (lod0Ready ? 2 : 0) + (quality === 'low' ? 0 : quality === 'hd' ? 4 : 8);

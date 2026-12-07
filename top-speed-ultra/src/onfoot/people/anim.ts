@@ -1,7 +1,22 @@
-// Procedural animation: idle (breathing, weight shift), talking gestures (hands, nods, tilts), a walk cycle,
-// sitting at a table, laughing, turning to face someone, and head/eye aim. Each person gets their own timing so no
+// Procedural animation: idle (breathing, weight shift), talking gestures (hands, nods, tilts), walking and running,
+// sitting down, sitting and standing up, laughing, turning, and head/eye aim. Each person gets their own timing so no
 // two people move in step. Rotations are local, about axes in each bone's rest frame (the rest pose has identity
 // rotations, so those axes are the body's own: +x the person's left, +y up, +z forward).
+//
+// (2026-12-07, the on-foot animation pass) The legs are no longer a clock-driven cycle. The animator watches how the
+// body it is given actually moves over the ground (the caller still just sets the group's position and facing and
+// calls update), and from that:
+//   - each foot is planted at a point in the world and stays there until it steps; a step is timed and sized from the
+//     ground speed, so a foot never slides, at any speed, on any body's leg length, at any frame rate;
+//   - the legs are solved to the feet (two-bone IK), the pelvis drops as far as the legs' reach asks (the walk's bob),
+//     the foot rolls from heel to ball, and above about 2 m/s the gait becomes a run: a moment in the air, more lean,
+//     bent driving arms;
+//   - standing, a foot that ends up out of place (after a stop, a turn on the spot, a nudge) takes a small step home;
+//   - a turn is led by the head, then the body comes round and the feet step after it;
+//   - a caller that puts the body on a seat in one frame (every venue does) gets a sit instead of a jump: the body is
+//     carried from where it stood to the seat, turns, lowers with a settle and ends on the seat; and the reverse to
+//     stand. `group.userData.floor` (the floor's height under the person, world) lets a seated person's feet find
+//     the floor; without it the last height they stood at is used.
 import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
 import { BodyShape } from './params';
@@ -12,14 +27,37 @@ export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn';
 interface Pose { q: THREE.Quaternion[]; root: THREE.Vector3 }
 const newPose = (): Pose => ({ q: BONES.map(() => new THREE.Quaternion()), root: new THREE.Vector3() });
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+const _h = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _p = new THREE.Vector3(), _v = new THREE.Vector3();
+const _qh = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _inv = new THREE.Quaternion();
+const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const sm = (x: number) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** a foot: where it is planted (the point of the floor under its ankle, world) or the step it is taking */
+interface Foot {
+  x: number; z: number; yaw: number;          // the planted point and the foot's facing (world)
+  down: boolean;
+  s: number;                                    // a step's progress, 0..1
+  fx: number; fz: number; fyaw: number;        // where the step started
+  dur: number;                                  // a standing step's length (s); 0: the step is timed by the gait
+  lift: number;                                 // the step's height (m)
+  h: number;                                    // the foot's height over the floor now (m)
+  pitch: number; pitch0: number;               // the foot's pitch now (heel up positive) and at lift-off
+  err: number;
+}
+const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 0, fyaw: 0, dur: 0, lift: 0, h: 0, pitch: 0, pitch0: 0, err: 0 });
+
+/** how a seat is entered and left: the body's travel takes the first part of a sit and the last part of a stand */
+const SIT_MOVE = 0.55, SIT_LOWER = 0.38, STAND_RISE = 0.5, STAND_MOVE = 0.3;
 
 export class Animator {
   anim: AnimName = 'idle';
   private prev: AnimName = 'idle';
   private blend = 1;
   t = 0;
-  private walkPhase = 0;
-  speed = 1.25;             // walking speed (m/s): the caller moves the person; this sets the cadence
+  speed = 1.25;             // (kept for callers; the gait reads the body's real ground speed)
   seatHeight = 0.46;
   talkAmount = 0;           // 0..1, set by the face while a line is spoken (drives gesture energy)
   private seed: ReturnType<typeof rng>;
@@ -30,12 +68,62 @@ export class Animator {
   private yaw = 0; private pitch = 0;
   armFlexL: THREE.Vector3; armFlexR: THREE.Vector3; legFlexL: THREE.Vector3; legFlexR: THREE.Vector3;
 
+  // ---- the body over the ground
+  private inited = false;
+  /** where the body is drawn (world): the caller's position and facing, eased where the caller jumps */
+  private vx = 0; private vy = 0; private vz = 0; private vyaw = 0;
+  private lx = 0; private ly = 0; private lz = 0;      // the caller's last position and facing
+  private wasSit = false;
+  /** a sit or a stand in progress: the offset from the caller's spot it started with, and how far along it is */
+  private trans: 0 | 1 | 2 = 0; private tT = 0; private tD = 1;
+  private ox = 0; private oy = 0; private oz = 0; private oyaw = 0;
+  private sitW = 0;                 // 0 standing .. 1 seated
+  private floorY = 0;               // the floor under the person (world)
+  private velX = 0; private velZ = 0; private spd = 0; private accel = 0; private yawRate = 0;
+  private moving = false; private phase = 0; private wg = 0; private runW = 0;
+  private feet: [Foot, Foot] = [newFoot(), newFoot()];
+  private py = 0; private pyInit = false;       // the pelvis's height offset, eased
+  private dt = 0; private floorKnown = false;
+  /** an easing factor for this frame from a time constant (the same motion at any frame rate) */
+  private ease(tau: number) { return 1 - Math.exp(-this.dt / tau); }
+  private swing = 0; private swayX = 0; private lead = 0.2; private stanceLen = 0.4; private duty = 0.6; private Tc = 0.9;
+  // ---- the legs' measures (from the rig)
+  private legL: number; private L1: number; private L2: number; private ankleH: number; private heelBack: number; private ballFwd: number;
+  private homeX: number;
+  private qThigh0 = [new THREE.Quaternion(), new THREE.Quaternion()]; private qShin0 = [new THREE.Quaternion(), new THREE.Quaternion()];
+  private blocky: boolean;
+  /** for the checks: the gait's state */
+  get gait() { return { speed: this.spd, moving: this.moving, run: this.runW, phase: this.phase, sit: this.sitW, stepsPerSecond: this.moving ? 2 / this.Tc : 0, stance: this.stanceLen, transit: this.trans }; }
+
   constructor(private rig: Rig, private body: BodyShape, seed: number) {
     this.seed = rng(seed * 31 + 7);
     this.ph = Array.from({ length: 12 }, () => this.seed.next() * Math.PI * 2);
     const a = rig.armAngle, l = rig.legAngle;
     this.armFlexL = new THREE.Vector3(Math.cos(a), Math.sin(a), 0); this.armFlexR = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
     this.legFlexL = new THREE.Vector3(Math.cos(l), Math.sin(l), 0); this.legFlexR = new THREE.Vector3(Math.cos(l), -Math.sin(l), 0);
+    const J = rig.joints, th = J[B.thighL], sh = J[B.shinL], ft = J[B.footL];
+    this.L1 = Math.hypot(sh[0] - th[0], sh[1] - th[1], sh[2] - th[2]); this.L2 = Math.hypot(ft[0] - sh[0], ft[1] - sh[1], ft[2] - sh[2]);
+    this.legL = this.L1 + this.L2;
+    this.blocky = !rig.field;
+    this.ankleH = ft[1] + rig.heel * 0.92;
+    const fl = rig.limb?.footLen ?? rig.dims.foot;
+    this.heelBack = 0.24 * fl; this.ballFwd = 0.46 * fl;
+    this.homeX = Math.abs(ft[0]);
+    // each leg bone's rest frame (its length along -y, the knee's hinge along x), so the solver can turn a wanted
+    // frame into the bone's rotation whatever the rest pose's leg spread
+    for (let i = 0; i < 2; i++) {
+      const T = J[i ? B.thighR : B.thighL], S = J[i ? B.shinR : B.shinL], F = J[i ? B.footR : B.footL];
+      this.frame(_v.set(S[0] - T[0], S[1] - T[1], S[2] - T[2]).normalize(), _p.set(0, 0, 1), this.qThigh0[i]); this.qThigh0[i].invert();
+      this.frame(_v.set(F[0] - S[0], F[1] - S[1], F[2] - S[2]).normalize(), _p.set(0, 0, 1), this.qShin0[i]); this.qShin0[i].invert();
+    }
+  }
+  /** the rotation whose -y is `down` (unit) and whose z leans toward `fwd` */
+  private frame(down: THREE.Vector3, fwd: THREE.Vector3, out: THREE.Quaternion) {
+    _y.copy(down).multiplyScalar(-1);
+    _z.copy(fwd).addScaledVector(_y, -fwd.dot(_y));
+    if (_z.lengthSq() < 1e-8) _z.set(0, 1, 0).addScaledVector(_y, -_y.y);
+    _z.normalize(); _x.crossVectors(_y, _z);
+    return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
   }
 
   play(n: AnimName) {
@@ -43,46 +131,322 @@ export class Animator {
     this.prev = this.anim; this.anim = n; this.blend = 0;
   }
 
+  // ------------------------------------------------------------------------------------------------ the body over the ground
+  private home(i: number, out: THREE.Vector3) {
+    // a foot's place under its hip (world): narrower while walking, on one line while running
+    const w = this.homeX * (1 - 0.22 * this.wg - 0.3 * this.runW) * (i ? -1 : 1), c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
+    return out.set(this.vx + c * w, 0, this.vz - s * w);
+  }
+  private snap(tx: number, ty: number, tz: number, tyaw: number) {
+    this.vx = tx; this.vy = ty; this.vz = tz; this.vyaw = tyaw;
+    this.trans = 0; this.sitW = this.anim === 'sit' ? 1 : 0; this.wasSit = this.anim === 'sit';
+    this.velX = this.velZ = this.spd = this.accel = this.yawRate = 0; this.moving = false; this.wg = 0; this.runW = 0; this.swing = 0; this.swayX = 0;
+    this.pyInit = false;
+    this.floorKnown = !this.wasSit;
+    if (!this.wasSit) this.floorY = ty;
+    for (let i = 0; i < 2; i++) { const f = this.feet[i], h = this.home(i, _v); f.x = h.x; f.z = h.z; f.yaw = tyaw; f.down = true; f.s = 0; f.h = 0; f.pitch = 0; f.dur = 0; }
+    if (this.blend < 1 && !this.inited) this.blend = 1;
+  }
+  private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; }
+
+  private locomote(dt: number, g: THREE.Object3D) {
+    const tx = g.position.x, ty = g.position.y, tz = g.position.z, tyaw = g.rotation.y;
+    const sitNow = this.anim === 'sit';
+    const fl = g.userData.floor as number | undefined;
+    // (a first frame, or a step of a fifth of a second or more: a pose is being asked for, not a motion)
+    if (!this.inited || dt >= 0.2) { this.snap(tx, ty, tz, tyaw); this.inited = true; this.blend = 1; }
+    else if (dt > 0) {
+      const jump = Math.hypot(tx - this.lx, tz - this.lz), jy = Math.abs(ty - this.ly);
+      if (sitNow !== this.wasSit) {
+        // onto a seat or off one: the caller has moved the body there in one frame; carry it instead
+        const d = Math.hypot(this.vx - tx, this.vz - tz);
+        if (d <= 3.2 && Math.abs(this.vy - ty) < 1.5) {
+          this.ox = this.vx - tx; this.oy = this.vy - ty; this.oz = this.vz - tz; this.oyaw = wrap(this.vyaw - tyaw);
+          this.trans = sitNow ? 1 : 2; this.tT = 0;
+          this.tD = sitNow ? clamp(0.95 + 0.55 * d, 1.0, 2.0) : clamp(0.85 + 0.5 * d, 0.9, 1.8);
+          this.wasSit = sitNow;
+          if (!sitNow) {
+            // standing up: the feet go down where they hang, under the knees
+            for (let i = 0; i < 2; i++) { const f = this.feet[i], c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), w = this.homeX * (i ? -1 : 1), fw = this.L1 * 0.9; f.x = this.vx + c * w + s * fw; f.z = this.vz - s * w + c * fw; f.yaw = this.vyaw; f.down = true; f.h = 0; f.pitch = 0; }
+          }
+        } else this.snap(tx, ty, tz, tyaw);
+      } else if (jump > Math.max(0.5, 5.5 * dt) || jy > 0.6) this.snap(tx, ty, tz, tyaw);
+    }
+    this.lx = tx; this.ly = ty; this.lz = tz;
+    if (!(dt > 0)) return;
+    const pvx = this.vx, pvz = this.vz, pyaw = this.vyaw;
+    if (this.trans) {
+      this.tT += dt;
+      const u = Math.min(1, this.tT / this.tD);
+      let kh: number, kyaw: number, kv: number;
+      if (this.trans === 1) { kh = 1 - sm(u / SIT_MOVE); kyaw = 1 - sm(u / (SIT_MOVE * 0.85)); const x = (u - SIT_LOWER) / (1 - SIT_LOWER); kv = 1 - sm(x); this.sitW = sm(x); }
+      else { const x = u / STAND_RISE; kv = 1 - sm(x); this.sitW = 1 - sm(x); kh = 1 - sm((u - STAND_MOVE) / (1 - STAND_MOVE)); kyaw = kh; }
+      this.vx = tx + this.ox * kh; this.vz = tz + this.oz * kh; this.vy = ty + this.oy * kv; this.vyaw = tyaw + this.oyaw * kyaw;
+      if (u >= 1) this.trans = 0;
+    } else {
+      this.vx = tx; this.vy = ty; this.vz = tz;
+      // the body comes round to a new facing over a few frames (a caller may snap it), at 540 degrees a second at most
+      const d = wrap(tyaw - this.vyaw), step = clamp(d * (1 - Math.exp(-dt / 0.085)), -9.4 * dt, 9.4 * dt);
+      this.vyaw = Math.abs(d) < 1e-4 ? tyaw : this.vyaw + step;
+      this.sitW = sitNow ? 1 : 0;
+    }
+    if (!sitNow && !this.trans) { this.floorY = ty; this.floorKnown = true; }
+    else if (fl !== undefined) { this.floorY = fl; this.floorKnown = true; }
+
+    // ---- the ground speed (eased), its change, and the turn rate
+    const dx = this.vx - pvx, dz = this.vz - pvz, dist = Math.hypot(dx, dz);
+    const k = 1 - Math.exp(-dt / 0.09), cap = Math.min(1, (5 * dt) / Math.max(dist, 1e-9));
+    this.velX += ((dx * cap) / dt - this.velX) * k; this.velZ += ((dz * cap) / dt - this.velZ) * k;
+    const spd0 = this.spd; this.spd = Math.hypot(this.velX, this.velZ);
+    this.accel += ((this.spd - spd0) / dt - this.accel) * (1 - Math.exp(-dt / 0.18));
+    this.yawRate += (wrap(this.vyaw - pyaw) / dt - this.yawRate) * (1 - Math.exp(-dt / 0.1));
+    const spd = this.spd, was = this.moving;
+    this.moving = spd > (was ? 0.1 : 0.22) && this.sitW < 0.6;
+    this.wg += ((this.moving ? Math.min(1, spd / 0.6) : 0) - this.wg) * (1 - Math.exp(-dt / 0.12));
+    this.runW = sm((spd - 1.9) / 0.6);
+
+    // ---- the gait for this speed: the share of a cycle a foot is down, the cycle's length, how far a stance travels
+    const Lg = this.legL, sC = Math.min(spd, 3.6);
+    const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), 0.38, this.runW);
+    let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
+    const maxLen = mix(1.08, 1.25, this.runW) * Lg;
+    if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
+    const stanceLen = spd * duty * Tc, lead = Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
+    const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
+    const F = this.feet;
+    if (this.moving && !was) {
+      // setting off: the foot further back steps first
+      const b0 = (F[0].x - this.vx) * vhx + (F[0].z - this.vz) * vhz, b1 = (F[1].x - this.vx) * vhx + (F[1].z - this.vz) * vhz;
+      this.phase = b0 <= b1 ? duty : (duty + 0.5) % 1;
+      for (const f of F) if (!f.down) f.dur = 0;
+    }
+    if (this.moving) this.phase = (this.phase + dist / (Math.max(spd, 0.2) * Tc)) % 1;
+    const liftMax = mix(0.03 + 0.028 * Math.min(spd, 1.6), 0.13, this.runW);
+    if (this.moving) {
+      // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
+      for (let i = 0; i < 2; i++) {
+        const f = F[i], o = F[1 - i], hm = this.home(i, _v); if (!f.down || !(o.down || o.s > 0.45)) continue;
+        const ex = f.x - hm.x, ez = f.z - hm.z, along = ex * vhx + ez * vhz, side = Math.abs(ex * vhz - ez * vhx);
+        if (-along > stanceLen - lead + 0.16 * Lg || side > 0.3 * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      const f = F[i], hm = this.home(i, _v);
+      if (this.moving) {
+        const ph = (this.phase + 0.5 * i) % 1, stance = ph < duty;
+        if (f.down && !stance) this.liftOff(f, 0, liftMax);
+        if (!f.down) {
+          if (f.dur > 0) { f.dur = 0; }
+          const s = stance ? Math.min(1, f.s + dt / 0.09) : (ph - duty) / (1 - duty);
+          f.s = Math.max(f.s, s);
+          const rem = (1 - f.s) * (1 - duty) * Tc, e = sm(f.s);
+          const Lx = hm.x + vhx * (spd * rem + lead), Lz = hm.z + vhz * (spd * rem + lead);
+          f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
+          f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
+          f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
+          f.pitch = mix(f.pitch0, -16 * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
+          if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
+        }
+      } else if (!f.down) {
+        // a step in the air when the body stopped, or a standing step: it comes down by its hip
+        if (f.dur <= 0) f.dur = (0.1 + 0.2 * (1 - f.s)) / Math.max(0.15, 1 - f.s);
+        f.s = Math.min(1, f.s + dt / f.dur);
+        const e = sm(f.s);
+        f.x = f.fx + (hm.x - f.fx) * e; f.z = f.fz + (hm.z - f.fz) * e; f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
+        f.h = f.lift * Math.sin(Math.PI * f.s); f.pitch = f.pitch0 * (1 - e);
+        if (f.s >= 0.995) { f.down = true; f.h = 0; f.pitch = 0; f.x = hm.x; f.z = hm.z; f.yaw = this.vyaw; }
+      }
+      f.err = Math.hypot(f.x - hm.x, f.z - hm.z) + 0.2 * Math.abs(wrap(f.yaw - this.vyaw));
+    }
+    // standing: a foot out of place steps home, one at a time, the worse one first
+    if (!this.moving && F[0].down && F[1].down && this.sitW < 0.5) {
+      const i = F[0].err >= F[1].err ? 0 : 1, f = F[i];
+      if (f.err > 0.07) this.liftOff(f, clamp(0.2 + 0.25 * f.err, 0.2, 0.34), clamp(0.025 + 0.12 * f.err, 0.03, 0.07));
+    }
+  }
+
   /** advance and write the pose into the bones; returns the head's aim (yaw, pitch) for the eyes */
   update(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[], headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D) {
-    this.t += dt;
-    if (this.anim === 'walk' || this.prev === 'walk') this.walkPhase += dt * this.cadence() * Math.PI * 2;
+    this.t += dt; this.dt = dt;
+    this.locomote(dt, group);
     this.blend = Math.min(1, this.blend + dt / 0.35);
     const w = this.blend * this.blend * (3 - 2 * this.blend);
     this.pose(this.anim, this.a);
     if (w < 1) {
       this.pose(this.prev, this.b);
-      for (let i = 0; i < BONES.length; i++) this.cur.q[i].copy(this.b.q[i]).slerp(this.a.q[i], w);
-      this.cur.root.copy(this.b.root).lerp(this.a.root, w);
+      // (a sit and a stand blend with the body's own lowering and rising, not the 0.35 s)
+      const sitBlend = this.anim === 'sit' || this.prev === 'sit', ws = sitBlend ? (this.anim === 'sit' ? this.sitW : 1 - this.sitW) : w;
+      for (let i = 0; i < BONES.length; i++) this.cur.q[i].copy(this.b.q[i]).slerp(this.a.q[i], ws);
+      this.cur.root.copy(this.b.root).lerp(this.a.root, ws);
+      if (sitBlend) this.blend = this.trans ? Math.min(this.blend, 0.99) : 1;
     } else {
       for (let i = 0; i < BONES.length; i++) this.cur.q[i].copy(this.a.q[i]);
       this.cur.root.copy(this.a.root);
     }
-    // aim the head and neck at the target
+    this.gaitPose();
+    // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
+    const dyaw = wrap(this.vyaw - group.rotation.y);
     let ty = 0, tp = 0;
     if (this.lookTarget) {
-      const hp = headWorld(new THREE.Vector3());
-      const d = this.lookTarget.clone().sub(hp);
-      const inv = new THREE.Quaternion(); group.getWorldQuaternion(inv).invert();
-      d.applyQuaternion(inv);
-      ty = clamp(Math.atan2(d.x, d.z), -75 * DEG, 75 * DEG);
+      const hp = headWorld(_p);
+      const d = _v.copy(this.lookTarget).sub(hp);
+      group.getWorldQuaternion(_inv).invert();
+      d.applyQuaternion(_inv);
+      ty = clamp(wrap(Math.atan2(d.x, d.z) - dyaw), -75 * DEG, 75 * DEG);
       tp = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -35 * DEG, 30 * DEG);
-    }
-    const k = 1 - Math.exp(-dt * 6);
+    } else if (this.sitW < 0.5) ty = clamp(-dyaw * 0.9 + this.yawRate * 0.14, -42 * DEG, 42 * DEG);
+    const k = 1 - Math.exp(-dt * (this.lookTarget ? 6 : 11));
     this.yaw += (ty - this.yaw) * k; this.pitch += (tp - this.pitch) * k;
-    this.rotPost(B.neck, [0, 1, 0], this.yaw * 0.35); this.rotPost(B.head, [0, 1, 0], this.yaw * 0.6);
+    this.rotPost(B.chest, [0, 1, 0], this.lookTarget ? 0 : this.yaw * 0.2);
+    this.rotPost(B.neck, [0, 1, 0], this.yaw * 0.35); this.rotPost(B.head, [0, 1, 0], this.yaw * (this.lookTarget ? 0.6 : 0.45));
     this.rotPost(B.neck, [1, 0, 0], -this.pitch * 0.3); this.rotPost(B.head, [1, 0, 0], -this.pitch * 0.6);
+    this.legs(rest);
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
-    bones[0].position.copy(rest[0]).add(this.cur.root);
+    // the drawn body's place, as an offset on the root bone (zero unless a sit, a stand or a turn is in progress)
+    const gy = group.rotation.y, c = Math.cos(gy), s = Math.sin(gy), ex = this.vx - group.position.x, ez = this.vz - group.position.z;
+    const cd = Math.cos(dyaw), sd = Math.sin(dyaw), r = this.cur.root;
+    bones[0].position.set(rest[0].x + (c * ex - s * ez) + cd * r.x + sd * r.z, rest[0].y + (this.vy - group.position.y) + r.y, rest[0].z + (s * ex + c * ez) - sd * r.x + cd * r.z);
+    if (Math.abs(dyaw) > 1e-5) bones[0].quaternion.premultiply(_q.setFromAxisAngle(Y, dyaw));
     return { yaw: ty - this.yaw * 0.95, pitch: tp - this.pitch * 0.9 };
   }
-
-  private cadence() { return clamp(0.78 + 0.12 * this.speed, 0.7, 1.2) * (1 - 0.12 * this.body.posture) * (1 - 0.08 * Math.max(0, this.body.fat - 0.6)); }
 
   private rotPost(i: number, ax: [number, number, number], ang: number) {
     if (Math.abs(ang) < 1e-5) return;
     _ax.set(ax[0], ax[1], ax[2]).normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
   }
+
+  /** what walking and running add above the legs: the pelvis's turn and tilt, the lean, the arms' swing */
+  private gaitPose() {
+    const g = this.wg * (1 - this.sitW); if (g < 1e-3 && Math.abs(this.swing) < 1e-3) return;
+    const run = this.runW, F = this.feet, c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
+    // how far each foot is ahead of the body, along the body's facing
+    const zL = (F[0].x - this.vx) * s + (F[0].z - this.vz) * c, zR = (F[1].x - this.vx) * s + (F[1].z - this.vz) * c;
+    const want = clamp((zR - zL) / (2 * Math.max(this.lead, 0.12)), -1, 1) * g;
+    this.swing += (want - this.swing) * this.ease(0.04);
+    const sw = this.swing, R = (i: number, ax: THREE.Vector3 | [number, number, number], ang: number) => {
+      if (Math.abs(ang) < 1e-6) return;
+      if (Array.isArray(ax)) _ax.set(ax[0], ax[1], ax[2]); else _ax.copy(ax);
+      _ax.normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
+    };
+    const spdK = Math.min(1, this.spd / 1.3);
+    // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little
+    R(B.hips, [0, 1, 0], (6 + 3 * run) * DEG * sw); R(B.chest, [0, 1, 0], -(9 + 5 * run) * DEG * sw);
+    R(B.hips, [0, 0, 1], 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
+    // the lean: into the speed, and into a start or out of a stop
+    const lean = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
+    R(B.spine, [1, 0, 0], lean * 0.6); R(B.chest, [1, 0, 0], lean * 0.4); R(B.neck, [1, 0, 0], -lean * 0.35); R(B.head, [1, 0, 0], -lean * 0.3);
+    // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
+    // bent and drive
+    const amp = mix(24 * Math.pow(spdK, 0.7), 44, run) * DEG, post = 1 - 0.4 * this.body.posture;
+    const fl = sw, fr = -sw;                 // + forward
+    R(B.armL, [1, 0, 0], -amp * fl * post - run * 8 * DEG); R(B.armR, [1, 0, 0], -amp * fr * post - run * 8 * DEG);
+    R(B.foreL, this.armFlexL, -(mix(6 + 16 * Math.max(0, fl), 58 + 14 * fl, run)) * DEG * g); R(B.foreR, this.armFlexR, -(mix(6 + 16 * Math.max(0, fr), 58 + 14 * fr, run)) * DEG * g);
+    R(B.clavL, [0, 1, 0], -3 * DEG * fl * g); R(B.clavR, [0, 1, 0], -3 * DEG * fr * g);
+  }
+
+  /** the pelvis's height and the legs, solved to the feet (and, seated, to where the feet hang) */
+  private legs(rest: THREE.Vector3[]) {
+    const rig = this.rig, J = rig.joints, P = this.cur, F = this.feet, sit = this.sitW, st = 1 - sit;
+    const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), Lmax = this.legL * 0.996;
+    const heavy = clamp((this.body.fat - 0.55) / 0.45);
+    // ---- the pelvis: side to side over the standing foot, its height from the legs' reach, a bounce when running
+    const oneDown = F[0].down !== F[1].down, stand = F[0].down ? 0 : 1;
+    const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st;
+    this.swayX += (wantSway - this.swayX) * this.ease(0.13);
+    P.root.x += this.swayX;
+    const standY = rig.heel * 0.92 - rig.dims.thigh * 0.004 - (0.012 * this.wg + 0.05 * this.runW) * this.legL;
+    const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + 0.012 * rig.s : 0;
+    const sitY = this.blocky ? 0.47 + seatDrop - J[B.hips][1] : this.seatHeight + 0.085 * rig.s - (J[B.hips][1] - 0.02 * rig.s) + rig.heel * 0.2;
+    // (seated, the body settles into the seat: a dip of a centimetre and a half that comes back)
+    const u = this.trans === 1 ? Math.min(1, this.tT / this.tD) : 1, xs = (u - SIT_LOWER) / (1 - SIT_LOWER);
+    const settle = this.trans === 1 ? -0.016 * Math.sin(Math.PI * clamp((xs - 0.72) / 0.28)) : 0;
+    let y = mix(standY, sitY, sit) + P.root.y + settle;
+    if (this.runW > 0.01 && this.moving) y -= 0.022 * this.runW * Math.cos(4 * Math.PI * (this.phase - this.duty / 2));
+    const floor = this.floorY - this.vy;
+    _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
+    const hj = J[B.hips];
+    // each leg's ankle target in the body's frame
+    const tgt = this.tgt;
+    for (let i = 0; i < 2; i++) {
+      const f = F[i], T = J[i ? B.thighR : B.thighL], sd = i ? -1 : 1, o = tgt[i];
+      // planted or stepping: the foot's point on the floor, the ankle over it by the foot's roll
+      const wx = f.x - this.vx, wz = f.z - this.vz, lx = c * wx - s * wz, lz = s * wx + c * wz, lyaw = wrap(f.yaw - this.vyaw);
+      // (the hip's place, before the pelvis's height is settled)
+      _h.set(T[0] - hj[0], T[1] - hj[1], T[2] - hj[2]).applyQuaternion(_qh); _h.x += rest[0].x + P.root.x + hj[0]; _h.z += rest[0].z + P.root.z + hj[2];
+      let pitch = f.pitch;
+      if (f.down && this.wg > 0.02) {
+        // a planted foot rolls: toes up as it lands ahead of the hip, the heel rising as the body passes over it
+        const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
+        const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
+        pitch = (-16 * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + 58 * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
+        f.pitch = pitch;
+      }
+      const pz = pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
+      // ankle = pivot + Rx(pitch) (0, ankleH, -pz), turned by the foot's yaw
+      const ay = this.ankleH * cp + pz * sp, az = pz + this.ankleH * sp - pz * cp, cy = Math.cos(lyaw), sy = Math.sin(lyaw);
+      o.x = lx + sy * az; o.y = floor + f.h + ay; o.z = lz + cy * az; o.yaw = lyaw; o.pitch = pitch; o.splay = 0;
+      if (sit > 0) {
+        // seated: the thigh forward along the seat and a little out, the shin hanging; on a low seat the toes reach
+        // down to the floor, on a high one they hang
+        const hy = rest[0].y + sitY + P.root.y + hj[1] + (T[1] - hj[1]), spl = sd * 7 * DEG * (1 + heavy), back = 7 * DEG;
+        const gap0 = this.floorKnown ? hy - this.L1 * Math.sin(3 * DEG) - this.L2 * Math.cos(back) - this.ankleH - floor : 1;
+        const dn = (3 + 5 * sm(gap0 / 0.12) * (1 - sm((gap0 - 0.2) / 0.1))) * DEG;
+        const kx = T[0] + this.L1 * Math.sin(spl) * Math.cos(dn), ky = hy - this.L1 * Math.sin(dn), kz = this.L1 * Math.cos(spl) * Math.cos(dn);
+        let sx = kx, sy2 = ky - this.L2 * Math.cos(back), sz = kz - this.L2 * Math.sin(back), sp2 = 16 * DEG;
+        const gap = this.floorKnown ? sy2 - this.ankleH - floor : 1;
+        if (gap < 0) { sy2 = floor + this.ankleH; sz = kz + Math.min(0.12, -gap * 0.8); sp2 = 0; }
+        else if (gap < 0.16) sp2 = Math.asin(Math.min(0.5, gap / (this.ballFwd * 1.1)));
+        const e = sit;
+        o.x = mix(o.x, sx, e); o.y = mix(o.y, sy2, e); o.z = mix(o.z, sz, e); o.yaw = mix(o.yaw, spl * 0.8, e); o.pitch = mix(o.pitch, sp2, e); o.splay = spl * e;
+      }
+    }
+    // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes
+    // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
+    if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(0.05);
+    y = this.py;
+    if (st > 0.02) {
+      let lim = Infinity;
+      for (let i = 0; i < 2; i++) {
+        const T = J[i ? B.thighR : B.thighL], o = tgt[i];
+        _h.set(T[0] - hj[0], T[1] - hj[1], T[2] - hj[2]).applyQuaternion(_qh);
+        const hx = rest[0].x + P.root.x + hj[0] + _h.x, hz = rest[0].z + P.root.z + hj[2] + _h.z, hd = Math.hypot(o.x - hx, o.z - hz);
+        const reach = hd < Lmax ? Math.sqrt(Lmax * Lmax - hd * hd) : 0;
+        lim = Math.min(lim, o.y + reach - (rest[0].y + hj[1] + _h.y));
+      }
+      if (lim < y) y = mix(y, Math.max(lim, y - 0.09 * this.legL), Math.min(1, st * 1.5));
+    }
+    P.root.y = y;
+    // ---- solve each leg
+    for (let i = 0; i < 2; i++) {
+      const T = J[i ? B.thighR : B.thighL], o = tgt[i], bt = i ? B.thighR : B.thighL, bs = i ? B.shinR : B.shinL, bf = i ? B.footR : B.footL;
+      _h.set(T[0] - hj[0], T[1] - hj[1], T[2] - hj[2]).applyQuaternion(_qh);
+      _h.x += rest[0].x + P.root.x + hj[0]; _h.y += rest[0].y + P.root.y + hj[1]; _h.z += rest[0].z + P.root.z + hj[2];
+      _a.set(o.x - _h.x, o.y - _h.y, o.z - _h.z);
+      let d = _a.length(); if (d < 1e-5) { _a.set(0, -1, 0); d = 1; }
+      _a.multiplyScalar(1 / d);
+      const dd = clamp(d, Math.abs(this.L1 - this.L2) + 0.02, Lmax);
+      // the knee points where the foot points (half of it), forward of the body
+      const ky = o.yaw * 0.5 + o.splay * 0.5;
+      _p.set(Math.sin(ky), 0.12, Math.cos(ky));
+      _k.copy(_p).addScaledVector(_a, -_p.dot(_a));
+      if (_k.lengthSq() < 1e-8) _k.set(0, 0, 1);
+      _k.normalize();
+      const cosA = clamp((this.L1 * this.L1 + dd * dd - this.L2 * this.L2) / (2 * this.L1 * dd), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+      // thigh direction, then the shin from the knee to the ankle
+      _v.copy(_a).multiplyScalar(cosA).addScaledVector(_k, sinA);
+      this.frame(_v, _p, _qt);
+      const kx = _h.x + _v.x * this.L1, kyy = _h.y + _v.y * this.L1, kz = _h.z + _v.z * this.L1;
+      _v.set(_h.x + _a.x * dd - kx, _h.y + _a.y * dd - kyy, _h.z + _a.z * dd - kz).normalize();
+      this.frame(_v, _p, _qs);
+      _qt.multiply(this.qThigh0[i]); _qs.multiply(this.qShin0[i]);
+      _qf.setFromAxisAngle(Y, o.yaw).multiply(_q.setFromAxisAngle(X, o.pitch));
+      P.q[bt].copy(_inv.copy(_qh).invert()).multiply(_qt);
+      P.q[bs].copy(_inv.copy(_qt).invert()).multiply(_qs);
+      P.q[bf].copy(_inv.copy(_qs).invert()).multiply(_qf);
+    }
+  }
+  private tgt = [{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }];
 
   private pose(n: AnimName, P: Pose) {
     for (const q of P.q) q.identity();
@@ -94,9 +458,9 @@ export class Animator {
     };
     const bd = this.body, rig = this.rig, t = this.t, ph = this.ph;
     const heavy = clamp((bd.fat - 0.55) / 0.45), post = bd.posture, soft = bd.soft;
-    // ---- the base stance: arms down (heavier arms rest a little out), legs in, posture
+    // ---- the base stance: arms down (heavier arms rest a little out), posture. The legs are solved to the feet
+    // after the blend (legs()), so nothing here turns them.
     const armOut = (7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
-    const legIn = Math.max(0, rig.legAngle - (2.5 + 4 * heavy) * DEG);
     // the shoulder girdle takes a share of lowering the arms from the rest pose, so the shoulder line follows
     const lower = rig.armAngle - armOut;
     R(B.clavL, [0, 0, 1], -lower * 0.2); R(B.clavR, [0, 0, 1], lower * 0.2);
@@ -104,27 +468,25 @@ export class Animator {
     R(B.armL, [1, 0, 0], -4 * DEG); R(B.armR, [1, 0, 0], -4 * DEG);
     R(B.foreL, this.armFlexL, -(12 + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -(12 + 6 * soft) * DEG);
     R(B.handL, [0, 1, 0], 8 * DEG); R(B.handR, [0, 1, 0], -8 * DEG);
-    R(B.thighL, [0, 0, 1], -legIn); R(B.thighR, [0, 0, 1], legIn);
-    R(B.footL, [0, 0, 1], legIn); R(B.footR, [0, 0, 1], -legIn);
-    R(B.footL, [0, 1, 0], 7 * DEG); R(B.footR, [0, 1, 0], -7 * DEG);
     R(B.spine, [1, 0, 0], (3 * post) * DEG); R(B.chest, [1, 0, 0], (9 * post + 3 * soft) * DEG);
     R(B.neck, [1, 0, 0], (14 * post + 3 * soft) * DEG); R(B.head, [1, 0, 0], -(16 * post + 2 * soft) * DEG);
     R(B.clavL, [0, 1, 0], -(3 + 6 * soft) * DEG); R(B.clavR, [0, 1, 0], (3 + 6 * soft) * DEG);
-    P.root.y = rig.heel * 0.92 - rig.dims.thigh * 0.004;
-    // ---- breathing (always)
+    // ---- breathing (always): the chest, the shoulders, and the arms riding them
     const br = Math.sin(t * Math.PI * 2 / (3.8 + ph[0] * 0.15) + ph[1]);
-    R(B.chest, [1, 0, 0], -0.9 * DEG * br); R(B.clavL, [0, 0, 1], 0.5 * DEG * br); R(B.clavR, [0, 0, 1], -0.5 * DEG * br);
+    R(B.chest, [1, 0, 0], -1.5 * DEG * br); R(B.clavL, [0, 0, 1], 1.1 * DEG * br); R(B.clavR, [0, 0, 1], -1.1 * DEG * br);
+    R(B.spine, [1, 0, 0], 0.5 * DEG * br); R(B.head, [1, 0, 0], 0.8 * DEG * br);
 
-    if (n === 'idle' || n === 'talk' || n === 'turn' || n === 'laugh') {
-      // weight shift: slow, with the free knee softening
-      const ws = Math.sin(t * Math.PI * 2 / (7 + ph[2]) + ph[3]);
-      P.root.x += 0.012 * ws;
-      R(B.hips, [0, 0, 1], -2.2 * DEG * ws); R(B.spine, [0, 0, 1], 1.4 * DEG * ws); R(B.chest, [0, 0, 1], 0.8 * DEG * ws);
-      const kL = Math.max(0, ws) * 7 * DEG, kR = Math.max(0, -ws) * 7 * DEG;
-      R(B.thighL, this.legFlexL, -kL * 0.5); R(B.shinL, this.legFlexL, kL); R(B.footL, this.legFlexL, -kL * 0.5);
-      R(B.thighR, this.legFlexR, -kR * 0.5); R(B.shinR, this.legFlexR, kR); R(B.footR, this.legFlexR, -kR * 0.5);
-      R(B.thighL, [0, 0, 1], 1.5 * DEG * ws); R(B.thighR, [0, 0, 1], 1.5 * DEG * ws);
-      R(B.head, [0, 1, 0], 3 * DEG * Math.sin(t * 0.37 + ph[4])); R(B.head, [0, 0, 1], 2 * DEG * Math.sin(t * 0.23 + ph[5]));
+    if (n === 'idle' || n === 'talk' || n === 'turn' || n === 'laugh' || n === 'walk') {
+      // weight shift: slow, the hips over one foot then the other (the knees follow: the feet stay planted), fading
+      // out as the person walks; and the head's slow wander
+      const k = 1 - this.wg;
+      const ws = Math.sin(t * Math.PI * 2 / (7 + ph[2]) + ph[3]), w2 = ws * Math.abs(ws) * 0.4 + ws * 0.6;
+      P.root.x += 0.024 * w2 * k; P.root.y -= 0.004 * Math.abs(w2) * k;
+      R(B.hips, [0, 0, 1], -3.2 * DEG * w2 * k); R(B.spine, [0, 0, 1], 2.0 * DEG * w2 * k); R(B.chest, [0, 0, 1], 1.4 * DEG * w2 * k);
+      R(B.head, [0, 0, 1], -0.9 * DEG * w2 * k);
+      R(B.armL, [0, 0, 1], -1.2 * DEG * w2 * k); R(B.armR, [0, 0, 1], -1.2 * DEG * w2 * k);
+      R(B.head, [0, 1, 0], (4 * Math.sin(t * 0.37 + ph[4]) + 2.5 * Math.sin(t * 0.83 + ph[6])) * DEG * (0.4 + 0.6 * k)); R(B.head, [0, 0, 1], 2 * DEG * Math.sin(t * 0.23 + ph[5]));
+      R(B.foreL, this.armFlexL, -2 * DEG * Math.sin(t * 0.31 + ph[7]) * k); R(B.foreR, this.armFlexR, -2 * DEG * Math.sin(t * 0.27 + ph[8]) * k);
     }
     if (n === 'talk' || n === 'laugh') {
       const e = 0.45 + 0.55 * this.talkAmount;
@@ -150,45 +512,20 @@ export class Animator {
       // one hand comes up toward the chest
       R(B.armR, [1, 0, 0], -22 * DEG); R(B.armR, [0, 0, 1], 12 * DEG); R(B.foreR, this.armFlexR, -70 * DEG); R(B.foreR, [0, 1, 0], 50 * DEG);
     }
-    if (n === 'turn') {
-      // little steps while the body comes round (the caller turns the root)
-      const st = Math.sin(t * 7);
-      R(B.thighL, this.legFlexL, -Math.max(0, st) * 12 * DEG); R(B.shinL, this.legFlexL, Math.max(0, st) * 20 * DEG);
-      R(B.thighR, this.legFlexR, -Math.max(0, -st) * 12 * DEG); R(B.shinR, this.legFlexR, Math.max(0, -st) * 20 * DEG);
-    }
-    if (n === 'walk') {
-      const p = this.walkPhase, spd = clamp(this.speed / 1.3, 0.3, 1.5);
-      const amp = (21 - 6 * post) * spd * DEG;
-      const sL = Math.sin(p), sR = Math.sin(p + Math.PI);
-      const knee = (x: number) => (6 + 52 * Math.pow(Math.max(0, Math.sin(x - 1.15)), 1.6) + 8 * Math.max(0, Math.sin(x + 1.9))) * DEG * (0.75 + 0.25 * spd);
-      const ank = (x: number) => (8 * Math.sin(x - 0.3) - 6 * Math.max(0, Math.sin(x - 2.1))) * DEG;
-      R(B.thighL, this.legFlexL, -amp * sL - 4 * DEG); R(B.thighR, this.legFlexR, -amp * sR - 4 * DEG);
-      R(B.shinL, this.legFlexL, knee(p)); R(B.shinR, this.legFlexR, knee(p + Math.PI));
-      R(B.footL, this.legFlexL, ank(p)); R(B.footR, this.legFlexR, ank(p + Math.PI));
-      // pelvis: rotation, drop on the swing side, bob, side sway (wider for heavier bodies)
-      R(B.hips, [0, 1, 0], 5 * DEG * sL * spd); R(B.hips, [0, 0, 1], 3 * DEG * Math.cos(p) * (1 + heavy));
-      R(B.chest, [0, 1, 0], -6 * DEG * sL * spd); R(B.spine, [1, 0, 0], 3 * DEG * spd);
-      P.root.y += 0.022 * spd * (Math.cos(2 * p) * 0.5 - 0.5) * (1 - 0.4 * heavy);
-      P.root.x += 0.012 * Math.sin(p) * (1 + 1.5 * heavy);
-      // arms swing opposite the legs
-      R(B.armL, [1, 0, 0], amp * 0.75 * sL * (1 - 0.4 * post)); R(B.armR, [1, 0, 0], amp * 0.75 * sR * (1 - 0.4 * post));
-      R(B.foreL, this.armFlexL, -(14 + 10 * Math.max(0, -sL)) * DEG); R(B.foreR, this.armFlexR, -(14 + 10 * Math.max(0, -sR)) * DEG);
-      R(B.head, [0, 1, 0], 2 * DEG * sL);
-    }
     if (n === 'sit') {
-      const hipY = this.seatHeight + 0.085 * rig.s;
-      P.root.y = hipY - (rig.joints[B.hips][1] - 0.02 * rig.s) + rig.heel * 0.2;
-      P.root.x = 0;
-      R(B.thighL, this.legFlexL, -88 * DEG); R(B.thighR, this.legFlexR, -88 * DEG);
-      R(B.thighL, [0, 1, 0], -6 * DEG * (1 + heavy)); R(B.thighR, [0, 1, 0], 6 * DEG * (1 + heavy));
-      R(B.shinL, this.legFlexL, 86 * DEG); R(B.shinR, this.legFlexR, 86 * DEG);
-      R(B.spine, [1, 0, 0], 4 * DEG); R(B.chest, [1, 0, 0], 6 * DEG);
-      // forearms on the table
-      R(B.armL, [1, 0, 0], -26 * DEG); R(B.armR, [1, 0, 0], -26 * DEG);
-      R(B.foreL, this.armFlexL, -72 * DEG); R(B.foreR, this.armFlexR, -72 * DEG);
-      R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG);
+      // seated: upright with a small lean, the hands resting on the thighs (there may be no table), a slow shift
+      R(B.spine, [1, 0, 0], 3 * DEG); R(B.chest, [1, 0, 0], 4 * DEG); R(B.head, [1, 0, 0], -3 * DEG);
+      R(B.armL, [1, 0, 0], -(this.blocky ? 5 : 26) * DEG); R(B.armR, [1, 0, 0], -(this.blocky ? 5 : 26) * DEG);
+      R(B.foreL, this.armFlexL, -(this.blocky ? 42 : 72) * DEG); R(B.foreR, this.armFlexR, -(this.blocky ? 42 : 72) * DEG);
+      if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
       const ws = Math.sin(t * 0.5 + ph[3]);
-      R(B.head, [0, 1, 0], 6 * DEG * ws); R(B.chest, [0, 1, 0], 3 * DEG * ws);
+      R(B.head, [0, 1, 0], 6 * DEG * ws); R(B.chest, [0, 1, 0], 3 * DEG * ws); R(B.spine, [0, 0, 1], 1.2 * DEG * Math.sin(t * 0.21 + ph[2]));
+      // lowering onto the seat and rising off it, the body leans forward over the feet
+      if (this.trans) {
+        const u = Math.min(1, this.tT / this.tD), x = this.trans === 1 ? (u - SIT_LOWER) / (1 - SIT_LOWER) : 1 - u / STAND_RISE;
+        const ln = Math.sin(Math.PI * clamp(x)) * (this.trans === 1 ? 17 : 21) * DEG;
+        R(B.spine, [1, 0, 0], ln * 0.55); R(B.chest, [1, 0, 0], ln * 0.45); R(B.head, [1, 0, 0], -ln * 0.5);
+      }
     }
   }
 }

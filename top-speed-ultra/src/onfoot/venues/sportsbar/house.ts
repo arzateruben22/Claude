@@ -51,6 +51,6 @@ export class HousePlayer {
     if (this.moving && this.clips.playing(this.p)) this.clips.stop(this.p);
     this.y = FLOOR + Math.max(0, this.grid.height(this.x, this.z) - FLOOR);
     this.p.group.position.set(this.x, this.y, this.z); this.p.group.rotation.y = this.heading;
-    this.p.update(dt * (this.moving ? 1.05 : 1)); this.clips.apply(this.p, dt);
+    this.p.update(dt); this.clips.apply(this.p, dt);
   }
 }

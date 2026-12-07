@@ -1,5 +1,5 @@
 // How the venues drive a body, copied line for line from the pages at the commit this folder is built from (the
-// studio can't import them: they are inline in each page's main). START BUILD (d6eb41f0):
+// studio can't import them: they are inline in each page's main). AFTER the pass (no cadence scaling; the floor hook); the start build's copy is in git at c7e6a06f:
 //   avatar():  lot57 main.ts and sportsbar/main.ts updateAvatar
 //   npcStep(): sportsbar/crowd.ts stepNpc (walking) and arrived/placeAt (the seat)
 //   npcDraw(): sportsbar/crowd.ts drawBodies
@@ -9,7 +9,6 @@ import type { ClipLayer } from '../../../../../src/onfoot/engine/sim/clips';
 interface Seat { id: number; x: number; z: number; y: number; face: number; kind: string; at: string; ax: number; az: number }
 interface P { x: number; y: number; z: number; heading: number; speed: number; seat: Seat | null }
 export interface Npc { x: number; y: number; z: number; heading: number; path: [number, number][] | null; pi: number; speedK: number; seat: Seat | null; goalSeat: Seat | null; talk: boolean }
-const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const WALK = 1.25;
 
 export function reset() { /* nothing kept between figures */ }
@@ -19,8 +18,8 @@ export function avatar(p: Person, player: P, dt: number) {
   p.group.rotation.y = player.heading;
   const sp = player.speed;
   p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
-  const k = sp > 0.15 && !player.seat ? clamp(sp / 1.25, 0.6, 2.2) : 1;
-  p.update(dt * k);
+  p.group.userData.floor = 0;
+  p.update(dt);
 }
 
 export function npcSeat(n: Npc, seat: Seat) { n.x = seat.x; n.z = seat.z; n.y = Math.max(-0.1, seat.y - 0.47); n.heading = seat.face; n.path = null; n.seat = seat; n.goalSeat = null; }
@@ -42,5 +41,6 @@ export function npcStep(n: Npc, dS: number) {
 export function npcDraw(p: Person, n: Npc, dt: number, clips: ClipLayer) {
   p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading;
   p.play(n.path ? 'walk' : n.seat ? 'sit' : n.talk ? 'talk' : 'idle');
-  p.update(dt * (n.path ? n.speedK : 1)); clips.apply(p, dt);
+  p.group.userData.floor = 0;
+  p.update(dt); clips.apply(p, dt);
 }
