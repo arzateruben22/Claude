@@ -2,6 +2,7 @@
 //   node shoot.mjs <game.html> <outdir> <tag> <jobs.json> [look=retro|std|ultra] [landscape=0|1] [dpr=2]
 // jobs.json: [ { "name", "id" (a road's id) or "label" (a carriageway), "s", "lane", "cam": "chase"|"cockpit"|"ob",
 //   "ob": [back, up, side, ahead] }, ... ]. "ob" is a free camera: `back` metres behind the car, `up` over the road,
+//   "fromEnd": s is from the road's end (negative). The game turns the car round 30 m before a dead end.
 //   `side` to its right, looking at the road `ahead` metres on. No traffic (the survey is of the road).
 // A frame is saved as <outdir>/<tag>-<name>.jpg; the counts go to <outdir>/stats-<tag>.json.
 import { open, close, start, stats, frames } from '../../freeway-pass4/scripts/lib.mjs';
@@ -33,9 +34,10 @@ for (const f of jobs) {
   const t0 = Date.now(), file = path.join(out, `${tag}-${f.name}.jpg`);
   if (existsSync(file) && !process.env.RESHOOT) continue;
   try {
-    await page.evaluate(({ id, label, s, lane = 1, cam = 'chase', ob, v = 30 }) => {
+    await page.evaluate(({ id, label, s, lane = 1, cam = 'chase', ob, v = 30, fromEnd }) => {
       const g = window.__game, net = g.net;
       const m = id != null ? net.paths.find((p) => p.id === id) : g.findMain(label);
+      if (fromEnd) s = m.end + s;
       s = Math.max(8, Math.min(m.end - 8, s));
       g.setPaused(true);
       g.placeCar(m, s - 0.2 * v, Math.min(lane, m.lanes - 1), v); g.apLane = Math.min(lane, m.lanes - 1);

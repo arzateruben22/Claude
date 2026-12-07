@@ -602,6 +602,64 @@ const LANES_SCAN = (only) => {
   return { built, tris, found };
 };
 
+// The barriers' backs (page side; clean edges, 2026-12-07): road chunks from..to (every `every`th) are built, each barrier's
+// back foot found in its mesh and the near terrain tile under it built: a foot more than 5 cm over the ground is a barrier
+// hanging in the air, unless the road is a bridge there or another road's pavement is within `margin` of the foot
+const BACKS_SCAN = (from, to, every, margin) => {
+  const g = window.__game, net = g.net, roads = g.roads, terrain = g.terrain, M = roads.m, T = 480;
+  const V3 = g.camera.position.constructor, A = new V3(), PR = { s: 0, d: 0 };
+  const tiles = (window.__tiles ??= new Map());
+  const H = (x, z) => {
+    const tx = Math.floor(x / T), tz = Math.floor(z / T), k = tx + ',' + tz;
+    let t = tiles.get(k);
+    if (!t) {
+      if (tiles.size > 12) { for (const o of tiles.values()) terrain.drop(o.t); tiles.clear(); }
+      const b = terrain.build(tx, tz, 0);
+      tiles.set(k, (t = { t: b, pos: b.group.children.find((o) => o.isMesh && !o.isInstancedMesh).geometry.attributes.position }));
+    }
+    const sp = 12, nn = T / sp + 1, fx = (x - tx * T) / sp, fz = (z - tz * T) / sp, i = Math.min(nn - 2, Math.floor(fx)), j = Math.min(nn - 2, Math.floor(fz));
+    const u = fx - i, v = fz - j, pos = t.pos, a = pos.getY(j * nn + i), b = pos.getY(j * nn + i + 1), c = pos.getY((j + 1) * nn + i), d = pos.getY((j + 1) * nn + i + 1);
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  };
+  const res = { hang: [], feet: 0, chunks: 0, tris: 0 };
+  for (let di = from; di < Math.min(to, roads.descs.length); di += every) {
+    const desc = roads.descs[di], p = desc.path;
+    if (!p) continue;
+    const b = roads.buildChunk(desc);
+    res.chunks++;
+    b.group.updateMatrixWorld(true);
+    const OX = b.ox - b.group.position.x, OZ = b.oz - b.group.position.z;
+    b.group.traverse((o) => {
+      if (!o.isMesh) return;
+      res.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      if (o.material !== M.jersey && o.material !== M.wall) return;
+      const pos = o.geometry.attributes.position;
+      let s = desc.k * 160 + 80;
+      const seen = new Set();
+      for (let i = 0; i < pos.count; i++) {
+        A.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        const x = A.x + OX, z = A.z + OZ;
+        p.project(x, z, s, PR); p.project(x, z, PR.s, PR);
+        if (PR.s < 0 || PR.s > p.len) continue;
+        s = PR.s;
+        const side = PR.d < 0 ? 'L' : 'R', w = side === 'L' ? p.wallL - 0.6 : p.wallR + 0.6;
+        if (Math.abs(PR.d - w) > 0.03) continue;
+        const yr = p.height(PR.s);
+        if (A.y > yr - 0.2) continue;                       // (the top of a sound wall's back, not its foot)
+        const key = side + Math.round(PR.s * 2);
+        if (seen.has(key)) continue; seen.add(key);
+        const c = p.at(PR.s, 0), lift = yr - net.ground(c.x, c.z);
+        if (lift > 4.5) continue;                           // (a bridge: the ground is left under it)
+        res.feet++;
+        const gap = A.y - H(x, z);
+        if (gap > 0.05 && !net.pavedAt(x, z, A.y - 60, A.y, p, margin)) res.hang.push([p.id, Math.round(PR.s), +gap.toFixed(2), side, +(yr - A.y).toFixed(2), +lift.toFixed(1)]);
+      }
+    });
+    roads.drop(b);
+  }
+  return res;
+};
+
 await group('boot', async (use) => {
   const { page, loadS } = await use();
   await check('loads to the main menu', () => `menu after ${fmt(loadS)} s`);
@@ -1273,6 +1331,48 @@ await group('interchanges', async (use) => {
     expect(r.lost.route === 0 && r.lost.target === 'CA-91 East', `on the dead end: ${JSON.stringify(r.lost)}`);
     expect(r.after > 0 && r.target === 'CA-91 East', `back on the 405: ${r.after} hand-offs, target ${r.target}`);
     return `${r.before} hand-offs → 0 on the dead end (destination kept) → ${r.after} again, next ${r.next || 'a ramp'}`;
+  });
+  // (clean edges, 2026-12-07) A barrier's back goes down to the ground behind it (Roads.fillDepth): 1.4 m deep everywhere,
+  // it hung over the ground along about 120 km of edges (the ground's 12 m grid falls away to a lower road alongside, or
+  // down a hillside), the sky under it from the lower road. Every 12th chunk of the network, against the built ground.
+  // What is left is at crossings (a road under the back within a look's 8 m) and the CA-241's ramps 40 m and more over
+  // the ground the map gives them: 61 feet of 94,509 on the build that added the walls; the build before had thousands.
+  await check('no barrier hangs over the ground: its back reaches down to it (every 12th chunk, the built terrain under each)', async () => {
+    const r = { hang: [], feet: 0, chunks: 0 }, n = await game(page, () => window.__game.roads.descs.length);
+    for (let b = 0; b < n; b += 1200) {
+      const part = await page.evaluate(`(${BACKS_SCAN.toString()})(${b}, ${b + 1200}, 12, 9)`);
+      r.hang.push(...part.hang); r.feet += part.feet; r.chunks += part.chunks;
+    }
+    await game(page, () => { const g = window.__game; for (const o of (window.__tiles ?? new Map()).values()) g.terrain.drop(o.t); window.__tiles = undefined; });
+    expect(r.feet > 50000, `only ${r.feet} barrier feet found in ${r.chunks} chunks`);
+    const worst = r.hang.slice().sort((a, b) => b[2] - a[2]).slice(0, 4).map((h) => `road ${h[0]} at ${h[1]} m (${h[3]}), ${h[2]} m over the ground`);
+    expect(r.hang.length <= 150, `${r.hang.length} of ${r.feet} barrier feet hang over the ground, such as ${worst.join('; ')}`);
+    return `${r.chunks} chunks, ${r.feet.toLocaleString()} barrier feet: ${r.hang.length} over the ground (at crossings and the CA-241's ramps; the limit is 150)`;
+  });
+  // and a road that just stops is closed off: a wall across behind its crash cushion; a road that starts from nothing
+  // (a street's on-ramp, the map's edge) has one across its start
+  await check('every dead end is closed by a wall across it, and roads that start from nothing by one across their start', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, net = g.net, roads = g.roads, c = { end: 0, start: 0, ends: 0, starts: 0, missing: [], mains: [] };
+      for (const desc of roads.descs) {
+        const p = desc.path; if (!p) continue;
+        const last = (desc.k + 1) * 160 >= p.end - 0.1, span = last ? net.endSpan(p) : null, from0 = desc.k === 0 && !p.prev && !p.inc.some((j) => j.s < 1);
+        if (!span && !from0) continue;
+        if (span) c.ends++;
+        if (from0) c.starts++;
+        const b = roads.buildChunk(desc);
+        const got = new Set(); b.group.traverse((o) => { if (o.userData.closure) got.add(o.userData.closure); });
+        roads.drop(b);
+        if (got.has('end')) { c.end++; if (p.main) c.mains.push(p.label); }
+        if (got.has('start')) c.start++;
+        if (span && !got.has('end')) c.missing.push(p.label || 'ramp ' + p.id);
+      }
+      return c;
+    });
+    expect(r.missing.length === 0, `no wall across the end of ${r.missing.slice(0, 6).join(', ')}`);
+    expect(r.mains.length === 8, `the carriageways closed at the map's edge: ${r.mains.join(', ')}`);
+    expect(r.start >= 300 && r.start <= r.starts, `${r.start} of ${r.starts} starts closed`);
+    return `${r.end} of ${r.ends} dead ends closed (the carriageways: ${r.mains.join(', ')}); ${r.start} of ${r.starts} roads that start from nothing closed at their start (the rest start on another road)`;
   });
 });
 

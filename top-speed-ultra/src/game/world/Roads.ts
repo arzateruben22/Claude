@@ -371,11 +371,12 @@ export class Roads {
       if (row.y - net.ground(row.ax, row.az) > 4.5) return FILL_MIN;
       const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
       let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
-      if (crowded) for (const h of net.near(x, z, 36, FILL_HITS)) {
+      // (this road too, where it comes back round under itself: a loop ramp)
+      for (const h of net.near(x, z, 48, FILL_HITS)) {
         const q = h.path;
-        if (q === p) continue;
+        if (q === p && Math.abs(h.s - row.s) < 60) continue;
         const yq = q.height(clamp(h.s, 0, q.len));
-        if (yq - 1.3 < low) low = yq - 1.3;
+        if (yq - 1.6 < low) low = yq - 1.6;
       }
       const depth = clamp(y - low, FILL_MIN, FILL_MAX);
       if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 0.6)) return 0;
@@ -947,6 +948,23 @@ export class Roads {
       const e = p.at(p.end - 1.5, (span.a + span.b) / 2);
       const g = new THREE.BoxGeometry(span.b - span.a + 0.8, 1.1, 3); g.rotateY(e.h); g.translate(e.x - ox, e.y + 0.55, e.z - oz);
       own(new THREE.Mesh(g, this.m.cushion)).castShadow = true;
+      // (clean edges) and a concrete wall across behind it, a little taller, its foot in the ground: the road is closed
+      // off, where the pavement just stopped in a straight chop behind a yellow block
+      const w = new THREE.BoxGeometry(span.b - span.a + 0.8, CLOSE_H + FILL_MIN, 0.6), c = p.at(p.end, (span.a + span.b) / 2);
+      w.rotateY(e.h); w.translate(c.x - ox, c.y + (CLOSE_H - FILL_MIN) / 2, c.z - oz);
+      const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'end';
+    }
+    // (clean edges) and where a road starts from nothing (the map's edge, a street's on-ramp: no road carries on into
+    // it), the same wall across its start between its barriers, unless another road is there
+    if (s0 === 0 && !p.prev && !p.inc.some((j) => j.s < 1)) {
+      const e = p.at(0, 0), fx = Math.sin(e.h), fz = Math.cos(e.h), mid = (p.wallL + p.wallR) / 2;
+      let clear = true;
+      for (const d of [p.wallL - 0.3, p.paveL, mid, p.paveR, p.wallR + 0.3]) { const a = p.at(0, d, AT); if (net.covered(a.x - fx * 0.3, a.z - fz * 0.3, a.y, p, 0.6, false, LEVEL)) clear = false; }
+      if (clear) {
+        const w = new THREE.BoxGeometry(p.wallR - p.wallL + 1.2, CLOSE_H + FILL_MIN, 0.6), c = p.at(0, mid);
+        w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - FILL_MIN) / 2, c.z - fz * 0.3 - oz);
+        const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
+      }
     }
     // and where it was cut back off another road's lanes (Network.trimEnds), up in the air, a wall across its end from a
     // parapet's height (0.9 m) down to the ground, the deck's width: its end closed, not a slab stopping in mid-air (unless
@@ -1290,7 +1308,7 @@ function signMaterial(map: THREE.Texture) {
 // a sign bridge's truss is GANTRY_H up; its panels' tops are GANTRY_TOP up
 const GANTRY_H = 6.9, GANTRY_TOP = GANTRY_H + 0.55 + 1.95;
 // scratch for a chunk's overlap tests (one chunk is built at a time)
-const FILL_HITS: Hit[] = [], FILL_MIN = 1.4, FILL_MAX = 40;
+const FILL_HITS: Hit[] = [], FILL_MIN = 1.4, FILL_MAX = 40, CLOSE_H = 1.3;
 const ROW_HITS: Hit[] = [],ROW_P: Path[] = [], ROW_S: number[] = [], DECK_HITS: Hit[] = [], CLEAR_Q: Path[] = [], CLEAR_S: number[] = [];
 // a cut side's pieces (m) (how far from a carriageway's travel lanes one must stay is Network's SIDE_CLEAR)
 export const SIDE_PIECE = 0.3;

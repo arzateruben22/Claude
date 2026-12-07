@@ -3,14 +3,14 @@
 // tile under it built: a foot more than 5 cm over the ground, with no other road's pavement under it, is a barrier
 // hanging in the air (the sky shows under it from a lower road). Not on a bridge (the road's centre more than 4.5 m over
 // the map's ground: the terrain leaves the ground under those, and Roads gives them a deck and columns).
-//   node backs.mjs <game.html> <out.json> [every]
+//   node backs.mjs <game.html> <out.json> [every] [margin]   (margin: how near another road's pavement excuses a foot, 1.2 m)
 import { open, close } from '../../freeway-pass4/scripts/lib.mjs';
 import { writeFileSync } from 'node:fs';
-const [game, out, every = '1'] = process.argv.slice(2);
+const [game, out, every = '1', margin = '1.2'] = process.argv.slice(2);
 const { page } = await open({ game });
 const n = await page.evaluate(() => window.__game.roads.descs.length);
 const all = { hang: [], feet: 0, chunks: 0, tris: 0 }, t0 = Date.now();
-export const BACKS = (from, to, every) => {
+export const BACKS = (from, to, every, margin) => {
   const g = window.__game, net = g.net, roads = g.roads, terrain = g.terrain, M = roads.m, T = 480;
   const V3 = g.camera.position.constructor, A = new V3(), PR = { s: 0, d: 0 };
   const tiles = (window.__tiles ??= new Map());
@@ -57,7 +57,7 @@ export const BACKS = (from, to, every) => {
         if (lift > 4.5) continue;                           // (a bridge: the ground is left under it)
         res.feet++;
         const gap = A.y - H(x, z);
-        if (gap > 0.05 && !net.pavedAt(x, z, A.y - 60, A.y, p, 1.2)) res.hang.push([p.id, Math.round(PR.s), +gap.toFixed(2), side, +(yr - A.y).toFixed(2), +lift.toFixed(1)]);
+        if (gap > 0.05 && !net.pavedAt(x, z, A.y - 60, A.y, p, margin)) res.hang.push([p.id, Math.round(PR.s), +gap.toFixed(2), side, +(yr - A.y).toFixed(2), +lift.toFixed(1)]);
       }
     });
     roads.drop(b);
@@ -66,7 +66,7 @@ export const BACKS = (from, to, every) => {
 };
 if (process.argv[1].endsWith('backs.mjs')) {
   for (let b = 0; b < n; b += 200) {
-    const r = await page.evaluate(`(${BACKS.toString()})(${b}, ${b + 200}, ${+every})`);
+    const r = await page.evaluate(`(${BACKS.toString()})(${b}, ${b + 200}, ${+every}, ${+margin})`);
     all.hang.push(...r.hang); all.feet += r.feet; all.chunks += r.chunks; all.tris += r.tris;
     console.log(Math.min(n, b + 200), '/', n, Math.round((Date.now() - t0) / 1000) + ' s', 'chunks', all.chunks, 'feet', all.feet, 'hanging', all.hang.length, 'tris', all.tris);
     writeFileSync(out, JSON.stringify(all));
