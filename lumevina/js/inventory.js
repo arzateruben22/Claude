@@ -122,7 +122,7 @@
      LIVE: site_settings "fulfillment", saved with her studio key
      (functions/studio → fulfillment_set), checked again by create-checkout. */
   var FKEY = "lumevina_fulfillment";
-  var DROP_BRANDS = { "Face Reality": true, "GlyMed Plus": true, "Kin Aesthetics": true };
+  var DROP_BRANDS = { "Face Reality": true, "GlyMed Plus": true, "Kin Aesthetics": true, "Factor Five": true, "KRX": true, "Dermathod": true, "SIV": true, "Circadia": false, "Mixi Skincare": false };
   var fread = function () {
     var f = null;
     try { f = JSON.parse(localStorage.getItem(FKEY)); } catch (e) { /* private mode */ }

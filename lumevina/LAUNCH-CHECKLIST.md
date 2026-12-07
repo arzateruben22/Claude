@@ -53,14 +53,15 @@ Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no rea
 ## Step 8. Set up the shop [you or Evelyn] · about 1 hour
 - [ ] Studio → Inventory: the real **stock count** for every product.
 - [ ] Each product's **weight in ounces** (for accurate shipping prices).
-- [ ] Which brands or products are **drop-shipped** by the supplier.
-- [ ] **Low-stock levels**, so the alerts mean something.
+- [x] Drop-shipped: every brand except Circadia and Mixi Skincare (saved Dec 7).
+- [ ] **Low-stock levels**: Studio → Inventory → Alert at (default 3); alerts show on Home, by push and in the morning email.
 
 ## Step 9. Evelyn's words and final checks [Evelyn] · 30 min
-- [ ] Her own "Before your visit" instructions for **Peels** and **ProCell** (they still repeat the facial list).
-- [ ] OK to change `privacy.html` from Woodland Hills to Canoga Park. **[me, once she says yes]**
+- [x] Peel and ProCell prep written (FAQ, chat, confirmation emails) — Evelyn to read over.
+- [x] Privacy page stays Woodland Hills (decided Dec 7).
 - [ ] One last look at hours, prices and deposits in Studio.
-- [x] Studio → Features → **Sales tax**: **10.25** saved Dec 7 (confirmed on gis.cdtfa.ca.gov for the studio's address, Dec 7 2026; jurisdiction City of Los Angeles).
+- [x] Studio → Features → **Sales tax**: **10.25** saved Dec 7
+- [x] Acne Treatment Consent Form saved and attached to the acne services (Dec 7). (confirmed on gis.cdtfa.ca.gov for the studio's address, Dec 7 2026; jurisdiction City of Los Angeles).
 - [ ] Skin plans for her regulars (Studio → Clients → Chart → Edit skin plan), so they see one the first time they sign in.
 
 ## Step 10. Test everything on a real phone [you and Evelyn] · 45 min

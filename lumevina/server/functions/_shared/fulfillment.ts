@@ -7,8 +7,8 @@
 //
 //   { brands: { "Face Reality": true, ... }, products: { "<id>": true | false } }
 //
-// A product's own setting wins over its brand's. With nothing saved, Face
-// Reality, GlyMed Plus and Kin Aesthetics drop ship.
+// A product's own setting wins over its brand's. With nothing saved, every brand
+// drop ships except Circadia and Mixi Skincare (Evelyn, Dec 7 2026).
 //
 // Each shop line is fulfilled one of three ways, which her Orders card sorts by:
 //   pickup  on her shelf, collected at the spa
@@ -16,7 +16,7 @@
 //   drop    not enough on her shelf, the supplier ships it (her count untouched)
 
 // deno-lint-ignore-file no-explicit-any
-export const DROP_BRANDS: Record<string, boolean> = { "Face Reality": true, "GlyMed Plus": true, "Kin Aesthetics": true };
+export const DROP_BRANDS: Record<string, boolean> = { "Face Reality": true, "GlyMed Plus": true, "Kin Aesthetics": true, "Factor Five": true, "KRX": true, "Dermathod": true, "SIV": true, "Circadia": false, "Mixi Skincare": false };
 export type Fulfillment = { brands: Record<string, boolean>; products: Record<string, boolean> };
 
 export function cleanFulfillment(v: any): Fulfillment {
