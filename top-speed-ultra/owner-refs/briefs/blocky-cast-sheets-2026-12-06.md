@@ -1,7 +1,7 @@
 # The owner's blocky character sheets (2026-12-06), transcribed
 
 The owner sent seven ChatGPT character sheets (from `blocky-characters-chatgpt-prompts-2026-12-06.md`) in the chat:
-Kate, Chad, Marcus, Chadaline, Leila, Jas, Danny. **Mateo's has not come yet.** The images reached the chat only (not
+Kate, Chad, Marcus, Chadaline, Leila, Jas, Danny, then **Mateo** (all eight), and six face decals. The images reached the chat only (not
 saved as files on this machine); this is a faithful transcription of each, with every colour code as printed on the
 sheet, so the build can follow them until the image files are saved in `owner-refs/images/blocky-cast-2026-12-06/`.
 
@@ -20,5 +20,28 @@ four views (front, three-quarter, side, back) in an A-pose.
 | **Leila** | Skin #B6865C · Hair #402D24 · Blazer #B48A5D · Top #F3E7D5 · Pants #1D1D1F · Shoes #1D1D1F · Earrings #D4AF37 | long dark-brown wavy hair over the shoulders; gold hoop earrings; a camel blazer with lapels and flap pockets over a cream top; black trousers; black low block heels |
 | **Jas** | Skin #D8A77A · Hair #201C1B · Jacket #202124 · Tank #FFFFFF · Zipper #A7A9AC · Ribbing #292A2D · Jeans #C7D8EA · Sneakers #FFFFFF · Hair tie #191A1D | a high black ponytail with strands framing the face; a black bomber jacket, open, a grey zipper edge, ribbed cuffs and hem; a white tank; light-wash jeans; chunky white sneakers |
 | **Danny** | Skin #D9A67A · Hair #201C1B · Glasses #8F959B · Overshirt #6B7851 · Tee #FFFFFF · Chinos #8A8F95 · Sneakers #F2F2F2 · Watch #B0B5BB · Watch face #F7F7F7 | black hair swept up and to one side; thin rectangular silver glasses; an olive overshirt, short sleeves rolled, a chest pocket, buttons, open over a white tee; grey chinos; white sneakers; a silver watch on the left wrist |
+| **Mateo** | Skin #B77D55 · Hair #201C1B · Cap #202124 · Brim #777A80 · OC #FFFFFF · Tee #292A2D · Chain #BEC4CA · Jeans #273244 · Shoes #191A1D | a black cap with white block letters "OC" on the front and a grey flat brim; tight black curls as chunky blocks round the head under the cap; a black T-shirt; a thin silver chain; dark navy jeans; black sneakers |
 
-Open for the owner: Mateo's sheet; whether the driving view's hands go blocky too (the sheets' block hands with a thumb).
+Open for the owner: whether the driving view's hands go blocky too (the sheets' block hands with a thumb).
+
+## The face decals (six, sent after the sheets; unlabelled, matched here by their features)
+
+Each is a flat face on white, to be printed on the head's front: the face is drawn, the head's skin colour behind it.
+1. **Probably Jas** (no freckles, beard, glasses or lashes; matches her sheet): thick straight brows slanting down
+   toward the nose; large rounded-square eyes with a heavy black upper lid that flicks out at the outer corner, dark
+   irises looking to the side with a small white rectangular highlight; no nose; a wide thin smile.
+2. **Kate**: brows slanting in; rounded-square eyes, heavy upper lids with a small flick, dark irises with a round white
+   highlight; a small curved nose line; a smile with curled corners; **freckles** (five brown dots, #8B5A3C or close, on
+   each cheek).
+3. **Leila**: arched brows; eyes with **lashes** (two to three flicks at each outer corner), dark irises with an oval
+   highlight; a small dark nose; a wide smile with rounded ends.
+4. **Chad**: **brown brows** (#6B4A34 or close) slanting in; rounded eyes with thin dark lids, dark irises and a round
+   highlight; a small nose line; a side smile (one end higher, a dot at the corner); **stubble** as a band of small brown
+   dots round the jaw and chin.
+5. **Marcus**: heavy straight black brows, **a scar** (a skin-tone diagonal stroke) through the brow on the image's left
+   (his right); rounded-square eyes with dark irises and an oval highlight; a small nose; **a full black beard** framing
+   the mouth (a moustache bar, the chin solid, the cheeks to the sideburns) with a smile inside it.
+6. **Chadaline**: arched dark-brown brows; eyes with **lashes** at the outer corners, dark irises, round highlights;
+   a small **brown** nose; an **open smile with red lips** (a dark red mouth, a lighter red lip).
+Not received: Danny's and Mateo's faces (their sheets show the shared simple face: brows, eyes with a highlight, a
+smile; Danny's glasses are a separate frame on the head, not part of the decal).

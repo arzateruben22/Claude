@@ -317,6 +317,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   `briefs/blocky-cast-sheets-2026-12-06.md`. The images reached the chat only, not this machine's files: the owner is
   asked to send them again as files so they are kept in `images/blocky-cast-2026-12-06/`.
 
+- (~5:40 PM PT) Mateo's blocky sheet and six face decals in the chat: transcribed in
+  `briefs/blocky-cast-sheets-2026-12-06.md` (the faces unlabelled; matched by their features). All eight characters'
+  sheets are in; the blocky cast is the next build.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
