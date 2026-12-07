@@ -85,6 +85,30 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
     return () => { removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); removeEventListener('blur', blur); chat.talk(false); };
   }, [chat, visible]);
   useEffect(() => { if (!visible) { setOpen(false); chat.talk(false); } }, [visible, chat]);
+  useEffect(() => { setNameDraft(v.handle); }, [v.handle]);
+  // the dock sits under the HUD's top-left cluster (the desktop's stats column, the phone's plate, its icons and tape):
+  // measured twice a second, since the HUD changes with navigation, the layout and the window
+  const dock = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!visible) return;
+    let last = -1;
+    const place = () => {
+      const d = dock.current; if (!d) return;
+      const r = d.getBoundingClientRect();
+      let top = 0;
+      for (const el of document.querySelectorAll<HTMLElement>('.hud-tl, .hud-plate, .tbar, .corner, .hud-tape')) {
+        if (el.closest('.pchat')) continue;
+        const b = el.getBoundingClientRect();
+        if (!b.width || !b.height || b.top > innerHeight * 0.4 || b.right <= r.left || b.left >= r.right) continue;
+        top = Math.max(top, b.bottom);
+      }
+      top = Math.round(top);
+      if (top !== last) { last = top; d.style.setProperty('--pc-top', `${top}px`); }
+    };
+    place();
+    const i = window.setInterval(place, 500);
+    return () => clearInterval(i);
+  }, [visible]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -96,11 +120,11 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
   const hold = (on: boolean) => (e: RPointerEvent) => { if (!v.voice.on) return; e.preventDefault(); chat.talk(on); };
   if (!visible) return null;
   return (
-    <section className={'pc-dock' + (coarse ? ' touch' : '')} aria-label="Proximity chat (test)" data-open={open || panel ? '1' : undefined}>
+    <section ref={dock} className={'pc-dock' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)" data-open={open || panel ? '1' : undefined}>
       <p className="pc-test"><b>Proximity chat · test</b> {LABEL}</p>
       {v.problem && <p className="pc-notice warn" role="alert">{v.problem}</p>}
       <ol className="pc-lines" aria-live="polite" aria-label="Chat lines">
-        {v.log.slice(open || panel ? -6 : -3).map((l) => (
+        {v.log.slice(open && !panel ? -6 : -3).map((l) => (
           <li key={l.key} className={l.mine ? 'mine' : ''}><b>{l.mine ? 'You' : l.handle}</b> {l.text}</li>
         ))}
       </ol>
@@ -138,7 +162,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
           <ul className="pc-near">
             {v.near.map((n) => (
               <li key={n.id} className={(n.talking && !n.muted ? 'talking' : '') + (n.muted ? ' muted' : '')}>
-                <span className="who"><b>{n.handle}</b><small>{feet(n.d)}{n.voice ? (n.d <= RADII.voice ? ' · voice' : ' · voice (too far)') : ''}</small></span>
+                <span className="pc-who"><b>{n.handle}</b><small>{feet(n.d)}{n.voice ? (n.d <= RADII.voice ? ' · voice' : ' · voice (too far)') : ''}</small></span>
                 <button type="button" className="pc-mini" aria-pressed={n.muted} onClick={() => chat.mute(n.id, !n.muted)}>{n.muted ? 'Unmute' : 'Mute'}</button>
                 <button type="button" className="pc-mini" onClick={() => chat.block(n.id, true)}>Block</button>
                 <button type="button" className="pc-mini" onClick={() => chat.report(n.id)}>Report</button>
@@ -147,7 +171,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
           </ul>
           {v.blocked.length > 0 && (
             <ul className="pc-near blocked" aria-label="Blocked">
-              {v.blocked.map((b) => <li key={b.id}><span className="who"><b>{b.handle}</b><small>blocked</small></span><button type="button" className="pc-mini" onClick={() => chat.block(b.id, false)}>Unblock</button></li>)}
+              {v.blocked.map((b) => <li key={b.id}><span className="pc-who"><b>{b.handle}</b><small>blocked</small></span><button type="button" className="pc-mini" onClick={() => chat.block(b.id, false)}>Unblock</button></li>)}
             </ul>
           )}
           <div className="pc-row">

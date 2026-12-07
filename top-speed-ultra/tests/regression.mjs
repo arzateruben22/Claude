@@ -9359,7 +9359,10 @@ await group('chat', async () => {
       await game(B, () => window.__tsuChat.send('can you read this far away'));
       await A.waitForTimeout(1500);
       const after = await S(A);
-      expect(got.log.some((l) => l.handle === (got.near[0]?.handle) && !l.mine) && got.bubbles.length === 1 && bubble === 'hello from the next lane', `near: ${JSON.stringify({ log: got.log, bubbles: got.bubbles, bubble })}`);
+      // (the line is matched to B by its sender, not by A's near list: under SwiftShader, Playwright's typing starves B's
+      // timers for about 25 s, so B's presence stops and A drops it for that time; the line reaches A by its position)
+      const hB = (await S(B)).handle;
+      expect(got.log.some((l) => l.from === idB && l.handle === hB && !l.mine) && got.bubbles.length === 1 && bubble === 'hello from the next lane', `near: ${JSON.stringify({ log: got.log, bubbles: got.bubbles, bubble, near: got.near, present: got.present, idB, hB })}`);
       expect(!after.log.some((l) => /far away/.test(l.text)) && after.far === far0 + 1, `far: ${JSON.stringify({ log: after.log, far: after.far })}`);
       return `at 30 m "${got.log.find((l) => !l.mine).text}" from ${got.log.find((l) => !l.mine).handle}, in the log and a bubble over the car; at 400 m the line never shows (counted far: ${after.far})`;
     });
@@ -9428,13 +9431,21 @@ await group('chat', async () => {
       const sample = async (ms = 2500) => { const m = (await game(A, (ms) => window.__tsuChat.measure(ms), ms))[0] ?? { inMax: 0, outMax: 0, ratio: 0, heard: 0, applied: -1 }; const d = (await S(A)).near.find((n) => n.id === idB)?.d ?? -1; return { d, inMax: +m.inMax.toFixed(3), outMax: +m.outMax.toFixed(3), ratio: +m.ratio.toFixed(3), heard: m.heard, applied: +m.applied.toFixed(3) }; };
       const quiet = await sample();
       await game(B, () => window.__tsuChat.talk(true));
-      const talking = await sample();
+      // (the first sound over a fresh connection can be slow under SwiftShader: a second window if the first heard nothing)
+      let talking = await sample();
+      if (!talking.heard) talking = await sample();
+      talking.bTalking = (await S(B)).voice.talking;
       const rows = [];
-      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(1200); rows.push(await sample()); }
+      // (each row once A's gain has reached the curve at B's new distance: under SwiftShader A's timers can lag by seconds)
+      const settled = () => until(A, (id) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, idB);
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); rows.push(await sample()); }
       await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
       const all = await sample(1500);
-      await game(A, () => window.__tsuChat.muteAll(false));
-      await place(B, s0 + 70, 1); await A.waitForTimeout(1200);
+      // (B to 70 m while all is muted, then unmuted: a voice past 60 m stays silent; unmuting at 48 m first would ramp its
+      // gain up for a moment)
+      await place(B, s0 + 70, 1);
+      await until(A, (id) => (window.__tsuChat.state().near.find((n) => n.id === id)?.d ?? 0) > 62, idB);
+      await game(A, () => window.__tsuChat.muteAll(false)); await A.waitForTimeout(1200);
       const edge = { ...(await sample()), count: (await S(A)).voice.count };
       await place(B, s0 + 120, 1);
       await until(A, () => window.__tsuChat.state().voice.count === 0);

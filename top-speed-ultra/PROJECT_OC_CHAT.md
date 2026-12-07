@@ -21,7 +21,7 @@ players it exists.
 4. Both start at the same place. Drive one; the other's car, name tag and distance show within 250 m (820 ft).
 5. **Chat** (or T or Enter on a keyboard) opens the one-line box; the line shows in the other window's log and as a
    bubble over your car there. **Voice off** asks for the microphone once and turns voice on; then hold the mic button
-   (or V on a keyboard) to talk. **Nearby** lists who is near: mute, block, report; voice on/off, mute all, your name,
+   (or V on a keyboard) to talk. (V is the game's look-back key: it talks instead only while voice is on.) **Nearby** lists who is near: mute, block, report; voice on/off, mute all, your name,
    the filter's strictness.
 
 Whether the link works between two tabs of the hosted preview (the claude.ai artifact viewer) was **not checked**:
@@ -125,6 +125,8 @@ in `chat.ts` for the online one; nothing else changes.
   updated before anything goes live; California's all-party consent if any recording is ever added.
 - The same chat in Vega & Vinnie's (on foot, 20 m), after the blocky cast and the V&V pass land.
 - Other players' cars as their own car (the presence carries the car id; step 1 draws one coupe in their paint).
+- On an upright phone: keep a tag inside the screen when its car is at the edge (it is cut off today), and a smaller
+  dock (it takes the upper left of the road view; tags pass behind it).
 
 ## Checks and costs
 

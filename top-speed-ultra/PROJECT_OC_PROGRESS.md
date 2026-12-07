@@ -11964,3 +11964,86 @@ right edge against the window's (`control/gfx/loading-wide-2026-12-06/wide.mjs`)
 (phone) the same slide as before (its limit is still 359). `--only=perf "--check=graphics check"` **4/4**. Before and
 after: `control/gfx/loading-wide-2026-12-06/`. The preview link is on its **fifteenth version**; the live link is
 still v42.
+
+## 2026-12-06 ~10:20 PM PT: proximity chat, step 1 on the device (a test, owner mode only; branch `claude/proximity-chat`, not merged)
+
+The brief `owner-refs/briefs/proximity-chat-local-2026-12-06.md`, from `claude/pursuit-one` `d86c7695`. Multiplayer is
+still roadmap only: this is a test link between tabs of the same page on one device. It is in owner mode only, off by
+default, and labelled on screen "Test: only between tabs on this device. Nothing goes online." No server, no keys, no
+outside service. `PROJECT_OC_CHAT.md` covers what it is, how to try it, the radii and why, the filter, the
+`ChatTransport` interface and what is left.
+
+1. **Built.** The code is in `src/net/` (transport, localTransport, proximity, filter, voice, remoteCars, chat) plus
+   `src/ui/ProximityChat.tsx` and its own `proximityChat.css`. It is all one lazy chunk: 41.9 KB, 15.1 KB gzipped.
+   - **The link:** a BroadcastChannel (a storage-event fallback), presence 4 times a second, a player dropped after 3 s.
+   - **Text and tags:** text and name tags reach 250 m, the nearest 8. The other cars are the traffic's coupe in their
+     paint (four InstancedMeshes), with a name tag, the distance in feet and a speech bubble.
+   - **Voice:** within 60 m, full within 8 m, hang-up at 75 m, at most 8. It is WebRTC with no outside server
+     (`iceServers: []`), through a distance gain and an HRTF panner. Push-to-talk is the button, or V while voice is on.
+   - **The filter:** the owner's 1-10 (default 6), threats blocked by pattern, links, emails, @handles and phone numbers
+     removed, 120 characters, a send rate.
+   - **Moderation:** mute, block (both ways) and report (kept on the device).
+   - **The switch:** Settings > Testing > "Proximity chat (test)", in owner mode only.
+   - **Game hooks:** `Game.chatFrame` (null while off) and `Game.adopt()` (the Retro style). `App.tsx` mounts the chunk
+     only with owner mode, the setting, Free Drive and a drive.
+2. **The slur and hate-term list ships empty** (`setBlockWords` in `filter.ts`). It is the owner's to supply: a vetted
+   list, or the online version's moderation service.
+3. **Fixed after the first proof screenshots.**
+   - On a phone, the dock's touch class (`touch`) was the game's own full-screen touch layer, so the dock stretched to
+     the screen's height. It is now `pc-coarse`.
+   - `.who` was also a game class; it is now `pc-who`.
+   - The dock now sits under the HUD's top-left cluster (measured twice a second) instead of over the stats.
+   - Rows in the Nearby panel wrap on a phone.
+   - Tests: three waits in the suite's chat group were made robust to SwiftShader's slow frames. While Playwright types,
+     the typing tab's timers starve for about 25 s, so the other tab drops it for that time. The text check now matches
+     the line by its sender, and each voice step waits for the gain to settle.
+
+Checks, on frozen builds in the scratchpad (`build4` is this branch's final app; `tsc` clean in the build; one
+owner-test mark in `dist/artifact.html`):
+- **`--only=chat`, the new group (12 checks): 12/12 on build4.**
+  - Chat off opens no channel, no peer connection and no microphone (`{bc:0, rtc:0, gum:0}`), and the chunk never runs.
+  - The Settings switch shows in owner mode only (1 with it, 0 without).
+  - At 30 m: a car, a tag and the line in the log and a bubble. At 400 m: none, and the line is never shown.
+  - The filter at the owner's examples (level 6: "ass" to "a**", "butt" and "buttocks" pass; 9: "b***"; level 1:
+    "ass"; a threat blocked at level 1), contact details removed, 300 characters cut to 120, 6 sends at once give 1
+    sent.
+  - Mute and block (both ways) and unblock.
+  - Voice with the fake microphone: silent until talking. The gain matches the falloff curve within 0.007 at 3.8,
+    13.7, 28.6 and 49 m (1.000, 0.584, 0.279, 0.136). Mute all gives 0; 68 m gives 0; 120 m hangs up; the microphone
+    is asked for once.
+  - 10 bots talking at 8-53 m: the nearest 8 connected.
+  - The controls and a report, with 0 network requests besides the font link.
+  - No page errors on desktop or phone.
+  - Earlier runs of the group (build1 to build4, while fixing): 9, 11, 10, 11 and 11 of 12. The failures were the
+    timing waits above and the first Settings and bubble lookups.
+- **`--only=boot,phone,perf` on build2: 75/77** (boot 18/18, perf 22/22, phone 35/37). Neither failure is caused by
+  this branch: each fails alone, and fails the same way on a build of the base `d86c7695`.
+  - "menu: START RUN is fully above the tab bar ... for every tile" waits for an "Easy" tile that the one-Pursuit menu
+    no longer has.
+  - "sleeves from the seat on a phone" fails on the right sleeve's detail: 2.25 here, 2.26 on the base.
+  - build4 differs from build2 only in the chat chunk. The main bundle and the other seven chunks are byte-identical
+    once chunk hashes are normalised, so chat off is unchanged.
+
+Costs (the chat group's phone check: Retro Low, phone class, SwiftShader on this machine's CPU, where absolute times
+say nothing about a phone):
+- **Chat off:** nothing. No channel, no peer connection, no microphone, the chunk not run, and one null check a frame.
+- **Chat on, nobody near:** 1 BroadcastChannel; no peer connection or microphone until voice is turned on.
+- **8 others near:** +5 draw calls (394 to 399 on build4; 379 to 384 on build2), for all eight cars and their tags.
+  - The chat's own work is 0.19-0.34 ms a frame (max 1.9-5 ms) across runs.
+  - The whole frame's work moves with SwiftShader noise: 10.3 to 14.1 ms, 10.1 to 8.4 ms and 9.2 to 10.5 ms in three
+    runs.
+
+Proof: `control/chat/step1/desktop-1440x900.png` and `phone-390x844.png`, two tabs side by side. A sees B ahead with its
+name tag, distance and speech bubble; B has Nearby open. The script is `control/chat/step1/shots.mjs`; for the picture
+only, it holds the bubble 30 s, since SwiftShader frames outlast its 4.4 s. Two things on an upright phone are for the
+owner's review, not fixed:
+- A tag near the screen's edge is cut off ("100 f" in the phone shot); tags are not yet kept inside the screen.
+- The dock (the test label, the last lines, three buttons) covers the road view's upper left, and tags pass behind it.
+
+Not checked: whether two tabs of the hosted preview (the claude.ai artifact viewer) can share the link. Nothing was
+published.
+
+Left for online: a presence server and rooms, and sign-in tickets for the online `ChatTransport`. Delivery, the filter,
+rate limits and blocks enforced on the server, and reports to a moderation queue. Voice through an SFU with TURN, with
+join tokens and server-side mute, kick and ban. The vetted slur list, the age rules for voice, and the privacy policy
+and terms before anything goes live. The same chat in Vega & Vinnie's, and the other players' own cars.

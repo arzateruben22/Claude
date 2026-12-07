@@ -23,8 +23,9 @@ const SAVE = { v: 7, owner: true, chat: true, time: 'day', weather: 'clear' };
 async function pair(name, opts) {
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s)); } }, SAVE);
-  const tab = async () => {
+  const tab = async (handle) => {
     const p = await ctx.newPage(); p.setDefaultTimeout(300000);
+    await p.addInitScript((h) => sessionStorage.setItem('tsu.chat.handle', h), handle);   // the tab's chat name
     p.on('pageerror', (e) => console.log(name, 'page error:', String(e)));
     await p.goto(pathToFileURL(GAME).href);
     await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 300000 });
@@ -32,29 +33,34 @@ async function pair(name, opts) {
     await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar') && !!window.__tsuChat?.state, null, { timeout: 300000, polling: 500 });
     return p;
   };
-  const A = await tab(), B = await tab();
-  // A in lane 1 at its start; B 26 m ahead in the next lane to the left, both stopped
+  const A = await tab('Mateo27'), B = await tab('Jas42');
+  // A in lane 1 at its start; B 30 m ahead two lanes to the right (its tag in the open view, clear of the dock on the
+  // left), both stopped
   const s0 = await A.evaluate(() => window.__game.phys.s);
   const put = (p, ds, lane) => p.evaluate(([s, lane]) => { const g = window.__game, m = g.path; g.placeCar(m, s, Math.min(lane, m.lanes - 1), 0); }, [s0 + ds, lane]);
-  await put(A, 0, 1); await put(B, 26, 0);
-  await A.evaluate(() => window.__tsuChat.setHandle('Mateo27'));
-  await B.evaluate(() => window.__tsuChat.setHandle('Jas42'));
+  await put(A, 0, 1); await put(B, 30, 3);
   const idB = await B.evaluate(() => window.__tsuChat.state().id);
   await A.waitForFunction((id) => window.__tsuChat.state().near.some((n) => n.id === id), idB, { polling: 250 });
-  // B types the way a player does (T, the line, Enter); A answers
+  // A asks; B answers the way a player types (T, the line, Enter)
+  await A.evaluate(() => window.__tsuChat.send('Nice paint. Where you headed?'));
+  await B.waitForFunction(() => window.__tsuChat.state().log.some((l) => !l.mine), null, { polling: 250 });
   await B.keyboard.press('KeyT');
   await B.waitForFunction(() => !!document.activeElement?.closest?.('.pc-box'));
-  await B.keyboard.type('Meet at the Jamboree exit?');
+  await B.keyboard.type('Jamboree exit, follow me');
   await B.keyboard.press('Enter');
-  await A.waitForFunction(() => window.__tsuChat.state().log.some((l) => !l.mine), null, { polling: 250 });
-  await A.waitForTimeout(800);
-  await A.evaluate(() => window.__tsuChat.send('On your left, see you there'));
-  await B.waitForFunction(() => window.__tsuChat.state().log.some((l) => !l.mine), null, { polling: 250 });
-  await B.locator('.pc-btn.people').click();
-  // a few rendered frames for the tags (SwiftShader draws a frame in about half a second here)
-  for (const p of [A, B]) { const f0 = await p.evaluate(() => window.__game.frames); await p.waitForFunction((t) => window.__game.frames >= t, f0 + 4); }
-  const shots = [await A.screenshot(), await B.screenshot()];
+  // A while B's bubble is up: a drawn frame with the tag's bubble on screen. (A bubble shows for 3 s plus 60 ms a
+  // character, 4.4 s here; SwiftShader takes a second or more a frame at the phone's DPR, so for the picture only the
+  // bubble is held 30 s, through the session the test hook exposes)
+  await A.waitForFunction(() => window.__tsuChat.state().bubbles.length > 0, null, { polling: 50 });
+  await A.evaluate(() => { for (const b of window.__tsuChat.session.bubbles.values()) b.until = performance.now() + 30000; });
+  await A.waitForFunction(() => { const t = document.querySelector('.pc-tag.has-bubble'); return !!t && t.style.visibility !== 'hidden'; }, null, { polling: 100 });
   const st = await A.evaluate(() => { const s = window.__tsuChat.state(); return { near: s.near, drawn: s.drawn, tags: s.tags, bubbles: s.bubbles }; });
+  const shotA = await A.screenshot();
+  // B with Nearby open (its box closed)
+  await B.keyboard.press('Escape');
+  await B.locator('.pc-btn.people').click();
+  const f0 = await B.evaluate(() => window.__game.frames); await B.waitForFunction((t) => window.__game.frames >= t, f0 + 2);
+  const shots = [shotA, await B.screenshot()];
   console.log(name, JSON.stringify(st));
   await ctx.close();
   return shots;
