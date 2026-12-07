@@ -8325,3 +8325,14 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 @keyframes pe-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pe-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pe, .pe-sheet { animation: none; } }
+
+/* ── The payment box inside the cart's checkout form (js/pay-inline.js) ── */
+.co-paybox { display: grid; gap: 0.75rem; margin: 0.4rem 0 0.9rem; }
+.co-paybox[hidden] { display: none; }
+.co-pe-wrap { min-height: 3rem; }
+.co-ship-choices { display: grid; gap: 0.45rem; }
+.co-ship-choices[hidden] { display: none; }
+.co-ship-choice { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.9rem; border: 1px solid var(--panel-edge-soft); border-radius: 14px; background: #fff; font-size: 0.92rem; cursor: pointer; }
+.co-ship-choice:has(input:checked) { border-color: var(--ink); }
+.co-paybox .co-edit { justify-self: start; padding: 0; font-size: 0.86rem; color: var(--ink-60); }
+.checkout-form.co-locked input[readonly], .checkout-form.co-locked textarea[readonly] { background: var(--linen); color: var(--ink-60); }

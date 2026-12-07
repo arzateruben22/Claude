@@ -55,6 +55,9 @@ const TAX_GOODS = "txcd_99999999", TAX_NONE = "txcd_00000000", TAX_SHIPPING = "t
 
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
+// the Stripe API version the in-form payment box (js/pay-inline.js) is built for; Stripe.js loads the same one
+const INLINE_STRIPE_VERSION = "2026-11-18.endive";
+
 Deno.serve(async (req) => {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -187,7 +190,13 @@ Deno.serve(async (req) => {
     f.set("customer", customer);
     if (body.save_address) f.set("customer_update[shipping]", "auto");
   } else f.set("customer_email", email);
-  if (body.embedded === true) {
+  // the payment box inside the site's own checkout form (js/pay-inline.js, Dec 7 2026): Stripe's "elements" mode,
+  // pinned to the API version the page's Stripe.js is (js.stripe.com/endive). No cancel page, and no custom_text in this mode.
+  const inline = body.elements === true;
+  if (inline) {
+    f.set("ui_mode", "elements");
+    f.set("return_url", back + "?order=done&session={CHECKOUT_SESSION_ID}");
+  } else if (body.embedded === true) {
     // on lumevina.com (js/pay-embed.js): one return address, no cancel page (closing the form is the cancel)
     f.set("ui_mode", "embedded");
     f.set("return_url", back + "?order=done&session={CHECKOUT_SESSION_ID}");
@@ -237,7 +246,7 @@ Deno.serve(async (req) => {
     f.set("automatic_tax[enabled]", "true");
     if (delivery !== "ship") f.set("billing_address_collection", "required");   // tax needs an address
   }
-  if (delivery === "pickup") f.set("custom_text[submit][message]", "Free pickup at Lumevina Aesthetics Spa in Woodland Hills. We'll email you when it's ready.");
+  if (delivery === "pickup" && !inline) f.set("custom_text[submit][message]", "Free pickup at Lumevina Aesthetics Spa in Woodland Hills. We'll email you when it's ready.");
 
   if (!payLaterOn()) f.set("payment_method_types[0]", "card");   // PAY_LATER=off: no Klarna / Afterpay / Affirm (_shared/paylater.ts)
   if (rate && !reward) {
@@ -253,7 +262,8 @@ Deno.serve(async (req) => {
   }
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${Deno.env.get("STRIPE_SECRET_KEY")}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: `Bearer ${Deno.env.get("STRIPE_SECRET_KEY")}`, "Content-Type": "application/x-www-form-urlencoded",
+      ...(inline ? { "Stripe-Version": INLINE_STRIPE_VERSION } : {}) },
     body: f,
   });
   const session = await res.json().catch(() => ({}));
@@ -263,5 +273,6 @@ Deno.serve(async (req) => {
     return json({ reason: "payment_unavailable" }, 502);
   }
   await db.from("orders").update({ stripe_session: session.id }).eq("id", order.id);
+  if (inline) return json({ client_secret: session.client_secret, inline: true });
   return json(session.client_secret && !session.url ? { client_secret: session.client_secret } : { url: session.url });
 });

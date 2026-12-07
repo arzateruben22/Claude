@@ -14,6 +14,8 @@
   var STORAGE_KEY = "lumevina_cart";
   var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key;
+  /* the payment box right in this form (js/pay-inline.js): the full address is typed here, once */
+  var INLINE = function () { return LIVE && !!(window.LumevinaInline && window.LumevinaInline.on()) && !checkoutForm.dataset.noInline; };
 
   /* cart: { [id]: { id, name, price, qty } } */
   var cart = {};
@@ -593,18 +595,21 @@
     if (LIVE) {
       /* Stripe's page takes the card and the shipping address */
       modal.querySelectorAll("[data-card]").forEach(function (el) { el.hidden = true; });
-      /* Stripe's page takes the full address; here only the ZIP, for the shipping price */
+      /* Stripe's page takes the full address; here only the ZIP, for the shipping price.
+         With the payment box in this form (INLINE), the whole address is typed here instead. */
+      var inl = INLINE();
       ["#co-street", "#co-apt", "#co-city", "#co-state"].forEach(function (sel) {
-        var f = modal.querySelector(sel); if (f && f.closest(".field")) f.closest(".field").hidden = true;
+        var f = modal.querySelector(sel); if (f && f.closest(".field")) f.closest(".field").hidden = !inl;
       });
       var zipLabel = modal.querySelector('label[for="co-zip"]');
-      if (zipLabel) zipLabel.textContent = "ZIP code, for the shipping price";
-      shipAddress.classList.add("ship-address--zip");
-      shipAddress.hidden = !cartHasRetail() || delivery() !== "ship" || isMember();
+      if (zipLabel) zipLabel.textContent = inl ? "ZIP" : "ZIP code, for the shipping price";
+      shipAddress.classList.toggle("ship-address--zip", !inl);
+      shipAddress.hidden = !cartHasRetail() || delivery() !== "ship" || (isMember() && !inl);
+      resetInline();
       var saveRowLive = modal.querySelector(".co-save-addr");
       if (saveRowLive) saveRowLive.hidden = true;
       fetchQuote();
-      modal.querySelector(".co-live-note").hidden = false;
+      modal.querySelector(".co-live-note").hidden = inl;
       modal.querySelectorAll(".checkout-demo-note").forEach(function (n) { n.hidden = true; });
       var nameLabel = modal.querySelector('label[for="co-name"]');
       if (nameLabel) nameLabel.textContent = "Your name";
@@ -699,7 +704,8 @@
       why.hidden = ok;
       why.textContent = ok ? "" : "Not available for this order: " + drops.join(", ") + (drops.length === 1 ? " ships" : " ship") + " straight to you from the supplier.";
     }
-    shipAddress.hidden = delivery() !== "ship" || (LIVE && isMember());
+    shipAddress.hidden = delivery() !== "ship" || (LIVE && isMember() && !INLINE());
+    if (payBox) resetInline();   /* delivery changed: the price may change, so the payment box starts again */
     var saveRow = modal.querySelector(".co-save-addr");
     if (saveRow) saveRow.hidden = LIVE || delivery() !== "ship" || !(window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current());
     renderMemberLine();
@@ -828,7 +834,9 @@
       var addr = window.LumevinaShip.readAddress(modal, "co");
       problems = problems.concat(addr.problems);
     }
-    if (LIVE && cartHasRetail() && delivery() === "ship" && !isMember() && zipInput) {
+    if (INLINE() && cartHasRetail() && delivery() === "ship" && window.LumevinaShip) {
+      problems = problems.concat(window.LumevinaShip.readAddress(modal, "co").problems);
+    } else if (LIVE && cartHasRetail() && delivery() === "ship" && !isMember() && zipInput) {
       mark(zipInput, !zipNow());
       if (!zipNow()) problems.push("your ZIP code (for the shipping price)");
     }
@@ -895,8 +903,85 @@
   };
 
   /* ── Live: the server prices the cart and opens Stripe's payment page ── */
+  /* ── the payment box in this form (js/pay-inline.js) ── */
+  var payBox = null, payWrap = null;
+  var payLabel = function (t) { var b = checkoutForm.querySelector(".checkout-pay .btn-mb-inner"); if (b) b.textContent = t; };
+  var lockDetails = function (on) {
+    checkoutForm.querySelectorAll(".gift-details input, .gift-details textarea, .ship-details input, #co-name, #co-email").forEach(function (f) {
+      if (on) f.setAttribute("readonly", ""); else f.removeAttribute("readonly");
+      if (f.type === "radio" || f.type === "checkbox") f.disabled = on;
+    });
+    checkoutForm.classList.toggle("co-locked", on);
+  };
+  var resetInline = function () {
+    if (payBox) { try { payBox.destroy(); } catch (e) { /* gone */ } }
+    payBox = null;
+    if (payWrap) payWrap.hidden = true;
+    var ways = checkoutForm.querySelector(".co-pay"); if (ways) ways.hidden = false;
+    lockDetails(false);
+    if (LIVE) payLabel("Continue to payment");
+  };
+  var paintShipChoices = function () {
+    var box = payWrap && payWrap.querySelector(".co-ship-choices");
+    if (!box || !payBox) return;
+    var opts = payBox.shippingOptions(), cur = payBox.shippingOption();
+    box.hidden = opts.length < 2;
+    box.textContent = "";
+    if (opts.length < 2) return;
+    var h = document.createElement("p"); h.className = "checkout-subhead"; h.textContent = "Shipping speed"; box.appendChild(h);
+    opts.forEach(function (o) {
+      var l = document.createElement("label"); l.className = "co-ship-choice";
+      var r = document.createElement("input"); r.type = "radio"; r.name = "co-ship-opt"; r.value = o.id; r.checked = o.id === cur;
+      r.addEventListener("change", function () { payBox.chooseShipping(o.id).then(function () { payLabel("Pay " + payBox.total()); }); });
+      var t = document.createElement("span"); t.textContent = (o.displayName || "Shipping") + " · " + o.amount;
+      l.appendChild(r); l.appendChild(t); box.appendChild(l);
+    });
+  };
+  var openInline = function (secret) {
+    var payBtn = checkoutForm.querySelector(".checkout-pay");
+    if (!payWrap) {
+      payWrap = document.createElement("div"); payWrap.className = "co-paybox";
+      payWrap.innerHTML = '<div class="co-ship-choices" hidden></div><div class="co-pe-wrap"></div>' +
+        '<button type="button" class="linklike co-edit">Edit my details</button>';
+      payWrap.querySelector(".co-edit").addEventListener("click", function () { resetInline(); checkoutStatus.textContent = ""; });
+      var ways = checkoutForm.querySelector(".co-pay");
+      ways.parentNode.insertBefore(payWrap, ways);
+    }
+    payWrap.hidden = false;
+    lockDetails(true);
+    checkoutStatus.textContent = "Loading secure payment…";
+    return window.LumevinaInline.mount(secret, payWrap.querySelector(".co-pe-wrap"), {
+      onChange: function (h) { if (payBox === h) { payLabel("Pay " + h.total()); paintShipChoices(); } }
+    }).then(function (h) {
+      payBox = h;
+      checkoutForm.querySelector(".co-pay").hidden = true;
+      checkoutStatus.textContent = "";
+      payLabel("Pay " + h.total());
+      paintShipChoices();
+      payBtn.disabled = false;
+    });
+  };
+  var payInline = function () {
+    var payBtn = checkoutForm.querySelector(".checkout-pay");
+    payBtn.disabled = true;
+    checkoutStatus.textContent = "Paying…";
+    var ship = cartHasRetail() && delivery() === "ship" && window.LumevinaShip;
+    payBox.pay({
+      email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
+      address: ship ? window.LumevinaShip.readAddress(modal, "co").address : null
+    }).then(function (err) {
+      payBtn.disabled = false;
+      checkoutStatus.textContent = (err && err.message) || "That payment didn't go through. Check the details and try again.";
+    }, function () {
+      payBtn.disabled = false;
+      checkoutStatus.textContent = "That payment didn't go through. Check your connection and try again.";
+    });
+  };
+
   var liveCheckout = function () {
     var payBtn = checkoutForm.querySelector(".checkout-pay");
+    if (payBox && INLINE()) { payInline(); return; }
+    var inline = INLINE();
     var items = [], gifts = [];
     var toMe = giftToMe.checked;
     Object.keys(cart).forEach(function (id) {
@@ -915,8 +1000,8 @@
     payBtn.disabled = true;
     checkoutStatus.textContent = "Opening the secure payment page…";
     var url = SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout";
-    /* checkout on lumevina.com when it can open here (js/pay-embed.js); Stripe's page otherwise */
-    var embed = !!(window.LumevinaPay && window.LumevinaPay.on()) && !checkoutForm.dataset.noEmbed;
+    /* the payment box in this form (js/pay-inline.js); else the panel on lumevina.com (js/pay-embed.js); else Stripe's page */
+    var embed = !inline && !!(window.LumevinaPay && window.LumevinaPay.on()) && !checkoutForm.dataset.noEmbed;
     fetch(url, {
       method: "POST",
       /* signed in: a member's shelf discount and free shipping are applied by the server too */
@@ -926,11 +1011,18 @@
         save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
         zip: zipNow(),
         email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
-        returnUrl: location.href.split(/[?#]/)[0], embedded: embed
+        returnUrl: location.href.split(/[?#]/)[0], embedded: embed, elements: inline
       })
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) { return { ok: res.ok, j: j }; });
     }).then(function (r) {
+      if (r.ok && r.j.client_secret && r.j.inline) {
+        openInline(r.j.client_secret).catch(function () {
+          /* the box couldn't load here: the panel, or Stripe's page, instead */
+          checkoutForm.dataset.noInline = "1"; resetInline(); payBtn.disabled = false; payBtn.click();
+        });
+        return;
+      }
       if (r.ok && r.j.client_secret) {
         checkoutStatus.textContent = "";
         window.LumevinaPay.open(r.j.client_secret, {
