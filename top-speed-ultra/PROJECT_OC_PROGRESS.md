@@ -12585,3 +12585,20 @@ and 21:00; Low and HD; 390x844 and 844x390. Each frame is labelled with its cost
   - Budget rows are unchanged in calls: Low tv-east is still 117 of 118. HD sun maps gain at most 0.8k triangles.
   - The first final run, before the repair, was 147/164 (the door walk).
 - `tsc` is clean on both configs.
+
+## 2026-12-07 ~8:00 AM PT: freeway pass 4 and Vega & Vinnie's pass 4 merged; preview version 24
+
+- Merged on `claude/pursuit-one`: freeway pass 4 (merge 56328819; items 1-3, item 4's two fixes left as
+  `control/gfx/freeway-pass4/pass5-item4-wip.patch`) and Vega & Vinnie's pass 4 (merge c4807b16). Only the progress
+  log conflicted, both times; both sides kept. The freeway pass's `style.ts` edits (the cloud belt, `retroAlbedo`) and
+  the car pass's Retro beam-pool edit are in different places and merged cleanly.
+- Tests, each on a frozen copy of the build:
+  - Freeway merge (56328819): `--only=boot,render,perf,pursuit` 78/78 (the pass's own 76 plus the car pass's two new
+    render checks). The `scarlatta` group in that run was cut off by my own 25-minute `timeout`, not a failure.
+  - Both merged (c4807b16): `--only=scarlatta` 14/14, `--only=venues` 14/14. The source the freeway run tested is the
+    same in this build (the Vega & Vinnie's merge touches only `src/onfoot/venues/sportsbar/`).
+- Preview **version 24** = the build at c4807b16 (title "OC Ultra v41 preview", one owner-test mark). The live link
+  stays v44.
+- Queued: freeway pass 5 (`owner-refs/briefs/freeway-pass5-2026-12-07.md`); the cars' night recheck (item 4 of
+  `cars-graphics-pass-2026-12-07.md`; the cabins now darker at night, the Rovente's diffuser dark). Vega & Vinnie's
+  leftovers are in `control/gfx/vv-pass4/README.md` (the empty stools are crowd code).

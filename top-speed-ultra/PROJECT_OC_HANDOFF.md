@@ -988,6 +988,14 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~8:00 AM PT, state:** live v44, preview **version 24** (freeway pass 4 + Vega & Vinnie's pass 4,
+  both merged on `claude/pursuit-one`, tests in the progress log's ~8:00 AM entry).
+  - In flight: the hood round 2 (`claude/hood-round2`, ETA ~9 AM; on its final tests).
+  - Queued, two at a time: freeway pass 5 (`owner-refs/briefs/freeway-pass5-2026-12-07.md`), the cars' night recheck
+    (item 4 of `owner-refs/briefs/cars-graphics-pass-2026-12-07.md`).
+  - Open for the owner: the live push; Retro's beams' ~4.5 m reach (shared `style.ts`); the Folata's grey lower spoke;
+    chat's decisions (slur list, V while voice is on, the ranges, two tabs, the phone panel); Mateo's face decal; first
+    names for the Messages contacts.
 - **Monday 2026-12-07 ~6:10 AM PT, state:** live v44, preview version 23 (the car pass).
   - The owner, after the hood before/after: "Keep rendering the hood".
     - The hood round 2 has started on `claude/hood-round2` (brief `owner-refs/briefs/hypercar-hood-round2-2026-12-07.md`, notes `control/gfx/hood-round2-2026-12-07/`).
