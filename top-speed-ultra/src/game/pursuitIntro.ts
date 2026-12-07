@@ -53,9 +53,9 @@ export function introCam(t: number, portrait: boolean, P: THREE.Vector3, C: THRE
     return out;
   }
   const u = t - INTRO.SHOT1, hold = Math.min(1, u / INTRO.SHOT2);
-  const behind = (portrait ? 9.5 : 6.6) - hold * 1.2;
+  const behind = (portrait ? 10.5 : 6.6) - hold * 1.2;
   out.p.copy(C).addScaledVector(F, -behind).addScaledVector(L, -1.05); out.p.y = C.y + (portrait ? 2.2 : 1.6);
-  out.look.copy(C).addScaledVector(D, -0.5).addScaledVector(F, 2); out.look.y = P.y + 0.8;
+  out.look.copy(C).addScaledVector(D, portrait ? -0.3 : -0.5).addScaledVector(F, 2); out.look.y = P.y + 0.8;
   out.fov = portrait ? 66 : 42; out.w = ease((u - INTRO.HOLD2) / (INTRO.SHOT2 - INTRO.HOLD2)); out.shot = 2;
   return out;
 }

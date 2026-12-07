@@ -1528,6 +1528,9 @@ await group('pursuit', async (use) => {
       return { ok, over: g.over, bust: g.pur.bust, near: g.pur.near, b1, over1 };
     });
     expect(r.ok && r.over && r.bust >= 3 && !r.over1 && r.b1 > 1.6 && r.b1 <= 2.05, JSON.stringify(r));
+    // (this run's card, which comes 1.2 s after the run ends: an earlier check's card can still be up until then. Read
+    // at once, the check passed or failed on which card it met: 2026-12-07, "Escaped 0:22 at Heat 1" from the run before)
+    await page.waitForFunction(() => /at Heat 2/i.test(document.querySelector('.result')?.innerText ?? ''), null, { timeout: 30000 }).catch(() => {});
     await page.waitForSelector('.result h2', { timeout: 30000 });
     const why = await page.locator('.result h2').textContent();
     expect(/Busted/.test(why), `the end card says "${why}"`);
