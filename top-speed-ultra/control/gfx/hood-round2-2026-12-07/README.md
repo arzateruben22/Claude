@@ -122,7 +122,16 @@ errors.
 
 ## Tests
 
-TESTS_HERE
+Each on a frozen `npm run build` (`GAME_HTML=<frozen>/top-speed-ultra.html node tests/regression.mjs ...`).
+
+| | start (`5f04cb0e`) | final |
+|---|---|---|
+| `--only=boot,render,scarlatta` | 61/61 | 60/61, then 5/5: 'recovers from a lost WebGL context' timed out (15 s) while three render jobs shared the 4 cores; rerun alone it passes in 10.5 s (38 s at the start) |
+| `--only=phone "--check=hood from the seat\|sleeves\|forearms\|steering wheel centre"` | 6/6 | 6/6 |
+
+The hood check reads the same both times: bonnet 3.6 % of the frame (floor 1.4 %), 81 rows, from 39.4 % down. The
+extended render check (below) passes on the final build: hood -1.3,0.7,1.4,0.7 on the factory silver, none on Blu
+Notte, the vent wells meshed and recessed.
 
 ## The test check that changed
 
