@@ -23,10 +23,13 @@ the beats at 4.0, 6.0, 9.5, 12.0, 14.0, 16.0, 18.0 and 20.0 s fall on frames 120
                  (x0.855, 0.542, 0.229, 0.107)
     600 - 749    the owner's end card: his frames 660-749 (its fade up included), then his last frame held
 
-The owner's frames are decoded and encoded with the BT.709 matrix his file is tagged with. Output: H.264 High,
+A shot's frames are read from <frames>/<shot>/f0000.jpg ... or, once pack_shot.py has packed them, from
+<frames>/<shot>.mkv, unpacked into <work>/unpack/<shot>/ for that shot only and removed after it (the machine is short
+of disk). The owner's frames are streamed from his file, decoded with the BT.709 matrix it is tagged with; no frame
+folder is written for them. Output: H.264 High,
 yuv420p, CRF 18, 30 fps, faststart; the music from its own 0.0 s, AAC 48 kHz stereo, cut at 25.0 s with a 0.4 s fade.
 """
-import argparse, json, os, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys
 import numpy as np
 from PIL import Image
 
@@ -53,28 +56,52 @@ def ramp(f, i0, i1, o0, o1):
     return 1.0
 LTS = [('lt-405.png', (124, 128, 174, 178)), ('lt-sun.png', (432, 434, 503, 505))]
 
-# the owner's frames, decoded once with his BT.709 matrix
-own = os.path.join(a.work, 'owner-709')
-os.makedirs(own, exist_ok=True)
-if not os.path.exists(os.path.join(own, 'f0749.png')):
-    subprocess.run([FF, '-hide_banner', '-loglevel', 'error', '-y', '-i', a.owner, '-vf', 'scale=in_color_matrix=bt709:in_range=tv:out_range=full:flags=accurate_rnd+full_chroma_int,format=rgb24',
-                    '-vsync', '0', '-start_number', '0', os.path.join(own, 'f%04d.png')], check=True)
+OWN_VF = 'scale=in_color_matrix=bt709:in_range=tv:out_range=full:flags=accurate_rnd+full_chroma_int,format=rgb24'
+def owner_frames(s0, n):
+    """His frames s0 .. s0+n-1 (the last, 749, held past the end), streamed from his file."""
+    dec = subprocess.Popen([FF, '-hide_banner', '-loglevel', 'error', '-i', a.owner, '-vf', OWN_VF, '-vsync', '0',
+                            '-frames:v', str(min(s0 + n, 750)), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+    last = None
+    for i in range(s0 + n):
+        if i <= 749:
+            buf = dec.stdout.read(W * H * 3)
+            if len(buf) < W * H * 3: sys.exit(f'the owner\'s file ended at frame {i}')
+            last = buf
+        if i >= s0:
+            yield np.frombuffer(last, np.uint8).reshape(H, W, 3).astype(np.float32)
+    dec.stdout.close(); dec.wait()
+
+def shot_dir(shot):
+    """The shot's frame folder, unpacking its clip if the loose frames are gone; (folder, unpacked?)."""
+    d = os.path.join(a.frames, shot)
+    if os.path.exists(os.path.join(d, 'f0000.jpg')): return d, False
+    clip = os.path.join(a.frames, shot + '.mkv')
+    if not os.path.exists(clip): sys.exit(f'{shot}: no frames and no clip in {a.frames}')
+    u = os.path.join(a.work, 'unpack', shot)
+    shutil.rmtree(u, ignore_errors=True); os.makedirs(u)
+    subprocess.run([FF, '-hide_banner', '-loglevel', 'error', '-y', '-i', clip, '-c:v', 'copy', '-start_number', '0',
+                    os.path.join(u, 'f%04d.jpg')], check=True)
+    return u, True
+
+def shot_frames(shot, s0, n):
+    d, unpacked = shot_dir(shot)
+    srcs = [os.path.join(d, f'f{s0 + k:04d}.jpg') for k in range(n)]
+    missing = [p for p in srcs if not os.path.exists(p)]
+    if missing: sys.exit(f'{shot}: missing {len(missing)} source frames, first {missing[0]}')
+    for p in srcs:
+        img = np.asarray(Image.open(p).convert('RGB'), dtype=np.float32)
+        if img.shape != (H, W, 3): sys.exit(f'{p} is {img.shape}, not {H}x{W}')
+        yield img
+    if unpacked: shutil.rmtree(d)
+
 ovl = []
 for name, r in LTS:
     im = np.asarray(Image.open(os.path.join(a.lt, name)).convert('RGBA')).astype(np.float32) / 255
     ovl.append((im[..., :3] * 255, im[..., 3:4], r))
-
-plan = []
-for shot, f0, n, s0 in SEGS:
-    for k in range(n):
-        if shot == 'owner':
-            src = os.path.join(own, f'f{min(s0 + k, 749):04d}.png')
-        else:
-            src = os.path.join(a.frames, shot, f'f{s0 + k:04d}.jpg')
-        plan.append((f0 + k, shot, src))
-assert [p[0] for p in plan] == list(range(N)), 'the timeline has a gap or an overlap'
-missing = [p[2] for p in plan if not os.path.exists(p[2])]
-if missing: sys.exit(f'missing {len(missing)} source frames, first {missing[0]}')
+assert [f0 + k for _, f0, n, _ in SEGS for k in range(n)] == list(range(N)), 'the timeline has a gap or an overlap'
+for shot, _, n, s0 in SEGS:   # every shot's source is there before anything is encoded
+    if shot != 'owner' and not (os.path.exists(os.path.join(a.frames, shot, f'f{s0 + n - 1:04d}.jpg')) or os.path.exists(os.path.join(a.frames, shot + '.mkv'))):
+        sys.exit(f'{shot}: no frames and no clip in {a.frames}')
 
 enc = subprocess.Popen([FF, '-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -84,14 +111,17 @@ enc = subprocess.Popen([FF, '-hide_banner', '-loglevel', 'error', '-y',
     '-colorspace', 'bt709', '-color_range', 'tv',
     '-af', 'atrim=0:25,afade=t=out:st=24.6:d=0.4', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-ac', '2',
     '-t', '25', '-movflags', '+faststart', a.out], stdin=subprocess.PIPE)
-for f, shot, src in plan:
-    img = np.asarray(Image.open(src).convert('RGB'), dtype=np.float32)
-    if img.shape != (H, W, 3): sys.exit(f'{src} is {img.shape}, not {H}x{W}')
-    if f in GAIN: img = img * GAIN[f]
-    for rgb, al, r in ovl:
-        k = ramp(f, *r)
-        if k > 0: img = img * (1 - al * k) + rgb * (al * k)
-    enc.stdin.write(np.clip(img + 0.5, 0, 255).astype(np.uint8).tobytes())
+f = 0
+for shot, f0, n, s0 in SEGS:
+    assert f == f0
+    for img in (owner_frames(s0, n) if shot == 'owner' else shot_frames(shot, s0, n)):
+        if f in GAIN: img = img * GAIN[f]
+        for rgb, al, r in ovl:
+            k = ramp(f, *r)
+            if k > 0: img = img * (1 - al * k) + rgb * (al * k)
+        enc.stdin.write(np.clip(img + 0.5, 0, 255).astype(np.uint8).tobytes())
+        f += 1
+    if f != f0 + n: sys.exit(f'{shot}: {f - f0} frames, not {n}')
 enc.stdin.close()
 if enc.wait() != 0: sys.exit('ffmpeg failed')
 with open(os.path.splitext(a.out)[0] + '-plan.json', 'w') as fh:
