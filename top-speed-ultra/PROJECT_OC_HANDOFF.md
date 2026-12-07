@@ -988,7 +988,7 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
-- **Monday 2026-12-07 ~12:15 AM PT, state:** preview **v21** = live v43 + slimmer blocky forearms and bigger fists
+- **Monday 2026-12-07 ~12:15 AM PT, state:** (since ~12:35 AM: live **v44** = preview v21) preview **v21** = live v43 + slimmer blocky forearms and bigger fists
   (7b9dc000; the Rovente keeps the old fist width and thumb for its castings). Live is **v43**; v21 goes live only on
   the owner's word. In flight: the Pursuit pickups (`claude/pursuit-pickups`) and the trailer update (new branch
   `claude/trailer-update` from `claude/pursuit-one` 7b9dc000, tools from `claude/trailer`, brief

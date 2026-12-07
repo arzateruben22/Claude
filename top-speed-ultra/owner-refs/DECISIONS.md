@@ -389,6 +389,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   done (the forearm about 16 % slimmer, the fist about 12 % bigger, a longer thumb). Also, with a crop of the Vega &
   Vinnie's phone frame's top bar: "wha are tthose top buttons for ?" (answered: Car, the needs and mood, the view, pause).
 
+- (~12:35 AM PT, 2026-12-07) "push it live": the preview's version 21 (the slimmer blocky forearms and bigger fists) to
+  the live link, as v44.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

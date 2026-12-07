@@ -12261,3 +12261,11 @@ first (f57d7bfc).
   - The other cars' arms are unchanged from the first build, whose checks above stand.
 - Published to the preview as **version 21**. The live link stays v43 until the owner says.
 
+## 2026-12-07 ~12:35 AM PT: v44 on the live link (the owner: "push it live")
+
+Published `dist/artifact.html` built from 7b9dc000 to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as
+**version 44**. It is byte-identical to the preview's version 21 (`dist-slim2`) and has one owner-test mark. Since v43:
+the slimmer blocky forearms and bigger fists, with the Rovente keeping the old fist width and thumb. Its checks are in
+the entry above. No full suite on this build. A container restart at ~12:28 AM PT stopped the pickups and trailer
+agents; both were resumed from their transcripts, with their branches intact.
+
