@@ -12890,3 +12890,34 @@ strips in `before/`), then the fixes from the top of its ranking (`RESULTS.md`, 
 - **Left, ranked**: the dances' feet still skate (the clip layer moves the root after the legs are solved); a sit at
   a booth passes the table's corner (straight-line carry); feet hang 2 to 8 cm over the floor on a 0.47 m bench;
   a sharp corner dips the hips up to 5 cm; Lot 57's far guests not looked at.
+
+## 2026-12-07 ~2:30 PM PT: the cockpit interiors pass, a first set of fixes (branch `claude/cockpit-interiors`)
+
+Brief `owner-refs/briefs/cockpit-interiors-2026-12-07.md` (the owner, ~12:50 PM: "optimize graphics for the cockpit
+interior including the dashboard"). Cut from `claude/pursuit-one` at b1ee895b; not merged. Notes, the audit and seven
+before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `README.md`).
+
+- **Audit** (54 seat frames, six cabins, Ultra and Retro Low, day, sunset, night, portrait and landscape): worst
+  first, the Rossini cabins black below the dash's lip by day (under the wheel 3 of 255, the road at 160); the sun not
+  shaping the cabin; a torn black shape at the Rovente's windscreen foot; every Rossini material one flat grey; the
+  side displays unreadable; a dotted hairline on the right paddle; the Folata's flat lower spoke; night next to the
+  screens; landscape's black pillars; no dash in the glass.
+- **The cabin's daylight** (`src/preview/cabin-light.ts` `setCabinDay`, in the night fill's shader hook; Ultra and the
+  standard looks, from the seat only; no light, pass or draw call): the sky through the glass, the sun's bounce by the
+  car's heading, a cut on what trim mirrors of the open sky under a roof. Ultra, GT, b0 -> final: under the wheel
+  3 -> 22 by day and 5 -> 33 at sunset, inside the rim 2 -> 12 and 0 -> 19, the hub at sunset 8 -> 36; the road
+  outside equal; night unchanged.
+- **The Rovente's corner shrouds** in a matte oxblood suede (the torn black shape gone); **the Folata's lower spoke**
+  with an inset panel (the design kept; +696 triangles on Ultra, +24 on Retro Low, no draw call); the sport wheels'
+  paddles as dark satin metal.
+- **Cost**: every cabin's own mesh count equal on both looks (the notes' table); triangles as above.
+- **Dropped**: a brighter dash ghost in the windscreen (it read as a veil over the road). **Not fixed**: the paddle's
+  hairline (not the sky's reflection, as assumed).
+- **Shared file for the merge**: `src/game/Game.ts`, the seat's `setCabinLight` call and a `cabinSun()` helper.
+- **Tests**, frozen builds: start `--only=boot,render,scarlatta,cast-seat,cast-seat-phone` 67/67 and the phone four
+  6/6; final 68/68 (one new `render` check) and 6/6; nothing failed or was rerun.
+- **For the owner's eye**: the floor under the wheel is lit now and shows it has no detail; the sunset cabins are
+  warmer and brighter (levels in `CABIN_DAY_LEVEL`); the Rovente's oxblood a little brighter by day.
+- **Left, ranked**: the Rossinis' side displays; footwell and lower-dash detail; the displays' glow at night; the
+  landscape silhouettes; a windscreen reflection that reads as the dash; the paddle's hairline; grain and stitching at
+  phone size; Retro Low's pale tachometer face; the hypercar's shroud facets.

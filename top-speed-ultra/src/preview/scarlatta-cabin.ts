@@ -197,6 +197,11 @@ export function scarlattaCabinMats(q: Quality): Record<string, THREE.Material> {
     // the headliner, the pillars and the visors: black suede with little of the nap's sheen (at the A-pillar's grazing
     // angle the full sheen lit it khaki by day)
     const head = both(M.alcantara(q, 0x131314, 0.08)) as THREE.MeshPhysicalMaterial; head.sheen = 0.3;
-    return { alc: ox, dashTop: ox, white: burg, tan: seat, tanPerf: cream, alu: brushedBronze(q), amb, head };
+    // (the cockpit interiors pass, 2026-12-07) the corner shrouds at the windscreen's foot (cockpit.ts cornerShroud): the
+    // dash top's oxblood as a suede, with a fifth of the nap's sheen. In the headliner's near-black (Sunday's pass B) the
+    // panel's outline, where it dips under the dash top, stood against the oxblood as a torn black shape; in the dash
+    // top's own leather its sheen drew the folds. A matte panel in the dash's colour does neither
+    const shroud = cabinGlow(both(M.alcantara(q, 0x4c0a12, 0.08))) as THREE.MeshPhysicalMaterial; shroud.sheen = 0.2;
+    return { alc: ox, dashTop: ox, white: burg, tan: seat, tanPerf: cream, alu: brushedBronze(q), amb, head, shroud };
   });
 }

@@ -30,7 +30,7 @@ import { EYE } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
-import { setCabinFill, setTailFill, tailFill, TAIL_FILL_NIGHT } from '../../preview/cabin-light';
+import { setCabinFill, setCabinDay, setTailFill, tailFill, TAIL_FILL_NIGHT, type CabinSun } from '../../preview/cabin-light';
 import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -489,10 +489,13 @@ export class PlayerCar {
   // builds its own cockpit from the same ones, the carbon is also on the body), so the values are restored whenever
   // the view leaves the seat (setOutsideView(true), also for the sky camera) and before a rebuild.
   private cabinBase = new Map<THREE.MeshStandardMaterial, { e: number; env: number }>();
-  setCabinLight(day: number) {
+  setCabinLight(day: number, sun?: CabinSun | null) {
     // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
     // realistic looks only, nothing by day or at sunset)
     setCabinFill(1 - smoothstep(0.1, 0.45, day), this.interior?.group);
+    // (the cockpit interiors pass, 2026-12-07: the cabin's daylight, the sky's through the glass and the sun's bounced
+    // round the cabin by the car's heading, cabin-light.ts setCabinDay; the realistic looks only, from the seat only)
+    setCabinDay(smoothstep(0.02, 0.4, day), this.interior?.group, sun);
     const mats = this.interior?.group.userData.materials as Record<string, THREE.Material> | undefined;
     if (!mats || !this.liveCluster) return;
     const k = clamp(day, 0, 1), high = this.cfg!.quality === 'high';
@@ -512,7 +515,7 @@ export class PlayerCar {
   }
   private scarLit = false;
   private restoreCabinLight() {
-    setCabinFill(0);
+    setCabinFill(0); setCabinDay(0);
     for (const [m, b] of this.cabinBase) { m.emissiveIntensity = b.e; m.envMapIntensity = b.env; }
     this.cabinBase.clear();
     if (this.scarLit) { scarlattaCabinLight(1); this.scarLit = false; }   // (its shared materials back to daylight, for the garage's stage)
