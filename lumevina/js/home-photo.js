@@ -20,9 +20,9 @@
   var VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
   var FS = [
     "precision mediump float;",
-    "uniform sampler2D b; uniform vec2 res, sb, focus; uniform vec3 ground; uniform float t;",
+    "uniform sampler2D b; uniform vec2 res, sb, focus; uniform vec3 ground; uniform float t, fit, ga;",
     "varying vec2 v;",
-    "vec2 cover(vec2 uv, vec2 s){ vec2 r = res / s; float k = max(r.x, r.y); vec2 sz = s * k; return (uv * res - (res - sz) * focus) / sz; }",
+    "vec2 cover(vec2 uv, vec2 s){ vec2 r = res / s; float k = mix(max(r.x, r.y), min(r.x, r.y), fit); vec2 sz = s * k; return (uv * res - (res - sz) * focus) / sz; }",
     "void main(){",
     "  vec2 ub = cover(v, sb);",
     "  float R = length(res) * 0.85 * t; vec2 px = v * res, c = res * 0.5;",
@@ -41,7 +41,9 @@
     "    img.rgb += rim * 0.08;",
     "    if (t > 0.95) img = mix(img, texture2D(b, ub), (t - 0.95) / 0.05);",
     "  }",
-    "  gl_FragColor = mix(vec4(ground, 1.0), img, inside);",
+    "  vec4 o = mix(vec4(ground * ga, ga), img, inside);",
+    "  if (fit > 0.5 && (ub.x < 0.0 || ub.x > 1.0 || ub.y < 0.0 || ub.y > 1.0)) o = vec4(0.0);",   /* contained: outside the photo stays clear (the blurred copy shows) */
+    "  gl_FragColor = o;",
     "}"
   ].join("\n");
   var sh = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
@@ -53,7 +55,7 @@
   var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   var loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  var U = {}; ["b", "res", "sb", "focus", "ground", "t"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var U = {}; ["b", "res", "sb", "focus", "ground", "t", "fit", "ga"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
   gl.uniform1i(U.b, 0);
   gl.uniform3f(U.ground, 0.93, 0.90, 0.866);   /* the linen the frame sits on before the photo */
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -65,8 +67,14 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h); gl.uniform2f(U.res, w, h); sized = true;
     /* frame the photo the way the page's CSS frames the <img> (object-position), so phone and computer match */
-    var pos = (getComputedStyle(img).objectPosition || "50% 50%").split(" ").map(function (x) { return parseFloat(x) / 100; });
-    gl.uniform2f(U.focus, isFinite(pos[0]) ? pos[0] : 0.5, 1 - (isFinite(pos[1]) ? pos[1] : 0.5));
+    var cs = getComputedStyle(img), contain = cs.objectFit === "contain";
+    gl.uniform1f(U.fit, contain ? 1 : 0); gl.uniform1f(U.ga, contain ? 0 : 1);
+    /* object-position as a fraction of the free space (a length like 4.2rem is turned into one) */
+    var parts = (cs.objectPosition || "50% 50%").split(" "), rr = canvas.getBoundingClientRect();
+    var frac = function (v, free) { return /%$/.test(v) ? parseFloat(v) / 100 : free ? parseFloat(v) / free : 0.5; };
+    var s = contain ? Math.min(rr.width / img.naturalWidth, rr.height / img.naturalHeight) : Math.max(rr.width / img.naturalWidth, rr.height / img.naturalHeight);
+    var fx = frac(parts[0] || "50%", rr.width - img.naturalWidth * s), fy = frac(parts[1] || "50%", rr.height - img.naturalHeight * s);
+    gl.uniform2f(U.focus, isFinite(fx) ? fx : 0.5, 1 - (isFinite(fy) ? fy : 0.5));
   };
   var draw = function () { gl.uniform1f(U.t, t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
 

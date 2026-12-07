@@ -8139,7 +8139,8 @@ html.pt-open, html.pt-open body { overflow: hidden; }
   position: relative; width: 100%; height: 100svh; min-height: 36rem; max-height: 64rem; overflow: hidden;
   background: #8F8378; isolation: isolate; display: grid; place-items: center;
 }
-.home-open-img, .home-open-canvas, .home-open-scrim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-open-img, .home-open-canvas, .home-open-scrim, .home-open-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-open-fill { display: none; }
 .home-open-img { object-fit: cover; object-position: 60% 40%; }
 .home-open-canvas { display: block; opacity: 0; }
 .home-open.has-gl .home-open-canvas { opacity: 1; }
@@ -8177,10 +8178,28 @@ html.photo-top .nav:not(.scrolled) .nav-book { background: #fff; color: #1d1a17;
 html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
 
 @media (max-width: 760px) {
-  .home-open-frame { min-height: 34rem; }
-  .home-open-img { object-position: 72% 62%; }
-  .home-open-copy { padding-top: 5rem; }
-  .home-open-logo { width: 9.5rem; margin-bottom: 1rem; }
+  /* on a phone the whole photo shows, full width under the menu, as framed on a computer; a soft blurred copy of it
+     fills the rest of the screen, and the words sit below the face */
+  .home-open-frame { min-height: 40rem; max-height: none; place-items: end center; }
+  .home-open-fill { display: block; object-fit: cover; filter: blur(26px) saturate(0.95) brightness(0.9); transform: scale(1.25); }
+  .home-open-img { object-fit: contain; object-position: 50% 4.2rem; }
+  /* the photo's top and bottom edges melt into the blurred copy (the photo is 3840x3040: 79.2vw tall at full width) */
+  .home-open-img, .home-open-canvas {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 4.2rem, #000 calc(4.2rem + 3.5rem), #000 calc(4.2rem + 79.2vw - 6rem), transparent calc(4.2rem + 79.2vw));
+    mask-image: linear-gradient(to bottom, transparent 4.2rem, #000 calc(4.2rem + 3.5rem), #000 calc(4.2rem + 79.2vw - 6rem), transparent calc(4.2rem + 79.2vw));
+  }
+  .home-open-scrim {
+    background:
+      linear-gradient(to bottom, rgba(246, 244, 239, 0) 88%, var(--linen) 100%),
+      linear-gradient(to bottom, rgba(43, 33, 24, 0.5) 0, rgba(43, 33, 24, 0) 4.6rem),
+      linear-gradient(to bottom, rgba(43, 33, 24, 0) 40%, rgba(43, 33, 24, 0.38) 62%, rgba(43, 33, 24, 0.3) 85%);
+  }
+  .home-open-copy { padding: 0 0 2.6rem; }
+  .home-open-logo { width: 6.5rem; margin-bottom: 0.7rem; }
+  .home-open .hero-loc { margin-bottom: 0.5rem; font-size: 0.74rem; }
+  .home-open .hero-title { font-size: 2.35rem; margin-bottom: 0.6rem; }
+  .home-open .hero-tag { margin-bottom: 0.8rem; }
+  .home-open .hero-sub { font-size: 0.98rem; margin-bottom: 1rem; }
   .home-open .hero-tag { letter-spacing: 0.2em; font-size: 0.78rem; }
   .home-open .hero-actions .btn { width: auto; min-width: 14rem; }
 }
