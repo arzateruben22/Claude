@@ -98,8 +98,9 @@ export interface ShapeParams {
   // anyway); joined to the old surface by a soft maximum `soft` m wide (the knee where it meets the humps' slopes)
   hyperHood?: { lift: number; z: [number, number, number, number]; gap: number; rise: number;
     // crown: the centre panel between the vents raised a little more, a soft ridge `crown[0]` m high and `crown[1]` m
-    // each side of the centre line, so the sky's reflections show its curvature
-    deck?: { z: [number, number, number, number]; h: [number, number]; inset: number; fade: number; soft: number; crown?: [number, number] } };
+    // each side of the centre line, so the sky's reflections show its curvature; crown[2] (the hood, round 2): its
+    // height at z[2] (crown[0] then being its height at z[1], by the windscreen), so the spine rises toward the cockpit
+    deck?: { z: [number, number, number, number]; h: [number, number]; inset: number; fade: number; soft: number; crown?: [number, number] | [number, number, number] } };
   plate?: { w: number; h: number; y: number };   // the rear plate (the OC mark)
   splitterStep?: { w: number; d: number; h: number };   // a second, raised splitter tier behind the blade
   thrusters?: { x: number; y: number; r: number };   // two small nozzles set into the diffuser (fired in a later milestone)
@@ -540,7 +541,10 @@ const HYPER: ShapeParams = {
     // (the car graphics pass, 2026-12-07, the owner's sightline guide: a rounded spine down the centre panel between the
     // vents, 3 cm over 12 cm each side of the centre line (was a 1.8 cm crown over 15 cm), the deck 1 cm lower, so from the
     // seat the band's edge rises over the centre and dips over each vent, and the spine's sides turn the light)
-    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.645, 0.635], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.03, 0.12] } },
+    // (the hood, round 2, 2026-12-07, the guide's "rounded ridge between the vents that rises toward the windscreen": the
+    // spine 5.5 cm high by the windscreen (z[1]) falling to 3 cm at z[2] and on with the deck, its foot 14 cm each side,
+    // at the vents' inner edges, so its flanks sweep down into them as the guide's do; it was 3 cm over 12 cm)
+    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.645, 0.635], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.055, 0.14, 0.03] } },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },
@@ -614,8 +618,7 @@ const HYPER: ShapeParams = {
     // vented centre replaces it, judge round 1)
     // M1b: the A-pillars gloss black, so the canopy reads as one dark shape with no silver strut between the
     // windscreen and the side glass (the sheet's hero and FRONT)
-    { plane: 'top', mirror: true, pts: [[0.4, -1.16], [0.53, -1.16], [0.45, -0.05], [0.36, -0.05]], soft: 0.005 },
-    // (M1b repair: and their steep outer faces, which the plan mask above leaves silver: between the windscreen and the
+    { plane: 'top', mirror: true, pts: [[0.4, -1.16], [0.53, -1.16], [0.45, -0.05], [0.36, -0.05]], soft: 0.005 },    // (M1b repair: and their steep outer faces, which the plan mask above leaves silver: between the windscreen and the
     // side glass that silver strip caught the night showroom's overhead strips as a white arc across the canopy; one
     // per side, as a side mask's range is on signed x)
     { plane: 'side', pts: [[-1.18, 0.64], [-0.1, 1.0], [-0.05, 1.3], [-1.18, 1.3]], soft: 0.005, range: [0.28, 0.62] },
