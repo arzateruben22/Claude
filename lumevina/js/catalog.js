@@ -143,6 +143,8 @@
     P("Lumevina", "Spa Headband & Wrist Bands", 22, 0, "Tools & accessories", { id: "lv-headband-wrist-set", hidden: true, size: "1 headband · 2 wrist bands", about: "Keeps hair off your face and water off your arms while you cleanse." }),
     P("Lumevina", "Claw Clip", 14, 0, "Tools & accessories", { id: "lv-claw-clip", hidden: true, size: "One clip", about: "A matte claw clip to hold your hair back for your routine." }),
     P("Lumevina", "Clean Face Towels", 18, 0, "Tools & accessories", { id: "lv-face-towels", hidden: true, size: "50 disposable towels", about: "A fresh, soft towel every time you wash, so nothing gets rubbed back into your skin." }),
+    P("Lumevina", "Silicone Face Scrubber", 14, 0, "Tools & accessories", { id: "lv-face-scrubber", hidden: true, size: "One scrubber", about: "Soft silicone bristles that work your cleanser in gently, and rinse clean and dry fast." }),
+    P("Lumevina", "Reusable Cleansing Rounds", 16, 0, "Tools & accessories", { id: "lv-cleansing-rounds", hidden: true, size: "16 bamboo rounds · wash bag", about: "Soft bamboo rounds for toner and makeup removal. Toss them in the wash bag and reuse." }),
 
     /* ── Lumevina: the Personalized Skin Consultation, online or in person, $75 (a service; the shop shows it as a card after the first group of products, not as a product) ── */
     P("Lumevina", "Personalized Skin Consultation", 75, null, "Consults", { slug: "online-consult", kind: "consult", size: "Online or in person", about: "Meet with Evelyn to discuss your skin concerns and current routine, and get personalized guidance on products and next steps." }),
