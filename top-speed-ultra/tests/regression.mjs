@@ -228,11 +228,14 @@ async function frames(page, n, timeout = FRAMES_MS) {
 // start a mode the way a player does: pick it on the menu, tap Drive, wait for the loading screen to go
 // (since 2026-12-01 Pursuit is one run with no heat picker: 'Speed Survival', 'Pursuit', 'Easy', 'Medium' and 'Extreme' all
 // take the Pursuit tile, which runs Medium's heat)
-async function drive(page, label) {
+// (Pursuit's intro, 2026-12-07: a session's first Pursuit run from the menu opens with two shots before control. The
+// suite's checks were written for control at once, so the helper ends it, as a player's tap does; `intro: true` keeps it)
+async function drive(page, label, { intro = false } = {}) {
   if (/^(Speed Survival|Pursuit|Easy|Medium|Extreme)$/.test(label)) await page.locator('.mode-cell.pursuit > [role="radio"]').click();
   else await page.getByRole('radio', { name: new RegExp(label) }).click();
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
+  if (!intro) await page.evaluate(() => window.__game.skipIntro?.());
 }
 // leave a paused drive for the menu the way a player does. The pause screen has one way out in every mode (owner,
 // 2026-11-16; the timed runs too since 2026-11-23): End drive, which ends the run and shows its end card, whose Main menu
@@ -1641,6 +1644,120 @@ await group('pursuit', async (use) => {
     expect(r.mode === 'free' && !r.on && r.placed === 0 && r.list === 0 && r.held === null && !r.used && r.hidden && r.drawn === 0, JSON.stringify(r));
     return `Free Drive 120 s: ${r.placed} placed, none drawn, nothing in hand, the key hidden, F refused`;
   });
+  // ---- Pursuit's intro (owner, 2026-12-07; owner-refs/briefs/pursuit-intro-2026-12-07.md; src/game/pursuitIntro.ts).
+  // Its own page: a session's first Pursuit run started from the menu, as a player starts it.
+  {
+    const h = await open({ settings: { density: 'light', start: 'I-405 North', tile: 'medium' }, phone: true, dpr: 1 });
+    const ip = h.page;
+    const istate = () => game(ip, () => { const g = window.__game; return { st: g.introState, fr: g.introFrame(), ui: document.querySelector('.app')?.dataset.intro ?? '', hud: getComputedStyle(document.querySelector('.hud')).opacity,
+      purT: g.pur.t, log: g.introLog, paused: g.paused, over: g.over, sirens: g.audio.sirens, steps: g.steps, wash: !!document.querySelector('.pintro'), skip: document.querySelector('.pintro-skip')?.textContent ?? '' }; });
+    const inFrame = (f) => f && f.player.front && f.cop.front && Math.abs(f.player.x) < 0.9 && Math.abs(f.player.y) < 0.9 && Math.abs(f.cop.x) < 0.9 && Math.abs(f.cop.y) < 0.9 && Math.hypot(f.player.x - f.cop.x, f.player.y - f.cop.y) > 0.2;
+    const xy = (f) => `player ${fmt(f.player.x)},${fmt(f.player.y)} patrol car ${fmt(f.cop.x)},${fmt(f.cop.y)}`;
+    // a run's end and the end card's Drive again: the retry a player makes
+    const again = async () => {
+      await game(ip, () => { const g = window.__game; g.introHold(null); if (!g.over) g.crashEnd('Hit the wall'); });
+      await ip.getByRole('button', { name: 'Drive again', exact: true }).click();
+      await ip.waitForFunction(() => !window.__game.inAttract && !window.__game.over && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 200 });
+    };
+    await check("Pursuit's intro: the first run from the menu opens on shot 1 then shot 2, both cars in frame in each, the HUD waiting; at control the run is as start() made it and its clock starts", async () => {
+      await game(ip, () => window.__game.introHold(0.6));
+      await drive(ip, 'Pursuit', { intro: true });
+      await ip.waitForFunction(() => window.__game.introState, null, { timeout: 900000 });
+      await frames(ip, 3);
+      const a = await istate();
+      expect(a.st.kind === 'full' && a.st.shot === 1 && a.ui === 'full' && a.hud === '0' && a.wash && /skip/i.test(a.skip) && a.purT === 0, 'shot 1: ' + JSON.stringify(a));
+      expect(inFrame(a.fr), 'shot 1, both cars in frame: ' + JSON.stringify(a.fr));
+      expect(a.st.s < a.st.s0 - 20, `shot 1: the car is drawn back along the road (${fmt(a.st.s0 - a.st.s)} m)`);
+      await game(ip, () => window.__game.introHold(1.45));
+      await frames(ip, 3);
+      const b = await istate();
+      expect(b.st.shot === 2 && b.st.w < 0.05 && inFrame(b.fr) && b.sirens === 1, 'shot 2: ' + JSON.stringify(b));
+      // (behind the patrol car: it is nearer the camera than the player's car, lower in the frame)
+      await game(ip, () => window.__game.introHold(2.5));
+      await frames(ip, 3);
+      const c = await istate();
+      expect(c.st.w > 0.5 && c.ui === 'hud' && c.purT === 0 && c.steps === a.steps, 'the sweep: ' + JSON.stringify(c));
+      await game(ip, () => window.__game.introHold(null));
+      await ip.waitForFunction(() => !window.__game.introState, null, { timeout: 900000 });
+      const d0 = await istate();
+      await frames(ip, 4);
+      await ip.waitForFunction(() => window.__game.pur.t > 0, null, { timeout: 900000 });
+      const d = await istate();
+      const L = d.log[0];
+      expect(d.log.length === 1 && L.kind === 'full' && L.end === 'done' && L.same && L.purT === 0 && L.steps === a.steps, 'control: ' + JSON.stringify(d.log));
+      expect(d0.ui === '' && !d0.wash && d.purT > 0 && d.purT < 5 && !d.paused, 'after control: ' + JSON.stringify({ d0: d0.ui, purT: d.purT }));
+      return `shot 1 at 0.6 s: ${xy(a.fr)}, the car ${fmt(a.st.s0 - a.st.s)} m back; shot 2 at 1.45 s: ${xy(b.fr)}; the HUD from 2.0 s; the siren asked for once; no step simulated before control, the run's state the same before and after, the chase clock 0 at control and running after`;
+    });
+    await check("Pursuit's intro: a retry gets the lights' half-second flash only, with control at once; Free Drive and a start by the game's own hook have none", async () => {
+      await again();
+      const a = await istate();
+      const L = a.log[1];
+      expect(a.st === null && a.log.length === 2 && L.kind === 'flash' && a.sirens === 1, JSON.stringify(a));
+      await ip.waitForFunction(() => window.__game.pur.t > 0.7 && !document.querySelector('.pintro'), null, { timeout: 900000 });
+      const b = await istate();
+      expect(b.ui === '' && b.hud === '1', JSON.stringify(b));
+      const r = await game(ip, async () => {
+        const g = window.__game, n = g.introLog.length;
+        await g.start('free', g.settings.start, null, { intro: true }); const free = g.introState === null && g.introLog.length === n;
+        g.introForget(); await g.start('survival', g.settings.start, 'medium'); const hook = g.introState === null && g.introLog.length === n;
+        g.setPaused(true); g.fastForward(1, {}, 30); g.setPaused(false);
+        return { free, hook, purT: g.pur.t };
+      });
+      expect(r.free && r.hook && r.purT > 0.9, JSON.stringify(r));
+      return `the second run: "${L.kind}", no shot, the wash gone by ${fmt(b.purT)} s of the chase; Free Drive: none; __game.start without the player's flag: none`;
+    });
+    await check("Pursuit's intro: a tap ends it at once and gives control (the run unchanged); so does a key, and the key does nothing else (Escape does not pause)", async () => {
+      await game(ip, () => { const g = window.__game; g.introForget(); });
+      await again();
+      await game(ip, () => window.__game.introHold(0.5));
+      await ip.waitForFunction(() => window.__game.introState, null, { timeout: 900000 });
+      await frames(ip, 2);
+      const n0 = (await istate()).log.length;
+      await ip.touchscreen.tap(195, 420);
+      const a = await istate();
+      const La = a.log[n0];
+      expect(a.st === null && La && La.kind === 'full' && La.end === 'skip' && La.same && La.purT === 0 && !a.paused, 'tap: ' + JSON.stringify(a));
+      await ip.waitForFunction(() => window.__game.pur.t > 0 && !document.querySelector('.pintro'), null, { timeout: 900000 });
+      await game(ip, () => { const g = window.__game; g.introForget(); });
+      await again();
+      await game(ip, () => window.__game.introHold(1.6));
+      await ip.waitForFunction(() => window.__game.introState, null, { timeout: 900000 });
+      await frames(ip, 2);
+      await ip.keyboard.press('Escape');
+      const b = await istate();
+      const Lb = b.log[b.log.length - 1];
+      expect(b.st === null && Lb.end === 'skip' && Lb.same && !b.paused && b.log.length === n0 + 2, 'key: ' + JSON.stringify(b));
+      await frames(ip, 3);
+      const c = await game(ip, () => ({ paused: window.__game.paused, panel: !!document.querySelector('.panel.paused') }));
+      expect(!c.paused && !c.panel, JSON.stringify(c));
+      return `a tap at ${fmt(La.t)} s (shot 1) and Escape at ${fmt(Lb.t)} s (shot 2): control at once, the run's state the same, not paused`;
+    });
+    await check("Pursuit's intro: reduced motion gets one still (the camera and the cars hold, the light bar lit steadily), then control", async () => {
+      await ip.emulateMedia({ reducedMotion: 'reduce' });
+      await game(ip, () => { const g = window.__game; g.introForget(); });
+      await again();
+      await game(ip, () => window.__game.introHold(0.2));
+      await ip.waitForFunction(() => window.__game.introState, null, { timeout: 900000 });
+      await frames(ip, 2);
+      const a = await istate();
+      await game(ip, () => window.__game.introHold(1.2));
+      await frames(ip, 3);
+      const b = await istate();
+      const moved = Math.hypot(a.fr.cam[0] - b.fr.cam[0], a.fr.cam[1] - b.fr.cam[1], a.fr.cam[2] - b.fr.cam[2]);
+      expect(a.st.kind === 'still' && a.ui === 'still' && a.fr.steady && inFrame(a.fr) && moved < 0.01 && a.st.s === a.st.s0 && b.st.s === b.st.s0 && a.fr.fov === b.fr.fov, JSON.stringify({ a, b, moved }));
+      const wash = await game(ip, () => getComputedStyle(document.querySelector('.pintro-l')).animationName);
+      expect(wash === 'none', `the wash animates: ${wash}`);
+      await game(ip, () => window.__game.introHold(null));
+      await ip.waitForFunction(() => !window.__game.introState, null, { timeout: 900000 });
+      const c = await istate();
+      const L = c.log[c.log.length - 1];
+      expect(L.kind === 'still' && L.end === 'done' && L.same && L.purT === 0, JSON.stringify(L));
+      await ip.emulateMedia({ reducedMotion: 'no-preference' });
+      return `a still: ${xy(a.fr)}; the camera moved ${fmt(moved)} m between 0.2 s and 1.2 s, the car at its start, the wash not animated; control after ${fmt(L.t)} s, the run's state the same`;
+    });
+    await check("Pursuit's intro: no page errors", () => { expect(h.errors.length === 0, h.errors.slice(0, 3).join(' | ')); });
+    await h.ctx.close();
+  }
 });
 
 await group('modes', async (use) => {

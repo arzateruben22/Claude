@@ -2612,15 +2612,16 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    and fade in as the second one settles; the patrol car's red and blue wash the screen's edges in turn (2.5 times a
    second, soft and low: no hard full-screen flashes). A retry gets the wash alone for half a second, over the HUD.
    Reduced motion: the wash holds steady. */
-.app[data-intro="full"] .hud, .app[data-intro="still"] .hud, .app[data-intro="full"] .corner, .app[data-intro="still"] .corner,
+.app[data-intro="full"] .tbar, .app[data-intro="still"] .tbar, .app[data-intro="full"] .hud, .app[data-intro="still"] .hud, .app[data-intro="full"] .corner, .app[data-intro="still"] .corner,
 .app[data-intro="full"] .touch, .app[data-intro="still"] .touch { opacity: 0; }
-.app[data-intro="hud"] .hud, .app[data-intro="hud"] .corner, .app[data-intro="hud"] .touch { opacity: 1; transition: opacity 0.8s ease-out; }
+.app[data-intro="hud"] .tbar, .app[data-intro="hud"] .hud, .app[data-intro="hud"] .corner, .app[data-intro="hud"] .touch { opacity: 1; transition: opacity 0.8s ease-out; }
 .pintro { position: absolute; inset: 0; overflow: hidden; }
 .pintro.flash { pointer-events: none; }
 .pintro-l, .pintro-r { position: absolute; top: 0; bottom: 0; width: 46%; opacity: 0; animation: pintro-wash 0.8s linear infinite; }
 .pintro-l { left: 0; background: linear-gradient(90deg, rgba(255, 30, 40, 0.42), rgba(255, 30, 40, 0) 100%); }
 .pintro-r { right: 0; background: linear-gradient(270deg, rgba(40, 110, 255, 0.46), rgba(40, 110, 255, 0) 100%); animation-delay: -0.4s; }
-.pintro.hud .pintro-l, .pintro.hud .pintro-r { animation-duration: 0.8s; filter: opacity(0.55); }
+.pintro.hud .pintro-l, .pintro.hud .pintro-r { filter: opacity(0.55); }
+.pintro.hud .pintro-skip { opacity: 0; transition: opacity 0.3s; }
 .pintro.flash .pintro-l, .pintro.flash .pintro-r { animation: pintro-once 0.5s ease-out both; }
 .pintro.flash .pintro-r { animation-delay: 0.12s; }
 @keyframes pintro-wash { 0% { opacity: 0; } 12% { opacity: 1; } 45% { opacity: 0.15; } 55%, 100% { opacity: 0; } }

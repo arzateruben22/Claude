@@ -46,16 +46,16 @@ export function introCam(t: number, portrait: boolean, P: THREE.Vector3, C: THRE
   if (lat > 0.2) L.multiplyScalar(1 / lat); else L.set(F.z, 0, -F.x);
   if (t < INTRO.SHOT1) {
     const k = ease((t + INTRO.LEAD) / (INTRO.SHOT1 + INTRO.LEAD));
-    const ahead = portrait ? mix(12.5, 9.5, k) : mix(9.5, 6.4, k);
+    const ahead = portrait ? mix(13.5, 11, k) : mix(9.5, 6.4, k);
     out.p.copy(P).addScaledVector(F, ahead).addScaledVector(L, Math.max(1.3, lat * 0.5)); out.p.y = P.y + (portrait ? 0.95 : 0.5);
-    out.look.copy(P).addScaledVector(D, 0.42); out.look.y = P.y + 0.72;
-    out.fov = portrait ? 66 : 36; out.w = 0; out.shot = 1;
+    out.look.copy(P).addScaledVector(D, portrait ? 0.3 : 0.42); out.look.y = P.y + 0.72;
+    out.fov = portrait ? 60 : 36; out.w = 0; out.shot = 1;
     return out;
   }
   const u = t - INTRO.SHOT1, hold = Math.min(1, u / INTRO.SHOT2);
   const behind = (portrait ? 9.5 : 6.6) - hold * 1.2;
   out.p.copy(C).addScaledVector(F, -behind).addScaledVector(L, -1.05); out.p.y = C.y + (portrait ? 2.2 : 1.6);
   out.look.copy(C).addScaledVector(D, -0.5).addScaledVector(F, 2); out.look.y = P.y + 0.8;
-  out.fov = portrait ? 70 : 48; out.w = ease((u - INTRO.HOLD2) / (INTRO.SHOT2 - INTRO.HOLD2)); out.shot = 2;
+  out.fov = portrait ? 66 : 42; out.w = ease((u - INTRO.HOLD2) / (INTRO.SHOT2 - INTRO.HOLD2)); out.shot = 2;
   return out;
 }

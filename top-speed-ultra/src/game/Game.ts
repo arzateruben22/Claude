@@ -811,6 +811,15 @@ export class Game {
   introHold(t: number | null) { this.introHoldT = t; }
   introForget() { this.introSeen = false; }
   skipIntro() { this.endIntro('skip'); }
+  /** (tests) where the two cars are on the screen in the intro's frame (-1..1 across and up; `front`: ahead of the camera) */
+  introFrame() {
+    const g = this.traffic.ghostCar; if (!this.intro || !g) return null;
+    this.camera.updateMatrixWorld();
+    const at = (v: THREE.Vector3) => { const front = v.clone().applyMatrix4(this.camera.matrixWorldInverse).z < 0; v.project(this.camera); return { x: v.x, y: v.y, front }; };
+    const p = this.car.root.position;
+    return { player: at(new THREE.Vector3(p.x, p.y + 0.6, p.z)), cop: at(new THREE.Vector3(g.x - ORIGIN.x, g.y + 0.7, g.z - ORIGIN.z)),
+      cam: this.camera.position.toArray().map((v, i) => v + (i === 0 ? ORIGIN.x : i === 2 ? ORIGIN.z : 0)), fov: this.camera.fov, steady: this.traffic.barsSteady };
+  }
   private introPlan(mode: Mode, asked: boolean): IntroKind | null {
     if (!asked || mode !== 'survival') return null;
     return this.introSeen ? 'flash' : reducedMotion() ? 'still' : 'full';
