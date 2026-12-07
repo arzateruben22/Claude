@@ -296,6 +296,14 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### In flight: proximity chat, step 1, on the device (owner, 2026-12-06 ~8:00 PM PT)
+
+"can you be building a live proximity chat in the meantime with what you can work with ?" Brief:
+`owner-refs/briefs/proximity-chat-local-2026-12-06.md`. Branch `claude/proximity-chat` (an Opus agent in a worktree).
+Text and voice by distance in Free Drive, the controls and safety defaults, a test link between two tabs on one
+device; owner mode only, labelled as a test; the online link is the Fable design below. Then: review, merge, check,
+preview. Pursuit pickups move behind it (they start when the blocky cast lands).
+
 ### Fable prompt: live proximity chat (owner, 2026-12-06: "also be working on the live proximity chat")
 
 Fable prompt — paste into a Fable 5.1 session on `arzateruben22/claude`, branch `claude/pursuit-one`:

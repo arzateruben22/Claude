@@ -336,6 +336,12 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   the chat: the map slid left at 60 % with a black band down its right side), with: "fix how it goes black on the right
   side".
 
+- (~8:00 PM PT, 2026-12-06) "ETA now ? And can you be building a live proximity chat in the meantime with what you
+  can work with ?" Built now, on the player's device only (no server, accounts or keys exist): the chat itself, text
+  and voice by distance, the controls and safety defaults, and a test link between two tabs on the same computer, all
+  behind owner mode and labelled as a test. Going online (the server, sign-in, moderation, age rules) stays the Fable
+  design in the handoff and needs the owner's hosting. Brief: `briefs/proximity-chat-local-2026-12-06.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
