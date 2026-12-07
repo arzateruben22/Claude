@@ -440,6 +440,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   the whole freeway and cars". This replaces the earlier "don't hand anything to Fable" for this work. Brief:
   `briefs/max-graphics-freeway-cars-2026-12-07.md`, branch `claude/max-graphics`.
 
+- (~11:35 AM PT, 2026-12-07) "Keep rendering to make the game look as realistic as possible". The standing direction
+  for the graphics passes from here: realism first. Applied to the realistic looks (Ultra, and the standard looks
+  under it); Retro Low stays the stylized look it is unless the owner says otherwise. Added to
+  `briefs/max-graphics-freeway-cars-2026-12-07.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

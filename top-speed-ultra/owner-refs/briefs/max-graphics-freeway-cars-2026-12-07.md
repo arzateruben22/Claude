@@ -48,3 +48,11 @@ Before/after pairs from the same camera with each frame's draw calls and triangl
 builds from frozen copies: `--only=boot,render,perf,pursuit,scarlatta` and
 `--only=phone "--check=hood from the seat|sleeves|forearms|steering wheel centre"`; a check added for anything new;
 notes in `control/gfx/max-graphics-2026-12-07/`; a progress log entry.
+
+## Added ~11:35 AM PT: realism first (the owner: "Keep rendering to make the game look as realistic as possible")
+Rank the audit and choose the fixes by what makes the realistic looks (Ultra first, then the standard looks) read most
+like real footage of a Southern California freeway and real cars: light and shadow that agree with the sun, materials
+(asphalt, concrete, paint, glass, rubber, foliage) that respond to light as the real ones do, reflections of the actual
+surroundings, believable distance haze and horizon, night lighting from the lamps and the cars' own lights. Retro Low
+keeps its stylized look: fix what is broken there, don't make it realistic. Phones' budgets still hold. The passes
+repeat while the owner says "keep rendering": end your report with the next pass's list, ranked.
