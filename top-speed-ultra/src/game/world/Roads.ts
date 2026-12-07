@@ -694,7 +694,12 @@ export class Roads {
         const w = side === 'L' ? p.wallL : p.wallR, sg = side === 'L' ? -1 : 1;
         // a sound wall gives way to a Jersey barrier wherever another road passes over it lower than its top: it stood up
         // through that road's deck (the 91 West's wall through the 241 North coming down to join it)
-        const under = (row: Row) => { if (!crowded) return false; const a = p.at(row.s, w + 0.3 * sg); return !!net.pavedAt(a.x, a.z, row.y + 0.9, row.y + 5.5, p, 0.3); };
+        // (freeway pass 4: a road up to 6.4 m over it, not 5.5: a deck is 1.5 m deep at the wall's line, outside the
+        // lanes it is thinned over, so a road 5.5 to 6.2 m up still hung its soffit into the wall's 4.7 m top: the I-405
+        // North's wall started inside the deck of a road 5.7 m over it, the wall camera's thick slab end. 135 wall rows
+        // over the network had a road 5.5 to 6.4 m over them, against 83 under 5.5. Street bridges, not roads, never
+        // come lower than 4.8 m over a wall's foot with their girders, so they need no test.)
+        const under = (row: Row) => { if (!crowded) return false; const a = p.at(row.s, w + 0.3 * sg); return !!net.pavedAt(a.x, a.z, row.y + 0.9, row.y + 6.4, p, 0.3); };
         // and its back, 1.4 m down, is cut to 0.35 m where it's over another road less than CLEAR plus that below: it hung
         // into the lanes of a road 2.5 to 4 m under this one's edge (left with no barrier at all, that edge was an open
         // drop), and under clearance over one 4.5 to 5.9 m under it
@@ -729,7 +734,27 @@ export class Roads {
           const bd = rowsOf.map((row) => (crowded && clearUnder(rowIdx.get(row)!) ? Math.min(-back, Math.max(DECK_EDGE, headroom(row.s, w + 0.6 * sg, row.y))) : -back));
           // (the textures run up the face by its height: the wall's whole 4.6 m, the barrier's 0.82 m; the back takes the top's)
           const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % 1;
-          const g = this.strip(rowsOf, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
+          let g = this.strip(rowsOf, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
+          // (freeway pass 4) a sound wall's ends closed: the strip was open there, and where a wall gave way to a Jersey
+          // (under a road) or its run ended, its end stood as a hollow shell, the face and the back 0.6 m apart down to
+          // its foot (the wall material is two-sided). Each end a block-faced cap across its profile.
+          if (g && tall) {
+            const caps: number[] = [], cuv: number[] = [], cidx: number[] = [];
+            for (const i of [0, rowsOf.length - 1]) {
+              const row = rowsOf[i], c = Math.cos(row.h), sn = Math.sin(row.h), base = caps.length / 3;
+              pr.forEach(([d, dy]) => {
+                const y = dy === back ? -bd[i] : dy;
+                caps.push(row.x - c * d, row.y + y, row.z + sn * d);
+                cuv.push(clamp(y / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile + Math.abs(d - w) / tile);
+              });
+              for (let j = 1; j + 1 < pr.length; j++) cidx.push(base, base + j, base + j + 1);
+            }
+            const cap = new THREE.BufferGeometry();
+            cap.setAttribute('position', new THREE.Float32BufferAttribute(caps, 3));
+            cap.setAttribute('uv', new THREE.Float32BufferAttribute(cuv, 2));
+            cap.setIndex(cidx); cap.computeVertexNormals();
+            g = mergeGeometries([g, cap])!;
+          }
           if (g) { const mesh = own(new THREE.Mesh(g, tall ? this.m.wall : this.m.jersey)); mesh.castShadow = true; }
         }
       }

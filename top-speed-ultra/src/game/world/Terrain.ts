@@ -240,7 +240,7 @@ export class Terrain {
     offices.forEach((ms, t) => inst(types[t], P.buildingMat('office', detail), ms, true, officeCol[t]));
     inst(P.palmTrunk(), P.mats.bark(), palmT); inst(P.palmCrown(this.q.props < 1 ? 0 : 1), P.mats.frond(), palmC);
     inst(P.treeCanopy(this.q.props < 1 ? 1 : 3), P.mats.foliage(), trees); inst(P.treeTrunk(), P.mats.trunk(), trees);
-    inst(P.shrub(), P.mats.foliage(), shrubs, false);
+    inst(P.shrub(), P.mats.shrub(), shrubs, false);
   }
 }
 

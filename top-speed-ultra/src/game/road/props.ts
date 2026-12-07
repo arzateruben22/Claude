@@ -27,6 +27,9 @@ function lumpy(radius: number, detail: number, seed: number, amount: number) {
 }
 
 // ---------------------------------------------------------------- materials
+// (freeway pass 4) the oleanders' albedo on Retro Low: their faces read 99-115,134-154,82-99 there (the trees' sunlit
+// canopy green, on every face of the low bush); 0.4 in linear light is about two thirds on screen
+const SHRUB_RETRO = 0.4;
 export const mats = {
   concrete: () => once('m.concrete', () => { const t = T.concrete(); return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.92, color: 0xd8d4cc }); }),
   darkConcrete: () => once('m.dconcrete', () => { const t = T.concrete(); return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.95, color: 0x8f8a82 }); }),
@@ -37,6 +40,10 @@ export const mats = {
   darkMetal: () => once('m.dmetal', () => new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: 0.7, roughness: 0.5 })),
   wood: () => once('m.wood', () => new THREE.MeshStandardMaterial({ color: 0x5e4a38, roughness: 0.95 })),
   foliage: () => once('m.foliage', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 })),
+  // (freeway pass 4) the oleanders' own copy of the foliage: on Retro Low (style.ts, userData.retroAlbedo) their leaves
+  // a darker green. The toon's shade lift and the low bush's sunlit tops made the trees' dark green a light, bright
+  // green there; the realistic looks draw it as the foliage
+  shrub: () => once('m.shrub', () => Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 }), { userData: { retroAlbedo: SHRUB_RETRO } })),
   bark: () => once('m.bark', () => new THREE.MeshStandardMaterial({ map: T.bark(), roughness: 0.95 })),
   trunk: () => once('m.trunk', () => new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.95 })),
   frond: () => once('m.frond', () => new THREE.MeshStandardMaterial({ map: T.frond(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true })),

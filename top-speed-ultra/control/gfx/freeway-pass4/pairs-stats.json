@@ -673,5 +673,230 @@
    }
   },
   "file": "pair-1-env-night-ultra-day.jpg"
+ },
+ {
+  "change": "2-clouds-first-cut",
+  "frame": "sky-sunset-sideways",
+  "before": {
+   "item": "sky-sunset-sideways",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 421,
+   "tris": 891107,
+   "lastCalls": 421,
+   "lastTris": 891107,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 47,
+    "tiles": 32,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "sky-sunset-sideways",
+   "tag": "b2",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 421,
+   "tris": 891161,
+   "lastCalls": 421,
+   "lastTris": 891161,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 47,
+    "tiles": 32,
+    "traffic": 86
+   }
+  },
+  "file": "pair-2-clouds-first-cut-sky-sunset-sideways.jpg"
+ },
+ {
+  "change": "2-clouds-first-cut",
+  "frame": "interchange",
+  "before": {
+   "item": "interchange",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 658,
+   "tris": 1156341,
+   "lastCalls": 658,
+   "lastTris": 1156341,
+   "lamps": 0,
+   "s": 3150.1,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 133,
+    "tiles": 34,
+    "traffic": 120
+   }
+  },
+  "after": {
+   "item": "interchange",
+   "tag": "b2",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 658,
+   "tris": 1156401,
+   "lastCalls": 658,
+   "lastTris": 1156401,
+   "lamps": 0,
+   "s": 3150.1,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 133,
+    "tiles": 34,
+    "traffic": 120
+   }
+  },
+  "file": "pair-2-clouds-first-cut-interchange.jpg"
+ },
+ {
+  "change": "2-oleander",
+  "frame": "ramp-sideways",
+  "before": {
+   "item": "ramp-sideways",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 554,
+   "tris": 1112135,
+   "lastCalls": 554,
+   "lastTris": 1112135,
+   "lamps": 0,
+   "s": 117.8,
+   "road": "CA-133 South",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 126,
+    "tiles": 31,
+    "traffic": 120
+   }
+  },
+  "after": {
+   "item": "ramp-sideways",
+   "tag": "b2",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 554,
+   "tris": 1112183,
+   "lastCalls": 554,
+   "lastTris": 1112183,
+   "lamps": 0,
+   "s": 117.8,
+   "road": "CA-133 South",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 126,
+    "tiles": 31,
+    "traffic": 120
+   }
+  },
+  "file": "pair-2-oleander-ramp-sideways.jpg"
+ },
+ {
+  "change": "2-wall",
+  "frame": "wall",
+  "before": {
+   "item": "wall",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 467,
+   "tris": 883355,
+   "lastCalls": 467,
+   "lastTris": 883355,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "wall",
+   "tag": "b2",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 469,
+   "tris": 883481,
+   "lastCalls": 469,
+   "lastTris": 883481,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "file": "pair-2-wall-wall.jpg"
+ },
+ {
+  "change": "2-wall",
+  "frame": "wall-sunset",
+  "before": {
+   "item": "wall-sunset",
+   "tag": "b1",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 483,
+   "tris": 890781,
+   "lastCalls": 483,
+   "lastTris": 890781,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "after": {
+   "item": "wall-sunset",
+   "tag": "b2",
+   "look": "retro",
+   "car": "rossini-gt",
+   "calls": 485,
+   "tris": 890931,
+   "lastCalls": 485,
+   "lastTris": 890931,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  "file": "pair-2-wall-wall-sunset.jpg"
  }
 ]
