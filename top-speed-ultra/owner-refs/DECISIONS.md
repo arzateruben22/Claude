@@ -403,6 +403,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   (made bigger and brighter by day); (2) Free Drive items: "I think just pursuit" (none in Free Drive); (3) the Driver
   choice (the Closer, the Ace, the Wrench), looks only since the pickups: "remove it".
 
+- (~6:05 AM PT, 2026-12-07, after the car pass's hood before/after) "Keep rendering the hood": another round on the
+  OC Hypercar's hood from the seat, toward the owner's sightline guide
+  (`images/hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp`); brief `briefs/hypercar-hood-round2-2026-12-07.md`.
+  It goes ahead of what is queued; freeway pass 4 wraps up at its next clean step to keep two in flight.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
