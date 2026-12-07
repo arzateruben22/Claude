@@ -10,7 +10,7 @@ SHOP = "LumevinaStudio"
 SECTIONS = ["Client Forms", "Studio Business", "Planners and Journals", "Bundles"]
 
 MADE_BY = ("MADE BY\n"
-           "Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics in Canoga Park, California. "
+           "Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics in Woodland Hills, California. "
            "These are the tools she uses in her own studio, cleaned up for yours. They were created with the help of "
            "AI writing and design tools, then reviewed and edited by hand.")
 DIGITAL = ("HOW IT WORKS\n"

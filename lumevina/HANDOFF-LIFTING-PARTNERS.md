@@ -18,7 +18,7 @@ No secrets are in this document. Every key, token and password is written as a p
 - **Legal pages** (`privacy.html`) need the user's OK before any edit. A lifting club that shows other people's names and gym locations needs a privacy-page update, so **ask before touching it**.
 - **Voice.** Site copy speaks as the studio owner in first person (I, we, you). Keep copy short and plain.
 - **Test at phone (390 px) and desktop (1280 px)** with Playwright before committing.
-- **Product framing to confirm with the user:** the current app is a spa/skincare business site for one owner (Evelyn Romero, Lumevina Aesthetics Spa, Canoga Park CA). A lifting club is a different product. Before building, ask the user whether it lives **inside** the Lumevina site (a new section/page) or is a **separate branded app that reuses this stack**. Section 11 is written so either works.
+- **Product framing to confirm with the user:** the current app is a spa/skincare business site for one owner (Evelyn Romero, Lumevina Aesthetics Spa, Woodland Hills CA). A lifting club is a different product. Before building, ask the user whether it lives **inside** the Lumevina site (a new section/page) or is a **separate branded app that reuses this stack**. Section 11 is written so either works.
 
 ---
 
@@ -468,7 +468,7 @@ python3 -m http.server 8765          # then open http://localhost:8765/   (no bu
 
 ### Known bugs, TODOs and quirks
 - **Open TODO:** 10.25% sales tax on in-studio (Studio) product sales is not built yet.
-- **`privacy.html`** still says "Woodland Hills" while the rest of the site now says **Canoga Park, CA**. Waiting for the owner's OK (legal page).
+- **`privacy.html`** still says "Woodland Hills" while the rest of the site now says **Woodland Hills, CA**. Waiting for the owner's OK (legal page).
 - **Stripe is test mode.** Klarna/Afterpay/Affirm only appear after the owner switches them on in the Stripe Dashboard. The site's "Pay with" lines assume that.
 - **Price consistency:** Glow Premium is `$240` member price vs `$310` regular (`js/membership.js`, `server/functions/_shared/membership.ts`, plus text in `js/ask.js`, `knowledge/`, `texting/knowledge.md`, `index.html`). If the owner changes it, change all of them or use Studio → Plan prices (display + billing for new members).
 - **The client-side hours/policy logic is duplicated in the server** (`js/hours.js` ↔ `_shared/hours.ts`; `js/policy.js` ↔ `_shared/bookings.ts`). Keep both in step.

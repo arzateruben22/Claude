@@ -27,7 +27,7 @@ that business when Etsy asks.
 
 **Story:**
 
-> I'm Evelyn Romero, a licensed esthetician and the owner of Lumevina Aesthetics in Canoga Park,
+> I'm Evelyn Romero, a licensed esthetician and the owner of Lumevina Aesthetics in Woodland Hills,
 > California. Running my own studio taught me that the facial is the easy part. The forms, the
 > aftercare, the menu, the prices and the books take just as much care, and nobody hands you those
 > in esthetics school.

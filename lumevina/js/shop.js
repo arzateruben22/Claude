@@ -296,7 +296,7 @@
     /* how it gets to them: both ways when it's on her shelf, shipping only when the supplier sends it */
     var how = sheet.querySelector(".pd-how");
     if (!how) { how = el("p", "pd-how"); sheet.querySelector(".pd-buy").insertAdjacentElement("afterend", how); }
-    how.textContent = s === "in" ? "Pick it up free at the studio in Canoga Park, CA, or have it shipped. Shipping is calculated at checkout."
+    how.textContent = s === "in" ? "Pick it up free at the studio in Woodland Hills, CA, or have it shipped. Shipping is calculated at checkout."
       : s === "drop" ? "Shipped directly by the brand. Shipping is calculated at checkout." : "";
     how.hidden = s === "out";
     var act = sheet.querySelector(".pd-action");

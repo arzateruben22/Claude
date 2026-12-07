@@ -103,7 +103,7 @@ const tierLine = SCH ? SCH.tiers.map((t) => `${t.name} $${t.price}`).join(", ") 
 const SCHOOL = `Skin School: Evelyn's online course on this website (school.html), ${lessonCount} short lessons in three levels, from your first cleanser to acne, dark spots and aging. The first two lessons are free (school.html#learn-1-1); the tiers: ${tierLine}. The short "Skin science" clips on the home page come from it. Point to a lesson when a question is really a lesson.`;
 const factsFor = (v) => [
   "# The studio",
-  "Lumevina Aesthetics Spa, Canoga Park, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.",
+  "Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.",
   BOOKING[v],
   "Her menu: every treatment, with prices, times and her own descriptions, is under \"Her treatments, in her words\" below. " + NOT_OFFERED,
   "Shop: her professional skincare is sold on the website, shipped (the cost is calculated at checkout) or picked up free at a visit. Out-of-stock products can be requested on the site and she orders them in.",

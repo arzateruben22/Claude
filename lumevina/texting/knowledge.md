@@ -4,7 +4,7 @@
 
 # The studio
 
-Lumevina Aesthetics Spa, Canoga Park, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
+Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
 Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Program's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
@@ -137,7 +137,7 @@ After your visit
 - No waxing or shaving your face for 2 days. Avoid booking the day of a big event.
 
 ## Location
-Lumevina Aesthetics Spa is located in Canoga Park, CA. You’ll receive the exact address in your appointment confirmation email.
+Lumevina Aesthetics Spa is located in Woodland Hills, CA. You’ll receive the exact address in your appointment confirmation email.
 
 Parking
 Free street parking is available in front of the building and along either side. Please avoid the building’s lot.
@@ -146,9 +146,9 @@ When you arrive
 Press Call on the intercom, check in at the front desk, and enjoy a coffee, tea, or water in the downstairs lobby while you wait.
 
 ## Shipping, pickup & returns
-- Studio shipping — Shipping is calculated at checkout. Orders fulfilled by the studio ship from Canoga Park within two business days.
+- Studio shipping — Shipping is calculated at checkout. Orders fulfilled by the studio ship from Woodland Hills within two business days.
 
-- Free studio pickup in Canoga Park, CA — Available for items in stock at the studio.
+- Free studio pickup in Woodland Hills, CA — Available for items in stock at the studio.
 
 - Shipped directly by the brand — Some items ship straight from the brand and are available for shipping only.
 
@@ -158,7 +158,7 @@ Press Call on the intercom, check in at the front desk, and enjoy a coffee, tea,
 Shop skincare
 
 Personalized Skin Consultation &middot; $75
-Available online or in person at the Canoga Park studio.
+Available online or in person at the Woodland Hills studio.
 
 You can gift a facial or choose an amount. Any unused balance stays on the certificate.
 

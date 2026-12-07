@@ -24,7 +24,7 @@ const photo = (id) => { const p = CAT.products.find((x) => x.id === id); return 
 
 // ── the concepts ──
 const CONCEPTS = [
-  { id: "pickup", eyebrow: "Canoga Park", h: "Pick it up at your facial.", sub: "Evelyn's professional shelf is online. Free pickup at the studio; shipping calculated at checkout.",
+  { id: "pickup", eyebrow: "Woodland Hills", h: "Pick it up at your facial.", sub: "Evelyn's professional shelf is online. Free pickup at the studio; shipping calculated at checkout.",
     products: ["fr-ultra-gentle-cleanser", "fr-8pct-mandelic-serum", "fr-brilliant-defense-50"], cta: "Shop on the website" },
   { id: "shelf", eyebrow: "The shelf", h: "The skincare from her treatment room, for home.", sub: "Face Reality · GlyMed Plus · Mixi Skincare · Circadia. Every product is one Evelyn stocks for her clients.",
     products: ["fr-barrier-cream-cleanser", "fr-hydraremedy-gel-serum", "fr-cran-peptide-cream", "fr-powdermineral-spf-50"], cta: "Shop on the website" },
@@ -34,7 +34,7 @@ const CONCEPTS = [
     products: [], hero: "img/services/acne.webp", cta: "Book the consultation" },
   { id: "gift", eyebrow: "The gift of glow", h: "A facial they'll actually use.", sub: "A gift certificate for any treatment or amount, emailed today or on the day you choose.",
     products: [], hero: "img/services/ageless.webp", cta: "Send a gift certificate", tone: "sand" },
-  { id: "wax", eyebrow: "Wax Wednesday", h: "Brazilian, $65 on Wednesdays.", sub: "Hard wax, one on one, 40 minutes. Canoga Park, free parking, a card holds your time.",
+  { id: "wax", eyebrow: "Wax Wednesday", h: "Brazilian, $65 on Wednesdays.", sub: "Hard wax, one on one, 40 minutes. Woodland Hills, free parking, a card holds your time.",
     products: [], hero: "img/services/brazilian.webp", cta: "Book on the website" },
 ];
 
@@ -73,7 +73,7 @@ const html = (c, w, h, story) => `<!doctype html><html><head><meta charset="utf-
   <p class="sub">${c.sub}</p>
   ${c.products.length ? `<div class="shelf">${c.products.map((id) => photo(id)).filter(Boolean).map((f) => `<img src="file://${f}" alt="">`).join("")}</div>` : ""}
   ${c.hero ? `<div class="hero" style="background-image:url('file://${path.join(root, c.hero)}')"></div>` : ""}
-  <div class="foot"><span class="brand">Lumevina Aesthetics Spa<small>Evelyn Romero · Canoga Park</small></span><span class="cta">${c.cta} →</span></div>
+  <div class="foot"><span class="brand">Lumevina Aesthetics Spa<small>Evelyn Romero · Woodland Hills</small></span><span class="cta">${c.cta} →</span></div>
 </div></body></html>`;
 
 // playwright from this project, or from the folder PLAYWRIGHT_DIR names (any folder with it in node_modules)

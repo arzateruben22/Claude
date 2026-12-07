@@ -478,7 +478,7 @@ def use_laptop(p, screen):
 
 def maker(p, formats):
     promises = ["Designed by Evelyn Romero, licensed esthetician, from the tools she uses at Lumevina Aesthetics in "
-                "Canoga Park, California.", "Instant download. Nothing to wait for, nothing shipped.", formats,
+                "Woodland Hills, California.", "Instant download. Nothing to wait for, nothing shipped.", formats,
                 "Questions? Message us. We reply within one business day."]
     return ('<div class="art"><div class="maker"><div class="pic"><img src="%s"></div><div class="txt">%s'
             '<h1>Made in a <i>real studio</i></h1><div class="promise">%s</div></div></div></div>'

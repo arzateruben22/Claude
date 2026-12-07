@@ -710,7 +710,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--mauve); }
   margin-bottom: var(--space-4);
 }
 
-.hero-title em { color: var(--cocoa); font-weight: 400; }
+.hero-title em { color: var(--cocoa); font-weight: 400; font-style: italic; }
+
+/* Dec 7 2026 hero: where she is, the line, and her three words */
+.hero-loc {
+  margin: 0 0 0.9rem; font: 500 0.82rem/1.2 var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-60);
+}
+.hero-tag {
+  margin: 0.1rem 0 1.2rem; font: 400 0.84rem/1.4 var(--font-body); letter-spacing: 0.32em; text-transform: uppercase; color: var(--cocoa);
+}
+.hero-tag span { letter-spacing: 0; margin: 0 0.35em 0 0.05em; }
+.hero-shoplink { color: var(--plum); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; padding: 0.6rem 0.2rem; }
+.hero-shoplink:hover { color: var(--mauve); }
 
 .hero-title .line { display: block; overflow: hidden; }
 .hero-title .line-inner { display: inline-block; }

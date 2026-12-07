@@ -388,7 +388,7 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const { data: form } = await db.from("intake_forms").select("email").eq("email", email).maybeSingle();
   const details = `<table style="width:100%;border-collapse:collapse;margin:8px 0 4px">` +
     row("When", esc(when)) + row("Treatment", esc(svc)) +
-    row("Where", esc(address || "Lumevina Aesthetics Spa, Canoga Park") + (address ? "" : "<br><span style=\"font-size:13px;color:#7D5A44\">The address is in your booking text from me.</span>")) +
+    row("Where", esc(address || "Lumevina Aesthetics Spa, Woodland Hills") + (address ? "" : "<br><span style=\"font-size:13px;color:#7D5A44\">The address is in your booking text from me.</span>")) +
     (b.membership_id ? row("Paid", "Your membership facial") : b.paid_cents ? row("Deposit paid", esc(money(b.paid_cents)) + " (it goes toward your total)") : "") +
     (b.card_label ? row("Card on file", esc(b.card_label) + "<br><span style=\"font-size:13px;color:#7D5A44\">Nothing is charged to it unless you choose to pay with it, or for a cancellation or reschedule less than 24 hours ahead (50% of the service price, charged automatically) or a no-show (100% of the service price).</span>") : "") +
     `</table>`;

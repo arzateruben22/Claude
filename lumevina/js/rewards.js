@@ -201,7 +201,7 @@
     return (live ? location.origin + location.pathname : SITE + "/") + "?ref=" + encodeURIComponent(data.refCode);
   };
   var shareText = function () {
-    return "I love my facials at Lumevina Aesthetics Spa in Canoga Park. Use my code " + data.refCode + " for $15 off your first facial, after you create your free profile:";
+    return "I love my facials at Lumevina Aesthetics Spa in Woodland Hills. Use my code " + data.refCode + " for $15 off your first facial, after you create your free profile:";
   };
   var share = function (statusEl) {
     var url = shareLink(), text = shareText(), all = text + " " + url;

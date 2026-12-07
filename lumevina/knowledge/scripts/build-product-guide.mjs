@@ -178,7 +178,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01e
     <p class="lead">Every product on Evelyn's shelf: when to use it, how, what's normal when you start, and when to stop and message her. Keep it by your sink.</p>
     ${draft ? `<span class="draft">Draft · ${filled.length} of ${products.length} products filled in by Evelyn</span>` : ""}
   </div>
-  <div class="foot"><span>Evelyn Romero · Licensed esthetician<br>Lumevina Aesthetics Spa · Canoga Park</span><span>${esc(today)}</span></div>
+  <div class="foot"><span>Evelyn Romero · Licensed esthetician<br>Lumevina Aesthetics Spa · Woodland Hills</span><span>${esc(today)}</span></div>
 </section>
 
 <section class="intro">

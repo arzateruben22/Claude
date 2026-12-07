@@ -696,13 +696,13 @@
       var f = function (d) { return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + "T" + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + "00Z"; };
       var a = startOf(s), b = new Date(a.getTime() + s.mins * 60000);
       return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + f(a) + "/" + f(b) +
-        "&location=" + encodeURIComponent("Lumevina Aesthetics, Canoga Park") + "&details=" + encodeURIComponent("Skin School with Evelyn. The address is in your confirmation email.");
+        "&location=" + encodeURIComponent("Lumevina Aesthetics, Woodland Hills") + "&details=" + encodeURIComponent("Skin School with Evelyn. The address is in your confirmation email.");
     };
     var calLink = function (title, s) {
       var f = function (d) { return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + "T" + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + "00Z"; };
       var a = startOf(s), b = new Date(a.getTime() + s.mins * 60000);
       var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lumevina//Skin School//EN", "BEGIN:VEVENT", "UID:" + s.key + "-" + Date.now() + "@lumevina",
-        "DTSTAMP:" + f(new Date()), "DTSTART:" + f(a), "DTEND:" + f(b), "SUMMARY:" + title, "LOCATION:Lumevina Aesthetics, Canoga Park", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+        "DTSTAMP:" + f(new Date()), "DTSTART:" + f(a), "DTEND:" + f(b), "SUMMARY:" + title, "LOCATION:Lumevina Aesthetics, Woodland Hills", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
       return "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
     };
     var payClass = function () {

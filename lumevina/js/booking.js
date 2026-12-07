@@ -2348,7 +2348,7 @@
           "&dates=" + icsStamp(lastBooking.start, lastBooking.startMin) + "/" + icsStamp(lastBooking.start, lastBooking.startMin + lastBooking.durMin) +
           "&ctz=America/Los_Angeles" +
           "&details=" + encodeURIComponent("Your appointment at Lumevina Aesthetics Spa. The deposit is paid; the balance is due at your visit.") +
-          "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Canoga Park, CA");
+          "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Woodland Hills, CA");
       }
       calBtn.hidden = !!(window.LumevinaSave && !window.LumevinaSave.canSave("ics"));
       intakeStatusEl.hidden = true;
@@ -2397,7 +2397,7 @@
       "SUMMARY:" + b.title,
       "DESCRIPTION:Your appointment at Lumevina Aesthetics Spa. A 50% deposit " +
         "has been paid; the balance is due at your visit.",
-      "LOCATION:Lumevina Aesthetics Spa\\, Canoga Park\\, CA",
+      "LOCATION:Lumevina Aesthetics Spa\\, Woodland Hills\\, CA",
       "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY",
       "DESCRIPTION:Lumevina Aesthetics Spa appointment tomorrow", "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"
@@ -2579,7 +2579,7 @@
     if (gcalLink) {
       gcalLink.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(lastBooking.title) +
         "&dates=" + icsStamp(v.date, v.start_min) + "/" + icsStamp(v.date, v.start_min + v.dur_min) + "&ctz=America/Los_Angeles" +
-        "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Canoga Park, CA");
+        "&location=" + encodeURIComponent("Lumevina Aesthetics Spa, Woodland Hills, CA");
     }
     calBtn.hidden = !!(window.LumevinaSave && !window.LumevinaSave.canSave("ics"));
     intakeStatusEl.hidden = true;

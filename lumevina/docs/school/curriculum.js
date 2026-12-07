@@ -557,6 +557,6 @@ window.SCHOOL = {
     /* upcoming sessions, counted from today: [class, days from now (rounded to the weekday), weekday, start, minutes] */
     plan: [["live", 14, 0, "14:00", 120], ["live", 29, 1, "18:30", 120], ["pro", 36, 1, "18:30", 180],
            ["live", 42, 0, "14:00", 120], ["live", 57, 1, "18:30", 120], ["live", 70, 0, "14:00", 120]],
-    where: "Lumevina Aesthetics, Canoga Park. The address comes with your confirmation."
+    where: "Lumevina Aesthetics, Woodland Hills. The address comes with your confirmation."
   }
 };

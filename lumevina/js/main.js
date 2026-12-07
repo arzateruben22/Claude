@@ -185,6 +185,8 @@
     intro.timeScale(1.25);  /* the whole entrance plays a touch brisker */
     intro
       .from(".hero-title .char", { yPercent: 115, opacity: 0, duration: 0.8, stagger: 0.022 }, 0.2)
+      .from(".hero-loc", { opacity: 0, y: 10, duration: 0.7 }, 0.1)
+      .from(".hero-tag", { opacity: 0, duration: 0.8 }, 0.5)
       .from(".hero-sub", { opacity: 0, y: 18, duration: 0.8 }, 0.6)
       .from(".hero-actions", { opacity: 0, y: 14, duration: 0.7 }, 0.7)
       /* what's on the shelf arrives early: it's the point of the page */

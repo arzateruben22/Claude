@@ -77,7 +77,7 @@ Draft copy (edit to taste):
 - **Keywords:** facial, esthetician, waxing, skincare, spa, woodland hills,
   brazilian wax, acne, dermaplaning, peel
 - **Description:** Book bespoke facials and waxing at Lumevina Aesthetics
-  Spa in Canoga Park — and let every visit give back. Reserve your time
+  Spa in Woodland Hills — and let every visit give back. Reserve your time
   in seconds with a 50% deposit (Apple Pay ready), stack services back to
   back, and earn Glow Points on everything: double points on Wax Wednesday,
   bonuses for rebooking, your birthday month, and referrals. Flash openings

@@ -251,7 +251,7 @@ PREM_WHY = [("The app, on the App Store", "Book in one tap, flash openings first
             ("Raise it well", "Tie it to the app’s launch, give 30 days’ notice, and keep current members at their price.")]
 CEIL_NOTES = [("One chair has a ceiling", "About %d facials a week is the most one person can do well. All facials, that tops out near %s a month for Evelyn, and every extra dollar costs more of her hours."
                % (CHAIR_MAX, money(round(CHAIR_TOP, -2)))),
-              ("Subscribers don’t", "A box ships the same to Canoga Park or Sacramento. Across California, and later the country, the only limit is packing, and that can be handed off."),
+              ("Subscribers don’t", "A box ships the same to Woodland Hills or Sacramento. Across California, and later the country, the only limit is packing, and that can be handed off."),
               ("So the mix is the lever", "Facials earn the most per hour and build trust; product scales without her hands. Past the chair’s ceiling, product and artists are the only ways up.")]
 
 # ─────────────────────────── banked facials and extra days ───────────────────────────

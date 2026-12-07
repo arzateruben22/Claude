@@ -645,7 +645,7 @@
     paintShopRewards();
     if (cartHasRetail()) {
       var sh = shipping();
-      addLine("co-ship-line", delivery() === "pickup" ? "Free pickup in Canoga Park, CA" :
+      addLine("co-ship-line", delivery() === "pickup" ? "Free pickup in Woodland Hills, CA" :
         sh.why === "member" ? "Direct shipping · free for members" : sh.why === "over" ? "Direct shipping · free over $" + FREE_OVER :
         sh.why === "zip" ? "Shipping · enter your ZIP for the price" : sh.why === "live" ? "Shipping · " + sh.label : "Direct shipping to your doorstep",
         sh.why === "zip" ? "—" : sh.fee ? money(sh.fee) : "Free");

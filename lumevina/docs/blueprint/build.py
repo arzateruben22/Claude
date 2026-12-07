@@ -1510,7 +1510,7 @@ WEB = """<!DOCTYPE html>
 <section class="close center">
   <div class="wrap reveal">
     <h2 class="h1">Start small.<br>Prove it.<br><span class="grad">Then grow.</span></h2>
-    <p class="fine">Prepared for Evelyn Romero, Lumevina Aesthetics Spa, Canoga Park, CA · December 2026.<br>All figures are illustrative estimates based on current menu prices and will be updated with real booking numbers. Not financial or legal advice.</p>
+    <p class="fine">Prepared for Evelyn Romero, Lumevina Aesthetics Spa, Woodland Hills, CA · December 2026.<br>All figures are illustrative estimates based on current menu prices and will be updated with real booking numbers. Not financial or legal advice.</p>
   </div>
 </section>
 
@@ -1633,7 +1633,7 @@ PRINT = """<!DOCTYPE html>
     <div class="stat"><div class="v num">3 steps</div><div class="k">Each starts only when the last one worked</div></div>
     <div class="stat"><div class="v num">90 days</div><div class="k">To build the membership and line up the first artist</div></div>
   </div>
-  <p class="fine">Prepared for Evelyn Romero · Lumevina Aesthetics Spa · Canoga Park, CA · December 2026</p>
+  <p class="fine">Prepared for Evelyn Romero · Lumevina Aesthetics Spa · Woodland Hills, CA · December 2026</p>
   __F1__
 </section>
 

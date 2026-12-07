@@ -266,7 +266,7 @@
         " Outside those hours, or on a closed day, she takes after-hours appointments for an extra $50: request a time, and she confirms availability before you book."; },
       acts: [["Book", "book"], ["Request a time", "request-time"]] },
     { id: "where", k: /where|address|locat|park|direction|arriv|get there/, a: function () {
-      return "Lumevina Aesthetics Spa is in Canoga Park, CA. You’ll find the exact address in your appointment confirmation email. Free street parking is available in front of the building or along either side of the building; please avoid parking in the building’s lot. When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait."; } },
+      return "Lumevina Aesthetics Spa is in Woodland Hills, CA. You’ll find the exact address in your appointment confirmation email. Free street parking is available in front of the building or along either side of the building; please avoid parking in the building’s lot. When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait."; } },
     { id: "refer", k: /\brefer|referral|invite a friend|friend'?s code|code from (a|my) friend|share my code/, a: function () {
       return "Give $15, get $15: share your link from Glow Rewards. A friend who creates a free profile through it gets $15 off their first full-price facial booked online, and you get $15 in Glow Points once their visit is done. Got a friend’s code? Enter it when you book that first facial."; },
       acts: [["Book", "book"]] },
