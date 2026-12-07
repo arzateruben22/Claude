@@ -12796,3 +12796,18 @@ v45: the cars listed slowest first, first names for the Messages contacts, freew
 night. Its checks are in the entry above (92 of 93 with the one pickup check passing on a rerun, 9/9; phone 6/6;
 launch 12/12 and the garage checks on version 26's build). No full suite on this build. The max-graphics pass is not
 in it (still in flight).
+
+## 2026-12-07 ~2:30 PM PT: the menu's character icon; Marcus renamed Tyrone; preview version 28
+
+- **The character icon on the main menu** (owner, ~1:05 PM): `.mp-who` in `App.tsx` / `styles.css`: the chosen
+  character's portrait in a round frame with "Character" and the name, after the car line (`.mp-carrow`); on a phone
+  under 700 px the portrait alone at the top right of the headline. A tap opens the character picker. Measured at
+  1440 x 900, 390 x 844 and 844 x 390: clear of the car line, inside the screen, 44 px or more, no sideways scroll.
+- **Marcus is now Tyrone** (owner, ~1:20 PM): `cast.ts` `name` and `first`; the id `marcus-bell` stays.
+- Tests on a frozen copy of the build at 08560ac0: `--only=boot,cast` 30/31; the one failure was the new icon check's
+  own last step (it looked for a Done button; the picker's is Back). With the check fixed, `--only=boot "--check=the
+  character icon"` 2/2 on the same build.
+- Preview **version 28** = that build. The live link stays v46.
+- Also today, no code: the App Store checklist given in chat; the prompts for Pursuit's music
+  (`owner-refs/audio/pursuit-music-prompt-2026-12-07.md`); Pursuit's police intro queued
+  (`owner-refs/briefs/pursuit-intro-2026-12-07.md`); the on-foot animation pass started (`claude/onfoot-animation`).
