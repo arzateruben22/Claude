@@ -65,7 +65,7 @@
       /* Stripe's publishable key (pk_live_…, public: Stripe → Developers → API keys). Filled in = checkout opens on
          lumevina.com (js/pay-embed.js). Empty = Stripe's own page, as before. */
       /* the payment box right inside the skincare checkout form (js/pay-inline.js). false = the checkout panel instead */
-      inlinePay: false,
+      inlinePay: true,
       stripeKey: "pk_live_51KRCB3J1cpTziHwKYYWKMceWcLLiD6XCWur2Cs6cs0VR0QygXKirvBey56sbOlU1JOvf6LYS8mVizIptu2RSJasP0066sbuuV0",
       /* true = the shelf is counted: Evelyn's Nov 20 inventory (js/catalog.js) is
          the count, so a product at 0 reads "Out of stock" ("Request this product")

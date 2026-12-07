@@ -92,7 +92,7 @@
         container.textContent = "";
         var pe = document.createElement("div"); pe.className = "co-pe";
         container.appendChild(pe);
-        var element = checkout.createPaymentElement({ layout: { type: "accordion", defaultCollapsed: false, radios: true, spacedAccordionItems: true } });
+        var element = checkout.createPaymentElement({ layout: { type: "accordion", defaultCollapsed: false, radios: "always", spacedAccordionItems: true } });
         element.mount(pe);
         var session = actions.getSession();
         var handle = {
