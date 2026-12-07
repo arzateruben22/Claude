@@ -381,6 +381,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~11:31 PM PT, 2026-12-06) "take off the last names of the characters and only include the first name": the eight
   are shown as Mateo, Danny, Marcus, Leila, Jas, Kate, Chad, Chadaline (the ids keep the full names, so saves hold).
 
+- (~11:50 PM PT, 2026-12-06) "yes push live": the preview's version 20 build (the blocky cast and hands, the wrist fix,
+  first names, gas under Auto-drive, the turn signals, the wheel's carbon, chat in owner mode) to the live link, once
+  its running checks pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
