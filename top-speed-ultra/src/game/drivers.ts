@@ -1,9 +1,11 @@
-// Three drivers, each in a male or female presentation (cosmetic only: hands, sleeves, what's on the wrist), each
-// with one ability on a cooldown. (2026-11-11) The driver's APPEARANCE now comes from the chosen character
-// (src/onfoot/cast.ts, Settings.character) when the player has picked one: characterLook below. The archetype
-// (DRIVERS) stays a separate gameplay choice: its ability, its off-wheel pose and its signature colour.
-// The abilities change the world, not the scoring rules: Speed Survival still counts every pass and every crash the
-// same way.
+// Three drivers, each in a male or female presentation (cosmetic only: hands, sleeves, what's on the wrist).
+// (2026-11-11) The driver's APPEARANCE comes from the chosen character (src/onfoot/cast.ts, Settings.character) when
+// the player has picked one: characterLook below. The archetype (DRIVERS) is a look and a signature colour, nothing more.
+// (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving on the pursuit
+// game mode to use the abilities instead"; owner-refs/briefs/pursuit-pickups-2026-12-06.md) No driver and no character
+// carries an ability any more. The three abilities come only from Pursuit's pickups on the road (src/game/pickups.ts):
+// one item held at a time, used once, no cooldown. They change the world, not the scoring rules: Pursuit still counts
+// every pass and every crash the same way. Earned on the road only; nothing about them is sold.
 
 import { castById, CastEntry } from '../onfoot/cast';
 
@@ -11,21 +13,22 @@ export type AbilityId = 'clear' | 'focus' | 'grip';
 export type DriverId = 'closer' | 'ace' | 'wrench';
 export type Presentation = 'm' | 'f';
 
-export interface AbilityDef { id: AbilityId; name: string; blurb: string; duration: number; cooldown: number }
+export interface AbilityDef { id: AbilityId; name: string; blurb: string; duration: number }
 export const ABILITIES: Record<AbilityId, AbilityDef> = {
   // 35% fewer cars, by flow and spawning: cars ahead move out of your lane and fewer join beyond the haze.
   // Nothing in view disappears.
-  clear: { id: 'clear', name: 'Clear Path', blurb: 'Traffic eases off 35% for 6 s: cars ahead move over, fewer join. Nothing vanishes in view.', duration: 6, cooldown: 45 },
+  clear: { id: 'clear', name: 'Clear Path', blurb: 'Traffic eases off 35% for 6 s: cars ahead move over, fewer join. Nothing vanishes in view.', duration: 6 },
   // the world (traffic, its lights and sounds) runs at 70% speed; you and your car don't
-  focus: { id: 'focus', name: 'Focus Time', blurb: 'The world slows to 70% for 5 s. Your car doesn\'t.', duration: 5, cooldown: 40 },
+  focus: { id: 'focus', name: 'Focus Time', blurb: 'The world slows to 70% for 5 s. Your car doesn\'t.', duration: 5 },
   // tyres bite: grip x1.3 (it beats the rain)
-  grip: { id: 'grip', name: 'Locked In', blurb: '30% more grip for 5 s, rain or shine.', duration: 5, cooldown: 35 },
+  grip: { id: 'grip', name: 'Locked In', blurb: '30% more grip for 5 s, rain or shine.', duration: 5 },
 };
+export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 
 export interface DriverLook {
   skin: number; sleeve: number | null; gloves: number | null;
   watch: 'gold' | 'steel' | 'smart' | null; ring: boolean; bracelet: boolean; scale: number;
-  pose: 'watch' | 'wave' | 'knee';                  // what the left hand does when the ability fires
+  pose: 'watch' | 'wave' | 'knee';                  // the archetype's pose (unused since 2026-12-06: the hands take the pose of the item used, Game.tryAbility)
   outfit?: 'shirt' | 'suit' | 'work'                // the sleeves: a pressed shirt's cuffs, a fire suit, a work shirt rolled up
     | 'jacket' | 'fur'                              // (pack, 2026-11-12) a suit jacket's sleeve over a sliver of shirt cuff; a fur shrug's sleeve from mid forearm (hands-acc.ts)
     | 'workcuff' | 'blazer' | 'short' | 'bomber';   // (the six, 2026-11-12) a canvas work cuff, a blazer cuff, a short sleeve above the elbow, a bomber's knit cuff (hands-acc.ts)
@@ -34,12 +37,13 @@ export interface DriverLook {
   accent?: number;                                  // the driver's signature colour (the UI's --drv), for the trim
   nails?: number | null;                            // the female presentation's polish (null: natural); unset: the caller's choice
 }
-export interface DriverDef { id: DriverId; name: string; title: string; blurb: string; ability: AbilityId }
+// (2026-12-06) a look and a colour only: no `ability` (the abilities are Pursuit's pickups), and no blurb promises one
+export interface DriverDef { id: DriverId; name: string; title: string; blurb: string }
 
 export const DRIVERS: DriverDef[] = [
-  { id: 'closer', name: 'The Closer', title: 'Dealmaker', blurb: 'Pressed shirt, heavy gold watch, never late. Checks the time and the road opens up.', ability: 'clear' },
-  { id: 'ace', name: 'The Ace', title: 'Racer', blurb: 'Gloves on, eyes up. Everything slows down when it matters.', ability: 'focus' },
-  { id: 'wrench', name: 'The Wrench', title: 'Engineer', blurb: 'Sleeves rolled, one hand on the wheel. Knows exactly how much grip is left.', ability: 'grip' },
+  { id: 'closer', name: 'The Closer', title: 'Dealmaker', blurb: 'Pressed shirt, heavy gold watch, never late. Signs in gold.' },
+  { id: 'ace', name: 'The Ace', title: 'Racer', blurb: 'Gloves on, eyes up, a black fire suit. Signs in violet.' },
+  { id: 'wrench', name: 'The Wrench', title: 'Engineer', blurb: 'Sleeves rolled, a smart watch on the wrist. Signs in green.' },
 ];
 
 export const SKINS = [0xf1c6a5, 0xd9a37f, 0xb67a52, 0x8a5536, 0x5c3a24];
@@ -86,20 +90,20 @@ export function characterLook(id: DriverId, character: string, pres: Presentatio
   return { look: withStyle(look, style, p), presentation: p, cast: c };
 }
 
-// one ability's clock: active for `duration`, then cooling down
-export class Ability {
-  active = 0; cool = 0;
-  constructor(public def: AbilityDef) {}
-  get ready() { return this.active <= 0 && this.cool <= 0; }
-  get on() { return this.active > 0; }
-  // 0..1: how much of the cooldown is left (1 just used, 0 ready)
-  get coolFrac() { return this.cool > 0 ? this.cool / this.def.cooldown : 0; }
-  trigger() { if (!this.ready) return false; this.active = this.def.duration; return true; }
-  // returns 'start' | 'end' | null on the step it changes
-  update(dt: number): 'end' | null {
-    if (this.active > 0) { this.active -= dt; if (this.active <= 0) { this.active = 0; this.cool = this.def.cooldown; return 'end'; } return null; }
-    if (this.cool > 0) this.cool = Math.max(0, this.cool - dt);
-    return null;
+// The abilities running now, each on its own clock (an item's effect: ABILITIES[id].duration from its use). An item of
+// another kind used while one runs adds its effect; one of the same kind starts that effect's time again. No cooldown:
+// the item is spent.
+export class Effects {
+  left: Record<AbilityId, number> = { clear: 0, focus: 0, grip: 0 };
+  last: AbilityId | null = null;                    // the latest one started (the HUD's ring while no item is held)
+  on(id?: AbilityId) { return id ? this.left[id] > 0 : this.left.clear > 0 || this.left.focus > 0 || this.left.grip > 0; }
+  frac(id: AbilityId) { return this.left[id] / ABILITIES[id].duration; }   // 0..1 of its time left
+  start(id: AbilityId) { this.left[id] = ABILITIES[id].duration; this.last = id; }
+  // the ids whose time ran out on this step, into `out` (no array made per step)
+  update(dt: number, out: AbilityId[]) {
+    out.length = 0;
+    for (const id of ABILITY_IDS) if (this.left[id] > 0) { this.left[id] -= dt; if (this.left[id] <= 0) { this.left[id] = 0; out.push(id); } }
+    return out;
   }
-  reset() { this.active = 0; this.cool = 0; }
+  reset() { this.left.clear = 0; this.left.focus = 0; this.left.grip = 0; this.last = null; }
 }

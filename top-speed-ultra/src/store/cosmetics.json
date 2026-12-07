@@ -15,7 +15,7 @@
       "Each car's factory paint, wheels and interior",
       "The free Garage palette from the UI pass (PROJECT_OC_UI_TARGET.md, U5): six paints per car and two rim styles per car",
       "The three drivers (The Closer, The Ace, The Wrench), both presentations, five skin tones, their default looks and watches",
-      "The three abilities (Clear Path, Focus Time, Locked In)",
+      "The three abilities (Clear Path, Focus Time, Locked In), from pickups on the road in Pursuit only: earned in play, never sold",
       "The radio, the weather and time of day, Ultra Realism, run cards, the local leaderboard, achievements",
       "Visiting the on-foot hangout (Lot 57) whenever it ships"
     ]

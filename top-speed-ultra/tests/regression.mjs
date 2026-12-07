@@ -497,6 +497,24 @@ const hyperIn = (page, mode) => game(page, async (mode) => {
   return { live: g.hyper.live, keys: g.input.thrustLive, car: g.driving, mode: g.mode, grip: g.carGrip };
 }, mode);
 
+// Pursuit's pickups (2026-12-06): in the page, put one of `kind` on your road ahead (the game's own placing checks:
+// pickups.ts placeAhead), steer the autopilot into its lane and drive until it is in hand. Returns what happened.
+function takePickupInPage(kind) {
+  const g = window.__game, P = g.pickups, T = g.traffic;
+  g.holdItem(null); P.next = 1e9;                       // (no scheduled pickup in the way)
+  for (let tries = 0; tries < 8 && !g.over; tries++) {
+    const mine = g.path.laneOf(g.phys.d), lanes = [mine, mine - 1, mine + 1, mine - 2, mine + 2].filter((l) => l >= 0 && l < g.path.lanes);
+    for (const ahead of [50, 70, 90, 110, 130, 150]) for (const lane of lanes) {
+      if (!P.placeAhead(g.view(), T, g.net, kind, ahead, lane)) continue;
+      g.apLane = lane;
+      let t = 0; while (!g.held && t < 10 && !g.over) { g.pur.spawnT = 99; g.pur.bust = 0; g.fastForward(0.25, {}, 34); t += 0.25; }
+      return { held: g.held, t, ahead, lane, mine };
+    }
+    g.fastForward(3, {}, 34);                            // a junction or a busy road here: a little further on
+  }
+  return { held: g.held, none: true };
+}
+
 // ------------------------------------------------------------------------------------------- the groups
 // The lanes scan (page side): every road chunk and street bridge near the target roads' lanes (the 20 carriageways, or
 // `only`: these ramps' ids) is built, and every triangle of it checked against their drawn travel lanes, 5 cm (a road
@@ -1495,6 +1513,114 @@ await group('pursuit', async (use) => {
     expect(/Heat 2/.test(esc) && /Pursuit/i.test(card), `end card: escaped "${esc}" in ${card.slice(card.indexOf('POINTS'), card.indexOf('POINTS') + 300)}`);
     return `busted ${r.bust.toFixed(1)} s with a unit ${Math.round(r.near)} m away; end card "${why}"`;
   });
+  // Pursuit's pickups (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving
+  // on the pursuit game mode to use the abilities instead"; owner-refs/briefs/pursuit-pickups-2026-12-06.md): small tokens
+  // over a lane ahead, one per ability; drive through one to hold it; the round key (or F) uses it; Free Drive has none
+  await check('Pursuit pickups: over 300 s one comes along every 20 to 40 s, each placed on a freeway lane clear of a ramp\'s gore and of other roads, with no car on the spot or getting there first; the three kinds come round', async () => {
+    if (await game(page, () => !!document.querySelector('.result'))) {
+      await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
+      await page.waitForSelector('.overlay.menu', { timeout: 120000 });
+    }
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
+    const r = await game(page, () => {
+      const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North');
+      g.setPaused(true);
+      g.placeCar(m, m.len * 0.12, 1, 34); g.apLane = 1;
+      T.reseed(11); T.fill(g.view()); g.holdItem(null); P.reset(true, 7);
+      const used = [];
+      for (let k = 0; k < 300 && !g.over; k++) {
+        // (the chase held off and a crash forgiven (crashEnd): this check is about the road's items; the autopilot steers
+        // into each one's lane, and at 38 m/s it has run into a car there and ended the run, 2026-12-06)
+        g.pur.spawnT = 99; g.pur.bust = 0; T.cars = T.cars.filter((c) => !c.cop); T.cops.length = 0; g.bests.forgiveUntil = 1e9;
+        const live = P.list.find((x) => x.gone < 0 && x.path === g.path); if (live) g.apLane = live.lane;
+        g.fastForward(1, {}, 38);
+        if (g.held) { const h = g.held; g.setPaused(false); if (g.useAbility()) used.push(h); g.setPaused(true); }
+      }
+      // every spot placed, checked again: a freeway, clear of a ramp's gore and of other roads' pavement
+      const spots = P.log.map((l) => { const p = g.findMain(l.road), at = p ? p.at(l.s, p.laneCenter(l.lane)) : null;
+        return { main: !!p && p.main, gore: p ? P.byJunction(p, l.s) : true, road: p ? P['onOtherRoad'](p, at, g.net) : true }; });
+      return { log: P.log, stats: P.stats, why: P.why, over: g.over, t: P.t, used, spots };
+    });
+    const reached = r.log.filter((l) => l.reachedT >= 0);
+    const gaps = [];
+    for (let i = 1; i < r.log.length; i++) {
+      const a = r.log[i - 1], b = r.log[i];
+      if (a.reachedT >= 0 && b.reachedT >= 0) gaps.push(+(b.reachedT - a.reachedT).toFixed(1));
+    }
+    const kinds = r.log.map((l) => l.kind[0]).join('');
+    const rounds = []; for (let i = 0; i + 3 <= r.log.length; i += 3) rounds.push(new Set(r.log.slice(i, i + 3).map((l) => l.kind)).size === 3);
+    expect(!r.over && r.stats.placed >= 8, `${r.stats.placed} placed in ${r.t.toFixed(0)} s${r.over ? ' (the run ended)' : ''}: ${JSON.stringify(r.stats)}`);
+    expect(reached.length >= 6 && reached[0].reachedT <= 40, `first came along at ${reached[0]?.reachedT} s; ${reached.length} reached`);
+    expect(gaps.length >= 5 && gaps.every((x) => x >= 20 && x <= 40), `gaps between pickups coming along: ${gaps.join(', ')} s`);
+    expect(r.spots.every((x) => x.main && !x.gore && !x.road), `a spot off a freeway, by a gore or on another road: ${JSON.stringify(r.spots)} ${JSON.stringify(r.log)}`);
+    expect(rounds.every(Boolean), `kinds ${kinds}`);
+    return `${r.stats.placed} placed in ${r.t.toFixed(0)} s, ${r.stats.taken} taken (used: ${r.used.length}), ${r.stats.car} taken off by a car${r.log.filter((l) => l.by).map((l) => ` (${l.by})`).join('')}, ${r.stats.missed} missed; first came along at ${reached[0].reachedT} s, then every ${gaps.join(', ')} s; kinds ${kinds}; nearest junction ${Math.min(...r.log.map((l) => l.junction))} m; spots turned down: ${JSON.stringify(r.why)}`;
+  });
+  await check('Pursuit pickups: driving through one puts it in hand and the round key shows its icon and name; driving through another keeps the one held (the other stays on the road); F uses it at once, the item spent (no second use, no cooldown), the key gone when its time is up; a car that reaches one takes it off the road before it is inside the car', async () => {
+    await game(page, hyperHelpers);
+    const r = await game(page, () => {
+      const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North'), out = {};
+      g.setPaused(true);
+      let s = m.len * 0.3; while (P.byJunction(m, s + 60) || P.byJunction(m, s + 120)) s += 50;
+      g.placeCar(m, s, 1, 30); g.apLane = 1; T.clearAround(g.phys.x, g.phys.z, 500); g.holdItem(null); P.reset(true, 3); P.next = 1e9;
+      Object.assign(g.pur, { bust: 0, spawnT: 99 }); g.bests.forgiveUntil = 1e9;
+      const key = () => { g.sendHud(); const b = document.querySelector('.hud-ability'); return { hidden: b.hidden, abil: b.dataset.abil ?? '', text: b.textContent.trim(), aria: b.getAttribute('aria-label'), ring: b.classList.contains('on'), icon: [...b.querySelectorAll('.ico')].findIndex((i) => getComputedStyle(i).display !== 'none') }; };
+      out.none = key();
+      out.placed = P.placeAhead(g.view(), T, g.net, 'clear', 60, 1);
+      let t = 0; while (!g.held && t < 6) { g.fastForward(0.25, {}, 30); t += 0.25; }
+      out.took = { held: g.held, t, taken: P.stats.taken };
+      out.key = key();
+      out.placed2 = P.placeAhead(g.view(), T, g.net, 'focus', 60, 1);
+      t = 0; while (P.stats.through === 0 && t < 6) { g.fastForward(0.25, {}, 30); t += 0.25; }
+      out.through = { held: g.held, through: P.stats.through, onRoad: P.list.filter((k) => k.gone < 0 && k.kind === 'focus').length, taken: P.stats.taken };
+      return out;
+    });
+    // F, the real key, with the game running
+    await game(page, () => { window.__game.traffic.fill(window.__game.view()); window.__game.setPaused(false); });
+    await page.keyboard.press('KeyF');
+    await page.waitForFunction(() => window.__game.held === null, null, { timeout: 240000, polling: 100 });
+    const used = await game(page, () => {
+      const g = window.__game; g.setPaused(true); g.sendHud();
+      const b = document.querySelector('.hud-ability'), during = { on: g.fx.on('clear'), scale: g.traffic.scale, hidden: b.hidden, ring: b.classList.contains('on'), aria: b.getAttribute('aria-label'), toast: window.__toasts?.slice(-3) };
+      g.setPaused(false); const again = g.useAbility(); g.setPaused(true);
+      g.fastForward(6.2, {}, 30); g.sendHud();
+      return { during, again, after: { on: g.fx.on(), scale: g.traffic.scale, hidden: b.hidden } };
+    });
+    // a car that reaches one: placed 30 m in front of a sedan doing 25 m/s in the next lane, the player held back
+    const car = await game(page, () => {
+      const g = window.__game, P = g.pickups, T = g.traffic, m = g.path, p = g.phys;
+      g.placeCar(m, p.s, 0, 15); g.apLane = 0; T.clearAround(p.x, p.z, 500); P.reset(true, 5); P.next = 1e9; g.holdItem(null);
+      const c = window.placeTraffic(m, p.s + 30, 1, 25, 'sedan'), cl = T.classes[c.cls];
+      const at = m.at(c.s + 30, m.laneCenter(1));
+      P['put']('grip', m, c.s + 30, 1, at, 60);
+      const k = P.list[P.list.length - 1];
+      let deepest = -1e9, goneAt = null;
+      window.run(3, {}, 15, () => {
+        if (k.gone >= 0) { if (!goneAt) goneAt = { nose: +(c.s + cl.len / 2 - k.s).toFixed(2) }; return; }
+        deepest = Math.max(deepest, c.s + cl.len / 2 - k.s);   // how far the nose has come past the disc's centre (negative: short of it)
+      });
+      window.removePlaced();
+      return { end: k.log.end, by: k.log.by ?? '', goneAt, deepest: +deepest.toFixed(2), half: cl.len / 2, held: g.held };
+    });
+    expect(r.none.hidden && r.placed && r.took.held === 'clear' && r.took.taken === 1, `taking one: ${JSON.stringify({ none: r.none, placed: r.placed, took: r.took })}`);
+    expect(!r.key.hidden && r.key.abil === 'Clear Path' && r.key.text === 'Clear Path' && r.key.aria === 'Use Clear Path' && r.key.icon === 0 && !r.key.ring, `the key with it in hand: ${JSON.stringify(r.key)}`);
+    expect(r.placed2 && r.through.held === 'clear' && r.through.through === 1 && r.through.onRoad === 1 && r.through.taken === 1, `another while holding: ${JSON.stringify(r.through)}`);
+    expect(used.during.on && used.during.scale === 0.65 && !used.during.hidden && used.during.ring && used.during.aria === 'Clear Path active' && !used.again && !used.after.on && used.after.scale === 1 && used.after.hidden, `F: ${JSON.stringify(used)}`);
+    expect(car.end === 'car' && /sedan/.test(car.by) && car.goneAt && car.deepest < 0 && car.held === null, `a car reaching one: ${JSON.stringify(car)}`);
+    return `in hand after ${r.took.t} s; the key "${r.key.text}" (its road icon, "${r.key.aria}"); through a Focus Time while holding: Clear Path kept, the other left on the road; F: traffic scale 0.65 and the ring ("${used.during.aria}"), a second use refused, the key hidden after 6.2 s; a sedan at 25 m/s took one off the road with its nose ${-car.deepest} m short of the disc's centre ("${car.by}")`;
+  });
+  await check('Free Drive: no pickups and nothing in hand: none placed in 120 s, the round key hidden, F does nothing', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game;
+      await g.start('free', 'I-405 North'); g.setPaused(true);
+      g.fastForward(120, {}, 34); g.sendHud();
+      const b = document.querySelector('.hud-ability');
+      g.setPaused(false); const used = g.useAbility(); g.setPaused(true);
+      return { mode: g.mode, on: g.pickups.on, placed: g.pickups.stats.placed, list: g.pickups.list.length, held: g.held, used, hidden: b.hidden, drawn: g.pickups.group.children.filter((o) => o.visible).length };
+    });
+    expect(r.mode === 'free' && !r.on && r.placed === 0 && r.list === 0 && r.held === null && !r.used && r.hidden && r.drawn === 0, JSON.stringify(r));
+    return `Free Drive 120 s: ${r.placed} placed, none drawn, nothing in hand, the key hidden, F refused`;
+  });
 });
 
 await group('modes', async (use) => {
@@ -2172,7 +2298,33 @@ await group('abilities', async (use) => {
   await game(page, () => { const g = window.__game; g.setPaused(true); g.fastForward(6, {}, 40); });
   // fire the ability with the game running for that one call, then pause again (useAbility refuses while paused)
   const fire = () => game(page, () => { const g = window.__game; g.setPaused(false); const ok = g.useAbility(); g.setPaused(true); return ok; });
-  await check('Clear Path thins traffic out of sight only, then ends', async () => {
+  // (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving on the pursuit
+  // game mode to use the abilities instead") no driver and no character carries an ability; the three come only from
+  // Pursuit's pickups (pickups.ts), one held at a time, used once
+  await check('no ability from the driver or the character: in Free Drive with each of the three drivers nothing is in hand, the round key is hidden and F (useAbility) changes nothing; the build\'s text promises no driver ability', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, out = [];
+      for (const d of ['closer', 'ace', 'wrench']) {
+        g.updateSettings({ ...g.settings, driver: d });
+        g.setPaused(false); const used = g.useAbility(); g.setPaused(true);
+        g.fastForward(0.5, {}, 40); g.sendHud();
+        out.push({ d, held: g.held, id: g.abilityId, used, hidden: document.querySelector('.hud-ability').hidden, fx: g.fx.on(), scale: g.traffic.scale, world: g.worldScale, grip: +(g.phys.grip / (g.env.grip * g.carGrip)).toFixed(6) });
+      }
+      g.updateSettings({ ...g.settings, driver: 'closer' });
+      return out;
+    });
+    const html = readFileSync(GAME, 'utf8');
+    const text = { recharge: /Recharges in/.test(html), fAbility: /F ability/.test(html), keys: /F use a Pursuit pickup/.test(html), panel: /come from pickups on the road in Pursuit/.test(html) };
+    expect(r.every((x) => x.held === null && x.id === null && !x.used && x.hidden && !x.fx && x.scale === 1 && x.world === 1 && x.grip === 1), JSON.stringify(r));
+    expect(!text.recharge && !text.fAbility && text.keys && text.panel, `the build's text: ${JSON.stringify(text)}`);
+    return `${r.map((x) => x.d).join(', ')}: nothing in hand, the key hidden, F refused, traffic, world and grip unchanged; no "Recharges in" or "F ability" in the build, the keys line and the Driver panel say the pickups`;
+  });
+  // the three effects, each from a pickup taken on the road in Pursuit, measured as before
+  await game(page, async () => { const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.fastForward(6, {}, 34); });
+  await page.evaluate(`window.__take = ${takePickupInPage.toString()}`);
+  await check('Clear Path (a pickup taken in Pursuit) thins traffic out of sight only, then ends; the item is spent', async () => {
+    const took = await game(page, () => window.__take('clear'));
+    expect(took.held === 'clear', `no Clear Path taken: ${JSON.stringify(took)}`);
     const before = await game(page, () => {
       const g = window.__game, p = g.phys, fx = Math.sin(p.psi), fz = Math.cos(p.psi), far = g.traffic.viewAhead * 0.8;
       const seen = g.traffic.cars.filter((c) => { const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); return d < 40 || (d < far && (dx * fx + dz * fz) / Math.max(1, d) > 0.5); });
@@ -2182,29 +2334,33 @@ await group('abilities', async (use) => {
     const during = await game(page, (seen) => { const g = window.__game, ids = new Set(g.traffic.cars.map((c) => c.id)); return { all: g.traffic.cars.length, kept: seen.filter((i) => ids.has(i)).length, scale: g.traffic.scale }; }, before.seen);
     expect(during.kept === before.seen.length, `${before.seen.length - during.kept} cars in view vanished`);
     expect(during.all < before.all && during.scale === 0.65, `${before.all} → ${during.all} cars, scale ${during.scale}`);
-    const after = await game(page, () => { const g = window.__game; g.fastForward(g.ability.def.duration + 0.2, {}, 40); return { scale: g.traffic.scale, again: g.ability.ready }; });
-    expect(after.scale === 1 && !after.again, `after: scale ${after.scale}, ready again ${after.again}`);
-    expect(!(await fire()), 'fired again during the cooldown');
-    return `${before.all} → ${during.all} cars; all ${before.seen.length} in view kept; scale 0.65 → ${after.scale}; cooldown blocks a refire`;
+    const after = await game(page, () => { const g = window.__game; g.pur.spawnT = 99; g.fastForward(6 + 0.2, {}, 34); return { scale: g.traffic.scale, held: g.held }; });
+    expect(after.scale === 1 && after.held === null, `after: scale ${after.scale}, in hand ${after.held}`);
+    expect(!(await fire()), 'fired again with nothing in hand');
+    return `taken ${took.ahead} m ahead in ${took.t} s; ${before.all} → ${during.all} cars; all ${before.seen.length} in view kept; scale 0.65 → ${after.scale}; spent: a second use refused`;
   });
-  await check('Focus Time slows the world to 0.70×, then ends', async () => {
-    await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, driver: 'ace' }); });
+  await check('Focus Time (a pickup taken in Pursuit) slows the world to 0.70×, then ends', async () => {
+    const took = await game(page, () => window.__take('focus'));
+    expect(took.held === 'focus', `no Focus Time taken: ${JSON.stringify(took)}`);
     expect(await fire(), 'Focus Time did not fire');
-    const r = await game(page, () => { const g = window.__game, during = g.worldScale; g.fastForward(g.ability.def.duration + 0.2, {}, 40); return { during, after: g.worldScale, name: g.ability.def.name }; });
-    expect(r.name === 'Focus Time' && r.during === 0.7 && r.after === 1, JSON.stringify(r));
-    return `world ${r.during}× during, ${r.after}× after`;
+    const r = await game(page, () => { const g = window.__game, during = g.worldScale, last = g.fx.last; g.pur.spawnT = 99; g.fastForward(5 + 0.2, {}, 34); return { during, after: g.worldScale, last }; });
+    expect(r.last === 'focus' && r.during === 0.7 && r.after === 1, JSON.stringify(r));
+    expect(!(await fire()), 'fired again with nothing in hand');
+    return `taken in ${took.t} s; world ${r.during}× during, ${r.after}× after; spent`;
   });
-  await check('Locked In multiplies grip by 1.3, then ends', async () => {
-    await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, driver: 'wrench' }); });
+  await check('Locked In (a pickup taken in Pursuit) multiplies grip by 1.3, then ends', async () => {
+    const took = await game(page, () => window.__take('grip'));
+    expect(took.held === 'grip', `no Locked In taken: ${JSON.stringify(took)}`);
     expect(await fire(), 'Locked In did not fire');
     const r = await game(page, () => {
-      const g = window.__game; g.fastForward(0.1, {}, 40);
-      const during = g.phys.grip / (g.env.grip * g.carGrip);
-      g.fastForward(g.ability.def.duration + 0.2, {}, 40);
-      return { during, after: g.phys.grip / (g.env.grip * g.carGrip), name: g.ability.def.name };
+      const g = window.__game; g.fastForward(0.1, {}, 34);
+      const during = g.phys.grip / (g.env.grip * g.carGrip), last = g.fx.last;
+      g.pur.spawnT = 99; g.fastForward(5 + 0.2, {}, 34);
+      return { during, after: g.phys.grip / (g.env.grip * g.carGrip), last };
     });
-    expect(r.name === 'Locked In' && Math.abs(r.during - 1.3) < 1e-6 && Math.abs(r.after - 1) < 1e-6, JSON.stringify(r));
-    return `grip ×${fmt(r.during)} during, ×${fmt(r.after)} after`;
+    expect(r.last === 'grip' && Math.abs(r.during - 1.3) < 1e-6 && Math.abs(r.after - 1) < 1e-6, JSON.stringify(r));
+    expect(!(await fire()), 'fired again with nothing in hand');
+    return `taken in ${took.t} s; grip ×${fmt(r.during)} during, ×${fmt(r.after)} after; spent`;
   });
   // ---- the OC Hypercar's own ability (PROJECT_OC_HYPERCAR.md §6): Ground Lock (the fans, automatic) and Thrust Hop
   // (a tap of THRUST: the control's one job since 2026-11-16), part of its Unleashed tune in Free Drive only. Owner mode puts the
@@ -2231,9 +2387,10 @@ await group('abilities', async (use) => {
       const g = window.__game, m = g.findMain('I-405 North');
       let s = 5200; while (s < m.len - 800 && g.structureOver(m, s, m.laneCenter(1), 400)) s += 100;
       g.setHyper(true); g.placeCar(m, s, 1, 61); g.apLane = 1; g.traffic.clearAround(g.phys.x, g.phys.z, 600); g.hyper.tank = 0.93;
+      g.holdItem('clear');   // (the round key shows only with an item in hand since 2026-12-06: one held, to place it)
       g.setCam('cockpit'); g.setPaused(false);
     });
-    await page.waitForFunction(() => window.__game.camBlend >= 1 && !document.querySelector('.hud-thrustbtn').hidden, null, { timeout: 900000, polling: 250 });
+    await page.waitForFunction(() => window.__game.camBlend >= 1 && !document.querySelector('.hud-thrustbtn').hidden && !document.querySelector('.hud-ability').hidden, null, { timeout: 900000, polling: 250 });
     await frames(page, 3, 900000);
     const seat = await game(page, thrustViewInPage);
     await page.screenshot({ path: path.join(OUT, 'thrust-seat-1280x720.png') });
@@ -2259,7 +2416,7 @@ await group('abilities', async (use) => {
     await frames(page, 3, 900000);
     const chase = await game(page, thrustViewInPage);
     await page.screenshot({ path: path.join(OUT, 'thrust-chase-1280x720.png') });
-    await game(page, () => { const g = window.__game; g.setPaused(true); g.setCam('cockpit'); });
+    await game(page, () => { const g = window.__game; g.setPaused(true); g.setCam('cockpit'); g.holdItem(null); });
     expect(seat.view === 'cockpit' && seat.hub && seat.cluster && seat.hubParts > 0, `seat: ${JSON.stringify(seat)}`);
     expect(!seat.oldBox && !seat.strip.shown, `seat view: the old box ${seat.oldBox ? 'exists' : 'gone'}, the strip ${seat.strip.shown ? 'shown' : 'hidden'}`);
     expect(seat.keys.thrust.shown && seat.keys.ability.shown && seat.hits.length === 0 && seat.small.length === 0, `keys ${JSON.stringify(seat.keys)} on ${seat.hits.join(', ')} (hub ${JSON.stringify(seat.hub)}, cluster ${JSON.stringify(seat.cluster)}); under 44 px: ${seat.small.join(', ')}`);
@@ -2606,29 +2763,31 @@ await group('abilities', async (use) => {
     const line = (x) => `${x.over} of ${x.tries} over it (${pct(x.over, x.tries)} %), ${x.ok} granted, ${x.warn} with traffic on landing, at least ${x.clearMin} m over the roof, 0 contacts, the same road; refused ${JSON.stringify(Object.fromEntries(Object.entries(x.res).filter(([k]) => k !== 'ok')))}; ${x.under} under a structure not tried`;
     return `${r.site}, moderate: +30 m/s from 50 m: ${line(r.ahead30)}. A sedan at +15 m/s from 15 m: ${line(r.sedan15)}. Cruising at 55 m/s: ${r.casual55.ok} of ${r.casual55.tries} taps granted (${pct(r.casual55.ok, r.casual55.tries)} %), 0 contacts in the air`;
   });
-  // the driver's ability and the car's, together: The Ace's Focus Time (the world at 0.7x) and a hop over a moving semi
-  // in heavy traffic, through the real ability path. The hop is planned for the traffic at the pace it took off in, so
+  // an item's ability and the car's, together: Focus Time (the world at 0.7x) and a hop over a moving semi in heavy
+  // traffic, through the real ability path. (Since 2026-12-06 the two never meet in play: Focus Time comes only from
+  // Pursuit's pickups and the hop only with the Unleashed tune in Free Drive. The item is put in hand here, holdItem, and
+  // the engine's rule is still held.) The hop is planned for the traffic at the pace it took off in, so
   // Focus Time never changes that pace in the air: one that runs out mid-hop holds until touchdown, one asked for in the
   // air starts on touchdown. (Before the fix the world snapped back to 1x mid-hop, the semi jumped from 15.8 to 22.6
   // m/s and the car touched its trailer 19 times in the air, 0.27 m under its roof.)
   await check('Thrust Hop and Focus Time: the world keeps its pace in the air (an end held to touchdown, a start asked for in the air waits for it), no contact over the semi', async () => {
     const r = await game(page, () => {
-      const g = window.__game, p = g.phys, T = g.traffic, m = g.findMain('I-405 North'), out = [], driver = g.settings.driver;
-      g.updateSettings({ ...g.settings, driver: 'ace', density: 'heavy' });
+      const g = window.__game, p = g.phys, T = g.traffic, m = g.findMain('I-405 North'), out = [];
+      g.updateSettings({ ...g.settings, density: 'heavy' });
       const ab = () => { g.setPaused(false); const ok = g.useAbility(); g.setPaused(true); return ok; };
       for (const sc of [{ name: 'ends 0.3 s into the hop', endIn: 0.3 }, { name: 'asked for 0.3 s into the hop', startAt: 0.3 }]) {
         let done = null;
         // seed 25's heavy traffic on I-405 North from 34.5 km, the suite's geometry: 52 m behind a semi, closing at 40 m/s
         for (let seed = 25; seed < 31 && !done; seed++) {
-          g.ability.reset(); g.endAbility();
+          g.endAbility(); g.holdItem(null);
           g.setHyper(true); g.placeCar(m, 34500, 1, 30); g.apLane = 1; T.reseed(seed); T.fill(g.view());
           const semis = T.cars.filter((c) => T.classes[c.cls].id === 'semi' && c.path === m && c.s > p.s + 80 && !g.structureOver(m, c.s - 80, c.d, 260)).sort((a, b) => a.s - b.s);
           for (const s of semis.slice(0, 6)) {
             const cl = T.classes[s.cls], lane = m.laneOf(s.d);
             T.cars = T.cars.filter((c) => { if (c === s || Math.abs(c.y - s.y) > 2.5) return true; const pr = m.project(c.x, c.z, s.s); return pr.s < s.s - 120 || pr.s > s.s - 12 || Math.abs(pr.d - s.d) > 40; });
-            g.ability.reset(); g.endAbility();
+            g.endAbility(); g.holdItem('focus');
             const fired = sc.endIn ? ab() : null;
-            if (sc.endIn) g.ability.active = sc.endIn;
+            if (sc.endIn) g.fx.left.focus = sc.endIn;
             const v = s.v * g.worldScale + 40;
             g.placeCar(m, s.s - 52, lane, v); g.apLane = lane; g.hyper.tank = 1;
             const orig = T.collide.bind(T);
@@ -2642,7 +2801,7 @@ await group('abilities', async (use) => {
               if (p.airborne) {
                 airMin = Math.min(airMin, g.worldScale); airMax = Math.max(airMax, g.worldScale);
                 if (Math.abs(s.s - p.s) < cl.len / 2 + 2.36 && Math.abs(s.d - p.d) < cl.wid / 2 + 1.02) { over++; clear = Math.min(clear, p.altitude - cl.height); }
-              } else if (t > 0.05) { after = { scale: g.worldScale, on: g.ability.on, cooling: g.ability.cool > 0 }; return false; }
+              } else if (t > 0.05) { after = { scale: g.worldScale, on: g.fx.on('focus'), held: g.held }; return false; }
             });
             T.collide = orig;
             done = { sc: sc.name, seed, fired, semiV: +s.v.toFixed(1), scale0, air: [airMin, airMax], after, started, peak: +g.hopLog.peak.toFixed(2), T: +g.hopLog.T.toFixed(2), over, clear: +clear.toFixed(2), contacts, hits: g.collisions - col0, toasts: window.__toasts.slice(toast0) };
@@ -2651,14 +2810,14 @@ await group('abilities', async (use) => {
         }
         out.push(done ?? { sc: sc.name, none: true });
       }
-      g.ability.reset(); g.endAbility();
-      g.updateSettings({ ...g.settings, driver, density: 'none' }); T.cars = [];
+      g.endAbility(); g.holdItem(null);
+      g.updateSettings({ ...g.settings, density: 'none' }); T.cars = [];
       return out;
     });
     const [end, ask] = r;
     expect(!end.none && !ask.none, `no hop over a semi: ${JSON.stringify(r)}`);
-    expect(end.fired && end.scale0 === 0.7 && end.air[0] === 0.7 && end.air[1] === 0.7 && end.after && end.after.scale === 1 && !end.after.on && end.after.cooling, `Focus Time ending in the air: ${JSON.stringify(end)}`);
-    expect(ask.started === false && ask.toasts.includes('Focus Time on landing') && ask.scale0 === 1 && ask.air[0] === 1 && ask.air[1] === 1 && ask.after && ask.after.scale === 0.7 && ask.after.on, `Focus Time asked for in the air: ${JSON.stringify(ask)}`);
+    expect(end.fired && end.scale0 === 0.7 && end.air[0] === 0.7 && end.air[1] === 0.7 && end.after && end.after.scale === 1 && !end.after.on && end.after.held === null, `Focus Time ending in the air: ${JSON.stringify(end)}`);
+    expect(ask.started === false && ask.toasts.includes('Focus Time on landing') && ask.scale0 === 1 && ask.air[0] === 1 && ask.air[1] === 1 && ask.after && ask.after.scale === 0.7 && ask.after.on && ask.after.held === null, `Focus Time asked for in the air: ${JSON.stringify(ask)}`);
     for (const x of r) expect(x.over > 0 && x.contacts === 0 && x.hits === 0 && x.clear >= 0.3, `${x.sc}: ${JSON.stringify(x)}`);
     return r.map((x) => `Focus Time ${x.sc} (seed ${x.seed}, semi at ${x.semiV} m/s): world ${x.air[0]}x through the air, ${x.after.scale}x on touchdown${x.after.on ? ' (Focus Time on)' : ''}; peak ${x.peak} m, ${x.clear} m over the trailer, 0 contacts`).join('; ');
   });
@@ -4930,7 +5089,8 @@ await group('phone', async (use) => {
   // side (12% at 844 x 390). FOCUS TIME is a named button a screen reader reaches.
   await check('driving HUD: condensed, inside its budget, controls reachable', async () => {
     await drive(page, 'Free Drive');
-    await game(page, () => { const g = window.__game; g.fastForward(6, {}, 40); g.setCam('chase'); });
+    // (the round key shows only with an item in hand since 2026-12-06: one put there to lay it out)
+    await game(page, () => { const g = window.__game; g.fastForward(6, {}, 40); g.setCam('chase'); g.holdItem('clear'); });
     await frames(page, 10);
     await page.screenshot({ path: path.join(OUT, 'phone-driving.png') });
     const r = await game(page, () => {
@@ -4960,6 +5120,7 @@ await group('phone', async (use) => {
     await at(844, 390, { '--sa-b': '0px', '--sa-l': '47px', '--sa-r': '47px' }, 0.12, '844x390');
     await game(page, () => { const a = document.querySelector('.app'); for (const k of ['--sa-b', '--sa-l', '--sa-r']) a.style.removeProperty(k); });
     await page.setViewportSize({ width: 390, height: 844 });
+    await game(page, () => window.__game.holdItem(null));
     await frames(page, 2);
     return sizes.join('; ');
   });
@@ -5083,8 +5244,9 @@ await group('phone', async (use) => {
       const g = window.__game, m = g.findMain('I-405 North');
       let s = 3000; while (s < m.len - 600 && g.structureOver(m, s, m.laneCenter(1), 300)) s += 100;
       g.placeCar(m, s, 1, 30); g.apLane = 1; g.traffic.clearAround(g.phys.x, g.phys.z, 400); g.setPaused(false);
+      g.holdItem('clear');   // (the round key shows only with an item in hand since 2026-12-06: one put there to lay it out)
     });
-    await page.waitForFunction(() => { const b = document.querySelector('.hud-thrustbtn'); return b && !b.hidden; }, null, { timeout: 900000, polling: 500 });
+    await page.waitForFunction(() => { const b = document.querySelector('.hud-thrustbtn'), a = document.querySelector('.hud-ability'); return b && !b.hidden && a && !a.hidden; }, null, { timeout: 900000, polling: 500 });
     const out = [];
     try {
       for (const [w, h, inset, label] of [[390, 844, {}, '390x844'], [844, 390, { '--sa-b': '0px', '--sa-l': '47px', '--sa-r': '47px' }, '844x390']]) {
@@ -6185,9 +6347,9 @@ await group('phone', async (use) => {
       const g = window.__game, m = g.findMain('I-405 North'), p = g.phys;
       let s = 3000; while (s < m.len - 600 && g.structureOver(m, s, m.laneCenter(1), 300)) s += 100;
       g.placeCar(m, s, 1, 30); g.apLane = 1; g.traffic.clearAround(p.x, p.z, 400);
-      g.setPaused(false);
+      g.setPaused(false); g.holdItem('clear');   // (the round key shows only with an item in hand since 2026-12-06: one put there to lay it out)
     });
-    await page.waitForFunction(() => { const b = document.querySelector('.hud-thrustbtn'); return b && !b.hidden; }, null, { timeout: 900000, polling: 500 });
+    await page.waitForFunction(() => { const b = document.querySelector('.hud-thrustbtn'), a = document.querySelector('.hud-ability'); return b && !b.hidden && a && !a.hidden; }, null, { timeout: 900000, polling: 500 });
     await frames(page, 2, 900000);
     const box = (q) => game(page, (q) => { const e = document.querySelector(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; }, q);
     const btn = await box('.hud-thrustbtn'), abil = await box('.hud-ability'), gas = await box('.pedal.gas'), brk = await box('.pedal.brake'), old = await box('.hud-thrust');
@@ -6239,9 +6401,10 @@ await group('phone', async (use) => {
       const g = window.__game, m = g.findMain('I-405 North');
       let s = 5200; while (s < m.len - 800 && g.structureOver(m, s, m.laneCenter(1), 400)) s += 100;
       g.setHyper(true); g.placeCar(m, s, 1, 61); g.apLane = 1; g.traffic.clearAround(g.phys.x, g.phys.z, 600); g.hyper.tank = 0.93;
+      g.holdItem('clear');   // (the round key shows only with an item in hand since 2026-12-06: one held, to place it)
       g.setCam('cockpit'); g.setPaused(false);
     });
-    await page.waitForFunction(() => window.__game.camBlend >= 1 && !document.querySelector('.hud-thrustbtn').hidden, null, { timeout: 900000, polling: 250 });
+    await page.waitForFunction(() => window.__game.camBlend >= 1 && !document.querySelector('.hud-thrustbtn').hidden && !document.querySelector('.hud-ability').hidden, null, { timeout: 900000, polling: 250 });
     await frames(page, 3, 900000);
     const seat = await game(page, thrustViewInPage), lay = await game(page, hudLayoutInPage);
     await page.screenshot({ path: path.join(OUT, 'phone-thrust-seat.png') });
@@ -6264,7 +6427,7 @@ await group('phone', async (use) => {
   // as upright; the systems' strip a line of the plate (chase view)
   await check('OC Hypercar HUD at 844 × 390 (a phone sideways): THRUST over GAS, the ability over the BRAKE / GAS gap, the strip in the plate; clear of the corner map, the pedals, the steering rail and the road plate', async () => {
     await page.setViewportSize({ width: 844, height: 390 });
-    await game(page, () => { const g = window.__game; g.setCam('chase'); g.setPaused(false); });
+    await game(page, () => { const g = window.__game; g.setCam('chase'); g.setPaused(false); g.holdItem('clear'); });   // (the round key shows only with an item in hand since 2026-12-06: one put there to lay it out)
     await frames(page, 2, 900000);
     const r = await game(page, () => {
       const box = (q) => { const e = document.querySelector(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width ? { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) } : null; };
@@ -6363,7 +6526,8 @@ await group('nav-hud', async (use) => {
     await game(p, () => { [...document.querySelectorAll('[role="radio"]')].find((r) => /Free Drive/.test(r.textContent)).click(); });
     await game(p, () => { [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Drive').click(); });
     await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
-    await game(p, () => { const g = window.__game, m = g.findMain('CA-22 East'); g.placeCar(m, m.len * 0.35, 1, 60); g.setCam('chase'); });
+    // (FOCUS TIME put in hand: the round key shows only with an item since 2026-12-06)
+    await game(p, () => { const g = window.__game, m = g.findMain('CA-22 East'); g.placeCar(m, m.len * 0.35, 1, 60); g.setCam('chase'); g.holdItem('focus'); });
     await game(p, goToPlace, "Vega & Vinnie's");
     await p.waitForFunction(() => { const e = document.querySelector('.hud-dest'), t = document.querySelector('.hud-thrustbtn');
       return e && !e.hidden && /Vega & Vinnie's/.test(e.textContent) && t && !t.hidden && !document.querySelector('.app.hud-min'); }, null, { timeout: 900000, polling: 500 });
@@ -6511,18 +6675,19 @@ await group('launch', async (use) => {
     expect(ahead > 430 && ahead < 470, `${fmt(ahead)} m before the sign`);
     return `${exits.length} exits on ${road}; started ${fmt(ahead)} m before "${want.text}"`;
   });
-  await check('Clear Path with no traffic says so and keeps its charge', async () => {
+  // (since 2026-12-06 Clear Path is a Pursuit pickup, not the driver's: one put in hand)
+  await check('Clear Path with no traffic says so and keeps the item', async () => {
     const r = await game(page, () => {
       const g = window.__game;
       g.updateSettings({ ...g.settings, density: 'none' });
-      g.traffic.cars.length = 0; g.fastForward(1, {}, 40);
-      const fired = g.useAbility(), ready = g.ability.ready, cars = g.traffic.cars.length, name = g.ability.def.name;
+      g.traffic.cars.length = 0; g.fastForward(1, {}, 40); g.holdItem('clear');
+      const fired = g.useAbility(), held = g.held, cars = g.traffic.cars.length;
+      g.holdItem(null);
       g.updateSettings({ ...g.settings, density: 'moderate' });
-      return { fired, ready, cars, name };
+      return { fired, held, cars };
     });
-    expect(r.name === 'Clear Path', `driver has ${r.name}`);
-    expect(r.cars === 0 && !r.fired && r.ready, JSON.stringify(r));
-    return `${r.cars} cars: not fired, still ready`;
+    expect(r.cars === 0 && !r.fired && r.held === 'clear', JSON.stringify(r));
+    return `${r.cars} cars: not used, still in hand`;
   });
   await check('Feedback report names the browser, the GPU, the preset, the frame rate and the drive', async () => {
     await game(page, () => window.__game.setPaused(true));

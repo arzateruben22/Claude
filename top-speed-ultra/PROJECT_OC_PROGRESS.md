@@ -12269,3 +12269,66 @@ the slimmer blocky forearms and bigger fists, with the Rovente keeping the old f
 the entry above. No full suite on this build. A container restart at ~12:28 AM PT stopped the pickups and trailer
 agents; both were resumed from their transcripts, with their branches intact.
 
+## 2026-12-07 ~1:15 AM PT: Pursuit pickups: the abilities come from tokens on the road, none from the driver (branch `claude/pursuit-pickups`, not merged)
+
+The brief `owner-refs/briefs/pursuit-pickups-2026-12-06.md`, from `claude/pursuit-one` `fffdeec6`. Not merged, no PR, not
+published.
+
+1. **No ability from the driver or the character**, in any mode. The Driver choice stays as a look and a signature
+   colour (every driver drives the same); the cast picker is untouched. `drivers.ts`: `DriverDef` has no `ability`;
+   `Effects` replaces `Ability` (the three timers, no cooldown). The OC Hypercar's JUMP is unchanged.
+2. **Pursuit's pickups** (`src/game/pickups.ts`, new): Clear Path (gold, the road icon), Focus Time (violet, the
+   stopwatch), Locked In (green, the tyre): the HUD key's own icon in white on a dark disc in a ring of the colour,
+   1.25 m over a lane, turned to face you, with a glow and a beam. Placed on a freeway lane 120-640 m ahead (your speed
+   x 6 s first), never by a ramp's gore (40 m before to 160 m after an exit ramp leaves, mirrored for an on-ramp), never
+   within 3 m of another road's pavement, never where a car is or will get there first; a car that still reaches one
+   takes it off the road (a pop) before it is inside the car. Spacing: each comes along 21-38 s after the last at your
+   speed (aimed 23-31 s). The kinds come round in shuffled threes. Drive through one to take it.
+3. **One held at a time; the held one stays.** One driven through while holding stays on the road (the tokens dim while
+   you hold one), so an item you are saving is never lost to one you could not avoid. The round key shows only with an
+   item in hand (its icon and name, "Use Clear Path") or while its effect runs (the ring); a tap or F uses it with the
+   ability's own effect and duration, no cooldown, the item spent. Clear Path with no traffic says so and keeps it.
+4. **Free Drive:** no pickups, nothing in hand, the key hidden.
+5. **Text:** Settings' keys line "F use a Pursuit pickup"; the menu's Pursuit line adds "Drive through a pickup on the
+   road for Clear Path, Focus Time or Locked In."; the store's free baseline item says pickups in Pursuit, earned in
+   play, never sold (`store:sync`, `store:check` pass). Driver panel, words only (for the merge with the blocky cast):
+   each card loses its `<em>{ability}: {blurb} Recharges in {n} s.</em>` line (and `App.tsx` no longer imports
+   `ABILITIES`); the fine print now reads "Looks only: the driver is a look and a colour, and every driver drives the
+   same. The abilities (Clear Path, Focus Time, Locked In) come from pickups on the road in Pursuit: drive through one,
+   then tap the round button (or F). They change the traffic or the grip, never the scoring rules."; the drivers'
+   blurbs in `drivers.ts` no longer name an ability. The character picker is not touched.
+6. **Fixed on the way.** A 300 s run left a 42 s gap: three ramps on I-405 North near 11 km blocked all but 60 m of
+   900 m at the first gore margin (60 / 250 m), and the placer only looked later and farther; now it picks the spot by
+   when it comes along. On Ultra the glow, a `THREE.Sprite`, drew as a dark column by day (the AO normal pass skips
+   additive meshes, not sprites): it is a camera-facing quad now.
+
+Checks (targeted, frozen builds in the scratchpad):
+- **build7:** boot 18/18, pursuit 9/9, modes 27/27, abilities 23/23, phone 35/37. Phone's two failures are the known
+  out-of-date ones: "START RUN ... for every tile" (waits for an Easy tile) and "sleeves from the seat on a phone" (right
+  sleeve detail 2.2). A first phone run cut short by a container restart also failed "cluster: ... no redraw while
+  nothing changes" once (86,62 -> 86,63) and two Go To clicks by timeout; all three passed on the full rerun. launch's
+  "Clear Path with no traffic says so and keeps the item" 1/1. nav-hud's phone check fails at its menu step (its
+  Free Drive radio lookup finds nothing), before anything this branch changed; not run on the base.
+- **build8** (the glow as a quad; the only change since build7): pursuit 9/9. The 300 s check: 11 placed, 11 taken,
+  first at 18 s, then every 27, 27.8, 31.6, 26.7, 23.2, 28.2, 27.9, 29.2, 26.8, 22.4 s.
+- Updated checks: abilities (no driver ability; each effect from a real pickup: Clear Path 86 -> 70 cars, all 33 in
+  view kept, scale 0.65 -> 1; Focus Time 0.7x -> 1x; Locked In grip x1.3 -> x1; spent), pursuit (three new), and the
+  HUD layout checks in phone, nav-hud and abilities put an item in hand (the key shows only with one).
+
+Costs (phone 390 x 844, one token on screen against the same frame with the pickups hidden, SwiftShader): Retro Low
++2 draw calls (445 -> 447) and +98 triangles; Ultra +3 (1457 -> 1460; the disc is also in the AO pass) and +194. At most
+three tokens exist at once.
+
+Proof (build8): `control/gfx/pursuit-pickups/` `retro-*` and `ultra-*`: 1 ahead (120 m), 2 near (45 m), 3 taken,
+4 the key holding it (and a close crop), 5 used, 6 a pickup ahead at night; numbers in `results.json`, the script
+`shots.mjs`. Retro: Clear Path taken and tapped, traffic scale 0.65, 86 -> 63 cars, 30 of 31 in view kept (the proof
+drives about a second in real time between the count and the tap; the check counts in the same step), scale 1 and the
+key hidden 6.2 s later. Ultra: Focus Time, the world at 0.7x, 1x after, the key hidden.
+
+For the owner:
+- By day a token reads from about 45-60 m; at 120 m its beam is faint (at night the beam reads at 120 m). A bigger disc
+  or a stronger day beam is a one-line tune.
+- Free Drive items: not added. Free Drive has no clock or score and the hypercar has JUMP; say if you want them there.
+- The Driver choice is now looks only; it could go if it means nothing to you.
+- The cast group's check named "the archetype ability stays" still passes (it compares the item in hand, null both
+  times), but its name is now wrong; it is the blocky cast branch's file to rename.
