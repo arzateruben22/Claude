@@ -11,12 +11,13 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHOTS, BAR } from './shots.mjs';
+import { SHOTS, UPDATE, BAR } from './shots.mjs';
 import { DRIFT_SRC } from './drift.mjs';
 
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
 const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
-const S = SHOTS.find((s) => s.id === 's5-drift'), N = Math.round(S.bars * BAR * 30), COUNT = Number(opt('n', '80'));
+// (--shot= picks the drift shot: s5-drift, the 11-25 trailer's, or u5-drift, the update's; its frames are simulated)
+const S = [...SHOTS, ...UPDATE].find((s) => s.id === opt('shot', 's5-drift')), N = S.frames ?? Math.round(S.bars * BAR * 30), COUNT = Number(opt('n', '80'));
 let r = 12345; const rnd = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 // --fix='{"seed":205,...}' pins fields (a focused second pass round a clear stretch); --wide widens the drift ranges

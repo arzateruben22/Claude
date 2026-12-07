@@ -13,10 +13,10 @@
 // - Adaptive quality (the frame-time governor) is off; the camera is one of the game's own (setCam), and for the
 //   cinematic camera the shot is pinned (cineShot, cineT) so its move starts at its beginning.
 import { chromium } from 'playwright';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHOTS, BAR } from './shots.mjs';
+import { SHOTS, UPDATE, BAR } from './shots.mjs';
 import { DRIFT_SRC } from './drift.mjs';
 
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
@@ -25,10 +25,11 @@ const FPS = 30, MS = 1000 / FPS;
 const [W, H] = opt('size', '1920x1080').split('x').map(Number);
 const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
-const shot = SHOTS.find((s) => s.id === opt('shot', ''));
-if (!shot) { console.error(`--shot= one of ${SHOTS.map((s) => s.id).join(', ')}`); process.exit(2); }
+const ALL = [...SHOTS, ...UPDATE];
+const shot = ALL.find((s) => s.id === opt('shot', ''));
+if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
 const OUT = path.resolve(opt('out', 'trailer-frames'));
-const frames = Math.round(shot.bars * BAR * FPS);
+const frames = shot.frames ?? Math.round(shot.bars * BAR * FPS);
 
 async function run(variant, dir) {
   const s = { ...shot, ...(variant ?? {}) };
@@ -114,13 +115,17 @@ async function run(variant, dir) {
   for (let i = 0; i < pre; i++) { await page.evaluate((ms) => window.__tick(ms), MS); if (i < 6) await page.waitForTimeout(300); }
   if (s.cam === 'cinematic' || s.menu) await page.evaluate(({ s }) => { const g = window.__game; g.cineShot = s.cine; g.cineT = 0; }, { s });
   await page.evaluate(() => { const st = window.__game.__trailer; if (st) { st.rec = true; st.c0 = window.__game.collisions; } });
+  // (the update: every recorded frame logs the speed, any new collision and whether the sun's lens flare is drawn)
+  await page.evaluate(() => { const g = window.__game; g.__log = { c0: g.collisions, rows: [] }; });
   const list = opt('at', '') ? opt('at', '').split(',').map(Number) : REF ? [Math.floor(frames / 2)] : [...Array(frames).keys()];
   let done = 0; const t0 = Date.now();
   for (let f = 0; f <= list[list.length - 1]; f++) {
     await page.evaluate(({ ms, f, s, n }) => {
       const g = window.__game;
-      if (s.reveal) g.revealHold(s.revealFrom + (f / n) * (6.2 - s.revealFrom));
+      if (s.reveal) g.revealHold(s.revealFrom + (f / n) * ((s.revealTo ?? 6.2) - s.revealFrom));
+      if (s.wake) g.car.wakeHold = s.wake.at + f / 30;
       window.__tick(ms);
+      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined });
       const st = g.__trailer;
       if (s.drift && st) {
         const p = g.phys, q = g.path;
@@ -138,9 +143,13 @@ async function run(variant, dir) {
     const g = window.__game, L = g.__trailer?.log ?? [];
     const drift = L.length ? { peak: Math.max(...L.map((l) => Math.abs(l.a))), minWall: Math.min(...L.map((l) => l.wall)), minTraffic: Math.min(...L.map((l) => l.near)),
       collisions: L[L.length - 1].hit, endAngle: L[L.length - 1].a, trace: L.filter((_, k) => k % 6 === 0).map((l) => `${l.a}/${l.wall}/${l.v}`) } : undefined;
-    return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift };
+    const R = g.__log?.rows ?? [];
+    const log = R.length ? { mph: [Math.min(...R.map((r) => r.mph)), Math.max(...R.map((r) => r.mph))], collisions: R[R.length - 1].hit,
+      firstHit: R.find((r) => r.hit > 0)?.f ?? null, flareFrames: R.filter((r) => r.flare).map((r) => r.f), wake: R[0].wake !== undefined ? [R[0].wake, R[R.length - 1].wake] : undefined } : undefined;
+    return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log };
   });
   await browser.close();
+  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, ...st, errors }, null, 1));
   return { dir, frames: done, ...st, errors };
 }
 
