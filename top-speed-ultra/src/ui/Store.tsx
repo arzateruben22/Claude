@@ -58,7 +58,8 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
       if (!alive) return;
       void confirmReturn((s) => alive && setRet(s));
       if (IOS_APP) void PAYMENTS.prices().then(() => alive && bump((n) => n + 1));
-      if (CONFIG.live) {
+      // (the app build never calls our server: Apple holds what the player owns)
+      if (!IOS_APP && CONFIG.live) {
         void restore();
         void onSaleFromServer().then((r) => alive && r && setServerSale(new Set(r.on_sale)));
       }

@@ -53,7 +53,8 @@ if (want('app')) {
     await page.waitForTimeout(400);
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.s-tab, select option')].map((e) => e.textContent.trim()));
     expect(tabs.length > 0 && !tabs.includes('Testing'), `tabs: ${tabs.join(', ')}`);
-    await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    await page.locator('.set-foot').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForSelector('.set-foot', { state: 'detached' });
     return [...new Set(tabs)].join(', ');
   });
   await check('no coming-soon placeholders on the menu: no Online switch, no Loop Lab', async () => {
@@ -123,7 +124,7 @@ if (want('store')) {
         email: !!p.querySelector('input[type="email"]'), soon: p.querySelectorAll('.store-soon, [data-soon="true"]').length, chad: !!p.querySelector('[data-sku="cast-pack-duo"]'),
         skus: [...p.querySelectorAll('[data-sku]')].map((e) => e.dataset.sku), stripe: /Stripe/.test(t), prices: [...p.querySelectorAll('.store-price')].map((e) => e.textContent) };
     });
-    expect(/Test mode/.test(r.mode) && /In-App Purchase/.test(r.mode) && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
+    expect(/Test mode/i.test(r.mode) && /In-App Purchase/i.test(r.mode) && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
     return `${r.skus.join(', ')} (${r.prices.join(', ')})`;
   });
   await check('Restore Purchases asks the In-App Purchase seam and says honestly it is not connected', async () => {
@@ -196,6 +197,44 @@ if (want('store')) {
   });
   await check('no page errors (bridge)', () => { expect(e2.length === 0, e2.slice(0, 3).join(' | ')); });
   await fake.close();
+}
+
+
+// Settings > Credits (A9): the map's licence, the elevation, the music, the fonts and the libraries, in one panel
+if (want('credits')) {
+  const { ctx, page, errors } = await open();
+  await check('Settings has a Credits tab: the map (OpenStreetMap, ODbL), elevation, Pursuit\'s music, the fonts (OFL) and the libraries (MIT)', async () => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    await page.waitForSelector('.set-foot');
+    const sel = page.locator('select[aria-label="Settings category"]');
+    if (await sel.isVisible()) await sel.selectOption('credits'); else await page.locator('.s-tab', { hasText: 'Credits' }).click();
+    await page.waitForSelector('#set-credits');
+    const t = await page.locator('#set-credits').innerText();
+    const need = ['OpenStreetMap', 'ODbL', 'Overture', 'USGS', 'ElevenLabs', 'Shadow Briefing', 'Open Font License', 'Chakra Petch', 'three.js', 'React', 'MIT', 'Capacitor'];
+    const missing = need.filter((w) => !t.includes(w));
+    const scrolls = await page.evaluate(() => { const m = document.querySelector('#set-credits').closest('.s-main, .sheet-scroll'); return !!m && getComputedStyle(m).overflowY !== 'visible'; });
+    await page.locator('.set-foot').getByRole('button', { name: 'Done', exact: true }).click();
+    expect(!missing.length && scrolls, JSON.stringify({ missing, scrolls }));
+    return `${t.length} characters, in a scrolling panel`;
+  });
+  await check('no page errors (credits)', () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); });
+  await ctx.close();
+}
+
+// the safe areas at the 6.9" iPhone's size, upright and sideways (the regression suite's phone group does 393 x 852)
+if (want('safe')) {
+  const { IPHONE_INSETS } = await import('./safe-areas.mjs');
+  const { safeAreaTour } = await import('./safe-area-tour.mjs');
+  for (const [w, h] of [[440, 956], [956, 440]]) {
+    const { ctx, page, errors } = await open({ w, h, settings: { quality: 'low', adaptive: false, v: 6 } });
+    await check(`safe areas at ${w} x ${h}: nothing a player reads or presses inside them`, async () => {
+      const found = await safeAreaTour(page, w > h ? IPHONE_INSETS.landscape : IPHONE_INSETS.portrait);
+      expect(!Object.keys(found).length, JSON.stringify(found));
+      return 'menu, garage, store, character picker, World Map, HUD, pause, end card, Pursuit: clear';
+    });
+    await check(`no page errors (${w} x ${h})`, () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); });
+    await ctx.close();
+  }
 }
 
 console.log(results.join('\n'));
