@@ -47,5 +47,6 @@ export const UPDATE = [
     start: 'I-405 North', warm: 30, settle: 51, cruise: 31, cam: 'cinematic', cine: 0, hud: false, note: 'the Rovente, Rovente Crimson, at night: the hero rear three-quarter, its tail and rear grille' },
   { id: 'u7-tail', frames: 60, seed: 107, car: 'oc-hyper', time: 'night', weather: 'clear', density: 'light', quality: 'ultra',
     start: 'I-405 North', warm: 30, settle: 51, cruise: 28, cam: 'cinematic', cine: 2, wake: { at: 0.88 }, hud: false,
-    note: "the OC Hypercar at night, the low rear three-quarter (cinematic shot 2): its LED wake held so the red tail bar lights on the shot's first frames (the music's big hit)" },
+    size: '3840x2160', clip: [400, 540, 1920, 1080],
+    note: "the OC Hypercar's tail at night, the low rear three-quarter (cinematic shot 2) rendered at 3840x2160 and its 1920x1080 window round the tail kept (twice the lens, as close as the owner's tail shot; at 1080p the car filled under half the frame): its LED wake held so the red tail bar lights on the shot's first frames (the music's big hit)" },
 ];

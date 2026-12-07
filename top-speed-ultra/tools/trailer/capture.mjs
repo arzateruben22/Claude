@@ -22,12 +22,15 @@ import { DRIFT_SRC } from './drift.mjs';
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
 const REF = process.argv.includes('--ref');
 const FPS = 30, MS = 1000 / FPS;
-const [W, H] = opt('size', '1920x1080').split('x').map(Number);
 const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
 const ALL = [...SHOTS, ...UPDATE];
 const shot = ALL.find((s) => s.id === opt('shot', ''));
 if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
+// a shot may render bigger than the frame and keep a 1920x1080 window of it (clip: [x, y, w, h] in the render's pixels):
+// a longer lens from the same game camera, no resampling
+const [W, H] = opt('size', shot.size ?? '1920x1080').split('x').map(Number);
+const CLIP = shot.clip ? { x: shot.clip[0], y: shot.clip[1], width: shot.clip[2], height: shot.clip[3] } : undefined;
 const OUT = path.resolve(opt('out', 'trailer-frames'));
 const frames = shot.frames ?? Math.round(shot.bars * BAR * FPS);
 
@@ -134,7 +137,7 @@ async function run(variant, dir) {
       }
     }, { ms: MS, f, s, n: frames });
     if (list.includes(f)) {
-      await page.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 93 });
+      await page.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 93, clip: CLIP });
       done++;
       if (!REF && done % 15 === 0) console.error(`${s.id}: ${done}/${list.length} (${((Date.now() - t0) / done / 1000).toFixed(1)} s/frame)`);
     }
@@ -149,7 +152,7 @@ async function run(variant, dir) {
     return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log };
   });
   await browser.close();
-  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, ...st, errors }, null, 1));
+  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, clip: shot.clip, ...st, errors }, null, 1));
   return { dir, frames: done, ...st, errors };
 }
 
