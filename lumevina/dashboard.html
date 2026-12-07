@@ -352,6 +352,15 @@
     .inv-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--edge); background: #FFFFFF; color: var(--plum); cursor: pointer; font-size: 1rem; line-height: 1; }
     .inv-btn:hover { border-color: var(--plum); }
     .inv-low { color: var(--data); font-weight: 500; }
+    /* inventory: the status sits under the product name as a small pill, so it's never cut off (Dec 7 2026) */
+    #inv-table .inv-prod { min-width: 9.5rem; }
+    #inv-table .inv-prod small { display: block; margin: 0.1rem 0 0.35rem; }
+    .inv-pname { display: block; }
+    .inv-pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.55rem; border-radius: 999px; white-space: nowrap; background: rgba(78,106,69,0.12); color: #3F5A37; }
+    .inv-pill.is-low { background: rgba(176,122,42,0.16); color: #8A5A14; }
+    .inv-pill.is-out { background: rgba(164,67,47,0.14); color: #A4432F; }
+    .inv-pill.is-ask, .inv-pill.is-off { background: rgba(64,61,57,0.08); color: var(--ink-60, #403D39); }
+    #inv-table th, #inv-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
     .inv-in { font: inherit; font-size: 0.85rem; color: var(--ink); background: #FFFFFF; border: 1px solid var(--edge); border-radius: 8px; padding: 0.3rem 0.4rem; text-align: right; width: 4.4rem; min-width: 0; }
     .inv-in--stock, .inv-in--low { width: 3.6rem; }
     .inv-in:focus-visible { outline: 2px solid var(--plum); outline-offset: 1px; }
@@ -2851,7 +2860,8 @@
       var invValue = function (p) { return p.stock == null ? "—" : money(num(p.stock) * num(p.price)); };
       var invStatus = function (p) {
         var st = p.stock == null ? null : num(p.stock);
-        return p.hidden ? "Off the site" : st == null ? "Not counted" : st === 0 ? '<span class="inv-low">Sold out</span>' : st <= INV.lowOf(p) ? '<span class="inv-low">Low</span>' : "OK";
+        var t = p.hidden ? ["off", "Off the site"] : st == null ? ["ask", "Not counted"] : st === 0 ? ["out", "Sold out"] : st <= INV.lowOf(p) ? ["low", "Low"] : ["ok", "In stock"];
+        return '<span class="inv-pill is-' + t[0] + '">' + t[1] + "</span>";
       };
       /* typing in a field: a redraw (a save coming back from the server) waits until she's done, so it never takes her cursor */
       var pendingDraw = false, holding = false;   /* holding: her change is being saved, and the browser is still moving focus (Tab) */
@@ -2906,14 +2916,14 @@
               new Date(a.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + '</small></li>';
           }).join("") + '</ul>' : "";
         }
-        var thead = '<thead><tr><th>Product</th><th>Supply</th><th>Cost</th><th>Retail</th><th>Value</th><th title="You get an alert when the supply reaches this">Alert at</th><th>Status</th><th>Drop ship</th><th>On site</th><th></th></tr></thead>';
+        var thead = '<thead><tr><th>Product</th><th>Supply</th><th>Cost</th><th>Retail</th><th>Value</th><th title="You get an alert when the supply reaches this">Alert at</th><th>Drop ship</th><th>On site</th><th></th></tr></thead>';
         var tbody = '<tbody>' + list.map(function (p) {
           var st = p.stock == null ? null : num(p.stock);
           var field = function (f, v, attrs, label) {
             return '<input class="inv-in inv-in--' + f + '" type="number" data-f="' + f + '" data-id="' + esc(p.id) + '" value="' + (v == null ? "" : v) + '" ' + attrs +
               ' aria-label="' + label + ', ' + esc(p.name) + '">';
           };
-          return '<tr data-id="' + esc(p.id) + '"><td style="text-align:left">' + esc(p.name) + '<br><small style="color:var(--ink-45)">' + esc(p.brand || "") + (p.cat ? " · " + esc(p.cat) : "") + '</small></td><td><span class="inv-adjust">' +
+          return '<tr data-id="' + esc(p.id) + '"><td class="inv-prod" style="text-align:left"><span class="inv-pname">' + esc(p.name) + '</span><small style="color:var(--ink-45)">' + esc(p.brand || "") + (p.cat ? " · " + esc(p.cat) : "") + '</small><span class="inv-status">' + invStatus(p) + '</span></td><td><span class="inv-adjust">' +
             '<button class="inv-btn" data-d="-1" data-id="' + esc(p.id) + '" aria-label="One fewer ' + esc(p.name) + '">−</button>' +
             field("stock", st, 'min="0" step="1" inputmode="numeric" placeholder="—"', "Current supply") +
             '<button class="inv-btn" data-d="1" data-id="' + esc(p.id) + '" aria-label="One more ' + esc(p.name) + '">+</button></span></td>' +
@@ -2921,7 +2931,6 @@
             '<td><span class="inv-cash">$' + field("price", p.price, 'min="0" step="0.01" inputmode="decimal"', "Retail price") + '</span></td>' +
             '<td class="inv-val">' + invValue(p) + '</td>' +
             '<td>' + field("low", INV.lowOf(p), 'min="0" max="999" step="1" inputmode="numeric"', "Alert at") + '</td>' +
-            '<td class="inv-status">' + invStatus(p) + '</td>' +
             '<td>' + (function () {
               var ov = INV.dropOverride ? INV.dropOverride(p.id) : null, bOn = INV.dropBrands ? !!INV.dropBrands()[p.brand] : false;
               return '<select class="inv-drop-sel" data-id="' + esc(p.id) + '" aria-label="Drop shipping for ' + esc(p.name) + '">' +
