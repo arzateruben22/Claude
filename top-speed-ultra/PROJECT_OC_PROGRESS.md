@@ -12658,3 +12658,17 @@ silhouette, then vents, then paint. Real geometry and paint; the cockpit camera 
     (p97 213 against 230). Darker panels at the seat also deepen the garage's deck. `paintFinish.hood[1]` 0.85 would
     halve that, at the cost of a paler seat.
   - Retro Low's highlights: p97 207 against 230.
+
+## 2026-12-07 ~8:45 AM PT: the hypercar hood round 2 merged; preview version 25
+
+- Merged `claude/hood-round2` (final 2713bb10) on `claude/pursuit-one` (merge b7f220b3; the progress log conflicted,
+  both sides kept). Notes and sheets: `control/gfx/hood-round2-2026-12-07/`.
+- Tests on a frozen copy of the merged build: `--only=boot,render,scarlatta` 61/61; `--only=phone "--check=hood from
+  the seat|sleeves|forearms|steering wheel centre"` 6/6.
+- Preview **version 25** = the build at b7f220b3. The live link stays v44.
+- Reviewed the sheets: from the seat the spine rises toward the windscreen, the vents are slimmer and darker, the silver
+  cooler (p90 209 against the guide's 211). Still short of the guide: the camera sits 0.27 m left of the guide's centre
+  line (the spine off to the right, the right fender out of frame), and the silver's median is paler (196 against 170).
+- Asked the owner (~8:35 AM): keep the garage's slightly deeper deck and fender tops (hood p50 170 -> 161), or halve it
+  (`paintFinish.hood[1]` 0.85) for a paler seat; and whether to move the seat camera toward the centre line (changes
+  everyone's driving view).
