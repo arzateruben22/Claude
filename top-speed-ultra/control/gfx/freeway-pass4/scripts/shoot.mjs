@@ -59,7 +59,9 @@ for (const mine of groups) {
   for (const [item, l, spot, cam, time, weather = 'clear'] of mine) {
     const t0 = Date.now();
     if (l !== land) { land = l; await page.setViewportSize(l ? { width: 844, height: 390 } : { width: 390, height: 844 }); await frames(page, 2); }
-    await pose(page, { ...SPOT[spot], density: SPOT[spot].density ?? 'moderate', cam, time, weather, snap: look !== 'ultra' });
+    // (pass 4: Ultra's hour snapped too, and its environment map made at once: pass 3 eased it there, so a night frame
+    // after a sunset one could light the scene with a map made on the way, and item 1 is that map)
+    await pose(page, { ...SPOT[spot], density: SPOT[spot].density ?? 'moderate', cam, time, weather, snap: true });
     await frames(page, look === 'ultra' ? 3 : 8);
     await page.screenshot({ path: path.join(out, `${tag}-${prefix}${item}${suffix}.png`), timeout: 900000 });
     const st = await stats(page);

@@ -1,0 +1,677 @@
+[
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night",
+  "before": {
+   "item": "ultra-night",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1501,
+   "tris": 7129055,
+   "lastCalls": 1501,
+   "lastTris": 7129055,
+   "lamps": 134,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1501,
+   "tris": 7129055,
+   "lastCalls": 1501,
+   "lastTris": 7129055,
+   "lamps": 134,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night-sideways",
+  "before": {
+   "item": "ultra-night-sideways",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1565,
+   "tris": 7345387,
+   "lastCalls": 1565,
+   "lastTris": 7345387,
+   "lamps": 136,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 157,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night-sideways",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1565,
+   "tris": 7345387,
+   "lastCalls": 1565,
+   "lastTris": 7345387,
+   "lamps": 136,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 157,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night-sideways.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night-wall",
+  "before": {
+   "item": "ultra-night-wall",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2035,
+   "tris": 5665965,
+   "lastCalls": 2035,
+   "lastTris": 5665965,
+   "lamps": 135,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 173,
+    "tiles": 128,
+    "traffic": 228
+   }
+  },
+  "after": {
+   "item": "ultra-night-wall",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2035,
+   "tris": 5665965,
+   "lastCalls": 2035,
+   "lastTris": 5665965,
+   "lamps": 135,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 173,
+    "tiles": 128,
+    "traffic": 228
+   }
+  },
+  "file": "pair-1-env-night-ultra-night-wall.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-signs-night",
+  "before": {
+   "item": "ultra-signs-night",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2303,
+   "tris": 8531829,
+   "lastCalls": 2303,
+   "lastTris": 8531829,
+   "lamps": 305,
+   "s": 2820.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 403,
+    "tiles": 124,
+    "traffic": 494
+   }
+  },
+  "after": {
+   "item": "ultra-signs-night",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2303,
+   "tris": 8531829,
+   "lastCalls": 2303,
+   "lastTris": 8531829,
+   "lamps": 305,
+   "s": 2820.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 403,
+    "tiles": 124,
+    "traffic": 494
+   }
+  },
+  "file": "pair-1-env-night-ultra-signs-night.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night-seat",
+  "before": {
+   "item": "ultra-night-seat",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1421,
+   "tris": 7019285,
+   "lastCalls": 1421,
+   "lastTris": 7019285,
+   "lamps": 137,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 159,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night-seat",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1421,
+   "tris": 7019285,
+   "lastCalls": 1421,
+   "lastTris": 7019285,
+   "lamps": 137,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 159,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night-seat.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night@rossini-scarlatta",
+  "before": {
+   "item": "ultra-night@rossini-scarlatta",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-scarlatta",
+   "calls": 1504,
+   "tris": 7310521,
+   "lastCalls": 1504,
+   "lastTris": 7310521,
+   "lamps": 134,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night@rossini-scarlatta",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-scarlatta",
+   "calls": 1504,
+   "tris": 7310521,
+   "lastCalls": 1504,
+   "lastTris": 7310521,
+   "lamps": 134,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night@rossini-scarlatta.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night-seat@rossini-scarlatta",
+  "before": {
+   "item": "ultra-night-seat@rossini-scarlatta",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-scarlatta",
+   "calls": 1427,
+   "tris": 7192871,
+   "lastCalls": 1427,
+   "lastTris": 7192871,
+   "lamps": 136,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 157,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night-seat@rossini-scarlatta",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-scarlatta",
+   "calls": 1427,
+   "tris": 7192871,
+   "lastCalls": 1427,
+   "lastTris": 7192871,
+   "lamps": 136,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 157,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night-seat@rossini-scarlatta.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night@oc-hyper",
+  "before": {
+   "item": "ultra-night@oc-hyper",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "oc-hyper",
+   "calls": 1512,
+   "tris": 7279359,
+   "lastCalls": 1512,
+   "lastTris": 7279359,
+   "lamps": 134,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night@oc-hyper",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "oc-hyper",
+   "calls": 1512,
+   "tris": 7279359,
+   "lastCalls": 1512,
+   "lastTris": 7279359,
+   "lamps": 134,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night@oc-hyper.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-night-seat@oc-hyper",
+  "before": {
+   "item": "ultra-night-seat@oc-hyper",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "oc-hyper",
+   "calls": 1440,
+   "tris": 7162045,
+   "lastCalls": 1440,
+   "lastTris": 7162045,
+   "lamps": 136,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 157,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "after": {
+   "item": "ultra-night-seat@oc-hyper",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "oc-hyper",
+   "calls": 1440,
+   "tris": 7162045,
+   "lastCalls": 1440,
+   "lastTris": 7162045,
+   "lamps": 136,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 157,
+    "tiles": 128,
+    "traffic": 410
+   }
+  },
+  "file": "pair-1-env-night-ultra-night-seat@oc-hyper.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "std-night-traffic",
+  "before": {
+   "item": "std-night-traffic",
+   "tag": "b0",
+   "look": "std",
+   "car": "rossini-gt",
+   "calls": 392,
+   "tris": 839711,
+   "lastCalls": 392,
+   "lastTris": 839711,
+   "lamps": 56,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  "after": {
+   "item": "std-night-traffic",
+   "tag": "b1",
+   "look": "std",
+   "car": "rossini-gt",
+   "calls": 392,
+   "tris": 839711,
+   "lastCalls": 392,
+   "lastTris": 839711,
+   "lamps": 56,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  "file": "pair-1-env-night-std-night-traffic.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "std-night-seat",
+  "before": {
+   "item": "std-night-seat",
+   "tag": "b0",
+   "look": "std",
+   "car": "rossini-gt",
+   "calls": 353,
+   "tris": 812007,
+   "lastCalls": 353,
+   "lastTris": 812007,
+   "lamps": 58,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 33,
+    "traffic": 154
+   }
+  },
+  "after": {
+   "item": "std-night-seat",
+   "tag": "b1",
+   "look": "std",
+   "car": "rossini-gt",
+   "calls": 353,
+   "tris": 812007,
+   "lastCalls": 353,
+   "lastTris": 812007,
+   "lamps": 58,
+   "s": 20100.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "night",
+   "st": {
+    "roads": 49,
+    "tiles": 33,
+    "traffic": 154
+   }
+  },
+  "file": "pair-1-env-night-std-night-seat.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-sunset",
+  "before": {
+   "item": "ultra-sunset",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2035,
+   "tris": 7136937,
+   "lastCalls": 5,
+   "lastTris": 10,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 221,
+    "tiles": 121,
+    "traffic": 380
+   }
+  },
+  "after": {
+   "item": "ultra-sunset",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2035,
+   "tris": 7136937,
+   "lastCalls": 5,
+   "lastTris": 10,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 221,
+    "tiles": 121,
+    "traffic": 380
+   }
+  },
+  "file": "pair-1-env-night-ultra-sunset.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-sunset-sideways",
+  "before": {
+   "item": "ultra-sunset-sideways",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2269,
+   "tris": 7482041,
+   "lastCalls": 5,
+   "lastTris": 10,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 227,
+    "tiles": 123,
+    "traffic": 380
+   }
+  },
+  "after": {
+   "item": "ultra-sunset-sideways",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2269,
+   "tris": 7482041,
+   "lastCalls": 5,
+   "lastTris": 10,
+   "lamps": 0,
+   "s": 31800.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 227,
+    "tiles": 123,
+    "traffic": 380
+   }
+  },
+  "file": "pair-1-env-night-ultra-sunset-sideways.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-wall-sunset",
+  "before": {
+   "item": "ultra-wall-sunset",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2035,
+   "tris": 5463909,
+   "lastCalls": 5,
+   "lastTris": 10,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 170,
+    "tiles": 127,
+    "traffic": 228
+   }
+  },
+  "after": {
+   "item": "ultra-wall-sunset",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2035,
+   "tris": 5463909,
+   "lastCalls": 5,
+   "lastTris": 10,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "sunset",
+   "st": {
+    "roads": 170,
+    "tiles": 127,
+    "traffic": 228
+   }
+  },
+  "file": "pair-1-env-night-ultra-wall-sunset.jpg"
+ },
+ {
+  "change": "1-env-night",
+  "frame": "ultra-day",
+  "before": {
+   "item": "ultra-day",
+   "tag": "b0",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2517,
+   "tris": 7191269,
+   "lastCalls": 2517,
+   "lastTris": 7191269,
+   "lamps": 0,
+   "s": 1150.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 344,
+    "tiles": 130,
+    "traffic": 429
+   }
+  },
+  "after": {
+   "item": "ultra-day",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2517,
+   "tris": 7191269,
+   "lastCalls": 2517,
+   "lastTris": 7191269,
+   "lamps": 0,
+   "s": 1150.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 344,
+    "tiles": 130,
+    "traffic": 429
+   }
+  },
+  "file": "pair-1-env-night-ultra-day.jpg"
+ }
+]
