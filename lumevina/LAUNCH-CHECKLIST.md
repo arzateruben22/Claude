@@ -64,6 +64,10 @@ Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no rea
 - [x] Acne Treatment Consent Form saved and attached to the acne services (Dec 7). (confirmed on gis.cdtfa.ca.gov for the studio's address, Dec 7 2026; jurisdiction City of Los Angeles).
 - [ ] Skin plans for her regulars (Studio → Clients → Chart → Edit skin plan), so they see one the first time they sign in.
 
+## Step 9b. Forms (live Dec 7, as Drafts)
+- [ ] Evelyn: Studio → Settings → Forms → Preview, edit if needed, then **Approve** the Acne Bootcamp Agreement, Acne Treatment Consent and Model Release.
+- [ ] Then **Turn off** the older "Acne Treatment Consent Form", so acne clients sign one consent, not two.
+
 ## Step 10. Test everything on a real phone [you and Evelyn] · 45 min
 Use a real card for small amounts, then refund in Stripe.
 - [ ] Site loads; hours and prices show.
