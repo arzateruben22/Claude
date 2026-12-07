@@ -11836,3 +11836,30 @@ session (from the passes' notes): the cabin through the glass is black on the ga
 the brightest part of the card; the Vela E's lamps are thin at stage size; the Rovente's bronze wheel reads cream on
 Retro; the tan ground disc behind the reflections warms everything at night; Ultra's AO normal pass draws the scene
 twice; the known `sleeves from the seat on a phone` failure; v43 (this build) to the live link only on the owner's word.
+
+## 2026-12-06 ~4:05 PM PT: Sunday's own items: keyboard drift, the graphics check on the loading screen, the menu
+
+Built here on `claude/pursuit-one` (8aa89f8 to 3d6ff43), the owner's words in `owner-refs/DECISIONS.md`:
+- **Keyboard drift** ("it only drift when i press the right arrow"): the game slides both ways from the keyboard (a new
+  `launch` check presses the real keys and steps the physics on its own clock: Space + Left 82.6 degrees, Space + Right
+  -83, Right Shift the same); many keyboards can't hold Up, Left and Space at once, so **Right Shift is a second
+  handbrake** and Settings' keys line says so. `--only=launch '--check=keyboard drift'` 2/2.
+- **The graphics check on the loading screen** ("fully load graphics in the loading screen instead of the home menu",
+  then "dont give a skip option button"): a first visit's check is the loading screen's last step ("Tuning graphics for
+  this device", the bar 85 to 95 %), no Skip; the Settings re-run keeps its card. The menu's car pictures are built
+  after it behind the loading screen too ("Preparing the cars", 95 to 100 %, at most 6 s; never during the check;
+  not under automation unless `?stills=1`). `perf`'s graphics checks 4/4.
+- **The menu** ("a new user should be able to open and know where the option to play is and choose car immediately",
+  "make the default color dark mode", "make the oc hypercar unlock banner centered", then his phone mockup, "make it
+  appear like this"): every car in a row on the front page (a tap drives one you have, the car behind the menu changes;
+  a locked one says what opens it and opens the garage), each card with the car's showroom picture; GARAGE and the
+  start in one band; brushed-metal mode tiles (a badge for Pursuit), a brushed-silver START RUN, Founders' Road as a
+  strip across the page; the headline in bold Montserrat; **the menus open dark** (SETTINGS_V 7: a save on the old
+  default Auto moves to Dark once). Frames: `control/garage-nav-2026-12-02/menu-mockup-vs-built.jpg` (sent to the owner).
+Checks on a frozen build of 8f1b4d9 (+ the tests' version bump, ec6a80e): `--only=boot,modes,launch,progression`
+**74/74**; `--only=phone '--check=menu|START RUN|garage|Founder Edition card|driving HUD'` **8/9** (the failure is the
+known `menu: START RUN is fully above the tab bar ... every tile`, still waiting for an "Easy" tile that no longer
+exists, as on the v41 runs); `--only=perf '--check=graphics check'` **4/4**. Also written: ChatGPT prompts for the eight
+characters in a blocky toy-figure style (`owner-refs/briefs/blocky-characters-chatgpt-prompts-2026-12-06.md`), the
+Pursuit pickups brief and the freeway pass 4 brief (queued behind the two car passes), and the Fable prompt for live
+proximity chat (handoff, "Fable queue"). Not on a link yet.
