@@ -11863,3 +11863,6 @@ exists, as on the v41 runs); `--only=perf '--check=graphics check'` **4/4**. Als
 characters in a blocky toy-figure style (`owner-refs/briefs/blocky-characters-chatgpt-prompts-2026-12-06.md`), the
 Pursuit pickups brief and the freeway pass 4 brief (queued behind the two car passes), and the Fable prompt for live
 proximity chat (handoff, "Fable queue"). Not on a link yet.
+The preview link (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw) is on its **thirteenth version** with this build
+(the menu to the mockup, the dark default, the graphics check on the loading screen, the keyboard's second handbrake);
+the two Sunday car passes are not in it yet. The live link is v42.
