@@ -8128,38 +8128,60 @@ html.pt-open, html.pt-open body { overflow: hidden; }
 
 
 
-/* ── the opening screen of the home page (Dec 7 2026, js/home-photo.js) ── */
-.home-open { padding: calc(env(safe-area-inset-top, 0px) + 5.4rem) 16px 1.2rem; }
-html.in-app .home-open { padding-top: calc(5.4rem + 3.9rem); }
+/* ── the opening screen of the home page (Dec 7 2026, js/home-photo.js) ──
+   One photo across the whole first screen, behind the menu, toned to the site's sand and cocoa; her logo in white at
+   the top of the words; the photo fades into the page's linen at the bottom so the next section follows on. */
+.home-open { position: relative; margin: 0; padding: 0; }
 .home-open-frame {
-  position: relative; max-width: 78rem; margin: 0 auto; height: calc(100svh - 6.9rem); min-height: 30rem; max-height: 60rem;
-  border-radius: 24px; overflow: hidden; background: var(--linen-2, #EDE6DD); isolation: isolate;
-  display: grid; place-items: center;
+  position: relative; width: 100%; height: 100svh; min-height: 36rem; max-height: 64rem; overflow: hidden;
+  background: #8F8378; isolation: isolate; display: grid; place-items: center;
 }
 .home-open-img, .home-open-canvas, .home-open-scrim { position: absolute; inset: 0; width: 100%; height: 100%; }
 .home-open-img { object-fit: cover; object-position: 60% 40%; }
 .home-open-canvas { display: block; opacity: 0; }
 .home-open.has-gl .home-open-canvas { opacity: 1; }
 .home-open.has-gl .home-open-img { visibility: hidden; }
-.home-open-scrim { pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(20,16,13,0.42), rgba(20,16,13,0.08) 70%), linear-gradient(to top, rgba(20,16,13,0.35), rgba(20,16,13,0) 45%); }
-.home-open-copy { position: relative; z-index: 2; width: min(92%, 46rem); text-align: center; color: #fff; padding: 2rem 0; }
-.home-open .hero-loc { color: rgba(255,255,255,0.86); }
-.home-open .hero-title { color: #fff; margin-bottom: 0.9rem; text-shadow: 0 2px 30px rgba(0,0,0,0.25); }
-.home-open .hero-title em { color: #F6E9DC; }
-.home-open .hero-tag { color: rgba(255,255,255,0.9); }
-.home-open .hero-sub { color: rgba(255,255,255,0.92); margin-left: auto; margin-right: auto; max-width: 34rem; text-shadow: 0 1px 14px rgba(0,0,0,0.3); }
+/* readable everywhere: a cocoa veil behind the words, a darker band under the menu, and linen at the foot */
+.home-open-scrim {
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(246, 244, 239, 0) 80%, var(--linen) 99%),
+    linear-gradient(to bottom, rgba(43, 33, 24, 0.55) 0, rgba(43, 33, 24, 0) 9rem),
+    radial-gradient(ellipse 60% 55% at 50% 50%, rgba(43, 33, 24, 0.42), rgba(43, 33, 24, 0.12) 75%);
+}
+.home-open-copy { position: relative; z-index: 2; width: min(92%, 46rem); text-align: center; color: #fff; padding: 5.5rem 0 4rem; }
+.home-open-logo { display: block; width: clamp(11rem, 22vw, 16rem); height: auto; margin: 0 auto 1.4rem; filter: brightness(0) invert(1) drop-shadow(0 2px 14px rgba(43, 33, 24, 0.35)); }
+.home-open .hero-loc { color: rgba(255,255,255,0.9); }
+.home-open .hero-title { color: #fff; margin-bottom: 0.9rem; text-shadow: 0 2px 30px rgba(43,33,24,0.35); }
+.home-open .hero-title em { color: #F3E9DD; }
+.home-open .hero-tag { color: rgba(255,255,255,0.92); }
+.home-open .hero-sub { color: #fff; margin-left: auto; margin-right: auto; max-width: 34rem; text-shadow: 0 1px 14px rgba(43,33,24,0.45); }
 .home-open .hero-actions { margin-top: 0.4rem; }
 .home-open .btn-solid { background: #fff; color: #1d1a17; border-color: #fff; }
-.home-open .btn-solid:hover { background: #F3EDE6; color: #1d1a17; }
+.home-open .btn-solid:hover { background: var(--linen); color: #1d1a17; }
 .home-open .hero-shoplink { color: #fff; }
-.home-open .hero-shoplink:hover { color: #F6E9DC; }
+.home-open .hero-shoplink:hover { color: #F3E9DD; }
+
+/* the menu over the photo: clear, with light text, until the page scrolls (then it's the usual solid bar) */
+html.photo-top .nav:not(.scrolled) .nav-brand,
+html.photo-top .nav:not(.scrolled) .nav-brand-sub,
+html.photo-top .nav:not(.scrolled) .nav-links a { color: #fff; }
+html.photo-top .nav:not(.scrolled) .nav-links a:hover { color: #F3E9DD; }
+html.photo-top .nav:not(.scrolled) .nav-toggle span { background: #fff; }
+html.photo-top .nav:not(.scrolled) .btn-ghost { color: #fff; border-color: rgba(255,255,255,0.75); background: rgba(43,33,24,0.12); }
+html.photo-top .nav:not(.scrolled) .btn-ghost:hover { background: rgba(255,255,255,0.16); }
+html.photo-top .nav:not(.scrolled) .nav-book { background: #fff; color: #1d1a17; border-color: #fff; }
+html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
+
 @media (max-width: 760px) {
-  .home-open { padding: calc(env(safe-area-inset-top, 0px) + 4.6rem) 12px 0.8rem; }
-  .home-open-frame { height: calc(100svh - 5.6rem); border-radius: 20px; }
-  .home-open .hero-actions .btn { width: auto; min-width: 14rem; }
+  .home-open-frame { min-height: 34rem; }
   .home-open-img { object-position: 72% 62%; }
+  .home-open-copy { padding-top: 5rem; }
+  .home-open-logo { width: 9.5rem; margin-bottom: 1rem; }
   .home-open .hero-tag { letter-spacing: 0.2em; font-size: 0.78rem; }
+  .home-open .hero-actions .btn { width: auto; min-width: 14rem; }
 }
-/* the logo and the shelf now follow it, so that section no longer needs a whole screen */
-.hero { min-height: 0; padding-top: 3rem; padding-bottom: 3rem; }
+/* the shelf follows the opening photo, so that section no longer needs a whole screen */
+.hero { min-height: 0; padding-top: 1.5rem; padding-bottom: 3rem; background: var(--linen); }
+.hero::before, .hero::after { display: none; }
 

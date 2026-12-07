@@ -9,6 +9,7 @@
   var root = document.querySelector(".home-open");
   if (!root) return;
   var img = root.querySelector(".home-open-img"), canvas = root.querySelector(".home-open-canvas");
+  document.documentElement.classList.add("photo-top");   /* the menu turns light while it's over the photo (css) */
   var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* old browser */ }
   if (calm || !img || !canvas) return;
 

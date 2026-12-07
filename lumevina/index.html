@@ -91,14 +91,16 @@
     <!-- Evelyn's optional banner for the Last-Minute Openings (js/flash.js shows it while she has openings and it's on) -->
     <a class="openings-banner" id="openings-banner" href="#flash" hidden>Last-minute openings are available. <span>See them &rarr;</span></a>
 
-    <!-- the opening screen of the home page: one photo, revealed through a glass lens as the page opens
-         (js/home-photo.js), with the home page's words over it. The photo is cropped below the eyes. -->
+    <!-- the opening screen of the home page: one photo across the whole first screen (behind the menu), toned to the
+         site's sand and cocoa, revealed through a glass lens as the page opens (js/home-photo.js), with her logo and the
+         home page's words over it. The photo is cropped below the eyes. -->
     <section class="home-open" aria-label="Lumevina Aesthetics Spa">
       <div class="home-open-frame">
-        <img class="home-open-img" src="img/reel/1.webp" alt="" width="960" height="760" decoding="async" fetchpriority="high">
+        <img class="home-open-img" src="img/home/opening.webp" alt="" width="960" height="760" decoding="async" fetchpriority="high">
         <canvas class="home-open-canvas" aria-hidden="true"></canvas>
         <div class="home-open-scrim" aria-hidden="true"></div>
         <div class="home-open-copy">
+            <img class="home-open-logo" src="img/logo-full.svg" alt="Lumevina Aesthetics Spa" width="2620" height="1880" decoding="async">
             <p class="hero-loc">Woodland Hills, California</p>
             <h1 class="hero-title" aria-label="The art of healthy skin.">
               <span class="line" aria-hidden="true"><span class="line-inner">The art of <em>healthy skin.</em></span></span>
@@ -115,11 +117,6 @@
 
     <!-- ═══════════════ HERO ═══════════════ -->
     <section class="hero">
-      <!-- her logo, drawn in pencil: js/sketch-logo.js draws her own lines (img/logo-full.svg) with a
-           graphite grain and sketches them in when the page opens; this image is the fallback -->
-      <div class="hero-mark hero-sketch" role="img" aria-label="Lumevina Aesthetics Spa">
-        <img class="hero-sketch-img" src="img/logo-full.svg" alt="" width="2620" height="1880" decoding="async">
-      </div>
       <div class="hero-inner">
 
         <!-- what's on the shelf right now (js/shop.js) -->
