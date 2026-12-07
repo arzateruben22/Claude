@@ -137,6 +137,12 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.004; table.add(glow);
   const model = buildCar({ car, quality, cabin: 'full', ...look });
   model.position.y = 0.06; table.add(model);
+  // (Sunday's cars pass B, the owner 2026-12-03: "make sure all the other cars are as HD as possible"; cars pass 2 left
+  // it first: the cabin through the glass was black on every car, tinted glass in a dark room) a showroom's courtesy
+  // light in the cabin, on the stage only: a warm point under the roof between the seats, reaching 1.9 m, so the seats,
+  // the dash and the wheel show through the glass; the paint and the glass face away from it. Not on the OC Hypercar,
+  // whose stage is the Founder Edition's reveal, kept as it is
+  if (car !== FOUNDER_CAR) { const cabinLight = new THREE.PointLight(0xffe4c4, 3.4, 1.3, 2); cabinLight.position.set(0, 0.96, -0.12); model.add(cabinLight); }
 
   // the room's lights, seen behind the car and in the floor
   const lightsMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));

@@ -205,17 +205,36 @@ function limb(pts: THREE.Vector2[], closed: boolean, w: (t: number) => number, s
   return g;
 }
 
+// (Sunday's cars pass B, the owner 2026-12-03 from the seat: "the hand still seems to be warped into the car right
+// there") where each casting's outer corner meets the rim under the hand (the pad's frame, the web and the tip), the
+// driver's fingers wrap round the rim's inner side behind the wheel's face: they stood up to 8.7 mm inside the bronze,
+// their nails 2.2 mm (control/gfx/sunday-cars hands-probe.mjs; the suite's whole-cabin hands check). There the castings'
+// backs are drawn up to GRIP_BACK behind the face, so the fingertips pass behind them; the faces, which are what the seat
+// sees, are as before
+const GRIP_BACK = CAST.top - 0.0028;
+function clearGrip(g: THREE.BufferGeometry) {
+  const p = g.attributes.position;
+  let moved = false;
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i); if (z >= GRIP_BACK) continue;
+    const x = Math.abs(p.getX(i)), y = p.getY(i), k = sstep(0.118, 0.134, x) * sstep(-0.054, -0.04, y) * (1 - sstep(0.022, 0.036, y));
+    if (k > 0) { p.setZ(i, z + (GRIP_BACK - z) * k); moved = true; }
+  }
+  if (moved) { p.needsUpdate = true; g.computeVertexNormals(); }
+  return g;
+}
+
 function addCastings(wk: Kit, high: boolean) {
   const n = high ? 72 : 38, segs = high ? 10 : 5, L = high ? 26 : 14;
   for (const sd of [1, -1]) {
     const pad = roundPoly(mirror(PAD, sd), 0.006).getPoints(high ? 6 : 3);
-    wk.add('bronze', plate(roundPoly(mirror(WEB, sd), 0.004).getPoints(high ? 4 : 2), [grow(pad, 0.002)], 0.008, 0.0016, CAST.top - 0.0022, high ? 2 : 1), null, 0.1);
+    wk.add('bronze', clearGrip(plate(roundPoly(mirror(WEB, sd), 0.004).getPoints(high ? 4 : 2), [grow(pad, 0.002)], 0.008, 0.0016, CAST.top - 0.0022, high ? 2 : 1)), null, 0.1);
     // the slim frame round the pad (its inner wall is the pad's edge), the wedge along its top from the hub's corner,
     // the bar under it, and its outer corner run out to a point in the grip
-    wk.add('bronze', limb(grow(smooth(pad.map((p) => [p.x, p.y] as P2), n), 0.0046), true, () => 0.0046, segs, 0.0034), null, 0.1);
-    wk.add('bronze', limb(line(UPPER, L, sd), false, (t) => 0.0095 - 0.005 * t, segs), null, 0.1);
-    wk.add('bronze', limb(line(LOWER, L, sd), false, (t) => 0.0078 - 0.004 * t ** 3, segs), null, 0.1);
-    wk.add('bronze', limb(line(TIP, L, sd), false, (t) => 0.0062 - 0.0044 * t, segs), null, 0.1);
+    wk.add('bronze', clearGrip(limb(grow(smooth(pad.map((p) => [p.x, p.y] as P2), n), 0.0046), true, () => 0.0046, segs, 0.0034)), null, 0.1);
+    wk.add('bronze', clearGrip(limb(line(UPPER, L, sd), false, (t) => 0.0095 - 0.005 * t, segs)), null, 0.1);
+    wk.add('bronze', clearGrip(limb(line(LOWER, L, sd), false, (t) => 0.0078 - 0.004 * t ** 3, segs)), null, 0.1);
+    wk.add('bronze', clearGrip(limb(line(TIP, L, sd), false, (t) => 0.0062 - 0.0044 * t, segs)), null, 0.1);
     // the broad lower spoke, from the hub's flank to the flat bottom's middle, and its fin along the bottom leather
     wk.add('bronze', limb(line(SPOKE, high ? 34 : 18, sd), false, (t) => 0.0033 + 0.0167 * (1 - t) ** 1.6, segs, 0.0052, RISE), null, 0.1);
     wk.add('bronze', limb(line(FIN, L, sd), false, (t) => 0.0048 - 0.0034 * t, segs, 0.003), null, 0.1);

@@ -9036,6 +9036,93 @@ await group('scarlatta', async (use) => {
     }
     return r.map((x) => `${x.a} rad: ${x.near} skin vertices at the rim, none inside, the nearest ${(-x.deepMm).toFixed(2)} mm off the leather`).join('; ');
   });
+  // The rim check above, widened to the rest of the cabin (owner, 2026-12-03, from the seat: "the hand still seems to be
+  // warped into the car right there"; Sunday's cars pass B, control/gfx/sunday-cars/README.md). As built, the back of the
+  // left hand stood up to 15 mm inside the door card (its armrest band and upper panel) and the watch in its window
+  // switches at rest, and both hands' fingertips 8.7 mm inside the bronze castings where they meet the rim, at every
+  // angle. Every skin, nail, sleeve and watch vertex within 0.32 m of the hub, in the car's frame, against every other
+  // part of the cabin within 2 cm of it: the door, the dash, the display's hood, the column and its shroud, the paddles,
+  // the wheel's castings and hub (the rim's own leather, carbon bar and stitching are the check above's; the touch pads'
+  // inlaid faces are single surfaces, with no inside). Inside: behind every one of its nearest triangles by more than 1
+  // mm. Behind: for the wheel's parts, the paddles and the cabin's small closed parts (the window switches, bezels, trim
+  // lines), against their own normals; for the cabin's shells (open, their windings mixed: the door, the dash), on the far
+  // side from the seat camera's eye, that is hidden by that surface from the driver.
+  await check('scarlatta: the hands are clear of the rest of the cabin too (the door, the dash, the column, the paddles, the wheel\'s castings and hub): no skin more than 1 mm inside any of them, at rest and turned both ways', async () => {
+    const r = await game(page, ({ id, angles }) => {
+      const g = window.__game, car0 = g.car.config.car;
+      g.car.configure({ ...g.car.config, car: id });
+      const ck = g.car.interior, w = ck.wheel, arms = g.car.arms, a0 = w.rotation.z;
+      let root = w; while (root.parent) root = root.parent;
+      const V = w.position.constructor, M4 = w.matrixWorld.constructor, v = new V();
+      const RIM = new Set(['alcW', 'carbon', 'stitch', 'stripeW']), FACES = new Set(['scarPad']), SOLID = new Set(['bronze', 'scarBlade', 'scarMark', 'anod', 'alu', 'gloss']);
+      const inWheel = new Set(); w.traverse((o) => inWheel.add(o));
+      const C = 0.015, key = (x, y, z) => `${Math.floor(x / C)},${Math.floor(y / C)},${Math.floor(z / C)}`;
+      // the nearest point of a triangle to q (Ericson, Real-Time Collision Detection 5.1.5)
+      const cp = (q, T) => {
+        const ax = T[0], ay = T[1], az = T[2], abx = T[3] - ax, aby = T[4] - ay, abz = T[5] - az, acx = T[6] - ax, acy = T[7] - ay, acz = T[8] - az, apx = q[0] - ax, apy = q[1] - ay, apz = q[2] - az;
+        const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz; if (d1 <= 0 && d2 <= 0) return [ax, ay, az];
+        const bpx = q[0] - T[3], bpy = q[1] - T[4], bpz = q[2] - T[5], d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz; if (d3 >= 0 && d4 <= d3) return [T[3], T[4], T[5]];
+        const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) { const s = d1 / (d1 - d3); return [ax + s * abx, ay + s * aby, az + s * abz]; }
+        const cpx = q[0] - T[6], cpy = q[1] - T[7], cpz = q[2] - T[8], d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz; if (d6 >= 0 && d5 <= d6) return [T[6], T[7], T[8]];
+        const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) { const s = d2 / (d2 - d6); return [ax + s * acx, ay + s * acy, az + s * acz]; }
+        const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const s = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return [T[3] + s * (T[6] - T[3]), T[4] + s * (T[7] - T[4]), T[5] + s * (T[8] - T[5])]; }
+        const den = 1 / (va + vb + vc), s = vb * den, u = vc * den; return [ax + abx * s + acx * u, ay + aby * s + acy * u, az + abz * s + acz * u];
+      };
+      const out = [];
+      for (const a of angles) {
+        w.rotation.z = a; arms.setWheelAngle(a, 0); root.updateMatrixWorld(true);
+        const toCar = new M4().copy(ck.group.matrixWorld).invert(), hub = new V(), eye = new V();
+        w.getWorldPosition(hub).applyMatrix4(toCar); g.car.eye.getWorldPosition(eye).applyMatrix4(toCar);
+        const near = [], parts = [];
+        arms.group.traverse((m) => {
+          if (!m.isMesh || !m.visible) return;
+          const P = m.geometry.attributes.position;
+          for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(toCar); if (v.distanceTo(hub) < 0.32) { near.push(v.x, v.y, v.z); parts.push(m.name); } }
+        });
+        let b0 = [Infinity, Infinity, Infinity], b1 = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < near.length; i += 3) for (let k = 0; k < 3; k++) { b0[k] = Math.min(b0[k], near[i + k] - 0.03); b1[k] = Math.max(b1[k], near[i + k] + 0.03); }
+        const grid = new Map(), tris = [], p0 = new V(), p1 = new V(), p2 = new V(), n0 = new V(), n1 = new V(), n2 = new V();
+        ck.group.traverse((m) => {
+          if (!m.isMesh || !m.visible || (inWheel.has(m) && (RIM.has(m.name) || FACES.has(m.name)))) return;
+          const P = m.geometry.attributes.position, N = m.geometry.attributes.normal, I = m.geometry.index, n = I ? I.count : P.count, mw = new M4().copy(m.matrixWorld).premultiply(toCar);
+          const solid = inWheel.has(m) || SOLID.has(m.name);
+          for (let k = 0; k < n; k += 3) {
+            const i0 = I ? I.getX(k) : k, i1 = I ? I.getX(k + 1) : k + 1, i2 = I ? I.getX(k + 2) : k + 2;
+            p0.fromBufferAttribute(P, i0).applyMatrix4(mw); p1.fromBufferAttribute(P, i1).applyMatrix4(mw); p2.fromBufferAttribute(P, i2).applyMatrix4(mw);
+            const lo = [Math.min(p0.x, p1.x, p2.x), Math.min(p0.y, p1.y, p2.y), Math.min(p0.z, p1.z, p2.z)], hi = [Math.max(p0.x, p1.x, p2.x), Math.max(p0.y, p1.y, p2.y), Math.max(p0.z, p1.z, p2.z)];
+            if (hi[0] < b0[0] || lo[0] > b1[0] || hi[1] < b0[1] || lo[1] > b1[1] || hi[2] < b0[2] || lo[2] > b1[2]) continue;
+            if (solid && N) n0.fromBufferAttribute(N, i0).add(n1.fromBufferAttribute(N, i1)).add(n2.fromBufferAttribute(N, i2)).transformDirection(mw);
+            else { n0.subVectors(p1, p0).cross(n1.subVectors(p2, p0)); if (!solid && (eye.x - p0.x) * n0.x + (eye.y - p0.y) * n0.y + (eye.z - p0.z) * n0.z < 0) n0.negate(); }
+            const t = tris.length; tris.push([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, n0.x, n0.y, n0.z, m.name]);
+            for (let x = Math.floor(lo[0] / C); x <= Math.floor(hi[0] / C); x++) for (let y = Math.floor(lo[1] / C); y <= Math.floor(hi[1] / C); y++) for (let z = Math.floor(lo[2] / C); z <= Math.floor(hi[2] / C); z++) { const kk = `${x},${y},${z}`; let l = grid.get(kk); if (!l) grid.set(kk, (l = [])); l.push(t); }
+          }
+        });
+        let tested = 0, inside = 0, deep = 0; const by = {};
+        for (let i = 0; i < near.length; i += 3) {
+          const q = [near[i], near[i + 1], near[i + 2]], seen = new Set(), cand = []; let best = Infinity;
+          const gx = Math.floor(q[0] / C), gy = Math.floor(q[1] / C), gz = Math.floor(q[2] / C);
+          for (let x = gx - 1; x <= gx + 1; x++) for (let y = gy - 1; y <= gy + 1; y++) for (let z = gz - 1; z <= gz + 1; z++) for (const t of grid.get(`${x},${y},${z}`) ?? []) {
+            if (seen.has(t)) continue; seen.add(t); const c = cp(q, tris[t]), d = Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]); cand.push([d, t, c]); if (d < best) best = d;
+          }
+          if (best > 0.02) continue;
+          tested++;
+          const ties = cand.filter((c) => c[0] <= best + 0.0002);
+          if (best > 0.001 && ties.every(([, t, c]) => { const T = tris[t]; return (q[0] - c[0]) * T[9] + (q[1] - c[1]) * T[10] + (q[2] - c[2]) * T[11] < 0; })) {
+            inside++; deep = Math.max(deep, best); const k = `${parts[i / 3]} in ${tris[ties[0][1]][12]}`; by[k] = (by[k] ?? 0) + 1;
+          }
+        }
+        out.push({ a, verts: near.length / 3, tested, inside, deepMm: +(deep * 1000).toFixed(1), by });
+      }
+      w.rotation.z = a0; arms.setWheelAngle(a0, 0);
+      g.car.configure({ ...g.car.config, car: car0 });
+      return out;
+    }, { id: SCAR, angles: [0, 0.5, -0.5, 1.05, -1.05] });
+    for (const x of r) {
+      expect(x.verts > 20000 && x.tested > 1000, `at ${x.a} rad the hands are not near the wheel and the cabin: ${JSON.stringify(x)}`);
+      expect(x.inside === 0, `at ${x.a} rad ${x.inside} vertices of the hands are inside the cabin, the deepest ${x.deepMm} mm: ${JSON.stringify(x.by)}`);
+    }
+    return r.map((x) => `${x.a} rad: ${x.tested} vertices within 2 cm of the cabin's other parts, none inside`).join('; ');
+  });
   await check('scarlatta: the Rovente\'s own front and rear (the owner\'s sheet, 2026-12-01): chevron tail lamps that take the brake level, block headlamps that light at night with warm beams from them, turn signals and reversing lamps built and hidden, the gold emblems; no light bar, plate or blade', async () => {
     // (owner-refs/briefs/rovente-front-rear-2026-12-01.md: the sheet's three red chevrons a side are the tail and brake
     // lamps; the two warm-white blocks a side the headlamps; control/rovente-front-rear/README.md)

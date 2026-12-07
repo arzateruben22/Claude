@@ -11902,3 +11902,32 @@ seat|seat view on a phone sideways'` **3/3** and **3/3** (the bonnet 2.3 to 2.4 
 Left: the Rovente's red cluster and the Vela E's display draw from a cached base the same way (the same fix; not made,
 pass A changes the hypercar only); the hood band from the seat is still thin (the bonnet falls at about the sightline's
 angle); the paddles show beside the silver spokes when turning; a new hub emblem from the owner.
+## 2026-12-06 ~5:35 PM PT: Sunday's cars pass B: the Rovente (seat, tail, bonnet), the stage's cabin light, the Vela E's lamps (branch `claude/sunday-cars`, not merged)
+
+Brief `owner-refs/briefs/sunday-cars-2026-12-06.md` ("Pass B"); the notes, pairs and `compare.jpg` (labelled: the Rovente
+beside the owner's pictures, then the others) in `control/gfx/sunday-cars/`. Cut from `claude/pursuit-one` at 6264ea8;
+pass A (the OC Hypercar) ran at the same time and this pass did not change the OC Hypercar (its outside and cockpit
+geometry hashes and its garage stage frame are as at the start).
+1. **The Rovente from the seat** (a61da81): its driver sits 2.5 cm further in (the left hand stood 15 mm inside the door
+   card at rest); the wheel's castings' backs drawn up where the fingers wrap the rim (8.7 mm inside the bronze at every
+   angle); the display, bezel and hood scaled into the window the rim leaves under its bar (a 21 cm screen) and lowered,
+   so it is wholly in view at rest and no longer runs into the door. A new `scarlatta` check measures the hands against
+   the whole cabin: it fails on the start (2,017 vertices inside at rest) and passes now (none at 0, +-0.5, +-1.05 rad).
+2. **The Rovente's tail** (6abc815): a woven metal mesh grille in a metal frame across the black lower, the oval tips
+   through it; a hex-mesh vent each side of the black spine on the engine cover; six strakes. The sheet's red tail,
+   chevrons and gold R kept. One draw call more (34 of 60), +1,139 triangles at the chase camera.
+3. **The Rovente's bonnet from the seat** (a3ea2a5): the raised centre a third lower and broader, so the band's middle is
+   one low line from pod to pod (the hood principle of the hypercar's brief); the corner panel at the A-pillar's foot dark.
+4. **The garage stage's cabin light** (75b9d43): a warm light in the cabin on the stage only, every car but the OC
+   Hypercar, so the seats show through the glass (the stage's calls and triangles unchanged; the hypercar's stage frame
+   unchanged to the pixel).
+5. **The Vela E's own slim lamps on its front corners** (21334e5): its light guide and five cells moved off the fender
+   tops (edge-on to the stage's camera) into a slim black housing on each corner; no new draw call.
+Checks on frozen copies of the start and the final build: `tsc` clean on both configs;
+`--only=boot,render,scarlatta,store-founders,progression` **76/77** on the start (the Founder Edition's wake: the first
+frame read 0.46 into the sweep on a shared machine; rerun alone it passed, 2/2) and **78/78** on the final build (with the
+new check); `--only=phone '--check=garage|Founder Edition card|steering wheel|forearms'` **6/6** and **6/6**; the bar page
+`tests/sportsbar.mjs --only=cars` 3 of 3 and `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd` 16 of 16 on both.
+Geometry: only the Rovente's (outside and cockpit) and the Vela E's outside changed. Left (the notes' list): the
+Rovente's display is small now (21 cm); the hypercar's own left hand measures inside its door at 0.8 rad (pass A's car);
+the Vela E's plain tail. Not on any link; for review.

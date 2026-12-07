@@ -361,6 +361,29 @@ export function honeycombMaps(n = 256, cellsAcross = 8): SurfaceMaps & { alphaMa
     return { alphaMap, normalMap: normals(height, n, n, 4) };
   });
 }
+// (Sunday's cars pass B, the Rovente's rear grille) a woven metal mesh: round wires on two diagonals crossing in
+// diamonds, `cells` diamonds across a tile and about a third more down it (the diamonds wider than tall), each wire dipping
+// where it passes under the other; holes near black. The albedo is the wire's bright metal over the holes' black, so it
+// reads as a mesh drawn as colour (an alpha-cut mesh vanishes under the mips at a distance: hexMeshOC). A wire crossing
+// sits on the tile's corner, so a constant uv of (0, 0) draws the plain metal (the grille's frame uses that).
+export function wireMeshMaps(n = 256, cells = 6): SurfaceMaps {
+  return once('wiremesh' + n + cells, () => {
+    const w = 0.15, rows = Math.round(cells * 1.35);   // a wire's half-width, as a share of the cell; whole rows, so it tiles
+    return maps(n, (x, y, o) => {
+      const u = (x / n) * cells, v = (y / n) * rows;
+      const a = u + v, b = u - v, fa = a - Math.round(a), fb = b - Math.round(b);
+      const da = Math.abs(fa), db = Math.abs(fb);
+      // which wire is on top here: they alternate at each crossing (the weave)
+      const over = (Math.round(a) + Math.round(b)) % 2 === 0;
+      const wa = 1 - sstep(w * 0.7, w, da), wb = 1 - sstep(w * 0.7, w, db);
+      const ha = wa * Math.sqrt(Math.max(0, 1 - (da / w) ** 2)) * (over ? 1 : 0.7), hb = wb * Math.sqrt(Math.max(0, 1 - (db / w) ** 2)) * (over ? 0.7 : 1);
+      const wire = Math.max(wa, wb);
+      o.a = 0.025 + 0.85 * wire * (0.75 + 0.25 * Math.max(ha, hb));
+      o.rough = 0.55 - 0.25 * wire;
+      o.h = Math.max(ha, hb);
+    }, 3);
+  });
+}
 
 // ------------------------------------------------------------------------------------------------ stitching
 // thread on a transparent strip: one stitch per 1/8 of u, a twisted lighter centre and a hole either end

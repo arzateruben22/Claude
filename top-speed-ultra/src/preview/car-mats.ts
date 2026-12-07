@@ -467,6 +467,15 @@ export function hexMeshOC(tile = 0.16, color = 0x3a3e44) {
     return withAO(Object.assign(new THREE.MeshStandardMaterial({ color, map: a, normalMap: n, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.62, metalness: 0.25 }), { name: 'honeycomb' }));
   });
 }
+// (Sunday's cars pass B, the Rovente's rear grille) a woven metal mesh (car-tex wireMeshMaps), drawn as colour: bright
+// satin titanium wires over black holes, `tile` metres per six diamonds across. Its uv (0, 0) is a wire crossing, so a
+// part mapped there (the grille's frame) is the same plain metal in the same draw call
+export function metalMesh(q: Quality, tile = 0.15, color = 0xaab0b8) {
+  return once('metalMesh' + q + tile + color, () => {
+    const t = tiled(X.wireMeshMaps(S(q, 256, 128)), tile);
+    return withAO(Object.assign(new THREE.MeshStandardMaterial({ color, map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: t.roughnessMap, roughness: 1, metalness: 0.9, envMapIntensity: 1 }), { name: 'metalMesh' }));
+  });
+}
 export function honeycomb(q: Quality, tile = 0.09) {
   return once('honey' + q + tile, () => {
     const h = X.honeycombMaps(S(q, 256, 128));

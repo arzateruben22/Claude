@@ -24,7 +24,7 @@ export type CarId = 'rossini-gt' | 'rossini-brio' | 'rossini-corsa' | 'vela-e' |
 export const CAR_IDS: CarId[] = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta'];
 type K = [number, number][];
 // the headlamps' kind (car-body lampTex): 'gust' and 'bolt' are the Folata's and the Tempesta's own (cars pass 2)
-export type HeadStyle = 'twin' | 'round' | 'slim' | 'blade' | 'block' | 'gust' | 'bolt';
+export type HeadStyle = 'twin' | 'round' | 'slim' | 'blade' | 'block' | 'gust' | 'bolt' | 'sail';
 
 export interface ShapeParams {
   id: CarId; name: string; brand: 'rossini' | 'vela' | 'oc';
@@ -183,6 +183,16 @@ export interface ShapeParams {
   tailLower?: number;                    // the plain tail's black lower (the valance) reaches up to this height
   noseBadge?: { y: number; r: number };  // the badge on the nose's front face at this height in the front view, r its radius
   goldBadge?: boolean;                   // the badge as a gold ring and R on the paint (car-tex goldBadgeTex), not the enamel disc
+  // (Sunday's cars pass B, the owner 2026-12-03: "the metal rear grille and all the intricate details of a usual exotic
+  // hypercar") the Rovente's metal rear grille in its black lower, in the rear view (|x|, y): a woven metal mesh
+  // (car-mats metalMesh, tile metres per six diamonds) across the lower from y[0] to y[1], out to x at its top and
+  // slant further in at its foot, corners rounded r, in a metal frame `frame` wide standing `proud` out of the lower;
+  // the tips come through it
+  tailGrille?: { x: number; y: [number, number]; slant: number; r: number; frame: number; proud: number; tile?: number };
+  // (the same pass) the engine cover: a vent either side of the deck's black spine between z[0] and z[1] (car-body), the
+  // dark hex mesh in a metal frame, from x[0] off the centre out to the spine's edge (edge[0] at edgeZ[0] to edge[1] at
+  // edgeZ[1], the paint mask's) less x[1]
+  deckMesh?: { z: [number, number]; x: [number, number]; edge: [number, number]; edgeZ: [number, number] };
 }
 
 const GT: ShapeParams = {
@@ -321,7 +331,16 @@ const VELA: ShapeParams = {
   intake: null, louvre: null,
   door: [[-0.9, 0.24], [0.52, 0.24], [0.6, 0.915], [-0.86, 0.885]],
   frontLid: [[-0.52, -2.18], [0.52, -2.18], [0.58, -1.25], [-0.58, -1.25]],
-  head: [[0.52, -2.235], [0.84, -2.13], [0.87, -2.06], [0.56, -2.18]], headStyle: 'slim',
+  head: [[0.52, -2.235], [0.84, -2.13], [0.87, -2.06], [0.56, -2.18]], headStyle: 'sail',
+  // (Sunday's cars pass B, the owner 2026-12-03: "make sure all the other cars are as HD as possible"; cars pass 2 left
+  // the Vela E's lamps "thin at the stage's size") its slim lamps lay on the fender tops, which the garage stage's camera
+  // sees nearly edge-on: at phone size its nose read as white paint with no lamp. Its own slim signature, 'sail', moved
+  // onto each front corner (which faces the stage's camera and the road), as cars pass 2 did for the Folata and the
+  // Tempesta: a slim gloss-black housing turned up a little toward the outside, one long cool-white light guide along
+  // its top edge and five small matrix cells in a row under it (the old lamp's light guide and five cells)
+  headBlocks: { c: [0.615, 0.462], w: 0.33, h: 0.052, r: 0.02, lean: 0, slant: 0, tilt: 0.1, blocks: [],
+    dots: [[0.515, 0.449, 0.0085], [0.557, 0.453, 0.0085], [0.599, 0.457, 0.0085], [0.641, 0.461, 0.0085], [0.683, 0.466, 0.0085]],
+    strokes: [{ p: [[0.462, 0.466], [0.766, 0.497]], w: [0.011, 0.015] }] },
   noseStyle: 'vela', tailStyle: 'vela',
   noseIntake: [[-0.34, 0.17], [0.34, 0.17], [0.31, 0.235], [-0.31, 0.235]],
   cornerIntake: [[0.47, 0.2], [0.55, 0.2], [0.58, 0.41], [0.51, 0.41]],
@@ -686,6 +705,12 @@ const nosed = (K: K, to: number, head: K): K => [...head, ...K.filter(([z]) => z
 // the cabin are the second pass's, unchanged.)
 const SCARLATTA: ShapeParams = {
   ...HYPER, id: 'rossini-scarlatta', name: 'Rovente', brand: 'rossini', paint: SCARLATTA_RED,
+  // (Sunday's cars pass B, the owner 2026-12-03 from the seat: "the hand still seems to be warped into the car right
+  // there". Its wheel is wider at the grips than the hypercar's (0.195 m to the loop's widest, scarlatta-wheel.ts), so
+  // at rest the back of the left hand stood up to 1.5 cm inside the door card's armrest band and upper panel, the watch
+  // in its window switches (control/gfx/sunday-cars hands-probe.mjs). Its driver sits 2.5 cm further in than the
+  // hypercar's: the eye, the wheel, the hands, the display and both seats move with it; the door stays.)
+  seatX: 0.245,
   // the nose's centre a little fuller than the wedge's, and the built-in tail lip (the deck's centre and the haunches'
   // crests rise together to one edge)
   CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.3], [-2.3, 0.345], [-2.1, 0.4], [-1.85, 0.452]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
@@ -694,7 +719,13 @@ const SCARLATTA: ShapeParams = {
   FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.92], [1.8, 0.89], [1.95, 0.855], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
   nose: { R: 0.28, p: 2.6, Ry: 0.06, tuck: 0.1, tuckY: 0.36 },
   noseV: { d: 0.12, x: 0.7, c: 0.22, span: 0.6 },
-  noseDome: { h: [[-2.43, 0.055], [-2.25, 0.1], [-1.9, 0.085], [-1.5, 0.045], [-1.25, 0]], w: [[-2.43, 0.24], [-1.9, 0.32], [-1.25, 0.42]] },
+  // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
+  // "the same principle for the rovente": from the driver's eye the ridge's far end, 10 cm over the deck near the nose,
+  // stood up in the middle of the bonnet's band as a hump between two dips, the pods either side. A third lower and
+  // broader, so the band's middle is low and broad, one smooth line from pod to pod, the lane markings clear over it;
+  // from outside the raised centre between the pods reads as before. Was h 0.055 / 0.1 / 0.085 / 0.045 / 0 at z -2.43 /
+  // -2.25 / -1.9 / -1.5 / -1.25, w 0.24 / 0.32 / 0.42 at -2.43 / -1.9 / -1.25)
+  noseDome: { h: [[-2.43, 0.05], [-2.25, 0.07], [-1.9, 0.055], [-1.5, 0.025], [-1.3, 0]], w: [[-2.43, 0.3], [-1.9, 0.42], [-1.3, 0.5]] },
   bonnetWedge: undefined, skinT: [48, 30],
   headStyle: 'block', blade: undefined, bladeSweep: undefined,
   headBlocks: { c: [0.785, 0.505], w: 0.235, h: 0.18, r: 0.05, lean: 0.015, slant: 0.02, blocks: [[0.805, 0.548, 0.14, 0.038], [0.77, 0.476, 0.13, 0.034]] },
@@ -708,7 +739,12 @@ const SCARLATTA: ShapeParams = {
   tailStyle: 'rovente', tailRecess: undefined, rearMesh: null,
   chevrons: { x0: 0.33, x1: 0.84, y: 0.655, h: 0.12, n: 3 },
   tailLower: 0.36,
-  diffuser: { half: 0.62, h: 0.17, z0: 1.85, fins: [-0.42, -0.14, 0.14, 0.42], top: 0.5, finW: 0.012 },
+  // (Sunday's cars pass B) the metal mesh grille across the black lower, the oval tips through it
+  tailGrille: { x: 0.66, y: [0.19, 0.335], slant: 0.08, r: 0.024, frame: 0.011, proud: 0.016, tile: 0.15 },
+  // and a vent either side of the black spine's middle (its edge the mask's below: 0.33 m at z 0.93 to 0.12 m at 2.3)
+  deckMesh: { z: [1.28, 1.92], x: [0.022, 0.04], edge: [0.33, 0.12], edgeZ: [0.93, 2.3] },
+  // (and the diffuser's strakes, six, not four)
+  diffuser: { half: 0.62, h: 0.17, z0: 1.85, fins: [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5], top: 0.5, finW: 0.012 },
   bonnetVents: undefined, ventsQ: undefined,
   // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
   // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,

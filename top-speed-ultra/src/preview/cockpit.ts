@@ -635,6 +635,13 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // spine's climate knobs, as the owner's interior reference's)
     const ds = hyper ? 0.8 : 1, dy = hyper ? -0.05 : 0;
     const vM = mat((hyper ? -0.37 : -0.17) + sX, 0.862 + dy + sY, -0.635 + sZ, -0.36);
+    // (Sunday's cars pass B, the owner 2026-12-03: "fix the digital dashboard as well too to fully show it accurately and
+    // not get warped into the car". The Rovente's rim has a flat carbon bar 13.7 cm over its hub: from the seat camera it
+    // crossed the display's top third (the speed), the column's shroud hid its lower edge and its left end ran 3 cm into
+    // the door. Measured from the eye (control/gfx/sunday-cars window-probe.mjs), the rim leaves a window about 22 by 6 cm
+    // on the display's plane under the bar: its display, bezel and hood are scaled into it (0.425 of the hypercar's, a
+    // 21 cm screen) and set 2.7 cm lower in that plane; its hood wraps both ends (no sweep across the dash))
+    if (scar) vM.multiply(mat(0, -0.027, 0, 0, 0, 0, 0.425));
     if (hyper) {
       // the hypercar (after the owner's interior reference, 2026-11-23): a wide curved screen, its ends 2.5 cm nearer the
       // driver than its middle, in a gloss-black frame, under a cluster hood in the dash's Alcantara whose brow stands
@@ -652,17 +659,18 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       // wraps down the screen's side, past the right end it runs on as the sweep, settling onto the dash's lip by x 0.38 m
       const yT = h / 2, dly = 0.052, dlz = -0.039;   // (dly, dlz: the dash's lip in the screen's frame)
       const sec = (s: number): [number, number][] => {
-        const x = s * w / 2, b = bend(Math.min(Math.abs(x), w / 2 + 0.01)), wrap = sstep(0.98, 1.1, -s), tail = sstep(1.04, 2.45, s);
+        const x = s * w / 2, b = bend(Math.min(Math.abs(x), w / 2 + 0.01)), wrap = sstep(0.98, 1.1, scar ? Math.abs(s) : -s), tail = scar ? 0 : sstep(1.04, 2.45, s);
         const down = wrap * (h + 0.012);
         const P: [number, number][] = [[yT + 0.018, -0.1], [yT + 0.035, -0.04], [yT + 0.032 - down * 0.4, 0.03], [yT + 0.026 - down, 0.055], [yT + 0.008 - down, 0.052], [yT + 0.004 - down, 0.01]];
         return P.map(([y, z], k) => [lerp(y, dly + (k < 2 ? 0.004 : 0), tail), lerp(z + b * (k > 1 ? 1 : 0.4), dlz - 0.01 * (k < 2 ? 1 : 0), tail)]);
       };
-      const ss = range(-1.12, 2.45, high ? 64 : 32);
+      const ss = range(-1.12, scar ? 1.12 : 2.45, high ? 64 : 32);
       const hood = gridGeo(ss.map((s) => sec(s).map(([y, z]) => v3(s * w / 2, y, z))), { flip: true });
       kit.add('dashTop', hood, vM); ghost.push(hood.clone().applyMatrix4(vM));
       // (the cockpit repair: a suede cheek closing the screen's right end, under the hood's sweep, so the cluster sits
       // sunk in the hood at both ends, not a gloss slab's corner standing out over the dash)
-      const cheek = new RoundedBoxGeometry(0.016, h + 0.022, 0.06, 2, 0.006); cheek.translate(w / 2 + 0.01, 0.008, 0.012 + BEND * 1.1); kit.add('dashTop', cheek, vM);
+      // (not the Rovente's: its hood wraps its right end as its left)
+      if (!scar) { const cheek = new RoundedBoxGeometry(0.016, h + 0.022, 0.06, 2, 0.006); cheek.translate(w / 2 + 0.01, 0.008, 0.012 + BEND * 1.1); kit.add('dashTop', cheek, vM); }
       // stitching along the brow, and the ice line under its lip, across the screen
       const sb = range(-1.0, 1.0, high ? 40 : 20);
       for (const off of [-0.0035, 0.0035]) {
@@ -677,7 +685,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     scr.translate(0, 0, -0.0018); kit.add('cluster', scr, vM);   // the driver's display: its own mesh, named 'cluster'
     ghost.push(bez.clone().applyMatrix4(vM));
     }
-    const plinth = new RoundedBoxGeometry(0.34 * ds, 0.07, 0.1, 3, 0.02); plinth.translate((hyper ? -0.37 : -0.17) + sX, 0.81 + dy + sY, -0.68 + sZ); kit.add(hyper ? 'carbon' : 'nappa', plinth);
+    // (the Rovente's under its smaller display, as much lower)
+    const plinth = new RoundedBoxGeometry(0.34 * ds * (scar ? 0.425 : 1), 0.07, 0.1, 3, 0.02); plinth.translate((hyper ? -0.37 : -0.17) + sX, 0.81 + dy + sY + (scar ? -0.025 : 0), -0.68 + sZ + (scar ? 0.01 : 0)); kit.add(hyper ? 'carbon' : 'nappa', plinth);
   } else {
     const plate = extrude(roundRect(0.47, 0.18, 0.02), 0.012, 0.002); plate.translate(0, 0, -0.03);
     kit.add('gloss', plate, clM, 0.05);
@@ -1465,7 +1474,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       const g = mergeGeometries(parts, false);
       if (g) {
         g.computeVertexNormals(); boxUV(g, 0.1); bakeAO(g, kit.ao);
-        const sm = new THREE.Mesh(g, mats.dashTop); sm.name = 'cornerShroud'; sm.castShadow = false; sm.receiveShadow = true;
+        // (Sunday's cars pass B: the Rovente's in its headliner's near-black, as the hypercar's dark suede, not its oxblood
+        // dash top, whose sheen drew the panel's folds at the windscreen's foot beside the bonnet as a crumpled lump)
+        const sm = new THREE.Mesh(g, scar ? mats.head : mats.dashTop); sm.name = 'cornerShroud'; sm.castShadow = false; sm.receiveShadow = true;
         group.add(sm); built.cornerShroud = sm;
       }
     }
