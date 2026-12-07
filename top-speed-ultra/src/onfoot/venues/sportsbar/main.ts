@@ -380,7 +380,7 @@ async function main() {
     if (!firstTime && !tick) life.clearMessages();
     env.update(1000, simDate); dimEnvGround(); env.update(1000, simDate);
     night = Math.pow(1 - env.daylight, 0.75);
-    setBarNight(mats, night, open);
+    setBarNight(mats, night, open, quality !== 'low');
     barLook.setNight(night, open, env.sunDir.y, env.daylight);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
@@ -512,6 +512,7 @@ async function main() {
       composer = c;
     }
     makeLights(qq); lightLevels();
+    setBarNight(mats, night, open, qq !== 'low');           // (VV pass 4: the interior's day level follows the shadow map)
     if (rebuildPeople) {
       buildAvatar(qq); player.person = person;
       // the trees' instanced meshes go (their instance buffers); their geometries and materials are the game's cached

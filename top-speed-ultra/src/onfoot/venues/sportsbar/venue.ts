@@ -336,6 +336,12 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   }
   // the roof over our unit and the ceiling under it (both hidden in the overhead view)
   unitRoof.cap(ring(room.outer), TOP, 0x8f8c86);
+  // (VV pass 4, 2026-12-07) the roof's underside, a face for the sun's map only: three.js draws a one-sided mesh's back
+  // faces into a shadow map, so the up-facing cap above never reached it, and at HD and Ultra the sun (the moon after
+  // dark) lit the room's floor through the roof (the bar and the pool tables at noon), with long dark stripes where the
+  // walls did cast; what comes in through the south windows is real and stays. Facing down, 5 cm under
+  // the roof (above the ceiling, behind the parapet, back-facing from above): never seen, in the roof's own call
+  unitRoof.plane(room.outer, [], (u, v) => P3(u, v, TOP - 0.05), [0, -1, 0], 0x8f8c86);
   // the ceiling: a suspended acoustic-tile ceiling, as a strip-mall unit has, in a pale violet-grey on a dark T-bar grid
   // (2 x 4 ft tiles), with square supply diffusers. S1 shipped it as one cap in near-black paint, which read as a room
   // open to a black sky at noon and at night. The tiles are subdivided so the baked interior light reads on them, and
@@ -733,6 +739,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       const DOWN = [0, -1, 0], UPF = [0, 1, 0];
       paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x2b2724, 1.4);
       paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.16), UPF, 0x3a3a3c, 4.0);
+      // (VV pass 4) the cover's face for the sun's map: the paint batch casts nothing, so the sun reached the patio's
+      // floor through its own ceiling at HD and Ultra. Facing down between the underside and the top, in the concrete
+      // batch's shared part (which casts at HD and Ultra): hidden by the underside below and the fascia round it
+      concrete.plane(pr, [], (u, v) => P3(u, v, PH + 0.09), DOWN, 0x2b2724);
       paint.walls(ring([[U0 - 0.05, V0 - 0.08], [U1 + 0.05, V0 - 0.08], [U1 + 0.05, wallV(U1)], [U0 - 0.05, wallV(U0)]]), PH, PH + 0.18, 0x141416);
     }
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every

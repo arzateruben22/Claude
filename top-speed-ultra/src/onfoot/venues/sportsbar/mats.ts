@@ -98,11 +98,15 @@ export function streetMats(m: BarMats): StreetMats {
 }
 
 /** the night lighting (k = 0 day .. 1 full night); open = the bar is open. Closed, the bar is dark but the exit signs */
-export function setBarNight(m: BarMats, k: number, open: boolean) {
+export function setBarNight(m: BarMats, k: number, open: boolean, shaded = false) {
   // the venue's own lights (S4's repair: the pergola up from 0.5, so the patio at night reads past the rail)
   GLOW.a.value.copy(WARM_A).multiplyScalar(open ? k * 0.78 : 0);
   GLOW.b.value.copy(WARM_B).multiplyScalar(k * 0.5);
-  GLOW.c.value.copy(WARM_C).multiplyScalar(open ? 0.26 + k * 0.42 : 0);
+  // the interior: 0.26 by day to 0.68 after dark. (VV pass 4) `shaded` is HD and Ultra, whose sun has a shadow map: once
+  // the roof cast into it (venue.ts), the sun no longer lit the floor through the roof by day, and the room read darker
+  // at noon than at midnight (the bar's fixtures are the same lights by day). There the room keeps its night level by
+  // day, and the windows' daylight adds to it; Low has no shadow map (its sun lights the room as ever): 0.26 by day
+  GLOW.c.value.copy(WARM_C).multiplyScalar(open ? (shaded ? 0.68 : 0.26 + k * 0.42) : 0);
   m.lampHead.emissiveIntensity = k * 5; m.farGlow.emissiveIntensity = k * 5;
   m.lamp.emissiveIntensity = open ? 2.2 + k * 2 : 0;
   m.screen.emissiveIntensity = open ? 0.75 + k * 0.25 : 0;
