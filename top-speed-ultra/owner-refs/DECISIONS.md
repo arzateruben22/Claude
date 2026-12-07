@@ -348,6 +348,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   level labs can help with this" (read as ElevenLabs, the AI audio service). Brief:
   `briefs/trailer-update-2026-12-06.md`.
 
+- (~8:25 PM PT, 2026-12-06) "so give me a prompt to give to eleven labs": the music, sound-effect and voiceover
+  prompts for the trailer, timed to its cuts: `briefs/trailer-elevenlabs-prompts-2026-12-06.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
