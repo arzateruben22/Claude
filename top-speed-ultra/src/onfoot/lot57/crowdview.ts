@@ -316,7 +316,8 @@ export class PeopleView {
   private attachLod1(n: ViewNpc, g: THREE.BufferGeometry) {
     const src = n.p.group.getObjectByName('lod2') as THREE.SkinnedMesh | undefined;
     if (!src?.skeleton) return;
-    const mat = lodMaterial(); this.lod1Mats.push(mat); withFill(mat, this.fillOf(n));
+    // (2026-12-06, the blocky cast: a blocky figure's levels sample the face decals' atlas; null for anyone else, as before)
+    const mat = lodMaterial(); mat.map = (src.material as THREE.MeshStandardMaterial).map ?? null; this.lod1Mats.push(mat); withFill(mat, this.fillOf(n));
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod1-view'; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true;
     const holder = new THREE.Group(); holder.name = 'lod1-view-group'; holder.visible = false; holder.add(m);

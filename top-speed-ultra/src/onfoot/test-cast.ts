@@ -20,7 +20,12 @@
 // window.__cast.ready turns true once built; stats() reports each person's triangles, calls and build time.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { buildPerson, Person, preset, PresetName } from './people';
+import { buildPerson, buildRealistic, Person, preset, PresetName } from './people';
+import { facesReady } from './blocky';
+// (2026-12-06, the blocky cast) &people=real builds the cast with the realistic builder instead (before/after frames);
+// shot('portrait') the picker's head-and-shoulders portrait, three-quarter on
+const REAL = q0().get('people') === 'real';
+function q0() { return new URLSearchParams(location.search); }
 import { CAST, castPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
 import { Toon, RetroPass } from './lot57/retro';
 
@@ -38,7 +43,7 @@ renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = Number(q.get('exp') ?? 1);   // (blocky cast: &exp= for the proof frames' exposure)
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fa1a6);   // the sheets' neutral grey
@@ -57,7 +62,7 @@ const rows: Record<string, unknown>[] = [];
 
 function add(o: ReturnType<typeof castPerson>, x: number, ry = 0) {
   const t0 = performance.now();
-  const p = buildPerson({ ...o, quality, lod });
+  const p = (REAL ? buildRealistic : buildPerson)({ ...o, quality, lod });
   const ms = Math.round(performance.now() - t0);
   p.group.position.set(x, 0, 0); p.group.rotation.y = ry;
   p.group.traverse((m) => { if ((m as THREE.Mesh).isMesh && !m.userData.noShadow) { m.castShadow = true; } });
@@ -76,6 +81,16 @@ function shot(a: string) {
   // yaw<deg> (yaw0, yaw45, yaw90, yaw-45): the head close up from that many degrees round to the person's right;
   // game<deg>: the same angle at game distance (2.5 m, the venue camera's field of view), for what a beard or a
   // hairline does at the size it is played at; shoe<deg>: the feet close up
+  if (a === 'portrait') {
+    // (blocky cast) the picker's portrait: the head and shoulders, three-quarter on, a little above the eyes
+    const r0 = 0.42;
+    camera.fov = 24; camera.position.set(head.x + Math.sin(r0) * 1.55, head.y + 0.06, head.z + Math.cos(r0) * 1.55);
+    camera.lookAt(head.x, head.y - 0.1, head.z);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
   if (pm2) {
     // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front
@@ -186,6 +201,8 @@ async function main() {
     camera.position.set(0, 1.4, 11); camera.lookAt(0, 0.9, -0.5);
   }
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  draw();
+  await facesReady();
   draw();
   window.__cast = { ready: true, shot, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
 }
