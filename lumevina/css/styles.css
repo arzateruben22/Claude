@@ -8207,3 +8207,24 @@ html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
 .hero { min-height: 0; padding-top: 1.5rem; padding-bottom: 3rem; background: var(--linen); }
 .hero::before, .hero::after { display: none; }
 
+
+
+/* ── Glow Points, compact (Dec 7 2026): a small balance line and three tidy cards, phone first ── */
+.section-points .pts-balance { margin: 0.6rem 0 0; display: inline-flex; align-items: baseline; gap: 0.45rem; padding: 0.55rem 0.95rem; border-radius: 999px; background: var(--porcelain); border: 1px solid var(--panel-edge); }
+.section-points .pts-balance b { font-size: 1.35rem; font-weight: 600; }
+.section-points .pts-balance-val { font-size: 0.92rem; }
+.section-points .pts-facts { gap: 0.6rem; margin-top: 1.1rem; }
+.section-points .pts-facts > li { padding: 0.85rem 1rem; border: 1px solid var(--panel-edge); border-radius: 16px; background: var(--porcelain); gap: 0.25rem; }
+.section-points .pts-facts strong { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; letter-spacing: 0; }
+.section-points .pts-facts span { font-size: 0.88rem; line-height: 1.45; }
+.section-points .pts-bday { list-style: none; padding: 0; margin: 0.35rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.section-points .pts-facts .pts-bday li { font-size: 0.82rem; line-height: 1.3; padding: 0.35rem 0.7rem; border-radius: 999px; background: var(--linen); border: 1px solid var(--panel-edge); color: var(--ink); }
+.section-points .pts-bday-note { margin-top: 0.3rem; font-size: 0.78rem; }
+.section-points .pts-fine { margin-top: 0.7rem; font-size: 0.78rem; }
+@media (max-width: 600px) {
+  .section-points .section-inner { padding-top: 0.5rem; }
+  .section-points .pts-title { font-size: 1.75rem; }
+}
+.section-points .pts-balance[hidden] { display: none; }
+.section-points .pts-facts strong { font-variant-numeric: lining-nums; }
+.section-points .pts-head + .pts-facts { margin-top: 0.9rem; }
