@@ -396,6 +396,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   outside and inside": freeway pass 4 (`briefs/freeway-pass4-2026-12-06.md`) and a car graphics pass, outside and
   inside (`briefs/cars-graphics-pass-2026-12-07.md`), move ahead of the Vega & Vinnie's pass.
 
+- (~1:08 AM PT, 2026-12-07) "Keep rendering graphics": freeway pass 4 started now (`claude/freeway-pass4`), alongside
+  the trailer and the pickups' wrap-up; the car graphics pass follows when the trailer lands.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

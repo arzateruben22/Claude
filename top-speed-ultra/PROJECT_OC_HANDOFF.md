@@ -988,6 +988,11 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~1:10 AM PT, state:** live v44. In flight: freeway pass 4 (`claude/freeway-pass4`, brief
+  `owner-refs/briefs/freeway-pass4-2026-12-06.md`, notes to `control/gfx/freeway-pass4/`), the trailer update
+  (`claude/trailer-update`, shots 3-5 of 7 in), the Pursuit pickups wrapping up (`claude/pursuit-pickups`, build7). The
+  container restarted at ~12:28, ~12:55 and ~1:08 AM; agents commit and push after every step. Next: the car graphics
+  pass (`owner-refs/briefs/cars-graphics-pass-2026-12-07.md`) when the trailer lands, then the Vega & Vinnie's pass.
 - **Monday 2026-12-07 ~12:50 AM PT, queue (owner: "keep rendering freeway graphics and car graphics both outside and
   inside"):** live v44. In flight: the Pursuit pickups, the trailer update. Next, in order, two at a time: freeway pass 4
   (`owner-refs/briefs/freeway-pass4-2026-12-06.md`) when the pickups land; the car graphics pass, outside and inside
