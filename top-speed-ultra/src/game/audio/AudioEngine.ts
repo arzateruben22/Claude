@@ -142,6 +142,33 @@ export class AudioEngine {
   // the tank reaching full: a soft tick
   tankFull() { this.tone(1900, 0.05, 0.05, 'sine', this.engineBus); }
   // a Pursuit pickup taken (pickups.ts): a short two-note chime
+  // Pursuit's intro: a patrol car's siren, made here (two detuned oscillators through a band-pass), rising over `rise`
+  // seconds and wailing once before it fades. One at a time; sirenStop() fades it at once (a skipped intro).
+  private sirenG: GainNode | null = null;
+  sirens = 0;                        // (tests) how many were asked for
+  siren(rise = 1.4, dur = 2.6) {
+    this.sirens++;
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
+    this.sirenStop();
+    const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.9;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + rise * 0.6); g.gain.linearRampToValueAtTime(0.075, t + rise);
+    g.gain.setValueAtTime(0.075, t + dur - 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    f.connect(g); g.connect(this.ambientBus);
+    for (const [type, mult] of [['sawtooth', 1], ['square', 1.006]] as [OscillatorType, number][]) {
+      const o = ctx.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(480 * mult, t); o.frequency.exponentialRampToValueAtTime(1280 * mult, t + rise);
+      o.frequency.exponentialRampToValueAtTime(720 * mult, t + rise + (dur - rise) * 0.55); o.frequency.exponentialRampToValueAtTime(1180 * mult, t + dur);
+      const og = ctx.createGain(); og.gain.value = 0.5; o.connect(og); og.connect(f); o.start(t); o.stop(t + dur + 0.05);
+    }
+    this.sirenG = g;
+    setTimeout(() => { if (this.sirenG === g) this.sirenG = null; try { g.disconnect(); } catch { /* gone */ } }, (dur + 0.2) * 1000);
+  }
+  sirenStop() {
+    const g = this.sirenG, ctx = this.ctx; if (!g || !ctx) return;
+    this.sirenG = null;
+    g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+  }
   pickup() { this.tone(1320, 0.12, 0.07, 'sine', this.engineBus); this.tone(1980, 0.2, 0.045, 'triangle', this.engineBus); }
   // Thrust Hop: the jets' whoosh at take-off; the landing: a thump through the springs and a tyre chirp
   hop() { this.burst(0.55, 'bandpass', 700, 0.55, 0.7, 180, this.engineBus); this.tone(48, 0.25, 0.4, 'sine', this.engineBus); }

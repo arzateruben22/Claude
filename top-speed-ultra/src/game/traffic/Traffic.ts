@@ -99,6 +99,20 @@ export class Traffic {
     this.bars = { red: mkBar(new THREE.Color(1, 0.02, 0.02)), blue: mkBar(new THREE.Color(0.05, 0.25, 1)) };
     this.group.name = 'traffic';
   }
+  // Pursuit's intro (pursuitIntro.ts): a patrol car that is only drawn (never stepped, never in `cars`, so the run's
+  // traffic and its random numbers are untouched), the seconds every car is drawn back along its road (`rewind`: the
+  // cars on `rewindPath`, the player's carriageway, at `rewindV`, the player's speed, so they hold their places around
+  // the player; the others at their own), and the light bars lit steadily (reduced motion: nothing flashes)
+  private ghost: TrafficCar | null = null;
+  rewind = 0; rewindPath: Path | null = null; rewindV = 0;
+  barsSteady = false;
+  setGhost(path: Path | null, s = 0, d = 0, v = 0) {
+    if (!path) { this.ghost = null; return; }
+    const at = path.at(clamp(s, 0, path.len), d, AT2), g = this.ghost ?? (this.ghost = { cls: 0, path, s, d, v, v0: v, lane: 0, from: 0, to: 0, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
+      spin: 0, decide: 9, hitT: 0, stopT: 0, color: new THREE.Color(COP_PAINT), side: 1, touched: -99, id: -1, bold: true, x: 0, z: 0, y: 0, h: 0, cop: true, ram: 0, ramT: 9 });
+    g.path = path; g.s = g.ps = s; g.d = g.pd = d; g.v = g.v0 = v; g.x = at.x; g.z = at.z; g.y = at.y; g.h = at.h; g.spin = s / this.classes[0].wheelR;
+  }
+  get ghostCar() { return this.ghost; }
   // the patrol cars, gathered once a step (no array made per call: Game reads it every step and every HUD frame)
   private copList: TrafficCar[] = [];
   get cops() { return this.copList; }
@@ -461,6 +475,8 @@ export class Traffic {
       nNear = order.length;
       for (const c of this.cars) if (!isNear(c)) order.push(c);
     } else for (const c of this.cars) order.push(c);
+    const ghost = this.ghost, rw = this.rewind;
+    if (ghost) order.push(ghost);
     this.nearCount.length = this.meshes.length; this.nearCount.fill(0);
     for (let oi = 0; oi < order.length; oi++) {
       const c = order[oi];
@@ -468,10 +484,12 @@ export class Traffic {
       if (counts[c.cls] >= m.body.instanceMatrix.count) continue;
       const i = counts[c.cls]++;
       if (oi < nNear) this.nearCount[c.cls] = counts[c.cls];
-      const s = c.ps + (c.s - c.ps) * alpha, d = c.pd + (c.d - c.pd) * alpha;
-      const at = c.path.at(Math.min(s, c.path.len), d, AT);
-      const slope = c.path.sample(Math.min(s, c.path.len), SP).slope;
-      const yaw = c.h - at.h;
+      const back = rw > 0 && c !== ghost ? rw * (c.path === this.rewindPath ? this.rewindV : c.v) : 0;
+      const s = c.ps + (c.s - c.ps) * alpha - back, d = c.pd + (c.d - c.pd) * alpha;
+      const at = c.path.at(clamp(s, 0, c.path.len), d, AT);
+      const slope = c.path.sample(clamp(s, 0, c.path.len), SP).slope;
+      const yaw = back > 0 ? 0 : c.h - at.h;
+      this.sc.setScalar(s < 0 ? 0 : 1);                           // (drawn back past the start of its road: not drawn)
       this.e.set(Math.atan(slope), at.h + Math.PI + yaw, 0);
       this.q.setFromEuler(this.e);
       this.p3.set(at.x - ORIGIN.x, at.y, at.z - ORIGIN.z);
@@ -487,8 +505,8 @@ export class Traffic {
       });
       if (c.cop && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
-        this.w4.compose(V.set(-0.36, cl.height + 0.09, -0.1), IDQ, flash ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));
-        this.w4.compose(V.set(0.36, cl.height + 0.09, -0.1), IDQ, flash ? ZERO : ONE); this.bars.blue.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        this.w4.compose(V.set(-0.36, cl.height + 0.09, -0.1), IDQ, flash || this.barsSteady ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        this.w4.compose(V.set(0.36, cl.height + 0.09, -0.1), IDQ, flash && !this.barsSteady ? ZERO : ONE); this.bars.blue.setMatrixAt(nb, this.w4.premultiply(this.m4));
         nb++;
       }
       const hazards = c.stopT > 0;
