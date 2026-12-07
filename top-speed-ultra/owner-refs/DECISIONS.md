@@ -445,6 +445,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   under it); Retro Low stays the stylized look it is unless the owner says otherwise. Added to
   `briefs/max-graphics-freeway-cars-2026-12-07.md`.
 
+- (~12:40 PM PT, 2026-12-07) "Push anything live that's ready rn": v46 = preview version 27. A one-time word, not a
+  standing one: later builds still wait for the owner.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -988,6 +988,7 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Monday 2026-12-07 ~12:40 PM PT, state:** live **v46** (= preview version 27). In flight: `claude/max-graphics`.
 - **Monday 2026-12-07 ~12:10 PM PT, state:** live v45; preview **version 27** (v26 + freeway pass 5 + the cars at
   night; tests in the progress log). In flight: `claude/max-graphics` only, now realism-first (the owner, ~11:35 AM:
   "Keep rendering to make the game look as realistic as possible"; Retro Low stays stylized unless the owner says).

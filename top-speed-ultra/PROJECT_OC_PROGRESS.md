@@ -12787,3 +12787,12 @@ Retro's doubled cloud bases (a new belt generator); the cabins at night (the car
 - Preview **version 27** = that build (it also has version 26's car order and first names). The live link stays v45.
 - The owner, ~11:35 AM: "Keep rendering to make the game look as realistic as possible" (DECISIONS.md; passed to the
   max-graphics pass, `claude/max-graphics`, in flight).
+
+## 2026-12-07 ~12:40 PM PT: v46 on the live link (the owner: "Push anything live that's ready rn")
+
+Published `dist/artifact.html` built from 94c3ede8 to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as
+**version 46**; byte-identical to the preview's version 27 (`cmp` against the frozen copy), one owner-test mark. Since
+v45: the cars listed slowest first, first names for the Messages contacts, freeway pass 5, the cars and cabins at
+night. Its checks are in the entry above (92 of 93 with the one pickup check passing on a rerun, 9/9; phone 6/6;
+launch 12/12 and the garage checks on version 26's build). No full suite on this build. The max-graphics pass is not
+in it (still in flight).
