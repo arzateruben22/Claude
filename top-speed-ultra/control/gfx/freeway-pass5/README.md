@@ -157,8 +157,10 @@ frozen copies (other agents' jobs shared the machine; the start's run overlapped
 | Build | Result |
 |-------|--------|
 | b0 (the start, `0e915fcc`) | **77/78** (boot 18/18, pursuit 9/9, render 28/29, perf 22/22). Failed: "the Founder Edition's lights wake on the start line: dark, a 1.2 s sweep, then steady; ...": the sweep's progress read frame by frame, on the untouched start build |
-| b3 (the final, source at `c6b96886` + notes) | TESTB3 |
+| b3 (the final: source at `c6b96886`, unchanged since; md5 `93de7530...`) | **75/78** (boot 18/18, pursuit 8/9, render 27/29, perf 22/22). The start's failure passes here. Failed, each passing when run again on the same copy: "Pursuit pickups: driving through one puts it in hand ..." (the round key showed the last check's Clear Path before any pickup; the whole pursuit group again: **9/9**); "OC Hypercar: seat, beams from the blades, ... turn signals ..." (no signal on two low-speed turns; again: pass, "turns at 2.56 and 2.65 m/s signal -1, 1"); "recovers from a lost WebGL context" (a 15 s wait timed out; again: pass, 20.8 s) |
 
+The final run shared the machine with four other agents' shoots and suite runs (load average 11-17 on 4 cores);
+none of the three touches the sky, the range, the road's materials or the shrubs, and none failed twice.
 `npx tsc --noEmit -p tsconfig.game.json` clean on every build (the build runs it). `dist/artifact.html` of the final
 build has exactly one `data-build="owner-test"`.
 
