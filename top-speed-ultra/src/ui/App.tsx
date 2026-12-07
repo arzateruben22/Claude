@@ -18,7 +18,7 @@ import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
 import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
-import { DRIVERS, ABILITIES, SKINS } from '../game/drivers';
+import { DRIVERS, SKINS } from '../game/drivers';
 import { CastPicker, PORTRAITS } from './CastPicker';
 import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../game/castPack';
 import { isPackId } from '../onfoot/cast';
@@ -66,7 +66,7 @@ const ProximityChat = lazy(() => import('./ProximityChat'));
 const HERO: Record<Tile, { eyebrow: string; l1: string; l2: string; sub: string; chips: string[] }> = {
   free:    { eyebrow: 'Free Drive · offline', l1: 'Any interchange.', l2: 'Your own pace.', sub: 'All of Orange County\'s freeways with no clock. Chain slides for your Best drift.', chips: ['No clock', 'Drift tracked'] },
   easy:    { eyebrow: 'Pursuit · Easy', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 1 in light traffic, simulated. The first two crashes are forgiven; slow down near a unit and you\'re busted.', chips: ['Heat 1 start', '2 crashes forgiven'] },
-  medium:  { eyebrow: 'Pursuit', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'One run: it starts calm and the heat climbs every 30 s, more units, faster. A crash ends it, and so does driving too slow once a unit has caught you.', chips: ['Heat climbs every 30 s', 'A crash ends it'] },
+  medium:  { eyebrow: 'Pursuit', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'One run: it starts calm and the heat climbs every 30 s, more units, faster. A crash ends it, and so does driving too slow once a unit has caught you. Drive through a pickup on the road for Clear Path, Focus Time or Locked In.', chips: ['Heat climbs every 30 s', 'A crash ends it'] },
   extreme: { eyebrow: 'Pursuit · Extreme', l1: 'Every unit.', l2: 'No lifting.', sub: 'Starts at Heat 3 in heavy traffic, simulated: aggressive drivers, faster cars. A crash ends it.', chips: ['Heat 3 start', 'A crash ends it'] },
 };
 // the line under the hero: what the score is (Free Drive has no clock)
@@ -539,15 +539,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         cls: '', body: <>
           <h2>Driver</h2>
           <div className="drivers">
-            {DRIVERS.map((d) => {
-              const a = ABILITIES[d.ability];
-              return (
+            {DRIVERS.map((d) => (
                 <button key={d.id} className={'gcell driver' + (settings.driver === d.id ? ' on' : '')} onClick={() => update({ driver: d.id })}>
                   <b>{d.name}</b><small>{d.title}</small><span>{d.blurb}</span>
-                  <em>{a.name}: {a.blurb} Recharges in {a.cooldown} s.</em>
                 </button>
-              );
-            })}
+            ))}
           </div>
           {/* the look is the character now (2026-11-11): the old presentation and skin tone live on in a save until a
               character is picked, and the picker opens on the closest one */}
@@ -557,7 +553,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <b>{castNow ? castNow.name : 'Choose a character'}</b><i aria-hidden="true">›</i>
             </button>
           </div>
-          <p className="fine">Looks are cosmetic. Use the ability with the round button (or F). Abilities change the traffic or the grip, never the scoring rules.</p>
+          <p className="fine">Looks only: the driver is a look and a colour, and every driver drives the same. The abilities (Clear Path, Focus Time, Locked In) come from pickups on the road in Pursuit: drive through one, then tap the round button (or F). They change the traffic or the grip, never the scoring rules.</p>
           <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button><button className="btn" onClick={openFeedback}>Feedback</button></div>
         </>,
       };

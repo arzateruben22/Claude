@@ -48,7 +48,8 @@ import { RouteChevrons } from './road/chevrons';
 import { clamp, damp, lerp, smoothstep, MPH } from './util';
 import { Leaderboard, Run, recordRun } from './records';
 import { ProfileBook, Earned } from './profile';
-import { Ability, ABILITIES, DRIVERS, characterLook } from './drivers';
+import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
+import { Pickups } from './pickups';
 import { playableCharacter, packCarUnlocked, PACK_CAR } from './castPack';
 import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor, hasRaceTune } from './cars';
 import { settle, characterById, jobText, type RunFacts, type Job } from './story';
@@ -124,7 +125,8 @@ export interface Hud {
   speed: number; gear: string; rpm: number; rpmFrac: number; distance: number; score: number; combo: number;
   fps: number; mode: Mode; auto: boolean; cam: string; best: number; overtakes: number;
   road: string; next: string; nextDist: number; wrongWay: boolean; streak: number; bestStreak: number; nearMisses: number; top: number;
-  ability: string; abilityOn: number; abilityCool: number;
+  // the round key (Pursuit's pickups): the item held ('' none), or with none held the effect just used while it runs
+  ability: string; abilityOn: number; abilityHeld: boolean;
   tunnel: number; radio: string;
   // the adaptive HUD (U1): the compass bearing the car points along (degrees from north, clockwise), the simulated air
   // temperature (°F) for the clock chip, and which way the next manoeuvre goes for the nav bubble ('' with no route)
@@ -347,9 +349,14 @@ export class Game {
   readonly progress = new Progress((() => { try { return localStorage; } catch { return null; } })(),
     { cash: () => this.profile.p.credits, add: (n) => { this.profile.p.credits = Math.max(0, this.profile.p.credits + n); } }, Date.now, this.profile.p.vehicles);
   private offStore: () => void = () => {};
-  ability = new Ability(ABILITIES.clear);
+  // the abilities (owner, 2026-12-06): no driver or character gives one; Pursuit's pickups do (pickups.ts). `held` is the
+  // item in hand (one at a time), `fx` the effects running (each on its own clock, no cooldown)
+  held: AbilityId | null = null;
+  readonly fx = new Effects();
+  private fxEnded: AbilityId[] = [];
+  readonly pickups = new Pickups();
   private worldScale = 1;            // Focus Time slows the world (not you)
-  // the driver's ability never changes the world's pace while the car is in a hop: the hop's arc is planned for the
+  // an item's Focus Time never changes the world's pace while the car is in a hop: the hop's arc is planned for the
   // traffic at the pace it took off in, so a Focus Time that runs out in the air holds the world at 0.7x until
   // touchdown (abilityEndHeld), and one asked for in the air starts on touchdown (focusOnLand)
   private abilityEndHeld = false;
@@ -414,6 +421,7 @@ export class Game {
     this.car = new PlayerCar();
     this.scene.add(this.car.root);
     this.scene.add(this.chevrons.mesh);
+    this.scene.add(this.pickups.group);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.driving = this.carId;
@@ -694,6 +702,7 @@ export class Game {
 
   private startAttract() {
     this.attract = true; this.over = false; this.mode = 'free';
+    this.held = null; this.pickups.reset(false);
     if (this.gov.rungs.length) this.govLadder(true);
     this.syncAtmosphere();
     this.setHyper(false);
@@ -746,7 +755,8 @@ export class Game {
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
     this.streak = 0; this.bestStreak = 0; this.nearMisses = 0; this.collisions = 0;
     this.beginScores();
-    this.endAbility(); this.ability.reset();
+    this.endAbility(); this.held = null;
+    this.pickups.reset(mode === 'survival');   // Pursuit's pickups; Free Drive has none
     this.input.recenter();
     const warm = this.warmNeeded();
     await this.prebuild('Merging onto ' + m.label, 0, warm ? 0.5 : 1);
@@ -1182,32 +1192,39 @@ export class Game {
     this.style?.restyle(this.car.root);
   }
 
+  // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)
+  private abilityKey(): { ability: string; abilityOn: number; abilityHeld: boolean } {
+    if (this.held) return { ability: ABILITIES[this.held].name, abilityOn: 0, abilityHeld: true };
+    const l = this.fx.last, on = l !== null && (this.fx.on(l) || (l === 'focus' && this.abilityEndHeld));
+    return on && l ? { ability: ABILITIES[l].name, abilityOn: Math.max(0.01, this.fx.frac(l)), abilityHeld: false } : { ability: '', abilityOn: 0, abilityHeld: false };
+  }
   /** (tests) what the cockpit's arms show now: the look they were built with, the tone set through setTone */
   get driverArms() { return this.car.armsLook; }
-  /** (tests) the ability the archetype gives */
-  get abilityId() { return this.ability?.def.id ?? null; }
-  // who's driving: their look in the cockpit, and their ability
+  /** (tests) the item in hand (null: none). No driver and no character gives one (2026-12-06) */
+  get abilityId() { return this.held; }
+  /** (tests and the proof script) put an item in hand, as a pickup driven through would; the game never calls it */
+  holdItem(id: AbilityId | null) { this.held = id; }
+  // who's driving: their look in the cockpit (the archetype and the character carry no ability)
   private applyDriver() {
-    const d = DRIVERS.find((x) => x.id === this.settings.driver) ?? DRIVERS[0];
     this.configureCar();
-    this.endAbility();
-    this.ability = new Ability(ABILITIES[d.ability]);
   }
   useAbility() {
     return !this.paused && this.tryAbility();
   }
-  // the ability's own rules (the pause is the caller's: a simulation step never runs paused)
+  // uses the item in hand (the pause is the caller's: a simulation step never runs paused)
   private tryAbility() {
-    if (this.attract || this.over || !this.ability.ready) return false;
+    const id = this.held;
+    if (this.attract || this.over || !id) return false;
     // Focus Time asked for in a hop waits for the touchdown (the arc was planned at the world's pace when it took off)
-    if (this.ability.def.id === 'focus' && this.phys.airborne) {
+    if (id === 'focus' && this.phys.airborne) {
       if (!this.focusOnLand) { this.focusOnLand = true; this.ev.toast('Focus Time on landing', 'info'); }
       return false;
     }
-    // with no traffic there is nothing to clear: say so and keep the charge
-    if (this.ability.def.id === 'clear' && this.traffic.level.perKmLane === 0 && this.traffic.cars.length === 0) { this.ev.toast('No traffic to clear', 'info'); return false; }
-    if (!this.ability.trigger()) return false;
-    const v = this.view(), id = this.ability.def.id;
+    // with no traffic there is nothing to clear: say so and keep the item
+    if (id === 'clear' && this.traffic.level.perKmLane === 0 && this.traffic.cars.length === 0) { this.ev.toast('No traffic to clear', 'info'); return false; }
+    this.held = null;
+    this.fx.start(id);
+    const v = this.view();
     if (id === 'clear') {
       this.traffic.scale = 0.65;
       const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf);
@@ -1215,13 +1232,13 @@ export class Game {
       this.traffic.makeWay(v);
       this.car.setPose('wave'); this.poseT = 1.6;
     } else if (id === 'focus') {
-      this.worldScale = 0.7;
+      this.worldScale = 0.7; this.abilityEndHeld = false;
       this.car.setPose('watch'); this.poseT = 0.9;
     } else {
       this.gripBoost = 1.3;
-      this.car.setPose('knee'); this.poseT = this.ability.def.duration;   // one hand on the wheel
+      this.car.setPose('knee'); this.poseT = ABILITIES.grip.duration;   // one hand on the wheel
     }
-    this.ev.toast(this.ability.def.name, 'good');
+    this.ev.toast(ABILITIES[id].name, 'good');
     return true;
   }
   // the hypercar's systems for this run (latched at its start, like the tune). Public: the suite's abilities group and
@@ -1333,11 +1350,20 @@ export class Game {
     return null;
   }
   private poseT = 0;
+  // every effect off (a new run, the menu)
   private endAbility() {
     this.traffic && (this.traffic.scale = 1);
     this.worldScale = 1; this.gripBoost = 1;
     this.abilityEndHeld = false; this.focusOnLand = false;
+    this.fx.reset();
     this.car.setPose(null); this.poseT = 0;
+  }
+  // one effect's time is up
+  private endEffect(id: AbilityId) {
+    this.fx.left[id] = 0;
+    if (id === 'clear') this.traffic.scale = 1;
+    else if (id === 'focus') { this.worldScale = 1; this.abilityEndHeld = false; }
+    else { this.gripBoost = 1; this.car.setPose(null); this.poseT = 0; }
   }
 
   // navigation: head for a freeway (by label), or clear it
@@ -2227,6 +2253,7 @@ export class Game {
     this.updateCamera(dt);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
+    this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
     this.weatherTick(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
@@ -2414,9 +2441,9 @@ export class Game {
     p.impacts.length = 0;
     // traffic
     const view = this.view();
-    // the ability's end in the air holds until touchdown, and a Focus Time asked for in the air starts there
-    if (this.ability.update(dt) === 'end') { if (p.airborne) this.abilityEndHeld = true; else this.endAbility(); }
-    if (!p.airborne && this.abilityEndHeld) this.endAbility();
+    // each effect ends on its own clock; Focus Time's end in the air holds until touchdown, and one asked for in the air starts there
+    for (const id of this.fx.update(dt, this.fxEnded)) { if (id === 'focus' && p.airborne) this.abilityEndHeld = true; else this.endEffect(id); }
+    if (!p.airborne && this.abilityEndHeld) this.endEffect('focus');
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
     const passes = this.traffic.step(dt * this.worldScale, view, this.time);
@@ -2532,6 +2559,9 @@ export class Game {
     } else P.bust = Math.max(0, P.bust - dt * 1.5);
     if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
     this.score += dt * 8 * P.heat;
+    // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
+    const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
+    if (took) { this.held = took; this.audio.pickup(); this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
   }
 
   // the phone's "Set it up" on an errand: the next Free Drive on its freeway carries it
@@ -3173,7 +3203,7 @@ export class Game {
       best: loadBest(this.mode), overtakes: this.overtakes,
       road: this.path.main ? this.path.label : (this.path.label ? 'To ' + this.path.label : 'Ramp'),
       next, nextDist, wrongWay: this.wrongWay, streak: this.streak, bestStreak: this.bestStreak, nearMisses: this.nearMisses, top: Math.round(this.top * MPH),
-      ability: this.ability.def.name, abilityOn: this.abilityEndHeld ? 0.01 : this.ability.active / this.ability.def.duration, abilityCool: this.ability.coolFrac,
+      ...this.abilityKey(),
       tunnel: this.tunnel, radio: this.radio.current ? `${this.radio.current.call} ${this.radio.current.freq}` : '',
       heading, tempF: this.env.tempF(), turn,
       navAct, navTo, exitText: exit?.text ?? '', exitMine: !!exit && exit.ramp === this.route[0]?.to, onSign: routed && !exit && !this.path.main ? this.rampSign(this.path) : '',

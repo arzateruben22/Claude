@@ -98,10 +98,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const lanes = useRef<HTMLSpanElement>(null), autoTag = useRef<HTMLSpanElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
-  const st = useRef({ t: 0, road: '', roadAt: -1e9, wakeUntil: 0, brakeS: 0, cool: 0 });
+  const st = useRef({ t: 0, road: '', roadAt: -1e9, wakeUntil: 0, brakeS: 0, held: false });
   // the OC Hypercar: its tune's chip (from the run itself, Game.hud: Unleashed in Free Drive, Race tune in the scored
   // modes); its own systems' strip (the tank, Ground Lock, the hop: a line of the speed readout, hidden in the seat view,
-  // where the car's own cluster shows them) and its THRUST key (with the driver's ability, a key of the controls)
+  // where the car's own cluster shows them) and its THRUST key (with the item key, a key of the controls)
   const tune = useRef<HTMLElement>(null), thr = useRef<HTMLDivElement>(null), thrPct = useRef<HTMLElement>(null), thrBar = useRef<HTMLElement>(null);
   // the drift readout (Physics.drift): the slip angle, a bar for it and the chain's clock, up while a slide lasts
   const drift = useRef<HTMLDivElement>(null), driftAng = useRef<HTMLElement>(null), driftBar = useRef<HTMLElement>(null), driftT = useRef<HTMLElement>(null);
@@ -216,15 +216,21 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       put(fps.current, 'fps', h.fps + ' fps');
       if (tun.current) tun.current.style.setProperty('--t', h.tunnel.toFixed(3));
       if (abil.current) {
-        put(abilName.current, 'abil', h.ability);
-        const b = abil.current, on = h.abilityOn > 0, cool = h.abilityCool;
-        data(b, 'abil', h.ability);
-        b.classList.toggle('on', on); b.classList.toggle('cool', !on && cool > 0);
-        b.style.setProperty('--p', String(on ? h.abilityOn : 1 - cool));
-        b.setAttribute('aria-label', on ? `${h.ability} active` : cool > 0 ? `${h.ability} recharging` : `Use ${h.ability}`);
-        // ready again: one 300 ms pulse (none with reduced motion)
-        if (s.cool > 0 && cool <= 0 && !on && !REDUCED) { b.classList.add('ready'); setTimeout(() => b.classList.remove('ready'), 300); }
-        s.cool = cool;
+        // (2026-12-06) the key shows only with an item in hand (Pursuit's pickups: its icon and name; a tap or F uses it),
+        // and while the effect just used runs out (its ring); otherwise it is hidden. No driver gives an ability.
+        const b = abil.current, show = !!h.ability, held = h.abilityHeld, on = !held && h.abilityOn > 0;
+        if (b.hidden === show) b.hidden = !show;
+        if (show) {
+          put(abilName.current, 'abil', h.ability);
+          data(b, 'abil', h.ability);
+          b.classList.toggle('on', on); b.classList.toggle('cool', false);
+          b.style.setProperty('--p', String(on ? h.abilityOn : 1));
+          const label = held ? `Use ${h.ability}` : `${h.ability} active`;
+          if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
+          // an item just taken: one 300 ms pulse (none with reduced motion)
+          if (held && !s.held && !REDUCED) { b.classList.add('ready'); setTimeout(() => b.classList.remove('ready'), 300); }
+        }
+        s.held = held;
       }
       put(cam.current, 'cam', h.cam);
       // the drift readout: up while a slide counts and through the half second of grace that links one slide to the next
@@ -383,10 +389,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>
       <div className="hud-siren" ref={siren} aria-hidden="true" />
-      {/* the driver's ability and the hypercar's THRUST: keys of the controls (on a phone they sit over the pedals, in
+      {/* the item in hand (Pursuit's pickups; hidden with none) and the hypercar's THRUST: keys of the controls (on a phone they sit over the pedals, in
           the pedals' own style; on a desktop by the speed, or where the speed was in the seat view). Real buttons
           outside the hidden readouts, so a screen reader and the keyboard reach them */}
-      <button type="button" className="hud-ability" ref={abil} onClick={onAbility} aria-keyshortcuts="F">
+      <button type="button" className="hud-ability" ref={abil} onClick={onAbility} aria-keyshortcuts="F" hidden>
         <Ico name="road" /><Ico name="focus" /><Ico name="grip" /><span ref={abilName}>Ability</span>
       </button>
       {/* THRUST: a tap is a Thrust Hop, holding adds nothing (the bar along its foot is the tank; Left Shift and J too) */}

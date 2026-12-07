@@ -141,6 +141,8 @@ export class AudioEngine {
   }
   // the tank reaching full: a soft tick
   tankFull() { this.tone(1900, 0.05, 0.05, 'sine', this.engineBus); }
+  // a Pursuit pickup taken (pickups.ts): a short two-note chime
+  pickup() { this.tone(1320, 0.12, 0.07, 'sine', this.engineBus); this.tone(1980, 0.2, 0.045, 'triangle', this.engineBus); }
   // Thrust Hop: the jets' whoosh at take-off; the landing: a thump through the springs and a tyre chirp
   hop() { this.burst(0.55, 'bandpass', 700, 0.55, 0.7, 180, this.engineBus); this.tone(48, 0.25, 0.4, 'sine', this.engineBus); }
   land(vz: number, speed: number) {

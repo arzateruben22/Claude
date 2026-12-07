@@ -136,7 +136,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
                 </div>}
               </> : <p className="help locked">Opens at level 5 (you're level {game ? levelOf(game.profile.p.xp) : 1}).</p>}
             </div>
-            {!coarse && <p className="fine keys">Keyboard: W/S or arrows to drive, A/D to steer, Space or Right Shift handbrake, Q/E shift for a moment (then automatic takes over), C view, N map, F ability, B radio, V look back, R reset, P pause. OC Hypercar in Free Drive: tap Left Shift or J (gamepad: D-pad up) to jump over the traffic ahead (Thrust Hop). A slide that won't start one way: many keyboards can't hold Up, Left and Space at once; use W A S D, or Right Shift for the handbrake.</p>}
+            {!coarse && <p className="fine keys">Keyboard: W/S or arrows to drive, A/D to steer, Space or Right Shift handbrake, Q/E shift for a moment (then automatic takes over), C view, N map, F use a Pursuit pickup, B radio, V look back, R reset, P pause. OC Hypercar in Free Drive: tap Left Shift or J (gamepad: D-pad up) to jump over the traffic ahead (Thrust Hop). A slide that won't start one way: many keyboards can't hold Up, Left and Space at once; use W A S D, or Right Shift for the handbrake.</p>}
             {coarse && <p className="fine keys">OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.</p>}
             {coarse && <p className="fine" id="gear-note">The car is automatic. Tap the gear on the speed readout for the paddles (− and +): they hold a gear for a moment, then automatic takes over.</p>}
           </section>}
