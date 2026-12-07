@@ -110,7 +110,13 @@ against it. Applied as written; it applied cleanly.
   the nearest lamp is: all of it within 90 m, none past 160 m (by the lamps' night factor; by day, and on Retro, which
   has no map, nothing changes). The nearest lamp is looked for again when the car has moved 10 m or a chunk came or
   went (the built chunks' lamp lists, a few hundred points).
-- **Measured** (the connector at night, b1 → b3; a lit freeway, b1 → b3/b2): DARKNUMBERS
+- **Measured** (the CA-241 North connector at night, `dark` in `shoot.mjs`, b1 → b3): on Ultra the road by the car
+  4,4,5 → 1,2,3 and ahead 14,6,6 → 12,4,4; the painted lines past the beams' reach, white 90,95,109 → 61,70,93 and
+  yellow 90,81,29 → 60,59,19, where the beams light them 143 → 141 (unchanged); the verge beside 28,25,20 → 28,24,20.
+  Standard Low the same (road 4,4,5 → 1,2,3). The beams' pool now stands out from the unlit road ahead, where the lines
+  had glowed evenly to the horizon. A small change at the real level: the sheets' crops are brightened 3x. On a lit
+  freeway nothing moves: ultra-night b1 → b3 the road 22,22,24 in both (the frames differ by a mean of 0.44, 0.1% of
+  pixels over 8: the foothills and the grain), std-night-traffic b1 → b2 a mean of 0.04.
 - **Pairs.** `pair-3-lamps-ultra-dark-night`, `-std-dark-night` (with the road brightened 3x under them),
   `-ultra-night`, `-std-night-traffic` (lit: unchanged).
 - **Cost.** None in calls or triangles (std-dark-night 234 / 228,341 → 228,853: the foothills' 512); a loop over the
