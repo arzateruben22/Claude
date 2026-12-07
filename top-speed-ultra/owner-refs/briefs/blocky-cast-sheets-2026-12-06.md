@@ -1,9 +1,9 @@
 # The owner's blocky character sheets (2026-12-06), transcribed
 
 The owner sent seven ChatGPT character sheets (from `blocky-characters-chatgpt-prompts-2026-12-06.md`) in the chat:
-Kate, Chad, Marcus, Chadaline, Leila, Jas, Danny, then **Mateo** (all eight), and six face decals. The images reached the chat only (not
-saved as files on this machine); this is a faithful transcription of each, with every colour code as printed on the
-sheet, so the build can follow them until the image files are saved in `owner-refs/images/blocky-cast-2026-12-06/`.
+Kate, Chad, Marcus, Chadaline, Leila, Jas, Danny, then **Mateo** (all eight), and six face decals. The image files are in `owner-refs/images/blocky-cast-2026-12-06/` (uploaded by the
+owner on GitHub, 2026-12-06: eight sheets and seven face decals, transparent PNGs; Mateo's face not sent); this is a
+transcription of each, with every colour code as printed on the sheet.
 
 **The shared style (all seven):** a blocky toy figure: a square head with softly rounded edges as wide as the
 shoulders; the face a flat printed decal (dark brown eyes with a white highlight, thick dark brows, a small smile, no
@@ -27,7 +27,7 @@ Open for the owner: whether the driving view's hands go blocky too (the sheets' 
 ## The face decals (six, sent after the sheets; unlabelled, matched here by their features)
 
 Each is a flat face on white, to be printed on the head's front: the face is drawn, the head's skin colour behind it.
-1. **Probably Jas** (no freckles, beard, glasses or lashes; matches her sheet): thick straight brows slanting down
+1. **Jas** (confirmed by the uploaded file `JAS transparent game face decal-14.png`): thick straight brows slanting down
    toward the nose; large rounded-square eyes with a heavy black upper lid that flicks out at the outer corner, dark
    irises looking to the side with a small white rectangular highlight; no nose; a wide thin smile.
 2. **Kate**: brows slanting in; rounded-square eyes, heavy upper lids with a small flick, dark irises with a round white
@@ -43,5 +43,6 @@ Each is a flat face on white, to be printed on the head's front: the face is dra
    the mouth (a moustache bar, the chin solid, the cheeks to the sideburns) with a smile inside it.
 6. **Chadaline**: arched dark-brown brows; eyes with **lashes** at the outer corners, dark irises, round highlights;
    a small **brown** nose; an **open smile with red lips** (a dark red mouth, a lighter red lip).
-Not received: Danny's and Mateo's faces (their sheets show the shared simple face: brows, eyes with a highlight, a
-smile; Danny's glasses are a separate frame on the head, not part of the decal).
+7. **Danny** (uploaded only: `Danny’s Front-Facing Game Face Decal-8.png`): thick straight brows; rounded eyes with
+   dark irises and a highlight; **grey rectangular glasses drawn on the decal**; a small nose line; a small smile.
+Not received: Mateo's face (his sheet shows the shared simple face: brows, eyes with a highlight, a smile).

@@ -321,6 +321,21 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   `briefs/blocky-cast-sheets-2026-12-06.md` (the faces unlabelled; matched by their features). All eight characters'
   sheets are in; the blocky cast is the next build.
 
+- (~6:00 PM PT) The driving view's hands: asked "what do you think?", the recommendation was blocky, matching the
+  character on foot (each character's own cuffs, sleeves, watch and rings from the sheets); the owner: "yes make the
+  hands blocky". Built after the blocky cast lands, with seat pairs on Retro and Ultra, the wheel straight and turned.
+
+- (~6:15 PM PT) "hows vega vinnies looking" (answered with a status and fresh phone shots of the current build), then
+  "keep rendering vega vinnies and the npcs": the NPCs are the blocky cast (in flight); a venue pass
+  (`briefs/vv-pass-2026-12-06.md`) follows once the blocky cast is merged.
+
+- (~6:40 PM PT) "okay the npcs should be the new roblox charcters": the crowd at the venues is the eight blocky
+  characters (already in the blocky cast build's brief, item 3).
+
+- (~6:45 PM PT, 2026-12-06) A screenshot of the loading screen in the preview on a desktop window about 970 x 880 (`images/13` in
+  the chat: the map slid left at 60 % with a black band down its right side), with: "fix how it goes black on the right
+  side".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

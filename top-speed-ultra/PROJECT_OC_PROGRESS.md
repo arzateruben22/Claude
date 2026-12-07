@@ -11931,3 +11931,36 @@ new check); `--only=phone '--check=garage|Founder Edition card|steering wheel|fo
 Geometry: only the Rovente's (outside and cockpit) and the Vela E's outside changed. Left (the notes' list): the
 Rovente's display is small now (21 cm); the hypercar's own left hand measures inside its door at 0.8 rad (pass A's car);
 the Vela E's plain tail. Not on any link; for review.
+
+## 2026-12-06 ~6:40 PM PT: both Sunday car passes merged and checked; the preview's fourteenth version
+
+Pass A (`claude/sunday-hyper`, merged 9a058f5: the OC Hypercar's wheel to the owner's render with no hub emblem, the
+white line turning left (Retro's sun highlight on the carbon's clear coat), the cluster's digits redrawn whole every
+time, with a new check; the hood's first round) and pass B (`claude/sunday-cars`, merged e88fce7: the Rovente from the
+seat with every hand vertex clear of the cabin and its display wholly in view, its metal mesh rear grille and engine
+cover vents, its bonnet from the seat, a cabin light on the garage stage for every car but the hypercar, the Vela E's
+lamps). Their reports and pairs: `control/gfx/sunday-hyper/`, `control/gfx/sunday-cars/` (sheets sent to the owner).
+On a frozen build of the merge with the day's menu work (`dist-bm`, one owner-test mark, `tsc` clean):
+`--only=boot,render,scarlatta,store-founders,progression` **77/79**: `the Founder Edition's lights wake on the start
+line` (timing on the loaded machine; it passed alone on pass B's start build) and `Retro seat view, every car ... ray
+probe` (oc-hyper, `alcW|interior` 3 layers: failed in four group runs today, passes alone every time: state from an
+earlier check; sent to pass A's repair round to find); `--only=phone '--check=garage|Founder Edition card|steering
+wheel|forearms|hood from the seat|menu: one sheet'` **8/8**; the bar: `sportsbar.mjs --only=cars` **3 of 3**,
+`sportsbar-s4.mjs --only=budgets --presets=low,hd` **16 of 16**. The preview link is on its **fourteenth version**.
+Also: fresh phone frames of Vega & Vinnie's (Low and HD, noon and night; `control/gfx/vv-now-2026-12-06/`), sent to the
+owner. The live link is v42.
+
+## 2026-12-06 ~6:50 PM PT: the loading screen's black band on the right, fixed; the preview's fifteenth version
+
+The owner's screenshot (a desktop window about 970 x 880): at 60 % the map had slid left and left a black band down
+its right side. Cause: in a window narrower than 1.15 : 1 the loading screen shows the upright cut of the map and
+slides it left as the route lights, by at most a fixed 359 (`PAN_MAX`), which is right for an upright phone; a wider
+window shows more of the map's width, so the same slide ran past the picture's right edge. Fix
+(`src/ui/LoadingScreen.tsx`): the slide's limit is worked out from the window (`panMaxFor`: the width of the map the
+window shows, centred on the cut's middle; never more than 359), and it follows a resize. On a frozen build
+(`dist-load`, one owner-test mark, `tsc` clean), the graphics check holding the loading screen at 85–91 %, the map's
+right edge against the window's (`control/gfx/loading-wide-2026-12-06/wide.mjs`): **970 x 880** before 747 of 970
+(a 223 px band), after 970 (covered); **820 x 1180** (an iPad upright) before a 4 px band, after covered; **393 x 852**
+(phone) the same slide as before (its limit is still 359). `--only=perf "--check=graphics check"` **4/4**. Before and
+after: `control/gfx/loading-wide-2026-12-06/`. The preview link is on its **fifteenth version**; the live link is
+still v42.
