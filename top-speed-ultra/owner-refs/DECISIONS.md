@@ -392,6 +392,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~12:35 AM PT, 2026-12-07) "push it live": the preview's version 21 (the slimmer blocky forearms and bigger fists) to
   the live link, as v44.
 
+- (~12:48 AM PT, 2026-12-07) "eta for everything now? and keep rendering freeway graphics and car graphics both
+  outside and inside": freeway pass 4 (`briefs/freeway-pass4-2026-12-06.md`) and a car graphics pass, outside and
+  inside (`briefs/cars-graphics-pass-2026-12-07.md`), move ahead of the Vega & Vinnie's pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
