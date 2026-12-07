@@ -13,7 +13,7 @@ Nothing here is a secret: put keys in Supabase / Stripe / Shippo, never in this 
 ## 2. Deploy the server [you run, I can give the commands]
 - [ ] Run `server/schema.sql` in Supabase (creates `take_stock`, orders, shipments, etc.)
 - [ ] Redeploy: `studio`, `studio-book`, `book`, `create-checkout`, `stripe-webhook`, `availability`, `calendar-feed`
-  (changed since launch: no-show 100%, $240 Glow Premium, birthday add-on, Stripe balance card, ship dates in the order email)
+  (changed since launch: no-show 100%, $240 Glow Premium, birthday add-on, Stripe balance card, ship dates in the order email, client portal history in `book`)
 - [ ] Set `STUDIO_KEY`-style sign-in for Evelyn and confirm she can open Studio
 
 ## 3. Email (Resend) [you]
