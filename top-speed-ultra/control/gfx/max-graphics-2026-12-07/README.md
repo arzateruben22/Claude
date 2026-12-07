@@ -100,7 +100,13 @@ than dry; Retro's lamps reach in ratio bands". It fails on the start build and p
 | Build | Groups | Phone |
 |-------|--------|-------|
 | m0 (the start) | 93/93 | 6/6 |
-| m5 (the final) | TESTS-FINAL-GROUPS | TESTS-FINAL-PHONE |
+| m5 (the final) | **92/94** (the new check among the 94; perf all passed) | 6/6 |
+
+The two that failed in the final's run, both in checks no change here touches, both timing under a shared machine,
+both of them the ones freeway pass 5 recorded the same way: "Pursuit pickups: driving through one puts it in hand ..."
+(the round key still showed the last check's Clear Path) and "the Founder Edition's lights wake on the start line ..."
+(the sweep's progress read frame by frame). Run again alone on the same copy
+(`--only=pursuit,render "--check=Pursuit pickups|Founder Edition's lights wake"`): **5/5 passed**, both among them.
 
 `dist/artifact.html` of the final has exactly one `data-build="owner-test"`. `npx tsc --noEmit` is clean (the build
 runs it).
