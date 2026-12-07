@@ -518,7 +518,7 @@ const HYPER: ShapeParams = {
   // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
   // cowl, the windscreen's foot and the cockpit fitted to them are as they were)
   hyperHood: { lift: 0.02, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.07,
-    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.685, 0.675], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.018, 0.15] } },
+    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.655, 0.645], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.018, 0.15] } },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },
