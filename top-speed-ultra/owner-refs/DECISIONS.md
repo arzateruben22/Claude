@@ -470,6 +470,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~2:00 PM PT, 2026-12-07) On the Pursuit intro: "Showing both cars". Both shots frame the player's car and the police
   car together (added to the brief).
 
+- (~2:15 PM PT, 2026-12-07) Pursuit's background music: the owner will generate it and asked for a prompt in the mood of
+  a 1990s spy game's pause-menu theme. The prompts: `audio/pursuit-music-prompt-2026-12-07.md`. Waiting for the file.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
