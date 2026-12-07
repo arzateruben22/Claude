@@ -10,7 +10,7 @@ import { packagingTitle } from "./packaging";
 
 /** The episode as the metadata engine needs it. The disclosures are the ones its exports carry (the import set them from
  *  film.json: a real person's voice stays a real voice), else a synthetic voice and no AI pictures. */
-export async function metaInputFromDb(d: DB, episodeId: string, exportsDisclosures?: { aiVoice?: boolean; aiVisuals?: boolean } | null): Promise<MetaInput> {
+export async function metaInputFromDb(d: DB, episodeId: string, exportsDisclosures?: { aiVoice?: boolean; aiVisuals?: boolean; credit?: string } | null): Promise<MetaInput> {
   const [ep] = await d.select().from(episodes).where(eq(episodes.id, episodeId));
   if (!ep) throw new DomainError("not_found", "episode not found");
   const [ch] = await d.select().from(channels).where(eq(channels.id, ep.channelId));
@@ -24,6 +24,7 @@ export async function metaInputFromDb(d: DB, episodeId: string, exportsDisclosur
     episode: { number: ep.number, title: ep.title, durationS: ep.durationS, seriesTitle: se?.title ?? null, seriesOrder: ep.seriesOrder, seriesTotal: total, season: season?.number ?? null },
     beats, sources: srcs.map((s) => ({ key: s.claimKey, claim: s.claim, title: s.title, publisher: s.publisher, url: s.url })),
     disclosures: { aiVoice: exportsDisclosures?.aiVoice ?? true, aiVisuals: exportsDisclosures?.aiVisuals ?? false },
+    credit: exportsDisclosures?.credit ?? null,
     next: null,
     packagingTitle: packagingTitle(ep.packaging),
   };

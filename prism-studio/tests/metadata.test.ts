@@ -32,6 +32,22 @@ describe("metadata", () => {
     }
     expect(withFyp(["#a", "#FYP", "#b"])).toEqual(["#fyp", "#a", "#b"]);
   });
+  it("a film's own credit replaces the generic picture sentence and nothing else", () => {
+    const credit = "Simulation: NASA's Goddard Space Flight Center / J. Schnittman and B. Powell. Colors changed. Illustrations: AI-generated images.";
+    const base = buildMetadata({ ...input, disclosures: { aiVoice: false, aiVisuals: true } });
+    const m = buildMetadata({ ...input, disclosures: { aiVoice: false, aiVisuals: true }, credit });
+    expect(base.youtube.caption).toContain("Illustrations: AI-generated, animated in code, no stock footage.");
+    expect(m.youtube.caption).toContain(`${credit} Every number's source is listed in this description.`);
+    expect(m.youtube.caption).not.toContain("no stock footage");
+    expect([m.tiktok.pinnedComment, ...m.tiktok.replies].join(" ")).toContain(credit);
+    expect(m.instagram.caption).toContain(credit);
+    // titles, sources and hashtags are unchanged by it
+    expect(m.youtube.title).toBe(base.youtube.title);
+    expect(m.youtube.hashtags).toBe(base.youtube.hashtags);
+    // a synthetic voice is still named next to it, and no credit means exactly the old text
+    expect(buildMetadata({ ...input, credit }).youtube.caption).toContain(`Narration: synthetic voice (AI). ${credit}`);
+    expect(buildMetadata({ ...input, credit: "  " }).youtube.caption).toBe(buildMetadata(input).youtube.caption);
+  });
   it("strips the script's markup", () => {
     expect(clean("Which ball lands *first*? {-} Both {c1,c2} sit at the *same height* .")).toBe("Which ball lands first? Both sit at the same height.");
   });

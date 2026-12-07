@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Season 5 slates and a film credit line** (owner, 7 Dec 2026). One More Orbit "Can you still turn back?" (5 parts) and
+  Possibility Lab "What if you shrank 8× every 10 seconds?" (7 parts, Part 3 to follow): parts start at ep29
+  (`SEASON5` in scripts/import-episodes.ts; a season is created only once its first folder exists). A film's own picture
+  credit can be set with `credit` in film.json (`filmCredit`, src/domain/disclosures.ts): it replaces the generic
+  "Illustrations: AI-generated, animated in code, no stock footage." sentence in the YouTube description and the TikTok and
+  Instagram notes, is stored with the export's disclosures and survives a text regeneration. Nothing else in the posting
+  text changes without a `credit`.
 - **Season navigation cleanup** (owner, 5 Dec 2026), the season rows at the top of a channel's /m screen only
   (`src/domain/season-nav.ts`): an episode marked uploaded leaves its season row (it stays under Channel details →
   Published, which the Archived row links to as "Uploaded episodes · N"), and a season whose real episodes are all

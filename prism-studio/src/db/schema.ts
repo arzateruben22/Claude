@@ -212,7 +212,7 @@ export const platformExports = pgTable("platform_exports", {
   caption: text("caption").notNull().default(""),
   hashtags: text("hashtags").notNull().default(""),
   coverPath: text("cover_path").notNull().default(""),
-  disclosures: jsonb("disclosures").$type<{ aiVoice?: boolean; aiVisuals?: boolean; branded?: boolean; notes?: string }>().notNull().default({}),
+  disclosures: jsonb("disclosures").$type<{ aiVoice?: boolean; aiVisuals?: boolean; branded?: boolean; notes?: string; credit?: string; noNarration?: boolean }>().notNull().default({}),
   postingNotes: text("posting_notes").notNull().default(""),
   createdAt: created(),
   updatedAt: updated(),

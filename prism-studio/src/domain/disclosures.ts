@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type Disclosures = { aiVoice: boolean; aiVisuals: boolean };
+export type Disclosures = { aiVoice: boolean; aiVisuals: boolean; noNarration?: boolean };
 
 function filmDisclosures(dir: string): Record<string, unknown> | null {
   const filmPath = path.join(dir, "film.json");
@@ -26,13 +26,22 @@ export function usesAiVoice(dir: string): boolean {
   return typeof d?.aiVoice === "boolean" ? d.aiVoice : true;
 }
 
-/** Both disclosures of an episode folder. */
+/** A film's own picture credit (film.json `credit`, e.g. a NASA simulation's credit line): when set it replaces the generic
+ *  "Illustrations: AI-generated, animated in code, no stock footage." sentence in the posting text. "" when there is none. */
+export function filmCredit(dir: string): string {
+  const c = filmDisclosures(dir)?.credit ?? (() => { const f = path.join(dir, "film.json"); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8"))?.credit : undefined; })();
+  return typeof c === "string" ? c.replace(/\s+/g, " ").trim().slice(0, 400) : "";
+}
+
+/** Both disclosures of an episode folder, and `noNarration` when film.json says the film has no spoken narration at all
+ *  (`disclosures.noNarration: true`: on-screen words only), so its note never claims a recorded voice. */
 export function episodeDisclosures(dir: string): Disclosures {
-  return { aiVoice: usesAiVoice(dir), aiVisuals: usesAiVisuals(dir) };
+  const noNarration = filmDisclosures(dir)?.noNarration === true;
+  return { aiVoice: usesAiVoice(dir), aiVisuals: usesAiVisuals(dir), ...(noNarration ? { noNarration: true } : {}) };
 }
 
 /** The note stored with each platform export's disclosures (what the picture and the narration are). */
 export function disclosureNotes(d: Disclosures): string {
   const picture = d.aiVisuals ? "AI-generated illustrations (owner-made), animated in code" : "Code-rendered (procedural) animation";
-  return `${picture}; ${d.aiVoice ? "synthetic narration" : "narration recorded by a person (not AI)"}.`;
+  return `${picture}; ${d.noNarration ? "no narration (on-screen words only)" : d.aiVoice ? "synthetic narration" : "narration recorded by a person (not AI)"}.`;
 }

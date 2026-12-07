@@ -23,7 +23,7 @@ import { createEpisode, addVersion, upsertExport, editExport } from "../src/doma
 import type { Topic } from "../src/domain/catalog";
 import { captionsToSrt } from "../src/domain/srt";
 import { buildMetadata, hookQuestion, postingNotesFor, type MetaInput } from "../src/domain/metadata";
-import { disclosureNotes, episodeDisclosures } from "../src/domain/disclosures";
+import { disclosureNotes, episodeDisclosures, filmCredit } from "../src/domain/disclosures";
 import { registerCompilation } from "../src/domain/lessons";
 import { activeChannels, isArchived } from "../src/domain/channels";
 import { seasonArchive } from "../src/domain/season-archive";
@@ -77,8 +77,18 @@ export const SEASON4: Record<string, Slate> = {
     titles: ["The ride starts at sea", "Above the clouds", "The deadly line", "The edge of space", "He steps out and falls", "The space station", "The long climb", "The top of the ribbon"] },
 };
 
+// Season 5 (owner, 7 Dec 2026): the next film pair, cut into Shorts. One More Orbit "Can you still turn back?" (a black-hole
+// plunge, 5 parts) and Possibility Lab "What if you shrank 8× every 10 seconds?" (7 parts; Part 3 follows). Parts start at ep29.
+// A part's title is its header on the screen ("Part 1 · The keys").
+export const SEASON5: Record<string, Slate> = {
+  space: { series: "Season 5: Can you still turn back?", objective: "Fall toward a black hole and find out when it is too late to turn back, with NASA's own simulation and every number sourced.",
+    titles: ["Part 1 · As heavy as 4.3 million Suns", "Part 2 · Light that goes all the way around", "Part 3 · The ship that got away", "Part 4 · No wall at the edge", "Part 5 · When was it too late?"] },
+  whatif: { series: "Season 5: What if you shrank 8× every 10 seconds?", objective: "Shrink 8 times smaller every 10 seconds and watch an ordinary room turn into a different world, with the real sizes checked and the shrinking made up.",
+    titles: ["Part 1 · The keys", "Part 2 · Coin size", "Part 3 · The ant", "Part 4 · One drop of water", "Part 5 · A hair and a flake", "Part 6 · Smaller than a cell", "Part 7 · The key"] },
+};
+
 /** Every season's slates, in order. A channel's seasons follow one another with no gap. */
-const SEASONS = [SLATES, SEASON2, SEASON3, SEASON4];
+const SEASONS = [SLATES, SEASON2, SEASON3, SEASON4, SEASON5];
 
 /** Every season of a channel, with its season number and the folder number of its first episode (ep01, ep07, ep13, …):
  *  each season starts right after the previous one's last folder, so a new season needs only its slate. */
@@ -130,6 +140,7 @@ export function metaInputFor(dir: string, ch: { name: string; label: string; tag
     beats: (info?.beats ?? []).filter((b) => b.vo).map((b) => ({ beat: b.beat, vo: b.vo! })),
     sources: claims.map((c) => ({ key: c.id, claim: c.claim, title: c.source_title, publisher: (() => { try { return new URL(c.source_url ?? "").hostname.replace(/^www\./, ""); } catch { return c.source_title ?? ""; } })(), url: c.source_url })),
     disclosures: episodeDisclosures(dir),   // film.json disclosures.aiVoice / aiVisuals (src/domain/disclosures.ts)
+    credit: filmCredit(dir) || null,        // film.json credit: the film's own picture credit line
     next: info?.next ? `Next: ${info.next}` : null,
     packagingTitle: packagingTitle(pkg),
   };
@@ -218,7 +229,7 @@ export async function importEpisodes(d = db()) {
         const use = platform === "youtube" && yt ? yt : { file, hash };
         const x = await upsertExport(d, { versionId: ver.id, platform, filePath: `films:${rel(use.file)}`, fileSha256: use.hash,
           title: m.title, caption: m.caption, hashtags: m.hashtags, coverPath,
-          disclosures: { ...input.disclosures, notes: disclosureNotes(input.disclosures) },
+          disclosures: { ...input.disclosures, notes: disclosureNotes(input.disclosures), ...(input.credit ? { credit: input.credit } : {}) },
           postingNotes: postingNotesFor(m) });
         if (x.coverPath !== coverPath) await editExport(d, x.id, { coverPath });   // an existing export: approvals bound to the old cover are withdrawn
         if (platform === "youtube" && pkgTitleChanged && x.title !== m.title) {

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { disclosureNotes, episodeDisclosures, usesAiVisuals, usesAiVoice } from "../src/domain/disclosures";
+import { disclosureNotes, episodeDisclosures, filmCredit, usesAiVisuals, usesAiVoice } from "../src/domain/disclosures";
 
 function episode(files: Record<string, unknown>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ep-"));
@@ -34,5 +34,22 @@ describe("AI voice disclosure", () => {
     expect(disclosureNotes({ aiVoice: true, aiVisuals: true })).toBe("AI-generated illustrations (owner-made), animated in code; synthetic narration.");
     expect(disclosureNotes({ aiVoice: true, aiVisuals: false })).toBe("Code-rendered (procedural) animation; synthetic narration.");
     expect(disclosureNotes({ aiVoice: false, aiVisuals: false })).toBe("Code-rendered (procedural) animation; narration recorded by a person (not AI).");
+  });
+});
+
+describe("a film with no narration, and its own credit", () => {
+  it("noNarration says so in the note and never claims a recorded voice", () => {
+    const d = episodeDisclosures(episode({ "film.json": { disclosures: { aiVoice: false, aiVisuals: true, noNarration: true } } }));
+    expect(d).toEqual({ aiVoice: false, aiVisuals: true, noNarration: true });
+    expect(disclosureNotes(d)).toBe("AI-generated illustrations (owner-made), animated in code; no narration (on-screen words only).");
+    // a film that says nothing about it is unchanged
+    expect(episodeDisclosures(episode({ "film.json": { disclosures: { aiVoice: false, aiVisuals: true } } }))).toEqual({ aiVoice: false, aiVisuals: true });
+  });
+  it("filmCredit reads film.json's credit, trimmed and capped, else empty", () => {
+    expect(filmCredit(episode({ "film.json": { credit: "  Simulation: NASA.   Colors changed. " } }))).toBe("Simulation: NASA. Colors changed.");
+    expect(filmCredit(episode({ "film.json": { credit: "x".repeat(900) } }))).toHaveLength(400);
+    expect(filmCredit(episode({ "film.json": { id: "x" } }))).toBe("");
+    expect(filmCredit(episode({ "film.json": { credit: 5 } }))).toBe("");
+    expect(filmCredit(path.join(os.tmpdir(), "no-such-episode"))).toBe("");
   });
 });

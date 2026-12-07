@@ -14,7 +14,9 @@ export interface MetaInput {
   /** the script's beats in order, each with its spoken line(s); markers like {c1} and *stars* may still be present */
   beats: { beat: string; vo: string }[];
   sources: { key: string; claim: string; title?: string; publisher?: string; url?: string }[];
-  disclosures: { aiVoice: boolean; aiVisuals: boolean; branded?: boolean };
+  disclosures: { aiVoice: boolean; aiVisuals: boolean; branded?: boolean; noNarration?: boolean };
+  /** the film's own picture credit (film.json `credit`): replaces the generic "Illustrations: … no stock footage." sentence */
+  credit?: string | null;
   /** the end card's "Next: …" line when the script has one */
   next?: string | null;
   /** the packaging winner title (packaging.json, src/domain/packaging.ts): when set, the YouTube title is exactly this */
@@ -164,7 +166,9 @@ export function buildMetadata(input: MetaInput): Record<Platform, PlatformMeta> 
   const next = input.next ? clean(input.next).replace(/^next:\s*/i, "") : "";
   // a real person's voice (disclosures.aiVoice false) gets no narration line; AI-made pictures are always named
   const { aiVoice, aiVisuals } = input.disclosures, aiLabel = aiVoice || aiVisuals;
-  const ai = `${aiVoice ? "Narration: synthetic voice (AI). " : ""}${aiVisuals ? "Illustrations: AI-generated, animated in code" : "Animation: code-rendered"}, no stock footage. Every number's source is listed in this description.`;
+  const credit = input.credit?.trim() ?? "";
+  const ai = credit ? `${aiVoice ? "Narration: synthetic voice (AI). " : ""}${credit} Every number's source is listed in this description.`
+    : `${aiVoice ? "Narration: synthetic voice (AI). " : ""}${aiVisuals ? "Illustrations: AI-generated, animated in code" : "Animation: code-rendered"}, no stock footage. Every number's source is listed in this description.`;
   const sourceLines = srcs.map((s, i) => `${i + 1}. ${clean(s.claim)} — ${sourceLabel(s)}${s.url ? `: ${s.url}` : ""}`);
   const sourceShort = srcs.map(sourceLabel).filter((v, i, a) => a.indexOf(v) === i);
   /** the numbered source lines as a thread of comments within `limit` ("Sources" / "Sources 1/2", one source per line) */
@@ -212,7 +216,7 @@ export function buildMetadata(input: MetaInput): Record<Platform, PlatformMeta> 
   if (ttCaption.length > LIMITS.tiktok.caption) { ttCaption = cut(ttCaption, LIMITS.tiktok.caption); tw.push("caption cut to 2,200 characters"); }
   // the publishers, "; "-separated; the first comment also carries the production note. Too many for 150 characters: a
   // thread ("Sources 1/2: OpenStax; NASA. Synthetic (AI) voice; …" then "Sources 2/2: ESA; IAU.")
-  const ttNote = aiVoice ? "Synthetic (AI) voice; code-rendered animation." : aiVisuals ? "AI-generated illustrations, animated in code." : "Code-rendered animation.";
+  const ttNote = credit ? `${aiVoice ? "Synthetic (AI) voice. " : ""}${credit}` : aiVoice ? "Synthetic (AI) voice; code-rendered animation." : aiVisuals ? "AI-generated illustrations, animated in code." : "Code-rendered animation.";
   const tt = sourceShort.length
     ? sourcesThread(sourceShort, { limit: LIMITS.tiktok.comment, sep: "; ", head: (i, n) => (n === 1 ? "Sources: " : `Sources ${i}/${n}: `), tail: (i) => (i === 1 ? `. ${ttNote}` : ".") })
     : { comments: [ttNote], oversize: [] as number[] };   // no sources: the production note is still the pinned comment
@@ -223,7 +227,7 @@ export function buildMetadata(input: MetaInput): Record<Platform, PlatformMeta> 
   const iw: string[] = [];
   const igTags = withFyp(HASHTAG_SETS[topic].instagram).slice(0, LIMITS.instagram.hashtags);
   // a short AI line in the caption as well as Instagram's own AI label (the owner's call, 9 Nov 2026)
-  const igNote = aiVisuals ? (aiVoice ? "AI voice and AI-generated illustrations." : "AI-generated illustrations, animated in code.") : aiVoice ? "AI voice; animation made in code." : "Animation made in code.";
+  const igNote = credit ? credit : aiVisuals ? (aiVoice ? "AI voice and AI-generated illustrations." : "AI-generated illustrations, animated in code.") : aiVoice ? "AI voice; animation made in code." : "Animation made in code.";
   const igText = [hook, [why ? firstSentence(why) : "", oneLiner].filter((x, i, a) => x && a.indexOf(x) === i).join(" "), series ? `${series}.` : "", srcs.length ? `Sources in the first comment. ${igNote}` : igNote, HEALTH_NOTE[topic] ?? ""].filter(Boolean).join("\n\n");
   let igCaption = `${igText}\n\n${igTags.join(" ")}`;
   if (igCaption.length > LIMITS.instagram.caption) { igCaption = `${cut(igText, LIMITS.instagram.caption - igTags.join(" ").length - 2)}\n\n${igTags.join(" ")}`; iw.push("caption cut to 2,200 characters"); }
