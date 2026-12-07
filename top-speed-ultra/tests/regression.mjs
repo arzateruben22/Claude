@@ -9077,7 +9077,7 @@ await group('cast-venues', async (use) => {
   const { page } = await use({ size: [1280, 720], settings: { time: 'sunset', character: 'marcus-bell' } });
   await drive(page, 'Free Drive');
   // (owner, 2026-12-01: "all the npcs should be our character selection": the six and the pack's two)
-  const base = new Set([...(await game(page, () => window.__castInfo())).cast.filter((c) => c.unlock === 'base').map((c) => c.id), 'chad', 'chadaline']);
+  const base = new Set([...(await game(page, () => window.__castInfo())).cast.filter((c) => c.unlock === 'base').map((c) => c.id), 'chad']);
   for (const [venue, tag] of [['Lot 57', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
     await check(`cast venues: ${venue}: the avatar is the chosen character; everyone there is one of the eight characters in the selection`, async () => {
       const r = await autoDriveTo(page, venue);
@@ -9266,7 +9266,7 @@ for (const who of ['chad']) await group('cast-pack-venues', async (use) => {
       const c = await game(page, () => window.__onfoot.cast());
       expect(c.avatar === who && c.choice === who && c.skin === me.skin, JSON.stringify({ avatar: c.avatar, choice: c.choice, skin: c.skin }));
       // (owner, 2026-12-01: "all the npcs should be our character selection": the six and the pack's two; staff stay the six)
-      const eight = new Set([...base, 'chad', 'chadaline']);
+      const eight = new Set([...base, 'chad']);
       expect(c.people > 0 && c.notCast === 0 && c.pool.every((x) => eight.has(x)), JSON.stringify(c.pool));
       await game(page, () => { const o = window.__onfoot; o.view('third'); o.look(200, -10); });
       for (let i = 0; i < 3; i++) await game(page, () => window.__onfoot.render?.());
