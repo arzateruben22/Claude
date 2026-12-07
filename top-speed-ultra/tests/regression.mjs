@@ -4435,7 +4435,7 @@ await group('render', async (use) => {
       g.car.configure(c0);
       return res;
     });
-    expect(r.length >= 3 && r.every((x) => !x.why && x.under > 0 && x.mm[1] >= 2), JSON.stringify(r));
+    expect(r.length >= 1 && r.every((x) => !x.why && x.under > 0 && x.mm[1] >= 2), JSON.stringify(r));   // (was 3 with Chadaline's watch and bangle)
     return r.map((x) => `${x.ch} ${x.side}: ${x.band} band vertices over ${x.under}, clear by ${x.mm.join(' / ')} mm`).join('; ');
   });
   await check('turn signals are calculated: none cruising or for a correction inside the lane; a lane change flashes at least 3 times and cancels itself; a slow turn signals and cancels when the wheel comes back', async () => {
