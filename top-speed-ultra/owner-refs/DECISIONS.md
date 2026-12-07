@@ -329,6 +329,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   "keep rendering vega vinnies and the npcs": the NPCs are the blocky cast (in flight); a venue pass
   (`briefs/vv-pass-2026-12-06.md`) follows once the blocky cast is merged.
 
+- (~6:40 PM PT) "okay the npcs should be the new roblox charcters": the crowd at the venues is the eight blocky
+  characters (already in the blocky cast build's brief, item 3).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
