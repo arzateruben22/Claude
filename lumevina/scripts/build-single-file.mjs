@@ -46,7 +46,7 @@ html = html.replace(/\s(?:srcset|sizes)="[^"]*"/g, "");
 // images in the page itself (the logo, service photos, favicons…)
 html = inlineAssets(html);
 // the stylesheet, with its fonts and images inside
-html = html.replace(/<link rel="stylesheet" href="(css\/[^"]+)">/g, (_, href) => `<style>\n${inlineAssets(read(href))}\n</style>`);
+html = html.replace(/<link rel="stylesheet" href="(css\/[^"?]+)(?:\?[^"]*)?">/g, (_, href) => `<style>\n${inlineAssets(read(href))}\n</style>`);
 // what Ask Lumevina knows (knowledge/eval/bundle.json, from knowledge/scripts/build-bundle.mjs),
 // so in the preview Claude answers from it on the viewer's own account (js/ask.js); the live
 // site's chat asks the server instead
@@ -60,7 +60,7 @@ if (fs.existsSync(bundlePath)) {
 }
 // every script, in the same order
 let scripts = 0;
-html = html.replace(/<script src="((?:js)\/[^"]+)"><\/script>/g, (_, src) => {
+html = html.replace(/<script src="((?:js)\/[^"?]+)(?:\?[^"]*)?"><\/script>/g, (_, src) => {
   scripts++;
   return (src === "js/ask.js" ? bundle : "") + `<script>/* ${src} */\n${safeScript(inlineAssets(read(src)))}\n</script>`;
 });
