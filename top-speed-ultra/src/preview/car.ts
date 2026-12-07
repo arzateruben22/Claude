@@ -64,8 +64,10 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // Ultra by day, a glint in its clear coat still does; car-mats paint o.bloom)
   const bloom = oc ? 0.3 : undefined;
   const cd = paint === P.paint && PF?.candy !== undefined ? PF.candy : candyFor(paint), candy = cd > 0 ? { candy: cd } : {};
+  // (the car graphics pass: the factory paint's flop, the OC Hypercar's Glacier Silver only; the store's paints are as sold)
+  const flop = id === 'oc-hyper' && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.cowl ? { cowl: PF.cowl } : {}) } : {};
   const m = !finish
-    ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy } : { key, flake, rough: vela ? 0.3 : undefined, ...candy })
+    ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : { key, flake, rough: vela ? 0.3 : undefined, ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
   // (cars pass 1, repair, the owner from the OC Hypercar's seat on Retro Low: the bonnet in shade drew as a near-black
   // blob with a wavy edge. On Retro, near the eye, its paint never falls below the sky's light on it (render/style.ts
@@ -162,7 +164,12 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // angle; a rougher, less reflective satin, so they read black at every angle)
   // (round 4: it is now also the centre vent's well, which read mid grey (80) head on in the scoop's dark: darker, rougher,
   // a calmer sky, and drawn a few depth steps nearer like the scoop, so the skin's facets don't tear through it)
-  if (oc) extra.slat = once('m.slatOC3', () => { const m = withAO(Object.assign(new THREE.MeshStandardMaterial({ color: 0x060708, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.12 }), { name: 'slat' })); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; return m; });
+  // (the car graphics pass, 2026-12-07, the owner's sightline guide: from the seat the two bonnet vents (their louvres
+  // and frames are outside-only, PlayerCar OUTSIDE_ONLY) read as flat black shapes where the guide shows a fine mesh in
+  // each: the wells now carry an opaque hex mesh, 1.5 cm cells (car-mats hexMeshOC: dark graphite walls drawn as colour
+  // over near-black cells, so it holds under the mips), uv in metres (car-body topVent). Outside it shows between the
+  // louvres. The same draw call)
+  if (oc) extra.slat = once('m.slatOC4' + q, () => { const m = (M.hexMeshOC(0.12, q === 'high' ? 0x3a3f46 : 0x343940) as THREE.MeshStandardMaterial).clone(); m.roughness = 0.7; m.envMapIntensity = 0.5; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'slat'; return withAO(m); });
   // (the polish round, 2026-11-24, the owner's v29 frame: from the seat the bonnet's centre vent and the humps' louvres
   // are seen at a few degrees, where the wells' polygon offset (slope-scaled) carried them through the blades and
   // frames, which had none or the same: the vent read as a speckle of black and carbon along the hood's edge that

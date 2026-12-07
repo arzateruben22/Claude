@@ -126,7 +126,7 @@ export interface ShapeParams {
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
   masks?: PaintMask[];                   // gloss-black regions of the paint (the two-tone), drawn by the paint shader
-  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
+  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
   tyreTint?: number; discTint?: number;  // darker rubber, a dark grey carbon-ceramic disc
   ventsQ?: [number, number][][];         // louvred vents as quads on the top surface (x, z: inner-front, outer-front, outer-rear, inner-rear; mirrored)
   hoodY?: number;                        // the game's hood camera's height (1.0 m; the hypercar's bonnet sits lower)
@@ -537,7 +537,10 @@ const HYPER: ShapeParams = {
   // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
   // cowl, the windscreen's foot and the cockpit fitted to them are as they were)
   hyperHood: { lift: 0.02, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.07,
-    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.655, 0.645], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.018, 0.15] } },
+    // (the car graphics pass, 2026-12-07, the owner's sightline guide: a rounded spine down the centre panel between the
+    // vents, 3 cm over 12 cm each side of the centre line (was a 1.8 cm crown over 15 cm), the deck 1 cm lower, so from the
+    // seat the band's edge rises over the centre and dips over each vent, and the spine's sides turn the light)
+    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.645, 0.635], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.03, 0.12] } },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },
@@ -571,7 +574,13 @@ const HYPER: ShapeParams = {
   // the bonnet's mid-frequency spread 7.75 and 7.54 against 7.75), drew the patches; at metalness 0 it fell to 6.55
   // and the patches went. 0.25 (6.54) keeps a little of the references' cool grey on the flanks: the white reads
   // clean, its reflections in the clear coat, as the owner's photos do)
-  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512 },
+  // (the car graphics pass, 2026-12-07, the owner's sightline guide, where the hood from the seat is a shaded silver and the
+  // game's drew near white: flop, the factory silver's colour coat darker at a grazing angle and its clear coat's sky
+  // there at half (car-mats paint o.flop: the hood beyond the deck's ramp is seen at N.V 0.2 to 0.3); and the cowl, the
+  // sky's light on the panels that face the cabin just ahead of the windscreen down by up to three quarters (o.cowl: the
+  // deck's ramp, seen near face on from the seat, mirrored the open sky behind the car, where a real one mirrors its own
+  // cabin). The Founder Edition's Glacier Silver only (car.ts carPaint); the store's paints are as sold)
+  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], cowl: [-1.27, 0.9, 0.75, 0.55] },
   tyreTint: 0x7a818e, discTint: 0x5c6068,
   // M1b, the face (the sheet's FRONT and hero): the lip runs from 0.33 m at the centre (the nose's blunt point at the
   // badge) up to the blades' inner tips and on under each blade to the fang; below it, inside the fangs, the nose

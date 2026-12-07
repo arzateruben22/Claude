@@ -805,7 +805,11 @@ function makeBody(P: ShapeParams) {
     // (round 4, front.png: the centre vent reads as a black well crossed by a few bold carbon slats and a centre rib;
     // the well in the darker satin 'slat' (which draws a few depth steps nearer, like the scoop), the slats in carbon)
     const sk = slatKey === 'slat';
-    kit.add(sk ? 'slat' : 'dark', gridGeo(well, { flip: false }), null, 0.2);
+    // (the car graphics pass, 2026-12-07: the hypercar's wells carry a fine dark mesh, the owner's sightline guide, mapped
+    // flat in metres across x and z so its cells keep their size up the deck's ramp; car.ts 'slat')
+    const wg = gridGeo(well, { flip: false });
+    if (sk) { const pa = wg.attributes.position, ua = wg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < pa.count; k++) ua.setXY(k, pa.getX(k), pa.getZ(k)); }
+    kit.add(sk ? 'slat' : 'dark', wg, null, sk ? 'keep' : 0.2);
     // the frame: a 14 mm band round the outline, 4 mm proud, with an inner wall down to the well
     const ring = (grow: number, lift: number) => {
       const r: V3[] = [], k = slatKey === 'slat' ? 24 : 8;

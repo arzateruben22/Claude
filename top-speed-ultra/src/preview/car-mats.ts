@@ -276,7 +276,29 @@ void paintMasks(float pix) {
 // clear coat over it (its white glints and the pale sky's sheen at a grazing angle) at up to half its strength. Measured
 // on the Rovente and the Rossini GT at the chase camera: the colour coat's sky alone turned the deck salmon, and the clear
 // coat's sheen alone left the haunches pink. Without it the shader is exactly as before.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number } = {}) {
+// o.cowl (the car graphics pass, 2026-12-07, the OC Hypercar): the environment's light on the bonnet's panels that face the
+// cabin, just ahead of the windscreen, taken down: the game's sky map has no car in it, so the deck's ramp, which faces
+// the driver and so the windscreen, the pillars and the roof behind it, mirrored the open sky behind the car and read
+// white from the seat; a real one mirrors its own dark cabin. [zFoot, reach, k, halfWidth]: in the car's own space, at
+// most k of the sky's light (diffuse and reflected, the clear coat's too) taken where the panel's normal faces back
+// (+z), fading from z = zFoot forward over `reach` m, and inside |x| < halfWidth. The sun's direct light is whole.
+const COWL_PARS = `uniform vec4 uCowl;
+float cowlOcc() {
+  float a = smoothstep( uCowl.x - uCowl.y, uCowl.x - 0.04, vOP.z ) * ( 1.0 - smoothstep( uCowl.x, uCowl.x + 0.06, vOP.z ) );
+  float b = smoothstep( 0.05, 0.6, normalize( vON ).z );
+  float c = 1.0 - smoothstep( uCowl.w - 0.15, uCowl.w, abs( vOP.x ) );
+  return 1.0 - uCowl.z * a * b * c;
+}
+`;
+// o.flop (the car graphics pass, 2026-12-07, the OC Hypercar's factory silver: the owner's guide shows its hood from the
+// seat as shaded silver, the game drew it near white): a metallic paint's flop, the base coat darker where it is seen at
+// a grazing angle (its flakes lie along the surface and send the light on, away from the eye), [floor, nv0, nv1, coat]:
+// the colour coat's light (diffuse and its own reflections) times floor where the view meets the surface at N.V <= nv0,
+// rising to full by nv1; and the clear coat's reflection of the sky there times coat (the owner's "subtle sky
+// reflections": at N.V 0.2 to 0.3, where the seat sees the hood, the clear coat mirrored the bright low sky over the
+// whole panel and washed it white), its glints of the sun (direct light) whole. On the toon (Retro) twin, which has no
+// clear coat, the floor's factor in three bands. Without it the shader is exactly as before.
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number] } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -293,20 +315,22 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
     // lift (the OC Hypercar, M1b): the base coat drawn this much lighter than its colour (linear, capped at 0.97), in the
     // shader so it holds when the game repaints the material (PlayerCar.setPaint); without it the shader is unchanged
     const L = o.lift !== undefined && (Array.isArray(o.lift) || o.lift !== 1), lv = Array.isArray(o.lift) ? o.lift : [o.lift ?? 1, o.lift ?? 1, o.lift ?? 1];
-    const CA = (o.candy ?? 0) > 0;
+    const CA = (o.candy ?? 0) > 0, FL = !!o.flop, CW = !!o.cowl;
     const uniforms = { uShut: { value: packShut(lines) }, uShutN: { value: Math.min(MAX_SHUT, lines.length) }, uFlake: { value: q === 'high' ? (o.flake ?? 0.15) : 0 },
       ...(L ? { uLift: { value: new THREE.Vector3(lv[0], lv[1], lv[2]) } } : {}),
+      ...(FL ? { uFlop: { value: new THREE.Vector4(...o.flop!) } } : {}),
+      ...(CW ? { uCowl: { value: new THREE.Vector4(...o.cowl!) } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (FL ? '+flop' : '') + (CW ? '+cowl' : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (CW ? COWL_PARS : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
           diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}
           float pixW = length(fwidth(vOP)) * 0.7 + 1e-5;
@@ -347,6 +371,34 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           #ifdef USE_CLEARCOAT
           material.clearcoat *= 1.0 - 0.5 * candyA;
           #endif
+          #endif`);
+      // (the flop: the colour coat's light only, before the clear coat is laid over it, on the realistic looks; on the toon
+      // twin, which has no clear coat, the whole of its light, in three bands; a shut line and a gloss-black mask keep
+      // their own)
+      if (FL) sh.fragmentShader = sh.fragmentShader.replace('#include <transmission_fragment>', `#include <transmission_fragment>
+          #ifdef STANDARD
+          {
+            float flopK = mix( uFlop.x, 1.0, smoothstep( uFlop.y, uFlop.z, saturate( dot( normal, geometryViewDir ) ) ) );
+            flopK = mix( flopK, 1.0, ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
+            totalDiffuse *= flopK; totalSpecular *= flopK;
+            #ifdef USE_CLEARCOAT
+            clearcoatSpecularIndirect *= mix( mix( uFlop.w, 1.0, smoothstep( uFlop.y, uFlop.z, saturate( dot( normal, geometryViewDir ) ) ) ), 1.0, ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
+            #endif
+          }
+          #endif`).replace('#include <opaque_fragment>', `#ifndef STANDARD
+          {
+            float flopS = smoothstep( uFlop.y, uFlop.z, saturate( dot( normal, geometryViewDir ) ) );
+            flopS = floor( flopS * 3.0 + 0.5 ) / 3.0;
+            outgoingLight *= mix( mix( uFlop.x, 1.0, flopS ), 1.0, ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
+          }
+          #endif
+          #include <opaque_fragment>`);
+      // (the cowl: the sky's light on the bonnet just ahead of the windscreen, where its panels face the cabin, taken down)
+      if (CW) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+          float cowlK = cowlOcc();
+          reflectedLight.indirectDiffuse *= cowlK; reflectedLight.indirectSpecular *= cowlK;`).replace('#include <transmission_fragment>', `#include <transmission_fragment>
+          #if defined( STANDARD ) && defined( USE_CLEARCOAT )
+          clearcoatSpecularIndirect *= cowlK;
           #endif`);
       if (BL) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
           gl_FragColor.a = ${o.bloom!.toFixed(3)};`);
