@@ -5,5 +5,9 @@ import './ui/styles.css';
 import './ui/hud-layout.css';
 import './ui/hud-retro.css';
 import './ui/hud-ultra.css';
+import { IOS_APP, routeExternalLinks } from './platform';
+
+// the iPhone app: links to other sites open in the phone's browser (src/platform.ts); folded away in a web build
+if (IOS_APP) routeExternalLinks();
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -1,0 +1,41 @@
+// Which page this is: the web game (the default, the public and the owner's test builds) or the iPhone app build
+// (`npm run build:ios`, wrapped by ios-app/ with Capacitor). Read in this one place.
+//
+// IOS_APP is a build-time constant (vite.config.ts turns VITE_IOS_APP=true into __IOS_APP__), so in a web build every
+// `if (IOS_APP)` branch is folded away and the web page is byte for byte what it was before this file existed
+// (PROJECT_OC_APP_STORE.md A2). The app build is the public build (owner mode can't be turned on, no TEST switches)
+// plus these differences:
+//   - the store pays through Apple's In-App Purchase (src/store/iap.ts), never Stripe or our own card fields;
+//   - coming-soon placeholders are hidden (SHOW_COMING_SOON below): Apple rejects apps that show unfinished items;
+//   - links to other sites open in the phone's own browser, not inside the app (openExternal below).
+// The game itself has no service worker, web-app manifest or install prompt, so there is nothing of that to remove.
+declare const __IOS_APP__: boolean;
+
+/** the iPhone app build (npm run build:ios) */
+export const IOS_APP: boolean = typeof __IOS_APP__ !== 'undefined' && __IOS_APP__;
+
+/** Show coming-soon items (the Chad Pack's store card, its section in the character picker, the Rovente's locked
+ *  garage entry, Online Free Drive, Loop Lab)? The web builds show them; the app build doesn't, because App Review
+ *  rejects placeholders. The owner's decision for the app (PROJECT_OC_APP_STORE.md B5) is this one line. An item that
+ *  is owned, or on sale, always shows. */
+export const SHOW_COMING_SOON: boolean = !IOS_APP;
+
+/** open a page on another site: in the app, in the phone's browser (Safari), so the game is never replaced by it */
+export function openExternal(url: string): void {
+  if (!/^https?:\/\//i.test(url)) return;
+  const cap = (globalThis as unknown as { Capacitor?: { Plugins?: { Browser?: { open(o: { url: string }): Promise<void> } } } }).Capacitor;
+  const browser = cap?.Plugins?.Browser;
+  if (browser) { void browser.open({ url }).catch(() => window.open(url, '_blank', 'noopener')); return; }
+  // (Capacitor's iOS web view hands a new-window or off-site navigation to the system browser itself)
+  window.open(url, '_blank', 'noopener');
+}
+
+/** the app build: every link to another site goes through openExternal (installed once by main.tsx) */
+export function routeExternalLinks(): void {
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || !/^https?:\/\//i.test(a.href) || a.href.startsWith(location.origin + '/')) return;
+    e.preventDefault();
+    openExternal(a.href);
+  }, true);
+}
