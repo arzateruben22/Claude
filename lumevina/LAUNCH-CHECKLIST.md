@@ -12,7 +12,7 @@ Keys and passwords go in Supabase / Stripe / Shippo / Resend settings, never in 
 ## Step 1. The database (Supabase) [you] · about 15 min
 - [ ] Supabase → SQL Editor: paste all of `server/schema.sql` and run it.
       It creates bookings, orders, stock, skin plans, the private chart, progress photos and the private photo storage.
-- [ ] No red errors. (Running it twice is safe.)
+- [ ] It should end with "Success. No rows returned". Running it again later is safe: it only adds what's new.
 
 ## Step 2. Payments (Stripe) [you] · about 30 min
 - [ ] Turn on live mode. Save the **live secret key** in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`.

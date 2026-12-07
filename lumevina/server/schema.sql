@@ -1,3 +1,6 @@
+-- Lumevina — the database. Safe to run again: every statement checks first
+-- (create … if not exists, drop policy/trigger if exists then create, add column if not exists),
+-- so running the whole file on an existing project only adds what's new.
 -- Lumevina — Supabase (Postgres) schema
 -- One shared source of truth for what the site currently keeps in each
 -- visitor's browser: clients, bookings, and the Glow Rewards ledger.
@@ -8,7 +11,7 @@ create extension if not exists btree_gist;
 -- ── Clients ─────────────────────────────────────────────────────────
 -- One row per person. Auth is Supabase magic-link email auth; this
 -- table extends auth.users with spa-specific fields.
-create table clients (
+create table if not exists clients (
   id uuid primary key references auth.users (id) on delete cascade,
   email text unique not null,
   name text,
@@ -25,7 +28,7 @@ create table clients (
 -- Times mirror the site's grid: minutes from midnight, 30-minute cells,
 -- Tue–Sat 08:00–18:00 with lunch 12:00–12:30 enforced in the API layer
 -- (closed Sundays and Mondays, except the extra Mondays in site_settings).
-create table bookings (
+create table if not exists bookings (
   id uuid primary key default gen_random_uuid(),
   client_id uuid references clients (id) on delete set null,
   guest_name text,                 -- who booked (signed in or not)
@@ -79,20 +82,21 @@ create table bookings (
 -- one carries Evelyn's 30 minutes of cleaning time after it, so the next
 -- appointment starts at least 30 minutes after the last one ends.
 -- This is what localStorage could not do — one calendar for everyone.
+alter table bookings drop constraint if exists no_overlap;
 alter table bookings add constraint no_overlap
   exclude using gist (
     date with =,
     int4range(start_min, start_min + dur_min + 30) with &&
   ) where (status in ('pending', 'held', 'completed'));
 
-create index bookings_by_day on bookings (date) where status in ('pending', 'held');
-create index bookings_by_email on bookings (lower(guest_email));
+create index if not exists bookings_by_day on bookings (date) where status in ('pending', 'held');
+create index if not exists bookings_by_email on bookings (lower(guest_email));
 
 -- ── Glow Rewards ledger ─────────────────────────────────────────────
 -- Append-only. The balance is the sum — same shape as js/rewards.js.
 -- Keyed by email (lower case), so points earned before someone signs in
 -- are already theirs when they do.
-create table rewards_ledger (
+create table if not exists rewards_ledger (
   id bigint generated always as identity primary key,
   email text not null check (email = lower(email)),
   client_id uuid references clients (id) on delete set null,
@@ -102,9 +106,9 @@ create table rewards_ledger (
   order_id uuid,                   -- a shop order (orders)
   created_at timestamptz not null default now()
 );
-create index rewards_by_email on rewards_ledger (email);
+create index if not exists rewards_by_email on rewards_ledger (email);
 
-create view reward_balances as
+create or replace view reward_balances as
   select email, coalesce(sum(delta), 0)::int as points
   from rewards_ledger group by email;
 
@@ -122,13 +126,14 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists booking_points_back on bookings;
 create trigger booking_points_back after update on bookings
   for each row execute function return_booking_points();
 
 -- ── Flash openings ──────────────────────────────────────────────────
 -- One row per day; set by the owner (or a scheduled job when a
 -- cancellation frees a slot). The push notification fans out from here.
-create table flash_slots (
+create table if not exists flash_slots (
   date date primary key,
   start_min int not null,
   discount_pct int not null default 10,
@@ -138,7 +143,7 @@ create table flash_slots (
 -- ── Pre-visit intake / consent forms ────────────────────────────────
 -- One current form per client (by email); resubmitting overwrites.
 -- Mirrors js/intake.js. The owner reads these before the visit.
-create table intake_forms (
+create table if not exists intake_forms (
   email text primary key,
   client_id uuid references clients (id) on delete set null,
   name text not null,
@@ -148,6 +153,7 @@ create table intake_forms (
 );
 
 alter table intake_forms enable row level security;
+drop policy if exists "own intake" on intake_forms;
 create policy "own intake" on intake_forms
   for all using (auth.uid() = client_id) with check (auth.uid() = client_id);
 
@@ -155,7 +161,7 @@ create policy "own intake" on intake_forms
 -- v3 sends booking messages as they happen (functions/_shared/bookings.ts)
 -- and the scheduled ones from functions/client-reminders, recorded once
 -- each in sent_messages. Kept so an existing database needs no migration.
-create table notifications (
+create table if not exists notifications (
   id bigint generated always as identity primary key,
   booking_id uuid references bookings (id) on delete cascade,
   kind text not null check (kind in ('confirmation', 'reminder')),
@@ -164,10 +170,10 @@ create table notifications (
   sent_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index notifications_due on notifications (send_after) where sent_at is null;
+create index if not exists notifications_due on notifications (send_after) where sent_at is null;
 
 -- ── Push tokens (flash-opening notifications) ───────────────────────
-create table push_tokens (
+create table if not exists push_tokens (
   token text primary key,
   client_id uuid references clients (id) on delete cascade,
   platform text not null default 'ios',
@@ -182,15 +188,19 @@ alter table bookings enable row level security;
 alter table rewards_ledger enable row level security;
 alter table push_tokens enable row level security;
 
+drop policy if exists "own profile" on clients;
 create policy "own profile" on clients
   for all using (auth.uid() = id) with check (auth.uid() = id);
 
+drop policy if exists "own bookings" on bookings;
 create policy "own bookings" on bookings
   for select using (auth.uid() = client_id or lower(guest_email) = lower(auth.jwt() ->> 'email'));
 
+drop policy if exists "own ledger" on rewards_ledger;
 create policy "own ledger" on rewards_ledger
   for select using (email = lower(auth.jwt() ->> 'email'));
 
+drop policy if exists "own tokens" on push_tokens;
 create policy "own tokens" on push_tokens
   for all using (auth.uid() = client_id) with check (auth.uid() = client_id);
 
@@ -211,7 +221,7 @@ $$;
 -- pays for a facial they can't book; a cancelled booking may return a credit
 -- past 2. A booking that uses a credit links back through membership_ledger.
 -- See server/README.md → Memberships.
-create table memberships (
+create table if not exists memberships (
   id uuid primary key default gen_random_uuid(),
   email text not null check (email = lower(email)),   -- who it belongs to; signing in with it shows it
   name text,
@@ -241,10 +251,10 @@ create table memberships (
   card_label text,
   created_at timestamptz not null default now()
 );
-create unique index one_live_membership_per_email
+create unique index if not exists one_live_membership_per_email
   on memberships (email) where status <> 'cancelled';
 
-create table membership_ledger (
+create table if not exists membership_ledger (
   id bigint generated always as identity primary key,
   membership_id uuid not null references memberships (id) on delete cascade,
   kind text not null check (kind in ('joined', 'billed', 'paused', 'held', 'used', 'returned', 'gifted', 'cancel-requested', 'kept', 'cancelled')),
@@ -257,8 +267,10 @@ create table membership_ledger (
 
 alter table memberships enable row level security;
 alter table membership_ledger enable row level security;
+drop policy if exists "members read their own membership" on memberships;
 create policy "members read their own membership" on memberships
   for select using (email = lower(auth.jwt() ->> 'email'));
+drop policy if exists "members read their own ledger" on membership_ledger;
 create policy "members read their own ledger" on membership_ledger
   for select using (membership_id in (select id from memberships where email = lower(auth.jwt() ->> 'email')));
 -- writes happen only in edge functions (service role): join, pause,
@@ -270,7 +282,7 @@ create policy "members read their own ledger" on membership_ledger
 -- Personal ones (reactions, pregnancy, medications, "what should I use")
 -- land here with a drafted reply she checks and sends from the dashboard.
 -- ─────────────────────────────────────────────────────────────
-create table questions (
+create table if not exists questions (
   id uuid primary key default gen_random_uuid(),
   client_id uuid references clients (id) on delete set null,
   name text not null,
@@ -289,9 +301,10 @@ create table questions (
   answered_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index questions_waiting on questions (due_at) where status = 'waiting';
+create index if not exists questions_waiting on questions (due_at) where status = 'waiting';
 
 alter table questions enable row level security;
+drop policy if exists "clients read their own questions" on questions;
 create policy "clients read their own questions" on questions
   for select using (client_id = auth.uid() or lower(email) = lower(auth.jwt() ->> 'email'));
 -- writes happen only in edge functions (service role): ask inserts,
@@ -310,7 +323,7 @@ insert into storage.buckets (id, name, public) values ('question-photos', 'quest
 -- Lumevina answers their routine questions from it (functions/ask), along
 -- with their pre-visit form, visits and the questions she has answered.
 -- ─────────────────────────────────────────────────────────────
-create table client_plans (
+create table if not exists client_plans (
   email text primary key check (email = lower(email)),
   client_id uuid references clients (id) on delete set null,
   name text,
@@ -320,6 +333,7 @@ create table client_plans (
 );
 
 alter table client_plans enable row level security;
+drop policy if exists "clients read their own plan" on client_plans;
 create policy "clients read their own plan" on client_plans
   for select using (email = lower(auth.jwt() ->> 'email'));
 -- writes happen only in functions/client-plans (service role, studio key).
@@ -335,7 +349,7 @@ create policy "clients read their own plan" on client_plans
 -- never to anyone else. Writes happen only in functions/profile and
 -- functions/ask (service role); see functions/_shared/profiles.ts.
 -- ─────────────────────────────────────────────────────────────
-create table client_profiles (
+create table if not exists client_profiles (
   email text primary key check (email = lower(email)),
   profile jsonb not null,          -- { skinType, concerns[], goal, morning, night, weekly,
                                    --   supplements, treatments, sensitivities }
@@ -343,10 +357,11 @@ create table client_profiles (
   updated_at timestamptz not null default now()
 );
 alter table client_profiles enable row level security;
+drop policy if exists "clients read their own profile" on client_profiles;
 create policy "clients read their own profile" on client_profiles
   for select using (email = lower(auth.jwt() ->> 'email'));
 
-create table client_memory (
+create table if not exists client_memory (
   id uuid primary key default gen_random_uuid(),
   email text not null check (email = lower(email)),
   kind text not null default 'other'
@@ -355,8 +370,9 @@ create table client_memory (
   source text not null default 'chat' check (source in ('chat', 'evelyn')),
   created_at timestamptz not null default now()
 );
-create index client_memory_email on client_memory (email, created_at desc);
+create index if not exists client_memory_email on client_memory (email, created_at desc);
 alter table client_memory enable row level security;
+drop policy if exists "clients read their own memory" on client_memory;
 create policy "clients read their own memory" on client_memory
   for select using (email = lower(auth.jwt() ->> 'email'));
 
@@ -367,7 +383,7 @@ create policy "clients read their own memory" on client_memory
 -- dashboard (Teach the chat), and approved answers join what the chat
 -- knows for everyone (functions/ask). Server only: no policies.
 -- ─────────────────────────────────────────────────────────────
-create table learned_answers (
+create table if not exists learned_answers (
   id uuid primary key default gen_random_uuid(),
   question text not null,
   answer text not null,
@@ -389,7 +405,7 @@ alter table learned_answers enable row level security;
 -- label really cost, which replaces the estimate in the books.
 -- See SHIPPING.md.
 -- ─────────────────────────────────────────────────────────────
-create table shipments (
+create table if not exists shipments (
   id uuid primary key default gen_random_uuid(),
   order_ref text not null,                        -- the Stripe PaymentIntent or invoice
   source text not null check (source in ('shop', 'routine', 'school')),
@@ -415,9 +431,10 @@ create table shipments (
   shipped_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index shipments_to_ship on shipments (ship_by) where status = 'to_ship';
+create index if not exists shipments_to_ship on shipments (ship_by) where status = 'to_ship';
 
 alter table shipments enable row level security;
+drop policy if exists "clients read their own shipments" on shipments;
 create policy "clients read their own shipments" on shipments
   for select using (client_id = auth.uid());
 -- writes happen only in edge functions (service role): the webhook inserts,
@@ -433,7 +450,7 @@ create policy "clients read their own shipments" on shipments
 -- Nothing here is public: only the gift-cards function (service role) reads
 -- or writes, and spending takes Evelyn's studio key.
 -- ─────────────────────────────────────────────────────────────
-create table gift_cards (
+create table if not exists gift_cards (
   code text primary key check (code ~ '^LUM-[A-Z2-9]{4}-[A-Z2-9]{4}$'),
   kind text not null default 'value' check (kind in ('value', 'service')),
   label text not null default 'Any treatment',
@@ -453,9 +470,9 @@ create table gift_cards (
   purchased_at timestamptz not null default now(),
   last_used_at timestamptz
 );
-create index gift_cards_recipient on gift_cards (lower(recipient_email));
+create index if not exists gift_cards_recipient on gift_cards (lower(recipient_email));
 
-create table gift_redemptions (
+create table if not exists gift_redemptions (
   id bigint generated always as identity primary key,
   code text not null references gift_cards (code),
   bill_cents int not null check (bill_cents >= 0),        -- what the visit came to
@@ -467,7 +484,7 @@ create table gift_redemptions (
   note text,
   created_at timestamptz not null default now()
 );
-create index gift_redemptions_code on gift_redemptions (code, created_at);
+create index if not exists gift_redemptions_code on gift_redemptions (code, created_at);
 
 alter table gift_cards enable row level security;
 alter table gift_redemptions enable row level security;
@@ -517,7 +534,7 @@ revoke all on function redeem_gift(text, int, text, text, uuid) from public, ano
 -- functions/studio (Evelyn's studio key). Seed the rows from the catalog
 -- with server/seed-products.sql (scripts/seed-products.mjs writes it).
 -- ─────────────────────────────────────────────────────────────
-create table products (
+create table if not exists products (
   id text primary key,                            -- the catalog's id (js/catalog.js)
   name text not null,
   brand text,
@@ -532,7 +549,10 @@ create table products (
 );
 alter table products enable row level security;  -- no policies: the view below is the public part
 
-create view shelf as select id, stock, price_cents, hidden, kind, consult from products;
+-- (the first version of the view; a later line below replaces it with more columns, so on a re-run this one is skipped)
+do $$ begin if to_regclass('public.shelf') is null then
+  create view shelf as select id, stock, price_cents, hidden, kind, consult from products;
+end if; end $$;
 grant select on shelf to anon, authenticated;
 -- Evelyn's own cost for each product (Dec 2 2026): private. The view above (and the later one) name their columns, so cost_cents
 -- never reaches the website; the dashboard reads it through functions/studio (shelf_private) with her studio key.
@@ -564,7 +584,7 @@ revoke all on function take_stock(jsonb) from public, anon, authenticated;
 -- with the prices it charged; the Stripe webhook marks it 'paid' with the
 -- real totals (tax and shipping included), the address Stripe collected,
 -- and the gift certificate codes it issued.
-create table orders (
+create table if not exists orders (
   id uuid primary key default gen_random_uuid(),
   ref text generated always as ('LUM-' || upper(left(id::text, 8))) stored,   -- the order number on the receipt
   status text not null default 'pending' check (status in ('pending', 'paid', 'cancelled', 'refunded')),
@@ -585,9 +605,10 @@ create table orders (
   paid_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index orders_paid on orders (paid_at desc) where status = 'paid';
-create index orders_ref on orders (ref);
+create index if not exists orders_paid on orders (paid_at desc) where status = 'paid';
+create index if not exists orders_ref on orders (ref);
 alter table orders enable row level security;
+drop policy if exists "clients read their own orders" on orders;
 create policy "clients read their own orders" on orders
   for select using (lower(email) = lower(auth.jwt() ->> 'email'));
 
@@ -598,7 +619,7 @@ create policy "clients read their own orders" on orders
 -- online: a paid Skin Consult (the shop's svc-online-consult); done = every
 --         active unlocked for that email (until Nov 16 a $35 certificate went back too)
 --         (functions/studio → consult_done)
-create table consults (
+create table if not exists consults (
   id uuid primary key default gen_random_uuid(),
   kind text not null check (kind in ('gate', 'online')),
   status text not null default 'waiting' check (status in ('waiting', 'approved', 'declined', 'paid', 'done')),
@@ -615,8 +636,8 @@ create table consults (
   updated_at timestamptz not null default now(),
   decided_at timestamptz
 );
-create index consults_email on consults (email, status);
-create index consults_open on consults (created_at desc) where status in ('waiting', 'paid');
+create index if not exists consults_email on consults (email, status);
+create index if not exists consults_open on consults (created_at desc) where status in ('waiting', 'paid');
 alter table consults enable row level security;   -- no policies: the functions use the service key
 
 
@@ -626,7 +647,7 @@ alter table consults enable row level security;   -- no policies: the functions 
 -- turned notifications on for, and summed up in the morning email
 -- (functions/studio-digest).
 -- ─────────────────────────────────────────────────────────────
-create table studio_alerts (
+create table if not exists studio_alerts (
   id bigint generated always as identity primary key,
   kind text not null check (kind in ('order', 'question', 'low_stock', 'gift', 'test', 'booking', 'cancel', 'member', 'waitlist')),
   title text not null,
@@ -634,7 +655,7 @@ create table studio_alerts (
   url text,                                       -- where the dashboard should open
   created_at timestamptz not null default now()
 );
-create table studio_push (
+create table if not exists studio_push (
   endpoint text primary key,                      -- the phone's push address
   subscription jsonb not null,
   label text,                                     -- "Evelyn's iPhone"
@@ -652,7 +673,7 @@ alter table studio_push enable row level security;
 
 -- Evelyn's client list: everyone who books or buys, and everyone she
 -- imports from GlossGenius (dashboard → Clients → Import). Keyed by email.
-create table contacts (
+create table if not exists contacts (
   email text primary key check (email = lower(email)),
   name text,
   phone text,
@@ -679,13 +700,14 @@ create table contacts (
   created_at timestamptz not null default now()
 );
 alter table contacts enable row level security;
+drop policy if exists "clients read their own contact" on contacts;
 create policy "clients read their own contact" on contacts
   for select using (email = lower(auth.jwt() ->> 'email'));
 -- writes only in edge functions (service role).
 
 -- A full day: clients wait for a time to open (js/booking.js → Join the
 -- waitlist). A cancellation emails and texts everyone waiting on that day.
-create table waitlist (
+create table if not exists waitlist (
   id uuid primary key default gen_random_uuid(),
   date date not null,
   services jsonb not null default '[]',
@@ -697,12 +719,12 @@ create table waitlist (
   offered_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index waitlist_by_day on waitlist (date) where status in ('waiting', 'offered');
+create index if not exists waitlist_by_day on waitlist (date) where status in ('waiting', 'offered');
 alter table waitlist enable row level security;
 
 -- Every automatic message, once: reminders, review requests, "time for
 -- your next facial", "running low?", waitlist offers (functions/client-reminders).
-create table sent_messages (
+create table if not exists sent_messages (
   id bigint generated always as identity primary key,
   kind text not null,              -- 'reminder', 'text_reminder', 'review', 'rebook', 'restock', 'waitlist', 'invite'
   ref text not null,               -- the booking, order or contact it was about
@@ -714,12 +736,13 @@ alter table sent_messages enable row level security;
 
 -- Settings the website reads: Evelyn's hours (js/hours.js), edited in the
 -- dashboard through functions/studio (hours_set).
-create table site_settings (
+create table if not exists site_settings (
   key text primary key,
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
 alter table site_settings enable row level security;
+drop policy if exists "anyone reads the site settings" on site_settings;
 create policy "anyone reads the site settings" on site_settings for select using (true);
 
 -- ── A brake on the public functions (functions/_shared/guard.ts) ───────────
