@@ -11,8 +11,8 @@
 // WHAT: one soft source in the cabin, the displays' spill: a warm white, at a point ahead of the driver at the gauges'
 // height (the cockpit's userData.cabinFillAt, in its own frame), falling off with distance (1 / (1 + d^2 / R^2), and
 // nothing past 2.2 m, so the bonnet and the car outside are untouched), with a wrapped facing term (a face turned away
-// keeps a quarter) and most of it kept off the roof (the displays' hoods), added to the trim's ambient light (diffuse
-// only) before the baked AO takes it down in the creases.
+// keeps a quarter), most of it kept off the roof (the displays' hoods) and pale trim taking it as a dark one would,
+// added to the trim's ambient light (diffuse only) before the baked AO takes it down in the creases.
 // Ultra and the standard looks only (STANDARD): the Retro style's toon twins carry the hook but compile without it
 // (Retro's cabins have their own floor light, style.ts uRetroFloor). Its strength is 0 except from the seat after
 // dusk (PlayerCar.setCabinLight), so the garage, the menu and every outside camera draw exactly as before.
@@ -29,6 +29,10 @@ export const CABIN_FILL_NIGHT = { color: new THREE.Color(1.0, 0.9, 0.78), streng
 // the displays sit under the dash's hoods, which keep most of their light off the roof: 0.75 of it is gone 0.45 m over the
 // source (the first frames: the Vela E's pale headliner 7 -> 54 and its left pillar 7 -> 48 without it, the GT's 7 -> 12)
 const CABIN_HOOD = 0.75;
+// and it lifts the dark trim, not the pale: a trim's colour counts up to this much (linear; black leather is about 0.03),
+// so the Vela E's beige headliner and pillars and the hypercar's white door panels don't read as under a dome lamp (the
+// landscape frames, which show more of the roof: the Vela's roof and pillars a bright beige band without it)
+const CABIN_CAP = 0.06;
 
 // a soft point light in the shader of the materials given it (prefix P: its uniforms u<P>Fill, u<P>FillAt, so two can sit on
 // one material): [colour x strength, reach R] and its world position; nothing past 1.8R .. 2.4R. albedo: what the light
@@ -76,7 +80,7 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const s = m as THREE.MeshStandardMaterial;
       if (!s.isMeshStandardMaterial || s.transparent || s.blending !== THREE.NormalBlending || skip.has(m)) continue;
-      fill(m, 'Cabin', CABIN_FILL, 'material.diffuseColor', CABIN_HOOD);
+      fill(m, 'Cabin', CABIN_FILL, `min( material.diffuseColor, vec3( ${CABIN_CAP.toFixed(3)} ) )`, CABIN_HOOD);
     }
   });
 }
