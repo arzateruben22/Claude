@@ -972,6 +972,7 @@ create table if not exists blueprint_guides (
   updated_at timestamptz not null default now()
 );
 alter table blueprint_guides enable row level security;    -- no policies: her library, through the edge functions
+alter table blueprint_guides add column if not exists starter boolean;   -- one of her starting guides (null = the default for that guide)
 
 -- Message Evelyn: the thread is the questions table (Ask Lumevina's), so her replies, the reminders and the
 -- drafts already work. source marks where it came from; a message she starts has from_evelyn = true.

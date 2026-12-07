@@ -24,27 +24,12 @@ const isDay = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? ""));
 const today = () => new Date().toISOString().slice(0, 10);
 const site = () => (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
 
-/* Her starting guides. Short, plain, first person. She edits any of them in Studio; a client's copy can be edited too. */
-export const GUIDES: { id: string; title: string; body: string; sort: number }[] = [
-  { id: "what-to-expect", sort: 10, title: "What to expect in your first 90 days",
-    body: "Acne starts deep in the pore weeks before you ever see it, so the breakouts you get in the first month or two were already on their way before we started. That's normal, and it doesn't mean the routine isn't working.\n\nMost clients are clear or close to it in 3 to 6 months. We check in every 2 weeks so I can make your routine a little stronger at the right pace: strong enough to keep you moving forward, gentle enough that your skin stays comfortable.\n\nThe biggest thing you control is consistency. Use your routine exactly as written, every day, and don't run out of product." },
-  { id: "when-to-message", sort: 20, title: "When to message me",
-    body: "Message me right away if:\n• anything stings or burns, or tingles more than a 2 out of 10. Wash it off and skip it until you hear from me.\n• you get itching, swelling or a rash. That can be an allergy, which is different from normal dryness. Stop the Acne Med and message me.\n• your skin is so dry or tight that it's uncomfortable. Don't just stop: I'll adjust the routine with you.\n\nAlso tell me when you start or stop any medication, get a sunburn, plan waxing or laser, or become pregnant. A quick photo in good light helps me a lot." },
-  { id: "acne-med", sort: 30, title: "Using your Acne Med",
-    body: "• Keep it off your eyelids, under-eyes and neck; that skin is too delicate.\n• Smile lines get dry first. A very thin layer of Vaseline there for a few days helps.\n• Let it dry for a full minute before moisturizer, and before bed.\n• Wash it off before you work out or get hot in the sun.\n• It bleaches fabric: white pillowcases and an old T-shirt are your friends. Wash your hands after.\n• Some dryness is expected while your skin gets used to it. Uncomfortable dryness isn't: message me." },
-  { id: "ingredients", sort: 40, title: "Checking your makeup, hair and body products",
-    body: "Some very common ingredients clog acne-prone pores. Before you use anything new on your face, hairline, chest or back, check the ingredient list for:\n• coconut oil and coconut-derived ingredients\n• isopropyl myristate and isopropyl palmitate\n• lanolin and acetylated lanolin\n• algae and carrageenan, and anything with \"seaweed\" or \"kelp\"\n• sodium lauryl sulfate (SLS), common in shampoo and toothpaste\n• heavy butters and oils such as cocoa butter\n\nHaircare counts: conditioner and styling products run onto your forehead, cheeks and back. Not sure about something? Send me a photo of the ingredient list and I'll check it." },
-  { id: "habits", sort: 50, title: "Little habits that help",
-    body: "• Change your pillowcase often, twice a week if you can.\n• Skip fabric softener and dryer sheets; they leave a waxy film on towels and sheets. Dryer balls work instead.\n• Wipe your phone screen, and keep your hands off your face.\n• Breakouts around the mouth? Lip balm and toothpaste are common culprits. Plain petroleum jelly and an SLS-free toothpaste help.\n• Sleep and stress matter: stress tells your skin to make more oil." },
-  { id: "food", sort: 60, title: "Food and supplements we talked about",
-    body: "This isn't about cutting foods out completely; it's about noticing patterns and cutting back where it helps. For many acne-prone clients, the common triggers are:\n• iodides: iodized salt, seaweed and kelp, some seafood, and supplements with iodine or kelp\n• dairy, especially milk\n• whey and soy protein shakes and bars\n• biotin and high-dose B12 supplements\n\nTry swaps like sea salt, oat or almond milk, and a pea protein you've checked. Never stop a medication or prescribed supplement without talking to your doctor first: this is skincare guidance, not medical advice." },
-  { id: "hands-off", sort: 70, title: "Hands off: ice instead of picking",
-    body: "Picking turns a pimple that would heal in days into a mark that lasts months. When something comes up, hold an ice cube on it in slow circles for 1 to 2 minutes, twice a day. It calms the swelling and the urge to touch it." },
-  { id: "spf", sort: 80, title: "SPF every single day",
-    body: "Your routine makes your skin more sensitive to the sun, and sun deepens the dark marks we're fading. Wear your sunscreen every morning, even indoors (UV comes through windows) and even when it's cloudy. Reapply when you're outside for long." },
-];
+/* Her guide library: one version of each guide (./guides.json, generated into ./guides.ts by scripts/guides.py).
+   Her edits in Studio are stored in blueprint_guides and win. A client's Blueprint refers to a guide by id, so
+   changing the library changes it for everyone who has it, unless she wrote custom wording just for that person. */
+import { GUIDES, type Guide } from "./guides.ts";
+export { GUIDES };
 
-/* The first two weeks with Acne Med, as a starting point she adjusts per client */
 export const FIRST_TWO_WEEKS = [
   { from: 1, to: 3, what: "Acne Med on for 15 minutes, then wash it off" },
   { from: 4, to: 7, what: "Acne Med on for 30 minutes, then wash it off" },
@@ -69,13 +54,15 @@ export function cleanBlueprint(b: any) {
     },
     checkin: { on: on(b?.checkin?.on), date: isDay(b?.checkin?.date) ? String(b.checkin.date) : "", note: str(b?.checkin?.note, 300) },
     personal: { on: on(b?.personal?.on), text: str(b?.personal?.text, 2000) },
-    guides: list(b?.guides).slice(0, 20).map((g: any) => ({ id: str(g?.id, 60), title: str(g?.title, 120), body: str(g?.body, 3000), on: on(g?.on) })).filter((g) => g.id && g.title),
+    // a guide in this Blueprint: on/off, a note just for them, and (only if custom) her wording for them
+    guides: list(b?.guides).slice(0, 40).map((g: any) => ({ id: str(g?.id, 60), on: on(g?.on), note: str(g?.note, 1000), custom: !!g?.custom,
+      title: g?.custom ? str(g?.title, 120) : "", body: g?.custom ? str(g?.body, 6000) : "" })).filter((g) => g.id),
   };
 }
 export type Blueprint = ReturnType<typeof cleanBlueprint>;
 
 /** A fresh draft from their skin plan and her guides. */
-export function templateFor(plan: any, guides: { id: string; title: string; body: string }[], first: string) {
+export function templateFor(plan: any, guides: { id: string; starter?: boolean }[], first: string) {
   const p = cleanPlan(plan ?? {});
   return cleanBlueprint({
     intro: { on: true, text: `${first ? first + ", this" : "This"} is your Acne Blueprint: everything we went over, in one place. Open it any night you're not sure what to do, and message me any time.` },
@@ -84,7 +71,7 @@ export function templateFor(plan: any, guides: { id: string; title: string; body
     schedule: { on: false, rows: FIRST_TWO_WEEKS, start: today() },
     checkin: { on: true, date: "", note: "" },
     personal: { on: false, text: "" },
-    guides: guides.filter((g) => ["what-to-expect", "when-to-message", "acne-med"].includes(g.id)).map((g) => ({ ...g, on: true })),
+    guides: guides.filter((g) => g.starter).map((g) => ({ id: g.id, on: true })),   // her starting guides
   });
 }
 
@@ -94,7 +81,21 @@ export async function library(db: any) {
   // her edits win; her own guides are added; the defaults fill in the rest
   const out = GUIDES.map((g) => (mine.get(g.id) as any) ?? g);
   for (const g of data ?? []) if (!GUIDES.some((d) => d.id === g.id)) out.push(g);
-  return out.map((g: any) => ({ id: g.id, title: g.title, body: g.body, sort: g.sort ?? 100 })).sort((a, b) => a.sort - b.sort);
+  const dflt = new Map(GUIDES.map((g) => [g.id, g.starter]));
+  return out.map((g: any) => ({ id: g.id, title: g.title, body: g.body, sort: g.sort ?? 100, starter: g.starter ?? dflt.get(g.id) ?? false }))
+    .sort((a: any, b: any) => a.sort - b.sort) as Guide[];
+}
+
+/** What the client sees: each guide that's on, in library order, with the library's words (or hers for them) and her note. */
+export function resolveGuides(b: Blueprint, lib: Guide[]) {
+  const byId = new Map(lib.map((g) => [g.id, g]));
+  const order = new Map(lib.map((g, i) => [g.id, i]));
+  return b.guides.filter((g) => g.on).map((g) => {
+    const L = byId.get(g.id);
+    const title = g.custom && g.title ? g.title : L?.title ?? g.title;
+    const body = g.custom && g.body ? g.body : L?.body ?? g.body;
+    return { id: g.id, on: true, note: g.note, custom: g.custom, title, body };
+  }).filter((g) => g.title && g.body).sort((x, y) => (order.get(x.id) ?? 999) - (order.get(y.id) ?? 999));
 }
 
 const notifyClient = async (email: string, name: string | null, version: number, note: string) => {
@@ -131,12 +132,14 @@ export async function publish(db: any, email: string, note: string) {
 }
 
 /** One guide into each client's Blueprint, published right away, with a dated note. */
-export async function shareGuide(db: any, guide: { id: string; title: string; body: string }, emails: string[], note: string) {
+export async function shareGuide(db: any, guide: { id: string; title: string }, emails: string[], note: string) {
   const done: string[] = [];
   for (const email of emails.slice(0, 100)) {
     const { data: row } = await db.from("client_blueprints").select("*").eq("email", email).maybeSingle();
     if (!row) continue;
-    const add = (b: any) => { const c = cleanBlueprint(b ?? {}); c.guides = c.guides.filter((g) => g.id !== guide.id).concat([{ ...guide, on: true }]); return c; };
+    // switch it on for them (keeping any note or wording she already wrote for this person)
+    const add = (b: any) => { const c = cleanBlueprint(b ?? {}); const had = c.guides.find((g) => g.id === guide.id);
+      if (had) had.on = true; else c.guides.push({ id: guide.id, on: true, note: "", custom: false, title: "", body: "" }); return c; };
     const version = (row.version ?? 0) + 1;
     const text = str(note, 400) || `Added: ${guide.title}.`;
     const changes = [{ at: today(), version, text }, ...list(row.changes)].slice(0, 60);
@@ -197,5 +200,7 @@ export function blueprintText(b: Blueprint | null) {
   if (b.schedule.on && b.schedule.rows.length) lines.push(`- ${b.schedule.title} (started ${b.schedule.start || "?"}):\n` + b.schedule.rows.map((r) => `  Days ${r.from}${r.to ? "–" + r.to : "+"}: ${r.what}`).join("\n"));
   if (b.checkin.date) lines.push(`- Next check-in: ${b.checkin.date}`);
   if (b.personal.on && b.personal.text) lines.push("- Personal instructions: " + b.personal.text);
+  const shown = b.guides.filter((g) => g.on);
+  if (shown.length) lines.push("- Guides in their Blueprint: " + shown.map((g) => (GUIDES.find((x) => x.id === g.id)?.title ?? g.title ?? g.id) + (g.note ? ` (her note: ${g.note})` : "")).join("; "));
   return lines.join("\n");
 }

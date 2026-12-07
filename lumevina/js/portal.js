@@ -136,7 +136,7 @@
   var bpLive = function () {
     return Promise.all([cp({ action: "blueprint" }), cp({ action: "messages" }).then(null, function () { return {}; })]).then(function (r) {
       var b = r[0] || {};
-      return b.blueprint ? { blueprint: b.blueprint, published_at: b.published_at, version: b.version, changes: b.changes || [], messages: r[1].messages || [] } : null;
+      return b.blueprint ? { live: true, blueprint: b.blueprint, published_at: b.published_at, version: b.version, changes: b.changes || [], messages: r[1].messages || [] } : null;
     }, function () { return null; });
   };
   var bpDemo = function (email) {
@@ -184,7 +184,9 @@
   var blueprint = function (d) {
     var BP = window.LumevinaBlueprint;
     if (!BP || !d.bp) return '<p class="pt-empty">Your Acne Blueprint shows up here once Evelyn shares it.</p>';
-    return BP.render(d.bp.blueprint, { first: firstName(d), version: d.bp.version, published_at: d.bp.published_at, changes: d.bp.changes, part: bpPart }) + threadHtml(d);
+    /* live: the server already put Evelyn's current wording into each guide, so that's the library here */
+    var lib = d.bp.live ? (d.bp.blueprint.guides || []) : null;
+    return BP.render(d.bp.blueprint, { first: firstName(d), version: d.bp.version, published_at: d.bp.published_at, changes: d.bp.changes, part: bpPart, library: lib }) + threadHtml(d);
   };
 
   /* the preview: look at a sample client without signing in as them (js/sample-clients.js) */
@@ -445,6 +447,7 @@
       if (b.getAttribute("data-tab") === "blueprint") b.hidden = !data.bp;
     });
     $(".pt-body").innerHTML = VIEWS[tab](data);
+    if (tab === "blueprint") paintChecks();
     var mem = $(".pt-mem-body"), M = window.LumevinaMembership;
     if (mem) {
       if (M && M.renderAccount && data.who) { try { M.renderAccount(mem, data.who.email); } catch (e) { /* keep the card quiet */ } }
@@ -536,7 +539,14 @@
     if (t.classList.contains("pt-account")) { close(); if (A.open) A.open(); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
+  var CHECKS = "lumevina_bp_checks";
+  var checksFor = function () { try { return (JSON.parse(localStorage.getItem(CHECKS)) || {})[data && data.who ? data.who.email : ""] || {}; } catch (x) { return {}; } };
+  var paintChecks = function () { var c = checksFor(); sheet.querySelectorAll("[data-bp-check]").forEach(function (i) { i.checked = !!c[i.getAttribute("data-bp-check")]; }); };
   sheet.addEventListener("change", function (e) {
+    if (e.target.hasAttribute && e.target.hasAttribute("data-bp-check")) {
+      try { var all = JSON.parse(localStorage.getItem(CHECKS)) || {}, em = data.who.email; all[em] = all[em] || {}; all[em][e.target.getAttribute("data-bp-check")] = e.target.checked; localStorage.setItem(CHECKS, JSON.stringify(all)); } catch (x) { /* private mode */ }
+      return;
+    }
     if (e.target.id !== "bp-file") return;
     var keep = $("#bp-text").value, files = Array.prototype.slice.call(e.target.files || [], 0, 3 - bpShots.length);
     Promise.all(files.map(function (f) {

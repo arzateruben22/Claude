@@ -73,7 +73,7 @@
     saveGuide: function (g) {
       if (LIVE) return call(Object.assign({ action: "guide_save" }, g)).then(function (j) { return j.guides; });
       if (!g.id) g.id = "g-" + Date.now().toString(36);
-      BP.store.saveGuide({ id: g.id, title: g.title, body: g.body, sort: g.sort || 100 });
+      BP.store.saveGuide({ id: g.id, title: g.title, body: g.body, sort: g.sort || 100, starter: !!g.starter });
       return Promise.resolve(BP.store.guides());
     },
     shareGuide: function (g, emails, note) {
@@ -81,7 +81,7 @@
       var done = [];
       emails.forEach(function (email) {
         var row = BP.store.row(email); if (!row) return;
-        var add = function (b) { var x = BP.clean(b || {}); x.guides = x.guides.filter(function (y) { return y.id !== g.id; }).concat([{ id: g.id, title: g.title, body: g.body, on: true }]); return x; };
+        var add = function (b) { var x = BP.clean(b || {}), had = x.guides.filter(function (y) { return y.id === g.id; })[0]; if (had) had.on = true; else x.guides.push({ id: g.id, on: true }); return BP.clean(x); };
         var version = (row.version || 0) + 1, text = note || "Added: " + g.title + ".";
         BP.store.saveRow(email, { published: add(row.published), draft: row.draft ? add(row.draft) : null, published_at: new Date().toISOString(), version: version,
           changes: [{ at: BP.iso(), version: version, text: text }].concat(row.changes || []).slice(0, 60) });
@@ -214,10 +214,27 @@
       '<label class="bpe-lab">A note for that visit<input data-f="checkin.note" value="' + esc(d.checkin.note) + '" placeholder="e.g. Bring your products; we’ll check the dryness"></label>';
     if (k === "personal") return head("Personal note", "personal") +
       '<p class="bpe-help">Anything just for them, in your words. It shows as “Just for you”, signed by you.</p><textarea data-f="personal.text" rows="6" placeholder="e.g. Around the corners of your mouth, use the Acne Med every other night for now…">' + esc(d.personal.text) + "</textarea>";
-    var inBp = {}; d.guides.forEach(function (g) { inBp[g.id] = 1; });
-    return head("Guides") + '<p class="bpe-help">Short reads from your library. Switch one off to hide it; edit the wording just for this person.</p>' +
-      d.guides.map(function (g, i) { return '<details class="bpe-guide"' + (i === st.openGuide ? " open" : "") + '><summary><label class="bpe-sw sm" title="Visible to client"><input type="checkbox" data-gon="' + i + '"' + (g.on ? " checked" : "") + '><span></span></label><b>' + esc(g.title) + '</b></summary><label class="bpe-lab">Title<input data-g="' + i + '" data-k="title" value="' + esc(g.title) + '"></label><label class="bpe-lab">Text<textarea data-g="' + i + '" data-k="body" rows="7">' + esc(g.body) + '</textarea></label><button type="button" class="bpe-mini danger" data-rmguide="' + i + '">Remove from this Blueprint</button></details>'; }).join("") +
-      '<select class="bpe-add-guide" data-b-addguide aria-label="Add a guide"><option value="">+ Add a guide from your library</option>' + lib.filter(function (g) { return !inBp[g.id]; }).map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.title) + "</option>"; }).join("") + "</select>";
+    /* every guide in her library, each with its own switch for this client; the library is the one version */
+    var f = first(c.name) || "them", refOf = function (id) { return d.guides.filter(function (x) { return x.id === id; })[0] || null; };
+    var shown = lib.filter(function (g) { var r = refOf(g.id); return r && r.on; }).length;
+    return head("Guides") + '<p class="bpe-help">' + shown + " of " + lib.length + " showing in " + esc(f) + "’s Blueprint. The wording comes from your library (Features → Blueprint guides), so one edit there updates everyone who has it. Add a note, or your own wording, just for " + esc(f) + ".</p>" +
+      '<ul class="bpe-glist">' + lib.map(function (g) {
+        var r = refOf(g.id) || {}, on = !!r.on, open = st.openGuide === g.id;
+        var tags = (g.starter ? '<em class="bpe-gtag">Starting guide</em>' : "") + (r.custom ? '<em class="bpe-gtag is-custom">Your wording for ' + esc(f) + "</em>" : "") + (r.note ? '<em class="bpe-gtag is-note">Note</em>' : "");
+        var body = "";
+        if (open) {
+          body = '<div class="bpe-gbody">' +
+            '<label class="bpe-lab">A note just for ' + esc(f) + ' (shows at the top of this guide)<textarea data-gnote="' + esc(g.id) + '" rows="2" placeholder="e.g. Your foundation has isopropyl myristate in it; let’s find you a swap.">' + esc(r.note || "") + "</textarea></label>" +
+            (r.custom
+              ? '<label class="bpe-lab">Title for ' + esc(f) + '<input data-gt="' + esc(g.id) + '" value="' + esc(r.title || g.title) + '"></label><label class="bpe-lab">Wording for ' + esc(f) + '<textarea data-gb="' + esc(g.id) + '" rows="10">' + esc(r.body || g.body) + '</textarea></label>' +
+                '<button type="button" class="bpe-mini" data-greset="' + esc(g.id) + '">Use the library version again</button>'
+              : '<div class="bpe-gprev">' + BP.para(g.body, g.id) + '</div><button type="button" class="bpe-mini" data-gcustom="' + esc(g.id) + '">Change the wording just for ' + esc(f) + "</button>") +
+            "</div>";
+        }
+        return '<li class="bpe-gi' + (on ? " is-on" : "") + (open ? " is-open" : "") + '"><div class="bpe-grow">' +
+          '<button type="button" class="bpe-gname" data-gopen="' + esc(g.id) + '" aria-expanded="' + open + '"><b>' + esc(g.title) + "</b>" + (tags ? '<span class="bpe-gtags">' + tags + "</span>" : "") + "</button>" +
+          '<label class="bpe-sw sm"><input type="checkbox" data-gon="' + esc(g.id) + '"' + (on ? " checked" : "") + ' aria-label="Show ' + esc(g.title) + " in " + esc(f) + '’s Blueprint"><span></span><em>' + (on ? "Shown" : "Off") + "</em></label></div>" + body + "</li>";
+      }).join("") + "</ul>";
   };
   var paintEdit = function () {
     return '<div class="bpe-layout"><nav class="bpe-nav" aria-label="Blueprint sections"><p class="bpe-nav-h">Blueprint sections</p><ul>' +
@@ -239,10 +256,17 @@
     pv.innerHTML = st.mode === "preview" ? ico("back") + "Back to editing" : ico("eye") + "Preview as client";
     var body = sheet.querySelector(".bpe-body");
     body.innerHTML = st.mode === "preview"
-      ? '<div class="bpe-phone"><div class="bpe-phone-in">' + BP.render(st.draft, { first: f, version: st.version + 1, published_at: new Date().toISOString(), changes: [{ at: BP.iso(), text: sheet.querySelector("[data-b-note]").value || "(your change note)" }].concat(st.changes || []), preview: true }) + "</div></div>"
+      ? '<div class="bpe-phone"><div class="bpe-phone-in">' + BP.render(st.draft, { library: st.guides, first: f, version: st.version + 1, published_at: new Date().toISOString(), changes: [{ at: BP.iso(), text: sheet.querySelector("[data-b-note]").value || "(your change note)" }].concat(st.changes || []), preview: true }) + "</div></div>"
       : paintEdit();
   };
 
+  /* this client's entry for a library guide (made when she first touches it; off until she switches it on) */
+  var ref = function (id) {
+    var d = st.draft, r = d.guides.filter(function (x) { return x.id === id; })[0];
+    if (!r) { r = { id: id, on: false, note: "", custom: false, title: "", body: "" }; d.guides.push(r); }
+    return r;
+  };
+  var libOf = function (id) { return (st.guides || []).filter(function (g) { return g.id === id; })[0] || {}; };
   var setPath = function (path, v) { var a = path.split("."); st.draft[a[0]][a[1]] = v; };
   function onInput(e) {
     var t = e.target, d = st.draft;
@@ -251,13 +275,11 @@
     else if (t.hasAttribute("data-step-how")) d.routine[st.part][+t.getAttribute("data-step-how")].how = t.value;
     else if (t.hasAttribute("data-step-id") && e.type === "change") { var s = d.routine[st.part][+t.getAttribute("data-step-id")], p = prod(t.value); if (p) { s.id = p.id; s.name = p.name; } paint(); }
     else if (t.hasAttribute("data-sch")) { var r = d.schedule.rows[+t.getAttribute("data-sch")], k = t.getAttribute("data-k"); r[k] = k === "what" ? t.value : Math.max(0, parseInt(t.value, 10) || 0); }
-    else if (t.hasAttribute("data-gon")) d.guides[+t.getAttribute("data-gon")].on = t.checked;
-    else if (t.hasAttribute("data-g")) d.guides[+t.getAttribute("data-g")][t.getAttribute("data-k")] = t.value;
-    else if (t.hasAttribute("data-b-addguide") && e.type === "change" && t.value) {
-      var g = (st.guides || []).filter(function (x) { return x.id === t.value; })[0];
-      if (g) { d.guides.push({ id: g.id, title: g.title, body: g.body, on: true }); st.openGuide = d.guides.length - 1; paint(); }
-      return;
-    } else return;
+    else if (t.hasAttribute("data-gon")) { if (e.type !== "change") return; ref(t.getAttribute("data-gon")).on = t.checked; st.dirty = true; paint(); return; }
+    else if (t.hasAttribute("data-gnote")) ref(t.getAttribute("data-gnote")).note = t.value;
+    else if (t.hasAttribute("data-gt")) ref(t.getAttribute("data-gt")).title = t.value;
+    else if (t.hasAttribute("data-gb")) ref(t.getAttribute("data-gb")).body = t.value;
+    else return;
     st.dirty = true;
   }
   function onClick(e) {
@@ -275,7 +297,9 @@
     }
     if (b.hasAttribute("data-rm")) { d.routine[st.part].splice(+b.getAttribute("data-rm"), 1); st.dirty = true; st.editStep = -1; paint(); return; }
     if (b.hasAttribute("data-rmsch")) { d.schedule.rows.splice(+b.getAttribute("data-rmsch"), 1); st.dirty = true; paint(); return; }
-    if (b.hasAttribute("data-rmguide")) { d.guides.splice(+b.getAttribute("data-rmguide"), 1); st.dirty = true; paint(); return; }
+    if (b.hasAttribute("data-gopen")) { var go = b.getAttribute("data-gopen"); st.openGuide = st.openGuide === go ? null : go; paint(); return; }
+    if (b.hasAttribute("data-gcustom")) { var gc = b.getAttribute("data-gcustom"), L = libOf(gc), R = ref(gc); R.custom = true; R.title = R.title || L.title; R.body = R.body || L.body; st.dirty = true; paint(); return; }
+    if (b.hasAttribute("data-greset")) { var R2 = ref(b.getAttribute("data-greset")); R2.custom = false; R2.title = ""; R2.body = ""; st.dirty = true; paint(); return; }
     if (a === "addstep") { d.routine[st.part].push({ id: "", name: "", how: "" }); st.editStep = d.routine[st.part].length - 1; paint(); return; }
     if (a === "addsch") { var last = d.schedule.rows[d.schedule.rows.length - 1]; d.schedule.rows.push({ from: last ? (last.to || last.from) + 1 : 1, to: 0, what: "" }); paint(); return; }
     if (a === "defsch") { d.schedule.rows = copy(BP.FIRST_TWO_WEEKS); d.schedule.on = true; if (!d.schedule.start) d.schedule.start = BP.iso(); st.dirty = true; paint(); return; }
@@ -396,7 +420,7 @@
       var host = gcard.querySelector(".bpg-list");
       host.innerHTML = lib.map(function (g) {
         if (editing === g.id) return '<li class="bpg-edit"><input data-gt value="' + esc(g.title) + '"><textarea data-gb rows="8">' + esc(g.body) + '</textarea><div class="bpc-act"><button type="button" class="ch-link" data-gcancel>Cancel</button><button type="button" class="ch-btn sm" data-gsave="' + esc(g.id) + '">Save guide</button></div></li>';
-        return '<li><b>' + esc(g.title) + '</b><span>' + esc(g.body.slice(0, 110)) + '…</span><div class="bpc-act"><button type="button" class="ch-link" data-gedit="' + esc(g.id) + '">Edit</button><button type="button" class="ch-btn ghost sm" data-gshare="' + esc(g.id) + '">Share with clients</button></div></li>';
+        return '<li><div class="bpg-top"><b>' + esc(g.title) + '</b><label class="bpe-sw sm bpg-st"><input type="checkbox" data-gstarter="' + esc(g.id) + '"' + (g.starter ? " checked" : "") + '><span></span><em>Starting guide</em></label></div><span>' + esc(g.body.replace(/\s+/g, " ").slice(0, 110)) + '…</span><div class="bpc-act"><button type="button" class="ch-link" data-gedit="' + esc(g.id) + '">Edit</button><button type="button" class="ch-btn ghost sm" data-gshare="' + esc(g.id) + '">Share with clients</button></div></li>';
       }).join("");
     };
     var loadLib = function () {
@@ -409,7 +433,7 @@
       if (b.hasAttribute("data-gnew")) { var ng = { id: "g-" + Date.now().toString(36), title: "New guide", body: "", sort: 200 }; lib.push(ng); editing = ng.id; paintLib(); return; }
       if (b.hasAttribute("data-gsave")) {
         var li = b.closest("li"), g = lib.filter(function (x) { return x.id === b.getAttribute("data-gsave"); })[0];
-        g = { id: g.id, title: li.querySelector("[data-gt]").value.trim(), body: li.querySelector("[data-gb]").value.trim(), sort: g.sort };
+        g = { id: g.id, title: li.querySelector("[data-gt]").value.trim(), body: li.querySelector("[data-gb]").value.trim(), sort: g.sort, starter: !!g.starter };
         if (!g.title || !g.body) { toast("Give it a title and some words."); return; }
         api.saveGuide(g).then(function (l) { lib = l; editing = null; paintLib(); toast("Guide saved. It’s used for new Blueprints; share it to add it to existing ones."); });
         return;
@@ -419,7 +443,7 @@
         api.list().then(function (clients) {
           var box = gcard.querySelector(".bpg-share");
           box.hidden = false;
-          box.innerHTML = '<h3>Share “' + esc(gg.title) + '”</h3><p class="cr-sub">Adds just this guide to each person’s Blueprint, dated, and emails them.</p>' +
+          box.innerHTML = '<h3>Share “' + esc(gg.title) + '”</h3><p class="cr-sub">Switches just this guide on in each person’s Blueprint, publishes it with a dated note, and emails them.</p>' +
             (clients.length ? '<ul class="bpg-people">' + clients.map(function (cl) { return '<li><label><input type="checkbox" value="' + esc(cl.email) + '"> ' + esc(cl.name || cl.email) + "</label></li>"; }).join("") + "</ul>" : '<p class="ch-none">No one is enrolled yet. Start a Blueprint from a client’s chart first.</p>') +
             '<input data-gnote placeholder="What changed (optional), e.g. Added the makeup guide we talked about">' +
             '<div class="bpc-act"><button type="button" class="ch-link" data-gsharecancel>Cancel</button><button type="button" class="ch-btn sm" data-gsharego="' + esc(gid) + '">Share</button></div>';
@@ -433,6 +457,14 @@
         var g2 = lib.filter(function (x) { return x.id === b.getAttribute("data-gsharego"); })[0];
         api.shareGuide(g2, emails, box2.querySelector("[data-gnote]").value.trim()).then(function (done) { box2.hidden = true; toast("Shared with " + done.length + (done.length === 1 ? " client." : " clients.")); });
       }
+    });
+    /* Starting guide: switched on in every new Blueprint (each client's own switches still decide) */
+    gcard.addEventListener("change", function (e) {
+      var id = e.target.getAttribute && e.target.getAttribute("data-gstarter"); if (!id) return;
+      var g = lib.filter(function (x) { return x.id === id; })[0]; if (!g) return;
+      var on = e.target.checked;
+      api.saveGuide({ id: g.id, title: g.title, body: g.body, sort: g.sort, starter: on }).then(function (l) { lib = l; paintLib(); toast(on ? "“" + g.title + "” is now a starting guide for new Blueprints." : "“" + g.title + "” is no longer a starting guide."); },
+        function () { e.target.checked = !on; toast("Couldn’t save just now."); });
     });
     loadLib();
   }

@@ -209,12 +209,43 @@
       waiver: { title: "Waiver", kind: "waiver", sign: true, intro: "Write your waiver here.", questions: [
         { type: "agree", label: "I have read and understand this waiver.", required: true }] },
       consent: { title: "Consent form", kind: "consent", sign: true, intro: "Write what the client consents to here.", questions: [
-        { type: "agree", label: "I consent to this treatment.", required: true }] }
+        { type: "agree", label: "I consent to this treatment.", required: true }] },
+      /* ready to use: the Acne Program agreement in Lumevina's words and current policies; attached to the acne services */
+      acne: { title: "Acne Treatment Consent Form", kind: "consent", sign: true,
+        services: ["new-client-consultation-acne", "biweekly-acne-treatment", "monthly-acne-treatment"],
+        intro: "Clearing acne is a partnership. I do the treatments and adjust your plan; you do your home care every day. About 80% of the progress happens at home, so please read each statement and agree to it before we start.\n\n" +
+          "Your plan is customized for your skin and changes as your skin changes. Some dryness, peeling or a few new breakouts can happen while your skin adjusts, especially in the first weeks. Results vary, and I can't promise a specific result or timeline.\n\n" +
+          "Lumevina's policies: deposits are listed for each service and go toward your total. Cancel or reschedule at least 24 hours ahead using the link in your confirmation email. With less than 24 hours' notice, 50% of the service price is charged (any deposit counts toward it). No-shows are charged 100% of the service price. Saturday appointments can't be rescheduled, and Saturday cancellations carry a 50% fee. There's a 10-minute grace period. Services are non-refundable; if you have a concern after a visit, message me within 24 hours.",
+        questions: [
+          { type: "agree", label: "I'll check in with Evelyn every 2 weeks (in person or by message with a photo) so my home care can be adjusted. If the routine isn't adjusted often enough, my skin adapts and stops improving.", required: true },
+          { type: "agree", label: "Each time my routine gets stronger my skin may get dry or irritated, and I'll tell Evelyn if it becomes uncomfortable.", required: true },
+          { type: "agree", label: "I won't use other products (skincare, makeup, hair or body) that Evelyn hasn't approved while I'm in the program.", required: true },
+          { type: "agree", label: "I won't change my routine without checking with Evelyn first.", required: true },
+          { type: "agree", label: "I won't run out of product. Skipping or running out lets acne start forming in the pores, and it surfaces 30 to 90 days later.", required: true },
+          { type: "agree", label: "I won't have other skin treatments elsewhere while I'm in the program, and I'll tell Evelyn before any laser treatment or waxing.", required: true },
+          { type: "agree", label: "I'll tell Evelyn about any medication I start or stop, including birth control.", required: true },
+          { type: "agree", label: "I'll wear sunscreen every morning, indoors or out, and avoid sunburn and windburn (they pause my active products and treatments).", required: true },
+          { type: "agree", label: "I'll tell Evelyn if I become pregnant or start breastfeeding.", required: true },
+          { type: "agree", label: "If my skin can't improve because of things within my control (home care, products, lifestyle), Evelyn may pause treatments until we sort it out together.", required: true },
+          { type: "agree", label: "I've read and agree to Lumevina's deposit, cancellation, no-show and refund policies above.", required: true }] },
+      pregnancy: { title: "Pregnancy & Breastfeeding Release", kind: "waiver", sign: true, services: [],
+        intro: "Congratulations! While you're pregnant or breastfeeding, I need this release on file before I can do treatments or sell you active products (serums and Acne Med).\n\n" +
+          "Please show your doctor the ingredient lists for your routine (message me and I'll send them) and ask which products are OK. Many prenatal vitamins contain iodine or biotin, which can trigger breakouts, so ask about those too. If you take Clear Skin Balance or Clear Skin Restore, check with your doctor before continuing.\n\n" +
+          "If you can't or don't want to use active products during this time, treatments alone won't clear your skin, so I'll pause your treatments rather than have you keep paying for them.",
+        questions: [
+          { type: "choice", label: "Right now I am", required: true, options: ["Pregnant", "Breastfeeding", "Both"] },
+          { type: "short", label: "My doctor's name", required: true },
+          { type: "long", label: "Products in my routine my doctor approved", required: true },
+          { type: "long", label: "Ingredients or products my doctor wants me to avoid", required: false },
+          { type: "agree", label: "I've shared my product ingredient lists with my doctor and will only use the products they approved.", required: true },
+          { type: "agree", label: "I understand Evelyn is not a doctor and this is skincare, not medical advice. I'll follow my doctor's guidance first.", required: true }] }
     };
     var edit = function (f) {
       editing = JSON.parse(JSON.stringify(f));
       editing.questions = editing.questions || [];
-      editing.services = SV.all.filter(function (s) { return f.id && ST.formIdsFor(s.id).indexOf(f.id) !== -1; }).map(function (s) { return s.id; });
+      /* a ready-made form arrives with its usual services ticked; a saved one shows where it's attached now */
+      editing.services = !f.id && Array.isArray(f.services) ? f.services.filter(function (id) { return SV.all.some(function (s) { return s.id === id; }); })
+        : SV.all.filter(function (s) { return f.id && ST.formIdsFor(s.id).indexOf(f.id) !== -1; }).map(function (s) { return s.id; });
       paintEditor();
       editor.hidden = false;
       editor.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -29,24 +29,8 @@
   };
   var STEP = { "Cleansers": "Cleanse", "Serums": "Serum", "Moisturizers": "Moisturize", "Sun care": "SPF", "Toners & mists": "Tone", "Masks": "Mask", "Eye care": "Eyes", "Acne & spot care": "Treat", "Supplements": "Supplement" };
 
-  var GUIDES = [
-    { id: "what-to-expect", sort: 10, title: "What to expect in your first 90 days",
-      body: "Acne starts deep in the pore weeks before you ever see it, so the breakouts you get in the first month or two were already on their way before we started. That's normal, and it doesn't mean the routine isn't working.\n\nMost clients are clear or close to it in 3 to 6 months. We check in every 2 weeks so I can make your routine a little stronger at the right pace: strong enough to keep you moving forward, gentle enough that your skin stays comfortable.\n\nThe biggest thing you control is consistency. Use your routine exactly as written, every day, and don't run out of product." },
-    { id: "when-to-message", sort: 20, title: "When to message me",
-      body: "Message me right away if:\n• anything stings or burns, or tingles more than a 2 out of 10. Wash it off and skip it until you hear from me.\n• you get itching, swelling or a rash. That can be an allergy, which is different from normal dryness. Stop the Acne Med and message me.\n• your skin is so dry or tight that it's uncomfortable. Don't just stop: I'll adjust the routine with you.\n\nAlso tell me when you start or stop any medication, get a sunburn, plan waxing or laser, or become pregnant. A quick photo in good light helps me a lot." },
-    { id: "acne-med", sort: 30, title: "Using your Acne Med",
-      body: "• Keep it off your eyelids, under-eyes and neck; that skin is too delicate.\n• Smile lines get dry first. A very thin layer of Vaseline there for a few days helps.\n• Let it dry for a full minute before moisturizer, and before bed.\n• Wash it off before you work out or get hot in the sun.\n• It bleaches fabric: white pillowcases and an old T-shirt are your friends. Wash your hands after.\n• Some dryness is expected while your skin gets used to it. Uncomfortable dryness isn't: message me." },
-    { id: "ingredients", sort: 40, title: "Checking your makeup, hair and body products",
-      body: "Some very common ingredients clog acne-prone pores. Before you use anything new on your face, hairline, chest or back, check the ingredient list for:\n• coconut oil and coconut-derived ingredients\n• isopropyl myristate and isopropyl palmitate\n• lanolin and acetylated lanolin\n• algae and carrageenan, and anything with \"seaweed\" or \"kelp\"\n• sodium lauryl sulfate (SLS), common in shampoo and toothpaste\n• heavy butters and oils such as cocoa butter\n\nHaircare counts: conditioner and styling products run onto your forehead, cheeks and back. Not sure about something? Send me a photo of the ingredient list and I'll check it." },
-    { id: "habits", sort: 50, title: "Little habits that help",
-      body: "• Change your pillowcase often, twice a week if you can.\n• Skip fabric softener and dryer sheets; they leave a waxy film on towels and sheets. Dryer balls work instead.\n• Wipe your phone screen, and keep your hands off your face.\n• Breakouts around the mouth? Lip balm and toothpaste are common culprits. Plain petroleum jelly and an SLS-free toothpaste help.\n• Sleep and stress matter: stress tells your skin to make more oil." },
-    { id: "food", sort: 60, title: "Food and supplements we talked about",
-      body: "This isn't about cutting foods out completely; it's about noticing patterns and cutting back where it helps. For many acne-prone clients, the common triggers are:\n• iodides: iodized salt, seaweed and kelp, some seafood, and supplements with iodine or kelp\n• dairy, especially milk\n• whey and soy protein shakes and bars\n• biotin and high-dose B12 supplements\n\nTry swaps like sea salt, oat or almond milk, and a pea protein you've checked. Never stop a medication or prescribed supplement without talking to your doctor first: this is skincare guidance, not medical advice." },
-    { id: "hands-off", sort: 70, title: "Hands off: ice instead of picking",
-      body: "Picking turns a pimple that would heal in days into a mark that lasts months. When something comes up, hold an ice cube on it in slow circles for 1 to 2 minutes, twice a day. It calms the swelling and the urge to touch it." },
-    { id: "spf", sort: 80, title: "SPF every single day",
-      body: "Your routine makes your skin more sensitive to the sun, and sun deepens the dark marks we're fading. Wear your sunscreen every morning, even indoors (UV comes through windows) and even when it's cloudy. Reapply when you're outside for long." }
-  ];
+  /* her guide library: one version of each (js/blueprint-guides.js, generated from server/functions/_shared/guides.json) */
+  var GUIDES = (window.LUMEVINA_BP_GUIDES || []).slice();
   var FIRST_TWO_WEEKS = [
     { from: 1, to: 3, what: "Acne Med on for 15 minutes, then wash it off" },
     { from: 4, to: 7, what: "Acne Med on for 30 minutes, then wash it off" },
@@ -67,7 +51,8 @@
         rows: list(sch.rows).slice(0, 10).map(function (r) { return { from: Math.max(1, Math.min(120, Math.round(Number(r && r.from) || 1))), to: Math.max(0, Math.min(120, Math.round(Number(r && r.to) || 0))), what: str(r && r.what, 300) }; }).filter(function (r) { return r.what; }) },
       checkin: { on: on(b.checkin && b.checkin.on), date: isDay(b.checkin && b.checkin.date) ? b.checkin.date : "", note: str(b.checkin && b.checkin.note, 300) },
       personal: { on: on(b.personal && b.personal.on), text: str(b.personal && b.personal.text, 2000) },
-      guides: list(b.guides).slice(0, 20).map(function (g) { return { id: str(g && g.id, 60), title: str(g && g.title, 120), body: str(g && g.body, 3000), on: on(g && g.on) }; }).filter(function (g) { return g.id && g.title; })
+      /* a guide in this Blueprint: on/off, a note just for them, and (only if custom) her wording for them */
+      guides: list(b.guides).slice(0, 40).map(function (g) { var cu = !!(g && g.custom); return { id: str(g && g.id, 60), on: on(g && g.on), note: str(g && g.note, 1000), custom: cu, title: cu ? str(g.title, 120) : "", body: cu ? str(g.body, 6000) : "" }; }).filter(function (g) { return g.id; })
     };
   };
   var template = function (plan, guides, first) {
@@ -79,8 +64,18 @@
       schedule: { on: false, rows: FIRST_TWO_WEEKS, start: iso() },
       checkin: { on: true, date: "", note: "" },
       personal: { on: false, text: "" },
-      guides: (guides || GUIDES).filter(function (g) { return ["what-to-expect", "when-to-message", "acne-med"].indexOf(g.id) !== -1; }).map(function (g) { return { id: g.id, title: g.title, body: g.body, on: true }; })
+      guides: (guides || GUIDES).filter(function (g) { return g.starter; }).map(function (g) { return { id: g.id, on: true }; })   /* her starting guides */
     });
+  };
+
+  /* each guide that's on, in library order, with the library's words (or hers for them) and her note */
+  var resolve = function (b, lib) {
+    lib = lib || (store && store.guides ? store.guides() : GUIDES);
+    var by = {}, order = {}; lib.forEach(function (g, i) { by[g.id] = g; order[g.id] = i; });
+    return b.guides.filter(function (g) { return g.on; }).map(function (g) {
+      var L = by[g.id] || {};
+      return { id: g.id, note: g.note, custom: g.custom, title: g.custom && g.title ? g.title : L.title || g.title, body: g.custom && g.body ? g.body : L.body || g.body };
+    }).filter(function (g) { return g.title && g.body; }).sort(function (x, y) { return (order[x.id] == null ? 999 : order[x.id]) - (order[y.id] == null ? 999 : order[y.id]); });
   };
 
   /* where the two-week schedule is tonight */
@@ -93,11 +88,21 @@
     return { day: day, row: row };
   };
 
-  var para = function (t) {
+  /* a guide's text: blank lines split blocks; a short line over a list is its heading; • is a bullet; ☐ is a checkbox they can tick */
+  var para = function (t, gid) {
+    var n = 0;
     return String(t || "").split(/\n{2,}/).map(function (p) {
-      var lines = p.split("\n");
-      if (lines.every(function (l) { return /^\s*[•\-]/.test(l); })) return "<ul>" + lines.map(function (l) { return "<li>" + esc(l.replace(/^\s*[•\-]\s*/, "")) + "</li>"; }).join("") + "</ul>";
-      return "<p>" + lines.map(function (l) { return /^\s*•/.test(l) ? "<span class=\"bp-bul\">" + esc(l.replace(/^\s*•\s*/, "")) + "</span>" : esc(l); }).join("<br>") + "</p>";
+      var lines = p.split("\n"), head = "";
+      var isItem = function (l) { return /^\s*[•\-☐]/.test(l); };
+      if (lines.length > 1 && !isItem(lines[0]) && lines.slice(1).every(isItem) && lines[0].length < 70) head = lines.shift();
+      var out = head ? '<h4 class="bp-gh">' + esc(head) + "</h4>" : "";
+      if (lines.every(isItem)) {
+        var check = lines.every(function (l) { return /^\s*☐/.test(l); });
+        return out + (check
+          ? '<ul class="bp-check">' + lines.map(function (l) { var k = (gid || "g") + ":" + (n++); return '<li><label><input type="checkbox" data-bp-check="' + esc(k) + '"><span>' + esc(l.replace(/^\s*☐\s*/, "")) + "</span></label></li>"; }).join("") + "</ul>"
+          : "<ul>" + lines.map(function (l) { return "<li>" + esc(l.replace(/^\s*[•\-]\s*/, "")) + "</li>"; }).join("") + "</ul>");
+      }
+      return out + "<p>" + lines.map(function (l) { return /^\s*•/.test(l) ? '<span class="bp-bul">' + esc(l.replace(/^\s*•\s*/, "")) + "</span>" : esc(l); }).join("<br>") + "</p>";
     }).join("");
   };
   var stepRow = function (s, i) {
@@ -134,7 +139,14 @@
         '</div></div><ol class="bp-steps">' + b.routine[part].map(stepRow).join("") + "</ol></section>" : "") +
       (b.schedule.on && b.schedule.rows.length ? sec("bp-sched", esc(b.schedule.title), (b.schedule.start ? '<p class="bp-sub">Started ' + esc(nice(b.schedule.start, { month: "short", day: "numeric" })) + "</p>" : "") +
         '<ol class="bp-days">' + b.schedule.rows.map(function (r) { var now = t && t.row === r; return '<li class="' + (now ? "is-now" : "") + '"><span>Day' + (r.to === r.from ? " " + r.from : r.to ? "s " + r.from + "–" + r.to : " " + r.from + " on") + (now ? " · tonight" : "") + "</span><b>" + esc(r.what) + "</b></li>"; }).join("") + "</ol>") : "") +
-      b.guides.filter(function (g) { return g.on; }).map(function (g) { return '<details class="bp-guide"><summary>' + esc(g.title) + "</summary>" + para(g.body) + "</details>"; }).join("") +
+      (function () {
+        var G = resolve(b, m.library);
+        if (!G.length) return "";
+        return '<section class="bp-guides"><h3 class="bp-guides-h">Guides from Evelyn</h3>' + G.map(function (g) {
+          return '<details class="bp-guide" id="guide-' + esc(g.id) + '"><summary>' + esc(g.title) + (g.note ? '<span class="bp-gnote-dot" title="A note from Evelyn"></span>' : "") + "</summary>" +
+            (g.note ? '<p class="bp-gnote"><b>A note for you</b>' + esc(g.note) + "</p>" : "") + para(g.body, g.id) + "</details>";
+        }).join("") + "</section>";
+      })() +
       '<section class="bp-sec bp-help"><h3>Questions between visits</h3><p>Message me any time, and add a photo in good light if something changed. I reply within a day.</p><button type="button" class="btn btn-solid bp-msg-go">Message Evelyn</button></section>' +
       "</article>";
   };
@@ -151,11 +163,11 @@
       Object.keys(mine).forEach(function (id) { if (!GUIDES.some(function (g) { return g.id === id; })) out.push(mine[id]); });
       return out.sort(function (a, b) { return (a.sort || 100) - (b.sort || 100); });
     },
-    saveGuide: function (g) { var mine = lget("lumevina_bp_guides", {}); mine[g.id] = g; lset("lumevina_bp_guides", mine); },
+    saveGuide: function (g) { var mine = lget("lumevina_bp_guides", {}), base = GUIDES.filter(function (x) { return x.id === g.id; })[0] || {}; mine[g.id] = Object.assign({}, base, mine[g.id] || {}, g); lset("lumevina_bp_guides", mine); },
     thread: function (email) { return lget("lumevina_bp_messages", {})[email] || []; },
     addMessage: function (email, msg) { var all = lget("lumevina_bp_messages", {}); (all[email] = all[email] || []).push(msg); lset("lumevina_bp_messages", all); return all[email]; },
     setThread: function (email, list2) { var all = lget("lumevina_bp_messages", {}); all[email] = list2; lset("lumevina_bp_messages", all); }
   };
 
-  window.LumevinaBlueprint = { ICON: ICON, GUIDES: GUIDES, FIRST_TWO_WEEKS: FIRST_TWO_WEEKS, clean: clean, template: template, render: render, tonight: tonight, store: store, nice: nice, iso: iso };
+  window.LumevinaBlueprint = { resolve: resolve, para: para, ICON: ICON, GUIDES: GUIDES, FIRST_TWO_WEEKS: FIRST_TWO_WEEKS, clean: clean, template: template, render: render, tonight: tonight, store: store, nice: nice, iso: iso };
 })();

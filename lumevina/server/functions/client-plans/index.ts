@@ -24,7 +24,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanPlan } from "../_shared/plans.ts";
 import { withLinks } from "../_shared/chart.ts";
-import { blueprintText, cleanBlueprint, draftReply, thread } from "../_shared/blueprint.ts";
+import { blueprintText, cleanBlueprint, draftReply, library, resolveGuides, thread } from "../_shared/blueprint.ts";
 import { readPhotos, savePhotos } from "../_shared/photos.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { studioGate } from "../_shared/studio.ts";
@@ -69,7 +69,8 @@ Deno.serve(async (req) => {
       if (body.action === "blueprint") {
         const { data: bp } = await db.from("client_blueprints").select("enrolled, published, published_at, version, changes, name").eq("email", me).maybeSingle();
         if (!bp?.enrolled || !bp.published) return json({ enrolled: !!bp?.enrolled, blueprint: null });
-        return json({ enrolled: true, blueprint: cleanBlueprint(bp.published), published_at: bp.published_at, version: bp.version, changes: bp.changes ?? [] });
+        const pub = cleanBlueprint(bp.published);
+        return json({ enrolled: true, blueprint: { ...pub, guides: resolveGuides(pub, await library(db)) }, published_at: bp.published_at, version: bp.version, changes: bp.changes ?? [] });
       }
       if (body.action === "messages") {
         const list = (await thread(db, me)).map(({ draft: _d, ...m }) => m);   // her drafts stay hers

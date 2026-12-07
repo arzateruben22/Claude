@@ -450,3 +450,26 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 .bpe-panel .bpe-step > .bpe-step-row { display: flex; gap: 0.85rem; }
 .bpe-panel .bpe-step > .bpe-step-edit { display: grid; }
 @media (max-width: 600px) { .bpe .bpe-grip, .bpe-step-row img { display: none; } .bpe-step-row { gap: 0.7rem; padding: 0.65rem 0.7rem; } .bpe-num { width: 2.3rem; height: 2.3rem; font-size: 0.95rem; } .bpe-step-t b { font-size: 1rem; } }
+
+/* guides: the library list in the editor, and the library card's starting-guide switch */
+.bpe-glist { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
+.bpe-gi { border-radius: 14px; border: 1px solid rgba(74,52,42,0.14); background: #FCFAF6; }
+.bpe-gi.is-on { background: #fff; border-color: rgba(47,90,67,0.35); }
+.bpe-gi.is-open { box-shadow: 0 0 0 1px var(--bpe-green); border-color: var(--bpe-green); }
+.bpe-grow { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.8rem 0.55rem 0.3rem; }
+.bpe-gname { flex: 1; min-width: 0; display: grid; gap: 0.25rem; text-align: left; font: inherit; background: none; border: 0; padding: 0.35rem 0.5rem; border-radius: 10px; color: var(--ch-ink); cursor: pointer; }
+.bpe-gname:hover { background: var(--bpe-num-bg); }
+.bpe-gname b { font-size: 1rem; font-weight: 600; }
+.bpe-gtags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.bpe-gtag { font-style: normal; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.5rem; border-radius: 999px; background: #EDE4D6; color: #5C4A3A; }
+.bpe-gtag.is-custom { background: var(--bpe-green-bg); color: var(--bpe-green); }
+.bpe-gtag.is-note { background: #F3ECE2; color: #86644A; }
+.bpe-panel .bpe-gi .bpe-sw em { font-size: 0.82rem; min-width: 3.2rem; }
+.bpe-gbody { display: grid; gap: 0.7rem; padding: 0.2rem 1rem 1rem; }
+.bpe-gbody > .bpe-mini { justify-self: start; }
+.bpe-gprev { max-height: 16rem; overflow: auto; padding: 0.75rem 0.9rem; border-radius: 12px; background: #FCFAF6; border: 1px solid rgba(74,52,42,0.1); font-size: 0.92rem; color: var(--ch-soft); line-height: 1.5; }
+.bpe-gprev p, .bpe-gprev ul { margin: 0 0 0.6rem; } .bpe-gprev h4 { margin: 0.4rem 0 0.25rem; font-size: 0.92rem; color: var(--ch-ink); }
+.bpe-gprev ul { padding-left: 1.1rem; } .bpe-gprev .bp-check { list-style: none; padding: 0; }
+.bpg-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.bpg-st { flex: none; }
+.bpg-st em { font-style: normal; font-size: 0.78rem; font-weight: 600; }

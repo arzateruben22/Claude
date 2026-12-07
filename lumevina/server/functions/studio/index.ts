@@ -542,9 +542,11 @@ Deno.serve(async (req) => {
     }
     case "guide_save": {                          // a guide in her library (edit one of hers, or add a new one)
       const id = String(body.id || "g-" + crypto.randomUUID().slice(0, 8)).replace(/[^a-z0-9-]/gi, "").slice(0, 60);
-      const title = String(body.title ?? "").trim().slice(0, 120), text = String(body.body ?? "").trim().slice(0, 3000);
+      const title = String(body.title ?? "").trim().slice(0, 120), text = String(body.body ?? "").trim().slice(0, 6000);
       if (!id || !title || !text) return json({ reason: "empty" }, 400);
-      await db.from("blueprint_guides").upsert({ id, title, body: text, sort: Number(body.sort) || 100, updated_at: new Date().toISOString() });
+      const row: any = { id, title, body: text, sort: Number(body.sort) || 100, updated_at: new Date().toISOString() };
+      if (typeof body.starter === "boolean") row.starter = body.starter;   // one of her starting guides for new Blueprints
+      await db.from("blueprint_guides").upsert(row);
       return json({ guides: await library(db) });
     }
     case "guide_share": {                         // one guide into several clients' Blueprints, each notified with a dated note
