@@ -1,0 +1,740 @@
+{
+ "30": {
+  "idle": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 3.5,
+    "peakHandMps": 0.03,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "walk": {
+   "steady": {
+    "speed": 1.4,
+    "steps": 5,
+    "stepsPerSecond": 2.5,
+    "strideM": 1.12,
+    "slideCmPerStride": 3,
+    "slideShare": 0.027,
+    "sinkCm": 1.6
+   },
+   "whole": {
+    "footTravelDownCm": 20.6,
+    "peakHipsMps": 1.57,
+    "peakHipsAt": 1.5333,
+    "peakHandMps": 3.5,
+    "peakBodyYawDegPerS": 61,
+    "bodyOriginJumpCm": 4.7
+   }
+  },
+  "jog": {
+   "steady": {
+    "speed": 3,
+    "steps": 6,
+    "stepsPerSecond": 3,
+    "strideM": 2,
+    "slideCmPerStride": 12.6,
+    "slideShare": 0.063,
+    "sinkCm": 0
+   },
+   "whole": {
+    "footTravelDownCm": 66.9,
+    "peakHipsMps": 3.08,
+    "peakHipsAt": 1.7,
+    "peakHandMps": 8.04,
+    "peakBodyYawDegPerS": 127,
+    "bodyOriginJumpCm": 10
+   }
+  },
+  "slowwalk": {
+   "steady": {
+    "speed": 0.854,
+    "steps": 5,
+    "stepsPerSecond": 2,
+    "strideM": 0.854,
+    "slideCmPerStride": 3.3,
+    "slideShare": 0.039,
+    "sinkCm": 1.4
+   },
+   "whole": {
+    "footTravelDownCm": 24.4,
+    "peakHipsMps": 1.02,
+    "peakHipsAt": 2.4667,
+    "peakHandMps": 2.02,
+    "peakBodyYawDegPerS": 39,
+    "bodyOriginJumpCm": 2.9
+   }
+  },
+  "turnspot": {
+   "whole": {
+    "footTravelDownCm": 24.5,
+    "peakHipsMps": 0.83,
+    "peakHipsAt": 2.4,
+    "peakHandMps": 4.54,
+    "peakBodyYawDegPerS": 539,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "turnwalk": {
+   "whole": {
+    "footTravelDownCm": 14.4,
+    "peakHipsMps": 1.76,
+    "peakHipsAt": 2.2667,
+    "peakHandMps": 5.14,
+    "peakBodyYawDegPerS": 317,
+    "bodyOriginJumpCm": 4.7
+   }
+  },
+  "backup": {
+   "whole": {
+    "footTravelDownCm": 14.8,
+    "peakHipsMps": 1.87,
+    "peakHipsAt": 0.7333,
+    "peakHandMps": 7.26,
+    "peakBodyYawDegPerS": 537,
+    "bodyOriginJumpCm": 4.7
+   }
+  },
+  "tapstop": {
+   "whole": {
+    "footTravelDownCm": 25.9,
+    "peakHipsMps": 1.57,
+    "peakHipsAt": 1.3333,
+    "peakHandMps": 3.47,
+    "peakBodyYawDegPerS": 54,
+    "bodyOriginJumpCm": 4.7
+   }
+  },
+  "sitbench": {
+   "whole": {
+    "footTravelDownCm": 62.2,
+    "peakHipsMps": 1.7,
+    "peakHipsAt": 2.3667,
+    "peakHandMps": 6.41,
+    "peakBodyYawDegPerS": 454,
+    "bodyOriginJumpCm": 71.9
+   },
+   "sit": {
+    "seatGapCm": -1.3,
+    "feetOverFloorCm": 6.5,
+    "settleS": 0.37,
+    "hipsJumpAtSitCm": 0.5
+   }
+  },
+  "sitstool": {
+   "whole": {
+    "footTravelDownCm": 214.6,
+    "peakHipsMps": 1.59,
+    "peakHipsAt": 2.3667,
+    "peakHandMps": 7,
+    "peakBodyYawDegPerS": 54,
+    "bodyOriginJumpCm": 78.3
+   },
+   "sit": {
+    "seatGapCm": 0.1,
+    "feetOverFloorCm": 41.5,
+    "settleS": 1.33,
+    "hipsJumpAtSitCm": 0.6
+   }
+  },
+  "crowdwalk": {
+   "steady": {
+    "speed": 1.25,
+    "steps": 3,
+    "stepsPerSecond": 2.14,
+    "strideM": 1.167,
+    "slideCmPerStride": 3.9,
+    "slideShare": 0.033,
+    "sinkCm": 1.6
+   },
+   "whole": {
+    "footTravelDownCm": 20.1,
+    "peakHipsMps": 1.79,
+    "peakHipsAt": 3.5333,
+    "peakHandMps": 5.53,
+    "peakBodyYawDegPerS": 546,
+    "bodyOriginJumpCm": 4.2
+   }
+  },
+  "crowdsit": {
+   "whole": {
+    "footTravelDownCm": 185.4,
+    "peakHipsMps": 1.63,
+    "peakHipsAt": 0.7667,
+    "peakHandMps": 8.16,
+    "peakBodyYawDegPerS": 58,
+    "bodyOriginJumpCm": 71.3
+   },
+   "sit": {
+    "seatGapCm": 0.1,
+    "feetOverFloorCm": 41.5,
+    "settleS": 1.3,
+    "hipsJumpAtSitCm": 0.5
+   }
+  },
+  "crowdbench": {
+   "whole": {
+    "footTravelDownCm": 33.7,
+    "peakHipsMps": 1.68,
+    "peakHipsAt": 2.3,
+    "peakHandMps": 7.35,
+    "peakBodyYawDegPerS": 443,
+    "bodyOriginJumpCm": 64.2
+   },
+   "sit": {
+    "seatGapCm": -1.3,
+    "feetOverFloorCm": 6.5,
+    "settleS": 0.43,
+    "hipsJumpAtSitCm": 0.4
+   }
+  },
+  "talk": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 3.5,
+    "peakHandMps": 1.01,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "drink": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 3.5,
+    "peakHandMps": 2.69,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "drinkseated": {
+   "whole": {
+    "footTravelDownCm": 549.9,
+    "peakHipsMps": 3.58,
+    "peakHipsAt": 0.6,
+    "peakHandMps": 6.28,
+    "peakBodyYawDegPerS": 131,
+    "bodyOriginJumpCm": 261.8
+   },
+   "sit": {
+    "seatGapCm": 0.1,
+    "feetOverFloorCm": 41.5,
+    "settleS": 1.97,
+    "hipsJumpAtSitCm": 0.7
+   }
+  },
+  "cheer": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8333,
+    "peakHandMps": 6.25,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "clap": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8333,
+    "peakHandMps": 3.28,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "groan": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8333,
+    "peakHandMps": 6.57,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "sway": {
+   "whole": {
+    "footTravelDownCm": 232.7,
+    "peakHipsMps": 0.28,
+    "peakHipsAt": 1.4333,
+    "peakHandMps": 2.06,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "twostep": {
+   "whole": {
+    "footTravelDownCm": 170.1,
+    "peakHipsMps": 0.73,
+    "peakHipsAt": 1.4333,
+    "peakHandMps": 1.99,
+    "peakBodyYawDegPerS": 25,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "armpump": {
+   "whole": {
+    "footTravelDownCm": 61.6,
+    "peakHipsMps": 0.37,
+    "peakHipsAt": 2.7333,
+    "peakHandMps": 5.21,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "pool": {
+   "whole": {
+    "footTravelDownCm": 24.4,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 3.5,
+    "peakHandMps": 5,
+    "peakBodyYawDegPerS": 13,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "dart": {
+   "whole": {
+    "footTravelDownCm": 1.7,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8333,
+    "peakHandMps": 4.82,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  }
+ },
+ "60": {
+  "idle": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 0.03,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "walk": {
+   "steady": {
+    "speed": 1.4,
+    "steps": 5,
+    "stepsPerSecond": 2.5,
+    "strideM": 1.12,
+    "slideCmPerStride": 5.3,
+    "slideShare": 0.048,
+    "sinkCm": 1.6
+   },
+   "whole": {
+    "footTravelDownCm": 31.5,
+    "peakHipsMps": 1.66,
+    "peakHipsAt": 1.15,
+    "peakHandMps": 3.62,
+    "peakBodyYawDegPerS": 60,
+    "bodyOriginJumpCm": 2.3
+   }
+  },
+  "jog": {
+   "steady": {
+    "speed": 3,
+    "steps": 6,
+    "stepsPerSecond": 3,
+    "strideM": 2,
+    "slideCmPerStride": 9.1,
+    "slideShare": 0.045,
+    "sinkCm": 0
+   },
+   "whole": {
+    "footTravelDownCm": 61.6,
+    "peakHipsMps": 3.19,
+    "peakHipsAt": 1.6833,
+    "peakHandMps": 9.61,
+    "peakBodyYawDegPerS": 130,
+    "bodyOriginJumpCm": 5
+   }
+  },
+  "slowwalk": {
+   "steady": {
+    "speed": 0.854,
+    "steps": 5,
+    "stepsPerSecond": 2,
+    "strideM": 0.854,
+    "slideCmPerStride": 2.9,
+    "slideShare": 0.033,
+    "sinkCm": 1.4
+   },
+   "whole": {
+    "footTravelDownCm": 40.2,
+    "peakHipsMps": 1.07,
+    "peakHipsAt": 2.4333,
+    "peakHandMps": 2.03,
+    "peakBodyYawDegPerS": 39,
+    "bodyOriginJumpCm": 1.4
+   }
+  },
+  "turnspot": {
+   "whole": {
+    "footTravelDownCm": 35.4,
+    "peakHipsMps": 0.78,
+    "peakHipsAt": 2.35,
+    "peakHandMps": 4.56,
+    "peakBodyYawDegPerS": 541,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "turnwalk": {
+   "whole": {
+    "footTravelDownCm": 22.3,
+    "peakHipsMps": 2.46,
+    "peakHipsAt": 3.9333,
+    "peakHandMps": 5.96,
+    "peakBodyYawDegPerS": 308,
+    "bodyOriginJumpCm": 2.3
+   }
+  },
+  "backup": {
+   "whole": {
+    "footTravelDownCm": 26.3,
+    "peakHipsMps": 2.01,
+    "peakHipsAt": 0.6333,
+    "peakHandMps": 5.58,
+    "peakBodyYawDegPerS": 541,
+    "bodyOriginJumpCm": 2.3
+   }
+  },
+  "tapstop": {
+   "whole": {
+    "footTravelDownCm": 26.5,
+    "peakHipsMps": 1.66,
+    "peakHipsAt": 0.95,
+    "peakHandMps": 3.62,
+    "peakBodyYawDegPerS": 56,
+    "bodyOriginJumpCm": 2.3
+   }
+  },
+  "sitbench": {
+   "whole": {
+    "footTravelDownCm": 65.7,
+    "peakHipsMps": 1.82,
+    "peakHipsAt": 2.35,
+    "peakHandMps": 11.85,
+    "peakBodyYawDegPerS": 452,
+    "bodyOriginJumpCm": 71.9
+   },
+   "sit": {
+    "seatGapCm": -1.3,
+    "feetOverFloorCm": 6.5,
+    "settleS": 0.38,
+    "hipsJumpAtSitCm": 0.3
+   }
+  },
+  "sitstool": {
+   "whole": {
+    "footTravelDownCm": 222.1,
+    "peakHipsMps": 1.66,
+    "peakHipsAt": 0.95,
+    "peakHandMps": 12.68,
+    "peakBodyYawDegPerS": 56,
+    "bodyOriginJumpCm": 78.3
+   },
+   "sit": {
+    "seatGapCm": 0.1,
+    "feetOverFloorCm": 41.5,
+    "settleS": 1.32,
+    "hipsJumpAtSitCm": 0.3
+   }
+  },
+  "crowdwalk": {
+   "steady": {
+    "speed": 1.25,
+    "steps": 3,
+    "stepsPerSecond": 2.14,
+    "strideM": 1.167,
+    "slideCmPerStride": 5,
+    "slideShare": 0.043,
+    "sinkCm": 1.6
+   },
+   "whole": {
+    "footTravelDownCm": 30.2,
+    "peakHipsMps": 2.21,
+    "peakHipsAt": 3.45,
+    "peakHandMps": 5.79,
+    "peakBodyYawDegPerS": 579,
+    "bodyOriginJumpCm": 2.1
+   }
+  },
+  "crowdsit": {
+   "whole": {
+    "footTravelDownCm": 201.7,
+    "peakHipsMps": 1.54,
+    "peakHipsAt": 0.7333,
+    "peakHandMps": 13.61,
+    "peakBodyYawDegPerS": 53,
+    "bodyOriginJumpCm": 67.5
+   },
+   "sit": {
+    "seatGapCm": 0.1,
+    "feetOverFloorCm": 41.5,
+    "settleS": 1.25,
+    "hipsJumpAtSitCm": 0.3
+   }
+  },
+  "crowdbench": {
+   "whole": {
+    "footTravelDownCm": 57.7,
+    "peakHipsMps": 2.59,
+    "peakHipsAt": 2.3167,
+    "peakHandMps": 12.68,
+    "peakBodyYawDegPerS": 456,
+    "bodyOriginJumpCm": 60
+   },
+   "sit": {
+    "seatGapCm": -1.3,
+    "feetOverFloorCm": 6.5,
+    "settleS": 0.42,
+    "hipsJumpAtSitCm": 0.3
+   }
+  },
+  "talk": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 1.02,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "drink": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 2.71,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "drinkseated": {
+   "whole": {
+    "footTravelDownCm": 558.9,
+    "peakHipsMps": 3.72,
+    "peakHipsAt": 0.55,
+    "peakHandMps": 7.07,
+    "peakBodyYawDegPerS": 136,
+    "bodyOriginJumpCm": 261.8
+   },
+   "sit": {
+    "seatGapCm": 0.1,
+    "feetOverFloorCm": 41.5,
+    "settleS": 1.97,
+    "hipsJumpAtSitCm": 0.2
+   }
+  },
+  "cheer": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 6.32,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "clap": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 3.31,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "groan": {
+   "whole": {
+    "footTravelDownCm": 0,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 6.65,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "sway": {
+   "whole": {
+    "footTravelDownCm": 229.4,
+    "peakHipsMps": 0.28,
+    "peakHipsAt": 2.4333,
+    "peakHandMps": 2.08,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "twostep": {
+   "whole": {
+    "footTravelDownCm": 173.8,
+    "peakHipsMps": 0.74,
+    "peakHipsAt": 2.4667,
+    "peakHandMps": 2,
+    "peakBodyYawDegPerS": 26,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "armpump": {
+   "whole": {
+    "footTravelDownCm": 66.5,
+    "peakHipsMps": 0.38,
+    "peakHipsAt": 2.9667,
+    "peakHandMps": 5.28,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "pool": {
+   "whole": {
+    "footTravelDownCm": 24.7,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 10.25,
+    "peakBodyYawDegPerS": 26,
+    "bodyOriginJumpCm": 0
+   }
+  },
+  "dart": {
+   "whole": {
+    "footTravelDownCm": 1.7,
+    "peakHipsMps": 0.02,
+    "peakHipsAt": 1.8833,
+    "peakHandMps": 4.87,
+    "peakBodyYawDegPerS": 0,
+    "bodyOriginJumpCm": 0
+   }
+  }
+ },
+ "rates": {
+  "idle": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "walk": {
+   "hipsCm": 0.9,
+   "handCm": 3.7,
+   "footCm": 3.4
+  },
+  "jog": {
+   "hipsCm": 1.7,
+   "handCm": 6.5,
+   "footCm": 5
+  },
+  "slowwalk": {
+   "hipsCm": 0.9,
+   "handCm": 1.6,
+   "footCm": 3.3
+  },
+  "turnspot": {
+   "hipsCm": 1,
+   "handCm": 2.9,
+   "footCm": 3.4
+  },
+  "turnwalk": {
+   "hipsCm": 4.8,
+   "handCm": 36,
+   "footCm": 39.5
+  },
+  "backup": {
+   "hipsCm": 5.2,
+   "handCm": 36.2,
+   "footCm": 46.4
+  },
+  "tapstop": {
+   "hipsCm": 1.1,
+   "handCm": 3.7,
+   "footCm": 3.6
+  },
+  "sitbench": {
+   "hipsCm": 0.6,
+   "handCm": 2.1,
+   "footCm": 3.2
+  },
+  "sitstool": {
+   "hipsCm": 0.7,
+   "handCm": 2.5,
+   "footCm": 2.3
+  },
+  "crowdwalk": {
+   "hipsCm": 5.2,
+   "handCm": 67.9,
+   "footCm": 44.8
+  },
+  "crowdsit": {
+   "hipsCm": 1.9,
+   "handCm": 3,
+   "footCm": 5.9
+  },
+  "crowdbench": {
+   "hipsCm": 1.5,
+   "handCm": 5.1,
+   "footCm": 4.2
+  },
+  "talk": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "drink": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "drinkseated": {
+   "hipsCm": 5.7,
+   "handCm": 7,
+   "footCm": 5.3
+  },
+  "cheer": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "clap": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "groan": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "sway": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "twostep": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "armpump": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "pool": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  },
+  "dart": {
+   "hipsCm": 0,
+   "handCm": 0,
+   "footCm": 0
+  }
+ }
+}
