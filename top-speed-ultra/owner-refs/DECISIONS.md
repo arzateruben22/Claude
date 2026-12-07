@@ -467,6 +467,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   and asked which of two shots. The owner: "Yes do both". Brief: `briefs/pursuit-intro-2026-12-07.md`; queued behind
   the three running passes.
 
+- (~2:00 PM PT, 2026-12-07) On the Pursuit intro: "Showing both cars". Both shots frame the player's car and the police
+  car together (added to the brief).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

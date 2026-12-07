@@ -10,8 +10,9 @@ Queued: starts when the first of the three running passes lands (lean usage). Br
 ## What to build
 - **When:** on starting a Pursuit run (not Free Drive), before the player has control.
 - **Both shots, cut together in about 3 seconds:**
-  1. From in front of the player's car, low, looking back: the car coming at the camera, the police lights rising
-     behind it and filling the frame (about 1.2 s).
+  1. From in front of the player's car, low and a little to one side, looking back: the player's car coming at the
+     camera with the police car clearly in frame behind it (the whole car, not only its lights), lights flashing
+     (about 1.2 s).
   2. From behind the police car, lights flashing, siren rising: the camera sweeps forward past it to the player's car
      and settles into the driving view the player has chosen (seat or chase), the HUD fading in (about 1.8 s).
 - In the game's own scene: the player's chosen car and paint, the chosen freeway, time and weather, the game's own
@@ -25,6 +26,9 @@ Queued: starts when the first of the three running passes lands (lean usage). Br
   lights, no camera sweep.
 - **Audio:** the siren's rise through the existing audio code; nothing new that isn't our own.
 - Phones first: no hitch at the cut (pre-warm what the shots need), Retro Low and Ultra both.
+
+**Both cars in frame (the owner, ~2:00 PM: "Showing both cars"):** each of the two shots shows the player's car and
+the police car together. Frame for both phone orientations so neither car is cropped out or hidden behind the other.
 
 ## Proof
 A strip of frames from each shot on Retro Low and Ultra, phone 390 x 844 and 844 x 390; checks in the suite's
