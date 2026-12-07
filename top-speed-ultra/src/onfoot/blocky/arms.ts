@@ -117,7 +117,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
 
   // ---- the fist, in the rim's frame (S along it, X across it, outward positive, Z toward the driver), then bent
   const r0 = rim(0), A0 = r0.a, B0 = r0.b, gap = 0.0006;
-  const HW = 0.043 * k, tB = 0.026 * k, tO = 0.022 * k, tF = 0.015 * k, tP = 0.015 * k;
+  // (owner, 2026-12-06: "yes do the slimmer forearms and bigger fists": the fist about 12 % bigger every way, so it reads
+  // on a phone; it was 0.043 / 0.026 / 0.022 / 0.015 / 0.015)
+  const HW = 0.048 * k, tB = 0.029 * k, tO = 0.025 * k, tF = 0.017 * k, tP = 0.017 * k;
   const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
   /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
   const bend = (S: number, X: number, Z: number, nrm?: [number, number, number]) => {
@@ -168,7 +170,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     fistBlock(skinM, bone, side, [-HW + 0.004, HW - 0.004], [tipX0, xi + tO - 0.002], [-zi - tF, -zi], handC, 0.006 * k);
     // the palm on the inner side, and the thumb along the inner face toward twelve
     fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [palmZ0, zi + tB - 0.002], handC, 0.006 * k);
-    fistBlock(skinM, bone, side, [HW - 0.016 * k, HW + 0.022 * k], [-xi - 0.019 * k, -xi], [-0.003, zi + 0.012 * k], handC, 0.007 * k);
+    fistBlock(skinM, bone, side, [HW - 0.018 * k, HW + 0.027 * k], [-xi - 0.022 * k, -xi], [-0.003, zi + 0.015 * k], handC, 0.007 * k);
     // rings: a gold band across the fingers' block (the index and middle fingers)
     if (look.rings != null) for (const s0 of [0.006, -0.014]) fistBlock(metalM, bone, side, [s0 * k, s0 * k + 0.007 * k], [xi + tO - 0.004, xi + tO + 0.002], [-0.01, zi + 0.004], look.rings, 0.002, 0.3);
   }
@@ -257,7 +259,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const c = a.clone().add(b).multiplyScalar(0.5);
     M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, div: cut > 0 ? [0, cut, 0] : undefined });
   };
-  const sl = look.sleeve, foreW = 0.064 * k, foreD = 0.06 * k, upW = 0.078 * k, upD = 0.074 * k;
+  // (the forearm about 16 % slimmer than step 4's 0.064 x 0.06, the upper arm 8 %: the owner's go-ahead, 2026-12-06, on
+  // "the forearms read as long pale planks and cover more of the GT's dials")
+  const sl = look.sleeve, foreW = 0.054 * k, foreD = 0.05 * k, upW = 0.072 * k, upD = 0.068 * k;
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
   // suite's wheel-centre check reads the arms' vertices over the centre; uncut, the block had none between its ends)
   const foreCut = 0.03 * k;

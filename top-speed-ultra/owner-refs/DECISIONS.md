@@ -385,6 +385,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   first names, gas under Auto-drive, the turn signals, the wheel's carbon, chat in owner mode) to the live link, once
   its running checks pass.
 
+- (~11:55 PM PT, 2026-12-06) "yes do the slimmer forearms and bigger fists if you think its best if not leave alone":
+  done (the forearm about 16 % slimmer, the fist about 12 % bigger, a longer thumb). Also, with a crop of the Vega &
+  Vinnie's phone frame's top bar: "wha are tthose top buttons for ?" (answered: Car, the needs and mood, the view, pause).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
