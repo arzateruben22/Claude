@@ -19,9 +19,9 @@ Keys and passwords go in Supabase / Stripe / Shippo / Resend settings, never in 
 Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no real money), test everything in Step 10, then switch to live in Step 11.
 - [x] (Sandbox) Save the **live secret key** in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`.
 - [x] (Sandbox) Stripe → Developers → Webhooks: add the `stripe-webhook` function's URL; save its **signing secret** as `STRIPE_WEBHOOK_SECRET`.
-- [ ] Add Evelyn's bank account so payouts arrive.
-- [ ] Settings → Payment methods: turn on Klarna, Afterpay, Apple Pay, Google Pay (and Tap to Pay if she'll take cards on her phone).
-- [ ] Decide on Stripe Tax for online orders (`STRIPE_TAX=on`).
+- [x] Live account activated: payments and payouts active, payout bank on file (check it's her business account under Settings → Linked accounts and payouts).
+- [x] Live payment methods on: Cards, Apple Pay, Google Pay, Klarna, Afterpay/Clearpay, Affirm (Dec 7).
+- [x] Stripe Tax: off for now (10.25% covers studio sales); revisit if out-of-state shipping grows.
 
 ## Step 3. Email (Resend) ✅ done (lumevina.com verified)
 - [x] Create the Resend account, add lumevina.com, add the DNS records it shows, wait for "Verified".
