@@ -5190,7 +5190,10 @@ html:not(.book-site) .bk-move { display: none; }
 .spa-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; transition: opacity 450ms ease; }
 .spa-photo-img--approach { object-position: 50% 48%; }
 .spa-photo-img.is-shown { opacity: 1; }
-.spa-photo-img--spa { object-position: 60% 50%; }   /* the whole LUMEVINA / AESTHETICS SPA sign stays in frame, phone or desktop */
+/* the studio photo is wide: it shows whole (the full room and the LUMEVINA sign), over a soft blurred copy of itself
+   that fills the taller frame, so the frame never changes size as the slides change on a phone */
+.spa-photo-img--spa { object-fit: contain; object-position: 50% 50%; }
+.spa-photo-fill { object-fit: cover; filter: blur(22px) saturate(0.9) brightness(1.02); transform: scale(1.15); }
 .spa-photo figcaption { margin-top: 0.6rem; font-size: 0.9rem; }
 @media (prefers-reduced-motion: reduce) { .spa-photo-img { transition: none; } }
 /* (older) the CanvasRebel article's photo, inside the Meet Evelyn box */
