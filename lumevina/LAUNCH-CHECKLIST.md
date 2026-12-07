@@ -15,6 +15,7 @@ Keys and passwords go in Supabase / Stripe / Shippo / Resend settings, never in 
 - [ ] It should end with "Success. No rows returned". Running it again later is safe: it only adds what's new.
 
 ## Step 2. Payments (Stripe) [you] · about 30 min
+Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no real money), test everything in Step 10, then switch to live in Step 11.
 - [ ] Turn on live mode. Save the **live secret key** in Supabase → Edge Functions → Secrets as `STRIPE_SECRET_KEY`.
 - [ ] Stripe → Developers → Webhooks: add the `stripe-webhook` function's URL; save its **signing secret** as `STRIPE_WEBHOOK_SECRET`.
 - [ ] Add Evelyn's bank account so payouts arrive.
@@ -72,6 +73,8 @@ Use a real card for small amounts, then refund in Stripe.
 - [ ] Cancel the test booking; refund the test payments.
 
 ## Step 11. Go live
+- [ ] Stripe: turn off Sandbox, add the same webhook (same URL, same 8 events) in live mode, and replace `STRIPE_SECRET_KEY` (sk_live_…) and `STRIPE_WEBHOOK_SECRET` (the live endpoint's whsec_…) in Supabase.
+- [ ] Supabase: upgrade to Pro so the project never pauses and gets daily backups.
 - [ ] Swap the Shippo test key for the live one (`shippo_live_…`) in Supabase secrets.
 - [ ] Announce it: Instagram, the client email/text list, a sign at the studio.
 
