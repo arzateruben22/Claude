@@ -742,7 +742,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       const DOWN = [0, -1, 0], UPF = [0, 1, 0];
       // (VV pass 4) the ceiling 0x2b2724 to 0x3d322a: it read black at noon and after dark; the photos' ceiling is a
       // dark textured brown that the bulbs warm
+      // (VV pass 4, item 6) and at Low it was still a black band over the top third of the patio frames by day: a
+      // face turned down gets no sun and too little sky to clear the toon's first step, and the baked occlusion
+      // halved it again. No occlusion here, and a glow of its own on the interior's channel (the light bouncing
+      // off the sunlit slab by day, the bulbs and the doorway after dark; off when the bar is closed)
+      paint.ao = false; paint.emit = [0, 0, 2.0];
       paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x3d322a, 1.4);
+      paint.ao = true; paint.emit = null;
       paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.16), UPF, 0x3a3a3c, 4.0);
       // (VV pass 4) the cover's face for the sun's map: the paint batch casts nothing, so the sun reached the patio's
       // floor through its own ceiling at HD and Ultra. Facing down between the underside and the top, in the concrete
