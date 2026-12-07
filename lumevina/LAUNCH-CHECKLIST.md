@@ -37,7 +37,9 @@ Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no rea
 
 ## Step 6. Evelyn's sign-in and her phone calendar [you] · 10 min
 - [x] Secret: `STUDIO_SIGNIN_EMAILS` = the email(s) Evelyn signs in to Studio with.
-- [ ] Secret: `CALENDAR_TOKEN` = any long random text (24+ characters).
+- [x] Secret: `CALENDAR_TOKEN` is set.
+- [ ] Evelyn signs in to Studio on her own phone and sets up her authenticator app.
+- [ ] Optional: subscribe her iPhone calendar to the feed below.
       Then on her iPhone: Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar →
       `webcal://<project>.functions.supabase.co/calendar-feed?t=<that token>`.
       Her bookings then show up in her phone's calendar on their own. Keep that link private.
@@ -58,7 +60,7 @@ Set it up in the Stripe **Sandbox** first (test card 4242 4242 4242 4242, no rea
 - [ ] Her own "Before your visit" instructions for **Peels** and **ProCell** (they still repeat the facial list).
 - [ ] OK to change `privacy.html` from Woodland Hills to Canoga Park. **[me, once she says yes]**
 - [ ] One last look at hours, prices and deposits in Studio.
-- [ ] Studio → Features → **Sales tax**: enter **10.25** (confirmed on gis.cdtfa.ca.gov for the studio's address, Dec 7 2026; jurisdiction City of Los Angeles).
+- [x] Studio → Features → **Sales tax**: **10.25** saved Dec 7 (confirmed on gis.cdtfa.ca.gov for the studio's address, Dec 7 2026; jurisdiction City of Los Angeles).
 - [ ] Skin plans for her regulars (Studio → Clients → Chart → Edit skin plan), so they see one the first time they sign in.
 
 ## Step 10. Test everything on a real phone [you and Evelyn] · 45 min
@@ -68,7 +70,8 @@ Use a real card for small amounts, then refund in Stripe.
 - [ ] **Buy a product to ship**: shipping price shows → receipt email with the ship-by date → stock goes down → on Studio's Shipping card.
 - [ ] **Buy a product for pickup**; mark it Ready, then Picked up, on the Orders card.
 - [ ] **Studio checkout**: ring up a visit with a per-item discount.
-- [ ] **My Profile**: sign in with the email link → Open my portal → My skin plan shows.
+- [ ] **My Profile**: sign in with the 6-digit code → answer the 3 welcome questions → Open my portal → My skin plan shows.
+- [ ] **Acne Blueprint**: from a chart, publish one → the client gets the email → their Acne Blueprint tab shows it → they send a message with a photo → Evelyn replies from the chart.
 - [ ] **The chart**: Chart → type a quick note → Draft it → save with the routine change ticked → the client's skin plan shows it, dated.
 - [ ] **A progress photo**: upload one, tap "Client can see" → it appears in their portal.
 - [ ] Studio Home shows the **real Stripe balance**.
