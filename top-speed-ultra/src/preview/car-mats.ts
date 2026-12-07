@@ -291,7 +291,8 @@ float cowlOcc() {
 }
 `;
 const HOOD_PARS = `uniform vec4 uHood;
-float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * smoothstep( 0.25, 0.5, normalize( vON ).y ); }
+uniform float uHoodF;
+float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * smoothstep( uHoodF - 0.1, uHoodF, vOP.z ) * smoothstep( 0.25, 0.5, normalize( vON ).y ); }
 `;
 // o.flop (the car graphics pass, 2026-12-07, the OC Hypercar's factory silver: the owner's guide shows its hood from the
 // seat as shaded silver, the game drew it near white): a metallic paint's flop, the base coat darker where it is seen at
@@ -303,15 +304,16 @@ float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * 
 // clear coat, the floor's factor in three bands. Without it the shader is exactly as before.
 // o.hood (the hood, round 2, 2026-12-07, the OC Hypercar's factory silver: the owner's guide shows its hood from the seat
 // as a sculpted, chrome-like silver, darker on its broad faces with bright sky on its crests, where the game's was a flat
-// pale grey): on the bonnet's upward faces ahead of the windscreen ([z1, kBase, kSpec, coat]: full forward of z = z1,
-// gone 0.25 m behind it, and on faces whose normal is over 0.25 up), the colour coat's base times kBase (a deeper silver,
+// pale grey): on the bonnet's upward faces ahead of the windscreen ([z1, kBase, kSpec, coat, z0]: full forward of z = z1,
+// gone 0.25 m behind it; full behind z = z0 if given, gone 0.1 m ahead of it (the nose, which the seat never sees, keeps
+// the garage's look); and on faces whose normal is over 0.25 up), the colour coat's base times kBase (a deeper silver,
 // so the sky in its reflections reads), its reflections of the sky times kSpec, and the clear coat's sky at a grazing
 // angle at `coat` of full in place of the flop's (o.flop[3]): the crests, seen at a grazing angle from the seat, mirror the
 // bright sky. On the toon (Retro) twin, which has no reflections to carry its highlights, half of kBase's darkening
 // (the guide is a Retro frame: at the full 0.7 its band's p90 fell to 185, under the start's 198), and its faces that
 // look straight up (the crests, the deck's top: what a silver mirrors the sky on) 1.22x as bright, one hard step, as a
 // cel shader draws a sheen. Without it the shader is exactly as before.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] } = {}) {
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -333,7 +335,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(L ? { uLift: { value: new THREE.Vector3(lv[0], lv[1], lv[2]) } } : {}),
       ...(FL ? { uFlop: { value: new THREE.Vector4(...o.flop!) } } : {}),
       ...(CW ? { uCowl: { value: new THREE.Vector4(...o.cowl!) } } : {}),
-      ...(HD ? { uHood: { value: new THREE.Vector4(...o.hood!) } } : {}),
+      ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
