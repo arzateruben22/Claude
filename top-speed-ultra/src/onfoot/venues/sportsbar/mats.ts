@@ -27,7 +27,9 @@ export function makeBarMats() {
     // the ground plane under everything (one 3200 m quad) is pushed back in depth: the lot's asphalt lies 4.2 cm over
     // it, and a triangle that large rasterises with depth error enough, at some views, to draw the ground over the
     // asphalt (seen at 844x390 on Low, S1)
-    ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0xa29c84, roughness: 1 }), 4),
+    // (VV pass 4: the game's dry-grass ground under a khaki tint read as a mustard field at Low, in the foreground of
+    // the view from the lot; the owner's lot photos have green lawn strips and hedges round the paving) a sage tint
+    ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0x8fa880, roughness: 1 }), 4),
     asphalt: offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
     marking: offset(std({ roughness: 0.65 }), -4),
