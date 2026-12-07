@@ -119,7 +119,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const r0 = rim(0), A0 = r0.a, B0 = r0.b, gap = 0.0006;
   // (owner, 2026-12-06: "yes do the slimmer forearms and bigger fists": the fist about 12 % bigger every way, so it reads
   // on a phone; it was 0.043 / 0.026 / 0.022 / 0.015 / 0.015)
-  const HW = 0.048 * k, tB = 0.029 * k, tO = 0.025 * k, tF = 0.017 * k, tP = 0.017 * k;
+  // (the Rovente keeps the old width along the rim and the old thumb: its bronze castings meet the rim under the grip,
+  // and the wider fist reached 19 mm into them; scarlatta check, 2026-12-07)
+  const scarRim = o.rim === 'scarlatta';
+  const HW = (scarRim ? 0.043 : 0.048) * k, tB = 0.029 * k, tO = 0.025 * k, tF = 0.017 * k, tP = 0.017 * k;
   const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
   /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
   const bend = (S: number, X: number, Z: number, nrm?: [number, number, number]) => {
@@ -170,7 +173,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     fistBlock(skinM, bone, side, [-HW + 0.004, HW - 0.004], [tipX0, xi + tO - 0.002], [-zi - tF, -zi], handC, 0.006 * k);
     // the palm on the inner side, and the thumb along the inner face toward twelve
     fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [palmZ0, zi + tB - 0.002], handC, 0.006 * k);
-    fistBlock(skinM, bone, side, [HW - 0.018 * k, HW + 0.027 * k], [-xi - 0.022 * k, -xi], [-0.003, zi + 0.015 * k], handC, 0.007 * k);
+    if (scarRim) fistBlock(skinM, bone, side, [HW - 0.016 * k, HW + 0.022 * k], [-xi - 0.019 * k, -xi], [-0.003, zi + 0.012 * k], handC, 0.007 * k);
+    else fistBlock(skinM, bone, side, [HW - 0.018 * k, HW + 0.027 * k], [-xi - 0.022 * k, -xi], [-0.003, zi + 0.015 * k], handC, 0.007 * k);
     // rings: a gold band across the fingers' block (the index and middle fingers)
     if (look.rings != null) for (const s0 of [0.006, -0.014]) fistBlock(metalM, bone, side, [s0 * k, s0 * k + 0.007 * k], [xi + tO - 0.004, xi + tO + 0.002], [-0.01, zi + 0.004], look.rings, 0.002, 0.3);
   }

@@ -12242,3 +12242,22 @@ first (f57d7bfc).
     passes, the loading screen's band fix, the Pursuit work merged since 12-02, and proximity chat (owner mode only).
   - No full suite on this build. The checks are the targeted runs above and in the entries since v42.
 
+## 2026-12-07 ~12:10 AM PT: slimmer blocky forearms and bigger fists (the owner's go-ahead); the preview's version 21
+
+- **The change** (`src/onfoot/blocky/arms.ts`):
+  - Forearm 0.064 x 0.06 to 0.054 x 0.05 (x k). Upper arm 0.078 x 0.074 to 0.072 x 0.068.
+  - The fist's blocks about 12 % bigger: HW 0.043 to 0.048, back 0.026 to 0.029, fingers 0.022 to 0.025, tips and
+    palm 0.015 to 0.017. A longer, deeper thumb.
+- **Proof:** `control/blocky-cast/slim-forearms-before-after.jpg` (the GT and the OC Hypercar, Ultra, wheel straight,
+  left and right).
+- **First build** (cd75cf85, `dist-slim`):
+  - `--only=scarlatta,cast-seat,cast-seat-phone,cast-pack-seat,cast-pack-seat-phone`: **24/25**. The failure: "at 0
+    rad 19 vertices of the hands are inside the cabin, the deepest 19.3 mm: {"skin in bronze":19}". The wider fist
+    and thumb reached into the Rovente's castings under the grip.
+  - `--only=phone '--check=sleeves|forearms|steering wheel centre'`: **5/5**.
+  - `--only=render '--check=watch band|Retro seat view'`: **3/3**.
+- **The repair** (one round): on the Rovente's rim only, the fist keeps the old width along the rim and the old thumb.
+  - `--only=scarlatta`: **14/14**. At 0 rad, 1,737 vertices within 2 cm of the cabin's other parts, none inside.
+  - The other cars' arms are unchanged from the first build, whose checks above stand.
+- Published to the preview as **version 21**. The live link stays v43 until the owner says.
+
