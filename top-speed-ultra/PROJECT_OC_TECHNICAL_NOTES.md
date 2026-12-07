@@ -654,8 +654,14 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   passport card, membership, run line) and `src/ui/progressVenue.ts` (the passport card inside a venue, plain DOM with
   inline styles because the game's stylesheets are off while a venue is up). The venues' `passport()` hooks are in
   `src/onfoot/main.ts` and `src/onfoot/venues/sportsbar/main.ts`.
-- **`drivers.ts`.** `DRIVERS`, `ABILITIES`, `lookFor()`, which gives the cockpit's cosmetic look, and `Ability`,
-  which does duration and cooldown.
+- **`drivers.ts`.** `DRIVERS` (looks only since 2026-12-06: no driver or character carries an ability), `ABILITIES`,
+  `lookFor()`, which gives the cockpit's cosmetic look, and `Effects`, the three abilities' timers (no cooldown).
+- **`pickups.ts`** (2026-12-06). Pursuit's pickups, the only source of the abilities: tokens over a freeway lane
+  ahead, placed by `Pickups.tick` from `Game.pursuitTick` and drawn by `Pickups.frame` (at most 3, two draw calls
+  each). Spacing by when each comes along (`PICKUP.every`, kept inside `PICKUP.gap`), clear of ramp gores
+  (`byJunction`), other roads (`onOtherRoad`) and cars (`laneBusy`, and `carOn` takes one off the road). One held at a
+  time (`Game.held`; a second driven through stays on the road); the round key or F uses it (`Game.tryAbility`).
+  Free Drive has none. Test hooks: `placeAhead`, `log`, `stats`, `why`, `Game.holdItem`.
   - Clear Path sets `Traffic.scale = 0.65` (fewer spawns), `Traffic.thin()` (out of view only) and
     `Traffic.makeWay()` (gap-checked lane changes).
   - Focus Time steps traffic with `dt × 0.7`.
