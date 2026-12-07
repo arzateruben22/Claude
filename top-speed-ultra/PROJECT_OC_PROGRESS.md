@@ -12108,3 +12108,50 @@ Left for online: a presence server and rooms, and sign-in tickets for the online
 rate limits and blocks enforced on the server, and reports to a moderation queue. Voice through an SFU with TURN, with
 join tokens and server-side mute, kick and ban. The vetted slur list, the age rules for voice, and the privacy policy
 and terms before anything goes live. The same chat in Vega & Vinnie's, and the other players' own cars.
+
+## 2026-12-06 ~11:15 PM PT: chat merged and checked; the turn signals tightened; gas under Auto-drive (branch `claude/pursuit-one`)
+
+**Proximity chat step 1, merged** (e0f54cf9 from `claude/proximity-chat` 0671861f). The checks below ran on the
+merged build.
+- `--only=boot`: 18/18.
+- `--only=chat`: 11/12 twice. The voice check's distance rows heard the previous row's gain.
+  - At 13.6 m the gain param read 0.594, but what came out was still 1. At 28.5 m it read 0.28, but 0.587 came out.
+  - Load average was 3.9, with two agents building. The audio thread was seconds behind the param under load.
+- The fix is in the test only. It now samples up to three more windows (2.5 s each) while what is heard still sits on
+  the old gain; the pass bar is unchanged.
+- After the fix: `--only=chat` **12/12**. The voice rows: 3.4 m gain 1, heard 1; 13.3 m 0.602/0.602; 28.1 m
+  0.285/0.285; 47.9 m 0.15/0.15. Mute all: 0. At 67.7 m: 0. At 120 m: hung up.
+
+**Turn signals** (owner, ~10:10 PM: they "shouldn't be blinking all the time when pressing the right key").
+- On the merged build the check failed once: "a correction inside the lane: signal on 0.4 s, off the lane centre
+  [0.29,1.05] m on I-405 North".
+  - The lane line was 1.83 m from the centre, so the correction came 0.78 m from it, inside SIG_NEAR 0.8.
+- SIG_NEAR is now 0.6 m (`src/game/vehicle/PlayerCar.ts`): a lane change signals only when the car will cross the
+  line within 0.6 m, at its rate, inside 1.2 s.
+- `--only=render '--check=turn signals|reversing lamps \(M2\)'`: **3/3**.
+  - Cruising: 0 s on. A correction: 0 s on.
+  - A lane change right: 4 flashes over 1.8 s, off 2.75 s before the end.
+  - A slow turn right: on after the wheel held, off 0.15 s after it came back.
+  - The M2 lamps check still passes: the right signal lit 0.75 s into a lane change, and the turns at 2.56 and
+    2.65 m/s signal.
+
+**Gas under Auto-drive** (owner, ~10:58 PM, with a screenshot of v42: "when we press accelerate that it'll apply and
+still have us auto drive").
+- Gas was ignored under Auto-drive: the autopilot overwrote the throttle every step.
+- Now `Input.gasAsked` (0..1, keys, touch or a pad's trigger) goes to the autopilot.
+  - Held: the cruise follows the car up (`Game.apPush`). The throttle is at least the gas while the gap ahead is
+    safe and the car is under the curve's limit (√(7.5/k)).
+  - The autopilot still steers, changes lanes, brakes for traffic and slows for curves.
+  - Let go: the cruise comes back down at 1.2 m/s², a coast with at most a light touch of brake.
+  - Steering or braking still take over; gas never does.
+- The toast and the button's title say "Gas to go faster, steer or brake to take over".
+- New check (progression group): 'Auto-drive: gas held speeds the car past the cruise, Auto-drive stays on and
+  steering; let go, it eases back to the cruise'.
+- `--only=progression '--check=Auto-drive|no page errors'`: **4/4**.
+  - The new check, in the Rossini GT: cruise 69.4 mph. Gas held to 96.5 mph on I-405 North, Auto-drive on and
+    steering, 0 collisions, at closest 1.15 m from a road edge.
+  - Let go: back within 3.4 mph of the cruise in 9.75 s, slowing at most 1.27 m/s², brake at most 0.13.
+  - The real W key on rendered frames: 69.4 to 122.5 mph, Auto-drive still on.
+  - The existing Auto-drive checks still pass: hand-offs to CA-55 North, top 69.4 mph, D and Down take over and W
+    doesn't; and a missed exit reroutes.
+

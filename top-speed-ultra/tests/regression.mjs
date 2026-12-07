@@ -2955,6 +2955,44 @@ await group('progression', async (use) => {
     expect(steer.before && !steer.after && brake.before && !brake.after, `steer key ${JSON.stringify(steer)}, brake key ${JSON.stringify(brake)}`);
     return `${r.hand} hand-offs, arrived on ${r.at} in ${r.t} s sim, ${fmt(r.km)} km counted (${fmt(r.crow)} km as the crow flies), top ${fmt(r.top)} mph, ${r.coll} collisions, handed back on arrival; D and Down each took over, W didn't`;
   });
+  // gas under Auto-drive (owner, 2026-12-07: "when we press accelerate that it'll apply and still have us auto drive"):
+  // held, the car speeds up past the cruise while Auto-drive stays on, steering, on the road and clear of traffic; let
+  // go, it eases back down to the cruise and keeps driving. Then the same with the real W key on rendered frames
+  await check('Auto-drive: gas held speeds the car past the cruise, Auto-drive stays on and steering; let go, it eases back to the cruise', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, m = g.findMain('I-405 North');
+      g.setPaused(true);
+      g.placeCar(m, m.len * 0.12, 1, 25); g.traffic.reseed(3); g.traffic.fill(g.view());
+      if (!g.navigateTo('CA-55 North')) return { why: 'no route' };
+      if (!g.setAutoDrive(true)) return { why: 'Auto-drive refused' };
+      g.fastForward(10, {});
+      const cruise = g.phys.vx, c0 = g.collisions;
+      let top = 0, margin = 1e9, autoAll = true;
+      const edge = () => { margin = Math.min(margin, g.phys.d - g.path.edgeL, g.path.edgeR - g.phys.d); };
+      // (held until 25 mph over the cruise, or 12 s)
+      for (let t = 0; t < 48 && g.phys.vx < cruise + 11; t++) { g.fastForward(0.25, {}, 0, 1); top = Math.max(top, g.phys.vx); autoAll = autoAll && g.autoDriving; edge(); }
+      const held = { v: g.phys.vx, path: g.path.label };
+      let brakeMax = 0, back = -1, decMax = 0, v1 = g.phys.vx;
+      // (the slowing and the brake counted on the way down only: past that Auto-drive brakes for traffic and curves as ever)
+      for (let t = 0; t < 160; t++) { g.fastForward(0.25, {}); if (back < 0) { brakeMax = Math.max(brakeMax, g.input.c.brake); decMax = Math.max(decMax, (v1 - g.phys.vx) / 0.25); } v1 = g.phys.vx; autoAll = autoAll && g.autoDriving; edge(); if (back < 0 && g.phys.vx < cruise + 1.5) back = (t + 1) * 0.25; }
+      return { cruise, top, held, back, end: g.phys.vx, brakeMax, decMax, autoAll, margin, coll: g.collisions - c0, target: g.routeTarget?.label ?? null, at: g.path.label };
+    });
+    expect(!r.why, r.why);
+    expect(r.top > r.cruise + 10 && r.held.v > r.cruise + 10, `gas held: top ${fmt(r.top * 2.237)} mph, let go at ${fmt(r.held.v * 2.237)} mph, against the cruise ${fmt(r.cruise * 2.237)} mph`);
+    expect(r.autoAll && r.coll === 0 && r.margin > 0, `Auto-drive on all along ${r.autoAll}, collisions ${r.coll}, closest to a road edge ${fmt(r.margin)} m`);
+    expect(r.back > 2 && r.back <= 40 && r.decMax < 2.5, `let go: back to the cruise after ${r.back} s (end ${fmt(r.end * 2.237)} mph), slowing at most ${fmt(r.decMax)} m/s², brake ${fmt(r.brakeMax)}`);
+    // the real key, on rendered frames: W held under Auto-drive speeds the car and Auto-drive stays on
+    const k = await (async () => {
+      const a = await game(page, () => { const g = window.__game; g.setAutoDrive(true); g.setPaused(false); return { v: g.phys.vx, auto: g.autoDriving }; });
+      await page.keyboard.down('KeyW'); await frames(page, 40);
+      const b = await game(page, () => { const g = window.__game; return { v: g.phys.vx, auto: g.autoDriving, gas: g.input.gasAsked }; });
+      await page.keyboard.up('KeyW');
+      await game(page, () => { const g = window.__game; g.setAutoDrive(false); g.navigateTo(null); g.setPaused(true); });
+      return { a, b };
+    })();
+    expect(k.a.auto && k.b.auto && k.b.gas === 1 && k.b.v > k.a.v + 1, `W held 40 frames: ${JSON.stringify(k)}`);
+    return `cruise ${fmt(r.cruise * 2.237)} mph; gas held: up to ${fmt(r.top * 2.237)} mph on ${r.held.path}, Auto-drive on and steering, 0 collisions, ${fmt(r.margin)} m from the nearest road edge at the closest; let go at ${fmt(r.held.v * 2.237)} mph: back within 3.4 mph of the cruise in ${r.back} s, slowing at most ${fmt(r.decMax)} m/s², brake at most ${fmt(r.brakeMax)}; W held on frames: ${fmt(k.a.v * 2.237)} → ${fmt(k.b.v * 2.237)} mph, still on`;
+  });
   // a missed exit (owner, 2026-11-01, review): with the next hand-off behind the car on the road it is still on, the
   // guidance plans again (it froze at "0 ft KEEP RIGHT" and Auto-drive drove on up I-405 North for 14 km), and Auto-drive,
   // engaged 300 m past the 55's junction, reroutes and still gets there
@@ -9488,7 +9526,9 @@ await group('chat', async () => {
       const rows = [];
       // (each row once A's gain has reached the curve at B's new distance: under SwiftShader A's timers can lag by seconds)
       const settled = () => until(A, (id) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, idB);
-      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); rows.push(await sample()); }
+      // (and the sound itself: under load the audio thread can play the old gain for seconds after the param reads the
+      // new one, so up to three more windows while what is heard still sits on the old gain)
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
       await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
       const all = await sample(1500);
       // (B to 70 m while all is muted, then unmuted: a voice past 60 m stays silent; unmuting at 48 m first would ramp its

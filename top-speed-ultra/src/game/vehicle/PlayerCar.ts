@@ -67,7 +67,7 @@ const POOL_ROWS = 14, POOL_LIFT = 0.025, POOL_LEVEL = 0.18;
 // (owner, 2026-12-06: "it shouldn't be blinking all the time when pressing the right key or right button"):
 // - a lane change: above SIG_MIN m/s, moving sideways along the road faster than SIG_RATE m/s for SIG_ARM s, toward
 //   a lane line it will reach within SIG_TTL s at that rate and is already within SIG_NEAR m of (the car's side over
-//   it: a quick correction that stops short never signals; a line between two lanes: drifting toward the road's edge
+//   it, about 0.4 m over for this width: a quick correction that stops short never signals; a line between two lanes: drifting toward the road's edge
 //   or wall is not a lane change). Once on it flashes at least SIG_FLASHES times, stays on while the move goes
 //   on, and cancels itself when the car settles (sideways slower than SIG_SETTLE m/s) or turns back.
 // - a turn: below SIG_SLOW m/s, the front wheels past SIG_LOCK rad; it cancels itself, as a real
@@ -79,7 +79,7 @@ const GEARS = ['N', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];   // gea
  *  (updateCockpit says why) */
 const WHEEL_KNEE = 0.8, WHEEL_MAX = 1.05;
 const SIG_HZ = 1.5, SIG_RATE = 0.7, SIG_ARM = 0.4, SIG_TTL = 1.2, SIG_FLASHES = 3, SIG_SETTLE = 0.3, SIG_MIN = 6;
-const SIG_LOCK = 0.25, SIG_BACK = 0.1, SIG_SLOW = 10, SIG_TURN_ARM = 0.3, SIG_NEAR = 0.8;
+const SIG_LOCK = 0.25, SIG_BACK = 0.1, SIG_SLOW = 10, SIG_TURN_ARM = 0.3, SIG_NEAR = 0.6;
 
 function disposeGeometry(o: THREE.Object3D) {
   o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });   // materials are shared caches

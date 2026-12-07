@@ -669,6 +669,7 @@ export class Game {
 
   private placeCar(path: Path, s: number, lane: number, speed: number) {
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
+    this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
     this.path = path;
     if (path.main) { this.lastMain = path; this.visited.add(path.label); }
     this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
@@ -1379,15 +1380,20 @@ export class Game {
   // ----------------------------------------------------------------------------------------- Auto-drive
   // The route, driven for you (owner, 2026-11-01: "make it where you put navigation on the gps to follow it"): the
   // autopilot (the attract drive's driver) follows the route's hand-offs at AUTO_CRUISE. Steering or braking, by keys,
-  // touch or a pad, hands the car back at once; gas alone doesn't. A driving aid only: Free Drive with a route, never
+  // touch or a pad, hands the car back at once; gas doesn't: held, it speeds the car up past the cruise while the
+  // autopilot keeps steering, and let go, the car eases back down to the cruise (owner, 2026-12-07: "when we press
+  // accelerate that it'll apply and still have us auto drive"). A driving aid only: Free Drive with a route, never
   // a scored mode, and Free Drive's numbers count as usual.
   private autoDrive = false;
   private autoCruise = AUTO_CRUISE;
+  // the speed the driver's gas has taken Auto-drive to: the cruise while gas is held, easing back down once let go
+  private apPush = 0;
   get autoDriving() { return this.autoDrive; }
   get autoDriveOffered() { return !this.attract && !this.over && this.mode === 'free' && !!this.routeTarget; }
   setAutoDrive(on: boolean, why = '') {
     if (on && !this.autoDriveOffered) return false;
     if (on === this.autoDrive) return true;
+    this.apPush = 0;
     this.navNow();                   // the AUTO tag, data-auto and the button's state change with the toggle
     if (on) {
       // a hand-off already behind the car (or no plan from the last road): plan again from here before driving it.
@@ -1397,7 +1403,7 @@ export class Game {
       // from the lane you're in, so it doesn't swerve to its own
       const p = this.path; this.apLane = p.laneOf(clamp(this.phys.d, p.edgeL, p.edgeR));
       this.autoCruise = Math.min(AUTO_CRUISE, this.carTop() * 0.85);   // the car's tune as it is now (never above its limit)
-      this.ev.toast(`Auto-drive to ${this.routeName}. Steer or brake to take over`, 'info');
+      this.ev.toast(`Auto-drive to ${this.routeName}. Gas to go faster, steer or brake to take over`, 'info');
     } else { this.autoDrive = false; this.ev.toast(why || 'Auto-drive off. You have control', 'info'); }
     return true;
   }
@@ -2087,7 +2093,7 @@ export class Game {
   // the menu's demo driver and the test driver: picks the clearest lane, checks the mirror, brakes by closing speed,
   // slows for curves, and follows the route through interchanges (pure pursuit on whichever road it's taking)
   private apLane = 1;
-  private autopilot(c: Controls, cruise = 31) {
+  private autopilot(c: Controls, cruise = 31, gas = 0) {
     const p = this.phys, path = this.path, v = Math.max(3, p.vx);
     const lanes = path.lanes;
     // a car counts as in lane l when it is there, or is signalling and moving into it (t.to while its change runs)
@@ -2156,11 +2162,17 @@ export class Game {
       if (ss > q.len && q.next) { ss -= q.len; q = q.next; }
       kmax = Math.max(kmax, Math.abs(q.sample(clamp(ss, 0, q.len)).k));
     }
-    const target = Math.min(cruise, Math.sqrt(7.5 / Math.max(kmax, 1e-5)));
+    const curve = Math.sqrt(7.5 / Math.max(kmax, 1e-5));
+    // the driver's gas under Auto-drive (one step a call, DT): held, the cruise follows the car up as it speeds; let go,
+    // it comes back down at 1.2 m/s² (about a coast at freeway speed, so no stab of brake). Traffic and curves still rule
+    const push = this.autoDrive && !this.attract;
+    if (push) this.apPush = gas > 0.05 ? Math.max(this.apPush, p.vx, cruise) : Math.max(cruise, this.apPush - 1.2 * DT);
+    const target = Math.min(push ? Math.max(cruise, this.apPush) : cruise, curve);
     const lead = ahead(this.apLane), closing = Math.max(0, p.vx - lead.v);
     const safe = 10 + p.vx * 0.5 + (closing * closing) / 14;
     const tooFast = p.vx > target + 1.5;
     c.throttle = p.vx < target && lead.g > safe ? 0.85 : 0.04;
+    if (push && gas > 0.05 && lead.g > safe && p.vx < curve) c.throttle = Math.max(c.throttle, gas);
     // in a slide, lift as a driver does: from 1.4° of body slip, down to 5 % by 3.4°. In Simulation the traction control
     // only catches a spin, so 0.85 throttle out of a slow-down could step a torquey car's tail out and walk it across a
     // lane (the OC Hypercar's race tune into a box truck, hypercar M4); the arcade profiles rarely pass 1°
@@ -2205,7 +2217,7 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       // Auto-drive steers every step, as fastForward's autopilot does, so a slow frame doesn't leave it unsteered
-      while (this.acc >= DT && steps < 12) { if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise); this.simulate(DT); this.acc -= DT; steps++; }
+      while (this.acc >= DT && steps < 12) { if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked); this.simulate(DT); this.acc -= DT; steps++; }
       if (steps === 12) this.acc = 0;
       this.time += dt;
     }
@@ -3441,12 +3453,13 @@ export class Game {
   }
 
   // testing aids: run the simulation ahead with fixed controls (or the autopilot), without waiting for frames
-  fastForward(seconds: number, c: Partial<Controls> = {}, cruise = 0) {
+  // (`gas`: the driver's gas under Auto-drive, as a held key gives it)
+  fastForward(seconds: number, c: Partial<Controls> = {}, cruise = 0, gas = 0) {
     Object.assign(this.input.c, c);
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {
       if (cruise > 0) this.autopilot(this.input.c, cruise);
-      else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise);
+      else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, gas);
       this.simulate(DT);
       if (this.steps % 24 === 0) this.stream(1);
     }

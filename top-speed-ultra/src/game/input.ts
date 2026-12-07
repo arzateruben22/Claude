@@ -60,6 +60,9 @@ export class Input {
   // either one takes the car back from Auto-drive (Game)
   steerAsked = false;
   brakeAsked = false;
+  // how much gas the driver asks for (0..1, keys, touch or a pad's trigger): under Auto-drive the car speeds up with it
+  // while the autopilot keeps steering (owner, 2026-12-07)
+  gasAsked = 0;
   private keyBound = false;
   // THRUST, the OC Hypercar's jump (owner, 2026-11-16: "make the thrust option to only have the ability to jump over"):
   // Left Shift, D-pad up or the on-screen key. A press queues a Thrust Hop (as J does); holding it does nothing more
@@ -181,6 +184,7 @@ export class Input {
 
     this.steerAsked = steerT !== 0 || (analogSteer !== null && analogSteer !== 0);
     this.brakeAsked = brkT > 0 || (analogBrk ?? 0) > 0.05 || hb;
+    this.gasAsked = Math.max(thrT, analogThr ?? 0);
     // ease toward the targets
     const sp = clamp(speed / 70, 0, 1);
     if (analogThr !== null) c.throttle = Math.max(analogThr, thrT);

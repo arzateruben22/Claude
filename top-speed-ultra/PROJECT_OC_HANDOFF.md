@@ -988,7 +988,7 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
-- **Sunday 2026-12-06 ~10:55 PM PT, state:** merged on `claude/pursuit-one`: proximity chat step 1 (e0f54cf9; owner
+- **Sunday 2026-12-06 ~10:35 PM PT, state:** merged on `claude/pursuit-one`: proximity chat step 1 (e0f54cf9; owner
   mode only, between tabs on one device; `PROJECT_OC_CHAT.md`) and the calculated turn signals (b48c175e). In flight:
   the blocky cast and hands (`claude/blocky-cast`), the Pursuit pickups (`claude/pursuit-pickups`, brief
   `owner-refs/briefs/pursuit-pickups-2026-12-06.md`). Next: the trailer update (when the blocky hands merge), the Vega &

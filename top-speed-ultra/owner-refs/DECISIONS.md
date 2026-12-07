@@ -369,6 +369,11 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   more caluclated if that makes sense like it shouldn't be blinking all the time when pressing the right key or right
   button etc." (the player car's turn signals).
 
+- (~10:58 PM PT, 2026-12-06) With a screenshot of the live link (v42): Free Drive in the OC Hypercar, Auto-drive on to
+  Vega & Vinnie's (11.7 mi), 69 mph on CA-91 East toward the CA-55 South split: "also make it when we auto drive, when
+  we press accelerate that it'll apply and still have us auto dive". Gas under Auto-drive now speeds the car up while
+  the autopilot keeps steering; steering or braking still take over.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
