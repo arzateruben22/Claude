@@ -38,6 +38,7 @@
 // Secrets: STRIPE_SECRET_KEY, SITE_URL (+ the email, text and calendar ones)
 
 // deno-lint-ignore-file no-explicit-any
+import { kindOf } from "../_shared/treatments.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { CATALOG } from "../_shared/catalog.ts";
 import { addBooking, isBusy, removeBooking } from "../_shared/google.ts";
@@ -406,6 +407,23 @@ Deno.serve(async (req) => {
       const c = await getContact(db, signedIn);
       return json({ bookings: (data ?? []).map(view), card: c?.card_label ?? null,
         credit_cents: c?.deposit_credit_cents && c.deposit_credit_until >= new Date().toISOString().slice(0, 10) ? c.deposit_credit_cents : 0 });
+    }
+
+    // the client portal: every visit they've had with her (completed), counted by kind, plus what's coming up
+    case "history": {
+      if (!signedIn) return json({ reason: "sign_in" }, 401);
+      const { data } = await db.from("bookings").select("date, start_min, services, status, membership_id")
+        .eq("guest_email", signedIn).in("status", ["completed", "held"]).order("date", { ascending: false }).limit(300);
+      const today = new Date().toISOString().slice(0, 10);
+      const rows = data ?? [];
+      const done = rows.filter((b: any) => b.status === "completed" || (b.status === "held" && b.date < today));
+      const counts: Record<string, number> = {};
+      for (const b of done) for (const id of (b.services ?? []) as string[]) { const k = kindOf(id); counts[k] = (counts[k] ?? 0) + 1; }
+      return json({
+        visits: done.map((b: any) => ({ date: b.date, services: b.services ?? [], names: names(b.services ?? []), member: !!b.membership_id })),
+        upcoming: rows.filter((b: any) => b.status === "held" && b.date >= today).map((b: any) => ({ date: b.date, when: fmtWhen(b.date, b.start_min), names: names(b.services ?? []) })).reverse(),
+        counts, total: done.length, first: done.length ? done[done.length - 1].date : null, last: done.length ? done[0].date : null,
+      });
     }
 
     default:
