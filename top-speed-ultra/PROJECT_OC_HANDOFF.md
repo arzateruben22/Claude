@@ -973,6 +973,13 @@ visible, inside the frame, overlaps nothing, and changes `__game.cam`; screensho
 Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_OC_PROGRESS.md` from "2026-11-30 ~11:15
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
+- **Sunday 2026-12-06 ~5:50 PM PT, in flight:** the OC Hypercar's hood repair round (`claude/sunday-hyper`); the blocky
+  cast build (`claude/blocky-cast`, brief `owner-refs/briefs/blocky-cast-build-2026-12-06.md`, the owner's sheets
+  transcribed in `owner-refs/briefs/blocky-cast-sheets-2026-12-06.md`). Merged today on `claude/pursuit-one`: cars
+  pass A (the wheel, the line, the cluster) and pass B (the Rovente, cabin light, Vela E lamps), the menu to the
+  mockup, the dark default, the graphics check on the loading screen ("Loading"), the keyboard's second handbrake.
+  Queued: the Pursuit pickups, then freeway pass 4. Open for the owner: the driving view's hands blocky or not; the
+  image files of his sheets (only in the chat).
 - **Sunday 2026-12-06, added during the day:** the menu to the owner's phone mockup (`owner-refs/images/menu-mockup-2026-12-06/`;
   in progress here); abilities from pickups in Pursuit instead of from the character (`owner-refs/briefs/pursuit-pickups-2026-12-06.md`;
   the next Opus task once a car pass finishes); live proximity chat (Fable-class: the prompt is under "Fable queue").
