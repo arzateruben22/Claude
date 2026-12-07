@@ -91,6 +91,28 @@
     <!-- Evelyn's optional banner for the Last-Minute Openings (js/flash.js shows it while she has openings and it's on) -->
     <a class="openings-banner" id="openings-banner" href="#flash" hidden>Last-minute openings are available. <span>See them &rarr;</span></a>
 
+    <!-- the opening screen of the home page: one photo, revealed through a glass lens as the page opens
+         (js/home-photo.js), with the home page's words over it. The photo is cropped below the eyes. -->
+    <section class="home-open" aria-label="Lumevina Aesthetics Spa">
+      <div class="home-open-frame">
+        <img class="home-open-img" src="img/reel/1.webp" alt="" width="960" height="760" decoding="async" fetchpriority="high">
+        <canvas class="home-open-canvas" aria-hidden="true"></canvas>
+        <div class="home-open-scrim" aria-hidden="true"></div>
+        <div class="home-open-copy">
+            <p class="hero-loc">Woodland Hills, California</p>
+            <h1 class="hero-title" aria-label="The art of healthy skin.">
+              <span class="line" aria-hidden="true"><span class="line-inner">The art of <em>healthy skin.</em></span></span>
+            </h1>
+            <p class="hero-tag">Correct <span aria-hidden="true">&middot;</span> Nourish <span aria-hidden="true">&middot;</span> Transform</p>
+            <p class="hero-sub">Corrective treatments and personalized skincare designed around you.</p>
+            <div class="hero-actions">
+              <a class="btn btn-solid" href="#services">Explore treatments</a>
+              <a class="hero-shoplink" href="#shop">Shop professional skincare</a>
+            </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ═══════════════ HERO ═══════════════ -->
     <section class="hero">
       <!-- her logo, drawn in pencil: js/sketch-logo.js draws her own lines (img/logo-full.svg) with a
@@ -99,17 +121,6 @@
         <img class="hero-sketch-img" src="img/logo-full.svg" alt="" width="2620" height="1880" decoding="async">
       </div>
       <div class="hero-inner">
-
-        <p class="hero-loc">Woodland Hills, California</p>
-        <h1 class="hero-title" aria-label="The art of healthy skin.">
-          <span class="line" aria-hidden="true"><span class="line-inner">The art of <em>healthy skin.</em></span></span>
-        </h1>
-        <p class="hero-tag">Correct <span aria-hidden="true">&middot;</span> Nourish <span aria-hidden="true">&middot;</span> Transform</p>
-        <p class="hero-sub">Corrective treatments and personalized skincare designed around you.</p>
-        <div class="hero-actions">
-          <a class="btn btn-solid" href="#services">Explore treatments</a>
-          <a class="hero-shoplink" href="#shop">Shop professional skincare</a>
-        </div>
 
         <!-- what's on the shelf right now (js/shop.js) -->
         <div class="hero-shelf" hidden>
@@ -121,32 +132,6 @@
     </section>
 
     <!-- ═══════════════ SHOP (own retail + the brands we use) ═══════════════ -->
-    <!-- the treatments reel (js/treatment-reel.js): one slide per treatment, a glass-bubble change between photos -->
-    <section class="reel" id="treatments" aria-roledescription="carousel" aria-label="Treatments">
-      <div class="reel-frame">
-        <div class="reel-stack" aria-hidden="true">
-          <img src="img/reel/1.webp" alt="" decoding="async" class="is-on">
-          <img src="img/reel/4.webp" alt="" decoding="async" loading="lazy">
-          <img src="img/reel/6.webp" alt="" decoding="async" loading="lazy">
-          <img src="img/reel/5.webp" alt="" decoding="async" loading="lazy">
-          <img src="img/reel/3.webp" alt="" decoding="async" loading="lazy">
-          <img src="img/reel/2.webp" alt="" decoding="async" loading="lazy">
-        </div>
-        <canvas class="reel-canvas" aria-hidden="true"></canvas>
-        <div class="reel-scrim" aria-hidden="true"></div>
-        <span class="reel-num" aria-hidden="true">01</span>
-        <span class="reel-total" aria-hidden="true">06</span>
-        <div class="reel-copy">
-          <h2 class="reel-title"></h2>
-          <p class="reel-text"></p>
-          <a class="reel-link" href="#services">Explore <span aria-hidden="true">&rarr;</span></a>
-        </div>
-        <ol class="reel-nav" aria-label="Choose a treatment"></ol>
-        <button type="button" class="reel-pause" aria-pressed="false" aria-label="Pause the slideshow"><span class="reel-pause-i" aria-hidden="true"></span></button>
-        <p class="sr-only reel-live" aria-live="polite"></p>
-      </div>
-    </section>
-
     <section class="section section-shelf section-tools section-store" id="shop">
       <div class="section-inner">
         <div class="shop-head" data-reveal>
@@ -2428,7 +2413,7 @@
   <script src="js/product-details.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/main.js"></script>
-  <script src="js/treatment-reel.js"></script>
+  <script src="js/home-photo.js"></script>
   <script src="js/anchor-land.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/buy-again.js"></script>
