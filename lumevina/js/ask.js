@@ -1155,7 +1155,8 @@
     if (rk) return false;
     var who = me(), my = ++turn;
     inflight = { text: text };
-    thinkStart(thinkPlan(text, !!who));
+    /* "Opening your client file" only when the server really gets their sign-in (a live token), never for a visitor */
+    thinkStart(thinkPlan(text, !!who && !!token()));
     post({ message: text, history: history(), name: who ? who.name : "", email: who ? who.email : "", client: status() }).then(function (r) {
       if (my !== turn) return;                 // set aside: they kept writing
       inflight = null;
