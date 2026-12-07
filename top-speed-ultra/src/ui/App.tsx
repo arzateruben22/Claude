@@ -908,7 +908,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <LoadingScreen leaving={!loadingOn}
           // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
           // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)
-          text={benchBoot && bench ? 'Tuning graphics for this device' : stillsBoot && screen === 'menu' && !busy && !benchBoot ? 'Preparing the cars' : loadingText}
+          // (owner, 2026-12-06: "just say loading": the last steps read Loading, not what they are doing)
+          text={(benchBoot && bench) || (stillsBoot && screen === 'menu' && !busy && !benchBoot) ? 'Loading' : loadingText}
           progress={benchBoot && bench ? 0.85 + 0.1 * Math.min(1, (bench.i + 0.5) / Math.max(1, bench.n))
             : stillsBoot && screen === 'menu' && !busy && !benchBoot ? 0.95 + 0.05 * (stillsBoot.total ? stillsBoot.ready / stillsBoot.total : 0)
             : !benchBoot && !stillsBoot ? loadProgress : loadProgress === null ? null : loadProgress * 0.85}

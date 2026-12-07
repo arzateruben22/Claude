@@ -8248,7 +8248,8 @@ await group('perf', async (use) => {
       const card = (await p.locator('.loading-screen .ls-copy').innerText()).replace(/\s+/g, ' ');
       const overMenu = await game(p, () => !!document.querySelector('.bench-card'));
       // (no Skip: the owner, 2026-12-06, "let the graphics fully render before the user can play")
-      expect(/Tuning graphics for this device/.test(card) && !/Skip/i.test(card) && !overMenu, `the loading screen during the check: "${card}", a card over the menu ${overMenu}`);
+      // (the step reads Loading since the owner's "just say loading", 2026-12-06)
+      expect(/\bLoading\b/.test(card) && !/Tuning graphics/i.test(card) && !/Skip/i.test(card) && !overMenu, `the loading screen during the check: "${card}", a card over the menu ${overMenu}`);
       await p.waitForSelector('.loading-screen[data-bench="1"]', { state: 'detached', timeout: 600000 });
       await p.waitForSelector('.loading-screen', { state: 'detached', timeout: 60000 });
       await p.waitForTimeout(500);

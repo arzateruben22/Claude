@@ -309,6 +309,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~3:30 PM PT) "And keep rendering freeways": a fourth freeway pass (brief `briefs/freeway-pass4-2026-12-06.md`),
   queued behind the two car passes running (two features in flight at a time).
 
+- (~4:15 PM PT, on the preview's thirteenth version) "Looks good but have it say something else besides turning on
+  graphics just say loading": the loading screen's last steps (the graphics check, the cars' pictures) read "Loading".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
