@@ -45,8 +45,10 @@ export const PICKUP = {
   lead: 6,                              // aimed your speed times this many seconds ahead,
   min: 200, max: 420,                   // within these metres
   near: 120, far: 640,                  // and never nearer or farther than these
-  lift: 1.25,                           // the disc's centre over the lane (its foot 0.55 m up, its top 1.95 m)
-  R: 0.7, T: 0.22,                      // the disc's radius and thickness (m)
+  // (2026-12-07, the owner on reading from 45-60 m by day: "use ur best judgment": the disc 2 m across, was 1.4 m, and
+  // its glow and beam lit by day at 0.7, was 0.4)
+  lift: 1.55,                           // the disc's centre over the lane (its foot 0.55 m up, its top 2.55 m)
+  R: 1.0, T: 0.26,                      // the disc's radius and thickness (m)
   take: 2.2,                            // drive within this (centre to centre, in plan) to take it
   // metres clear of a ramp leaving (before, after its junction); mirrored for one joining. The ramp's own pavement is
   // kept PICKUP.clear m off besides (onOtherRoad). (At [60, 250], a run of three ramps on I-405 North near 11 km left
@@ -166,7 +168,7 @@ export class Pickups {
   /** draws them: facing the camera, a slow bob and sway, grown in, popped out; dimmed while you hold an item. `night`
    * 0..1 lifts the glow and beam; `show` false hides them all (the menu, Free Drive) */
   frame(cam: THREE.Camera, night: number, holding: boolean, show: boolean) {
-    const dim = holding ? 0.42 : 1, glow = (0.4 + 0.6 * clamp(night, 0, 1)) * (holding ? 0.35 : 1);
+    const dim = holding ? 0.42 : 1, glow = (0.7 + 0.3 * clamp(night, 0, 1)) * (holding ? 0.35 : 1);
     for (const k of ABILITY_IDS) { this.discMat[k].color.setScalar(dim); this.glowMat[k].opacity = glow; }
     cam.getWorldPosition(this.eye); cam.getWorldQuaternion(this.face);
     let n = 0;
@@ -179,7 +181,7 @@ export class Pickups {
       sl.disc.position.set(x, y, z); sl.glow.position.set(x, y, z); sl.glow.quaternion.copy(this.face);
       sl.disc.rotation.y = Math.atan2(this.eye.x - x, this.eye.z - z) + Math.sin(this.t * 1.7 + k.s) * 0.35;
       sl.disc.scale.setScalar(Math.max(1e-3, grow * (1 + pop * 0.4)));
-      sl.glow.scale.set(Math.max(1e-3, 3.2 * grow), Math.max(1e-3, 12.8 * grow), 1);
+      sl.glow.scale.set(Math.max(1e-3, 4.4 * grow), Math.max(1e-3, 17.6 * grow), 1);   // (with the disc: 1.375x)
       sl.disc.visible = sl.glow.visible = grow > 2e-3;
     }
     for (; n < MAX; n++) { const sl = this.slots[n]; sl.disc.visible = false; sl.glow.visible = false; }

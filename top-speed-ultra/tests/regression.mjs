@@ -2314,10 +2314,15 @@ await group('abilities', async (use) => {
       return out;
     });
     const html = readFileSync(GAME, 'utf8');
-    const text = { recharge: /Recharges in/.test(html), fAbility: /F ability/.test(html), keys: /F use a Pursuit pickup/.test(html), panel: /come from pickups on the road in Pursuit/.test(html) };
+    const text = { recharge: /Recharges in/.test(html), fAbility: /F ability/.test(html), keys: /F use a Pursuit pickup/.test(html), panel: /Pickups on the road give Clear Path, Focus Time or Locked In/.test(html) };
     expect(r.every((x) => x.held === null && x.id === null && !x.used && x.hidden && !x.fx && x.scale === 1 && x.world === 1 && x.grip === 1), JSON.stringify(r));
     expect(!text.recharge && !text.fAbility && text.keys && text.panel, `the build's text: ${JSON.stringify(text)}`);
-    return `${r.map((x) => x.d).join(', ')}: nothing in hand, the key hidden, F refused, traffic, world and grip unchanged; no "Recharges in" or "F ability" in the build, the keys line and the Driver panel say the pickups`;
+    // (and the Driver choice is gone, owner 2026-12-07: "remove it": the menu's More has no Driver entry)
+    const more = await page.evaluate(() => !!document.querySelector('.mp-ic[aria-label="More"]'));
+    let driverItem = null;
+    if (more) { await openMore(page); driverItem = await page.evaluate(() => [...document.querySelectorAll('.mp-more button')].map((b) => b.textContent.trim())); await openMore(page); }
+    expect(Array.isArray(driverItem) && driverItem.length > 0 && !driverItem.some((t) => /^Driver/.test(t)), `the menu's More: ${JSON.stringify(driverItem)}`);
+    return `${r.map((x) => x.d).join(', ')}: nothing in hand, the key hidden, F refused, traffic, world and grip unchanged; no "Recharges in" or "F ability" in the build, the keys line and Pursuit's card say the pickups; the menu's More has no Driver`;
   });
   // the three effects, each from a pickup taken on the road in Pursuit, measured as before
   await game(page, async () => { const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.fastForward(6, {}, 34); });

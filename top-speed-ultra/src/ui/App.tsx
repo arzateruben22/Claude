@@ -18,7 +18,7 @@ import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
 import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
-import { DRIVERS, SKINS } from '../game/drivers';
+import { SKINS } from '../game/drivers';
 import { CastPicker, PORTRAITS } from './CastPicker';
 import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../game/castPack';
 import { isPackId } from '../onfoot/cast';
@@ -51,7 +51,7 @@ import type { ReactElement } from 'react';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
-type Panel = null | 'settings' | 'start' | 'nav' | 'board' | 'profile' | 'driver' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
+type Panel = null | 'settings' | 'start' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
@@ -427,7 +427,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // "start at your exit": the key names the carriageway; the exit list gives its sign text
   const exitRoadOf = settings.exit.split(' @ ')[0];
   const myExit = settings.exit ? game.current?.exitsFor(exitRoadOf).find((e) => e.key === settings.exit) ?? null : null;
-  const driver = DRIVERS.find((d) => d.id === settings.driver) ?? DRIVERS[0];
   const castNow = playableCharacter(settings);   // (a pack character only while the pack is unlocked)
   const car = carById(game.current?.carId ?? 'rossini-gt');
   // the drive HUD's chips under the speed: the driving profile the handling slider sits on (settings.ts PROFILES, or
@@ -535,28 +534,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} onClose={() => setPanel(null)} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
-      case 'driver': return {
-        cls: '', body: <>
-          <h2>Driver</h2>
-          <div className="drivers">
-            {DRIVERS.map((d) => (
-                <button key={d.id} className={'gcell driver' + (settings.driver === d.id ? ' on' : '')} onClick={() => update({ driver: d.id })}>
-                  <b>{d.name}</b><small>{d.title}</small><span>{d.blurb}</span>
-                </button>
-            ))}
-          </div>
-          {/* the look is the character now (2026-11-11): the old presentation and skin tone live on in a save until a
-              character is picked, and the picker opens on the closest one */}
-          <div className="field"><label>Character</label>
-            <button type="button" className="pick cast-row" onClick={() => setPanel('cast')}>
-              {castNow ? <img src={PORTRAITS[castNow.id]} alt="" width={40} height={50} /> : <span className="swatch" style={{ background: '#' + SKINS[Math.max(0, Math.min(SKINS.length - 1, settings.skin))].toString(16).padStart(6, '0') }} aria-hidden="true" />}
-              <b>{castNow ? castNow.name : 'Choose a character'}</b><i aria-hidden="true">›</i>
-            </button>
-          </div>
-          <p className="fine">Looks only: the driver is a look and a colour, and every driver drives the same. The abilities (Clear Path, Focus Time, Locked In) come from pickups on the road in Pursuit: drive through one, then tap the round button (or F). They change the traffic or the grip, never the scoring rules.</p>
-          <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button><button className="btn" onClick={openFeedback}>Feedback</button></div>
-        </>,
-      };
+      // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
       // (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
       // look: four records as big numbers, then your top runs in Pursuit or Free Drive, one line of fine print, Done
       case 'board': return {
@@ -677,7 +655,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // the economy's goals and venue passport (progress.tsx ProgressStrip), and the cast's character picker (CastPicker.tsx)
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setMoreOpen(false); setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setMoreOpen(false); setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
-    { key: 'driver', node: <button type="button" onClick={() => { setMoreOpen(false); setPanel('driver'); }}><Ico name="drive" />Driver<small>{driver.name}</small></button> },
     { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
     { key: 'feedback', node: <button type="button" onClick={() => { setMoreOpen(false); openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];

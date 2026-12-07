@@ -257,7 +257,7 @@ export function trafficFor(tile: Tile, s: Pick<Settings, 'density'>, online = fa
 
 export const MODES: Record<Mode, { label: string; blurb: string }> = {
   free:     { label: 'Free Drive',     blurb: 'All of Orange County\'s freeways, no clock. Take any interchange.' },
-  survival: { label: 'Pursuit', blurb: 'Coast Patrol chases you and the heat rises. Near misses score. A crash ends it (Easy forgives two), and so does getting busted.' },   // the three difficulties' run (Pursuit since 2026-11-29)
+  survival: { label: 'Pursuit', blurb: 'Coast Patrol chases you and the heat rises. Near misses score. Pickups on the road give Clear Path, Focus Time or Locked In: drive through one, then tap the round button (or F). A crash ends it (Easy forgives two), and so does getting busted.' },   // the three difficulties' run (Pursuit since 2026-11-29)
 };
 
 const KEY = 'tsu.settings';
@@ -372,7 +372,7 @@ function readSettings(): { s: Settings; migrated: boolean } {
       exit: typeof v.exit === 'string' ? v.exit : '',
       time: (['live', 'sunrise', 'day', 'sunset', 'night'] as const).includes(v.time as TimeOfDay) ? v.time! : d.time,
       weather: (['clear', 'cloudy', 'rain', 'fog', 'mist', 'changing'] as const).includes(v.weather as Weather) ? v.weather! : d.weather,
-      driver: v.driver === 'ace' || v.driver === 'wrench' ? v.driver : 'closer',
+      driver: 'closer',       // (owner, 2026-12-07: the Driver choice, looks only since the pickups, "remove it": one look for all)
       presentation: v.presentation === 'f' ? 'f' : 'm',
       skin: Math.max(0, Math.min(4, Number(v.skin ?? d.skin) || 0)),
       character: isCastId(v.character) ? v.character : '',
