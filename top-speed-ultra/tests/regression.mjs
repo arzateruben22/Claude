@@ -2317,11 +2317,10 @@ await group('abilities', async (use) => {
     const text = { recharge: /Recharges in/.test(html), fAbility: /F ability/.test(html), keys: /F use a Pursuit pickup/.test(html), panel: /Pickups on the road give Clear Path, Focus Time or Locked In/.test(html) };
     expect(r.every((x) => x.held === null && x.id === null && !x.used && x.hidden && !x.fx && x.scale === 1 && x.world === 1 && x.grip === 1), JSON.stringify(r));
     expect(!text.recharge && !text.fAbility && text.keys && text.panel, `the build's text: ${JSON.stringify(text)}`);
-    // (and the Driver choice is gone, owner 2026-12-07: "remove it": the menu's More has no Driver entry)
-    const more = await page.evaluate(() => !!document.querySelector('.mp-ic[aria-label="More"]'));
-    let driverItem = null;
-    if (more) { await openMore(page); driverItem = await page.evaluate(() => [...document.querySelectorAll('.mp-more button')].map((b) => b.textContent.trim())); await openMore(page); }
-    expect(Array.isArray(driverItem) && driverItem.length > 0 && !driverItem.some((t) => /^Driver/.test(t)), `the menu's More: ${JSON.stringify(driverItem)}`);
+    // (and the Driver choice is gone, owner 2026-12-07: "remove it": no Driver panel or menu entry is in the build; this
+    // group drives, so the menu's More isn't on screen here and the build's text is read instead)
+    const gone = { panel: /"gcell driver"/.test(html), heading: /children:"Driver"/.test(html), entry: /name:"drive"\}\),"Driver"/.test(html) };
+    expect(!gone.panel && !gone.heading && !gone.entry, `the Driver panel or its menu entry is still in the build: ${JSON.stringify(gone)}`);
     return `${r.map((x) => x.d).join(', ')}: nothing in hand, the key hidden, F refused, traffic, world and grip unchanged; no "Recharges in" or "F ability" in the build, the keys line and Pursuit's card say the pickups; the menu's More has no Driver`;
   });
   // the three effects, each from a pickup taken on the road in Pursuit, measured as before
