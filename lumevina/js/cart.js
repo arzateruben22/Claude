@@ -705,7 +705,7 @@
       why.textContent = ok ? "" : "Not available for this order: " + drops.join(", ") + (drops.length === 1 ? " ships" : " ship") + " straight to you from the supplier.";
     }
     shipAddress.hidden = delivery() !== "ship" || (LIVE && isMember() && !INLINE());
-    if (payBox) resetInline();   /* delivery changed: the price may change, so the payment box starts again */
+    if (payBox) { resetInline(); checkoutStatus.textContent = "Details changed. Tap Continue to payment to see your new total."; }   /* delivery changed: the price may change, so the payment box starts again */
     var saveRow = modal.querySelector(".co-save-addr");
     if (saveRow) saveRow.hidden = LIVE || delivery() !== "ship" || !(window.LumevinaAccount && window.LumevinaAccount.current && window.LumevinaAccount.current());
     renderMemberLine();
@@ -906,13 +906,17 @@
   /* ── the payment box in this form (js/pay-inline.js) ── */
   var payBox = null, payWrap = null;
   var payLabel = function (t) { var b = checkoutForm.querySelector(".checkout-pay .btn-mb-inner"); if (b) b.textContent = t; };
-  var lockDetails = function (on) {
-    checkoutForm.querySelectorAll(".gift-details input, .gift-details textarea, .ship-details input, #co-name, #co-email").forEach(function (f) {
-      if (on) f.setAttribute("readonly", ""); else f.removeAttribute("readonly");
-      if (f.type === "radio" || f.type === "checkbox") f.disabled = on;
-    });
-    checkoutForm.classList.toggle("co-locked", on);
+  /* the details stay editable while the payment box is open: changing any of them (pickup instead of shipping,
+     another address, the name) closes the box, and "Continue to payment" opens it again with the new total */
+  var lockDetails = function () {};
+  var detailsChanged = function (e) {
+    if (!payBox || !e.target || (payWrap && payWrap.contains(e.target))) return;
+    if (!e.target.closest(".gift-details, .ship-details") && e.target.id !== "co-name" && e.target.id !== "co-email") return;
+    resetInline();
+    checkoutStatus.textContent = "Details changed. Tap Continue to payment to see your new total.";
   };
+  checkoutForm.addEventListener("input", detailsChanged);
+  checkoutForm.addEventListener("change", detailsChanged);
   var resetInline = function () {
     if (payBox) { try { payBox.destroy(); } catch (e) { /* gone */ } }
     payBox = null;
