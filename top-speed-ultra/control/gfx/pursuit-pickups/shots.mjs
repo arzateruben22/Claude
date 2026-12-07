@@ -65,7 +65,9 @@ try {
     r.look = await page.evaluate(() => { const g = window.__game; g.paused = true; return { quality: g.settings.quality, style: g.settings.style, mode: g.mode }; });   // (the flag alone: no pause screen over the frames)
     // a few seconds into the run on I-405 North, the chase camera
     await page.evaluate(() => { const g = window.__game; window.__calm(); g.setCam('chase'); g.fastForward(4, {}, 30); });
-    // 1 ahead (placed at 150 m, grown in over a second of driving)
+    // 1 ahead (placed at 150 m, grown in over a second of driving); steps 1-3 again if a car takes it off the road first
+    r.tries = 0;
+    for (; r.tries < 4; r.tries++) {
     r.placed = await page.evaluate(putAhead, { kind: look.kind, ahead: 150 });
     if (!r.placed) throw new Error(`${look.tag}: no spot for a pickup`);
     await page.evaluate(() => { window.__calm(); window.__game.fastForward(1, {}, 30); });
@@ -83,9 +85,13 @@ try {
     r.near = await page.evaluate(status);
     await shot(page, `${look.tag}-2-near`);
     // 3 taken: driven through, stopped on the step it is in hand
-    r.taken = await page.evaluate(() => { const g = window.__game; window.__calm(); let t = 0; while (!g.held && t < 8) { g.fastForward(1 / 60, {}, 30); t += 1 / 60; } return { held: g.held, t: +t.toFixed(2), log: g.pickups.log.at(-1).end }; });
+    r.taken = await page.evaluate(() => { const g = window.__game, k = g.pickups.list.at(-1); window.__calm(); let t = 0; while (!g.held && k.gone < 0 && k.log.end === '' && t < 8) { g.fastForward(1 / 60, {}, 30); t += 1 / 60; } return { held: g.held, t: +t.toFixed(2), log: k.log.end, by: k.log.by ?? '' }; });
+    if (!r.taken.held) { console.log(look.tag, 'not taken, again:', JSON.stringify(r.taken)); continue; }
     await frames(page, 4);
     await shot(page, `${look.tag}-3-taken`);
+    break;
+    }
+    if (!r.taken.held) throw new Error(`${look.tag}: never taken`);
     // 4 the key holding it
     await page.evaluate(() => { window.__calm(); window.__game.fastForward(1, {}, 30); });
     await frames(page, 4);
@@ -109,7 +115,7 @@ try {
     await shot(page, `${look.tag}-5-used`);
     r.after = await page.evaluate(() => { const g = window.__game; window.__calm(); g.fastForward(6.2, {}, 30); g.sendHud(); return { scale: g.traffic.scale, world: g.worldScale, held: g.held, keyHidden: document.querySelector('.hud-ability').hidden }; });
     // 6 night: the same look after dark, a pickup ahead
-    await page.evaluate(() => { const g = window.__game; g.updateSettings({ ...g.settings, time: 'night' }); });
+    await page.evaluate(() => { const g = window.__game; g.updateSettings({ ...g.settings, time: 'night' }); g.env.set('night', g.settings.weather, true); });
     await page.evaluate(() => { window.__calm(); window.__game.fastForward(2, {}, 30); });
     r.nightPlaced = await page.evaluate(putAhead, { kind: 'grip', ahead: 150 });
     await page.evaluate(() => { window.__calm(); window.__game.fastForward(1, {}, 30); });
