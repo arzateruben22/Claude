@@ -61,6 +61,7 @@
     var pre = { "Face Reality": "fr", "GlyMed Plus": "gm", "Mixi Skincare": "mx", "Circadia": "ci", "Factor Five": "ff", "KRX": "krx", "Dermathod": "dm", "SIV": "siv", "Lumevina": "svc" }[brand];
     p.id = pre + "-" + (extra && extra.slug || name).toLowerCase().replace(/%/g, "pct").replace(/\+/g, "plus")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (extra && extra.id) p.id = extra.id;
     return p;
   };
 
@@ -135,6 +136,14 @@
     P(CI, "Lip Renewing Hydrator - Hibiscus", 16, 4, "More", { inv: "LIP RENEWING HYDRATOR - HIBISCUS", slug: "lip-renewing-hydrator-hibiscus", photo: "img/products/circadia-lip-renewing-hydrator-hibiscus.webp", photos: ["img/products/circadia-lip-renewing-hydrator-hibiscus-2.webp", "img/products/circadia-lip-renewing-hydrator-hibiscus-3.webp"], size: "0.4 fl oz / 12 ml", checked: "Evelyn gave the name (Hibiscus) and the count, Nov 28." }),
     P(CI, "Lip Renewing Hydrator - Naked", 16, 2, "More", { inv: "LIP RENEWING HYDRATOR - NAKED", slug: "lip-renewing-hydrator-naked", photo: "img/products/circadia-lip-renewing-hydrator-naked.webp", photos: ["img/products/circadia-lip-renewing-hydrator-naked-2.webp", "img/products/circadia-lip-renewing-hydrator-naked-3.webp"], size: "0.4 fl oz / 12 ml", checked: "Evelyn gave the name (Naked) and the count, Nov 28." }),
 
+    /* ── Lumevina's own line (Dec 7 2026): hidden until the first order arrives. When it does, Evelyn enters the
+       count in Studio → Shop and turns the product on (hidden off); add photo: "img/products/lumevina-….webp" here.
+       Her cost is kept private (products.cost_cents, Studio → Shop), not in this public file. ── */
+    P("Lumevina", "Clear Patches", 16, 0, "Acne & spot care", { id: "lv-clear-patches", hidden: true, size: "36 hydrocolloid patches", about: "Hydrocolloid patches that cover and protect blemishes overnight, so you don't pick." }),
+    P("Lumevina", "Spa Headband & Wrist Bands", 22, 0, "Tools & accessories", { id: "lv-headband-wrist-set", hidden: true, size: "1 headband · 2 wrist bands", about: "Keeps hair off your face and water off your arms while you cleanse." }),
+    P("Lumevina", "Claw Clip", 14, 0, "Tools & accessories", { id: "lv-claw-clip", hidden: true, size: "One clip", about: "A matte claw clip to hold your hair back for your routine." }),
+    P("Lumevina", "Clean Face Towels", 18, 0, "Tools & accessories", { id: "lv-face-towels", hidden: true, size: "50 disposable towels", about: "A fresh, soft towel every time you wash, so nothing gets rubbed back into your skin." }),
+
     /* ── Lumevina: the Personalized Skin Consultation, online or in person, $75 (a service; the shop shows it as a card after the first group of products, not as a product) ── */
     P("Lumevina", "Personalized Skin Consultation", 75, null, "Consults", { slug: "online-consult", kind: "consult", size: "Online or in person", about: "Meet with Evelyn to discuss your skin concerns and current routine, and get personalized guidance on products and next steps." }),
   ];
@@ -144,9 +153,9 @@
     /* the moment this count was entered: a count a browser saved before it is the previous recount and gives way to this
        one; one typed after it stands (js/inventory.js). Set it to now whenever the counts here change. */
     countedAt: "2026-11-30T04:18:58Z",
-    brands: [FR, GM, MX, CI, FF, KX, DM, SV],
+    brands: [FR, GM, MX, CI, FF, KX, DM, SV, "Lumevina"],
     /* in routine order: cleanse, tone, treat, moisturize, protect */
-    categories: ["Cleansers", "Toners & mists", "Serums", "Acne & spot care", "Moisturizers", "Eye care", "Sun care", "Masks", "Supplements", "More"],
+    categories: ["Cleansers", "Toners & mists", "Serums", "Acne & spot care", "Moisturizers", "Eye care", "Sun care", "Masks", "Supplements", "Tools & accessories", "More"],
     products: LIST
   };
 })();
