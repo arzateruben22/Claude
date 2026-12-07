@@ -190,31 +190,10 @@
       /* what's on the shelf arrives early: it's the point of the page */
       .from(".hero-shelf", { opacity: 0, y: 22, duration: 0.8 }, 0.8)
       .from(".hero .hero-cred", { opacity: 0, duration: 0.6 }, 1.0)
-      .from(".hero-wordmark", { opacity: 0, y: 40, duration: 1.2, ease: "power2.out" }, 1.0)
       .from(".nav", { opacity: 0, y: -12, duration: 0.7 }, 0.4);
     intro.play(0);
 
-    /* Wordmark drifts down and fades as you leave the hero. Written as
-       an explicit fromTo with immediateRender:false so the scrub reads
-       the true resting opacity (0.3) as its start — the earlier version
-       captured a stale ~0 during the entrance and flickered on the
-       first scroll. invalidateOnRefresh recomputes cleanly after the
-       font loads. */
-    gsap.fromTo(".hero-wordmark",
-      { opacity: 0.3 },
-      {
-        yPercent: 22,
-        opacity: 0,
-        ease: "none",
-        immediateRender: false,
-        scrollTrigger: {
-          trigger: ".hero",
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-          invalidateOnRefresh: true
-        }
-      });
+    /* (the big LUMEVINA wordmark under the hero was removed Dec 7 2026) */
 
     /* Service sectors rise in one by one as you scroll to them.
        No scale/overshoot: mid-stagger the row must stay aligned, and
