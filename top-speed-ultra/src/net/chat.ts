@@ -131,23 +131,33 @@ export class ChatSession {
     }
     const now = performance.now();
     for (const [id, b] of this.bubbles) if (b.until <= now) this.bubbles.delete(id);
+    // (the voices' distances here too, not only in frames: a slow frame must not hold a voice at an old distance)
+    if (this.voice.on) this.voice.place({ x: me.x, y: me.y, z: me.z, h: me.h }, this.voicePeers());
     const sig = this.nearL.map((n) => `${n.id}:${Math.round(n.d / 3)}:${this.others.get(n.id)?.p.talking ? 1 : 0}:${this.others.get(n.id)?.p.handle}`).join('|') + `#${this.voice.on}${this.voice.count}${this.blockedBy.size}`;
     if (sig !== this.sig) { this.sig = sig; this.changed(); }
   };
 
+  /** each nearby voice's position and gain (0: muted, all muted, or past the voice radius) */
+  private voicePeers() {
+    const peers = new Map<string, VoicePeer>();
+    for (const n of this.nearL) {
+      const p = this.others.get(n.id)?.p; if (!p) continue;
+      peers.set(n.id, { x: p.x, y: p.y, z: p.z, gain: this.muted.has(n.id) || this.muteAll ? 0 : voiceGain(n.d) });
+    }
+    return peers;
+  }
   /** every frame (Game.chatFrame, after the camera moved, before the frame is drawn): the cars, their tags, the voices */
   private frame = (dt: number) => {
     const t0 = performance.now();
-    const shown: Shown[] = [], peers = new Map<string, VoicePeer>();
+    const shown: Shown[] = [];
     for (const n of this.nearL) {
       const o = this.others.get(n.id); if (!o) continue;
       const p = o.p, muted = this.muted.has(n.id);
       const b = this.bubbles.get(n.id);
       shown.push({ id: n.id, handle: mask(p.handle, this.level), x: p.x, y: p.y, z: p.z, h: p.h, v: p.v, age: (t0 - o.at) / 1000, d: n.d, bubble: b && !muted && b.until > t0 ? b.text : '', talking: p.talking, muted });
-      peers.set(n.id, { x: p.x, y: p.y, z: p.z, gain: muted || this.muteAll ? 0 : voiceGain(n.d) });
     }
     this.cars.update(shown, dt, this.game.camera, this.game.renderer.domElement.getBoundingClientRect());
-    if (this.voice.on) { const ph = this.game.phys; this.voice.place({ x: ph.x, y: ph.y, z: ph.z, h: ph.psi }, peers); }
+    if (this.voice.on) { const ph = this.game.phys; this.voice.place({ x: ph.x, y: ph.y, z: ph.z, h: ph.psi }, this.voicePeers()); }
     const ms = performance.now() - t0;
     this.stats.frames++; this.stats.frameMs += ms; this.stats.maxFrameMs = Math.max(this.stats.maxFrameMs, ms);
   };

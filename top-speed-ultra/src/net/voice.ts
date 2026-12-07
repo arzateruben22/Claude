@@ -114,14 +114,37 @@ export class Voice {
   }
 
   /** each voice's level (peak, 0..1) before and after its distance gain, for the speaking rings and the tests */
-  levels(): { id: string; inLevel: number; outLevel: number; gain: number; state: string }[] {
+  levels(): { id: string; inLevel: number; outLevel: number; gain: number; applied: number; state: string }[] {
     const out = [];
     for (const k of this.links.values()) {
       k.inLevel = Math.max(this.peak(k.pre), k.inLevel * 0.6);
       k.outLevel = Math.max(this.peak(k.post), k.outLevel * 0.6);
-      out.push({ id: k.id, inLevel: k.inLevel, outLevel: k.outLevel, gain: k.target, state: k.state });
+      out.push({ id: k.id, inLevel: k.inLevel, outLevel: k.outLevel, gain: k.target, applied: k.gain.gain.value, state: k.state });
     }
     return out;
+  }
+  /** the suite's measurement: every voice's level before and after its distance gain, read together every few ms for
+   * `ms` (a short sound is caught whenever it comes): the peaks, and the median of after / before while sound arrives,
+   * which is the share of it the listener hears */
+  measure(ms: number): Promise<{ id: string; inMax: number; outMax: number; ratio: number; heard: number; applied: number }[]> {
+    const acc = new Map<string, { inMax: number; outMax: number; r: number[] }>();
+    return new Promise((done) => {
+      const t0 = performance.now();
+      const i = window.setInterval(() => {
+        for (const k of this.links.values()) {
+          const a = acc.get(k.id) ?? { inMax: 0, outMax: 0, r: [] }; acc.set(k.id, a);
+          const pi = this.peak(k.pre), po = this.peak(k.post);
+          a.inMax = Math.max(a.inMax, pi); a.outMax = Math.max(a.outMax, po);
+          if (pi > 0.02) a.r.push(po / pi);
+        }
+        if (performance.now() - t0 < ms) return;
+        clearInterval(i);
+        done([...this.links.values()].map((k) => {
+          const a = acc.get(k.id) ?? { inMax: 0, outMax: 0, r: [] }, r = a.r.sort((x, y) => x - y);
+          return { id: k.id, inMax: a.inMax, outMax: a.outMax, ratio: r.length ? r[r.length >> 1] : 0, heard: r.length, applied: k.gain.gain.value };
+        }));
+      }, 4);
+    });
   }
   get count() { return this.links.size; }
   ids() { return [...this.links.keys()]; }

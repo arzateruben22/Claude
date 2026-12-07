@@ -43,7 +43,7 @@ export default function ProximityChat({ game, settings, visible, coarse }: Proxi
     w.__tsuChat = {
       session: s, state: () => s.state(), send: (t: string) => s.send(t), mute: (id: string, on = true) => s.mute(id, on), block: (id: string, on = true) => s.block(id, on),
       report: (id: string) => s.report(id), setLevel: (n: number) => s.setLevel(n), setHandle: (h: string) => s.setHandle(h), voiceOn: (on = true) => s.voiceOn(on), talk: (on: boolean) => s.talk(on),
-      muteAll: (on: boolean) => s.setMuteAll(on), filter: mask, sanitise, radii: RADII, gain: voiceGain, label: LABEL,
+      muteAll: (on: boolean) => s.setMuteAll(on), measure: (ms: number) => s.voice.measure(ms), filter: mask, sanitise, radii: RADII, gain: voiceGain, label: LABEL,
     };
     return () => { s.dispose(); setChat(null); if (w.__tsuChat && (w.__tsuChat as { session: unknown }).session === s) delete w.__tsuChat; };
   }, [game]);

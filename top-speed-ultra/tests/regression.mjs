@@ -9304,11 +9304,12 @@ await group('chat', async () => {
       await game(A, () => window.__game.setPaused(true));
       await A.locator('.panel.paused').waitFor();
       await A.locator('.panel.paused').getByRole('button', { name: /Settings/ }).first().click();
-      await A.getByRole('button', { name: 'Testing', exact: true }).first().click().catch(async () => { await A.selectOption('.s-pick select', 'testing'); });
-      const on = await A.getByText('Proximity chat (test)', { exact: true }).count();
+      await settingsSection(A, 'testing');
+      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(test\)/ }).count();
+      const on = await row();
       await game(A, () => window.__updateSettings({ owner: false }));
       await A.waitForTimeout(400);
-      const off = await A.getByText('Proximity chat (test)', { exact: true }).count();
+      const off = await row();
       await game(A, () => window.__updateSettings({ owner: true }));
       await A.keyboard.press('Escape');
       expect(g.owner && on === 1 && off === 0, `owner mode: ${on}, without: ${off}`);
@@ -9348,7 +9349,9 @@ await group('chat', async () => {
       await B.keyboard.press('Enter');
       await until(A, () => window.__tsuChat.state().log.some((l) => l.text === 'hello from the next lane'));
       const got = await S(A);
-      const bubble = await game(A, () => { const b = document.querySelector('.pc-tag.has-bubble .pc-bubble'); return b ? b.textContent : null; });
+      // (the tags are placed in the frame: the bubble shows on A's next frame)
+      await until(A, () => !!document.querySelector('.pc-tag.has-bubble .pc-bubble'));
+      const bubble = await game(A, () => { const b = document.querySelector('.pc-tag.has-bubble'); return b && b.style.visibility !== 'hidden' ? b.querySelector('.pc-bubble').textContent : null; });
       await place(B, s0 + 400, 2);
       await until(A, () => window.__tsuChat.state().near.length === 0);
       await B.waitForTimeout(700);
@@ -9416,30 +9419,34 @@ await group('chat', async () => {
       expect(a.near.length === 0 && a.drawn === 0 && b.near.length === 0 && b.blockedBy.includes(idA) && !a2.log.some((l) => l.text === 'blocked line') && a2.blockedHidden >= 1, `block: ${JSON.stringify({ a: a.near, drawn: a.drawn, b: b.near, by: b.blockedBy, hidden: a2.blockedHidden })}`);
       return `muted: B's line hidden from A, B still near and drawn; blocked: neither sees the other (A ${a.near.length} near, ${a.drawn} drawn; B ${b.near.length} near), B's line hidden; unblocked: both near again`;
     });
-    await check('chat: voice with the fake microphone: heard only while talking, its gain falling with distance', async () => {
+    await check('chat: voice with the fake microphone: heard only while talking, its gain falling with distance, mute all', async () => {
       await game(A, () => window.__tsuChat.voiceOn(true)); await game(B, () => window.__tsuChat.voiceOn(true));
-      await place(B, s0 + 12, 2);
+      await place(B, s0 + 12, 1);
       await until(A, () => window.__tsuChat.state().voice.levels.some((l) => l.state === 'connected'), null, 120000);
-      const sample = async (ms = 2500) => { let inL = 0, outL = 0, gain = 0; const t = Date.now(); while (Date.now() - t < ms) { const v = (await S(A)).voice.levels[0]; if (v) { inL = Math.max(inL, v.inLevel); outL = Math.max(outL, v.outLevel); gain = v.gain; } await A.waitForTimeout(150); } return { inL: +inL.toFixed(3), outL: +outL.toFixed(3), gain: +gain.toFixed(3) }; };
+      // (Chromium's fake microphone beeps for a moment every half second: the page reads each voice before and after its
+      // distance gain together every few ms, Voice.measure; the median of after / before is the share the listener hears)
+      const sample = async (ms = 2500) => { const m = (await game(A, (ms) => window.__tsuChat.measure(ms), ms))[0] ?? { inMax: 0, outMax: 0, ratio: 0, heard: 0, applied: -1 }; const d = (await S(A)).near.find((n) => n.id === idB)?.d ?? -1; return { d, inMax: +m.inMax.toFixed(3), outMax: +m.outMax.toFixed(3), ratio: +m.ratio.toFixed(3), heard: m.heard, applied: +m.applied.toFixed(3) }; };
       const quiet = await sample();
       await game(B, () => window.__tsuChat.talk(true));
       const talking = await sample();
       const rows = [];
-      for (const d of [5, 15, 30, 50]) { await place(B, s0 + d, 1); await A.waitForTimeout(800); rows.push({ d, ...(await sample()) }); }
-      await place(B, s0 + 70, 1); await A.waitForTimeout(800);
-      const edge = { d: 70, ...(await sample()), count: (await S(A)).voice.count };
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(1200); rows.push(await sample()); }
+      await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
+      const all = await sample(1500);
+      await game(A, () => window.__tsuChat.muteAll(false));
+      await place(B, s0 + 70, 1); await A.waitForTimeout(1200);
+      const edge = { ...(await sample()), count: (await S(A)).voice.count };
       await place(B, s0 + 120, 1);
       await until(A, () => window.__tsuChat.state().voice.count === 0);
       await game(B, () => window.__tsuChat.talk(false));
       const counts = await game(A, () => window.__chatCounts);
-      expect(quiet.inL < 0.01 && talking.inL > 0.05, `push-to-talk: not talking ${JSON.stringify(quiet)}, talking ${JSON.stringify(talking)}`);
-      // (the fake microphone's beep comes and goes: the level after the distance gain is compared with the level before it
-      // in the same window, which is the gain the listener actually hears)
-      for (const r of rows) r.ratio = r.inL > 0 ? +(r.outL / r.inL).toFixed(3) : 0;
-      const gains = rows.map((r) => r.gain), ratios = rows.map((r) => r.ratio);
-      expect(gains[0] === 1 && gains.every((g, i) => i === 0 || g < gains[i - 1]) && ratios.every((x, i) => i === 0 || x < ratios[i - 1]) && rows.every((r) => r.inL > 0.05 && Math.abs(r.ratio - r.gain) < 0.15) && edge.gain === 0 && edge.outL < 0.01 && edge.count === 1, `distance: ${JSON.stringify(rows)} edge ${JSON.stringify(edge)}`);
+      const want = await game(A, (ds) => ds.map((d) => window.__tsuChat.gain(d)), rows.map((r) => r.d));
+      expect(quiet.inMax < 0.01 && talking.inMax > 0.05 && talking.heard > 0, `push-to-talk: not talking ${JSON.stringify(quiet)}, talking ${JSON.stringify(talking)}`);
+      expect(rows.every((r, i) => Math.abs(r.applied - want[i]) < 0.03 && r.heard > 0 && Math.abs(r.ratio - r.applied) < 0.1) && rows.every((r, i) => i === 0 || (r.applied < rows[i - 1].applied && r.ratio < rows[i - 1].ratio)) && rows[0].applied > 0.97,
+        `distance: ${JSON.stringify(rows)} want ${JSON.stringify(want)}`);
+      expect(all.applied < 0.01 && edge.applied < 0.01 && edge.count === 1 && edge.outMax < 0.01, `mute all ${JSON.stringify(all)}, 70 m ${JSON.stringify(edge)}`);
       expect(counts.gum === 1, `microphone asks: ${JSON.stringify(counts)}`);
-      return `not talking: level ${quiet.inL}; talking: ${talking.inL}; ${rows.map((r) => `${r.d} m gain ${r.gain}, heard ${r.outL} of ${r.inL}`).join('; ')}; 70 m (past the 60 m radius, inside the 75 m hang-up): gain ${edge.gain}, level ${edge.outL}; 120 m: hung up; the microphone asked for once, when voice was turned on`;
+      return `not talking: level ${quiet.inMax}; talking: ${talking.inMax}; ${rows.map((r) => `${r.d} m: gain ${r.applied} (the curve ${(+want[rows.indexOf(r)]).toFixed(3)}), heard ${r.ratio} of it`).join('; ')}; mute all: gain ${all.applied}; ${edge.d} m (past 60 m, inside the 75 m hang-up): gain ${edge.applied}, level ${edge.outMax}; 120 m: hung up; the microphone asked for once, when voice was turned on`;
     });
     await check('chat: at most 8 voices: 10 bots talking within 60 m, A connects to the nearest 8', async () => {
       await place(B, s0 + 900, 1);
