@@ -178,6 +178,16 @@ export interface ShapeParams {
   tailLower?: number;                    // the plain tail's black lower (the valance) reaches up to this height
   noseBadge?: { y: number; r: number };  // the badge on the nose's front face at this height in the front view, r its radius
   goldBadge?: boolean;                   // the badge as a gold ring and R on the paint (car-tex goldBadgeTex), not the enamel disc
+  // (Sunday's cars pass B, the owner 2026-12-03: "the metal rear grille and all the intricate details of a usual exotic
+  // hypercar") the Rovente's metal rear grille in its black lower, in the rear view (|x|, y): a woven metal mesh
+  // (car-mats metalMesh, tile metres per six diamonds) across the lower from y[0] to y[1], out to x at its top and
+  // slant further in at its foot, corners rounded r, in a metal frame `frame` wide standing `proud` out of the lower;
+  // the tips come through it
+  tailGrille?: { x: number; y: [number, number]; slant: number; r: number; frame: number; proud: number; tile?: number };
+  // (the same pass) the engine cover: a vent either side of the deck's black spine between z[0] and z[1] (car-body), the
+  // dark hex mesh in a metal frame, from x[0] off the centre out to the spine's edge (edge[0] at edgeZ[0] to edge[1] at
+  // edgeZ[1], the paint mask's) less x[1]
+  deckMesh?: { z: [number, number]; x: [number, number]; edge: [number, number]; edgeZ: [number, number] };
 }
 
 const GT: ShapeParams = {
@@ -697,7 +707,12 @@ const SCARLATTA: ShapeParams = {
   tailStyle: 'rovente', tailRecess: undefined, rearMesh: null,
   chevrons: { x0: 0.33, x1: 0.84, y: 0.655, h: 0.12, n: 3 },
   tailLower: 0.36,
-  diffuser: { half: 0.62, h: 0.17, z0: 1.85, fins: [-0.42, -0.14, 0.14, 0.42], top: 0.5, finW: 0.012 },
+  // (Sunday's cars pass B) the metal mesh grille across the black lower, the oval tips through it
+  tailGrille: { x: 0.66, y: [0.19, 0.335], slant: 0.08, r: 0.024, frame: 0.011, proud: 0.016, tile: 0.15 },
+  // and a vent either side of the black spine's middle (its edge the mask's below: 0.33 m at z 0.93 to 0.12 m at 2.3)
+  deckMesh: { z: [1.28, 1.92], x: [0.022, 0.04], edge: [0.33, 0.12], edgeZ: [0.93, 2.3] },
+  // (and the diffuser's strakes, six, not four)
+  diffuser: { half: 0.62, h: 0.17, z0: 1.85, fins: [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5], top: 0.5, finW: 0.012 },
   bonnetVents: undefined, ventsQ: undefined,
   // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
   // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,

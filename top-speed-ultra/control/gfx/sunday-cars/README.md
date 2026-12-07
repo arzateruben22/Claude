@@ -95,3 +95,40 @@ warped into the car".
   castings whole (the fingers would need about 2.5 cm to clear the castings' corner, past the end of the section the
   hands are fitted to, at the shoulder); the display above the bar (from the eye it would have to stand over the dash
   top, into the view of the bonnet).
+
+### 2. The Rovente's tail: a metal mesh rear grille, the engine cover's vents, six strakes
+
+The owner (2026-12-03, `owner-refs/images/rovente-2026-12-03/02-chase-rear.webp`): "keep rendering this car too, so it
+can show the metal rear grille and all the intricate details of a usual exotic hypercar". Our own design; the sheet's
+rear kept (`owner-refs/images/rovente-2026-12-01/`): the plain red tail, the chevron lamps, the gold R, the black lower
+with the twin oval tips.
+
+- **Files.**
+  - `src/preview/car-shape.ts` (`SCARLATTA`; new optional `ShapeParams` that only it sets, so every other car builds as
+    before): `tailGrille` (a woven metal mesh across the black lower from 0.19 to 0.335 m, 1.32 m wide at its top,
+    drawn in 8 cm at its foot, its corners rounded, in a metal frame 11 mm wide standing 16 mm out of the lower; the tips
+    come through it, the reversing lamps sit on it); `deckMesh` (a vent either side of the black spine's middle on the
+    engine cover, z 1.28 to 1.92 m); the diffuser's strakes six, not four.
+  - `src/preview/car-body.ts`: the two blocks those build (`P.tailGrille`, `P.deckMesh`). The grille's frame is the
+    mesh's own material mapped to a wire crossing (plain metal), so it is one draw call; the engine cover's vents are
+    the dark hex mesh the car's flank intake already has (`scoopMesh`), in frames of the grille's metal.
+  - `src/preview/car-tex.ts` `wireMeshMaps()` (new): round wires on two diagonals crossing in diamonds, woven, holes near
+    black, drawn as colour (an alpha-cut mesh vanishes under the mips at a distance, as cars pass 1 found for the
+    hypercar's). `src/preview/car-mats.ts` `metalMesh()` (new): satin titanium (`#aab0b8`, metal 0.9) over that map.
+    `src/preview/car.ts`: the car's `grilleMesh` material when it has `tailGrille`.
+- **Pairs** (the item 1 build before, this change after: the frames differ only by it): `rovente-chase-retro-day-phone`,
+  `rovente-chase-retro-night-phone` (Retro Low, 390 x 844 at DPR 2, the car's region), `rovente-chase-ultra-day-desktop`,
+  `rovente-chase-ultra-night-desktop` (Ultra, 1280 x 720, the car's region at 1.5x); and from the preview page (the
+  starting source before), `rovente-tail-close` (the rear three-quarter, close) and `rovente-tail-chase-camera-zoom` (from
+  the chase camera's place, zoomed in: the engine cover's vents and the grille).
+- **Cost.** The car part at the chase camera (`cost.sh`): phone 33 calls / 117,267 triangles to 34 / 118,406; high
+  33 / 284,235 to 34 / 285,374 (budget 60 / 300,000). The game's frame from the chase camera (calls / triangles, before
+  to after): Retro Low 390 x 844 by day 348 / 600,518 to 349 / 601,657, at night 359 / 614,280 to 360 / 615,419; Ultra
+  1280 x 720 by day 857 / 4,422,881 to 859 / 4,425,159 (+2: the shadow pass), at night 882 / 4,476,153 to 884 /
+  4,478,431.
+- **Geometry** (`geo.sh`): only the Rovente's outside: phone 31 meshes / 69,125 triangles (`94d1f2d5`) to 32 / 70,192
+  (`f0f507ef`), high 31 / 157,361 (`127c832b`) to 32 / 158,428 (`7ce4d849`); every other car's outside and every cockpit
+  as after change 1.
+- **Looks worse / left.** On Retro Low the mesh reads as a flat grey band (Retro's poster colours; its frame lighter);
+  close up the grille is the brightest metal on the car. Not done: a third brake lamp or a rain light (the sheet's rear
+  has neither: its lamps are the owner's).

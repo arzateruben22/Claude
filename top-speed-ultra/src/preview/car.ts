@@ -136,6 +136,8 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     t.userData.levels = q === 'high' ? [2.2, 6.5] : [1.5, 4.8];
     extra.tail = t;
   }
+  // (Sunday's cars pass B: the Rovente's metal rear grille, P.tailGrille; its frame in the same metal, car-mats metalMesh)
+  if (P.tailGrille) extra.grilleMesh = M.metalMesh(q, P.tailGrille.tile);
   // the tail bar's haze on the brakes (additive, unlit): the bar is 2 cm tall, a pixel or two from the chase camera, so
   // its own brake level hardly shows there; the haze spreads the stop light over the black channel round it
   // (and over the Rovente's two chevron lamps)

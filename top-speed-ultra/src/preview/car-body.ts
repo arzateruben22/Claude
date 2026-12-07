@@ -1615,6 +1615,38 @@ function makeBody(P: ShapeParams) {
           }
         }
       }
+      // (Sunday's cars pass B, the owner 2026-12-03: "the metal rear grille and all the intricate details of a usual exotic
+      // hypercar") the Rovente's metal rear grille (P.tailGrille): a woven metal mesh across its black lower, rounded at
+      // the corners and drawn in at its foot, in a metal frame standing out of the lower; the oval tips come through the
+      // mesh (a hole round each) and the reversing lamps sit on it. The frame is the mesh's own material mapped to a wire
+      // crossing (plain metal), so the grille is one draw call
+      if (P.tailGrille) {
+        const G = P.tailGrille, [y0, y1] = G.y, xt = Math.min(G.x, tailX(y1) - 0.06), xb = Math.min(xt - G.slant, tailX(y0) - 0.06);
+        const rounded = <T extends THREE.Path>(s: T, pts: [number, number][], r: number): T => {
+          for (let i = 0, n = pts.length; i < n; i++) {
+            const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], d0 = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]), d2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+            const ax = p1[0] + ((p0[0] - p1[0]) * r) / d0, ay = p1[1] + ((p0[1] - p1[1]) * r) / d0, bx = p1[0] + ((p2[0] - p1[0]) * r) / d2, by = p1[1] + ((p2[1] - p1[1]) * r) / d2;
+            if (i === 0) s.moveTo(ax, ay); else s.lineTo(ax, ay);
+            s.quadraticCurveTo(p1[0], p1[1], bx, by);
+          }
+          s.closePath(); return s;
+        };
+        const outline = (gr: number): [number, number][] => [[-xb - gr, y0 - gr], [xb + gr, y0 - gr], [xt + gr, y1 + gr], [-xt - gr, y1 + gr]];
+        // the mesh, 5 mm out of the lower, mapped in metres, with a hole round each tip (the tips' lip, car-body tips above)
+        const mesh = rounded(new THREE.Shape(), outline(0), G.r);
+        if (P.exhaust === 'oval') for (const sd of [-1, 1]) { const r = 0.04 * (0.067 / 0.058); mesh.holes.push(new THREE.Path().absellipse(sd * 0.088, P.diffuser.h + 0.06, r * 1.55 + 0.004, r + 0.004, 0, Math.PI * 2, true, 0)); }
+        const mg = new THREE.ShapeGeometry(mesh, 6); mg.translate(0, 0, ZR + 0.009);
+        { const mu = mg.attributes.uv as THREE.BufferAttribute, mp = mg.attributes.position; for (let k = 0; k < mu.count; k++) mu.setXY(k, mp.getX(k), mp.getY(k)); }
+        kit.add('grilleMesh', mg);
+        // the frame: G.frame wide round the opening, G.proud out of the lower, its edges eased
+        const fr = rounded(new THREE.Shape(), outline(G.frame), G.r + G.frame);
+        fr.holes.push(rounded(new THREE.Path(), outline(0), G.r));
+        // (a bevel adds its thickness at both faces: the back face on the lower, the front G.proud out)
+        const fg = new THREE.ExtrudeGeometry(fr, { depth: G.proud - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1, curveSegments: 6 });
+        fg.translate(0, 0, ZR + 0.007);
+        { const fu = fg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < fu.count; k++) fu.setXY(k, 0, 0); }
+        kit.add('grilleMesh', fg);
+      }
       // diffuser: a ramp up from the floor with strakes
       const D = P.diffuser, ramp: V3[][] = [];
       const yr = (t: number) => YSILL + 0.005 + (D.h - YSILL - 0.005) * (t * t * (3 - 2 * t));
@@ -1922,6 +1954,30 @@ function makeBody(P: ShapeParams) {
     if (P.deckVents && keep(v3(0.3, 0.8, 1.9))) for (const sd of [-1, 1]) {
       const V = P.deckVents;
       topVent(kit, sd > 0 ? V.x[0] : -V.x[1], sd > 0 ? V.x[1] : -V.x[0], V.z[0], V.z[1], V.n);
+    }
+    // (Sunday's cars pass B, the owner 2026-12-03: "all the intricate details of a usual exotic hypercar") the Rovente's
+    // engine cover: a vent either side of the black spine's middle (P.deckMesh), the dark hex mesh of its flank's intake
+    // laid 3 mm over the deck between z[0] and z[1], from x[0] off the centre out to the spine's edge less x[1], in a metal
+    // frame (the rear grille's metal, its uv on a wire crossing) 8 mm wide; the chase camera looks down on it
+    if (P.deckMesh && keep(v3(0.2, 0.8, 1.6))) for (const sd of [-1, 1]) {
+      const DM = P.deckMesh, [z0, z1] = DM.z, edge = (z: number) => DM.edge[0] + (DM.edge[1] - DM.edge[0]) * clamp((z - DM.edgeZ[0]) / (DM.edgeZ[1] - DM.edgeZ[0]), 0, 1) - DM.x[1];
+      const at = (u: number, z: number, lift: number) => { const x = DM.x[0] + (edge(z) - DM.x[0]) * u; return v3(sd * x, body.top(z, x) + lift, z); };
+      const NZ = 14, NU = 6, rows: V3[][] = [];
+      for (let k = 0; k <= NZ; k++) { const z = z0 + (z1 - z0) * (k / NZ), row: V3[] = []; for (let j = 0; j <= NU; j++) row.push(at(j / NU, z, 0.003)); rows.push(row); }
+      let mg = gridGeo(rows, { flip: sd > 0 });
+      if ((mg.attributes.normal as THREE.BufferAttribute).getY(0) < 0) mg = gridGeo(rows, { flip: sd < 0 });
+      { const mu = mg.attributes.uv as THREE.BufferAttribute, mp = mg.attributes.position; for (let k = 0; k < mu.count; k++) mu.setXY(k, mp.getX(k), mp.getZ(k)); }
+      kit.add('scoopMesh', mg);
+      // the frame: a strip round the panel's edge, 8 mm wide, 4 mm over the deck
+      const ring: { p: V3; o: V3 }[] = [], w = 0.008;
+      for (let j = 0; j <= NU; j++) ring.push({ p: at(j / NU, z0, 0.004), o: v3(0, 0, -1) });
+      for (let k = 1; k <= NZ; k++) { const z = z0 + (z1 - z0) * (k / NZ); ring.push({ p: at(1, z, 0.004), o: v3(sd, 0, 0) }); }
+      for (let j = NU - 1; j >= 0; j--) ring.push({ p: at(j / NU, z1, 0.004), o: v3(0, 0, 1) });
+      for (let k = NZ - 1; k >= 1; k--) { const z = z0 + (z1 - z0) * (k / NZ); ring.push({ p: at(0, z, 0.004), o: v3(-sd, 0, 0) }); }
+      const fr = gridGeo([[...ring, ring[0]].map((r) => r.p), [...ring, ring[0]].map((r) => { const q = r.p.clone().addScaledVector(r.o, w); q.y = body.top(q.z, Math.abs(q.x)) + 0.004; return q; })], { flip: sd > 0 });
+      let fg = fr; if ((fg.attributes.normal as THREE.BufferAttribute).getY(0) < 0) fg = gridGeo([[...ring, ring[0]].map((r) => r.p), [...ring, ring[0]].map((r) => { const q = r.p.clone().addScaledVector(r.o, w); q.y = body.top(q.z, Math.abs(q.x)) + 0.004; return q; })], { flip: sd < 0 });
+      { const fu = fg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < fu.count; k++) fu.setXY(k, 0, 0); }
+      kit.add('grilleMesh', fg);
     }
     // (before M1b: arched ribs across each opening beside the spine)
     if (P.deckRibs && keep(v3(0.5, 0.9, 1.4))) for (const sd of [-1, 1]) for (const z of P.deckRibs.z) {
