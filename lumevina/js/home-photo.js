@@ -60,7 +60,7 @@
   gl.uniform3f(U.ground, 0.93, 0.90, 0.866);   /* the linen the frame sits on before the photo */
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
-  var t = 0, sized = false;
+  var t = 0, sized = false, done = false;
   var size = function () {
     var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -80,21 +80,33 @@
 
   var start = function () {
     var tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (e) { return; }
+    /* the texture at most 2048 px wide: a full 3840 px photo is ~47 MB more memory on a phone */
+    var src = img, k = Math.min(1, 2048 / img.naturalWidth, 2048 / img.naturalHeight);
+    if (k < 1) { try { var cv2 = document.createElement("canvas"); cv2.width = Math.round(img.naturalWidth * k); cv2.height = Math.round(img.naturalHeight * k); cv2.getContext("2d").drawImage(img, 0, 0, cv2.width, cv2.height); src = cv2; } catch (e) { src = img; } }
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (e) { return; }
+    src = null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform2f(U.sb, img.naturalWidth, img.naturalHeight);
     size(); draw();
     root.classList.add("has-gl");
+    /* once the photo has settled, hand back to the plain <img> and free the GPU memory (pinch-zoom on a phone otherwise ran Safari out of memory) */
+    var finish = function () {
+      done = true;
+      root.classList.remove("has-gl");
+      gl.deleteTexture(tex);
+      var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      canvas.width = 1; canvas.height = 1; canvas.style.display = "none";
+    };
     var t0 = performance.now(), DUR = 2400;
     var ease = function (x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
     var step = function (now) {
       var x = Math.min(1, (now - t0) / DUR);
       t = ease(x); draw();
-      if (x < 1) requestAnimationFrame(step); else { t = 1; draw(); }
+      if (x < 1) requestAnimationFrame(step); else finish();
     };
     setTimeout(function () { t0 = performance.now(); requestAnimationFrame(step); }, 150);
   };
   if (img.complete && img.naturalWidth) start(); else img.addEventListener("load", start, { once: true });
-  window.addEventListener("resize", function () { if (sized) { size(); draw(); } });
+  window.addEventListener("resize", function () { if (sized && !done) { size(); draw(); } });
 })();
