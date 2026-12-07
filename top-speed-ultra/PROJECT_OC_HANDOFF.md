@@ -989,8 +989,12 @@ Everything below is committed on `claude/pursuit-one`; results are in `PROJECT_O
 PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner before publishing.
 
 - **Monday 2026-12-07 ~8:45 AM PT, state:** live v44, preview **version 25** (+ the hood round 2, merged b7f220b3; tests
-  in the progress log's ~8:45 AM entry). Nothing in flight. Waiting on the owner: the hood's garage trade-off and the
-  seat camera (the progress entry), plus the open items below.
+  in the progress log's ~8:45 AM entry). Waiting on the owner: the hood's garage trade-off and the seat camera (the
+  progress entry), plus the open items below.
+  - In flight from ~8:50 AM: freeway pass 5 (`claude/freeway-pass5`, brief `owner-refs/briefs/freeway-pass5-2026-12-07.md`,
+    notes `control/gfx/freeway-pass5/`) and the cars at night (`claude/cars-night`, brief
+    `owner-refs/briefs/cars-night-recheck-2026-12-07.md`, notes `control/gfx/cars-night-2026-12-07/`). Freeway pass 5
+    owns Retro's headlight pool; the cars' pass doesn't touch it or `paintFinish.hood`.
 - **Monday 2026-12-07 ~8:00 AM PT, state:** live v44, preview **version 24** (freeway pass 4 + Vega & Vinnie's pass 4,
   both merged on `claude/pursuit-one`, tests in the progress log's ~8:00 AM entry).
   - In flight: the hood round 2 (`claude/hood-round2`, ETA ~9 AM; on its final tests).
