@@ -125,11 +125,18 @@ function makeBody(P: ShapeParams) {
     const h = ND!.h(z), t = a / ND!.w(z);
     return h > 0 && t < 1 ? h * (1 - t * t) ** 2 : 0;
   };
+  // (hyperHood, the OC Hypercar's only (Sunday pass A): the front fenders raised over each front wheel outboard of one
+  // soft crease along the front lid's shut line, fading toward the nose; over the shoulder's roll it eases back to
+  // nothing at the side, so the side surface and the arches are as they were)
+  const HH = P.id === 'oc-hyper' ? P.hyperHood ?? null : null;
+  const lidX = (z: number) => { const L = P.frontLid, t = clamp((z - L[1][1]) / (L[2][1] - L[1][1]), 0, 1); return L[1][0] + (L[2][0] - L[1][0]) * t; };
+  const hoodLift = (z: number) => HH ? HH.lift * sstep(HH.z[0], HH.z[1], z) * (1 - sstep(HH.z[2], HH.z[3], z)) : 0;
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
-    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; return C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0); }
+    const hl = HH ? hoodLift(z) : 0;
+    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; return C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); }
     const t = Math.min(1, (a - xF) / ROLL);
-    return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t));
+    return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t)) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, xF) * (1 - sstep(0, 1, t)) : 0);
   };
   const canopy = (z: number, a: number) => {
     if (z < ZC0 || z > ZC1) return -9;
@@ -805,8 +812,8 @@ function makeBody(P: ShapeParams) {
       for (let j = 0; j <= nb; j++) { const x = X(x0 + 0.004 + (x1 - x0 - 0.008) * (j / nb), z); r0.push(v3(x, Y(x, z) + (sk ? 0.003 : 0.004), z - (sk ? 0.018 : 0.012))); r1.push(v3(x, Y(x, z) + (sk ? 0.0085 : 0.002), z + (sk ? 0.02 : 0.016))); }
       kit.add(sk ? 'louvre' : slatKey, gridGeo([r0, r1], { flip: false }), null, sk ? 0.4 : 0.2);
     }
-    if (sk) {
-      // the centre rib, front to back over the slats
+    if (sk && x0 < 0 && x1 > 0) {
+      // the centre rib, front to back over the slats (a vent across the centre line only)
       const r0: V3[] = [], r1: V3[] = [];
       for (let i = 0; i <= 8; i++) { const z = z0 + (z1 - z0) * (i / 8); r0.push(v3(xm - 0.008, Y(xm, z) + 0.009, z)); r1.push(v3(xm + 0.008, Y(xm, z) + 0.009, z)); }
       kit.add('louvreFrame', gridGeo([r0, r1], { flip: true }), null, 0.4);
@@ -1327,7 +1334,8 @@ function makeBody(P: ShapeParams) {
     if (P.bonnetVents && keep(v3(0.4, 0.6, -1.8))) {
       const V = P.bonnetVents;
       if (V.x[0] <= 0) topVent(kit, -V.x[1], V.x[1], V.z[0], V.z[1], V.n, 'carbon', V.taper ?? 1, hyper ? 'slat' : 'trim');
-      else for (const sd of [-1, 1]) topVent(kit, sd > 0 ? V.x[0] : -V.x[1], sd > 0 ? V.x[1] : -V.x[0], V.z[0], V.z[1], V.n);
+      // (a pair: the hypercar's since Sunday pass A, in its satin wells, carbon slats and taper)
+      else for (const sd of [-1, 1]) topVent(kit, sd > 0 ? V.x[0] : -V.x[1], sd > 0 ? V.x[1] : -V.x[0], V.z[0], V.z[1], V.n, 'carbon', V.taper ?? 1, hyper ? 'slat' : 'trim');
     }
     // the hypercar: louvred vents on the front fenders' humps (quads, mirrored)
     if (P.ventsQ && keep(v3(0.5, 0.7, -1.5))) for (const Q of P.ventsQ) for (const sd of [-1, 1] as const) topVentQ(kit, Q, sd, 9, 'carbon', hyper ? 'slat' : 'trim');

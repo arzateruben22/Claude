@@ -100,9 +100,8 @@ export function padMat(q: Quality, hyper = false) {
         g.strokeStyle = icon; g.lineWidth = 7;
         g.beginPath(); g.moveTo(-16, 46); g.quadraticCurveTo(-18, 84, 10, 86); g.stroke();
         g.fillRect(-22, 40, 12, 12); g.fillRect(4, 80, 12, 12);
-        g.beginPath(); g.moveTo(56, 50); g.lineTo(56, 66); g.stroke(); g.beginPath(); g.moveTo(72, 50); g.lineTo(72, 66); g.stroke();
-        g.beginPath(); g.arc(64, 50, 8, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(64, 66, 8, 0, Math.PI); g.stroke();
-        g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 16, 0.15 * Math.PI, 0.85 * Math.PI); g.moveTo(64, 80); g.lineTo(64, 90); g.stroke();
+        // (Sunday pass A, the owner's wheel render of 2026-12-03: voice as a speech bubble, where a microphone was)
+        g.beginPath(); g.ellipse(64, 60, 20, 16, 0, 0.62 * Math.PI, 2.38 * Math.PI); g.lineTo(52, 86); g.closePath(); g.stroke();
         g.lineWidth = 7; for (const y of [50, 64, 78]) { g.beginPath(); g.moveTo(124, y); g.lineTo(152, y); g.stroke(); }
       } else {
         // right: the audio pad, plus over minus and a three-bar level between
@@ -225,9 +224,12 @@ function rotary(wk: Kit, x: number, y: number, key: string, segs: number) {
 export const POD: [number, number] = [0.108, -0.054];
 const HUB: [number, number][] = [[-0.044, -0.047], [0.044, -0.047], [0.077, -0.004], [0.066, 0.043], [-0.066, 0.043], [-0.077, -0.004]];
 // the slim sculpted hub: the gloss-black surround, the Nappa centre pad a hair proud, a brushed edge between them
-export function addSportHub(wk: Kit, o: { high: boolean }) {
+// (plain: the OC Hypercar's since Sunday pass A, the owner's wheel render of 2026-12-03: the surround alone; its cushion
+// (addSportCentre 'plain') fills it, with no Nappa pad and no brushed edge under it)
+export function addSportHub(wk: Kit, o: { high: boolean; plain?: boolean }) {
   const cs = o.high ? 8 : 4, sc = (k: number) => HUB.map(([x, y]) => [x * k, y * k + 0.002 * (1 - k)] as [number, number]);
   const sur = extrude(roundPoly(HUB, 0.016), 0.03, 0.005, cs); sur.translate(0, 0, -0.034); wk.add('gloss', sur, null, 0.05);
+  if (o.plain) return;
   const pad = extrude(roundPoly(sc(0.84), 0.012), 0.005, 0.0018, cs); pad.translate(0, 0, -0.0062); wk.add('wheelNappa', pad);
   const edge = roundPoly(sc(0.89), 0.0138); edge.holes.push(roundPoly(sc(0.85), 0.012));
   const e = new THREE.ShapeGeometry(edge, cs); e.translate(0, 0, -0.0036); wk.add('alu', e, null, 0.02);
@@ -304,6 +306,20 @@ export function bladeMat(q: Quality) {
     return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: t, metalness: 0.9, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12, name: 'blade' });
   });
 }
+// the hub's small horn mark (Sunday pass A, the owner's wheel render of 2026-12-03, where the emblem was): a horn in
+// outline, light grey, cut out of a clear square (alphaTest), so only the mark lies on the gloss cushion
+export function hornMat(q: Quality) {
+  return once('m.horn' + q, () => {
+    const n = q === 'high' ? 128 : 64, [c, g] = canvas(n, n), s = n / 64;
+    g.clearRect(0, 0, n, n); g.scale(s, s);
+    g.strokeStyle = '#9aa1ab'; g.fillStyle = '#9aa1ab'; g.lineWidth = 3.2; g.lineJoin = 'round'; g.lineCap = 'round';
+    // the bell opening to the right, its throat to the left, a small bulb behind it
+    g.beginPath(); g.moveTo(14, 28); g.lineTo(34, 28); g.quadraticCurveTo(44, 26, 50, 16); g.lineTo(50, 48); g.quadraticCurveTo(44, 38, 34, 36); g.lineTo(14, 36); g.closePath(); g.stroke();
+    g.beginPath(); g.arc(11, 32, 4.5, 0, Math.PI * 2); g.fill();
+    const t = canvasTex(c, true);
+    return new THREE.MeshPhysicalMaterial({ map: t, alphaTest: 0.4, roughness: 0.35, clearcoat: 0.6, metalness: 0.2, name: 'horn' });
+  });
+}
 // (2026-11-24, the owner from his iPhone: "fix the center wheel design to look sharper": the bevelled extrusion read as a
 // soft, broad bird. Now three slim faceted blades as wheel.png's: a tall centre spike, longer below, and two side blades
 // sweeping out and up from its lower half, each a ridge raised along its middle with flat facets either side, so the
@@ -350,8 +366,23 @@ export function facetEmblem(dy: number, z0: number) {
   }
   return gs;
 }
-export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' }) {
+export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' | 'plain' }) {
   const cs = o.high ? 8 : 4, segs = o.high ? 48 : 24, sc = (k: number) => HUB.map(([x, y]) => [x * k, y * k + 0.002 * (1 - k)] as [number, number]);
+  if (o.emblem === 'plain') {
+    // (the OC Hypercar's since Sunday pass A, the owner's wheel render of 2026-12-03, owner-refs/images/
+    // hypercar-hood-2026-12-03/01-wheel-reference.webp: "we can take off the sign in the middle for now and we'll add a
+    // new one later". A smooth gloss-black cushion, pillowed (its edge rolls 3.6 mm down over 3 mm), in a slim raised
+    // gloss frame with a dark parting line between them, and only the render's small horn mark low on the cushion; no
+    // emblem, no chrome, no stitching, no light under the hub)
+    const bz = roundPoly(sc(0.95), 0.0152); bz.holes.push(roundPoly(sc(0.885), 0.0132));
+    const bg = shell(bz, 0.0014, 0.0006, 0.0005, 1, cs); bg.translate(0, 0, -0.0036); wk.add('hubBezel', bg);
+    const gr = roundPoly(sc(0.89), 0.0133); gr.holes.push(roundPoly(sc(0.85), 0.0124));
+    const gg = new THREE.ShapeGeometry(gr, cs); gg.translate(0, 0, -0.003); wk.add('hubGap', gg, null, 0.02);
+    const cv = shell(roundPoly(sc(0.84), 0.0125), 0.001, 0.0036, 0.003, o.high ? 4 : 2, cs); cv.translate(0, 0, -0.004); wk.add('hubCover', cv);
+    // the horn mark: 16 x 11 mm, 0.3 mm over the cushion's face (at +0.6 mm), 2.6 cm under the hub's centre
+    const hm = new THREE.PlaneGeometry(0.016, 0.011); hm.translate(0, -0.026, 0.0009); wk.add('badgeHub', hm);
+    return;
+  }
   if (o.emblem === 'blade') {
     // the hypercar's: the bezel, the pillowed leather cover and its stitching as the others', then the chrome blade on
     // the cover (a bevelled extrusion, its map spread over the blade's width), a dark recess outline round it, and an
@@ -406,10 +437,21 @@ export function addSimpleCentre(wk: Kit, o: { high: boolean; kind: 'brio' | 'vel
 // its rotary and toggle, the twin lower legs from the pods down into the flat bottom's corners, and the chin
 // lower: 'carbon' (the OC Hypercar, after the owner's interior reference): one wide carbon lower spoke from the hub's
 // foot into the flat bottom, a brushed V on its face, in place of the twin gloss legs and the chin
-export function addSportSpokes(wk: Kit, o: { high: boolean; lower?: 'carbon' }) {
+// upper: 'silver' (the OC Hypercar since Sunday pass A, the owner's wheel render of 2026-12-03): a brushed silver spoke
+// each side from the hub's upper flank up and out into the rim under each hand (where the brushed paddles behind the
+// wheel used to show through), behind the gloss arm's face, and a lit ring in the car's accent ('hubAccent') round each
+// knob's display, as the render's blue-ringed knobs
+export function addSportSpokes(wk: Kit, o: { high: boolean; lower?: 'carbon'; upper?: 'silver' }) {
   const segs = o.high ? 40 : 20, cs = o.high ? 6 : 3;
   for (const sd of [-1, 1]) {
     const S = (pts: [number, number][]) => pts.map(([x, y]) => [sd * x, y] as [number, number]);
+    if (o.upper === 'silver') {
+      // from the hub's flank (hidden under its surround) to 19 and 36 degrees up the rim (buried in it: the rim's inner
+      // edge is 0.154 m out there), 9 mm thick, its face 5 mm behind the hub's (z -0.005)
+      const up = extrude(roundPoly(S([[0.054, 0.006], [0.158, 0.054], [0.136, 0.1], [0.048, 0.042]]), 0.005), 0.009, 0.0022, cs);
+      up.translate(0, 0, -0.014); wk.add('alu', up);
+      const ring = new THREE.RingGeometry(0.0111, 0.0128, segs, 1); ring.translate(sd * POD[0], POD[1], 0.0062 - 0.0019); wk.add('hubAccent', ring, null, 0.02);
+    }
     // the upper spoke: from inside the hub's flank to inside the rim
     const sp = extrude(roundPoly(S([[0.058, -0.032], [0.168, -0.022], [0.168, 0.012], [0.058, 0.02]]), 0.006), 0.014, 0.003, cs);
     sp.translate(0, 0, -0.018); wk.add('gloss', sp, null, 0.05);
