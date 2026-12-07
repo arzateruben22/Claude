@@ -8336,3 +8336,15 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 .co-ship-choice:has(input:checked) { border-color: var(--ink); }
 .co-paybox .co-edit { justify-self: start; padding: 0; font-size: 0.86rem; color: var(--ink-60); }
 .checkout-form.co-locked input[readonly], .checkout-form.co-locked textarea[readonly] { background: var(--linen); color: var(--ink-60); }
+
+/* ── Ways to pay, as rows (the cart's checkout): each row opens the payment box ── */
+.pay-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.pay-rows li[hidden] { display: none; }
+.pay-row { width: 100%; display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 1rem; border: 1px solid var(--panel-edge-soft); border-radius: 16px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.pay-row:hover { border-color: var(--panel-edge); box-shadow: 0 6px 18px -14px rgba(0,0,0,.35); }
+.pay-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pay-row-ico { flex: none; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 12px; background: var(--linen); }
+.pay-row-ico svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.pay-row-t { display: grid; gap: 0.1rem; min-width: 0; }
+.pay-row-t b { font-weight: 500; font-size: 0.98rem; }
+.pay-row-t small { font-size: 0.8rem; color: var(--ink-60); line-height: 1.35; }
