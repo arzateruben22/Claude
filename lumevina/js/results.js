@@ -19,10 +19,7 @@
   var phoneQ = window.matchMedia && matchMedia("(max-width: 620px)");
   var phone = function () { return !!(phoneQ && phoneQ.matches); };
   var photos = panels.map(function (li) {
-    /* phones get the lighter copies (a full-size pair is ~20 MB of memory; Safari reloads the page when it runs out) */
-    var phone = false; try { phone = matchMedia("(max-width: 700px)").matches; } catch (e) { /* old browser */ }
-    var pick = function (el) { var s = el.getAttribute("src"); return phone && el.hasAttribute("srcset") ? s.replace(/\.webp$/, "-phone.webp") : s; };
-    return { after: pick(li.querySelector(".rs-p-after")), before: pick(li.querySelector(".rs-p-before")) };
+    return { after: li.querySelector(".rs-p-after").getAttribute("src"), before: li.querySelector(".rs-p-before").getAttribute("src") };
   });
 
   /* ── the strip ── */

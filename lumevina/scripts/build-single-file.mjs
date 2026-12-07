@@ -41,8 +41,6 @@ const page = process.argv[2] || "index.html", outRel = process.argv[3] || "dist/
 let html = read(page);
 // things a single file doesn't need: font preloads (the fonts are inside) and the app manifest
 html = html.replace(/\s*<link rel="preload"[^>]*>/g, "").replace(/\s*<link rel="manifest"[^>]*>/g, "");
-// one copy of each picture in a single file: the phone-sized alternatives (srcset) would only double its size
-html = html.replace(/\s(?:srcset|sizes)="[^"]*"/g, "");
 // images in the page itself (the logo, service photos, favicons…)
 html = inlineAssets(html);
 // the stylesheet, with its fonts and images inside

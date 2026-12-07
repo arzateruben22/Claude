@@ -25,10 +25,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preload" href="fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jost-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=20261207e">
-  <link rel="stylesheet" href="css/blueprint.css?v=20261207e">
+  <link rel="stylesheet" href="css/styles.css?v=20261207r">
+  <link rel="stylesheet" href="css/blueprint.css?v=20261207r">
   <!-- what's switched on, and where clients book: one file to change (js/site-config.js) -->
-  <script src="js/site-config.js?v=20261207e"></script>
+  <script src="js/site-config.js?v=20261207r"></script>
 </head>
 <body>
   <!-- the EV mark: the E and V of the logo, the Glow Points icon everywhere (img/ev-mark.svg) -->
@@ -96,11 +96,8 @@
          home page's words over it. The photo is cropped below the eyes. -->
     <section class="home-open" aria-label="Lumevina Aesthetics Spa">
       <div class="home-open-frame">
-        <!-- phones: one ready-made picture (the photo already faded into its blurred copy), so a pinch-zoom has no live blur or mask to redraw -->
-        <picture>
-          <source media="(max-width: 760px)" srcset="img/home/opening-phone-full.webp" width="1290" height="2980">
-          <img class="home-open-img" src="img/home/opening.webp" alt="" width="3840" height="3040" decoding="async" fetchpriority="high">
-        </picture>
+        <img class="home-open-fill" src="img/home/opening.webp" alt="" aria-hidden="true" width="3840" height="3040" decoding="async">
+        <img class="home-open-img" src="img/home/opening.webp" alt="" width="3840" height="3040" decoding="async" fetchpriority="high">
         <canvas class="home-open-canvas" aria-hidden="true"></canvas>
         <div class="home-open-scrim" aria-hidden="true"></div>
         <div class="home-open-copy">
@@ -706,48 +703,48 @@
         <ul class="rs-list" role="list" data-reveal data-hint>
           <li class="rs-panel">
             <button class="rs-open" type="button" data-rs="0" aria-label="Before and after 1 of 6: open to compare">
-              <img class="rs-p-after" src="img/results/r1-after.webp" srcset="img/results/r1-after-phone.webp 1100w, img/results/r1-after.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
-              <img class="rs-p-before" src="img/results/r1-before.webp" srcset="img/results/r1-before-phone.webp 1100w, img/results/r1-before.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-after" src="img/results/r1-after.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-before" src="img/results/r1-before.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
               <span class="rs-tag rs-tag--before rs-p-tag" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after rs-p-tag" aria-hidden="true">After</span>
               <span class="rs-p-hint" aria-hidden="true">Tap to compare</span>
             </button>
           </li>
           <li class="rs-panel">
             <button class="rs-open" type="button" data-rs="1" aria-label="Before and after 2 of 6: open to compare">
-              <img class="rs-p-after" src="img/results/r2-after.webp" srcset="img/results/r2-after-phone.webp 1100w, img/results/r2-after.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
-              <img class="rs-p-before" src="img/results/r2-before.webp" srcset="img/results/r2-before-phone.webp 1100w, img/results/r2-before.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-after" src="img/results/r2-after.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-before" src="img/results/r2-before.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
               <span class="rs-tag rs-tag--before rs-p-tag" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after rs-p-tag" aria-hidden="true">After</span>
               <span class="rs-p-hint" aria-hidden="true">Tap to compare</span>
             </button>
           </li>
           <li class="rs-panel">
             <button class="rs-open" type="button" data-rs="2" aria-label="Before and after 3 of 6: open to compare">
-              <img class="rs-p-after" src="img/results/r3-after.webp" srcset="img/results/r3-after-phone.webp 1100w, img/results/r3-after.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
-              <img class="rs-p-before" src="img/results/r3-before.webp" srcset="img/results/r3-before-phone.webp 1100w, img/results/r3-before.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-after" src="img/results/r3-after.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-before" src="img/results/r3-before.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
               <span class="rs-tag rs-tag--before rs-p-tag" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after rs-p-tag" aria-hidden="true">After</span>
               <span class="rs-p-hint" aria-hidden="true">Tap to compare</span>
             </button>
           </li>
           <li class="rs-panel">
             <button class="rs-open" type="button" data-rs="3" aria-label="Before and after 4 of 6: open to compare">
-              <img class="rs-p-after" src="img/results/r4-after.webp" srcset="img/results/r4-after-phone.webp 1100w, img/results/r4-after.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
-              <img class="rs-p-before" src="img/results/r4-before.webp" srcset="img/results/r4-before-phone.webp 1100w, img/results/r4-before.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-after" src="img/results/r4-after.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-before" src="img/results/r4-before.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
               <span class="rs-tag rs-tag--before rs-p-tag" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after rs-p-tag" aria-hidden="true">After</span>
               <span class="rs-p-hint" aria-hidden="true">Tap to compare</span>
             </button>
           </li>
           <li class="rs-panel">
             <button class="rs-open" type="button" data-rs="4" aria-label="Before and after 5 of 6: open to compare">
-              <img class="rs-p-after" src="img/results/r5-after.webp" srcset="img/results/r5-after-phone.webp 1100w, img/results/r5-after.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
-              <img class="rs-p-before" src="img/results/r5-before.webp" srcset="img/results/r5-before-phone.webp 1100w, img/results/r5-before.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-after" src="img/results/r5-after.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-before" src="img/results/r5-before.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
               <span class="rs-tag rs-tag--before rs-p-tag" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after rs-p-tag" aria-hidden="true">After</span>
               <span class="rs-p-hint" aria-hidden="true">Tap to compare</span>
             </button>
           </li>
           <li class="rs-panel">
             <button class="rs-open" type="button" data-rs="5" aria-label="Before and after 6 of 6: open to compare">
-              <img class="rs-p-after" src="img/results/r6-after.webp" srcset="img/results/r6-after-phone.webp 1100w, img/results/r6-after.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
-              <img class="rs-p-before" src="img/results/r6-before.webp" srcset="img/results/r6-before-phone.webp 1100w, img/results/r6-before.webp 2000w" sizes="(max-width: 700px) 360px, 100vw" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-after" src="img/results/r6-after.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
+              <img class="rs-p-before" src="img/results/r6-before.webp" alt="" width="2000" height="1250" loading="lazy" decoding="async" draggable="false">
               <span class="rs-tag rs-tag--before rs-p-tag" aria-hidden="true">Before</span><span class="rs-tag rs-tag--after rs-p-tag" aria-hidden="true">After</span>
               <span class="rs-p-hint" aria-hidden="true">Tap to compare</span>
             </button>
@@ -846,11 +843,11 @@
             <!-- Evelyn at work for Meet Evelyn, a treatment for Our Approach, the lobby with the Lumevina sign for The Spa (js/about-photo.js) -->
             <figure class="spa-photo">
               <div class="spa-photo-frame">
-                <img class="spa-photo-img is-shown" data-photo="evelyn" src="img/about/evelyn-at-work.webp" srcset="img/about/evelyn-at-work-phone.webp 1000w, img/about/evelyn-at-work.webp 1900w" sizes="(max-width: 700px) 330px, 50vw" width="1890" height="3328" loading="lazy" decoding="async"
+                <img class="spa-photo-img is-shown" data-photo="evelyn" src="img/about/evelyn-at-work.webp" width="1890" height="3328" loading="lazy" decoding="async"
                   alt="Evelyn Romero, licensed esthetician and owner of Lumevina Aesthetics Spa, giving a facial with cooling globes">
-                <img class="spa-photo-img spa-photo-img--approach" data-photo="approach" src="img/about/approach.webp" srcset="img/about/approach-phone.webp 1000w, img/about/approach.webp 1900w" sizes="(max-width: 700px) 330px, 50vw" width="1896" height="3320" loading="lazy" decoding="async"
+                <img class="spa-photo-img spa-photo-img--approach" data-photo="approach" src="img/about/approach.webp" width="1896" height="3320" loading="lazy" decoding="async"
                   alt="Evelyn massaging a client's shoulders during a facial, a crystal eye mask over the client's eyes">
-                <img class="spa-photo-img spa-photo-fill" data-photo="spa" src="img/about/spa-lobby-fill.webp" width="600" height="338" loading="lazy" decoding="async" alt="" aria-hidden="true">
+                <img class="spa-photo-img spa-photo-fill" data-photo="spa" src="img/about/spa-lobby.webp" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">
                 <img class="spa-photo-img spa-photo-img--spa" data-photo="spa" src="img/about/spa-lobby.webp" width="1400" height="788" loading="lazy" decoding="async"
                   alt="The Lumevina Aesthetics Spa lobby, with the Lumevina sign on the wall">
               </div>
@@ -2363,71 +2360,71 @@
     </div>
   </div>
 
-  <script src="js/vendor/gsap.min.js?v=20261207e"></script>
-  <script src="js/vendor/ScrollTrigger.min.js?v=20261207e"></script>
-  <script src="js/save-file.js?v=20261207e"></script>
-  <script src="js/payments.js?v=20261207e"></script>
-  <script src="js/giftcards.js?v=20261207e"></script>
-  <script src="js/catalog.js?v=20261207e"></script>
-  <script src="js/blueprint-guides.js?v=20261207e"></script>
-  <script src="js/blueprint.js?v=20261207e"></script>
-  <script src="js/sample-clients.js?v=20261207e"></script>
-  <script src="js/inventory.js?v=20261207e"></script>
-  <script src="js/shipping.js?v=20261207e"></script>
-  <script src="js/rewards.js?v=20261207e"></script>
-  <script src="js/skin-plans.js?v=20261207e"></script>
-  <script src="js/policy.js?v=20261207e"></script>
-  <script src="js/account.js?v=20261207e"></script>
-  <script src="js/profile.js?v=20261207e"></script>
-  <script src="js/membership.js?v=20261207e"></script>
-  <script src="js/member-nudge.js?v=20261207e"></script>
-  <script src="js/routine.js?v=20261207e"></script>
-  <script src="js/intake.js?v=20261207e"></script>
-  <script src="js/consult.js?v=20261207e"></script>
-  <script src="js/shop-lessons.js?v=20261207e"></script>
-  <script src="js/water.js?v=20261207e"></script>
-  <script src="js/sketch-logo.js?v=20261207e"></script>
-  <script src="js/morphing-light.js?v=20261207e"></script>
-  <script src="js/moving-border.js?v=20261207e"></script>
-  <script src="js/sectors.js?v=20261207e"></script>
-  <script src="js/link-preview.js?v=20261207e"></script>
-  <script src="js/spotlight.js?v=20261207e"></script>
-  <script src="js/react-bits.js?v=20261207e"></script>
-  <script src="js/reel.js?v=20261207e"></script>
-  <script src="js/about-photo.js?v=20261207e"></script>
-  <script src="js/results.js?v=20261207e"></script>
-  <script src="js/site-text.js?v=20261207e"></script>
-  <script src="js/site-photos.js?v=20261207e"></script>
-  <script src="js/plan-prices.js?v=20261207e"></script>
-  <script src="js/extra-days.js?v=20261207e"></script>
-  <script src="js/hours.js?v=20261207e"></script>
-  <script src="js/services.js?v=20261207e"></script>
-  <script src="js/service-settings.js?v=20261207e"></script>
-  <script src="js/booking.js?v=20261207e"></script>
-  <script src="js/manage.js?v=20261207e"></script>
-  <script src="js/visit-forms.js?v=20261207e"></script>
-  <script src="js/policy-sheet.js?v=20261207e"></script>
-  <script src="js/reviews.js?v=20261207e"></script>
-  <script src="js/service-sheet.js?v=20261207e"></script>
-  <script src="js/request-time.js?v=20261207e"></script>
-  <script src="js/first-visit.js?v=20261207e"></script>
-  <script src="js/book-section.js?v=20261207e"></script>
-  <script src="js/flash.js?v=20261207e"></script>
-  <script src="js/my-lumevina.js?v=20261207e"></script>
-  <script src="js/product-details.js?v=20261207e"></script>
-  <script src="js/shop.js?v=20261207e"></script>
-  <script src="js/main.js?v=20261207e"></script>
-  <script src="js/home-photo.js?v=20261207e"></script>
-  <script src="js/anchor-land.js?v=20261207e"></script>
-  <script src="js/cart.js?v=20261207e"></script>
-  <script src="js/buy-again.js?v=20261207e"></script>
-  <script src="js/portal.js?v=20261207e"></script>
-  <script src="js/seo.js?v=20261207e"></script>
-  <script src="js/install.js?v=20261207e"></script>
-  <script src="js/ask-rules.js?v=20261207e"></script>
-  <script src="js/ask-typos.js?v=20261207e"></script>
-  <script src="js/ask-skin.js?v=20261207e"></script>
-  <script src="js/ask.js?v=20261207e"></script>
-  <script src="js/ask-card.js?v=20261207e"></script>
+  <script src="js/vendor/gsap.min.js?v=20261207r"></script>
+  <script src="js/vendor/ScrollTrigger.min.js?v=20261207r"></script>
+  <script src="js/save-file.js?v=20261207r"></script>
+  <script src="js/payments.js?v=20261207r"></script>
+  <script src="js/giftcards.js?v=20261207r"></script>
+  <script src="js/catalog.js?v=20261207r"></script>
+  <script src="js/blueprint-guides.js?v=20261207r"></script>
+  <script src="js/blueprint.js?v=20261207r"></script>
+  <script src="js/sample-clients.js?v=20261207r"></script>
+  <script src="js/inventory.js?v=20261207r"></script>
+  <script src="js/shipping.js?v=20261207r"></script>
+  <script src="js/rewards.js?v=20261207r"></script>
+  <script src="js/skin-plans.js?v=20261207r"></script>
+  <script src="js/policy.js?v=20261207r"></script>
+  <script src="js/account.js?v=20261207r"></script>
+  <script src="js/profile.js?v=20261207r"></script>
+  <script src="js/membership.js?v=20261207r"></script>
+  <script src="js/member-nudge.js?v=20261207r"></script>
+  <script src="js/routine.js?v=20261207r"></script>
+  <script src="js/intake.js?v=20261207r"></script>
+  <script src="js/consult.js?v=20261207r"></script>
+  <script src="js/shop-lessons.js?v=20261207r"></script>
+  <script src="js/water.js?v=20261207r"></script>
+  <script src="js/sketch-logo.js?v=20261207r"></script>
+  <script src="js/morphing-light.js?v=20261207r"></script>
+  <script src="js/moving-border.js?v=20261207r"></script>
+  <script src="js/sectors.js?v=20261207r"></script>
+  <script src="js/link-preview.js?v=20261207r"></script>
+  <script src="js/spotlight.js?v=20261207r"></script>
+  <script src="js/react-bits.js?v=20261207r"></script>
+  <script src="js/reel.js?v=20261207r"></script>
+  <script src="js/about-photo.js?v=20261207r"></script>
+  <script src="js/results.js?v=20261207r"></script>
+  <script src="js/site-text.js?v=20261207r"></script>
+  <script src="js/site-photos.js?v=20261207r"></script>
+  <script src="js/plan-prices.js?v=20261207r"></script>
+  <script src="js/extra-days.js?v=20261207r"></script>
+  <script src="js/hours.js?v=20261207r"></script>
+  <script src="js/services.js?v=20261207r"></script>
+  <script src="js/service-settings.js?v=20261207r"></script>
+  <script src="js/booking.js?v=20261207r"></script>
+  <script src="js/manage.js?v=20261207r"></script>
+  <script src="js/visit-forms.js?v=20261207r"></script>
+  <script src="js/policy-sheet.js?v=20261207r"></script>
+  <script src="js/reviews.js?v=20261207r"></script>
+  <script src="js/service-sheet.js?v=20261207r"></script>
+  <script src="js/request-time.js?v=20261207r"></script>
+  <script src="js/first-visit.js?v=20261207r"></script>
+  <script src="js/book-section.js?v=20261207r"></script>
+  <script src="js/flash.js?v=20261207r"></script>
+  <script src="js/my-lumevina.js?v=20261207r"></script>
+  <script src="js/product-details.js?v=20261207r"></script>
+  <script src="js/shop.js?v=20261207r"></script>
+  <script src="js/main.js?v=20261207r"></script>
+  <script src="js/home-photo.js?v=20261207r"></script>
+  <script src="js/anchor-land.js?v=20261207r"></script>
+  <script src="js/cart.js?v=20261207r"></script>
+  <script src="js/buy-again.js?v=20261207r"></script>
+  <script src="js/portal.js?v=20261207r"></script>
+  <script src="js/seo.js?v=20261207r"></script>
+  <script src="js/install.js?v=20261207r"></script>
+  <script src="js/ask-rules.js?v=20261207r"></script>
+  <script src="js/ask-typos.js?v=20261207r"></script>
+  <script src="js/ask-skin.js?v=20261207r"></script>
+  <script src="js/ask.js?v=20261207r"></script>
+  <script src="js/ask-card.js?v=20261207r"></script>
 </body>
 </html>
