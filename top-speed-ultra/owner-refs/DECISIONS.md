@@ -355,6 +355,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   prompt and one optional voice line ("The simple version" in `briefs/trailer-elevenlabs-prompts-2026-12-06.md`), with
   an upload folder, `audio/trailer-2026-12-06/`.
 
+- (~8:58 PM PT, 2026-12-06) "sent": the trailer's music from ElevenLabs, "Midnight Runout"
+  (`audio/trailer-2026-12-06/`), no voice line. Its big hit came at 18 s rather than 22 s, so the new cut follows the
+  music (`briefs/trailer-update-2026-12-06.md`, "The owner's music").
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

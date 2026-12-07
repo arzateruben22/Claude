@@ -40,3 +40,30 @@ the LED wake), an original music track, and a short voiceover with a stock or de
 cloned voice). Simplest: the owner makes the sounds on elevenlabs.io and sends the files. Or the owner adds an
 ElevenLabs API key through the environment's secure key form (never in chat) and the session generates them. Use a
 plan whose terms allow commercial use. Music stays original or licensed (`CLAUDE.md`).
+
+## The owner's music (2026-12-06 ~8:58 PM PT: "sent")
+
+`owner-refs/audio/trailer-2026-12-06/Midnight_Runout_2026-12-07T044630.mp4` (the ElevenLabs download: a 960x540
+video with the track; 29.4 s, AAC 48 kHz stereo). Measured (loudness every 0.1 s, onset and tempo analysis):
+- **120.2 BPM**, as asked.
+- 0–0.7 s silence; a swell 0.7–2.0 s; the main groove from **2.0 s** (no separate hit at 4 s).
+- A break from **16.0 s** (10–15 dB down) with a riser at 17.7.
+- **The big hit at 18.0 s** (the loudest moment, -11 dB), then a ring-out to silence by ~24.5 s.
+
+It put the final hit at 18 s, not 22 s. Decided (best production call, the owner may overrule): the new cut follows the
+music rather than the old timing, so the biggest moment lands on a picture:
+
+| In–out (s) | Shot |
+|---|---|
+| 0.0–4.0 | The owner's wheel opening (kept), over the swell into the groove |
+| 4.0–6.0 | The Real 405 |
+| 6.0–9.5 | The hypercar on today's garage stage |
+| 9.5–12.0 | The OC Hypercar from the seat (blocky hands, new wheel and hood) |
+| 12.0–14.0 | Chase, the Vela E, HUD on |
+| 14.0–16.0 | The Tempesta's drift, "Sunrise to midnight / Six cars. One coast. Your pace." |
+| 16.0–18.0 | The Rovente at night, in the music's quiet break |
+| 18.0–20.0 | On the big hit: the OC Hypercar's tail light bar wakes |
+| 20.0–25.0 | The owner's end card over the ring-out |
+
+Every cut snapped to the nearest measured beat. The music runs from the trailer's 0.0 s (its own 0.0 s), cut at 25.0 s
+with a short fade.
