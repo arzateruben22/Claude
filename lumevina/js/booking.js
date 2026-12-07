@@ -2528,6 +2528,7 @@
     payment_unavailable: "Payments aren't available right now. Please try again in a few minutes.",
     slow_down: "That's a lot of tries in a row. Give it a few minutes and try again."
   };
+  var noEmbed = false;
   var liveBook = function () {
     payBtn.disabled = true;
     payStatus.textContent = "Holding your time…";
@@ -2541,9 +2542,29 @@
       forms: (collectedForms || []).map(function (r) { return { form_id: r.form_id, answers: r.answers, signed_name: r.signed_name || "", signature_png: r.signature_png || "" }; }), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,
       gift_code: giftCode || "", use_member: memberUse,
-      returnUrl: location.href.split(/[?#]/)[0]
+      returnUrl: location.href.split(/[?#]/)[0],
+      embedded: !!(window.LumevinaPay && window.LumevinaPay.on()) && !noEmbed   /* checkout on lumevina.com (js/pay-embed.js) */
     }).then(function (r) {
       payBtn.disabled = false;
+      if (r.j.client_secret) {
+        payStatus.textContent = "";
+        try { sessionStorage.setItem("lumevina_booking_token", r.j.token); } catch (e) { /* private mode */ }
+        var tok = r.j.token;
+        window.LumevinaPay.open(r.j.client_secret, {
+          title: r.j.due_cents ? "Your deposit" : "Card on file",
+          onClose: function () {
+            /* closed without paying: let the held time go, as the old "cancel" page did */
+            if (tok) bookApi({ action: "release", token: tok });
+            payStatus.textContent = "Your time wasn't held and nothing was charged. Pick a time to try again.";
+            pullBusy();
+          }
+        }).catch(function () {
+          if (tok) bookApi({ action: "release", token: tok });
+          noEmbed = true;
+          payStatus.textContent = "Couldn't open the payment form here. Tap the button again to pay on Stripe's secure page.";
+        });
+        return;
+      }
       if (r.j.url) {
         payStatus.textContent = "Opening the secure payment page…";
         try { sessionStorage.setItem("lumevina_booking_token", r.j.token); } catch (e) { /* private mode */ }

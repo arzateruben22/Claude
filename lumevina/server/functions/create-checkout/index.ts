@@ -187,8 +187,14 @@ Deno.serve(async (req) => {
     f.set("customer", customer);
     if (body.save_address) f.set("customer_update[shipping]", "auto");
   } else f.set("customer_email", email);
-  f.set("success_url", back + "?order=done&session={CHECKOUT_SESSION_ID}");
-  f.set("cancel_url", back + "?order=cancelled#shop");
+  if (body.embedded === true) {
+    // on lumevina.com (js/pay-embed.js): one return address, no cancel page (closing the form is the cancel)
+    f.set("ui_mode", "embedded");
+    f.set("return_url", back + "?order=done&session={CHECKOUT_SESSION_ID}");
+  } else {
+    f.set("success_url", back + "?order=done&session={CHECKOUT_SESSION_ID}");
+    f.set("cancel_url", back + "?order=cancelled#shop");
+  }
   f.set("metadata[order_id]", order.id);
   f.set("payment_intent_data[metadata][order_id]", order.id);
   f.set("payment_intent_data[description]", "Lumevina Aesthetics Spa order");
@@ -251,11 +257,11 @@ Deno.serve(async (req) => {
     body: f,
   });
   const session = await res.json().catch(() => ({}));
-  if (!res.ok || !session.url) {
+  if (!res.ok || !(session.url || session.client_secret)) {
     console.error("stripe", session?.error ?? res.status);
     await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
     return json({ reason: "payment_unavailable" }, 502);
   }
   await db.from("orders").update({ stripe_session: session.id }).eq("id", order.id);
-  return json({ url: session.url });
+  return json(session.client_secret && !session.url ? { client_secret: session.client_secret } : { url: session.url });
 });

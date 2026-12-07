@@ -621,8 +621,20 @@
     if (LIVE) {
       btn.disabled = true;
       $(".mj-status").textContent = "Opening the secure payment page…";
-      memberApi({ action: "join", plan: chosen.id, name: name, email: email, agreed: true, returnUrl: location.href.split(/[?#]/)[0] }).then(function (j) {
+      var embed = !!(window.LumevinaPay && window.LumevinaPay.on()) && !btn.dataset.noEmbed;   /* checkout on lumevina.com (js/pay-embed.js) */
+      memberApi({ action: "join", plan: chosen.id, name: name, email: email, agreed: true, returnUrl: location.href.split(/[?#]/)[0], embedded: embed }).then(function (j) {
         btn.disabled = false;
+        if (j.client_secret) {
+          $(".mj-status").textContent = "";
+          window.LumevinaPay.open(j.client_secret, {
+            title: chosen.name + " Membership",
+            onClose: function () { $(".mj-status").textContent = "Nothing was charged. Join whenever you're ready."; }
+          }).catch(function () {
+            btn.dataset.noEmbed = "1";
+            $(".mj-status").textContent = "Couldn't open the payment form here. Tap the button again to pay on Stripe's secure page.";
+          });
+          return;
+        }
         if (j.url) {
           var framed = true;
           try { framed = window.self !== window.top; } catch (e) { /* cross-origin */ }

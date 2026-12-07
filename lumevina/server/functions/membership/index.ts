@@ -25,7 +25,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { EMAIL, norm } from "../_shared/contacts.ts";
 import { loadPlanPrices, BANK_AFTER_CANCEL_DAYS, foundingLeft, FOUNDING_CAP, memberFor, MIN_MONTHS, PLANS } from "../_shared/membership.ts";
-import { customerFor, stripe } from "../_shared/stripe.ts";
+import { customerFor, embedOn, sessionReply, stripe } from "../_shared/stripe.ts";
 import { issueGift } from "../_shared/gifts.ts";
 import { emailGift } from "../_shared/orders.ts";
 import { notifyOwner } from "../_shared/notify.ts";
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const { data: c } = await db.from("contacts").select("stripe_customer").eq("email", email).maybeSingle();
     const customer = await customerFor(email, name, c?.stripe_customer);
     const meta = { kind: "membership", plan, email, name, founding: left > 0 ? "1" : "0" };
-    const s = await stripe("checkout/sessions", {
+    const s = await stripe("checkout/sessions", embedOn({
       mode: "subscription", customer: customer ?? undefined, customer_email: customer ? undefined : email,
       line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents, recurring: { interval: "month" },
         product_data: { name: `${PLANS[plan].name} Membership`, description: `${PLANS[plan].facial} every month. ${MIN_MONTHS}-month minimum, then cancel online any time.` } } }],
@@ -91,9 +91,9 @@ Deno.serve(async (req) => {
       metadata: meta, payment_method_collection: "always",
       success_url: back(body.returnUrl, `?joined=${plan}`), cancel_url: back(body.returnUrl, "?joined=cancelled#membership"),
       custom_text: { submit: { message: `Billed monthly until you cancel. ${MIN_MONTHS}-month minimum; cancel online any time after. Unused facials bank up to two, and with two waiting you're not billed.` } },
-    });
-    if (!s.ok || !s.data?.url) return json({ reason: "payment_unavailable" }, 502);
-    return json({ url: s.data.url });
+    }, body.embedded));
+    if (!s.ok || !(s.data?.url || s.data?.client_secret)) return json({ reason: "payment_unavailable" }, 502);
+    return json(sessionReply(s.data));
   }
 
   // everything else is their own membership

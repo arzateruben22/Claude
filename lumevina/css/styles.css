@@ -8308,3 +8308,20 @@ html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
 .rewards-modal .rw-bday-row select { width: auto; min-width: 9rem; padding: 0.45rem 2rem 0.45rem 0.8rem; font-size: 0.9rem; border-radius: 999px; }
 .rewards-modal .rw-history { margin: 0; }
 .rewards-modal .rw-history li { font-size: 0.86rem; }
+
+/* ── Checkout on lumevina.com (js/pay-embed.js): Stripe's payment form in a Lumevina panel ── */
+html.pe-open, html.pe-open body { overflow: hidden; }
+.pe { position: fixed; inset: 0; z-index: 2147482000; background: rgba(var(--shadow-rgb), 0.42); display: flex; align-items: flex-end; justify-content: center; animation: pe-fade .25s ease; }
+.pe-sheet { width: min(36rem, 100%); max-height: 94vh; max-height: 94dvh; display: flex; flex-direction: column; background: var(--porcelain); border-radius: 22px 22px 0 0; box-shadow: 0 -18px 60px -30px rgba(0,0,0,.35); animation: pe-up .32s cubic-bezier(.2,.8,.2,1); }
+.pe-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem 0.85rem; border-bottom: 1px solid var(--panel-edge-soft); }
+.pe-title { display: grid; gap: 0.1rem; }
+.pe-title b { font-family: var(--font-display); font-size: 1.35rem; font-weight: 500; color: var(--ink); }
+.pe-secure { font-size: 0.76rem; color: var(--ink-60); }
+.pe-close { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 1px solid var(--panel-edge-soft); background: none; font-size: 1.3rem; line-height: 1; color: var(--ink-60); cursor: pointer; }
+.pe-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pe-box { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0.4rem 0.4rem max(1rem, env(safe-area-inset-bottom)); background: #fff; }
+.pe-wait { margin: 2.5rem 1rem; text-align: center; font-size: 0.9rem; color: var(--ink-60); }
+@media (min-width: 761px) { .pe { align-items: center; padding: 2rem; } .pe-sheet { border-radius: 22px; max-height: 90vh; overflow: hidden; } .pe-box { border-radius: 0 0 22px 22px; } }
+@keyframes pe-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pe-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pe, .pe-sheet { animation: none; } }

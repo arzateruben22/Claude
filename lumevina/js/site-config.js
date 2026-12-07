@@ -62,6 +62,9 @@
     shop: {
       supabase: "https://jvyfpinskbcuojpbvrhu.supabase.co",   /* e.g. https://<project>.supabase.co */
       key: "sb_publishable_G_tN1usSB5Lup8AM6eR5XA_0XsaCvyL",        /* the Supabase anon key (public) */
+      /* Stripe's publishable key (pk_live_…, public: Stripe → Developers → API keys). Filled in = checkout opens on
+         lumevina.com (js/pay-embed.js). Empty = Stripe's own page, as before. */
+      stripeKey: "",
       /* true = the shelf is counted: Evelyn's Nov 20 inventory (js/catalog.js) is
          the count, so a product at 0 reads "Out of stock" ("Request this product")
          and one that runs low reads "Only N left". Keep the counts right in the

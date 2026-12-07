@@ -19,6 +19,21 @@ const flatten = (f: URLSearchParams, key: string, v: unknown) => {
   else f.append(key, String(v));
 };
 
+// Checkout on lumevina.com (Dec 7 2026): with { embedded: true } from the page, the same session opens inside the
+// site (Stripe's embedded checkout, js/pay-embed.js) instead of on checkout.stripe.com. Embedded sessions take a
+// return_url (where Stripe sends the client once paid) instead of success_url and cancel_url: closing the form is
+// the "cancel". Everything else about the session (prices, tax, shipping, metadata, the webhook) is unchanged.
+export function embedOn(params: Record<string, unknown>, embedded: unknown): Record<string, unknown> {
+  if (embedded !== true) return params;
+  const out: Record<string, unknown> = { ...params, ui_mode: "embedded", return_url: params.success_url };
+  delete out.success_url; delete out.cancel_url;
+  return out;
+}
+
+// what the page gets back: a link to Stripe's page, or the embedded session's client secret
+export const sessionReply = (s: { url?: string | null; client_secret?: string | null }) =>
+  s.client_secret && !s.url ? { client_secret: s.client_secret } : { url: s.url };
+
 export async function stripe(path: string, params?: Record<string, unknown>, opts: { method?: string; idempotency?: string } = {}): Promise<StripeReply> {
   const method = opts.method ?? (params ? "POST" : "GET");
   const f = new URLSearchParams();

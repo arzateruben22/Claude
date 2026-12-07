@@ -1,0 +1,87 @@
+/* Lumevina — checkout on lumevina.com (Dec 7 2026)
+ *
+ * Paying (skincare, a booking's deposit, a membership) opens Stripe's own payment form inside a Lumevina panel on
+ * this site, so the address bar stays on lumevina.com, the way Shopify stores keep checkout on their own address.
+ * Stripe still runs the form (card details never touch this site), and Apple Pay, Google Pay and Link show at the
+ * top when they are switched on in Stripe. When it's paid, Stripe sends the page to the same "thank you" address
+ * the old Stripe page used, so everything after that (the webhook, the emails, the confirmation) is unchanged.
+ *
+ * It switches itself on only when js/site-config.js has shop.stripeKey (the publishable key, pk_live_…: public).
+ * Without it, inside a frame, or if Stripe's script can't load, each flow goes to Stripe's page as before.
+ *
+ *   LumevinaPay.on()                        true when the checkout can open here
+ *   LumevinaPay.open(clientSecret, { title, onClose })   opens the panel; onClose runs if they close it unpaid
+ */
+(function () {
+  "use strict";
+  var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+  var KEY = /^pk_(live|test)_[A-Za-z0-9]+$/.test(SHOP.stripeKey || "") ? SHOP.stripeKey : "";
+  var framed = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  var loading = null;
+  var loadStripe = function () {
+    if (window.Stripe) return Promise.resolve(window.Stripe);
+    if (loading) return loading;
+    loading = new Promise(function (ok, fail) {
+      var s = document.createElement("script");
+      s.src = "https://js.stripe.com/v3/";   /* Stripe requires its script from its own address */
+      s.async = true;
+      s.onload = function () { window.Stripe ? ok(window.Stripe) : fail(new Error("stripe")); };
+      s.onerror = function () { loading = null; fail(new Error("stripe")); };
+      document.head.appendChild(s);
+    });
+    return loading;
+  };
+  /* warm it up early so the form opens fast */
+  if (KEY && !framed) {
+    var warm = function () { loadStripe().catch(function () {}); };
+    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
+  }
+
+  var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  var panel = null, current = null;
+
+  var close = function (paid) {
+    if (!panel) return;
+    var c = current; current = null;
+    try { if (c && c.checkout) c.checkout.destroy(); } catch (e) { /* already gone */ }
+    panel.remove(); panel = null;
+    document.documentElement.classList.remove("pe-open");
+    if (!paid && c && typeof c.onClose === "function") c.onClose();
+  };
+
+  var open = function (secret, opts) {
+    opts = opts || {};
+    if (!KEY || framed || !secret) return Promise.reject(new Error("off"));
+    return loadStripe().then(function (Stripe) {
+      close(true);
+      panel = el("div", "pe");
+      panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "Secure checkout");
+      var sheet = el("div", "pe-sheet");
+      var head = el("div", "pe-head");
+      var t = el("div", "pe-title");
+      t.appendChild(el("b", "", opts.title || "Checkout"));
+      t.appendChild(el("span", "pe-secure", "Secure payment by Stripe"));
+      var x = el("button", "pe-close", "×"); x.type = "button"; x.setAttribute("aria-label", "Close checkout");
+      x.addEventListener("click", function () { close(false); });
+      head.appendChild(t); head.appendChild(x);
+      var box = el("div", "pe-box"); box.id = "pe-box";
+      var wait = el("p", "pe-wait", "Loading secure checkout…");
+      box.appendChild(wait);
+      sheet.appendChild(head); sheet.appendChild(box); panel.appendChild(sheet);
+      document.body.appendChild(panel);
+      document.documentElement.classList.add("pe-open");
+      document.addEventListener("keydown", function esc(e) { if (e.key === "Escape" && panel) { document.removeEventListener("keydown", esc); close(false); } });
+      current = { onClose: opts.onClose };
+      var stripe = Stripe(KEY);
+      return stripe.initEmbeddedCheckout({ fetchClientSecret: function () { return Promise.resolve(secret); } }).then(function (checkout) {
+        if (!current) { checkout.destroy(); return; }
+        current.checkout = checkout;
+        wait.remove();
+        checkout.mount("#pe-box");   /* when it's paid, Stripe sends the page to the return address itself */
+        x.focus();
+      });
+    }).catch(function (err) { close(true); throw err; });
+  };
+
+  window.LumevinaPay = { on: function () { return !!KEY && !framed; }, open: open, close: function () { close(false); } };
+})();

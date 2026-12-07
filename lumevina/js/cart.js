@@ -915,6 +915,8 @@
     payBtn.disabled = true;
     checkoutStatus.textContent = "Opening the secure payment page…";
     var url = SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout";
+    /* checkout on lumevina.com when it can open here (js/pay-embed.js); Stripe's page otherwise */
+    var embed = !!(window.LumevinaPay && window.LumevinaPay.on()) && !checkoutForm.dataset.noEmbed;
     fetch(url, {
       method: "POST",
       /* signed in: a member's shelf discount and free shipping are applied by the server too */
@@ -924,11 +926,22 @@
         save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
         zip: zipNow(),
         email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
-        returnUrl: location.href.split(/[?#]/)[0]
+        returnUrl: location.href.split(/[?#]/)[0], embedded: embed
       })
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) { return { ok: res.ok, j: j }; });
     }).then(function (r) {
+      if (r.ok && r.j.client_secret) {
+        checkoutStatus.textContent = "";
+        window.LumevinaPay.open(r.j.client_secret, {
+          title: "Checkout",
+          onClose: function () { payBtn.disabled = false; checkoutStatus.textContent = "Nothing was charged. Your cart is just as you left it."; }
+        }).catch(function () {
+          /* Stripe's script didn't load here: use Stripe's page instead */
+          checkoutForm.dataset.noEmbed = "1"; payBtn.disabled = false; payBtn.click();
+        });
+        return;
+      }
       if (r.ok && r.j.url) {
         checkoutStatus.textContent = "Taking you to Stripe…";
         /* Stripe's page can't open inside a frame (an app's viewer): give it its own tab there */

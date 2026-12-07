@@ -46,7 +46,7 @@ import { fitsHours, isExtraMonday, loadHours, MEMBERS_FIRST_HOURS, type Hours } 
 import { isLive, memberFor } from "../_shared/membership.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
 import { blocksUnder } from "../_shared/points.ts";
-import { customerFor, stripe } from "../_shared/stripe.ts";
+import { customerFor, embedOn, sessionReply, stripe } from "../_shared/stripe.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
@@ -267,13 +267,13 @@ Deno.serve(async (req) => {
         setup_intent_data: { description: `Card on file · ${what}`, metadata: meta },
         custom_text: { submit: { message: POLICY_AT_CARD } },
       });
-      const s = await stripe("checkout/sessions", params);
-      if (!s.ok || !s.data?.url) {
+      const s = await stripe("checkout/sessions", embedOn(params, body.embedded));
+      if (!s.ok || !(s.data?.url || s.data?.client_secret)) {
         await db.from("bookings").update({ status: "cancelled" }).eq("id", b.id).eq("status", "pending");
         return json({ reason: "payment_unavailable" }, 502);
       }
       await db.from("bookings").update({ stripe_session: s.data.id }).eq("id", b.id);
-      return json({ url: s.data.url, token: b.manage_token, due_cents: due });
+      return json({ ...sessionReply(s.data), token: b.manage_token, due_cents: due });
     }
 
     case "get": {
