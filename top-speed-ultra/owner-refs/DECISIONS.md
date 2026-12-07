@@ -359,6 +359,9 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   (`audio/trailer-2026-12-06/`), no voice line. Its big hit came at 18 s rather than 22 s, so the new cut follows the
   music (`briefs/trailer-update-2026-12-06.md`, "The owner's music").
 
+- (~9:15 PM PT, 2026-12-06) Looking at the OC Hypercar's wheel from the seat (the hood round 2 sheet, the carbon on the
+  rim reading blue): "make the blue carbon fiber more black or closer looing to actual carbon fiber".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
