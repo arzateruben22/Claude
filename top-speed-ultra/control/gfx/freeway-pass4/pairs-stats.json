@@ -898,5 +898,50 @@
    }
   },
   "file": "pair-2-wall-wall-sunset.jpg"
+ },
+ {
+  "change": "2-wall",
+  "frame": "ultra-wall",
+  "before": {
+   "item": "ultra-wall",
+   "tag": "b1",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 1999,
+   "tris": 5552437,
+   "lastCalls": 1999,
+   "lastTris": 5552437,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 170,
+    "tiles": 128,
+    "traffic": 228
+   }
+  },
+  "after": {
+   "item": "ultra-wall",
+   "tag": "b2",
+   "look": "ultra",
+   "car": "rossini-gt",
+   "calls": 2003,
+   "tris": 5552797,
+   "lastCalls": 2003,
+   "lastTris": 5552797,
+   "lamps": 0,
+   "s": 11500.3,
+   "road": "I-405 North",
+   "weather": "clear",
+   "time": "day",
+   "st": {
+    "roads": 170,
+    "tiles": 128,
+    "traffic": 228
+   }
+  },
+  "file": "pair-2-wall-ultra-wall.jpg"
  }
 ]
