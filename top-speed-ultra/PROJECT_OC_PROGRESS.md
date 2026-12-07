@@ -12159,7 +12159,7 @@ still have us auto drive").
   - It has the chat in owner mode (Settings > Testing), the tighter turn signals and gas under Auto-drive.
   - The live link stays on v42 until the owner says to publish.
 
-## 2026-12-06 ~9:40 PM PT: the blocky cast on foot (branch `claude/blocky-cast`, not merged)
+## 2026-12-06 ~9:40 PM PT (the hands ~11:20 PM PT): the blocky cast, on foot and at the wheel (branch `claude/blocky-cast`, merged 2026-12-06 ~11:30 PM PT)
 
 The owner's "roblox style" request, in our own style (brief `owner-refs/briefs/blocky-cast-build-2026-12-06.md`; the
 owner's sheets and decals in `owner-refs/images/blocky-cast-2026-12-06/`; notes and frames in `control/blocky-cast/`).
@@ -12184,5 +12184,24 @@ On frozen builds (base 2a437413, b3 94d461f1; one owner-test mark each):
 - A figure is 540 to 924 / 4,704 to 6,004 / 13,608 to 17,412 triangles at LOD 2 / 1 / 0, in one call. The realistic
   figures were about 2,000 / 10,200 to 12,900 / 64,900 to 83,900, in up to 21 calls.
 
-Phone frames by day and night, Retro Low and HD, at both venues are in `control/blocky-cast/`. Next on the branch: the
-driving view's hands.
+Phone frames by day and night, Retro Low and HD, at both venues are in `control/blocky-cast/`.
+
+**The hands (the driving view).** The owner's "yes make the hands blocky". `origin/claude/pursuit-one` was merged in
+first (f57d7bfc).
+
+- **Built.** Block fists with a thumb, closed round the rim, on the realistic arms' own contract
+  (`src/onfoot/blocky/arms.ts`; `BLOCKY_HANDS = false` brings back `src/preview/hands.ts`). Each character's
+  forearm, sleeve or cuff, watch, bangle and rings come from the sheets. On the Rovente the palm stays clear of the
+  bronze castings, which the first build went into: 43 vertices, up to 20 mm.
+- **Cost, Kate in the seat on a phone.** The arms are 12,416 tris in 2 calls on Retro Low (realistic 51,116 in 3) and
+  26,976 on Ultra (realistic 93,248), built in 17 to 70 ms. The GT's frame on Retro Low is 370 calls and 513,649 tris
+  (realistic 382 and 552,453).
+- **The suite on frozen builds** (b3 = the on-foot build, realistic arms; b5 = the hands):
+  - `--only=scarlatta,cast-seat,cast-seat-phone,cast-pack-seat,cast-pack-seat-phone`: b3 **25/25**, b5 **24/25** on the first run, then `--only=scarlatta` **14/14** after the cabin check's floor change (the other four groups' 11 checks passed in the first run).
+  - `--only=phone '--check=sleeves|forearms|steering wheel centre'`: b3 **4/5**, b5 **5/5**. b3 fails the sleeves
+    check: `straight R: detail 2.25; full lock R: luminance spread 25; full lock R: detail 2.17`.
+  - `--only=render '--check=Retro seat view'`: **2/2** on both.
+- **Four checks changed, for block arms only**, each explained in the README: the two scarlatta vertex floors, the
+  sleeves' creases floor and the wheel centre's height band. What each asserts is unchanged.
+- **Frames.** `seat-retro.jpg`, `seat-ultra.jpg` (GT, OC Hypercar and Rovente, straight and turned both ways) and
+  `seat-cast.jpg` (the eight).

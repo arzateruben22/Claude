@@ -5352,6 +5352,10 @@ await group('phone', async (use) => {
       g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit'); g.fastForward(6, {}, 79.6); g.setPaused(true);
     });
     await page.waitForFunction(() => window.__game.camBlend >= 1, null, { timeout: FRAMES_MS });
+    // (the blocky hands, 2026-12-07: block sleeves are flat-faced by design, a toy's, with no creases, so the detail
+    // floor, which is the realistic sleeve's creases (2.6, their valleys), is not asked of them; their detail is still
+    // reported. The near plane, the spread and the clipping are asked of both)
+    const blockyArms = await game(page, () => !!window.__game.car.arms?.group.userData.blocky);
     const out = [], fails = [];
     for (const [name, delta] of [['straight', 0], ['full lock', 0.6]]) {
       await game(page, (d) => { window.__game.phys.delta = d; }, delta);
@@ -5363,11 +5367,11 @@ await group('phone', async (use) => {
         // (a sleeve that shows only as a sliver at the frame's edge can't read as a slab: the spread and the detail are
         // asked of one that covers at least SLAB of the frame)
         if (s.px / r.frame >= SLAB && s.spread < 30) fails.push(`${name} ${side}: luminance spread ${s.spread}`);
-        if (s.px / r.frame >= SLAB && s.detail < 2.6) fails.push(`${name} ${side}: detail ${s.detail}`);
+        if (!blockyArms && s.px / r.frame >= SLAB && s.detail < 2.6) fails.push(`${name} ${side}: detail ${s.detail}`);
         if (s.clip > 0.02) fails.push(`${name} ${side}: ${pc(s.clip)} clipped white`);
       }
       if (r.nearer > 0 || r.margin < 2) fails.push(`${name}: nearest sleeve vertex ${r.minDepth} m (${r.margin}x the near plane), ${r.nearer} nearer than it`);
-      out.push(`${name} (wheel ${r.wheel} rad, fov ${r.fov}): nearest ${r.minDepth} m (${r.margin}x near); L ${pc((r.L?.px ?? 0) / r.frame)} of the frame, R ${pc((r.R?.px ?? 0) / r.frame)}; L mean ${r.L?.mean} spread ${r.L?.spread} detail ${r.L?.detail} clip ${r.L?.clip}; R mean ${r.R?.mean} spread ${r.R?.spread} detail ${r.R?.detail} clip ${r.R?.clip}; sun at the arms ${r.sun?.join(',')}`);
+      out.push(`${blockyArms ? 'block arms, ' : ''}${name} (wheel ${r.wheel} rad, fov ${r.fov}): nearest ${r.minDepth} m (${r.margin}x near); L ${pc((r.L?.px ?? 0) / r.frame)} of the frame, R ${pc((r.R?.px ?? 0) / r.frame)}; L mean ${r.L?.mean} spread ${r.L?.spread} detail ${r.L?.detail} clip ${r.L?.clip}; R mean ${r.R?.mean} spread ${r.R?.spread} detail ${r.R?.detail} clip ${r.R?.clip}; sun at the arms ${r.sun?.join(',')}`);
     }
     // the Ace's dark fire suit keeps its form: each sleeve's mean luminance at least ACE_K of the cabin's in the same
     // frame, or a spread of 20 (round 1 of the sleeves fix took the suit to near black: about 0.4 of b2c4cfcc's mean
@@ -5639,19 +5643,23 @@ await group('phone', async (use) => {
             return [best, part];
           };
           let clear = Infinity, clearPart = '', near = Infinity, over = 0, verts = 0;
+          // (the band read over the centre: up to 12 cm toward the driver, where the realistic forearm crosses it (least
+          // clearance 82 to 96 mm on 2026-12-07); the blocky hands' forearm crosses higher (121 mm over the OC Hypercar's,
+          // 148 mm over the GT's and the Vela E's), so for block arms the band reaches 20 cm. What is asserted is unchanged)
+          const zTop = arms.group.userData.blocky ? 0.2 : 0.12;
           arms.group.traverse((m) => {
             if (!m.isMesh) return;
             const P = m.geometry.attributes.position;
             for (let i = 0; i < P.count; i++) {
               m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); verts++;
-              if (v.z > 0.12 || v.z < -0.06) continue;
+              if (v.z > zTop || v.z < -0.06) continue;
               for (let j = 0; j < cv.length; j += 3) { const d = Math.hypot(v.x - cv[j], v.y - cv[j + 1], v.z - cv[j + 2]); if (d < near) near = d; }
               if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) continue;
               const [zt, part] = top(v.x, v.y); if (zt === -Infinity) continue;
               over++; if (v.z - zt < clear) { clear = v.z - zt; clearPart = part; }
             }
           });
-          res.push({ a, clear: clear === Infinity ? null : +(clear * 1000).toFixed(1), part: clearPart, near: +(near * 1000).toFixed(1), over, verts, tris: tri.length / 10 });
+          res.push({ a, clear: clear === Infinity ? null : +(clear * 1000).toFixed(1), part: clearPart, near: +(near * 1000).toFixed(1), over, verts, tris: tri.length / 10, blocky: !!arms.group.userData.blocky });
         }
         w.rotation.z = a0; arms.setWheelAngle(a0, 0);
         return res;
@@ -5659,7 +5667,7 @@ await group('phone', async (use) => {
       for (const k of r) expect(k.verts > 1000 && k.tris > 100, `${car}: read ${k.verts} arm vertices and ${k.tris} centre triangles`);
       expect(r.some((k) => k.over > 0), `${car}: no arm vertex lies over the centre at either lock (the crossing forearm was not measured)`);
       for (const k of r) expect(k.clear === null || k.clear > 0, `${car} at ${k.a} rad: an arm or hand vertex is ${-k.clear} mm inside the centre's ${k.part}`);
-      out.push(`${car}: ${r.map((k) => `${k.a > 0 ? '+' : ''}${k.a} rad ${k.over} arm vertices over the centre, least clearance ${k.clear ?? '-'} mm (${k.part || 'none'}), nearest ${k.near} mm`).join('; ')}`);
+      out.push(`${r[0].blocky ? 'block arms, ' : ''}${car}: ${r.map((k) => `${k.a > 0 ? '+' : ''}${k.a} rad ${k.over} arm vertices over the centre, least clearance ${k.clear ?? '-'} mm (${k.part || 'none'}), nearest ${k.near} mm`).join('; ')}`);
     }
     await game(page, () => { const g = window.__game; g.car.configure({ ...g.car.config, car: 'rossini-gt' }); });
     return out.join(' | ');
@@ -9115,14 +9123,16 @@ await group('scarlatta', async (use) => {
             if (d > 0.001) inside++;
           }
         });
-        out.push({ a, verts, near, inside, deepMm: +(deep * 1000).toFixed(2) });
+        out.push({ a, verts, near, inside, deepMm: +(deep * 1000).toFixed(2), blocky: !!arms.group.userData.blocky });
       }
       w.rotation.z = a0; arms.setWheelAngle(a0, 0);
       g.car.configure({ ...g.car.config, car: car0 });
       return out;
     }, SCAR);
     for (const x of r) {
-      expect(x.verts > 20000 && x.near > 3000, `at ${x.a} rad the hands are not at the rim: ${JSON.stringify(x)}`);
+      // (the blocky hands, 2026-12-07: block arms are a few thousand vertices where the realistic skin mesh is over
+      // twenty thousand; the floor is the realistic mesh's, so theirs is 5,000. What the check asserts is unchanged)
+      expect(x.verts > (x.blocky ? 5000 : 20000) && x.near > 3000, `at ${x.a} rad the hands are not at the rim: ${JSON.stringify(x)}`);
       expect(x.inside === 0 && x.deepMm <= 1, `at ${x.a} rad ${x.inside} skin vertices are inside the rim, the deepest ${x.deepMm} mm`);
       // (and they do hold it: the nearest skin is within 2 mm of the leather, not floating off it)
       expect(x.deepMm > -2, `at ${x.a} rad the hands float off the rim: the nearest skin is ${-x.deepMm} mm from it`);
@@ -9204,14 +9214,17 @@ await group('scarlatta', async (use) => {
             inside++; deep = Math.max(deep, best); const k = `${parts[i / 3]} in ${tris[ties[0][1]][12]}`; by[k] = (by[k] ?? 0) + 1;
           }
         }
-        out.push({ a, verts: near.length / 3, tested, inside, deepMm: +(deep * 1000).toFixed(1), by });
+        out.push({ a, verts: near.length / 3, tested, inside, deepMm: +(deep * 1000).toFixed(1), by, blocky: !!arms.group.userData.blocky });
       }
       w.rotation.z = a0; arms.setWheelAngle(a0, 0);
       g.car.configure({ ...g.car.config, car: car0 });
       return out;
     }, { id: SCAR, angles: [0, 0.5, -0.5, 1.05, -1.05] });
     for (const x of r) {
-      expect(x.verts > 20000 && x.tested > 1000, `at ${x.a} rad the hands are not near the wheel and the cabin: ${JSON.stringify(x)}`);
+      // (the blocky hands: the same vertex floor as the check above, 5,000 for block arms, and the floor of the vertices
+      // tested, those within 2 cm of the cabin's other parts, a quarter of the realistic mesh's as well: 250. Block hands
+      // measured 597 at 0.5 rad on 2026-12-07. What the check asserts, none inside, is unchanged)
+      expect(x.verts > (x.blocky ? 5000 : 20000) && x.tested > (x.blocky ? 250 : 1000), `at ${x.a} rad the hands are not near the wheel and the cabin: ${JSON.stringify(x)}`);
       expect(x.inside === 0, `at ${x.a} rad ${x.inside} vertices of the hands are inside the cabin, the deepest ${x.deepMm} mm: ${JSON.stringify(x.by)}`);
     }
     return r.map((x) => `${x.a} rad: ${x.tested} vertices within 2 cm of the cabin's other parts, none inside`).join('; ');
