@@ -365,6 +365,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
 - (~9:40 PM PT, 2026-12-06) On the carbon comparison sheet (the "A dark grey · ultra-left" frame, the wheel turned
   left): "fix the white lline at the bottom left" (the white end cap where the bottom carbon meets the left grip).
 
+- (~10:10 PM PT, 2026-12-06) "eta for everything now? and also for the blinker lights going left or right make it act
+  more caluclated if that makes sense like it shouldn't be blinking all the time when pressing the right key or right
+  button etc." (the player car's turn signals).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

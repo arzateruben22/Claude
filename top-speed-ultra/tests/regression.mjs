@@ -3825,6 +3825,45 @@ await group('render', async (use) => {
     expect(r.after.gear > 0 && r.after.vx > 20, `left driving forward: ${JSON.stringify(r.after)}`);
     return `eye ${r.eye.map(fmt)}, cabin ${r.skin.gap.toFixed(3)} m under the skin by the hoop (${r.skin.n} vertices), along the flanks ${r.flank.gap.toFixed(3)} m (${r.flank.worst}, ${r.flank.n} vertices), beam ${r.beam.map(fmt)} (${fmt(r.lampD)} m from the blade); bar ${r.free} → ${r.brake} and its haze; right signal lit ${fmt(r.lane.t)} s into a lane change (${fmt(r.lane.dd)} m); turns at ${r.turn.map((t) => fmt(t.v)).join(' and ')} m/s signal ${r.turn.map((t) => t.signal).join(', ')}; reverse lamps on in gear ${r.rev.gear}, no signal; left driving at ${fmt(r.after.vx)} m/s, 3 frames in ${fmt(warm)} s`;
   });
+  // (owner, 2026-12-06: "for the blinker lights going left or right make it act more caluclated ... it shouldn't be
+  // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
+  // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held
+  // well over at low speed, cancelled when it comes back; never for cruising or a correction inside the lane)
+  await check('turn signals are calculated: none cruising or for a correction inside the lane; a lane change flashes at least 3 times and cancels itself; a slow turn signals and cancels when the wheel comes back', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c = g.car;
+      c.configure({ ...c.config, car: 'oc-hyper' });
+      const lane = g.path.lanes >= 3 ? 1 : 0;
+      const place = (v) => { g.phys.placeAt(g.path, Math.min(g.phys.s, g.path.len - 2500), g.path.laneCenter(lane), v); c.teleport(g.phys); pd = null; };
+      // each 0.05 s: a plain lane keeper (keep: steer toward the lane's centre, damped by the sideways rate; never
+      // changes lane, unlike the game's autopilot, which overtakes traffic and moves over for its route) plus the
+      // scripted input
+      const target = g.path.laneCenter(lane); let pd = null;
+      const run = (secs, ctl, keep = true) => { const log = []; for (let k = 0; k < Math.round(secs / 0.05); k++) { const u = typeof ctl === 'function' ? ctl(k * 0.05) : { ...ctl }; if (keep) { const d = g.phys.d, rate = pd === null ? 0 : (d - pd) / 0.05; u.steer = Math.max(-1, Math.min(1, Math.max(-0.15, Math.min(0.15, 0.05 * (target - d) - 0.08 * rate)) + (u.steer || 0))); } pd = g.phys.d; g.fastForward(0.05, u); c.update(0, 1, g.phys, false, g.time); const st = c.lightState; log.push([st.signal, st.blink ? 1 : 0]); } return log; };
+      const sum = (log) => { let on = 0, flashes = 0, prev = 0, last = -1, side = 0; log.forEach(([sg, b], i) => { if (sg) { on++; last = i; side = side || sg; } if (b && !prev) flashes++; prev = b; }); return { on: +(on * 0.05).toFixed(2), flashes, side, offAt: log.length - 1 - last }; };
+      const out = { lanes: g.path.lanes };
+      place(30); run(1, { steer: 0, throttle: 0.3, brake: 0 });
+      out.cruise = sum(run(2, { steer: 0, throttle: 0.3, brake: 0 }));
+      place(30); run(1, { steer: 0, throttle: 0.3, brake: 0 });
+      out.nudge = sum(run(3, (t) => ({ steer: t < 0.3 ? 0.3 : t < 0.6 ? -0.3 : 0, throttle: 0.3, brake: 0 })));
+      place(30); run(1, { steer: 0, throttle: 0.3, brake: 0 });
+      // a lane change right without lane keeping: in, out, then straight (no keeping: it stays in the new lane)
+      out.change = sum(run(1.2, (t) => ({ steer: t < 0.6 ? 0.22 : -0.22, throttle: 0.3, brake: 0 }), false).concat(run(3, { steer: 0, throttle: 0.3, brake: 0 }, false)));
+      for (let k = 0; k < 400 && g.phys.vx > 0.3; k++) g.fastForward(0.05, { steer: 0, throttle: 0, brake: 1 });
+      g.fastForward(1.2, { steer: 0, throttle: 0.2, brake: 0 });
+      out.turn = sum(run(0.8, { steer: 1, throttle: 0.1, brake: 0 }, false));
+      out.back = sum(run(1.5, { steer: 0, throttle: 0.1, brake: 0 }, false));
+      // leave it driving forward in the lane at speed for the next checks
+      place(30); Object.assign(g.input.c, { throttle: 0, brake: 0, steer: 0 }); g.fastForward(0.5, {}, 30);
+      return out;
+    });
+    expect(r.lanes >= 2, `a road with lanes to change between: ${r.lanes}`);
+    expect(r.cruise.on === 0, `cruising in the lane: signal on ${r.cruise.on} s`);
+    expect(r.nudge.on === 0, `a correction inside the lane: signal on ${r.nudge.on} s`);
+    expect(r.change.side === 1 && r.change.flashes >= 3 && r.change.offAt > 0, `lane change right: ${JSON.stringify(r.change)} (side 1 right, at least 3 flashes, off before the end)`);
+    expect(r.turn.side === 1 && r.turn.on > 0 && r.back.offAt > 0 && r.back.on <= 0.5, `slow turn right then the wheel back: ${JSON.stringify(r.turn)} then ${JSON.stringify(r.back)}`);
+    return `cruising ${r.cruise.on} s on; a correction ${r.nudge.on} s; a lane change right ${r.change.flashes} flashes over ${r.change.on} s, off ${(r.change.offAt * 0.05).toFixed(2)} s before the end; a slow turn right on after the wheel held, off ${(r.back.on).toFixed(2)} s after it came back`;
+  });
   // the OC Hypercar's cluster reads the speed (Sunday pass A, 2026-12-06; the owner's iPhone at about 190 mph,
   // owner-refs/images/hypercar-seat-2026-12-03: "19" and a white block): the car held, its speed set and the frame loop
   // left to feed the cockpit, the display's figure read from its canvas's pixels (clusterSpeedInPage) at a 2-digit and a

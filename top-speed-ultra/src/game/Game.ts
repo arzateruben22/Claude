@@ -2383,7 +2383,7 @@ export class Game {
     if (!this.path.next && p.s > this.path.end - 30 && p.vx > 0.5) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
     // a missed hand-off on this road: plan again from here (four times a second)
     if (!this.attract && !this.over && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
-    this.car.snapshot(p);
+    this.car.snapshot(p, dt, this.path);                          // (the road: the turn signals look for the lane line ahead)
     const playing = !this.attract && !this.over;
     // walls
     for (const im of p.impacts) {

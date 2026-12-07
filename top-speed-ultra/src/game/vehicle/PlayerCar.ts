@@ -37,7 +37,7 @@ import { glowTex } from '../../preview/car-tex';
 const GAUGE_M = mat(-0.37, 0.835, -0.62, -0.41).multiply(mat(-0.158, -0.004, -0.0055, 0, 0.2, 0));
 import { CarPhysics, SPEC } from './Physics';
 import { jetCone } from './ThrustJets';
-import { ORIGIN } from '../world/Path';
+import { ORIGIN, LANE_W } from '../world/Path';
 import type { Path } from '../world/Path';
 import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
@@ -63,14 +63,22 @@ const OUTSIDE_ONLY = ['glass', 'frit', 'interior', 'seatSil', 'louvre', 'louvreF
 // the beam pool strip: rows along its length (the road's profile is sampled at each), its height above the road,
 // and the light it adds at full (linear, before the tone map: the night road sits near 0.003, a lit lane near 0.2)
 const POOL_ROWS = 14, POOL_LIFT = 0.025, POOL_LEVEL = 0.18;
-// turn signals: 90 flashes a minute (1.5 Hz, lit for half of each), on while the car crosses toward the next lane
-// (sideways along the road faster than SIG_RATE m/s for SIG_ARM s, above SIG_MIN m/s) and SIG_HOLD s after; and
-// while steering hard (the front wheels past SIG_LOCK rad) below SIG_SLOW m/s, as for a turn
+// turn signals: 90 flashes a minute (1.5 Hz, lit for half of each). Calculated, not on every touch of the steering
+// (owner, 2026-12-06: "it shouldn't be blinking all the time when pressing the right key or right button"):
+// - a lane change: above SIG_MIN m/s, moving sideways along the road faster than SIG_RATE m/s for SIG_ARM s, toward
+//   a lane line it will reach within SIG_TTL s at that rate (a line between two lanes: drifting toward the road's
+//   edge or wall is not a lane change). Once on it flashes at least SIG_FLASHES times, stays on while the move goes
+//   on, and cancels itself when the car settles (sideways slower than SIG_SETTLE m/s) or turns back.
+// - a turn: below SIG_SLOW m/s, the front wheels past SIG_LOCK rad; it cancels itself, as a real
+//   stalk does, when the wheel comes back inside SIG_BACK rad (armed after SIG_TURN_ARM s).
+// Small corrections, weaving inside a lane, curves (the offset is measured along the road) and reversing never
+// signal.
 const GEARS = ['N', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];   // gear words without a string a frame
 /** the drawn wheel's angles (rad): it follows the steering ratio exactly up to the knee, then eases into the maximum
  *  (updateCockpit says why) */
 const WHEEL_KNEE = 0.8, WHEEL_MAX = 1.05;
-const SIG_HZ = 1.5, SIG_RATE = 0.6, SIG_ARM = 0.2, SIG_HOLD = 1.0, SIG_MIN = 6, SIG_LOCK = 0.12, SIG_SLOW = 12;
+const SIG_HZ = 1.5, SIG_RATE = 0.7, SIG_ARM = 0.4, SIG_TTL = 1.2, SIG_FLASHES = 3, SIG_SETTLE = 0.3, SIG_MIN = 6;
+const SIG_LOCK = 0.25, SIG_BACK = 0.1, SIG_SLOW = 10, SIG_TURN_ARM = 0.3;
 
 function disposeGeometry(o: THREE.Object3D) {
   o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });   // materials are shared caches
@@ -171,7 +179,8 @@ export class PlayerCar {
   private lamps: { L: THREE.Object3D | null; R: THREE.Object3D | null; rev: THREE.Object3D | null; glow: THREE.Object3D | null } = { L: null, R: null, rev: null, glow: null };
   // the signals, stepped with the physics (snapshot): the simulation's clock, the lateral rate along the road, how
   // long it has pointed one way, which side is signalling (-1 left, 1 right) and until when, the flash phase's start
-  private sig = { t: 0, d: 0, s: 0, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, t0: 0 };
+  // (why: 'lane' or 'turn', what lit it, so each cancels by its own rule)
+  private sig = { t: 0, d: 0, s: 0, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, t0: 0, why: '' as '' | 'lane' | 'turn', turnArm: 0 };
   private lit = { signal: 0, blink: false, reverse: false, brake: false };
   // the tail lamps' night haze (tailGlowFor) and the headlamps' level it follows (setHeadlights: 0 by day, 1 at night)
   private tailGlow: THREE.Mesh | null = null;
@@ -586,35 +595,49 @@ export class PlayerCar {
     this.lampsOn = on;
   }
 
-  snapshot(p: CarPhysics, dt = 1 / 120) {
+  snapshot(p: CarPhysics, dt = 1 / 120, road?: { edgeL: number; lanes: number }) {
     this.prev.x = this.cur.x; this.prev.y = this.cur.y; this.prev.z = this.cur.z; this.prev.psi = this.cur.psi; this.cur.x = p.x; this.cur.y = p.y; this.cur.z = p.z; this.cur.psi = p.psi;
-    this.stepSignals(p, dt);
+    this.stepSignals(p, dt, road);
   }
-  teleport(p: CarPhysics) { this.snapshot(p); this.snapshot(p); Object.assign(this.sig, { d: p.d, s: p.s, rate: 0, arm: 0, armSide: 0, side: 0, until: 0 }); }
+  teleport(p: CarPhysics) { this.snapshot(p); this.snapshot(p); Object.assign(this.sig, { d: p.d, s: p.s, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, why: '', turnArm: 0 }); }
 
   // The turn signals, with the physics: the car's sideways speed along the road (from its offset d; a jump of
-  // more than a metre in one step is a change of road, not a move) smoothed over about 0.15 s. Crossing toward the
-  // next lane lights the side it moves to; hard steering at low speed lights the side it turns to. Only driving
-  // forward: weaving while reversing is not a lane change.
-  private stepSignals(p: CarPhysics, dt: number) {
+  // more than a metre in one step is a change of road, not a move) smoothed over about 0.25 s, so a tap of a key
+  // does not register as a move. The rules are with SIG_HZ above. Only driving forward: weaving while reversing is
+  // not a lane change. Without a road (a venue) a lane change needs no line ahead.
+  private stepSignals(p: CarPhysics, dt: number, road?: { edgeL: number; lanes: number }) {
     const g = this.sig;
     g.t += dt;
     const dd = p.d - g.d, jump = Math.abs(dd) > 1 || Math.abs(p.s - g.s) > 5;
     g.d = p.d; g.s = p.s;
-    if (!jump && dt > 0) g.rate += (dd / dt - g.rate) * Math.min(1, dt / 0.15);
-    const v = p.vx;                                                 // forward speed: backing up never signals
-    let want = 0, hold = 0;
-    const side = Math.sign(g.rate);
+    if (!jump && dt > 0) g.rate += (dd / dt - g.rate) * Math.min(1, dt / 0.25);
+    const v = p.vx, side = Math.sign(g.rate), on = g.side !== 0, minOn = g.t - g.t0 < SIG_FLASHES / SIG_HZ;
+    const start = (want: number, why: 'lane' | 'turn') => { if (g.side !== want) g.t0 = g.t; g.side = want; g.why = why; };
+    const stop = () => { g.side = 0; g.why = ''; };
+    // a lane change: a committed move toward a line between two lanes
     if (v > SIG_MIN && Math.abs(g.rate) > SIG_RATE) {
       if (g.armSide !== side) { g.armSide = side; g.arm = 0; }
       g.arm += dt;
-      if (g.arm >= SIG_ARM) { want = side; hold = SIG_HOLD; }
     } else { g.arm = 0; g.armSide = 0; }
-    if (!want && v < SIG_SLOW && v > 0.5 && Math.abs(p.delta) > SIG_LOCK) { want = p.delta > 0 ? -1 : 1; hold = 0.4; }   // delta + is left
-    if (want) {
-      if (g.side !== want || g.t > g.until) g.t0 = g.t;            // a new signal starts lit
-      g.side = want; g.until = g.t + hold;
-    } else if (g.t > g.until) g.side = 0;
+    let lineAhead = !road;
+    if (road && road.lanes > 1 && side !== 0) {
+      for (let k = 1; k < road.lanes; k++) {
+        const ahead = (road.edgeL + LANE_W * k - p.d) * side;       // metres to this line in the direction of the move
+        if (ahead > -0.5 && ahead < Math.abs(g.rate) * SIG_TTL) { lineAhead = true; break; }
+      }
+    }
+    if (g.arm >= SIG_ARM && lineAhead && !(on && g.why === 'turn')) start(side, 'lane');
+    else if (on && g.why === 'lane') {
+      const turnedBack = side !== 0 && side !== g.side && Math.abs(g.rate) > SIG_SETTLE;
+      const settled = Math.abs(g.rate) < SIG_SETTLE || v < 0.5;
+      if (turnedBack || (settled && !minOn)) stop();
+    }
+    // a turn at low speed: the wheel held well over, cancelled when it comes back
+    const lock = Math.abs(p.delta), turnSide = p.delta > 0 ? -1 : 1;  // delta + is left
+    if (v > 0.5 && v < SIG_SLOW && lock > SIG_LOCK) g.turnArm += dt; else g.turnArm = 0;
+    if (g.turnArm >= SIG_TURN_ARM && g.why !== 'lane') start(turnSide, 'turn');
+    else if (on && g.why === 'turn' && (lock < SIG_BACK || v < 0.3 || turnSide !== g.side)) stop();
+    if (p.vx < -0.3) stop();                                        // backing up never signals
   }
   // what the lamps show this frame (for the tests): the signalling side, whether it is lit now, reversing, braking
   get lightState() { return { ...this.lit }; }
