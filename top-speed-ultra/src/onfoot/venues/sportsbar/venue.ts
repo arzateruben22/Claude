@@ -269,7 +269,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       for (let k = 0; k <= nb; k++) {
         const s = r.s0 + ((r.s1 - r.s0) * k) / nb, [u, v] = [w.a[0] + t[0] * s + n[0] * T * 0.5, w.a[1] + t[1] * s + n[1] * T * 0.5];
         if (r.kind === 'door' && k > 0 && k < nb) continue;
-        const [x, z] = L(u, v); S.full.box(x, (g0 + g1) / 2, z, 0.07, g1 - g0, T * 0.9, STEEL, wallRot);
+        // (VV pass 4) a door's own jambs in the facade's charcoal, not the mullions' near-black: once the roof cast (item
+        // 1) the front door stood in the building's shadow by day, and the third-person walk out passes 0.7 m from
+        // the jamb, which then filled the frame's edge below luma 10 (the bar test's door-walk check, 15% at most)
+        const [x, z] = L(u, v); S.full.box(x, (g0 + g1) / 2, z, 0.07, g1 - g0, T * 0.9, r.kind === 'door' ? FACADE : STEEL, wallRot);
       }
       if (r.kind === 'glass') {
         S.glass.quad(at(r.s0, T * 0.5, g0), at(r.s1, T * 0.5, g0), at(r.s1, T * 0.5, g1), at(r.s0, T * 0.5, g1), 0xffffff);
