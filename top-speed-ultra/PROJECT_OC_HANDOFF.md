@@ -1200,6 +1200,14 @@ Ready-to-paste prompt, under the lean rules above:
   camera's hovering rear wheels; teeth, mouth corners, brows and beards on the people.
 - Merge note (store lane ST1, 2026-10-21): claude/modes had no Ultra entitlement yet, so `claude/store` defines it in `src/store/entitlements.ts` (`ULTRA_ENTITLEMENT = 'graphics-ultra'`, `ultraUnlocked({ owner })`; no sku or price): RS2 should read that flag, not define its own.
 
+### Queued: the trailer updated to the current game (owner, 2026-12-06 ~8:18 PM PT)
+
+The owner's own 25 s edit (`owner-refs/video/trailer-2026-12-06/`): keep the opening wheel (0–4 s) and the end card,
+re-shoot the rest on the current build (freeways, garage stage, the blocky hands in the cockpit, the Rovente),
+"Five cars" to "Six cars", the sun-flare ring out, the owner's sound kept. Brief:
+`owner-refs/briefs/trailer-update-2026-12-06.md`; tools on `claude/trailer`. Starts when the blocky driving hands and
+the hypercar hood have merged (the cockpit shot needs both).
+
 ### Later side project: a 30-second cinematic trailer (owner, 2026-11-24; after the launch tweaks)
 
 The owner's goal: launch a playable game this week, keep updating, unlock features over time and build a community; the

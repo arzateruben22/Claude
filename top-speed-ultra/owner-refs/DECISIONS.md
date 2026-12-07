@@ -342,6 +342,12 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   behind owner mode and labelled as a test. Going online (the server, sign-in, moderation, age rules) stays the Fable
   design in the handoff and needs the owner's hosting. Brief: `briefs/proximity-chat-local-2026-12-06.md`.
 
+- (~8:18 PM PT, 2026-12-06) An updated trailer, 25 s, 1920 x 1080, 30 fps, with sound
+  (`video/trailer-2026-12-06/owner-trailer-update.mp4`; contact sheets beside it), with: "Also here's an updated
+  trailer, I really like the beginning but fix anything with our new update added and graphics etc", then "Lmk if
+  level labs can help with this" (read as ElevenLabs, the AI audio service). Brief:
+  `briefs/trailer-update-2026-12-06.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
