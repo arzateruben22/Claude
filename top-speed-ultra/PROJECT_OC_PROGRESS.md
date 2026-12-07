@@ -12686,3 +12686,18 @@ The owner's other answers (`owner-refs/DECISIONS.md`, ~9:00 AM): the hood's bala
 left as is, and the session's calls on the older open items (Retro's beam reach and the Folata's spoke queued, the chat
 defaults kept, the chat panel on phones to collapse, Mateo's decal as transcribed, first names for the Messages
 contacts).
+
+## 2026-12-07 ~9:50 AM PT: the cars slowest first; first names for the Messages contacts; preview version 26
+
+- **The cars' order** (owner, ~9:15 AM: "make the slowest car first then to fastest"): `garageCars()` in `cars.ts`
+  sorts by the card's top speed (`figures().topMph`, Free Drive's numbers): Folata 201, Rossini GT 211, Vela E 224,
+  Tempesta 232, Rovente 336, OC Hypercar 336 mph (the tie broken with the founder car last). `CARS` keeps its order, so
+  `CARS[0]` (the Rossini GT) stays the starting car. Both the garage carousel and the menu's car list use it.
+- **First names** for the Messages contacts (the owner's "use ur best judgment" on the offer): Mara, Jun, Sal, Dee,
+  Nina (`story.ts`; Nina's first message now opens "Nina here, test driver at Vela.").
+- Tests on a frozen copy of the build at 255f6fce:
+  - `--only=launch` 12/12 (the build at 237b8979; the two job checks find the row by the exact name now).
+  - `--only=progression,phone "--check=garage"` 7/8: the one failure was "owner mode: every car drivable from the
+    garage", which pinned the old order (the Rovente sixth). The check now wants the Folata first and the OC Hypercar
+    sixth; rerun alone, 2/2. The carousel check pins the full new order and passes.
+- Preview **version 26** = the build at 255f6fce. The live link stays v45.
