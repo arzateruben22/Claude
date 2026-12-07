@@ -303,8 +303,7 @@
 
       var meta = document.createElement("span");
       meta.className = "acct-bk-meta";
-      meta.textContent = "Order " + (b.order || "—") +
-        " · deposit " + "$" + Number(b.deposit || 0).toFixed(2) + " paid";
+      meta.textContent = Number(b.deposit || 0) > 0 ? "Deposit $" + Number(b.deposit).toFixed(2) + " paid" : "Booked";
 
       var actions = document.createElement("div");
       actions.className = "acct-bk-actions";
@@ -527,11 +526,9 @@
     var btn = modal.querySelector(".acct-intake");
     if (!line || !btn) return;
     var has = intake && session && intake.hasFormFor(session.email);
-    line.textContent = has
-      ? "✓ On file — you're all set. Tap to review or update."
-      : "Not yet completed — please fill this out before your visit.";
+    line.textContent = has ? "Pre-visit form on file" : "Pre-visit form not filled in yet";
     line.className = "acct-intake-status" + (has ? " done" : "");
-    btn.textContent = has ? "Review pre-visit form" : "Complete pre-visit form";
+    btn.textContent = has ? "Review" : "Fill it in";
   };
 
   /* ── Open / close ── */

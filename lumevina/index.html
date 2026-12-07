@@ -2032,8 +2032,10 @@
           <h3 class="acct-grp-h">Appointments</h3>
           <ul class="acct-bookings" role="list"></ul>
           <button class="btn btn-solid acct-book" type="button">Book an appointment</button>
-          <p class="acct-intake-line"><span class="acct-intake-status"></span></p>
-          <button class="btn btn-ghost acct-intake" type="button">Complete pre-visit form</button>
+          <div class="acct-intake-row">
+            <p class="acct-intake-line"><span class="acct-intake-status"></span></p>
+            <button class="btn btn-ghost acct-intake" type="button">Fill it in</button>
+          </div>
         </section>
 
         <section class="acct-grp">
@@ -2051,7 +2053,7 @@
         <!-- your skin profile, and what the chat remembers (js/profile.js) -->
         <div class="acct-profile">
           <div class="acct-plan-head">
-            <p class="booking-label">Your skin profile</p>
+            <p class="booking-label">Profile</p>
             <p class="acct-plan-meta acct-pf-meta"></p>
           </div>
           <div class="acct-plan-card acct-pf-card"></div>
@@ -2080,8 +2082,7 @@
 
         <section class="acct-grp" data-feature="rewards">
           <h3 class="acct-grp-h">Share Lumevina</h3>
-        <p class="acct-ref" data-feature="rewards"><code class="acct-ref-code"></code> — a friend gets $15 off their
-        first visit, and you earn 150 <svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg> ($15) once it's complete.</p>
+        <p class="acct-ref" data-feature="rewards">A friend gets $15 off their first visit; you get $15 in points after it. Your code: <code class="acct-ref-code"></code></p>
         <button class="btn btn-ghost acct-share" type="button" data-feature="rewards">Share my code</button>
         <p class="acct-ref acct-share-status" role="status" hidden data-feature="rewards"></p>
         </section>
@@ -2316,25 +2317,28 @@
         <button class="btn btn-solid rw-signup-btn" type="button">Create my free profile</button>
       </div>
 
-      <p class="booking-label">How to earn</p>
-      <ul class="rw-rules" role="list">
-        <li><span aria-hidden="true">$</span> $10 welcome reward toward your first $75+ booking or skincare order on the website, with your free profile</li>
-        <li><span aria-hidden="true"><svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg></span> 1 point per $1 on full-price treatments and skincare, online or at the studio</li>
-        <li><span aria-hidden="true">✉</span> Give $15, get $15: a friend who signs up through your link gets $15 off their first full-price facial booked online, and you get $15 in points after their visit</li>
-        <li><span aria-hidden="true"><svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg></span> Birthday month: a complimentary dermaplaning add-on with a full-price Lumevina Custom Facial, or $10 off a skincare order over $40 (before tax and shipping)</li>
-      </ul>
-      <p class="rw-fine">100 points = $5 off · points you earned before this change keep their original value · one reward or promo per booking or order · points cover up to half of a deposit.</p>
+      <section class="rw-sec">
+        <h3 class="rw-sec-h">How it works</h3>
+        <ul class="rw-rules" role="list">
+          <li><b>100 points = $5 off</b><span>1 point for every $1 on full-price treatments and skincare, online or in the studio.</span></li>
+          <li><b>Give $15, get $15</b><span>Your friend gets $15 off their first full-price facial booked online. You get $15 in points after their visit.</span></li>
+          <li><b>Your birthday treat</b><span>Once, in your birthday month: free dermaplaning with a full-price Custom Facial, or $10 off skincare over $40.</span></li>
+          <li><b>$10 welcome</b><span>Toward your first $75+ booking or skincare order online.</span></li>
+        </ul>
+        <p class="rw-fine">One reward or promo per booking or order. Points cover up to half of a deposit.</p>
+      </section>
 
-      <p class="booking-label">Your perks</p>
-      <div class="rw-perk-box">
+      <section class="rw-sec rw-perks">
+        <h3 class="rw-sec-h">Your perks</h3>
         <div class="rw-ref-row">
           <span class="rw-ref-label">Referral code</span>
           <code class="rw-ref-code"></code>
-          <button class="btn btn-ghost rw-copy" type="button">Copy</button>
         </div>
-        <button class="btn btn-solid rw-share" type="button">Share my code</button>
+        <div class="rw-ref-acts">
+          <button class="linklike rw-share" type="button">Share my code</button>
+          <button class="linklike rw-copy" type="button">Copy</button>
+        </div>
         <p class="rw-fine rw-share-status" role="status" hidden></p>
-        <p class="rw-fine">Send it to a friend: when they sign up through your link they get $15 off their first full-price facial, and you get $15 in points (<svg class="ev-ico" aria-hidden="true"><use href="#ev-mark"/></svg> 300) after their visit.</p>
         <div class="rw-bday-row">
           <label for="rw-bmonth">Birthday month</label>
           <select id="rw-bmonth">
@@ -2347,11 +2351,12 @@
             <option value="10">November</option><option value="11">December</option>
           </select>
         </div>
-        <p class="rw-fine">Your birthday treat, once a year in that month: a complimentary dermaplaning add-on with a full-price Lumevina Custom Facial, or $10 off a skincare order over $40.</p>
-      </div>
+      </section>
 
-      <p class="booking-label">Recent activity</p>
-      <ul class="rw-history" role="list"></ul>
+      <section class="rw-sec">
+        <h3 class="rw-sec-h">Recent activity</h3>
+        <ul class="rw-history" role="list"></ul>
+      </section>
     </div>
   </div>
 

@@ -8228,3 +8228,83 @@ html.photo-top .nav:not(.scrolled) .ev-ico { fill: #fff; }
 .section-points .pts-balance[hidden] { display: none; }
 .section-points .pts-facts strong { font-variant-numeric: lining-nums; }
 .section-points .pts-head + .pts-facts { margin-top: 0.9rem; }
+
+
+/* ── My Profile, calm (Dec 7 2026): one list on the panel, hairlines instead of boxes, one solid button, quiet links ── */
+.account-modal .account-close { position: sticky; top: 0; float: right; z-index: 4; margin: -0.4rem -0.5rem 0 0; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--porcelain); }
+.acct-in { gap: 0; }
+.acct-in .acct-hero { margin: 0.4rem 0 1rem; }
+.acct-in .acct-avatar { width: 2.6rem; height: 2.6rem; font-size: 1.05rem; background: var(--linen); color: var(--ink); border: 1px solid var(--panel-edge-soft); }
+.acct-in .acct-greeting { font-family: var(--font-display); font-weight: 500; letter-spacing: 0; font-size: 1.7rem; }
+.acct-in .acct-since { font-size: 0.8rem; }
+.acct-in .acct-portal { background: var(--linen); color: var(--ink); border: 1px solid var(--panel-edge-soft); border-radius: 16px; padding: 0.85rem 1rem; margin: 0 0 1rem; }
+.acct-in .acct-portal b { font-size: 0.98rem; font-weight: 500; }
+.acct-in .acct-portal small { color: var(--ink-60); font-size: 0.8rem; }
+.acct-in .acct-welcome { margin: 0 0 1rem; }
+.acct-in .acct-stats { gap: 0; border-top: 1px solid var(--panel-edge-soft); }
+.acct-in .acct-stat { background: none; border: 0; border-radius: 0; padding: 0.95rem 0.15rem; box-shadow: none; }
+.acct-in .acct-stat + .acct-stat { border-left: 1px solid var(--panel-edge-soft); padding-left: 1rem; }
+.acct-in .acct-stat-n, .acct-in .acct-points { font-size: 1.35rem; font-weight: 500; }
+.acct-in .acct-stat .linklike { margin-top: 0.3rem; color: var(--ink-60); }
+.acct-in .acct-grp { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--panel-edge-soft); padding: 1.05rem 0.15rem 1.1rem; gap: 0.55rem; }
+.acct-in .acct-grp-h { font-family: var(--font-display); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.acct-in .acct-grp .acct-plan-card { background: none; border: 0; border-radius: 0; padding: 0; }
+.acct-in .acct-grp .booking-label { font-size: 0.8rem; font-weight: 500; color: var(--ink-60); margin: 0 0 0.2rem; }
+.acct-in .acct-grp .acct-plan-about, .acct-in .acct-grp .acct-plan-empty, .acct-in .mem-acct-empty { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-60); }
+.acct-in .acct-grp .acct-plan-about { color: var(--ink); }
+.acct-in .acct-grp .acct-pf-links { margin-top: 0.5rem; }
+/* secondary actions read as links, not pills */
+.acct-in .acct-grp .btn-ghost:not(.acct-credit-btn) { width: auto; justify-self: start; justify-content: flex-start; border: 0; background: none; box-shadow: none; padding: 0.2rem 0; min-height: 0; margin: 0.15rem 0 0; font-size: 0.92rem; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--panel-edge); border-radius: 0; }
+.acct-in .acct-grp .btn-ghost:not(.acct-credit-btn):hover { text-decoration-color: var(--ink); background: none; }
+.acct-in .acct-grp .btn-ghost:not(.acct-credit-btn)::after { content: " \2192"; text-decoration: none; display: inline-block; margin-left: 0.3rem; }
+.acct-in .acct-grp .acct-pf-card .acct-pf-build { width: auto; margin-top: 0.35rem; }
+.acct-in .acct-grp .acct-book { padding-top: 0.8rem; padding-bottom: 0.8rem; font-size: 0.95rem; }
+.acct-in .acct-bookings:empty { display: none; }
+/* pre-visit form: one quiet row */
+.acct-intake-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.2rem; }
+.acct-in .acct-grp .acct-intake-row .acct-intake { margin: 0; flex: none; }
+.acct-in .acct-intake-status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.86rem; color: var(--ink-60); }
+.acct-in .acct-intake-status::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--mauve); flex: none; }
+.acct-in .acct-intake-status.done::before { background: var(--sage); }
+.acct-in .acct-credit-line { display: none; }
+.acct-in .acct-ref { font-size: 0.9rem; }
+.acct-in .acct-ref-code { font-family: inherit; font-weight: 600; letter-spacing: 0.04em; }
+.acct-in .acct-foot { border-top: 1px solid var(--panel-edge-soft); padding: 1rem 0.15rem 0.2rem; }
+.acct-in .acct-grp .acct-bookings { gap: 0; }
+.acct-in .acct-grp .acct-booking { background: none; border: 0; border-bottom: 1px solid var(--panel-edge-soft); border-radius: 0; padding: 0.7rem 0; display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; row-gap: 0.1rem; align-items: center; }
+.acct-in .acct-grp .acct-booking:first-child { padding-top: 0.2rem; }
+.acct-in .acct-booking > :not(.acct-bk-actions) { grid-column: 1; }
+.acct-in .acct-booking .acct-bk-actions { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+.acct-in .acct-bk-when { font-size: 0.8rem; color: var(--ink-60); }
+.acct-in .acct-bk-what { font-size: 0.95rem; color: var(--ink); }
+.acct-in .acct-bk-meta { font-size: 0.78rem; color: var(--ink-35); }
+.acct-in .acct-bk-actions button { border: 0; background: none; padding: 0.3rem 0; font-size: 0.82rem; color: var(--ink-60); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--panel-edge); min-height: 0; }
+.acct-in .acct-grp .acct-book { margin-top: 0.35rem; }
+.acct-in .acct-member { background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+.acct-in .mem-acct-empty { margin-bottom: 0.2rem; }
+.acct-in .acct-intake-status::before { background: #C4A27C; }
+
+
+/* ── Glow Rewards panel, calm (Dec 7 2026): hairline sections, no icons, no boxes, quiet links ── */
+.rewards-modal .rewards-close { position: sticky; top: 0; float: right; z-index: 4; margin: -0.4rem -0.5rem 0 0; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--porcelain); }
+.rewards-modal .rw-balance { align-items: baseline; gap: 0.5rem; margin-top: 0.6rem; }
+.rewards-modal .rw-balance-num { font-family: var(--font-body); font-variant-numeric: lining-nums tabular-nums; font-size: 2rem; font-weight: 500; letter-spacing: -0.02em; }
+.rewards-modal .rw-balance-label { font-size: 0.88rem; color: var(--ink-60); }
+.rewards-modal .rw-bar { height: 4px; margin-top: 0.6rem; }
+.rewards-modal .rw-progress-note { font-size: 0.84rem; color: var(--ink-60); margin-top: 0.45rem; }
+.rw-sec { border-top: 1px solid var(--panel-edge-soft); padding: 1.05rem 0 0.4rem; margin-top: 1rem; display: grid; gap: 0.55rem; }
+.rw-sec-h { margin: 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; color: var(--ink); }
+.rewards-modal .rw-rules { margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.rewards-modal .rw-rules li { display: grid; gap: 0.1rem; }
+.rewards-modal .rw-rules b { font-weight: 500; font-size: 0.95rem; color: var(--ink); font-variant-numeric: lining-nums; }
+.rewards-modal .rw-rules span { font-size: 0.86rem; line-height: 1.45; color: var(--ink-60); }
+.rewards-modal .rw-fine { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--ink-35); }
+.rewards-modal .rw-ref-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; }
+.rewards-modal .rw-ref-label { font-size: 0.88rem; color: var(--ink-60); }
+.rewards-modal .rw-ref-code { font-family: var(--font-body); font-weight: 600; letter-spacing: 0.06em; font-size: 0.95rem; background: none; padding: 0; color: var(--ink); }
+.rw-ref-acts { display: flex; gap: 1.25rem; }
+.rw-ref-acts .linklike { padding: 0; font-size: 0.9rem; font-weight: 500; color: var(--ink); text-underline-offset: 4px; }
+.rewards-modal .rw-bday-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0.35rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--panel-edge-soft); }
+.rewards-modal .rw-bday-row select { width: auto; min-width: 9rem; padding: 0.45rem 2rem 0.45rem 0.8rem; font-size: 0.9rem; border-radius: 999px; }
+.rewards-modal .rw-history { margin: 0; }
+.rewards-modal .rw-history li { font-size: 0.86rem; }

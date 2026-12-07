@@ -698,7 +698,7 @@
     };
     if (!r || (r.status === "cancelled" && !usable(r))) {
       el.appendChild(h("p", "mem-acct-empty",
-        "A facial every month, banked if you're busy, from " + money(priceNow("glow")) + ". Members also get 10% off skincare from our shelf and book with no deposit." +
+        "A facial every month from " + money(priceNow("glow")) + ", 10% off skincare and no deposits." +
         (fiveLeft() > 0 ? " The first five members get a free welcome skincare kit." : "")));
       var see = h("a", "btn btn-ghost mem-acct-see", "See memberships");
       see.href = "#membership";

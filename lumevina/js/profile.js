@@ -140,8 +140,8 @@
     metaEl.textContent = p && cache.updated ? "In your words · updated " + day(cache.updated) : "";
     var html = "";
     if (empty(p)) {
-      html += '<p class="acct-plan-empty">Tell us about your skin and what you use now, and the chat’s answers get specific to you. About two minutes; you can change it any time.</p>' +
-        '<button class="btn btn-solid acct-pf-build" type="button">Build my skin profile</button>';
+      html += '<p class="acct-plan-empty">Tell us about your skin and the chat’s answers get specific to you. About two minutes.</p>' +
+        '<button class="btn btn-ghost acct-pf-build" type="button">Build my skin profile</button>';
     } else {
       var about = [p.skinType ? p.skinType + " skin" : "", (p.concerns || []).length ? "working on " + p.concerns.join(", ").toLowerCase() : ""].filter(Boolean).join(" · ");
       html += (about ? '<p class="acct-plan-about">' + esc(about) + "</p>" : "") +
@@ -151,12 +151,12 @@
         '<button class="btn btn-ghost acct-pf-build" type="button">Edit my profile</button>';
     }
     var mem = cache.memories || [];
-    html += '<p class="acct-plan-k acct-pf-mem-k">What the chat remembers</p>' + (mem.length
+    html += mem.length ? '<p class="acct-plan-k acct-pf-mem-k">What the chat remembers</p>' + (mem.length
       ? '<ul class="acct-pf-mem" role="list">' + mem.map(function (m) {
           return '<li><span>' + esc(m.fact) + '<small>' + esc(day(m.at)) + '</small></span><button type="button" class="acct-pf-x" data-forget="' + esc(m.id) +
             '" aria-label="Forget: ' + esc(m.fact) + '">&times;</button></li>';
         }).join("") + "</ul>"
-      : '<p class="acct-plan-empty">Nothing yet. When you tell the chat about your skin or routine, it keeps a short note here for next time.</p>');
+      : "") : "";
     var links = [];
     if (mem.length) links.push('<button type="button" class="linklike acct-pf-forget-all">Forget everything the chat remembers</button>');
     if (!empty(p)) links.push('<button type="button" class="linklike acct-pf-delete">Delete my profile</button>');
