@@ -5,6 +5,35 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## State on 2026-12-07 ~3:20 PM PT (read this first; newer than the section below)
+
+- **Branch:** `claude/pursuit-one`. **Live link:** v46 (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV); publish
+  there only on the owner's word. **Preview link:** version 29 (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw).
+- **Merged since preview 29, not yet on the preview:** the on-foot animation pass (c29e02b5), the cockpit interiors
+  pass 1 (ac2bcd5f), Jordy and Jessica (were Mateo and Jas) and Chadaline out, the pack now the Chad Pack (10e16f2d),
+  Pursuit's intro and the owner's two music tracks (a2fe38fc). Tests of that combined build were running at this
+  update (`boot,render,scarlatta` 64/65, the one failure a check's count fixed in 1e55147a; `pursuit,abilities,perf`,
+  the cast groups, `venues,store,phone,launch` still to read). When they pass: publish it to the preview, log it,
+  send the owner the cockpit pair sheets (`control/gfx/cockpit-interiors-2026-12-07/`).
+- **Agents in flight (each pushes its own branch and writes notes; merge with `--no-ff`, PROGRESS always conflicts,
+  keep both sides):**
+  - `claude/max-graphics-2`: brief `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`.
+  - `claude/freeway-clean-edges`: brief `owner-refs/briefs/freeway-clean-edges-2026-12-07.md`.
+  - `claude/app-store-prep`: brief `owner-refs/briefs/app-store-prep-2026-12-07.md`; checklist `PROJECT_OC_APP_STORE.md`.
+- **Owed before the next live push:** the `pursuit` group on a quiet machine (two checks flake under load); the
+  owner has not listened to the music in the game.
+- **Queued small items:** the phone chat panel collapsed to a button; animation leftovers (dances skate, the booth
+  carry, feet on tall seats, Lot 57's guests); the intro's patrol car vanishing at control and the camera passing
+  through the car's tail.
+- **Standing direction (owner):** realism first on Ultra and the standard looks; Retro Low stays stylised.
+
+Prompt for the next chat:
+
+> Project OC, top-speed-ultra/, branch claude/pursuit-one. Read CLAUDE.md, then PROJECT_OC_HANDOFF.md "State on
+> 2026-12-07" and the last three PROJECT_OC_PROGRESS.md entries. Check origin for claude/max-graphics-2,
+> claude/freeway-clean-edges and claude/app-store-prep: merge what is finished (read each one's notes first), run the
+> targeted test groups, publish to the preview link, show me the before/after sheets. Ask me before publishing live.
+
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 
 - **Main link:** v37 (2026-11-29 ~8:50 PM PT) = claude/tender-fermat-sk9rby: v36 + Pursuit (replaces the timed runs; menu is
