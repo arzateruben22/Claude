@@ -20,6 +20,13 @@
   var nice = function (d, o) { return d ? new Date(String(d).length === 10 ? d + "T12:00:00" : d).toLocaleDateString("en-US", o || { month: "short", day: "numeric", year: "numeric" }) : ""; };
   var cat = function () { return (window.LUMEVINA_CATALOG && window.LUMEVINA_CATALOG.products) || []; };
   var prod = function (id) { var l = cat(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; };
+  /* the shop's sun and moon (js/shop.js "When to use it"), and a calendar for weekly */
+  var svg = function (body, cls) { return '<svg class="rt-ico' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>"; };
+  var ICON = {
+    morning: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>', "is-sun"),
+    night: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', "is-moon"),
+    weekly: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', "is-week")
+  };
   var STEP = { "Cleansers": "Cleanse", "Serums": "Serum", "Moisturizers": "Moisturize", "Sun care": "SPF", "Toners & mists": "Tone", "Masks": "Mask", "Eye care": "Eyes", "Acne & spot care": "Treat", "Supplements": "Supplement" };
 
   var GUIDES = [
@@ -112,7 +119,7 @@
         (m.published_at ? '<p class="bp-date">Updated ' + esc(nice(m.published_at)) + (m.version ? " · version " + m.version : "") + "</p>" : "") +
         (b.intro.on && b.intro.text ? "<p class=\"bp-intro\">" + esc(b.intro.text) + "</p>" : "") + "</header>" +
       /* tonight, first: the question they open it with */
-      '<section class="bp-tonight"><p class="bp-k">' + (part === "night" ? "Tonight" : "This morning") + (t && t.row && part === "night" ? " · day " + t.day : "") + "</p>" +
+      '<section class="bp-tonight"><p class="bp-k">' + ICON[part === "night" ? "night" : "morning"] + (part === "night" ? "Tonight" : "This morning") + (t && t.row && part === "night" ? " · day " + t.day : "") + "</p>" +
         (t && t.row && part === "night" ? '<p class="bp-big">' + esc(t.row.what) + "</p>" : "") +
         (b.routine.on && b.routine[part].length ? '<ol class="bp-mini">' + b.routine[part].map(function (s) { var p = prod(s.id); return "<li>" + esc(p ? p.name : s.name) + (s.how ? "<small>" + esc(s.how) + "</small>" : "") + "</li>"; }).join("") + "</ol>" : "") +
         (t && t.row && part !== "night" ? '<p class="bp-later">Tonight, day ' + t.day + ": " + esc(t.row.what) + "</p>" : "") +
@@ -123,7 +130,7 @@
       (b.personal.on && b.personal.text ? sec("bp-personal", "Just for you", para(b.personal.text) + '<p class="bp-sign">Evelyn</p>') : "") +
       (b.goals.on && b.goals.items.length ? sec("", "What we’re working on", '<ol class="bp-goals">' + b.goals.items.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ol>") : "") +
       (b.routine.on && (b.routine.morning.length || b.routine.night.length) ? '<section class="bp-sec"><div class="bp-rt-h"><h3>Your routine</h3><div class="bp-seg" role="tablist">' +
-        ["morning", "night", "weekly"].filter(function (k) { return b.routine[k].length; }).map(function (k) { return '<button type="button" role="tab" data-bp-part="' + k + '" aria-selected="' + (k === part) + '">' + { morning: "Morning", night: "Night", weekly: "Weekly" }[k] + "</button>"; }).join("") +
+        ["morning", "night", "weekly"].filter(function (k) { return b.routine[k].length; }).map(function (k) { return '<button type="button" role="tab" data-bp-part="' + k + '" aria-selected="' + (k === part) + '">' + ICON[k] + { morning: "Morning", night: "Night", weekly: "Weekly" }[k] + "</button>"; }).join("") +
         '</div></div><ol class="bp-steps">' + b.routine[part].map(stepRow).join("") + "</ol></section>" : "") +
       (b.schedule.on && b.schedule.rows.length ? sec("bp-sched", esc(b.schedule.title), (b.schedule.start ? '<p class="bp-sub">Started ' + esc(nice(b.schedule.start, { month: "short", day: "numeric" })) + "</p>" : "") +
         '<ol class="bp-days">' + b.schedule.rows.map(function (r) { var now = t && t.row === r; return '<li class="' + (now ? "is-now" : "") + '"><span>Day' + (r.to === r.from ? " " + r.from : r.to ? "s " + r.from + "–" + r.to : " " + r.from + " on") + (now ? " · tonight" : "") + "</span><b>" + esc(r.what) + "</b></li>"; }).join("") + "</ol>") : "") +
@@ -150,5 +157,5 @@
     setThread: function (email, list2) { var all = lget("lumevina_bp_messages", {}); all[email] = list2; lset("lumevina_bp_messages", all); }
   };
 
-  window.LumevinaBlueprint = { GUIDES: GUIDES, FIRST_TWO_WEEKS: FIRST_TWO_WEEKS, clean: clean, template: template, render: render, tonight: tonight, store: store, nice: nice, iso: iso };
+  window.LumevinaBlueprint = { ICON: ICON, GUIDES: GUIDES, FIRST_TWO_WEEKS: FIRST_TWO_WEEKS, clean: clean, template: template, render: render, tonight: tonight, store: store, nice: nice, iso: iso };
 })();

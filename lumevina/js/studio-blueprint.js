@@ -201,7 +201,7 @@
     if (k === "routine") {
       var part = st.part || "night", R = d.routine[part];
       return head("Routine", "routine") +
-        '<div class="bpe-seg" role="tablist">' + ["morning", "night", "weekly"].map(function (x) { return '<button type="button" role="tab" data-part="' + x + '" aria-selected="' + (x === part) + '">' + { morning: "Morning", night: "Night", weekly: "Weekly" }[x] + (d.routine[x].length ? " <span>" + d.routine[x].length + "</span>" : "") + "</button>"; }).join("") + "</div>" +
+        '<div class="bpe-seg" role="tablist">' + ["morning", "night", "weekly"].map(function (x) { return '<button type="button" role="tab" data-part="' + x + '" aria-selected="' + (x === part) + '">' + BP.ICON[x] + { morning: "Morning", night: "Night", weekly: "Weekly" }[x] + (d.routine[x].length ? " <span>" + d.routine[x].length + "</span>" : "") + "</button>"; }).join("") + "</div>" +
         (R.length ? '<ol class="bpe-steps">' + R.map(function (s, i) { return stepRow(s, i, R.length); }).join("") + "</ol>" : '<p class="bpe-empty">No ' + part + " steps yet.</p>") +
         '<div class="bpe-acts"><button type="button" class="bpe-out" data-b="addstep">' + ico("plus") + 'Add a step</button><button type="button" class="bpe-out" data-b="fromplan">' + ico("routine") + "Import current skin plan</button></div>";
     }

@@ -323,7 +323,7 @@
     var part = sheet.getAttribute("data-rt") || (hour >= 15 || hour < 4 ? "night" : "morning");
     var has = { morning: (P.morning || []).length, night: (P.night || []).length, weekly: (P.weekly || []).length };
     if (!has[part]) part = has.morning ? "morning" : has.night ? "night" : "weekly";
-    var label = { morning: "Morning", night: "Night", weekly: "Weekly" }, icon = { morning: "☀", night: "☾", weekly: "✦" };
+    var label = { morning: "Morning", night: "Night", weekly: "Weekly" }, BPI = (window.LumevinaBlueprint && window.LumevinaBlueprint.ICON) || {}, icon = { morning: BPI.morning || "☀", night: BPI.night || "☾", weekly: BPI.weekly || "✦" };
     var steps = (P[part] || []).map(function (st, i) {
       var p = product(st.id);
       var kind = p ? STEP[p.cat] || p.cat : "";
@@ -346,9 +346,9 @@
       sec("Your skin map", (P.skinMap || []).length ? '<ul class="sp-map">' + P.skinMap.map(function (z) { return "<li><b>" + esc(z.zone) + "</b><span>" + esc(z.note) + "</span></li>"; }).join("") + "</ul>" : "") +
       sec("Your treatment plan", (P.treatments || []).length ? '<ul class="sp-tx">' + P.treatments.map(function (t) { return "<li><b>" + esc(t.name) + "</b>" + (t.every ? "<span>" + esc(t.every) + "</span>" : "") + "</li>"; }).join("") + "</ul>" +
         (P.phase ? '<p class="sp-now"><span>Where you are now</span>' + esc(P.phase) + "</p>" : "") : (P.phase ? '<p class="sp-now"><span>Where you are now</span>' + esc(P.phase) + "</p>" : "")) +
-      '<section class="sp-sec sp-routine"><div class="sp-rt-h"><h3>' + icon[part] + " " + label[part] + " routine</h3>" +
+      '<section class="sp-sec sp-routine"><div class="sp-rt-h"><h3 class="sp-rt-t">' + icon[part] + label[part] + " routine</h3>" +
         '<div class="pt-seg" role="tablist" aria-label="Routine">' + ["morning", "night", "weekly"].filter(function (k) { return has[k]; }).map(function (k) {
-          return '<button type="button" role="tab" aria-selected="' + (k === part) + '" data-rt="' + k + '">' + label[k] + "</button>"; }).join("") + "</div></div>" +
+          return '<button type="button" role="tab" aria-selected="' + (k === part) + '" data-rt="' + k + '">' + icon[k] + label[k] + "</button>"; }).join("") + "</div></div>" +
         '<p class="sp-sub">' + (part === "morning" ? "Every morning, in this order." : part === "night" ? "Every night, in this order." : "Once or twice a week.") + "</p>" +
         '<ol class="sp-steps">' + steps + "</ol></section>" +
       (prods.length ? '<section class="sp-sec"><h3>Your products</h3><ul class="sp-prods" role="list">' + prods.map(function (p) {

@@ -109,3 +109,17 @@
 .bp button:focus-visible, .bp-thread button:focus-visible { outline: 2px solid var(--bp-ink); outline-offset: 2px; }
 .bp-thread { margin-top: 0; }
 .bp-later { margin: 0; padding-top: 0.55rem; border-top: 1px solid rgba(255,255,255,0.14); font-size: 0.9rem; color: rgba(255,255,255,0.75); line-height: 1.45; }
+
+/* sun, moon and calendar beside Morning, Night and Weekly (the shop's icons) */
+.rt-ico { flex: none; vertical-align: -0.2em; }
+.bp-seg button, .bpe-seg button, .pt-seg button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.bp-tonight .bp-k { display: flex; align-items: center; gap: 0.45rem; }
+.bp-tonight .rt-ico { width: 17px; height: 17px; color: #fff; opacity: 0.85; }
+.sp-rt-t { display: inline-flex; align-items: center; gap: 0.5rem; }
+.sp-rt-t .rt-ico { width: 22px; height: 22px; }
+.rt-ico.is-sun { color: #B07A2A; }
+.rt-ico.is-moon { color: #4B5878; }
+.rt-ico.is-week { color: #8A6A50; }
+[aria-selected="true"] > .rt-ico { color: currentColor; }
+.bp-seg [aria-selected="true"] > .rt-ico.is-sun, .pt-seg [aria-selected="true"] > .rt-ico.is-sun { color: #B07A2A; }
+.bp-seg [aria-selected="true"] > .rt-ico.is-moon, .pt-seg [aria-selected="true"] > .rt-ico.is-moon { color: #4B5878; }
