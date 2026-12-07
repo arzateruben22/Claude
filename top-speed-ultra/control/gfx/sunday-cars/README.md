@@ -172,3 +172,44 @@ clear, raised over each front wheel; the silhouette first; the car's own shapes 
 - **Looks worse / left.** On Retro Low the dark corner panel is a flat black shape with a stepped inner edge (its outline,
   which the oxblood hid less); the left pod still rises steeply into the A-pillar from the seat (the pods are the sheet's).
   The paint's sky reflections were not tuned.
+
+## Item 4: the Rossini GT, Folata, Tempesta and Vela E toward the OC Hypercar's finish
+
+The owner (2026-12-03, `owner-refs/images/garage-wide-2026-12-03/`): "the oc hyper car looks wonderful ... but make sure
+all the other cars are as HD as possible". The hypercar is the bar.
+
+### The audit (ranked; the build after change 3)
+
+The six on the real garage on a phone (393 x 852 at DPR 3, Retro Low, the governor at 0.5: cars pass 2's
+`garage-shoot.mjs`) and the wide garage (1440 x 900); the four and the hypercar from the chase camera by day on Retro Low
+and Ultra (cars pass 1's `frames.mjs`). Against the hypercar's carbon, LED lines, open intakes and fins:
+
+1. **The Vela E's face on the stage is blank.** Its slim lamps lie on the fender tops, which the stage's camera sees
+   nearly edge-on (cars pass 2 found the same for the GT and the Folata): at phone size its nose is white paint with two
+   small dark boxes (the corner intakes) and no lamp at all.
+2. **The cabin through the glass is black on the stage** for the four and the Rovente (tinted glass in a dark room; the
+   stage builds the full cabin): the seats, the dash and the wheel are not there.
+3. **The Vela E's tail from the chase camera** is a plain white panel with one thin red line (the others carry tips,
+   a mesh and a diffuser; its EV has none).
+4. The GT, the Folata and the Tempesta share a body (cars pass 2's faces set them apart from the front); their sides are
+   plain paint against the hypercar's dark scoops (their own design: not changed).
+
+### 4. The stage's cabin light: the seats and the dash through the glass
+
+- **File.** `src/preview/reveal.ts` (the garage's stage): a warm point light (`#ffe4c4`, 3.4, reaching 1.3 m) under the
+  roof between the seats, in the car's group, on the stage only, for every car but the OC Hypercar (its stage is the
+  Founder Edition's reveal: kept as it is). It reaches the cabin's seats, dash and wheel; the paint and the glass face
+  away from it. No car file is touched (the geometry hashes are as after change 3 by construction).
+- **Measured** (the real garage on a phone, Retro Low, before and after: the stage's pixels more than 12 levels apart,
+  of 525,798, and those pixels' value before and after): Rossini GT 3,870 (median 5 to 35), Folata 3,080 (3 to 28),
+  Tempesta 3,847 (2 to 29), Vela E 4,223 (12 to 36), Rovente 2,590 (32 to 55), **OC Hypercar 0**. On the stage page at
+  960 x 540 (phone quality) the changed pixels are the cabin through the side window and the windscreen only (a first
+  try reaching 2.2 m also lit the floor under the front wheel through the arch and the wheels' inner faces: dropped).
+- **Pairs** (the real garage on a phone): `stage-cabin-light-phone` (the GT, the Folata, the Tempesta, the Vela E, the
+  Rovente and the OC Hypercar, half size), `stage-cabin-light-phone-gt-close`, `stage-cabin-light-phone-vela-close` (the
+  cabin, 1.6x).
+- **Cost.** The stage's frame (the game's still): GT 31 calls / 61,648 triangles before and after; the OC Hypercar's
+  33 / 74,157 before and after. One light in the stage's scene: its materials compile once with it when the stage is
+  built (the stage renders only while it moves).
+- **Looks worse / left.** Through the windscreen the dash stays dark (the light sits behind it); the cabin's stand-ins
+  are simple shapes (seats, a dash slab, a wheel ring), which a brighter light would show as boxes.
