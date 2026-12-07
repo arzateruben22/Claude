@@ -12158,3 +12158,31 @@ still have us auto drive").
   - The build is 0d6528c7 (`dist/artifact.html`, one owner-test mark, titled "OC Ultra v41 preview").
   - It has the chat in owner mode (Settings > Testing), the tighter turn signals and gas under Auto-drive.
   - The live link stays on v42 until the owner says to publish.
+
+## 2026-12-06 ~9:40 PM PT: the blocky cast on foot (branch `claude/blocky-cast`, not merged)
+
+The owner's "roblox style" request, in our own style (brief `owner-refs/briefs/blocky-cast-build-2026-12-06.md`; the
+owner's sheets and decals in `owner-refs/images/blocky-cast-2026-12-06/`; notes and frames in `control/blocky-cast/`).
+
+- **Built.** The eight are blocky toy figures (`src/onfoot/blocky/`) behind the people builder's `Person` interface,
+  so they appear with no venue code changed at Lot 57, Vega & Vinnie's, the crowd (all eight), the staff, the picker's
+  turntable and the garage card. The realistic builder stays in the code (`BLOCKY = false` puts it back).
+- **Faces.** The owner's seven decals as 512 px WebPs (187,424 bytes). Jas is face 1. Danny's glasses are drawn on his
+  decal, with 3D arms to the ears. Mateo has the shared simple face, drawn in code.
+- **Portraits.** The picker's portraits are rendered from the blocky figures: 67,876 bytes for the eight (were 89,684).
+
+On frozen builds (base 2a437413, b3 94d461f1; one owner-test mark each):
+
+- `--only=cast,cast-venues,cast-pack,cast-pack-venues,cast-seat`: **33/33** on both. Two checks changed: the face as
+  triangles at LOD 1 and 2 is the realistic builder's, so for a blocky figure they ask for the decal at every level,
+  one call each.
+- `sportsbar-s4.mjs --only=budgets --presets=low,hd`: base **15 of 16** (`hd overhead 390x844 ... pass 200/713.8k >
+  222/713.0k`), b3 **16 of 16** (that row 200/421.4k). Triangles are down about a third on Low and half on HD. Low
+  tv-east's calls are 118 of 118 (base 114).
+- `sportsbar.mjs`: b3 **148 of 164**, base **146 of 164**. Every b3 failure also fails on base (S1's stale `budgets`
+  rows and the `memory` texture count).
+- A figure is 540 to 924 / 4,704 to 6,004 / 13,608 to 17,412 triangles at LOD 2 / 1 / 0, in one call. The realistic
+  figures were about 2,000 / 10,200 to 12,900 / 64,900 to 83,900, in up to 21 calls.
+
+Phone frames by day and night, Retro Low and HD, at both venues are in `control/blocky-cast/`. Next on the branch: the
+driving view's hands.

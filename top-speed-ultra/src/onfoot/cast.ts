@@ -73,7 +73,7 @@ export interface CastEntry {
   build: string;
   from: string;                // who they are, one line (fictional)
   unlock: Unlock;
-  portrait: string;            // the picker's portrait: src/ui/assets/cast/<id>.webp (cropped from the face sheet)
+  portrait: string;            // the picker's portrait: src/ui/assets/cast/<id>.webp (2026-12-07: rendered from the blocky figure)
   sheets: { body: string; face: string };   // the owner's reference sheets (not shipped; the build uses only the crop)
   body: BodyShape;
   face: FaceShape;
@@ -355,7 +355,8 @@ export function staffPerson(seed: number, slot: number, uniform: { kind: Garment
     { kind: 'sneakers', color: 0x161616, fabric: 'leather', accent: 0xf2f2f0 },
   ];
   // the defining accessories stay (glasses are a Look; the hoops, a watch); sunglasses and the hair tie come off at work
-  return { ...o, outfit, acc: { ...o.acc, sunglassesUp: null, hairTie: null, chain: null } };
+  // (2026-12-06, the blocky cast: the name says staff, so the blocky figure wears this uniform; castOf still reads the id)
+  return { ...o, name: o.name + ':staff', outfit, acc: { ...o.acc, sunglassesUp: null, hairTie: null, chain: null } };
 }
 function shade(hex: number, k: number) {
   const r = Math.min(255, Math.round(((hex >> 16) & 255) * k)), g = Math.min(255, Math.round(((hex >> 8) & 255) * k)), b = Math.min(255, Math.round((hex & 255) * k));

@@ -1,5 +1,6 @@
-// The character picker (owner, 2026-11-11): six cards (three men, three women) with each character's portrait (the
-// three-quarter smile cropped from the owner's face sheet), and a live 3D turntable of the one selected (castStage.ts,
+// The character picker (owner, 2026-11-11): six cards (three men, three women) with each character's portrait (since
+// 2026-12-07 the blocky figure's head and shoulders, three-quarter on, rendered from src/onfoot/blocky by the cast test
+// page; until then cropped from the owner's face sheets), and a live 3D turntable of the one selected (castStage.ts,
 // the in-game build of that character). Choosing saves Settings.character; from then on the character is the driver
 // everywhere: the cockpit's arms and the on-foot avatar in both venues. The six are cosmetic: no gameplay difference.
 // Until the player chooses, the game keeps the old look (a saved presentation and skin tone); the picker opens on the
