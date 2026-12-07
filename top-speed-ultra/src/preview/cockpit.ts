@@ -303,7 +303,10 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // 01-wheel-reference.webp: a blue-grey twill, its weft tows a clear mid blue over a navy warp: the tint blue, the weft
   // lighter; on the rim's top a gloss coat whose highlight the render shows, on its flat bottom the same weave under a
   // satin coat (rimCarbonLow, below))
-  const rimCarbonMat = hyper ? M.carbon(q, 0.06, { tint: 0x86a9e6, env: 0.5, cc: 0.3, weave: 3, tows: 12, split: 0.26 }) : null;
+  // (the owner, 2026-12-06 ~9:15 PM PT, looking at round 2 of the hood from the seat: "make the blue carbon fiber more
+  // black or closer looing to actual carbon fiber": the tint is now a cool charcoal, so the rim reads black with a grey
+  // twill like real carbon; 0x3e4148 was tried too and lost the weave on Retro Low. control/gfx/wheel-carbon-2026-12-06/)
+  const rimCarbonMat = hyper ? M.carbon(q, 0.06, { tint: 0x5c6068, env: 0.5, cc: 0.3, weave: 3, tows: 12, split: 0.26 }) : null;
   // (Sunday pass A, item 6, the owner's iPhone: "the white line when steering left at the bottom of the steering wheel":
   // found by switching parts and shader terms off from the seat on Retro Low with the wheel turned left (caps hidden:
   // the line stays; the carbon's hard specular spot off: it goes): Retro's hard sun spot on the rim carbon's clear coat
