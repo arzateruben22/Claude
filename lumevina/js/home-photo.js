@@ -12,6 +12,17 @@
   document.documentElement.classList.add("photo-top");   /* the menu turns light while it's over the photo (css) */
   var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* old browser */ }
   if (calm || !img || !canvas) return;
+  /* phones (Dec 7 2026): a plain, smooth fade-in instead of the WebGL lens. On iPhone the lens could show a black
+     frame and then beige before the photo; a fade has nothing to go wrong and costs no extra memory. */
+  var phone = false; try { phone = matchMedia("(max-width: 760px)").matches; } catch (e) { /* old browser */ }
+  if (phone) {
+    canvas.style.display = "none";
+    var show = function () { requestAnimationFrame(function () { root.classList.add("is-in"); }); };
+    root.classList.add("fade-in");
+    if (img.complete && img.naturalWidth) show(); else { img.addEventListener("load", show, { once: true }); img.addEventListener("error", show, { once: true }); }
+    setTimeout(show, 2500);   /* never leave the photo hidden */
+    return;
+  }
 
   var gl = null;
   try { gl = canvas.getContext("webgl", { antialias: false }) || canvas.getContext("experimental-webgl"); } catch (e) { gl = null; }
@@ -93,10 +104,11 @@
     /* once the photo has settled, hand back to the plain <img> and free the GPU memory (pinch-zoom on a phone otherwise ran Safari out of memory) */
     var finish = function () {
       done = true;
+      canvas.style.transition = "none"; canvas.style.display = "none";   /* gone before the context is dropped: no black frame */
       root.classList.remove("has-gl");
       gl.deleteTexture(tex);
       var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
-      canvas.width = 1; canvas.height = 1; canvas.style.display = "none";
+      canvas.width = 1; canvas.height = 1;
     };
     var t0 = performance.now(), DUR = 2400;
     var ease = function (x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };

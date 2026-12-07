@@ -154,6 +154,8 @@
    private links that do something (#form=…, ?intake=1, a booking's manage link) are left alone. */
 (function () {
   if (!/(^|\/)(index\.html)?$/.test(location.pathname)) return;
+  /* the menu is light over the opening photo from the very first frame (no dark-then-white flash) */
+  document.documentElement.classList.add("photo-top");
   try { history.scrollRestoration = "manual"; } catch (e) { /* old browser */ }
   var nav = null;
   try { nav = performance.getEntriesByType("navigation")[0]; } catch (e) { /* old browser */ }
