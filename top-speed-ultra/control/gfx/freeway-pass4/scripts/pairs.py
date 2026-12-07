@@ -55,7 +55,9 @@ for p in json.load(open(SPEC)):
     for k, (im, tag, side) in enumerate(zip(ims, (b, a), ('before', 'after'))):
         x = pad + k * (W + pad)
         o.paste(im, (x, top))
-        d.text((x + 2, top + H + 6), f'{side} {cap(tag, fr)}', fill=(190, 190, 200), font=font(19))
+        t, n = f'{side} {cap(tag, fr)}', 19
+        while n > 11 and d.textlength(t, font=font(n)) > W - 4: n -= 1   # (a long caption smaller, to fit its frame)
+        d.text((x + 2, top + H + 6), t, fill=(190, 190, 200), font=font(n))
     if crops:
         y = top + H + capH + 6
         for k, c in enumerate(crops): o.paste(c, (pad + k * (c.width + pad), y))

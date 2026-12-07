@@ -276,6 +276,10 @@ export class Game {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private gtao: GTAOPass | null = null;
+  // (freeway pass 4) what the AO's normal pass leaves out by distance: meshes wholly beyond aoFar of the camera, traffic
+  // beyond aoTrafficNear of your car (applyQuality)
+  aoFar = 200;
+  aoTrafficNear = 60;
   private outputSat: THREE.IUniform<number> | null = null;   // the output pass's saturation, under cloud
   private grade: ShaderPass | null = null;                    // Ultra's grade: vignette, edge aberration, film grain
   private settings: Settings;
@@ -1512,11 +1516,25 @@ export class Game {
         // as a surface), which drew there as solid sheets with no normals and darkened what lay under them
         const ao = this.gtao, ring = this.env.mountains, dome = this.env.clouds, off: THREE.Object3D[] = [];
         const light = (m: THREE.Material | THREE.Material[]) => !Array.isArray(m) && m.transparent && !m.depthWrite && m.blending !== THREE.NormalBlending;
-        ao.overrideVisibility = () => {
-          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || ((o as THREE.Mesh).isMesh && light((o as THREE.Mesh).material))) off.push(o); });
-          for (const o of off) o.visible = false;
+        // (freeway pass 4) and what is too far off for its AO to show (the occlusion reaches 0.25 m, a pixel or two
+        // past aoFar): every mesh whose bounds lie wholly beyond aoFar of the camera (the far road chunks and terrain
+        // tiles with their houses and trees), and the traffic past aoTrafficNear of your car (Traffic.aoNear). The
+        // normal pass drew the whole scene a second time; the picture draws all of it as before.
+        const eye = new THREE.Vector3(), ball = new THREE.Sphere();
+        const far = (o: THREE.Object3D) => {
+          if (!o.frustumCulled) return false;
+          const b = (o as THREE.InstancedMesh).boundingSphere ?? (o as THREE.Mesh).geometry?.boundingSphere;
+          if (!b) return false;
+          ball.copy(b).applyMatrix4(o.matrixWorld);
+          return ball.center.distanceTo(eye) - ball.radius > this.aoFar;
         };
-        ao.restoreVisibility = () => { for (const o of off) o.visible = true; off.length = 0; };
+        ao.overrideVisibility = () => {
+          eye.setFromMatrixPosition(this.camera.matrixWorld);
+          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || ((o as THREE.Mesh).isMesh && (light((o as THREE.Mesh).material) || far(o)))) off.push(o); });
+          for (const o of off) o.visible = false;
+          this.traffic?.aoNear(true);
+        };
+        ao.restoreVisibility = () => { for (const o of off) o.visible = true; off.length = 0; this.traffic?.aoNear(false); };
         c.addPass(this.gtao);
       }
       // Ultra's bloom is set so the hypercar's LEDs bloom at night without the sky blowing out: a lower threshold
@@ -2263,7 +2281,7 @@ export class Game {
       const fx = Math.sin(p.psi), fz = Math.cos(p.psi);
       this.jets.update(this.paused ? 0 : dt, h.live ? this.car.nozzleWorld() : null, fx, fz, fx * p.vx + fz * p.vy, fz * p.vx - fx * p.vy, this.env.daylight);
     }
-    this.traffic.render(alpha, this.time);
+    this.traffic.render(alpha, this.time, this.car.root.position, this.aoTrafficNear);
     this.updateCamera(dt);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);

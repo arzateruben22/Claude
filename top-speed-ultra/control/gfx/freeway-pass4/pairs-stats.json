@@ -943,5 +943,89 @@
    }
   },
   "file": "pair-2-wall-ultra-wall.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-day",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-day",
+   "calls": 2517,
+   "tris": 7191629,
+   "aoCalls": 1241,
+   "aoTris": 3326846
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-day",
+   "calls": 1541,
+   "tris": 4694635,
+   "aoCalls": 265,
+   "aoTris": 829852
+  },
+  "file": "pair-3-ao-reach-ultra-day.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-day-sideways",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-day-sideways",
+   "calls": 3673,
+   "tris": 8036501,
+   "aoCalls": 1819,
+   "aoTris": 3749282
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-day-sideways",
+   "calls": 2120,
+   "tris": 5116465,
+   "aoCalls": 266,
+   "aoTris": 829246
+  },
+  "file": "pair-3-ao-reach-ultra-day-sideways.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-traffic-day",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-traffic-day",
+   "calls": 1473,
+   "tris": 6968009,
+   "aoCalls": 719,
+   "aoTris": 3226740
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-traffic-day",
+   "calls": 1017,
+   "tris": 4756183,
+   "aoCalls": 263,
+   "aoTris": 1014914
+  },
+  "file": "pair-3-ao-reach-ultra-traffic-day.jpg"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-night",
+  "before": {
+   "tag": "b3-aoall",
+   "item": "ultra-night",
+   "calls": 1501,
+   "tris": 7129927,
+   "aoCalls": 731,
+   "aoTris": 3291500
+  },
+  "after": {
+   "tag": "b3-ao200",
+   "item": "ultra-night",
+   "calls": 1039,
+   "tris": 4892849,
+   "aoCalls": 269,
+   "aoTris": 1054422
+  },
+  "file": "pair-3-ao-reach-ultra-night.jpg"
  }
 ]
