@@ -679,7 +679,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // (vv-look r3, the art review: it read as beige square tiles) a darker brown-grey stain mottled per metre (vertex
     // colours), the concrete map spread 4x (its score joints 4 m apart, its grain a soft mottle), not the walks' 1 m grid
     {
-      const st = new Batch(16); st.ao = false; const base = new THREE.Color(0x524a44), cw = new THREE.Color(0x665648), cc = new THREE.Color();
+      // (VV pass 4: the patio was the darkest place in the venue at every hour, at noon as dark as at night on both
+      // looks, and after dark its floor about half the photos' value under the same bulbs) the stain a step lighter,
+      // still the brown-grey of the photos: 0x524a44 to 0x605750, its warm mottle 0x665648 to 0x776452 (about 1.4x)
+      const st = new Batch(16); st.ao = false; const base = new THREE.Color(0x605750), cw = new THREE.Color(0x776452), cc = new THREE.Color();
       const nz = (u: number, v: number) => 0.5 + 0.25 * Math.sin(u * 1.7 + v * 2.3) + 0.15 * Math.sin(u * 0.53 - v * 3.1 + 1.3) + 0.1 * Math.sin(u * 4.1 + 0.7);
       const NU = Math.ceil(U1 - U0), NV = 6;
       const at = (i: number, j: number): [number, number, number, number, number] => {
@@ -737,7 +740,9 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fbox(pSteel, U0 - 0.05, U1 + 0.05, V0 - 0.07, V0 + 0.07, PH - 0.26, PH, STEEL);
     {
       const DOWN = [0, -1, 0], UPF = [0, 1, 0];
-      paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x2b2724, 1.4);
+      // (VV pass 4) the ceiling 0x2b2724 to 0x3d322a: it read black at noon and after dark; the photos' ceiling is a
+      // dark textured brown that the bulbs warm
+      paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x3d322a, 1.4);
       paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.16), UPF, 0x3a3a3c, 4.0);
       // (VV pass 4) the cover's face for the sun's map: the paint batch casts nothing, so the sun reached the patio's
       // floor through its own ceiling at HD and Ultra. Facing down between the underside and the top, in the concrete
