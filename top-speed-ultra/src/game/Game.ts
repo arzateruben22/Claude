@@ -2400,6 +2400,8 @@ export class Game {
     const e = this.env;
     e.update(dt);
     this.traffic.pace = 1 - 0.14 * e.wet - 0.1 * (1 - Math.min(1, e.visibility * 3));
+    // (freeway pass 5: the road's share of the environment map's lamp glints by how near a lamp is, Roads.lampLight)
+    this.roads.lampLight(this.phys.x, this.phys.z, 1 - e.daylight);
     this.roads.setWet(e.wet);
     const dark = 1 - e.daylight, gloom = Math.max(dark, e.visibility < 0.3 ? 0.6 : 0, e.wet > 0.5 ? 0.5 : 0);
     // a ramp, not a switch: the beams stay off through sunset, come up faintly through dusk and reach full at night

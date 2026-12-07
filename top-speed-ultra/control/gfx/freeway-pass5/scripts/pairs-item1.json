@@ -1,0 +1,10 @@
+[
+ {"change": "1-pool-dropped", "frame": "night-traffic", "before": "b0", "after": "b1", "crop": [150, 680, 630, 900], "zoom": 2, "note": "Retro Low: kept left (the car pass's ramp), dropped right (pass 4's patch rebased)"},
+ {"change": "1-pool-dropped", "frame": "night-seat", "before": "b0", "after": "b1", "crop": [0, 500, 780, 1000], "zoom": 1, "note": "Retro Low from the seat: kept left, dropped right"},
+ {"change": "1-pool-dropped", "frame": "night-traffic-sideways", "before": "b0", "after": "b1", "crop": [500, 200, 1200, 520], "zoom": 1, "note": "Retro Low: kept left, dropped right"},
+ {"change": "1-night-sky", "frame": "std-night-traffic", "before": "b0", "after": "b1", "crop": [0, 380, 780, 720], "zoom": 1, "gain": 4, "note": "standard Low"},
+ {"change": "1-night-sky", "frame": "std-night-sideways", "before": "b0", "after": "b1", "crop": [0, 120, 1688, 400], "zoom": 1, "gain": 4, "note": "standard Low"},
+ {"change": "1-night-sky", "frame": "ultra-night", "before": "b0", "after": "b1", "crop": [0, 380, 780, 720], "zoom": 1, "gain": 4},
+ {"change": "1-night-sky", "frame": "ultra-signs-night", "before": "b0", "after": "b1", "crop": [0, 0, 1688, 330], "zoom": 1, "gain": 4},
+ {"change": "1-night-sky", "frame": "ultra-sunset", "before": "b0", "after": "b1", "note": "the glow is off at sunset"}
+]

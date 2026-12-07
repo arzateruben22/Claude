@@ -98,8 +98,9 @@ export class Environment {
   private envLampMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
   private envLamps: THREE.Mesh;
   // (freeway pass 4) the game turns this on (Game): the environment map's ground darkens after dark and the street
-  // lamps' glints come up in its sky. Off, the map is as it was at every hour (the on-foot pages dim its ground
-  // themselves, and the preview pages keep what they were tuned with).
+  // lamps' glints come up in its sky; and the visible sky glows low down at night over a darker range. Off, the map
+  // and the sky are as they were at every hour (the on-foot pages dim its ground themselves, and the preview pages
+  // keep what they were tuned with).
   nightLights = false;
   private envT = 0;
   private envDirty = true;
@@ -193,6 +194,18 @@ export class Environment {
       // crest a shade darker and bluer, where it was one flat tone cut out against the sky)
       col.push(1.06, 1.06, 1.05, 0.74, 0.79, 0.9);
       if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
+    // (freeway pass 5: by day the ring read as one flat tone from foot to ridge, a single far range with nothing in it.
+    // Now a nearer, lower line of foothills stands in front of it in the same mesh (no draw call more; 512 triangles),
+    // its crest darker and less hazed than the far one's, so the far range reads behind a ridge line as layered haze
+    // does. It stays under the far crest in every direction (its height at most FOOT_K of the far one's, as seen from
+    // the middle), so the sun still sets behind the far ridge (ridgeAltitude))
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2, R = 4200 * FOOT_R;
+      const h = Math.min(this.ridge[i] * FOOT_R * FOOT_K, 70 + 260 * fbm2(Math.cos(a) * 6 - 21, Math.sin(a) * 6 + 4, 4, 11) ** 1.3 * 2);
+      pos.push(Math.cos(a) * R, -60, Math.sin(a) * R, Math.cos(a) * R, h, Math.sin(a) * R);
+      col.push(1.0, 1.0, 1.0, FOOT_CREST[0], FOOT_CREST[1], FOOT_CREST[2]);
+      if (i < n) { const k = (n + 1 + i) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     }
     const mg = new THREE.BufferGeometry();
     mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); mg.setIndex(idx);
@@ -385,6 +398,14 @@ export class Environment {
     // dusk, none with the sun high, so the clear day keeps pass 1's look; under cloud the haze has it)
     const sil = 0.72 * low * Math.sqrt(day) * (1 - overcast);
     (this.mountains.material as THREE.MeshBasicMaterial).color.copy(c.haze).lerp(MOUNTAIN, 0.14 * day).lerp(DUSK_RANGE, sil);
+    // (freeway pass 4) at night the sky was black down to the range and the range the haze's navy, lighter than the
+    // sky over it (4,6,13 under 0,0,0 on Ultra), so the cloud deck hung over the city as a dark lid with the ridge line
+    // for its torn lower edge. Now, as the lamps come on, the visible sky takes a glow of the haze's colour low down
+    // (the light over the city, as the fogged world fades to it) and the range goes darker, a silhouette against it.
+    // (the game's only, with nightLights, as the environment map's night: the other pages keep their sky)
+    const glowOn = this.nightLights ? smoothstep(0.35, 0.8, 1 - day) : 0;
+    ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).copy(c.haze).multiplyScalar(NIGHT_GLOW * glowOn);
+    (this.mountains.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - (1 - RANGE_NIGHT) * glowOn);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
     // 6°); cloud and haze take them away. Hidden outright by day, so they cost no draw call
@@ -632,13 +653,21 @@ export class Environment {
 }
 
 const MOUNTAIN = new THREE.Color(0x5d6470), DUSK_RANGE = new THREE.Color(0x2a2a3b);
+// (freeway pass 5) the foothills in front of the far range: their radius and the most of the far crest's
+// height they reach as seen from the middle (of the ring's 4200 m), and their crest's colour (the far crest's 0.74, 0.79, 0.9)
+const FOOT_R = 0.86, FOOT_K = 0.8, FOOT_CREST = [0.6, 0.65, 0.78];
+// (freeway pass 4) the night sky's glow low down, as a multiple of the haze's colour, and the range's share of its colour
+// at night (Environment.apply)
+const NIGHT_GLOW = 1.4, RANGE_NIGHT = 0.5;
 // the cloud deck: how high the dome stands on a clear day (of its radius), and how far its centre sits under the eye
 const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;
 // the stock sky is calibrated for a much lower exposure than this scene; scale its output
 function tameSky(sky: Sky, gain: number) {
   const m = sky.material as THREE.ShaderMaterial;
-  m.uniforms.skyGain = { value: gain }; m.uniforms.skySat = { value: 1 };
+  m.uniforms.skyGain = { value: gain }; m.uniforms.skySat = { value: 1 }; m.uniforms.skyGlow = { value: new THREE.Color(0, 0, 0) };
   // (skySat, freeway pass 1: the visible sky's colour lifted on a clear day; the sky that lights the scene keeps 1)
-  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( retColor * skyGain, 1.0 );');
+  // (skyGlow, freeway pass 4: the glow over the city low in the visible sky at night, fading out by 24 degrees up;
+  // the sky that lights the scene keeps none)
+  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\nuniform vec3 skyGlow;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( retColor * skyGain + skyGlow * ( 1.0 - smoothstep( 0.0, 0.4, direction.y ) ), 1.0 );');
   m.needsUpdate = true;
 }
