@@ -98,8 +98,9 @@ export interface ShapeParams {
   // anyway); joined to the old surface by a soft maximum `soft` m wide (the knee where it meets the humps' slopes)
   hyperHood?: { lift: number; z: [number, number, number, number]; gap: number; rise: number;
     // crown: the centre panel between the vents raised a little more, a soft ridge `crown[0]` m high and `crown[1]` m
-    // each side of the centre line, so the sky's reflections show its curvature
-    deck?: { z: [number, number, number, number]; h: [number, number]; inset: number; fade: number; soft: number; crown?: [number, number] } };
+    // each side of the centre line, so the sky's reflections show its curvature; crown[2] (the hood, round 2): its
+    // height at z[2] (crown[0] then being its height at z[1], by the windscreen), so the spine rises toward the cockpit
+    deck?: { z: [number, number, number, number]; h: [number, number]; inset: number; fade: number; soft: number; crown?: [number, number] | [number, number, number] } };
   plate?: { w: number; h: number; y: number };   // the rear plate (the OC mark)
   splitterStep?: { w: number; d: number; h: number };   // a second, raised splitter tier behind the blade
   thrusters?: { x: number; y: number; r: number };   // two small nozzles set into the diffuser (fired in a later milestone)
@@ -126,7 +127,7 @@ export interface ShapeParams {
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
   masks?: PaintMask[];                   // gloss-black regions of the paint (the two-tone), drawn by the paint shader
-  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
+  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
   tyreTint?: number; discTint?: number;  // darker rubber, a dark grey carbon-ceramic disc
   ventsQ?: [number, number][][];         // louvred vents as quads on the top surface (x, z: inner-front, outer-front, outer-rear, inner-rear; mirrored)
   hoodY?: number;                        // the game's hood camera's height (1.0 m; the hypercar's bonnet sits lower)
@@ -531,7 +532,10 @@ const HYPER: ShapeParams = {
   // in the references, where it started 0.3 m behind the nose by the badge)
   // (Sunday pass A: one vent just inside each front fender, x 0.16 to 0.40 at its rear, narrowing toward the nose, its
   // five bold slats as the centre vent's; the smooth silver panel between them 0.32 m wide)
-  bonnetVents: { x: [0.16, 0.4], z: [-1.88, -1.34], n: 6, taper: 0.75 },
+  // (the hood, round 2, 2026-12-07, the owner's guide's "two slim, dark, recessed vents": from the seat their rear 8 cm
+  // lay on the deck's ramp, which faces the driver, and made 60 % of their height on screen; ending 4.5 cm further from
+  // the windscreen, at the ramp's top, they are slim slots with silver under them; from outside 0.495 m long, was 0.54)
+  bonnetVents: { x: [0.16, 0.4], z: [-1.88, -1.385], n: 6, taper: 0.75 },
   // (Sunday pass A, the same direction: "Raise the hood slightly over each front wheel and give each side one soft crease
   // that tapers toward the nose": the fenders 2 cm higher over the front wheel outboard of a soft crease that runs
   // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
@@ -540,7 +544,10 @@ const HYPER: ShapeParams = {
     // (the car graphics pass, 2026-12-07, the owner's sightline guide: a rounded spine down the centre panel between the
     // vents, 3 cm over 12 cm each side of the centre line (was a 1.8 cm crown over 15 cm), the deck 1 cm lower, so from the
     // seat the band's edge rises over the centre and dips over each vent, and the spine's sides turn the light)
-    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.645, 0.635], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.03, 0.12] } },
+    // (the hood, round 2, 2026-12-07, the guide's "rounded ridge between the vents that rises toward the windscreen": the
+    // spine 5.5 cm high by the windscreen (z[1]) falling to 3 cm at z[2] and on with the deck, its foot 14 cm each side,
+    // at the vents' inner edges, so its flanks sweep down into them as the guide's do; it was 3 cm over 12 cm)
+    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.645, 0.635], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.055, 0.14, 0.03] } },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },
@@ -580,7 +587,15 @@ const HYPER: ShapeParams = {
   // sky's light on the panels that face the cabin just ahead of the windscreen down by up to three quarters (o.cowl: the
   // deck's ramp, seen near face on from the seat, mirrored the open sky behind the car, where a real one mirrors its own
   // cabin). The Founder Edition's Glacier Silver only (car.ts carPaint); the store's paints are as sold)
-  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], cowl: [-1.27, 0.9, 0.75, 0.55] },
+  // (the hood, round 2, 2026-12-07, the guide's "sculpted chrome-like silver": on the bonnet's upward faces ahead of the
+  // windscreen only (car-mats paint o.hood), the base coat 0.7 as deep, its reflections of the sky 1.4x, and the clear
+  // coat's sky at a grazing angle at 0.7 of full (the flop's 0.5 elsewhere), so the crests catch the light and the broad
+  // faces read a cooler silver, not pale grey. Live-tuned on the round 2 build (Ultra, the seat): the band's luminance
+  // p10/p50/p90 33/175/199 -> 33/168/207, the guide's 27/158/203; a Glacier Silver Founder Edition only, as flop/cowl)
+  // (and only behind z -1.9, fading out by -2.0: from the seat the bonnet's crest, its edge against the road, lies at
+  // z -1.70 to -1.83, so the nose ahead of it is never seen from there; over the whole bonnet the garage stage's hood fell
+  // from luminance p50 170 to 154, away from the owner's garage image's 183)
+  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], cowl: [-1.27, 0.9, 0.75, 0.55], hood: [-1.3, 0.7, 1.4, 0.7, -1.9] },
   tyreTint: 0x7a818e, discTint: 0x5c6068,
   // M1b, the face (the sheet's FRONT and hero): the lip runs from 0.33 m at the centre (the nose's blunt point at the
   // badge) up to the blades' inner tips and on under each blade to the fang; below it, inside the fangs, the nose
@@ -614,8 +629,7 @@ const HYPER: ShapeParams = {
     // vented centre replaces it, judge round 1)
     // M1b: the A-pillars gloss black, so the canopy reads as one dark shape with no silver strut between the
     // windscreen and the side glass (the sheet's hero and FRONT)
-    { plane: 'top', mirror: true, pts: [[0.4, -1.16], [0.53, -1.16], [0.45, -0.05], [0.36, -0.05]], soft: 0.005 },
-    // (M1b repair: and their steep outer faces, which the plan mask above leaves silver: between the windscreen and the
+    { plane: 'top', mirror: true, pts: [[0.4, -1.16], [0.53, -1.16], [0.45, -0.05], [0.36, -0.05]], soft: 0.005 },    // (M1b repair: and their steep outer faces, which the plan mask above leaves silver: between the windscreen and the
     // side glass that silver strip caught the night showroom's overhead strips as a white arc across the canopy; one
     // per side, as a side mask's range is on signed x)
     { plane: 'side', pts: [[-1.18, 0.64], [-0.1, 1.0], [-0.05, 1.3], [-1.18, 1.3]], soft: 0.005, range: [0.28, 0.62] },

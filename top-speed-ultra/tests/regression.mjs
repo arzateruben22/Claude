@@ -4038,27 +4038,30 @@ await group('render', async (use) => {
   // the cowl (car-mats paint o.flop / o.cowl), a store paint on it does not (the store's paints as sold), its bonnet vents'
   // wells carry the hex mesh; and every car's machined rim lip has its glint cap (the Tempesta's white square at the
   // rear wheel in the trailer's drift, seed 305)
-  await check('cars pass: the hypercar silver takes the flop and the cowl (a store paint does not), its vents a mesh; every machined rim lip has its glint cap', async () => {
+  // (the hood, round 2, 2026-12-07: and the hood's own term, car-mats paint o.hood, on the factory silver only; the vents'
+  // wells carry the recess term that keeps them dark on Retro Low)
+  await check('cars pass: the hypercar silver takes the flop, the cowl and the hood (a store paint does not), its vents a dark mesh; every machined rim lip has its glint cap', async () => {
     const r = await game(page, () => {
       const g = window.__game, c = g.car, cfg = c.config, out = { lips: {} };
       const lip = () => { let n = 0, cap = 0; for (const w of c.wheels) (w.steer ?? w).traverse((o) => { if (o.isMesh && o.material?.name === 'machined') { n++; if (o.material.customProgramCacheKey().includes('glintCap')) cap++; } }); return [n, cap]; };
       c.configure({ ...cfg, car: 'oc-hyper', paint: 0xc8d3e8, finish: null });
       const u = c.mats.paint.userData.uniforms, slat = c.exterior.getObjectByName('slat');
-      out.silver = { flop: u.uFlop?.value.toArray() ?? null, cowl: u.uCowl?.value.toArray() ?? null };
-      out.mesh = !!slat?.material.map && slat.material.name === 'slat';
+      out.silver = { flop: u.uFlop?.value.toArray() ?? null, cowl: u.uCowl?.value.toArray() ?? null, hood: u.uHood?.value.toArray() ?? null };
+      const sm = slat?.userData.retroOrig ?? slat?.material;
+      out.mesh = !!sm?.map && sm.name === 'slat'; out.recess = !!sm?.customProgramCacheKey().includes('recess');
       c.configure({ ...cfg, car: 'oc-hyper', paint: 0x1d4f9c, finish: null });
       const u2 = c.mats.paint.userData.uniforms;
-      out.store = { flop: !!u2.uFlop, cowl: !!u2.uCowl };
+      out.store = { flop: !!u2.uFlop, cowl: !!u2.uCowl, hood: !!u2.uHood };
       for (const car of ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta']) { c.configure({ ...cfg, car }); out.lips[car] = lip(); }
       c.configure(cfg);
       return out;
     });
-    expect(r.silver.flop?.length === 4 && r.silver.cowl?.length === 4, `Glacier Silver's flop and cowl: ${JSON.stringify(r.silver)}`);
-    expect(!r.store.flop && !r.store.cowl, `a store paint (Blu Notte) took them: ${JSON.stringify(r.store)}`);
-    expect(r.mesh, 'the bonnet vents\' wells have no mesh map');
+    expect(r.silver.flop?.length === 4 && r.silver.cowl?.length === 4 && r.silver.hood?.length === 4, `Glacier Silver's flop, cowl and hood: ${JSON.stringify(r.silver)}`);
+    expect(!r.store.flop && !r.store.cowl && !r.store.hood, `a store paint (Blu Notte) took them: ${JSON.stringify(r.store)}`);
+    expect(r.mesh && r.recess, `the bonnet vents' wells: mesh map ${r.mesh}, recess term ${r.recess}`);
     const lips = Object.entries(r.lips);
     expect(lips.every(([, [n, cap]]) => n === cap), `lips without the cap: ${JSON.stringify(r.lips)}`);
-    return `flop ${r.silver.flop.map(fmt)}, cowl ${r.silver.cowl.map(fmt)}; machined meshes capped ${lips.map(([k, [n, cap]]) => `${k} ${cap}/${n}`).join(', ')}`;
+    return `flop ${r.silver.flop.map(fmt)}, cowl ${r.silver.cowl.map(fmt)}, hood ${r.silver.hood.map(fmt)}; vent wells meshed and recessed; machined meshes capped ${lips.map(([k, [n, cap]]) => `${k} ${cap}/${n}`).join(', ')}`;
   });
   // (the car graphics pass, 2026-12-07) the Rovente's polished bronze (the steering wheel's castings, bezel and blade)
   // carries the Retro hook that takes its light through the bronze's colour (scarlatta-cabin retroBronze: the Retro style

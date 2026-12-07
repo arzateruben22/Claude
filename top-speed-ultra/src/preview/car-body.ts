@@ -140,8 +140,10 @@ function makeBody(P: ShapeParams) {
     if (m <= 0) return 0;
     const w = 1 - sstep(lidX(z) - DK!.inset, lidX(z) - DK!.inset + DK!.fade, a);
     if (w <= 0) return 0;
-    const c = DK!.crown, t = c ? a / c[1] : 1;
-    const H = DK!.h[0] + (DK!.h[1] - DK!.h[0]) * clamp((z - DK!.z[1]) / (DK!.z[2] - DK!.z[1]), 0, 1) + (c && t < 1 ? c[0] * (1 - t * t) ** 2 : 0);
+    const c = DK!.crown, t = c ? a / c[1] : 1, f = clamp((z - DK!.z[1]) / (DK!.z[2] - DK!.z[1]), 0, 1);
+    // (the hood, round 2: crown[2], the spine's height at z[2], so it rises from there toward the windscreen)
+    const ch = c ? (c.length > 2 ? c[0] + ((c as number[])[2] - c[0]) * f : c[0]) : 0;
+    const H = DK!.h[0] + (DK!.h[1] - DK!.h[0]) * f + (c && t < 1 ? ch * (1 - t * t) ** 2 : 0);
     return m * w * (smax(base, H, DK!.soft) - base);
   };
   const deck = (z: number, a: number, Ws: number) => {

@@ -290,6 +290,10 @@ float cowlOcc() {
   return 1.0 - uCowl.z * a * b * c;
 }
 `;
+const HOOD_PARS = `uniform vec4 uHood;
+uniform float uHoodF;
+float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * smoothstep( uHoodF - 0.1, uHoodF, vOP.z ) * smoothstep( 0.25, 0.5, normalize( vON ).y ); }
+`;
 // o.flop (the car graphics pass, 2026-12-07, the OC Hypercar's factory silver: the owner's guide shows its hood from the
 // seat as shaded silver, the game drew it near white): a metallic paint's flop, the base coat darker where it is seen at
 // a grazing angle (its flakes lie along the surface and send the light on, away from the eye), [floor, nv0, nv1, coat]:
@@ -298,7 +302,18 @@ float cowlOcc() {
 // reflections": at N.V 0.2 to 0.3, where the seat sees the hood, the clear coat mirrored the bright low sky over the
 // whole panel and washed it white), its glints of the sun (direct light) whole. On the toon (Retro) twin, which has no
 // clear coat, the floor's factor in three bands. Without it the shader is exactly as before.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number] } = {}) {
+// o.hood (the hood, round 2, 2026-12-07, the OC Hypercar's factory silver: the owner's guide shows its hood from the seat
+// as a sculpted, chrome-like silver, darker on its broad faces with bright sky on its crests, where the game's was a flat
+// pale grey): on the bonnet's upward faces ahead of the windscreen ([z1, kBase, kSpec, coat, z0]: full forward of z = z1,
+// gone 0.25 m behind it; full behind z = z0 if given, gone 0.1 m ahead of it (the nose, which the seat never sees, keeps
+// the garage's look); and on faces whose normal is over 0.25 up), the colour coat's base times kBase (a deeper silver,
+// so the sky in its reflections reads), its reflections of the sky times kSpec, and the clear coat's sky at a grazing
+// angle at `coat` of full in place of the flop's (o.flop[3]): the crests, seen at a grazing angle from the seat, mirror the
+// bright sky. On the toon (Retro) twin, which has no reflections to carry its highlights, half of kBase's darkening
+// (the guide is a Retro frame: at the full 0.7 its band's p90 fell to 185, under the start's 198), and its faces that
+// look straight up (the crests, the deck's top: what a silver mirrors the sky on) 1.22x as bright, one hard step, as a
+// cel shader draws a sheen. Without it the shader is exactly as before.
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -315,24 +330,31 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
     // lift (the OC Hypercar, M1b): the base coat drawn this much lighter than its colour (linear, capped at 0.97), in the
     // shader so it holds when the game repaints the material (PlayerCar.setPaint); without it the shader is unchanged
     const L = o.lift !== undefined && (Array.isArray(o.lift) || o.lift !== 1), lv = Array.isArray(o.lift) ? o.lift : [o.lift ?? 1, o.lift ?? 1, o.lift ?? 1];
-    const CA = (o.candy ?? 0) > 0, FL = !!o.flop, CW = !!o.cowl;
+    const CA = (o.candy ?? 0) > 0, FL = !!o.flop, CW = !!o.cowl, HD = !!o.hood && FL;
     const uniforms = { uShut: { value: packShut(lines) }, uShutN: { value: Math.min(MAX_SHUT, lines.length) }, uFlake: { value: q === 'high' ? (o.flake ?? 0.15) : 0 },
       ...(L ? { uLift: { value: new THREE.Vector3(lv[0], lv[1], lv[2]) } } : {}),
       ...(FL ? { uFlop: { value: new THREE.Vector4(...o.flop!) } } : {}),
       ...(CW ? { uCowl: { value: new THREE.Vector4(...o.cowl!) } } : {}),
+      ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (FL ? '+flop' : '') + (CW ? '+cowl' : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (FL ? '+flop' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (CW ? COWL_PARS : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
-          diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}
+          diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}${HD ? `
+          float hoodW = hoodK();
+          #ifdef STANDARD
+          diffuseColor.rgb *= mix( 1.0, uHood.y, hoodW );
+          #else
+          diffuseColor.rgb *= mix( 1.0, 0.5 + 0.5 * uHood.y, hoodW );
+          #endif` : ''}
           float pixW = length(fwidth(vOP)) * 0.7 + 1e-5;
           shutLines(pixW);
           diffuseColor.rgb *= (1.0 - 0.94 * shutLine) * (1.0 - 0.3 * shutHalo);` + (M ? `
@@ -400,6 +422,18 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           #if defined( STANDARD ) && defined( USE_CLEARCOAT )
           clearcoatSpecularIndirect *= cowlK;
           #endif`);
+      // (the hood: its sky's reflections and the clear coat's at a grazing angle, on the realistic looks)
+      if (HD) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+          reflectedLight.indirectSpecular *= mix( 1.0, uHood.z, hoodW );`).replace('#include <transmission_fragment>', `#include <transmission_fragment>
+          #if defined( STANDARD ) && defined( USE_CLEARCOAT )
+          {
+            float hoodS = smoothstep( uFlop.y, uFlop.z, saturate( dot( normal, geometryViewDir ) ) );
+            clearcoatSpecularIndirect *= mix( 1.0, uHood.z * mix( uHood.w, 1.0, hoodS ) / mix( uFlop.w, 1.0, hoodS ), hoodW * ( 1.0 - ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} ) );
+          }
+          #endif`).replace('#include <opaque_fragment>', `#ifndef STANDARD
+          outgoingLight *= mix( 1.0, 1.22, hoodW * step( 0.97, normalize( vON ).y ) * ( 1.0 - ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} ) );
+          #endif
+          #include <opaque_fragment>`);
       if (BL) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
           gl_FragColor.a = ${o.bloom!.toFixed(3)};`);
     });

@@ -15,7 +15,7 @@
 //     Unbranded traffic: 'sedan' | 'suv' | 'pickup' | 'van' | 'boxTruck'. Same frame. At most 4 draw calls and 8k
 //     triangles each; materials are shared between all traffic (paint per colour).
 import * as THREE from 'three';
-import { Kit, V3, v3, clamp, sstep, withAO } from './car-kit';
+import { Kit, V3, v3, clamp, sstep, withAO, patch } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor, lampMaterials, CarBody } from './car-body';
 import { addWheel, TREAD_V, type WheelStyle } from './car-wheel';
@@ -65,7 +65,7 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   const bloom = oc ? 0.3 : undefined;
   const cd = paint === P.paint && PF?.candy !== undefined ? PF.candy : candyFor(paint), candy = cd > 0 ? { candy: cd } : {};
   // (the car graphics pass: the factory paint's flop, the OC Hypercar's Glacier Silver only; the store's paints are as sold)
-  const flop = id === 'oc-hyper' && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.cowl ? { cowl: PF.cowl } : {}) } : {};
+  const flop = id === 'oc-hyper' && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
   const m = !finish
     ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : { key, flake, rough: vela ? 0.3 : undefined, ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
@@ -169,7 +169,11 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // each: the wells now carry an opaque hex mesh, 1.5 cm cells (car-mats hexMeshOC: dark graphite walls drawn as colour
   // over near-black cells, so it holds under the mips), uv in metres (car-body topVent). Outside it shows between the
   // louvres. The same draw call)
-  if (oc) extra.slat = once('m.slatOC4' + q, () => { const m = (M.hexMeshOC(0.12, q === 'high' ? 0x3a3f46 : 0x343940) as THREE.MeshStandardMaterial).clone(); m.roughness = 0.7; m.envMapIntensity = 0.5; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'slat'; return withAO(m); });
+  // (the hood, round 2, 2026-12-07: the guide's vents are black inside (luminance 25 at their middle, ours 48 on Ultra and
+  // 88 on Retro Low): the mesh's walls darker and its sky's light halved; and the well's light taken down as a recess's
+  // walls shade its floor, 0.8 on the realistic looks, 0.45 on the toon (Retro) twin, whose style lifts any near-black
+  // base colour to a floor of its own (render/style.ts), so a darker colour alone left it a mid grey)
+  if (oc) extra.slat = once('m.slatOC5' + q, () => { const m = (M.hexMeshOC(0.12, q === 'high' ? 0x1e2125 : 0x16181b) as THREE.MeshStandardMaterial).clone(); m.roughness = 0.7; m.envMapIntensity = 0.25; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'slat'; return patch(withAO(m), 'recess', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#ifdef STANDARD\noutgoingLight *= 0.8;\n#else\noutgoingLight *= 0.45;\n#endif\n#include <opaque_fragment>'); }); });
   // (the polish round, 2026-11-24, the owner's v29 frame: from the seat the bonnet's centre vent and the humps' louvres
   // are seen at a few degrees, where the wells' polygon offset (slope-scaled) carried them through the blades and
   // frames, which had none or the same: the vent read as a speckle of black and carbon along the hood's edge that

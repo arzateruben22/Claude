@@ -12602,3 +12602,59 @@ and 21:00; Low and HD; 390x844 and 844x390. Each frame is labelled with its cost
 - Queued: freeway pass 5 (`owner-refs/briefs/freeway-pass5-2026-12-07.md`); the cars' night recheck (item 4 of
   `cars-graphics-pass-2026-12-07.md`; the cabins now darker at night, the Rovente's diffuser dark). Vega & Vinnie's
   leftovers are in `control/gfx/vv-pass4/README.md` (the empty stools are crowd code).
+
+## 2026-12-07 ~8:25 AM PT: the hypercar hood, round 2
+
+The owner, ~6:05 AM: "Keep rendering the hood". Brief: `owner-refs/briefs/hypercar-hood-round2-2026-12-07.md`. Branch
+`claude/hood-round2` (from `claude/pursuit-one` at `5f04cb0e`), not merged. Notes and sheets:
+`control/gfx/hood-round2-2026-12-07/` (README, `round1-silhouette-seat.jpg`, `round2-vents-seat.jpg`,
+`round3-paint-seat.jpg`, `outside-chase-garage-before-after.jpg`, `spot-sunset-night-seat.jpg`). The owner's order:
+silhouette, then vents, then paint. Real geometry and paint; the cockpit camera unchanged.
+
+- **Round 1, the spine** (`car-shape.ts` `hyperHood.deck.crown` [0.055, 0.14, 0.03], `car-body.ts` `deckLift`): the
+  spine now rises toward the windscreen, 5.5 cm high there and 3 cm at z -1.62 (was 3 cm all along). Its foot is 14 cm
+  each side, at the vents' inner edges. From the seat the deck's ramp now reads as a bright ridge between the vents.
+- **Round 2, the vents:**
+  - Slim: `bonnetVents.z` ends at -1.385, the top of the ramp. They were 36 px tall on the 390 x 844 seat frame and are
+    now 25 (the guide's 18). From outside they are 0.495 m long, was 0.54.
+  - Dark: the 'slat' mesh is darker, with a recess term (0.8 on Ultra, 0.45 on the Retro twin, whose style lifts
+    near-black). Vent middles went from luminance 48-52 to 30-35 on Ultra and from 85-88 to 65 on Retro Low (the
+    guide's 25).
+- **Round 3, the paint:**
+  - A new `car-mats.ts` paint option, `o.hood` [-1.3, 0.7, 1.4, 0.7, -1.9]. It acts only on the bonnet's upward faces
+    from z -1.3 to the crest at z -1.9: the base is 0.7 as deep, the sky's reflections 1.4x, and the clear coat's
+    grazing sky 0.7 of full. Retro Low gets half the darkening plus a one-step sheen.
+  - It applies to the factory Glacier Silver only; the store's paints are unchanged.
+  - The front edge (z0 -1.9) came from the outside pair. The first round 3 build darkened the whole bonnet on the
+    garage stage (hood p50 170 -> 154). The seat never sees ahead of the crest (z -1.70 to -1.83), so the nose is now
+    as it was.
+- **Against the guide** (the seat, Ultra, day, horizons level):
+  - Band luminance p10/p50/p90: 47/171/196 -> 33/168/207 (guide 27/158/202).
+  - Silver p90: 199 -> 209 (guide 211). Silver p97: 207 -> 213 (guide 230).
+  - Dark share: 0.267 -> 0.216 (guide 0.215).
+  - Outline fit (band top, mean distance): unchanged at 9.6 px over cols 40-389, and 4.1 -> 4.3 px over the centre.
+    The largest gap is 40 px at the left fender, from the camera.
+- **Outside:**
+  - Chase: unchanged on both looks, with equal calls and triangles (Ultra 813 / 3,774,317, Retro Low 352 / 584,546).
+  - Garage stage: 36 / 150,942 before and after. The vents are darker and shorter and the nose is as it was. The deck
+    behind the vents and the fender tops are a shade deeper (hood p50 170 -> 161; the owner's garage image is 183).
+- **Geometry:** only the OC Hypercar's exterior hash changes (phone 9e542221 -> 4212e371, high 67b4a0d9 ->
+  276ec0b5). Its cockpit and the other five cars are byte-identical; the table is in the README. Seat calls and
+  triangles are equal before and after.
+- **Sunset and night** from the seat: nothing breaks. At sunset the ridge and vents read; at night the crest catches
+  the street lights.
+- **Tests** (frozen builds):
+  - Start: `--only=boot,render,scarlatta` 61/61; `--only=phone "--check=hood from the seat|sleeves|forearms|steering
+    wheel centre"` 6/6.
+  - Final: 60/61, then 5/5. 'recovers from a lost WebGL context' timed out under render load; rerun alone it passed
+    in 10.5 s. Phone 6/6, with the hood check unchanged (bonnet 3.6 %, 81 rows).
+  - The render check on the hypercar's paint now also wants the hood term (not on a store paint) and the vents' recess
+    term. No existing check's numbers moved.
+- **Left (the owner's calls):**
+  - The camera: the guide is centred with a horizon 33 px higher, and the driver sits 0.27 m left. So the spine and
+    vents sit right of the guide's, the right fender's hump is out of frame, and the left fender rises up to 40 px over
+    the guide's.
+  - The seat's silver is still lighter than the guide's (median 196 against 170), and its top crests are not reached
+    (p97 213 against 230). Darker panels at the seat also deepen the garage's deck. `paintFinish.hood[1]` 0.85 would
+    halve that, at the cost of a paler seat.
+  - Retro Low's highlights: p97 207 against 230.
