@@ -80,6 +80,7 @@ import { cleanProfile, getProfile, memories, profileText } from "../_shared/prof
 import { addPhoto, applyShare, chartFor, draftFromNote, reminders as chartReminders, saveEntry } from "../_shared/chart.ts";
 import { cleanPlan, planText } from "../_shared/plans.ts";
 import { cleanRate } from "../_shared/tax.ts";
+import { requestsFor, sendRequest } from "../_shared/form-requests.ts";
 import { blueprintText, cleanBlueprint, draftReply, library, publish as publishBlueprint, shareGuide, templateFor, thread } from "../_shared/blueprint.ts";
 import { suggestLesson } from "../_shared/learn.ts";
 import { site } from "../_shared/bookings.ts";
@@ -436,6 +437,18 @@ Deno.serve(async (req) => {
       };
       if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#7D5A44">Order number <strong style="color:#161412">${esc(o.ref)}</strong></p>` + mail[status][2]));
       return json({ order: after, emailed });
+    }
+    // ── Send a form from a client's chart (../_shared/form-requests.ts) ──
+    case "form_request": {                        // { email, name, form_id, note? } → { request, emailed, link }
+      const email = norm(body.email);
+      if (!EMAIL.test(email) || !body.form_id) return json({ reason: "email" }, 400);
+      try { return json(await sendRequest(db, { email, name: String(body.name ?? ""), form_id: String(body.form_id), note: String(body.note ?? "") })); }
+      catch (e: any) { console.error("form_request", e); return json({ reason: e?.reason ?? "not_sent" }, 400); }
+    }
+    case "form_requests": {                       // { email } → { requests } sent to this client, signed or waiting
+      const email = norm(body.email);
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      return json({ requests: await requestsFor(db, email) });
     }
     case "form_responses": {
       let q = db.from("form_responses").select("*").order("signed_at", { ascending: false }).limit(Math.min(500, Number(body.limit) || 200));

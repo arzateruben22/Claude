@@ -253,12 +253,13 @@
       '<div class="ch-wrap">' +
         '<header class="ch-head"><button type="button" class="ch-back" data-ch="close" aria-label="Back to clients">‹ Clients</button>' +
           '<div class="ch-id"><h2 id="ch-name"></h2><p class="ch-sub"></p></div>' +
-          '<div class="ch-head-act"><button type="button" class="ch-btn ghost" data-ch="blueprint">Acne Blueprint</button><button type="button" class="ch-btn ghost" data-ch="plan">Edit skin plan</button><button type="button" class="ch-btn ghost" data-ch="preview">Client view</button></div></header>' +
-        '<nav class="ch-nav" aria-label="Chart sections"><a href="#ch-today">Today</a><a href="#ch-left">Where we left off</a><a href="#ch-msgs">Messages</a><a href="#ch-hist">History</a><a href="#ch-photos">Photos</a></nav>' +
+          '<div class="ch-head-act"><button type="button" class="ch-btn ghost" data-ch="blueprint">Acne Blueprint</button><button type="button" class="ch-btn ghost ch-sendform">Send a form</button><button type="button" class="ch-btn ghost" data-ch="plan">Edit skin plan</button><button type="button" class="ch-btn ghost" data-ch="preview">Client view</button></div></header>' +
+        '<nav class="ch-nav" aria-label="Chart sections"><a href="#ch-today">Today</a><a href="#ch-left">Where we left off</a><a href="#ch-msgs">Messages</a><a href="#ch-forms">Forms</a><a href="#ch-hist">History</a><a href="#ch-photos">Photos</a></nav>' +
         '<div class="ch-grid">' +
           '<aside class="ch-side" id="ch-left"></aside>' +
           '<main class="ch-main"><section class="ch-card ch-today" id="ch-today"></section>' +
             '<section class="ch-sec" id="ch-msgs" hidden></section>' +
+            '<section class="ch-sec" id="ch-forms"></section>' +
             '<section class="ch-sec" id="ch-hist"><div class="ch-sec-h"><h3>History</h3><span class="ch-lock">Private to you</span></div><ol class="ch-tl"></ol></section>' +
             '<section class="ch-sec" id="ch-photos"><div class="ch-sec-h"><h3>Progress photos</h3><label class="ch-btn ghost ch-up">Add photos<input type="file" accept="image/*" multiple hidden></label></div>' +
               '<p class="ch-hint">Every photo is private until you tap <b>Client can see</b>.</p><ul class="ch-ph" role="list"></ul></section>' +

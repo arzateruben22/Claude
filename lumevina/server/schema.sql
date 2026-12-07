@@ -819,6 +819,23 @@ create table if not exists form_responses (
 create index if not exists form_responses_email on form_responses (email, signed_at desc);
 alter table form_responses enable row level security;
 
+-- A form Evelyn sends to one client from their chart (_shared/form-requests.ts): the client opens it by its private
+-- token, signs, and the answers go in form_responses (booking_id empty). No client policies: edge functions only.
+create table if not exists form_requests (
+  id uuid primary key default gen_random_uuid(),
+  token text not null unique,
+  email text not null,
+  name text,
+  form_id text not null,
+  form_title text not null,
+  note text,
+  created_at timestamptz not null default now(),
+  signed_at timestamptz,
+  response_id uuid references form_responses (id) on delete set null
+);
+create index if not exists form_requests_email on form_requests (email, created_at desc);
+alter table form_requests enable row level security;
+
 -- ── Drop shipping and order tracking (Nov 30 2026) ──
 -- Each shop line now says how it reaches the client (items[].fulfill): 'pickup'
 -- (her shelf, collected at the spa), 'spa' (her shelf, shipped from the spa) or

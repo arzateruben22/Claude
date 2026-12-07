@@ -51,6 +51,7 @@ import { notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
+import { TOKEN as REQ_TOKEN, openRequest, submitRequest } from "../_shared/form-requests.ts";
 import {
   CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
@@ -382,6 +383,22 @@ Deno.serve(async (req) => {
       const { error } = await db.from("form_responses").upsert(rows, { onConflict: "booking_id,form_id" });
       if (error) { console.error("forms", error); return json({ reason: "failed" }, 500); }
       return json({ saved: rows.map((r) => r.form_id) });
+    }
+
+    // a form Evelyn sent from their chart, opened by its private link (#form=<token>)
+    case "form_request_get": {
+      const t = String(body.token ?? "");
+      if (!REQ_TOKEN.test(t)) return json({ reason: "not_found" }, 404);
+      if (await tooMany(db, req, "form_req", 30, 60)) return json({ reason: "slow_down" }, 429);
+      const r = await openRequest(db, t);
+      return r ? json(r) : json({ reason: "not_found" }, 404);
+    }
+    case "form_request_submit": {
+      const t = String(body.token ?? "");
+      if (!REQ_TOKEN.test(t)) return json({ reason: "not_found" }, 404);
+      if (await tooMany(db, req, "form_req", 30, 60)) return json({ reason: "slow_down" }, 429);
+      const r = await submitRequest(db, t, body.response);
+      return json(r.body, r.status);
     }
 
     case "waitlist": {

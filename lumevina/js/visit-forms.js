@@ -96,7 +96,8 @@
   var open = function (o) {
     /* collect: true (the booking's consent step): every form for these services, handed back with
        onCollect(rows) instead of being saved, so they're saved with the booking once it's made */
-    var list = o.collect ? formsFor(o.services) : pending(o.services, o.ref, o.done), collected = [];
+    /* forms: [form] (a form Evelyn sent from their chart, opened by its link: request = its token) */
+    var list = o.forms ? o.forms.slice() : o.collect ? formsFor(o.services) : pending(o.services, o.ref, o.done), collected = [];
     if (!list.length) { if (o.onDone) o.onDone(0); return; }
     var last = document.activeElement, i = 0, sent = 0;
     var back = el("div", "vf-overlay"), box = el("div", "vf-modal");
@@ -154,14 +155,17 @@
           var all = saved().filter(function (r) { return !(r.ref && r.ref === row2.ref && r.form_id === row2.form_id); });
           all.push(row2); keep(all); sent++;
           document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
-          if (++i < list.length) show(); else { box.textContent = ""; box.appendChild(el("h2", "vf-title", "All set")); box.appendChild(el("p", "vf-intro", "Thank you. Evelyn has your forms for this visit."));
+          if (o.request) markSigned(o.request);
+          if (++i < list.length) show(); else { box.textContent = ""; box.appendChild(el("h2", "vf-title", "All set")); box.appendChild(el("p", "vf-intro", o.request ? "Thank you. Evelyn has your signed form." : "Thank you. Evelyn has your forms for this visit."));
             var ok = el("button", "btn btn-solid", "Done"); ok.type = "button"; ok.addEventListener("click", close); box.appendChild(ok); ok.focus(); }
         };
-        if (!LIVE || !o.token || o.collect) { next(); return; }
+        if (!LIVE || (!o.token && !o.request) || o.collect) { next(); return; }
         go.disabled = true; msg.textContent = "Saving…";
         fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", {
           method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
-          body: JSON.stringify({ action: "forms_submit", token: o.token, responses: [{ form_id: f.id, answers: answers, signed_name: signedName, signature_png: row2.signature_png }] })
+          body: JSON.stringify(o.request
+            ? { action: "form_request_submit", token: o.request, response: { answers: answers, signed_name: signedName, signature_png: row2.signature_png } }
+            : { action: "forms_submit", token: o.token, responses: [{ form_id: f.id, answers: answers, signed_name: signedName, signature_png: row2.signature_png }] })
         }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
           go.disabled = false;
           if (j && j.saved) { msg.textContent = ""; next(); return; }
@@ -174,7 +178,42 @@
     show();
   };
 
-  window.LumevinaVisitForms = { pending: pending, open: open, formsFor: formsFor, responses: saved };
+  /* ── a form Evelyn sent from a client's chart: SITE/#form=<token> ── */
+  var REQ = "lumevina_form_requests";   /* DEMO: the requests she sent from this browser */
+  var reqs = function () { try { return JSON.parse(localStorage.getItem(REQ)) || []; } catch (e) { return []; } };
+  var markSigned = function (token) {
+    if (LIVE) return;
+    try { localStorage.setItem(REQ, JSON.stringify(reqs().map(function (r) { if (r.token === token && !r.signed_at) r.signed_at = new Date().toISOString(); return r; }))); } catch (e) { /* private mode */ }
+  };
+  var notice = function (title, text) {
+    var back = el("div", "vf-overlay"), box = el("div", "vf-modal"), ok = el("button", "btn btn-solid", "Done");
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); ok.type = "button";
+    var close = function () { back.remove(); box.remove(); };
+    ok.addEventListener("click", close); back.addEventListener("click", close);
+    box.append(el("h2", "vf-title", title), el("p", "vf-intro", text), ok);
+    document.body.append(back, box); ok.focus();
+  };
+  var openRequest = function (token) {
+    if (!/^[0-9a-f]{32}$/.test(token)) return notice("That link didn’t work", "Ask Evelyn to send the form again.");
+    var got = LIVE
+      ? fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", { method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
+          body: JSON.stringify({ action: "form_request_get", token: token }) }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+      : Promise.resolve((function () { var r = reqs().filter(function (x) { return x.token === token; })[0]; return r ? { form: ST.form(r.form_id), form_title: r.form_title, name: r.name, email: r.email, note: r.note, signed_at: r.signed_at } : null; })());
+    got.then(function (r) {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
+      if (!r) return notice("That link didn’t work", "It may have been replaced by a newer one. Check your latest email from Evelyn, or ask her to send it again.");
+      if (r.signed_at) return notice("Already signed", "Thank you. Evelyn has your " + (r.form_title || "form") + ".");
+      if (!r.form) return notice("This form isn’t available", "Evelyn changed her forms since sending this. Ask her to send it again.");
+      var f = Object.assign({}, r.form);
+      if (r.note) f.intro = r.note + (f.intro ? "\n\n" + f.intro : "");
+      open({ forms: [f], request: token, ref: "req:" + token, name: r.name || "", email: r.email || "" });
+    });
+  };
+  var fromHash = function () { var m = /^#form=([0-9a-zA-Z]+)$/.exec(location.hash); if (m) openRequest(m[1]); };
+  window.addEventListener("hashchange", fromHash);
+  setTimeout(fromHash, 300);
+
+  window.LumevinaVisitForms = { pending: pending, open: open, formsFor: formsFor, responses: saved, openRequest: openRequest };
 
   /* the booking's success screen: "Fill in your forms (N)" */
   var lastRef = null;

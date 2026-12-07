@@ -473,3 +473,19 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 .bpg-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .bpg-st { flex: none; }
 .bpg-st em { font-style: normal; font-size: 0.78rem; font-weight: 600; }
+
+/* Send a form (js/studio-forms-send.js) */
+.sf-pick { gap: 0.7rem; }
+.sf-l { display: grid; gap: 0.3rem; font-size: 0.82rem; font-weight: 600; color: var(--ch-soft); }
+.sf-l select, .sf-l textarea { font: inherit; font-size: 0.95rem; width: 100%; padding: 0.6rem 0.75rem; border-radius: 12px; border: 1px solid var(--ch-line); background: #FBF9F5; color: var(--ch-ink); }
+.sf-act { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; }
+.sf-fine { font-size: 0.8rem; color: var(--ch-faint); }
+.sf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.sf-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 1rem; align-items: center; padding: 0.75rem 0.9rem; border-radius: 14px; background: #fff; border: 1px solid var(--ch-line); }
+.sf-list > li > span { grid-column: 1; font-size: 0.85rem; color: var(--ch-soft); }
+.sf-list > li > button { grid-column: 2; grid-row: 1 / span 2; }
+.sf-wait { border-left: 4px solid var(--ch-tan) !important; }
+.sf-done { border-left: 4px solid var(--ch-sage) !important; }
+.sf-ans { grid-column: 1 / -1; margin: 0.6rem 0 0; display: grid; gap: 0.15rem; font-size: 0.88rem; }
+.sf-ans dt { font-weight: 600; margin-top: 0.4rem; } .sf-ans dd { margin: 0; color: var(--ch-soft); }
+.sf-sig { max-width: 220px; height: auto; border-radius: 8px; background: #fff; border: 1px solid var(--ch-line); }
