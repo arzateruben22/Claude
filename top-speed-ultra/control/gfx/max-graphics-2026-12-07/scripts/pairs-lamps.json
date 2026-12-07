@@ -1,0 +1,10 @@
+[
+ { "change": "1-retro-lamps", "frame": "lampsp-55n-5", "before": "m0", "after": "m1", "crop": [300, 520, 700, 760], "zoom": 3, "note": "SR-55 at I-5, night" },
+ { "change": "1-retro-lamps", "frame": "lampsp-crush5-truck", "before": "m0", "after": "m1", "note": "the Orange Crush, heavy traffic" },
+ { "change": "1-retro-lamps", "frame": "lampsp-405-wall", "before": "m0", "after": "m1", "note": "I-405, wall and deck" },
+ { "change": "1-retro-lamps", "frame": "lampsp-241-summit", "before": "m0", "after": "m1", "crop": [200, 480, 580, 700], "zoom": 3, "note": "SR-241, no street lamps" },
+ { "change": "1-retro-lamps", "frame": "lampsp-crush5-seat", "before": "m0", "after": "m1", "note": "from the seat" },
+ { "change": "1-retro-lamps", "frame": "lampsp-405-traffic-hyper", "before": "m0", "after": "m1", "note": "the OC Hypercar" },
+ { "change": "1-retro-lamps", "frame": "lampsl-crush5-truck", "before": "m0", "after": "m1", "note": "sideways" },
+ { "change": "1-retro-lamps", "frame": "lampsl-405-wall", "before": "m0", "after": "m1", "note": "sideways" }
+]
