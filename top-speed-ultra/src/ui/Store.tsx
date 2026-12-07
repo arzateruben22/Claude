@@ -9,6 +9,10 @@
 // Founder Edition has its own card: its price, the founder window, the plaque and paint it comes with, that the
 // Founder Pack doesn't include it, its two tunes, and "Coming soon" until the car is in the game (catalog.json).
 // Styles: `.store` in styles.css. Opened from the main menu and the pause menu (App.tsx).
+// The iPhone app build (src/platform.ts IOS_APP; PROJECT_OC_APP_STORE.md A5-A7): the store buys and restores through
+// the payment interface (payments.ts PAYMENTS: Apple's In-App Purchase, iap.ts), with no email sign-in, no card form
+// and no Stripe; Restore Purchases asks Apple; coming-soon cards are hidden (SHOW_COMING_SOON). Every app branch is
+// `IOS_APP ? app : web`, so a web build folds back to exactly the code it had.
 import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Game } from '../game/Game';
@@ -16,7 +20,9 @@ import { CONFIG } from '../store/config';
 import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate } from '../store/catalog';
 import * as account from '../store/account';
 import { has, ownsSku, receipts, restore, list, serialOf, serialLabel, Receipt } from '../store/entitlements';
-import { checkout, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cleanRollName, ReturnState } from '../store/payments';
+import { checkout, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
+import { iapPrice } from '../store/iap';
+import { IOS_APP, SHOW_COMING_SOON } from '../platform';
 import { ownedPaints, equippedPaintId, equipPaint, inGame, FOUNDERS_COLLECTION, paintOf } from '../store/locker';
 import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
@@ -51,6 +57,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
     void account.ready.then(() => {
       if (!alive) return;
       void confirmReturn((s) => alive && setRet(s));
+      if (IOS_APP) void PAYMENTS.prices().then(() => alive && bump((n) => n + 1));
       if (CONFIG.live) {
         void restore();
         void onSaleFromServer().then((r) => alive && r && setServerSale(new Set(r.on_sale)));
@@ -99,7 +106,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   const buy = (sku: string) => { setNote(null); setSheet({ sku, preview: false }); };
   const doRestore = async () => {
     setBusy(true);
-    const r = await restore();
+    const r = await (IOS_APP ? PAYMENTS.restore() : restore());
     setBusy(false);
     setNote({ text: r.message, kind: r.ok ? 'good' : 'bad' });
   };
@@ -111,7 +118,9 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
         <div className="panel wide store-panel" aria-labelledby="store-title">
           <p className="eyebrow">OC Ultra</p>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
-          {CONFIG.preview
+          {IOS_APP
+            ? <div className="store-mode" role="note"><b>Test mode</b><span>Purchases in the app go through Apple's In-App Purchase, which this build doesn't connect yet: nothing can be bought and nothing is charged.</span></div>
+            : CONFIG.preview
             ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet, and everything in the game today stays free.</span></div>
             : CONFIG.live
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
@@ -120,7 +129,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
             ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 500 Road Points by Dec 31, 2026). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
             : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
 
-          {!CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
+          {IOS_APP ? <AppAccount busy={busy} onRestore={() => void doRestore()} /> : !CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
           {note && <p className={'store-note ' + note.kind} role="status">{note.text}</p>}
           <ReturnNotice ret={ret} onDismiss={() => setRet({ kind: 'none' })} />
           {account.authError() && <p className="store-note bad" role="alert">{account.authError()}</p>}
@@ -130,10 +139,10 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
           {/* the store's one list, in the owner's order (catalog.ts STORE_LIST): a character pack when there is one, the
               Founders package, the OC Hypercar Founder Edition. Everything else in the catalog is unlisted: not shown, not
               sold, and still yours (Your items above) if you have it */}
-          {STORE_LIST.map((it) => (it.sku === HYPERCAR_SKU ? hyperCard() : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
+          {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_SKU ? hyperCard() : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
-          <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>
+          {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
           <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
         </div>
       </div>
@@ -156,7 +165,7 @@ const TEST_TAG = 'Test mode · nothing is charged';
 function Price({ item, small = false, soon = false }: { item: Sku; small?: boolean; soon?: boolean }) {
   return (
     <div className="store-pricebox">
-      <p className={'store-price' + (small ? ' small' : '')}>{priceLine(item)}</p>
+      <p className={'store-price' + (small ? ' small' : '')}>{IOS_APP ? iapPrice(item.sku) ?? priceLine(item) : priceLine(item)}</p>
       {!CONFIG.live && !soon && <p className="store-test-tag">{TEST_TAG}</p>}
     </div>
   );
@@ -232,7 +241,7 @@ function FoundersItem({ it, locked, onBuy, game }: { it: Sku; locked: string | n
 function Action({ item, locked, onBuy }: { item: Sku; locked: string | null; onBuy: (sku: string) => void }) {
   if (item.kind !== 'tip' && ownsSku(item.sku)) return <p className="store-act"><em className="store-owned">Owned</em></p>;
   if (locked) return <p className="store-act"><em className="store-locked">{locked}</em></p>;
-  if (CONFIG.preview) return <p className="store-act"><em className="store-soon">Coming soon</em></p>;
+  if (!IOS_APP && CONFIG.preview) return <p className="store-act"><em className="store-soon">Coming soon</em></p>;
   const label = item.kind === 'tip' ? 'Choose an amount' : item.mode === 'subscription' ? 'Join' : `Buy · ${money(item.price_cents)}`;
   return <p className="store-act"><button className="btn primary" onClick={() => onBuy(item.sku)} aria-label={`${item.kind === 'tip' ? 'Support' : 'Buy'} ${item.name}, ${priceLine(item)}`}>{label}</button></p>;
 }
@@ -367,9 +376,9 @@ function Terms() {
         <li>You get a licence to use the items in OC Ultra, not ownership of them. A refund takes the items back, and the game can change.</li>
         <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}); the standard OC Hypercar you can earn on Founders' Road and the paid Founder Edition drive exactly the same. The Founder Edition adds the time saved, its numbered plaque, Glacier Silver paint and Founder Ice lights, and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. No loot boxes and no premium currency.</li>
         <li>For players 13 and over. Under 18, a parent or guardian must say yes first.</li>
-        <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time. Email (TODO: support email).</li>
-        <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>
-        <li>Subscriptions renew until you cancel, and you can cancel online in the store at any time.</li>
+        {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time. Email (TODO: support email).</li>}
+        {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
+        {IOS_APP ? null : <li>Subscriptions renew until you cancel, and you can cancel online in the store at any time.</li>}
       </ul>
       <p className="fine">A draft for the owner's lawyer to review before live mode (TODO).</p>
     </details>
@@ -431,6 +440,7 @@ function Checkout({ sku, preview, game, garage, onClose }: { sku: string; previe
           {!sale.ok && !preview && <p className="store-note bad" role="alert">{sale.why}</p>}
 
           {age === 'unknown' ? <AgeGate /> : age === 'under13' ? <p className="store-note info">The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p>
+            : IOS_APP ? <AppBuy it={it} sale={sale.ok && !preview} adult={adult} setAdult={setAdult} err={err} paying={state === 'paying'} onPay={() => void pay()} onClose={onClose} />
             : !s ? <><p className="store-q">Sign in, so your items are saved to your account.</p><SignIn /></> : <>
               <p className="fine">Signed in as {s.email}{s.test ? ' (test account)' : ''}.</p>
 
@@ -487,9 +497,38 @@ function Checkout({ sku, preview, game, garage, onClose }: { sku: string; previe
                 </div>
               </>}
             </>}
-          {(age !== 'ok' || !s) && <div className="row"><button className="btn" onClick={onClose}>Cancel</button></div>}
+          {(age !== 'ok' || (IOS_APP ? false : !s)) && <div className="row"><button className="btn" onClick={onClose}>Cancel</button></div>}
         </>}
       </div>
     </div>
   );
+}
+
+// ------------------------------------------------------------------------------------------- the iPhone app build
+// what the app's store shows: everything on sale and everything you own; a coming-soon card only with SHOW_COMING_SOON
+function appShown(it: Sku): boolean {
+  return SHOW_COMING_SOON || ownsSku(it.sku) || saleState(it).ok;
+}
+// the app's account row: no email and no sign-in (the Apple ID is the account), and Restore Purchases (Apple requires it)
+function AppAccount({ busy, onRestore }: { busy: boolean; onRestore: () => void }) {
+  if (account.ageState() === 'under13') return <div className="store-account"><p>The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p></div>;
+  return (
+    <div className="store-account" aria-label="Purchases">
+      <p>Purchases belong to your Apple ID. Bought on another iPhone, or after reinstalling? Restore them here.</p>
+      <div className="row"><button className="btn" id="store-restore" onClick={onRestore} disabled={busy}>{busy ? 'Restoring…' : 'Restore Purchases'}</button></div>
+    </div>
+  );
+}
+// the app's checkout: the age box and the licence, then Apple's own purchase sheet (no card fields here, ever)
+function AppBuy({ it, sale, adult, setAdult, err, paying, onPay, onClose }: { it: Sku; sale: boolean; adult: boolean; setAdult: (v: boolean) => void; err: string; paying: boolean; onPay: () => void; onClose: () => void }) {
+  return <>
+    <label className="store-check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>{it.min_age === 18 ? 'I\'m 18 or over.' : 'I\'m 18 or over, or a parent or guardian has said yes.'}</span></label>
+    <p className="store-licence">You're getting a licence to use these items in OC Ultra, not ownership of them. Apple takes the payment with your Apple ID; we never see your card.</p>
+    <p className="fine">Test mode: In-App Purchase is not connected in this build yet, so nothing can be bought and nothing is charged.</p>
+    {err && <p className="store-err" role="alert">{err}</p>}
+    <div className="row">
+      <button className="btn primary" id="store-iap-buy" disabled={paying || !sale} onClick={onPay}>{paying ? 'Opening the App Store…' : `Buy · ${iapPrice(it.sku) ?? money(it.price_cents, true)}`}</button>
+      <button className="btn" onClick={onClose}>Cancel</button>
+    </div>
+  </>;
 }

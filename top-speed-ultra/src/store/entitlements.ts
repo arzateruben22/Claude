@@ -12,6 +12,7 @@ import { CONFIG, sbHeaders } from './config';
 import { load, save, emit, onStoreChange } from './bus';
 import { current, accessToken } from './account';
 import { skuById, COSMETICS } from './catalog';
+import { IOS_APP } from '../platform';
 
 // serial: the number the stripe-webhook assigned when the payment succeeded (migration 0002). Test purchases have
 // none: only the server numbers a sale.
@@ -34,7 +35,8 @@ const RECEIPTS_KEY = 'ocu.store.receipts';    // { [userId]: Receipt[] }  test m
 type Book = Record<string, { items: Owned[]; at: number }>;
 
 let book = load<Book>(OWNED_KEY, {});
-const mine = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : []; };
+// (the app build has no sign-in: what the Apple ID owns is kept in the ledger under IAP_LEDGER; iap.ts grantIap)
+const mine = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
 
 export const list = (): Owned[] => mine().slice();
 export const has = (id: string) => mine().some((o) => o.entitlement === id);
@@ -76,6 +78,14 @@ function put(userId: string, items: Owned[]) {
   book = { ...load<Book>(OWNED_KEY, {}), [userId]: { items, at: Date.now() } };
   save(OWNED_KEY, book);
   emit();
+}
+
+// THE APP BUILD ONLY: iap.ts writes what Apple says this Apple ID owns (a purchase or Restore Purchases); it replaces
+// the ledger, so a refunded (revoked) item leaves it
+export const IAP_LEDGER = 'apple-iap';
+export function grantIap(items: Owned[]) {
+  if (!IOS_APP) throw new Error('grantIap is for the app build');
+  put(IAP_LEDGER, items);
 }
 
 // TEST MODE ONLY: payments.ts calls this after a successful test-card payment
