@@ -367,7 +367,9 @@
     }).then(function (made) {
       if (!made) return;
       var c2 = screen("Set up your authenticator", "This is the second lock, and you only do it once. Open an authenticator app (on iPhone, the built-in Passwords app works) and add a new code with the square below or the setup key.");
-      var qr = el("img", "so-qr"); qr.alt = "Square to scan with your authenticator app"; qr.src = (made.totp && made.totp.qr_code) || "";
+      var qr = el("img", "so-qr"); qr.alt = "Square to scan with your authenticator app"; var raw = (made.totp && made.totp.qr_code) || "";
+      /* Supabase's API sends the square as plain SVG (its JS library adds the data: prefix; we call the API directly) */
+      qr.src = !raw ? "" : /^data:/.test(raw) ? raw : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(raw);
       c2.appendChild(qr);
       var key = el("div", "so-key"); key.appendChild(el("code", "", (made.totp && made.totp.secret) || ""));
       var copy = el("button", "so-copy", "Copy"); copy.type = "button";
