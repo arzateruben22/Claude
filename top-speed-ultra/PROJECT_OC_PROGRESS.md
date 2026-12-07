@@ -12773,3 +12773,17 @@ Retro's doubled cloud bases (a new belt generator); the cabins at night (the car
   passes; `recovers from a lost WebGL context` timed out at 15 s under machine load, passed when rerun alone) and phone 6/6.
 - Left for the owner: the Rovente's red-lit lower (a choice; `TAIL_FILL_NIGHT.strength` 0 turns it off); pale pillars
   brighter than before; the area under the wheel and the footwells still dark.
+
+## 2026-12-07 ~12:10 PM PT: freeway pass 5 and the cars at night merged; preview version 27
+
+- Merged on `claude/pursuit-one`: freeway pass 5 (merge 220cef9c) and the cars and cabins at night (merge 94c3ede8);
+  only the progress log conflicted, both sides kept.
+- Tests on a frozen copy of the build at 94c3ede8:
+  - `--only=boot,render,perf,pursuit,scarlatta`: 92 passed, 1 failed: "Pursuit pickups: driving through one puts it in
+    hand ..." (its first read found the round key still showing "Clear Path active" from the check before it). Rerun,
+    `--only=pursuit` alone on the same build: 9/9. Freeway pass 5 saw the same check fail once and pass on a rerun on
+    its own build; it is timing-sensitive under load and worth hardening.
+  - `--only=phone "--check=hood from the seat|sleeves|forearms|steering wheel centre"`: 6/6.
+- Preview **version 27** = that build (it also has version 26's car order and first names). The live link stays v45.
+- The owner, ~11:35 AM: "Keep rendering to make the game look as realistic as possible" (DECISIONS.md; passed to the
+  max-graphics pass, `claude/max-graphics`, in flight).
