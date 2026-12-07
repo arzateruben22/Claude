@@ -431,14 +431,43 @@ export class Traffic {
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private p3 = new THREE.Vector3(); private sc = new THREE.Vector3(1, 1, 1); private w4 = new THREE.Matrix4(); private wq = new THREE.Quaternion();
 
-  render(alpha: number, time: number) {
+  // (freeway pass 4) each class's instances within `nearR` of the point render() was given come first, and this many of
+  // them: Ultra's ambient occlusion draws only those into its normal pass (aoNear), as it can't be seen further off
+  private nearCount: number[] = [];
+  private fullCount: number[] = [];
+  private order: TrafficCar[] = [];
+  // the AO's normal pass: the instances to just the near ones (on), and back (off)
+  aoNear(on: boolean) {
+    this.meshes.forEach((m, k) => {
+      const cl = this.classes[k];
+      if (on) this.fullCount[k] = m.body.count;
+      const n = on ? Math.min(this.nearCount[k] ?? 0, m.body.count) : this.fullCount[k] ?? m.body.count;
+      m.body.count = m.glass.count = m.tail.count = m.head.count = n;
+      if (m.trim) m.trim.count = n;
+      m.wheels.count = n * cl.wheels.length; m.blink.count = n * 2;
+    });
+  }
+
+  // near: a point in the scene (your car); the cars within nearR of it go first in each class (see nearCount)
+  render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60) {
     const counts = this.meshes.map(() => 0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
     let nb = 0;
-    for (const c of this.cars) {
+    const order = this.order; order.length = 0;
+    let nNear = 0;
+    if (near) {
+      const r2 = nearR * nearR, isNear = (c: TrafficCar) => { const dx = c.x - ORIGIN.x - near.x, dz = c.z - ORIGIN.z - near.z; return dx * dx + dz * dz <= r2; };
+      for (const c of this.cars) if (isNear(c)) order.push(c);
+      nNear = order.length;
+      for (const c of this.cars) if (!isNear(c)) order.push(c);
+    } else for (const c of this.cars) order.push(c);
+    this.nearCount.length = this.meshes.length; this.nearCount.fill(0);
+    for (let oi = 0; oi < order.length; oi++) {
+      const c = order[oi];
       const cl = this.classes[c.cls], m = this.meshes[c.cls];
       if (counts[c.cls] >= m.body.instanceMatrix.count) continue;
       const i = counts[c.cls]++;
+      if (oi < nNear) this.nearCount[c.cls] = counts[c.cls];
       const s = c.ps + (c.s - c.ps) * alpha, d = c.pd + (c.d - c.pd) * alpha;
       const at = c.path.at(Math.min(s, c.path.len), d, AT);
       const slope = c.path.sample(Math.min(s, c.path.len), SP).slope;

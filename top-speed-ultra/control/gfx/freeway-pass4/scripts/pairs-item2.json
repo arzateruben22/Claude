@@ -1,0 +1,111 @@
+[
+ {
+  "change": "2-clouds",
+  "frame": "sky-sunset-sideways",
+  "before": "b1",
+  "after": "b5",
+  "crop": [
+   0,
+   0,
+   1688,
+   300
+  ],
+  "zoom": 1
+ },
+ {
+  "change": "2-clouds",
+  "frame": "ramp-sideways",
+  "before": "b1",
+  "after": "b5"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "interchange",
+  "before": "b1",
+  "after": "b5"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "road-paint",
+  "before": "b1",
+  "after": "b5"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "signs",
+  "before": "b1",
+  "after": "b5"
+ },
+ {
+  "change": "2-clouds",
+  "frame": "sky-sunset",
+  "before": "b1",
+  "after": "b5"
+ },
+ {
+  "change": "2-clouds-first-cut",
+  "frame": "sky-sunset-sideways",
+  "before": "b1",
+  "after": "b2",
+  "crop": [
+   0,
+   0,
+   1688,
+   300
+  ],
+  "zoom": 1,
+  "note": "rejected: slabs across lit bodies"
+ },
+ {
+  "change": "2-clouds-first-cut",
+  "frame": "interchange",
+  "before": "b1",
+  "after": "b2",
+  "note": "rejected"
+ },
+ {
+  "change": "2-oleander",
+  "frame": "ramp-sideways",
+  "before": "b1",
+  "after": "b2",
+  "crop": [
+   1180,
+   280,
+   1380,
+   370
+  ],
+  "zoom": 4
+ },
+ {
+  "change": "2-wall",
+  "frame": "wall",
+  "before": "b1",
+  "after": "b2",
+  "crop": [
+   1000,
+   140,
+   1300,
+   480
+  ],
+  "zoom": 2
+ },
+ {
+  "change": "2-wall",
+  "frame": "wall-sunset",
+  "before": "b1",
+  "after": "b2"
+ },
+ {
+  "change": "2-wall",
+  "frame": "ultra-wall",
+  "before": "b1",
+  "after": "b2",
+  "crop": [
+   1000,
+   140,
+   1300,
+   480
+  ],
+  "zoom": 2
+ }
+]

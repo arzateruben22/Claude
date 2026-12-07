@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from '../textures';
 import { fbm2, clamp, lerp, smoothstep } from '../util';
 
@@ -50,6 +51,12 @@ const WX: Record<Sky5,{ turb: number; sun: number; sky: number; cloud: number; c
 // the light under an overcast sky: a near-neutral, slightly cool sky light, a grey ground bounce, a cool sun. Red sits
 // a touch above green in each: the asphalt and concrete maps lean green and went cyan under a plain cool light.
 const OVERCAST_SKY = new THREE.Color(0.88, 0.86, 0.93), OVERCAST_GROUND = new THREE.Color(0.44, 0.42, 0.45), OVERCAST_SUN = new THREE.Color(0.93, 0.93, 1);
+// (freeway pass 4) the environment map at night, for the game (Environment.nightLights): its ground by day, the tan
+// it always was; at night a dark neutral grey (a tenth of a mid grey: the lit road and verge, not a sunlit tan); and
+// the street lamps' glints in its sky after dark, a warm white near the pools' sodium amber, ENV_LAMP_I bright
+const ENV_GROUND = new THREE.Color(0x8a8070);
+const ENV_GROUND_NIGHT = new THREE.Color(0x818181).multiplyScalar(0.1);
+const ENV_LAMP = new THREE.Color(1, 0.86, 0.66), ENV_LAMP_I = 6;
 
 interface State { alt: number; az: number; turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: THREE.Color; wet: number; grip: number }
 
@@ -86,6 +93,14 @@ export class Environment {
   private renderer: THREE.WebGLRenderer;
   private envSky: Sky;
   private envScene = new THREE.Scene();
+  // (freeway pass 4) the environment map's ground, and its street lamps at night (apply(), when nightLights is on)
+  private envGround = new THREE.MeshBasicMaterial({ color: ENV_GROUND });
+  private envLampMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  private envLamps: THREE.Mesh;
+  // (freeway pass 4) the game turns this on (Game): the environment map's ground darkens after dark and the street
+  // lamps' glints come up in its sky. Off, the map is as it was at every hour (the on-foot pages dim its ground
+  // themselves, and the preview pages keep what they were tuned with).
+  nightLights = false;
   private envT = 0;
   private envDirty = true;
   private envTex: THREE.Texture | null = null;
@@ -104,8 +119,24 @@ export class Environment {
     scene.add(this.sky);
     this.envSky = new Sky(); this.envSky.scale.setScalar(900); tameSky(this.envSky, 0.36);
     this.envScene.add(this.envSky);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 32), new THREE.MeshBasicMaterial({ color: 0x8a8070 }));
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 32), this.envGround);
     ground.rotation.x = -Math.PI / 2; ground.position.y = -2; this.envScene.add(ground);
+    // (freeway pass 4) the lamps: two rings of small discs facing the centre, 50 m out (inside the PMREM's 100 m far
+    // plane), 16 at 12 degrees up (the far lamps along the road) and 12 at 30 (the near heads), as one mesh
+    {
+      const parts: THREE.BufferGeometry[] = [], o = new THREE.Object3D();
+      for (const [el, n, ph] of [[12, 16, 0], [30, 12, 0.5]]) {
+        for (let k = 0; k < n; k++) {
+          const a = ((k + ph) / n) * Math.PI * 2, e = (el * Math.PI) / 180;
+          o.position.set(Math.cos(a) * Math.cos(e) * 50, Math.sin(e) * 50, Math.sin(a) * Math.cos(e) * 50);
+          o.lookAt(0, 0, 0); o.updateMatrix();
+          parts.push(new THREE.CircleGeometry(1.6, 12).applyMatrix4(o.matrix));
+        }
+      }
+      this.envLamps = new THREE.Mesh(mergeGeometries(parts)!, this.envLampMat);
+      parts.forEach((g) => g.dispose());
+      this.envLamps.visible = false; this.envScene.add(this.envLamps);
+    }
 
     this.sun = new THREE.DirectionalLight(0xfff1dc, 3.1);
     scene.add(this.sun, this.sun.target);
@@ -312,6 +343,18 @@ export class Environment {
     // the sky that lights the scene (the environment map) is bright and even under cloud, so it isn't dimmed with
     // the visible sky: the cabin's dark plastics and the paint are lit mostly by its reflection and would go black
     (this.envSky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 + 0.6 * overcast);
+    // (freeway pass 4) in the game its ground goes down with the daylight as its sky does: the tan disc stayed a sunlit
+    // tan at every hour, so after dark it lit the walls, the houses, the cars and the cabin warm from below like a dim
+    // day (a sound wall in Ultra's night frame 53,51,53 with the map, 30,33,41 without). By day it is as it was. And
+    // as the lamps come on (with their pools, Roads.setNight) their glints come up in its sky: the cars' paint and the
+    // cabin's trim, lit from below by that tan till now, take the lamps' reflections instead, as at night on a lit
+    // freeway (rough walls and ground take little of a few small bright lamps).
+    if (this.nightLights) {
+      this.envGround.color.copy(ENV_GROUND_NIGHT).lerp(ENV_GROUND, day);
+      const on = smoothstep(0.35, 0.8, 1 - day);
+      this.envLampMat.color.copy(ENV_LAMP).multiplyScalar(ENV_LAMP_I * on);
+      this.envLamps.visible = on > 0.01;
+    }
     // sunlight by day (warm when it's low), moonlight by night
     const low = 1 - smoothstep(0.05, 0.6, c.alt);
     if (day > 0.02) {

@@ -12482,3 +12482,49 @@ every machined rim lip's cap; the Rovente's bronze hook):
 - **Preview version 23:** `dist-cars`, published to the preview link. Live stays v44 until the owner says.
 - **Started:** Vega & Vinnie's pass 4 (`claude/vv-pass4`). Freeway pass 4 is still in flight.
 
+## 2026-12-07 ~7:15 AM PT: freeway graphics pass 4: the environment map's night, Retro's cloud bases, the oleander and a wall's end, Ultra's AO pass by distance (branch `claude/freeway-pass4`, not merged)
+
+Owner, 2026-12-06: "And keep rendering freeways"; brief `owner-refs/briefs/freeway-pass4-2026-12-06.md`. Notes, pairs
+and scripts: `control/gfx/freeway-pass4/` (README). Car bodies, paint, the cockpit, the garage, the menu and the people
+not touched. Wrapped up at the coordinator's request (~6:05 AM PT, the hypercar's hood round starting) after items
+1-3; item 4's fixes are a patch for pass 5. Phone frames, 390 x 844 and 844 x 390 at DPR 2, SwiftShader, each pair
+from the same camera on two frozen builds, captioned with its draw calls and triangles.
+
+1. **The environment map's ground at night** (Ultra and standard; `Environment.ts`, on for the game only). The map's
+   ground disc was the same tan at every hour and lit everything from below at night. It now goes from that tan by day
+   to a dark neutral grey at night, and the map's sky gets the street lamps' glints after dark (28 small discs, x6, in
+   the environment scene only), which keep the cars' paint lit. Day and sunset unchanged (mean difference 1.2-1.3,
+   nothing over 24). At night: a deck's soffit 41,35,28 -> 16,15,14, the sound wall 51,37,22 -> 31,23,14, the cars
+   keep their level with highlights on their shoulders (the GT from behind 33,12,12 -> 32,13,12), the OC Hypercar
+   silver not cream, the Rovente's hood from the seat red not brown; the office tower still a dim block (9,13,16 ->
+   6,9,14). No change in calls or triangles.
+2. **Retro Low** (`style.ts`, `props.ts`, `Terrain.ts`, `Roads.ts`).
+   - Cloud bases: overlapping clouds with bases under 16 texels apart now share one flat base, slivers between bases
+     are shaded, and the shade is right for 9, 17 or 26 clouds. Base steps on the texture 105 -> 50 (all clouds; ~50
+     are the clouds' rounded ends). A first cut (painted far to near) drew slabs across lit clouds and was repaired.
+   - The oleander a darker green on Retro only: 88,122,76 -> 66,84,60 (the trees' canopy 69,103,60).
+   - A sound wall that ended as a thick slab inside a bridge deck: it now gives way to a Jersey under any road up to
+     6.4 m over it (was 5.5; 135 wall rows across the network were in that band), and its ends are capped. +2 calls
+     and +126 triangles at the wall camera.
+3. **Ultra's AO normal pass** (`Game.ts`, `Traffic.ts`): it no longer draws meshes wholly past 200 m or traffic past
+   60 m of your car. The pass: 1,241 -> 265 calls and 3,326,846 -> 829,852 triangles (ultra-day); the whole frame
+   2,517 -> 1,541 calls (-39%) and 7,191,629 -> 4,694,635 triangles (-35%); sideways -42% / -36%, heavy traffic by day
+   -31% / -32%, at night -31% / -31%. The picture: 0.02-0.19% of pixels move by more than 8 levels, none by more than
+   24 (along the far horizon and on far traffic).
+4. **Audit, ranked**: (1) Retro's beam pool at night, a grey puff with a hard outline; (2) Ultra/standard's night
+   sky, black over a lighter navy range; (3) Retro's cloud bases (done, item 2); (4) Ultra's flat range by day; then the
+   oleander and the wall (done). Fixes for (1) and (2) were written but not shot: `pass5-item4-wip.patch`, not in the
+   build.
+
+Checks: `GAME_HTML=<frozen copy> node tests/regression.mjs --only=boot,render,perf,pursuit`:
+- start build (`84d5d93e`): 75/76 (boot 18, pursuit 9, render 26/27, perf 22). Failed: "OC Hypercar: no cabin on its
+  skin at the front (the owner's q-front-left camera)", 1 px outside the glass.
+- final build (b6, source at `f44dd23c`): 76/76 (boot 18, pursuit 9, render 27, perf 22). The hypercar check passes
+  there (2,996 cabin px through the glass, 0 on the skin): it turns on one pixel, and this pass doesn't touch the car.
+- `dist/artifact.html`: one `data-build="owner-test"`.
+
+For the owner:
+- At night on Ultra the cabins are darker where the tan ground used to light them (the headliner goes black, the
+  wheel's lower rim dimmer), and the Rovente's rear diffuser goes dark; the paint reads better. The lamp glints show
+  on roads with no lamps too (one map for the scene).
+- Left for pass 5: item 4's patch (verify and keep or drop), Ultra's flat range by day.

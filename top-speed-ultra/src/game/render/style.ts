@@ -453,6 +453,9 @@ export class Stylizer {
     const mark = m.userData.retroMark === true || (!!s.isMeshStandardMaterial && m.vertexColors && m.polygonOffset && !s.map);
     if (mark) defines.RETRO_MARK = '';
     if (typeof m.userData.retroSkyShade === 'number') defines.RETRO_SKY_SHADE = m.userData.retroSkyShade.toFixed(3);   // (cars pass 1: LIGHTS_PARS)
+    // (freeway pass 4: a material's own albedo here, userData.retroAlbedo times its colour: the oleander, props' shrub)
+    // (as a tint, so sync() keeps it)
+    if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }
     // (freeway pass 3: the share of the night's near light the road and its paint keep far off, Roads' userData.retroNight)
     if (typeof m.userData.retroNight === 'number') defines.RETRO_NIGHT = m.userData.retroNight.toFixed(3);
     // (and the road surface's own slope-scaled offset on them here, not more: the paint's -3 x the depth slope against
@@ -628,7 +631,10 @@ void main() {
     float thr = 1.0 - uCloudK * 0.999;
     vec4 k = texture2D(tClouds, cuv);
     float on = step(thr, k.a) * step(0.02, uCloudK);
-    vec3 cl = k.r > 0.5 ? uCloud : uCloudShade;
+    // (freeway pass 4: the lit tops and shaded bases as the clouds that show overlap: the first nine (blue), the first
+    // seventeen (green) or all of them (red); see cumulusBelt)
+    float lit = thr > 170.0 / 255.0 ? k.b : thr > 110.0 / 255.0 ? k.g : k.r;
+    vec3 cl = lit > 0.5 ? uCloud : uCloudShade;
     // night (freeway pass 2): pass 1's slate tops and brown bases stood as dark blocks against the city's glow low in
     // the sky. Now a body a shade over the sky, its base warmed from below and dithered out into the sky over its last
     // few texels (no hard flat bottom), and a moonlit rim along the tops: a texel where the cloud stops just above
@@ -639,7 +645,7 @@ void main() {
       float rim = max(1.0 - up1, (1.0 - up2) * step(bt, 0.5));
       // (never darker than the sky behind it: low down, where the city's glow lights the sky, a cloud lit from below is
       // a shade lighter than that glow, not a dark block cut out of it)
-      vec3 nc = mix(max(k.r > 0.5 ? uNightBody : uNightBase, c * 1.15 + 0.0015), uRim, rim);
+      vec3 nc = mix(max(lit > 0.5 ? uNightBody : uNightBase, c * 1.15 + 0.0015), uRim, rim);
       float keep = dn2 > 0.5 ? 1.0 : dn1 > 0.5 ? step(bt, 0.62) : step(bt, 0.25);
       cl = mix(cl, nc, uNight);
       on *= mix(1.0, max(keep, rim), uNight);
@@ -728,22 +734,61 @@ void main() {
     this.cover.geometry.dispose(); (this.cover.material as THREE.Material).dispose(); this.cloudTex?.dispose();
   }
 }
-// The cloud belt's picture: cumulus as a retro game drew them, heaps of discs on a flat base. Red: 1 the lit top, 0
-// the shaded base; alpha: how soon a pixel shows as the sky fills with cloud (255 in every cloud's heart, less toward
-// the small and the late ones). It wraps left to right (three times round the horizon); nearest sampling, hard edges.
+// The cloud belt's picture: cumulus as a retro game drew them, heaps of discs on a flat base. Red, green and blue: 1
+// the lit top, 0 the shaded base, as the belt looks with every cloud out (red), the first seventeen (green) and the
+// first nine (blue): the shader reads the one for as many as show. Alpha: how soon a pixel shows as the sky fills with
+// cloud (255 in every cloud's heart, less toward the small and the late ones). It wraps left to right (three times
+// round the horizon); nearest sampling, hard edges.
+// (freeway pass 4: each pixel takes the brighter of every cloud on it, so a cloud's shaded base is cut away where a
+// neighbour's lit body crosses it, and where two clouds overlapped with bases a few texels apart the base stepped and
+// notched, sideways most. Now a cloud that overlaps one whose base is a little lower (under 16 texels, about 2.6
+// degrees) comes down onto that base and takes its depth of shade, so neighbours share one flat base; and a lit
+// sliver a few texels deep left between two shaded bases is shaded. A first cut painted the clouds far to near, each
+// base over what was behind it: that drew the higher clouds' bases as long slabs across the lower ones' lit bodies.)
 function cumulusBelt(): THREE.Texture {
   const W = 1024, H = 128, d = new Uint8Array(W * H * 4);
   let seed = 20261201; const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // the clouds (the generator's draws in the order they always were, so the same clouds): centre, base, the depth of
+  // its shaded base, when it shows, and its discs [x offset, radius, centre height]
+  const clouds: { cx: number; base: number; band: number; when: number; puffs: [number, number, number][] }[] = [];
   for (let k = 0; k < 26; k++) {
     const cx = r() * W, base = 8 + r() * 62, size = 0.55 + r() * 0.9, when = k < 9 ? 255 : k < 17 ? 170 : 110, n = 5 + Math.floor(r() * 5);
+    const puffs: [number, number, number][] = [];
     for (let j = 0; j < n; j++) {
-      const f = n > 1 ? j / (n - 1) : 0.5, ox = (f - 0.5) * 120 * size + (r() - 0.5) * 10, rad = (9 + 15 * Math.sin(f * Math.PI) + r() * 5) * size, oy = base + rad * 0.55;
-      for (let y = Math.max(0, Math.floor(base)); y < Math.min(H, oy + rad + 1); y++) for (let x = Math.floor(cx + ox - rad * 1.5); x <= cx + ox + rad * 1.5; x++) {
-        const dx = (x - (cx + ox)) / 1.5, dy = y - oy;
-        if (dx * dx + dy * dy > rad * rad) continue;
-        const i = (y * W + (((x % W) + W) % W)) * 4;
-        d[i] = Math.max(d[i], y - base > 5 * size + 2 ? 255 : 0); d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.max(d[i + 3], when);
+      const f = n > 1 ? j / (n - 1) : 0.5, ox = (f - 0.5) * 120 * size + (r() - 0.5) * 10, rad = (9 + 15 * Math.sin(f * Math.PI) + r() * 5) * size;
+      puffs.push([ox, rad, base + rad * 0.55]);
+    }
+    clouds.push({ cx, base, band: 5 * size + 2, when, puffs });
+  }
+  const order = clouds.slice().sort((a, b) => a.base - b.base);
+  const span = (c: typeof clouds[number]) => { let lo = 1e9, hi = -1e9; for (const [ox, rad] of c.puffs) { lo = Math.min(lo, c.cx + ox - rad * 1.5); hi = Math.max(hi, c.cx + ox + rad * 1.5); } return [lo, hi]; };
+  const overlap = (a: typeof clouds[number], b: typeof clouds[number]) => { const [a0, a1] = span(a), [b0, b1] = span(b); return [-W, 0, W].some((s) => a0 < b1 + s && b0 + s < a1); };
+  for (let i = 0; i < order.length; i++) for (let j = 0; j < i; j++) {
+    const c = order[i], o = order[j], dy = o.base - c.base;
+    if (dy < 0 && dy > -16 && overlap(c, o)) { c.base = o.base; c.band = o.band; for (const p of c.puffs) p[2] += dy; break; }
+  }
+  for (const [ch, min] of [[0, 0], [1, 170], [2, 255]]) {
+    for (const c of order) {
+      if (c.when < min) continue;
+      for (const [ox, rad, oy] of c.puffs) {
+        for (let y = Math.max(0, Math.floor(c.base)); y < Math.min(H, oy + rad + 1); y++) for (let x = Math.floor(c.cx + ox - rad * 1.5); x <= c.cx + ox + rad * 1.5; x++) {
+          const dx = (x - (c.cx + ox)) / 1.5, dy = y - oy;
+          if (dx * dx + dy * dy > rad * rad) continue;
+          const i = (y * W + (((x % W) + W) % W)) * 4;
+          d[i + ch] = Math.max(d[i + ch], y - c.base > c.band ? 255 : 0);
+          if (ch === 0) d[i + 3] = Math.max(d[i + 3], c.when);
+        }
       }
+    }
+    // a lit sliver up to 5 texels deep between two shaded bases goes shaded (a texel is in this layer where a cloud of
+    // the layer covers it: its alpha, the most of their `when`, at least the layer's least)
+    const inLayer = Math.max(1, min);
+    for (let x = 0; x < W; x++) for (let y = 1; y < H;) {
+      const at = (yy: number) => (yy * W + x) * 4, lit = (yy: number) => d[at(yy) + 3] >= inLayer && d[at(yy) + ch] === 255, shade = (yy: number) => d[at(yy) + 3] >= inLayer && d[at(yy) + ch] === 0;
+      if (!(lit(y) && shade(y - 1))) { y++; continue; }
+      let e = y; while (e < H && lit(e)) e++;
+      if (e < H && e - y <= 5 && shade(e)) for (let k = y; k < e; k++) d[at(k) + ch] = 0;
+      y = e;
     }
   }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat);
