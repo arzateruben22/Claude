@@ -325,6 +325,10 @@ plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the ses
   character on foot (each character's own cuffs, sleeves, watch and rings from the sheets); the owner: "yes make the
   hands blocky". Built after the blocky cast lands, with seat pairs on Retro and Ultra, the wheel straight and turned.
 
+- (~6:15 PM PT) "hows vega vinnies looking" (answered with a status and fresh phone shots of the current build), then
+  "keep rendering vega vinnies and the npcs": the NPCs are the blocky cast (in flight); a venue pass
+  (`briefs/vv-pass-2026-12-06.md`) follows once the blocky cast is merged.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

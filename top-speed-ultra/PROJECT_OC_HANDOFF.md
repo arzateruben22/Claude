@@ -978,7 +978,8 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   transcribed in `owner-refs/briefs/blocky-cast-sheets-2026-12-06.md`). Merged today on `claude/pursuit-one`: cars
   pass A (the wheel, the line, the cluster) and pass B (the Rovente, cabin light, Vela E lamps), the menu to the
   mockup, the dark default, the graphics check on the loading screen ("Loading"), the keyboard's second handbrake.
-  Queued: the Pursuit pickups, then freeway pass 4. Open for the owner: the driving view's hands blocky or not; the
+  Queued: the Pursuit pickups (when the hood round ends), then the Vega & Vinnie's pass (after the blocky cast is
+  merged; `owner-refs/briefs/vv-pass-2026-12-06.md`), then freeway pass 4. Open for the owner: the driving view's hands blocky or not; the
   image files of his sheets (only in the chat).
 - **Sunday 2026-12-06, added during the day:** the menu to the owner's phone mockup (`owner-refs/images/menu-mockup-2026-12-06/`;
   in progress here); abilities from pickups in Pursuit instead of from the character (`owner-refs/briefs/pursuit-pickups-2026-12-06.md`;
