@@ -131,10 +131,23 @@ function makeBody(P: ShapeParams) {
   const HH = P.id === 'oc-hyper' ? P.hyperHood ?? null : null;
   const lidX = (z: number) => { const L = P.frontLid, t = clamp((z - L[1][1]) / (L[2][1] - L[1][1]), 0, 1); return L[1][0] + (L[2][0] - L[1][0]) * t; };
   const hoodLift = (z: number) => HH ? HH.lift * sstep(HH.z[0], HH.z[1], z) * (1 - sstep(HH.z[2], HH.z[3], z)) : 0;
+  // (the repair round, the coordinator against the owner's sightline guide: the bonnet's middle raised to a deck rising
+  // toward the windscreen, so from the seat the hood reads as a band over the dash with both vents on it; nothing
+  // changes behind DK.z[0], so the cowl, the windscreen's foot and the cockpit fitted to them stay as they were)
+  const DK = HH?.deck ?? null;
+  const deckLift = (z: number, a: number, base: number) => {
+    const m = sstep(DK!.z[0], DK!.z[1], z) * (1 - sstep(DK!.z[2], DK!.z[3], z));
+    if (m <= 0) return 0;
+    const w = 1 - sstep(lidX(z) - DK!.inset, lidX(z) - DK!.inset + DK!.fade, a);
+    if (w <= 0) return 0;
+    const c = DK!.crown, t = c ? a / c[1] : 1;
+    const H = DK!.h[0] + (DK!.h[1] - DK!.h[0]) * clamp((z - DK!.z[1]) / (DK!.z[2] - DK!.z[1]), 0, 1) + (c && t < 1 ? c[0] * (1 - t * t) ** 2 : 0);
+    return m * w * (smax(base, H, DK!.soft) - base);
+  };
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
     const hl = HH ? hoodLift(z) : 0;
-    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; return C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); }
+    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
     const t = Math.min(1, (a - xF) / ROLL);
     return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t)) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, xF) * (1 - sstep(0, 1, t)) : 0);
   };
@@ -468,6 +481,9 @@ function makeBody(P: ShapeParams) {
     }
     // (the hypercar's face, M1b repair: fine, even stations through the recess step where the fangs meet it, in place
     // of the base ones, so the step's turn doesn't shade the fangs in facets)
+    // (the hypercar's deck, the repair round: fine stations up its ramp from the cowl, so the skin's facets follow the
+    // ramp and stay under the vents' wells laid on it)
+    if (DK) for (let z = DK.z[1] - 0.05; z <= DK.z[0] + 0.005; z += high ? 0.01 : 0.015) zset.add(+z.toFixed(4));
     if (P.faceStations) {
       const [a, b, sh, sp] = P.faceStations, st = high ? sh : sp, n = Math.ceil((b - a) / st);
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);
@@ -782,7 +798,7 @@ function makeBody(P: ShapeParams) {
     const Y = (x: number, z: number) => body.top(z, Math.abs(x));
     const xm = (x0 + x1) / 2, W = (z: number) => tf + (1 - tf) * clamp((z - z0) / (z1 - z0), 0, 1);
     const X = (x: number, z: number) => xm + (x - xm) * W(z);
-    const nx = 10, nz = 12, well: V3[][] = [];
+    const nx = 10, nz = slatKey === 'slat' ? 36 : 12, well: V3[][] = [];   // (the hypercar's: 36 rows, so the well follows its deck's ramp, the repair round)
     for (let i = 0; i <= nz; i++) { const z = z0 + (z1 - z0) * (i / nz), r: V3[] = []; for (let j = 0; j <= nx; j++) { const x = X(x0 + (x1 - x0) * (j / nx), z); r.push(v3(x, Y(x, z) + 0.002, z)); } well.push(r); }
     // (the hypercar's, 2026-11-23: the well in the scoop's dark, drawn a few depth steps nearer, so the skin's flat
     // facets, which stand over its curved well in the sunken bonnet's hollow, no longer tear through its edges)
@@ -792,7 +808,7 @@ function makeBody(P: ShapeParams) {
     kit.add(sk ? 'slat' : 'dark', gridGeo(well, { flip: false }), null, 0.2);
     // the frame: a 14 mm band round the outline, 4 mm proud, with an inner wall down to the well
     const ring = (grow: number, lift: number) => {
-      const r: V3[] = [], k = 8;
+      const r: V3[] = [], k = slatKey === 'slat' ? 24 : 8;
       const P2 = (x: number, z: number) => { const xx = tf === 1 ? x : xm + (x - xm) * W(z) + Math.sign(x - xm) * grow * (1 - W(z)); return v3(xx, Y(xx, z) + lift, z); };
       const a0 = x0 - grow, a1 = x1 + grow, b0 = z0 - grow, b1 = z1 + grow;
       for (let j = 0; j < k; j++) r.push(P2(a0 + (a1 - a0) * j / k, b0));

@@ -92,7 +92,14 @@ export interface ShapeParams {
   // front wheel, outboard of one soft crease along the front lid's shut line (frontLid) plus `gap`, the rise taking
   // `rise` m across; full from z[1] to z[2], easing in from z[0] (the cowl side) and out to z[3] (the nose). Read for
   // 'oc-hyper' only (the Rovente spreads HYPER's keys and never takes it)
-  hyperHood?: { lift: number; z: [number, number, number, number]; gap: number; rise: number };
+  // deck (the repair round): the bonnet between the shut lines raised to a deck: from nothing at z[0] (the cowl side)
+  // up a short ramp to h[0] at z[1], on to h[1] at z[2], then easing back down to the old surface by z[3] (the nose);
+  // across, full inside the shut line less `inset` and gone `fade` further out (where the humps' slopes are higher
+  // anyway); joined to the old surface by a soft maximum `soft` m wide (the knee where it meets the humps' slopes)
+  hyperHood?: { lift: number; z: [number, number, number, number]; gap: number; rise: number;
+    // crown: the centre panel between the vents raised a little more, a soft ridge `crown[0]` m high and `crown[1]` m
+    // each side of the centre line, so the sky's reflections show its curvature
+    deck?: { z: [number, number, number, number]; h: [number, number]; inset: number; fade: number; soft: number; crown?: [number, number] } };
   plate?: { w: number; h: number; y: number };   // the rear plate (the OC mark)
   splitterStep?: { w: number; d: number; h: number };   // a second, raised splitter tier behind the blade
   thrusters?: { x: number; y: number; r: number };   // two small nozzles set into the diffuser (fired in a later milestone)
@@ -524,12 +531,13 @@ const HYPER: ShapeParams = {
   // in the references, where it started 0.3 m behind the nose by the badge)
   // (Sunday pass A: one vent just inside each front fender, x 0.16 to 0.40 at its rear, narrowing toward the nose, its
   // five bold slats as the centre vent's; the smooth silver panel between them 0.32 m wide)
-  bonnetVents: { x: [0.16, 0.4], z: [-1.9, -1.35], n: 5, taper: 0.75 },
+  bonnetVents: { x: [0.16, 0.4], z: [-1.88, -1.34], n: 6, taper: 0.75 },
   // (Sunday pass A, the same direction: "Raise the hood slightly over each front wheel and give each side one soft crease
   // that tapers toward the nose": the fenders 2 cm higher over the front wheel outboard of a soft crease that runs
   // along the front lid's shut line, 2 cm out from it, fading toward the nose; nothing changes behind z -1.25, so the
   // cowl, the windscreen's foot and the cockpit fitted to them are as they were)
-  hyperHood: { lift: 0.02, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.07 },
+  hyperHood: { lift: 0.02, z: [-1.25, -1.42, -1.7, -2.25], gap: 0.02, rise: 0.07,
+    deck: { z: [-1.29, -1.42, -1.62, -2.2], h: [0.655, 0.645], inset: 0.06, fade: 0.1, soft: 0.04, crown: [0.018, 0.15] } },
   plate: { w: 0.36, h: 0.076, y: 0.59 },
   splitterStep: { w: 1.6, d: 0.5, h: 0.035 },
   thrusters: { x: 0.2, y: 0.26, r: 0.03 },

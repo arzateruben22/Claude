@@ -11964,3 +11964,38 @@ right edge against the window's (`control/gfx/loading-wide-2026-12-06/wide.mjs`)
 (phone) the same slide as before (its limit is still 359). `--only=perf "--check=graphics check"` **4/4**. Before and
 after: `control/gfx/loading-wide-2026-12-06/`. The preview link is on its **fifteenth version**; the live link is
 still v42.
+
+## 2026-12-06 ~9:08 PM PT: Sunday pass A, repair round: the hood from the seat again, the render group's ray probe (branch `claude/sunday-hyper`, not merged)
+
+After review (round 1 merged into `claude/pursuit-one` at 9a058f5, which this branch merged first). Notes, pairs, costs
+and hashes: `control/gfx/sunday-hyper/README.md` sections 4b and 4c; `hood2-vs-guide.jpg` sets the six seat frames
+beside the owner's sightline guide.
+1. **The hood from the seat** (32ef2bc, aaf328e): the bonnet between the front lid's shut lines is a raised deck rising
+   toward the windscreen (up a 13 cm ramp from z -1.29 to 0.655 m, easing back to the old surface by z -2.2, a 1.8 cm
+   crown on the centre panel), with both recessed vents on its ramp and rear (z -1.88 to -1.34, x 0.16 to 0.40 each
+   side, finer skin stations and wells so no skin shows through them). The seat camera, the cowl and the cockpit are
+   unchanged (the cockpit's hash). From the seat on Retro Low the silver band over the centre panel went from 18 % to
+   32-34 % of the dash-to-horizon height (the guide's about 26-28 %), both vents plainly in view. Outside, the bonnet
+   stands up to about 13 cm higher just ahead of the windscreen: a raised panel between the fenders where there was a
+   sunken channel; the side and rear all but unchanged. The paint is unchanged (one material for the car).
+2. **The render group's ray probe** (ac74658): the hypercar's `alcW|interior` failures were a test artefact: the
+   `interior` layer is the exterior's cabin silhouette (an outside-only part with a wheel ring at the rim's place),
+   which a rebuild leaves visible until Game's draw hides it on the next seat frame; the probe raycast it right after
+   a rebuild, so its count moved with the state the checks before left (the wheel's angle; the seat camera's head sway
+   and field of view, which `updateCamera(0)` keeps: a sub-millimetre move of the head put a 10-ray `band|interior`
+   on or off). The probe now hides the outside-only parts and holds the wheel straight. A wheel sweep in the seat's
+   own state found one real layer, fixed: the hypercar's bottom spoke's face on the hub surround's (0 mm apart along
+   the hub's foot, 3 rays at 0.5 rad), now 0.6 mm behind.
+Costs: the car at the chase camera phone 34 calls / 119,469 triangles to 34 / 124,813, high 34 / 258,363 to 34 / 268,587
+(budget 60 / 300,000); the game's seat frame on Retro Low 317 / 575,007 to 317 / 579,519, Ultra 745 / 3,800,179 to
+745 / 3,818,963; the probe's fix none. Hashes: the hypercar's exterior and cockpit changed (README 4b, 4c); every other
+car's exterior and cockpit unchanged.
+Checks (frozen builds, one owner-test mark each): `tsc` clean. Merged start / `aaf328eb`: `--only=boot,render` **42/43**
+(the probe's `alcW|interior`) / **43/43**; `--only=phone '--check=hood from the seat|steering wheel|forearms'` **5/5** /
+**5/5** (the bonnet 2.4 % to 3.7 % of the iPhone seat frame). `ac746589`: `--only=render` four runs in a row **24/25**,
+**24/25**, **25/25**, **25/25**: the probe passed in all four (the hypercar 0 layers, 0 seams); run 1's failure the
+Founder Edition's wake check (its first frame 0.65 into the sweep), run 2's the M2 check's reversing step (the turn
+signal still on), each passing in the other runs; the phone filter above **5/5**.
+Left: the vents read as dark wells from the seat (the guide shows a mesh in them); the band a little over the guide's;
+the silhouette and the real cockpit both drawn from outside (not measured there); the outside hood for the owner to
+judge (`before-/after-hood2-garage-wide.jpg`).
