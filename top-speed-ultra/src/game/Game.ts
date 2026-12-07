@@ -417,6 +417,7 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 2000);
     this.scene.add(this.camera);
     this.env = new Environment(this.scene, this.renderer);
+    this.env.nightLights = true;   // (freeway pass 4) the environment map's night: a dark ground, the lamps' glints
     this.env.set(settings.time, settings.weather, true);
     this.car = new PlayerCar();
     this.scene.add(this.car.root);
