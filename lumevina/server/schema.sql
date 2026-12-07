@@ -995,3 +995,18 @@ alter table blueprint_guides add column if not exists starter boolean;   -- one 
 -- drafts already work. source marks where it came from; a message she starts has from_evelyn = true.
 alter table questions add column if not exists source text not null default 'chat';
 alter table questions add column if not exists from_evelyn boolean not null default false;
+
+-- ── Table permissions (Dec 7 2026) ──
+-- Newer Supabase projects don't grant the API roles access to tables made in SQL, so the edge functions
+-- (service_role) were refused ("permission denied for table products"). The server role gets full access;
+-- signed-in clients only reach tables whose row-level policies limit them to their own rows; anon only the
+-- public views and site settings granted above. Safe to re-run.
+grant usage on schema public to service_role, authenticated, anon;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select, update on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public grant usage, select, update on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;
+grant select on bookings, client_memory, client_plans, client_profiles, contacts, membership_ledger, memberships, orders, questions, rewards_ledger, shipments, site_settings to authenticated;
+grant select, insert, update, delete on clients, intake_forms, push_tokens to authenticated;
