@@ -660,6 +660,11 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Today's single door is on the tip's east face, between the two circles. Asked the owner whether that door goes.
 - Owner's answer (AskUserQuestion): "Move it to two doors": the tip door closes; the main door goes on the freeway side by the sign, opening onto the patio; a back door goes on the lot side by the parked cars.
 
+### 2026-12-08 ~1:05 PM PT: "Remove the bushes at the patio or make it leveled surface as the guard rails"
+
+- The shrubs in the patio's slat planter walls (rising to about 1.9 m) come down to the guard rail's height (1.1 m) as a flat-topped clipped hedge, or go. Taken as: clipped flat at the rail.
+- Queued behind it, still to build: the two entrances (2026-12-08 ~12:45 PM).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
