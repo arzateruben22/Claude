@@ -110,6 +110,7 @@
     { id: "photos", name: "Photos", title: "Photos", g: "studio", i: "globe", units: ["#photos-card"], kw: "photos pictures images portrait spa upload replace" },
     { id: "planprices", name: "Membership prices", title: "Membership prices", g: "grow", i: "heart", units: ["#plan-prices-card"], kw: "membership price glow premium monthly dues" },
     { id: "forms", name: "Forms", title: "Forms", g: "studio", i: "file", units: ["#forms-card"], kw: "pre-visit intake consent sign-off questions" },
+    { id: "addons", name: "Enhancements", title: "Enhancements", g: "studio", i: "file", units: ["#addons-card"], kw: "add-ons addons enhancements dermaplaning booster peel exosome co2 mask led consent procell price risks aftercare" },
     { id: "sync", name: "Calendar sync", title: "Calendar sync", g: "studio", i: "sync", units: ["#sync-card"], kw: "google apple calendar feed subscribe" },
     { id: "account", name: "Account", title: "Account & alerts", g: "studio", i: "user", units: ["#studio"], kw: "sign in sign out notifications key phone home screen install" },
     { id: "stock", name: "Sold out & low", title: "Sold out & running low", g: "shelf", i: "box", units: ["#app-stock"], kw: "sold out running low restock reorder stock" },

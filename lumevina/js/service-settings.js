@@ -376,6 +376,12 @@
       if (i === -1) st.enhancements.push(a); else st.enhancements[i] = a;
       write(st); return a;
     },
+    /* several add-ons in one save ("Add the suggested ones") */
+    saveAddons: function (list) {
+      var st = read();
+      list.forEach(function (a) { var i = st.enhancements.map(function (x) { return x.id; }).indexOf(a.id); if (i === -1) st.enhancements.push(a); else st.enhancements[i] = a; });
+      write(st);
+    },
     removeAddon: function (id) { var st = read(); st.enhancements = st.enhancements.filter(function (x) { return x.id !== id; }); write(st); },
     forms: function () { return read().forms; },
     form: function (id) { return read().forms.filter(function (f) { return f.id === id; })[0] || null; },

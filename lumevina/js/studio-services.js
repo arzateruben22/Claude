@@ -606,41 +606,84 @@
         act.append(tg, ed, rm); li.append(t, act); adList.appendChild(li);
       });
     };
-    var editAddon = function (a) {
-      var e = JSON.parse(JSON.stringify(a || { name: "", price: 0, desc: "", risks: "", aftercare: "", procell: false, status: "off" }));
+    /* the add-on being edited: unsaved work is never lost (Dec 8 2026). It knows when it has changes, keeps a copy on this
+       device until saved (offered back after a refresh), asks before throwing changes away, and stays open after Save. */
+    var ADRAFT = "lumevina_addon_draft", adCur = null, adBase = "";
+    var adDirty = function () { return !!adCur && JSON.stringify(adCur) !== adBase; };
+    var adStatus = function (state, text) { var n = adEd.querySelector(".ss-fstatus"); if (n) { n.setAttribute("data-state", state || ""); n.textContent = text || ""; } };
+    var adKeep = function () { try { if (adDirty()) localStorage.setItem(ADRAFT, JSON.stringify({ at: new Date().toISOString(), addon: adCur })); else localStorage.removeItem(ADRAFT); } catch (e) { /* private mode */ } };
+    var adDrop = function () { try { localStorage.removeItem(ADRAFT); } catch (e) { /* private mode */ } };
+    var adTouched = function () { adKeep(); if (adDirty()) adStatus("dirty", "Not saved yet: tap Save when you're done."); };
+    adEd.addEventListener("input", function () { setTimeout(adTouched, 0); });
+    adEd.addEventListener("change", function () { setTimeout(adTouched, 0); });
+    window.addEventListener("beforeunload", function (e) { if (adDirty()) { adKeep(); e.preventDefault(); e.returnValue = ""; } });
+    var adLeave = function () { return !adDirty() || window.confirm("You have unsaved changes to “" + (adCur.name || "this enhancement") + "”. Discard them?"); };
+    var editAddon = function (a, restoring) {
+      if (!restoring && !adLeave()) return;
+      var e = adCur = JSON.parse(JSON.stringify(a || { name: "", price: 0, desc: "", risks: "", aftercare: "", procell: false, status: "off" }));
+      if (!restoring) { adBase = JSON.stringify(e); adDrop(); } else adBase = JSON.stringify(ST.addons().filter(function (x) { return x.id === e.id; })[0] || {});
       adEd.textContent = "";
       adEd.appendChild(el("h3", "ss-h3", e.id ? "Edit enhancement" : "New enhancement"));
-      var fld = function (label, key, long, type) {
-        var l = el("label", long ? "ss-wide" : "", label), i = el(long ? "textarea" : "input");
+      var stl = el("p", "ss-fstatus"); stl.setAttribute("role", "status"); adEd.appendChild(stl);
+      var fld = function (label, key, long, type, hint) {
+        var l = el("label", long ? "ss-wide ss-wfield" : "ss-wfield"), i = el(long ? "textarea" : "input");
+        var head = el("span", "ss-wlabel"); head.appendChild(el("b", "", label)); if (hint) head.appendChild(el("small", "", hint));
         if (long) i.rows = 3; else i.type = type || "text";
         i.value = e[key] == null ? "" : e[key];
-        i.addEventListener("input", function () { e[key] = type === "number" ? Number(i.value) : i.value; });
-        l.appendChild(i); adEd.appendChild(l); return i;
+        var grow = function () { if (!long) return; i.style.height = "auto"; i.style.height = Math.max(70, i.scrollHeight + 2) + "px"; };
+        i.addEventListener("input", function () { e[key] = type === "number" ? Number(i.value) : i.value; grow(); });
+        if (long) { i.style.resize = "none"; i.style.overflow = "hidden"; setTimeout(grow, 0); }
+        l.append(head, i); adEd.appendChild(l); return i;
       };
-      var nm = fld("Name", "name"); fld("Price ($, 0 = included)", "price", false, "number");
-      fld("What it is (the client reads this)", "desc", true); fld("Possible risks and side effects", "risks", true); fld("Extra aftercare", "aftercare", true);
+      var nm = fld("Name", "name", false, "text", "What the client sees, e.g. Dermaplaning");
+      fld("Price ($)", "price", false, "number", "0 if it's included");
+      fld("What it is", "desc", true, null, "The client reads this before consenting");
+      fld("Possible risks and side effects", "risks", true, null, "Required: the client consents to these");
+      fld("Extra aftercare", "aftercare", true, null, "Anything beyond the treatment's usual aftercare");
       var pl = el("label", "ss-check"), pc = el("input"); pc.type = "checkbox"; pc.checked = !!e.procell;
       pc.addEventListener("change", function () { e.procell = pc.checked; });
       pl.append(pc, el("span", "", "Can be added on the same visit as ProCell microchanneling (only if it's safe on freshly microchanneled skin and within your scope)"));
       adEd.appendChild(pl);
       var m = el("p", "ss-err"); m.setAttribute("role", "status");
-      var sv = el("button", "bk-export", "Save"), cn = el("button", "crm-plan-btn", "Cancel"); sv.type = cn.type = "button";
-      cn.addEventListener("click", function () { adEd.hidden = true; });
+      var sv = el("button", "bk-export", "Save"), cn = el("button", "crm-plan-btn", "Close"); sv.type = cn.type = "button";
+      cn.addEventListener("click", function () { if (!adLeave()) return; adCur = null; adBase = ""; adDrop(); adEd.hidden = true; });
       sv.addEventListener("click", function () {
         if (!String(e.name || "").trim()) { m.textContent = "Give it a name."; return; }
-        if (!(Number(e.price) >= 0)) { m.textContent = "Add its price (0 if it's included)."; return; }
+        if (!(Number(e.price) >= 0) || e.price === "") { m.textContent = "Add its price (0 if it's included)."; return; }
         if (!String(e.risks || "").trim()) { m.textContent = "Add its risks and side effects: the client consents to them."; return; }
+        m.textContent = "";
         e.name = e.name.trim(); e.price = Number(e.price) || 0;
-        ST.saveAddon(e); adEd.hidden = true;
-        adMsg.textContent = "Saved “" + e.name + "”." + (e.status === "live" ? "" : " It's off: turn it on when it's ready to offer.");
+        /* on/off is set in the list: keep whatever it is now */
+        var now = e.id ? ST.addons().filter(function (x) { return x.id === e.id; })[0] : null;
+        if (now) e.status = now.status;
+        var saved = ST.saveAddon(JSON.parse(JSON.stringify(e)));
+        adDrop();
+        editAddon(saved, true); adBase = JSON.stringify(adCur);   /* stays open on what was saved */
+        adStatus("saved", "✓ Saved." + (saved.status === "live" ? " It's offered now." : " It's off: turn it on in the list when it's ready to offer."));
+        adMsg.textContent = "";
       });
       var row = el("div", "ss-row-actions"); row.append(sv, cn); adEd.append(m, row);
-      adEd.hidden = false; nm.focus();
+      adEd.hidden = false;
+      if (!restoring) nm.focus();
+      if (restoring) adTouched();
     };
     addCard.querySelector(".ad-new").addEventListener("click", function () { editAddon(null); });
+    /* an enhancement she was editing when the page closed: offer it back */
+    (function () {
+      var d = null; try { d = JSON.parse(localStorage.getItem(ADRAFT)); } catch (e) { /* private mode */ }
+      if (!d || !d.addon) return;
+      var bar = el("div", "ss-restore");
+      bar.appendChild(el("span", "", "You have unsaved changes to “" + (d.addon.name || "an enhancement") + "” from " + new Date(d.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + "."));
+      var yes = el("button", "bk-export", "Open them"), no = el("button", "crm-plan-btn", "Discard"); yes.type = no.type = "button";
+      yes.addEventListener("click", function () { bar.remove(); editAddon(d.addon, true); });
+      no.addEventListener("click", function () { if (no.dataset.arm !== "1") { no.dataset.arm = "1"; no.textContent = "Tap again to discard"; return; } adDrop(); bar.remove(); });
+      bar.append(yes, no);
+      adList.parentNode.insertBefore(bar, adList);
+    })();
     addCard.querySelector(".ad-suggest").addEventListener("click", function () {
       var have = ST.addons().map(function (a) { return a.id; }), n = 0;
-      (window.LumevinaSuggestedAddons || []).forEach(function (a) { if (have.indexOf(a.id) === -1) { ST.saveAddon(JSON.parse(JSON.stringify(a))); n++; } });
+      var add = (window.LumevinaSuggestedAddons || []).filter(function (a) { return have.indexOf(a.id) === -1; }).map(function (a) { return JSON.parse(JSON.stringify(a)); });
+      n = add.length; if (n) ST.saveAddons(add);
       adMsg.textContent = n ? "Added " + n + " suggested enhancements, all off. Check each one's wording and price, then turn it on." : "The suggested ones are already in your list.";
     });
     ST.onChange(paintAddons);
