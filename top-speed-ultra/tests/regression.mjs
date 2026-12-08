@@ -10516,6 +10516,22 @@ await group('chat', async () => {
         return `phone (Retro Low, ${none.phone ? 'phone class' : 'desktop class'}): nobody near ${none.calls} draw calls, frame work ${none.work} ms; 8 others ${eight.calls} draw calls (+${eight.calls - none.calls}), ${eight.work} ms; the chat's own frame work ${eight.chatMs} ms a frame (max ${eight.maxChat} ms) for 8 cars and tags. SwiftShader on this machine's CPU: the absolute times say nothing about a phone`;
       });
     } finally {
+      // (owner, 2026-12-07) on a phone the dock starts folded to one small button over the road; a tap opens it, Hide folds it
+      await check('chat (phone): the dock starts folded to one small Chat button; a tap opens it, Hide folds it again', async () => {
+        await game(P, () => window.__game.setPaused(false));
+        await P.waitForSelector('.pc-dock', { timeout: 120000 });
+        const box = () => game(P, () => { const d = document.querySelector('.pc-dock'), r = d.getBoundingClientRect();
+          return { folded: d.classList.contains('pc-folded'), buttons: [...d.querySelectorAll('button')].map((b) => b.textContent.trim()), lines: !!d.querySelector('.pc-lines, .pc-test'), w: Math.round(r.width), h: Math.round(r.height) }; });
+        const a = await box();
+        expect(a.folded && a.buttons.length === 1 && /^Chat/.test(a.buttons[0]) && !a.lines && a.w <= 140 && a.h <= 60, 'folded: ' + JSON.stringify(a));
+        await game(P, () => document.querySelector('.pc-dock .pc-btn.chat').click());
+        await P.waitForSelector('.pc-dock:not(.pc-folded) .pc-test', { timeout: 60000 });
+        const b = await box();
+        expect(!b.folded && b.lines && b.buttons.includes('Hide'), 'open: ' + JSON.stringify(b));
+        await game(P, () => [...document.querySelectorAll('.pc-dock button')].find((x) => x.textContent.trim() === 'Hide').click());
+        await P.waitForSelector('.pc-dock.pc-folded', { timeout: 60000 });
+        return `folded ${a.w} x ${a.h} px ("${a.buttons[0]}"); open ${b.w} x ${b.h} px with ${b.buttons.length} buttons; folded again by Hide`;
+      });
       await check('chat (phone): no page errors', () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); });
       await pctx.close();
     }

@@ -377,7 +377,7 @@ vetted slur and hate-term list for the filter (it ships empty; threats are block
 tabs of the hosted preview (not checked: nothing was published); the online version (the Fable prompts below); the same
 chat on foot in Vega & Vinnie's.
 
-### Fable prompt: freeway geometry, far and lamp shadows, the probe's contents, dance feet (queued 2026-12-07 ~11:55 PM PT)
+### Fable prompt: freeway geometry, far and lamp shadows, the probe's contents, dance feet (queued 2026-12-08 ~8:20 AM PT)
 
 The owner said "Do everything" to Next work 4 to 7 (owner-refs/DECISIONS.md). These parts are Fable-class (rendering
 architecture, map heights, the people rigs); the routine parts are being built on Opus in `claude/pursuit-one`.

@@ -585,7 +585,7 @@ screenshots; music streaming; Pursuit intro; freeway leftovers; graphics leftove
   already on the phone (an `<audio>` element), not from the internet; the music would stay downloaded either way.
   Not done unless the owner says so; nothing in it fetches anything.
 
-### 2026-12-07 ~11:45 PM PT: "Do everything"
+### 2026-12-08 ~8:00 AM PT: "Do everything"
 
 To the list of what is left (Next work 4 to 7, and the owner's open questions). Taken as: build 4 to 7. The Fable-class
 parts (freeway heights and edges, far and lamp shadows, the probe's contents, the dances' feet) are queued with a Fable

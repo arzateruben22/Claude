@@ -59,6 +59,10 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
   const v: ChatView = useSyncExternalStore((f) => chat.subscribe(f), () => chat.view());
   const [open, setOpen] = useState(false);          // the one-line box
   const [panel, setPanel] = useState(false);        // nearby, voice, name, filter
+  // on a phone the dock starts folded to one small button, off the road (owner, 2026-12-07: "collapse it to a small
+  // button by default on phones"); a tap unfolds it, Hide folds it again. The button counts lines that came in folded.
+  const [folded, setFolded] = useState(coarse);
+  const seenKey = useRef<unknown>(null);
   const [draft, setDraft] = useState('');
   const [nameDraft, setNameDraft] = useState(v.handle);
   const [nameNote, setNameNote] = useState('');
@@ -73,7 +77,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
     const down = (e: KeyboardEvent) => {
       if (typing(e.target)) return;
       if ((e.code === 'KeyT' || (e.code === 'Enter' && !(e.target instanceof HTMLElement && e.target.closest('button, a')))) && !e.repeat) {
-        e.preventDefault(); e.stopPropagation(); setOpen(true); requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
+        e.preventDefault(); e.stopPropagation(); setFolded(false); setOpen(true); requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
         return;
       }
       if (e.code === 'KeyV' && chat.voice.on) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) chat.talk(true); }
@@ -119,6 +123,26 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
   const noticeOn = !!v.notice && now - v.noticeAt < 6000;
   const hold = (on: boolean) => (e: RPointerEvent) => { if (!v.voice.on) return; e.preventDefault(); chat.talk(on); };
   if (!visible) return null;
+  const lastKey = v.log.length ? v.log[v.log.length - 1].key : null;
+  if (!folded) seenKey.current = lastKey;
+  const seenAt = v.log.findIndex((l) => l.key === seenKey.current);
+  const unread = folded ? v.log.slice(seenAt + 1).filter((l) => !l.mine).length : 0;
+  const unfold = () => { setFolded(false); seenKey.current = lastKey; };
+  if (folded) return (
+    <section ref={dock} className={'pc-dock pc-folded' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)">
+      <div className="pc-bar">
+        <button type="button" className="pc-btn chat" aria-expanded="false" onClick={unfold} aria-label={`Chat (test)${unread ? `, ${unread} new` : ''}. Open`}>
+          Chat{unread > 0 && <i className="pc-new">{unread > 9 ? '9+' : unread}</i>}
+        </button>
+        {v.voice.on && (
+          <button type="button" className={'pc-btn mic on' + (v.voice.talking ? ' talking' : '')} aria-pressed={v.voice.talking}
+            onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onPointerLeave={hold(false)} onContextMenu={(e) => e.preventDefault()}>
+            {v.voice.talking ? 'Talking' : 'Talk'}
+          </button>
+        )}
+      </div>
+    </section>
+  );
   return (
     <section ref={dock} className={'pc-dock' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)" data-open={open || panel ? '1' : undefined}>
       <p className="pc-test"><b>Proximity chat · test</b> {LABEL}</p>
@@ -154,6 +178,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
         <button type="button" className={'pc-btn people' + (panel ? ' on' : '')} aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
           Nearby <i>{v.near.length}</i>
         </button>
+        {coarse && <button type="button" className="pc-btn hide" onClick={() => { setOpen(false); setPanel(false); setFolded(true); }}>Hide</button>}
       </div>
       {panel && (
         <div className="pc-panel">
