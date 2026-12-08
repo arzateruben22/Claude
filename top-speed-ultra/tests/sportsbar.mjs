@@ -229,17 +229,21 @@ if (want('data')) {
   await check('data: the bartenders\' lane path: a body moved end to end clears every collider but the gate by 0 m or more', async () => {
     const r = await H(page, 'window.__onfoot.laneWalk()'); summary.lane = r;
     expect(r.clearance >= 0, `${r.clearance} m from ${r.by} at ${r.at}`);
-    expect(Math.abs(r.length - 16.3) < 0.05, `length ${r.length}`);
+    // (2026-12-08, the bar across the west end: 11.2 m down the counter, 1.325 m out through the flap, 2.4 m on to H;
+    // 16.3 m while the bar ran along u)
+    expect(Math.abs(r.length - 14.925) < 0.05, `length ${r.length}`);
     return `${r.length} m, least clearance ${r.clearance} m (${r.by} at frame ${r.at.map((v) => v.toFixed(2))})`;
   });
   await check('data: the player walking at the gate, the counter\'s ends and the flap never gets into the lane', async () => {
-    const lane = lay.lane, starts = [[27.2, 12.4, 0], [13.6, 14.6, 90], [13.6, 13.0, 45], [27.2, 12.4, 20], [27.2, 12.4, -20], [27.9, 12.9, 60]];
+    // (2026-12-08, the bar across the west end: the flap at u 27.15, v 3.7 to 4.5, the counter's south end at v 4.5, the
+    // partition at v 3.6; each walk heads west (+u) from (u, v), turned by the last number)
+    const lane = lay.lane, starts = [[26.3, 4.1, 0], [26.3, 4.1, 20], [26.3, 4.1, -20], [26.3, 5.0, 30], [26.3, 3.3, 30], [26.3, 9.0, 0], [26.3, 15.3, 30]];
     let points = 0; const bad = [];
     for (const [u, v, turn] of starts) {
       const r = await H(page, `(() => { const o = window.__onfoot, f = o.frame(), O = f.O, A = f.A, B = f.B;
         const g = (u, v) => [O[0] + u * A[0] + v * B[0], O[1] + u * A[1] + v * B[1]];
         const s = g(${u}, ${v}); o.go(s[0], s[1]);
-        const t = g(${u}, 15.0), yaw = Math.atan2(t[0] - s[0], t[1] - s[1]) * 180 / Math.PI + ${turn};
+        const t = g(${u} + 4, ${v}), yaw = Math.atan2(t[0] - s[0], t[1] - s[1]) * 180 / Math.PI + ${turn};
         o.look(yaw, 0); const w = o.walk(0, 1, 4); const pts = [];
         for (let i = 0; i < w.path.length; i += 2) { const dx = w.path[i] - O[0], dz = w.path[i + 1] - O[1]; pts.push([dx * A[0] + dz * A[1], dx * B[0] + dz * B[1]]); }
         return pts; })()`);
@@ -269,10 +273,11 @@ if (want('data')) {
   // north wall, and walked you out of the front door and round the building
   await check('data: tap to go from the customer side: taps on the back bar and on the bar screens snap within 4 m and end inside, within 1.5 m of the counter\'s customer edge', async () => {
     const r = await H(page, `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]], out = [];
-      for (const [what, from, tu, tv, ty] of [['the bottle wall', [18, 11.9], 18, 15.67, 1.75], ['the bottle wall', [22, 11.9], 22, 15.67, 1.58], ['the bottle wall, at an angle', [10, 11.9], 22, 15.67, 1.75], ['a bar screen', [18.7, 11.9], 18.7, 15.9, 2.95], ['a bar screen', [21.9, 11.9], 21.9, 15.9, 2.95], ['a bar screen', [25.1, 11.9], 25.1, 15.9, 2.95], ['the counter top', [18, 11.9], 18, 13.7, 1.22]]) {
+      // (2026-12-08, the bar across the west end: the bottle wall at u 29.52, the bar screens on the party wall)
+      for (const [what, from, tu, tv, ty] of [['the bottle wall', [25.5, 6.0], 29.52, 6.0, 1.75], ['the bottle wall', [25.5, 13.5], 29.52, 13.5, 1.58], ['the bottle wall, at an angle', [21, 11.9], 29.52, 13.5, 1.75], ['a bar screen', [25.5, 4.75], 29.78, 4.75, 2.95], ['a bar screen', [25.5, 12.7], 29.78, 12.7, 2.95], ['a bar screen', [25.5, 14.6], 29.78, 14.6, 2.95], ['the counter top', [25.5, 10], 27.5, 10, 1.22]]) {
         o.view('first'); const p = g(from[0], from[1]); o.go(p[0], p[1]); const t = g(tu, tv); const tap = o.tapLook(t[0], ty, t[1]); o.sim(40, true); const e = o.pos();
-        const du = Math.max(14.0 - e.u, 0, e.u - 26.8), dv = Math.max(0, Math.abs(e.v - 13.3));
-        out.push({ what, from, hit: tap.hit, snap: tap.snap, end: [e.u, e.v], indoors: e.indoors, fromEdge: +Math.hypot(du, dv).toFixed(3), customerSide: e.v < 13.3 }); }
+        const dv = Math.max(4.5 - e.v, 0, e.v - 15.9), du = Math.abs(e.u - 27.15);
+        out.push({ what, from, hit: tap.hit, snap: tap.snap, end: [e.u, e.v], indoors: e.indoors, fromEdge: +Math.hypot(du, dv).toFixed(3), customerSide: e.u < 27.15 }); }
       return out; })()`);
     summary.tapBar = r;
     // the rule: the nearest free cell inside, within 4 m of the tapped point (the review's 3 m refused three of these
@@ -364,7 +369,7 @@ if (want('walks')) {
     const line = (a, b) => { const out = []; for (let k = 0; k <= 10; k++) { const u = a[0] + ((b[0] - a[0]) * k) / 10, v = a[1] + ((b[1] - a[1]) * k) / 10; out.push(...g(u, v)); } return out; };
     const before = fails.length;
     verify(line([1.8, 7.0], [4.3, 7.0]), 'self-test front wall');
-    verify(line([35.0, 4.0], [36.6, 4.0]), 'self-test party wall');
+    verify(line([29.0, 2.0], [30.6, 2.0]), 'self-test party wall');
     verify(line([1.4, -3.0], [2.6, -3.0]), 'self-test patio fence');
     verify(line([11.0, 6.9], [11.0, 6.9]), 'self-test pool table');
     const caught = fails.splice(before);
@@ -573,7 +578,7 @@ if (want('cross')) {
         const names = [];
         for (const sideIn of [true, false]) {
           await H(page, `(() => { const o = window.__onfoot; o.view('first'); o.setClock('Sat', ${hour}); const f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
-            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [4.3, 0.35] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors)
+            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [11.2, 0.35] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors; the main door at u 10.3 to 12.1 since the entrance moved west)
             const k = ${sideIn ? -1.4 : 0.6}, p = g(c[0] + out[0] * k, c[1] + out[1] * k); o.go(p[0], p[1]);
             const yaw = Math.atan2(out[0] * f.A[0] + out[1] * f.B[0], out[0] * f.A[1] + out[1] * f.B[1]) * 180 / Math.PI; o.look(yaw, -4); })()`);
           await frames(page, 1);
@@ -779,8 +784,8 @@ if (want('memory')) {
 if (want('shots')) {
   const SHOTS = [
     ['door', 'first', 'the door (first person)', (o) => o.pose('door')],
-    ['bar', 'first', 'at the bar', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(16.0, 11.6); o.go(p[0], p[1]); const t = g(24, 15.6); o.look(Math.atan2(t[0] - p[0], t[1] - p[1]) * 180 / Math.PI, -6); })()`],
-    ['tv', 'first', 'toward the TV wall', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(23.0, 6.6); o.go(p[0], p[1]); const t = g(35.8, 4.75); o.look(Math.atan2(t[0] - p[0], t[1] - p[1]) * 180 / Math.PI, 2); })()`],
+    ['bar', 'first', 'at the bar', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(22.5, 9.4); o.go(p[0], p[1]); const t = g(29.5, 12.5); o.look(Math.atan2(t[0] - p[0], t[1] - p[1]) * 180 / Math.PI, -6); })()`],
+    ['tv', 'first', 'toward the big screen over the bar', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(21.0, 8.9); o.go(p[0], p[1]); const t = g(29.8, 9.65); o.look(Math.atan2(t[0] - p[0], t[1] - p[1]) * 180 / Math.PI, 2); })()`],
     ['pool', 'first', 'at the pool tables', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(13.15, 9.6); o.go(p[0], p[1]); const t = g(11.0, 5.0); o.look(Math.atan2(t[0] - p[0], t[1] - p[1]) * 180 / Math.PI, -22); })()`],
     ['spawn', 'first', 'the spawn by your car', `(() => { const o = window.__onfoot, y = o.yourCar(), f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); o.go(y.spawn.x, y.spawn.z); const t = g(6.4, 16.5); const p = o.pos(); o.look(Math.atan2(t[0] - p.x, t[1] - p.z) * 180 / Math.PI, 0); })()`],
     ['patio', 'third', 'third person on the patio', (o) => o.pose('patio')],
@@ -791,8 +796,8 @@ if (want('shots')) {
     // S1's repair: the darts (the boards' faces), the neon over the restrooms (read "+3" and the ball until 2026-12-01; now "V & V"), the chalk
     // centre circle (a look down from 2.75 m) and the ceiling (a look up)
     ['darts', 'first', 'the darts from behind the oche', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(10.1, 11.4); o.go(p[0], p[1]); const q = o.pos(), t = g(10.1, 15.7); o.look(Math.atan2(t[0] - q.x, t[1] - q.z) * 180 / Math.PI, 2); })()`],
-    ['neon', 'first', 'the neon over the restroom doors (a fixed camera)', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; const a = g(29.06, 7.2), b = g(29.06, 11.5); o.camera([a[0], 2.0, a[1], b[0], 2.9, b[1]]); })()`],
-    ['circle', 'first', 'the chalk centre circle from above (a fixed camera at 2.75 m)', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; const a = g(33.5, 3.2), b = g(33.5, 4.75); o.camera([a[0], 2.75, a[1], b[0], 0.15, b[1]]); })()`],
+    ['neon', 'first', 'the V & V neon over the chalkboard in the staff nook (a fixed camera)', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; const a = g(25.6, 1.95), b = g(29.8, 1.95); o.camera([a[0], 2.0, a[1], b[0], 2.7, b[1]]); })()`],
+    ['circle', 'first', 'the chalk centre circle from above (a fixed camera at 2.75 m)', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; const a = g(23.25, 4.85), b = g(23.25, 6.4); o.camera([a[0], 2.75, a[1], b[0], 0.15, b[1]]); })()`],
     ['ceiling', 'first', 'the ceiling (looking up the room)', `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]]; o.view('first'); const p = g(14.0, 8.0); o.go(p[0], p[1]); const q = o.pos(), t = g(26, 8); o.look(Math.atan2(t[0] - q.x, t[1] - q.z) * 180 / Math.PI, 18); })()`],
   ];
   const FIXED = new Set(['katella', 'neon', 'circle']);
@@ -902,7 +907,13 @@ if (want('seamless')) {
   // (owner, 2026-12-08: "make it where any text said pops up for everyone to see") speech bubbles over the speaker's head
   await check('seamless: speech bubbles: a Talk in third person puts your line over your head and their reply over theirs, inside the screen, clear of the top row, the pills and each other; their chat icon down meanwhile; the live region reads "Name: line"; the caption strip steps aside; both gone after their time', async () => {
     await H(page, `window.__onfoot.pose('door')`); await H(page, 'window.__onfoot.view("third")'); await frames(page, 4);
-    const t = await H(page, 'window.__onfoot.talkHeads()');
+    // (2026-12-08, the main door moved to u 10.3-12.1: the shuffleboard's players are behind you there now, so the guests
+    // within the chat icons' 10 m come and go; wait up to about 40 frames for one)
+    // (and if still nobody, the standing floor in front of the big screen, the tv-east pose, which is never empty on a
+    // Saturday night)
+    let t = await H(page, 'window.__onfoot.talkHeads()');
+    for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); }
+    if (!t.shown.length) { await H(page, `window.__onfoot.pose('tv-east')`); await H(page, 'window.__onfoot.view("third")'); for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); } }
     expect(t.shown.length >= 1, 'nobody to talk to');
     const id = t.shown[0].id;
     await H(page, 'window.__onfoot.speechHold(true)');
@@ -942,7 +953,10 @@ if (want('seamless')) {
     while (c0.blend > 0 && w++ < 160) { await frames(page, 2); c0 = await H(page, 'window.__onfoot.talkCam()'); }
     expect(c0.blend < 0.001 && c0.avatarLod === 0, 'before the Talk: ' + JSON.stringify(c0));
     expect(c0.filled.lod0 === true && c0.filled.lod1 === true, 'your LOD 0 and LOD 1 fill and rim: ' + JSON.stringify(c0.filled));
-    const t = await H(page, 'window.__onfoot.talkHeads()');
+    // (2026-12-08, the main door moved: wait for a guest in range as the check before does, then the tv-east pose)
+    let t = await H(page, 'window.__onfoot.talkHeads()');
+    for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); }
+    if (!t.shown.length) { await H(page, `window.__onfoot.pose('tv-east')`); await H(page, 'window.__onfoot.view("third")'); for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); } }
     expect(t.shown.length >= 1, 'nobody to talk to');
     const id = t.shown[0].id;
     const r = await H(page, `window.__onfoot.interact(${id}, 'talk', { outcome: 'accept' })`);
@@ -976,7 +990,10 @@ if (want('seamless')) {
     await H(page, 'window.__onfoot.reducedMotion(false)');
     for (let k = 0; k < 4; k++) await H(page, 'window.__onfoot.reply(0)').catch(() => null);
     expect(r2.ok, 'the second Talk: ' + JSON.stringify(r2).slice(0, 200));
-    expect(rm.blend >= 0.99, `reduced motion: blend ${rm.blend} two frames in`);
+    // (2026-12-08) 0.9, not 0.99: the cut goes straight to the framing's weight, which is cos^2 of the angle between
+    // your facing and them (player.ts wantT); a partner who has shuffled ~12 degrees gives 0.957 (seen after the main
+    // door moved, when the nearest guest can be a walker). An ease over two frames is under 0.4 even at a 0.1 s frame
+    expect(rm.blend >= 0.9, `reduced motion: blend ${rm.blend} two frames in`);
     await H(page, 'window.__onfoot.view("first")');
     return `fill and rim on LOD 0 and 1; in: first sample ${first}, settled in ${n} samples, step max ${stepMax.toFixed(3)} m/frame; camera ${prev.camToYou} m from you; heads at x ${prev.youScreen.x} and ${prev.themScreen.x} (${apart.toFixed(0)} px apart); back to ${back.blend} in ${m} samples, step max ${outStep.toFixed(3)} m/frame; reduced motion ${rm.blend} after 2 frames (${s1})`;
   });

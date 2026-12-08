@@ -24,7 +24,7 @@ import type { Frame } from '../../engine/frame';
 import type { BarMats } from './mats';
 import { ATLAS } from './tex';
 import { lod } from './lod';
-import { MAIN_DOOR, PATIO } from './layout';
+// (layout.ts's MAIN_DOOR and PATIO were read by the gate's old shield banner, gone since 2026-12-08)
 import { hedgeRun, pineCards } from './leaves';
 
 /** where the photos' pieces stand (game x, z), for the checks and the proof frames */
@@ -176,20 +176,8 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     for (const s2 of [1, -1]) { const [gx, gz] = at(0, s2 * 1.8); light(gx, 1.0, gz, 6, 0, 6); }
     const g = F.toGame(lx, lz); birds(g[0], g[1], 1.1);
   }
-  // ------------------------------------------------------------------ the main entrance's banner
-  // (owner, 2026-12-08: "another Vega and vinnies banner in the front entrance") a double-sided vinyl banner of the
-  // pylon's cream shield. (2026-12-08, two doors) it moved with the entrance: from the old front door's arm to the patio
-  // gate in line with the main door, hung under the pergola's outer beam facing the sign and the frontage road (and,
-  // from behind, the patio), its foot 2.0 m up, over the gate; a rod top and bottom
-  {
-    const W = 0.58, H = 0.6, top = 2.69 - 0.04, Y = top - H / 2, gu = (MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, gv = PATIO.out.v0;
-    const [nx, nz] = F.dirToLocal(0, -1), [tx, tz] = F.dirToLocal(1, 0), rot = Math.atan2(-tz, tx);
-    const [cx, cz] = F.fromFrame(gu, gv);
-    for (const s2 of [1, -1]) signs.panel(cx + nx * s2 * 0.012, Y, cz + nz * s2 * 0.012, W, H, nx * s2, nz * s2, ATLAS.shield);
-    paint.box(cx, Y, cz, W + 0.03, H + 0.03, 0.02, 0x1c1c1e, rot);
-    for (const y of [Y + H / 2 + 0.035, Y - H / 2 - 0.035]) steel.box(cx, y, cz, W + 0.12, 0.035, 0.035, 0x1c1c1e, rot);
-    for (const du of [-W / 2 + 0.05, W / 2 - 0.05]) { const [hx, hz] = F.fromFrame(gu + du, gv); steel.box(hx, top + 0.02, hz, 0.012, 0.08, 0.012, 0x1c1c1e, rot); }
-  }
+  // (2026-12-08, the entrance moved west) the small shield banner over the gate is gone: venue.ts hangs the long gate
+  // banner on the pergola's outer beam
   // ------------------------------------------------------------------ the lot's street edge
   const [pyx, pyz] = OUTSIDE.pylon;
   // (2026-11-23: 0.75 m wide on a line 0.4 m further out, so no clump reaches the car in the stall beside the pylon)

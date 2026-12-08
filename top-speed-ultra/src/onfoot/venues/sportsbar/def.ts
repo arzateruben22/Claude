@@ -10,7 +10,7 @@ import { makeFrame, frameFromRing, Frame } from '../../engine/frame';
 import { pointInPoly } from '../../engine/geom';
 import sliceJson from '../../../data/anaheim/sportsbar-slice.json';
 import { BAR_NAME, PALETTE } from './brand';
-import { UNIT, ZONES, PZONES, slots, SCREENS, TREES, LANE_PATH, ROUTES_END, POOL_TABLES, HOST_STAND, MAIN_DOOR, BACK_DOOR, PATIO, sbU } from './layout';
+import { UNIT, ZONES, PZONES, slots, SCREENS, TREES, LANE_PATH, ROUTES_END, POOL_TABLES, HOST_STAND, MAIN_DOOR, BACK_DOOR, PATIO, sbU, BAR, JUKEBOX, WATER, BAR_SCREENS_V } from './layout';
 
 export interface SliceJson {
   what: string; attribution: string;
@@ -117,7 +117,7 @@ export async function loadSite(): Promise<BarSite> {
   const frame = makeFrame(fr.origin, fr.A, fr.B);
   const toF = (g: P2): P2 => { const l = frame.toLocal(g[0], g[1]); return frame.toFrame(l[0], l[1]); };
   const hostF = host.map(toF);
-  // our unit: the east 36 m of the arm, cut from building 61 between the front edge's two corners; the rest of the
+  // our unit: the east 30 m of the arm (36 m until 2026-12-08, the owner's "shorten the building"), cut from building 61 between the front edge's two corners; the rest of the
   // building is the ring with those two corners replaced by the cut's ends
   const [s, t] = fr.front;                          // s the south-east corner (O), t the north-east one
   const n = hostF.length, sNext = (s + 1) % n === t ? (s - 1 + n) % n : (s + 1) % n, tNext = (t + 1) % n === s ? (t - 1 + n) % n : (t + 1) % n;
@@ -178,16 +178,16 @@ export async function loadSite(): Promise<BarSite> {
     zones: [...ZONES, ...PZONES],
     slots: allSlots,
     objects: [
-      { type: 'bar-counter', id: 'bar', at: [20.4, 13.7], rot: 0 },
+      { type: 'bar-counter', id: 'bar', at: [(BAR.edge + BAR.top) / 2, (BAR.v0 + BAR.v1) / 2], rot: 0 },
       ...POOL_TABLES.map((p, i) => ({ type: 'pool-table', id: `pool-${i + 1}`, at: p, rot: 0 })),
       { type: 'shuffleboard', id: 'shuffleboard', at: [sbU(6.55), 1.45], rot: 0 },
-      { type: 'jukebox', id: 'jukebox', at: [32.0, 0.95], rot: 0 },
-      { type: 'water-station', id: 'water', at: [29.3, 11.4], rot: 0 },
+      { type: 'jukebox', id: 'jukebox', at: JUKEBOX, rot: 0 },
+      { type: 'water-station', id: 'water', at: WATER, rot: 0 },
       { type: 'host-stand', id: 'host', at: [(HOST_STAND.u0 + HOST_STAND.u1) / 2, (HOST_STAND.v0 + HOST_STAND.v1) / 2], rot: 0 },
     ],
     screens: SCREENS,
     lights: [],
-    staff: { posts: [15.5, 18.7, 21.9, 25.1].map((u, i) => ({ id: `bartender ${i + 1}`, at: [u, 14.625] as P2 })), maxDrawn: { low: 5, hd: 8, ultra: 10 } },
+    staff: { posts: [...BAR_SCREENS_V].sort((a, b) => b - a).map((v, i) => ({ id: `bartender ${i + 1}`, at: [LANE_PATH[0][0], v] as P2 })), maxDrawn: { low: 5, hd: 8, ultra: 10 } },
     staffPath: LANE_PATH,
     trees,
     parking: { stalls, yours: best },

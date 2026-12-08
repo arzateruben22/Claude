@@ -13,7 +13,7 @@ import type { WalkGrid } from '../../engine/walkgrid';
 import type { P2 } from '../../engine/venue-def';
 import { ClipLayer } from '../../engine/sim/clips';
 import { pathAt, pathLength } from './staff';
-import { LANE_PATH, HANDOFF, HOST_FACE, HOST_AT } from './layout';
+import { LANE_PATH, HANDOFF, HOST_FACE, HOST_AT, LANE_LEG, POSTS_C, BAR_SECTION, BAR, PICKUP, PASS, BARBACK_HOME } from './layout';
 
 /** our uniform: a night-violet polo with a lime trim, dark trousers, black sneakers, worn by one of the six (the cast,
  *  src/onfoot/cast.ts, 2026-11-11): one of the three men or (f) the three women, by seed */
@@ -23,9 +23,10 @@ export function staffOptions(seed: number, f: boolean): PersonOptions {
 
 const FLOOR = 0.15;
 const LANE_LEN = pathLength(LANE_PATH);
-/** arc length along the lane path for a frame u on its first leg (the counter), clamped to the leg */
-const sOfU = (u: number) => Math.max(0, Math.min(LANE_PATH[1][0] - LANE_PATH[0][0], u - LANE_PATH[0][0]));
-export const POSTS_U = [15.5, 18.7, 21.9, 25.1];
+/** arc length along the lane path for a counter position c (layout.ts barC: metres along the counter from the lane's
+ *  north end; frame u until the bar moved to the west end, 2026-12-08), clamped to the counter's leg */
+const sOfU = (c: number) => Math.max(0, Math.min(LANE_LEG, c));
+export const POSTS_U = POSTS_C;
 
 export interface StaffBody { p: Person; x: number; z: number; y: number; heading: number; moving: boolean; carry: string | null; role: 'bartender' | 'server' | 'host' | 'barback' | 'house' }
 
@@ -38,7 +39,7 @@ export class Bartender implements StaffBody {
   p: Person; x = 0; z = 0; y = FLOOR; heading = 0; moving = false; carry: string | null = null;
   s = sOfU(POSTS_U[1]); private target = this.s; private speed = 1.2;
   /** the counter's u range this bartender serves (S3a's sections), and the lane's limits this frame from the crew */
-  section: [number, number] = [LANE_PATH[0][0], 26.2];
+  section: [number, number] = [BAR_SECTION[0], BAR_SECTION[1]];
   sMin = 0; sMax = LANE_LEN;
   /** on shift (drawn and serving) */
   on = true;
@@ -62,7 +63,7 @@ export class Bartender implements StaffBody {
   /** the section's middle: where it waits */
   get post() { return (this.section[0] + this.section[1]) / 2; }
   /** u on the counter's leg (the flap leg reads the flap's u) */
-  get u() { return LANE_PATH[0][0] + Math.min(this.s, LANE_PATH[1][0] - LANE_PATH[0][0]); }
+  get u() { return Math.min(this.s, LANE_LEG); }
   private place() {
     const { at, dir } = pathAt(LANE_PATH, this.s), [x, z] = this.F.fromFrame(at[0], at[1]);
     this.x = x; this.z = z;
@@ -124,7 +125,7 @@ export class Bartender implements StaffBody {
         if (j && j.stage === 'walk' && Math.abs(this.s - want) < 0.05) { j.stage = 'make'; j.t = 0; }
         else if (j && j.stage === 'walk' && Math.abs(this.s - this.target) < 0.05 && Math.abs(this.target - want) >= 0.05) { j.stage = 'make'; j.t = 0; }
         // making: turned to the back bar; handing over and idle: facing the counter
-        this.heading = this.F.yawFromFrame(0, j?.stage === 'make' ? 1 : -1);
+        this.heading = this.F.yawFromFrame(j?.stage === 'make' ? 1 : -1, 0);
       }
       if (j && j.stage === 'make') { j.t += dt; this.carry = j.t > j.make * 0.6 ? j.item : null; if (j.t >= j.make) { j.stage = 'hand'; j.t = 0; this.carry = j.item; } }
       else if (j && j.stage === 'hand') { j.t += dt; if (j.t >= 0.7) { this.carry = null; const done = j.done; this.served.add(Math.round(j.forU * 100) / 100); this.job = null; done(); } }
@@ -141,7 +142,7 @@ export class Bartender implements StaffBody {
   /** the body's own animation (only while it's drawn as a mesh; the crowd's draw pass calls it) */
   animate(dt: number) { this.p.update(dt); this.clips.apply(this.p, dt); }
   /** where an item handed over sits: just over the counter's edge in front of the bartender */
-  handPoint(): P2 { const [u] = this.F.toFrame(this.x, this.z); return this.F.fromFrame(u, 13.55); }
+  handPoint(): P2 { const [, v] = this.F.toFrame(this.x, this.z); return this.F.fromFrame((BAR.edge + BAR.top) / 2, v); }
   get busy() { return !!this.job || this.queue.length > 0; }
   get laneLength() { return LANE_LEN; }
 }
@@ -163,11 +164,11 @@ export class Server implements StaffBody {
   job: ServerJob | null = null; queue: ServerJob[] = [];
   home: P2;
   on = true;
-  constructor(private F: Frame, private grid: WalkGrid, private clips: ClipLayer, quality: 'phone' | 'high', seed = 4207, lod: 1 | 2 = 1, home: P2 = [30.6, 10.35]) {
+  constructor(private F: Frame, private grid: WalkGrid, private clips: ClipLayer, quality: 'phone' | 'high', seed = 4207, lod: 1 | 2 = 1, home: P2 = PASS) {
     this.p = buildPerson({ ...staffOptions(seed, seed % 2 === 1), quality, lod });
     this.p.group.name = 'staff-server'; this.p.group.userData.group = 'staff';
     this.home = F.fromFrame(home[0], home[1]); [this.x, this.z] = this.home;
-    this.heading = F.yawFromFrame(1, 0);
+    this.heading = F.yawFromFrame(0, 1);
   }
   add(j: ServerJob, front = false) { if (front) this.queue.unshift(j); else this.queue.push(j); }
   get busy() { return !!this.job || this.queue.length > 0; }
@@ -192,7 +193,7 @@ export class Server implements StaffBody {
       if (d <= step) { this.x = tgt[0]; this.z = tgt[1]; this.pi++; if (this.pi >= this.path.length) { this.path = null; if (j) { this.job = null; j.arrive(); } } }
       else { this.x += (dx / d) * step; this.z += (dz / d) * step; this.heading = Math.atan2(dx, dz); this.moving = true; }
     }
-    if (!this.job && !this.path && Math.hypot(this.x - this.home[0], this.z - this.home[1]) <= 0.3) this.heading = this.F.yawFromFrame(1, 0);
+    if (!this.job && !this.path && Math.hypot(this.x - this.home[0], this.z - this.home[1]) <= 0.3) this.heading = this.F.yawFromFrame(0, 1);
     this.p.play(this.moving ? 'walk' : 'idle');
     this.y = FLOOR + Math.max(0, this.grid.height(this.x, this.z) - FLOOR);
     this.p.group.position.set(this.x, this.y, this.z); this.p.group.rotation.y = this.heading;
@@ -208,8 +209,8 @@ export class Server implements StaffBody {
   }
   /** face a point (on arrival at a table) */
   face(x: number, z: number) { this.heading = Math.atan2(x - this.x, z - this.z); }
-  get pickup(): P2 { return this.F.fromFrame(26.15, 12.95); }
-  get pass(): P2 { return this.F.fromFrame(30.6, 10.35); }
+  get pickup(): P2 { return this.F.fromFrame(PICKUP[0], PICKUP[1]); }
+  get pass(): P2 { return this.F.fromFrame(PASS[0], PASS[1]); }
   get handoff(): P2 { return this.F.fromFrame(HANDOFF[0], HANDOFF[1]); }
 }
 
@@ -241,7 +242,7 @@ export class Barback implements StaffBody {
   constructor(F: Frame, private grid: WalkGrid, private clips: ClipLayer, quality: 'phone' | 'high', seed = 4519, lod: 1 | 2 = 2) {
     this.p = buildPerson({ ...staffOptions(seed, false), quality, lod });
     this.p.group.name = 'staff-barback'; this.p.group.userData.group = 'staff';
-    this.home = F.fromFrame(30.6, 11.0); [this.x, this.z] = this.home;
+    this.home = F.fromFrame(BARBACK_HOME[0], BARBACK_HOME[1]); [this.x, this.z] = this.home;
   }
   private go(t: P2) { const p = this.grid.path(this.x, this.z, t[0], t[1]); this.path = p && p.length ? [...p, t] : [t]; this.pi = 0; }
   update(dt: number) {

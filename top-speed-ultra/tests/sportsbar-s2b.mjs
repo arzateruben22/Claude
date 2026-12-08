@@ -532,8 +532,8 @@ if (want('clipshots')) {
   await H(page, `document.getElementById('hud').hidden = true`);
   await check('clipshots: each game clip on your avatar (pool stance, pool shot, dart throw, shuffleboard slide), seen from the side', async () => {
     expect(!errors.length, errors.join(' | '));
-    const [x, z] = await H(page, at(32.6, 4.75)); await H(page, `window.__onfoot.go(${x}, ${z})`); await H(page, 'window.__onfoot.view("third")');
-    const p = await H(page, 'window.__onfoot.pos()'), [tx, tz] = await H(page, at(32.6, 9.0));
+    const [x, z] = await H(page, at(22.6, 5.0)); await H(page, `window.__onfoot.go(${x}, ${z})`); await H(page, 'window.__onfoot.view("third")');
+    const p = await H(page, 'window.__onfoot.pos()'), [tx, tz] = await H(page, at(22.6, 9.0));
     await H(page, `window.__onfoot.look(${(Math.atan2(tx - p.x, tz - p.z) * 180) / Math.PI}, 0)`);
     const [cx, cz] = await H(page, at(29.9, 4.4));
     await H(page, `window.__onfoot.camera([${cx}, 1.3, ${cz}, ${p.x}, 0.95, ${p.z}])`);

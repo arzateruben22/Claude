@@ -4,7 +4,10 @@
 // the same numbers: change both together.
 import type { P2, SlotDef, Zone } from '../../engine/venue-def';
 
-export const UNIT = { u1: 36, partyFace: 35.8, wallT: 0.25, partyT: 0.2, floor: 0.15, ceiling: 3.6, roof: 4.3, band: 5.4 };
+// (owner, 2026-12-08: "cut off anything behind", answered "Shorten the building") our unit ends at the bar's back wall:
+// the party wall's outer face at u 30 (u 36 until 2026-12-08; the restrooms, the kitchen, the TV wall and the standing
+// floor behind it are gone, and building 61's next unit starts there)
+export const UNIT = { u1: 30, partyFace: 29.8, wallT: 0.25, partyT: 0.2, floor: 0.15, ceiling: 3.6, roof: 4.3, band: 5.4 };
 
 /** the front's own frame: d out from the front wall's outer face, s along it from the south-east corner */
 export const FN: P2 = [-0.932, 0.362], FS: P2 = [0.362, 0.932];
@@ -40,23 +43,26 @@ export const ROUTES_END: P2 = [-6613.2, -9374.9];
  *  and a block of wood). Now 1.8 m to the side, the host behind the stand facing the door, the way in clear. */
 // (2026-12-08, two doors) beside the main door now: just west of the way in from the patio, the host behind it facing
 // the door; the way in (u 3.4 to 5.2) clear
-export const HOST_STAND = { u0: 5.8, u1: 6.4, v0: 2.4, v1: 2.9 };
-export const HOST_AT: P2 = [6.9, 2.65];
-/** the way the host faces: toward the main door's inside (u 4.3, v 0.6) */
-export const HOST_FACE: P2 = (() => { const du = 4.3 - HOST_AT[0], dv = 0.6 - HOST_AT[1], l = Math.hypot(du, dv); return [du / l, dv / l] as P2; })();
+// (2026-12-08, the entrance moved west) beside the main door at u 10.3 to 12.1, just west of the way in
+export const HOST_STAND = { u0: 12.7, u1: 13.3, v0: 2.4, v1: 2.9 };
+export const HOST_AT: P2 = [13.8, 2.65];
+/** the way the host faces: toward the main door's inside (u 11.2, v 0.6) */
+export const HOST_FACE: P2 = (() => { const du = 11.2 - HOST_AT[0], dv = 0.6 - HOST_AT[1], l = Math.hypot(du, dv); return [du / l, dv / l] as P2; })();
 
 /** the two doors (owner, 2026-12-08: "one by the front where the Vegas and vinnies sign is, and one by the parking lot
  *  in the back"; answered "Move it to two doors"): the main door in the south wall by the pylon, opening onto the
  *  patio, and a back door in the north wall by the lot, near the tip. Frame u spans; each 1.4 to 1.8 m, a pair of
  *  sliding glass leaves */
-export const MAIN_DOOR = { u0: 3.4, u1: 5.2 };
+// (owner, 2026-12-08: "make the entrance more to the left where you have to walk through the outside patio a little")
+// the main door 6.9 m west (u 3.4 to 5.2 before): in through the gate by the sign, then across the patio to the door
+export const MAIN_DOOR = { u0: 10.3, u1: 12.1 };
 export const BACK_DOOR = { u0: 6.85, u1: 8.65 };
 /** the north wall's outer face at u (it runs from (36, 16.185) to the north-east corner (6.437, 16.518)) */
 export const northWallV = (u: number) => 16.185 + ((36 - u) * 0.333) / 29.563;
 /** a point just outside each door (the patio side of the main door, the lot side of the back door), the main door's
  *  patio gate's outside, and a point just inside each */
 export const MAIN_OUT: P2 = [(MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, -1.0];
-export const MAIN_GATE_OUT: P2 = [(MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, -6.7];
+export const MAIN_GATE_OUT: P2 = [4.3, -6.7];          // (the gate stays by the sign, u 3.4 to 5.2)
 export const BACK_OUT: P2 = [(BACK_DOOR.u0 + BACK_DOOR.u1) / 2, 17.4];
 
 /** the darts (2026-12-08, two doors: 1.15 m west and 0.35 m narrower, clear of the back door at u 6.85 to 8.65 and
@@ -64,15 +70,22 @@ export const BACK_OUT: P2 = [(BACK_DOOR.u0 + BACK_DOOR.u1) / 2, 17.4];
  *  1.55 m apart) and the shuffleboard's throwing end (2026-12-08: u 3.2 to 6.2, clear of the main door;
  *  its bed runs 6.7 m west from here) */
 export const DARTS = { u0: 8.75, u1: 13.4 };
-export const SHUFFLE_U0 = 6.2;
+// (2026-12-08, the entrance moved west) the shuffleboard back where it stood before the morning's move: its bed from
+// u 3.2, the main door clear west of it
+export const SHUFFLE_U0 = 3.2;
 /** a shuffleboard point given as it was before 2026-12-08 (bed from u 3.2): the same point on the moved bed */
 export const sbU = (u: number) => u - 3.2 + SHUFFLE_U0;
 
 export const ZONES: Zone[] = ([
   ['darts', DARTS.u0, DARTS.u1, 11.5, 15.8], ['pool', 8.9, 17.4, 4.3, 9.5], ['shuffleboard', SHUFFLE_U0, SHUFFLE_U0 + 6.7, 1.15, 1.75],
-  ['bar', 14.0, 27.6, 13.3, 15.8], ['restrooms', 27.6, 31.0, 11.6, 15.8], ['kitchen', 31.0, 35.8, 9.0, 15.8],
-  ['tv wall', 35.6, 35.8, 0.8, 9.0], ['standing floor', 31.5, 35.5, 0.8, 8.6], ['booths', 20.5, 31.3, 0.75, 2.35],
-  ['high-tops', 19.5, 31.0, 3.0, 10.0], ['water station', 29.0, 29.6, 11.2, 11.6], ['host stand', HOST_STAND.u0, HOST_STAND.u1, HOST_STAND.v0, HOST_STAND.v1],
+  // (owner, 2026-12-08: "make the bar appear on the left side going vertical") the bar across the west end, its back
+  // bar on the party wall; the staff nook south of it (the pass, a partition closing the lane's end)
+  ['bar', 27.15, 29.8, 3.6, 15.9], ['pass', 27.15, 29.8, 2.6, 3.6],   // (BAR.part[0], v 3.6)
+  ['booths', 18.4, 27.0, 0.75, 2.35], ['standing floor', 21.5, 25.0, 4.2, 8.6],
+  // the high-tops in three groups: along the north wall where the bar stood, a row in front of it, one by the pool
+  ['high-tops', 13.6, 24.0, 13.3, 15.75], ['high-tops', 14.4, 24.2, 10.0, 12.6], ['high-tops', 18.0, 20.6, 5.3, 7.9],
+  ['water station', 24.95, 25.65, 15.55, 16.0], ['jukebox', 14.6, 15.4, 0.55, 1.25],
+  ['host stand', HOST_STAND.u0, HOST_STAND.u1, HOST_STAND.v0, HOST_STAND.v1],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'inside' as const, u0, u1, v0, v1 }));
 
 /** the patio (the owner, 2026-11-16: "Bar inside size should be about 3-4x as much as the patio"): the fence's inner
@@ -81,8 +94,8 @@ export const ZONES: Zone[] = ([
  *  driveway (seg 418), whose closest points to the patio stay where they were (u 20; see "Site plan") */
 // (owner, 2026-12-08: "reduce the length of the patio by 30%") 24.9 m long to 17.43 m, keeping its end by the bar's
 // front tip and the drive; the patio door moved 1.8 m toward the tip (16.2 to 18.0) so it stays inside the shorter patio
-// (2026-12-08, two doors) a gate in the south fence in line with the main door (gate, u), the way from the frontage
-// road and the sign
+// (2026-12-08, two doors) a gate in the south fence (gate, u) by the sign, the way from the frontage road; since the
+// entrance moved west the same day the main door is 6 m further along, a short walk across the patio from the gate
 export const PATIO = { u0: 2.05, u1: 19.48, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [16.2, 18.0] as [number, number], gate: [3.4, 5.2] as [number, number], out: { u0: 2.0, u1: 19.53, v0: -5.5 } };
 /** the south wall's outer face in the frame: v at u (the arm's south wall isn't exactly on v = 0) */
 export const southWallV = (u: number) => 0.012 * u;
@@ -93,16 +106,17 @@ export const patioArea = () => { const { u0, u1, v0 } = PATIO; return ((u1 - u0)
  *  table; one collider circle of PT_R covers the table and its chairs (the walk weaves between the rows) */
 // (2026-12-08, the patio 30% shorter) six tables, not seven, in the same two staggered rows; the high-top and the heaters
 // moved with them; the door's approach (u 16.2 to 18.0, v -1.5 to 0) kept clear
-// (2026-12-08, two doors) the front row's three moved west (4.3, 8.4, 12.5 to 6.6, 9.75, 12.9) to clear the walk from
-// the gate to the main door (u 3.4 to 5.2), the back row as it was
-export const PATIO_TABLES: P2[] = [[6.6, -1.3], [6.35, -4.0], [9.75, -1.3], [10.45, -4.0], [12.9, -1.3], [14.55, -4.0]];
+// (2026-12-08, the entrance moved west) rearranged round the walk from the gate (u 3.4 to 5.2) to the main door (u 10.3
+// to 12.1): two tables east of it by the wall, four west of it (one in the front row beyond the door, three in the
+// back row), each table's ring 0.55 m or more off the line from the gate to the door (an aisle about 1.2 m clear)
+export const PATIO_TABLES: P2[] = [[4.2, -1.2], [7.2, -1.2], [13.6, -1.2], [8.5, -4.2], [11.6, -4.2], [14.7, -4.2]];
 export const PT_CHAIRS: { id: string; d: P2 }[] = [{ id: 'ne', d: [0.45, 0.45] }, { id: 'nw', d: [-0.45, 0.45] }, { id: 'sw', d: [-0.45, -0.45] }, { id: 'se', d: [0.45, -0.45] }];
 export const PT_R = 0.85;
 /** the two pyramid flame heaters on their wood-topped planter pedestals against the slat planter wall, and the
  *  stainless mushroom heater beside it (the owner's patio photos) */
-export const HEATERS: P2[] = [[2.55, -3.6], [12.3, -4.55], [16.6, -4.5]];   // (2026-12-08, two doors) the first by the east fence, out of the walk from the gate   // (2026-12-08) the first at the open west end, clear of the back row's chairs
+export const HEATERS: P2[] = [[2.6, -4.0], [9.75, -0.55], [18.9, -1.5]];   // (2026-12-08, the entrance moved west) the first by the east fence beside the gate, the second by the wall between the walk and the main door, the mushroom heater in the corner past the patio door
 /** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
-export const PATIO_HIGHTOP = { at: [17.6, -2.7] as P2, stools: [[17.05, -2.7], [18.15, -2.7], [17.6, -2.15], [17.6, -3.25]] as P2[] };
+export const PATIO_HIGHTOP = { at: [17.4, -3.1] as P2, stools: [[16.85, -3.1], [17.95, -3.1], [17.4, -2.55], [17.4, -3.65]] as P2[] };
 export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [17.0, 17.6, -5.45, -4.95], [18.9, 19.4, -5.45, -4.95]];
 // (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
 // pinched the walk to the back row's chairs on the shorter patio
@@ -111,19 +125,55 @@ export const PZONES: Zone[] = ([
   ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
   ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
-  ['patio high-top', 16.4, 18.8, -3.95, -1.55],
+  ['patio high-top', 16.2, 18.6, -4.2, -2.0],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];
 export const DART_BOARDS = [DARTS.u0 + 0.75, DARTS.u0 + 2.3, DARTS.u0 + 3.85];
-export const HIGHTOPS: P2[] = [[21.0, 4.6], [24.6, 4.6], [28.2, 4.6], [21.0, 8.6], [24.6, 8.6], [28.2, 8.6]];
+/** (2026-12-08, the bar at the west end) seven high-tops (six before; with four booths, not five, the inside keeps 61
+ *  seats): three along the north wall where the bar stood, three in front of them, one between the pool tables and the
+ *  standing floor */
+export const HIGHTOPS: P2[] = [[15.2, 14.2], [18.8, 14.2], [22.4, 14.2], [15.6, 11.4], [19.4, 11.2], [23.0, 11.2], [19.3, 6.6]];
 export const RAIL_V = [2.9, 3.95, 5.0, 6.05, 10.6, 11.65, 12.7, 13.75];
-export const BAR = { u0: 14.0, u1: 26.8, edge: 13.3, top: 14.05, lane: 15.2, back: 15.8, backU1: 27.6, flap: [26.8, 27.6] as [number, number] };
-export const BAR_SCREENS_U = [15.5, 18.7, 21.9, 25.1];
-export const LANE_PATH: P2[] = [[14.6, 14.625], [27.2, 14.625], [27.2, 13.3], [27.2, 10.9]];
-export const HANDOFF: P2 = [27.2, 10.9];
-export const DOOR_START: P2 = [4.3, 1.2];   // just inside the main door (it was [5.0, 8.2], inside the front door)
-export const JUKEBOX: P2 = [32.0, 0.95];
+/** the bar (owner, 2026-12-08: "make the bar appear on the left side going vertical", the overhead with the bar circled):
+ *  across the west end, from the north wall south to v 4.2, the customers on its east side. The counter's customer edge
+ *  at u 27.15 and its top to u 27.9, the bartenders' lane to u 29.05, the back bar from there to u 29.65 against the
+ *  party wall (the building's end); the staff flap at the counter's south end (v 3.7 to 4.5), a partition at v 3.6 to
+ *  3.7 closing the lane's end (the restrooms' wall did, along the north wall) */
+export const BAR = { v0: 4.5, v1: 15.9, edge: 27.15, top: 27.9, lane: 29.05, back: 29.65, backV0: 3.7, flap: [3.7, 4.5] as [number, number], part: [3.6, 3.7] as [number, number] };
+/** the big screen over the back bar's middle (it stood on the party wall at u 35.8 until 2026-12-08), and the four bar
+ *  screens beside it */
+export const BIG: { v0: number; v1: number; y: number } = { v0: 8.05, v1: 11.25, y: 2.55 };
+export const BAR_SCREENS_V = [4.75, 6.6, 12.7, 14.6];
+/** the bartenders' lane path: down the lane from its north end, out through the flap, 2.4 m on to H (S1's shape) */
+export const LANE_PATH: P2[] = [[28.475, 15.3], [28.475, 4.1], [27.15, 4.1], [24.75, 4.1]];
+export const HANDOFF: P2 = [24.75, 4.1];
+/** a position along the counter (the bartenders' coordinate): metres along the lane's first leg from its north end,
+ *  for a frame point on the customer side (it was frame u while the bar ran along u) */
+export const barC = (v: number) => LANE_PATH[0][1] - v;
+/** the length of the lane's first leg (the counter's) */
+export const LANE_LEG = LANE_PATH[0][1] - LANE_PATH[1][1];
+/** the nine stools' v (every 1.05 m from the north end), the two standing gaps and the server pick-up by the flap */
+export const BAR_STOOLS_V = Array.from({ length: 9 }, (_, k) => +(15.3 - 1.05 * k).toFixed(2));
+export const BAR_GAPS_V = [6.1, 5.45];
+export const PICKUP: P2 = [26.8, 4.75];
+/** the counter's stretch the bartenders split into sections (counter coordinate), the stools to the pick-up */
+export const BAR_SECTION: [number, number] = [-0.3, barC(PICKUP[1]) + 0.05];
+/** the bartenders' posts (counter coordinate), behind the four bar screens */
+export const POSTS_C = BAR_SCREENS_V.map((v) => barC(v)).sort((a, b) => a - b);
+/** the pass (the kitchen's until 2026-12-08: the plates come up on a stainless shelf on the partition's south face, in
+ *  the staff nook by the flap); where a server stands to take a plate, and the barback's and servers' homes */
+export const PASS: P2 = [28.85, 2.85];
+export const BARBACK_HOME: P2 = [29.3, 1.2];
+export const SERVER_HOMES: P2[] = [PASS, [28.0, 1.2], [25.4, 9.3]];
+export const DOOR_START: P2 = [11.2, 1.2];   // just inside the main door (it was [5.0, 8.2], inside the front door; [4.3, 1.2] until the entrance moved west)
+export const JUKEBOX: P2 = [15.0, 0.95];       // (2026-12-08) against the south wall between the host stand and the patio door (u 32 before)
+/** the standing floor in front of the bar, facing the big screen (it stood in front of the TV wall until 2026-12-08) */
+export const STANDING_U = [21.9, 22.8, 23.7, 24.6], STANDING_V = [4.6, 5.5, 6.4, 7.3, 8.2];
+/** the water station against the north wall by the bar's north end (by the restrooms until 2026-12-08) */
+export const WATER: P2 = [25.3, 15.8];
+/** the booths along the south wall (2026-12-08: four from u 18.4, past the patio door; five from u 20.5 before) */
+export const BOOTHS = 4, BOOTH_U0 = 18.4;
 
 const SEAT = 0.45, STAND = 0.3;
 const S = (id: string, zone: string, group: string | undefined, seat: SlotDef['seat'], at: P2, face: P2, y: number, stand: P2): SlotDef => ({ id, zone, group, kind: 'seat', seat, at, face, y, stand, r: SEAT });
@@ -135,27 +185,29 @@ const STOOL_Y = 0.93, BENCH_Y = 0.62;
 /** every slot: the 93 seats, the 41 standing spots, and the staff and service spots */
 export function slots(): SlotDef[] {
   const out: SlotDef[] = [];
-  for (let k = 0; k < 9; k++) { const u = 14.6 + 1.05 * k; out.push(S(`bar stool ${k + 1}`, 'bar', undefined, 'stool', [u, 12.85], [0, 1], STOOL_Y, [u, 12.25])); }
-  [13.75, 23.8, 24.45, 25.1].forEach((u, k) => out.push(P(`bar gap ${k + 1}`, 'bar', [u, 12.95], [0, 1])));
-  out.push(P('server pick-up', 'bar', [26.15, 12.95], [0, 1], 'staff'));
+  BAR_STOOLS_V.forEach((v, k) => out.push(S(`bar stool ${k + 1}`, 'bar', undefined, 'stool', [BAR.edge - 0.45, v], [1, 0], STOOL_Y, [BAR.edge - 1.05, v])));
+  BAR_GAPS_V.forEach((v, k) => out.push(P(`bar gap ${k + 1}`, 'bar', [BAR.edge - 0.35, v], [1, 0])));
+  out.push(P('server pick-up', 'bar', PICKUP, [1, 0], 'staff'));
   for (const v of RAIL_V) out.push(S(`rail stool v ${v}`, '', undefined, 'stool', [frontU(v, 0.6), v], FN, STOOL_Y, [frontU(v, 1.2), v]));
   HIGHTOPS.forEach(([cu, cv], t) => {
     for (const [du, dv] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]] as P2[]) {
       out.push(S(`high-top ${t + 1} ${du > 0 ? 'w' : du < 0 ? 'e' : dv > 0 ? 'n' : 's'}`, 'high-tops', `ht${t}`, 'hightop', [cu + du, cv + dv], norm(-du, -dv), STOOL_Y, [cu + (1.3 * du) / 0.7, cv + (1.3 * dv) / 0.7]));
     }
   });
-  for (let b = 0; b < 5; b++) {
-    const u0 = 20.5 + 2.15 * b;
+  for (let b = 0; b < BOOTHS; b++) {
+    const u0 = BOOTH_U0 + 2.15 * b;
     for (const [side, su, f] of [['east', u0 + 0.35, 1], ['west', u0 + 1.8, -1]] as [string, number, number][]) {
       for (const sv of [1.15, 1.95]) out.push(S(`booth ${b + 1} ${side} ${sv}`, 'booths', 'booth run', 'bench', [su, sv], [f, 0], BENCH_Y, [su, 2.85]));
     }
   }
   out.push(P('shuffleboard thrower', 'shuffleboard', [sbU(2.7), 1.45], [1, 0]), P('shuffleboard side 1', 'shuffleboard', [sbU(5.0), 2.1], [0, -1]), P('shuffleboard side 2', 'shuffleboard', [sbU(7.0), 2.1], [0, -1]));
-  out.push(P('water', 'water station', [29.3, 10.85], [0, 1]));
-  out.push(P('pass server 1', 'kitchen', [30.6, 10.35], [1, 0], 'staff'), P('pass server 2', 'kitchen', [30.6, 11.0], [1, 0], 'staff'));
+  out.push(P('water', 'water station', [WATER[0], WATER[1] - 0.55], [0, 1]));
+  // (2026-12-08) the pass servers' spots in the staff nook by the flap (they stood at the kitchen's pass)
+  out.push(P('pass server 1', 'pass', [28.45, 2.65], [0, 1], 'staff'), P('pass server 2', 'pass', [29.25, 2.65], [0, 1], 'staff'));
   out.push(P('host', 'host stand', HOST_AT, HOST_FACE, 'staff'));
   // the standing floor: 20 spots about 0.9 m apart, facing the big screen
-  for (const u of [32.2, 33.1, 34.0, 34.9]) for (const v of [2.75, 3.65, 4.55, 5.45, 6.35]) out.push(P(`standing ${u} ${v}`, 'standing floor', [u, v], [1, 0]));
+  const bigC: P2 = [UNIT.partyFace, (BIG.v0 + BIG.v1) / 2];
+  for (const u of STANDING_U) for (const v of STANDING_V) out.push(P(`standing ${u} ${v}`, 'standing floor', [u, v], norm(bigC[0] - u, bigC[1] - v)));
   // 8 pool watchers round the two tables, 6 darts watchers behind the oche
   for (const [u, v] of [[9.2, 4.6], [9.2, 6.9], [9.2, 9.2], [13.15, 4.6], [13.15, 9.2], [17.1, 4.6], [17.1, 6.9], [17.1, 9.2]] as P2[]) out.push(P(`pool watcher ${u} ${v}`, 'pool', [u, v], norm(13.15 - u, 6.9 - v)));
   for (const u of [0.35, 1.15, 1.95, 2.75, 3.55, 4.3].map((d) => DARTS.u0 + d)) out.push(P(`darts watcher ${u}`, 'darts', [u, 11.85], [0, 1]));
@@ -176,14 +228,14 @@ export function furniture(): FCol[] {
   const out: FCol[] = [];
   const bx = (zone: string, tag: string, u0: number, u1: number, v0: number, v1: number, tall = false) => out.push({ zone, tag, tall, k: 'box', b: [u0, u1, v0, v1] });
   const ci = (zone: string, tag: string, u: number, v: number, r: number, tall = false) => out.push({ zone, tag, tall, k: 'circ', c: [u, v, r] });
-  bx('bar', 'counter', 14.0, 26.8, 13.3, 14.05); bx('bar', 'counter', 14.0, 14.15, 14.05, 15.2); bx('bar', 'shelf', 14.0, 27.6, 15.2, 15.8, true);
-  bx('bar', 'gate', 26.8, 27.6, 13.25, 13.35);
-  bx('restrooms', 'wall', 27.6, 31.0, 11.6, 15.8, true); bx('kitchen', 'wall', 31.0, 35.8, 9.0, 15.8, true);
-  bx('water station', 'stand', 29.0, 29.6, 11.2, 11.6); bx('darts', 'board', DARTS.u0, DARTS.u1, 15.75, 16.3, true);
-  bx('shuffleboard', 'table', SHUFFLE_U0, SHUFFLE_U0 + 6.7, 1.15, 1.75); bx('booths', 'bench', 20.5, 31.3, 0.75, 2.35); bx('host stand', 'stand', HOST_STAND.u0, HOST_STAND.u1, HOST_STAND.v0, HOST_STAND.v1);
-  bx('tv wall', 'wall', 35.6, 35.8, 0.8, 9.0, true); bx('standing floor', 'jukebox', 31.65, 32.35, 0.7, 1.2);
+  bx('bar', 'counter', BAR.edge, BAR.top, BAR.v0, BAR.v1); bx('bar', 'shelf', BAR.lane, BAR.back, BAR.backV0, BAR.v1, true);
+  bx('bar', 'gate', BAR.edge - 0.05, BAR.edge + 0.05, BAR.flap[0], BAR.flap[1]); bx('bar', 'wall', BAR.edge, UNIT.partyFace, BAR.part[0], BAR.part[1], true);
+  bx('pass', 'shelf', 28.05, 29.55, BAR.part[0] - 0.25, BAR.part[0]);
+  bx('water station', 'stand', WATER[0] - 0.3, WATER[0] + 0.3, WATER[1] - 0.2, WATER[1] + 0.2); bx('darts', 'board', DARTS.u0, DARTS.u1, 15.75, 16.3, true);
+  bx('shuffleboard', 'table', SHUFFLE_U0, SHUFFLE_U0 + 6.7, 1.15, 1.75); bx('booths', 'bench', BOOTH_U0, BOOTH_U0 + 2.15 * BOOTHS, 0.75, 2.35); bx('host stand', 'stand', HOST_STAND.u0, HOST_STAND.u1, HOST_STAND.v0, HOST_STAND.v1);
+  bx('jukebox', 'jukebox', JUKEBOX[0] - 0.35, JUKEBOX[0] + 0.35, 0.7, 1.2);
   for (const [u, v] of POOL_TABLES) bx('pool', 'table', u - 0.625, u + 0.625, v - 1.12, v + 1.12);
-  for (let k = 0; k < 9; k++) ci('bar', 'stool', 14.6 + 1.05 * k, 12.85, 0.2);
+  for (const v of BAR_STOOLS_V) ci('bar', 'stool', BAR.edge - 0.45, v, 0.2);
   for (const [cu, cv] of HIGHTOPS) { ci('high-tops', 'table', cu, cv, 0.35); for (const [du, dv] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) ci('high-tops', 'stool', cu + du, cv + dv, 0.2); }
   for (const v of RAIL_V) ci('', 'stool', frontU(v, 0.6), v, 0.2);
   for (const [v0, v1] of [[2.5, 6.3], [10.0, 15.0]]) out.push({ zone: '', tag: 'rail', k: 'poly', p: [[frontU(v0, 0), v0], [frontU(v1, 0), v1], [frontU(v1, 0.3), v1], [frontU(v0, 0.3), v0]] });
@@ -195,15 +247,16 @@ export function furniture(): FCol[] {
   return out;
 }
 
-/** the screens: the big one and four 50-inch beside it on the party wall, four 65-inch over the back bar, one above
- *  the darts, two on the patio wall (12) */
+/** the screens (12): the big one over the back bar and four 65-inch beside it on the party wall (the bar's back wall
+ *  since 2026-12-08), two pairs of 50-inch on the north wall over the high-tops (beside the big screen on the old TV
+ *  wall before), one above the darts, two on the patio wall */
 export const SCREENS: { id: string; at: P2; y: number; face: P2; w: number; h: number; channel: 'featured' | 1 | 2 | 3 }[] = [
-  { id: 'big', at: [35.78, 4.75], y: 2.35, face: [-1, 0], w: 3.2, h: 1.8, channel: 'featured' },
-  { id: 'tv-l-lo', at: [35.78, 2.45], y: 1.85, face: [-1, 0], w: 1.1, h: 0.62, channel: 1 },
-  { id: 'tv-l-hi', at: [35.78, 2.45], y: 2.6, face: [-1, 0], w: 1.1, h: 0.62, channel: 2 },
-  { id: 'tv-r-lo', at: [35.78, 7.05], y: 1.85, face: [-1, 0], w: 1.1, h: 0.62, channel: 3 },
-  { id: 'tv-r-hi', at: [35.78, 7.05], y: 2.6, face: [-1, 0], w: 1.1, h: 0.62, channel: 1 },
-  ...BAR_SCREENS_U.map((u, i) => ({ id: `bar-${i + 1}`, at: [u, 15.95] as P2, y: 2.75, face: [0, -1] as P2, w: 1.43, h: 0.81, channel: ((i % 3) + 1) as 1 | 2 | 3 })),
+  { id: 'big', at: [UNIT.partyFace - 0.02, (BIG.v0 + BIG.v1) / 2], y: BIG.y, face: [-1, 0], w: BIG.v1 - BIG.v0, h: 1.8, channel: 'featured' },
+  { id: 'tv-l-lo', at: [15.9, 16.1], y: 1.85, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
+  { id: 'tv-l-hi', at: [15.9, 16.1], y: 2.6, face: [0, -1], w: 1.1, h: 0.62, channel: 2 },
+  { id: 'tv-r-lo', at: [22.5, 16.05], y: 1.85, face: [0, -1], w: 1.1, h: 0.62, channel: 3 },
+  { id: 'tv-r-hi', at: [22.5, 16.05], y: 2.6, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
+  ...BAR_SCREENS_V.map((v, i) => ({ id: `bar-${i + 1}`, at: [UNIT.partyFace - 0.02, v] as P2, y: 2.75, face: [-1, 0] as P2, w: 1.43, h: 0.81, channel: ((i % 3) + 1) as 1 | 2 | 3 })),
   { id: 'darts', at: [DARTS.u0 + 2.3, 16.12], y: 2.95, face: [0, -1], w: 1.1, h: 0.62, channel: 2 },
   { id: 'patio-1', at: [6.0, -0.02], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
   { id: 'patio-2', at: [14.0, 0.12], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },

@@ -14,13 +14,14 @@ import type { Seat } from '../../engine/venue-types';
 import type { SlotDef, Room } from '../../engine/venue-def';
 import type { BarMats } from './mats';
 import { HEX } from './brand';
-import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT } from './tex';
+import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, BANNER_ASPECT } from './tex';
 import { lod } from './lod';
 import { sprayFountain } from './leaves';
 import {
   UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
+  BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_U0,
 } from './layout';
 
 /** the three doors since 2026-12-08: the main door (the south wall, by the sign, onto the patio), the patio door, the back
@@ -71,7 +72,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const neon = kit.get('bar-neon', m.neon, { glow: false });
   const screens = kit.get('bar-screens', m.screen, { glow: false });
   const signs = kit.get('bar-signs', m.signs, { uv: 1 });
-  const signsLit = kit.get('bar-signs-lit', m.signsLit, { uv: 1, glow: false });
+  // (2026-12-08) 'bar-signs-lit' (the kitchen's lit pass window) went with the kitchen
   const exit = kit.get('bar-exit', m.exitSign, { uv: 1, glow: false });
   const plants = kit.get('venue-plants', m.plant, { cast: true });
   const lamps = kit.get('venue-lamps', m.lamp, { glow: false });
@@ -143,6 +144,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     for (let i = 0; i < rest.length; i++) {
       const [ax, az] = rest[i], [bx, bz] = rest[(i + 1) % rest.length], len = Math.hypot(bx - ax, bz - az);
       if (len < 10) continue;
+      // (2026-12-08, the building shortened) no storefronts on the cut, the line our party wall stands on
+      if (Math.abs(restRing[i][0] - UNIT.u1) < 0.5 && Math.abs(restRing[(i + 1) % rest.length][0] - UNIT.u1) < 0.5) continue;
       const ux = (bx - ax) / len, uz = (bz - az) / len, onx = area > 0 ? uz : -uz, onz = area > 0 ? -ux : ux, nx = onx * 0.05, nz = onz * 0.05;
       const Q = (t: number, y: number, d = 0) => [ax + ux * t + nx + onx * d, y, az + uz * t + nz + onz * d];
       const wing = i === 0;                         // the north wing's courtyard face: roll-up doors
@@ -208,7 +211,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     }
   }
   // rooftop HVAC on our own unit (behind the parapet band, seen from the lot)
-  for (const [u, v] of [[14, 9], [24, 6], [31, 11]] as P2[]) { fbox(hvac, u - 0.8, u + 0.8, v - 0.6, v + 0.6, UNIT.roof, UNIT.roof + 1.1, 0xb4b7b8); fbox(hvac, u - 0.45, u + 0.45, v - 0.45, v + 0.45, UNIT.roof + 1.1, UNIT.roof + 1.18, 0x8d9091); }
+  for (const [u, v] of [[14, 9], [24, 6], [20, 12.5]] as P2[]) { fbox(hvac, u - 0.8, u + 0.8, v - 0.6, v + 0.6, UNIT.roof, UNIT.roof + 1.1, 0xb4b7b8); fbox(hvac, u - 0.45, u + 0.45, v - 0.45, v + 0.45, UNIT.roof + 1.1, UNIT.roof + 1.18, 0x8d9091); }
   steelLo.add(hvac); steelHi.add(hvac);
 
   // ---------------------------------------------------------------- our unit's walls (one mesh per side, full and cut)
@@ -237,7 +240,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const q = (b: Batch, s0: number, s1: number, off: number, y0: number, y1: number, hex: number, facing: 1 | -1) => {
       b.quadTo(at(s0, off, y0), at(s1, off, y0), at(s1, off, y1), at(s0, off, y1), [nl[0] * facing, 0, nl[1] * facing], hex);
     };
-    const [tlx, tlz] = F.dirToLocal(t[0], t[1]), wallRot = Math.atan2(-tlz, tlx);
+    const [tlx, tlz] = F.dirToLocal(t[0], t[1]), wallRot = Math.atan2(-tlz, tlx), tl0: P2 = [tlx, tlz];
     const T = w.t;
     // segments along the wall: solid, glazed (front and south) and the door
     const runs: { s0: number; s1: number; kind: 'solid' | 'glass' | 'door'; id?: string }[] = [];
@@ -288,7 +291,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // wall, which carries the lot board high, clear of the accessible stalls' sign posts in front of it (as the owner's
     // lot photo has the sign high on the dark end unit), and to 4.7 m on the south; cut: a capped top edge at 0.9 m)
     const band = w.id === 'front' || w.id === 'north' ? UNIT.band : w.id === 'party' ? TOP : TOP + 0.4;
-    if (band > TOP) { q(S.full, 0, len, 0, TOP, band, FACADE, -1); q(S.full, 0, len, T, TOP, band, FACADE, 1); S.full.quadTo(at(0, 0, band), at(len, 0, band), at(len, T, band), at(0, T, band), UP, 0x1c1b1c); }
+    if (band > TOP) {
+      q(S.full, 0, len, 0, TOP, band, FACADE, -1); q(S.full, 0, len, T, TOP, band, FACADE, 1); S.full.quadTo(at(0, 0, band), at(len, 0, band), at(len, T, band), at(0, T, band), UP, 0x1c1b1c);
+      // (2026-12-08, the building shortened) the band's end over the party line closed, facing west, so the new end
+      // reads finished above the neighbour's lower parapet (north: its a end; south: its b end)
+      const se = w.id === 'north' ? 0 : w.id === 'south' ? len : -1;
+      if (se >= 0) { const f = se === 0 ? -1 : 1; S.full.quadTo(at(se, 0, TOP), at(se, T, TOP), at(se, T, band), at(se, 0, band), [tl0[0] * f, 0, tl0[1] * f], FACADE); }
+    }
     // the stone-veneer wainscot on the outer faces (the owner's front and lot photos: ledgestone in tans and browns
     // under the glazing and the black wall, to about 1.1 m on the front): one textured quad per 3.5 m or less, 3 cm proud
     // (2026-11-23: it was laid stone by stone, about 4k triangles; the atlas's ledgestone strip reads the same)
@@ -337,7 +346,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   }
 
   // wall packs on our unit's courtyard wall and at the front's corners, lighting the walk round to the door
-  for (const [u, v, f] of [[12, 16.75, [0, 1]], [24, 16.6, [0, 1]], [33, 16.5, [0, 1]]] as [number, number, P2][]) {
+  for (const [u, v, f] of [[12, 16.75, [0, 1]], [24, 16.6, [0, 1]], [28.5, 16.55, [0, 1]]] as [number, number, P2][]) {
     fbox(lamps, u - 0.2, u + 0.2, v - 0.05, v + 0.12, 3.5, 3.75, 0x2a2833);
     light(u + f[0] * 0.6, v + f[1] * 0.6, 3.4, 60, 1, 16, 1.6);
   }
@@ -382,7 +391,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     for (let u = 1.2; u < UNIT.u1; u += 1.2) { const r = span(0, u); if (r) strip(u - W, r[0], u + W, r[1], gy, GRID); }
     for (let v = 0.9; v < 16.4; v += 0.6) { const r = span(1, v); if (r) strip(r[0], v - W, r[1], v + W, gy, GRID); }
     // supply diffusers: a pale square with a darker louvred centre, in a run down the room and over the bar
-    for (const [u, v] of [[6.0, 4.5], [12.0, 4.5], [18.0, 4.5], [24.0, 4.5], [30.0, 4.5], [8.4, 11.7], [15.6, 11.7], [22.8, 11.7]] as P2[]) {
+    for (const [u, v] of [[6.0, 4.5], [12.0, 4.5], [18.0, 4.5], [24.0, 4.5], [28.4, 9.0], [8.4, 11.7], [15.6, 11.7], [22.8, 11.7]] as P2[]) {
       strip(u - 0.3, v - 0.3, u + 0.3, v + 0.3, gy - 0.004, 0x8a8890);
       for (let k = 0; k < 3; k++) { const d = 0.22 - k * 0.07; strip(u - d, v - d, u + d, v + d, gy - 0.008 - k * 0.004, k % 2 ? 0x76747c : 0x2e2c34); }
     }
@@ -394,8 +403,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // (HD and Ultra: a six-part wire, hangers, each bulb a little glass drop; Low: a three-part wire and each bulb two
     // crossed quads, 36 triangles a span, for Low's venue budget: lod.ts)
     {
-      const Y = CEIL - 0.3, SAG = 0.27, SPAN = 5.75, BULB = 0xffc56e, WIRE = 0x0d0d0f;
-      for (const v of [2.9, 7.75, 11.3]) for (let k0 = 0; k0 < 4; k0++) {
+      const Y = CEIL - 0.3, SAG = 0.27, SPAN = 5.15, BULB = 0xffc56e, WIRE = 0x0d0d0f;
+      for (const v of [2.9, 7.75, 12.8]) for (let k0 = 0; k0 < 4; k0++) {   // (2026-12-08) 5.15 m spans to the bar's front, the third run clear of the new high-tops' cords
         const u0 = 8.0 + k0 * SPAN;
         const at = (t: number): [number, number, number] => [u0 + SPAN * t, v, Y - SAG * 4 * t * (1 - t)];
         for (let k = 0; k < 6; k++) ftube(steelHi, at(k / 6), at((k + 1) / 6), 0.006, 3, WIRE);
@@ -412,52 +421,58 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       }
     }
   }
-  // the floor: polished concrete on the 0.15 m slab, the chalk centre circle in front of the big screen
+  // the floor: polished concrete on the 0.15 m slab, the chalk centre circle in front of the big screen (on the
+  // standing floor in front of the bar since 2026-12-08)
   floor.cap(ring(room.inner), FL, 0xffffff);
   for (let k = 0; k < 48; k++) {
-    const a0 = (k / 48) * Math.PI * 2, a1 = ((k + 1) / 48) * Math.PI * 2, c: P2 = [33.5, 4.75];
+    const a0 = (k / 48) * Math.PI * 2, a1 = ((k + 1) / 48) * Math.PI * 2, c: P2 = [23.25, 6.4];
     for (const [r0, r1] of [[1.62, 1.72], [0.1, 0.18]]) {
       const p = (a: number, r: number): [number, number, number] => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, FL + 0.004];
       fquad(marks, [p(a0, r0), p(a0, r1), p(a1, r1), p(a1, r0)], HEX.chalk);
     }
   }
-  fquad(marks, [[31.55, 4.7, FL + 0.004], [35.5, 4.7, FL + 0.004], [35.5, 4.8, FL + 0.004], [31.55, 4.8, FL + 0.004]], HEX.chalk);
+  fquad(marks, [[21.5, 6.35, FL + 0.004], [25.0, 6.35, FL + 0.004], [25.0, 6.45, FL + 0.004], [21.5, 6.45, FL + 0.004]], HEX.chalk);
   // the oche line at v 13.38
   fquad(marks, [[DARTS.u0, 13.36, FL + 0.004], [DARTS.u1, 13.36, FL + 0.004], [DARTS.u1, 13.41, FL + 0.004], [DARTS.u0, 13.41, FL + 0.004]], HEX.chalk);
 
   // ---------------------------------------------------------------- the bar
+  // (owner, 2026-12-08: "make the bar appear on the left side going vertical") across the west end, from the north wall
+  // to the flap at v 4.2, the back bar on the party wall behind it (layout.ts BAR)
   {
     const top = 1.07 + FL;
-    fbox(oak, BAR.u0, BAR.u1, BAR.edge, BAR.top, top - 0.06, top, OAK);                     // the oak top, 12.8 m
-    fbox(paint, BAR.u0 + 0.05, BAR.u1, BAR.edge + 0.12, BAR.top - 0.05, FL, top - 0.06, VIOLET);  // the die
-    fbox(oak, BAR.u0, BAR.u0 + 0.15, BAR.top, BAR.lane, FL, top, OAK);                       // the return
-    fbox(neon, BAR.u0 + 0.1, BAR.u1 - 0.1, BAR.edge + 0.02, BAR.edge + 0.05, top - 0.1, top - 0.08, HEX.lime);   // the LED strip
-    ftube(steel, [BAR.u0 + 0.2, BAR.edge - 0.12, 0.33], [BAR.u1 - 0.2, BAR.edge - 0.12, 0.33], 0.025, 6, 0xb08d57);   // brass foot rail
-    for (let u = BAR.u0 + 0.6; u < BAR.u1; u += 2.0) ftube(steel, [u, BAR.edge - 0.12, FL], [u, BAR.edge - 0.12, 0.33], 0.015, 4, 0xb08d57);
-    for (let u = BAR.u0 + 0.5; u < BAR.u1; u += 1.6) light(u, BAR.edge - 0.1, top - 0.1, 3, 2, 4);
-    // the back bar: cabinets, a counter, two shelves of plain bottles, the tap wall (plain coloured handles, no marks)
-    fbox(oak, BAR.u0, BAR.backU1, BAR.lane, BAR.back, FL, 0.95 + FL, OAK);
-    fbox(oak, BAR.u0, BAR.backU1, BAR.lane - 0.02, BAR.back, 0.95 + FL, 1.0 + FL, OAK);
-    for (const y of [1.55, 2.0]) fbox(paint, BAR.u0 + 0.3, BAR.backU1 - 0.3, BAR.back - 0.28, BAR.back, y, y + 0.03, 0x3a3328);
+    fbox(oak, BAR.edge, BAR.top, BAR.v0, BAR.v1, top - 0.06, top, OAK);                     // the oak top, 11.7 m
+    fbox(paint, BAR.edge + 0.12, BAR.top - 0.05, BAR.v0, BAR.v1 - 0.05, FL, top - 0.06, VIOLET);  // the die
+    fbox(oak, BAR.edge + 0.12, BAR.lane, BAR.v0, BAR.v0 + 0.15, FL, top, OAK);              // the return at the flap
+    fbox(neon, BAR.edge + 0.02, BAR.edge + 0.05, BAR.v0 + 0.1, BAR.v1 - 0.1, top - 0.1, top - 0.08, HEX.lime);   // the LED strip
+    ftube(steel, [BAR.edge - 0.12, BAR.v0 + 0.2, 0.33], [BAR.edge - 0.12, BAR.v1 - 0.2, 0.33], 0.025, 6, 0xb08d57);   // brass foot rail
+    for (let v = BAR.v0 + 0.6; v < BAR.v1; v += 2.0) ftube(steel, [BAR.edge - 0.12, v, FL], [BAR.edge - 0.12, v, 0.33], 0.015, 4, 0xb08d57);
+    for (let v = BAR.v0 + 0.5; v < BAR.v1; v += 1.6) light(BAR.edge - 0.1, v, top - 0.1, 3, 2, 4);
+    // the back bar: cabinets, a counter, two shelves of plain bottles, the tap wall (plain coloured handles, no marks);
+    // the shelves and their bottles stop either side of the big screen over its middle
+    fbox(oak, BAR.lane, BAR.back, BAR.backV0, BAR.v1, FL, 0.95 + FL, OAK);
+    fbox(oak, BAR.lane - 0.02, BAR.back, BAR.backV0, BAR.v1, 0.95 + FL, 1.0 + FL, OAK);
+    const SH: [number, number][] = [[BAR.backV0 + 0.3, BIG.v0 - 0.15], [BIG.v1 + 0.15, BAR.v1 - 0.3]];
+    for (const y of [1.55, 2.0]) for (const [a, b] of SH) fbox(paint, BAR.back - 0.28, BAR.back, a, b, y, y + 0.03, 0x3a3328);
     const bottle = [0x4b6b3a, 0x7a4a22, 0xb8b0a0, 0x2d4a6a, 0x8a2a2a, 0x6a5a2a];
     // (2026-12-01, the phone tour: they read as coloured sticks) a wider body and a thin neck on every bottle (the
     // neck four-sided, 8 triangles); at HD and Ultra a tapered shoulder and a cap as well
     const capC = [0xd8d2c0, 0x1a1a1c, 0xb08d57];
-    for (const y of [1.0 + FL, 1.58, 2.03]) for (let u = BAR.u0 + 0.4, k = 0; u < BAR.backU1 - 0.4; u += 0.16, k++) if ((k * 7) % 5 !== 0) {
-      const h = 0.2 + (k % 3) * 0.035, r = 0.04 + ((k * 3) % 4) * 0.004;
-      fcyl(paint, u, BAR.back - 0.13, y, r, r * 0.92, h, 6, bottle[k % 6], false);
-      fcyl(paintHi, u, BAR.back - 0.13, y + h, r * 0.92, 0.014, 0.045, 6, bottle[k % 6], false);
-      fcyl(paint, u, BAR.back - 0.13, y + h, 0.015, 0.013, 0.115, 4, bottle[k % 6], false);
-      fcyl(paintHi, u, BAR.back - 0.13, y + h + 0.115, 0.016, 0.016, 0.014, 4, capC[k % 3]);
+    for (const y of [1.0 + FL, 1.58, 2.03]) for (let v = BAR.backV0 + 0.4, k = 0; v < BAR.v1 - 0.4; v += 0.16, k++) if ((k * 7) % 5 !== 0) {
+      if (y > 1.5 && v > BIG.v0 - 0.2 && v < BIG.v1 + 0.2) continue;
+      const h = 0.2 + (k % 3) * 0.035, r = 0.04 + ((k * 3) % 4) * 0.004, bu = BAR.back - 0.13;
+      fcyl(paint, bu, v, y, r, r * 0.92, h, 6, bottle[k % 6], false);
+      fcyl(paintHi, bu, v, y + h, r * 0.92, 0.014, 0.045, 6, bottle[k % 6], false);
+      fcyl(paint, bu, v, y + h, 0.015, 0.013, 0.115, 4, bottle[k % 6], false);
+      fcyl(paintHi, bu, v, y + h + 0.115, 0.016, 0.016, 0.014, 4, capC[k % 3]);
     }
-    fbox(steel, 16.5, 22.5, BAR.top + 0.04, BAR.top + 0.1, top + 0.15, top + 0.22, 0x9a9da2);    // the tap rail
-    for (let u = 16.7, k = 0; u < 22.4; u += 0.32, k++) { fcyl(steel, u, BAR.top + 0.07, top + 0.22, 0.012, 0.012, 0.1, 4, 0x9a9da2, false); fbox(paint, u - 0.02, u + 0.02, BAR.top + 0.05, BAR.top + 0.09, top + 0.32, top + 0.52, [HEX.coral, HEX.lime, HEX.chalk, 0x3a7ad8, 0xe0a030][k % 5]); }
-    light(20.4, 15.4, 1.6, 8, 2, 7);
-    // the staff flap's waist-high swing gate, closed at v 13.3
-    fbox(oak, BAR.flap[0] + 0.02, BAR.flap[1] - 0.02, 13.26, 13.34, FL + 0.15, FL + 1.0, OAK);
-    // 9 stools, every 1.05 m from u 14.6
-    for (let k = 0; k < 9; k++) stool(14.6 + 1.05 * k, 12.85);
-    // the four bar screens over the back bar (in the screens batch below)
+    fbox(steel, BAR.top + 0.04, BAR.top + 0.1, 6.5, 12.5, top + 0.15, top + 0.22, 0x9aa0a2);    // the tap rail
+    for (let v = 6.7, k = 0; v < 12.4; v += 0.32, k++) { fcyl(steel, BAR.top + 0.07, v, top + 0.22, 0.012, 0.012, 0.1, 4, 0x9aa0a2, false); fbox(paint, BAR.top + 0.05, BAR.top + 0.09, v - 0.02, v + 0.02, top + 0.32, top + 0.52, [HEX.coral, HEX.lime, HEX.chalk, 0x3a7ad8, 0xe0a030][k % 5]); }
+    light(BAR.lane - 0.2, (BIG.v0 + BIG.v1) / 2, 1.6, 8, 2, 7);
+    // the staff flap's waist-high swing gate, closed across the gap at the counter's south end
+    fbox(oak, BAR.edge - 0.04, BAR.edge + 0.04, BAR.flap[0] + 0.02, BAR.flap[1] - 0.02, FL + 0.15, FL + 1.0, OAK);
+    // 9 stools, every 1.05 m from the north end
+    for (const v of BAR_STOOLS_V) stool(BAR.edge - 0.45, v);
+    // the four bar screens on the party wall beside the big screen (in the screens batch below)
   }
   function stool(u: number, v: number, seatHex = 0x1d1b22, sb: Batch = steel) {
     fcyl(sb, u, v, FL, 0.2, 0.18, 0.03, 10, STEEL);
@@ -467,8 +482,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   }
 
   // ---------------------------------------------------------------- booths, high-tops, window rails
-  for (let b = 0; b < 5; b++) {
-    const u0 = 20.5 + 2.15 * b, v0 = 0.75, v1 = 2.35;
+  for (let b = 0; b < BOOTHS; b++) {
+    const u0 = BOOTH_U0 + 2.15 * b, v0 = 0.75, v1 = 2.35;
     for (const [s0, s1, back] of [[u0 + 0.08, u0 + 0.62, u0], [u0 + 1.53, u0 + 2.07, u0 + 2.03]] as [number, number, number][]) {
       fbox(vinyl, s0, s1, v0 + 0.05, v1 - 0.05, FL, 0.62, HEX.coral);                          // the seat
       fbox(vinyl, back, back + 0.12, v0, v1, FL, 1.25, 0xe85a3c);                             // the backrest
@@ -583,16 +598,18 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   fbox(neon, JUKEBOX[0] - 0.3, JUKEBOX[0] + 0.3, 1.2, 1.22, FL + 0.6, FL + 1.3, HEX.coral);
   light(JUKEBOX[0], 1.6, 1.2, 3, 2, 4);
   // the water station (2026-12-01, the phone tour: two pale blocks): a dark cabinet with a steel top and a drip tray, a
-  // dispenser of water on it (a pale blue jug on a steel base, a tap) and a stack of cups
-  fbox(paint, 29.0, 29.6, 11.2, 11.6, FL, FL + 0.9, 0x1c1b1d);
-  fbox(steel, 28.98, 29.62, 11.18, 11.6, FL + 0.9, FL + 0.95, 0x9aa0a6);
-  fbox(steelHi, 29.12, 29.34, 11.22, 11.34, FL + 0.95, FL + 0.965, 0x55585c);                  // the drip tray
-  fbox(steel, 29.12, 29.34, 11.4, 11.58, FL + 0.95, FL + 1.05, 0x8a8f95);                       // the dispenser's base
-  fcyl(paintHi, 29.23, 11.49, FL + 1.05, 0.085, 0.085, 0.3, 8, 0x8fc4e6); fcyl(steelHi, 29.23, 11.49, FL + 1.35, 0.09, 0.07, 0.03, 8, 0x8a8f95);
-  fbox(paintLo, 29.15, 29.31, 11.41, 11.57, FL + 1.05, FL + 1.36, 0x8fc4e6);
-  fbox(steelHi, 29.215, 29.245, 11.33, 11.4, FL + 1.08, FL + 1.1, 0x55585c);                    // the tap
-  for (let k = 0; k < 2; k++) fcyl(paintHi, 29.46 + k * 0.08, 11.3, FL + 0.95, 0.03, 0.036, 0.11 + k * 0.03, 6, 0xf1efe7);   // cups
-  fbox(paintLo, 29.43, 29.57, 11.26, 11.34, FL + 0.95, FL + 1.07, 0xf1efe7);
+  // dispenser of water on it (a pale blue jug on a steel base, a tap) and a stack of cups; (2026-12-08) moved from the
+  // restrooms' corner to the north wall by the bar's north end (layout.ts WATER), the same pieces shifted
+  const wu = WATER[0] - 29.3, wv = WATER[1] - 11.4;
+  fbox(paint, wu + 29.0, wu + 29.6, wv + 11.2, wv + 11.6, FL, FL + 0.9, 0x1c1b1d);
+  fbox(steel, 28.98, wu + 29.62, wv + 11.18, wv + 11.6, FL + 0.9, FL + 0.95, 0x9aa0a6);
+  fbox(steelHi, wu + 29.12, wu + 29.34, wv + 11.22, wv + 11.34, FL + 0.95, FL + 0.965, 0x55585c);                  // the drip tray
+  fbox(steel, wu + 29.12, wu + 29.34, wv + 11.4, wv + 11.58, FL + 0.95, FL + 1.05, 0x8a8f95);                       // the dispenser's base
+  fcyl(paintHi, wu + 29.23, wv + 11.49, FL + 1.05, 0.085, 0.085, 0.3, 8, 0x8fc4e6); fcyl(steelHi, wu + 29.23, wv + 11.49, FL + 1.35, 0.09, 0.07, 0.03, 8, 0x8a8f95);
+  fbox(paintLo, wu + 29.15, wu + 29.31, wv + 11.41, wv + 11.57, FL + 1.05, FL + 1.36, 0x8fc4e6);
+  fbox(steelHi, wu + 29.215, wu + 29.245, wv + 11.33, wv + 11.4, FL + 1.08, FL + 1.1, 0x55585c);                    // the tap
+  for (let k = 0; k < 2; k++) fcyl(paintHi, wu + 29.46 + k * 0.08, wv + 11.3, FL + 0.95, 0.03, 0.036, 0.11 + k * 0.03, 6, 0xf1efe7);   // cups
+  fbox(paintLo, wu + 29.43, wu + 29.57, wv + 11.26, wv + 11.34, FL + 0.95, FL + 1.07, 0xf1efe7);
   // the host stand: a black podium with an oak top that overhangs it and a cream rule round its face, a small brass
   // lamp on it (2026-12-01: it was one block of oak in the middle of the way in)
   {
@@ -608,47 +625,34 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     light(cu + 0.12, cv - 0.1, FL + 1.3, 3, 2, 3);
   }
 
-  // ---------------------------------------------------------------- the restrooms and the kitchen (doors only), the pass
+  // ---------------------------------------------------------------- the staff nook and the pass (2026-12-08)
+  // (owner, 2026-12-08: "Shorten the building") the restrooms and the kitchen went with the building's west 6 m. A
+  // partition closes the bartenders' lane's south end; south of it, between the bar and the south wall, a staff nook:
+  // the pass's stainless shelf on the partition (plates come up there), heat lamps, a ticket rail and a bell; the
+  // chalkboard and our V & V neon on the party wall over it
   {
-    const blk = (u0: number, u1: number, v0: number, v1: number, hex: number) => {
-      fbox(paint, u0, u1, v0, v0 + 0.1, FL, CEIL, hex); fbox(paint, u0, u0 + 0.1, v0, v1, FL, CEIL, hex); fbox(paint, u1 - 0.1, u1, v0, v1, FL, CEIL, hex);
-    };
-    blk(27.6, 31.0, 11.6, 15.8, 0x3a3456);
-    fbox(paint, 31.0, 35.8, 9.0, 9.1, FL, CEIL, 0x3a3456);                                         // the kitchen's south face
-    fbox(paint, 31.0, 31.1, 9.0, 9.3, FL, CEIL, 0x3a3456); fbox(paint, 31.0, 31.1, 11.3, 15.8, FL, CEIL, 0x3a3456);   // its east face, round the pass
-    fbox(paint, 31.0, 31.1, 9.3, 11.3, FL, FL + 1.05, 0x3a3456); fbox(paint, 31.0, 31.1, 9.3, 11.3, FL + 1.95, CEIL, 0x3a3456);
-    // the restroom doors (2026-12-01, the phone tour: two plain black slabs): an oak frame round each leaf; at HD and
-    // Ultra a recessed panel line, a steel kick plate and a brass pull
-    for (const u of [28.4, 30.2]) {
-      fbox(paint, u - 0.45, u + 0.45, 11.55, 11.6, FL, FL + 2.1, 0x241f33); fpanel(signs, u, 11.54, 1.75, 0.3, 0.3, [0, -1], ATLAS.restroom);
-      for (const du of [-0.485, 0.485]) fbox(oak, u + du - 0.035, u + du + 0.035, 11.52, 11.6, FL, FL + 2.17, OAK);
-      fbox(oak, u - 0.52, u + 0.52, 11.52, 11.6, FL + 2.1, FL + 2.17, OAK);
-      fbox(steelHi, u - 0.41, u + 0.41, 11.54, 11.55, FL + 0.03, FL + 0.24, 0x8a8f95);
-      fbox(steelHi, u - 0.37, u - 0.33, 11.5, 11.55, FL + 0.95, FL + 1.17, 0xb08d57);
-      for (const [y0, y1] of [[FL + 0.36, FL + 0.38], [FL + 1.5, FL + 1.52]]) fbox(paintHi, u - 0.36, u + 0.36, 11.542, 11.55, y0, y1, 0x3a3456);
-    }
-    fbox(paint, 33.0, 34.0, 8.95, 9.0, FL, FL + 2.1, 0x1a1724);                                  // the staff swing door                                // the staff swing door
-    // the pass: a 2 m window on the kitchen's east face, the lit kitchen behind, a stainless shelf, heat lamps, a bell
-    fpanel(signsLit, 31.5, 10.3, FL + 1.5, 2.0, 0.9, [-1, 0], ATLAS.kitchen);
-    fbox(steel, 30.75, 31.1, 9.3, 11.3, FL + 1.05, FL + 1.1, 0xc8ccd0);
-    for (const v of [9.7, 10.3, 10.9]) fbox(lamps, 30.85, 31.05, v - 0.12, v + 0.12, 2.15, 2.2, 0x2a2833);
-    fbox(steel, 30.9, 31.0, 9.4, 11.2, 2.0, 2.03, 0x9aa0a6);                                     // the ticket rail
-    fcyl(steel, 30.85, 11.15, FL + 1.1, 0.04, 0.02, 0.05, 6, 0xb08d57);                         // the bell
-    light(30.6, 10.3, 1.9, 6, 2, 5);
-    // the scarves wall over the kitchen's swing door, the chalkboard and the house rules
-    fpanel(signs, 33.4, 8.94, 2.75, 4.5, 0.6, [0, -1], ATLAS.scarves);
-    fpanel(signs, 27.54, 13.7, 1.95, 1.9, 1.33, [-1, 0], ATLAS.chalkboard);
+    const P0 = BAR.part[0];                                                                    // the partition's south face
+    fbox(paint, BAR.edge, UNIT.partyFace, BAR.part[0], BAR.part[1], FL, CEIL, 0x3a3456);       // the partition
+    fbox(paint, 28.1, 29.5, P0 - 0.25, P0, FL, FL + 0.9, 0x1c1b1d);                            // a cabinet under the pass
+    fbox(steel, 28.05, 29.55, P0 - 0.3, P0, FL + 1.05, FL + 1.1, 0xc8ccd0);                    // the pass's stainless shelf
+    fbox(steel, 28.1, 29.5, P0 - 0.3, P0 - 0.25, FL + 0.9, FL + 1.05, 0x9aa0a6);
+    for (const u of [28.35, 28.8, 29.25]) fbox(lamps, u - 0.12, u + 0.12, P0 - 0.25, P0 - 0.05, 2.15, 2.2, 0x2a2833);   // heat lamps
+    fbox(steel, 28.1, 29.5, P0 - 0.03, P0, 2.0, 2.03, 0x9aa0a6);                               // the ticket rail
+    fcyl(steel, 29.45, P0 - 0.18, FL + 1.1, 0.04, 0.02, 0.05, 6, 0xb08d57);                    // the bell
+    light(28.8, P0 - 0.7, 1.9, 6, 2, 5);
+    // the scarves over the high-tops on the north wall, the chalkboard, the house rules
+    fpanel(signs, 19.2, 16.11, 2.75, 4.5, 0.6, [0, -1], ATLAS.scarves);
+    fpanel(signs, UNIT.partyFace - 0.03, 1.95, 1.95, 1.9, 1.33, [-1, 0], ATLAS.chalkboard);
     fpanel(signs, 13.3, 16.17, 1.85, 1.05, 0.41, [0, -1], ATLAS.rules);
-    // our neon over the restroom doors: "V & V" (2026-12-01: it still read "+3" and a ball, the old name's added-time
-    // board). The board faces -v, and a viewer facing +v has +u on their left, so the glyphs are laid out in reading
-    // order (x rising left to right for the viewer) and mirrored in u about the board's centre (NU), as S1's repair
-    // set it. The two Vs in coral, the ampersand in lime, one tube each.
-    const nz = 11.52, ny = 2.95, NU = 29.06;
-    const seg3 = (a: P2, b: P2, hex: number) => ftube(neon, [2 * NU - a[0], nz, ny + a[1]], [2 * NU - b[0], nz, ny + b[1]], 0.018, 4, hex);
+    // our neon "V & V" over the chalkboard, on the party wall facing the room (-u). A viewer facing +u has +v on their
+    // right, so the glyphs' x (left to right for the viewer) runs along +v about the board's centre; the two Vs in
+    // coral, the ampersand in lime, one tube each (the glyphs as S1's repair drew them, 0.8 the size)
+    const nu = UNIT.partyFace - 0.04, ny = 2.95, NX = 29.06, NV = 1.95, K = 0.8;
+    const seg3 = (a: P2, b: P2, hex: number) => ftube(neon, [nu, NV + (a[0] - NX) * K, ny + a[1] * K], [nu, NV + (b[0] - NX) * K, ny + b[1] * K], 0.018, 4, hex);
     const stroke = (pts: P2[], hex: number) => { for (let i = 1; i < pts.length; i++) seg3(pts[i - 1], pts[i], hex); };
     for (const x of [27.75, 29.75]) stroke([[x, 0.3], [x + 0.31, -0.3], [x + 0.62, 0.3]], HEX.coral);
     stroke([[29.4, -0.3], [28.9, 0.1], [28.87, 0.22], [28.95, 0.3], [29.08, 0.3], [29.16, 0.2], [29.1, 0.08], [28.78, -0.08], [28.74, -0.2], [28.84, -0.3], [29.02, -0.3], [29.2, -0.2], [29.38, 0.0]], HEX.lime);
-    light(29.1, 11.2, 2.9, 5, 2, 5);
+    light(UNIT.partyFace - 0.7, NV, 2.9, 5, 2, 5);
   }
   // the exit signs over the three doors (lit whenever the bar is dark too)
   {
@@ -667,7 +671,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     paint.box(x, s.y, z, s.face[0] ? 0.08 : s.w + 0.06, s.h + 0.06, s.face[0] ? s.w + 0.06 : 0.08, 0x0b0b0e, rot);
     light(s.at[0] + s.face[0] * 0.6, s.at[1] + s.face[1] * 0.6, s.y, s.id === 'big' ? 12 : 3, 2, s.id === 'big' ? 9 : 4);
   }
-  fbox(neon, 35.72, 35.76, 3.2, 6.3, 1.2, 1.32, HEX.lime);                                      // the score ticker under the big screen
+  fbox(neon, UNIT.partyFace - 0.08, UNIT.partyFace - 0.04, BIG.v0 + 0.35, BIG.v1 - 0.35, 1.45, 1.55, HEX.lime);   // the score ticker under the big screen
 
   // ---------------------------------------------------------------- the patio (the owner's patio-night photos)
   // Vega & Vinnie's patio, as the owner's three night photos show it: a stained concrete floor, a dark textured ceiling
@@ -682,7 +686,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const pSteel = new Batch(steel.uvScale); pSteel.ao = steel.ao;
   const pWood = new Batch(patioWood.uvScale), pConc = new Batch(concrete.uvScale); pWood.ao = patioWood.ao; pConc.ao = concrete.ao;
   {
-    const U0 = PATIO.out.u0, U1 = PATIO.out.u1, V0 = PATIO.out.v0, wallV = southWallV;
+    const U0 = PATIO.out.u0, U1 = PATIO.out.u1, V0 = PATIO.out.v0, wallV = southWallV, [G0, G1] = PATIO.gate;
     const pr: P2[] = [[U0, V0], [U1, V0], [U1, wallV(U1)], [U0, wallV(U0)]];
     // the stained concrete floor, subdivided to 1 m so the bulbs' baked light reads on it
     // (vv-look r3, the art review: it read as beige square tiles) a darker brown-grey stain mottled per metre (vertex
@@ -710,8 +714,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // the fence line: steel posts and a top rail at 1.1 m (the collider), wrapped outside by the slat planter walls
     // (2026-12-08, two doors) the south run opens at the gate (PATIO.gate), in line with the main door: a gap in the
     // rail and the slat planter wall, steel gateposts either side
-    const [G0, G1] = PATIO.gate;
-    const fenceRuns: [P2, P2][] = [[[U0, wallV(U0)], [U0, V0]], [[U0, V0], [G0, V0]], [[G1, V0], [U1, V0]], [[U1, V0], [U1, wallV(U1)]]];
+        const fenceRuns: [P2, P2][] = [[[U0, wallV(U0)], [U0, V0]], [[U0, V0], [G0, V0]], [[G1, V0], [U1, V0]], [[U1, V0], [U1, wallV(U1)]]];
     for (const gu of [G0, G1]) fbox(pSteel, gu - 0.05, gu + 0.05, V0 - 0.5, V0 + 0.05, FL, FL + PATIO.fenceH + 0.05, STEEL);
     // (2026-12-08, the doors' follow-up) the gate itself: two low glass-and-steel leaves (the doors' leaves at 1.0 m) that
     // slide apart along the fence while the bar is open and someone is near, and close the gap when it shuts. Its
@@ -771,6 +774,18 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       for (const t of [0.2, 0.5, 0.8]) { const v = V0 + (wallV((U0 + U1) / 2) - V0) * t; fbox(pSteel, U0 - 0.1, U1 + 0.1, v - 0.035, v + 0.035, PH + 0.16, PH + 0.23, WOOD); }
       // a wood ledger on the wall that the rafters hang from
       fbox(pSteel, U0 - 0.05, U1 + 0.05, wallV(U0) - 0.1, wallV(U0) - 0.02, PH - 0.05, PH + 0.18, WOOD);
+    }
+    // the gate banner (owner, 2026-12-08: a longer horizontal "Vega & Vinnie's" banner over the entrance, in place of the
+    // small square one): 4.8 m x 0.94 m, the lot board's look (tex.ts), on the pergola's outer beam over the gate,
+    // facing the sign and the frontage road, its back to the patio; a dark frame round it, two steel straps over the
+    // beam. Its foot 2.75 m up, clear of heads at the gate
+    {
+      const BW = 4.8, BH = BW / BANNER_ASPECT, cu = (G0 + G1) / 2 + 0.15, y0 = 2.75, y1 = y0 + BH, vf = V0 - 0.25, vb = V0 - 0.13;
+      fbox(paint, cu - BW / 2 - 0.05, cu + BW / 2 + 0.05, vf + 0.01, vb - 0.01, y0 - 0.05, y1 + 0.05, 0x141315);
+      word.uvQuad(P3(cu + BW / 2, vf, y0), P3(cu - BW / 2, vf, y0), P3(cu - BW / 2, vf, y1), P3(cu + BW / 2, vf, y1), WORD_UV.banner);
+      word.uvQuad(P3(cu - BW / 2, vb, y0), P3(cu + BW / 2, vb, y0), P3(cu + BW / 2, vb, y1), P3(cu - BW / 2, vb, y1), WORD_UV.banner);
+      for (const du of [-1.6, 1.6]) { fbox(pSteel, cu + du - 0.03, cu + du + 0.03, vf - 0.02, V0 + 0.09, y1 + 0.03, y1 + 0.07, STEEL); fbox(pSteel, cu + du - 0.03, cu + du + 0.03, V0 + 0.07, V0 + 0.11, PH - 0.26, y1 + 0.07, STEEL); }
+      light(cu, V0 - 1.4, y0 - 0.1, 4, 1, 7);
     }
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every
     // post, and two runs down its length, sagging between their ends (warm amber bulbs in the neon batch)
@@ -1023,7 +1038,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const interior = insetConvex(room.inner, -0.5);                 // the region over the walls, 0.5 m past their inner faces
   const patioPaint: P2[] = [[PATIO.u0 - 0.5, PATIO.v0 - 0.5], [PATIO.u1 + 0.5, PATIO.v0 - 0.5], [PATIO.u1 + 0.5, southWallV(PATIO.u1 + 0.5) + 0.3], [PATIO.u0 - 0.5, southWallV(PATIO.u0 - 0.5) + 0.3]];
   const frontRing: P2[] = [fd(0, FRONT.walk.s0), fd(FRONT.walk.d1, FRONT.walk.s0), fd(FRONT.walk.d1, FRONT.walk.s1), fd(0, FRONT.walk.s1)];
-  const lane: P2[][] = [[[14.15, 14.05], [27.6, 14.05], [27.6, 15.2], [14.15, 15.2]], [[26.8, 13.35], [27.6, 13.35], [27.6, 14.05], [26.8, 14.05]]];
+  const lane: P2[][] = [[[BAR.top, BAR.backV0], [BAR.lane, BAR.backV0], [BAR.lane, BAR.v1], [BAR.top, BAR.v1]], [[BAR.edge + 0.05, BAR.flap[0]], [BAR.top, BAR.flap[0]], [BAR.top, BAR.flap[1]], [BAR.edge + 0.05, BAR.flap[1]]]];
   const rampLow: P2[] = [fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s1 + FRONT.ramp.flare), fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s1 + FRONT.ramp.flare)];
   void hostOuterF;
   /** pose the door leaves: open 0..1 for each door; cut (overhead, that wall cut away) lowers the leaves to 0.9 m */
@@ -1046,8 +1061,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     colliders: col, closedOnly, seats, slots: outSlots, walls, roofs: [], pool, doors, doorLeaves, meshes, emitters,
     insideLights: [
       ...POOL_TABLES.map(([u, v]) => { const [x, z] = L(u, v); return { x, y: 2.05, z, kind: 'pool' as const }; }),
-      (() => { const [x, z] = L(34.6, 4.75); return { x, y: 2.4, z, kind: 'fill' as const }; })(),
-      (() => { const [x, z] = L(20.4, 14.2); return { x, y: 2.6, z, kind: 'back' as const }; })(),
+      (() => { const [x, z] = L(26.5, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.4, z, kind: 'fill' as const }; })(),
+      (() => { const [x, z] = L(28.4, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.6, z, kind: 'back' as const }; })(),
     ],
     region: { front: ring(frontRing), patio: ring(patioPaint), interior: ring(interior), cut: lane.map(ring), raised: [ring(frontRing), ring([[PATIO.out.u0, PATIO.out.v0], [PATIO.out.u1, PATIO.out.v0], [PATIO.out.u1, southWallV(PATIO.out.u1) + 0.01], [PATIO.out.u0, southWallV(PATIO.out.u0) + 0.01]]), ring(insetConvex(room.inner, -UNIT.wallT))], rampLow: ring(rampLow) },
     layout: { frontRing, patioPaint, interior, lane, rampLow },

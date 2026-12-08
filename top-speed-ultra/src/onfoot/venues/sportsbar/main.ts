@@ -47,7 +47,7 @@ import { PRESET, LABEL } from './quality';
 import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_GATE_OUT, DARTS, sbU } from './layout';
+import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_GATE_OUT, DARTS, sbU, BAR } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
@@ -188,7 +188,7 @@ async function main() {
   const barLook = new BarLook(renderer, scene, mats, F);
   const sound = new BarAudio();                                             // S4: the sound (audio.ts), attached below
   barLook.bind([...worldMeshes, ...venue.pool.map((p) => p.table)] as THREE.Mesh[]);
-  const cubeAt = (() => { const c = L(18, 7.5); return new THREE.Vector3(c[0], 1.6, c[1]); })();
+  const cubeAt = (() => { const c = L(15, 7.5); return new THREE.Vector3(c[0], 1.6, c[1]); })();
   barLook.roomBox(F, site.unitInner, UNIT.floor, UNIT.ceiling, cubeAt);       // S4's fourth pass: Ultra's box-projected reflections
   // the lot heads' glow, and the pool of light on the ground under each (the asphalt's dark albedo swallows the baked
   // light, as at Lot 57): one draw call each
@@ -356,7 +356,7 @@ async function main() {
   player.view = view === 'overhead' ? 'first' : view;
   const overhead = new OverheadCamera();
   {
-    const c = L(18, 8); overhead.target.set(c[0], 0.5, c[1]);
+    const c = L(15, 8); overhead.target.set(c[0], 0.5, c[1]);
     overhead.yaw = F.yawFromFrame(0, 1); overhead.dist = 22;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const r of rings) for (const [x, z] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -436,14 +436,15 @@ async function main() {
       } else { const l = new THREE.PointLight(s.kind === 'fill' ? 0xb8c8ff : 0xffc890, 0, s.kind === 'fill' ? 7 : 6, 2); l.position.set(s.x, s.y, s.z); scene.add(l); realLights.push(l); }
     }
     if (qq === 'ultra') {
-      const tv = L(35.5, 4.75), back = L(20.4, 15.6);
+      // (2026-12-08) the big screen and the back bar on the party wall at the west end
+      const tv = L(29.5, 9.65), back = L(29.3, 9.65);
       // S4's second repair (the art review: Ultra wasn't a clear step over HD): the TV wall's glow the size of the screen
       // wall (6 m x 2.4 m, it was 3.2 x 1.8), a little lower and aimed down at the standing area, so the pitches' green
       // light washes the floor and the crowd in front of the screens after dark
-      const r1 = new THREE.RectAreaLight(0x8ee8b0, 0, 6.0, 2.4); r1.name = 'tv-glow'; r1.position.set(tv[0], 2.2, tv[1]); r1.lookAt(...((): [number, number, number] => { const t = L(31.0, 4.75); return [t[0], -0.3, t[1]]; })());
-      const r2 = new THREE.RectAreaLight(0xffc890, 0, 12, 0.4); r2.name = 'back-bar'; r2.position.set(back[0], 2.4, back[1]); r2.lookAt(...((): [number, number, number] => { const t = L(20.4, 12); return [t[0], 1.2, t[1]]; })());
+      const r1 = new THREE.RectAreaLight(0x8ee8b0, 0, 6.0, 2.4); r1.name = 'tv-glow'; r1.position.set(tv[0], 2.2, tv[1]); r1.lookAt(...((): [number, number, number] => { const t = L(25.0, 9.65); return [t[0], -0.3, t[1]]; })());
+      const r2 = new THREE.RectAreaLight(0xffc890, 0, 11, 0.4); r2.name = 'back-bar'; r2.position.set(back[0], 2.4, back[1]); r2.lookAt(...((): [number, number, number] => { const t = L(26.0, 9.65); return [t[0], 1.2, t[1]]; })());
       scene.add(r1, r2); realLights.push(r1, r2);
-      for (const h of [[12.9, -3.95], [20.95, -3.95]] as P2[]) { const [x, z] = L(h[0], h[1]); const l = new THREE.PointLight(0xff9a50, 0, 5, 2); l.position.set(x, 2.2, z); scene.add(l); realLights.push(l); }
+      for (const h of [[2.6, -4.0], [9.75, -0.55]] as P2[]) { const [x, z] = L(h[0], h[1]); const l = new THREE.PointLight(0xff9a50, 0, 5, 2); l.position.set(x, 2.2, z); scene.add(l); realLights.push(l); }
     }
   };
   const lightLevels = () => {
@@ -687,9 +688,15 @@ async function main() {
       if (i < 0 || j < 0 || i >= grid.nx || j >= grid.nz || !grid.free[j * grid.nx + i]) continue;
       const cx = grid.cx(i), cz = grid.cz(j), dd = (cx - x) ** 2 + (cz - z) ** 2;
       if (dd > bd) continue;
-      if (eye && (cx - x) * (eye.x - x) + (cz - z) * (eye.z - z) < 0) continue;
+      // (2026-12-08, the bar at the west end) "your side": within 60 degrees of the way back toward you, not just the
+      // half-plane, so a tap on the bar screen nearest the staff nook comes back to the customer side, not round the
+      // partition into the nook
+      if (eye) { const ex = eye.x - x, ez = eye.z - z, dx = cx - x, dz = cz - z; if (dx * ex + dz * ez < 0.5 * Math.hypot(dx, dz) * Math.hypot(ex, ez)) continue; }
       const [u, v] = F.toFrame(cx, cz);
       if (!def.indoor(u, v)) continue;
+      // a tap seen from the floor never snaps into the staff nook behind the bar's south end (u past the counter's
+      // customer edge, south of the partition): that's the staff's side, not yours
+      if (eye && u > BAR.edge && v < BAR.part[1]) continue;
       bd = dd; best = [cx, cz];
     }
     return best;
@@ -1044,12 +1051,12 @@ async function main() {
     player.pitch = Math.atan2(ty - e.y, Math.hypot(tx - player.x, tz - player.z)); levelLook = false;
   };
   const POSES: Record<string, () => void> = {
-    door: () => { setView('first'); const p = L(...DOOR_START); player.place(p[0], p[1]); const t = L(35.8, 4.75); lookAtPoint(t[0], 2.2, t[1]); },
-    'tv-east': () => { setView('third'); const p = L(33.5, 4.75); player.place(p[0], p[1]); const t = L(3.6, 8.2); lookAtPoint(t[0], 1.5, t[1]); },
+    door: () => { setView('first'); const p = L(...DOOR_START); player.place(p[0], p[1]); const t = L(29.8, 9.65); lookAtPoint(t[0], 2.2, t[1]); },
+    'tv-east': () => { setView('third'); const p = L(25.5, 6.4); player.place(p[0], p[1]); const t = L(3.6, 8.2); lookAtPoint(t[0], 1.5, t[1]); },
     stall: () => { setView('third'); player.place(lot.spawn.x, lot.spawn.z); const t = L(6.4, 16.5); lookAtPoint(t[0], 1.5, t[1]); },
     patio: () => { setView('third'); const p = L(3.0, -2.75); player.place(p[0], p[1]); const t = L(PATIO.u1 - 1.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
-    // the target the unit's centre, 35 m away at 55 degrees, facing +v (setView's own move to your position is replaced)
-    overhead: () => { const c = L(18, 8); setView('overhead'); overhead.moveTo({ target: new THREE.Vector3(c[0], 0, c[1]), yaw: F.yawFromFrame(0, 1), pitch: (55 * Math.PI) / 180, dist: 35 }); overhead.snap(); },
+    // the target the unit's centre (u 15 since the building's 30 m), 35 m away at 55 degrees, facing +v (setView's own move to your position is replaced)
+    overhead: () => { const c = L(15, 8); setView('overhead'); overhead.moveTo({ target: new THREE.Vector3(c[0], 0, c[1]), yaw: F.yawFromFrame(0, 1), pitch: (55 * Math.PI) / 180, dist: 35 }); overhead.snap(); },
   };
   const simulate = (n: number, stick: { x: number; y: number; run: boolean }, untilStop = false) => {
     const path: number[] = [], blocks: Record<string, number> = {};
@@ -1147,9 +1154,9 @@ async function main() {
       const x = player.x, z = player.z, [u, v] = F.toFrame(x, z), within = (a: number, b: number, c: number, d: number) => u > a && u < b && v > c && v < d;
       const nearStall = def.parking.stalls.some((s) => Math.hypot(s.x - x, s.z - z) < 6);
       const inside = def.indoor(u, v);
-      const spot = within(14.0, 27.6, 11.5, 15.8) ? 'bar' : v < 0.3 && u > 2 && u < PATIO.u1 ? 'patio'
+      const spot = within(25.9, 29.8, 3.3, 16.0) ? 'bar' : v < 0.3 && u > 2 && u < PATIO.u1 ? 'patio'
         : within(8.9, 17.4, 4.3, 9.5) || within(DARTS.u0, DARTS.u1, 11.5, 15.8) || within(sbU(3.2), sbU(9.9), 1.0, 1.9) ? 'games'
-        : within(20.5, 31.3, 0.75, 2.35) ? 'booths' : nearStall ? 'lot' : !inside && v >= 0.3 ? 'front' : null;
+        : within(18.4, 27.0, 0.75, 2.35) ? 'booths' : nearStall ? 'lot' : !inside && v >= 0.3 ? 'front' : null;
       return { spot, sitting: !!player.seat, moving: !!player.path || player.speed > 0.2, talking: !!life.crowd?.social.youIn, orders: life.log.filter((l) => /^order \d+: .* at (the bar|a table)/.test(l.what)).length, paused: hud.paused, ...G(x, z) };
     },
     colliders() { return exportColliders(set).map((c) => shiftCollider(c as Record<string, unknown>)); },

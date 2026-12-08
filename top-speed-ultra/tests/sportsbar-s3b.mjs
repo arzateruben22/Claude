@@ -297,6 +297,9 @@ if (want('interactions')) {
     out.push(`introduce: ${A.name}-${B.name} at ${ab.rapport} (10 + 0.3 min(${rA.friendship.toFixed(2)}, ${rB.friendship.toFixed(2)})), with you +5 each`);
     // Team: a guest with a team
     const teamed = await H(page, `window.__onfoot.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && n.indoor && !n.walking && n.team && n.action !== 'game').map((n) => n.id)`);
+    // (2026-12-08, the bar at the west end: the guests stand elsewhere, so the first with a team may be across the room;
+    // Ask about their team is offered only near them: go beside them first, as for A)
+    await H(page, `window.__onfoot.go(...(() => { const n = window.__onfoot.npcs().find((x) => x.id === ${teamed[0]}); const f = window.__onfoot.frame(); return [f.O[0] + n.u * f.A[0] + n.v * f.B[0] + 0.9, f.O[1] + n.u * f.A[1] + n.v * f.B[1]]; })())`);
     const tm = await run(teamed[0], 'team', 'accept');
     const card = await H(page, `window.__onfoot.card(${teamed[0]})`);
     expect(card.team && card.shown, `card ${JSON.stringify(card)}`);
@@ -316,6 +319,10 @@ if (want('interactions')) {
     // Challenge: accepted, you walk to the game and they're your opponent
     // (repair) no guests' match is stopped first: a pool table and a dartboard are kept free for you on a busy night
     const freeNow = (await H(page, 'window.__onfoot.spots()')).filter((x) => x.freeForYou).map((x) => x.id);
+    // (2026-12-08: a Saturday night can have every game spot taken by guests; if Challenge isn't offered, the guests'
+    // matches are stopped so a spot is free, as the check needs one)
+    const offA = await H(page, `window.__onfoot.offeredTo(${A.id})`);
+    if (!offA?.some((x) => x.kind === 'challenge')) await H(page, "(() => { const o = window.__onfoot; for (const s of ['pool-1', 'pool-2', 'darts-1', 'darts-2', 'darts-3', 'shuffleboard']) o.stopMatch(s); })()");
     const ch = await run(A.id, 'challenge', 'accept');
     expect(ch.started, 'the game did not start: ' + JSON.stringify(ch).slice(0, 200));
     await H(page, 'window.__onfoot.fastForward(1.5)');
@@ -327,6 +334,9 @@ if (want('interactions')) {
     await H(page, 'window.__onfoot.leaveGame()');
     out.push(`challenge: ${ch.game} on ${ch.spot} (free for you then: ${freeNow.join(', ')}; no guests' match stopped), your opponent ${oppName}`);
     // Say goodbye: in a conversation (a Talk first), +2, you leave the group
+    // (2026-12-08: after the game you may be across the room from A, and goodbye is offered only in their group: go
+    // beside them first, as for Team)
+    await H(page, `window.__onfoot.go(...(() => { const n = window.__onfoot.npcs().find((x) => x.id === ${A.id}); const f = window.__onfoot.frame(); return [f.O[0] + n.u * f.A[0] + n.v * f.B[0] + 0.9, f.O[1] + n.u * f.A[1] + n.v * f.B[1]]; })())`);
     await run(A.id, 'talk', 'accept');
     const gb = await run(A.id, 'goodbye', 'accept');
     const inGroup = (await H(page, 'window.__onfoot.groups()')).some((x) => x.members.includes('you'));
@@ -352,7 +362,9 @@ if (want('interactions')) {
     const s0 = await H(page, 'window.__onfoot.render()');
     const vis = await H(page, `window.__onfoot.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && n.indoor && n.dist < 12 && (n.draw === 'lod1' || n.draw === 'lod2')).map((n) => n.id)`);
     let shown = 0, els = 0;
-    for (const id of vis.slice(0, 6)) { const r = await H(page, `window.__onfoot.sparkOn(${id}, ${id % 2 === 0})`); shown += r.shown; els = Math.max(els, r.els); }
+    // (2026-12-08: from the main door at u 11.2 the nearest guests include the shuffleboard's, behind you; every candidate
+    // is tried, not the first six)
+    for (const id of vis) { const r = await H(page, `window.__onfoot.sparkOn(${id}, ${id % 2 === 0})`); shown += r.shown; els = Math.max(els, r.els); if (shown >= 3) break; }
     const s1 = await H(page, 'window.__onfoot.render()');
     const dom = await H(page, "[...document.querySelectorAll('#sparks .spark.on')].map((e) => e.textContent + '@' + e.style.left + ',' + e.style.top)");
     await H(page, 'window.__onfoot.freeze(false)');
@@ -415,8 +427,11 @@ if (want('games')) {
     return `pool-1, you 2.3 m away: ${g.npc.sides.map((s) => s.name).join(' v ')}, mode ${g.npc.mode}, ${g.npc.shots} shots in 2 sim minutes, ${phys.length} on the physics (${phys.map((x) => x.potted.length).reduce((a, b) => a + b, 0)} balls potted), ${g.npc.onTable} balls on the table; the largest energy rise in a shot ${g.npc.maxEnergyRise}; void ${JSON.stringify(log).length > 0}`;
   });
   await check('games: one off screen is resolved statistically, and when you walk up the balls are laid out for the counts left', async () => {
-    // far from pool-2 (the standing floor's east end, 18 m off) and looking away from it, at the big screen
-    await H(page, `window.__onfoot.go(...${toG(34.5, 4.75)})`); await H(page, `window.__onfoot.look(${await H(page, `(() => { const f = window.__onfoot.frame(); const dx = f.A[0], dz = f.A[1]; return Math.atan2(dx, dz) * 180 / Math.PI; })()`)}, 0)`);
+    // far from pool-2 (its cue start at (15.3, 5.36)) and looking away from it: out the back in the lot at (24, 20),
+    // 16.6 m off, past NEAR_M 15. (2026-12-08, the building shortened: the standing floor's east end at u 34.5 is gone,
+    // and no free floor inside is over 15 m from pool-2: the nook's corner snaps to (28.7, 0.9), 14.1 m; the water
+    // station's corner to (26.0, 15.4), 14.6 m; both measured, mode physics)
+    await H(page, `window.__onfoot.go(...${toG(24.0, 20.0)})`); await H(page, `window.__onfoot.look(${await H(page, `(() => { const f = window.__onfoot.frame(); const dx = f.A[0], dz = f.A[1]; return Math.atan2(dx, dz) * 180 / Math.PI; })()`)}, 0)`);
     await frames(page, 2);
     const ids = (await two()).filter((x) => x);
     await H(page, "window.__onfoot.stopMatch('pool-2')");
@@ -487,7 +502,7 @@ if (want('games')) {
     return `the shuffleboard, you 2 m off its throwing end: ${npc.sides.map((x) => `${x.name} (competitive ${x.competitive})`).join(' v ')}; mode ${npc.mode}; ${phys.length} slides on the physics (${phys.slice(0, 6).map((x) => x.note).join('; ')}); up to ${maxBed} guests' pucks on the bed at once, ${discs} disc instances drawn then`;
   });
   await check('games (repair): off screen, guests\' darts and shuffleboard go statistical between turns and frames (each turn\'s or frame\'s score from the thrower\'s skill)', async () => {
-    await H(page, `window.__onfoot.go(...${toG(34.5, 4.75)})`); await H(page, `window.__onfoot.look(${await H(page, `(() => { const f = window.__onfoot.frame(); return Math.atan2(f.A[0], f.A[1]) * 180 / Math.PI; })()`)}, 0)`);
+    await H(page, `window.__onfoot.go(...${toG(29.1, 0.9)})`); await H(page, `window.__onfoot.look(${await H(page, `(() => { const f = window.__onfoot.frame(); return Math.atan2(f.A[0], f.A[1]) * 180 / Math.PI; })()`)}, 0)`);
     await frames(page, 2);
     const ids = await two();
     // matches to watch going statistical (fresh ones if the earlier ones ended)

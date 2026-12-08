@@ -29,7 +29,7 @@ export const DRINKS: BarItem[] = [
   D('zero-lager', 'Zero-proof lager', 'Non-alcoholic lager, 0.0%', 0xe8b03c, {}, 'zero'),
   D('cafe-olla', 'Iced café de olla', 'Cinnamon and piloncillo coffee, iced', 0x4f3020, { energy: 15 }, 'coffee'),
   D('float', 'Root beer float', 'Root beer and vanilla', 0x6a3422, { fun: 3 }, 'float'),
-  D('water', 'Water', 'Ice water (also self-serve by the restrooms)', 0xd2e8f4, { thirst: 30 }, 'water'),
+  D('water', 'Water', 'Ice water (also self-serve at the water station)', 0xd2e8f4, { thirst: 30 }, 'water'),
 ];
 export const FOODS: BarItem[] = [
   F('wings', 'Wings', 'Katella hot, lemon-pepper or mango-habanero', 50, 0xc85a2c, {}, 'wings'),

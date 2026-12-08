@@ -9,6 +9,7 @@
 //   node tests/vv-shoot.mjs --walk                            the 10-frame strip host stand -> door -> walk -> car door
 //   node tests/vv-shoot.mjs --tag=r1                          file names end -r1 (a repair's re-shoot)
 //   node tests/vv-shoot.mjs --only=views --out=vv-doors      the two doors' views (2026-12-08) into tests/out/vv-doors/
+//   node tests/vv-shoot.mjs --only=layout --out=vv-layout    the west-end bar and the shorter building (2026-12-08)
 //
 // One browser at a time (this machine is shared). Frames take seconds each.
 import { chromium } from 'playwright';
@@ -24,7 +25,9 @@ const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--$
 const Q = arg('q', 'hd'), [W, H] = arg('size', '1280x720').split('x').map(Number), DPR = Number(arg('dpr', '1'));
 // (--only=views: the two doors' views, 2026-12-08)
 const DOOR_VIEWS = ['main-door', 'main-gate', 'main-inside', 'back-door', 'back-inside', 'doors-overhead'];
-const only = arg('only', '').split(',').filter(Boolean).flatMap((x) => (x === 'views' ? DOOR_VIEWS : [x])), WALK = process.argv.includes('--walk');
+// (--only=layout: the bar across the west end, the building 6 m shorter, the entrance moved west, the gate banner; 2026-12-08)
+const LAYOUT_VIEWS = ['layout-overhead', 'bar-inside', 'west-end-lot', 'west-end-south', 'gate-walk', 'patio-walk', 'banner-sign', 'banner-road'];
+const only = arg('only', '').split(',').filter(Boolean).flatMap((x) => (x === 'views' ? DOOR_VIEWS : x === 'layout' ? LAYOUT_VIEWS : [x])), WALK = process.argv.includes('--walk');
 const TAG = arg('tag', '');
 // (vv-look r3) the patio views at a quieter hour so the furniture can be judged: --patio-at=Tue,20 (default Sat 21)
 const [PDAY, PHOUR] = arg('patio-at', 'Sat,21').split(',');
@@ -57,12 +60,25 @@ const VIEWS = [
   ['patio3', 'patio-night-3', [21], (g) => [...g(2.6, -2.8), 1.6, ...g(16.0, -3.6), 1.2]],
   // (owner, 2026-12-08: two entrances) the main door by the sign (from the frontage road side, then at the gate), the
   // back door from the lot, each door from inside, and the overhead with the walls cut (an object: the overhead view)
-  ['main-door', 'two-entrances', [15, 21], (g) => [...g(5.6, -14.5), 1.7, ...g(4.3, 0.0), 1.7]],
-  ['main-gate', 'two-entrances', [15, 21], (g) => [...g(6.2, -8.6), 1.65, ...g(4.3, 0.0), 1.4]],
-  ['main-inside', 'two-entrances', [15], (g) => [...g(8.6, 5.2), 1.65, ...g(4.3, 0.0), 1.3]],
+  // (2026-12-08, the entrance moved west: the main door at u 10.3 to 12.1, the gate stays at u 3.4 to 5.2)
+  ['main-door', 'two-entrances', [15, 21], (g) => [...g(5.6, -14.5), 1.7, ...g(11.2, 0.0), 1.7]],
+  ['main-gate', 'two-entrances', [15, 21], (g) => [...g(4.3, -8.6), 1.65, ...g(11.2, 0.0), 1.4]],
+  ['main-inside', 'two-entrances', [15], (g) => [...g(14.6, 4.4), 1.65, ...g(11.2, 0.0), 1.3]],
   ['back-door', 'two-entrances', [15, 21], (g) => [...g(12.0, 22.5), 2.3, ...g(7.75, 16.4), 1.3]],
   ['back-inside', 'two-entrances', [15], (g) => [...g(9.5, 9.5), 1.65, ...g(7.6, 16.3), 1.3]],
   ['doors-overhead', 'two-entrances', [15], { overhead: [9.0, 6.0, 26] }],
+  // (owner, 2026-12-08: the bar on the left going vertical, "Shorten the building", the main door further along the
+  // patio, a long banner over the gate) the overhead with the walls cut, the new bar from the floor, the new west end
+  // from the lot and from the freeway side, the walk from the gate across the patio to the main door, the banner from
+  // the sign and from the frontage road
+  ['layout-overhead', 'bar-left-vertical', [15], { overhead: [15.0, 7.0, 30] }],
+  ['bar-inside', 'bar-left-vertical', [15, 21], (g) => [...g(20.5, 13.2), 2.35, ...g(29.6, 7.6), 1.55]],
+  ['west-end-lot', 'shorten-building', [15, 21], (g) => [...g(37.0, 26.0), 1.7, ...g(29.0, 15.0), 3.2]],
+  ['west-end-south', 'shorten-building', [15, 21], (g) => [...g(37.0, -11.0), 1.7, ...g(29.0, 1.0), 3.2]],
+  ['gate-walk', 'entrance-west', [15, 21], (g) => [...g(4.3, -6.3), 2.3, ...g(11.2, 0.0), 1.2]],
+  ['patio-walk', 'entrance-west', [15], (g) => [...g(6.9, -3.9), 2.4, ...g(11.2, 0.4), 1.1]],
+  ['banner-sign', 'gate-banner', [15, 21], (g) => [...g(4.2, -15.5), 1.6, ...g(4.45, -5.75), 3.1]],
+  ['banner-road', 'gate-banner', [15, 21], (g) => [...g(14.0, -32.0), 1.6, ...g(4.45, -5.75), 3.1]],
 ];
 const xyz = (c) => [c[0], c[2], c[1], c[3], c[5], c[4]];   // g(u, v) returns [x, z]; the camera wants x, y, z
 

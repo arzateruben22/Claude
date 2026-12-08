@@ -39,7 +39,7 @@ import { DRINKS, FOODS, itemById, EMPTY } from './menu';
 import { Bartender, Server, Host, Barback, handPoint } from './crew';
 import { setHiddenCaster } from './visibility';
 import { Cards, SEATED, STANDING, CHEERING, CardPose, LOOKS } from './cards';
-import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT } from './layout';
+import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT, BAR_SECTION, LANE_LEG, barC, PICKUP, SERVER_HOMES, BAR_STOOLS_V, BAR_GAPS_V } from './layout';
 import type { BarLife } from './life';
 import { withFillRim } from './look';
 import { apartFromSkin } from './dress';
@@ -103,13 +103,14 @@ interface PRec { kind: 'npc' | 'staff'; n: Npc | null; s: StaffRec | null; x: nu
 /** the plates' scale at the pass (one vector, read by putAt) */
 const PLATE_SCALE = new THREE.Vector3(0.12, 0.012, 0.12);
 
-/** the restroom doors (frame u, v): two, one person each, out of sight inside */
-const RESTROOMS: P2[] = [[28.25, 11.1], [30.35, 11.1]];
+/** (owner, 2026-12-08: "Shorten the building") the restrooms went with the building's west 6 m: no restroom slots, and
+ *  the guests' bladder is held full (no trips; a guest who'd need one leaves in the normal run of their evening) */
+const RESTROOMS: P2[] = [];
 /** the plan's per-preset filler distance ("fillerMinM"): 6 m at Low, 9 m at HD and Ultra */
 export const FILLER_MIN: Record<Quality, number> = { low: 6, hd: 9, ultra: 9 };   // (def.budgets' fillerMinM, the same numbers)
 /** guest slots fillers never take (ours): the counter's stools and gaps (they're where the bartenders serve, so a guest
  *  there is a live one), the staff spots, the water station, the jukebox spot and the games' player spots */
-const NO_FILLER_ZONES = new Set(['bar', 'water station', 'kitchen', 'host stand']);
+const NO_FILLER_ZONES = new Set(['bar', 'water station', 'kitchen', 'pass', 'host stand']);
 const DANCE_SET = new Set(DANCE_SLOTS);
 const EXIT_LOT: P2[] = [[-6633.0, -9392.0], [-6622.0, -9392.0], [-6610.0, -9390.0], [-6640.0, -9374.0]];
 
@@ -233,7 +234,7 @@ export class Crowd {
       this.sched.run({ who: -100 - i, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: job }, -1, true);
     }
     for (let i = 1; i < 3; i++) {
-      const home: P2 = i === 1 ? [30.6, 11.0] : [26.6, 11.6];
+      const home: P2 = SERVER_HOMES[i];
       const job = (): void => { const s = new Server(C.F, C.grid, L.clips, pq, 4207 + i * 22, 2, home); const ks = keepS[i - 1]; if (ks) { s.x = ks.x; s.z = ks.z; s.on = ks.on; } this.servers.push(s); };
       this.sched.run({ who: -110 - i, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: job }, -1, true);
     }
@@ -308,10 +309,11 @@ export class Crowd {
     // in the order they stand along the lane (nobody has to pass anybody); one just on shift starts at its post
     const lane = this.bartenders.filter((b) => b.on && !b.trip && !fresh.has(b)).sort((a, b) => a.s - b.s);
     for (const b of fresh) { if (b.trip) continue; let k = lane.findIndex((x) => x.s > b.s); if (k < 0) k = lane.length; lane.splice(k, 0, b); }
-    const u0 = 13.75, u1 = 26.2, n = Math.max(1, lane.length);
+    // (the counter's coordinate, layout.ts barC, since the bar moved to the west end on 2026-12-08)
+    const [u0, u1] = BAR_SECTION, n = Math.max(1, lane.length);
     lane.forEach((b, i) => {
       b.section = [u0 + ((u1 - u0) * i) / n, u0 + ((u1 - u0) * (i + 1)) / n];
-      if (fresh.has(b)) b.s = Math.max(0, Math.min(12.6, b.post - 14.6));
+      if (fresh.has(b)) b.s = Math.max(0, Math.min(LANE_LEG, b.post));
     });
   }
   bartenderFor(u: number): Bartender {
@@ -768,6 +770,7 @@ export class Crowd {
     const rr = rates(d, n.traits, this._rate);
     if (n.hand.food && n.hand.food.left > 0) { const eat = Math.min(n.hand.food.left, 10 * (dS / SECS)); n.hand.food.left -= eat; rr.hunger = -0.8 + eat / (dS / SECS); }
     advance(n.needs, rr, dS / SECS);
+    n.needs.bladder = 100;   // (2026-12-08) no restrooms in the shortened building: no trips
     if (n.act?.action === 'watch-pool') bump(n.needs, { fun: 2 * (dS / SECS) });
     // sips: every 40 to 70 s, +7 thirst (a drink is 6 sips); a finished drink leaves an empty and -8 bladder
     const h = n.hand.drink;
@@ -865,7 +868,7 @@ export class Crowd {
   /** at the counter: the bartender for this stretch makes it in 4 to 8 s and hands it over; food goes to the kitchen and
    *  a server brings it */
   private barOrder(n: Npc, kind: 'drink' | 'food') {
-    const [u] = this.F.toFrame(n.x, n.z), r = this.r;
+    const [, v] = this.F.toFrame(n.x, n.z), u = barC(v), r = this.r;   // u: the counter position (layout.ts barC)
     n.order[kind] = true; n.orderT = this.T;
     if (kind === 'drink') {
       const it = this.npcDrink(n), t0 = this.T;
@@ -905,7 +908,7 @@ export class Crowd {
       if (kind === 'drink') {
         const it = this.npcDrink(n);
         sv.add({ kind: 'deliver', label: 'fetch', delay: 8, to: () => sv.pickup, arrive: () => {
-          this.bartenderFor(26.15).order(it.id, 26.15, 4 + 4 * this.r(), () => { sv.carry = it.id; sv.add({ kind: 'deliver', label: 'bring', to: () => this.beside(n), arrive: () => { sv.carry = null; if (this.byKey.has(n.key)) { this.give(n, it.id, 'glass', it.color, 6); this.drinkHanded('table', t0); } n.order.drink = false; } }, true); });
+          this.bartenderFor(barC(PICKUP[1])).order(it.id, barC(PICKUP[1]), 4 + 4 * this.r(), () => { sv.carry = it.id; sv.add({ kind: 'deliver', label: 'bring', to: () => this.beside(n), arrive: () => { sv.carry = null; if (this.byKey.has(n.key)) { this.give(n, it.id, 'glass', it.color, 6); this.drinkHanded('table', t0); } n.order.drink = false; } }, true); });
         } }, true);
       } else { const it = this.npcFood(n); this.kitchen(n, it.id, this.T + 8 + 60 + 120 * this.r()); }
     } });
@@ -1179,7 +1182,7 @@ export class Crowd {
       if (walking && mv < 0.01 * dS) { s.stuckT += dS; s.maxStuck = Math.max(s.maxStuck, s.stuckT); } else s.stuckT = 0;
     }
     // the lane: no two bartenders' centres within 0.6 m along u
-    const us = this.bartenders.filter((b) => b.on && !b.trip && b.s <= 12.6).map((b) => b.u).sort((a, b) => a - b);
+    const us = this.bartenders.filter((b) => b.on && !b.trip && b.s <= LANE_LEG).map((b) => b.u).sort((a, b) => a - b);
     for (let i = 1; i < us.length; i++) this.audits.minGap = Math.min(this.audits.minGap, us[i] - us[i - 1]);
     void L;
   }
@@ -1813,9 +1816,9 @@ export class Crowd {
       empties: this.empties.length, minGap: Number.isFinite(this.audits.minGap) ? +this.audits.minGap.toFixed(3) : null,
     };
   }
-  /** every counter position (the 9 stools, the 4 gaps and the pick-up) gets one test order, to check each is served */
+  /** every counter position (the 9 stools, the 2 gaps and the pick-up) gets one test order, to check each is served */
   serveAll() {
-    const us = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => 14.6 + 1.05 * (k - 1)), 13.75, 23.8, 24.45, 25.1, 26.15];
+    const us = [...BAR_STOOLS_V, ...BAR_GAPS_V, PICKUP[1]].map((v) => +barC(v).toFixed(2));
     for (const u of us) this.bartenderFor(u).order('pint', u, 4, () => { /* a test order */ });
     return us;
   }

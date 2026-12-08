@@ -346,9 +346,10 @@ export class BarLook {
     boxHook(mats.floor, 'bar-floor-box', true);
     boxHook(this.hi.oak, 'bar-oak-box', false);
     paverHook(mats.concrete);
-    // the dance spot: frame (34.0, 4.1), 2.7 m x 3.6 m (objects.ts); S4's repair: the dimmed floor covers the standing
-    // area to the TV wall (4.75 m x 6.6 m), so its edge shows on open floor, and the pools move over the spot
-    const [u0, u1, v0, v1] = [31.0, 35.75, 1.0, 7.6];
+    // the dance spot: frame (24.15, 6.85), 2.7 m x 3.6 m (objects.ts); S4's repair: the dimmed floor covers the standing
+    // area (4.1 m x 4.8 m since the bar moved to the west end, 2026-12-08: the standing floor in front of the bar's
+    // stools), so its edge shows on open floor, and the pools move over the spot
+    const [u0, u1, v0, v1] = [21.3, 25.4, 4.0, 8.8];
     const P = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => F.fromFrame(u, v));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(([x, z]) => [x, UNIT.floor + 0.012, z]), 3));     // on the 0.15 m slab

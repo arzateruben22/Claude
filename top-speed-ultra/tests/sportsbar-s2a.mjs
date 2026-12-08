@@ -591,8 +591,8 @@ if (want('clipshots')) {
   const at = (u, v) => `(() => { const f = window.__onfoot.frame(); return [f.O[0] + ${u} * f.A[0] + ${v} * f.B[0], f.O[1] + ${u} * f.A[1] + ${v} * f.B[1]]; })()`;
   await check('clipshots: each clip on your avatar (drink, eat, sway, two-step, arm pump, cheer, groan, clap)', async () => {
     expect(!errors.length, errors.join(' | '));
-    const [x, z] = await H(page, at(32.6, 4.75)); await H(page, `window.__onfoot.go(${x}, ${z})`); await H(page, 'window.__onfoot.view("third")');
-    const p = await H(page, 'window.__onfoot.pos()'), [tx, tz] = await H(page, at(29.0, 4.75));
+    const [x, z] = await H(page, at(22.6, 5.0)); await H(page, `window.__onfoot.go(${x}, ${z})`); await H(page, 'window.__onfoot.view("third")');
+    const p = await H(page, 'window.__onfoot.pos()'), [tx, tz] = await H(page, at(19.0, 5.0));
     await H(page, `window.__onfoot.look(${(Math.atan2(tx - p.x, tz - p.z) * 180) / Math.PI}, 0)`);
     const [cx, cz] = await H(page, at(29.9, 3.7));
     await H(page, `window.__onfoot.camera([${cx}, 1.35, ${cz}, ${p.x}, 1.0, ${p.z}])`);

@@ -54,6 +54,17 @@ Done (committed; checks below in PROGRESS):
   `talkAt`, social.ts `talkPartner()`, hook `talkCam()`), walls' clearance kept, cuts with reduced motion. The speech
   bubbles now project through the frame's camera (speech.ts). A seamless check covers both.
 
+- (~3:40 PM, owner answers after the speech bubbles; see PROGRESS) **the layout**: the bar moved to the west end
+  running across the building along v (counter u 27.15-27.9, v 4.5-15.9, back bar at u 29.65 with the bottles and
+  four bar screens on it, the big screen over it at v 8.05-11.25); the building shortened to end at the bar's back
+  wall (the party wall at u 29.8/30; restrooms, kitchen, mural corner and coolers gone; the neighbour unit now runs to
+  u 30, so the west end reads as the next storefront); food still comes from a staff nook (a pass behind a partition
+  at v 3.6-3.7, south of the counter); guests no longer go to the restroom (bladder held full) and staff have no
+  kitchen trips. The main door moved to u 10.3-12.1 (DOOR_START (11.2, 1.2), host stand u 12.7-13.3); the gate stays
+  at 3.4-5.2; the patio rearranged for a clear gate-to-door aisle; shuffleboard u 3.2-9.9. A 4.8 m "Vega & Vinnie's"
+  banner over the gate replaces the shield. Seats 89 (61 inside, 28 patio). `tools/anaheim/sportsbar_zones.py`
+  updated. Shots `tests/out/vv-layout/` (local only).
+
 **Today in one line each (2026-12-08):** the seamless phone HUD (3eacdc5); two entrances, main door by the sign onto the
 patio with a gate, back door by the lot (baa8dee); speech bubbles over heads for every line (01648ae); your avatar lit
 like the guests and the conversation camera (this commit). Checks in PROGRESS (newest entry: seamless/closed/honesty
@@ -67,9 +78,11 @@ Left:
   didn't drop with your caster off). The rows need re-basing or the costs trimming.
 - Not tried on a real phone (everything is headless SwiftShader).
 - Queued: the bushes and the bar's inside detail pass.
-- Owner answers committed after the speech bubbles and not built yet (DECISIONS 2026-12-08): the security guard at the
-  back door with Show ID; the bar to the west end running across, a longer horizontal banner, the main door further
-  along the patio; the building shortened at the back wall.
+- Not built yet (DECISIONS 2026-12-08): the security guard at the back door with Show ID (the back door is unchanged
+  at u 6.85-8.65 on the north wall, with clear lot outside it for him).
+- The layout (bar west, building shortened, door moved, long banner) left: the s3b "on-screen guests' pool match"
+  check fails, flaky (it failed on b927e92 too); the s2a and s2b clipshot positions were moved to the new standing floor but
+  the clipshots/s2a groups were not run; `cross`/`walks` not run.
 - Live is still **v49** (artifact 3RkEetQBRvcm3dpNeVwMgV), not republished with any of today's Vega & Vinnie's work:
   **ask the owner before publishing.**
 - TODO placeholders: none (`grep -rn TODO src/onfoot/venues/sportsbar/` is empty).

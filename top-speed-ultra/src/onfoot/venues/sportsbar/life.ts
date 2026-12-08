@@ -32,7 +32,7 @@ import { LEAGUES, teamByAbbr, crestSvg, CHANNEL_NAMES } from '../../engine/sim/l
 import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
-import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS } from './layout';
+import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP, BAR, BIG, UNIT } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
@@ -540,9 +540,9 @@ export class BarLife {
   }
   private nudge(k: ShownNeed) {
     const p = this.ctx.player, d = (u: number, v: number) => { const [x, z] = this.ctx.F.fromFrame(u, v); return Math.round(Math.hypot(x - p.x, z - p.z)); };
-    if (k === 'thirst') return `Thirsty: the bar's ${d(20.4, 12.9)} m away`;
-    if (k === 'hunger') return `Hungry: order at the bar or a table (${d(20.4, 12.9)} m)`;
-    if (k === 'fun') return `Bored: the big screen's ${d(33.5, 4.75)} m away`;
+    if (k === 'thirst') return `Thirsty: the bar's ${d(BAR.edge - 0.7, (BAR.v0 + BAR.v1) / 2)} m away`;
+    if (k === 'hunger') return `Hungry: order at the bar or a table (${d(BAR.edge - 0.7, (BAR.v0 + BAR.v1) / 2)} m)`;
+    if (k === 'fun') return `Bored: the big screen's ${d(UNIT.partyFace - 3, (BIG.v0 + BIG.v1) / 2)} m away`;
     if (k === 'social') return 'Lonely: the standing floor fills up for the big match';
     return 'Tired: find a seat';
   }
@@ -1023,14 +1023,14 @@ export class BarLife {
     if (it.id === this.save.favourites.drink || it.id === this.save.favourites.food) this.goal('order-favourite');
     if (it.kind === 'drink') {
       o.stage = 'making'; o.label = `Pouring your ${it.name}`; o.start = this.T * SECS; o.readyAt = this.T * SECS + prep;
-      const [u] = this.ctx.F.toFrame(this.ctx.player.x, this.ctx.player.z);
+      const u = barC(this.ctx.F.toFrame(this.ctx.player.x, this.ctx.player.z)[1]);   // the counter position (layout.ts barC)
       const bt = this.crowd.bartenderFor(u);
       bt.order(it.id, u, prep, () => { this.give(it); this.dropOrder(o, 'handed over'); this.say('Bartender', `One ${it.name}. Enjoy.`, 2.5, { kind: 'staff', body: bt }); });
       this.say('Bartender', `${it.name}, coming up.`, 2.5, { kind: 'staff', body: bt });
     } else {
-      o.stage = 'kitchen'; o.label = `Your ${it.name} is in the kitchen`; o.start = this.T * SECS; o.readyAt = this.T * SECS + prep;
-      const [u] = this.ctx.F.toFrame(this.ctx.player.x, this.ctx.player.z);
-      this.say('Bartender', `${it.name}. The kitchen'll have it out to you.`, 3, { kind: 'staff', body: this.crowd.bartenderFor(u) });
+      o.stage = 'kitchen'; o.label = `Your ${it.name} is cooking`; o.start = this.T * SECS; o.readyAt = this.T * SECS + prep;
+      const u = barC(this.ctx.F.toFrame(this.ctx.player.x, this.ctx.player.z)[1]);   // the counter position (layout.ts barC)
+      this.say('Bartender', `${it.name}. It'll be out to you when it's up.`, 3, { kind: 'staff', body: this.crowd.bartenderFor(u) });
     }
     this.note(`order ${o.id}: ${it.id} at the bar, ${prep.toFixed(1)} s`);
   }
@@ -1067,7 +1067,7 @@ export class BarLife {
     const it = o.item!, r = mulberry(hash32('prep', o.id, Math.floor(this.T * 10)));
     if (it.id === this.save.favourites.drink || it.id === this.save.favourites.food) this.goal('order-favourite');
     o.stage = 'taking'; o.t = 8; o.label = `Ordering your ${it.name}`;
-    this.say('Server', it.kind === 'drink' ? `${it.name}. Back in a minute.` : `${it.name}. I'll bring it out from the kitchen.`, 2.5, { kind: 'staff', body: o.sv ?? (o.sv = this.yourServer()) });
+    this.say('Server', it.kind === 'drink' ? `${it.name}. Back in a minute.` : `${it.name}. I'll bring it out when it's up.`, 2.5, { kind: 'staff', body: o.sv ?? (o.sv = this.yourServer()) });
     const prep = it.prep[0] + (it.prep[1] - it.prep[0]) * r();
     o.start = this.T * SECS; o.readyAt = this.T * SECS + 8 + (it.kind === 'food' ? prep : 25);
     // after 8 s the server goes for it: the bartender pours drinks at the pick-up; food waits at the pass (S3a: the
@@ -1075,8 +1075,8 @@ export class BarLife {
     const sv = o.sv ?? (o.sv = this.yourServer());
     sv.add({ kind: 'deliver', label: 'fetch', delay: 8, to: () => (it.kind === 'drink' ? sv.pickup : sv.pass), arrive: () => {
       const fetch = () => { sv.carry = it.id; o.stage = 'carrying'; o.label = `Your ${it.name} is on the way`; sv.add({ kind: 'deliver', label: 'bring', to: () => this.besidePlayer(), arrive: () => { sv.carry = null; this.give(it); this.dropOrder(o, 'delivered'); this.say('Server', `${it.name}. Enjoy.`, 2.5, { kind: 'staff', body: sv }); } }, true); };
-      if (it.kind === 'drink') { o.stage = 'making'; o.label = `Pouring your ${it.name}`; this.crowd.bartenderFor(26.15).order(it.id, 26.15, 4 + 4 * r(), fetch); }
-      else { o.stage = 'kitchen'; o.label = `Your ${it.name} is in the kitchen`; const wait = () => { if (this.T * SECS >= o.readyAt) fetch(); else sv.add({ kind: 'deliver', label: 'wait at the pass', delay: Math.max(1, o.readyAt - this.T * SECS), to: () => sv.pass, arrive: wait }, true); }; wait(); }
+      if (it.kind === 'drink') { o.stage = 'making'; o.label = `Pouring your ${it.name}`; this.crowd.bartenderFor(barC(PICKUP[1])).order(it.id, barC(PICKUP[1]), 4 + 4 * r(), fetch); }
+      else { o.stage = 'kitchen'; o.label = `Your ${it.name} is cooking`; const wait = () => { if (this.T * SECS >= o.readyAt) fetch(); else sv.add({ kind: 'deliver', label: 'wait at the pass', delay: Math.max(1, o.readyAt - this.T * SECS), to: () => sv.pass, arrive: wait }, true); }; wait(); }
     } }, true);
     this.note(`order ${o.id}: ${it.id} at a table`);
   }
