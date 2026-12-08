@@ -611,6 +611,13 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 
 - The App Store screenshots as sent are fine for now; the owner will add or revise shots later for the store previews.
 
+### 2026-12-08 ~10:20 AM PT: "Keep rendering bushes too and everything and anything including inside the bar and have natural hand movements and let's test out chatting with npcs as well too"
+
+- Detail passes go on past the lot: the bushes and hedges, and everything inside the bar too (HD and Ultra).
+- People's hands should move naturally (talking gestures, idle hands).
+- Test chatting with the NPCs (the bar's Talk).
+- Queued in that order behind the lot pass in flight (lean rule: one or two features at a time).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
