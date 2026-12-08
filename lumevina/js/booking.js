@@ -129,7 +129,9 @@
     ALL.forEach(function (s) { if (byId[s.id] === s) services.push(s); });
   };
   syncEdits();
-  if (window.LumevinaServiceSettings) window.LumevinaServiceSettings.onChange(syncEdits);
+  /* her changes in Studio reach the booking page while it's open: a deleted service's card goes (Dec 8 2026) */
+  var rebuildCards = null;
+  if (window.LumevinaServiceSettings) window.LumevinaServiceSettings.onChange(function () { syncEdits(); if (rebuildCards) rebuildCards(); });
 
   /* ── Modal elements ── */
   var overlay = document.querySelector(".booking-overlay");
@@ -1464,8 +1466,14 @@
     });
     yourAbout.textContent = "";
     var picked = cur.pick && e.opts.filter(function (x) { return x.svc.id === cur.pick.id; })[0];
-    String(e.it.about || e.it.desc || "").split(/\n+/).filter(Boolean).forEach(function (t) { yourAbout.appendChild(el("span", "", t)); });
-    if (picked && picked.o.extra) yourAbout.appendChild(el("span", "bk-your-extra", picked.o.extra));
+    /* the option picked: its own description (Dec 8 2026: every option showed the heading's, so the Advanced package
+       showed the Custom package's text); without its own, the heading's plus what the option adds. Nothing picked yet
+       and the options differ: the heading's own text and a nudge to pick one. */
+    var o = picked && picked.o, ownText = o && o.ownAbout;
+    var aboutText = o ? (o.about || e.it.about || e.it.desc || "") : (e.it.about || e.it.desc || "");
+    String(aboutText).split(/\n+/).filter(Boolean).forEach(function (t) { yourAbout.appendChild(el("span", "", t)); });
+    if (o && o.extra && !ownText) yourAbout.appendChild(el("span", "bk-your-extra", o.extra));
+    if (!o && e.opts.some(function (x) { return x.o.ownAbout; })) yourAbout.appendChild(el("span", "bk-your-extra", "Pick an option above to see everything it includes."));
     var price = cur.pick ? cur.pick.price : span.lo;
     barPrice.textContent = usd(price) + (!cur.pick && span.plus ? "+" : "") + " · " + (cur.pick ? (picked && picked.o.min ? picked.o.min : cur.pick.dur) : span.mins) + " mins";
     selectBtn.disabled = !cur.pick;
@@ -1560,6 +1568,7 @@
   });
 
   buildEntries();
+  rebuildCards = function () { buildEntries(); try { paintCards(); } catch (e) { /* not drawn yet */ } };
   buildCats();
 
   /* ── The next few openings for one service ── the homepage's "Start

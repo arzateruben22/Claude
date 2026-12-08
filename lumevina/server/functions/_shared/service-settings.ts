@@ -13,6 +13,7 @@
 //             block the server works out uses hers
 
 // deno-lint-ignore-file no-explicit-any
+import { MENU_GROUPS } from "./menu-groups.ts";
 import { CATALOG } from "./catalog.ts";
 
 // flag: answers that need Evelyn's review before she treats (e.g. ["yes"] on "Are you pregnant or nursing?"), shown to her
@@ -29,7 +30,7 @@ export type Form = { id: string; title: string; kind: "intake" | "waiver" | "con
 // procell: offered on the same visit as ProCell microchanneling (false = only with her other treatments).
 export type Enhancement = { id: string; name: string; price: number; desc: string; risks: string; aftercare: string; procell: boolean; status: "live" | "off" };
 export const isLive = (f: Form) => (f.status ?? "live") === "live";
-export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; pre?: number; post?: number; name?: string; line?: string; note?: string; desc?: string; about?: string };
+export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; deleted?: boolean; pre?: number; post?: number; name?: string; line?: string; note?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
 export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[]; enhancements: Enhancement[]; at?: string };
 
@@ -74,6 +75,7 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     if (real && (e as any).price != null && isFinite(p) && p >= 0 && p <= 10000) o.price = Math.round(p * 100) / 100;
     if (real && (e as any).min != null && isFinite(m) && m >= 15 && m <= 480) o.min = Math.round(m);
     if (real && (e as any).hidden) o.hidden = true;
+    if (real && (e as any).deleted) o.deleted = true;   // deleted in Studio (Dec 8 2026): gone from the site, listed under Deleted in Studio
     for (const f of ["pre", "post"] as const) {
       const n = Number((e as any)[f]);
       if (real && (e as any)[f] != null && (e as any)[f] !== "" && isFinite(n) && n >= 0 && n <= 120) o[f] = Math.round(n);
@@ -128,7 +130,7 @@ export function applyServiceEdits(s: ServiceSettings) {
     const e = s.services?.[a.id] ?? {};
     (CATALOG as any)[a.id] = {
       name: e.name || a.name, price_cents: Math.round((e.price ?? a.price) * 100), dur_min: Math.max(30, Math.ceil((e.min ?? a.min) / 30) * 30),
-      deposit_cents: Math.round(a.deposit * 100), offered: !e.hidden,
+      deposit_cents: Math.round(a.deposit * 100), offered: !e.hidden && !e.deleted,
     };
     ADDED.add(a.id);
   }
@@ -136,7 +138,7 @@ export function applyServiceEdits(s: ServiceSettings) {
     const c = CATALOG[k], e = s.services?.[k] ?? {};
     c.price_cents = e.price != null ? Math.round(e.price * 100) : b.price_cents;
     c.dur_min = e.min != null ? Math.max(30, Math.ceil(e.min / 30) * 30) : b.dur_min;
-    c.offered = b.offered && !e.hidden;
+    c.offered = b.offered && !e.hidden && !e.deleted;
     c.name = e.name || b.name;
   }
 }
@@ -151,6 +153,20 @@ export async function loadServiceSettings(db: any): Promise<ServiceSettings> {
 /** Her menu as it stands in Studio, for the assistant (functions/ask): every service she renamed, repriced, retimed, hid,
  *  re-described or added. Its bundled knowledge is rebuilt by hand now and then, so without this it kept quoting a package's
  *  old name and price after she changed them (Dec 8 2026). Empty when she has changed nothing. */
+/** A heading's own text as the website shows it (js/service-settings.js headText): never one of its options' own. */
+function headingText(hid: string, s: ServiceSettings) {
+  const g = MENU_GROUPS[hid], e = s.services?.[hid] ?? {};
+  if (!g) return { desc: e.desc === "none" ? "" : e.desc ?? "", about: e.about ?? "" };
+  const owns = (k: "desc" | "about") => g.options.map((o) => String((k === "desc" ? s.services?.[o.id]?.desc || o.ownDesc : s.services?.[o.id]?.about || o.ownAbout) || "").trim()).filter(Boolean);
+  const pick = (k: "desc" | "about") => {
+    const mine = k === "desc" && e.desc === "none" ? "" : String(e[k] ?? "").trim(), base = String(g[k] ?? "").trim(), taken = owns(k);
+    if (mine && !taken.includes(mine)) return mine;
+    if (k === "desc" && e.desc === "none") return "";
+    return base && !taken.includes(base) ? base : "";
+  };
+  return { desc: pick("desc"), about: pick("about") };
+}
+
 export function menuNotes(s: ServiceSettings): string {
   const money = (n: number) => "$" + n.toLocaleString("en-US");
   const one = (t: string) => t.replace(/\s*\n+\s*/g, " / ").trim();
@@ -158,15 +174,23 @@ export function menuNotes(s: ServiceSettings): string {
   const addedIds = new Set((s.added ?? []).map((a) => a.id));
   for (const a of s.added ?? []) {
     const e = s.services?.[a.id] ?? {};
-    if (e.hidden) continue;
+    if (e.hidden || e.deleted) continue;
     lines.push(`- ${e.name || a.name} (a service she added): ${money(e.price ?? a.price)}, ${e.min ?? a.min} min` + (a.deposit ? `, ${money(a.deposit)} deposit when booked` : "") + "." +
       (e.about || e.desc || a.desc ? "\n  " + one(e.about || e.desc || a.desc || "") : ""));
   }
   for (const [id, e] of Object.entries(s.services ?? {})) {
     if (addedIds.has(id)) continue;
-    const b = BASE[id];
-    const name = e.name || b?.name || id.replace(/-menu$/, "").replace(/-/g, " ");
-    if (e.hidden) { off.push(name); continue; }
+    const b = BASE[id], group = MENU_GROUPS[id];
+    const name = e.name || b?.name || group?.name || id.replace(/-menu$/, "").replace(/-/g, " ");
+    if (e.hidden || e.deleted) { off.push(name); continue; }
+    if (group) {
+      /* a heading: only its own text (one that is really an option's is left out; each option's own is in the bundle) */
+      const h = headingText(id, s), changed = (h.desc && h.desc !== group.desc) || (h.about && h.about !== group.about);
+      const tagged = e.note && e.note !== "none" ? ` (tagged "${e.note}")` : "";
+      if (!changed && !tagged) continue;
+      lines.push(`- The "${name}" heading on the menu${tagged}.` + (changed ? [h.desc ? "\n  Its line: " + one(h.desc) : "", h.about ? "\n  Its description (for every option without its own): " + one(h.about) : ""].join("") : ""));
+      continue;
+    }
     const bits: string[] = [];
     if (b && e.name && e.name !== b.name) bits.push(`now called "${e.name}" (it was "${b.name}")`);
     if (e.price != null && (!b || Math.round(e.price * 100) !== b.price_cents)) bits.push(e.price > 0 ? `${money(e.price)}` : "no charge at booking (already paid for)");
@@ -174,7 +198,7 @@ export function menuNotes(s: ServiceSettings): string {
     if (e.note && e.note !== "none") bits.push(`tagged "${e.note}"`);
     const text = [e.desc && e.desc !== "none" ? "Short description: " + one(e.desc) : "", e.about ? "Full description: " + one(e.about) : ""].filter(Boolean);
     if (!bits.length && !text.length) continue;
-    lines.push(`- ${b ? name : `The "${name}" group on the menu`}${bits.length ? ": " + bits.join(", ") : ""}.` + text.map((t) => "\n  " + t).join(""));
+    lines.push(`- ${name}${bits.length ? ": " + bits.join(", ") : ""}.` + text.map((t) => "\n  " + t).join(""));
   }
   if (!lines.length && !off.length) return "";
   return ["# Her menu right now (her own latest changes in Studio)",

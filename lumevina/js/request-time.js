@@ -34,7 +34,7 @@
         var list = [];
         sg.items.forEach(function (it) {
           if (it.ask || it.addon) return;
-          (it.options || [it]).forEach(function (o) { if (o.price > 0) list.push({ id: o.id, label: o.line || o.name }); });
+          (it.options || [it]).forEach(function (o) { if (o.price > 0) list.push({ id: o.id, label: o.name }); });
         });
         if (list.length) out.push({ group: g.subs ? g.group + " · " + sg.group : g.group, items: list });
       });

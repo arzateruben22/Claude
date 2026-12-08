@@ -91,7 +91,7 @@
       if (s.priceWhy && s.options) { var w = document.createElement("p"); w.className = "fv-why"; w.textContent = s.priceWhy; li.appendChild(w); }
       var lines = document.createElement("ul");
       lines.className = "fv-lines"; lines.setAttribute("role", "list");
-      if (s.options) s.options.forEach(function (o) { lines.appendChild(line(o.line || o.short || o.name, o, o.id)); });
+      if (s.options) s.options.forEach(function (o) { lines.appendChild(line(o.name, o, o.id)); });
       else lines.appendChild(line(s.name, s, s.id));
       li.appendChild(lines);
       list.appendChild(li);

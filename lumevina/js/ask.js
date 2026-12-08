@@ -140,6 +140,8 @@
     return (s && s.from ? "from " : "") + "$" + (s ? s.price.toLocaleString("en-US") : fallback);
   };
   /* a service by the name and length she has on her menu right now (she renames and retimes them in Studio) */
+  /* on her menu right now: not deleted or turned off in Studio (Dec 8 2026: the chat still offered Wax Wednesday) */
+  var on = function (id) { var s = SV.get(id); return !!s && !s.hidden; };
   var nm = function (id, fallback) { var s = SV.get(id); return (s && s.name) || fallback; };
   var mins = function (id, fallback) { var s = SV.get(id); return (s && s.min) || fallback; };
   /* two prices that may or may not be the same: "$250" or "$250 and $270" */
@@ -154,14 +156,15 @@
     return (list.length > 1 ? "Packages of 4 treatments: " + list.join("; or ") : "A package of 4 treatments: " + list[0]) + ". Payment plans are available."; };
   var TOPICS = [
     { k: /brazilian|vajacial/, a: function () {
-      return "A Brazilian is " + price("brazilian-wax", 75) + ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays. With a mini vajacial (extractions, ingrown hair removal and a cooling mask) it’s " +
-        price("brazilian-wax-mini-vajacial", 95) + ". Each takes a $30 deposit when you book."; } },
+      return "A Brazilian is " + price("brazilian-wax", 75) + (on("wax-wednesday") ? ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays" : "") + "." +
+        (on("brazilian-wax-mini-vajacial") ? " With a mini vajacial (extractions, ingrown hair removal and a cooling mask) it’s " + price("brazilian-wax-mini-vajacial", 95) + "." : "") +
+        " A $30 deposit holds the appointment when you book."; } },
     { k: /dermaplan/, a: function () {
       return "Dermaplaning is included in " + nm("new-client-consultation", "New Clients Start Here") + " when it suits your skin (" + price("new-client-consultation", 250) + "), and comes as an option with the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
         ") and both peels (" + both("refresh-peel-dermaplaning", 270, "corrective-peel-dermaplaning", 270) + "). It’s also one of the enhancements Evelyn can include in a " + nm("glow-premium-facial", "Glow Premium Facial") + "."; } },
     { k: /procell|pro cell|micro.?channel|microneedl|micro needl|collagen induction/, a: function () {
       return nm("procell-microchanneling", "Custom ProCell Microchanneling") + " is " + price("procell-microchanneling", 350) + " a session: collagen stimulation with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture, with numbing, LED and aftercare. She recommends starting with 4 sessions, and may plan up to 7 depending on your skin and goals. " +
-        nm("procell-acne-scars-1", "Custom ProCell for Acne Scars") + " adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " +
+        (on("procell-acne-scars-1") ? nm("procell-acne-scars-1", "Custom ProCell for Acne Scars") + " adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " : "") +
         packages(); } },
     { k: /biorepeel|bio repeel|bio-repeel/, a: function () {
       return "BioRePeel isn’t on Evelyn’s menu right now. Her peels are the " + nm("refresh-peel", "No Downtime Peel") + " (" + price("refresh-peel", 230) + ", no downtime) and the " + nm("corrective-peel", "Medium Chemical Peel") + " (" + price("corrective-peel", 240) + ", existing clients)."; } },
@@ -177,7 +180,7 @@
       acts: [["See the facials", "#services"]] },
     { k: /acne|bootcamp/, a: function () {
       return "Acne starts with the " + nm("new-client-consultation-acne", "New Client Consultation + Treatment") + ", " + price("new-client-consultation-acne", 250) + " (" + mins("new-client-consultation-acne", 80) + " min, $50 deposit). Then it’s the Acne Program: the " + nm("monthly-acne-treatment", "Monthly Acne Treatment") + " " +
-        price("monthly-acne-treatment", 200) + ", and the " + nm("biweekly-acne-treatment", "Bi-Weekly Acne Treatment") + " " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it."; } },
+        price("monthly-acne-treatment", 200) + (on("biweekly-acne-treatment") ? ", and the " + nm("biweekly-acne-treatment", "Bi-Weekly Acne Treatment") + " " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it" : "") + "."; } },
     { k: /consult/, a: function () {
       return "A Personalized Skin Consultation is " + price("in-person-consultation", 75) + ", online or in person: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps. Book it on her GlossGenius page: the consultation card in the shop opens it. " +
         "Want a facial too? New clients start with " + nm("new-client-consultation", "New Clients Start Here") + ", " + price("new-client-consultation", 250) + "."; } },

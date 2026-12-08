@@ -247,7 +247,7 @@
     var st = { services: r.services.slice(), products: [], discount: 0, method: r.card ? "card" : "cash", points: 0, quote: null };
     var prodOpts = INV ? INV.live().filter(function (p) { var s = INV.status(p); return s === "in" || s === "low"; })
       .map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.brand + " " + p.name) + " · $" + p.price + "</option>"; }).join("") : "";
-    var svcOpts = SV.all.filter(function (s) { return !s.ask; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · $" + s.price + "</option>"; }).join("");
+    var svcOpts = SV.all.filter(function (s) { return !s.ask && !s.deleted; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · $" + s.price + "</option>"; }).join("");
     panel.hidden = false;
     panel.innerHTML =
       '<div class="ap-co">' +
@@ -568,7 +568,7 @@
     var f = $("ap-new");
     if (!f.hidden) { f.hidden = true; return; }
     var t = new Date(); t.setDate(t.getDate() + 1);
-    var opts = SV.all.filter(function (s) { return !s.addon; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · " + s.min + " min · $" + s.price + "</option>"; }).join("");
+    var opts = SV.all.filter(function (s) { return !s.addon && !s.deleted; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · " + s.min + " min · $" + s.price + "</option>"; }).join("");
     f.innerHTML =
       '<div class="ap-grid">' +
       '<label>Name<input name="name" required autocomplete="off"></label>' +

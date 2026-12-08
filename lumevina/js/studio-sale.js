@@ -49,7 +49,7 @@
     var st = { items: [], services: [], discount: 0, method: c.card ? "card" : "cash", busy: false };
     var prodOpts = INV ? INV.live().filter(function (p) { var s = INV.status(p); return s === "in" || s === "low"; })
       .map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.brand + " " + p.name) + " · $" + p.price + (INV.status(p) === "low" ? " · few left" : "") + "</option>"; }).join("") : "";
-    var svcOpts = SV.all.filter(function (s) { return !s.ask; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · $" + s.price + "</option>"; }).join("");
+    var svcOpts = SV.all.filter(function (s) { return !s.ask && !s.deleted; }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + " · $" + s.price + "</option>"; }).join("");
     host.hidden = false;
     host.innerHTML =
       '<div class="ap-co sale-co">' +

@@ -249,3 +249,6 @@ export const FACIALS: string[] = ${JSON.stringify(S.all.filter((x) => x.sector =
 `;
 fs.writeFileSync(path.join(root, "server/functions/_shared/catalog.ts"), ts);
 console.log(`menu: ${S.all.length} services in ${S.menu.length} groups → index.html, catalog.ts`);
+
+// the headings and their options' own descriptions, for the server's assistant
+await import(path.join(root, "scripts/build-menu-groups.mjs"));

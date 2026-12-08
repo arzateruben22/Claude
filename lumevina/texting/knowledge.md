@@ -188,14 +188,14 @@ From her GlossGenius page: prices, times, deposits and her own descriptions.
 ## Facials
 
 ### New Clients Start Here (New clients)
-Skin Consultation + Custom Facial: $250, 70 min. $50 deposit when booked.
+First Visit Facial: $250, 70 min. $50 deposit when booked.
 Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.
 Your custom facial includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, massage, Celluma LED therapy, and cooling cryo globes. Dermaplaning is included if it’s a good fit for your skin, and you’re welcome to skip it.
 Skincare products are sold separately.
 After your visit, I’ll send you a personalized skincare routine so you know exactly what to use and when.
 
 ### Lumevina Custom Facial (Returning clients)
-Custom Facial: $200, 60 min · Custom Facial with Dermaplaning: from $230, 60 min. $50 deposit when booked.
+Lumevina Custom Facial: $200, 60 min · Lumevina Custom Facial + Dermaplaning: from $230, 60 min. $50 deposit when booked.
 A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.
 
 ### Glow Premium Facial (Included with Glow Premium)
@@ -210,13 +210,13 @@ Request an appointment outside regular hours or on a day the studio is closed. S
 
 ## ProCell Microchanneling
 
-### Custom ProCell Microchanneling ($350 per session)
+### Custom Procell Microchanneling ($350 per session)
 $350, 70 min. $100 deposit when booked.
 A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.
 Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
-### Custom ProCell for Acne Scars (New)
+### Advanced Procell (New)
 $450, 70 min. $100 deposit when booked.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
 Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
@@ -283,16 +283,16 @@ Already purchased a Procell package? Book your next session here. It's covered b
 ## Peels
 
 ### Refresh Peel
-No-downtime peel: $230, 10 min · With dermaplaning: $270, 15 min. $50 deposit when booked.
+No Downtime Peel: $230, 10 min · No Downtime Peel + Dermaplaning: $270, 15 min. $50 deposit when booked.
 Perfect for new and existing clients, this peel gently exfoliates to renew and brighten the skin with minimal downtime. Some clients may experience 2–3 days of light flaking, while others may not visibly peel, and both are completely normal. Ideal as your first peel or for deeper exfoliation during the summer months. A series is recommended for optimal results. Required aftercare products must be purchased before beginning a peel series.
 
 ### Corrective Peel (Existing clients)
-Medium chemical peel: $240, 60 min · With dermaplaning: $270, 60 min. $50 deposit when booked.
+Medium Chemical Peel: $240, 60 min · Medium Chemical Peel + Dermaplaning: $270, 60 min. $50 deposit when booked.
 This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service.
 
 ## Acne Program
 
-### New Client Consultation + Treatment (Start here for acne)
+### Acne Program Consultation + Treatment (Start here for acne)
 $250, 80 min. $50 deposit when booked.
 Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options.
 We’ll talk through your breakout history, what you’ve tried, and possible triggers like skincare, makeup, hormones, stress, diet, medications, and daily habits.
@@ -378,7 +378,7 @@ A complete hair removal service that includes the entire butt area, including th
 ## Waxing: Face
 
 ### Brow Wax + Tweeze
-Brow wax + tweeze: $25, 30 min · Brows + underarms: $45, 30 min. No deposit.
+Brow Wax + Tweeze: $25, 30 min · Brow Wax + Underarm Wax: $45, 30 min. No deposit.
 
 
 ### Upper Lip

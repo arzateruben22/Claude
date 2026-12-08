@@ -33,7 +33,8 @@
   var groups = function () {
     var out = [];
     SV.menu.forEach(function (g) {
-      var items = SV.all.filter(function (s) { return s.sector === g.key; });
+      /* a deleted service isn't in its group: it's under "Deleted" at the bottom */
+      var items = SV.all.filter(function (s) { return s.sector === g.key && !(ST.isDeleted && ST.isDeleted(s.id)); });
       if (items.length) out.push({ name: g.group, items: items });
     });
     return out;
@@ -114,11 +115,11 @@
             /* an option has its OWN short and full description (Dec 8 2026). They used to be the heading's, shared by every
                option under it, so editing the Custom package changed the Advanced one too. What an option inherits when it has
                none of its own: the heading's full description plus its extra line. */
-            var inherited = isOpt ? [hostEd.about || hostOrig.about || "", orig.extra || ""].filter(Boolean).join("\n\n") : "";
-            var hostDesc = hostEd.desc === "none" ? "" : hostEd.desc || hostOrig.desc || "";
-            /* a heading description that just repeats one of its options' isn't shown on the menu: show it empty here too */
-            if (isOpt && SV.all.some(function (o) { return o.parent === host && ((ST.serviceEdit(o.id) || {}).desc || (ST.menuWording(o.id) || {}).ownDesc || "") === hostDesc; })) hostDesc = "";
-            var cur = { name: own.name || orig.name || "", line: own.line || "", note: hostEd.note === "none" ? "" : hostEd.note != null ? hostEd.note : (hostOrig.note || ""),
+            /* the heading's own text exactly as the website shows it (ST.headText: never one of its options' text) */
+            var ht = isOpt && ST.headText ? ST.headText(host) : { desc: "", about: "" };
+            var inherited = isOpt ? [ht.about || "", orig.extra || ""].filter(Boolean).join("\n\n") : "";
+            var hostDesc = ht.desc || "";
+            var cur = { name: own.name || orig.name || "", note: hostEd.note === "none" ? "" : hostEd.note != null ? hostEd.note : (hostOrig.note || ""),
               desc: isOpt ? (own.desc || orig.ownDesc || "") : (hostEd.desc || hostOrig.desc || ""),
               about: isOpt ? (own.about || orig.ownAbout || inherited) : (hostEd.about || hostOrig.about || "") };
             if (isOpt) cur.hdesc = hostDesc;
@@ -145,8 +146,7 @@
             if (isOpt) {
               var myName = own.name || orig.name || s.name;
               wbox.appendChild(el("p", "ss-wgroup", "This option only"));
-              field("name", "Name", "Booking page, confirmations, receipts, and the menu (unless you write a menu line below)");
-              field("line", "Menu line (optional)", "Only if the menu should say something different from the name. Leave empty to use the name.");
+              field("name", "Name", "The same everywhere: the menu, the pop-up, the booking page, confirmations and receipts");
               field("desc", "Short description (optional)", "Under “" + myName + "” on the menu. Only this option.", true);
               field("about", "Full description", "The pop-up when a client taps “" + myName + "”. Only this option: the others keep their own. A blank line starts a new paragraph.", true);
               wbox.appendChild(el("p", "ss-wgroup", "The heading “" + hostName + "” (above all its options)"));
@@ -180,7 +180,6 @@
               var mine = {}, heading = {};
               if (ch("name")) mine.name = keep(v.name, orig.name);
               if (isOpt) {
-                if (ch("line")) mine.line = keep(v.line, "");
                 if (ch("desc")) mine.desc = keep(v.desc, orig.ownDesc);
                 if (ch("about")) mine.about = keep(v.about, orig.ownAbout || inherited);
                 if (ch("note")) heading.note = notePatch;
@@ -202,7 +201,7 @@
             back.addEventListener("click", function () {
               if (back.dataset.arm !== "1") { back.dataset.arm = "1"; back.textContent = "Tap again to put back the original"; return; }
               /* an option: its own wording only (the heading's tag and line are left as they are) */
-              ST.setServices([[s.id, { name: null, line: null, desc: null, about: null, note: isOpt ? undefined : null }]]);
+              ST.setServices([[s.id, { name: null, desc: null, about: null, note: isOpt ? undefined : null }]]);
               delete WDRAFT[s.id]; WSAVED[s.id] = Date.now(); if (document.body.contains(wbox)) openWording();
             });
             var bar = el("div", "ss-wbar"); bar.append(save, close, back);
@@ -231,11 +230,15 @@
           bf.append(el("span", "ss-buf-k", "Blocked time"), bufIn("Prep before", "pre", cur.pre), bufIn("Clean-up after", "post", cur.post),
             el("span", "ss-buf-note", "Only you see this"));
           row.append(name, pr, mn, tog, amt, vis, wb, bf);
-          if (/^x-/.test(s.id)) {
-            var rm = el("button", "crm-plan-btn", "Remove"); rm.type = "button";
-            rm.addEventListener("click", function () { if (confirm("Take " + s.name + " off the menu? Appointments already booked stay.")) ST.removeService(s.id); });
-            row.appendChild(rm);
-          }
+          /* Delete (Dec 8 2026): off the website everywhere; two taps so a slip doesn't delete it. "Online" off is for a
+             short break; Delete is for a service she no longer offers (Wax Wednesday). It can be put back from Deleted. */
+          var rm = el("button", "crm-plan-btn ss-del", "Delete service"); rm.type = "button";
+          rm.setAttribute("aria-label", "Delete " + s.name);
+          rm.addEventListener("click", function () {
+            if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to delete " + s.name; rm.classList.add("is-armed"); setTimeout(function () { if (document.body.contains(rm)) { rm.dataset.arm = ""; rm.textContent = "Delete service"; rm.classList.remove("is-armed"); } }, 6000); return; }
+            ST.deleteService(s.id);
+          });
+          row.appendChild(rm);
           if (ed.hidden) row.classList.add("is-off");
           if (changed) {
             var r = el("button", "crm-plan-btn ss-reset", "Undo my changes"); r.type = "button";
@@ -248,6 +251,22 @@
         });
         depList.appendChild(sec);
       });
+      /* what she deleted: off the website; Put back brings it back as it was (price, wording, deposit) */
+      var gone = SV.all.filter(function (s) { return ST.isDeleted && ST.isDeleted(s.id); });
+      if (gone.length) {
+        var dsec = el("details", "ss-group ss-deleted");
+        dsec.appendChild(el("summary", "", "Deleted · " + gone.length + (gone.length === 1 ? " service" : " services")));
+        dsec.appendChild(el("p", "ss-del-note", "Not on the website, not bookable, not in the chat. Appointments already booked stay on your calendar."));
+        gone.forEach(function (s) {
+          var row = el("div", "ss-dep-row is-off"), nm = el("div", "ss-dep-name");
+          nm.appendChild(el("strong", "", s.name));
+          nm.appendChild(el("span", "", s.sectorName || ""));
+          var back = el("button", "crm-plan-btn", "Put back"); back.type = "button";
+          back.addEventListener("click", function () { ST.restoreService(s.id); });
+          row.append(nm, back); dsec.appendChild(row);
+        });
+        depList.appendChild(dsec);
+      }
     };
     var openGroups = function () { return [].map.call(depList.querySelectorAll("details"), function (d) { return d.open; }); };
     /* never redraw the list while she's typing in it (that wiped what she was typing, Dec 8 2026): just the save note,

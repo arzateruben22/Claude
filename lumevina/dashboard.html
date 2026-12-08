@@ -680,6 +680,11 @@
     .ss-answers { margin: 0.6rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.8rem; font-size: 0.85rem; }
     .ss-answers dt { color: var(--ink-60); } .ss-answers dd { margin: 0; }
     .ss-signed { font-size: 0.82rem; margin: 0.5rem 0 0.3rem; }
+    /* Delete a service (Dec 8 2026) */
+    .ss-del { color: #8A2E2E; }
+    .ss-del.is-armed { background: #8A2E2E; color: #fff; border-color: #8A2E2E; }
+    .ss-deleted summary { color: var(--ink-60); }
+    .ss-del-note { font-size: 0.82rem; color: var(--ink-60); margin: 0.4rem 0 0.6rem; }
     /* filled-in forms (Dec 8 2026): search, flagged ones marked, section headings inside the answers */
     .ss-res-search { width: 100%; box-sizing: border-box; margin: 0.4rem 0 0; padding: 0.6rem 0.75rem; border: 1px solid var(--edge); border-radius: 10px; font: inherit; font-size: 1rem; background: #fff; }
     .ss-res.is-flag details { border-color: #E9C98B; background: #FFFBF3; }

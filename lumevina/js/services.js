@@ -70,14 +70,14 @@
       { id: "new-client-menu", name: "New Clients Start Here", price: 250, min: 70, deposit: 50, note: "New clients",
         first: 1, firstName: "Custom facial", firstNote: "A skin consultation and a custom facial, with dermaplaning if it suits your skin.",
         options: [
-          { id: "new-client-consultation", name: "New Clients Start Here", short: "Skin consultation + custom facial", line: "Skin Consultation + Custom Facial", price: 250, min: 70 }
+          { id: "new-client-consultation", name: "First Visit Facial", short: "Skin consultation + custom facial", line: "Skin Consultation + Custom Facial", price: 250, min: 70 }
         ],
         desc: "Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.",
         about: "Take the guesswork out of skincare. We’ll talk through your skin concerns, review the products you’re already using, and go over what I’d recommend for your skin.\nYour custom facial includes a double cleanse, enzyme exfoliation, extractions as needed, a targeted mask, massage, Celluma LED therapy, and cooling cryo globes. Dermaplaning is included if it’s a good fit for your skin, and you’re welcome to skip it.\nSkincare products are sold separately.\nAfter your visit, I’ll send you a personalized skincare routine so you know exactly what to use and when." },
       { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 50, note: "Returning clients",
         options: [
           { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
-          { id: "custom-facial-dermaplaning", name: "Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
+          { id: "custom-facial-dermaplaning", name: "Lumevina Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
         ],
         desc: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.",
         about: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes." },
@@ -96,7 +96,7 @@
         desc: "Request an appointment outside regular hours or on a day the studio is closed. Share your preferred date, time, and service. I’ll confirm availability before you book." }
     ] },
     { group: "ProCell Microchanneling", key: "procell", items: [
-      { id: "procell-microchanneling", name: "Custom ProCell Microchanneling", price: 350, min: 70, deposit: 100, note: "$350 per session",
+      { id: "procell-microchanneling", name: "Custom Procell Microchanneling", price: 350, min: 70, deposit: 100, note: "$350 per session",
         desc: "Collagen stimulation paired with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture. Includes numbing, LED and aftercare.",
         about: "A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.\n" +
           "Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.\n" +
@@ -104,7 +104,7 @@
       /* One treatment, $450. It had two options; the second ($550, with take-home masks and a recovery kit)
          came off on Dec 1 2026, and its id is on the retired list in scripts/build-services.mjs. This id keeps the
          "-1" so anything saved against it (deposit, forms, bookings) still lines up. */
-      { id: "procell-acne-scars-1", name: "Custom ProCell for Acne Scars", price: 450, min: 70, deposit: 100, note: "New",
+      { id: "procell-acne-scars-1", name: "Advanced Procell", price: 450, min: 70, deposit: 100, note: "New",
         desc: "Microchanneling, then a customized booster peel and an in-studio exosome mask, for acne scars, dark spots, uneven texture and fine lines.",
         about: "A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.\n" +
           "Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.\n" +
@@ -146,7 +146,7 @@
         about: "This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service." }
     ] },
     { group: "Acne Program", key: "acne", items: [
-      { id: "new-client-consultation-acne", name: "New Client Consultation + Treatment", price: 250, min: 80, deposit: 50, note: "Start here for acne",
+      { id: "new-client-consultation-acne", name: "Acne Program Consultation + Treatment", price: 250, min: 80, deposit: 50, note: "Start here for acne",
         first: 2, firstName: "Acne Program visit", firstNote: "If acne is your main concern, start here.",
         desc: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. A customized acne facial, a take-home Acne Care Guide, and your personalized routine afterward.",
         about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options.\nWe’ll talk through your breakout history, what you’ve tried, and possible triggers like skincare, makeup, hormones, stress, diet, medications, and daily habits.\nYou’ll receive a customized acne facial with extractions as needed and a take-home Acne Care Guide. We’ll discuss which Face Reality products I recommend during your visit, and I’ll send your personalized routine afterward so you know what to use and when.\nFace Reality products are sold separately.\nFollow-ups are typically every two weeks, with monthly visits available." },
@@ -218,6 +218,10 @@
         if (!s.options) { all.push(s); return; }
         s.options.forEach(function (o) {
           o.parent = s.id; o.deposit = o.deposit != null ? o.deposit : s.deposit;
+          /* ONE name per option, shown the same everywhere: the menu, the pop-up, the booking page, the cart and the receipt
+             (Dec 8 2026: the menu and pop-up showed a short line, "Custom Facial", while booking showed "Lumevina Custom
+             Facial"). The old short lines are kept only as `menuShort` for reference. */
+          o.menuShort = o.short || ""; o.short = o.line = o.name;
           /* an option's own short and full description (Dec 8 2026: the two ProCell packages shared one, so whichever
              Evelyn saved last showed on both); without its own, it shows its heading's */
           o.ownDesc = o.desc || ""; o.ownAbout = o.about || "";

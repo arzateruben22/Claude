@@ -526,7 +526,7 @@
     drawProducts();
   };
   var servicesSheet = function () {
-    var list = SV.all.filter(function (s) { return !s.ask; });
+    var list = SV.all.filter(function (s) { return !s.ask && !s.deleted; });   /* a deleted service isn't sold */
     openSheet('<div class="sheet-h"><h2>Add a service</h2><button type="button" class="done-btn" data-close="1">Cancel</button></div><div class="sheet-body"><ul>' +
       list.map(function (s) { return '<li class="prod" style="grid-template-columns:1fr auto"><span><span class="p-name">' + esc(s.name) + '</span><span class="p-price num" style="display:block">' + money(Math.round(s.price * 100)) + '</span></span><button type="button" class="addbtn" data-svc="' + esc(s.id) + '">Add</button></li>'; }).join("") + "</ul></div>");
   };

@@ -143,7 +143,7 @@
         t.className = "svc-option-t";
         t.setAttribute("aria-pressed", String(on));
         t.innerHTML = "<strong></strong><small></small>";
-        t.querySelector("strong").textContent = x.line || x.short || x.name;
+        t.querySelector("strong").textContent = x.name;   /* the same name as on the menu and the booking page */
         t.querySelector("small").textContent = [x.price > 0 ? (x.from ? "from " : "") + money(x.price) : "Already paid", mins(x.min)].filter(Boolean).join(" · ");
         li.appendChild(t);
         li.appendChild(bookFor(x.id, "Book", on));
@@ -192,7 +192,8 @@
     sheet.classList.remove("show");
     overlay.classList.remove("show");
     document.documentElement.classList.remove("svc-open");
-    setTimeout(function () { sheet.hidden = true; overlay.hidden = true; }, calm ? 0 : 280);
+    /* not if another service opened in the meantime (its sheet would vanish) */
+    setTimeout(function () { if (openId !== null) return; sheet.hidden = true; overlay.hidden = true; }, calm ? 0 : 280);
     if (!moving && lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   };
 

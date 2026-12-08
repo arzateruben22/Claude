@@ -8395,3 +8395,6 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 .pk-msg { font-size: 0.88rem; color: var(--plum, #7a3b3b); min-height: 1.2em; }
 .pk-ok { font-family: var(--font-display); font-size: 1.6rem; }
 @media (min-width: 761px) { .pk { align-items: center; } .pk-card { border-radius: 22px; } }
+
+/* a section, group or gift choice with nothing left in it (a deleted service, Dec 8 2026): gone, and the grid closes up */
+.sector-btn[hidden], .wax-group[hidden], .wax-row[hidden], .gift-svc[hidden] { display: none !important; }
