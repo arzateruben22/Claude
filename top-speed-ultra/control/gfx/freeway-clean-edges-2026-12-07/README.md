@@ -49,6 +49,9 @@ constants lines at the foot of the file; nothing in `Environment.ts`, `Terrain.t
   start in play).
 - **Cost.** One draw call and 12 triangles for each closed end or start in view; 26,198,380 to 26,206,720 triangles
   over all 9,144 chunks.
+- A wall's foot goes 1.4 m into the ground, except where another road's pavement is under it within 9 m (`closeFoot`):
+  ramp 895 starts 5.7 m over the I-5 North, and its wall's foot hung 4.3 m over those lanes until the boot group's
+  lanes check caught it.
 
 ## Regression checks added (`tests/regression.mjs`, the `interchanges` group)
 
@@ -68,14 +71,15 @@ triangles are the game's own per-frame count and are printed under it.
 - `audit-*.jpg`: the survey's contact sheets (all before).
 - `backs-start.json`, `backs-final.json`, `scan-start.json`: the scans' counts and their worst runs.
 
-Retro Low pairs are from the build at `60780681`; the final source adds only the carriageways' start walls, which are
-not in those views except the I-5 South's beside the I-5 North's end. Ultra pairs are from the final source.
+Retro Low pairs are from the build at `60780681`, Ultra pairs and the starts from the build at `7528fafc`'s source
+(the carriageways' start walls added). The final source (`10c3e747`) differs from that only in the foot of a wall
+over another road, which is in none of these views.
 
 ## What is left, ranked
 
 1. **The CA-241's ramps on walls of earth** (ramps 743, 188, 638, 140): the map's heights put them 40 to 85 m off the
    ground and the carriageway beside them. The retaining wall stops at 40 m. A levelling job, not a builder one.
-2. **3,676 m of barrier still short of the ground** (473 runs, 20 m long at most on the carriageways): at crossings,
+2. **3,676 m of barrier still short of the ground** (473 runs; on the carriageways 203 runs, the longest 120 m): at crossings,
    where a road is under the back within a look's 8 m and the wall is held off it, and on a ramp that loops under itself.
 3. **Open edges at gores and merges**: 365 spots, 1,078 m, 103 with more than a metre of drop; ramp 1067 for 60 m.
 4. **The pit at a start**: the ground is 0.35 m under the pavement and stops with it, so a start in a field sits in a
