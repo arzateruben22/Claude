@@ -1,0 +1,58 @@
+id,brand,product,size,shipping weight (oz),where the number comes from
+fr-2-5pct-adv-acne-med,Face Reality,2.5% Advanced Acne Med,1.5 fl oz,2,"Estimated (store lists 31 g, less than the gel inside)"
+fr-5pct-adv-acne-med,Face Reality,5% Advanced Acne Med,1.5 fl oz,2,"Estimated (store lists 31 g, less than the gel inside)"
+fr-invisiclear,Face Reality,invisiClear Hydrocolloid Spot Patches,24 patches,1,Estimated
+fr-sulfur-spot-treatment,Face Reality,Sulfur Spot Treatment,1.5 fl oz,2,Face Reality store: 54 g
+fr-barrier-cream-cleanser,Face Reality,Barrier Balance Creamy Cleanser,6 fl oz,7.5,Estimated from Face Reality's other 6 oz bottles (210-224 g)
+fr-mandelic-face-and-body,Face Reality,L-Mandelic Face and Body Wash,6 fl oz,7.5,Face Reality store: 215 g
+fr-ultra-gentle-cleanser,Face Reality,Ultra Gentle Gel Cleanser,6 fl oz,7.5,Face Reality store: 213 g
+fr-gentle-gel-cleanser,Face Reality,Ultra Gentle Gel Cleanser (travel),2 fl oz,2.5,Estimated (store copies the 6 oz weight)
+fr-antioxidant-eye-gel,Face Reality,Antioxidant Peptide Eye Gel,0.4 fl oz,1,Face Reality store: 20 g
+fr-hydrcalm-mask,Face Reality,HydraCalm Mask,2.5 fl oz,3,Face Reality store: 77 g
+fr-barrier-gel-cream,Face Reality,Barrier Care Gel Cream,2 fl oz,3,Estimated
+fr-cran-peptide-cream,Face Reality,Cran-Peptide Cream,2 fl oz,2.5,Face Reality store: 62 g
+fr-hydrabalance-gel,Face Reality,HydraBalance Gel,1.7 fl oz,3.5,Face Reality store: 91 g
+fr-11pct-mandelic-serum,Face Reality,11% L-Mandelic Serum,1 fl oz,2.5,Face Reality store: 68 g
+fr-15pct-mandelic-serum,Face Reality,15% L-Mandelic Serum,1 fl oz,2.5,Face Reality store: 65 g
+fr-5pct-mandelic-serum,Face Reality,5% L-Mandelic Serum,1 fl oz,2.5,Face Reality store: 68 g
+fr-8pct-mandelic-serum,Face Reality,8% L-Mandelic Serum,1 fl oz,2.5,Face Reality store: 68 g
+fr-glowtone-corrective,Face Reality,GlowTone Corrective Serum,1 fl oz,2.5,Estimated from Face Reality's 1 oz serums (57-68 g)
+fr-hydraremedy-gel-serum,Face Reality,HydraRemedy Gel Serum,1.7 fl oz,3.5,"Estimated like HydraBalance (store lists 48 g, less than the gel inside)"
+fr-retinal-b3-serum,Face Reality,Retinal B3 Serum,1 fl oz,2.5,Face Reality store: 65 g
+fr-retinol-peptide-serum,Face Reality,Retinol Peptide Serum,1 fl oz,2,Face Reality store: 57 g
+fr-brilliant-defense-50,Face Reality,Brilliant Defense SPF 50,2 fl oz,3,Estimated from Mineral Matte SPF 28 (77 g)
+fr-daily-spf-30,Face Reality,Daily SPF 30 Plus,2 fl oz,3,Estimated from Mineral Matte SPF 28 (77 g)
+fr-mineral-matte-spf-28,Face Reality,Mineral Matte SPF 28,2 fl oz,3,Face Reality store: 77 g
+fr-powdermineral-spf-50,Face Reality,PowerMineral SPF 50,2 fl oz,3,Estimated from Mineral Matte SPF 28 (77 g)
+fr-clear-skin-balance,Face Reality,Clear Skin Balance,60 softgels,4,Estimated
+fr-clear-skin-restore,Face Reality,Clear Skin Restore,60 capsules,3,Estimated
+fr-moisture-balance-toner,Face Reality,Moisture Balance Toner,6 fl oz,7.5,Face Reality store: 210 g
+fr-moisture-balance-toner-14,Face Reality,Moisture Balance Toner (2 oz),2 fl oz,2.5,Estimated (store copies the 6 oz weight)
+fr-omni-clear-mist,Face Reality,Omni Clear Mist,3.4 fl oz,4.5,Estimated
+fr-soothing-radiance-toner,Face Reality,Soothing Radiance Toner,6 fl oz,7.5,Estimated from Face Reality's other 6 oz toners (210-215 g)
+gm-glycolic-cleanser,GlyMed Plus,Glycolic Facial Cleanser,8 fl oz,10.5,Retailer listing: about 10.2 oz
+gm-mega-cream-cleanser,GlyMed Plus,Mega Cream Cleanser,6.75 fl oz,8.5,Estimated
+gm-vitamin-c-cleanser,GlyMed Plus,Vitamin C Cleanser,6.75 fl oz,8.5,Estimated
+gm-eye-calm,GlyMed Plus,Eye Calm,0.3 fl oz,1,Estimated
+gm-firming-eye-cream,GlyMed Plus,Firming Eye Cream,0.3 oz,1,Estimated
+gm-barrier-repair-cream,GlyMed Plus,Barrier Repair Cream,4 fl oz,6,Estimated
+gm-cell-protection-balm,GlyMed Plus,Cell Protection Balm,2 fl oz,3,Estimated
+gm-hydrating-lip-balm,GlyMed Plus,Hydrating Lip Balm,(size not found),0.5,Estimated (typical lip balm)
+gm-firming-serum,GlyMed Plus,Firming Serum with Phyto-Stem Cells,1 oz,2.5,Estimated
+gm-fulvic-elixir,GlyMed Plus,Fulvic Elixir,1 fl oz (GlyMed site),2.5,Estimated
+gm-revitalizing-essence-nadplus,GlyMed Plus,Revitalizing Essence with NAD+,1.35 oz,3,Estimated
+gm-skin-recovery-mist,GlyMed Plus,Skin Recovery Mist,4 fl oz,6.5,Amazon listing: 6.4 oz
+ci-vitamin-veil-cleanser,Circadia,Vitamin Veil Cleansing Oil,6.7 fl oz,8,Retailer listing: 8 oz
+ci-lip-renewing-hydrator-hibiscus,Circadia,Lip Renewing Hydrator - Hibiscus,12 ml,1,"Amazon listing: 17 g, 0.6 oz packed"
+ci-lip-renewing-hydrator-naked,Circadia,Lip Renewing Hydrator - Naked,12 ml,1,"Amazon listing: 17 g, 0.6 oz packed"
+dm-revive-triple-action-mask,Dermathod,Revive Triple Action Mask,Single mask,2,"Estimated (one retailer says 4 oz, likely the box)"
+dm-med-shield-e,Dermathod,Med Shield Epidermal Cream,40 ml (retailers),2.5,Estimated
+dm-priming-peel,Dermathod,Priming Peel Booster,30 pads,6,Estimated
+ff-eye-lash-cream,Factor Five,Eye/Lash Cream,15 ml (retailers),1.5,Estimated
+ff-lash-brow-growth-serum,Factor Five,Lash/Brow Growth Serum,0.1 fl oz (retailer),1,Estimated
+krx-cica-home-care-sheet-ma,KRX,Cica Home Care Masks,"30 sheets, 300 ml essence",16,"Estimated: the heaviest item, worth weighing"
+krx-all-day-glow-vitamin-ser,KRX,All Day Glow Vitamin Serum,30 ml,2.5,Estimated
+mx-hydroxi,Mixi Skincare,Hydroxi,1.7 fl oz,3,Estimated
+mx-dew-drops,Mixi Skincare,Dew Drop,1 fl oz,2.5,Estimated
+mx-spf-50-mineral-spf,Mixi Skincare,Mineral SPF 50,2 fl oz,3,Estimated
+siv-biome-balancing-ser,SIV,Biome Balancing Serum,15 ml,1.5,Estimated
