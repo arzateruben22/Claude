@@ -119,7 +119,7 @@ Need to reschedule?
 Move an appointment →
 
 ## Late arrivals & service refunds
-There’s a 10-minute grace period. After that, your appointment may be cancelled and your deposit forfeited. Services are non-refundable. If you have a concern after your visit, please reach out within 24 hours.
+There’s a 15-minute grace period. After that, your appointment may be cancelled and your deposit forfeited. Services are non-refundable. If you have a concern after your visit, please reach out within 24 hours.
 
 ## Treatment prep & aftercare
 Facials
@@ -513,7 +513,7 @@ Need to reschedule?
 Move an appointment →
 
 ## Late arrivals & service refunds
-There’s a 10-minute grace period. After that, your appointment may be cancelled and your deposit forfeited. Services are non-refundable. If you have a concern after your visit, please reach out within 24 hours.
+There’s a 15-minute grace period. After that, your appointment may be cancelled and your deposit forfeited. Services are non-refundable. If you have a concern after your visit, please reach out within 24 hours.
 
 ## Treatment prep & aftercare
 Facials

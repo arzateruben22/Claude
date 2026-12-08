@@ -247,7 +247,7 @@ The same "own rows" shape is used on `bookings` (by `client_id`), `memberships`,
 - < 24 h ahead: **50%** of the service price charged to the card on file (deposit counts toward it).
 - **No-show: 100%** of the service price (deposit counts toward it).
 - A booking can be **moved once** online (`MAX_MOVES = 1`). **Saturdays can't be moved**; cancelling a Saturday carries the 50% fee.
-- 10-minute grace period; services non-refundable.
+- 15-minute grace period; services non-refundable.
 - Fees are charged automatically to the card on file unless `AUTO_LATE_FEE=off`.
 
 **Waitlist.** `book` → `waitlist` writes `waitlist`; on a cancellation `offerWaitlist()` emails/texts the first person waiting for that day.
