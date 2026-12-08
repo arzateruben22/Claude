@@ -5451,7 +5451,7 @@ await group('phone', async (use) => {
     for (const scheme of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.waitForFunction((s) => document.documentElement.dataset.theme === s, scheme, { timeout: 60000 });
-      for (const tile of ['Free Drive', 'Easy', 'Medium', 'Extreme']) {
+      for (const tile of ['Free Drive', 'Pursuit']) {   // (the menu's two tiles since Pursuit replaced the timed runs, 2026-11-29; Easy, Medium and Extreme are gone)
         await page.locator('.modes [role="radio"]', { hasText: tile }).click();
         await page.waitForTimeout(500);
         const r = await game(page, () => {
@@ -5461,7 +5461,7 @@ await group('phone', async (use) => {
         });
         out[`${scheme} ${tile}`] = r;
         if (!(r.goBottom <= r.tabsTop - 4 && r.scrollTop === 0 && r.top && r.bottom)) bad.push(`${scheme} ${tile}: ${JSON.stringify(r)}`);
-        if (tile === 'Free Drive' || tile === 'Extreme') await page.screenshot({ path: path.join(OUT, `menu-${scheme}-phone-${tile === 'Free Drive' ? 'free' : 'extreme'}-r2.png`) });
+        await page.screenshot({ path: path.join(OUT, `menu-${scheme}-phone-${tile === 'Free Drive' ? 'free' : 'pursuit'}-r2.png`) });
       }
     }
     // the light theme's text never sits on the car, however far the sheet is scrolled: shot scrolled to the end
