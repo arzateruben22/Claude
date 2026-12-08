@@ -966,6 +966,26 @@ export class Roads {
         const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
       }
     }
+    // and a carriageway that starts wider than the road feeding it (the I-5 North's five lanes from a one-lane ramp, the
+    // CA-91 West from the CA-241's two): the wall across each part of its start that no road runs into, a lane or more wide
+    if (s0 === 0 && p.main) {
+      const e = p.at(0, 0), fx = Math.sin(e.h), fz = Math.cos(e.h), d0 = p.wallL - 0.6, d1 = p.wallR + 0.6, n = Math.ceil((d1 - d0) / 0.5);
+      let from = NaN;
+      for (let k = 0; k <= n + 1; k++) {
+        const d = d0 + ((d1 - d0) * k) / n, a = k <= n ? p.at(0, d, AT) : null;
+        const clear = !!a && !net.pavedAt(a.x - fx * 0.4, a.z - fz * 0.4, a.y - LEVEL, a.y + LEVEL, p, 0.5);
+        if (clear && isNaN(from)) from = d;
+        if (!clear && !isNaN(from)) {
+          const to = d0 + ((d1 - d0) * (k - 1)) / n;
+          if (to - from >= LANE_W) {
+            const w = new THREE.BoxGeometry(to - from, CLOSE_H + FILL_MIN, 0.6), c = p.at(0, (from + to) / 2);
+            w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - FILL_MIN) / 2, c.z - fz * 0.3 - oz);
+            const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
+          }
+          from = NaN;
+        }
+      }
+    }
     // and where it was cut back off another road's lanes (Network.trimEnds), up in the air, a wall across its end from a
     // parapet's height (0.9 m) down to the ground, the deck's width: its end closed, not a slab stopping in mid-air (unless
     // another road's pavement is under it, where a wall would stand in that road)

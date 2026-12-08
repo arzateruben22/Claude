@@ -1353,10 +1353,10 @@ await group('interchanges', async (use) => {
   // (a street's on-ramp, the map's edge) has one across its start
   await check('every dead end is closed by a wall across it, and roads that start from nothing by one across their start', async () => {
     const r = await game(page, () => {
-      const g = window.__game, net = g.net, roads = g.roads, c = { end: 0, start: 0, ends: 0, starts: 0, missing: [], mains: [] };
+      const g = window.__game, net = g.net, roads = g.roads, c = { end: 0, start: 0, ends: 0, starts: 0, missing: [], mains: [], mainStarts: [] };
       for (const desc of roads.descs) {
         const p = desc.path; if (!p) continue;
-        const last = (desc.k + 1) * 160 >= p.end - 0.1, span = last ? net.endSpan(p) : null, from0 = desc.k === 0 && !p.prev && !p.inc.some((j) => j.s < 1);
+        const last = (desc.k + 1) * 160 >= p.end - 0.1, span = last ? net.endSpan(p) : null, from0 = desc.k === 0 && (p.main || (!p.prev && !p.inc.some((j) => j.s < 1)));
         if (!span && !from0) continue;
         if (span) c.ends++;
         if (from0) c.starts++;
@@ -1364,7 +1364,7 @@ await group('interchanges', async (use) => {
         const got = new Set(); b.group.traverse((o) => { if (o.userData.closure) got.add(o.userData.closure); });
         roads.drop(b);
         if (got.has('end')) { c.end++; if (p.main) c.mains.push(p.label); }
-        if (got.has('start')) c.start++;
+        if (got.has('start')) { c.start++; if (p.main) c.mainStarts.push(p.label); }
         if (span && !got.has('end')) c.missing.push(p.label || 'ramp ' + p.id);
       }
       return c;
@@ -1372,7 +1372,8 @@ await group('interchanges', async (use) => {
     expect(r.missing.length === 0, `no wall across the end of ${r.missing.slice(0, 6).join(', ')}`);
     expect(r.mains.length === 8, `the carriageways closed at the map's edge: ${r.mains.join(', ')}`);
     expect(r.start >= 300 && r.start <= r.starts, `${r.start} of ${r.starts} starts closed`);
-    return `${r.end} of ${r.ends} dead ends closed (the carriageways: ${r.mains.join(', ')}); ${r.start} of ${r.starts} roads that start from nothing closed at their start (the rest start on another road)`;
+    expect(r.mainStarts.length >= 8, `only ${r.mainStarts.length} carriageways closed at their start: ${r.mainStarts.join(', ')}`);
+    return `${r.end} of ${r.ends} dead ends closed (the carriageways: ${r.mains.join(', ')}); ${r.start} of ${r.starts} starts closed (roads that start from nothing, and the carriageways: ${r.mainStarts.join(', ')}; the rest start on another road)`;
   });
 });
 
