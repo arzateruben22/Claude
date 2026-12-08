@@ -629,6 +629,10 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - The patio stays there and has to read clearly there; the big pylon sign moves into that circle, at the front by the freeway, seen from the patio.
 - Add another Vega & Vinnie's banner at the front entrance.
 
+### 2026-12-08 ~11:00 AM PT: "And the patio should also be there as well too with table tops - the patio shouldn't be on the side"
+
+- The patio belongs in the circled spot (the bar's south end by the drive and the freeway), with its tables reading clearly; not "on the side". Asked the owner to pick the exact reading (see the next entry).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
