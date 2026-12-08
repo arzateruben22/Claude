@@ -642,6 +642,11 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Send the owner the on-foot HUD at Vega & Vinnie's (as the character), with what each icon means.
 - Direction: money-making (the store, prices, monetization work) is set aside for now; the focus is the social and community side of the game.
 
+### 2026-12-08 ~11:35 AM PT: "Just remove the trees all entirely by the sign and reduce the length of the patio by 30%"
+
+- The shade trees by the pylon go entirely.
+- The patio is 30% shorter. Read with the earlier "move it to the front tip": the patio keeps its tip end (by the front and the drive) and loses the far end; this replaces the full move to the tip.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
