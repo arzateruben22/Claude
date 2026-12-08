@@ -1,20 +1,92 @@
 {
- "pv": { "look": "ultra", "landscape": 0,
-  "modes": { "tile": "g.roads.pave.value = 0;", "two": "g.roads.pave.value = 1;" },
+ "pv": {
+  "look": "ultra",
+  "landscape": 0,
+  "modes": {
+   "tile": "g.roads.pave.value = 0;",
+   "two": "g.roads.pave.value = 1;"
+  },
   "frames": [
-  { "name": "i5n-hill", "label": "I-5 North", "s": 34460, "lane": 2 },
-  { "name": "405-traffic", "label": "I-405 North", "s": 20100, "lane": 2, "v": 27, "density": "heavy" },
-  { "name": "73-summit", "label": "CA-73 North", "s": 14300, "lane": 1 }
- ] },
- "rs": { "look": "ultra", "landscape": 0,
-  "modes": { "blue": "g.env.overcastDeck = 0; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();", "deck": "g.env.overcastDeck = 1; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();" },
+   {
+    "name": "i5n-hill",
+    "label": "I-5 North",
+    "s": 34460,
+    "lane": 2
+   },
+   {
+    "name": "405-traffic",
+    "label": "I-405 North",
+    "s": 20100,
+    "lane": 2,
+    "v": 27,
+    "density": "heavy"
+   },
+   {
+    "name": "73-summit",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1
+   }
+  ]
+ },
+ "rs": {
+  "look": "ultra",
+  "landscape": 0,
+  "modes": {
+   "blue": "g.env.overcastDeck = 0; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();",
+   "deck": "g.env.overcastDeck = 1; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();"
+  },
   "frames": [
-  { "name": "canyon-rain", "label": "CA-91 East", "s": 62000, "lane": 2, "weather": "rain" }
- ] },
- "rr": { "look": "retro", "landscape": 0,
-  "modes": { "blue": "g.env.overcastDeck = 0; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();", "deck": "g.env.overcastDeck = 1; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();" },
+   {
+    "name": "canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "weather": "rain"
+   }
+  ]
+ },
+ "rr": {
+  "look": "retro",
+  "landscape": 0,
+  "modes": {
+   "blue": "g.env.overcastDeck = 0; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();",
+   "deck": "g.env.overcastDeck = 1; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();"
+  },
   "frames": [
-  { "name": "canyon-rain", "label": "CA-91 East", "s": 62000, "lane": 2, "weather": "rain" },
-  { "name": "55n-5-sunset-rain", "label": "CA-55 North", "s": 12650, "lane": 2, "time": "sunset", "weather": "rain" }
- ] }
+   {
+    "name": "canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "weather": "rain"
+   },
+   {
+    "name": "55n-5-sunset-rain",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "time": "sunset",
+    "weather": "rain"
+   }
+  ],
+  "note": "Retro Low: shot once on the build before the deck was made the realistic looks only; it read the same either way"
+ },
+ "ss": {
+  "look": "std",
+  "landscape": 0,
+  "modes": {
+   "blue": "g.env.overcastDeck = 0; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();",
+   "deck": "g.env.overcastDeck = 1; g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv();"
+  },
+  "frames": [
+   {
+    "name": "canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "weather": "rain"
+   }
+  ]
+ }
 }
