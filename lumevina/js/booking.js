@@ -2513,14 +2513,7 @@
   }
   document.querySelectorAll(".wax-add").forEach(convertWaxAdd);
 
-  /* the shop's "Book a consultation": this calendar, with the in-person consultation chosen (the virtual one is
-     Mondays only, by message first). While booking runs on GlossGenius the link goes there (js/shop.js). */
-  document.addEventListener("click", function (e) {
-    var el = e.target && e.target.closest && e.target.closest("[data-consult-book]");
-    if (!el || GG) return;
-    e.preventDefault();
-    openModal("in-person-consultation");
-  });
+  /* the shop's "Book a consultation" opens Consultations in Services & Pricing instead (js/sectors.js, data-open-sector) */
 
   /* Site-wide Book links open this calendar instead of navigating */
   document.addEventListener("click", function (e) {

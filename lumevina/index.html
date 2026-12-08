@@ -159,16 +159,15 @@
           <div class="sh-tabs sh-cats"></div>
           <p class="sh-count" aria-live="polite"></p>
         </nav>
-        <!-- the skin consultation: its button opens this website's own calendar with the in-person consultation
-             chosen (js/booking.js). Only while booking still runs on GlossGenius (v2, js/site-config.js) does js/shop.js
-             point it there instead. It sits here only until the shop paints: js/shop.js then moves it into the shelf,
-             below the first group of products. -->
+        <!-- the skin consultation: its button jumps to Consultations in Services & Pricing and opens that section, so
+             both consultations show with their descriptions (js/sectors.js, data-open-sector). It sits here only until
+             the shop paints: js/shop.js then moves it into the shelf, below the first group of products. -->
         <div class="sh-consult-card" id="sh-consult">
           <div class="sh-consult-text">
             <h3>Skin consultation</h3>
-            <p>Meet with me online or in person for help building a routine around your skin concerns.</p>
+            <p>Not sure where to start with your skin? Let&rsquo;s take a closer look.</p>
           </div>
-          <a class="btn btn-solid" href="#services" data-consult-book>Book a consultation &middot; $75</a>
+          <a class="btn btn-solid" href="#svc-menu" data-open-sector="consult">Book a consultation &middot; $75</a>
         </div>
         <div class="sh-grid" id="retail-grid"></div>
         <p class="sh-fallback">The shop loads here. To order now, <a class="inline-link" href="#contact" data-open-ask>ask Lumevina</a> what you'd like.</p>
@@ -2428,7 +2427,7 @@
   <script src="js/sketch-logo.js?v=20261207z"></script>
   <script src="js/morphing-light.js?v=20261207z"></script>
   <script src="js/moving-border.js?v=20261207z"></script>
-  <script src="js/sectors.js?v=20261207z"></script>
+  <script src="js/sectors.js?v=20261208con"></script>
   <script src="js/link-preview.js?v=20261207z"></script>
   <script src="js/spotlight.js?v=20261207z"></script>
   <script src="js/react-bits.js?v=20261207z"></script>
@@ -2442,7 +2441,7 @@
   <script src="js/hours.js?v=20261208sync"></script>
   <script src="js/services.js?v=20261208pro"></script>
   <script src="js/service-settings.js?v=20261208dec8"></script>
-  <script src="js/booking.js?v=20261208dec8"></script>
+  <script src="js/booking.js?v=20261208con"></script>
   <script src="js/manage.js?v=20261208dec8"></script>
   <script src="js/visit-forms.js?v=20261208dec8"></script>
   <script src="js/policy-sheet.js?v=20261207z"></script>
@@ -2454,7 +2453,7 @@
   <script src="js/flash.js?v=20261208sync"></script>
   <script src="js/my-lumevina.js?v=20261207z"></script>
   <script src="js/product-details.js?v=20261207z"></script>
-  <script src="js/shop.js?v=20261207z"></script>
+  <script src="js/shop.js?v=20261208con"></script>
   <script src="js/main.js?v=20261207z"></script>
   <script src="js/home-photo.js?v=20261207z"></script>
   <script src="js/anchor-land.js?v=20261207z"></script>

@@ -807,15 +807,7 @@
   INV.onChange(paintAll);
   /* Evelyn approved an active for this client: its button turns into Add to cart */
   document.addEventListener("lumevina:consult-changed", function () { paintGrid(); paintRail(); });
-  /* the consultation card in the shelf ($75): its button opens this website's own calendar (js/booking.js).
-     Only while booking still runs on GlossGenius (v2) does it point there, as every Book button does */
-  (function () {
-    var cfg = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.booking) || {};
-    var url = cfg.mode === "glossgenius" && /^https:\/\//.test(cfg.glossgenius || "") ? cfg.glossgenius : null;
-    if (url) Array.prototype.forEach.call(document.querySelectorAll("[data-consult-book]"), function (a) {
-      a.href = url; a.target = "_blank"; a.rel = "noopener";
-    });
-  })();
+  /* the consultation card in the shelf ($75): its button opens Consultations in Services & Pricing (js/sectors.js) */
   if (shop) shop.classList.add("is-live");
   paintAll();
 
