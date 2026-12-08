@@ -585,6 +585,13 @@ screenshots; music streaming; Pursuit intro; freeway leftovers; graphics leftove
   already on the phone (an `<audio>` element), not from the internet; the music would stay downloaded either way.
   Not done unless the owner says so; nothing in it fetches anything.
 
+### 2026-12-07 ~11:45 PM PT: "Do everything"
+
+To the list of what is left (Next work 4 to 7, and the owner's open questions). Taken as: build 4 to 7. The Fable-class
+parts (freeway heights and edges, far and lamp shadows, the probe's contents, the dances' feet) are queued with a Fable
+prompt in PROJECT_OC_HANDOFF.md; the routine parts are built in this session. The owner's questions stay open (they
+are the owner's to answer). Item 3 stays off (the music stays downloaded).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

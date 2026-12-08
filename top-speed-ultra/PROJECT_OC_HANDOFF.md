@@ -377,6 +377,30 @@ vetted slur and hate-term list for the filter (it ships empty; threats are block
 tabs of the hosted preview (not checked: nothing was published); the online version (the Fable prompts below); the same
 chat on foot in Vega & Vinnie's.
 
+### Fable prompt: freeway geometry, far and lamp shadows, the probe's contents, dance feet (queued 2026-12-07 ~11:55 PM PT)
+
+The owner said "Do everything" to Next work 4 to 7 (owner-refs/DECISIONS.md). These parts are Fable-class (rendering
+architecture, map heights, the people rigs); the routine parts are being built on Opus in `claude/pursuit-one`.
+
+> Project OC, top-speed-ultra/, branch claude/pursuit-one (work in your own branch and worktree, merge --no-ff). Read
+> CLAUDE.md, then these three leftover lists: `control/gfx/freeway-clean-edges-2026-12-07/README.md` "What is left",
+> `control/gfx/max-graphics-2-2026-12-07/README.md` "Left, ranked", `control/gfx/onfoot-animation-2026-12-07/RESULTS.md`
+> "What is left". Do, in this order, one at a time:
+> 1. Freeway: the CA-241 ramps 743, 188, 638, 140 on walls of earth (the map's heights 40 to 85 m off the ground:
+>    level them to the ground and the carriageway, in `scripts/levels.mjs` or the network's heights, not the builder);
+>    the 3.7 km of barrier short of the ground; the 365 open edges at gores (103 with over 1 m of drop, ramp 1067);
+>    the CA-91 West's elevated start beginning in mid-air. Proof: the before/after frames that README names, and
+>    `--only=boot,interchanges,survival,render,perf` on frozen builds, before and after.
+> 2. Graphics: far shadows (a cascade or a baked far term) on High and Ultra; traffic and trees in the reflection
+>    probe (a cheap stand-in set) and the probe on traffic's paint; a shadow for the nearest lamp; the probe in the
+>    cabins. Keep Retro Low and the phone's memory budget (`ios-app/PERF.md`) as they are; Ultra's GPU memory check in
+>    the `phone` group must still pass. Proof: frames by day, sunset and night, Ultra and High, and
+>    `--only=render,perf,phone` before and after.
+> 3. On foot: the dances' skating feet (re-solve the legs after the clip layer moves the root). Proof: foot travel
+>    while planted, before and after, and `node tests/onfoot.mjs`.
+> Rules: realism first on Ultra and the standard looks, Retro Low stays stylised; times in Pacific; log every result in
+> PROJECT_OC_PROGRESS.md (never invent one); update this handoff. Don't publish; the owner says when.
+
 ### Fable prompt: live proximity chat (owner, 2026-12-06: "also be working on the live proximity chat")
 
 Fable prompt — paste into a Fable 5.1 session on `arzateruben22/claude`, branch `claude/pursuit-one`:
