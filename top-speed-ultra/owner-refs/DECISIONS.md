@@ -592,6 +592,11 @@ parts (freeway heights and edges, far and lamp shadows, the probe's contents, th
 prompt in PROJECT_OC_HANDOFF.md; the routine parts are built in this session. The owner's questions stay open (they
 are the owner's to answer). Item 3 stays off (the music stays downloaded).
 
+### 2026-12-08 ~8:56 AM PT: "Push to live when it passes"
+
+To the ETA for the render group and the voice check's rerun on the build of db14d41 (Pursuit's intro fixes, the phone
+chat folded, the pavement's tones, the repaired checks). Covers that build only, once those pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
