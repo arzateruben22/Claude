@@ -30,10 +30,10 @@ for (const [tag, vw, vh, views] of [['portrait', 393, 852, ['third', 'first']], 
     if (id === undefined) { console.log(`${tag} ${v}: nobody to talk to`); continue; }
     await H(page, 'window.__onfoot.speechHold(true)');
     const r = await H(page, `window.__onfoot.interact(${id}, 'talk', { outcome: 'accept' })`);
-    // in third person the Talk leaves you facing them with the camera at your back, their head behind yours: turn 22 (portrait) or 40
-    // degrees off them so both heads (and both bubbles) are in view
-    if (v === 'third') { const p = await H(page, 'window.__onfoot.pos()'); await H(page, `window.__onfoot.look(${(p.yaw * 180) / Math.PI + (vw < vh ? 22 : 40)}, -6)`); }
-    await frames(page, 8);
+    // in third person the Talk leaves you facing them; the camera eases to its conversation framing (over your shoulder,
+    // aimed between the two heads; 2026-12-08, player.ts talkAt), so the shot no longer turns the look off them to see
+    // both heads (it turned 22 or 40 degrees before). Frames enough for the ease (about a second) to settle
+    await frames(page, v === 'third' ? 40 : 8);
     const sp = await H(page, 'window.__onfoot.speech()');
     const f = `${tag}-${v}-talk.png`;
     await page.screenshot({ path: path.join(OUT, f) });

@@ -68,6 +68,8 @@ export class Social {
   private nextG = 1;
   private st = new WeakMap<Npc, St>();
   private ex: Exchange | null = null;
+  /** (2026-12-08) the guest of your last interaction and until when (sim s) the camera frames you two together */
+  private withYou: { n: Npc; until: number } | null = null;
   /** your interaction waiting for you to walk up */
   private pendingYou: { n: Npc; kind: Kind | 'join'; second: Npc | null; until: number; game: GameKind | null; tries?: number } | null = null;
   private lastCaption = -1e9;
@@ -275,6 +277,15 @@ export class Social {
   headPoint(id: number, out: THREE.Vector3): boolean {
     const n = this.npc(id); if (!n || n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T) return false;
     out.copy(this.headOf(id)); return true;
+  }
+  /** (2026-12-08) the head of the guest you're talking with, for the third-person camera's conversation framing: your
+   *  exchange's guest, else the guest of your last interaction for 5 s after it; false when nobody, or they're out of
+   *  sight or more than 3.5 m away (walked off to a game, say) */
+  talkPartner(out: THREE.Vector3): boolean {
+    const w = this.withYou, n = this.ex?.n ?? (w && this.T < w.until ? w.n : null);
+    if (!n || n.mode !== 'live' || n.hiddenUntil > this.T) return false;
+    const p = this.c.player; if (Math.hypot(n.x - p.x, n.z - p.z) > 3.5) return false;
+    out.copy(this.headOf(n.id)); return true;
   }
   private headOf(id: number): THREE.Vector3 {
     const w = this._w;
@@ -773,6 +784,7 @@ export class Social {
   private doYours(n: Npc, kind: Kind, second: Npc | null, game: GameKind | null, spot: string | null, forced?: 'accept' | 'reject') {
     const life = this.life;
     this.faceEach(null, n);
+    this.withYou = { n, until: this.T + 5 };
     // your avatar's beat
     const D = TABLE[kind], av = this.c.person();
     if (av) { if (D.clip === 'talk') av.play('talk'); else life.clips.play(av, D.clip, { upper: !!this.c.player.seat }); }

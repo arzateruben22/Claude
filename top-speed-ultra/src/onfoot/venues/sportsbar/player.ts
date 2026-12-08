@@ -31,7 +31,17 @@ export class BarPlayer extends Player {
   /** the eased distance from your head to the third-person camera (-1: not yet placed) */
   private camEase = -1;
   /** forget the eased distance (a jump, a seat, a view change) */
-  resetCamEase() { this.camEase = -1; this.camSide = 1; this.doorK = 0; }
+  resetCamEase() { this.camEase = -1; this.camSide = 1; this.doorK = 0; this.talkK = 0; }
+  /** (2026-12-08) the head of the guest you're talking with (the page sets it before each camera() call; null: nobody).
+   *  While set, the third-person camera eases to a conversation's over-the-shoulder framing: further to the side, a
+   *  touch back and up, aimed between the two heads, so your own head no longer covers theirs */
+  talkAt: THREE.Vector3 | null = null;
+  /** the conversation blend: 0 the usual orbit, 1 the conversation's framing (eased both ways; at once with reduced motion) */
+  private talkK = 0;
+  /** the conversation blend now (the hooks) */
+  get talkBlend() { return this.talkK; }
+  /** this frame's look target in third person standing (the ceiling cap re-aims at it) */
+  private lookT = { x: 0, y: 0, z: 0, on: false };
   /** the third-person camera's shoulder: 1 right (Lot 57's), -1 left, eased between */
   private camSide = 1;
   /** the doorways (local x, z) near which the glass round them pulls the camera in eased */
@@ -55,7 +65,8 @@ export class BarPlayer extends Player {
     return out;
   }
   private barCamera(cam: THREE.PerspectiveCamera) {
-    if (this.view !== 'third' || this.seat) { this.camEase = -1; return this.capped(cam); }
+    this.lookT.on = false;
+    if (this.view !== 'third' || this.seat) { this.camEase = -1; this.talkK = 0; return this.capped(cam); }
     const out = super.camera(cam);
     // third person, standing: Lot 57's orbit, with four changes so walking out of the door and along the front never
     // shows a wall pressed against the lens (the owner's seamless exit; the 2026-11-23 art review: at the threshold the
@@ -72,7 +83,20 @@ export class BarPlayer extends Player {
     let dd = Infinity; for (const d of this.doorways) dd = Math.min(dd, Math.hypot(d[0] - hx, d[1] - hz));
     const nearT = Math.min(1, Math.max(0, (1.9 - dd) / 0.9)), wantK = nearT * nearT * (3 - 2 * nearT);
     this.doorK = this.camEase < 0 ? wantK : this.doorK + (wantK - this.doorK) * (1 - Math.exp(-dt * 6));
-    const back = 2.4 - 1.25 * this.doorK, right = 0.45 * (1 - this.doorK), up = 1.75 - this.eye, oy = up - back * sp;
+    // (2026-12-08) a conversation (a Talk's exchange, or the few seconds after any of your interactions): the orbit
+    // eases to an over-the-shoulder framing, about 42 degrees off the line behind you (1.65 m back, 1.5 m to the side,
+    // 0.2 m higher) and aimed between your head and theirs, so both faces show. Only while you face them (it fades as
+    // you turn the look away), and the walls' clearance below applies
+    // to it as to the usual orbit. Over about a second each way; with reduced motion it cuts
+    const ta = this.talkAt;
+    let face = 0;
+    if (ta) { const dx = ta.x - hx, dz = ta.z - hz, dl = Math.hypot(dx, dz); if (dl > 1e-3) { const c = (dx * fx + dz * fz) / dl; face = c > 0 ? c * c : 0; } }
+    const wantT = face;
+    this.talkK = this.camEase < 0 || this.reducedMotion ? wantT : this.talkK + (wantT - this.talkK) * (1 - Math.exp(-dt * 2.5));
+    // (a conversation by a door, say just inside it, takes over from the door's head-follow: that is for walking through
+    // the opening, and a talk is stood still; the wall clearance below still keeps the lens off the jambs)
+    const tk = this.talkK, dk = this.doorK * (1 - tk);
+    const back = (2.4 - 1.25 * dk) * (1 - tk) + 1.65 * tk, right = 0.45 * (1 - dk) * (1 - tk) + 1.5 * tk, up = 1.75 - this.eye + 0.2 * tk, oy = up - back * sp;
     // (the frame's orbit, in scratch fields: offset() and keepAt() allocate nothing per frame)
     const o = this.orb; o.hx = hx; o.hz = hz; o.fx = fx; o.fz = fz; o.back = back * cp; o.right = right;
     const kR = this.keepAt(1), kL = this.keepAt(-1);
@@ -85,7 +109,11 @@ export class BarPlayer extends Player {
     else this.camEase += (want - this.camEase) * (1 - Math.exp(-dt * 4));
     const keep = this.camEase;
     cam.position.set(hx + ox * keep, Math.max(0.35, hy + oy * (0.4 + 0.6 * keep)), hz + oz * keep);
-    cam.lookAt(hx + fx * 4 * cp, hy - 0.35 + sp * 4, hz + fz * 4 * cp);
+    // the look target: Lot 57's (4 m ahead), or in a conversation the point between the two heads, a touch low
+    let tx = hx + fx * 4 * cp, ty = hy - 0.35 + sp * 4, tz = hz + fz * 4 * cp;
+    if (ta && tk > 0) { tx += ((hx + ta.x) / 2 - tx) * tk; ty += ((hy + ta.y) / 2 - 0.12 - ty) * tk; tz += ((hz + ta.z) / 2 - tz) * tk; }
+    const L = this.lookT; L.x = tx; L.y = ty; L.z = tz; L.on = true;
+    cam.lookAt(tx, ty, tz);
     const dist = Math.hypot(cam.position.x - this.x, cam.position.z - this.z);
     out.dist = dist; out.hide = dist < 0.7;
     return this.applyCap(cam, out);
@@ -130,7 +158,7 @@ export class BarPlayer extends Player {
     const k = cam.position.y - hy > 1e-6 ? Math.max(0, (cap - hy) / (cam.position.y - hy)) : 0;
     // the look target stays: three.js keeps the camera's orientation, so re-aim at Lot 57's target
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    const tx = this.x + fx * 4 * cp, ty = hy - 0.35 + sp * 4, tz = this.z + fz * 4 * cp;
+    const L = this.lookT, tx = L.on ? L.x : this.x + fx * 4 * cp, ty = L.on ? L.y : hy - 0.35 + sp * 4, tz = L.on ? L.z : this.z + fz * 4 * cp;
     cam.position.set(this.x + (cam.position.x - this.x) * k, hy + (cam.position.y - hy) * k, this.z + (cam.position.z - this.z) * k);
     cam.lookAt(tx, ty, tz);
     const dist = Math.hypot(cam.position.x - this.x, cam.position.z - this.z);

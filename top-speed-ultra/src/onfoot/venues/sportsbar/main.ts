@@ -771,7 +771,12 @@ async function main() {
     const close = view === 'third' && third && wantsLod0(quality) && lod0Ready;
     p.setLod(close ? 0 : 1);
     const lod1 = p.group.getObjectByName('lod1') as THREE.Mesh | undefined;
-    for (const n of ['lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
+    // (2026-12-08) LOD 0 too: third person at HD and Ultra shows your LOD 0, and it alone had no fill and no rim (the
+    // crowd never draws a guest at LOD 0), so indoors at night your back, lit only by the pendants ahead of you, was a
+    // black silhouette beside guests lit by their fill. The blocky figure's LOD 0 is one mesh with the same coarse-level
+    // material as its LOD 1 (blocky/person.ts), so the wrap is the same shader the crowd's bodies already use: no draw
+    // call or program more. (The realistic builder's LOD 0 has no mesh named 'lod0': nothing to wrap there.)
+    for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
     p.group.visible = true;
     p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = !m.userData.noShadow && !m.userData.noRecv; m.layers.set(0); } });
     if (!lod1) return;
@@ -831,6 +836,8 @@ async function main() {
     const base = mats.flame.userData.base as number | undefined; if (base === undefined) return;
     mats.flame.emissiveIntensity = quality === 'low' || reduced ? base : base * (0.86 + 0.09 * Math.sin(t * 17.3) + 0.05 * Math.sin(t * 41.9 + 1.3));
   };
+  /** (2026-12-08) the head of whom you're talking with, for the camera's conversation framing (one scratch vector) */
+  const talkV = new THREE.Vector3();
   const placeCamera = (dt: number) => {
     const fov = innerHeight > innerWidth ? 78 : 62;
     if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
@@ -838,7 +845,7 @@ async function main() {
     let hide = view === 'first';
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hide = false; }
     else if (view === 'overhead') { overhead.update(camera, dt); hide = false; }
-    else { player.camDt = dt; const c = player.camera(camera); hide = c.hide; }
+    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; }
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
@@ -1253,6 +1260,16 @@ async function main() {
       } finally { for (const [m, prev] of wrapped) m.onBeforeShadow = prev; }
     },
     walkLog() { return { steps: walkLog.steps, camJumpMax: +walkLog.camJumpMax.toFixed(3), camJumpAt: walkLog.camJumpAt, playerStepMax: +walkLog.playerStepMax.toFixed(3), states: walkLog.states, fadeSeen: walkLog.fadeSeen }; },
+    /** (2026-12-08) the third-person camera's conversation framing: the blend (0-1), whom it frames (their head), your
+     *  head, the camera, and where the two heads land on the screen (CSS px; front: in front of the camera) */
+    talkCam() {
+      const r3 = (v: THREE.Vector3) => ({ x: +v.x.toFixed(3), y: +v.y.toFixed(3), z: +v.z.toFixed(3) });
+      const scr = (v: THREE.Vector3) => { const p = v.clone().project(camera); return { x: +((p.x + 1) / 2 * innerWidth).toFixed(1), y: +((1 - p.y) / 2 * innerHeight).toFixed(1), front: p.z < 1 }; };
+      const you = new THREE.Vector3(); if (person) person.eyes(you); else you.set(player.x, player.y + 1.55, player.z);
+      const t = player.talkAt;
+      const filled = (n: string) => { const m = person?.group.getObjectByName(n) as THREE.Mesh | undefined; return m ? !!(m.material as THREE.Material).userData.filled : null; };
+      return { blend: +player.talkBlend.toFixed(3), view, frames: hooks.frames, avatarLod: person ? person.stats().lod : null, filled: { lod0: filled('lod0'), lod1: filled('lod1') }, them: t ? r3(t) : null, themScreen: t ? scr(t) : null, you: r3(you), youScreen: scr(you), cam: r3(camera.position), camToYou: +Math.hypot(camera.position.x - player.x, camera.position.z - player.z).toFixed(3) };
+    },
     reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
     bobRange() { const ys: number[] = []; const e = new THREE.Vector3(); for (let i = 0; i < 60; i++) { player.step({ x: 0, y: 0.75, run: false }); ys.push(player.eyePos(e).y - player.y); } return +(Math.max(...ys) - Math.min(...ys)).toFixed(4); },
     camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y }; },

@@ -47,8 +47,32 @@ Done (committed; checks below in PROGRESS):
   other players see it). The patio gate now locks with the doors (door id `gate`). The s3b talk/interactions/games and
   s2b checks/controls groups pass after the move (one s2b camera check fixed: it counted polls, not frames).
 
-Left: the cross group after the two-doors move (now with the gate in `doors()`); bushes and the bar's inside detail pass; budgets group
-(HD cars and lot people add calls); ask before publishing live.
+- (~2:16 PM, the avatar) your own avatar was a black silhouette from behind indoors at night in third person: its LOD 0
+  (what third person shows at HD and Ultra) had no fill or rim (only `lod1`/`lod2` were wrapped; the crowd never draws
+  LOD 0). Now wrapped too (main.ts `applyAvatar`; no draw call). And the third-person camera frames a conversation:
+  during a Talk (or 5 s after any interaction) it eases over your shoulder, aimed between the two heads (player.ts
+  `talkAt`, social.ts `talkPartner()`, hook `talkCam()`), walls' clearance kept, cuts with reduced motion. The speech
+  bubbles now project through the frame's camera (speech.ts). A seamless check covers both.
+
+**Today in one line each (2026-12-08):** the seamless phone HUD (3eacdc5); two entrances, main door by the sign onto the
+patio with a gate, back door by the lot (baa8dee); speech bubbles over heads for every line (01648ae); your avatar lit
+like the guests and the conversation camera (this commit). Checks in PROGRESS (newest entry: seamless/closed/honesty
+13/13, vv with the walk 9/9, s3b talk/interactions 8/8, budgets 7/23 with the same 16 failing before the change).
+
+Left:
+- s2a's "a gameNight dance, Saturday 21:00" check fails, on the pre-HUD commits too (not from today's work); not fixed.
+- The `cross` and `walks` groups not run since the two-doors move (cross now includes the gate in `doors()`).
+- The `budgets` group: 16 of 23 rows fail the same before and after today's avatar change (HD's detailed parked cars
+  and the lot's people outside the people row; Ultra's pool-1 map at 16.4k triangles vs 684; Ultra door's sun map
+  didn't drop with your caster off). The rows need re-basing or the costs trimming.
+- Not tried on a real phone (everything is headless SwiftShader).
+- Queued: the bushes and the bar's inside detail pass.
+- Owner answers committed after the speech bubbles and not built yet (DECISIONS 2026-12-08): the security guard at the
+  back door with Show ID; the bar to the west end running across, a longer horizontal banner, the main door further
+  along the patio; the building shortened at the back wall.
+- Live is still **v49** (artifact 3RkEetQBRvcm3dpNeVwMgV), not republished with any of today's Vega & Vinnie's work:
+  **ask the owner before publishing.**
+- TODO placeholders: none (`grep -rn TODO src/onfoot/venues/sportsbar/` is empty).
 
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
 

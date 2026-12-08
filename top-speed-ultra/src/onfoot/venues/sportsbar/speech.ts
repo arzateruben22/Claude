@@ -138,6 +138,10 @@ export class Speech {
    *  (the pause, a full sheet) */
   frame(show: boolean) { this.layout(show); }
   private layout(show: boolean) {
+    // (2026-12-08) the camera's matrices as placed this frame: the page places it just before this (position and lookAt),
+    // and without this update the heads were projected through a world matrix that didn't match the frame drawn (with the conversation's
+    // over-the-shoulder framing both bubbles sat at the screen's left edge, and yours was dropped)
+    (this.c.camera as THREE.PerspectiveCamera).updateMatrixWorld();
     const c = this.c, W = c.canvas.clientWidth, t = this.heldAt >= 0 ? this.heldAt : now();
     const top = c.topBottom() + 6, bot = (c.footTop() || c.canvas.clientHeight) - 6;
     // age; the slots to place this frame, newest first up to the cap, then nearest first

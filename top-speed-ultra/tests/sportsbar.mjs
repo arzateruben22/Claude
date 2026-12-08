@@ -932,6 +932,54 @@ if (want('seamless')) {
     await H(page, 'window.__onfoot.view("first")');
     return `you: "${mine.text}" (${mine.x},${mine.y} ${mine.w}x${mine.h}); ${theirs.name}: "${theirs.text}" (${theirs.x},${theirs.y} ${theirs.w}x${theirs.h}); top row ends ${topRow}, pills from ${foot}; ${sp.shown.length} bubbles, no overlap; ${icons.shown.length} chat icons, not ${theirs.name}'s; live "${sp.live}"; caption stepped aside; ${after.shown.length} bubbles 5.6 s after release (${s1})`;
   });
+  // (2026-12-08) your avatar lit like the guests (its LOD 0 had no fill or rim: a black silhouette from behind indoors at
+  // night) and the third-person camera framing a conversation (over your shoulder, both heads on screen)
+  await check('seamless: a Talk in third person: your LOD 0 has the guests\' fill and rim; the camera eases (not cuts) to an over-the-shoulder framing with both heads on screen and apart, no step over 0.35 m a frame, and eases back after; with reduced motion it cuts', async () => {
+    // the check before left its Talk going: end it (replies until it wraps) and let its framing ease out first
+    for (let k = 0; k < 4; k++) await H(page, 'window.__onfoot.reply(0)').catch(() => null);
+    await H(page, `window.__onfoot.pose('door')`); await H(page, 'window.__onfoot.view("third")'); await frames(page, 4);
+    let c0 = await H(page, 'window.__onfoot.talkCam()'), w = 0;
+    while (c0.blend > 0 && w++ < 160) { await frames(page, 2); c0 = await H(page, 'window.__onfoot.talkCam()'); }
+    expect(c0.blend < 0.001 && c0.avatarLod === 0, 'before the Talk: ' + JSON.stringify(c0));
+    expect(c0.filled.lod0 === true && c0.filled.lod1 === true, 'your LOD 0 and LOD 1 fill and rim: ' + JSON.stringify(c0.filled));
+    const t = await H(page, 'window.__onfoot.talkHeads()');
+    expect(t.shown.length >= 1, 'nobody to talk to');
+    const id = t.shown[0].id;
+    const r = await H(page, `window.__onfoot.interact(${id}, 'talk', { outcome: 'accept' })`);
+    expect(r.ok && r.accepted, 'the Talk: ' + JSON.stringify(r).slice(0, 300));
+    // the ease in: sampled frame by frame (a sample can span a few frames on this slow browser: the step is per frame)
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    let prev = await H(page, 'window.__onfoot.talkCam()'), first = null, stepMax = 0, n = 0;
+    while (prev.blend < 0.98 && n++ < 60) {
+      await frames(page, 1); const c = await H(page, 'window.__onfoot.talkCam()');
+      if (first === null) first = c.blend;
+      stepMax = Math.max(stepMax, dist(c.cam, prev.cam) / Math.max(1, c.frames - prev.frames)); prev = c;
+    }
+    expect(first !== null && first < 0.9, `the framing cut in (blend ${first} on the first frames)`);
+    expect(prev.blend >= 0.98, `not settled after ${n} samples: ${prev.blend}`);
+    expect(stepMax <= 0.35, `a camera step of ${stepMax.toFixed(3)} m a frame`);
+    const vp = page.viewportSize(), on = (q) => q.front && q.x > 0 && q.x < vp.width && q.y > 0 && q.y < vp.height;
+    expect(on(prev.youScreen) && on(prev.themScreen), 'a head off the screen: ' + JSON.stringify({ you: prev.youScreen, them: prev.themScreen }));
+    const apart = Math.abs(prev.youScreen.x - prev.themScreen.x);
+    expect(apart >= 60, `the heads ${apart.toFixed(0)} px apart on the screen (your head covers theirs): ` + JSON.stringify(prev));
+    const s1 = await shot(page, png('seamless-talk-frame-393x852'));
+    // the ease back: the exchange ends (replies until it wraps) and the 5 s after it run out
+    for (let k = 0; k < 4; k++) await H(page, 'window.__onfoot.reply(0)').catch(() => null);
+    let back = prev, m = 0, outStep = 0;
+    while (back.blend > 0.02 && m++ < 160) { await frames(page, 2); const c = await H(page, 'window.__onfoot.talkCam()'); outStep = Math.max(outStep, dist(c.cam, back.cam) / Math.max(1, c.frames - back.frames)); back = c; }
+    expect(back.blend <= 0.02, `still framing the talk after ${m} samples: ${back.blend}`);
+    expect(outStep <= 0.35, `a camera step of ${outStep.toFixed(3)} m a frame on the way back`);
+    // reduced motion: the framing cuts in
+    await H(page, 'window.__onfoot.reducedMotion(true)');
+    const r2 = await H(page, `window.__onfoot.interact(${id}, 'talk', { outcome: 'accept', force: true })`);
+    await frames(page, 2); const rm = await H(page, 'window.__onfoot.talkCam()');
+    await H(page, 'window.__onfoot.reducedMotion(false)');
+    for (let k = 0; k < 4; k++) await H(page, 'window.__onfoot.reply(0)').catch(() => null);
+    expect(r2.ok, 'the second Talk: ' + JSON.stringify(r2).slice(0, 200));
+    expect(rm.blend >= 0.99, `reduced motion: blend ${rm.blend} two frames in`);
+    await H(page, 'window.__onfoot.view("first")');
+    return `fill and rim on LOD 0 and 1; in: first sample ${first}, settled in ${n} samples, step max ${stepMax.toFixed(3)} m/frame; camera ${prev.camToYou} m from you; heads at x ${prev.youScreen.x} and ${prev.themScreen.x} (${apart.toFixed(0)} px apart); back to ${back.blend} in ${m} samples, step max ${outStep.toFixed(3)} m/frame; reduced motion ${rm.blend} after 2 frames (${s1})`;
+  });
   await ctx.close().catch(() => {});
 }
 
