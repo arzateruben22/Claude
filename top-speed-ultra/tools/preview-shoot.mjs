@@ -23,7 +23,7 @@ const dir = path.join(ROOT, 'tests', 'out', 'preview', 'build', name);
 mkdirSync(dir, { recursive: true });
 mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const t0 = Date.now();
-await build({ entryPoints: [path.resolve(entry)], bundle: true, format: 'esm', target: 'es2022', outfile: path.join(dir, 'main.js'), logLevel: 'warning', loader: { '.json': 'json' },
+await build({ entryPoints: [path.resolve(entry)], bundle: true, format: 'esm', target: 'es2022', outfile: path.join(dir, 'main.js'), logLevel: 'warning', loader: { '.json': 'json', '.webp': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl' },
   // (no Vite here: an empty env, so code that reads import.meta.env (the store's config) sees test mode, as in the game's test build)
   define: { 'import.meta.env': '{}' } });
 // inlined: a module script can't be loaded from file:// (CORS)

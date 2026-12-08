@@ -11,6 +11,7 @@ import type { Frame } from '../../engine/frame';
 import type { BarMats } from './mats';
 import { decodeGame, SliceJson } from './def';
 import { AISLE416_TAIL, FRONT, fd } from './layout';
+import { lod } from './lod';
 
 export interface BarLot { colliders: Collider[]; aisle: P2[]; aisleRibbon: P2[]; door: { x: number; z: number }; spawn: { x: number; z: number } }
 
@@ -32,6 +33,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
   const concrete = kit.get('venue-concrete', m.concrete, { uv: 4, cast: true });
   const steel = kit.get('venue-steel', m.steel, { cast: true });
   const heads = kit.get('lot-heads', m.lampHead, { glow: false });
+  const [concLo, concHi] = lod(concrete), [steelLo, steelHi] = lod(steel), [headsLo, headsHi] = lod(heads);
   const col: Collider[] = [];
   const toL = (g: P2): P2 => F.toLocal(g[0], g[1]);
   const lot = lotF.map(([u, v]) => F.fromFrame(u, v));
@@ -71,9 +73,27 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
       for (const s of stalls) { const d = Math.abs(s.x - x) + 3 * Math.abs(Math.abs(s.z - z) - D / 2 - 1.45); if (Math.abs(s.z - z) < D / 2 + 1.6 && d < bd) { bd = d; best = s; } }
       if (best) { const sx = Math.abs(best.x - W / 2 - x) < Math.abs(best.x + W / 2 - x) ? best.x - W / 2 : best.x + W / 2; x = sx; z = z + Math.sign(best.z - z) * 1.3; }
     }
-    concrete.cyl(x, 0, z, 0.24, 0.24, 0.45, 10, 0xb9b3a7);
-    steel.cyl(x, 0.45, z, 0.08, 0.06, 5.6, 8, 0x3a3d40, false);
-    heads.box(x, 6.1, z, 0.5, 0.12, 0.5, 0xffffff);
+    // Low: the plain pole (a drum, a pipe, a square head); HD and Ultra (2026-12-08, the owner: the lot's light posts
+    // more HD): a site-cast base with a chamfered top and its anchor bolts, a tapered round pole in dark bronze with
+    // a hand-hole cover, a mast arm (two, back to back, on the courtyard's median) and flat LED shoebox heads, their
+    // lens underneath. Same light, same collider
+    concLo.cyl(x, 0, z, 0.24, 0.24, 0.45, 10, 0xb9b3a7);
+    steelLo.cyl(x, 0.45, z, 0.08, 0.06, 5.6, 8, 0x3a3d40, false);
+    headsLo.box(x, 6.1, z, 0.5, 0.12, 0.5, 0xffffff);
+    concHi.cyl(x, 0, z, 0.3, 0.29, 0.62, 16, 0xbdb7ab);
+    concHi.cyl(x, 0.62, z, 0.29, 0.21, 0.08, 16, 0xc4beb2);
+    for (const [bx, bz] of [[0.13, 0.13], [-0.13, 0.13], [0.13, -0.13], [-0.13, -0.13]]) steelHi.cyl(x + bx, 0.62, z + bz, 0.022, 0.018, 0.09, 6, 0x56524c);
+    steelHi.box(x, 0.715, z, 0.34, 0.03, 0.34, 0x34302b);
+    steelHi.cyl(x, 0.73, z, 0.105, 0.07, 5.27, 14, 0x34302b, false);
+    steelHi.box(x, 1.15, z + 0.095, 0.08, 0.16, 0.025, 0x3c3832);
+    const twin = g[1] === WALK_Z, arms = twin ? [1, -1] : [1];
+    steelHi.cyl(x, 6.0, z, 0.075, 0.075, 0.12, 10, 0x2c2925);
+    for (const sx of arms) {
+      steelHi.box(x + sx * 0.38, 5.98, z, 0.62, 0.07, 0.07, 0x2c2925);
+      steelHi.box(x + sx * 0.92, 5.95, z, 0.66, 0.09, 0.4, 0x2a2723);
+      steelHi.box(x + sx * 0.92, 6.01, z, 0.56, 0.035, 0.3, 0x3a3631);
+      headsHi.box(x + sx * 0.92, 5.9, z, 0.56, 0.018, 0.32, 0xffffff);
+    }
     kit.light({ x, y: 6.0, z, i: 110, ch: 1, reach: 26, down: 2.0 });
     col.push(circ(x, z, 0.3, 'pole', true));
   }

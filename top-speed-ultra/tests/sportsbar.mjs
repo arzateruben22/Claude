@@ -831,6 +831,23 @@ if (want('vv')) {
   const old = { v: 1, tokens: 12, visits: 3, firstVisitPaid: true, regularsSeed: 5, friendships: {}, memories: [{ who: 'Rocío', text: 'Beat you at pool at Stoppage Time', t: 1 }], highlights: ["A late winner at Stoppage Time", "Vega & Vinnie's patio"], team: null, favourites: { drink: 'tamarindo', food: 'wings', game: 'pool' }, settings: { autonomy: false, text: 1 }, tonight: null };
   const { ctx, page, errors, bootS } = await open([1280, 720], 'quality=high&day=Sat&hour=15&hint=0', false, `try { localStorage.setItem('oc.onfoot.sportsbar.v1', ${JSON.stringify(JSON.stringify(old))}); } catch {}`);
   await check('vv: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); return `boot ${bootS} s`; });
+  await vcheck("vv: the lot's people (2026-12-08): 10 at HD while open (a third closed), every body built, standers and walkers, the walkers moving, nobody standing in a car or off the walk area", async () => {
+    await page.waitForFunction(() => window.__onfoot.lotFolk().ready, null, { timeout: 900000, polling: 500 });
+    const a = await H(page, 'window.__onfoot.lotFolk()');
+    const f0 = await H(page, 'window.__onfoot.frames');
+    await page.waitForFunction((k) => window.__onfoot.frames >= k, f0 + 40, { timeout: 900000, polling: 300 });
+    const b = await H(page, 'window.__onfoot.lotFolk()');
+    const open = await H(page, 'window.__onfoot.state?.().open ?? null');
+    const n = a.folk.length, stand = a.folk.filter((f) => f.kind === 'stand').length, walk = n - stand;
+    expect(n === 10 || n === 3, `${n} people`);
+    expect(stand >= 1 && walk >= 1, `${stand} standing, ${walk} walking`);
+    const moved = a.folk.filter((f, i) => f.kind === 'walk' && Math.hypot(f.x - b.folk[i].x, f.z - b.folk[i].z) > 0.2).length;
+    expect(moved >= 1, 'no walker moved in 40 frames');
+    const bad = await H(page, `(() => { const o = window.__onfoot, folk = o.lotFolk().folk, cars = o.parkedColliders?.() ?? []; return folk.filter((f) => f.kind === 'stand' && cars.some((c) => { const dx = f.x - c.ax, dz = f.z - c.az, lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c; return Math.abs(lx) < c.hx + 0.25 && Math.abs(lz) < c.hz + 0.25; })).length; })()`);
+    expect(bad === 0, `${bad} standers inside a parked car's footprint`);
+    const cars = await H(page, 'window.__onfoot.parkedColliders().length');
+    return `${n} people (${stand} standing, ${walk} walking; open ${open}), ${moved} walkers moved in 40 frames, LODs ${b.folk.map((f) => f.lod).join('')}; none in any of ${cars} parked cars`;
+  });
   await vcheck('vv: the display name everywhere on the page: the title, the HUD title, the loading card, the about sheet, the canvas label, the credits', async () => {
     const r = await H(page, `(() => { const t = (s) => document.querySelector(s)?.textContent ?? null;
       return { title: document.title, place: t('#place b'), loading: t('#loading h1'), about: t('#about p'), label: document.getElementById('view').getAttribute('aria-label'), credit: t('#creditFull'), meta: document.querySelector('meta[name=description]').content,

@@ -468,6 +468,8 @@ export class Animator {
     R(B.armL, [1, 0, 0], -4 * DEG); R(B.armR, [1, 0, 0], -4 * DEG);
     R(B.foreL, this.armFlexL, -(12 + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -(12 + 6 * soft) * DEG);
     R(B.handL, [0, 1, 0], 8 * DEG); R(B.handR, [0, 1, 0], -8 * DEG);
+    // (2026-12-08) relaxed hands: the fingers curl a little at rest, breathing slowly in and out of the curl
+    R(B.fingL, this.armFlexL, (14 + 4 * Math.sin(t * 0.23 + ph[4])) * DEG); R(B.fingR, this.armFlexR, (14 + 4 * Math.sin(t * 0.27 + ph[6])) * DEG);
     R(B.spine, [1, 0, 0], (3 * post) * DEG); R(B.chest, [1, 0, 0], (9 * post + 3 * soft) * DEG);
     R(B.neck, [1, 0, 0], (14 * post + 3 * soft) * DEG); R(B.head, [1, 0, 0], -(16 * post + 2 * soft) * DEG);
     R(B.clavL, [0, 1, 0], -(3 + 6 * soft) * DEG); R(B.clavR, [0, 1, 0], (3 + 6 * soft) * DEG);
@@ -488,18 +490,56 @@ export class Animator {
       R(B.head, [0, 1, 0], (4 * Math.sin(t * 0.37 + ph[4]) + 2.5 * Math.sin(t * 0.83 + ph[6])) * DEG * (0.4 + 0.6 * k)); R(B.head, [0, 0, 1], 2 * DEG * Math.sin(t * 0.23 + ph[5]));
       R(B.foreL, this.armFlexL, -2 * DEG * Math.sin(t * 0.31 + ph[7]) * k); R(B.foreR, this.armFlexR, -2 * DEG * Math.sin(t * 0.27 + ph[8]) * k);
     }
+    if (n === 'idle') {
+      // (2026-12-08, the owner: "natural hand movements") idle hands aren't still: the arms drift a little with the
+      // breath and the weight, and every 10 to 15 s (each person on their own clock) the hands do something for a few
+      // seconds and go back down: clasped loosely in front, or one hand up at the chest (a phone, a drink, a cuff)
+      const k = 1 - this.wg;
+      R(B.armL, [1, 0, 0], -2.2 * DEG * Math.sin(t * 0.41 + ph[9]) * k); R(B.armR, [1, 0, 0], -2.2 * DEG * Math.sin(t * 0.37 + ph[10]) * k);
+      R(B.handL, [1, 0, 0], 6 * DEG * Math.sin(t * 0.29 + ph[11]) * k); R(B.handR, [1, 0, 0], 6 * DEG * Math.sin(t * 0.33 + ph[0]) * k);
+      const P = 10 + 5 * (ph[9] / (Math.PI * 2)), tt = t + ph[10] * 3, u = tt % P, cyc = Math.floor(tt / P), D = 4.2;
+      const w = k * (u < D ? Math.min(1, u / 0.8, (D - u) / 0.8) : 0), sw = w * w * (3 - 2 * w);
+      if (sw > 0) {
+        if ((cyc + Math.floor(ph[3] * 10)) % 2 === 0) {
+          // hands clasped loosely in front of the belt
+          R(B.armL, [1, 0, 0], -16 * DEG * sw); R(B.armR, [1, 0, 0], -16 * DEG * sw);
+          R(B.armL, [0, 0, 1], -6 * DEG * sw); R(B.armR, [0, 0, 1], 6 * DEG * sw);
+          R(B.foreL, this.armFlexL, -62 * DEG * sw); R(B.foreR, this.armFlexR, -62 * DEG * sw);
+          R(B.foreL, [0, 1, 0], -28 * DEG * sw); R(B.foreR, [0, 1, 0], 28 * DEG * sw);
+        } else {
+          // one hand up at the chest, the head tipping down to it
+          R(B.armR, [1, 0, 0], -20 * DEG * sw); R(B.armR, [0, 0, 1], 4 * DEG * sw);
+          R(B.foreR, this.armFlexR, -92 * DEG * sw); R(B.foreR, [0, 1, 0], 36 * DEG * sw);
+          R(B.handR, [1, 0, 0], -12 * DEG * sw);
+          R(B.head, [1, 0, 0], 12 * DEG * sw); R(B.neck, [1, 0, 0], 4 * DEG * sw);
+        }
+      }
+    }
     if (n === 'talk' || n === 'laugh') {
       const e = 0.45 + 0.55 * this.talkAmount;
-      // gestures: each hand lifts, opens and turns in its own rhythm
-      const g1 = 0.5 + 0.5 * Math.sin(t * 1.7 + ph[6]), g2 = 0.5 + 0.5 * Math.sin(t * 1.3 + ph[7] + 1.3);
-      const beat = Math.sin(t * 6.3 + ph[8]) * this.talkAmount;
+      // (2026-12-08, the owner: "natural hand movements") gestures come in strokes, not a constant pump: each hand
+      // rises into a stroke, holds or beats on the speech, and settles back to the side between phrases. The leading
+      // hand (the right, or the left for about a third of people) gestures more and higher, the other joins now and
+      // then; on a stroke the forearm opens out, the palm turns up and the fingers open; at rest they hang relaxed
+      const lead = ph[5] > Math.PI * 1.3 ? -1 : 1;
+      const pulse = (x: number, lo: number, hi: number) => { const v = clamp((x - lo) / (hi - lo)); return v * v * (3 - 2 * v); };
+      const sA = pulse(0.5 + 0.5 * Math.sin(t * 0.95 + ph[6]) + 0.18 * Math.sin(t * 2.3 + ph[1]), 0.3, 0.82);
+      const sB = 0.7 * pulse(0.5 + 0.5 * Math.sin(t * 0.63 + ph[7] + 1.9) + 0.15 * Math.sin(t * 1.7 + ph[2]), 0.55, 0.92);
+      const sR = lead > 0 ? sA : sB, sL = lead > 0 ? sB : sA;
+      const beat = Math.sin(t * 5.6 + ph[8]) * this.talkAmount;
       const gl = n === 'laugh' ? 0.3 : e;
-      R(B.armL, [1, 0, 0], -(10 + 14 * g1) * DEG * gl); R(B.armR, [1, 0, 0], -(8 + 16 * g2) * DEG * gl);
-      R(B.armL, [0, 0, 1], 4 * DEG * g1 * gl); R(B.armR, [0, 0, 1], -4 * DEG * g2 * gl);
-      R(B.foreL, this.armFlexL, -(30 + 45 * g1 + 6 * beat) * DEG * gl); R(B.foreR, this.armFlexR, -(25 + 50 * g2 - 6 * beat) * DEG * gl);
-      R(B.foreL, [0, 1, 0], -(20 + 30 * g1) * DEG * gl); R(B.foreR, [0, 1, 0], (20 + 30 * g2) * DEG * gl);
-      R(B.handL, [0, 0, 1], 10 * DEG * Math.sin(t * 2.1 + ph[9]) * gl); R(B.handR, [0, 0, 1], -10 * DEG * Math.sin(t * 2.4 + ph[10]) * gl);
-      R(B.fingL, this.armFlexL, (8 - 10 * g1) * DEG); R(B.fingR, this.armFlexR, (8 - 10 * g2) * DEG);
+      const arm = (bA: number, bF: number, bH: number, bFi: number, flex: THREE.Vector3, sg: number, st: number, bt: number) => {
+        const g = st * gl;
+        R(bA, [1, 0, 0], -(5 + 17 * g) * DEG); R(bA, [0, 0, 1], sg * 7 * DEG * g);
+        R(bF, flex, -(18 * gl + 52 * g + 5 * bt * g) * DEG);
+        R(bF, [0, 1, 0], sg * (6 + 26 * g) * DEG);
+        R(bH, [1, 0, 0], (-10 * g + 4 * bt * g) * DEG); R(bH, [0, 0, 1], sg * 9 * DEG * g);
+        R(bFi, flex, (16 - 24 * g) * DEG);
+      };
+      arm(B.armL, B.foreL, B.handL, B.fingL, this.armFlexL, 1, sL, beat);
+      arm(B.armR, B.foreR, B.handR, B.fingR, this.armFlexR, -1, sR, -beat);
+      // the shoulders and chest turn a little toward the leading hand's stroke
+      R(B.chest, [0, 1, 0], lead * 3 * DEG * (sA - sB) * gl);
       // nods and tilts on the beat of the speech
       R(B.head, [1, 0, 0], (2.5 * beat + 2 * Math.sin(t * 0.9 + ph[11])) * DEG);
       R(B.head, [0, 0, 1], 4 * DEG * Math.sin(t * 0.61 + ph[2]) * e);

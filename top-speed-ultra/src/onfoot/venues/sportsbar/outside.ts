@@ -24,11 +24,13 @@ import type { Frame } from '../../engine/frame';
 import type { BarMats } from './mats';
 import { ATLAS } from './tex';
 import { lod } from './lod';
+import { fd, FRONT } from './layout';
 import { hedgeRun, pineCards } from './leaves';
 
 /** where the photos' pieces stand (game x, z), for the checks and the proof frames */
 export const OUTSIDE = {
-  pylon: [-6602.3, -9368.6] as P2,
+  pylon: [-6602.3, -9368.6] as P2,               // where the pylon stood until 2026-12-08 (the street-edge hedge still runs past it)
+  pylonAt: [7, -16.3] as P2,                        // (frame u, v) the pylon since 2026-12-08: by the freeway in front of the patio
   walkway: { x0: -6636.0, x1: -6603.0, z: -9384.8, w: 1.8 },
   stoneWall: { x: -6602.7, z0: -9358.6, z1: -9364.9 },
   backflow: [-6603.35, -9362.6] as P2,
@@ -144,26 +146,50 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     const [tx, tz] = [lx, lz]; col.push(circ(tx, tz, 0.3, 'tree', true));
   };
 
-  // ------------------------------------------------------------------ the pylon at the lot's street edge
+  // ------------------------------------------------------------------ the pylon, by the freeway in front of the patio
+  // (owner, 2026-12-08: "that big sign should be in the front of the building by the freeways and make it visible
+  // when I'm outside the patio", then the overhead with the bar's south end circled) moved from the lot's street edge
+  // into the grass between the drive in front of the patio and the shade trees toward the I-5's frontage road
+  // (frame (7, -16.3)): its two faces look one way to the freeway and the other to the patio, and it stands 1.35 times
+  // the street pylon's size (its top 8.9 m) so it clears the shade trees. The same stone pillars, panels and lights
   {
-    const [px, pz] = OUTSIDE.pylon, [lx, lz] = L(px, pz), PZ = [-1.05, 1.05];
-    for (const dz of PZ) {
-      // (2026-11-23: the stone pillars stand tall out of the hedge, 1.9 m, as in the photo)
-      nConc.box(lx, 0.95, lz + dz, 0.66, 1.9, 0.66, 0xb69a74);
-      for (let y = 0.14; y < 1.9; y += 0.135) paintHi.box(lx, y, lz + dz, 0.675, 0.014, 0.675, (Math.round(y * 7.4) % 2) ? 0x6a5a48 : 0x7a6650);
-      for (const s2 of [1, -1]) for (let y = 0.07; y < 1.85; y += 0.27) signs.panel(lx + s2 * 0.335, y + 0.135, lz + dz, 0.66, 0.27, s2, 0, ATLAS.veneer);
-      nConc.box(lx, 1.94, lz + dz, 0.76, 0.08, 0.76, 0xc8b08a);
-      steel.box(lx, 4.12, lz + dz, 0.2, 4.8, 0.2, 0x1c1c1e);
-      col.push(cbox(lx, lz + dz, 0.62, 0.62, 0, 'pole', true));
+    const [lx, lz] = F.fromFrame(OUTSIDE.pylonAt[0], OUTSIDE.pylonAt[1]), S = 1.35;
+    // the faces' normal is the frame's v (toward the patio; its back face toward the freeway), the pillars along u
+    const n = F.fromFrame(0, 1), t = F.fromFrame(1, 0), rot = Math.atan2(-n[1], n[0]);
+    const at = (along: number, out = 0): P2 => [lx + t[0] * along + n[0] * out, lz + t[1] * along + n[1] * out];
+    for (const da of [-1.05 * S, 1.05 * S]) {
+      const [cx, cz] = at(da), w = 0.66 * S, ph = 1.9 * S;
+      nConc.box(cx, ph / 2, cz, w, ph, w, 0xb69a74, rot);
+      for (let y = 0.14; y < ph; y += 0.135 * S) paintHi.box(cx, y, cz, w + 0.015, 0.014, w + 0.015, (Math.round(y * 7.4) % 2) ? 0x6a5a48 : 0x7a6650, rot);
+      for (const s2 of [1, -1]) for (let y = 0.07; y < ph - 0.05; y += 0.27 * S) signs.panel(cx + n[0] * s2 * (w / 2 + 0.005), y + 0.135 * S, cz + n[1] * s2 * (w / 2 + 0.005), w, 0.27 * S, n[0] * s2, n[1] * s2, ATLAS.veneer);
+      nConc.box(cx, ph + 0.04, cz, w + 0.1, 0.08, w + 0.1, 0xc8b08a, rot);
+      steel.box(cx, ph + 2.24 * S, cz, 0.22, 4.8 * S, 0.22, 0x1c1c1e, rot);
+      col.push(cbox(cx, cz, w - 0.04, w - 0.04, rot, 'pole', true));
     }
     const face = (y: number, h: number, uv: { u0: number; v0: number; u1: number; v1: number }) => {
-      paint.box(lx, y, lz, 0.12, h + 0.08, 1.98, 0x1c1c1e);
-      for (const s of [1, -1]) signsLit.panel(lx + s * 0.065, y, lz, 1.9, h, s, 0, uv);
+      paint.box(lx, y * S, lz, (1.98) * S, (h + 0.08) * S, 0.12, 0x1c1c1e, rot + Math.PI / 2);
+      for (const s2 of [1, -1]) signsLit.panel(lx + n[0] * s2 * 0.065, y * S, lz + n[1] * s2 * 0.065, 1.9 * S, h * S, n[0] * s2, n[1] * s2, uv);
     };
     face(2.7, 1.5, ATLAS.menuPanel); face(3.89, 0.48, ATLAS.openBoard); face(5.3, 2.0, ATLAS.shield);
-    steel.box(lx, 6.48, lz, 0.22, 0.12, 2.3, 0x1c1c1e);
-    light(lx + 1.6, 1.0, lz, 5, 0, 5); light(lx - 1.6, 1.0, lz, 5, 0, 5);
-    birds(px, pz, 0.9);
+    steel.box(lx, 6.48 * S, lz, 2.3 * S, 0.12, 0.24, 0x1c1c1e, rot + Math.PI / 2);
+    // ground lights on both faces' sides, and birds of paradise round the pillars' feet
+    for (const s2 of [1, -1]) { const [gx, gz] = at(0, s2 * 1.8); light(gx, 1.0, gz, 6, 0, 6); }
+    const g = F.toGame(lx, lz); birds(g[0], g[1], 1.1);
+  }
+  // ------------------------------------------------------------------ the front entrance's banner
+  // (owner, 2026-12-08: "another Vega and vinnies banner in the front entrance") a double-sided vinyl banner of the
+  // pylon's cream shield on a steel arm off the wall just right of the door (as you face it from the walk), over the
+  // walk and above the door's head, read along the walk and from the lot's approach; a rod top and bottom
+  {
+    const FNv = F.fromFrame(...fd(1, 0)), FSv = F.fromFrame(...fd(0, 1)), W = 1.05, H = 1.1, Y = 3.05, S0 = FRONT.door[1] + 0.45;
+    const [cx, cz] = F.fromFrame(...fd(0.2 + W / 2, S0));
+    for (const s2 of [1, -1]) signs.panel(cx + FSv[0] * s2 * 0.012, Y, cz + FSv[1] * s2 * 0.012, W, H, FSv[0] * s2, FSv[1] * s2, ATLAS.shield);
+    const rot = Math.atan2(-FNv[1], FNv[0]);
+    paint.box(cx, Y, cz, W + 0.03, H + 0.03, 0.02, 0x1c1c1e, rot);
+    for (const y of [Y + H / 2 + 0.035, Y - H / 2 - 0.035]) steel.box(cx - FNv[0] * 0.08, y, cz - FNv[1] * 0.08, W + 0.36, 0.035, 0.035, 0x1c1c1e, rot);
+    const [wx, wz] = F.fromFrame(...fd(0.03, S0));
+    steel.box(wx, Y + H / 2 + 0.035, wz, 0.06, 0.2, 0.12, 0x1c1c1e, rot);
+    steel.box(wx, Y - H / 2 - 0.035, wz, 0.06, 0.2, 0.12, 0x1c1c1e, rot);
   }
   // ------------------------------------------------------------------ the lot's street edge
   const [pyx, pyz] = OUTSIDE.pylon;

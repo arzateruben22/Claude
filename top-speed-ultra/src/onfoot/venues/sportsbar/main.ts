@@ -37,6 +37,7 @@ import { makeBarMats, setBarNight, streetMats } from './mats';
 import { buildBarVenue } from './venue';
 import { buildBarLot, standInGeometry, markSightStalls } from './lot';
 import { buildOutside, OUTSIDE } from './outside';
+import { LotFolk } from './lotfolk';
 import { finishLod, applyLod } from './lod';
 import { BarPlayer } from './player';
 import { BarInput, BarAction } from './input';
@@ -248,7 +249,10 @@ async function main() {
     });
     for (const mt of own) mt.dispose();
   };
-  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, false);
+  // (2026-12-08, the owner: the lot more HD) at HD and Ultra the cars past the detailed ones are the game's phone
+  // models, not 150-triangle boxes; Low keeps the boxes (its Retro look draws them flat anyway)
+  const farCars = (qq: Quality) => qq !== 'low';
+  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality));
   parked.group.userData.group = 'parked'; scene.add(parked.group);
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
@@ -277,7 +281,10 @@ async function main() {
   for (const r of venue.region.raised) grid.fillPoly(grid.raised, r);
   for (const r of outside.raised) grid.fillPoly(grid.raised, r);              // the lot's raised centre walkway
   grid.fillPoly(grid.raised, venue.region.rampLow, 0);                             // the kerb ramp: one step at its midline
-  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true); };
+  // (2026-12-08, the owner) people scattered round the lot (lotfolk.ts): standers and walkers, ambient only
+  const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...fd(1.6, FRONT.doorC)));
+  scene.add(lotFolk.group);
+  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true); };
   set.rebuild(); grid.computeFree(set);
   await stage();
 
@@ -390,6 +397,7 @@ async function main() {
     parkedFill = [Math.min(1, fillShare() / site.fillBias), clock.day * 100 + Math.floor(clock.hour)];
     parked.fill(...parkedFill);
     parked.update(player.x, player.z, true);
+    lotFolk.setClock(open, night, parkedFill[1]);
     refreshDynamic();
     hud.setPlace(C.fmtClock(clock), open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
     hud.setCrowd(level);
@@ -468,6 +476,7 @@ async function main() {
     const P = PRESET[qq];
     quality = qq;
     applyDetail(qq);
+    lotFolk.setQuality(qq); refreshDynamic();
     env.setQuality(P.shadows, 2600);
     renderer.shadowMap.enabled = P.shadows > 0;
     // release the old post chain: EffectComposer.dispose() frees only its two targets and its copy pass, so each pass
@@ -523,10 +532,10 @@ async function main() {
     }
     // the far set: simple at Low and HD, full at Ultra (switching rebuilds the far batches)
     if (P.far !== farMode) { const f = streets.rebuildFar(P.far); f.group.userData.group = 'far streets'; scene.add(f.group); farMode = P.far; }
-    if (parked.quality !== carQuality(qq)) {
+    if (parked.quality !== carQuality(qq) || parked.farDetail !== farCars(qq)) {
       // the same cars in the same stalls (same seed), built from the other set of models
       scene.remove(parked.group); disposeParked(parked);
-      parked = new ParkedCars(def.parking.stalls, carQuality(qq), 0, false); parked.group.userData.group = 'parked'; scene.add(parked.group);
+      parked = new ParkedCars(def.parking.stalls, carQuality(qq), 0, farCars(qq)); parked.group.userData.group = 'parked'; scene.add(parked.group);
       parked.fill(...parkedFill); refreshDynamic();
     }
     avDirty = true;
@@ -872,6 +881,7 @@ async function main() {
     const hide = placeCamera(dt);
     updateAvatar(dt, hide);
     life.update(dt, hide);
+    lotFolk.update(hud.paused ? 0 : dt, camera.position.x, camera.position.z);
     // what's drawn: the state from the camera (the rule runs once a frame, after the camera moves)
     const np = nearPoint();
     if (vis.update(camera, view, quality, np)) avDirty = true;
@@ -1260,6 +1270,8 @@ async function main() {
     // rule; a radial menu pinned to the old view closes
     pose(name: string) { const f = POSES[name]; if (!f) throw new Error('poses: ' + Object.keys(POSES).join(', ')); life.closeRadial(); hooks.setClock('Sat', 21); fixedCam = null; f(); placeCamera(0); camera.updateMatrixWorld(); life.crowd.buildAll(); vis.update(camera, view, quality, nearPoint(), true); cutNow = setOverheadCut(); updateAvatar(0, view === 'first'); return { pose: name, state: vis.state, view, camera: { ...G(camera.position.x, camera.position.z), y: +camera.position.y.toFixed(2) } }; },
     vis() { return visReport(); },
+    parkedColliders() { return parked.colliders.map((c) => ({ ax: c.ax, az: c.az, hx: c.hx, hz: c.hz, c: c.c, s: c.s })); },
+    lotFolk() { return { ready: lotFolk.ready, folk: lotFolk.report() }; },
     /** S4: the look at this mode (look.ts), the Retro style's state (O15) and the Ultra entitlement (O29) */
     lookInfo() { return { ...barLook.report(), retroModule: 'lot57/retro.ts (Lot 57 P1d, through engine/retro.ts); RS1 (src/game/render/style.ts) not merged', pixelRatio: renderer.getPixelRatio(), scale: PRESET[quality].scale, composer: composer ? composer.passes.map((p, i) => (p === barLook.grade ? 'Grade' : p === gtao ? 'GTAO' : p === bloom ? 'Bloom' : i === 0 ? 'Render' : 'Output') + (p.enabled ? '' : ' (off)')) : null, entitlement: { unlocked: ultraUnlocked, by: entitlement.by }, ultraButton: document.querySelector('#segQ [data-q="ultra"]')?.textContent ?? null }; },
     bakeCube() { return barLook.bake(cubeAt, night, true); },

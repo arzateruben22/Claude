@@ -173,5 +173,6 @@ export const SCREENS: { id: string; at: P2; y: number; face: P2; w: number; h: n
  *  every 6 m from s -6 to s 24, and 4 shade trees south of the arm at v -19 every 6 m from u -2 to u 16 */
 export const TREES: { kind: 'palm' | 'shade'; at: P2 }[] = [
   ...[-6, 0, 6, 12, 18, 24].map((s) => ({ kind: 'palm' as const, at: fd(10.1, s) })),
-  ...[-2, 4, 10, 16].map((u) => ({ kind: 'shade' as const, at: [u, -19] as P2 })),
+  // (2026-12-08) a gap in the shade trees round the pylon at frame (7, -16.3), so it reads from the freeway and the patio
+  ...[-3, 1.5, 12.5, 17].map((u) => ({ kind: 'shade' as const, at: [u, -19] as P2 })),
 ];
