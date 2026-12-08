@@ -7701,7 +7701,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity 250ms ease, transform 250ms ease; }
 .rs-panel.is-active .rs-p-hint { opacity: 1; transform: translate(-50%, 0); transition-delay: 200ms; }
 .rs-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.rs-cta { margin-top: 1.8rem; }
 .rs-p-tag { display: none; }
 /* phones: the same expanding effect, stacked — each photo a full-width band; the one in the middle of the screen
    opens up as you scroll (js/results.js), a tap opens a band, a tap on the open one compares */
@@ -7777,7 +7776,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .section-results { padding-bottom: clamp(1.25rem, 3vw, 2rem); }
 .rs-head { margin-bottom: 0; }
 .rs-list { margin-top: 1.25rem; }
-.rs-cta { margin: 1.25rem 0 0; }
 .section-reviews { padding-top: clamp(1.25rem, 3vw, 2rem); }
 .rv-title { margin: 0; }
 .rv-feature { margin: 1.1rem 0 0; max-width: 40rem; }
@@ -7860,7 +7858,6 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 
 /* ─── Dec 3 2026: footer ─── */
 .footer-line { margin: 0.2rem 0 0; }
-.footer-book { margin: 1.25rem auto 0; }
 .footer-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.25rem; justify-items: center; text-transform: none; letter-spacing: 0; margin-top: 1.25rem; }
 .footer-nav a { text-transform: none; letter-spacing: 0; font-size: 0.95rem; }
 @media (min-width: 761px) { .footer-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.5rem; } }
