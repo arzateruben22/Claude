@@ -58,7 +58,11 @@
     else location.hash = "#contact";
   };
   /* a sold-out product: ask Evelyn to order it in */
+  /* a sold-out product's "Request this product": the request form with it filled in (js/product-request.js), so it
+     counts in her Product requests tally; the chat only if that form isn't on the page */
   var request = function (p) {
+    var PR = window.LumevinaProductRequest;
+    if (PR) return PR.open({ product: p.name, brand: p.brand || "", source: p.price ? "sold_out" : "search" });
     toChat(p.price
       ? "Can you ask Evelyn to order in the " + p.name + " (" + p.brand + ", " + money(p.price) + ")? Please let me know when it's in."
       : "Can you ask Evelyn if she carries " + p.name + "?", true);
@@ -606,12 +610,14 @@
       if (gi === 0 && consult) grid.appendChild(consult);
     });
     if (!list.length) {
+      /* nothing matched: the same line as under the search, with what they typed already in the form */
       var none = el("p", "sh-none");
-      none.appendChild(document.createTextNode("Nothing matches that yet. "));
-      var ask = el("button", "linklike", "Ask me for it");
+      none.appendChild(document.createTextNode("Nothing matches that yet. Can\u2019t find a product I recommended? "));
+      var ask = el("button", "linklike");
       ask.type = "button";
+      ask.appendChild(el("strong", null, "Request a product"));
       ask.addEventListener("click", function () {
-        request({ name: state.q || "a product", brand: "", price: 0 });
+        request({ name: state.q || "", brand: "", price: 0 });
       });
       none.appendChild(ask);
       grid.appendChild(none);

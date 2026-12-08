@@ -306,6 +306,29 @@ create table if not exists questions (
 );
 create index if not exists questions_waiting on questions (due_at) where status = 'waiting';
 
+-- ─────────────────────────────────────────────────────────────
+-- Product requests (Dec 8 2026): the shop's "Request a product" form and the "Request this product" button on a sold-out
+-- product. Each request is also one of her Questions (question_id), so she answers it by email from there; this table is
+-- the tally behind Studio → Product requests: what clients ask for, how often, and what she did about it.
+-- Written only by functions/ask (service role); read and updated only by functions/studio.
+-- ─────────────────────────────────────────────────────────────
+create table if not exists product_requests (
+  id uuid primary key default gen_random_uuid(),
+  question_id uuid references questions (id) on delete set null,
+  client_id uuid references clients (id) on delete set null,
+  name text not null,
+  email text not null,
+  product text not null,
+  brand text,
+  prefer text check (prefer in ('ship', 'pickup', 'either')),
+  note text,
+  source text,                                    -- 'link' (under the search), 'search' (nothing matched), 'sold_out'
+  status text not null default 'new' check (status in ('new', 'replied', 'ordered', 'stocked', 'declined')),
+  created_at timestamptz not null default now()
+);
+create index if not exists product_requests_recent on product_requests (created_at desc);
+alter table product_requests enable row level security;
+
 alter table questions enable row level security;
 drop policy if exists "clients read their own questions" on questions;
 create policy "clients read their own questions" on questions

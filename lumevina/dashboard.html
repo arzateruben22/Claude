@@ -506,6 +506,16 @@
     .rvd-text { margin: 0; font-size: 0.9rem; line-height: 1.5; }
     .rvd-hidden { opacity: 0.6; }
     .or-acts select { font: inherit; font-size: 0.82rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.35rem 0.55rem; }
+    /* Product requests (js/studio-product-requests.js) */
+    .pq-sum { margin-top: 0.3rem; color: var(--ink); }
+    .pq-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+    .pq-person { border-top: 1px solid var(--edge); padding-top: 0.55rem; display: grid; gap: 0.3rem; }
+    .pq-line { margin: 0; font-size: 0.84rem; overflow-wrap: anywhere; }
+    .pq-line a { color: inherit; }
+    .pq-asked, .pq-note { margin: 0; font-size: 0.8rem; color: var(--ink-60); }
+    .pq-note { color: var(--ink); font-style: italic; }
+    .pq-reply { font-size: 0.8rem; color: var(--ink); }
+    .pq-all { border-top: 1px dashed var(--edge); padding-top: 0.5rem; }
     /* Online orders (js/studio-orders.js) */
     .or-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0 0.4rem; }
     .or-tab { font: inherit; font-size: 0.8rem; color: var(--ink); background: none; border: 1px solid var(--edge); border-radius: 999px; padding: 0.4rem 0.85rem; cursor: pointer; }
@@ -1221,6 +1231,18 @@
           <strong>Drop ship</strong>: "Brand" follows the brand switch above; choose On or Off to set one product its own way.</p>
         </div>
 
+        <!-- ── Product requests: what clients ask you to carry or restock (js/studio-product-requests.js, Dec 8 2026) ── -->
+        <div class="card" id="product-requests">
+          <h2>Product requests</h2>
+          <p class="sub">From <strong>Request a product</strong> in the shop and a sold-out product's Request button. The same product
+          asked for more than once is one entry, most asked first, so you can see what to keep on the shelf. Each request is also in
+          your Questions, where you reply by email. Mark each one as you go; <strong>Open</strong> shows what still needs you.</p>
+          <p class="sub pq-sum"></p>
+          <div class="or-tabs pq-tabs" role="group" aria-label="Show requests"></div>
+          <p class="st-status pq-msg" role="status"></p>
+          <ul class="or-list pq-list"></ul>
+        </div>
+
         <!-- ── Online orders, by what each needs: pickup, ship from the spa, drop ship (js/studio-orders.js) ── -->
         <div class="card" id="orders-card">
           <h2>Online orders</h2>
@@ -1732,6 +1754,7 @@
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>
+  <script src="js/studio-product-requests.js"></script>
   <script src="js/studio-reviews.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>

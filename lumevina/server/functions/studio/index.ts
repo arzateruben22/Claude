@@ -41,6 +41,8 @@
 // POST { action: "review_reply", id, reply } / { action: "review_hide", id, hidden, reason }  (hide only for spam, abuse or private details)
 // POST { action: "openings_set", value }           This Week's Openings: on, banner and each opening (site_settings "openings")
 // POST { action: "fulfillment_set", value }        drop shipping by brand and product (site_settings "fulfillment")
+// POST { action: "product_requests" } → { requests }   the shop's Request a product form, newest first (her tally card)
+// POST { action: "product_request_set", id, status } → { ok }   new | replied | ordered | stocked | declined
 // POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
 //                                                    picked_up, packed, ordered, shipped (needs tracking), delivered, cancelled;
 //                                                    the client is emailed at ready, shipped and delivered
@@ -158,6 +160,20 @@ Deno.serve(async (req) => {
     case "orders": {
       const { data } = await db.from("orders").select("*").eq("status", "paid").order("paid_at", { ascending: false }).limit(limit);
       return json({ orders: data ?? [] });
+    }
+    // her Product requests card: what clients asked her to carry or restock (the shop's Request a product form)
+    case "product_requests": {
+      const { data, error } = await db.from("product_requests").select("id, question_id, name, email, product, brand, prefer, note, source, status, created_at")
+        .order("created_at", { ascending: false }).limit(1000);
+      if (error) { console.error("product_requests", error); return json({ reason: "not_loaded" }, 500); }
+      return json({ requests: data ?? [] });
+    }
+    case "product_request_set": {
+      const id = String(body.id ?? ""), status = String(body.status ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !["new", "replied", "ordered", "stocked", "declined"].includes(status)) return json({ reason: "bad_request" }, 400);
+      const { error } = await db.from("product_requests").update({ status }).eq("id", id);
+      if (error) { console.error("product_request_set", error); return json({ reason: "not_saved" }, 500); }
+      return json({ ok: true });
     }
     case "shelf_set": {
       const id = String(body.id ?? "");

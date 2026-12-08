@@ -460,10 +460,23 @@ Deno.serve(async (req) => {
       draft, photos: paths, photo_note: note || null, due_at,
     });
     if (error) { console.error("question", error); return json({ error: "not_saved" }, 500); }
+    // the shop's Request a product form (and a sold-out product's Request button): also one row in her product tally
+    const pr = body.product && typeof body.product === "object" ? body.product as Record<string, unknown> : null;
+    const prName = pr ? String(pr.product ?? "").trim().slice(0, 160) : "";
+    if (prName) {
+      const prefer = ["ship", "pickup", "either"].includes(String(pr!.prefer)) ? String(pr!.prefer) : "either";
+      const source = ["link", "search", "sold_out"].includes(String(pr!.source)) ? String(pr!.source) : "link";
+      const { error: pe } = await db.from("product_requests").insert({
+        question_id: id, client_id: who.id, name: who.name, email: who.email, product: prName,
+        brand: String(pr!.brand ?? "").trim().slice(0, 80) || null, prefer, note: String(pr!.note ?? "").trim().slice(0, 1000) || null, source,
+      });
+      if (pe) console.error("product_request", pe);
+    }
     await notifyOwner(db, {
       kind: "question", email: true, url: "dashboard.html#client-questions",
       title: kind === "urgent" ? `Urgent: ${who.name} needs you`
         : /^after-hours request/i.test(why) ? `After-hours request from ${who.name}`   // the website's Request a Time form
+        : prName ? `Product request from ${who.name}: ${prName}`
         : `New question from ${who.name}`,
       body: q.slice(0, 200) + (paths.length ? `\n\n${paths.length === 1 ? "A photo is" : paths.length + " photos are"} attached.` : "") +
         (draft ? "\n\nA reply is drafted for you in the dashboard." : ""),

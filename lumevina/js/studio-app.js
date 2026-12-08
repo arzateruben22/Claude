@@ -94,6 +94,7 @@
     { id: "teach", name: "Teach the chat", title: "Teach the chat", g: "talk", i: "bulb", units: ["#teach"], kw: "ask lumevina answers approve suggested playbook" },
     { id: "inventory", name: "Inventory", title: "Inventory", g: "shelf", i: "box", units: ["#inventory"], kw: "products stock shelf count low sold out reorder" },
     { id: "orders", name: "Orders", title: "Online orders", g: "shelf", i: "bag", units: ["#orders-card"], kw: "online orders shop tracking drop ship pickup" },
+    { id: "requests", name: "Product requests", title: "Product requests", g: "shelf", i: "search", units: ["#product-requests"], kw: "request requests product stock missing restock carry asked wish list refill" },
     { id: "shipping", name: "Shipping", title: "Shipping", g: "shelf", i: "truck", units: ["#shipping"], kw: "labels pack mail tracking kits boxes" },
     { id: "reports", name: "Reports", title: "Reports", g: "money", i: "chart", units: ["#kpis", "#books .grid2"], kw: "numbers revenue month charts bookings retention rebooking" },
     { id: "books", name: "Bookkeeping", title: "Bookkeeping & profit", g: "money", i: "book", units: ["#books-card"], kw: "profit expenses fees taxes costs money" },

@@ -1612,7 +1612,7 @@
       draft: o.draft || draftFor(kind, name.split(" ")[0], 0), photos: []
     };
     if (ENDPOINT) {
-      return post({ id: id, message: q.text, handoff: kind, why: String(o.why || ""), name: name, email: email, photos: [] }, 60000).then(function (r) {
+      return post({ id: id, message: q.text, handoff: kind, why: String(o.why || ""), name: name, email: email, photos: [], product: o.product || undefined }, 60000).then(function (r) {
         if (r && r.needs_contact) return { ok: false, needsContact: true };
         document.dispatchEvent(new CustomEvent("lumevina:question-sent", { detail: q }));
         return { ok: true, dueAt: r && r.due_at ? r.due_at : q.dueAt, id: id };
