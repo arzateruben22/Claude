@@ -4,6 +4,7 @@
 import { packagingTitle, pairingsView, PACKAGING_TITLE_MAX, type Packaging } from "@/domain/packaging";
 import { mediaUrl } from "@/lib/media";
 import { CopyButton } from "./CopyButton";
+import { ImageDownload } from "./ImageDownload";
 
 const AXIS: Record<string, string> = {
   scroll: "Scroll", curiosity: "Curiosity", clarity: "Clarity", synergy: "Synergy", originality: "Originality", accuracy: "Accuracy", mobile: "Mobile", satisfaction: "Satisfaction",
@@ -46,10 +47,11 @@ export function PackagingCard({ p, thumb, download, id = "title-thumbnail" }: { 
           ) : null}
         </div>
         {thumb ? (
-          <a className="pack-thumb" href={mediaUrl(thumb, download)} download>
+          <ImageDownload className="pack-thumb" href={mediaUrl(thumb, download)} src={mediaUrl(thumb)} fileName={download}
+            alt={`The rendered winner thumbnail${p.winner?.thumbnailText ? `, reading "${p.winner.thumbnailText}"` : ""}`}>
             <img src={mediaUrl(thumb)} alt={`The rendered winner thumbnail${p.winner?.thumbnailText ? `, reading "${p.winner.thumbnailText}"` : ""}`} loading="lazy" decoding="async" />
             <span className="post-dl">Download</span>
-          </a>
+          </ImageDownload>
         ) : null}
       </div>
 

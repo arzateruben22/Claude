@@ -1165,3 +1165,21 @@ h1 + :is(.card, section, form, .stack, .stack-lg) { margin-top: var(--s4); }
 @media (max-width: 719px) {
   .slide:has(.uploaded-done) { --bar-h: 156px; }
 }
+
+/* In-app image viewer (ImageDownload): full screen with a Back button, so opening a thumbnail never leaves the app. */
+.img-viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; display: flex; flex-direction: column; background: rgba(5, 6, 10, .97);
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); gap: 10px; }
+.img-viewer::backdrop { background: rgba(5, 6, 10, .97); }
+.img-viewer-bar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.img-viewer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.img-viewer-body { flex: 1; min-height: 0; display: grid; place-items: center; }
+.img-viewer-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-sm); -webkit-touch-callout: default; }
+.img-viewer-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.img-viewer-msg { text-align: center; margin: 0; min-height: 1.2em; }
+
+/* A Short's ChatGPT cover prompt on its Ready to post card (folded; copying it posts nothing). */
+.post[data-prompt] { grid-template-areas: "cover head" "fields fields" "prompt prompt" "actions actions"; }
+@media (min-width: 600px) { .post[data-prompt] { grid-template-areas: "cover head" "cover fields" "cover prompt" "cover actions"; grid-template-rows: auto auto auto 1fr; } }
+.post-prompt { grid-area: prompt; min-width: 0; border-top: 1px solid var(--line-2); padding-top: 8px; }
+.post-prompt > summary { cursor: pointer; font: 600 13px/1.4 var(--ui); color: var(--text-2); padding: 4px 0; }
+.post-prompt[open] > summary { margin-bottom: 8px; }

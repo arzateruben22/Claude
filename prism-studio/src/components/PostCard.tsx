@@ -12,8 +12,10 @@ import { formatLocal } from "@/domain/time";
 import { mediaUrl } from "@/lib/media";
 import { PLATFORM_LABEL, topicStyle } from "@/lib/format";
 import { ActionForm } from "./ActionForm";
+import { CopyButton } from "./CopyButton";
 import { HandOff } from "./HandOff";
 import { Icon } from "./Icon";
+import { ImageDownload } from "./ImageDownload";
 import { PostFields } from "./PostFields";
 import { groupOf, UploadedControl } from "./UploadedControl";
 import { VideoCleared } from "./VideoCleared";
@@ -33,13 +35,14 @@ export function PostCard({ t, tz, stopExternal, heading }: { t: PostItem; tz: st
   const uploadUrl = uploadUrlFor(dest);
   const cleared = !!e.videoClearedAt;   // erased from the server after posting: no video to download, share or publish
   return (
-    <article className="post" style={topicStyle(channel)} id={p ? `post-${p.id}` : undefined}>
+    <article className="post" style={topicStyle(channel)} id={p ? `post-${p.id}` : undefined} data-prompt={e.packaging?.chatgptPrompt ? "" : undefined}>
       <div className="post-cover">
         {cover ? (
-          <a href={mediaUrl(cover, `${base}-cover.jpg`)} download={`${base}-cover.jpg`} className="post-thumb" aria-label={`Download the cover and thumbnail for ${e.title}`}>
+          <ImageDownload href={mediaUrl(cover, `${base}-cover.jpg`)} src={mediaUrl(cover)} fileName={`${base}-cover.jpg`} className="post-thumb"
+            label={`Download the cover and thumbnail for ${e.title}`} alt={`Cover and thumbnail for ${e.title}`}>
             <img src={mediaUrl(cover)} alt="" decoding="async" loading="lazy" />
             <span className="post-dl"><Icon name="download" size={16} /> Cover &amp; thumbnail</span>
-          </a>
+          </ImageDownload>
         ) : <div className="post-thumb" data-empty><span className="faint">No cover yet</span></div>}
       </div>
 
@@ -65,6 +68,17 @@ export function PostCard({ t, tz, stopExternal, heading }: { t: PostItem; tz: st
 
       {x ? <PostFields x={x} platform={dest.platform} />
         : <p className="muted post-fields">Nothing rendered for {platform} yet.</p>}
+
+      {e.packaging?.chatgptPrompt ? (
+        <details className="post-prompt">
+          <summary>ChatGPT cover prompt</summary>
+          <div className="copy-field">
+            <span className="label" id={`prompt-${e.id}-${dest.id}`}>Paste into ChatGPT with the reference stills</span>
+            <div className="copy-actions"><CopyButton text={e.packaging.chatgptPrompt} label="Copy ChatGPT prompt" /></div>
+            <textarea className="copy-text pack-prompt" readOnly value={e.packaging.chatgptPrompt} aria-labelledby={`prompt-${e.id}-${dest.id}`} rows={6} />
+          </div>
+        </details>
+      ) : null}
 
       {x && stopExternal ? <div className="notice bad post-actions">External actions are stopped in Settings.</div>
         : x && ready ? (
