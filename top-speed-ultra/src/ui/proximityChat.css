@@ -47,7 +47,7 @@
 .pc-btn.talking kbd { color: var(--night); border-color: rgba(0, 0, 0, 0.4); }
 .pc-btn i { font-style: normal; font-family: var(--f-mono); color: var(--ice-text, #8cc8ff); }
 /* folded (a phone's default): one small button, no lines over the road; a count of lines that came in meanwhile */
-.pc-dock.pc-folded { width: auto; }
+.pc-dock.pc-folded, .app[data-hud] .pc-dock.pc-folded { width: auto; }
 .pc-btn i.pc-new { min-width: 18px; padding: 1px 5px; border-radius: 9px; color: var(--night); background: var(--ice); text-align: center; }
 .pc-btn:disabled { opacity: 0.6; cursor: default; }
 .pc-btn:focus-visible, .pc-mini:focus-visible, .pc-box input:focus-visible, .pc-panel input:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
