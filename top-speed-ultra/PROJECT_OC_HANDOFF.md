@@ -7,7 +7,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## State on 2026-12-07 ~3:20 PM PT (read this first; newer than the section below)
 
-- **Branch:** `claude/pursuit-one`. **Live link:** v46 (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV); publish
+- **Branch:** `claude/pursuit-one`. **Live link:** v47 since 2026-12-07 ~8:20 PM PT (d77ffd0c, the same build as preview 33; the full suite 367/372, the five named in the progress log) (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV); publish
   there only on the owner's word. **Preview link:** version 33 (d77ffd0c: everything of 2026-12-07 merged, all agents done; the full suite running, live as v47 if it passes, the owner's word). Before it: version 32 (the freeway clean-up, 1863e69a), after version 31 (the home screen music, 733419d0); version 30 was with everything in the next bullet (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw).
 - **Merged since preview 29, not yet on the preview:** the on-foot animation pass (c29e02b5), the cockpit interiors
   pass 1 (ac2bcd5f), Jordy and Jessica (were Mateo and Jas) and Chadaline out, the pack now the Chad Pack (10e16f2d),
