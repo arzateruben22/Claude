@@ -12968,3 +12968,18 @@ before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `R
     the menu has not had since Pursuit replaced the timed runs; it fails the same way in the v41 logs).
 - **Not checked:** nobody has listened to the music in the game. The `pursuit` group on a quiet machine is still owed
   before a live push.
+
+## 2026-12-07 ~5:20 PM PT: preview version 31 (the home screen's music, "Midnight Grid")
+
+- **Build:** `claude/pursuit-one` at 733419d0, frozen as `dist-v33`. `artifact.html` 12,654,047 bytes (three tracks
+  now, about 4.4 MB of it). Published to the preview link as version 31. Not live (v46 is unchanged).
+- **What:** `src/game/audio/MenuMusic.ts`, `menuTrack.ts` (a chunk of its own), `music/midnight-grid.m4a` (a 119 s
+  loop made by `tools/pursuit-music.py` like the other two). It starts on the first touch or key on the menu, fades
+  out over 0.6 s when a run starts and lets its decoded track go, returns with the menu, follows Settings > Music.
+- **Tests on that build:** `--only=pursuit --check=music`: 7/7, the new check among them (silent and not fetched
+  before a touch; playing after; off and nothing held in Free Drive; back on the menu; off at Music 0; the real file
+  decoded here to a 119 s loop).
+- **Still running when published:** `boot`, then `venues,cast-venues,cast-pack-venues,launch` (the version 30 run of
+  the venue groups was cut off by the two-hour limit on its background job, in `venues`, at 67 passes and the one old
+  menu failure).
+- **Not checked:** nobody has listened to it; its level (0.36 of the slider) is set by the files' mean levels.
