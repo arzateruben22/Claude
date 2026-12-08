@@ -81,32 +81,22 @@
   var listeners = [];
   var emit = function () { listeners.forEach(function (f) { try { f(); } catch (e) { /* a listener failing must not stop the others */ } }); };
   var saveStatus = null;
+  /* saved through js/synced.js: one save at a time, newest last, and a change not yet on the server is never replaced */
+  var sync = window.LumevinaSync ? window.LumevinaSync({
+    key: KEY, row: "openings",
+    read: function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
+    body: function (v) { return { action: "openings_set", value: { on: !!v.on, banner: !!v.banner, offers: v.offers || [] } }; },
+    onLoad: function (v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } emit(); },
+    onStatus: function (st) { saveStatus = st; emit(); }
+  }) : null;
   var write = function (st) {
     var v = { on: !!st.on, banner: !!st.banner, offers: st.offers, at: new Date().toISOString() };
     try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
     emit();
-    if (!LIVE) return;
-    var key = "";
-    try { key = localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { /* private mode */ }
-    if (!key) { saveStatus = "no_key"; emit(); return; }
-    saveStatus = "saving";
-    fetch(base + "/functions/v1/studio", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-      body: JSON.stringify({ action: "openings_set", value: { on: v.on, banner: v.banner, offers: v.offers } })
-    }).then(function (r) { saveStatus = r.ok ? "saved" : "failed"; }, function () { saveStatus = "failed"; }).then(emit);
+    if (LIVE && sync) sync.saved();
   };
   window.addEventListener("storage", function (e) { if (e.key === KEY) emit(); });
-  if (LIVE && window.fetch) {
-    fetch(base + "/rest/v1/site_settings?key=eq.openings&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (rows) {
-        var v = rows && rows[0] && rows[0].value;
-        if (!v) return;
-        try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
-        emit();
-      }, function () { /* offline: the last copy stands */ });
-  }
+  if (sync) sync.load();
 
   /* the offer, in words */
   var label = function (o) {

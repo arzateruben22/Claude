@@ -24,15 +24,19 @@
       var bar = el("div", "stx-bar"), save = el("button", "bk-export", "Save"), back = el("button", "crm-plan-btn", "Original wording");
       save.type = back.type = "button";
       back.hidden = !Object.prototype.hasOwnProperty.call(texts, b.key);
+      /* only this block changes; everything else stays as the newest saved copy */
       save.addEventListener("click", function () {
         var v = box.value.trim();
-        if (!v || v === originals[b.key]) delete texts[b.key]; else texts[b.key] = v;
         msg.textContent = "Saving…";
-        T.save(texts).then(function (ok) { msg.textContent = ok ? (T.live ? "Saved. The website shows it now." : "Saved on this device (demo).") : "Didn't save. Check the connection and try again."; back.hidden = !Object.prototype.hasOwnProperty.call(texts, b.key); });
+        T.set(b.key, !v || v === originals[b.key] ? null : v).then(function (ok) {
+          texts = T.read();
+          msg.textContent = ok ? (T.live ? "✓ Saved. The website shows it now." : "Saved on this device (demo).") : "Didn't save. Check the connection and try again (your text is still here).";
+          back.hidden = !Object.prototype.hasOwnProperty.call(texts, b.key);
+        });
       });
       back.addEventListener("click", function () {
-        delete texts[b.key]; box.value = originals[b.key];
-        T.save(texts).then(function (ok) { msg.textContent = ok ? "The original wording is back." : "Didn't save. Check the connection and try again."; back.hidden = true; });
+        box.value = originals[b.key];
+        T.set(b.key, null).then(function (ok) { texts = T.read(); msg.textContent = ok ? "The original wording is back." : "Didn't save. Check the connection and try again."; back.hidden = true; });
       });
       bar.append(save, back);
       row.append(lab, box, bar);
@@ -46,5 +50,13 @@
     blocks.forEach(function (b) { originals[b.key] = T.toText(b); });
     paint(blocks);
     filter.addEventListener("input", function () { paint(blocks); });
+    /* the newest saved copy arrived: show it, but never while she's typing in a box (it waits until she leaves it) */
+    var refresh = function () {
+      texts = T.read();
+      var a = document.activeElement;
+      if (a && list.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) { list.addEventListener("focusout", function once() { list.removeEventListener("focusout", once); setTimeout(refresh, 0); }); return; }
+      paint(blocks);
+    };
+    document.addEventListener("lumevina:site-text", refresh);
   }, function () { msg.textContent = "Couldn't load the website's text. Refresh to try again."; });
 })();

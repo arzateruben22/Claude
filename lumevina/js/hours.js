@@ -61,34 +61,22 @@
   var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key;
   var base = LIVE ? SHOP.supabase.replace(/\/$/, "") : "";
   var saveStatus = null;   /* the dashboard's last save: "saved", "saving", "failed", "no_key" */
+  /* saved through js/synced.js: one save at a time, newest last, and a change not yet on the server is never replaced */
+  var readRaw = function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  var sync = window.LumevinaSync ? window.LumevinaSync({
+    key: KEY, row: "hours", read: readRaw,
+    body: function (s) { return { action: "hours_set", value: { week: s.week, off: s.off, extra: s.extra, blocks: s.blocks } }; },
+    onLoad: function (v) { v.at = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } listeners.forEach(function (fn) { fn(); }); },
+    onStatus: function (st) { saveStatus = st; listeners.forEach(function (fn) { fn(); }); }
+  }) : null;
   var write = function (s) {
     s.at = new Date().toISOString();
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode */ }
     listeners.forEach(function (fn) { fn(); });
-    if (!LIVE) return;
-    var key = "";
-    try { key = localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { /* private mode */ }
-    if (!key) { saveStatus = "no_key"; return; }
-    saveStatus = "saving";
-    fetch(base + "/functions/v1/studio", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-      body: JSON.stringify({ action: "hours_set", value: { week: s.week, off: s.off, extra: s.extra, blocks: s.blocks } })
-    }).then(function (r) { saveStatus = r.ok ? "saved" : "failed"; }, function () { saveStatus = "failed"; })
-      .then(function () { listeners.forEach(function (fn) { fn(); }); });
+    if (LIVE && sync) sync.saved();
   };
   /* live: the hours everyone books against */
-  if (LIVE && window.fetch) {
-    fetch(base + "/rest/v1/site_settings?key=eq.hours&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (rows) {
-        var v = rows && rows[0] && rows[0].value;
-        if (!v) return;
-        v.at = new Date().toISOString();
-        try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
-        listeners.forEach(function (fn) { fn(); });
-      }, function () { /* offline: the last copy stands */ });
-  }
+  if (sync) sync.load();
   /* the dashboard in one tab, the website in another */
   window.addEventListener("storage", function (e) {
     if (e.key === KEY) listeners.forEach(function (fn) { fn(); });

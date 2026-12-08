@@ -111,6 +111,6 @@
   });
   dateIn.addEventListener("change", function () { var d = H.dateOf(dateIn.value); month = new Date(d.getFullYear(), d.getMonth(), 1); paintCal(); });
   var paint = function () { paintList(); paintWeek(); paintCal(); say(); };
-  H.onChange(paint);
+  H.onChange(window.LumevinaSync ? window.LumevinaSync.calm(card, paint) : paint);
   paint();
 })();

@@ -106,28 +106,35 @@
     });
   };
 
+  /* saved through js/synced.js (Dec 8 2026): one save at a time, newest last, a change not yet on the server is never
+     replaced, and the dashboard's editor always starts from the newest copy (it used to save a stale snapshot) */
+  var onSite = !(document.body && document.body.hasAttribute("data-no-site-text"));
+  var sync = window.LumevinaSync ? window.LumevinaSync({
+    key: KEY, row: "site_text", read: read,
+    body: function (t) { return { action: "site_text_set", value: t }; },
+    onLoad: function (v) {
+      try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
+      if (onSite) apply(v);
+      document.dispatchEvent(new CustomEvent("lumevina:site-text"));
+    }
+  }) : null;
   window.LumevinaSiteText = { blocks: blocks, toText: toText, render: render, read: read, live: LIVE,
+    /* one block's wording (null = back to the original), merged into the newest copy, then saved */
+    set: function (key, text) {
+      var t = read();
+      if (text == null || text === "") delete t[key]; else t[key] = text;
+      try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) { /* private mode */ }
+      if (!sync) return Promise.resolve(true);
+      return sync.saved().then(function (st) { return st === "saved"; });
+    },
     save: function (texts) {
       try { localStorage.setItem(KEY, JSON.stringify(texts)); } catch (e) { /* private mode */ }
-      if (!LIVE) return Promise.resolve(true);
-      var key = ""; try { key = localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { /* private mode */ }
-      return fetch(base + "/functions/v1/studio", { method: "POST",
-        headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-        body: JSON.stringify({ action: "site_text_set", value: texts }) }).then(function (r) { return r.ok; }, function () { return false; });
+      if (!sync) return Promise.resolve(true);
+      return sync.saved().then(function (st) { return st === "saved"; });
     }
   };
 
-  /* the website: hers on load (the dashboard only reads) */
-  if (document.body && document.body.hasAttribute("data-no-site-text")) return;
-  apply();
-  if (LIVE && window.fetch) {
-    fetch(base + "/rest/v1/site_settings?key=eq.site_text&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (rows) {
-        var v = rows && rows[0] && rows[0].value;
-        if (!v) return;
-        try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
-        apply(v);
-      }, function () { /* offline: the last copy stands */ });
-  }
+  /* the website: hers on load (the dashboard reads the newest copy for its editor) */
+  if (onSite) apply();
+  if (sync) sync.load();
 })();

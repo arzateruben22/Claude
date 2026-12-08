@@ -131,10 +131,18 @@
     Object.keys(f.brands || {}).forEach(function (b) { brands[b] = !!f.brands[b]; });
     return { brands: brands, products: f.products && typeof f.products === "object" ? f.products : {} };
   };
+  /* saved through js/synced.js: one save at a time, newest last, and a change not yet on the server is never replaced */
+  var fsync = window.LumevinaSync ? window.LumevinaSync({
+    key: FKEY, row: "fulfillment",
+    read: function () { var f = fread(); return { brands: f.brands, products: f.products }; },
+    body: function (f) { return { action: "fulfillment_set", value: f }; },
+    onLoad: function (v) { try { localStorage.setItem(FKEY, JSON.stringify(v)); } catch (e) { /* private mode */ } listeners.forEach(function (fn) { fn(); }); }
+  }) : null;
   var fwrite = function (f) {
     try { localStorage.setItem(FKEY, JSON.stringify({ brands: f.brands, products: f.products, at: new Date().toISOString() })); } catch (e) { /* private mode */ }
     listeners.forEach(function (fn) { fn(); });
-    return remote({ action: "fulfillment_set", value: { brands: f.brands, products: f.products } });
+    if (!fsync) return remote({ action: "fulfillment_set", value: { brands: f.brands, products: f.products } });
+    return fsync.saved().then(function (st) { if (st !== "saved") throw { reason: st === "no_key" ? "studio_key" : "failed" }; return st; });
   };
   var dropship = function (p) {
     if (!p || p.kind === "consult") return false;
@@ -299,16 +307,7 @@
       })
       .catch(function () { /* offline or not set up yet: the catalog's counts stand */ });
   };
-  if (isLive && window.fetch) {
-    fetch(SHOP.supabase.replace(/\/$/, "") + "/rest/v1/site_settings?key=eq.fulfillment&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (rows) {
-        var v = rows && rows[0] && rows[0].value;
-        if (!v) return;
-        try { localStorage.setItem(FKEY, JSON.stringify(v)); } catch (e) { /* private mode */ }
-        listeners.forEach(function (fn) { fn(); });
-      }, function () { /* offline: the last copy stands */ });
-  }
+  if (isLive && fsync) fsync.load();
   window.addEventListener("storage", function (e) { if (e.key === FKEY || e.key === AKEY) listeners.forEach(function (fn) { fn(); }); });
   if (isLive) {
     pull();

@@ -1661,6 +1661,7 @@
   <script src="js/blueprint.js"></script>
   <script src="js/sample-clients.js"></script>
   <script src="js/skin-plans.js"></script>
+  <script src="js/synced.js"></script>
   <script src="js/inventory.js"></script>
   <script src="js/services.js"></script>
   <script src="js/service-settings.js"></script>
@@ -3015,7 +3016,7 @@
           : "No retail sold yet this month.") +
           (kitUnits ? "<br><strong>Founding Five kits:</strong> " + kitUnits + " units given free · " + money(kitCost) + " at cost" : "");
       };
-      INV.onChange(render);
+      INV.onChange(window.LumevinaSync ? window.LumevinaSync.calm(document.getElementById("inventory"), render) : render);
       render();
       /* live: her costs and low-stock points are private to her, so they come from the server with her studio key */
       if (INV.refreshPrivate) {
