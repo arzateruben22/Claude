@@ -657,7 +657,7 @@ export class Social {
     const rec: Record<string, unknown> = { t: +now.toFixed(3), by: actor ? actor.key : 'you', group: g.id, size, accepted: true, cost: actor ? 0 : cost, tokens: actor ? null : [tokensBefore, this.life.save.tokens], members: members.map((m) => m.key), deliverIn: +deliverIn.toFixed(1), delivered: null as number | null };
     this.push(this.logs.rounds, rec);
     this.crowd.deliverRound(g, members, !actor || g.members.includes(YOU), deliverIn, () => { rec.delivered = +this.Tm.toFixed(3); });
-    if (!actor) this.life.tell(`Round for ${size} · ${cost} house tokens (no cash value) · on its way`, 3.5);
+    if (!actor) this.life.tell(`A round for ${size} · on its way`, 3.5);
     return { ok: true, cost, deliverIn };
   }
 
@@ -672,7 +672,7 @@ export class Social {
   /** Join (Lot 57's, with no acceptance roll): a person in a group of under 6 that you aren't in */
   joinable(n: Npc) { const g = n.grp; return !!g && g !== this.youIn && g.members.length >= 2 && g.members.length < GROUP_MAX && this.available(n); }
   allFor(n: Npc) {
-    const items = this.offered(null, n).map((o) => ({ label: o.kind === 'challenge' ? `Challenge · ${o.game}` : o.kind === 'round' ? `Buy a round · ${ROUND.perPerson * (n.grp ? n.grp.members.length : 1)} tokens` : TABLE[o.kind].label, key: o.kind as string }));
+    const items = this.offered(null, n).map((o) => ({ label: o.kind === 'challenge' ? `Challenge · ${o.game}` : o.kind === 'round' ? 'Buy a round' : TABLE[o.kind].label, key: o.kind as string }));
     // Join comes right after Talk, as at Lot 57
     if (this.joinable(n)) items.splice(items.length && items[0].key === 'talk' ? 1 : 0, 0, { label: `Join · ${n.grp!.members.length} here`, key: 'join' });
     return items;
@@ -894,6 +894,47 @@ export class Social {
     this.sparkLog.push({ t: +this.Tm.toFixed(3), who: n.key, good: kind === 'good' }); if (this.sparkLog.length > 200) this.sparkLog.shift();
   }
   sparkLog: Record<string, unknown>[] = [];
+
+  // ------------------------------------------------------------------------------------------------ chat bubbles
+  /** (owner, 2026-12-08) the chat bubbles over heads: the people you could talk to now (live, not hidden or leaving,
+   *  drawn; a party settling up included), within `R` m of you, on your side of the walls, whose head is on screen between the HUD's top row and its
+   *  foot; the nearest `max`, handed to the HUD nearest first (bubble 0 carries the hint). Fixed scratch arrays: no
+   *  allocation a frame. Returns how many */
+  private thId = new Int32Array(16); private thD = new Float32Array(16); private thX = new Float32Array(16); private thY = new Float32Array(16);
+  talkHeads(max: number, R: number, bh: { topBottom: number; footTop: number; talkAt: (k: number, id: number, name: string, x: number, y: number) => void }): number {
+    const c = this.c, p = c.player, cam = c.camera, W = c.canvas.clientWidth, H = c.canvas.clientHeight;
+    const y0 = bh.topBottom + 50, y1 = (bh.footTop || H) - 6, inside = this.crowd.indoorXZ(p.x, p.z);
+    max = Math.min(max, 16);
+    let k = 0;
+    for (const n of this.crowd.npcs) {
+      // (a party that's settling up still talks: its menu offers Talk; one walking out of the door doesn't)
+      if (n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T || n.act?.action === 'leave') continue;
+      const d = Math.hypot(n.x - p.x, n.z - p.z);
+      if (d > R || (k === max && d >= this.thD[k - 1])) continue;
+      if (this.crowd.indoorXZ(n.x, n.z) !== inside) continue;
+      const hd = this.headOf(n.id), v = this._v.set(hd.x, hd.y + 0.3, hd.z).project(cam);
+      if (v.z > 1 || v.z < -1) continue;
+      const sx = (v.x * 0.5 + 0.5) * W;
+      let sy = (-v.y * 0.5 + 0.5) * H;
+      if (sx < 24 || sx > W - 24 || sy > y1) continue;
+      // someone close enough that the point over their head is above the top row (or off the screen): the bubble sits
+      // just under the row, over them, while their face (0.1 m under the head point) is still below it
+      if (sy < y0) { const f = this._v.set(hd.x, hd.y - 0.1, hd.z).project(cam); if ((-f.y * 0.5 + 0.5) * H < y0 + 24) continue; sy = y0; }
+      // insert, nearest first
+      let i = k < max ? k++ : k - 1;
+      while (i > 0 && this.thD[i - 1] > d) { this.thId[i] = this.thId[i - 1]; this.thD[i] = this.thD[i - 1]; this.thX[i] = this.thX[i - 1]; this.thY[i] = this.thY[i - 1]; i--; }
+      this.thId[i] = n.id; this.thD[i] = d; this.thX[i] = sx; this.thY[i] = sy;
+    }
+    // nearest first; a farther bubble that would sit on a nearer one is left out (one bubble a spot, each tappable)
+    let m = 0;
+    for (let i = 0; i < k; i++) {
+      let clash = false;
+      for (let j = 0; j < i && !clash; j++) if (this.thId[j] >= 0 && Math.abs(this.thX[j] - this.thX[i]) < 38 && Math.abs(this.thY[j] - this.thY[i]) < 34) clash = true;
+      if (clash) { this.thId[i] = -1; continue; }
+      const n = this.npc(this.thId[i]); bh.talkAt(m++, this.thId[i], n ? n.name : 'them', this.thX[i], this.thY[i]);
+    }
+    return m;
+  }
 
   // ------------------------------------------------------------------------------------------------ the step
   /** once a sim step: rapport fades, your walk up, the guests' matches */

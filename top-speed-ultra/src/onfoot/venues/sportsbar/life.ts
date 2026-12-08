@@ -35,7 +35,7 @@ import { Bartender, Server, handPoint } from './crew';
 import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
-import type { BarHud } from './hud';
+import { TALK_MAX, type BarHud } from './hud';
 import type { BarView } from './views';
 import type { BarVenue } from './venue';
 import type { BarMats } from './mats';
@@ -261,6 +261,9 @@ export class BarLife {
     this.relsLoaded = this.crowd.social.load(this.save.social);
     ctx.hud.onReply = (i) => { this.crowd.social.reply(i); };
     bh.onPeople = () => this.crowd.social.openPeople();
+    // (owner, 2026-12-08: the seamless HUD) Tonight's sheet, and a tap on the chat bubble over someone's head
+    bh.onTonight = () => this.openTonight();
+    bh.onTalk = (id) => { this.closeRadial(); this.openPerson(id); };
     const day = fromAbs(this.T), dateKey = this.weekNow() * 10 + day.day;
     if (!this.save.tonight || this.save.tonight.date !== dateKey || this.save.tonight.visit !== this.save.visits) this.save.tonight = { date: dateKey, visit: this.save.visits, goals: tonightsThree(dateKey, this.save.visits), done: [] };
     this.tonight = { goals: this.save.tonight.goals, done: this.save.tonight.done };
@@ -410,6 +413,7 @@ export class BarLife {
     this.mapScreens();
     if (this.cheerT > 0) { this.cheerT -= dt; if (this.cheerT <= 0) c.barHud.cheer(false); }
     this.refreshHud();
+    this.talkHeads();
     if (this.dirty && realNow - this.savedAt > 5) this.persist();
   }
   /** advance the sim by dMin sim minutes (the frame's share, or a fast-forward step); dtReal drives the walking staff */
@@ -571,7 +575,7 @@ export class BarLife {
     if (!this.tonight.goals.includes(g) || this.tonight.done.includes(g)) return;
     this.tonight.done.push(g); this.save.tokens += EARN.tonightsGoal; this.dirty = true;
     if (this.save.tonight) this.save.tonight.done = this.tonight.done;
-    this.tell(`Tonight's three: ${GOALS[g]} · +5 house tokens`, 3.5); this.note('goal ' + g);
+    this.tell(`Tonight's three: ${GOALS[g]} · done`, 3.5); this.note('goal ' + g);
   }
 
   // ------------------------------------------------------------------------------------------------ objects and adverts
@@ -1177,6 +1181,15 @@ export class BarLife {
 
   // ------------------------------------------------------------------------------------------------ the HUD
   private hudT = 0;
+  /** (owner, 2026-12-08: "the text icon that appears at the top of each person's head") a chat bubble over the head of
+   *  each person you could talk to: within 10 m, on screen, nearest first, at most 8 (4 on Low). None while a menu, a
+   *  sheet or the pause is open, in the overhead view or in a game. HTML in the HUD layer, as the sparks are: no draw
+   *  calls, and the elements are pooled (hud.ts) */
+  private talkHeads() {
+    const c = this.ctx, bh = c.barHud;
+    if (!this.crowd || c.hud.paused || bh.radialOpen || bh.anySheet() || c.view() === 'overhead' || this.games?.mine || c.hud.orderOpen) { bh.talkEnd(0); return; }
+    bh.talkEnd(this.crowd.social.talkHeads(c.quality() === 'low' ? 4 : TALK_MAX, 10, bh));
+  }
   refreshHud(force = false) {
     const c = this.ctx, now = performance.now() / 1000;
     if (!force && now - this.hudT < 0.25) return; this.hudT = now;
@@ -1205,6 +1218,8 @@ export class BarLife {
     this.ctx.barHud.fillNeeds({ needs: this.needs, mood: m, moodlets: this.moodlets.report(this.T), tokens: this.save.tokens, tokenNote: TOKENS_LABEL, three: this.tonight.goals.map((g) => ({ text: GOALS[g], done: this.tonight.done.includes(g) })), save: SAVE_LABEL + (this.storage === 'blocked' ? ' (storage is off in this browser, so nothing is kept after you leave)' : '') });
   }
   openNeeds() { this.fillNeeds(); this.ctx.barHud.sheet('needsSheet', true); }
+  /** Tonight's sheet: the bar's hours, the crowd, the screens, People here and tonight's three (filled as the needs are) */
+  openTonight() { this.fillNeeds(); this.ctx.barHud.sheet('tonightSheet', true); }
   openGuide() {
     const n = this.now(), list = this.tv.fixtures(n.week, n.day), f = this.tv.featured(n.week, n.day);
     const rows = (ch: 1 | 2) => list.filter((x) => x.channel === ch).map((x) => { const d = this.tv.describe(x, this.T); return { kickoff: d.kickoff, home: d.home, away: d.away, homeCrest: crestSvg(x.home, 26), awayCrest: crestSvg(x.away, 26), score: d.state === 'upcoming' ? '–' : `${d.score[0]}–${d.score[1]}`, state: d.state === 'in play' ? `${this.tv.clockLabel(x, this.T)}` : d.state, featured: x.featured }; });
@@ -1270,6 +1285,7 @@ export class BarLife {
     const n = this.crowd.byId(id); if (!n) return false;
     if (sx === undefined || sy === undefined) { const v = this._v.set(n.x, n.y + 1.5, n.z).project(this.ctx.camera); sx = (v.x * 0.5 + 0.5) * this.ctx.canvas.clientWidth; sy = (-v.y * 0.5 + 0.5) * this.ctx.canvas.clientHeight; }
     this.radialFor = `person:${id}`;
+    this.ctx.barHud.talkHintOff = true;
     this.ctx.barHud.radial(sx, sy, n.name, this.crowd.social.menuFor(n), true);
     return true;
   }
@@ -1319,7 +1335,7 @@ export class BarLife {
     if (o.won) {
       this.moodlets.add('won-game', this.T, wonGameValue(this.traits.competitive)); moodlet = 'won-game';
       this.save.tokens += GAME_TOKENS; tokens = GAME_TOKENS; this.wonGameAt = this.T; this.dirty = true;
-      this.tell(`You won at ${o.kind}! +${GAME_TOKENS} house tokens · ${o.detail}`, 4);
+      this.tell(`You won at ${o.kind}! · ${o.detail}`, 4);
       if (o.kind === 'darts') this.goal('darts-win');
     } else {
       if (o.close) { this.moodlets.add('lost-close', this.T); moodlet = 'lost-close'; }
@@ -1347,7 +1363,7 @@ export class BarLife {
   /** house tokens spent on a round (no cash value; earned in the bar only) */
   spendTokens(n: number) { this.save.tokens = Math.max(0, this.save.tokens - n); this.dirty = true; }
   /** 2 tokens for a first good conversation with someone new */
-  earnFirstChat() { this.save.tokens += EARN.firstGoodChat; this.dirty = true; this.tell(`Great chat · +${EARN.firstGoodChat} house tokens`, 2.5); return EARN.firstGoodChat; }
+  earnFirstChat() { this.save.tokens += EARN.firstGoodChat; this.dirty = true; this.tell('Great chat', 2.5); return EARN.firstGoodChat; }
   /** your drink from a round: your favourite, alcohol-free like everything on your menu */
   roundForYou() { const it = itemById(this.save.favourites.drink); const d = it && it.kind === 'drink' ? it : DRINKS[0]; if (!this.held.drink || this.held.drink.left <= 0) this.give(d); this.dirty = true; }
   /** your avatar's beat in an interaction, logged with the clips */
@@ -1405,7 +1421,7 @@ export class BarLife {
       closeRadial() { self.ctx.barHud.closeRadial(); self.radialFor = null; return true; },
       openNeeds() { self.openNeeds(); return true; },
       openGuide() { self.openGuide(); return true; },
-      closeSheets() { for (const id of ['needsSheet', 'guide', 'tired']) self.ctx.barHud.sheet(id, false); self.ctx.hud.closeOrder(); return true; },
+      closeSheets() { for (const id of ['needsSheet', 'guide', 'tired', 'tonightSheet']) self.ctx.barHud.sheet(id, false); self.ctx.hud.closeOrder(); return true; },
       lifeLog(n = 30) { return self.log.slice(-n); },
       simTime() { return { ...self.now(), T: +self.T.toFixed(4), drift: +self.drift.toFixed(4), scale: self.timeScale, pinnedWeek: self.week }; },
       /** S2a's clip check: a person built at each level of detail (phone quality), every clip probed on it: its
@@ -1472,7 +1488,7 @@ export class BarLife {
       /** the game bar's rebuild count and the game's version (the bar's text is rebuilt only when the game changes) */
       gamebar() { const m = self.games.mine; return { builds: self.games.barBuilds, ver: m ? m.ver : null, gaming: document.getElementById('hud')?.classList.contains('gaming') ?? false }; },
       /** the toast and the crowd chip on screen: their boxes and whether they overlap */
-      hudBoxes() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), shown: getComputedStyle(e).display !== 'none' && (id !== 'toast' || e.classList.contains('on')) }; }; const t = r('toast'), c = r('crowd'), gb = r('gamebar'); const over = !!t && !!c && t.x < c.x + c.w && c.x < t.x + t.w && t.y < c.y + c.h && c.y < t.y + t.h; return { toast: t, crowd: c, gamebar: gb, toastText: self.ctx.hud.toastText, overlap: over }; },
+      hudBoxes() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), shown: getComputedStyle(e).display !== 'none' && (id !== 'toast' || e.classList.contains('on')) }; }; const t = r('toast'), c = r('crowd'), gb = r('gamebar'), tp = r('needs'); const hit = (q: typeof t) => !!t && !!q && q.w > 0 && t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h; return { toast: t, crowd: c, top: tp, gamebar: gb, toastText: self.ctx.hud.toastText, overlap: hit(c) || hit(tp) }; },
       /** the pieces check: draw no game pieces (true), or all of them again (false) */
       piecesOff(on: boolean) { self.games.piecesOff = on; self.drawItems(); return self.items.counts(); },
       /** a game of each kind under way at once on spots nobody is using (guests' matches aren't moved; a kind with no
@@ -1549,6 +1565,8 @@ export class BarLife {
       // ---- S3b: people with each other
       ...self.crowd.social.hooks(),
       setTokens(n: number) { self.save.tokens = Math.max(0, Math.round(n)); self.dirty = true; return self.save.tokens; },
+      /** (owner, 2026-12-08) the chat bubbles over heads now: who, where, the box of each; and the hint bubble's text */
+      talkHeads() { return self.ctx.barHud.talkShown(); },
       personMenu(id: number) { return self.openPerson(id) ? { items: self.ctx.barHud.radialItems, info: !!document.querySelector('#radial .info') } : null; },
       relsLoaded() { return self.relsLoaded; },
       /** an item into your hand now (a check's setup: Toast needs you holding a drink) */

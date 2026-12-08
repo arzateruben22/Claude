@@ -1399,7 +1399,8 @@ export class Crowd {
    *  never reaches there, so the people under it cast nothing into the sun's map (the café plan seats more guests on the
    *  patio than S4's corridor did, and at Ultra they had filled the map's 19 places, 60-78k triangles over S1's row) */
   private roofedXZ(x: number, z: number) { const A = this.F.A, B = this.F.B, u = x * A[0] + z * A[1], v = x * B[0] + z * B[1]; return u > PATIO.out.u0 && u < PATIO.out.u1 && v > PATIO.out.v0 && v < southWallV(u); }
-  private indoorXZ(x: number, z: number) { const A = this.F.A, B = this.F.B; return this.c.def.indoor(x * A[0] + z * A[1], x * B[0] + z * B[1]); }
+  /** inside the unit (the bar's walls), from a world point (also social.ts's chat bubbles) */
+  indoorXZ(x: number, z: number) { const A = this.F.A, B = this.F.B; return this.c.def.indoor(x * A[0] + z * A[1], x * B[0] + z * B[1]); }
   /** a pool spot's bit for someone at its 8 slots (4 players: you and the house when you play there; 4 watchers) */
   private poolBit(x: { kind: 'npc' | 'staff'; n?: Npc | null; s?: StaffRec | null }) {
     if (x.kind === 'npc') { const s = x.n!.slot ? this.slots.get(x.n!.slot) : null; if (!s || !s.id.startsWith('pool watcher') || x.n!.path) return 0; return s.at[0] < 13.15 || (s.at[0] === 13.15 && s.at[1] < 6.9) ? 2 : 4; }

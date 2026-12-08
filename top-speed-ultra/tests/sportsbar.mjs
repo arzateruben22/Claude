@@ -5,7 +5,8 @@
 //
 //   node tests/sportsbar.mjs                          every group
 //   node tests/sportsbar.mjs --only=data,walks         some groups: data, walks, seats, closed, honesty, cross,
-//                                                      budgets, rates, shadows, cars, memory, shots, lot57, vv
+//                                                      budgets, rates, shadows, cars, memory, shots, lot57, vv,
+//                                                      seamless (2026-12-08: the phone HUD, the chat bubbles)
 //                                                      (vv: Vega & Vinnie's, 2026-11-16: the name, the patio's size,
 //                                                      the walk out to your car, the Car button, a lost context)
 //   node tests/sportsbar.mjs --walks=1000             how many random walks (default 1000)
@@ -505,8 +506,13 @@ if (want('honesty')) {
     expect(html.includes(bar.what), 'the bar slice\'s own description is missing');
     return `page ${(html.length / 1024).toFixed(0)} KB: no places file, no "${lot.what.slice(0, 30)}...", no ${nums.slice(0, 30)}...; has "${bar.what.slice(0, 40)}..."`;
   });
-  await check('honesty: the chip and the credit are on screen and readable at 1280x720 (Sat 21:00)', async () => {
-    const n = await shot(page, png('s1-1280x720-spawn-night')); const h = await H(page, 'window.__onfoot.hud()'), vp = page.viewportSize();
+  // (owner, 2026-12-08: the seamless HUD) the "Simulated crowd" chip is the first row of Tonight's sheet (the Tonight
+  // pill opens it); the credit stays on the HUD
+  await check('honesty: the chip (in Tonight\'s sheet) and the credit are on screen and readable at 1280x720 (Sat 21:00)', async () => {
+    const n = await shot(page, png('s1-1280x720-spawn-night'));
+    await H(page, `document.getElementById('tonight').click()`); await frames(page, 1);
+    const h = await H(page, 'window.__onfoot.hud()'), vp = page.viewportSize();
+    await H(page, 'window.__onfoot.closeSheets()');
     const inView = (r) => r && r.visible && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 1 && r.y + r.h <= vp.height + 1;
     expect(inView(h.crowd) && /Simulated crowd/.test(h.crowd.text), JSON.stringify(h.crowd));
     expect(inView(h.credit) && /OpenStreetMap/.test(h.credit.text) && /Overture/.test(h.credit.text) && /TomTom/.test(h.credit.text) && /WorldCover/.test(h.credit.text), JSON.stringify(h.credit));
@@ -808,6 +814,82 @@ if (want('shots')) {
 await closeAll();
 
 // ------------------------------------------------------------------------------------------------ Vega & Vinnie's (2026-11-16)
+// ------------------------------------------------------------------------------------------------ the seamless HUD
+// (owner, 2026-12-08: "use this as a reference for what's seamless, but make there be the text icon that appears at the
+// top of each persons head"; "put the money earning aspect to the side and just focus on the social aspect")
+if (want('seamless')) {
+  console.log('the seamless HUD (a phone, 393 x 852, Saturday 21:00)');
+  const { ctx, page, errors } = await open([393, 852], 'quality=high&day=Sat&hour=21&hint=0', true);
+  await check('seamless: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
+  const box = (sel) => H(page, `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, shown: b.width > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 }; })()`);
+  const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const seen = () => H(page, `(() => { const out = []; const walk = (n) => { if (n.nodeType === 3) { const p = n.parentElement, b = p && p.getBoundingClientRect(), cs = p && getComputedStyle(p); if (p && b.width > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && n.textContent.trim()) out.push(n.textContent.trim()); } else if (n.nodeType === 1 && getComputedStyle(n).display !== 'none') for (const c of n.childNodes) walk(c); }; walk(document.body); return out.join(' • '); })()`);
+  await check('seamless: one row at the top (Tonight with the clock, Mood with the face and a worded dot, pause), My car and the view at the foot; no chip strip; the credit, the pills and the action button clear of each other; no token text in the HUD, the needs, Tonight or the pause sheet', async () => {
+    await H(page, `window.__onfoot.pose('door')`); await frames(page, 3);
+    const b = {}; for (const id of ['tonight', 'needs', 'menu', 'car', 'viewBtn', 'credit', 'crowd', 'tvchip', 'place', 'act']) b[id] = await box('#' + id);
+    const vp = page.viewportSize(), inV = (r) => r.shown && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 0.5 && r.y + r.h <= vp.height + 0.5;
+    expect(['tonight', 'needs', 'menu', 'car', 'viewBtn', 'credit'].every((k) => inV(b[k])), JSON.stringify(b));
+    expect(!b.crowd.shown && !b.tvchip.shown && !b.place.shown, 'a chip is still on the HUD: ' + JSON.stringify({ crowd: b.crowd, tv: b.tvchip, place: b.place }));
+    const top = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h);
+    expect(top < 80 && b.car.y > vp.height - 100 && b.viewBtn.y > vp.height - 100, `top row ends at ${top}; car at ${b.car.y}, view at ${b.viewBtn.y}`);
+    const pairs = [['tonight', 'needs'], ['needs', 'menu'], ['car', 'viewBtn'], ['credit', 'car'], ['credit', 'viewBtn']];
+    if (b.act.shown) pairs.push(['act', 'viewBtn'], ['act', 'car']);
+    for (const [p, q] of pairs) expect(!over(b[p], b[q]), `${p} overlaps ${q}: ${JSON.stringify([b[p], b[q]])}`);
+    const tonight = await H(page, `document.getElementById('tonight').textContent`), mood = await H(page, `[document.getElementById('needs').textContent, document.getElementById('needs').getAttribute('aria-label'), document.getElementById('moodDot').className]`);
+    expect(/^Tonight›?\s*\w{3} \d\d:\d\d$/.test(tonight.replace(/\s+/g, ' ').trim()) || /Tonight/.test(tonight) && /Sat 21:/.test(tonight), tonight);
+    expect(/^Mood · \w+$/.test(mood[0]) && /all your needs are good|is (fair|low)/.test(mood[1]) && /^(good|fair|low)$/.test(mood[2]), JSON.stringify(mood));
+    const view = await H(page, `[document.getElementById('viewBtn').textContent, document.getElementById('viewBtn').getAttribute('aria-label')]`);
+    expect(/^View: (1st|3rd|Top)$/.test(view[0]) && /^Switch to/.test(view[1]), JSON.stringify(view));
+    const texts = {};
+    texts.hud = await seen();
+    await H(page, 'window.__onfoot.openNeeds()'); await frames(page, 1); texts.needs = await seen(); await H(page, 'window.__onfoot.closeSheets()');
+    await page.click('#tonight'); await frames(page, 1); texts.tonight = await seen();
+    const tb = {}; for (const id of ['crowd', 'tvchip', 'tonightPeople']) tb[id] = await box('#' + id);
+    expect(['crowd', 'tvchip', 'tonightPeople'].every((k) => inV(tb[k]) && tb[k].h >= 44), 'Tonight\'s rows: ' + JSON.stringify(tb));
+    expect(/Simulated crowd/.test(texts.tonight) && /VEGA & VINNIE'S/.test(texts.tonight) && /Tonight's three/.test(texts.tonight), texts.tonight.slice(0, 400));
+    await page.click('#tvchip'); await frames(page, 1);
+    const guide = await H(page, `[document.getElementById('guide').classList.contains('on'), document.getElementById('tonightSheet').classList.contains('on')]`);
+    expect(guide[0] && !guide[1], 'the screens row did not open the guide: ' + guide);
+    await H(page, 'window.__onfoot.closeSheets()');
+    await page.click('#menu'); await frames(page, 1); texts.pause = await seen(); await H(page, `document.querySelector('#pause [data-close]').click()`);
+    const tok = Object.entries(texts).filter(([, t]) => /token/i.test(t)).map(([k, t]) => `${k}: ${(t.match(/.{0,40}token.{0,40}/i) ?? [''])[0]}`);
+    expect(!tok.length, 'token text shows: ' + tok.join(' | '));
+    return `top row ends at ${top.toFixed(0)} px ("${tonight.replace(/\s+/g, ' ').trim()}", "${mood[0]}", dot ${mood[2]}); car and "${view[0]}" from y ${b.car.y.toFixed(0)}; credit ${b.credit.w.toFixed(0)} x ${b.credit.h.toFixed(0)} at y ${b.credit.y.toFixed(0)}; no "token" in the HUD, the needs, Tonight or the pause sheet`;
+  });
+  await check('seamless: chat bubbles over heads inside on a Saturday night: some (at most 8), nearest first, each on screen and 44 px to tap, "Talk to <name>"; a tap on one opens that person\'s sheet (name, Talk first, View profile), with every bubble down; View profile opens their card; none overhead', async () => {
+    await H(page, `window.__onfoot.pose('door')`); await frames(page, 4);
+    const t = await H(page, 'window.__onfoot.talkHeads()'), vp = page.viewportSize();
+    const npcs = await H(page, 'window.__onfoot.npcs()'), me = await H(page, 'window.__onfoot.pos()');
+    expect(t.shown.length >= 1 && t.shown.length <= 8, `${t.shown.length} bubbles`);
+    for (const s of t.shown) {
+      expect(s.box[0] >= 0 && s.box[1] >= 0 && s.box[0] + s.box[2] <= vp.width && s.box[1] + s.box[3] <= vp.height && s.box[2] >= 44 && s.box[3] >= 44, 'a bubble off screen or small: ' + JSON.stringify(s));
+      expect(/^Talk to \S/.test(s.label), s.label);
+    }
+    const dist = t.shown.map((s) => { const n = npcs.find((x) => x.id === s.id); return n ? n.dist : null; });
+    expect(dist.every((d) => d !== null && d <= 10.5), 'a bubble over someone beyond 10 m: ' + JSON.stringify(dist));
+    expect(dist.every((d, i) => i === 0 || dist[i - 1] <= d + 0.6), 'not nearest first: ' + JSON.stringify(dist));
+    const first = t.shown[0], name = first.label.replace('Talk to ', '');
+    await page.click('#talk button.on'); await frames(page, 2);
+    const sheet = await H(page, `(() => { const r = document.getElementById('radial'); return { on: r.classList.contains('on'), ps: r.classList.contains('ps'), name: r.querySelector('.pname')?.textContent, rows: [...r.querySelectorAll('.prow')].map((b) => b.dataset.key), lead: r.querySelector('.prow.lead')?.dataset.key, box: (() => { const b = r.querySelector('.psheet')?.getBoundingClientRect(); return b ? [b.x, b.y, b.width, b.height] : null; })() }; })()`);
+    const during = await H(page, 'window.__onfoot.talkHeads()');
+    expect(sheet.on && sheet.ps && sheet.name === name && sheet.rows.length >= 2 && sheet.rows[sheet.rows.length - 1] === 'card' && sheet.lead === sheet.rows[0], JSON.stringify(sheet));
+    expect(sheet.box[1] >= 0 && sheet.box[1] + sheet.box[3] <= vp.height, 'the sheet off screen: ' + sheet.box);
+    expect(during.shown.length === 0, `${during.shown.length} bubbles while the sheet is open`);
+    const n1 = await shot(page, png('seamless-person-sheet-393x852'));
+    await page.click('#radial .info'); await frames(page, 1);
+    const card = await H(page, `[document.getElementById('card').classList.contains('on'), document.getElementById('cardTitle').textContent]`);
+    expect(card[0] && card[1] === name, 'View profile: ' + card);
+    await H(page, `document.querySelector('#card [data-close]').click()`);
+    await H(page, 'window.__onfoot.view("overhead")'); await frames(page, 3);
+    const top = await H(page, 'window.__onfoot.talkHeads()');
+    await H(page, 'window.__onfoot.view("first")'); await frames(page, 3);
+    expect(top.shown.length === 0, `${top.shown.length} bubbles overhead`);
+    const back = await H(page, 'window.__onfoot.talkHeads()');
+    return `${t.shown.length} bubbles (${t.shown.map((s, i) => `${s.label.replace('Talk to ', '')} ${dist[i].toFixed(1)} m`).join(', ')}); the tap on ${name}'s opened their sheet [${sheet.rows.join(', ')}] (${n1}); 0 while open, 0 overhead, ${back.shown.length} back in first person; View profile opened "${card[1]}"`;
+  });
+  await ctx.close().catch(() => {});
+}
+
 if (want('vv')) {
   const NAME = "Vega & Vinnie's";   // the display name as the game spells it (a plain apostrophe; the signs letter a typographic one)
   // the group in two runs, each under 20 minutes here (2026-11-23): --vv-walk is the boot, the walk and the Car button

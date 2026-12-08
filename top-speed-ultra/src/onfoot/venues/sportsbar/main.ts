@@ -725,6 +725,8 @@ async function main() {
   const frameStats = { calls: 0, tris: 0 };
   const firstVisit = (() => { try { return !localStorage.getItem('sportsbar.seen'); } catch { return true; } })();
   if ((!firstVisit && !q.has('hint')) || q.get('hint') === '0') hud.hint(false);
+  // (owner, 2026-12-08) the "Tap a person to interact" bubble under the nearest chat bubble: not with ?hint=0 (the checks' shots)
+  if (q.get('hint') === '0') barHud.talkHintOff = true;
   if (!coarse) { const el = document.getElementById('hint'); if (el) el.textContent = 'W A S D to walk · drag to look · click to go · E to act · V or O for the view'; }
   try { localStorage.setItem('sportsbar.seen', '1'); } catch { /* a convenience */ }
   const _follow = new THREE.Vector3(), _dir = new THREE.Vector3();

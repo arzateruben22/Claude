@@ -287,7 +287,9 @@ if (want('checks')) {
     await frames(page, 1);
     const out = await H(page, 'window.__onfoot.hudBoxes()');
     summary.toasts844 = { inGame: boxes, gaming: gb, afterLeave: out };
-    const t = boxes.toast, c = boxes.crowd, b = boxes.gamebar, t2 = out.toast;
+    // (owner, 2026-12-08: the seamless HUD) the crowd chip moved into Tonight's sheet: the toast stays clear of, and
+    // under, the top row (the Mood pill); hudBoxes' overlap covers both
+    const t = boxes.toast, c = boxes.top ?? boxes.crowd, b = boxes.gamebar, t2 = out.toast;
     expect(t.shown && !boxes.overlap && t.y + t.h <= b.y + 1, 'in the game: ' + JSON.stringify(boxes));
     expect(t2.shown && !out.overlap && t2.y >= c.y + c.h, 'after leaving: ' + JSON.stringify(out));
     return `in a game, "${boxes.toastText}" at y ${t.y} to ${t.y + t.h} (the bar from ${b.y}; the chip at y ${c.y} to ${c.y + c.h}): no overlap; after leaving, "${out.toastText}" at y ${t2.y} to ${t2.y + t2.h}, under the chip (${c.y + c.h})`;
@@ -442,7 +444,9 @@ if (want('controls')) {
     await frames(page, 1);
     const out = await H(page, 'window.__onfoot.hudBoxes()');
     summary.toasts1280 = { inGame: boxes, afterLeave: out };
-    const t = boxes.toast, c = boxes.crowd, b = boxes.gamebar, t2 = out.toast;
+    // (owner, 2026-12-08: the seamless HUD) the crowd chip moved into Tonight's sheet: the toast stays clear of, and
+    // under, the top row (the Mood pill); hudBoxes' overlap covers both
+    const t = boxes.toast, c = boxes.top ?? boxes.crowd, b = boxes.gamebar, t2 = out.toast;
     expect(t.shown && !boxes.overlap && t.y + t.h <= b.y + 1 && t2.shown && !out.overlap && t2.y >= c.y + c.h, JSON.stringify(summary.toasts1280));
     return `in a game, "${boxes.toastText}" at y ${t.y} to ${t.y + t.h} (the bar from ${b.y}); after leaving, "${out.toastText}" at y ${t2.y} to ${t2.y + t2.h}; the chip at y ${c.y} to ${c.y + c.h}: no overlap either time`;
   });

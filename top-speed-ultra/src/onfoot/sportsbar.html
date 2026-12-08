@@ -27,26 +27,15 @@
   .pill svg { width: 20px; height: 20px; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #hud > * { pointer-events: auto; }
-  #tl { position: absolute; top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l)); display: flex; gap: 8px; }
-  #tr { position: absolute; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); display: flex; gap: 8px; }
-  #tc { position: absolute; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100% - 290px); }
-  #place { padding: 6px 12px; font-size: calc(13px * var(--ts)); font-weight: 600; white-space: nowrap; text-align: center; }
-  #place b { font-family: var(--wide); font-weight: 900; letter-spacing: 0.08em; font-size: calc(13px * var(--ts)); }
-  #crowd { min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(195, 242, 58, 0.6); background: rgba(30, 27, 58, 0.95); color: #f6f5ee; font-size: calc(13px * var(--ts)); font-weight: 700; white-space: nowrap; }
-  #crowd .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); margin-right: 7px; vertical-align: 1px; }
   #act, #act2 { position: absolute; border-radius: 50%; border: 2px solid rgba(241, 239, 231, 0.75); background: #B8402A; color: #fff8ee; font-weight: 800; letter-spacing: 0.03em; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
-  #act { width: 76px; height: 76px; font-size: calc(18px * var(--ts)); right: calc(18px + var(--safe-r)); bottom: calc(44px + var(--safe-b)); }
-  #act2 { width: 56px; height: 56px; font-size: calc(14px * var(--ts)); right: calc(104px + var(--safe-r)); bottom: calc(52px + var(--safe-b)); background: var(--violet); }
   #act.on, #act2.on { display: block; }
   #stick { position: absolute; left: 0; top: 0; width: 128px; height: 128px; border-radius: 50%; border: 2px solid rgba(241, 239, 231, 0.55); background: rgba(20, 18, 40, 0.28); display: none; pointer-events: none; }
   #knob { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; background: rgba(241, 239, 231, 0.85); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
-  #hint { position: absolute; left: 50%; bottom: calc(126px + var(--safe-b)); transform: translateX(-50%); padding: 10px 16px; font-size: calc(15px * var(--ts)); font-weight: 600; text-align: center; max-width: calc(100% - 40px); transition: opacity 0.6s; pointer-events: none; }
   /* the toasts sit under the top centre column and the screens chip (--tcb, their measured bottom: hud.ts), never over
      the "Simulated crowd" chip; in a game they sit just above the game's bar (--gbt, measured by games.ts) */
   #toast { position: absolute; left: 50%; top: calc(var(--tcb, 128px) + 6px); transform: translateX(-50%); padding: 10px 16px; font-size: calc(14px * var(--ts)); font-weight: 600; max-width: calc(100% - 40px); text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
   #toast.on { opacity: 1; }
   #hud.gaming #toast { top: auto; bottom: var(--gbt, 120px); padding: 6px 14px; font-size: calc(13px * var(--ts)); }
-  #credit { position: absolute; left: calc(8px + var(--safe-l)); bottom: calc(6px + var(--safe-b)); max-width: min(780px, calc(100% - 120px)); padding: 4px 8px; border-radius: 8px; background: rgba(20, 18, 40, 0.84); color: #f1efe7; font-size: calc(10.5px * var(--ts)); line-height: 1.35; cursor: pointer; }
   /* S4's second repair (the art review: on a phone the full credit covered the bottom of the frame): after the first
      seconds the credit shrinks to one line naming the map data, the full credit one tap away (hud.ts) */
   #creditShort { display: none; white-space: nowrap; }
@@ -113,25 +102,11 @@
   #order .go { background: transparent; color: var(--chalk); border: 2px solid var(--line); }
   /* S2a: the needs strip and the mood face (top centre), the queue (under Car), the TV chip (top right), the radial
      menu, the Cheer button; the needs panel, the TV guide card and the tired prompt */
-  #needs { display: flex; align-items: center; gap: 6px; padding: 4px 8px; min-height: 40px; border-radius: 20px; }
-  #needs .ring { position: relative; width: 28px; height: 28px; display: inline-block; }
-  #needs .ring svg { position: absolute; inset: 0; width: 28px; height: 28px; }
-  #needs .ring .ico { position: absolute; inset: 7px; width: 14px; height: 14px; color: var(--chalk); }
-  #needs .ring b { position: absolute; left: 50%; top: 29px; transform: translateX(-50%); font-size: calc(9px * var(--ts)); font-weight: 800; white-space: nowrap; color: #ffd0c4; display: none; }
-  #needs .ring.low b { display: block; }
-  #needs.lowRow { padding-bottom: 14px; }
-  #mood { display: inline-flex; align-items: center; gap: 4px; padding-left: 6px; margin-left: 2px; border-left: 1px solid var(--line); font-size: calc(12px * var(--ts)); font-weight: 800; white-space: nowrap; }
-  #mood svg { width: 24px; height: 24px; }
   #queue { display: flex; gap: 6px; margin-top: 6px; }
   #queue button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 0; display: inline-flex; align-items: center; justify-content: center; position: relative; }
   #queue button svg { width: 22px; height: 22px; }
   #queue button.now { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(195, 242, 58, 0.35); }
   #queue button i { position: absolute; right: -3px; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--violet); border: 1px solid var(--line); font: 700 calc(10px * var(--ts))/12px var(--sans); font-style: normal; }
-  #tl { flex-direction: column; align-items: flex-start; gap: 0; }
-  #tr { flex-direction: column; align-items: flex-end; }
-  #trRow { display: flex; gap: 8px; }
-  #tvchip { min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: rgba(30, 27, 58, 0.95); color: #f6f5ee; font-size: calc(12.5px * var(--ts)); font-weight: 700; white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
-  #tvchip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--coral); margin-right: 6px; vertical-align: 0; }
   #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; z-index: 3; }
   #radial.on { display: block; }
   #radial button { position: absolute; transform: translate(-50%, -50%); min-height: 56px; min-width: 56px; max-width: 180px; padding: 6px 14px; border-radius: 28px; border: 2px solid rgba(241, 239, 231, 0.8); background: rgba(20, 18, 40, 0.94); font-size: calc(14px * var(--ts)); font-weight: 800; line-height: 1.15; white-space: normal; text-align: center; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
@@ -139,7 +114,6 @@
   #radial button kbd { display: block; font: 700 calc(10px * var(--ts)) var(--sans); opacity: 0.7; }
   #radial .hub { position: absolute; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(195, 242, 58, 0.3); pointer-events: none; }
   #radial .title { position: absolute; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: 10px; background: rgba(10, 9, 22, 0.86); font-size: calc(12px * var(--ts)); font-weight: 700; white-space: nowrap; pointer-events: none; }
-  #cheer { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(36px + var(--safe-b)); width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--chalk); background: var(--lime); color: var(--violet); font-family: var(--wide); font-weight: 900; font-size: calc(18px * var(--ts)); letter-spacing: 0.04em; display: none; box-shadow: 0 6px 22px rgba(195, 242, 58, 0.45); }
   #cheer.on { display: block; }
   .needrow { display: grid; grid-template-columns: 24px 70px 1fr 110px 34px; align-items: center; gap: 8px; margin: 7px 0; font-size: calc(14px * var(--ts)); }
   .needrow svg { width: 20px; height: 20px; }
@@ -183,7 +157,6 @@
   /* a short landscape phone: the bar in two tight lines, low over the credit, so more of the table shows */
   @media (max-height: 420px) { #gamebar { bottom: calc(52px + var(--safe-b)); padding: 4px 12px; gap: 0; } #gamebar b { font-size: calc(10.5px * var(--ts)); } #gameScore { font-size: calc(12.5px * var(--ts)); } #gameHint { font-size: calc(11.5px * var(--ts)); } }
   /* S3b: a person's card, the pick list, People here, the "i" in a person's menu, the sparks and puffs over heads */
-  #radial .info { min-height: 32px; min-width: 32px; padding: 0; border-radius: 50%; font: 800 calc(15px * var(--ts)) var(--sans); font-style: italic; z-index: 1; }
   #card .panel, #pick .panel, #peopleSheet .panel { width: min(420px, 100%); }
   #card .cardTop { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; font-size: calc(15px * var(--ts)); }
   #card .cardTop .face { width: 40px; height: 40px; flex: none; }
@@ -204,50 +177,16 @@
   @keyframes spark { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.7); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   body.rm * { transition: none !important; animation: none !important; }
-  /* The strip (hud.ts sets #hud.strip on a phone-size screen, upright or sideways): the crowd chip, the screens chip
-     and the clock as three joined parts of one slim bar, laid out by hud.ts; the bar's name and hours left out. */
-  #hud.strip #place b, #hud.strip #place .sep, #hud.strip #place .hrs { display: none; }
-  #hud.strip #crowd, #hud.strip #tvchip, #hud.strip #place { position: fixed; left: 0; top: 0; transform: none; margin: 0; height: 32px; min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 0; border: 1px solid var(--line); border-right-width: 0; background: rgba(24, 22, 46, 0.86); font-size: calc(12px * var(--ts)); font-weight: 700; white-space: nowrap; max-width: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  #hud.strip .seg0 { border-radius: 16px 0 0 16px !important; }
-  #hud.strip .segN { border-right-width: 1px !important; border-radius: 0 16px 16px 0 !important; }
-  #hud.strip .seg0.segN { border-radius: 16px !important; }
-  #hud.strip #place { font-weight: 600; color: #e9e7df; }
-  #hud.strip #tvchip { overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 30px; }
-  #hud.chipsTight #crowd, #hud.chipsTight #tvchip, #hud.chipsTight #place { font-size: calc(11px * var(--ts)); padding: 0 8px; }
-  #hud.chipsTight #crowd .dot { margin-right: 5px; }
-  #hud.tvShort #tvchip .suf, #hud.tvShort #tvchip .pre { display: none; }
-  /* a phone held sideways (a short screen): the needs stay centred on the buttons' row, the strip under them */
-  @media (min-width: 521px) and (max-height: 480px) {
-    #tc { left: 0; right: 0; transform: none; max-width: none; pointer-events: none; }
-    #tc > * { pointer-events: auto; }
-  }
   @media (max-width: 520px) {
     /* The top of a phone in two rows, not four (owner, 2026-11-30: "four rows of labels ... make it less cluttered").
        Row one: Car, the needs between the buttons, the view and pause. Row two: one slim strip of three joined
        parts, the "Simulated crowd" chip, what's on the screens and the clock (hud.ts lays it out and joins them).
        The bar's name and its hours leave the phone's top (the name is on the board and the front; a closed bar
        still says so in the crowd chip). */
-    #car, #viewBtn, #menu { width: 44px; padding: 0; border-radius: 14px; justify-content: center; }
-    #car, #viewBtn { flex-direction: column; gap: 1px; font-size: calc(9px * var(--ts)); letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
-    #car svg, #viewBtn svg { width: 19px; height: 19px; }
-    #queue { margin-top: 44px; }
-    #tc { top: calc(10px + var(--safe-t)); left: calc(62px + var(--safe-l)); right: calc(114px + var(--safe-r)); transform: none; max-width: none; }
-    #needs { min-height: 44px; padding: 4px 6px; gap: 4px; }
-    #needs .ring, #needs .ring svg { width: 26px; height: 26px; }
-    #needs .ring .ico { inset: 6.5px; width: 13px; height: 13px; }
-    #needs .ring b { top: 27px; }
-    #mood { padding-left: 4px; margin-left: 0; }
-    #mood span { display: none; }
-    #tvchip .pre { display: none; }
     #radial button { min-height: 48px; min-width: 48px; font-size: calc(13px * var(--ts)); padding: 4px 10px; }
     #status2 { top: auto; bottom: calc(96px + var(--safe-b)); }
     #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
     .needrow { grid-template-columns: 22px 62px 1fr 90px 30px; font-size: calc(13px * var(--ts)); }
-  }
-  /* a narrow landscape screen (640 to 760 wide): the pill drops the bar's name (it's on the facade and the loading
-     screen) so the clock and the hours fit between the buttons */
-  @media (min-width: 521px) and (max-width: 760px) {
-    #place b, #place .sep { display: none; }
   }
   @media (max-height: 420px) {
     /* a short landscape phone: the needs panel in two columns, so the bars and the close button both fit */
@@ -257,9 +196,115 @@
     #needsSheet .needrow { margin: 3px 0; }
     #needsSheet p { margin-bottom: 5px; }
     #needsSheet .go, #guide .go { margin-top: 4px; min-height: 42px; }
-    #act { bottom: calc(30px + var(--safe-b)); }
-    #act2 { bottom: calc(38px + var(--safe-b)); }
-    #hint { bottom: calc(96px + var(--safe-b)); }
+  }
+  /* The seamless HUD (owner, 2026-12-08: "use this as a reference for what's seamless", and "focus on the social
+     aspect"; owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png). One row at the top: "Tonight ›" with the
+     clock (the crowd, the screens, People here and tonight's three are in its sheet), "Mood · Fine" with the face and a
+     dot for the lowest need (the needs panel), and pause. At the foot: My car and the view. Dark glass pills with a thin
+     light border; a person's menu is a bottom sheet, and a chat bubble floats over the head of each person near you
+     that you could talk to. */
+  .glass { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; min-width: 48px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(18, 16, 24, 0.78); color: #fff; font-family: var(--sans); font-size: calc(15px * var(--ts)); font-weight: 600; letter-spacing: 0.01em; line-height: 1.15; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .glass:hover { background: rgba(32, 29, 42, 0.9); }
+  .glass svg { width: 22px; height: 22px; flex: none; }
+  #top { position: absolute; top: calc(10px + var(--safe-t)); left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #tl { display: flex; flex-direction: column; align-items: flex-start; flex: none; }
+  #tonight { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 5px 18px; }
+  #tonight b { font-size: calc(16px * var(--ts)); font-weight: 800; }
+  #tonight b .chev { font-weight: 700; margin-left: 6px; }
+  #clock { font-size: calc(14px * var(--ts)); font-weight: 500; color: #ECEAF2; font-variant-numeric: tabular-nums; }
+  #needs { min-width: 0; flex: 0 1 auto; padding: 0 16px 0 11px; }
+  #mood { display: inline-flex; flex: none; } #mood svg { width: 26px; height: 26px; }
+  #moodText { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #moodDot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(18, 16, 24, 0.8); }
+  #menu { width: 48px; padding: 0; justify-content: center; border-radius: 50%; flex: none; }
+  #car { position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(24px + var(--safe-b)); padding: 0 18px 0 15px; }
+  #viewBtn { position: absolute; right: calc(12px + var(--safe-r)); bottom: calc(24px + var(--safe-b)); padding: 0 18px 0 15px; }
+  /* the action buttons sit above the View pill (the Cheer button too), never over the pills */
+  #act { width: 76px; height: 76px; font-size: calc(18px * var(--ts)); right: calc(18px + var(--safe-r)); bottom: calc(88px + var(--safe-b)); }
+  #act2 { width: 56px; height: 56px; font-size: calc(14px * var(--ts)); right: calc(104px + var(--safe-r)); bottom: calc(98px + var(--safe-b)); background: var(--violet); }
+  #cheer { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(84px + var(--safe-b)); width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--chalk); background: var(--lime); color: var(--violet); font-family: var(--wide); font-weight: 900; font-size: calc(18px * var(--ts)); letter-spacing: 0.04em; display: none; box-shadow: 0 6px 22px rgba(195, 242, 58, 0.45); }
+  #chips { bottom: calc(88px + var(--safe-b)); }
+  /* the map credit: a slim line at the foot, under the pills (in full for the first seconds on a big screen; a tap
+     shows it in full again) */
+  #credit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(3px + var(--safe-b)); max-width: min(780px, calc(100% - 24px)); padding: 1px 8px; border-radius: 8px; background: rgba(18, 16, 24, 0.66); color: #ECEAF2; font-size: calc(10px * var(--ts)); line-height: 1.35; cursor: pointer; z-index: 1; }
+  #credit.brief { max-width: calc(100% - 24px); }
+  /* hints are small speech bubbles: the first visit's how-to-walk, and "Tap a person to interact" under the nearest
+     chat bubble, its caret pointing at it */
+  .bubble { position: absolute; padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(18, 16, 24, 0.84); color: #fff; font-size: calc(14px * var(--ts)); font-weight: 500; line-height: 1.3; pointer-events: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .bubble::before { content: ""; position: absolute; left: var(--cx, 50%); width: 12px; height: 12px; margin-left: -6px; background: inherit; border: inherit; transform: rotate(45deg); }
+  #hint { left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); text-align: center; max-width: calc(100% - 40px); transition: opacity 0.6s; }
+  #hint::before { bottom: -7px; border-top: 0; border-left: 0; }
+  #talkHint { left: 0; top: 0; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
+  #talkHint.on { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+  #talkHint::before { top: -7px; border-right: 0; border-bottom: 0; }
+  /* the chat bubbles over heads: pooled buttons (44 px to tap; the bubble inside smaller), moved with a transform */
+  #talk { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #talk button { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -44px 0 0 -22px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s, visibility 0s linear 0.25s; }
+  #talk button.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.25s; }
+  #talk .bub { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 26px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(18, 16, 24, 0.84); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+  #talk .bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
+  #talk .bub svg { width: 17px; height: 17px; }
+  #talk button:hover .bub, #talk button:focus-visible .bub { background: #2a2636; border-color: #fff; }
+  /* a person's menu: a bottom sheet (their name, a close X, a row for each thing to do, View profile last) */
+  #radial.ps { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: auto; padding: 0 12px calc(12px + var(--safe-b)); pointer-events: none; }
+  #radial.ps.on { display: flex; justify-content: center; }
+  #radial .psheet { pointer-events: auto; width: min(440px, 100%); max-height: calc(100vh - var(--tcb, 70px) - 18px); overflow: auto; padding: 12px 14px 8px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(18, 16, 24, 0.9); color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #radial .phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 8px 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
+  #radial .pname { font-size: calc(26px * var(--ts)); font-weight: 800; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #radial .psheet button { position: static; transform: none; box-shadow: none; max-width: none; white-space: nowrap; }
+  #radial .psheet .x { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  #radial .psheet .x svg { width: 24px; height: 24px; }
+  #radial .prows { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+  #radial .psheet .prow { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.03); color: #fff; font-size: calc(17px * var(--ts)); font-weight: 700; text-align: left; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+  #radial .psheet .prow svg { width: 26px; height: 26px; flex: none; }
+  #radial .psheet .prow kbd { margin-left: auto; font: 700 calc(11px * var(--ts)) var(--sans); opacity: 0.75; border: 1px solid currentColor; border-radius: 6px; padding: 1px 6px; display: inline; }
+  #radial .psheet .prow:hover, #radial .psheet .prow:focus-visible { background: rgba(255, 255, 255, 0.12); }
+  #radial .psheet .prow.lead { background: #B9D9F2; border-color: #B9D9F2; color: #0F1420; }
+  #radial .psheet .prow.lead:hover, #radial .psheet .prow.lead:focus-visible { background: #CFE5F7; }
+  #radial .psheet .x:hover, #radial .psheet .x:focus-visible { background: rgba(255, 255, 255, 0.12); }
+  /* the objects' menus keep their pills round the point, in the same glass */
+  #radial:not(.ps) button { border: 1px solid rgba(255, 255, 255, 0.34); background: rgba(18, 16, 24, 0.88); color: #fff; }
+  #radial:not(.ps) button:hover, #radial:not(.ps) button:focus-visible { background: #2a2636; }
+  #radial:not(.ps) .title { background: rgba(18, 16, 24, 0.88); border: 1px solid rgba(255, 255, 255, 0.2); }
+  /* the sheets in the same glass */
+  .sheet .panel { background: rgba(18, 16, 24, 0.92); border-color: rgba(255, 255, 255, 0.2); border-radius: 22px; }
+  /* Tonight's sheet: the bar and its hours, rows for the crowd, the screens and People here, tonight's three */
+  #tonightSheet .panel { width: min(440px, 100%); }
+  #place { margin: -2px 0 12px; font-size: calc(14px * var(--ts)); font-weight: 600; opacity: 0.95; }
+  #place b { font-family: var(--wide); font-weight: 900; letter-spacing: 0.08em; font-size: calc(12px * var(--ts)); }
+  .trows { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+  .trow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.04); text-align: left; font-size: calc(15px * var(--ts)); font-weight: 700; }
+  .trow:hover { background: rgba(255, 255, 255, 0.12); }
+  .trow .rt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .trow .rt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow small { font-size: calc(12.5px * var(--ts)); font-weight: 500; opacity: 0.92; }
+  .trow .chev { font-size: calc(20px * var(--ts)); opacity: 0.8; }
+  .trow svg { width: 22px; height: 22px; flex: none; }
+  .trow .dot { flex: none; width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; background: var(--lime); }
+  .trow .dot.tv { border-radius: 2px; background: var(--coral); }
+  @media (max-width: 520px) {
+    #status2 { top: auto; bottom: calc(84px + var(--safe-b)); }
+    #needs { padding: 0 14px 0 10px; gap: 8px; }
+  }
+  /* a phone held sideways (a short screen): the pills a touch slimmer, a person's sheet in two columns */
+  @media (max-height: 480px) {
+    .glass { min-height: 44px; }
+    #menu { width: 44px; }
+    #car, #viewBtn { bottom: calc(18px + var(--safe-b)); }
+    #act { bottom: calc(72px + var(--safe-b)); right: calc(14px + var(--safe-r)); width: 68px; height: 68px; }
+    #act2 { bottom: calc(78px + var(--safe-b)); right: calc(92px + var(--safe-r)); }
+    #cheer { bottom: calc(70px + var(--safe-b)); width: 84px; height: 84px; }
+    #hint { bottom: calc(80px + var(--safe-b)); }
+    #chips { bottom: calc(72px + var(--safe-b)); }
+    #caption { bottom: calc(70px + var(--safe-b)); padding: 6px 14px; }
+    #hud:has(#chips.on) #caption { bottom: calc(128px + var(--safe-b)); }
+    #radial .psheet { width: min(620px, 100%); padding-top: 8px; }
+    #radial .phead { padding-bottom: 4px; margin-bottom: 8px; }
+    #radial .pname { font-size: calc(21px * var(--ts)); }
+    #radial .prows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #radial .psheet .prow { min-height: 46px; font-size: calc(15px * var(--ts)); }
+    #radial .psheet .prow svg { width: 22px; height: 22px; }
   }
 </style>
 </head>
@@ -267,31 +312,43 @@
 <noscript><div style="padding:24px;font:16px/1.5 system-ui;color:#F1EFE7;background:#1E1B3A">Vega &amp; Vinnie&#39;s on foot is a 3D page: it needs JavaScript and WebGL. Vega &amp; Vinnie&#39;s is our own fictional sports bar on South Claudina Way in Anaheim. Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</div></noscript>
 <canvas id="view" tabindex="0" aria-label="Vega &amp; Vinnie&#39;s, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog outdoors, E for the action, V for the view, O for the overhead view, C for your car, Escape to pause."></canvas>
 <div id="hud" hidden>
-  <div id="tl"><button id="car" class="pill" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>Car</button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
-  <div id="tc">
-    <button id="needs" class="panel" aria-haspopup="dialog" aria-label="Your needs and mood (Tab)"></button>
-    <div id="place" class="panel"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="clock">—</span><span class="hrs"> · <span id="hours">—</span></span></div>
-    <button id="crowd" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span id="crowdText">Simulated crowd</span></button>
+  <div id="top">
+    <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clock">—</span></button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
+    <button id="needs" class="glass" aria-haspopup="dialog" aria-label="Your mood and needs (Tab)"></button>
+    <button id="menu" class="glass" aria-label="Pause and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   </div>
-  <div id="tr"><div id="trRow">
-    <button id="viewBtn" class="pill" aria-label="Switch to third person"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg><span id="viewLabel">3rd</span></button>
-    <button id="menu" class="pill" aria-label="Pause and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
-    <button id="tvchip" aria-haspopup="dialog" aria-label="What's on the screens (G)"><span class="dot" aria-hidden="true"></span><span id="tvText">Screens · simulated</span></button>
-  </div>
+  <button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button>
+  <button id="viewBtn" class="glass" aria-label="Switch to third person"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.6-2.2h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span>View: <span id="viewLabel">3rd</span></span></button>
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <button id="act2" aria-label="Second action"></button>
   <button id="act" aria-label="Action"></button>
-  <div id="hint" class="panel" role="note">Drag left to walk · drag right to look · tap to go</div>
+  <div id="hint" class="bubble" role="note">Drag left to walk · drag right to look · tap to go</div>
   <div id="toast" class="panel" role="status" aria-live="polite"></div>
   <div id="caption" class="panel" role="status" aria-live="polite"></div>
   <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button></div>
   <div id="status2" class="panel" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="status2Text"></span></div>
   <div id="gamebar" class="panel" role="status" aria-live="polite"><b id="gameTitle"></b><span id="gameScore"></span><span id="gameHint"></span><i id="gamePower" aria-hidden="true"><s></s></i></div>
   <div id="reticle" aria-hidden="true"></div>
+  <div id="talk"></div>
+  <div id="talkHint" class="bubble" aria-hidden="true">Tap a person to interact</div>
   <div id="radial" role="menu" aria-label="What you can do here"></div>
   <button id="cheer" aria-label="Cheer">CHEER</button>
   <div id="sparks" aria-hidden="true"></div>
   <div id="credit" role="button" tabindex="0" aria-expanded="true" aria-controls="creditFull"><span id="creditShort">Map data: OpenStreetMap, Overture (ODbL) · <u>credits</u></span><span id="creditFull">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0). Vega &amp; Vinnie&#39;s and everyone in it are fictional.</span></div>
+</div>
+<div id="tonightSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Tonight at Vega &amp; Vinnie&#39;s">
+  <div class="panel">
+    <h2 id="tonightTitle">Tonight</h2>
+    <p id="place"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="hours">—</span></p>
+    <div class="trows">
+      <button id="crowd" class="trow" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="rt"><span id="crowdText">Simulated crowd</span><small>Who's here, and why it's simulated</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <button id="tvchip" class="trow" aria-haspopup="dialog"><span class="dot tv" aria-hidden="true"></span><span class="rt"><span id="tvText">Screens · simulated</span><small>What's on the screens · pick a side (G)</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <button id="tonightPeople" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span>People here</span><small>Everyone here you've met</small></span><span class="chev" aria-hidden="true">›</span></button>
+    </div>
+    <p class="small"><b>Tonight's three</b> (optional, no timer)</p>
+    <ol class="three" id="tonightThree"></ol>
+    <button class="go" data-close>Close</button>
+  </div>
 </div>
 <div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <div class="panel">
@@ -319,7 +376,7 @@
       <label class="mix">Effects <input id="mix-effects" type="range" min="0" max="100" step="5" aria-label="Effects"></label>
     </div>
     <div class="row"><span>Motion</span><div class="seg" id="segMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
-    <div class="panel" id="pauseCard" style="padding:10px 12px;margin:8px 0;background:rgba(241,239,231,0.06)"><p class="tokens" id="pauseTokens"></p><p class="small" id="pauseTokenNote"></p><p class="small"><b>Tonight's three</b></p><ol class="three" id="pauseThree"></ol><p class="small" id="pauseSave"></p></div>
+    <div class="panel" id="pauseCard" style="padding:10px 12px;margin:8px 0;background:rgba(241,239,231,0.06)"><p class="tokens" id="pauseTokens" hidden></p><p class="small" id="pauseTokenNote" hidden></p><p class="small"><b>Tonight's three</b></p><ol class="three" id="pauseThree"></ol><p class="small" id="pauseSave"></p></div>
     <button class="alt" id="peopleBtn">People here</button>
     <p class="small">The clock is simulated: it sets the sun and the bar's fictional hours and crowd. Reduced motion turns off the head bob, the camera moves and the transitions. Every sound is made in code, and the commentary has no words.</p>
     <p class="small">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</p>
@@ -366,8 +423,8 @@
     <p id="moodLine"></p>
     <ul id="moodlets"></ul>
     </div><div>
-    <p class="tokens" id="tokenLine"></p>
-    <p class="small" id="tokenNote"></p>
+    <p class="tokens" id="tokenLine" hidden></p>
+    <p class="small" id="tokenNote" hidden></p>
     <p class="small" id="threeHead"><b>Tonight's three</b> (optional, no timer)</p>
     <ol class="three" id="threeList"></ol>
     <p class="small" id="saveNote"></p>

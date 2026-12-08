@@ -4,6 +4,26 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 evening PT: Vega & Vinnie's, the seamless on-foot HUD and chat bubbles over heads (branch claude/pursuit-one)
+
+- Owner asks (DECISIONS 2026-12-08 ~1:40 and ~1:50 PM): the HUD like `owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png`, plus "the text icon that appears at the top of each person's head"; money earning set aside, social first.
+- Built (sportsbar.html, venues/sportsbar/hud.ts, life.ts, social.ts, crowd.ts, main.ts):
+  - Top row only: "Tonight ›" with the clock, "Mood · Fine" (the existing `#needs`: face, label, a dot for the lowest need's band, said in words in its label and title), the round pause. The five rings, the crowd chip, the screens chip and the place strip left the top (the strip layout code is gone).
+  - New Tonight sheet (`#tonightSheet`): the bar's name and hours (`#place`, `#hours`), the crowd row (`#crowd`, still opens the about sheet), the screens row (`#tvchip`, still opens the guide), People here, tonight's three.
+  - Foot: "My car" (`#car`) bottom left, "View: <next>" with a camera (`#viewBtn`, same aria-labels) bottom right, safe-area insets; the action and Cheer buttons above the View pill; the map credit a slim line under the pills (one line from the start on a phone, a tap shows it in full).
+  - A person's menu is a bottom sheet in `#radial` (name, close X, a row with an icon per interaction, the first highlighted, "View profile" last with class `info`; keys 1-6, Escape and an outside tap still close it; two columns sideways). Objects keep their round pills, restyled in the same glass.
+  - Chat bubbles over heads: up to 8 (4 on Low) pooled `<button aria-label="Talk to <name>">`, 44 px targets, nearest first within 10 m, on your side of the walls, on screen between the top row and the foot, no two on one spot; hidden in the overhead view, in a game, and while any menu, sheet or pause is open; fade in and out (off under reduced motion). A tap opens that person's sheet. HTML in the HUD layer, no draw calls, no per-frame allocation (fixed typed arrays; styles written only on a move).
+  - The hint is a speech bubble; a new "Tap a person to interact" bubble points at the nearest chat bubble until you first open a person's menu (not with ?hint=0, not over a caption).
+  - No tokens shown: the token lines in the needs and pause sheets are hidden (code kept); "Buy a round" without its price; the toasts for a goal of tonight's three, a won game, a first good chat and a round no longer mention tokens.
+- Checked (headless Chromium, SwiftShader):
+  - `node tests/sportsbar.mjs --only=seamless,closed,honesty`: 10 of 10 pass. New group `seamless` (393x852, Sat 21:00): the top row and foot in view and clear of each other, no chips on the HUD, no "token" text in the HUD, needs, Tonight or pause; 6 chat bubbles inside by the door (Alma 4.3 m ... Diana 8.9 m), each 44 px and on screen, nearest first; a tap on one opened that person's sheet with every bubble down; View profile opened their card; 0 overhead. Honesty's chip check now opens Tonight first (owner, 2026-12-08: the seamless HUD).
+  - `node tests/sportsbar.mjs --only=vv --vv-nowalk`: 8 of 8 pass.
+  - `node tests/sportsbar-s3b.mjs --only=interactions,busy`: 13 of 13. `node tests/sportsbar-s2b.mjs --only=controls`: 7 of 7 (the toast checks now measure against the top row). `node tests/sportsbar-s4.mjs --only=settings`: 5 of 5.
+  - `node tests/sportsbar-s2a.mjs --only=shots`: 8 of 9. The failure ("a gameNight dance, Saturday 21:00" at 1280x720: not dancing after 0.4 sim min) fails the same way on the commit before this change (run from a clean worktree), so it is not from the HUD.
+  - `node tests/vv-hud.mjs` and `--third`: shots in `tests/out/vv-hud/` and `tests/out/vv-hud-3rd/` (now with the Tonight sheet and a sideways person sheet), no page errors. Re-shot after the groups above on the final build, whose only further change is CSS (a sideways phone's caption sits low, under the heads); the groups were not re-run after it.
+- Known: in third person a bubble can sit over your own avatar when its person stands behind you (no occlusion test against the avatar). Your avatar reads very dark in third person indoors (as before this change).
+- Not checked: the budgets group; a real phone.
+
 ## 2026-12-08 ~2:00 PM PT: Vega & Vinnie's, the sign, the pergola patio, level hedges, lot people (branch claude/pursuit-one)
 
 - Owner asks (DECISIONS 2026-12-08): the sign further right; the covered front patio to the freeway side; the patio's bushes level with the rail; people in the lot; the patio 30% shorter; no trees by the sign; natural hands.

@@ -8,6 +8,11 @@
 // a word and a number, never by colour alone. S3b adds a person's card (the "i" in their menu), the pick list (More…
 // and Introduce…), "People here" from the pause menu, and the sparks and puffs over heads: HTML in the HUD layer at a
 // head's screen position, so they cost no draw calls.
+// The seamless HUD (owner, 2026-12-08, owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png; social first, no
+// earning shown): one top row (Tonight with the clock, the Mood pill with the face and a dot for the lowest need, pause),
+// My car and the view at the foot, the crowd and screens chips in Tonight's sheet, a person's menu as a bottom sheet
+// (View profile replaces the "i"), and a chat bubble over the head of each person near you that you could talk to
+// (pooled buttons in the HUD layer, placed as the sparks are).
 import { Hud } from '../../engine/hud';
 import type { BarView } from './views';
 import { SHOWN, ShownNeed, band, needWord, NEED_LABEL, MoodLabel } from '../../engine/sim/needs';
@@ -29,9 +34,28 @@ export const ICONS: Record<string, string> = {
   sit: '<path d="M6 21V11h12v10M6 15h12M8 11V4h8v7"/>',
   cheer: '<path d="M5 11l-2-7M19 11l2-7M8 21l4-9 4 9M12 12V8"/><circle cx="12" cy="5" r="2"/>',
   game: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  // (owner, 2026-12-08: the seamless HUD) a person's sheet's rows, the chat bubble over heads, the sheet's close
+  talk: '<path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/>',
+  joke: '<circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/>',
+  challenge: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="M11 13l9-9M16 4h4v4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.6-4 3.6-6.5 7.5-6.5s6.9 2.5 7.5 6.5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  join: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.6-5.6 6-5.6 1.5 0 2.8.4 3.9 1.2M18 13v7M14.5 16.5h7"/>',
+  cheer2: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 9V5.5a1.5 1.5 0 0 1 3 0V11M16 10a1.5 1.5 0 0 1 3 0v3.5A7.5 7.5 0 0 1 11.5 21h-.5A6 6 0 0 1 5 15v-3.5a1.5 1.5 0 0 1 2-1.4"/>',
+  toast: '<path d="M8 3h5l-.6 7.5a2 2 0 0 1-2 1.8h0a2 2 0 0 1-2-1.8zM10.5 12.3V20M8 20h5M14 6l7-2M16.5 9.5l4 1.5"/>',
+  round: '<path d="M4 7h7l-.8 12H4.8zM13 7h7l-.8 12h-5.4zM4.5 11h6M13.5 11h6"/>',
+  team: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  wave: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V11M13 10.5V6a1.5 1.5 0 0 1 3 0v6l1.3-1.6a1.6 1.6 0 0 1 2.4 2.1L16 18a6 6 0 0 1-5 3h-.5A5.5 5.5 0 0 1 5 15.5V11a1.5 1.5 0 0 1 2-1.4"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  introduce: '<circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 19c.4-3 2.4-5 5-5M21.5 19c-.4-3-2.4-5-5-5M10 17h4M12.5 15.5L14 17l-1.5 1.5"/>',
 };
+/** a person's sheet: each interaction's icon */
+const ROW_ICON: Record<string, string> = { talk: 'talk', joke: 'joke', challenge: 'challenge', join: 'join', cheer: 'cheer2', 'high-five': 'wave', toast: 'toast', round: 'round', introduce: 'introduce', team: 'team', console: 'heart', goodbye: 'wave', more: 'more', card: 'user' };
+const rowIcon = (key: string) => ROW_ICON[key] ?? 'talk';
+/** at most this many chat bubbles over heads at once (fewer on Low: life.ts) */
+export const TALK_MAX = 8;
 export const svgIcon = (k: string, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] ?? ICONS.sit}</svg>`;
-const BAND_HEX = { good: '#6cc24a', fair: '#e8b931', low: '#ff6b4a' };
 /** the mood face: a disc whose mouth follows the label */
 export function moodFace(label: MoodLabel) {
   const mouth = { Elated: 'M7 13.5q5 6 10 0', Happy: 'M7.5 14q4.5 3.5 9 0', Fine: 'M8 15q4 1.5 8 0', Meh: 'M8 15.5h8', Low: 'M8 16.5q4-3 8 0' }[label];
@@ -56,92 +80,75 @@ export class BarHud {
   onSheet: (open: boolean) => void = () => {};
   /** S3b: "People here" (the pause menu's button) */
   onPeople: () => void = () => {};
+  /** (owner, 2026-12-08: the seamless HUD) "Tonight ›": its sheet (the crowd, the screens, People here, tonight's three) */
+  onTonight: () => void = () => {};
+  /** a chat bubble over a head was tapped: that person's id */
+  onTalk: (id: number) => void = () => {};
   private onPick: ((key: string) => void) | null = null;
   private onPerson: ((id: number) => void) | null = null;
   private sparkEls: HTMLElement[] = []; private sparkI = 0;
   radialOpen = false; radialItems: RadialItem[] = [];
-  /** the bottom edge of everything at the top of the screen (the needs, the strip of chips), in CSS pixels */
+  /** the bottom edge of the top row (Tonight, Mood, pause), in CSS pixels */
   topBottom = 0;
-  private needsEl = $('needs'); private rings: Record<string, { el: HTMLElement; arc: SVGCircleElement; word: HTMLElement }> = {};
-  private moodEl: HTMLElement; private lastNeeds = ''; private lastQueue = ''; private lastTv = '';
+  /** the top edge of the pills at the foot (My car, the view), in CSS pixels */
+  footTop = 0;
+  /** no "Tap a person to interact" bubble (the page's ?hint=0, and once you've opened a person's menu) */
+  talkHintOff = false;
+  private needsEl = $('needs'); private moodEl = $('mood'); private moodText = $('moodText'); private moodDot = $('moodDot');
+  private lastNeeds = ''; private lastQueue = ''; private lastTv = '';
+  /** the chat bubbles over heads: a pool of buttons, each with the id it shows and where it was put (no per-frame
+   *  allocation: a bubble's style is written only when it moves by a pixel or changes person) */
+  private talkEls: HTMLButtonElement[] = []; private talkId = new Int32Array(TALK_MAX).fill(-1); private talkX = new Float32Array(TALK_MAX); private talkY = new Float32Array(TALK_MAX); private talkN = 0;
+  private hintEl = $('talkHint'); private capEl = $('caption'); private hintOn = false; private hintX = NaN; private hintY = NaN;
   constructor(hud: Hud) {
     this.hud = hud;
-    // the needs strip: five rings with icons, then the mood face and the emotion
-    this.needsEl.innerHTML = SHOWN.map((k) => `<span class="ring" data-k="${k}"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="rgba(10,9,22,0.6)" stroke="rgba(241,239,231,0.22)" stroke-width="3"/><circle class="arc" cx="14" cy="14" r="12" fill="none" stroke="#6cc24a" stroke-width="3" stroke-linecap="round" transform="rotate(-90 14 14)" stroke-dasharray="75.4" stroke-dashoffset="0"/></svg>${svgIcon(k)}<b></b></span>`).join('') + '<span id="mood"></span>';
-    for (const el of this.needsEl.querySelectorAll<HTMLElement>('.ring')) this.rings[el.dataset.k!] = { el, arc: el.querySelector('.arc') as SVGCircleElement, word: el.querySelector('b')! };
-    this.moodEl = $('mood');
-    // S2b's repair: the toasts sit under the top centre column (the needs, the place and the crowd chip) and the screens
-    // chip, never over the "Simulated crowd" chip: their lowest bottom edge is measured whenever either changes size
-    // or the window does (sportsbar.html's #toast reads --tcb), never per frame
-    const tc = $('tc'), tv = $('tvchip'), hudEl = $('hud'), crowd = $('crowd');
-    // S4's second repair (the art review: on a phone the HUD's stacked pills covered the top of the frame): in a
-    // portrait screen the crowd chip and the screens chip share one row, centred together, when both fit across it;
-    // otherwise (Large text, a long match label) the screens chip sits just under the crowd chip. Worked out on a
-    // change of size or text, never per frame
-    let placing = false;
-    // (owner, 2026-11-30: "the top of the screen has four rows of labels ... make it less cluttered on a phone") On a
-    // screen up to 520 px wide the crowd chip, the screens chip and the clock are one slim strip of joined parts
-    // under the buttons' row (sportsbar.html's #hud.strip rules). When the three don't fit across it they go a
-    // touch smaller, then the screens chip drops its " · simulated" (the strip starts with "Simulated crowd"), then
-    // the clock takes a line of its own (Large text). Worked out on a change of size or text, never per frame.
-    const placeEl = $('place'), needs = $('needs'), strip = [crowd, tv, placeEl];
-    const place = () => {
-      for (const e of strip) { e.style.transform = ''; e.style.left = ''; e.style.top = ''; e.style.maxWidth = ''; e.classList.remove('seg0', 'segN'); }
-      hudEl.classList.remove('chipsTight', 'tvShort', 'strip');
-      // a phone-size screen: upright (up to 520 px wide) or sideways (up to 480 px tall)
-      if ((innerWidth > 520 && innerHeight > 480) || crowd.getBoundingClientRect().height === 0) return;
-      hudEl.classList.add('strip');
-      const room = innerWidth - 16, W = () => strip.map((e) => e.getBoundingClientRect().width);
-      let w = W();
-      const sum = (n = 3) => w.slice(0, n).reduce((a, x) => a + x, 0);
-      if (sum() > room) { hudEl.classList.add('chipsTight'); w = W(); }
-      if (sum() > room) { hudEl.classList.add('tvShort'); w = W(); }
-      const one = sum() <= room;                       // all three in one row, or the clock under the two chips
-      const nb = needs.getBoundingClientRect(), top0 = Math.round(Math.max(nb.height ? nb.bottom : 0, $('car').getBoundingClientRect().bottom) + 6);
-      const row = (els: HTMLElement[], ws: number[], top: number) => {
-        let total = ws.reduce((a, x) => a + x, 0);
-        if (total > room) { const last = els[els.length - 1], cut = ws[ws.length - 1] - (total - room); last.style.maxWidth = `${Math.max(60, Math.floor(cut))}px`; ws[ws.length - 1] = Math.max(60, Math.floor(cut)); total = ws.reduce((a, x) => a + x, 0); }
-        // (each part's left edge is its divider, so the parts sit edge to edge at their measured widths, unrounded)
-        let x = (innerWidth - total) / 2;
-        els.forEach((e, i) => { e.style.left = `${x.toFixed(2)}px`; e.style.top = `${top}px`; e.classList.toggle('seg0', i === 0); e.classList.toggle('segN', i === els.length - 1); x += ws[i]; });
-      };
-      if (one) row(strip, w, top0);
-      else { row([crowd, tv], [w[0], w[1]], top0); row([placeEl], [w[2]], top0 + 32 + 4); }
-    };
+    // the Mood pill: the face, "Mood · Fine" and a dot for the lowest need (its words are in the pill's label)
+    this.needsEl.innerHTML = '<span id="mood" aria-hidden="true"></span><span id="moodText">Mood</span><span id="moodDot" class="good" aria-hidden="true"></span>';
+    this.moodEl = $('mood'); this.moodText = $('moodText'); this.moodDot = $('moodDot');
+    // The top row's and the foot's edges, measured when the window or the text size changes (never per frame): the
+    // toasts sit under the top row (sportsbar.html's #toast reads --tcb), menus and the chat bubbles stay between them
+    const hudEl = $('hud');
     const mark = () => {
-      if (!placing) { placing = true; place(); placing = false; }
-      let bottom = tc.getBoundingClientRect().bottom;
-      for (const e of strip) { const r = e.getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
-      this.topBottom = Math.round(bottom);
-      if (tc.getBoundingClientRect().height > 0) hudEl.style.setProperty('--tcb', `${this.topBottom}px`);
+      let bottom = 0;
+      for (const id of ['tonight', 'needs', 'menu']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
+      let foot = innerHeight;
+      for (const id of ['car', 'viewBtn']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) foot = Math.min(foot, r.top); }
+      this.topBottom = Math.round(bottom); this.footTop = Math.round(foot);
+      if (bottom > 0) hudEl.style.setProperty('--tcb', `${this.topBottom}px`);
     };
     this.placeChips = mark;
-    // the map credit: in full for the first 12 s of play, then one line naming the map data; a tap (or Enter) shows
-    // it in full again for 12 s
+    // the map credit: one line naming the map data on a phone; in full for the first 12 s of play on a bigger screen.
+    // A tap (or Enter) shows it in full again for 12 s
     const credit = $('credit');
     let briefAt = 0;
     const brief = (on: boolean) => { credit.classList.toggle('brief', on); credit.setAttribute('aria-expanded', String(!on)); };
     const later = () => { clearTimeout(briefAt); briefAt = window.setTimeout(() => brief(true), 12000); };
     credit.addEventListener('click', () => { const on = !credit.classList.contains('brief'); brief(on); if (!on) later(); });
     credit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); credit.click(); } });
-    later();
-    // Laid out again when a chip's text changes, when a need's word shows or goes (the strip sits under the needs),
-    // when the HUD first shows and on a resize; once a frame at most. (Not a ResizeObserver: laying the strip out
-    // changes the very sizes it would watch, and the browser reports that loop as a page error.)
+    if (innerWidth <= 520 || innerHeight <= 480) brief(true); else later();
     let queued = false;
     const relayout = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; mark(); }); };
-    if (typeof MutationObserver !== 'undefined') {
-      const mo = new MutationObserver(relayout);
-      for (const e of strip) mo.observe(e, { childList: true, characterData: true, subtree: true });
-      mo.observe(needs, { attributes: true, attributeFilter: ['class'] });
-      mo.observe(hudEl, { attributes: true, attributeFilter: ['hidden'] });
-    }
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(relayout).observe(hudEl, { attributes: true, attributeFilter: ['hidden'] });
     addEventListener('resize', relayout);
+    // Tonight: its sheet; the crowd row (Lot 57's Hud opens the about sheet), the screens row and People here take
+    // Tonight's sheet down first (without moving the focus: the next sheet has it)
+    const quiet = () => { $('tonightSheet').classList.remove('on'); };
+    $('tonight').addEventListener('click', () => this.onTonight());
+    $('crowd').addEventListener('click', () => { quiet(); this.onSheet(false); });
+    $('tonightPeople').addEventListener('click', () => { quiet(); this.onPeople(); });
+    // the chat bubbles over heads
+    const talk = $('talk');
+    for (let i = 0; i < TALK_MAX; i++) {
+      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
+      b.innerHTML = `<span class="bub">${svgIcon('talk', '')}</span>`;
+      b.addEventListener('click', () => { const id = this.talkId[i]; if (id >= 0) this.onTalk(id); });
+      talk.append(b); this.talkEls.push(b);
+    }
     this.needsEl.addEventListener('click', () => this.onNeeds());
-    $('tvchip').addEventListener('click', () => this.onGuide());
+    $('tvchip').addEventListener('click', () => { quiet(); this.onGuide(); });
     $('cheer').addEventListener('click', () => this.onCheer());
     $('queue').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.id) this.onCancel(Number(b.dataset.id)); });
-    $('radial').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.key) this.onRadial(b.dataset.key); });
+    $('radial').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.classList.contains('x')) { this.closeRadial(); this.onRadialClose(); return; } if (b?.dataset.key) this.onRadial(b.dataset.key); });
     $('sides').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b) this.onSide(b.dataset.team || null); });
     $('tiredLeave').addEventListener('click', () => { this.sheet('tired', false); this.onLeave(); });
     $('segText').addEventListener('click', (e) => { const t = (e.target as HTMLElement).dataset.t; if (t !== undefined) this.onText(Number(t) as 0 | 1 | 2); });
@@ -150,14 +157,14 @@ export class BarHud {
     $('peopleList').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b?.dataset.id) return; const f = this.onPerson; this.sheet('peopleSheet', false); f?.(Number(b.dataset.id)); });
     $('peopleBtn').addEventListener('click', () => { this.hud.pause(false); this.onPeople(); });
     for (let i = 0; i < 8; i++) { const e = document.createElement('i'); e.className = 'spark'; $('sparks').append(e); this.sparkEls.push(e); }
-    for (const id of ['needsSheet', 'guide', 'tired', 'card', 'pick', 'peopleSheet']) {
+    for (const id of ['needsSheet', 'guide', 'tired', 'card', 'pick', 'peopleSheet', 'tonightSheet']) {
       const el = $(id);
       el.querySelector('[data-close]')?.addEventListener('click', () => this.sheet(id, false));
       el.addEventListener('click', (e) => { if (e.target === el) this.sheet(id, false); });
     }
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      for (const id of ['needsSheet', 'guide', 'tired', 'card', 'pick', 'peopleSheet']) if ($(id).classList.contains('on')) { e.stopPropagation(); this.sheet(id, false); return; }
+      for (const id of ['needsSheet', 'guide', 'tired', 'card', 'pick', 'peopleSheet', 'tonightSheet']) if ($(id).classList.contains('on')) { e.stopPropagation(); this.sheet(id, false); return; }
       if (this.radialOpen) { e.stopPropagation(); this.closeRadial(); this.onRadialClose(); }
     }, true);
   }
@@ -189,22 +196,21 @@ export class BarHud {
     if (on) { const p = $(id).querySelector('.panel') as HTMLElement | null; if (p) p.scrollTop = 0; }
     this.onSheet(this.anySheet());
   }
-  anySheet() { return ['needsSheet', 'guide', 'tired', 'order', 'pause', 'about', 'card', 'pick', 'peopleSheet'].some((id) => $(id).classList.contains('on')); }
+  anySheet() { return ['needsSheet', 'guide', 'tired', 'order', 'pause', 'about', 'card', 'pick', 'peopleSheet', 'tonightSheet'].some((id) => $(id).classList.contains('on')); }
   isOpen(id: string) { return $(id).classList.contains('on'); }
   /** the strip: each ring's fill and colour band, the low word under a ring under 30, the mood face and the emotion */
   setNeeds(n: Record<ShownNeed, number>, mood: { value: number; label: MoodLabel; emotion: string }) {
     const key = SHOWN.map((k) => Math.round(n[k])).join(',') + mood.label + mood.emotion;
     if (key === this.lastNeeds) return; this.lastNeeds = key;
-    let anyLow = false;
-    for (const k of SHOWN) {
-      const r = this.rings[k], v = Math.max(0, Math.min(100, n[k])), b = band(v);
-      r.arc.setAttribute('stroke-dashoffset', String((75.4 * (1 - v / 100)).toFixed(1)));
-      r.arc.setAttribute('stroke', BAND_HEX[b]);
-      r.el.classList.toggle('low', b === 'low'); if (b === 'low') { anyLow = true; r.word.textContent = needWord(k, v); }
-    }
-    this.needsEl.classList.toggle('lowRow', anyLow);
-    this.needsEl.setAttribute('aria-label', 'Your needs: ' + SHOWN.map((k) => `${NEED_LABEL[k]} ${Math.round(n[k])}, ${needWord(k, n[k])}`).join('; ') + `. Mood ${mood.label}, ${mood.emotion}. Open the panel (Tab).`);
-    this.moodEl.innerHTML = moodFace(mood.label) + `<span>${esc(mood.emotion === 'Fine' ? mood.label : mood.emotion)}</span>`;
+    // the dot: the lowest need's band (good, fair, low), said in words in the pill's label, never by colour alone
+    let lo = 100, loK: ShownNeed = SHOWN[0];
+    for (const k of SHOWN) { const v = Math.max(0, Math.min(100, n[k])); if (v < lo) { lo = v; loK = k; } }
+    const b = band(lo), word = b === 'good' ? 'all your needs are good' : `${NEED_LABEL[loK]} is ${b === 'low' ? 'low' : 'fair'} (${needWord(loK, lo)})`;
+    this.moodDot.className = b;
+    this.moodText.textContent = `Mood · ${mood.label}`;
+    this.needsEl.setAttribute('aria-label', `Mood ${mood.label}, feeling ${mood.emotion.toLowerCase()}; ${word}. Your needs: ` + SHOWN.map((k) => `${NEED_LABEL[k]} ${Math.round(n[k])}, ${needWord(k, n[k])}`).join('; ') + '. Open the panel (Tab).');
+    this.needsEl.title = b === 'good' ? 'Needs: all good' : `${NEED_LABEL[loK]}: ${needWord(loK, lo)}`;
+    this.moodEl.innerHTML = moodFace(mood.label);
   }
   /** the needs panel's content (labelled bars with the word and the number, the moodlets, the tokens, tonight's three) */
   fillNeeds(d: { needs: Record<ShownNeed, number>; mood: { value: number; label: string; emotion: string }; moodlets: { label: string; value: number; left: number | null }[]; tokens: number; tokenNote: string; three: { text: string; done: boolean }[]; save: string }) {
@@ -214,7 +220,7 @@ export class BarHud {
     $('tokenLine').textContent = `${d.tokens} house tokens`;
     $('tokenNote').textContent = d.tokenNote;
     const three = d.three.map((g) => `<li class="${g.done ? 'done' : ''}">${esc(g.text)}${g.done ? ' · done' : ''}</li>`).join('');
-    $('threeList').innerHTML = three; $('saveNote').textContent = d.save;
+    $('threeList').innerHTML = three; $('tonightThree').innerHTML = three; $('saveNote').textContent = d.save;
     $('pauseTokens').textContent = `${d.tokens} house tokens`; $('pauseTokenNote').textContent = d.tokenNote; $('pauseThree').innerHTML = three; $('pauseSave').textContent = d.save;
   }
   /** the queue's icons (up to 3, 40 px; tap one to cancel it) */
@@ -240,29 +246,68 @@ export class BarHud {
     $('guideList').innerHTML = d.groups.map((g) => `<h3>${esc(g.title)}</h3>` + (g.rows.length ? g.rows.map((r) => `<div class="fx${r.featured ? ' feat' : ''}"><span class="t">${r.kickoff}</span>${r.homeCrest}<span>${esc(r.home)} v ${esc(r.away)}${r.featured ? ' · featured' : ''}<br><small>${esc(r.state)}</small></span>${r.awayCrest}<span class="s">${esc(r.score)}</span></div>`).join('') : `<p class="small">${esc(g.empty ?? 'No fixtures today.')}</p>`)).join('');
     $('sides').innerHTML = d.sides.map((s) => `<button data-team="${s.abbr}" aria-pressed="${d.team === s.abbr}">${s.crest}${esc(s.name)}</button>`).join('') + `<button data-team="" aria-pressed="${d.team === null}">No side</button>`;
   }
-  /** the radial menu round a point: up to 6 pills, clamped on screen and kept below the needs strip (so a menu opened
-   *  high up, on the big screen, never covers it) and above the map credit; keys 1 to 6 pick */
+  /** an object's menu round a point: up to 6 pills, clamped on screen and kept below the top row (so a menu opened
+   *  high up, on the big screen, never covers it) and above the pills at the foot and the map credit; keys 1 to 6 pick.
+   *  A person's menu (info = true) is a bottom sheet instead (owner, 2026-12-08: the seamless HUD): their name and a
+   *  close X, a row with an icon for each thing to do (the first highlighted), and "View profile" (the card) last */
   radial(x: number, y: number, title: string, items: RadialItem[], info = false) {
     const el = $('radial'), portrait = innerHeight > innerWidth, n = items.length;
+    this.radialItems = items; this.radialOpen = true; this.talkHide();
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    el.classList.toggle('ps', info);
+    if (info) {
+      el.innerHTML = `<div class="psheet"><div class="phead"><span class="pname">${esc(title)}</span><button class="x" aria-label="Close">${svgIcon('close', '')}</button></div><div class="prows">`
+        + items.map((it, i) => `<button role="menuitem" class="prow${i === 0 ? ' lead' : ''}" data-key="${esc(it.key)}">${svgIcon(rowIcon(it.key), '')}<span>${esc(it.label)}</span>${coarse ? '' : `<kbd aria-hidden="true">${i + 1}</kbd>`}</button>`).join('')
+        + `<button role="menuitem" class="prow info" data-key="card" aria-label="View ${esc(title)}'s profile">${svgIcon('user', '')}<span>View profile</span></button></div></div>`;
+      el.classList.add('on');
+      (el.querySelector('button[role=menuitem]') as HTMLElement | null)?.focus();
+      return;
+    }
     const strip = $('needs').getBoundingClientRect(), credit = $('credit').getBoundingClientRect();
-    const top = Math.max(strip.height ? strip.bottom : 0, this.topBottom) + 6, bottom = credit.height ? Math.min(innerHeight, credit.top) - 6 : innerHeight - 8, HALF = 34;
-    // the ring's radius: the usual, or less on a screen too short for it between the strip and the credit
+    const foot = Math.min(credit.height ? credit.top : innerHeight, this.footTop || innerHeight);
+    const top = Math.max(strip.height ? strip.bottom : 0, this.topBottom) + 6, bottom = Math.min(innerHeight, foot) - 6, HALF = 34;
+    // the ring's radius: the usual, or less on a screen too short for it between the top row and the foot
     const R = Math.max(56, Math.min(portrait ? 80 : 92, (bottom - top) / 2 - HALF));
     const cx = Math.max(R + 60, Math.min(innerWidth - R - 60, x)), cy = Math.max(top + R + HALF, Math.min(bottom - R - HALF, y));
-    this.radialItems = items; this.radialOpen = true;
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    // a person's menu has the "i" for their card, beside the name (S3b)
     const ty = cy + (n > 1 ? 0 : -44);
-    el.innerHTML = `<span class="hub" style="left:${cx}px;top:${cy}px"></span><span class="title" style="left:${cx}px;top:${ty}px">${esc(title)}</span>` + (info ? `<button class="info" data-key="card" aria-label="About ${esc(title)}" style="left:${cx}px;top:${ty + 26}px">i</button>` : '') + items.map((it, i) => {
+    el.innerHTML = `<span class="hub" style="left:${cx}px;top:${cy}px"></span><span class="title" style="left:${cx}px;top:${ty}px">${esc(title)}</span>` + items.map((it, i) => {
       const a = -Math.PI / 2 + (n > 1 ? (i / n) * Math.PI * 2 : 0), px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R;
       return `<button role="menuitem" data-key="${esc(it.key)}" style="left:${px.toFixed(0)}px;top:${py.toFixed(0)}px">${esc(it.label)}${coarse ? '' : `<kbd>${i + 1}</kbd>`}</button>`;
     }).join('');
     el.classList.add('on');
-    // measured: a pill that wraps to three lines is taller than the estimate; the whole ring moves down to clear the strip
+    // measured: a pill that wraps to three lines is taller than the estimate; the whole ring moves down to clear the row
     let hi = Infinity; for (const b of el.querySelectorAll('button[role=menuitem]')) hi = Math.min(hi, b.getBoundingClientRect().top);
     if (hi < top) for (const c of el.children) { const e2 = c as HTMLElement; e2.style.top = `${parseFloat(e2.style.top) + (top - hi)}px`; }
     (el.querySelector('button[role=menuitem]') as HTMLElement | null)?.focus();
   }
+  // ------------------------------------------------------------------------------------------------ the chat bubbles
+  /** a chat bubble over a head, the k-th this frame, at a screen point (the head's top); written only on a change */
+  talkAt(k: number, id: number, name: string, x: number, y: number) {
+    const b = this.talkEls[k]; if (!b) return;
+    if (this.talkId[k] !== id) { this.talkId[k] = id; b.setAttribute('aria-label', `Talk to ${name}`); }
+    if (Math.abs(this.talkX[k] - x) >= 1 || Math.abs(this.talkY[k] - y) >= 1) { this.talkX[k] = x; this.talkY[k] = y; b.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`; }
+    if (k >= this.talkN || !b.classList.contains('on')) b.classList.add('on');
+  }
+  /** this frame's bubbles were 0..n-1: the rest fade out; the hint goes under the nearest (bubble 0) */
+  talkEnd(n: number) {
+    for (let k = n; k < this.talkN; k++) { this.talkEls[k].classList.remove('on'); this.talkId[k] = -1; }
+    this.talkN = n;
+    const show = n > 0 && !this.talkHintOff && !this.hud.hintVisible && !this.capEl.classList.contains('on');
+    if (show) {
+      const w = this.hintEl.offsetWidth || 190, x0 = this.talkX[0], y0 = this.talkY[0] + 12;
+      const left = Math.max(12, Math.min(innerWidth - w - 12, x0 - w / 2));
+      if (!(Math.abs(left - this.hintX) < 1 && Math.abs(y0 - this.hintY) < 1)) {
+        this.hintX = left; this.hintY = y0;
+        this.hintEl.style.transform = `translate3d(${Math.round(left)}px,${Math.round(y0)}px,0)`;
+        this.hintEl.style.setProperty('--cx', `${Math.round(Math.max(14, Math.min(w - 14, x0 - left)))}px`);
+      }
+    }
+    if (show !== this.hintOn) { this.hintOn = show; this.hintEl.classList.toggle('on', show); }
+  }
+  /** every chat bubble down at once (a menu or a sheet opened) */
+  talkHide() { this.talkEnd(0); }
+  /** what the bubbles show now (the hooks) */
+  talkShown() { const out: { id: number; label: string; x: number; y: number; box: number[] }[] = []; for (let k = 0; k < this.talkN; k++) { const b = this.talkEls[k], r = b.getBoundingClientRect(); out.push({ id: this.talkId[k], label: b.getAttribute('aria-label') ?? '', x: Math.round(this.talkX[k]), y: Math.round(this.talkY[k]), box: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] }); } return { shown: out, hint: this.hintOn ? this.hintEl.textContent : null }; }
   // ------------------------------------------------------------------------------------------------ S3b
   /** a person's card: first name, relationship level and bar, "Getting along", team if known, the mood face, their last
    *  memory with you */
@@ -301,7 +346,7 @@ export class BarHud {
     this.sparksShown++;
   }
   sparksShown = 0; private sparkSeq = 0;
-  closeRadial() { this.radialOpen = false; this.radialItems = []; const el = $('radial'); el.classList.remove('on'); el.innerHTML = ''; }
+  closeRadial() { this.radialOpen = false; this.radialItems = []; const el = $('radial'); el.classList.remove('on', 'ps'); el.innerHTML = ''; }
   /** the big Cheer button takes the action button's place for 8 s after a moment */
   cheer(on: boolean) { $('cheer').classList.toggle('on', on); if (on) { this.hud.act.classList.remove('on'); this.hud.act2.classList.remove('on'); } }
   get cheering() { return $('cheer').classList.contains('on'); }
