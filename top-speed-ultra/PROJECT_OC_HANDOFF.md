@@ -5,7 +5,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State on 2026-12-07 ~11:30 PM PT (read this first; newer than the sections below)
+## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
+
+- **Branch:** `claude/pursuit-one`. **Live: v49** (db14d41), https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. The
+  preview link (version 34) still has v48's build.
+- **In v49 since v48:** Pursuit's intro (the patrol car stays and drops back; no camera through the tail; the upright
+  first shot larger); the phone chat folded to a button; each concrete slab its own tone. PROGRESS "2026-12-08 ~9:15 AM".
+- **Next work, what is left:** 5 (freeway geometry) and the hard parts of 6 and 7 are in the Fable queue below
+  ("freeway geometry, far and lamp shadows, the probe's contents, dance feet"). Routine and left: the night displays'
+  light on the wheel's rim, the footwell detail, the cockpit audit's other items (`control/gfx/cockpit-interiors-
+  2026-12-07/README.md`). Item 3 off (the music stays downloaded). App Store C1 to C5 need a Mac.
+- **Waiting on the owner:** as in the 10:30 PM section, plus which App Store screenshots to keep or reshoot.
+
+## State on 2026-12-07 ~11:30 PM PT
 
 - **Branch:** `claude/pursuit-one`. Live v48 and preview version 34 as below; nothing published since.
 - **Done tonight** (PROGRESS "2026-12-07 ~11:20 PM PT"): Next work item 1, the three old checks repaired
@@ -67,9 +79,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 Prompt for the next chat:
 
 > Project OC, top-speed-ultra/, branch claude/pursuit-one. Read CLAUDE.md, then PROJECT_OC_HANDOFF.md "State on
-> 2026-12-07 ~11:30 PM PT" (and the 10:30 PM section under it) and the last three PROJECT_OC_PROGRESS.md entries. Live
-> is v48 and the preview is the same build. Start with "Next work" item 4 unless I ask for something else; item 3 is
-> off (the music stays downloaded). Ask me before publishing live. Times in Pacific.
+> 2026-12-08 ~9:15 AM PT" (and the two sections under it) and the last three PROJECT_OC_PROGRESS.md entries. Live is
+> v49. Start with what is left of "Next work" unless I ask for something else; item 3 is off (the music stays
+> downloaded). Ask me before publishing live. Times in Pacific.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 

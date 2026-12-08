@@ -13216,3 +13216,35 @@ same code as live v48 (`npm run build` at 909eb7e, frozen copy).
   cockpit faces a wall and its pale door trim reads as slabs (the cockpit pass's leftovers); the sideways menu and
   the upright garage are cut at the bottom where they scroll; "sunset" reads as day.
 - Not live; nothing published.
+
+## 2026-12-08 ~9:15 AM PT: v49 is live (db14d41): Pursuit's intro, the phone chat folded, the pavement's tones
+
+The owner's "Do everything" (~8:00 AM PT) to Next work 4 to 7 and "Push to live when it passes" (~8:56 AM PT),
+owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable prompt in PROJECT_OC_HANDOFF.md.
+
+- **Pursuit's intro (Next work 4)** (`pursuitIntro.ts`, `Game.ts`). The shots' patrol car stays on after control,
+  drawn only (not one of the run's units), and drops back out of sight; gone after 4 s, 75 m back, off the road or if
+  the player falls back onto it. The sweep to a driving camera inside the car (the seat, the hood) ends where the chase
+  camera stands and cuts to the seat at 0.93 of it: never through the tail and rear glass. An upright phone's first shot
+  stacks the cars from over the player's lane (10.6 to 9.7 m ahead): both whole and about 1.5x larger
+  (`control/pursuit-intro-2026-12-08/`, viewed by eye on Retro Low 390 x 844). The intro's first check now also
+  asserts the camera 9.75 and 8.26 m from the car before the cut, and the patrol car 18.09 m behind at control and gone
+  by 4.5 s. `--only=pursuit,boot` on its build: 38/38.
+- **The phone's chat panel (Next work 7)** (`ProximityChat.tsx`, `proximityChat.css`): on a touch screen the dock
+  starts folded to one Chat button (60 x 44 px) with a count of lines that came in folded; a tap opens it, Hide folds it
+  again; T or Enter opens it on a keyboard. New check in `chat`: passed.
+- **The pavement's repeat (Next work 6, routine part)** (`Roads.ts` pavementVariation): each concrete slab its own tone
+  (±10 %, one in eleven a lighter replacement slab, one in twenty a darker one, stepped at the skewed joints) and the
+  asphalt a soft variation over two lanes by three tiles, in the shader: no texture, no memory. Retro's toon twins
+  skip it. Frames on Ultra by day, I-405 and CA-73 (`control/gfx/pavement-variation-2026-12-08/`): the slabs read as
+  slabs of different ages near and mid-distance; the wheel paths still run down every lane, and far off the lanes
+  still read as regular. Not a full fix.
+- **Not done in 7:** the night displays lighting the wheel's rim, and the footwell detail (each needs per-car night
+  frames); Retro's tachometer face washing pale was not reproduced on this build (390 x 844, day: a dark face, white
+  figures).
+- **Tests on the published build** (frozen `dist-e`, db14d41's source): `render` 34/34; `chat` 13/13 (a first run 12/13,
+  the fake-microphone voice check timing out at 60 s as at v47; the whole group again: 13/13). On the intro's build
+  (before the pavement and the chat's width fix): `pursuit,boot` 38/38. The full suite was not run.
+- `dist/artifact.html` (12,671,814 bytes, byte-identical to the tested copy) published to the live link as **version
+  49**.
+
