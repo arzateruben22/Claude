@@ -2604,14 +2604,42 @@ export class Game {
   // nothing the rest of the time. In CSS pixels from the buffer's bottom left (three's setScissor scales by the pixel ratio).
   /** (tests) where the rear view was last drawn, CSS pixels from the top left */
   rearRect = { x: 0, top: 0, w: 0, h: 0 };
+  private rearAt = -1e9; private rearKey = '';
+  private rearPlace(sx: number, sy: number, portrait: boolean) {
+    const now = performance.now(), key = sx + 'x' + sy;
+    if (now - this.rearAt < 500 && key === this.rearKey && this.rearRect.w > 0) return this.rearRect;
+    this.rearAt = now; this.rearKey = key;
+    const w = Math.round(portrait ? Math.min(200, sx * 0.52) : Math.min(230, sx * 0.28)), h = Math.round(w * 0.42), x = portrait ? 14 : Math.round((sx - w) / 2) - 30;   // (sideways: a little left of centre, clear of the road sign's place)
+    const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
+    const boxes: { l: number; r: number; t: number; b: number }[] = [];
+    try {
+      for (const el of Array.from(document.querySelectorAll('.hud-plate, .tbtn, .hud-card, .hud-compass, .hud-road, .hud-heat, .hud-chips'))) {
+        const e = el as HTMLElement; if (e.hidden || e.closest('[hidden]')) continue;
+        const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) continue;
+        const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.opacity === '0') continue;   // (laid out but not shown: the map and the road sign in Pursuit)
+        boxes.push({ l: q.left - cv.left, r: q.right - cv.left, t: q.top - cv.top, b: q.bottom - cv.top });
+      }
+    } catch { /* no page (a test without one): the corner */ }
+    let top = 10;
+    for (let k = 0; k < 8; k++) {
+      const hit = boxes.filter((q) => q.l < x + w + G && q.r > x - G && q.t < top + h + G && q.b > top - G);
+      if (!hit.length) break;
+      top = Math.round(Math.max(...hit.map((q) => q.b)) + G);
+    }
+    top = Math.min(top, Math.round(sy * 0.3));                      // (never down into the road: a crowded HUD overlaps it instead)
+    return (this.rearRect = { x, top, w, h });
+  }
   private renderRearView() {
     if (!this.pur.on || this.attract || this.over || this.pur.tail < 0) return;
     const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
     // (owner, 2026-12-07, with a screenshot of it across the middle of the road: "It shouldn't block the driver when it
     // shows the police": a small mirror up in the sky's band now. Upright: at the left under the speed box, beside the
     // heat box. Sideways: top centre, between the speed box and the pause and map cluster.)
-    const w = Math.round(portrait ? Math.min(220, size.x * 0.56) : Math.min(230, size.x * 0.28)), h = Math.round(w * 0.42), top = portrait ? 60 : 10;
-    const x = portrait ? 14 : Math.round((size.x - w) / 2), y = Math.round(size.y - top - h);
+    // (the same evening, on Retro Low, whose taller speed box and buttons the first place sat under: "Fix th dashboard
+    // number still") its place is found from the HUD as drawn: it starts in its corner and steps down past any box
+    // it would touch (the speed box, the buttons, the map, the road sign, the heat box). Measured twice a second.
+    const { x, top, w, h } = this.rearPlace(size.x, size.y, portrait);
+    const y = Math.round(size.y - top - h);
     this.rearRect = { x, top, w, h };
     const p = this.car.root.position, fx = Math.sin(this.phys.psi), fz = Math.cos(this.phys.psi);
     const cam = this.rearCam;

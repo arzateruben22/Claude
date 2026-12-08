@@ -550,6 +550,13 @@ link to directly go to Vega and vinnies".
 - `Game.jumpToVenue('stoppage')`: the page's address `?venue=stoppage`, or a build made with
   `VITE_START_VENUE=stoppage`, opens at the bar's door. The direct link is a second private artifact of that build.
 
+### 2026-12-07 ~8:50 PM PT: "Fix th dashboard number still"
+
+Sent with a screenshot (`images/pursuit-mirror-2026-12-07/mirror-under-the-speed-box-retro.png`): Pursuit on Retro Low, phone upright, the rear-view mirror drawn under the speed box ("141 MPH") and the camera button.
+
+- Our reading (ours, not confirmed): the mirror overlaps the speed readout. Fix: the mirror now measures the HUD boxes on screen and sits below any visible one, on every look and screen shape.
+- Open: the owner may have meant the car's own dash cluster number instead. Asked.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

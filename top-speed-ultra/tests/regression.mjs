@@ -1572,7 +1572,8 @@ await group('pursuit', async (use) => {
       g.fastForward(0.3, {}, 30);
       const wait = () => new Promise((res) => setTimeout(res, 1500));
       g.setPaused(false); const n0 = g.rearDraws; await wait(); g.setPaused(true);
-      const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0, rect: { ...g.rearRect }, vw: innerWidth, vh: innerHeight };
+      const q0 = g.rearRect, clear = [...document.querySelectorAll('.hud-plate, .tbtn, .hud-card, .hud-compass, .hud-road, .hud-heat')].every((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return e.hidden || e.closest('[hidden]') || cs.visibility === 'hidden' || cs.opacity === '0' || b.width < 2 || b.right <= q0.x || b.left >= q0.x + q0.w || b.bottom <= q0.top || b.top >= q0.top + q0.h; });
+      const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0, rect: { ...g.rearRect }, vw: innerWidth, vh: innerHeight, clear };
       g.traffic.clear(); g.fastForward(0.3, {}, 30);
       g.setPaused(false); const n1 = g.rearDraws; await wait(); g.setPaused(true);
       return { ok, on, off: { tail: g.pur.tail, draws: g.rearDraws - n1 } };
@@ -1580,7 +1581,7 @@ await group('pursuit', async (use) => {
     expect(r.ok && r.on.tail >= 0 && r.on.draws > 0, `the rear view didn't open with a unit behind: ${JSON.stringify(r)}`);
     expect(r.off.tail < 0 && r.off.draws === 0, `the rear view drew with no unit behind: ${JSON.stringify(r)}`);
     // (owner, 2026-12-07: "It shouldn't block the driver when it shows the police": a small mirror in the top band, off the road ahead)
-    { const q = r.on.rect; expect(q.w > 0 && q.top + q.h <= Math.max(120, r.on.vh * 0.2) + 1 && q.w * q.h <= 0.08 * r.on.vw * r.on.vh, `the rear view's box ${JSON.stringify(q)} in ${r.on.vw} x ${r.on.vh}`); }
+    { const q = r.on.rect; expect(q.w > 0 && q.top + q.h <= r.on.vh * 0.42 && q.w * q.h <= 0.08 * r.on.vw * r.on.vh && r.on.clear, `the rear view's box ${JSON.stringify(q)} in ${r.on.vw} x ${r.on.vh}, clear of the HUD's boxes: ${r.on.clear}`); }
     return `unit ${r.on.tail} m back: ${r.on.draws} frames drawn; none behind: ${r.off.draws}`;
   });
   await check('Pursuit: the pace: over it with a unit on your bumper the Busted meter stays empty; under it the meter fills and ends the run in about 3 s; the first 8 s of a run are free; the HUD names the speed', async () => {
