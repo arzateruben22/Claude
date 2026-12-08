@@ -6,7 +6,7 @@
 // never fetched. Through AudioEngine.scoreBus, like Score.ts, whose decoding and loop-finding it follows.
 import type { AudioEngine } from './AudioEngine';
 
-const LEVEL = 0.36, DECODE_HZ = 32000, IN_S = 1.2;
+const LEVEL = 0.56, DECODE_HZ = 32000, IN_S = 1.2;
 export type MenuMusicState = 'off' | 'loading' | 'ready' | 'playing' | 'failed';
 
 export class MenuMusic {

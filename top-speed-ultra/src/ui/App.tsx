@@ -107,6 +107,9 @@ export interface AppSlots { roadPoints?: ReactElement | null; carUnlock?: (carId
 const QUERY = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
 const PERF_URL = QUERY.has('perf');
 const BENCH_URL = QUERY.get('bench') === '1';
+// straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
+declare const __START_VENUE__: string;
+const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined' ? __START_VENUE__ : '');
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
@@ -279,7 +282,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     (window as unknown as { __updateSettings: (p: Partial<Settings>) => void }).__updateSettings = (p) => update(p);
     (window as unknown as { __castBudget: () => Promise<unknown> }).__castBudget = (pack?: boolean) => import('./castStage').then((m) => m.castBudget([2, 1, 0], pack === true));
     (window as unknown as { __castInfo: () => Promise<unknown> }).__castInfo = () => import('./castStage').then((m) => { let s = {}; try { s = JSON.parse(localStorage.getItem('tsu.settings') ?? '{}') ?? {}; } catch { /* no save */ } return m.castInfo(s); });
-    g.init().then(() => { setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); }, (e) => setError(String(e)));
+    g.init().then(() => { setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE) void g.jumpToVenue(START_VENUE).then((ok) => { if (!ok) toast('Could not open that venue from here: use Go to on the map', 'info'); }); }, (e) => setError(String(e)));
     return () => { g.dispose(); game.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -1572,13 +1572,15 @@ await group('pursuit', async (use) => {
       g.fastForward(0.3, {}, 30);
       const wait = () => new Promise((res) => setTimeout(res, 1500));
       g.setPaused(false); const n0 = g.rearDraws; await wait(); g.setPaused(true);
-      const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0 };
+      const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0, rect: { ...g.rearRect }, vw: innerWidth, vh: innerHeight };
       g.traffic.clear(); g.fastForward(0.3, {}, 30);
       g.setPaused(false); const n1 = g.rearDraws; await wait(); g.setPaused(true);
       return { ok, on, off: { tail: g.pur.tail, draws: g.rearDraws - n1 } };
     });
     expect(r.ok && r.on.tail >= 0 && r.on.draws > 0, `the rear view didn't open with a unit behind: ${JSON.stringify(r)}`);
     expect(r.off.tail < 0 && r.off.draws === 0, `the rear view drew with no unit behind: ${JSON.stringify(r)}`);
+    // (owner, 2026-12-07: "It shouldn't block the driver when it shows the police": a small mirror in the top band, off the road ahead)
+    { const q = r.on.rect; expect(q.w > 0 && q.top + q.h <= Math.max(120, r.on.vh * 0.2) + 1 && q.w * q.h <= 0.08 * r.on.vw * r.on.vh, `the rear view's box ${JSON.stringify(q)} in ${r.on.vw} x ${r.on.vh}`); }
     return `unit ${r.on.tail} m back: ${r.on.draws} frames drawn; none behind: ${r.off.draws}`;
   });
   await check('Pursuit: the pace: over it with a unit on your bumper the Busted meter stays empty; under it the meter fills and ends the run in about 3 s; the first 8 s of a run are free; the HUD names the speed', async () => {
@@ -1893,7 +1895,7 @@ await group('pursuit', async (use) => {
       await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing', null, { timeout: 60000 });
       await mp.waitForTimeout(1600);
       const b = await ms();
-      expect(b.held && b.out > 0.1 && b.out < 0.25 && Math.abs(b.loop[0] - 0.1) < 0.01 && Math.abs(b.loop[1] - 2.9) < 0.01, 'playing: ' + JSON.stringify(b));
+      expect(b.held && b.out > 0.2 && b.out < 0.35 && Math.abs(b.loop[0] - 0.1) < 0.01 && Math.abs(b.loop[1] - 2.9) < 0.01, 'playing: ' + JSON.stringify(b));
       await game(mp, async () => { const g = window.__game; await g.start('free', 'I-405 North'); });
       const c = await ms();
       expect(c.state === 'off' && !c.held && !c.want, 'in a run: ' + JSON.stringify(c));

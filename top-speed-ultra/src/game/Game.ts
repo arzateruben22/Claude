@@ -2531,12 +2531,17 @@ export class Game {
   // your tail, a strip under the top bar shows the road behind you, the units and their light bars in it. Drawn straight
   // over the finished frame like the sky camera (a scissored render; no extra render target), only then, so it costs
   // nothing the rest of the time. In CSS pixels from the buffer's bottom left (three's setScissor scales by the pixel ratio).
+  /** (tests) where the rear view was last drawn, CSS pixels from the top left */
+  rearRect = { x: 0, top: 0, w: 0, h: 0 };
   private renderRearView() {
     if (!this.pur.on || this.attract || this.over || this.pur.tail < 0) return;
     const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
-    // (under the speed and heat boxes, clear of both)
-    const w = Math.round(Math.min(portrait ? 300 : 340, size.x * 0.78)), h = Math.round(w * 0.42), top = portrait ? 208 : 96;
-    const x = Math.round((size.x - w) / 2), y = Math.round(size.y - top - h);
+    // (owner, 2026-12-07, with a screenshot of it across the middle of the road: "It shouldn't block the driver when it
+    // shows the police": a small mirror up in the sky's band now. Upright: at the left under the speed box, beside the
+    // heat box. Sideways: top centre, between the speed box and the pause and map cluster.)
+    const w = Math.round(portrait ? Math.min(220, size.x * 0.56) : Math.min(230, size.x * 0.28)), h = Math.round(w * 0.42), top = portrait ? 60 : 10;
+    const x = portrait ? 14 : Math.round((size.x - w) / 2), y = Math.round(size.y - top - h);
+    this.rearRect = { x, top, w, h };
     const p = this.car.root.position, fx = Math.sin(this.phys.psi), fz = Math.cos(this.phys.psi);
     const cam = this.rearCam;
     cam.position.set(p.x - fx * 2.7, p.y + 1.25, p.z - fz * 2.7);
@@ -3545,6 +3550,17 @@ export class Game {
     return true;
   }
   lastVenueToast = '';
+  /** (owner, 2026-12-07: "give me a link to directly go to Vega and vinnies") from the menu straight to a venue's
+   *  door: a Free Drive start, the car parked at the foot of its ramp, then out of the car as Get out does (the
+   *  membership rule is Get out's own). The page's address (?venue=stoppage) or a build made for it asks (App.tsx). */
+  async jumpToVenue(id: string): Promise<boolean> {
+    const vr = [...this.vramps().values()].find((v) => v.venue.id === id && Number.isFinite(v.sTerm));
+    if (!vr) return false;
+    await this.start('free');
+    this.placeCar(vr.path, clamp(vr.sTerm - 3, 2, vr.path.len - 2), 0, 0);
+    if (!this.arriveVenue(vr)) return false;
+    return this.getOut();
+  }
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   // the game stops for the walk (its loop, its sound, its input) and starts again

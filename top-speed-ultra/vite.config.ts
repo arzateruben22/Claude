@@ -10,7 +10,7 @@ import { trimSlice as barSlice } from './src/onfoot/vite.sportsbar.config';
 export default defineConfig({
   base: './',
   // the iPhone app build (npm run build:ios, src/platform.ts): a constant, so a web build folds every app branch away
-  define: { __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true') },
+  define: { __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true'), __START_VENUE__: JSON.stringify(String(process.env.VITE_START_VENUE ?? '').trim()) },
   plugins: [react(), lot57Slice(), barSlice()],
   json: { stringify: true },      // the network data is ~2 MB: JSON.parse beats a JS object literal
   build: {

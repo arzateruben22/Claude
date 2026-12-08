@@ -8,6 +8,9 @@ export interface AudioState {
   rpm: number; throttle: number; speed: number; slip: number; limiter: boolean; scrape: number; cockpit: boolean;
 }
 
+// (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
+// what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts)
+const ENGINE_TRIM = 0.55;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode; private engineBus!: GainNode; private ambientBus!: GainNode;
@@ -113,7 +116,7 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.vol.master, t, 0.05);
     this.scoreBus?.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.engineBus.gain.setTargetAtTime(this.vol.engine, t, 0.05);
+    this.engineBus.gain.setTargetAtTime(this.vol.engine * ENGINE_TRIM, t, 0.05);
     this.ambientBus.gain.setTargetAtTime(this.vol.ambient, t, 0.05);
   }
 

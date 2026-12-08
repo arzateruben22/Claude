@@ -537,6 +537,19 @@ My reading: once max-graphics pass 2 is merged with the rest, run the full suite
 machine; if it passes (old, known-stale failures named, nothing new), publish that build to the live link as v47.
 This go-ahead covers that one build only. If something new fails, fix or hold and tell the owner; do not publish.
 
+## 2026-12-07 ~6:50 PM PT: the rear view off the road; the music up, the engine down; a link straight to Vega & Vinnie's
+
+The owner, with a screenshot of Pursuit on an upright phone, the rear view across the middle of the road
+(`owner-refs/images/pursuit-mirror-2026-12-07/mirror-blocks-the-road.png`): "It shouldn't block the driver when it
+shows the police and also make the soundtrack louder and engine noise quite" (then: "*quieter"). And: "Also give me a
+link to directly go to Vega and vinnies".
+
+- The rear view is a small mirror in the top band now: upright at the left under the speed box, sideways top centre.
+- The music's levels are up about 4.5 dB (Score.ts, MenuMusic.ts) and the engine's bus is down about 5 dB
+  (AudioEngine ENGINE_TRIM). My numbers; the owner has not heard them yet.
+- `Game.jumpToVenue('stoppage')`: the page's address `?venue=stoppage`, or a build made with
+  `VITE_START_VENUE=stoppage`, opens at the bar's door. The direct link is a second private artifact of that build.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -14,7 +14,8 @@
 import type { AudioEngine } from './AudioEngine';
 
 const FADE_S = 2;                    // the cross-fade
-const LEVEL = [0.5, 0.34];           // each track's own level (Shadow Circuit is mastered about 7 dB hotter)
+// each track's own level (Shadow Circuit is mastered about 7 dB hotter); 0.5 and 0.34 until 2026-12-07 (the owner: louder)
+const LEVEL = [0.85, 0.58];
 const DECODE_HZ = 32000;
 
 export type ScoreState = 'off' | 'loading' | 'ready' | 'playing' | 'failed';
