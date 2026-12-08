@@ -573,6 +573,15 @@ Sent with `images/police-lightbar-2026-12-07/lightbars-float.png` (the intro sho
 
 To "Publish this build to the live link once those checks pass?" (the dash speed, light bar and mirror build, 24d1871b). Covers that build only. Published as live v48 after 90/90.
 
+### 2026-12-08 (PT): the next-work order, and "Except #3 I want downloaded"
+
+The owner restated the handoff's "Next work" list 1 to 7 (the three old checks and the cash reading; App Store
+screenshots; music streaming; Pursuit intro; freeway leftovers; graphics leftovers; small items) and added
+"Except #3 I want downloaded".
+
+- Our reading (not yet confirmed): do the list in order, but not #3's streaming: the music stays downloaded with the
+  game, not streamed. Any phone-memory saving for the music must keep the files in the build.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
