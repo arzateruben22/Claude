@@ -706,6 +706,13 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Main entrance: move the main door west along the patio wall, so you come in through the gate by the sign and walk a little way across the patio to reach it.
 - Queued behind the avatar fix with the security guard.
 
+### 2026-12-08 ~2:25 PM PT: "Make their be a free text button as well too"
+
+- Read with the speech-bubble request: a chat button on the HUD (and a "Say something" row in the person sheet) opens a text box; you type your own line, it pops up as a speech bubble over your head like every other line.
+- Guests nearby react with a short reply picked from written lines by simple keywords (greeting, drinks, the game on TV, a joke, a compliment, goodbye; a friendly fallback otherwise). Not an AI chatbot, and nothing claims other real players see it (single-player).
+- Limits: about 80 characters, a basic word filter, rate limit so it can't be spammed; works with the keyboard on a phone without hiding the bubble.
+- Queued after the layout change and the security guard (lean rule).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
