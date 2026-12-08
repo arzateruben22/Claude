@@ -542,7 +542,7 @@ export async function rigView() {
   const now = new Date();
   const lessonRows = (await d.select().from(S.lessons)
     .where(and(eq(S.lessons.isDemo, false), eq(S.lessons.isTestFixture, false), ne(S.lessons.videoPath, ""), onActiveChannel(S.lessons.channelId),
-      or(ne(S.lessons.state, "published"), gte(S.lessons.reportedAt, new Date(now.getTime() - PUBLISHED_AFTER_MS))), lessonOnWorkingSeason(arch, S.lessons.id)))
+      or(ne(S.lessons.state, "published"), gte(S.lessons.reportedAt, new Date(now.getTime() - PUBLISHED_AFTER_MS))), lessonOnWorkingSeason(shown, S.lessons.id)))   // a season archived by hand: its long video leaves Home too
     .orderBy(desc(S.lessons.createdAt))).filter((l) => !lessonPublished(l, now));
   const seasonOf = lessonRows.length ? await lessonSeasons(d, lessonRows, await loadSeasonIndex(d, chans.map((c) => c.id))) : new Map<string, number | null>();
   const longs = lessonRows.map((lesson) => {

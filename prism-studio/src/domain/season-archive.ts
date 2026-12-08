@@ -64,6 +64,8 @@ export type SeasonArchive = {
   episodeIds: ReadonlySet<string>;
   /** long videos whose every season is archived */
   lessonIds: ReadonlySet<string>;
+  /** each long video's seasons (by its linked episodes and its series), for rules that add seasons of their own */
+  lessonSeasonIds?: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 export const EMPTY_ARCHIVE: SeasonArchive = { seasons: [], archived: [], seasonIds: new Set(), seriesIds: new Set(), episodeIds: new Set(), lessonIds: new Set() };
@@ -122,7 +124,7 @@ export function archiveFrom(rows: { seasons: SeasonRow[]; episodes: EpisodeRow[]
         .map(({ id, channelId, name, title, videoPath, thumbnailPath, postUrl, reportedAt, isDemo, state, isTestFixture }) =>
           ({ id, channelId, name, title, videoPath, thumbnailPath, postUrl, reportedAt, isDemo, state, isTestFixture })),
     })),
-    seasonIds, seriesIds, episodeIds, lessonIds,
+    seasonIds, seriesIds, episodeIds, lessonIds, lessonSeasonIds: lessonSeasons,
   };
 }
 
@@ -167,9 +169,13 @@ export const seriesOnWorkingSeason = (a: Pick<SeasonArchive, "seriesIds">, serie
 /** The uploaded seasons plus the ones moved to the Archived row by hand (seasons.nav_archived_at, season-nav.ts): what the
  *  wall and the review queue leave out, so an archived season never asks to be reviewed or shows as the current one. The
  *  Upload Desk, calendar and Library keep the uploaded seasons' rule alone. */
-export function withHandArchived(a: Pick<SeasonArchive, "seasons" | "seasonIds">): Pick<SeasonArchive, "seasonIds"> {
+export function withHandArchived(a: Pick<SeasonArchive, "seasons" | "seasonIds" | "lessonIds" | "lessonSeasonIds">): Pick<SeasonArchive, "seasonIds" | "lessonIds"> {
   const hand = a.seasons.filter((s) => s.navArchivedAt).map((s) => s.id);
-  return hand.length ? { seasonIds: new Set([...a.seasonIds, ...hand]) } : { seasonIds: a.seasonIds };
+  if (!hand.length) return { seasonIds: a.seasonIds, lessonIds: a.lessonIds };
+  const seasonIds = new Set([...a.seasonIds, ...hand]);
+  // a long video goes with its seasons: once every one of them is archived (uploaded or by hand), it leaves the lists
+  const lessonIds = new Set([...a.lessonIds, ...[...(a.lessonSeasonIds ?? new Map()).entries()].filter(([, ss]) => ss.size && [...ss].every((id) => seasonIds.has(id))).map(([id]) => id)]);
+  return { seasonIds, lessonIds };
 }
 
 /** For rows already loaded: whether an episode (by its season) is in an archived season. */

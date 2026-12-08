@@ -70,9 +70,14 @@ describe("posts of a season moved by hand", () => {
 describe("the wall and the review queue leave a season archived by hand out", () => {
   it("adds the hand-archived seasons to the uploaded ones, and nothing else", () => {
     const st = (id: string, navArchivedAt: Date | null) => ({ id, navArchivedAt }) as unknown as Parameters<typeof withHandArchived>[0]["seasons"][number];
-    const a = { seasonIds: new Set(["s1", "s2"]), seasons: [st("s1", null), st("s2", null), st("s3", new Date()), st("s4", null)] };
-    expect([...withHandArchived(a).seasonIds].sort()).toEqual(["s1", "s2", "s3"]);
-    const none = { seasonIds: new Set(["s1"]), seasons: [st("s1", null), st("s4", null)] };
+    const lessonSeasonIds = new Map([["long3", new Set(["s3"])], ["long34", new Set(["s3", "s4"])], ["long1", new Set(["s1"])]]);
+    const a = { seasonIds: new Set(["s1", "s2"]), lessonIds: new Set(["long1"]), lessonSeasonIds,
+      seasons: [st("s1", null), st("s2", null), st("s3", new Date()), st("s4", null)] };
+    const w = withHandArchived(a);
+    expect([...w.seasonIds].sort()).toEqual(["s1", "s2", "s3"]);
+    // a long video leaves once all its seasons are archived; one that still has a working season stays
+    expect([...w.lessonIds].sort()).toEqual(["long1", "long3"]);
+    const none = { seasonIds: new Set(["s1"]), lessonIds: new Set<string>(), lessonSeasonIds, seasons: [st("s1", null), st("s4", null)] };
     expect(withHandArchived(none).seasonIds).toBe(none.seasonIds);   // unchanged when nothing was moved by hand
   });
 });

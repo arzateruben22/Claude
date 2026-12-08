@@ -5,7 +5,8 @@
   (`seasons.nav_archived_at`) gives no cover, "to review" count or current season on the wall, and leaves the Review page
   (`withHandArchived`, src/domain/season-archive.ts). A channel's tile shows what's next to approve: its season bar is the
   season of the lowest-numbered episode waiting for review, and its screen shows that episode's cover unless a post is
-  scheduled. The Upload Desk, calendar and Library are unchanged.
+  scheduled. A long video whose seasons are all archived (uploaded or by hand) leaves Home's Long videos card too.
+  The Upload Desk, calendar and Library are unchanged.
 - **Season 5 slates and a film credit line** (owner, 7 Dec 2026). One More Orbit "Can you still turn back?" (5 parts) and
   Possibility Lab "What if you shrank 8× every 10 seconds?" (7 parts, Part 3 to follow): parts start at ep29
   (`SEASON5` in scripts/import-episodes.ts; a season is created only once its first folder exists). A film's own picture
