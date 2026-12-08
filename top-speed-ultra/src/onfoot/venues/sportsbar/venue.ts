@@ -19,9 +19,13 @@ import { lod } from './lod';
 import { sprayFountain } from './leaves';
 import {
   UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
+  MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
 } from './layout';
 
+/** the three doors since 2026-12-08: the main door (the south wall, by the sign, onto the patio), the patio door, the back
+ *  door (the north wall, by the lot) */
+export type DoorId = 'main' | 'patio' | 'back';
 export interface BarVenue {
   colliders: Collider[];
   /** colliders that hold only while the bar is closed (the doors, locked) */
@@ -35,7 +39,7 @@ export interface BarVenue {
   /** the pool tables, their own meshes (Ultra's pool spots light them); `batch` is the table's, which the page bakes
    *  the night light into once every light is known, as the kit's batches are */
   pool: { table: THREE.Mesh; light: THREE.Mesh; at: P2; batch: Batch }[];
-  doors: { id: 'front' | 'patio'; centre: P2; along: P2; leaves: number[]; open: number; collider: Collider }[];
+  doors: { id: DoorId; centre: P2; along: P2; leaves: number[]; open: number; collider: Collider }[];
   doorLeaves: THREE.InstancedMesh;
   poseDoors: (cut: Record<string, boolean>) => void;
   meshes: THREE.Object3D[];
@@ -215,7 +219,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const FACADE = 0x2c2a2b;
   const VIOLET = 0x3b3672, INSIDE = 0x2f2a44, STEEL = 0x141416, TOP = UNIT.roof, CEIL = UNIT.ceiling, FL = UNIT.floor;
   const walls: BarVenue['walls'] = {};
-  const doorSpecs: { id: 'front' | 'patio'; centre: P2; t: P2; n: P2; s0: number; s1: number; at: (s: number, off: number, y: number) => number[]; rot: number; collider: Collider }[] = [];
+  const doorSpecs: { id: DoorId; centre: P2; t: P2; n: P2; s0: number; s1: number; at: (s: number, off: number, y: number) => number[]; rot: number; collider: Collider }[] = [];
   const sideOf = (id: string) => ({ full: kit.get('wall-' + id, m.paint, { cast: true }), cut: kit.get('cut-' + id, m.paint, { cast: false }), glass: kit.get('glass-' + id, m.glass, { glow: false, order: 2 }) });
   const sides: Record<string, ReturnType<typeof sideOf>> = {};
   for (const w of room.walls) {
@@ -236,15 +240,18 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const [tlx, tlz] = F.dirToLocal(t[0], t[1]), wallRot = Math.atan2(-tlz, tlx);
     const T = w.t;
     // segments along the wall: solid, glazed (front and south) and the door
-    const runs: { s0: number; s1: number; kind: 'solid' | 'glass' | 'door' }[] = [];
+    const runs: { s0: number; s1: number; kind: 'solid' | 'glass' | 'door'; id?: string }[] = [];
     const doors = w.openings.filter((o) => o.kind === 'door');
     let cursor = 0;
+    // (2026-12-08, two doors) the front has no door now: its glazing runs to FRONT.glassTo, then the solid mural wall
+    const splits = w.id === 'front' ? [FRONT.glassTo] : [];
+    const pushRun = (s0: number, s1: number) => { let a = s0; for (const sp of splits) if (sp > a && sp < s1) { runs.push({ s0: a, s1: sp, kind: runKind(a) }); a = sp; } runs.push({ s0: a, s1, kind: runKind(a) }); };
     // (Vega & Vinnie's, the owner's front photo: north of the front door the facade is a solid black wall carrying the
     // wings mural, so that run is solid; the glazing south of the door, behind the covered front, keeps its storefront
     // over a stone-veneer wainscot to 1.1 m)
-    const runKind = (s0: number): 'solid' | 'glass' => (w.id === 'front' && s0 >= FRONT.door[1] - 0.01 ? 'solid' : w.glazed ? 'glass' : 'solid');
-    for (const d of doors) { if (d.s0 > cursor) runs.push({ s0: cursor, s1: d.s0, kind: runKind(cursor) }); runs.push({ s0: d.s0, s1: d.s1, kind: 'door' }); cursor = d.s1; }
-    if (cursor < len) runs.push({ s0: cursor, s1: len, kind: runKind(cursor) });
+    const runKind = (s0: number): 'solid' | 'glass' => (w.id === 'front' && s0 >= FRONT.glassTo - 0.01 ? 'solid' : w.glazed ? 'glass' : 'solid');
+    for (const d of doors) { if (d.s0 > cursor) pushRun(cursor, d.s0); runs.push({ s0: d.s0, s1: d.s1, kind: 'door', id: d.id }); cursor = d.s1; }
+    if (cursor < len) pushRun(cursor, len);
     const glassY = w.id === 'front' ? [1.1, 3.05] : [0.95 + FL, 2.75], doorY = 2.45;
     // each face: the outer one (facing out, -n) and the inner one (facing in, +n), floor to ceiling inside
     for (const r of runs) {
@@ -298,8 +305,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
         signs.uvQuad(A, B, [B[0], top, B[2]], [A[0], top, A[2]], { u0: V.u0, v0: V.v0, u1: uw, v1: vt });
       }
     }
-    // the front door's dark-wood surround (the owner's photo: a single glass door in a wood frame on the black wall)
-    if (w.id === 'front') for (const d of doors) {
+    // the doors' dark-wood surround (the owner's photo of the old front door: a glass door in a wood frame on the black
+    // wall), since 2026-12-08 round the main door and the back door
+    for (const d of doors) {
+      if (d.id !== 'main' && d.id !== 'back') continue;
       q(paint, d.s0 - 0.14, d.s0, -0.035, FL, doorY + 0.14, 0x5a3424, -1); q(paint, d.s1, d.s1 + 0.14, -0.035, FL, doorY + 0.14, 0x5a3424, -1);
       q(paint, d.s0 - 0.14, d.s1 + 0.14, -0.035, doorY, doorY + 0.14, 0x5a3424, -1);
     }
@@ -310,7 +319,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       if (r.kind === 'door') {
         const c = cline(r.s0, r.s1, 'door'); c.dyn = true; closedOnly.push(c);
         const sc = (r.s0 + r.s1) / 2, centre: P2 = [w.a[0] + t[0] * sc + n[0] * T / 2, w.a[1] + t[1] * sc + n[1] * T / 2];
-        doorSpecs.push({ id: w.id === 'front' ? 'front' : 'patio', centre, t, n, s0: r.s0, s1: r.s1, at: (s: number, off: number, y: number) => at(s, off, y), rot: wallRot, collider: c });
+        doorSpecs.push({ id: (r.id ?? 'patio') as DoorId, centre, t, n, s0: r.s0, s1: r.s1, at: (s: number, off: number, y: number) => at(s, off, y), rot: wallRot, collider: c });
         continue;
       }
       col.push(cline(Math.max(0, r.s0 - 0.01), Math.min(len, r.s1 + 0.01), r.kind === 'glass' ? 'glass' : 'wall'));
@@ -414,7 +423,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   }
   fquad(marks, [[31.55, 4.7, FL + 0.004], [35.5, 4.7, FL + 0.004], [35.5, 4.8, FL + 0.004], [31.55, 4.8, FL + 0.004]], HEX.chalk);
   // the oche line at v 13.38
-  fquad(marks, [[7.6, 13.36, FL + 0.004], [12.6, 13.36, FL + 0.004], [12.6, 13.41, FL + 0.004], [7.6, 13.41, FL + 0.004]], HEX.chalk);
+  fquad(marks, [[DARTS.u0, 13.36, FL + 0.004], [DARTS.u1, 13.36, FL + 0.004], [DARTS.u1, 13.41, FL + 0.004], [DARTS.u0, 13.41, FL + 0.004]], HEX.chalk);
 
   // ---------------------------------------------------------------- the bar
   {
@@ -533,7 +542,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     light(cu, cv, 2.0, 14, 2, 6, 1.6);
   });
   // ---------------------------------------------------------------- darts, shuffleboard, jukebox, water, host stand
-  fbox(oak, 7.6, 12.6, 15.75, 16.15, FL, FL + 2.3, OAK);                                  // the dart surround
+  fbox(oak, DARTS.u0, DARTS.u1, 15.75, 16.15, FL, FL + 2.3, OAK);                                  // the dart surround
   for (const u of DART_BOARDS) {
     // the board's face 1 cm proud of its black backboard (S1 had the face inside the backboard's box, so the darts
     // zone showed three black rectangles)
@@ -545,14 +554,15 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   }
   // the shuffleboard, 22 ft: S2b's bed is the plan's 6.7 m x 0.51 m (engine/sim/shuffle.ts slides on it, x = u - 3.2),
   // between two low side rails; the lines: the far foul line 1.83 m from the end, then zones 1, 2 and 3 at 1.3, 0.9
-  // and 0.5 m from it (the throwing end is at u 3.2, the far end at u 9.9)
-  fbox(oak, 3.2, 9.9, 1.15, 1.75, FL, 0.95, 0x8a5a36);
-  fbox(oak, 3.2, 9.9, 1.195, 1.705, 0.95, 0.97, 0xe8d0a6);
-  fbox(oak, 3.2, 9.9, 1.15, 1.195, 0.95, 1.0, 0x6b4428); fbox(oak, 3.2, 9.9, 1.705, 1.75, 0.95, 1.0, 0x6b4428);
+  // and 0.5 m from it (the throwing end was at u 3.2, the far end at u 9.9; since 2026-12-08 3 m west, sbU, clear of
+  // the main door)
+  fbox(oak, sbU(3.2), sbU(9.9), 1.15, 1.75, FL, 0.95, 0x8a5a36);
+  fbox(oak, sbU(3.2), sbU(9.9), 1.195, 1.705, 0.95, 0.97, 0xe8d0a6);
+  fbox(oak, sbU(3.2), sbU(9.9), 1.15, 1.195, 0.95, 1.0, 0x6b4428); fbox(oak, sbU(3.2), sbU(9.9), 1.705, 1.75, 0.95, 1.0, 0x6b4428);
   // S2b's repair: the lines 4 cm wide and light (cream on the oak; the foul line a bright red), and the zone numbers 1,
   // 2 and 3 painted in the middle of each zone, upright for the thrower, in the same markings batch (no new call): each
   // numeral is a few 2.2 cm strokes, 18 cm tall and 11 cm wide
-  for (const u of [8.07, 8.6, 9.0, 9.4]) fbox(marks, u - 0.02, u + 0.02, 1.2, 1.7, 0.972, 0.974, u === 8.07 ? 0xe0343a : 0xf1e6cc);
+  for (const u0 of [8.07, 8.6, 9.0, 9.4]) { const u = sbU(u0); fbox(marks, u - 0.02, u + 0.02, 1.2, 1.7, 0.972, 0.974, u0 === 8.07 ? 0xe0343a : 0xf1e6cc); }
   {
     // the thrower looks along +u; looking along a local direction (dx, dz) with y up, their right is (-dz, dx), so the
     // numerals' x runs along +v when that's +v (the same sign as games.ts's `side`)
@@ -565,7 +575,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     };
     const DIGIT: Record<number, string> = { 1: 'bc', 2: 'abged', 3: 'abgcd' };
     // the zones' middles along the bed (u), zone 3 from its line to the end
-    for (const [n, uc] of [[1, 8.8], [2, 9.2], [3, 9.62]] as [number, number][]) {
+    for (const [n, uc] of [[1, sbU(8.8)], [2, sbU(9.2)], [3, sbU(9.62)]] as [number, number][]) {
       for (const k of DIGIT[n]) { const [x0, x1, yy0, yy1] = SEG[k]; fbox(marks, uc + yy0, uc + yy1, 1.45 + side * x0, 1.45 + side * x1, y0, y1, 0xf1e6cc); }
     }
   }
@@ -640,11 +650,12 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     stroke([[29.4, -0.3], [28.9, 0.1], [28.87, 0.22], [28.95, 0.3], [29.08, 0.3], [29.16, 0.2], [29.1, 0.08], [28.78, -0.08], [28.74, -0.2], [28.84, -0.3], [29.02, -0.3], [29.2, -0.2], [29.38, 0.0]], HEX.lime);
     light(29.1, 11.2, 2.9, 5, 2, 5);
   }
-  // the exit signs over both doors (lit whenever the bar is dark too)
+  // the exit signs over the three doors (lit whenever the bar is dark too)
   {
-    const fm = fd(-0.27, FRONT.doorC);
-    fpanel(exit, fm[0], fm[1], 2.75, 0.42, 0.19, FS_IN, ATLAS.exit);
+    fpanel(exit, (MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, 0.5, 2.75, 0.42, 0.19, [0, 1], ATLAS.exit);
     fpanel(exit, (PATIO.door[0] + PATIO.door[1]) / 2, 0.55, 2.75, 0.42, 0.19, [0, 1], ATLAS.exit);
+    const bu = (BACK_DOOR.u0 + BACK_DOOR.u1) / 2;
+    fpanel(exit, bu, northWallV(bu) - UNIT.wallT - 0.27, 2.75, 0.42, 0.19, [0, -1], ATLAS.exit);
   }
 
   // ---------------------------------------------------------------- the screens (12): a still SIMULATED test card
@@ -697,10 +708,15 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     }
     pConc.walls(ring(pr), 0, FL, 0x5a544c);
     // the fence line: steel posts and a top rail at 1.1 m (the collider), wrapped outside by the slat planter walls
-    const fenceLine: P2[] = [[U0, wallV(U0)], [U0, V0], [U1, V0], [U1, wallV(U1)]];
+    // (2026-12-08, two doors) the south run opens at the gate (PATIO.gate), in line with the main door: a gap in the
+    // rail and the slat planter wall, steel gateposts either side
+    const [G0, G1] = PATIO.gate;
+    const fenceRuns: [P2, P2][] = [[[U0, wallV(U0)], [U0, V0]], [[U0, V0], [G0, V0]], [[G1, V0], [U1, V0]], [[U1, V0], [U1, wallV(U1)]]];
+    for (const gu of [G0, G1]) fbox(pSteel, gu - 0.05, gu + 0.05, V0 - 0.5, V0 + 0.05, FL, FL + PATIO.fenceH + 0.05, STEEL);
+    // a concrete ramp out of the gate, from the patio's 0.15 m slab down to the ground over 0.9 m
+    fquad(pConc, [[G0, V0, FL], [G1, V0, FL], [G1, V0 - 0.9, 0.01], [G0, V0 - 0.9, 0.01]], 0xc8c3b8);
     const PH = 2.95, POSTS = [0, 1, 2, 3, 4].map((i) => U0 + ((U1 - U0) * i) / 4);   // (2026-12-08) five posts over the shorter patio
-    for (let i = 1; i < fenceLine.length; i++) {
-      const [a, b] = [fenceLine[i - 1], fenceLine[i]];
+    for (const [a, b] of fenceRuns) {
       ftube(pSteel, [a[0], a[1], FL + PATIO.fenceH], [b[0], b[1], FL + PATIO.fenceH], 0.03, 5, STEEL);
       col.push(seg(...L(a[0], a[1]), ...L(b[0], b[1]), PATIO.fenceT, 'fence', false));
       // the slat planter wall outside the line: a black box 0.38 m deep, 0.95 m tall, horizontal slats on its face,
@@ -924,7 +940,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // the wings mural on the black wall beside the door, at eye height (ours: "Take Flight", no team's name or mark),
     // 5.4 m x 2.0 m; the accessible-entrance sign on the other side of the door
     { const mc = fd(0.02, 13.0); fpanel(signs, mc[0], mc[1], 2.17, 5.4, 2.0, FN_OUT, ATLAS.mural); }
-    { const ac = fd(0.02, 7.45); fpanel(signs, ac[0], ac[1], 1.55, 0.3, 0.3, FN_OUT, ATLAS.ada); }
+    // (2026-12-08, two doors) the accessible-entrance sign went with the front door (the patio gate has its 0.15 m step)
     // two gooseneck lamps flanking the sign, lighting it after dark
     for (const sl of [2.45, 15.45]) {
       const w0 = fd(0.0, sl), w1 = fd(0.55, sl), hc = fd(0.62, sl);
@@ -957,15 +973,18 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   // ---------------------------------------------------------------- the doors: a double door in the front, glass doors to the patio
   const doors: BarVenue['doors'] = [];
   const leafGeo = doorLeafGeometry(0.88, 2.28);
-  const doorLeaves = new THREE.InstancedMesh(leafGeo, m.doorLeaf, 4);
+  const doorLeaves = new THREE.InstancedMesh(leafGeo, m.doorLeaf, 6);
   doorLeaves.name = 'door-leaves'; doorLeaves.frustumCulled = false; doorLeaves.castShadow = false;
   // each leaf slides along its wall at a fixed offset and height: its point at s = 0 and its local direction, worked out
   // once (poseDoors runs every frame in the overhead view and allocates nothing)
-  const leafPose: { x0: number; y0: number; z0: number; tx: number; ty: number; tz: number; s0: number; dir: number; q: THREE.Quaternion }[] = [];
+  const leafPose: { x0: number; y0: number; z0: number; tx: number; ty: number; tz: number; s0: number; dir: number; travel: number; q: THREE.Quaternion }[] = [];
   const leafAt = (at: (s: number, off: number, y: number) => number[], off: number) => { const a = at(0, off, FL), b = at(1, off, FL); return { x0: a[0], y0: a[1], z0: a[2], tx: b[0] - a[0], ty: b[1] - a[1], tz: b[2] - a[2] }; };
   for (const d of doorSpecs) {
     const k = leafPose.length, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d.rot, 0));
-    leafPose.push({ ...leafAt(d.at, UNIT.wallT * 0.5 - 0.04), s0: d.s0, dir: -1, q }, { ...leafAt(d.at, UNIT.wallT * 0.5 + 0.04), s0: d.s1 - 0.88, dir: 1, q });
+    // (2026-12-08) the back door stands 0.3 m from the north-east corner: both its leaves slide west into the wall (the
+    // far one past the near one), none toward the corner
+    const back = d.id === 'back';
+    leafPose.push({ ...leafAt(d.at, UNIT.wallT * 0.5 - 0.04), s0: d.s0, dir: -1, travel: 0.86, q }, { ...leafAt(d.at, UNIT.wallT * 0.5 + 0.04), s0: d.s1 - 0.88, dir: back ? -1 : 1, travel: back ? d.s1 - d.s0 + 0.02 : 0.86, q });
     doors.push({ id: d.id, centre: d.centre, along: d.t, leaves: [k, k + 1], open: 0, collider: d.collider });
   }
   meshes.push(doorLeaves);
@@ -996,9 +1015,9 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const pm4 = new THREE.Matrix4(), pp = new THREE.Vector3(), psc = new THREE.Vector3();
   const poseDoors = (cut: Record<string, boolean>) => {
     for (let di = 0; di < doors.length; di++) {
-      const d = doors[di], low = cut[d.id === 'front' ? 'front' : 'south'] ? 0.33 : 1;
+      const d = doors[di], low = cut[d.id === 'back' ? 'north' : 'south'] ? 0.33 : 1;
       for (let j = 0; j < d.leaves.length; j++) {
-        const li = d.leaves[j], lp = leafPose[li], s = lp.s0 + lp.dir * 0.86 * d.open;
+        const li = d.leaves[j], lp = leafPose[li], s = lp.s0 + lp.dir * lp.travel * d.open;
         pp.set(lp.x0 + lp.tx * s, lp.y0 + lp.ty * s, lp.z0 + lp.tz * s); psc.set(1, low, 1);
         doorLeaves.setMatrixAt(li, pm4.compose(pp, lp.q, psc));
       }

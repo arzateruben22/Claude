@@ -20,7 +20,7 @@ export interface Budget {
 }
 
 /** a wall of a room, frame metres, outer face a to b; its thickness is measured inward */
-export interface Wall { id: string; a: P2; b: P2; t: number; glazed: boolean; openings: { s0: number; s1: number; kind: 'door' | 'window'; y0: number; y1: number }[] }
+export interface Wall { id: string; a: P2; b: P2; t: number; glazed: boolean; openings: { s0: number; s1: number; kind: 'door' | 'window'; y0: number; y1: number; id?: string }[] }
 export interface Room { id: string; outer: P2[]; inner: P2[]; floorY: number; ceilingM: number; roofM: number; walls: Wall[] }
 
 /** a slot: a seat (Lot 57's Seat shape, in frame metres here) or a standing, staff or game spot */

@@ -256,9 +256,10 @@ if (want('data')) {
     return `${lay.stalls.length} stalls in 4 rows; yours at (${mine.x}, ${mine.z}), its door (${y.door.x}, ${y.door.z}), the spawn (${y.spawn.x}, ${y.spawn.z}); fill bias ${lay.fillBias}`;
   });
   // the darts: S1 put each board's face inside its black backboard's box, so the zone showed three black rectangles
+  // (2026-12-08, two doors: the boards 8.4/10.1/11.8 to 9.5/11.05/12.6, clear of the back door)
   await check('data: the darts: a ray from each oche point at bullseye height meets the board\'s face (bar-signs) before any painted box', async () => {
     const r = await H(page, `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
-      return [8.4, 10.1, 11.8].map((u) => { const a = g(u, 13.38), b = g(u, 16.3); return { u, hits: o.rayHits(a[0], 0.15 + 1.73, a[1], b[0], 0.15 + 1.73, b[1]).slice(0, 3) }; }); })()`);
+      return [9.5, 11.05, 12.6].map((u) => { const a = g(u, 13.38), b = g(u, 16.3); return { u, hits: o.rayHits(a[0], 0.15 + 1.73, a[1], b[0], 0.15 + 1.73, b[1]).slice(0, 3) }; }); })()`);
     summary.darts = r;
     const bad = r.filter((x) => !x.hits.length || x.hits[0].name !== 'bar-signs');
     expect(!bad.length, JSON.stringify(bad));
@@ -421,7 +422,7 @@ if (want('seats')) {
   const { ctx, page, errors } = await open([640, 360], 'quality=low&day=Sat&hour=12&hint=0');
   await check('seats: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
   await H(page, 'window.__onfoot.freeze(true)');
-  await check('seats: tap to go reaches every one of the 89 seats from just inside the front door and sits you down', async () => {
+  await check('seats: tap to go reaches every one of the 89 seats from just inside the main door and sits you down', async () => {
     const r = await H(page, `(() => { const o = window.__onfoot, st = o.startAt().door, out = [];
       for (const s of o.seats()) { o.go(st.x, st.z); const p = o.tapSeat(s.id); if (!p) { out.push({ id: s.id, kind: s.kind, nopath: true }); continue; } o.sim(p.length / 1.2 + 12, true); const e = o.pos(); out.push({ id: s.id, kind: s.kind, at: s.at, sat: e.sitting === s.id, len: p.length }); }
       return out; })()`);
@@ -458,7 +459,7 @@ if (want('closed')) {
     expect(r.lotTap && Math.hypot(r.lotPos.x - (await H(page, 'window.__onfoot.yourCar().door')).x, r.lotPos.z - (await H(page, 'window.__onfoot.yourCar().door')).z) < 0.8, `the lot walk: ${JSON.stringify(r.lotPos)}`);
     expect(/Closed/.test(r.hud.place.text) && /Simulated crowd · Closed/.test(r.hud.crowd.text), JSON.stringify(r.hud));
     await shot(page, png('s1-closed-640x360-tue0930'));
-    return `both doors locked; a tap inside from the front walk ${r.inTap ? `found a path that ended outside (${r.inPos.u}, ${r.inPos.v})` : 'had no path'}; the walk to your car arrived; "${r.hud.place.text.trim()}", "${r.hud.crowd.text.trim()}"`;
+    return `all ${r.doors.length} doors locked (${r.doors.map((d) => d.id).join(', ')}); a tap inside from the front walk ${r.inTap ? `found a path that ended outside (${r.inPos.u}, ${r.inPos.v})` : 'had no path'}; the walk to your car arrived; "${r.hud.place.text.trim()}", "${r.hud.crowd.text.trim()}"`;
   });
   await ctx.close().catch(() => {});
 }
@@ -525,8 +526,8 @@ if (want('honesty')) {
 // (S4's second repair) --cross-hours=21 --cross-doors=patio --cross-walks=0: one pair of the cross group's door
 // screenshots without the walks, to re-run a pair a long run lost to its time limit
 const CA = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
-const CROSS_HOURS = CA('cross-hours', '12,21').split(',').map(Number), CROSS_DOORS = CA('cross-doors', 'front,patio').split(',');
-const CROSS_WALK_DOORS = CA('cross-walks', '1') === '0' ? [] : ['front', 'patio'];
+const CROSS_HOURS = CA('cross-hours', '12,21').split(',').map(Number), CROSS_DOORS = CA('cross-doors', 'main,patio,back').split(',');
+const CROSS_WALK_DOORS = CA('cross-walks', '1') === '0' ? [] : ['main', 'patio', 'back'];
 if (want('cross')) {
   for (const q of PRESETS) {
     console.log(`doors at ${q}`);
@@ -561,7 +562,7 @@ if (want('cross')) {
         const names = [];
         for (const sideIn of [true, false]) {
           await H(page, `(() => { const o = window.__onfoot; o.view('first'); o.setClock('Sat', ${hour}); const f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
-            const door = '${door}', out = door === 'front' ? [-0.932, 0.362] : [0, -1], c = door === 'front' ? [3.48, 8.24] : [18.9, 0.35];
+            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [4.3, 0.35] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors)
             const k = ${sideIn ? -1.4 : 0.6}, p = g(c[0] + out[0] * k, c[1] + out[1] * k); o.go(p[0], p[1]);
             const yaw = Math.atan2(out[0] * f.A[0] + out[1] * f.B[0], out[0] * f.A[1] + out[1] * f.B[1]) * 180 / Math.PI; o.look(yaw, -4); })()`);
           await frames(page, 1);

@@ -4,6 +4,25 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~12:50 PM PT: Vega & Vinnie's, two entrances (branch claude/pursuit-one)
+
+- Owner ask (DECISIONS 2026-12-08 ~12:45 PM, `owner-refs/images/vv-pylon-2026-12-08/two-entrances-front-and-lot-circled.jpg`; answer "Move it to two doors"): one entrance by the sign on the freeway side, one from the parking lot at the back.
+- Built (layout.ts, def.ts, venue.ts, main.ts, crowd.ts, outside.ts, crew.ts, games.ts, objects.ts; `engine/venue-def.ts` openings take an optional `id`):
+  - The front (tip) wall's door (s 8.05-9.85) closed: its storefront glazing runs on to s 9.85 (`FRONT.glassTo`), the mural wall north of it as before; the accessible-entrance sign there removed (the new way in has the patio's 0.15 m step, so no accessible-entrance claim).
+  - Main door: south wall u 3.4-5.2 (`MAIN_DOOR`), onto the patio, dark-wood surround, exit sign. A 1.8 m gate in the patio's south fence in line with it (`PATIO.gate`, steel gateposts, a 0.9 m concrete ramp down to the ground), zones `main door` and `patio gate` keep the way clear. The pylon (4, -16.3) stands straight south of the gate.
+  - Back door: north wall u 6.85-8.65 (`BACK_DOOR`), 0.25 m from the north-east corner, surround and exit sign; both its leaves slide west into the wall (none toward the corner).
+  - Door ids are now `main`, `patio`, `back` (`DoorId` in venue.ts; was `front`/`patio`); the door-leaf mesh holds 6 leaves.
+  - Moved inside: the shuffleboard 3 m west (bed u 6.2-12.9, `SHUFFLE_U0`/`sbU`, its game's points with it); the host stand to u 5.8-6.4, v 2.4-2.9, the host at (6.9, 2.65) facing the main door (`HOST_FACE`); the darts to u 8.75-13.4 (boards 9.5/11.05/12.6, 1.55 m apart, were 1.7; watchers and the darts screen with them); `DOOR_START` (5.0, 8.2) to (4.3, 1.2).
+  - Moved on the patio: the front row of tables 4.3/8.4/12.5 to 6.6/9.75/12.9 (six tables, 89 seats kept); heater 1 (3.9, -4.6) to (2.55, -3.6).
+  - The shield banner moved from the old front door's arm to the patio gate: hung under the pergola's outer beam, facing the sign and the road, its foot about 2.0 m up.
+  - Guests: arrivals and leavers go via the patio gate and the main door (all drop-off parties, 60% of lot parties), the rest by the shortest way (the back door from the lot). The lot's walkers head for the back door. Closed with you inside: you are put outside the patio gate.
+- First walk run failed: with the back door at u 6.9-8.3 (1.4 m) the walk test's third-person camera jumped 0.494 m at the door (limit 0.35). Widened to 1.8 m (u 6.85-8.65) and the darts narrowed to fit; the re-run passed.
+- Checked (headless Chromium, SwiftShader; build `npx vite build --config src/onfoot/vite.sportsbar.config.ts`):
+  - `node tests/sportsbar.mjs --only=data,seats,vv --tag=doors` (with the walk): 31 of 31 pass. The darts check's oche points updated to the new boards. Walk test: "453 frames, inside@0 outside@600 inside@626 outside@641; camera step max 0.065 m; luma >= 25.1; at the doors (170 frames) near-black <= 2.8%; near-camera surface <= 0%, camera clearance >= 0.443 m; ended at the car door" (out the back door). The walk grid check: 135 stand points, worst 0.504 m; seats: all 89 seated from just inside the main door.
+  - `node tests/sportsbar.mjs --only=seamless,closed,honesty --tag=doors`: 10 of 10 pass ("all 3 doors locked (main, patio, back); a tap inside from the front walk had no path").
+  - Shots (not committed; tests/out is ignored): `tests/out/vv-doors/` from `node tests/vv-shoot.mjs --only=views --out=vv-doors --tag=doors` (new views main-door, main-gate, main-inside, back-door, back-inside, doors-overhead; no console errors) and `top.png` from `tests/out/probe-top.mjs`.
+- Not run: the cross group (its door list now defaults to main, patio, back), budgets, walks, the S2-S4 suites (the shuffleboard and darts moved: `sportsbar-s2b`/`s3b` games groups are the ones to run next); `tools/anaheim/sportsbar_zones.py` has the inside's new numbers but its patio and doors were already older than layout.ts.
+
 ## 2026-12-08 evening PT: Vega & Vinnie's, the seamless on-foot HUD and chat bubbles over heads (branch claude/pursuit-one)
 
 - Owner asks (DECISIONS 2026-12-08 ~1:40 and ~1:50 PM): the HUD like `owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png`, plus "the text icon that appears at the top of each person's head"; money earning set aside, social first.

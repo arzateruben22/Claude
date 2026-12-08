@@ -137,7 +137,7 @@ if (only !== 'desk') {
   await byYourCar(page, 'phone-stoppage');
   await page.evaluate(() => {
     // in through the front door (the point just inside it the bar's own page can start you at), looking on in
-    const o = window.__onfoot, d0 = o.doors().find((x) => x.id === 'front'), d = o.startAt().door;
+    const o = window.__onfoot, d0 = o.doors().find((x) => x.id === 'main'), d = o.startAt().door;
     o.view('first'); o.tap(d.x, d.z); o.sim(60, true);
     o.look((Math.atan2(d.x - d0.x, d.z - d0.z) * 180) / Math.PI, -4);
   });
@@ -163,7 +163,7 @@ if (only !== 'phone') {
     await page.evaluate((v) => {
       const o = window.__onfoot;
       if (v === 'Lot 57') { const g = o.groups().find((x) => x.active) ?? o.groups()[0]; const at = o.go(g.x + 3.5, g.z + 3.5); if (at) o.look((Math.atan2(g.x - at.x, g.z - at.z) * 180) / Math.PI, -6); }
-      else { const d0 = o.doors().find((x) => x.id === 'front'), d = o.startAt().door; o.tap(d.x, d.z); o.sim(60, true); o.look((Math.atan2(d.x - d0.x, d.z - d0.z) * 180) / Math.PI, -4); }
+      else { const d0 = o.doors().find((x) => x.id === 'main'), d = o.startAt().door; o.tap(d.x, d.z); o.sim(60, true); o.look((Math.atan2(d.x - d0.x, d.z - d0.z) * 180) / Math.PI, -4); }
     }, venue);
     await frames(page, 4, '__onfoot');
     await shot(page, `${prefix}-1440x900.png`);

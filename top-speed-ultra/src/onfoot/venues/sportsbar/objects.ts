@@ -7,7 +7,7 @@
 // pool tables, the dartboards and the shuffleboard playable against the house player; Watch pool waits for other
 // people's games (S3a's crowd), so it's in the catalogue but not offered yet (`later`).
 import type { Advert, SmartObjectType, SmartObject } from '../../engine/sim/objects';
-import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX } from './layout';
+import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU } from './layout';
 import type { P2 } from '../../engine/venue-def';
 
 const W = 5;   // the scoring window (sim minutes)
@@ -65,7 +65,7 @@ export function placed(): SmartObject[] {
   out.push(O('dance-spot', 'dance-spot', 'The dance spot', DANCE_SLOTS, [34.0, 4.1], [2.7, 3.6], [0, 0.05]));
   POOL_TABLES.forEach((p, i) => out.push(O(`pool-${i + 1}`, 'pool-table', `Pool table ${i + 1}`, [], p, [1.25, 2.24], [0, 0.95])));
   DART_BOARDS.forEach((u, i) => out.push(O(`darts-${i + 1}`, 'dartboard', `Dartboard ${i + 1}`, [], [u, 15.9], [0.9, 0.3], [1.3, 2.2])));
-  out.push(O('shuffleboard', 'shuffleboard', 'The shuffleboard', ['shuffleboard thrower', 'shuffleboard side 1', 'shuffleboard side 2'], [6.55, 1.45], [6.7, 0.6], [0, 0.95]));
+  out.push(O('shuffleboard', 'shuffleboard', 'The shuffleboard', ['shuffleboard thrower', 'shuffleboard side 1', 'shuffleboard side 2'], [sbU(6.55), 1.45], [6.7, 0.6], [0, 0.95]));
   out.push(O('jukebox', 'jukebox', 'The jukebox', [], JUKEBOX, [0.7, 0.5], [0, 1.6]));
   out.push(O('water', 'water-station', 'The water station', ['water'], [29.3, 11.4], [0.6, 0.4], [0, 1.35]));
   out.push(O('restrooms', 'restroom', 'The restrooms', [], [29.3, 11.62], [3.4, 0.1], [0, 2.3]));

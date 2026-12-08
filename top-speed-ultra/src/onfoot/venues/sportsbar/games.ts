@@ -21,7 +21,7 @@ import { DartsGame, swayInto, bedPoint, scoreAt, START as START_301 } from '../.
 import { ShuffleGame, SHUFFLE, speedFor, zoneOf } from '../../engine/sim/shuffle';
 import type { GameKind } from '../../engine/sim/games';
 import { hash32, mulberry, gauss } from '../../engine/sim/rng';
-import { POOL_TABLES, DART_BOARDS } from './layout';
+import { POOL_TABLES, DART_BOARDS, sbU } from './layout';
 import { RADIUS } from '../../engine/walkgrid';
 import type { BarPlayer } from './player';
 import type { HousePlayer } from './house';
@@ -936,7 +936,7 @@ class DartsSpot extends Spot {
 
 // ================================================================================================== shuffleboard
 class ShuffleSpot extends Spot {
-  kind = 'shuffleboard' as const; label = 'The shuffleboard'; start: P2 = [2.7, 1.45]; startFace: P2 = [1, 0];
+  kind = 'shuffleboard' as const; label = 'The shuffleboard'; start: P2 = [sbU(2.7), 1.45]; startFace: P2 = [1, 0];
   game: ShuffleGame | null = null;
   /** S3b: a guests' match here, its game, or null */
   npc: NpcThrows | null = null; npcGame: ShuffleGame | null = null; private npcFrame0 = 0;
@@ -958,13 +958,13 @@ class ShuffleSpot extends Spot {
     const F = g.ctx.F, f = F.dirToLocal(1, 0), right: P2 = [-f[1], f[0]], ay = F.dirToLocal(0, 1);
     this.side = Math.sign(right[0] * ay[0] + right[1] * ay[1]) || 1;
     this.seed = hash32(id, 5);
-    this.o = F.fromFrame(3.2, 1.45); this.ax = f; this.ay = ay;
-    this.throwAt = F.fromFrame(2.75, 1.45); this.throwYaw = F.yawFromFrame(1, 0);
-    const look = F.fromFrame(7.5, 1.45);
-    this.asideAt = F.fromFrame(3.6, 2.15); this.asideYaw = Math.atan2(look[0] - this.asideAt[0], look[1] - this.asideAt[1]);
-    this.houseAside = F.fromFrame(4.5, 2.15); this.houseAsideYaw = Math.atan2(look[0] - this.houseAside[0], look[1] - this.houseAside[1]);
+    this.o = F.fromFrame(sbU(3.2), 1.45); this.ax = f; this.ay = ay;
+    this.throwAt = F.fromFrame(sbU(2.75), 1.45); this.throwYaw = F.yawFromFrame(1, 0);
+    const look = F.fromFrame(sbU(7.5), 1.45);
+    this.asideAt = F.fromFrame(sbU(3.6), 2.15); this.asideYaw = Math.atan2(look[0] - this.asideAt[0], look[1] - this.asideAt[1]);
+    this.houseAside = F.fromFrame(sbU(4.5), 2.15); this.houseAsideYaw = Math.atan2(look[0] - this.houseAside[0], look[1] - this.houseAside[1]);
     // just over the puck's release and to your side of it, ahead of your body, looking down the board to the far end
-    const e = F.fromFrame(2.95, 1.45 + 0.34 * this.side), t = F.fromFrame(7.9, 1.45);
+    const e = F.fromFrame(sbU(2.95), 1.45 + 0.34 * this.side), t = F.fromFrame(sbU(7.9), 1.45);
     this.camEye.set(e[0], 1.72, e[1]); this.camTarget.set(t[0], 0.82, t[1]);
   }
   get playing() { return !!this.game && this.game.winner === null; }

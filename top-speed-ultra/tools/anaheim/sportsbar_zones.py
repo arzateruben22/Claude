@@ -17,6 +17,8 @@
    0.6 m and the staff hand-off point H is reached. A second fill puts the lane and the flap back in the region, so
    only the colliders close them: no reached cell lies in either. The colliders are our furniture sizes, listed below.
 3. The bartenders' lane path (staff only, off the walk grid): the 0.3 m body along it clears every collider.
+(2026-12-08, two doors: the inside's darts, shuffleboard and host stand moved to the game's; the doors, the patio and
+the walk start here are older than the game's layout.ts, which is the one to trust.)
 The standing floor's 20 spots and the pool and darts watchers aren't modelled. The layout below is copied from the
 plan by hand: change both together.
 """
@@ -63,10 +65,10 @@ def front_u(v, d_in):                 # a point d_in metres in from the front wa
     v0 = v + 0.362 * d_in; return 0.388 * v0 + 0.27 + 0.932 * d_in
 
 ZONES = {                             # name: (u0, u1, v0, v1)
-    'darts': (7.6, 12.6, 11.5, 15.8), 'pool': (8.9, 17.4, 4.3, 9.5), 'shuffleboard': (3.2, 9.9, 1.15, 1.75),
+    'darts': (8.75, 13.4, 11.5, 15.8), 'pool': (8.9, 17.4, 4.3, 9.5), 'shuffleboard': (6.2, 12.9, 1.15, 1.75),
     'bar': (14.0, 27.6, 13.3, 15.8), 'restrooms': (27.6, 31.0, 11.6, 15.8), 'kitchen': (31.0, 35.8, 9.0, 15.8),
     'tv wall': (35.6, 35.8, 0.8, 9.0), 'standing floor': (31.5, 35.5, 0.8, 8.6), 'booths': (20.5, 31.3, 0.75, 2.35),
-    'high-tops': (19.5, 31.0, 3.0, 10.0), 'water station': (29.0, 29.6, 11.2, 11.6), 'host stand': (6.5, 7.1, 6.15, 6.65),
+    'high-tops': (19.5, 31.0, 3.0, 10.0), 'water station': (29.0, 29.6, 11.2, 11.6), 'host stand': (5.8, 6.4, 2.4, 2.9),
 }
 # (2026-11-23, the owner's night photos) the patio's cafe plan: seven round tables in two staggered rows, four bistro
 # chairs each on the diagonals 0.64 m out; the two flame heaters and the mushroom heater by the slat planter wall; the
@@ -95,12 +97,12 @@ for b in range(5):                    # 5 booths 2.15 m apart from u 20.5: a ben
     u0 = 20.5 + 2.15 * b
     for side, su in (('east', u0 + 0.35), ('west', u0 + 1.8)):
         for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', 'booths', 'booth run', su, sv, SEAT, (su, 2.85)))
-SLOTS += [('shuffleboard thrower', 'shuffleboard', None, 2.7, 1.45, STAND, (2.7, 1.45)),
-          ('shuffleboard side 1', 'shuffleboard', None, 5.0, 2.1, STAND, (5.0, 2.1)),
-          ('shuffleboard side 2', 'shuffleboard', None, 7.0, 2.1, STAND, (7.0, 2.1)),
+SLOTS += [('shuffleboard thrower', 'shuffleboard', None, 5.7, 1.45, STAND, (5.7, 1.45)),
+          ('shuffleboard side 1', 'shuffleboard', None, 8.0, 2.1, STAND, (8.0, 2.1)),
+          ('shuffleboard side 2', 'shuffleboard', None, 10.0, 2.1, STAND, (10.0, 2.1)),
           ('water', 'water station', None, 29.3, 10.85, STAND, (29.3, 10.85)),
           ('pass server 1', 'kitchen', None, 30.6, 10.35, STAND, (30.6, 10.35)),
-          ('pass server 2', 'kitchen', None, 30.6, 11.0, STAND, (30.6, 11.0)), ('host', 'host stand', None, 7.5, 6.4, STAND, (7.5, 6.4))]
+          ('pass server 2', 'kitchen', None, 30.6, 11.0, STAND, (30.6, 11.0)), ('host', 'host stand', None, 6.9, 2.65, STAND, (6.9, 2.65))]
 PSLOTS = []
 for k, (u, v) in enumerate(TABLES):   # four chairs facing the table; you stand beside your chair, 1.25 m out along u
     for du, dv in CHAIRS:
@@ -137,7 +139,7 @@ def ci(u, v, r): return Point(u, v).buffer(r, quad_segs=16)
 COUNTER = [bx(14.0, 26.8, 13.3, 14.05), bx(14.0, 14.15, 14.05, 15.2), bx(14.0, 27.6, 15.2, 15.8)]   # top, end return, back bar
 GATE = bx(26.8, 27.6, 13.25, 13.35)                            # the staff flap's swing gate: blocks guests and the player
 SOLID = COUNTER + [GATE, bx(27.6, 31.0, 11.6, 15.8), bx(31.0, 35.8, 9.0, 15.8), bx(29.0, 29.6, 11.2, 11.6),
-         bx(7.6, 12.6, 15.75, 16.3), bx(3.2, 9.9, 1.15, 1.75), bx(20.5, 31.3, 0.75, 2.35), bx(6.5, 7.1, 6.15, 6.65),
+         bx(8.75, 13.4, 15.75, 16.3), bx(6.2, 12.9, 1.15, 1.75), bx(20.5, 31.3, 0.75, 2.35), bx(5.8, 6.4, 2.4, 2.9),
          bx(35.6, 35.8, 0.8, 9.0), bx(31.65, 32.35, 0.7, 1.2), bx(10.375, 11.625, 5.78, 8.02), bx(14.675, 15.925, 5.78, 8.02)]
 SOLID += [ci(14.6 + 1.05 * k, 12.85, 0.2) for k in range(9)]
 for cu, cv in [(21.0, 4.6), (24.6, 4.6), (28.2, 4.6), (21.0, 8.6), (24.6, 8.6), (28.2, 8.6)]:

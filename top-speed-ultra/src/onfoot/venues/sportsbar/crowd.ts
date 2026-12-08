@@ -39,7 +39,7 @@ import { DRINKS, FOODS, itemById, EMPTY } from './menu';
 import { Bartender, Server, Host, Barback, handPoint } from './crew';
 import { setHiddenCaster } from './visibility';
 import { Cards, SEATED, STANDING, CHEERING, CardPose, LOOKS } from './cards';
-import { SCREENS, fd, FRONT, POOL_TABLES, PATIO, southWallV } from './layout';
+import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT } from './layout';
 import type { BarLife } from './life';
 import { withFillRim } from './look';
 import { apartFromSkin } from './dress';
@@ -188,8 +188,8 @@ export class Crowd {
     RESTROOMS.forEach((rr, i) => { const [x, z] = F.fromFrame(rr[0], rr[1]); this.slots.set(`restroom ${i + 1}`, { id: `restroom ${i + 1}`, zone: 'restrooms', kind: 'stand', at: rr, face: [0, 1], y: 0, stand: rr, r: 0.3, x, z, sx: x, sz: z }); });
     // the front walk's standing spots (crowdAt('outside') and nobody else): between the wall and the planters
     let k = 0;
+    // (2026-12-08: the front's door closed, so the walk in front of where it stood takes standers too)
     for (const d of [0.9, 2.2]) for (let s2 = 0.8; s2 < 17.6; s2 += 0.95) {
-      if (s2 > FRONT.door[0] - 0.4 && s2 < FRONT.door[1] + 0.4) continue;
       if (d > 1.7 && ((s2 > 2.2 && s2 < 4.0) || (s2 > 12.2 && s2 < 15.8) || s2 > 16.1)) continue;
       const at = fd(d, s2), [x, z] = F.fromFrame(at[0], at[1]);
       if (!this.c.grid.isFree(x, z)) continue;
@@ -689,6 +689,9 @@ export class Crowd {
     while (party.members.length > slots.length) this.removeNpc(party.members[party.members.length - 1]);
     party.unit = unit?.id ?? null;
     const F = this.F, start: P2 = from === 'lot' ? F.toLocal(...EXIT_LOT[Math.floor(r() * EXIT_LOT.length)]) : F.fromFrame(...fd(4.6, 6 + r() * 6));
+    // (2026-12-08, two doors) most come in by the main door, through the patio gate by the sign (everyone off the
+    // drop-off, 60% of those from the lot); the rest by the shortest way, which from the lot is the back door
+    const viaMain = from === 'dropoff' || r() < 0.6;
     party.members.forEach((m, i) => {
       const id = slots[i], s = this.slots.get(id)!;
       m.home = id; this.life.res.reserve(id, m.key, Infinity);
@@ -696,18 +699,28 @@ export class Crowd {
       m.x = f[0]; m.z = f[1]; m.y = 0; m.lastX = m.x; m.lastZ = m.z;
       m.act = { action: 'arrive', object: s.zone, slot: id, stage: 'walk', t0: this.T, dur: Infinity, continuous: false, tags: [], score: 0, screen: null, why: 'arriving' };
       this.walkToSlot(m, s);
+      if (viaMain) this.viaMain(m);
     });
   }
   private leave(p: Party) {
     p.leaving = true;
-    const r = mulberry(hash32('leave', p.id)), to: P2 = r() < 0.75 ? this.F.toLocal(...EXIT_LOT[Math.floor(r() * EXIT_LOT.length)]) : this.F.fromFrame(...fd(4.6, 6 + r() * 6));
+    const r = mulberry(hash32('leave', p.id)), toLot = r() < 0.75, to: P2 = toLot ? this.F.toLocal(...EXIT_LOT[Math.floor(r() * EXIT_LOT.length)]) : this.F.fromFrame(...fd(4.6, 6 + r() * 6));
+    const viaMain = !toLot || r() < 0.6;
     for (const m of p.members) {
       if (m.mode !== 'live') continue;
       this.social.gone(m, false);
       this.releaseAll(m); m.slot = null; m.home = null; m.order.drink = m.order.food = false;
       m.act = { action: 'leave', object: 'door', slot: null, stage: 'walk', t0: this.T, dur: Infinity, continuous: false, tags: [], score: 0, screen: null, why: 'stay over' };
       m.leavingTo = to; this.walkTo(m, to);
+      if (viaMain) this.viaMain(m);
     }
+  }
+  /** (2026-12-08, two doors) route a walk that's just been set (n.path to n.goal) by the main door: in or out through
+   *  the patio gate, the path's two legs joined at the gate's outside */
+  private viaMain(n: Npc) {
+    const goal = n.goal; if (!goal) return;
+    const g = this.F.fromFrame(MAIN_GATE_OUT[0], MAIN_GATE_OUT[1]), a = this.c.grid.path(n.x, n.z, g[0], g[1]), b = a ? this.c.grid.path(g[0], g[1], goal[0], goal[1]) : null;
+    if (a && b) { n.path = [...a, g, ...b, goal]; n.pi = 0; }
   }
   /** the room's live count up to the cap from the fillers: whole units, nearest the camera first */
   topUp() {

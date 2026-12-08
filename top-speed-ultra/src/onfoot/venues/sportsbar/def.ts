@@ -10,7 +10,7 @@ import { makeFrame, frameFromRing, Frame } from '../../engine/frame';
 import { pointInPoly } from '../../engine/geom';
 import sliceJson from '../../../data/anaheim/sportsbar-slice.json';
 import { BAR_NAME, PALETTE } from './brand';
-import { UNIT, ZONES, PZONES, slots, SCREENS, TREES, LANE_PATH, ROUTES_END, POOL_TABLES, HOST_STAND } from './layout';
+import { UNIT, ZONES, PZONES, slots, SCREENS, TREES, LANE_PATH, ROUTES_END, POOL_TABLES, HOST_STAND, MAIN_DOOR, BACK_DOOR, PATIO, sbU } from './layout';
 
 export interface SliceJson {
   what: string; attribution: string;
@@ -77,6 +77,8 @@ export const NO_PEOPLE: Record<Quality, Record<'inside' | 'outside' | 'overhead'
   ultra: { inside: [139, 415.4e3], outside: [159, 611.4e3], overhead: [159, 611.4e3] },
 };
 
+/** the distance along a wall from a to the point at frame u */
+const sAlong = (a: P2, b: P2, u: number) => (Math.abs((u - a[0]) / (b[0] - a[0])) * Math.hypot(b[0] - a[0], b[1] - a[1]));
 const lineX = (a: P2, b: P2, u: number): P2 => { const t = (u - a[0]) / (b[0] - a[0]); return [u, a[1] + (b[1] - a[1]) * t]; };
 /** a convex ring inset edge by edge (each edge by its own distance), as the intersections of the moved lines */
 export function insetRing(ring: P2[], d: number[]): P2[] {
@@ -148,11 +150,17 @@ export async function loadSite(): Promise<BarSite> {
   const room: Room = {
     id: 'unit', outer: unitOuter, inner: unitInner, floorY: UNIT.floor, ceilingM: UNIT.ceiling, roofM: UNIT.roof,
     walls: [
-      { id: 'south', a: hostF[s], b: cutS, t: UNIT.wallT, glazed: true, openings: [{ s0: 16.2, s1: 18.0, kind: 'door', y0: 0.15, y1: 2.4 }] },
+      // (owner, 2026-12-08: "Move it to two doors") the main door by the sign onto the patio, the patio door, and a back
+      // door on the lot side; the front's door (s 8.05 to 9.85) closed. Each opening at its frame u, measured along its
+      // wall (s from the wall's a end)
+      { id: 'south', a: hostF[s], b: cutS, t: UNIT.wallT, glazed: true, openings: [
+        { s0: sAlong(hostF[s], cutS, MAIN_DOOR.u0), s1: sAlong(hostF[s], cutS, MAIN_DOOR.u1), kind: 'door', y0: 0.15, y1: 2.4, id: 'main' },
+        { s0: PATIO.door[0], s1: PATIO.door[1], kind: 'door', y0: 0.15, y1: 2.4, id: 'patio' }] },
       { id: 'party', a: cutS, b: cutN, t: UNIT.partyT, glazed: false, openings: [] },
-      { id: 'north', a: cutN, b: hostF[t], t: UNIT.wallT, glazed: false, openings: [] },
+      { id: 'north', a: cutN, b: hostF[t], t: UNIT.wallT, glazed: false, openings: [
+        { s0: sAlong(cutN, hostF[t], BACK_DOOR.u1), s1: sAlong(cutN, hostF[t], BACK_DOOR.u0), kind: 'door', y0: 0.15, y1: 2.4, id: 'back' }] },
       // the front measured from the south-east corner, as the plan's s is
-      { id: 'front', a: hostF[s], b: hostF[t], t: UNIT.wallT, glazed: true, openings: [{ s0: 8.05, s1: 9.85, kind: 'door', y0: 0.15, y1: 2.4 }] },
+      { id: 'front', a: hostF[s], b: hostF[t], t: UNIT.wallT, glazed: true, openings: [] },
     ],
   };
   const allSlots: SlotDef[] = slots();
@@ -172,7 +180,7 @@ export async function loadSite(): Promise<BarSite> {
     objects: [
       { type: 'bar-counter', id: 'bar', at: [20.4, 13.7], rot: 0 },
       ...POOL_TABLES.map((p, i) => ({ type: 'pool-table', id: `pool-${i + 1}`, at: p, rot: 0 })),
-      { type: 'shuffleboard', id: 'shuffleboard', at: [6.55, 1.45], rot: 0 },
+      { type: 'shuffleboard', id: 'shuffleboard', at: [sbU(6.55), 1.45], rot: 0 },
       { type: 'jukebox', id: 'jukebox', at: [32.0, 0.95], rot: 0 },
       { type: 'water-station', id: 'water', at: [29.3, 11.4], rot: 0 },
       { type: 'host-stand', id: 'host', at: [(HOST_STAND.u0 + HOST_STAND.u1) / 2, (HOST_STAND.v0 + HOST_STAND.v1) / 2], rot: 0 },

@@ -47,7 +47,8 @@ import { PRESET, LABEL } from './quality';
 import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea } from './layout';
+import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_GATE_OUT, DARTS, sbU } from './layout';
+import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
 import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
@@ -282,7 +283,8 @@ async function main() {
   for (const r of outside.raised) grid.fillPoly(grid.raised, r);              // the lot's raised centre walkway
   grid.fillPoly(grid.raised, venue.region.rampLow, 0);                             // the kerb ramp: one step at its midline
   // (2026-12-08, the owner) people scattered round the lot (lotfolk.ts): standers and walkers, ambient only
-  const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...fd(1.6, FRONT.doorC)), () => parked.colliders);
+  // (2026-12-08, two doors) the lot's walkers head for the back door, the lot's own way in
+  const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...BACK_OUT), () => parked.colliders);
   scene.add(lotFolk.group);
   const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true); };
   set.rebuild(); grid.computeFree(set);
@@ -402,9 +404,10 @@ async function main() {
     hud.setPlace(C.fmtClock(clock), open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
-    // closed with you inside or on the patio: you're shown out to the front walk
+    // closed with you inside or on the patio: you're shown out through the patio gate (since 2026-12-08; the front walk
+    // before, by the front door)
     const [pu, pv] = F.toFrame(player.x, player.z), onPatio = pu > PATIO.out.u0 && pu < PATIO.out.u1 && pv < 0.3 && pv > PATIO.out.v0;
-    if (!firstTime && !open && (def.indoor(pu, pv) || onPatio)) { player.seat = null; const o = L(...fd(1.2, FRONT.doorC)); player.place(o[0], o[1]); hud.toast(`${BAR_NAME} is closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`); }
+    if (!firstTime && !open && (def.indoor(pu, pv) || onPatio)) { player.seat = null; const o = L(...MAIN_GATE_OUT); player.place(o[0], o[1]); hud.toast(`${BAR_NAME} is closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`); }
     else if (player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) { player.place(player.x, player.z); player.rescues++; }
   };
   applyClock(true);
@@ -1034,7 +1037,7 @@ async function main() {
     player.pitch = Math.atan2(ty - e.y, Math.hypot(tx - player.x, tz - player.z)); levelLook = false;
   };
   const POSES: Record<string, () => void> = {
-    door: () => { setView('first'); const p = L(5.0, 8.2); player.place(p[0], p[1]); const t = L(35.8, 4.75); lookAtPoint(t[0], 2.2, t[1]); },
+    door: () => { setView('first'); const p = L(...DOOR_START); player.place(p[0], p[1]); const t = L(35.8, 4.75); lookAtPoint(t[0], 2.2, t[1]); },
     'tv-east': () => { setView('third'); const p = L(33.5, 4.75); player.place(p[0], p[1]); const t = L(3.6, 8.2); lookAtPoint(t[0], 1.5, t[1]); },
     stall: () => { setView('third'); player.place(lot.spawn.x, lot.spawn.z); const t = L(6.4, 16.5); lookAtPoint(t[0], 1.5, t[1]); },
     patio: () => { setView('third'); const p = L(3.0, -2.75); player.place(p[0], p[1]); const t = L(PATIO.u1 - 1.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
@@ -1138,7 +1141,7 @@ async function main() {
       const nearStall = def.parking.stalls.some((s) => Math.hypot(s.x - x, s.z - z) < 6);
       const inside = def.indoor(u, v);
       const spot = within(14.0, 27.6, 11.5, 15.8) ? 'bar' : v < 0.3 && u > 2 && u < PATIO.u1 ? 'patio'
-        : within(8.9, 17.4, 4.3, 9.5) || within(7.6, 12.6, 11.5, 15.8) || within(3.2, 9.9, 1.0, 1.9) ? 'games'
+        : within(8.9, 17.4, 4.3, 9.5) || within(DARTS.u0, DARTS.u1, 11.5, 15.8) || within(sbU(3.2), sbU(9.9), 1.0, 1.9) ? 'games'
         : within(20.5, 31.3, 0.75, 2.35) ? 'booths' : nearStall ? 'lot' : !inside && v >= 0.3 ? 'front' : null;
       return { spot, sitting: !!player.seat, moving: !!player.path || player.speed > 0.2, talking: !!life.crowd?.social.youIn, orders: life.log.filter((l) => /^order \d+: .* at (the bar|a table)/.test(l.what)).length, paused: hud.paused, ...G(x, z) };
     },
@@ -1168,8 +1171,10 @@ async function main() {
     walkBegin(o: { view?: 'first' | 'third'; from?: [number, number]; faceDoor?: boolean } = {}) {
       frozen = true; fixedCam = null; life.closeRadial();
       setView(o.view ?? 'third');
-      const [fu, fv] = o.from ?? [6.0, 7.3], p = L(fu, fv); player.seat = null; player.place(p[0], p[1]);
-      const d = L(...fd(0, FRONT.doorC)); player.yaw = Math.atan2(d[0] - player.x, d[1] - player.z); player.heading = player.yaw; player.pitch = -0.08; player.resetCamEase();
+      const [fu, fv] = o.from ?? [7.3, 3.5], p = L(fu, fv); player.seat = null; player.place(p[0], p[1]);
+      // (2026-12-08, two doors) facing the door nearest your car (the back door, for the lot's stalls)
+      const dn = venue.doors.map((x) => L(x.centre[0], x.centre[1])).sort((a, b) => Math.hypot(a[0] - lot.door.x, a[1] - lot.door.z) - Math.hypot(b[0] - lot.door.x, b[1] - lot.door.z))[0];
+      const d = dn; player.yaw = Math.atan2(d[0] - player.x, d[1] - player.z); player.heading = player.yaw; player.pitch = -0.08; player.resetCamEase();
       const f = document.getElementById('fade'); walkLog.fadeSeen = false;
       if (f) f.classList.remove('dip');
       handleAction('car');
@@ -1380,11 +1385,11 @@ async function main() {
     /** walk through a door on the stick (Lot 57's step, unrendered), running the camera and the visibility rule after
      *  every step as the frame does: where the camera was (inside the door's line or out) and the state, step by step,
      *  and what vis() lists just before and just after the crossing */
-    cross(door: 'front' | 'patio', v: 'first' | 'third' = 'first') {
+    cross(door: DoorId, v: 'first' | 'third' = 'first') {
       const d = venue.doors.find((x) => x.id === door)!;
       setView(v); hooks.setClock('Sat', 12);
       // start 1.2 m inside the door, facing out along its outward normal
-      const out: P2 = door === 'front' ? [-0.932, 0.362] : [0, -1];
+      const out: P2 = door === 'back' ? [0, 1] : [0, -1];
       const a = L(d.centre[0] - out[0] * 1.2, d.centre[1] - out[1] * 1.2); player.place(a[0], a[1]);
       const [ox, oz] = F.dirToLocal(out[0], out[1]); player.yaw = Math.atan2(ox, oz); player.heading = player.yaw; player.pitch = -0.05;
       const side = () => { const [u, vv] = F.toFrame(camera.position.x, camera.position.z); return def.indoor(u, vv) && camera.position.y < 3.6 ? 'in' : 'out'; };

@@ -34,7 +34,14 @@ Done (committed; checks below in PROGRESS):
   in from the fence (3 seats had no path), the patio high-top zone, the trees check (6 palms), lot people skip spots
   beside a parked car.
 
-Left: run the s3b `talk` group (chat with NPCs) and report; bushes and the bar's inside detail pass; budgets group
+- (owner, ~12:45 PM: two entrances, "Move it to two doors"; done ~12:50 PM, see PROGRESS) the tip door closed; the
+  main door on the south wall u 3.4-5.2 onto the patio, a gate in the patio's south fence in line with it, facing the
+  pylon; a back door on the north wall u 6.85-8.65 by the lot. Shuffleboard 3 m west, darts to u 8.75-13.4, host stand
+  beside the main door, front-row patio tables west, the banner over the gate. Door ids `main`/`patio`/`back`. Shots in
+  `tests/out/vv-doors/` (local only).
+
+Left: run the s3b `talk` group (chat with NPCs) and report; the games groups (s2b/s3b) and the cross group after the
+two-doors move; bushes and the bar's inside detail pass; budgets group
 (HD cars and lot people add calls); ask before publishing live.
 
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)

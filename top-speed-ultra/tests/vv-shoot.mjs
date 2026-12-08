@@ -8,6 +8,7 @@
 //   node tests/vv-shoot.mjs --only=front,patio1               some views
 //   node tests/vv-shoot.mjs --walk                            the 10-frame strip host stand -> door -> walk -> car door
 //   node tests/vv-shoot.mjs --tag=r1                          file names end -r1 (a repair's re-shoot)
+//   node tests/vv-shoot.mjs --only=views --out=vv-doors      the two doors' views (2026-12-08) into tests/out/vv-doors/
 //
 // One browser at a time (this machine is shared). Frames take seconds each.
 import { chromium } from 'playwright';
@@ -17,11 +18,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
-const OUT = path.join(ROOT, 'tests', 'out', 'vv');
+const OUT = path.join(ROOT, 'tests', 'out', (process.argv.find((a) => a.startsWith('--out=')) ?? '--out=vv').slice(6));
 const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p));
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
 const Q = arg('q', 'hd'), [W, H] = arg('size', '1280x720').split('x').map(Number), DPR = Number(arg('dpr', '1'));
-const only = arg('only', '').split(',').filter(Boolean), WALK = process.argv.includes('--walk');
+// (--only=views: the two doors' views, 2026-12-08)
+const DOOR_VIEWS = ['main-door', 'main-gate', 'main-inside', 'back-door', 'back-inside', 'doors-overhead'];
+const only = arg('only', '').split(',').filter(Boolean).flatMap((x) => (x === 'views' ? DOOR_VIEWS : [x])), WALK = process.argv.includes('--walk');
 const TAG = arg('tag', '');
 // (vv-look r3) the patio views at a quieter hour so the furniture can be judged: --patio-at=Tue,20 (default Sat 21)
 const [PDAY, PHOUR] = arg('patio-at', 'Sat,21').split(',');
@@ -52,6 +55,14 @@ const VIEWS = [
   ['patio1', 'patio-night-1', [21], (g) => [...g(3.4, -0.6), 2.4, ...g(16.0, -5.0), 0.6]],
   ['patio2', 'patio-night-2', [21], (g) => [...g(18.9, -0.5), 1.6, ...g(7.0, -4.6), 1.0]],
   ['patio3', 'patio-night-3', [21], (g) => [...g(2.6, -2.8), 1.6, ...g(16.0, -3.6), 1.2]],
+  // (owner, 2026-12-08: two entrances) the main door by the sign (from the frontage road side, then at the gate), the
+  // back door from the lot, each door from inside, and the overhead with the walls cut (an object: the overhead view)
+  ['main-door', 'two-entrances', [15, 21], (g) => [...g(5.6, -14.5), 1.7, ...g(4.3, 0.0), 1.7]],
+  ['main-gate', 'two-entrances', [15, 21], (g) => [...g(6.2, -8.6), 1.65, ...g(4.3, 0.0), 1.4]],
+  ['main-inside', 'two-entrances', [15], (g) => [...g(8.6, 5.2), 1.65, ...g(4.3, 0.0), 1.3]],
+  ['back-door', 'two-entrances', [15, 21], (g) => [...g(12.0, 22.5), 2.3, ...g(7.75, 16.4), 1.3]],
+  ['back-inside', 'two-entrances', [15], (g) => [...g(9.5, 9.5), 1.65, ...g(7.6, 16.3), 1.3]],
+  ['doors-overhead', 'two-entrances', [15], { overhead: [9.0, 6.0, 26] }],
 ];
 const xyz = (c) => [c[0], c[2], c[1], c[3], c[5], c[4]];   // g(u, v) returns [x, z]; the camera wants x, y, z
 
@@ -87,9 +98,9 @@ if (!WALK) {
         // eslint-disable-next-line no-new-func
         const c1 = typeof cam0 === 'string' ? new Function('g', `return (${cam0})(g)`)(g) : cam0;
         return c1;
-      }, [typeof cam === 'function' ? cam.toString() : cam, name.startsWith('patio') ? 'patio' : hour, PDAY, Number(PHOUR)]);
-      const camArr = typeof cam === 'function' ? xyz(c) : c;
-      await page.evaluate((p) => window.__onfoot.camera(p), camArr);
+      }, [typeof cam === 'function' ? cam.toString() : cam.overhead ? null : cam, name.startsWith('patio') ? 'patio' : hour, PDAY, Number(PHOUR)]);
+      if (cam && cam.overhead) await page.evaluate((ov) => { const o = window.__onfoot; o.camera(null); o.pose('overhead'); o.setClock('Sat', 15); o.overheadAt(...ov); }, cam.overhead);
+      else { const camArr = typeof cam === 'function' ? xyz(c) : c; await page.evaluate((p) => window.__onfoot.camera(p), camArr); }
       await frames(3);
       // (2026-12-08) the lot's people: every body built before the frame (one a frame, on a set clock)
       await page.waitForFunction(() => !window.__onfoot.lotFolk || window.__onfoot.lotFolk().ready, null, { timeout: 2400000, polling: 300 });
