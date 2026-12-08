@@ -6483,7 +6483,6 @@ html:not(.has-app) [data-feature~="app"] { display: none !important; }
 }
 
 /* ─── About ─── */
-.about-cta { margin: var(--space-4) 0 0; }
 
 /* ─── FAQ & Policies: one short list, two columns on wide screens ─── */
 .fp-list { max-width: 64rem; margin: var(--space-5) auto 0; display: grid; gap: 0.55rem; align-items: start; }
