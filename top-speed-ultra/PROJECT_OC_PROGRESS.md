@@ -13156,3 +13156,23 @@ Brief `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`; notes, numbers and 1
   freeway clean-up's walls; App Store prep's safe areas, Restore Purchases and seam (the web build's behaviour
   unchanged); the rear view as a small mirror; the music up, the engine down; `?venue=stoppage`.
 - **Not checked by anyone's eyes or ears:** the mirror against the drawn HUD sideways; the sound balance.
+
+## 2026-12-07 ~9:45 PM PT: preview version 34 (24d1871b): the dash speed, the light bars, the mirror
+
+Three owner reports, each with a screenshot (owner-refs/DECISIONS.md, 8:50 to 9:25 PM PT):
+
+- **The speed on the car's own dash** (the Rovente, Retro Low: a white block). The Rovente's and the Vela E's
+  displays copied a cached background canvas on each redraw; a browser that drops that canvas (iOS under memory
+  pressure) leaves every figure piled on the last. Reproduced on the build before (`dist-v39`, the cached copy made
+  to draw nothing, a climb to 141 mph: the white block of the owner's screenshot); on this build the display reads
+  138 beside the HUD's 138. Every display now repaints its whole face (`src/preview/car-dash.ts`). New check in
+  `render`: "the Rovente's and the Vela E's clusters redraw whole", passed, with the hypercar's (3/3).
+- **The patrol cars' light bars looked afloat.** One lit half hung over the roof with nothing under it. The bar is
+  now one unit on the roof measured from the car's own body: a dark foot and core always drawn, the red and blue
+  lenses over it (`Traffic.ts`; frames viewed on Retro Low and Ultra in the intro's first shot). The traffic mesh
+  count check updated (7 per class + 4), passed.
+- **The rear view** (my first, wrong reading of the dash report; kept as its own fix): placed by measuring the HUD's
+  visible boxes, so it clears the speed box and buttons on every look, upright and sideways (frames viewed).
+- Running on `dist-v40`: pursuit, boot, scarlatta, phone. The earlier run on `dist-v39` was cut off by its own
+  25-minute limit, no result.
+- Not live: v47 stays as it is until the owner says so.
