@@ -540,3 +540,10 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 .sf-perm-list li.no::before { content: "✕ "; color: var(--ch-clay); }
 .sf-perm-meta { font-size: 0.86rem; }
 .sf-sheet { width: min(34rem, calc(100vw - 2rem)); }
+
+/* after sending forms (Dec 8 2026): text the link from her phone */
+.sf-sent { display: grid; gap: 0.7rem; }
+.sf-sent p { margin: 0; }
+.sf-sms-text { padding: 0.75rem 0.85rem; border-radius: 14px; background: var(--ch-soft, #F4F1EC); font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sf-sent .sf-act { flex-wrap: wrap; justify-content: flex-start; }
+.sf-sms { text-decoration: none; }

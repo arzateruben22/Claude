@@ -221,9 +221,9 @@ Deno.serve(async (req) => {
         return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
       }
 
-      // Evelyn's forms for these services, filled in at the consent step: every required one, checked against her form now
-      // a signed-in client isn't asked again for a form they've signed at its current version (Dec 7 2026)
-      const fs = (await notYetSigned(db, signedIn, formsForServices(await loadServiceSettings(db), price.services)));
+      // Evelyn's forms are no longer filled in when booking (Dec 8 2026): she texts clients the link before the visit and they
+      // complete them 24 hours ahead (form_request). Forms sent by an older open page are ignored.
+      const fs: any[] = [];
       if (fs.length) {
         const rows = formRows(b, fs, Array.isArray(body.forms) ? body.forms : []);
         if (!rows.ok) {

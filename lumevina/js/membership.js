@@ -9,7 +9,7 @@
  *   Glow          $175/mo  the Lumevina Custom Facial or the Monthly Acne
  *                          Treatment ($200 booked on its own: saves $25)
  *   Glow Premium  $240/mo  one 90-minute custom facial each month with up to three
- *                          enhancements included ($310 on its own: saves $70), and a
+ *                          enhancements included (its price as she sets it in Studio), and a
  *                          complimentary welcome skincare gift, given at the first
  *                          Premium facial (record.gift: "owed" → "given")
  *   (Dec 1 2026: Glow Premium went from $240 to $260.)
@@ -94,8 +94,9 @@
       /* what is its own; what both include is SHARED below */
       perks: ["15% off eligible add-ons and additional services booked for the same visit"] },
     /* extras: 0 (Dec 1 2026): the 15% off add-ons is Glow's alone; Glow Premium's upgrades are in its facial */
-    /* Dec 3 2026 (Evelyn): $240 a month, regularly $310 (the Glow Premium Facial), so $70 a visit; 10% off skincare, same as Glow */
-    { id: "ageless", name: "Glow Premium", price: 240, founding: 240, value: 310, retail: 0.10, extras: 0, gift: true,
+    /* Dec 3 2026 (Evelyn): 10% off skincare, same as Glow. Price and value as she set them in Studio (Dec 8 2026: $250 a month, the
+       Glow Premium Facial $300, so $50 a visit); js/plan-prices.js and js/service-settings.js keep them current */
+    { id: "ageless", name: "Glow Premium", price: 250, founding: 250, value: 300, retail: 0.10, extras: 0, gift: true,
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",

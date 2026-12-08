@@ -14,7 +14,7 @@ Shop: her professional skincare is sold on the website, shipped (the cost is cal
 
 Contact: the chat on the website. It answers right away and passes anything for Evelyn to her, and she replies within two days.
 
-Glow Membership (the Membership section; join online, billed monthly). Two plans. Glow, $175 a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (regularly $200, so members save $25 a visit); 10% off skincare from her shelf and free shipping; and 15% off eligible add-ons and additional services booked for the same visit (that discount is for Glow members only). Glow Premium, $240 a month (Evelyn's wording, Dec 8 2026): one 90-minute custom facial each month, with up to three enhancements included (regularly $310, so members save $70 a visit). Evelyn customizes the treatment and selects the enhancements based on what the skin needs that day; enhancements may include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. The membership also includes a complimentary welcome skincare gift (given at the first Premium facial), and 10% off skincare from her shelf with free shipping. Glow Premium does not have the 15% off add-ons, because its enhancements are included in the facial. Both memberships include: deposit-free booking for eligible appointments with a card on file; a personalized home skincare routine from Evelyn, refreshed each season; and priority skincare support with a personal reply from Evelyn within 24 hours. ProCell Microchanneling and medium-depth peels are excluded from both memberships: they are always booked and paid for separately at regular pricing, with their usual deposit. There is no early access: This Week's Openings are shown to everyone as soon as Evelyn posts them. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Profile.
+Glow Membership (the Membership section; join online, billed monthly). Two plans. Glow, $175 a month: one facial every month, the Lumevina Custom Facial or the Monthly Acne Treatment (regularly $200, so members save $25 a visit); 10% off skincare from her shelf and free shipping; and 15% off eligible add-ons and additional services booked for the same visit (that discount is for Glow members only). Glow Premium, $250 a month (Evelyn's wording, Dec 8 2026): one 90-minute custom facial each month, with up to three enhancements included (regularly $300, so members save $50 a visit). Evelyn customizes the treatment and selects the enhancements based on what the skin needs that day; enhancements may include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. The membership also includes a complimentary welcome skincare gift (given at the first Premium facial), and 10% off skincare from her shelf with free shipping. Glow Premium does not have the 15% off add-ons, because its enhancements are included in the facial. Both memberships include: deposit-free booking for eligible appointments with a card on file; a personalized home skincare routine from Evelyn, refreshed each season; and priority skincare support with a personal reply from Evelyn within 24 hours. ProCell Microchanneling and medium-depth peels are excluded from both memberships: they are always booked and paid for separately at regular pricing, with their usual deposit. There is no early access: This Week's Openings are shown to everyone as soon as Evelyn posts them. Unused facials bank, up to two, and with two waiting they aren't billed until they book one. A banked facial can be sent to a friend as a gift certificate. One month a year can be skipped at no charge. Three-month minimum, then cancel online any time from My Profile.
 
 Glow Points and rewards (Evelyn's update, Nov 30 2026; shown in My Profile): Create a free profile (name and email, a sign-in link, no password) to join. Welcome reward: $10 toward the first eligible $75+ booking or skincare order on the website, once; new and existing clients qualify when they create a profile. Points: 1 point for every $1 on full-price treatments and skincare, online or at the studio; 100 points take $5 off; points cover up to half of a deposit. Points earned before the change keep their original value (100 = $10). No points on a visit or order that used a reward or promo, and none on gift certificates. Give $15, get $15: a friend who creates a profile through a client's referral link gets $15 off their first full-price facial booked online, and the client gets $15 in Glow Points after the friend's visit. Birthday: with a birthday month on the profile, one treat during that month: complimentary dermaplaning with a full-price Custom Returning Facial (the Lumevina Custom Facial), or $10 off an online order of full-price skincare over $40, before tax and shipping. One reward or promo per booking or order (a flash opening's 10% off counts as the promo for that visit).
 
@@ -199,7 +199,7 @@ Lumevina Custom Facial: $200, 60 min · Lumevina Custom Facial + Dermaplaning: f
 A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.
 
 ### Glow Premium Facial (Included with Glow Premium)
-Glow Premium Facial: $310, 90 min. $50 deposit when booked.
+Glow Premium Facial: $300, 90 min. $50 deposit when booked.
 Our most comprehensive facial includes up to three enhancements at no extra charge. I choose what best suits your skin that day, so you can book without selecting add-ons.
 Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.
 Included once a month with the Glow Premium membership.
@@ -216,8 +216,12 @@ A customized treatment that pairs collagen stimulation with a growth factor seru
 Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
+### Dermaplaning Add On
+$30. No deposit. Only alongside another service.
+
+
 ### Advanced Procell (New)
-$450, 70 min. $100 deposit when booked.
+$450, 80 min. $100 deposit when booked.
 A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.
 Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
@@ -283,7 +287,7 @@ Already purchased a Procell package? Book your next session here. It's covered b
 ## Peels
 
 ### Refresh Peel
-No Downtime Peel: $230, 10 min · No Downtime Peel + Dermaplaning: $270, 15 min. $50 deposit when booked.
+No Downtime Peel: $220, 60 min · No Downtime Peel + Dermaplaning: $270, 15 min. $50 deposit when booked.
 Perfect for new and existing clients, this peel gently exfoliates to renew and brighten the skin with minimal downtime. Some clients may experience 2–3 days of light flaking, while others may not visibly peel, and both are completely normal. Ideal as your first peel or for deeper exfoliation during the summer months. A series is recommended for optimal results. Required aftercare products must be purchased before beginning a peel series.
 
 ### Corrective Peel (Existing clients)
@@ -321,7 +325,7 @@ Have more questions about your skin or not sure where to start? During this cons
 ## Waxing: Brazilian & Bikini
 
 ### Brazilian Wax
-$75, 40 min. $30 deposit when booked.
+$70, 30 min. $30 deposit when booked.
 Removes all the hair from the front, including the sides, labia, and in between the cheeks—everything gone, completely smooth. You can also choose to leave a small strip- if you prefer.
 
 ### Wax Wednesday (Wednesdays only)
@@ -333,7 +337,7 @@ $95, 50 min. $30 deposit when booked.
 Take your Brazilian wax to the next level with this post-wax skin treatment designed to soothe, clarify, and prevent ingrown hairs. This service includes a full Brazilian wax, extractions (if needed), ingrown hair removal, and a cooling, hydrating mask to calm the skin and leave the area smooth, refreshed, and glowing.
 
 ### Bikini Line
-$40, 40 min. $30 deposit when booked.
+$40, 30 min. $30 deposit when booked.
 Removes hair just outside the underwear line—about four fingers out. It keeps things clean so no hair shows when you’re wearing a bikini or underwear. Does not include butt strip.
 
 ### Inner Thigh Add On
@@ -364,7 +368,7 @@ $30, 25 min. No deposit.
 
 
 ### Full Stomach Wax
-$35, 45 min. $30 deposit when booked.
+$35, 40 min. $30 deposit when booked.
 Includes all the hair on the abdomen and between the breast.
 
 ### Stomach Strip Add On
@@ -378,7 +382,7 @@ A complete hair removal service that includes the entire butt area, including th
 ## Waxing: Face
 
 ### Brow Wax + Tweeze
-Brow Wax + Tweeze: $25, 30 min · Brow Wax + Underarm Wax: $45, 30 min. No deposit.
+Brow Wax + Tweeze: $25, 30 min · Brow Wax + Underarm Wax: $45, 45 min. No deposit.
 
 
 ### Upper Lip

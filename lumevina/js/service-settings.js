@@ -157,8 +157,8 @@
         it.desc = e.desc === "none" ? "" : e.desc || t.desc;   /* "none": she emptied the line under a heading */
         it.about = e.about || t.about;
       }
-      var row = document.querySelector('.wax-row[data-service="' + id + '"]');
-      if (!row) return;
+      /* a service can have more than one row (After-Hours Appointment sits in every section): each gets her wording */
+      [].forEach.call(document.querySelectorAll('.wax-row[data-service="' + id + '"]'), function (row) {
       var strong = row.querySelector(".wax-item > strong");
       if (strong) strong.textContent = it.name;
       var tag = row.querySelector(".wax-item > .wax-note");
@@ -179,6 +179,7 @@
         /* a heading's line is only ever its own (headText): never one of its options' */
         dm.hidden = !it.desc;
       }
+      });
     });
     document.querySelectorAll(".add-to-cart[data-id], .wax-book[data-id]").forEach(function (b) {
       var it = ENTRIES[b.dataset.id];
@@ -307,7 +308,8 @@
     });
     document.querySelectorAll(".sector-btn[data-sector]").forEach(function (b) {
       var key = b.getAttribute("data-sector"), panel = document.querySelector('.sector-panel[data-sector="' + key + '"]');
-      var left = panel ? !!panel.querySelector(".wax-row:not([hidden])") : true;
+      /* the After-Hours row that closes every section doesn't keep an emptied section open */
+      var left = panel ? !!panel.querySelector('.wax-row:not([hidden]):not([data-service="after-hours-facial"])') : true;
       b.hidden = !left;
       if (!left && panel) panel.hidden = true;
       var prices = SV.all.filter(function (s) { return s.sector === key && !s.hidden && !s.addon && !s.ask && s.price > 0; }).map(function (s) { return s.price; });

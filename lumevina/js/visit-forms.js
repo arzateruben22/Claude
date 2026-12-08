@@ -495,6 +495,8 @@
       var b = all[all.length - 1] || {};
       services = b.services || []; ref = b.order || ("b" + Date.now()); name = b.name || ""; email = b.email || "";
     }
+    /* Dec 8 2026 (Evelyn): forms aren't filled in at booking any more; she texts the link before the visit */
+    if (window.LUMEVINA_FORMS_AT_BOOKING !== true) return;
     if (ref === lastRef || d.formsDone) return;
     lastRef = ref;
     setTimeout(function () {

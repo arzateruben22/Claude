@@ -156,7 +156,7 @@
     return (list.length > 1 ? "Packages of 4 treatments: " + list.join("; or ") : "A package of 4 treatments: " + list[0]) + ". Payment plans are available."; };
   var TOPICS = [
     { k: /brazilian|vajacial/, a: function () {
-      return "A Brazilian is " + price("brazilian-wax", 75) + (on("wax-wednesday") ? ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays" : "") + "." +
+      return "A Brazilian is " + price("brazilian-wax", 70) + (on("wax-wednesday") ? ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays" : "") + "." +
         (on("brazilian-wax-mini-vajacial") ? " With a mini vajacial (extractions, ingrown hair removal and a cooling mask) it’s " + price("brazilian-wax-mini-vajacial", 95) + "." : "") +
         " A $30 deposit holds the appointment when you book."; } },
     { k: /dermaplan/, a: function () {
@@ -167,15 +167,15 @@
         (on("procell-acne-scars-1") ? nm("procell-acne-scars-1", "Custom ProCell for Acne Scars") + " adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " : "") +
         packages(); } },
     { k: /biorepeel|bio repeel|bio-repeel/, a: function () {
-      return "BioRePeel isn’t on Evelyn’s menu right now. Her peels are the " + nm("refresh-peel", "No Downtime Peel") + " (" + price("refresh-peel", 230) + ", no downtime) and the " + nm("corrective-peel", "Medium Chemical Peel") + " (" + price("corrective-peel", 240) + ", existing clients)."; } },
+      return "BioRePeel isn’t on Evelyn’s menu right now. Her peels are the " + nm("refresh-peel", "No Downtime Peel") + " (" + price("refresh-peel", 220) + ", no downtime) and the " + nm("corrective-peel", "Medium Chemical Peel") + " (" + price("corrective-peel", 240) + ", existing clients)."; } },
     { k: /\bpeels?\b|chemical/, a: function () {
-      return "Two peels: the " + nm("refresh-peel", "No Downtime Peel") + ", " + price("refresh-peel", 230) + ", gentle with little or no flaking and a great first peel; and the " + nm("corrective-peel", "Medium Chemical Peel") + ", " + price("corrective-peel", 240) +
+      return "Two peels: the " + nm("refresh-peel", "No Downtime Peel") + ", " + price("refresh-peel", 220) + ", gentle with little or no flaking and a great first peel; and the " + nm("corrective-peel", "Medium Chemical Peel") + ", " + price("corrective-peel", 240) +
         ", a medium-depth peel for existing clients (peeling up to a week, prep first). With dermaplaning: " + both("refresh-peel-dermaplaning", 270, "corrective-peel-dermaplaning", 270) + ". A series works best."; } },
     { k: /back facial|backne|facial for (my )?back/, a: function () {
       return "Back facials aren’t on Evelyn’s menu right now. If breakouts on your back are the worry, ask her and she’ll tell you what she’d do."; } },
     { k: /couple/, a: function () { return "Couples facials aren’t on the menu right now; every facial is one on one with Evelyn."; } },
     { k: /ageless/, a: function () {
-      return "The Ageless Grace Facial isn’t on Evelyn’s menu anymore. A tightening peptide mask is one of the enhancements she can include in a " + nm("glow-premium-facial", "Glow Premium Facial") + " (" + price("glow-premium-facial", 310) +
+      return "The Ageless Grace Facial isn’t on Evelyn’s menu anymore. A tightening peptide mask is one of the enhancements she can include in a " + nm("glow-premium-facial", "Glow Premium Facial") + " (" + price("glow-premium-facial", 300) +
         ", " + mins("glow-premium-facial", 90) + " minutes, up to three enhancements at no extra charge), and her " + nm("lumevina-custom-facial", "Lumevina Custom Facial") + " (" + price("lumevina-custom-facial", 200) + ") is tailored to what your skin needs that day."; },
       acts: [["See the facials", "#services"]] },
     { k: /acne|bootcamp/, a: function () {
@@ -189,19 +189,19 @@
     { k: /\blip\b/, a: function () { return "An upper lip wax is " + price("upper-lip-wax", 10) + "."; } },
     { k: /\blegs?\b/, a: function () { return "Leg waxing isn’t on Evelyn’s menu right now. Her body waxing covers arms, back, stomach and underarms."; } },
     { k: /\barms?\b/, a: function () { return "Arm waxing is " + price("half-arm-wax", 30) + " for half (your choice which half) and " + price("full-arm-wax", 60) + " for full arms."; } },
-    { k: /bikini/, a: function () { return "A bikini line wax is " + price("bikini-line-wax", 40) + ", just outside the underwear line. For everything, a Brazilian is " + price("brazilian-wax", 75) + "."; } },
+    { k: /bikini/, a: function () { return "A bikini line wax is " + price("bikini-line-wax", 40) + ", just outside the underwear line. For everything, a Brazilian is " + price("brazilian-wax", 70) + "."; } },
     { k: /face wax|facial wax|full face|sideburn|hairline/, a: function () { return "Full face waxing isn’t on the menu right now. For the face, Evelyn does brows (" + price("brow-wax-tweeze", 25) + "), upper lip (" + price("upper-lip-wax", 10) + ") and nostrils (" + price("nostril-wax", 10) + ")."; } }
   ];
 
   /* membership prices: today's (the founding rate while it lasts, js/membership.js) */
   var memPrice = function (id) {
     var LM = window.LumevinaMembership, p = LM && LM.plan(id);
-    return "$" + (p ? LM.priceNow(id) : id === "glow" ? 175 : 240);
+    return "$" + (p ? LM.priceNow(id) : id === "glow" ? 175 : 250);
   };
   /* "a $300 facial, so you save $50 a visit": her facial's price and her plan price as she set them now (Dec 8 2026: the
      chat said "save $70" after she changed both) */
   var memSave = function (id, facialId, fallFacial) {
-    var LM = window.LumevinaMembership, plan = LM && LM.plan(id) ? LM.priceNow(id) : (id === "glow" ? 175 : 240);
+    var LM = window.LumevinaMembership, plan = LM && LM.plan(id) ? LM.priceNow(id) : (id === "glow" ? 175 : 250);
     var s = SV.get(facialId), facial = s && s.price > 0 ? s.price : fallFacial, save = Math.max(0, facial - plan);
     return "a $" + facial.toLocaleString("en-US") + " facial" + (save ? ", so you save $" + save.toLocaleString("en-US") + " a visit" : "");
   };
@@ -307,8 +307,8 @@
       return "Cash is preferred at your visit; cards are accepted with a small fee. The deposit is paid online when you book."; } },
     { id: "prices", node: "prices", k: /price|cost|how much|menu|rates?\b|\$/, a: function () {
       return "New clients start with " + nm("new-client-consultation", "New Clients Start Here") + ", " + price("new-client-consultation", 250) + ". The " + nm("lumevina-custom-facial", "Lumevina Custom Facial") + " is " + price("lumevina-custom-facial", 200) +
-        ", the " + nm("glow-premium-facial", "Glow Premium Facial") + " " + price("glow-premium-facial", 310) + " (" + mins("glow-premium-facial", 90) + " minutes, up to three enhancements included), " + nm("procell-microchanneling", "ProCell Microchanneling") + " " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 230) + " and " + price("corrective-peel", 240) +
-        ". Acne starts at " + price("new-client-consultation-acne", 250) + ". Waxing starts at " + price("upper-lip-wax", 10) + "; a Brazilian is " + price("brazilian-wax", 75) + "."; },
+        ", the " + nm("glow-premium-facial", "Glow Premium Facial") + " " + price("glow-premium-facial", 300) + " (" + mins("glow-premium-facial", 90) + " minutes, up to three enhancements included), " + nm("procell-microchanneling", "ProCell Microchanneling") + " " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 220) + " and " + price("corrective-peel", 240) +
+        ". Acne starts at " + price("new-client-consultation-acne", 250) + ". Waxing starts at " + price("upper-lip-wax", 10) + "; a Brazilian is " + price("brazilian-wax", 70) + "."; },
       acts: [["See the menu", "#services"], ["Book", "book"]] },
     { id: "before", node: "before", k: /before (my|the|a) (facial|appointment|visit|treatment)|prep|prepare|stop (using|taking)|botox|filler|shave|shaving|makeup (to|before)/, a: function () {
       return "Before your facial: pause retinol and other retinoids, acids (glycolic, lactic, salicylic, mandelic), scrubs and at-home peels 3 to 5 days ahead; a prescription retinoid like tretinoin, about a week, and tell Evelyn you’re on it. Keep your cleanser, moisturizer and SPF, and don’t wax your face for 2 days. After Botox or fillers, wait 2 weeks (or book the facial the same day, before injections). Skip booking on the day of a big event."; },

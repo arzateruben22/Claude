@@ -99,7 +99,8 @@
     box.querySelectorAll("[data-mg-close]").forEach(function (a) { a.addEventListener("click", close); });
     /* Evelyn's forms for these services (dashboard → Forms) still to fill in */
     var fm = box.querySelector(".mg-forms");
-    if (fm && window.LumevinaVisitForms) api({ action: "forms", token: v.token }).then(function (r) {
+    /* Dec 8 2026 (Evelyn): forms come from the link she texts before the visit, not from here */
+    if (fm && window.LumevinaVisitForms && window.LUMEVINA_FORMS_AT_BOOKING === true) api({ action: "forms", token: v.token }).then(function (r) {
       var left = window.LumevinaVisitForms.pending(v.services, v.token, r.done || []);
       if (!left.length) return;
       fm.hidden = false;

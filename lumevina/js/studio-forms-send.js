@@ -211,6 +211,23 @@
           var addonIds = addBox && !addBox.hidden ? Array.prototype.map.call(addBox.querySelectorAll("input:checked"), function (x) { return x.value; }) : [];
           b.disabled = true; b.textContent = "Sending…";
           api.send(c, ids, note, { booking: visit.booking || null, date: visit.date || null, addons: addonIds }).then(function (r) {
+            /* Dec 8 2026 (Evelyn): forms are texted to clients. Texting from the server isn't set up, so her phone does it:
+               "Text the link" opens Messages with their number and the link written out, ready to send */
+            if (r && r.link) {
+              var digits = String(c.phone || "").replace(/\D/g, ""), e164 = digits.length === 10 ? "+1" + digits : digits.length === 11 && digits[0] === "1" ? "+" + digits : "";
+              var when = visit.date ? new Date(visit.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "";
+              var msg = "Hi " + (first(c.name) || "there") + ", here " + (ids.length === 1 ? "is your form" : "are your forms") + " for your appointment" + (when ? " on " + when : "") + ": " + r.link +
+                " Please complete " + (ids.length === 1 ? "it" : "them") + " 24 hours before your appointment so I can review your chart. — Evelyn";
+              box.innerHTML = '<div class="sf-sent"><p><b>' + (LIVE ? (r.emailed ? "Emailed" : "Saved (the email didn't go out)") : "Saved (preview: no email)") + "</b>. Text " + esc(first(c.name) || "them") + " the link too:</p>" +
+                '<p class="sf-sms-text">' + esc(msg) + "</p>" +
+                '<div class="sf-act">' + (e164 ? '<a class="ch-btn sm sf-sms" href="sms:' + e164 + "?&body=" + encodeURIComponent(msg) + '">Text the link</a>' : '<span class="sf-fine">No mobile number on file: copy the message and text it.</span>') +
+                '<button type="button" class="ch-link sf-copy-msg">Copy message</button><button type="button" class="ch-link sf-done">Done</button></div></div>';
+              box.querySelector(".sf-copy-msg").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast("Copied. Paste it in a text."); }, function () { window.prompt("Copy this message", msg); }); };
+              box.querySelector(".sf-done").onclick = function () { if (onDone) onDone(true); };
+              box.onclick = null; box.onchange = null;
+              document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
+              return;
+            }
             toast(LIVE ? (r.emailed ? "Sent " + ids.length + (ids.length === 1 ? " form" : " forms") + ". " + (first(c.name) || "They") + " will get an email with the link." : "Saved, but the email didn't go out. Use Copy link in their chart to text it.") : "Sent (preview: no email). Copy link in their chart opens it as the client.");
             if (onDone) onDone(true);
             document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
@@ -232,7 +249,7 @@
   };
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".ap-forms"); if (!b) return;
-    sheet({ email: String(b.getAttribute("data-email") || "").toLowerCase(), name: b.getAttribute("data-name") || "" }, String(b.getAttribute("data-services") || "").split(",").filter(Boolean), b.getAttribute("data-date"), b.getAttribute("data-booking") || "");
+    sheet({ email: String(b.getAttribute("data-email") || "").toLowerCase(), name: b.getAttribute("data-name") || "", phone: b.getAttribute("data-phone") || "" }, String(b.getAttribute("data-services") || "").split(",").filter(Boolean), b.getAttribute("data-date"), b.getAttribute("data-booking") || "");
   });
 
   /* ── in the chart ── */

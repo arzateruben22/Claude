@@ -81,10 +81,10 @@
         ],
         desc: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.",
         about: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes." },
-      /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own at $310 */
-      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 310, min: 90, deposit: 50, note: "Included with Glow Premium", lead: 2,
+      /* the Glow Premium membership's facial (Nov 30 2026); bookable on its own ($300 since Evelyn's Studio change, Dec 2026) */
+      { id: "glow-premium-menu", name: "Glow Premium Facial", price: 300, min: 90, deposit: 50, note: "Included with Glow Premium", lead: 2,
         options: [
-          { id: "glow-premium-facial", name: "Glow Premium Facial", short: "Glow Premium Facial", line: "Glow Premium Facial", price: 310, min: 90 }
+          { id: "glow-premium-facial", name: "Glow Premium Facial", short: "Glow Premium Facial", line: "Glow Premium Facial", price: 300, min: 90 }
         ],
         desc: "Our most comprehensive facial includes up to three enhancements at no extra charge. I choose what best suits your skin that day, so you can book without selecting add-ons. Options include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask. Included once a month with the Glow Premium membership.",
         about: "Our most comprehensive facial includes up to three enhancements at no extra charge. I choose what best suits your skin that day, so you can book without selecting add-ons.\nOptions include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask.\nIncluded once a month with the Glow Premium membership." },
@@ -101,10 +101,15 @@
         about: "A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.\n" +
           "Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.\n" +
           "I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation." },
+      /* Dec 8 2026 (Evelyn): a quick add-on for Custom Procell: no description, just the price and the button. $30, the same as
+         dermaplaning on the Custom Facial; she can change the price or time in Studio. No extra calendar time, like dermaplaning
+         on the Custom Facial: Custom Procell (70 min) already books a 90-minute block. Offered only with Custom Procell (only):
+         Advanced Procell and the packages already include dermaplaning when it suits the skin. */
+      { id: "procell-dermaplaning-add-on", name: "Dermaplaning Add On", price: 30, min: 0, deposit: 0, addon: true, only: ["procell-microchanneling"] },
       /* One treatment, $450. It had two options; the second ($550, with take-home masks and a recovery kit)
          came off on Dec 1 2026, and its id is on the retired list in scripts/build-services.mjs. This id keeps the
          "-1" so anything saved against it (deposit, forms, bookings) still lines up. */
-      { id: "procell-acne-scars-1", name: "Advanced Procell", price: 450, min: 70, deposit: 100, note: "New",
+      { id: "procell-acne-scars-1", name: "Advanced Procell", price: 450, min: 80, deposit: 100, note: "New",
         desc: "Microchanneling, then a customized booster peel and an in-studio exosome mask, for acne scars, dark spots, uneven texture and fine lines.",
         about: "A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.\n" +
           "Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.\n" +
@@ -130,9 +135,9 @@
           "Book your full series to save. Ask me about payment plans!" }
     ] },
     { group: "Peels", key: "peels", items: [
-      { id: "refresh-peel-menu", name: "Refresh Peel", price: 230, from: true, min: 10, deposit: 50,
+      { id: "refresh-peel-menu", name: "Refresh Peel", price: 220, from: true, min: 60, deposit: 50,
         options: [
-          { id: "refresh-peel", name: "No Downtime Peel", short: "No-downtime peel", price: 230, min: 10 },
+          { id: "refresh-peel", name: "No Downtime Peel", short: "No-downtime peel", price: 220, min: 60 },
           { id: "refresh-peel-dermaplaning", name: "No Downtime Peel + Dermaplaning", short: "With dermaplaning", price: 270, min: 15, extra: DERMAPLANING }
         ],
         desc: "Gentle renewal with minimal downtime; maybe 2–3 days of light flaking. A great first peel. Aftercare products required for a series.",
@@ -168,7 +173,7 @@
     ] },
     { group: "Waxing", key: "waxing", subs: [
       { group: "Brazilian & Bikini", items: [
-        { id: "brazilian-wax", name: "Brazilian Wax", price: 75, min: 40, deposit: 30,
+        { id: "brazilian-wax", name: "Brazilian Wax", price: 70, min: 30, deposit: 30,
           desc: "Everything from the front, sides, labia and between the cheeks, completely smooth, or leave a small strip.",
           about: "Removes all the hair from the front, including the sides, labia, and in between the cheeks—everything gone, completely smooth. You can also choose to leave a small strip- if you prefer." },
         { id: "wax-wednesday", name: "Wax Wednesday", price: 65, min: 40, deposit: 30, note: "Wednesdays only",
@@ -177,7 +182,7 @@
         { id: "brazilian-wax-mini-vajacial", name: "Brazilian Wax + Mini Vajacial", price: 95, min: 50, deposit: 30,
           desc: "A full Brazilian, extractions if needed, ingrown hair removal and a cooling, hydrating mask to soothe and prevent ingrowns.",
           about: "Take your Brazilian wax to the next level with this post-wax skin treatment designed to soothe, clarify, and prevent ingrown hairs. This service includes a full Brazilian wax, extractions (if needed), ingrown hair removal, and a cooling, hydrating mask to calm the skin and leave the area smooth, refreshed, and glowing." },
-        { id: "bikini-line-wax", name: "Bikini Line", price: 40, min: 40, deposit: 30,
+        { id: "bikini-line-wax", name: "Bikini Line", price: 40, min: 30, deposit: 30,
           desc: "Just outside the underwear line, about four fingers out. Doesn’t include the butt strip.",
           about: "Removes hair just outside the underwear line—about four fingers out. It keeps things clean so no hair shows when you’re wearing a bikini or underwear. Does not include butt strip." },
         { id: "inner-thigh-add-on", name: "Inner Thigh Add On", price: 25, min: 15, deposit: 0, addon: true,
@@ -190,7 +195,7 @@
         { id: "half-arm-wax", name: "Half Arm", price: 30, min: 30, deposit: 0, desc: "Half of the arms; your choice of which half.", about: "Includes hair on half of the arms (your choice on which half)." },
         { id: "full-back-wax", name: "Full Back", price: 60, min: 45, deposit: 30 },
         { id: "half-back-wax", name: "Half Back", price: 30, min: 25, deposit: 0 },
-        { id: "full-stomach-wax", name: "Full Stomach Wax", price: 35, min: 45, deposit: 30, desc: "All the hair on the abdomen and between the breasts.", about: "Includes all the hair on the abdomen and between the breast." },
+        { id: "full-stomach-wax", name: "Full Stomach Wax", price: 35, min: 40, deposit: 30, desc: "All the hair on the abdomen and between the breasts.", about: "Includes all the hair on the abdomen and between the breast." },
         { id: "stomach-strip-wax", name: "Stomach Strip Add On", price: 10, min: 10, deposit: 0, addon: true, desc: "The line of hair under the belly button, toward the bikini.", about: "Line of hair underneath the belly button towards the bikini." },
         { id: "full-butt-wax", name: "Full Butt", price: 40, min: 45, deposit: 30, desc: "The entire area, including the cheeks and between them.", about: "A complete hair removal service that includes the entire butt area, including the cheeks and between the cheeks." }
       ] },
@@ -198,7 +203,7 @@
         { id: "brow-menu", name: "Brow Wax + Tweeze", price: 25, from: true, min: 30, deposit: 0,
           options: [
             { id: "brow-wax-tweeze", name: "Brow Wax + Tweeze", short: "Brow wax + tweeze", price: 25, min: 30 },
-            { id: "brow-underarm-wax", name: "Brow Wax + Underarm Wax", short: "Brows + underarms", price: 45, min: 30, deposit: 30 }
+            { id: "brow-underarm-wax", name: "Brow Wax + Underarm Wax", short: "Brows + underarms", price: 45, min: 45, deposit: 30 }
           ] },
         { id: "upper-lip-wax", name: "Upper Lip", price: 10, min: 10, deposit: 0 },
         { id: "nostril-wax", name: "Nostril Wax", price: 10, min: 15, deposit: 0, desc: "Hair removal from inside the nose.", about: "Removal of hair from the inside of the nose." }

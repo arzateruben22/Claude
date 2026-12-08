@@ -106,15 +106,18 @@ const sectorBtn = (g, i) => {
               </span>
             </button>`;
 };
+/* Dec 8 2026 (Evelyn): after-hours is offered for every kind of service, so its row closes every section, not only Facials */
+const AFTER = () => S.menu.flatMap((g) => g.items || []).find((s) => s.id === "after-hours-facial");
+const withAfter = (g, items) => g.key === "facials" || !AFTER() ? items : [...items, AFTER()];
 const panel = (g) => g.subs
   ? `            <!-- waxing keeps its own subsectors -->
             <div class="sector-panel" data-sector="${g.key}" hidden>
             <div class="wax-groups">
-${g.subs.map((sg) => group(sg.group, sg.items)).join("\n\n")}
+${[...g.subs.map((sg) => group(sg.group, sg.items)), ...(AFTER() ? [group("After Hours", [AFTER()])] : [])].join("\n\n")}
             </div>
             </div>`
   : `            <div class="sector-panel" data-sector="${g.key}" hidden>
-${group(g.group, g.items, true)}
+${group(g.group, withAfter(g, g.items), true)}
             </div>`;
 
 // ── the gift certificate: a facial, or any amount ──

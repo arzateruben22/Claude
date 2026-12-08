@@ -117,7 +117,8 @@
       if (o.parent === s.parent && o.id !== s.id && o.price > s.price && B.service(o.id)) out.push({ kind: "swap", id: o.id, label: "Upgrade to " + o.name, extra: o.price - s.price });
     });
     SVx.all.forEach(function (o) {
-      if (o.addon && !o.ask && o.sector === s.sector && o.id !== "after-hours-facial" && B.service(o.id)) out.push({ kind: "add", id: o.id, label: o.name, extra: o.price });
+      /* only: an add-on for certain treatments (Dermaplaning Add On goes with Custom Procell only) */
+      if (o.addon && !o.ask && o.sector === s.sector && o.id !== "after-hours-facial" && (!o.only || o.only.indexOf(s.id) !== -1) && B.service(o.id)) out.push({ kind: "add", id: o.id, label: o.name, extra: o.price });
     });
     return out;
   };

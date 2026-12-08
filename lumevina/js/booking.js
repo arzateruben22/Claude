@@ -1394,6 +1394,8 @@
     ENTRIES.forEach(function (e) {
       if (only && e.group !== only) return;
       if (e.it.addon && !haveService && !inSession(e)) return;   /* add-ons come alongside another service */
+      /* an add-on for certain treatments only (Dermaplaning Add On: Custom Procell) */
+      if (e.it.addon && e.it.only && !inSession(e) && !state.services.some(function (s) { return e.it.only.indexOf(s.id) !== -1; })) return;
       var head = e.sub || (only ? "" : e.group);
       if (head && head !== lastHead) cardsEl.appendChild(el("p", "bk-group", head));
       lastHead = head;
@@ -2110,10 +2112,12 @@
   consentContinue.parentNode.insertBefore(formsBox, consentContinue);
   /* a signed-in client's forms already on file (current version) aren't asked again: functions/book → forms_needed */
   var formsOnFile = null, formsOnFileFor = "", formsPrevious = null;
-  var formsNeeded = function () {
+  /* Dec 8 2026 (Evelyn): clients don't fill in forms when booking. She texts them the link before the visit and they
+     complete them 24 hours before, so she can review their chart. The booking only says so (formsLater). */
+  var formsNeeded = function () { return []; };
+  var formsLater = function () {
     var VF = window.LumevinaVisitForms;
-    var all = VF ? VF.formsFor(state.services.map(function (s) { return s.id; })) : [];
-    return formsOnFile ? all.filter(function (f) { return formsOnFile.indexOf(f.id) !== -1; }) : all;
+    return VF ? VF.formsFor(state.services.map(function (s) { return s.id; })) : [];
   };
   var checkOnFile = function () {
     var key = state.services.map(function (s) { return s.id; }).join(","), A = window.LumevinaAccount;
@@ -2127,8 +2131,15 @@
   var SHOP_FORMS = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE_FORMS = /^https:\/\//.test(SHOP_FORMS.supabase || "") && !!SHOP_FORMS.key;
   var paintForms = function () {
-    var need = formsNeeded();
+    var need = formsNeeded(), later = formsLater();
     formsBox.textContent = "";
+    if (!need.length && later.length) {
+      formsBox.hidden = false;
+      var pl = document.createElement("p");
+      pl.textContent = "I'll text you " + (later.length === 1 ? "a short form" : "your forms") + " for this visit. Please complete " + (later.length === 1 ? "it" : "them") + " 24 hours before your appointment so I can review your chart.";
+      formsBox.appendChild(pl);
+      return;
+    }
     formsBox.hidden = !need.length;
     if (!need.length) return;
     var done = collectedForms && collectedForms.length >= need.length;
