@@ -657,8 +657,15 @@
     .ss-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.7rem; }
     .ss-editor label:not(.ss-check) { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--ink-60); }
     .ss-editor input[type="text"], .ss-editor select, .ss-editor textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; width: 100%; box-sizing: border-box; }
-    .ss-qs { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.7rem; }
-    .ss-q { display: grid; gap: 0.4rem; }
+    .ss-qs { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.7rem; }
+    .ss-q { display: grid; gap: 0.45rem; padding: 0.75rem 0.85rem; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
+    .ss-q::marker { font-weight: 600; color: var(--ink-60); }
+    textarea.ss-q-label { resize: none; overflow: hidden; line-height: 1.45; min-height: 42px; }
+    .ss-fstatus { margin: 0; padding: 0.5rem 0.75rem; border-radius: 10px; font-size: 0.86rem; position: sticky; top: 0.5rem; z-index: 3; background: var(--panel); border: 1px solid var(--edge); }
+    .ss-fstatus:empty { display: none; }
+    .ss-fstatus[data-state="dirty"] { color: #8A5A12; border-color: #E9C98B; background: #FFF6E6; }
+    .ss-fstatus[data-state="saved"] { color: #2F6B3A; border-color: #9CC7A3; background: #EEF7EF; }
+    .ss-restore { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; padding: 0.6rem 0.8rem; border-radius: 12px; background: #FFF6E6; border: 1px solid #E9C98B; font-size: 0.86rem; margin: 0.5rem 0; }
     .ss-q-line { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; gap: 0.5rem; }
     @media (max-width: 560px) { .ss-q-line { grid-template-columns: 1fr; } }
     .ss-svcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }

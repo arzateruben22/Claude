@@ -353,21 +353,40 @@
     };
     var SUGGESTED_ADDONS = [{"id": "enh-dermaplaning", "name": "Dermaplaning", "price": 30, "procell": true, "status": "off", "desc": "Before microchanneling, I gently remove fine facial hair and dead surface skin with a sterile single-use blade, so the skin is smooth and the treatment serums absorb evenly.", "risks": "Temporary redness or sensitivity, small nicks or scrapes, breakouts, and irritation if your skin is very sensitive. Not done over active acne lesions, a sunburn or a cold sore.", "aftercare": "Nothing extra beyond your microchanneling aftercare. Fine hair grows back the same; it won't come back thicker or darker."}, {"id": "enh-booster-peel", "name": "Customized booster peel", "price": 50, "procell": true, "status": "off", "desc": "A mild peel I customize for your skin and apply after microchanneling to help with the look of dark spots and uneven texture.", "risks": "More stinging, redness, tightness and flaking than microchanneling alone; a stronger reaction or temporary darkening or lightening of the skin, especially with sun exposure; rarely, irritation that lasts longer.", "aftercare": "Expect more flaking on days 3 to 5. Don't pick or peel. Mineral SPF every day and no actives for at least 7 days, or longer if I tell you."}, {"id": "enh-exosome-mask", "name": "Exosome mask", "price": 50, "procell": true, "status": "off", "desc": "A soothing, hydrating cosmetic sheet mask applied at the end of your treatment to calm and hydrate the skin.", "risks": "Temporary tingling or redness, and rarely irritation or an allergic reaction to an ingredient. Tell me about any allergies.", "aftercare": "Leave the remaining essence on your skin; don't rinse it off tonight. Then follow your normal aftercare."}, {"id": "enh-led", "name": "LED light therapy", "price": 0, "procell": true, "status": "off", "desc": "Celluma LED light therapy after treatment to calm redness and support healing. Included with ProCell.", "risks": "Very low risk: temporary warmth or redness. Tell me if you're light-sensitive, take light-sensitizing medication, or have a history of seizures triggered by light.", "aftercare": "No extra aftercare."}, {"id": "enh-co2-mask", "name": "CO₂ mask", "price": 40, "procell": false, "status": "off", "desc": "An oxygenating gel mask that boosts circulation and brightness. Offered with my other facials, not on the same day as microchanneling.", "risks": "Tingling, warmth and temporary redness; irritation on sensitive skin.", "aftercare": "Gentle routine and SPF for the rest of the day."}, {"id": "enh-chemical-peel", "name": "Chemical peel (separate visit)", "price": 50, "procell": false, "status": "off", "desc": "A light or medium chemical peel. Not combined with microchanneling on the same day; I schedule it at least 2 weeks apart.", "risks": "Stinging, redness, peeling for several days, temporary darkening or lightening of the skin, cold sore flare, and rarely scarring.", "aftercare": "No picking; mineral SPF daily; no actives until peeling is finished; avoid heat, sweat and sun for several days."}];
     window.LumevinaSuggestedAddons = SUGGESTED_ADDONS;
-    var edit = function (f) {
+    /* unsaved work is never lost (Dec 8 2026): the editor knows when it has changes, keeps a copy on this device until
+       it's saved (a refresh or an accidental close can restore it), and asks before throwing changes away */
+    var DRAFT = "lumevina_form_draft", base = "";
+    var isDirty = function () { return !!editing && JSON.stringify(editing) !== base; };
+    var keepDraft = function () { try { if (isDirty()) localStorage.setItem(DRAFT, JSON.stringify({ at: new Date().toISOString(), form: editing })); else localStorage.removeItem(DRAFT); } catch (e) { /* private mode */ } };
+    var dropDraft = function () { try { localStorage.removeItem(DRAFT); } catch (e) { /* private mode */ } };
+    var fstatus = function (state, text) {
+      var n = editor.querySelector(".ss-fstatus"); if (!n) return;
+      n.setAttribute("data-state", state || ""); n.textContent = text || "";
+    };
+    var touched = function () { keepDraft(); if (isDirty()) fstatus("dirty", "Not saved yet: tap Save form when you're done."); };
+    editor.addEventListener("input", function () { setTimeout(touched, 0); });
+    editor.addEventListener("change", function () { setTimeout(touched, 0); });
+    window.addEventListener("beforeunload", function (e) { if (isDirty()) { keepDraft(); e.preventDefault(); e.returnValue = ""; } });
+    var edit = function (f, restoring) {
+      if (isDirty() && !window.confirm("You have unsaved changes to “" + (editing.title || "this form") + "”. Discard them?")) return;
       editing = JSON.parse(JSON.stringify(f));
       editing.questions = editing.questions || [];
       /* a ready-made form arrives with its usual services ticked; a saved one shows where it's attached now */
       editing.services = !f.id && Array.isArray(f.services) ? f.services.filter(function (id) { return SV.all.some(function (s) { return s.id === id; }); })
         : SV.all.filter(function (s) { return f.id && ST.formIdsFor(s.id).indexOf(f.id) !== -1; }).map(function (s) { return s.id; });
+      if (restoring) { base = ""; } else { base = JSON.stringify(editing); dropDraft(); }
       paintEditor();
       editor.hidden = false;
       editor.scrollIntoView({ behavior: "smooth", block: "start" });
       var t = editor.querySelector(".ss-title"); if (t) t.focus();
+      if (restoring) touched();
     };
     var paintEditor = function () {
-      var f = editing;
+      var f = editing, y = window.scrollY, wasOpen = !editor.hidden;
       editor.textContent = "";
       editor.appendChild(el("h3", "ss-h3", f.id ? "Edit form" : "New form"));
+      var st0 = el("p", "ss-fstatus"); st0.setAttribute("role", "status"); editor.appendChild(st0);
+      setTimeout(function () { if (wasOpen) window.scrollTo(0, y); if (isDirty()) fstatus("dirty", "Not saved yet: tap Save form when you're done."); }, 0);
       var top = el("div", "ss-grid");
       var tl = el("label", "", "Title"), ti = el("input", "ss-title"); ti.type = "text"; ti.value = f.title || ""; ti.maxLength = 120;
       ti.addEventListener("input", function () { f.title = ti.value; }); tl.appendChild(ti);
@@ -385,11 +404,14 @@
       var ql = el("ol", "ss-qs");
       f.questions.forEach(function (q, i) {
         var li = el("li", "ss-q");
-        var lab = el("input", "ss-q-label"); lab.type = "text"; lab.value = q.label || ""; lab.placeholder = "The question"; lab.setAttribute("aria-label", "Question " + (i + 1));
-        lab.addEventListener("input", function () { q.label = lab.value; });
+        /* a box that grows with the wording (consent sections are whole paragraphs) */
+        var lab = el("textarea", "ss-q-label"); lab.value = q.label || ""; lab.placeholder = q.type === "heading" ? "Section title, then a blank line and its text" : "The question"; lab.setAttribute("aria-label", "Question " + (i + 1));
+        var grow = function () { lab.style.height = "auto"; lab.style.height = Math.max(42, lab.scrollHeight + 2) + "px"; };
+        lab.rows = 1; setTimeout(grow, 0);
+        lab.addEventListener("input", function () { q.label = lab.value; grow(); });
         var ty = el("select"); ty.setAttribute("aria-label", "Answer type");
         TYPES.forEach(function (t) { var o = el("option", "", t[1]); o.value = t[0]; if (q.type === t[0]) o.selected = true; ty.appendChild(o); });
-        ty.addEventListener("change", function () { q.type = ty.value; paintEditor(); });
+        ty.addEventListener("change", function () { q.type = ty.value; paintEditor(); touched(); });
         var rq = el("label", "ss-check"), rc = el("input"); rc.type = "checkbox"; rc.checked = !!q.required;
         rc.addEventListener("change", function () { q.required = rc.checked; }); rq.append(rc, el("span", "", "Required"));
         var up = el("button", "crm-plan-btn", "↑"), dn = el("button", "crm-plan-btn", "↓"), rm = el("button", "crm-plan-btn", "Remove");
@@ -397,7 +419,10 @@
         up.disabled = i === 0; dn.disabled = i === f.questions.length - 1;
         up.addEventListener("click", function () { f.questions.splice(i - 1, 0, f.questions.splice(i, 1)[0]); paintEditor(); });
         dn.addEventListener("click", function () { f.questions.splice(i + 1, 0, f.questions.splice(i, 1)[0]); paintEditor(); });
-        rm.addEventListener("click", function () { f.questions.splice(i, 1); paintEditor(); });
+        rm.addEventListener("click", function () {
+          if (rm.dataset.arm !== "1") { rm.dataset.arm = "1"; rm.textContent = "Tap again to remove"; setTimeout(function () { rm.dataset.arm = ""; rm.textContent = "Remove"; }, 4000); return; }
+          f.questions.splice(i, 1); paintEditor(); touched();
+        });
         var line = el("div", "ss-q-line"); line.append(lab, ty);
         var tools = el("div", "ss-q-tools"); tools.append(rq, up, dn, rm);
         li.append(line);
@@ -473,7 +498,10 @@
       var save = el("button", "bk-export", "Save form"), cancel = el("button", "crm-plan-btn", "Cancel"), pvw = el("button", "crm-plan-btn", "Preview");
       pvw.type = "button"; pvw.addEventListener("click", function () { preview(f); });
       save.type = cancel.type = "button";
-      cancel.addEventListener("click", function () { editing = null; editor.hidden = true; });
+      cancel.addEventListener("click", function () {
+        if (isDirty() && !window.confirm("Discard your unsaved changes to “" + (f.title || "this form") + "”?")) return;
+        editing = null; base = ""; dropDraft(); editor.hidden = true;
+      });
       save.addEventListener("click", function () {
         if (!String(f.title || "").trim()) { msg.textContent = "Give the form a title."; return; }
         var qs = f.questions.filter(function (q) { return String(q.label || "").trim(); });
@@ -488,13 +516,11 @@
           var flag = (q.flag || []).filter(function (v) { return allowed.indexOf(v) !== -1; });
           return { id: q.id, type: q.type, label: q.label.trim(), required: !!q.required, options: q.type === "choice" || q.type === "multi" ? q.options : undefined,
             flag: flag.length ? flag : undefined, help: String(q.help || "").trim() || undefined };
-        }) }, { resign: !!(rs && rs.checked) });
-        SV.all.forEach(function (s) {
-          var ids = ST.formIdsFor(s.id), has = ids.indexOf(saved.id) !== -1, want = services.indexOf(s.id) !== -1;
-          if (want && !has) ST.setFormsFor(s.id, ids.concat(saved.id));
-          if (!want && has) ST.setFormsFor(s.id, ids.filter(function (x) { return x !== saved.id; }));
-        });
-        editing = null; editor.hidden = true;
+        }) }, { resign: !!(rs && rs.checked), services: services });
+        /* the editor stays open on what was saved, so she can keep going */
+        editing = JSON.parse(JSON.stringify(saved)); editing.services = services.slice(); base = JSON.stringify(editing); dropDraft();
+        paintEditor();
+        fstatus("saved", "✓ Saved" + (saved.status === "live" ? ". Clients see it now." : saved.status === "draft" ? ". It's a draft: Preview it, then Approve it in the list when it's ready." : ". It's off."));
         formMsg.textContent = "Saved “" + saved.title + "”." + (saved.status === "draft" ? " It's a draft: Preview it, then Approve when it's ready." : saved.status === "off" ? " It's off." : services.length ? " Clients booking those services are asked to fill it in." + (rs && rs.checked ? " Clients who signed an earlier version will be asked to sign again." : "") : " It isn't on any service, so it's only sent when you choose it for a client.");
       });
       var row = el("div", "ss-actions"); row.append(save, pvw, cancel);
@@ -543,6 +569,18 @@
 
     paintList(); loadResponses();
     ST.onChange(function () { paintList(); saveNote(formMsg); });
+    /* a form she was editing when the page closed: offer it back */
+    (function () {
+      var d = null; try { d = JSON.parse(localStorage.getItem(DRAFT)); } catch (e) { /* private mode */ }
+      if (!d || !d.form) return;
+      var bar = el("div", "ss-restore");
+      bar.appendChild(el("span", "", "You have unsaved changes to “" + (d.form.title || "a form") + "” from " + new Date(d.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + "."));
+      var yes = el("button", "bk-export", "Open them"), no = el("button", "crm-plan-btn", "Discard"); yes.type = no.type = "button";
+      yes.addEventListener("click", function () { bar.remove(); edit(d.form, true); });
+      no.addEventListener("click", function () { if (no.dataset.arm !== "1") { no.dataset.arm = "1"; no.textContent = "Tap again to discard"; return; } dropDraft(); bar.remove(); });
+      bar.append(yes, no);
+      listEl.parentNode.insertBefore(bar, listEl);
+    })();
     window.addEventListener("storage", function (e) { if (e.key === "lumevina_form_responses") loadResponses(); });
     document.addEventListener("lumevina:studio-key", loadResponses);
   }

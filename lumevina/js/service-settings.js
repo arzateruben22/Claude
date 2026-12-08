@@ -391,6 +391,12 @@
       (f.questions || []).forEach(function (q) { if (!q.id) q.id = uid("q_"); });
       var i = st.forms.map(function (x) { return x.id; }).indexOf(f.id);
       if (i === -1) st.forms.push(f); else st.forms[i] = f;
+      /* opts.services: the services it goes with, set in the same save (one save, not one per service) */
+      if (opts && Array.isArray(opts.services)) {
+        var want = {}; opts.services.forEach(function (id) { want[id] = 1; });
+        Object.keys(st.formsFor).forEach(function (sid) { if (!want[sid]) st.formsFor[sid] = (st.formsFor[sid] || []).filter(function (x) { return x !== f.id; }); });
+        opts.services.forEach(function (sid) { var l = st.formsFor[sid] || []; if (l.indexOf(f.id) === -1) st.formsFor[sid] = l.concat(f.id); });
+      }
       write(st);
       return f;
     },
