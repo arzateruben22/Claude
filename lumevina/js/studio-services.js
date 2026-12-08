@@ -579,24 +579,70 @@
 
     /* what clients filled in */
     var studioKey = function () { try { return localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { return ""; } };
-    var paintResponses = function (rows) {
+    /* Dec 8 2026: answers flagged for her review show on the line (and first), with what was flagged and a button to mark
+       them reviewed; the enhancements they agreed to and the visit it was signed for show too; a search box finds one
+       client's forms. Before, she had to open every signed form to find a "yes" that mattered. */
+    var ALLRES = [], RESQ = "";
+    var resSearch = el("input", "ss-res-search"); resSearch.type = "search"; resSearch.placeholder = "Search by name, email or form"; resSearch.setAttribute("aria-label", "Search filled-in forms");
+    resEl.parentNode.insertBefore(resSearch, resEl);
+    resSearch.addEventListener("input", function () { RESQ = resSearch.value.trim().toLowerCase(); drawResponses(); });
+    var toReview = function (r) { return !!(r.flags && r.flags.length && !r.reviewed_at); };
+    var paintResponses = function (rows) { ALLRES = rows || []; drawResponses(); };
+    var drawResponses = function () {
+      var rows = ALLRES;
       resEl.textContent = "";
+      resSearch.hidden = rows.length < 6;
       if (!rows.length) { resEl.appendChild(el("li", "ss-none", "Nothing filled in yet. When a client books a service with a form, their answers show here.")); return; }
+      if (RESQ) rows = rows.filter(function (r) { return [r.name, r.email, r.form_title, r.signed_name].join(" ").toLowerCase().indexOf(RESQ) !== -1; });
+      if (!rows.length) { resEl.appendChild(el("li", "ss-none", "No filled-in form matches “" + RESQ + "”.")); return; }
+      /* the ones with answers she hasn't reviewed first, then newest */
+      rows = rows.filter(toReview).concat(rows.filter(function (r) { return !toReview(r); }));
+      var day = function (v) { return new Date(String(v).length === 10 ? v + "T12:00:00" : v).toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
       rows.slice(0, 60).forEach(function (r) {
-        var li = el("li", "ss-res"), d = el("details");
+        var li = el("li", "ss-res" + (toReview(r) ? " is-flag" : "")), d = el("details");
         var when = new Date(r.signed_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-        d.appendChild(el("summary", "", (r.name || r.email || "A client") + " · " + r.form_title + " · " + when));
+        var sum = el("summary", "", (r.name || r.email || "A client") + " · " + r.form_title + " · " + when);
+        if (toReview(r)) sum.appendChild(el("em", "sf-tag is-flag", "⚑ " + r.flags.length + " to review"));
+        d.appendChild(sum);
+        if (r.for_date) d.appendChild(el("p", "ss-signed", "For their visit on " + day(r.for_date)));
+        if (r.flags && r.flags.length) {
+          var fb = el("div", "sf-flags" + (r.reviewed_at ? " is-ok" : ""));
+          if (r.reviewed_at) fb.textContent = "⚑ " + r.flags.length + " flagged answer" + (r.flags.length === 1 ? "" : "s") + " · reviewed " + day(r.reviewed_at);
+          else {
+            fb.appendChild(el("b", "", "⚑ Review before treating"));
+            var ul = el("ul"); r.flags.forEach(function (x) { var it = el("li"); it.append(el("b", "", String(x.answer)), document.createTextNode(" · " + String(x.label))); ul.appendChild(it); }); fb.appendChild(ul);
+            if (LIVE && r.id) {
+              var rb = el("button", "crm-plan-btn", "I’ve reviewed these"); rb.type = "button";
+              rb.addEventListener("click", function () {
+                rb.disabled = true; rb.textContent = "Saving…";
+                fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/studio", {
+                  method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": studioKey() },
+                  body: JSON.stringify({ action: "form_review", id: r.id })
+                }).then(function (x) { if (!x.ok) throw new Error("review"); return x.json(); }).then(function (j) { r.reviewed_at = j.reviewed_at || new Date().toISOString(); drawResponses(); },
+                  function () { rb.disabled = false; rb.textContent = "Couldn’t save. Try again"; });
+              });
+              fb.appendChild(rb);
+            }
+          }
+          d.appendChild(fb);
+        }
         var dl = el("dl", "ss-answers");
         (r.questions || []).forEach(function (q) {
+          if (q.type === "heading") { var h = el("dt", "ss-ans-head", q.label); dl.appendChild(h); return; }
           var a = (r.answers || {})[q.id];
           var txt = Array.isArray(a) ? a.join(", ") : a === true ? "Agreed" : a === false ? "Not ticked" : a === "yes" ? "Yes" : a === "no" ? "No" : (a || "—");
           dl.append(el("dt", "", q.label), el("dd", "", txt));
         });
         d.appendChild(dl);
+        if (r.addons && r.addons.length) {
+          var yes = r.addons.filter(function (a) { return a.consent; }).map(function (a) { return a.name; }), no = r.addons.filter(function (a) { return !a.consent; }).map(function (a) { return a.name; });
+          d.appendChild(el("p", "ss-signed", "Enhancements: " + (yes.length ? "agreed to " + yes.join(", ") : "none agreed to") + (no.length ? " · declined " + no.join(", ") : "")));
+        }
         if (r.signed_name) d.appendChild(el("p", "ss-signed", "Signed: " + r.signed_name + (r.email ? " · " + r.email : "")));
         if (r.signature_png && /^data:image\/png;base64,/.test(r.signature_png)) { var img = el("img", "ss-sig"); img.src = r.signature_png; img.alt = "Signature of " + (r.signed_name || "the client"); d.appendChild(img); }
         li.appendChild(d); resEl.appendChild(li);
       });
+      if (rows.length > 60) resEl.appendChild(el("li", "ss-none", "Showing the first 60. Search by name to find an older one."));
     };
     var loadResponses = function () {
       if (!LIVE) {

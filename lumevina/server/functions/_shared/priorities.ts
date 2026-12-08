@@ -142,17 +142,25 @@ export const TIER_NAMES: Record<number, string> = { 1: "Right now", 2: "Today", 
 /** Upcoming visits whose required forms aren't signed (or were signed on an older version she's changed since). */
 export async function formsOwed(db: any, from: string, to: string) {
   const settings = await loadServiceSettings(db);
-  const { data: bk } = await db.from("bookings").select("guest_name, guest_email, date, services").gte("date", from).lte("date", to).in("status", ["pending", "held"]);
+  const { data: bk } = await db.from("bookings").select("id, guest_name, guest_email, date, services").gte("date", from).lte("date", to).in("status", ["pending", "held"]);
   const visits = (bk ?? []).filter((b: any) => b.guest_email);
   if (!visits.length) return [];
   const emails = [...new Set(visits.map((b: any) => String(b.guest_email).toLowerCase()))];
-  const { data: resp } = await db.from("form_responses").select("email, form_id, form_version").in("email", emails);
+  const { data: resp } = await db.from("form_responses").select("email, form_id, form_version, booking_id, for_booking, for_date").in("email", emails);
   const best = new Map<string, number>();
   for (const r of resp ?? []) { const k = `${String(r.email).toLowerCase()}|${r.form_id}`; best.set(k, Math.max(best.get(k) ?? 0, Number(r.form_version) || 1)); }
+  /* a form she asks before EVERY visit (the ProCell consent): signed once doesn't cover the next visit. It counts for a
+     visit only when it was signed for that one: at its booking, from a link she sent for it, or for its date. (Dec 8 2026:
+     these never showed as owed after the first time, so a returning ProCell client could arrive with nothing signed.) */
+  const forVisit = (email: string, formId: string, version: number, b: any) => (resp ?? []).some((r: any) =>
+    String(r.email).toLowerCase() === email && r.form_id === formId && (Number(r.form_version) || 1) >= version &&
+    (r.booking_id === b.id || r.for_booking === b.id || (r.for_date && String(r.for_date) === String(b.date))));
   const out: { name: string; email: string; date: string; forms: string[] }[] = [];
   for (const b of visits) {
     const email = String(b.guest_email).toLowerCase();
-    const owed = formsForServices(settings, b.services ?? []).filter((f) => (best.get(`${email}|${f.id}`) ?? 0) < (f.version ?? 1)).map((f) => f.title);
+    const owed = formsForServices(settings, b.services ?? []).filter((f) => f.everyVisit
+      ? !forVisit(email, f.id, f.version ?? 1, b)
+      : (best.get(`${email}|${f.id}`) ?? 0) < (f.version ?? 1)).map((f) => f.title);
     if (owed.length) out.push({ name: b.guest_name || email, email, date: b.date, forms: owed });
   }
   return out;

@@ -101,7 +101,16 @@
       var f1 = first(c.name) || "them";
       var resps = data[1], isPro = (services || []).some(function (id) { return /^procell/.test(id); });
       /* a form asked every visit (ProCell consent) is ticked for each visit of its services, even when signed before */
-      var forThisVisit = function (f) { var s = st[f.id]; return needed[f.id] && !f.declinable && (f.everyVisit || s.state === "none" || s.state === "resign"); };
+      /* ...unless it's already signed for THIS visit (at its booking, from a link sent for it, or for its date): then it
+         isn't ticked again, and the line says so (it used to look unsigned for a visit they had just signed for) */
+      var signedHere = function (f) {
+        if (!visit.booking && !visit.date) return null;
+        return resps.filter(function (r) {
+          return r.form_id === f.id && (Number(r.form_version) || 1) >= (Number(f.version) || 1) &&
+            ((visit.booking && (r.booking_id === visit.booking || r.for_booking === visit.booking)) || (visit.date && r.for_date && String(r.for_date) === String(visit.date)));
+        })[0] || null;
+      };
+      var forThisVisit = function (f) { var s = st[f.id]; return needed[f.id] && !f.declinable && (f.everyVisit ? !signedHere(f) : s.state === "none" || s.state === "resign"); };
       var adds = ST.addons ? ST.addons().filter(function (a) { return a.status === "live"; }) : [];
       box.innerHTML = '<ul class="sf-pick-list">' + live.map(function (f) {
         var s = st[f.id], on = forThisVisit(f);
@@ -109,7 +118,8 @@
         return '<li class="is-' + s.state + '"><label><input type="checkbox" value="' + esc(f.id) + '"' + (on ? " checked" : "") + '><span><b>' + esc(f.title) + "</b>" +
           (needed[f.id] ? '<em class="sf-tag">For this visit</em>' : "") + (f.declinable ? '<em class="sf-tag is-opt">Optional</em>' : "") +
           (latest && latest.flags && latest.flags.length && !latest.reviewed_at ? '<em class="sf-tag is-flag">⚑ ' + latest.flags.length + " to review</em>" : "") +
-          '<small>' + esc(stateLine(s)) + (f.everyVisit && s.state === "signed" ? " · asked again each visit" : "") + "</small></span></label>" +
+          '<small>' + esc(f.everyVisit && needed[f.id] && signedHere(f) ? "Signed for this visit " + day(signedHere(f).signed_at) + (signedHere(f).signed_name ? " by " + signedHere(f).signed_name : "")
+            : stateLine(s) + (f.everyVisit && s.state === "signed" ? (needed[f.id] && (visit.booking || visit.date) ? " · not signed for this visit yet" : " · asked again each visit") : "")) + "</small></span></label>" +
           '<button type="button" class="ch-link sf-prev" data-prev="' + esc(f.id) + '">Preview</button>' + flagBox(latest, resps.indexOf(latest)) + "</li>";
       }).join("") + "</ul>" +
         (adds.length ? '<div class="sf-addons" hidden><b>Add-ons for this visit</b><small class="sf-fine">Ticked add-ons go in the consent form: the client reads each one’s risks, aftercare and price and consents with their initials, or says not today.</small>' +

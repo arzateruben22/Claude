@@ -680,6 +680,12 @@
     .ss-answers { margin: 0.6rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.8rem; font-size: 0.85rem; }
     .ss-answers dt { color: var(--ink-60); } .ss-answers dd { margin: 0; }
     .ss-signed { font-size: 0.82rem; margin: 0.5rem 0 0.3rem; }
+    /* filled-in forms (Dec 8 2026): search, flagged ones marked, section headings inside the answers */
+    .ss-res-search { width: 100%; box-sizing: border-box; margin: 0.4rem 0 0; padding: 0.6rem 0.75rem; border: 1px solid var(--edge); border-radius: 10px; font: inherit; font-size: 1rem; background: #fff; }
+    .ss-res.is-flag details { border-color: #E9C98B; background: #FFFBF3; }
+    .ss-res summary .sf-tag { margin-left: 0.4rem; }
+    .ss-answers .ss-ans-head { grid-column: 1 / -1; margin-top: 0.5rem; font-weight: 600; color: var(--ink); }
+    @media (max-width: 560px) { .ss-answers { grid-template-columns: minmax(0, 1fr); gap: 0.1rem 0; } .ss-answers dd { margin-bottom: 0.45rem; font-weight: 500; } }
     .ss-sig { max-width: 16rem; width: 100%; background: #fff; border-radius: 8px; }
     .fl-past { opacity: 0.5; }
     .fl-none { color: var(--ink-60); font-size: 0.86rem; }
