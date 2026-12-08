@@ -7111,7 +7111,11 @@ await group('nav-hud', async (use) => {
   // to. Free Drive and Drive from the menu, by their own handlers (the UI's driving state, so the rail is up: Game.start
   // alone leaves the menu's state; under load Playwright's wait for a stable box on Drive ran past 240 s, 2026-11-09)
   const headFor = async (p) => {
-    await game(p, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true, density: 'none' }); g.chooseOwnerCar('oc-hyper'); });
+    // (owner mode through the menu's own settings, window.__updateSettings: set on the game alone, the Free Drive tile's
+    // click saved the menu's settings over it, owner mode off, and the run started in the Rossini GT; failing since v41)
+    await game(p, () => window.__updateSettings({ owner: true, density: 'none' }));
+    await p.waitForFunction(() => window.__game.settings.owner, null, { timeout: 60000 });
+    await game(p, () => window.__game.chooseOwnerCar('oc-hyper'));
     await game(p, () => { [...document.querySelectorAll('[role="radio"]')].find((r) => /Free Drive/.test(r.textContent)).click(); });
     // (the menu's start button reads "Start run" since the Midnight Performance menu; it read "Drive" when this was written)
     await game(p, () => { document.querySelector('.overlay.menu .mp-go .btn.go').click(); });
