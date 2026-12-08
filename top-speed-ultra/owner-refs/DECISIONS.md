@@ -507,6 +507,16 @@ The owner, after the list of what is left for the Apple App Store: "Okay make a 
 our end right now in the meantime and work on that". The checklist is `PROJECT_OC_APP_STORE.md` (part A is ours, now;
 B is the owner's; C needs a Mac). Brief: `owner-refs/briefs/app-store-prep-2026-12-07.md`.
 
+## 2026-12-07: music on the home screen (an idea, the owner asked for thoughts)
+
+The owner, after preview version 30: "I kind of like the faster paced best for the police chase so If we can mimics
+the same style for the Home Screen as well too or thoughts ?" The faster track is Shadow Circuit. My advice, given
+in chat: yes to music on the home screen in that style; best as a third track made in the same style (so the chase
+still steps up from the menu), or Shadow Circuit itself at a lower level as the quick version. Queued, not built:
+it waits for the owner's pick (a new track or reuse) and for the agents in flight to land. Notes for the build: a
+browser will not play sound before the first tap, so the menu's music starts on the first touch; it uses the same
+Music slider; the track must not be decoded twice when a Pursuit run starts.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
