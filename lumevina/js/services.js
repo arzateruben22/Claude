@@ -109,15 +109,22 @@
         about: "A targeted treatment for the appearance of acne scars, dark spots, uneven texture, and fine lines. After microchanneling, I apply a customized booster peel and finish with an in-studio exosome mask.\n" +
           "Your treatment includes numbing, extractions as needed, a deeply hydrating mask, and LED light therapy.\n" +
           "I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment." },
-      { id: "procell-package-menu", name: "ProCell Microchanneling Packages", price: 1300, from: true, min: 60, deposit: 100, note: "Save $300",
+      { id: "procell-package-menu", name: "ProCell Microchanneling Packages", price: 1300, from: true, min: 60, deposit: 100, note: "Save $400",
         options: [
-          { id: "procell-package-signature", name: "ProCell Package · Signature + Aftercare", short: "4 treatments, take-home masks and a recovery kit · save $300", price: 1300, min: 60,
-            extra: "4 ProCell treatments, plus take-home exosome sheet masks and a recovery kit for all 4 sessions. $1,300, a $300 saving." },
-          { id: "procell-package-deluxe", name: "ProCell Package · Deluxe", short: "Everything in Signature, plus a booster peel and a recovery treatment · save $300", price: 1700, min: 60,
-            extra: "Everything in Signature, plus a customized booster peel and an in-studio recovery treatment at every visit. $1,700, a $300 saving." },
-          { id: "procell-package-rebook", name: "ProCell Package · next session", short: "Next session (package already paid)", price: 0, min: 60 }
+          /* Dec 8 2026: each package has its own description, in Evelyn's words (her latest saved wording for each). They
+             shared the heading's one description before, so editing one in Studio changed both. The old `extra` lines
+             ("Everything in Signature… $1,700, a $300 saving") are gone: her descriptions cover them. The names, the Advanced
+             price ($1,600) and its 90 minutes are the ones she set in Studio, so the page opens with them. */
+          { id: "procell-package-signature", name: "Custom Procell Package + Recovery Kit", short: "Custom Procell Package + Recovery Kit", price: 1300, min: 60,
+            desc: "Four customized Procell treatments paired with a complimentary $200 at-home recovery kit to support skin rejuvenation, collagen production, firmness, and continued skin improvement between treatments.",
+            about: "A series of 4 customized collagen-stimulating Procell treatments designed to soften the appearance of acne scars and fine lines, improve uneven texture and tone, and promote overall skin rejuvenation.\n\nEach treatment includes:\nNumbing\nExtractions as needed\nDeeply hydrating sheet mask\nLED light therapy\nComplimentary dermaplaning when appropriate for your skin\nPersonalized aftercare instructions\n\nComplimentary at-home recovery kit ($200 value):\n30 hydrating sheet masks\nFull-size Face Lift Intensive Firming Serum\nFull-size barrier-supporting cream with exosomes\n\nYour at-home regimen is designed to support skin recovery, strengthen the skin barrier, replenish hydration, and support collagen production, firmness, and elasticity beyond the treatment room.\n\n$1,300 | Up to $400 in savings\n\nBook your full series and save. Payment plans are available.\n\nResults vary based on individual skin concerns, treatment consistency, and adherence to recommended home care. Additional sessions may be recommended." },
+          { id: "procell-package-deluxe", name: "Advanced Procell Package + Recovery Kit", short: "Advanced Procell Package + Recovery Kit", price: 1600, min: 90,
+            desc: "Four enhanced Procell treatments combining customized booster peels, exosome masks, and a complimentary recovery kit for clients seeking amplified skin rejuvenation and improvement in targeted skin concerns.",
+            about: "A series of 4 enhanced Procell treatments designed for clients seeking a more intensive approach to improving the appearance of stubborn acne scars, dark spots, uneven texture, fine lines, and overall skin rejuvenation. Each session combines collagen stimulation with a customized booster peel and exosome recovery mask to complement your results.\n\nEach treatment includes:\nNumbing\nExtractions as needed\nCustomized booster peel\nHydrating exosome sheet mask\nLED light therapy\nComplimentary dermaplaning when appropriate for your skin\nPersonalized aftercare instructions\n\nComplimentary at-home recovery kit ($200+ value):\n30 hydrating sheet masks\nFull-size Face Lift Intensive Firming Serum\nFull-size barrier-supporting cream with exosomes\n\nYour at-home regimen is designed to support skin recovery, strengthen the skin barrier, replenish hydration, and support collagen production, firmness, and elasticity beyond the treatment room.\n\n$1,600 | $400+ in savings\n\nBook your full series and save. Payment plans are available.\n\nResults vary based on individual skin concerns, treatment consistency, and adherence to recommended home care. Additional sessions may be recommended." },
+          { id: "procell-package-rebook", name: "Procell Package (book if you paid in full)", short: "Procell Package (book if you paid in full)", price: 0, min: 60,
+            about: "Already purchased a Procell package? Book your next session here. It's covered by your package." }
         ],
-        desc: "Four collagen-stimulating treatments, saving $300: Signature + Aftercare at $1,300 or Deluxe at $1,700. Ask about payment plans.",
+        desc: "A series of four Procell treatments with a complimentary at-home recovery kit. Payment plans are available.",
         about: "Each package includes 4 collagen-stimulating ProCell treatments designed to soften the look of acne scars and fine lines and improve uneven texture and tone.\n" +
           "Both packages include numbing, extractions as needed, a hydrating sheet mask, and LED light therapy at each visit.\n" +
           "Book your full series to save. Ask me about payment plans!" }
@@ -210,7 +217,11 @@
         s.block = block(s.min);
         if (!s.options) { all.push(s); return; }
         s.options.forEach(function (o) {
-          o.parent = s.id; o.deposit = o.deposit != null ? o.deposit : s.deposit; o.desc = o.desc || s.desc; o.about = s.about; o.priceWhy = s.priceWhy;
+          o.parent = s.id; o.deposit = o.deposit != null ? o.deposit : s.deposit;
+          /* an option's own short and full description (Dec 8 2026: the two ProCell packages shared one, so whichever
+             Evelyn saved last showed on both); without its own, it shows its heading's */
+          o.ownDesc = o.desc || ""; o.ownAbout = o.about || "";
+          o.desc = o.desc || s.desc; o.about = o.about || s.about; o.priceWhy = s.priceWhy;
           o.sector = s.sector; o.sectorName = s.sectorName; o.sub = s.sub; o.block = block(o.min);
           if (s.ask) o.ask = true;
           all.push(o);

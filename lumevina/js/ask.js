@@ -139,35 +139,48 @@
     var s = SV.get(id);
     return (s && s.from ? "from " : "") + "$" + (s ? s.price.toLocaleString("en-US") : fallback);
   };
+  /* a service by the name and length she has on her menu right now (she renames and retimes them in Studio) */
+  var nm = function (id, fallback) { var s = SV.get(id); return (s && s.name) || fallback; };
+  var mins = function (id, fallback) { var s = SV.get(id); return (s && s.min) || fallback; };
+  /* two prices that may or may not be the same: "$250" or "$250 and $270" */
+  var both = function (a, fa, b, fb) { var x = price(a, fa), y = price(b, fb); return x === y ? x : x + " and " + y; };
+  /* her ProCell packages by the names and prices on her menu right now (Dec 8 2026: this said "Signature + Aftercare" and
+     "Deluxe ... save $300" long after she renamed and repriced them in Studio) */
+  var packages = function () {
+    var list = ["procell-package-signature", "procell-package-deluxe"].map(function (id) { return SV.get(id); })
+      .filter(function (s) { return s && !s.hidden && s.price > 0; })
+      .map(function (s) { return s.name + ", $" + s.price.toLocaleString("en-US"); });
+    if (!list.length) return "Ask Evelyn about packages and payment plans.";
+    return (list.length > 1 ? "Packages of 4 treatments: " + list.join("; or ") : "A package of 4 treatments: " + list[0]) + ". Payment plans are available."; };
   var TOPICS = [
     { k: /brazilian|vajacial/, a: function () {
       return "A Brazilian is " + price("brazilian-wax", 75) + ", or " + price("wax-wednesday", 65) + " on Wax Wednesdays. With a mini vajacial (extractions, ingrown hair removal and a cooling mask) it’s " +
         price("brazilian-wax-mini-vajacial", 95) + ". Each takes a $30 deposit when you book."; } },
     { k: /dermaplan/, a: function () {
-      return "Dermaplaning is included in New Clients Start Here when it suits your skin (" + price("new-client-consultation", 250) + "), and comes as an option with the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
-        ") and both peels (" + price("refresh-peel-dermaplaning", 270) + "). It’s also one of the enhancements Evelyn can include in a Glow Premium Facial."; } },
+      return "Dermaplaning is included in " + nm("new-client-consultation", "New Clients Start Here") + " when it suits your skin (" + price("new-client-consultation", 250) + "), and comes as an option with the Custom Facial (" + price("custom-facial-dermaplaning", 230) +
+        ") and both peels (" + both("refresh-peel-dermaplaning", 270, "corrective-peel-dermaplaning", 270) + "). It’s also one of the enhancements Evelyn can include in a " + nm("glow-premium-facial", "Glow Premium Facial") + "."; } },
     { k: /procell|pro cell|micro.?channel|microneedl|micro needl|collagen induction/, a: function () {
-      return "Custom ProCell Microchanneling is " + price("procell-microchanneling", 350) + " a session: collagen stimulation with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture, with numbing, LED and aftercare. She recommends starting with 4 sessions, and may plan up to 7 depending on your skin and goals. " +
-        "Custom ProCell for Acne Scars adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " +
-        "Packages of 4 save $300: Signature + Aftercare " + price("procell-package-signature", 1300) + ", or Deluxe " + price("procell-package-deluxe", 1700) + ". Ask Evelyn about payment plans."; } },
+      return nm("procell-microchanneling", "Custom ProCell Microchanneling") + " is " + price("procell-microchanneling", 350) + " a session: collagen stimulation with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture, with numbing, LED and aftercare. She recommends starting with 4 sessions, and may plan up to 7 depending on your skin and goals. " +
+        nm("procell-acne-scars-1", "Custom ProCell for Acne Scars") + " adds a booster peel and an exosome mask: " + price("procell-acne-scars-1", 450) + " for one treatment. " +
+        packages(); } },
     { k: /biorepeel|bio repeel|bio-repeel/, a: function () {
-      return "BioRePeel isn’t on Evelyn’s menu right now. Her peels are the Refresh Peel (" + price("refresh-peel", 230) + ", no downtime) and the Corrective Peel (" + price("corrective-peel", 240) + ", existing clients)."; } },
+      return "BioRePeel isn’t on Evelyn’s menu right now. Her peels are the " + nm("refresh-peel", "No Downtime Peel") + " (" + price("refresh-peel", 230) + ", no downtime) and the " + nm("corrective-peel", "Medium Chemical Peel") + " (" + price("corrective-peel", 240) + ", existing clients)."; } },
     { k: /\bpeels?\b|chemical/, a: function () {
-      return "Two peels: the Refresh Peel, " + price("refresh-peel", 230) + ", gentle with little or no flaking and a great first peel; and the Corrective Peel, " + price("corrective-peel", 240) +
-        ", a medium-depth peel for existing clients (peeling up to a week, prep first). Either one with dermaplaning is " + price("refresh-peel-dermaplaning", 270) + ". A series works best."; } },
+      return "Two peels: the " + nm("refresh-peel", "No Downtime Peel") + ", " + price("refresh-peel", 230) + ", gentle with little or no flaking and a great first peel; and the " + nm("corrective-peel", "Medium Chemical Peel") + ", " + price("corrective-peel", 240) +
+        ", a medium-depth peel for existing clients (peeling up to a week, prep first). With dermaplaning: " + both("refresh-peel-dermaplaning", 270, "corrective-peel-dermaplaning", 270) + ". A series works best."; } },
     { k: /back facial|backne|facial for (my )?back/, a: function () {
       return "Back facials aren’t on Evelyn’s menu right now. If breakouts on your back are the worry, ask her and she’ll tell you what she’d do."; } },
     { k: /couple/, a: function () { return "Couples facials aren’t on the menu right now; every facial is one on one with Evelyn."; } },
     { k: /ageless/, a: function () {
-      return "The Ageless Grace Facial isn’t on Evelyn’s menu anymore. A tightening peptide mask is one of the enhancements she can include in a Glow Premium Facial (" + price("glow-premium-facial", 310) +
-        ", 90 minutes, up to three enhancements at no extra charge), and her Custom Facial (" + price("lumevina-custom-facial", 200) + ") is tailored to what your skin needs that day."; },
+      return "The Ageless Grace Facial isn’t on Evelyn’s menu anymore. A tightening peptide mask is one of the enhancements she can include in a " + nm("glow-premium-facial", "Glow Premium Facial") + " (" + price("glow-premium-facial", 310) +
+        ", " + mins("glow-premium-facial", 90) + " minutes, up to three enhancements at no extra charge), and her " + nm("lumevina-custom-facial", "Lumevina Custom Facial") + " (" + price("lumevina-custom-facial", 200) + ") is tailored to what your skin needs that day."; },
       acts: [["See the facials", "#services"]] },
     { k: /acne|bootcamp/, a: function () {
-      return "Acne starts with the New Client Consultation + Treatment, " + price("new-client-consultation-acne", 250) + " (80 min, $50 deposit). Then it’s the Acne Program: the Monthly Acne Treatment " +
-        price("monthly-acne-treatment", 200) + ", and the Bi-Weekly Acne Treatment " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it."; } },
+      return "Acne starts with the " + nm("new-client-consultation-acne", "New Client Consultation + Treatment") + ", " + price("new-client-consultation-acne", 250) + " (" + mins("new-client-consultation-acne", 80) + " min, $50 deposit). Then it’s the Acne Program: the " + nm("monthly-acne-treatment", "Monthly Acne Treatment") + " " +
+        price("monthly-acne-treatment", 200) + ", and the " + nm("biweekly-acne-treatment", "Bi-Weekly Acne Treatment") + " " + price("biweekly-acne-treatment", 115) + " when Evelyn recommends it."; } },
     { k: /consult/, a: function () {
       return "A Personalized Skin Consultation is " + price("in-person-consultation", 75) + ", online or in person: Evelyn goes over your skin concerns and current routine with you, and guides your products and next steps. Book it on her GlossGenius page: the consultation card in the shop opens it. " +
-        "Want a facial too? New clients start with New Clients Start Here, " + price("new-client-consultation", 250) + "."; } },
+        "Want a facial too? New clients start with " + nm("new-client-consultation", "New Clients Start Here") + ", " + price("new-client-consultation", 250) + "."; } },
     { k: /underarm|armpit/, a: function () { return "An underarm wax is " + price("underarm-wax", 20) + ", or " + price("brow-underarm-wax", 45) + " with a brow wax."; } },
     { k: /\bbrows?\b|eyebrow/, a: function () { return "Brow wax and tweeze is " + price("brow-wax-tweeze", 25) + ", or " + price("brow-underarm-wax", 45) + " with an underarm wax."; } },
     { k: /\blip\b/, a: function () { return "An upper lip wax is " + price("upper-lip-wax", 10) + "."; } },
@@ -213,7 +226,7 @@
       return "Skin School Live is Evelyn’s in-person class: two hours at the studio with six people, a skin check under the lamp, your routine built on the spot and a kit to take home, for $129 ($109 for members). Want it just for your friends? A Glow Party is $690 for up to six, at the studio or at your place. Estheticians can join Pro Night for $249."; },
       acts: [["See class dates", "go:school.html#live"], ["Plan a Glow Party", "go:school.html#live"]] },
     { id: "new", node: "p-facials", k: /first time|new client|first visit|never been|haven'?t been/, a: function () {
-      return "Welcome! New clients start with New Clients Start Here: a consultation, a look at your current routine, and a fully custom facial, " +
+      return "Welcome! New clients start with " + nm("new-client-consultation", "New Clients Start Here") + ": a consultation, a look at your current routine, and a fully custom facial, " +
         price("new-client-consultation", 250) + ", with dermaplaning if it suits your skin. Every facial includes a double cleanse, enzyme exfoliation, extractions, a targeted mask, massage, LED and cryo globes. " +
         "If acne is your main concern, start with the Acne Program’s consultation and treatment instead, " + price("new-client-consultation-acne", 250) + "."; },
       acts: [["Book my first facial", "book:new-client-consultation"], ["Acne first visit", "book:new-client-consultation-acne"]] },
@@ -237,8 +250,8 @@
     /* her own answer (Skin Playbook: "I don't know which facial to book"), by whether they've been in before */
     { id: "which", k: /which (facial|one|treatment|service)|what (facial|treatment) (should|do) i|first (visit|time|facial)|new (client|here)|never been|start(ing)? with/, a: function () {
       var st = window.LumevinaAsk && window.LumevinaAsk.status ? window.LumevinaAsk.status() : "";
-      if (st === "existing") return "Returning clients book the Lumevina Custom Facial, or the Monthly Acne Treatment if you’re in the Acne Program. Not sure? Message Evelyn and she’ll point you to the right one.";
-      return "If you’re new and don’t have acne concerns, book New Clients Start Here. If you’re new with acne concerns, book the Acne Program consultation + treatment. Returning clients: the Lumevina Custom Facial, or the Monthly Acne Treatment if you’re working on acne. Not sure? Message Evelyn and she’ll point you to the right one."; },
+      if (st === "existing") return "Returning clients book the " + nm("lumevina-custom-facial", "Lumevina Custom Facial") + ", or the " + nm("monthly-acne-treatment", "Monthly Acne Treatment") + " if you’re in the Acne Program. Not sure? Message Evelyn and she’ll point you to the right one.";
+      return "If you’re new and don’t have acne concerns, book " + nm("new-client-consultation", "New Clients Start Here") + ". If you’re new with acne concerns, book " + nm("new-client-consultation-acne", "the Acne Program consultation + treatment") + ". Returning clients: the " + nm("lumevina-custom-facial", "Lumevina Custom Facial") + ", or the " + nm("monthly-acne-treatment", "Monthly Acne Treatment") + " if you’re working on acne. Not sure? Message Evelyn and she’ll point you to the right one."; },
       acts: [["Book", "n:book"], ["What happens at a first visit", "t:What happens at a first visit?"]] },
     { id: "mine", k: /\bmy (lumevina )?products\b|products (do|did) i (have|buy|get|own)|what (have|did) i (bought|buy|order)|how (do|should) i use (my|the one i)|what('?s| is) in my (bag|routine) from/i, a: function () {
       var who = me(), mine = who ? myShelf(who.email) : [];
@@ -283,8 +296,8 @@
     { id: "pay", k: /\bpay\b|payment|cash|credit card|\bcard\b|venmo|zelle|apple pay/, a: function () {
       return "Cash is preferred at your visit; cards are accepted with a small fee. The deposit is paid online when you book."; } },
     { id: "prices", node: "prices", k: /price|cost|how much|menu|rates?\b|\$/, a: function () {
-      return "New clients start with New Clients Start Here, " + price("new-client-consultation", 250) + ". The Lumevina Custom Facial is " + price("lumevina-custom-facial", 200) +
-        ", the Glow Premium Facial " + price("glow-premium-facial", 310) + " (90 minutes, up to three enhancements included), ProCell Microchanneling " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 230) + " and " + price("corrective-peel", 240) +
+      return "New clients start with " + nm("new-client-consultation", "New Clients Start Here") + ", " + price("new-client-consultation", 250) + ". The " + nm("lumevina-custom-facial", "Lumevina Custom Facial") + " is " + price("lumevina-custom-facial", 200) +
+        ", the " + nm("glow-premium-facial", "Glow Premium Facial") + " " + price("glow-premium-facial", 310) + " (" + mins("glow-premium-facial", 90) + " minutes, up to three enhancements included), " + nm("procell-microchanneling", "ProCell Microchanneling") + " " + price("procell-microchanneling", 350) + ", and the peels " + price("refresh-peel", 230) + " and " + price("corrective-peel", 240) +
         ". Acne starts at " + price("new-client-consultation-acne", 250) + ". Waxing starts at " + price("upper-lip-wax", 10) + "; a Brazilian is " + price("brazilian-wax", 75) + "."; },
       acts: [["See the menu", "#services"], ["Book", "book"]] },
     { id: "before", node: "before", k: /before (my|the|a) (facial|appointment|visit|treatment)|prep|prepare|stop (using|taking)|botox|filler|shave|shaving|makeup (to|before)/, a: function () {

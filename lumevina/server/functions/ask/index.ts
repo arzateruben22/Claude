@@ -72,6 +72,7 @@ import {
 import { clientFile } from "../_shared/plans.ts";
 import { MEMORY_KINDS, remember } from "../_shared/profiles.ts";
 import { learnedBlock } from "../_shared/learn.ts";
+import { loadServiceSettings, menuNotes } from "../_shared/service-settings.ts";
 import { fixTypos } from "../_shared/typos.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { EMAIL, giftBalance, lookUpOrder } from "../_shared/lookups.ts";
@@ -164,6 +165,14 @@ const stableFor = (site: Site) => [
   ].join("\n"),
 ].filter(Boolean).join("\n\n");
 const STABLE: Record<Site, string> = { v2: stableFor("v2"), v3: stableFor("v3") };
+/* her menu as it stands in Studio (names, prices, lengths, descriptions she changed since the bundle was built), read at most
+   once a minute. The text is the same until she saves again, so it stays in the prompt cache with the blocks before it. */
+let menuAt = 0, menuText = "";
+const menuBlock = async (db: ReturnType<typeof admin>) => {
+  if (Date.now() - menuAt < 60_000) return menuText;
+  menuText = menuNotes(await loadServiceSettings(db)); menuAt = Date.now();
+  return menuText;
+};
 
 // COUNT_STOCK=off: the shelf isn't counted yet, so a product with no count is in stock (and the catalog's
 // screenshot counts aren't used); a count typed in the dashboard puts that product back on the books
@@ -365,7 +374,8 @@ const writeDraft = async (site: Site, who: { name: string }, kind: string, why: 
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium", format: DRAFT_FORMAT },   // she edits this one: worth a little more thought
-      system: [{ type: "text", text: DRAFT[site], cache_control: { type: "ephemeral", ttl: "1h" } }],
+      /* plus her menu as it stands in Studio (menuBlock is read at the start of every request, so menuText is current) */
+      system: [{ type: "text", text: DRAFT[site], cache_control: { type: "ephemeral", ttl: "1h" } }, ...(menuText ? [{ type: "text" as const, text: menuText }] : [])],
       messages: [{
         role: "user",
         content: [
@@ -401,6 +411,8 @@ Deno.serve(async (req) => {
 
   // who's asking: a signed-in client, whether they're a member, and their file
   const db = admin();
+  /* her menu as it stands in Studio, first: it also puts the names she gave her services onto the client's visit history below */
+  const menu = await menuBlock(db).catch(() => "");
   let client: { id: string | null; name: string; email: string } | null = null;
   let member = false;
   let file: Awaited<ReturnType<typeof clientFile>> = null;
@@ -473,6 +485,7 @@ Deno.serve(async (req) => {
       { type: "text" as const, text: STABLE[site], cache_control: { type: "ephemeral" as const, ttl: "1h" as const } },
       /* what she approved from her own replies (dashboard → Teach the chat); cached too, until she approves another */
       ...(learned ? [{ type: "text" as const, text: learned, cache_control: { type: "ephemeral" as const, ttl: "1h" as const } }] : []),
+      ...(menu ? [{ type: "text" as const, text: menu, cache_control: { type: "ephemeral" as const, ttl: "1h" as const } }] : []),
       ...(file && client ? [{ type: "text" as const, text: fileBlock(client.name, file) }] : []),
       { type: "text" as const, text: (signedIn ? `The client is signed in as ${signedIn}, so look_up_order finds their own orders without details, and remember saves what they tell you about their skin and routine.` : "The client isn't signed in, so don't use remember.") +
         (statusLine(status) ? "\n\n" + statusLine(status) : "") +

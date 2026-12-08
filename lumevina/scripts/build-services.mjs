@@ -61,7 +61,8 @@ const row = (s) => {
     : s.ask
     ? `<button class="wax-book wax-ask" type="button" data-ask-service="${s.id}" data-name="${esc(s.name)}" aria-label="Message Evelyn about ${esc(s.name)}"><span class="wax-book-label">${esc(s.askLabel || "Ask")}</span></button>`
     : `<button class="wax-add add-to-cart" type="button" data-id="${s.id}" data-name="${esc(s.name)}" data-price="${s.price}" data-dur="${s.block}" data-deposit="${s.deposit}"${s.from ? ' data-from="1"' : ""}${s.addon ? ' data-addon="1"' : ""} aria-label="Add ${esc(s.name)} to cart">+</button>`;
-  const price = s.addon && s.id === "after-hours-facial" ? "+" + money(s.price) : priceLabel(s);
+  /* a package session that's already paid for says so, not "$0" (js/service-settings.js does the same once her settings load) */
+  const price = s.addon && s.id === "after-hours-facial" ? "+" + money(s.price) : s.parent && !(s.price > 0) ? "Already paid" : priceLabel(s);
   const label = s.line || s.short ? `<strong class="wax-opt">${esc(s.line || s.short)}</strong>` : `<strong>${esc(s.name)}</strong>`;
   /* a phone's one line of facts (the price, the time, any deposit), in place of the price at the right and the time under the name */
   const facts = `<span class="wax-facts"><b>${esc(price)}</b>${[s.min ? s.min + " min" : "", s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full" : money(s.deposit) + " deposit") : ""].filter(Boolean).map((x) => " · " + esc(x)).join("")}</span>`;

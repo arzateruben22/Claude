@@ -6775,6 +6775,8 @@ a.book-btn { text-align: center; }
 .wax-row--stack .wax-price { margin-left: auto; }
 .wax-row--parent .wax-item strong { font-weight: 600; }
 .wax-row--option { padding: 0.3rem 0 0.3rem 0.9rem; border-left: 1px solid var(--ink-15); margin-left: 0.15rem; }
+/* a description that's switched off (a heading's line that one of its options already shows) stays off on phones too */
+.wax-desc[hidden], .wax-desc-main[hidden] { display: none !important; }
 .wax-row--option .wax-opt { font-size: 0.9rem; color: var(--ink); }
 .wax-row--option + .wax-row:not(.wax-row--option) { margin-top: 0.35rem; }
 .wax-ask .wax-book-label { font-weight: 500; }

@@ -18,6 +18,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { CATALOG } from "../_shared/catalog.ts";
+import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { noteMiss, tooManyMisses } from "../_shared/guard.ts";
 
 /** The same-length, constant-time comparison the studio key uses. A short or missing token keeps the feed shut. */
@@ -58,6 +59,9 @@ Deno.serve(async (req) => {
     .select("id, date, start_min, dur_min, services, guest_name, client_id")
     .in("status", ["held", "completed"])
     .gte("date", since.toISOString().slice(0, 10));
+
+  // the names she gave her services in Studio (Dec 8 2026: her phone's calendar kept the old ones after she renamed them)
+  await loadServiceSettings(sb).catch(() => {});
 
   const lines: string[] = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lumevina//Owner//EN",

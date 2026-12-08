@@ -114,7 +114,7 @@
   var ENTRIES = {}, TXT = {};
   if (SV) SV.menu.forEach(function (g) { (g.subs || [{ items: g.items }]).forEach(function (sg) { sg.items.forEach(function (it) {
     ENTRIES[it.id] = it; TXT[it.id] = { name: it.name, line: it.line, note: it.note, desc: it.desc, about: it.about };
-    (it.options || []).forEach(function (o) { ENTRIES[o.id] = o; TXT[o.id] = { name: o.name, line: o.line, desc: o.desc, about: o.about, parent: it.id }; });
+    (it.options || []).forEach(function (o) { ENTRIES[o.id] = o; TXT[o.id] = { name: o.name, line: o.line, desc: o.desc, about: o.about, ownDesc: o.ownDesc || "", ownAbout: o.ownAbout || "", extra: o.extra || "", parent: it.id }; });
   }); }); });
   var wording = function (st) {
     Object.keys(ENTRIES).forEach(function (id) {
@@ -124,8 +124,17 @@
       it.name = e.name || t.name; it.line = e.line || (t.parent && e.name ? e.name : t.line);
       /* an option shows its heading's descriptions unless it has its own */
       it.note = e.note === "none" ? "" : e.note || t.note;
-      it.desc = e.desc || (t.parent && TXT[t.parent].desc === t.desc ? (p.desc || t.desc) : t.desc);
-      it.about = e.about || (t.parent ? (p.about || t.about) : t.about);
+      if (t.parent) {
+        /* an option's own short and full description: hers for this option, or the menu's for it. Only without its own
+           does it show its heading's (Dec 8 2026: the heading's one description used to show on every option) */
+        it.ownDesc = e.desc || t.ownDesc || "";
+        it.ownAbout = e.about || t.ownAbout || "";
+        it.desc = it.ownDesc || (p.desc === "none" ? "" : p.desc) || TXT[t.parent].desc;
+        it.about = it.ownAbout || p.about || TXT[t.parent].about;
+      } else {
+        it.desc = e.desc === "none" ? "" : e.desc || t.desc;   /* "none": she emptied the line under a heading */
+        it.about = e.about || t.about;
+      }
       var row = document.querySelector('.wax-row[data-service="' + id + '"]');
       if (!row) return;
       var strong = row.querySelector(".wax-item > strong");
@@ -133,7 +142,21 @@
       var tag = row.querySelector(".wax-item > .wax-note");
       if (tag && (e.note || tag.dataset.edited)) { tag.textContent = it.note || ""; tag.hidden = !it.note; tag.dataset.edited = "1"; }
       var dm = row.querySelector(".wax-desc-main");
-      if (dm && (e.desc || dm.dataset.edited)) { dm.textContent = it.desc || ""; dm.dataset.edited = "1"; }
+      if (t.parent) {
+        /* an option's own short description sits under its line on the menu */
+        if (!dm && it.ownDesc) {
+          var wrap = document.createElement("span"); wrap.className = "wax-desc wax-desc--opt";
+          dm = document.createElement("span"); dm.className = "wax-desc-main"; wrap.appendChild(dm);
+          var meta = row.querySelector(".wax-item > .wax-meta"), item = row.querySelector(".wax-item");
+          if (item) item.insertBefore(wrap, meta || null);
+        }
+        if (dm) { dm.textContent = it.ownDesc; dm.parentNode.hidden = !it.ownDesc; }
+      } else if (dm) {
+        if (e.desc || dm.dataset.edited) { dm.textContent = it.desc || ""; dm.dataset.edited = "1"; }
+        /* a heading never repeats a description that one of its options shows as its own */
+        var same = (it.options || []).some(function (o) { var oe = editOf(o.id, st), ot = TXT[o.id] || {}; return (oe.desc || ot.ownDesc || "") === (it.desc || ""); });
+        if (it.options) dm.hidden = same;
+      }
     });
     document.querySelectorAll(".add-to-cart[data-id], .wax-book[data-id]").forEach(function (b) {
       var it = ENTRIES[b.dataset.id];
@@ -221,6 +244,7 @@
       row.hidden = s.hidden;
       var dep = d ? (s.price > 0 && d >= s.price ? "paid in full" : money(d) + " deposit") : "";
       var priceText = (id === "after-hours-facial" ? "+" : s.from || (b && b.dataset.from) ? "from " : "") + money(s.price);
+      if (s.parent && !(s.price > 0)) priceText = "Already paid";   /* a package session that's paid for, not "$0" */
       var meta = row.querySelector(".wax-meta"), facts = row.querySelector(".wax-facts"), pr = row.querySelector(".wax-price");
       if (meta) meta.textContent = [s.min ? s.min + " min" : "", dep].filter(Boolean).join(" · ");
       if (pr) pr.textContent = priceText;

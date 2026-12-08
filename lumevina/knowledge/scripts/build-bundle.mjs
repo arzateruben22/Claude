@@ -68,11 +68,13 @@ const NOT_OFFERED = "Not offered right now: the Ageless Grace Facial (off her me
 const $ = (x) => `${x.from ? "from " : ""}$${x.price}${x.min ? `, ${x.min} min` : ""}`;
 const treatment = (i) => [
   `### ${i.name}${i.note ? ` (${i.note})` : ""}`,
-  (i.options ? i.options.map((o) => `${o.line || o.short || o.name}: ${$(o)}`).join(" · ") : $(i)) + ". " +
+  (i.options ? i.options.map((o) => `${o.line || o.short || o.name}: ${o.price > 0 ? $(o) : "already paid for" + (o.min ? `, ${o.min} min` : "")}`).join(" · ") : $(i)) + ". " +
     (i.deposit ? `$${i.deposit} deposit when booked.` : "No deposit.") +
     (i.request ? " The client sends a preferred date, time and service with the Request a Time button on the website's menu; she confirms availability before it is booked."
       : i.ask ? " Message Evelyn first; she confirms the time." : "") + (i.addon ? " Only alongside another service." : ""),
-  i.about || i.desc
+  i.about || i.desc,
+  /* an option with its own description (her two ProCell packages differ in what they include): each in her words */
+  ...(i.options || []).filter((o) => o.ownAbout).map((o) => `\n${o.name}:\n${o.ownAbout}`)
 ].join("\n");
 const groups = SV.menu.flatMap((g) => g.subs ? g.subs.map((s) => ({ title: `${g.group}: ${s.group}`, items: s.items })) : [{ title: g.group, items: g.items }]);
 const TREATMENTS = "# Her treatments, in her words\n\nFrom her GlossGenius page: prices, times, deposits and her own descriptions.\n\n" +
@@ -172,7 +174,8 @@ const GENERAL = general.length ? [
 // her routines, pausing actives, what's normal, when to stop, how long a bottle lasts), so the assistant can say how
 // and when to use the one a client owns; lastsMonths is her rule of thumb as a number, for "running low" on a client's file
 const CARDS = await cards(root);
-const shelf = CAT.products.filter((p) => !p.draft && p.kind !== "consult").map((p) => ({
+// a hidden product (her own line, before its first order arrives) isn't for sale yet, so the assistant doesn't know it
+const shelf = CAT.products.filter((p) => !p.draft && !p.hidden && p.kind !== "consult").map((p) => ({
   id: p.id, name: p.name, brand: p.brand, type: p.cat, size: p.size || "", price: p.price, stock: p.stock == null ? null : p.stock, about: p.about || "",
   card: CARDS[p.id]?.text || "", lastsMonths: CARDS[p.id]?.lastsMonths ?? null
 }));

@@ -109,18 +109,24 @@
     $(".svc-k").textContent = [s.sectorName, s.sub].filter(Boolean).join(" · ") + (s.note ? " · " + s.note : "");
     $(".svc-title").textContent = it.name;
     var meta = [it.price > 0 ? (it.from ? "from " : "") + money(it.price) : opts ? "Already paid" : "", mins(it.min)];
-    if (s.deposit) meta.push(s.price > 0 && s.deposit >= s.price ? "paid in full when you book" : money(s.deposit) + " deposit when you book");
-    else if (!s.ask && !s.addon) meta.push("Nothing due until your visit");
+    /* the deposit of the option picked (Dec 8 2026): the "already paid" package session has none, but showed its
+       heading's "$100 deposit when you book" */
+    var dep = it.deposit != null ? it.deposit : s.deposit;
+    if (dep) meta.push(it.price > 0 && dep >= it.price ? "paid in full when you book" : money(dep) + " deposit when you book");
+    else if (!s.ask && !s.addon && it.price > 0) meta.push("Nothing due until your visit");
     if (s.ask) meta.push("Message me first");
     if (s.addon) meta.push("Added to another service");
     $(".svc-meta").textContent = s.meta || meta.filter(Boolean).join(" · ");
     $(".svc-later").hidden = !(it.price >= 50) || !!s.ask || !!s.addon;
     var about = $(".svc-about");
     about.textContent = "";
-    String(s.about || s.desc || "").split(/\n+/).concat(o && o.extra ? [o.extra] : []).filter(Boolean).forEach(function (para, i, all) {
+    /* the option picked shows its own description when it has one (Dec 8 2026); otherwise its heading's, with the
+       option's extra line (what dermaplaning adds) */
+    var own = !!(o && o.ownAbout), extra = o && o.extra && !own ? o.extra : "";
+    String((o && o.about) || s.about || s.desc || "").split(/\n+/).concat(extra ? [extra] : []).filter(Boolean).forEach(function (para, i, all) {
       var p = document.createElement("p");
       fill(p, para, s.links);
-      if (o && o.extra && i === all.length - 1) p.className = "svc-extra";
+      if (extra && i === all.length - 1) p.className = "svc-extra";
       about.appendChild(p);
     });
     if (s.priceWhy) { var why = document.createElement("p"); why.className = "svc-extra svc-why"; why.textContent = s.priceWhy; about.appendChild(why); }

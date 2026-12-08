@@ -148,6 +148,40 @@ export async function loadServiceSettings(db: any): Promise<ServiceSettings> {
   return s;
 }
 
+/** Her menu as it stands in Studio, for the assistant (functions/ask): every service she renamed, repriced, retimed, hid,
+ *  re-described or added. Its bundled knowledge is rebuilt by hand now and then, so without this it kept quoting a package's
+ *  old name and price after she changed them (Dec 8 2026). Empty when she has changed nothing. */
+export function menuNotes(s: ServiceSettings): string {
+  const money = (n: number) => "$" + n.toLocaleString("en-US");
+  const one = (t: string) => t.replace(/\s*\n+\s*/g, " / ").trim();
+  const lines: string[] = [], off: string[] = [];
+  const addedIds = new Set((s.added ?? []).map((a) => a.id));
+  for (const a of s.added ?? []) {
+    const e = s.services?.[a.id] ?? {};
+    if (e.hidden) continue;
+    lines.push(`- ${e.name || a.name} (a service she added): ${money(e.price ?? a.price)}, ${e.min ?? a.min} min` + (a.deposit ? `, ${money(a.deposit)} deposit when booked` : "") + "." +
+      (e.about || e.desc || a.desc ? "\n  " + one(e.about || e.desc || a.desc || "") : ""));
+  }
+  for (const [id, e] of Object.entries(s.services ?? {})) {
+    if (addedIds.has(id)) continue;
+    const b = BASE[id];
+    const name = e.name || b?.name || id.replace(/-menu$/, "").replace(/-/g, " ");
+    if (e.hidden) { off.push(name); continue; }
+    const bits: string[] = [];
+    if (b && e.name && e.name !== b.name) bits.push(`now called "${e.name}" (it was "${b.name}")`);
+    if (e.price != null && (!b || Math.round(e.price * 100) !== b.price_cents)) bits.push(e.price > 0 ? `${money(e.price)}` : "no charge at booking (already paid for)");
+    if (e.min != null) bits.push(`${e.min} min`);
+    if (e.note && e.note !== "none") bits.push(`tagged "${e.note}"`);
+    const text = [e.desc && e.desc !== "none" ? "Short description: " + one(e.desc) : "", e.about ? "Full description: " + one(e.about) : ""].filter(Boolean);
+    if (!bits.length && !text.length) continue;
+    lines.push(`- ${b ? name : `The "${name}" group on the menu`}${bits.length ? ": " + bits.join(", ") : ""}.` + text.map((t) => "\n  " + t).join(""));
+  }
+  if (!lines.length && !off.length) return "";
+  return ["# Her menu right now (her own latest changes in Studio)",
+    "Where a name, price, length or description here differs from anything above, this is the current one: use these names and numbers, and don't mention the old ones.",
+    ...lines, off.length ? "- Not offered right now (don't suggest or price them): " + off.join("; ") + "." : ""].filter(Boolean).join("\n");
+}
+
 /** Time she keeps free around an appointment when a service doesn't say: none before, 30 minutes of cleaning after. */
 export const BUFFER = { pre: 0, post: 30 };
 

@@ -110,26 +110,54 @@
             wbox.textContent = "";
             var host = s.parent || s.id, hostEd = ST.serviceEdit(host) || {}, own = ST.serviceEdit(s.id) || {};
             var orig = ST.menuWording(s.id), hostOrig = ST.menuWording(host);
+            var isOpt = !!s.parent;
+            /* an option has its OWN short and full description (Dec 8 2026). They used to be the heading's, shared by every
+               option under it, so editing the Custom package changed the Advanced one too. What an option inherits when it has
+               none of its own: the heading's full description plus its extra line. */
+            var inherited = isOpt ? [hostEd.about || hostOrig.about || "", orig.extra || ""].filter(Boolean).join("\n\n") : "";
+            var hostDesc = hostEd.desc === "none" ? "" : hostEd.desc || hostOrig.desc || "";
+            /* a heading description that just repeats one of its options' isn't shown on the menu: show it empty here too */
+            if (isOpt && SV.all.some(function (o) { return o.parent === host && ((ST.serviceEdit(o.id) || {}).desc || (ST.menuWording(o.id) || {}).ownDesc || "") === hostDesc; })) hostDesc = "";
             var cur = { name: own.name || orig.name || "", line: own.line || "", note: hostEd.note === "none" ? "" : hostEd.note != null ? hostEd.note : (hostOrig.note || ""),
-              desc: hostEd.desc || hostOrig.desc || "", about: hostEd.about || hostOrig.about || "" };
-            var d = WDRAFT[s.id] || (WDRAFT[s.id] = JSON.parse(JSON.stringify(cur)));
-            var dirty = function () { return Object.keys(cur).some(function (k) { return String(d[k] || "") !== String(cur[k] || ""); }); };
+              desc: isOpt ? (own.desc || orig.ownDesc || "") : (hostEd.desc || hostOrig.desc || ""),
+              about: isOpt ? (own.about || orig.ownAbout || inherited) : (hostEd.about || hostOrig.about || "") };
+            if (isOpt) cur.hdesc = hostDesc;
+            /* the draft remembers WHICH fields she typed in (d.__t). Everything else follows the site, so when another box
+               changes the shared tag or heading line, this box shows the new one instead of quietly putting the old one back */
+            var d = WDRAFT[s.id] || (WDRAFT[s.id] = { __t: {} });
+            Object.keys(cur).forEach(function (k) { if (!d.__t[k]) d[k] = cur[k]; });
+            var differs = function (k) { return !!d.__t[k] && String(d[k] || "") !== String(cur[k] || ""); };
+            var dirty = function () { return Object.keys(cur).some(differs); };
             var hostName = (hostOrig && hostOrig.name) || "";
             wbox.appendChild(el("p", "ss-wtitle", "Wording for " + (own.name || orig.name || s.name)));
             var status = el("p", "ss-wstatus"); status.setAttribute("role", "status");
             var field = function (key, label, where, long) {
               var lab = el("label", "ss-wfield"), inp = el(long ? "textarea" : "input");
-              if (!long) inp.type = "text"; else inp.rows = key === "about" ? 9 : 3;
+              if (!long) inp.type = "text"; else inp.rows = 3;
               inp.value = d[key] || "";
-              inp.addEventListener("input", function () { d[key] = inp.value; mark(); });
+              /* long text grows with what's in it, so the whole description is visible while she edits */
+              var grow = function () { if (!long) return; inp.style.height = "auto"; inp.style.height = Math.min(900, Math.max(76, inp.scrollHeight + 2)) + "px"; };
+              if (long) setTimeout(grow, 0);
+              inp.addEventListener("input", function () { d[key] = inp.value; d.__t[key] = 1; grow(); mark(); });
               var head = el("span", "ss-wlabel"); head.append(el("b", "", label), el("small", "", where));
               lab.append(head, inp); wbox.appendChild(lab); return inp;
             };
-            field("name", "Name", "Booking page, confirmations, receipts" + (s.parent ? ", and the menu (unless you write a menu line below)" : " and the menu"));
-            if (s.parent) field("line", "Menu line (optional)", "Only if the menu should say something different from the name. Leave empty to use the name.");
-            field("note", "Small tag", s.parent ? "Beside “" + hostName + "” on the menu, e.g. New or Save $300. Leave empty for none." : "Beside the name on the menu, e.g. New. Leave empty for none.");
-            field("desc", "Short description", s.parent ? "Under “" + hostName + "” on the menu. Shared by all its options." : "Under the name on the menu", true);
-            field("about", "Full description", "The pop-up when a client taps it" + (s.parent ? " (shared by all options under “" + hostName + "”)" : "") + ". A blank line starts a new paragraph.", true);
+            if (isOpt) {
+              var myName = own.name || orig.name || s.name;
+              wbox.appendChild(el("p", "ss-wgroup", "This option only"));
+              field("name", "Name", "Booking page, confirmations, receipts, and the menu (unless you write a menu line below)");
+              field("line", "Menu line (optional)", "Only if the menu should say something different from the name. Leave empty to use the name.");
+              field("desc", "Short description (optional)", "Under “" + myName + "” on the menu. Only this option.", true);
+              field("about", "Full description", "The pop-up when a client taps “" + myName + "”. Only this option: the others keep their own. A blank line starts a new paragraph.", true);
+              wbox.appendChild(el("p", "ss-wgroup", "The heading “" + hostName + "” (above all its options)"));
+              field("note", "Small tag", "Beside “" + hostName + "” on the menu, e.g. New or Save $400. Leave empty for none.");
+              field("hdesc", "Line under the heading (optional)", "Under “" + hostName + "”, above its options. Leave empty for none.", true);
+            } else {
+              field("name", "Name", "Booking page, confirmations, receipts and the menu");
+              field("note", "Small tag", "Beside the name on the menu, e.g. New. Leave empty for none.");
+              field("desc", "Short description", "Under the name on the menu", true);
+              field("about", "Full description", "The pop-up when a client taps it. A blank line starts a new paragraph.", true);
+            }
             var save = el("button", "bk-export", "Save wording"); save.type = "button";
             var close = el("button", "crm-plan-btn", "Close"); close.type = "button";
             var back = el("button", "crm-plan-btn ss-wback", "Put back the original wording"); back.type = "button";
@@ -145,9 +173,26 @@
               var v = JSON.parse(JSON.stringify(d)), noteVal = String(v.note || "").trim();
               delete WDRAFT[s.id]; WSAVED[s.id] = Date.now();
               /* one save for both (the option and its heading): an emptied tag is stored as "none" so the original doesn't come back */
-              var hostPatch = { desc: keep(v.desc, hostOrig.desc), about: keep(v.about, hostOrig.about), note: noteVal === String(hostOrig.note || "").trim() ? null : (noteVal || "none") };
-              var ownPatch = { name: keep(v.name, orig.name), line: s.parent ? keep(v.line, "") : null };
-              ST.setServices(host === s.id ? [[s.id, Object.assign(ownPatch, hostPatch)]] : [[s.id, ownPatch], [host, hostPatch]]);
+              var notePatch = noteVal === String(hostOrig.note || "").trim() ? null : (noteVal || "none");
+              /* ONLY the fields she changed in this box are written (Dec 8 2026). Each option's box shows the heading's tag
+                 and line too; writing every field meant saving one box put back the old tag another box had just changed. */
+              var ch = function (k) { return !!v.__t[k] && String(v[k] || "") !== String(cur[k] || ""); };
+              var mine = {}, heading = {};
+              if (ch("name")) mine.name = keep(v.name, orig.name);
+              if (isOpt) {
+                if (ch("line")) mine.line = keep(v.line, "");
+                if (ch("desc")) mine.desc = keep(v.desc, orig.ownDesc);
+                if (ch("about")) mine.about = keep(v.about, orig.ownAbout || inherited);
+                if (ch("note")) heading.note = notePatch;
+                var hd = String(v.hdesc || "").trim();
+                if (ch("hdesc")) heading.desc = hd ? (hd === String(hostOrig.desc || "").trim() ? null : hd) : "none";
+              } else {
+                if (ch("desc")) mine.desc = keep(v.desc, hostOrig.desc);
+                if (ch("about")) mine.about = keep(v.about, hostOrig.about);
+                if (ch("note")) mine.note = notePatch;
+              }
+              var list = []; if (Object.keys(mine).length) list.push([s.id, mine]); if (Object.keys(heading).length) list.push([host, heading]);
+              if (list.length) ST.setServices(list);
               if (document.body.contains(wbox)) openWording();
             });
             close.addEventListener("click", function () {
@@ -156,7 +201,8 @@
             });
             back.addEventListener("click", function () {
               if (back.dataset.arm !== "1") { back.dataset.arm = "1"; back.textContent = "Tap again to put back the original"; return; }
-              ST.setServices(host === s.id ? [[s.id, { name: null, line: null, desc: null, about: null, note: null }]] : [[s.id, { name: null, line: null }], [host, { desc: null, about: null, note: null }]]);
+              /* an option: its own wording only (the heading's tag and line are left as they are) */
+              ST.setServices([[s.id, { name: null, line: null, desc: null, about: null, note: isOpt ? undefined : null }]]);
               delete WDRAFT[s.id]; WSAVED[s.id] = Date.now(); if (document.body.contains(wbox)) openWording();
             });
             var bar = el("div", "ss-wbar"); bar.append(save, close, back);

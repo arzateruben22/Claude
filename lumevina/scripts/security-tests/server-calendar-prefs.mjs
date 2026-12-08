@@ -51,6 +51,7 @@ copy("_shared/guard.ts", "_shared/guard.mjs", "../");
 copy("_shared/studio.ts", "_shared/studio.mjs", "../");
 copy("_shared/contacts.ts", "_shared/contacts.mjs", "../");
 fs.writeFileSync(path.join(out, "_shared/catalog.mjs"), `export const CATALOG = { x: { name: "Facial, Deluxe" } };`);
+copy("_shared/service-settings.ts", "_shared/service-settings.mjs", "../");   // the feed uses the names she gave her services
 copy("calendar-feed/index.ts", "calendar-feed/index.mjs", "../");
 
 // contacts.ts may import other shared files: stub whatever it needs
