@@ -524,6 +524,12 @@ on the home screen. Kept as sent: `owner-refs/audio/menu-music-2026-12-07/midnig
 screen's music (`src/game/audio/MenuMusic.ts`): it starts on the first touch, stops when a run starts, returns with
 the menu, and follows the same Music slider. Covered by the owner's word on the ElevenLabs licence the same day.
 
+## 2026-12-07: the App Store pass's uncommitted files
+
+The App Store agent's commits were refused by the session's permission check partway through, and it asked the main
+session to commit its last 15 files for it. The owner was asked first and answered: "yes, commit it" (quoting the
+offer: commit and push those files, merge the branch, test, and put it on the preview).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
