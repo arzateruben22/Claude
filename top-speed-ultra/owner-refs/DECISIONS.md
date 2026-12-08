@@ -618,6 +618,11 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Test chatting with the NPCs (the bar's Talk).
 - Queued in that order behind the lot pass in flight (lean rule: one or two features at a time).
 
+### 2026-12-08 ~10:35 AM PT: (screenshot of the pylon at the lot's street edge) "Also that big sign should be in the front of the building by the freeways and make it visible when I'm outside the patio"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/pylon-now-street-edge.png` (our HD frame of the pylon among the palms at the street edge).
+- Move the big pylon sign to the front of the building, on the freeway side, placed so it reads from outside on the patio.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
