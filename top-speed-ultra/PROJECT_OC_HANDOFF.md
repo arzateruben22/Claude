@@ -5,7 +5,7 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State on 2026-12-07 ~8:30 PM PT (read this first; newer than the section below)
+## State on 2026-12-07 ~10:30 PM PT (read this first; newer than the section below)
 
 - **Branch:** `claude/pursuit-one` (everything is merged and pushed; no agent is running).
 - **Live link:** v48, https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (build 24d1871b). Publish there only on the
@@ -13,10 +13,13 @@ model: routine work to `opus`, hard reasoning to `fable`.
 - **Preview link:** version 34, https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw (the same build as v48).
 - **Vega & Vinnie's direct link:** https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd (a snapshot of 930b5b5d built
   with `VITE_START_VENUE=stoppage`; republish it to refresh it).
-- **The full suite on the live build:** 367 passed, 5 failed, all named in the last PROGRESS entry.
+- **Tests on the live build (v48):** pursuit, boot, scarlatta, phone 90/90, plus the two new targeted checks. The
+  full suite last ran on v47's build: 367 passed, 5 failed, all named in the "v47 is live" PROGRESS entry.
+- **In v48 since v47:** every car's own dash repaints whole (the Rovente's speed was a white block on the owner's
+  iPhone); the patrol cars' light bar is one unit seated on the roof; the rear view is placed clear of the HUD.
 
 ### Waiting on the owner
-- By eye and ear, never checked: the rear-view mirror against the HUD on a sideways phone; the music and engine
+- By eye and ear, never checked on the owner's phone: the dash speed and light bars in v48; the music and engine
   balance (music +4.5 dB, engine -5 dB, my numbers).
 - The retaining walls beside raised roads are plain concrete (the barrier's texture stretched): a wall texture, or a
   lower wall with the slope above it?
@@ -52,7 +55,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 Prompt for the next chat:
 
 > Project OC, top-speed-ultra/, branch claude/pursuit-one. Read CLAUDE.md, then PROJECT_OC_HANDOFF.md "State on
-> 2026-12-07 ~8:30 PM PT" and the last three PROJECT_OC_PROGRESS.md entries. Live is v48 and the preview is the same
+> 2026-12-07 ~10:30 PM PT" and the last three PROJECT_OC_PROGRESS.md entries. Live is v48 and the preview is the same
 > build. Start with "Next work" item 1 unless I ask for something else. Ask me before publishing live. Times in Pacific.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
