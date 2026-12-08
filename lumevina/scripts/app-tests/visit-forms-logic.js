@@ -38,7 +38,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log("PASS " + na
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...devices["iPhone 14"], deviceScaleFactor: SHOTS ? 2 : 1 }); await wire(ctx, false);
   const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  const shown = (id) => p.evaluate((id) => { const n = document.getElementById("vf-" + id); const q = n && n.closest(".vf-q"); return !!q && !q.hidden; }, id);
+  const shown = (id) => p.evaluate((id) => { const n = document.getElementById("vf-" + id) || document.querySelector('input[name="vf-' + id + '"]'); const q = n && n.closest(".vf-q"); return !!q && !q.hidden; }, id);
   const pick = (id, value) => p.evaluate(([id, value]) => { const i = [...document.querySelectorAll('input[name="vf-' + id + '"]')].find((x) => x.value === value); i.click(); }, [id, value]);
   const pickedOf = (id) => p.evaluate((id) => [...document.querySelectorAll('input[name="vf-' + id + '"]:checked')].map((x) => x.value), id);
   const type = (id, v) => p.fill("#vf-" + id, v);
@@ -122,6 +122,49 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log("PASS " + na
   ok("first visit: the robe size will show on her appointment screen", form("form_first_facial").questions.find((q) => q.id === "robe").appt === "Robe");
   ok("first visit: her provider section never shows to the client", !(await p.$("#vf-p_observed")));
   if (SHOTS) { const n = await p.$("#vf-conditions"); await p.evaluate(() => { const q = document.querySelector('input[name="vf-conditions"]').closest(".vf-q"); q.scrollIntoView(); }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(SHOTS, "first-visit-conditions.png") }); }
+
+  /* ── 2b) Monthly acne check-in: fresh questions, the routine on file, her planned steps in place, a decline ── */
+  if (form("form_acne_monthly")) {
+    LAST = null;
+    const steps = [{ id: "enh-acne-cleanse", group: "acne", name: "Cleansing and hydration", price: 0, desc: "Purpose: clears away oil.", risks: "Irritation can happen.", aftercare: "" },
+      { id: "enh-acne-extract", group: "acne", name: "Gentle manual extractions", price: 0, desc: "Purpose: clears clogged pores.", risks: "Pressure or tenderness.", aftercare: "" }];
+    REQ = { items: [{ token: "e".repeat(32), form: form("form_acne_monthly"), form_title: "Monthly", for_date: "2026-12-12", addons: steps,
+      previous: { answers: { m_breakouts: "Worse", routine_am: "Face Reality cleanser, mornings", dob: "1999-05-05" }, signed_at: "2026-11-12T18:00:00Z" } }],
+      name: "Ari Chen", email: "ari@example.com", note: "Areas: cheeks and chin.", profile: { phone: "", dob: "1999-05-05" }, visit: { date: "2026-12-12", services: ["Monthly Acne Treatment"] } };
+    await p.goto("https://lumevina.com/?x=4#form=" + "f".repeat(32), { waitUntil: "load" }); await p.waitForTimeout(2500);
+    ok("acne monthly: last month's breakout answer is NOT filled in (asked fresh)", (await pickedOf("m_breakouts")).length === 0);
+    ok("acne monthly: the routine on file IS filled in to confirm", (await p.inputValue("#vf-routine_am")) === "Face Reality cleanser, mornings");
+    const order = await p.evaluate(() => { const plan = [...document.querySelectorAll(".vf-sec-h")].find((x) => x.textContent === "Your plan for this visit").closest(".vf-q");
+      const cards = document.querySelector(".vf-addons"), dec = document.querySelector('input[name="vf-v_decision"]').closest(".vf-q");
+      return plan.nextElementSibling === cards && !!(cards.compareDocumentPosition(dec) & Node.DOCUMENT_POSITION_FOLLOWING); });
+    ok("acne monthly: the planned steps sit right under “Your plan for this visit”, before the decision", order);
+    ok("acne monthly: steps read as a plan (agree or skip, included)", /Steps planned for this visit/.test(await p.textContent(".vf-addons")) && /Skip this step/.test(await p.textContent(".vf-addons")) && /Included/.test(await p.textContent(".vf-addons")));
+    if (SHOTS) { await (await p.$(".vf-addons")).scrollIntoViewIfNeeded(); await p.waitForTimeout(150); await p.screenshot({ path: path.join(SHOTS, "acne-steps.png") }); }
+    await pick("m_breakouts", "About the same"); await pick("m_feel", "Stinging or burning"); await type("m_feel_d", "Night cream, two days, gone now");
+    await pick("m_follow", "Most days"); await pick("m_prod", "No"); await pick("m_changes", "None of these"); await type("m_actives", "BP wash yesterday"); await pick("m_skin", "No");
+    await type("routine_pm", "Face Reality cleanser, nights");
+    await p.evaluate(() => { document.querySelectorAll(".vf-addon").forEach((c) => c.querySelectorAll('input[type="radio"]')[1].click()); });
+    await pick("v_decision", "I decline treatment today");
+    ok("acne monthly: a decline offers a note", await shown("v_decline"));
+    await p.check("#vf-v_accurate"); await p.fill('.vf-sign input[type="text"]', "Ari Chen");
+    await p.click(".vf-go"); await p.waitForTimeout(600);
+    ok("acne monthly: a decline can still be sent", !!LAST, await p.textContent(".vf-msg").catch(() => ""));
+    const c2 = LAST && checkResponse(form("form_acne_monthly"), LAST, "2026-12-12");
+    ok("server: a decline and stinging reach her as flags", c2 && !c2.reason && c2.flags.some((f) => f.id === "v_decision") && c2.flags.some((f) => f.id === "m_feel"), JSON.stringify(c2 && (c2.reason || c2.flags.map((f) => f.id))));
+  }
+  /* ── 2c) A consultation: online and in person show different sections ── */
+  if (form("form_personal_consult")) {
+    REQ = { items: [{ token: "1".repeat(32), form: form("form_personal_consult"), form_title: "Consult", previous: null }], name: "Sam Ortiz", email: "sam@example.com", note: null, profile: {}, visit: { date: "2026-12-14", services: [] } };
+    await p.goto("https://lumevina.com/?x=5#form=" + "2".repeat(32), { waitUntil: "load" }); await p.waitForTimeout(2500);
+    const sec = (t) => p.evaluate((t) => { const h = [...document.querySelectorAll(".vf-sec-h")].find((x) => x.textContent === t); return !!h && !h.closest(".vf-q").hidden; }, t);
+    ok("consult: nothing about photos or testing until they say how they're meeting", !(await sec("Skin photos")) && !(await sec("In-person product testing")));
+    await pick("c_mode", "Online");
+    ok("consult: online shows the photo instructions and the online acknowledgment, not product testing", (await sec("Skin photos")) && (await sec("Online consultation")) && !(await sec("In-person product testing")));
+    await pick("c_mode", "In person");
+    ok("consult: in person shows product testing and chart photos instead", (await sec("In-person product testing")) && (await shown("photo_consent")) && !(await sec("Skin photos")));
+    await pick("n_concerns", "Melasma or previously diagnosed pigmentation concerns");
+    ok("consult: a pigmentation concern opens its own follow-ups", (await shown("n_pig_when")) && !(await shown("n_tight")));
+  }
 
   /* ── 3) Her try-it preview: nothing is saved, she sees what would be flagged ── */
   LAST = null;

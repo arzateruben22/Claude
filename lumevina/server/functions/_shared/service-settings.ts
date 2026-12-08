@@ -25,7 +25,10 @@ import { CATALOG } from "./catalog.ts";
 // her appointment screen (robe size, quiet or chat); staff: hers alone, filled in on her review screen, never shown to clients.
 export type When = { q: string; any: string[] };
 export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[]; flag?: string[]; help?: string;
-  when?: When; exclusive?: string[]; prefill?: string; appt?: boolean | string; staff?: boolean };   // appt: true, or a short label for it ("Robe size")
+  when?: When; exclusive?: string[]; prefill?: string; appt?: boolean | string; staff?: boolean;
+  // fresh: asked new each visit, never filled in from last time (how breakouts have been since the last visit);
+  // addonsHere (a heading): the add-ons or visit steps she picked appear right after it, not at the end
+  fresh?: boolean; addonsHere?: boolean };   // appt: true, or a short label for it ("Robe size")
 // status: "draft" until Evelyn approves it, "live" (attached to bookings and sendable), "off" (kept, never used).
 // A form saved before Dec 7 2026 has no status and counts as live. declinable: the client may say no (Model Release).
 // everyVisit: asked again before every visit of its services (returning clients see their last answers to confirm or update).
@@ -68,7 +71,7 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     ...(txt(f?.guardian, 1500) ? { guardian: txt(f?.guardian, 1500) } : {}),
     ...(Array.isArray(f?.reuse) && f.reuse.length ? { reuse: f.reuse.slice(0, 10).map(id).filter(Boolean) } : {}),
     ...(STEP_GROUPS.includes(f?.steps) ? { steps: f.steps } : {}),
-    ...(txt(f?.linkNote, 600) ? { linkNote: txt(f?.linkNote, 600) } : {}),
+    ...(txt(f?.linkNote, 1500) ? { linkNote: txt(f?.linkNote, 1500) } : {}),
     questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 200).map((q: any) => {
       const type = TYPES.includes(q?.type) ? q.type : "short";
       const options = (Array.isArray(q?.options) ? q.options : []).slice(0, 30).map((o: unknown) => txt(o, 200)).filter(Boolean);
@@ -79,7 +82,8 @@ export function cleanServiceSettings(v: any): ServiceSettings {
       return { id: id(q?.id), type, label: txt(q?.label, 4000), required: type === "heading" || q?.staff ? false : !!q?.required, options,
         ...(flag.length ? { flag } : {}), ...(txt(q?.help, 600) ? { help: txt(q?.help, 600) } : {}),
         ...(when && when.any.length ? { when } : {}), ...(exclusive.length ? { exclusive } : {}),
-        ...(PREFILLS.includes(q?.prefill) ? { prefill: q.prefill } : {}), ...(q?.appt ? { appt: typeof q.appt === "string" && txt(q.appt, 30) ? txt(q.appt, 30) : true } : {}), ...(q?.staff ? { staff: true } : {}) };
+        ...(PREFILLS.includes(q?.prefill) ? { prefill: q.prefill } : {}), ...(q?.appt ? { appt: typeof q.appt === "string" && txt(q.appt, 30) ? txt(q.appt, 30) : true } : {}), ...(q?.staff ? { staff: true } : {}),
+        ...(q?.fresh ? { fresh: true } : {}), ...(type === "heading" && q?.addonsHere ? { addonsHere: true } : {}) };
     }).filter((q: Question) => q.id && q.label),
   })).filter((f: Form) => f.id && f.title);
   const known = new Set(forms.map((f) => f.id));

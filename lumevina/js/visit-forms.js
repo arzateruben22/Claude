@@ -174,13 +174,15 @@
 
   var money = function (n) { n = Number(n) || 0; return "$" + (n % 1 ? n.toFixed(2) : String(n)); };
   /* the add-ons Evelyn picked for this visit: each one read and consented to (with initials) or turned down */
-  var addonCards = function (list) {
+  var addonCards = function (list, steps) {
     var wrap = el("div", "vf-addons");
-    wrap.appendChild(el("h3", "vf-sec-h", "Add-ons for this visit"));
-    wrap.appendChild(el("p", "vf-intro", "Evelyn has suggested " + (list.length === 1 ? "this add-on" : "these add-ons") + " for your treatment. Read each one, then choose. Saying no to an add-on doesn't affect your treatment."));
+    /* an acne visit's steps (Dec 8 2026): the same cards, in the words of a visit plan */
+    wrap.appendChild(el("h3", "vf-sec-h", steps ? "Steps planned for this visit" : "Add-ons for this visit"));
+    wrap.appendChild(el("p", "vf-intro", steps ? "Read each step: its purpose, what it may feel like and its risks. Agree to the ones you're comfortable with. You can skip any step, ask for a gentler option, or postpone."
+      : "Evelyn has suggested " + (list.length === 1 ? "this add-on" : "these add-ons") + " for your treatment. Read each one, then choose. Saying no to an add-on doesn't affect your treatment."));
     var rows = list.map(function (a) {
       var card = el("div", "vf-addon"), nm = "vf-ad-" + a.id;
-      var h = el("div", "vf-addon-h"); h.append(el("b", "", a.name), el("span", "vf-addon-p", money(a.price)));
+      var h = el("div", "vf-addon-h"); h.append(el("b", "", a.name), el("span", "vf-addon-p", a.price ? money(a.price) : "Included"));
       card.appendChild(h);
       [["What it is", a.desc], ["Possible risks and side effects", a.risks], ["Extra aftercare", a.aftercare]].forEach(function (x) {
         if (!x[1]) return;
@@ -190,7 +192,7 @@
       var grp = el("div", "vf-opts"); grp.setAttribute("role", "radiogroup"); grp.setAttribute("aria-label", a.name);
       var yes = el("input"), no = el("input"), ly = el("label", "vf-opt"), ln = el("label", "vf-opt");
       yes.type = no.type = "radio"; yes.name = no.name = nm; yes.value = "yes"; no.value = "no";
-      ly.append(yes, el("span", "", "Yes, I consent to " + a.name + " (" + money(a.price) + ")")); ln.append(no, el("span", "", "Not today"));
+      ly.append(yes, el("span", "", (steps ? "Yes, I agree to " : "Yes, I consent to ") + a.name + " (" + (a.price ? money(a.price) : "included") + ")")); ln.append(no, el("span", "", steps ? "Skip this step" : "Not today"));
       grp.append(ly, ln); card.appendChild(grp);
       var ini = el("input"); ini.type = "text"; ini.maxLength = 8; ini.placeholder = "Initials"; ini.className = "vf-addon-i"; ini.hidden = true;
       ini.setAttribute("aria-label", "Your initials to consent to " + a.name);
@@ -236,7 +238,7 @@
       var fields = qs.map(function (q) {
         var d = draft && draft.answers ? draft.answers[q.id] : undefined;
         if (d != null && !(q.type === "agree" && d === false)) return field(q, d, "draft");
-        var pv = prev && prev.answers ? prev.answers[q.id] : null;
+        var pv = prev && prev.answers && !q.fresh ? prev.answers[q.id] : null;
         if (pv != null && pv !== "") return field(q, pv, "prev");
         var fv = q.prefill ? onFile(q, o) : "";
         return field(q, fv || null, fv ? "file" : null);
@@ -248,8 +250,10 @@
       var countable = fields.filter(function (fl) { return !fl.skip; }).length;
       if (countable >= 8) form.appendChild(prog);
       fields.forEach(function (fl) { form.appendChild(fl.node); });
-      var ads = f._addons && f._addons.length ? addonCards(f._addons) : null;
-      if (ads) form.appendChild(ads.node);
+      var ads = f._addons && f._addons.length ? addonCards(f._addons, f.steps) : null;
+      /* the steps or add-ons she picked: right after the heading that asks for them (the visit plan), else at the end */
+      var spot = ads && fields.filter(function (fl) { return fl.q.addonsHere; })[0];
+      if (spot) spot.node.after(ads.node); else if (ads) form.appendChild(ads.node);
       var sig = null, nameIn = null;
       if (f.sign) {
         var s = el("div", "vf-sign");
@@ -436,7 +440,7 @@
             var from = f ? (f.everyVisit ? [f.id] : []).concat(f.reuse || []) : [], last = null;
             saved().filter(function (x) { return from.indexOf(x.form_id) !== -1 && String(x.email || "").toLowerCase() === String(r.email || "").toLowerCase(); }).reverse().forEach(function (x) {
               if (!last) last = { answers: {}, signed_at: x.signed_at };
-              (x.questions || []).forEach(function (q) { if (["agree", "initials", "heading"].indexOf(q.type) === -1 && !q.staff && last.answers[q.id] == null && x.answers && x.answers[q.id] != null) last.answers[q.id] = x.answers[q.id]; });
+              (x.questions || []).forEach(function (q) { if (["agree", "initials", "heading"].indexOf(q.type) === -1 && !q.staff && !q.fresh && last.answers[q.id] == null && x.answers && x.answers[q.id] != null) last.answers[q.id] = x.answers[q.id]; });
             });
             return { token: r.token, form: f && f.status !== "off" ? f : null, form_title: r.form_title, signed_at: r.signed_at, declined_at: r.declined_at, declinable: !!(f && f.declinable),
               addons: r.addons || null, for_date: r.for_date || null, previous: last }; });

@@ -143,7 +143,7 @@ export async function lastAnswers(db: any, email: string, formIds: string[] | st
   const answers: Record<string, unknown> = {};
   for (const row of data) {
     for (const q of (row.questions ?? []) as any[]) {
-      if (["agree", "initials", "heading"].includes(q.type) || q.staff || answers[q.id] != null || row.answers?.[q.id] == null) continue;
+      if (["agree", "initials", "heading"].includes(q.type) || q.staff || q.fresh || answers[q.id] != null || row.answers?.[q.id] == null) continue;
       answers[q.id] = row.answers[q.id];
     }
   }

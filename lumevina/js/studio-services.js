@@ -340,6 +340,7 @@
       var staffQs = (f.questions || []).filter(function (q) { return q.staff; });
       (f.questions || []).filter(function (q) { return !q.staff; }).forEach(function (q) {
         var w = el("div", "fp-q");
+        if (q.addonsHere) { box.appendChild(el("div", "fp-sign", "The steps or add-ons you pick for the appointment appear after “" + String(q.label).split(/\n/)[0] + "”, each with its purpose, risks and price, for the client to agree to or skip.")); }
         if (q.when && byId[q.when.q]) { w.classList.add("is-cond"); w.appendChild(el("p", "fp-cond", "↳ Only if “" + String(byId[q.when.q].label).split(/\n/)[0].slice(0, 70) + "” is " + (q.when.any || []).map(nice).join(" or "))); }
         if (q.type === "heading") { var hp = String(q.label).split(/\n{2,}/); w.className = "fp-q fp-sec"; w.appendChild(el("h3", "fp-sec-h", hp.shift())); hp.forEach(function (t) { w.appendChild(el("p", "fp-intro", t)); }); box.appendChild(w); return; }
         if (q.type === "initials") { w.className = "fp-q fp-init"; w.append(el("p", "fp-label", q.label), el("div", "fp-field fp-ini", "Initials")); box.appendChild(w); return; }
@@ -556,6 +557,8 @@
         var tags = [];
         if (q.when) { var par = f.questions.filter(function (p) { return p.id === q.when.q; })[0]; if (par) tags.push("Shows when “" + short(par.label, 40) + "” is " + q.when.any.map(function (v) { return v === "yes" ? "Yes" : v === "no" ? "No" : v; }).join(" or ")); }
         if (q.staff) tags.push("Only you see this");
+        if (q.fresh) tags.push("Asked fresh each visit");
+        if (q.addonsHere) tags.push("The steps you pick appear here");
         if (q.appt) tags.push("On your appointment screen");
         if (q.prefill) tags.push("Filled in: " + PREFILL.filter(function (x) { return x[0] === q.prefill; })[0][1].replace(/ \(.*\)$/, "").toLowerCase());
         msum.textContent = tags.length ? tags.join(" · ") : "More: show only when it applies, fill in from their file…";
@@ -589,6 +592,9 @@
           var sl2 = el("label", "ss-check"), sc2 = el("input"); sc2.type = "checkbox"; sc2.checked = !!q.staff;
           sc2.addEventListener("change", function () { q.staff = sc2.checked || undefined; if (sc2.checked) q.required = false; });
           sl2.append(sc2, el("span", "", "Only I see this: I fill it in when I review their form (clients never see it)")); more.appendChild(sl2);
+          var fl2 = el("label", "ss-check"), fc2 = el("input"); fc2.type = "checkbox"; fc2.checked = !!q.fresh;
+          fc2.addEventListener("change", function () { q.fresh = fc2.checked || undefined; });
+          fl2.append(fc2, el("span", "", "Ask it fresh every visit (don't fill in their last answer)")); more.appendChild(fl2);
         }
         if (tags.length) more.classList.add("has-tags");
         li.appendChild(more);
@@ -682,7 +688,8 @@
           var when = q.when && qs.some(function (p) { return p.id && p.id === q.when.q; }) && (q.when.any || []).length ? { q: q.when.q, any: q.when.any.slice() } : undefined;
           return { id: q.id, type: q.type, label: q.label.trim(), required: !!q.required && !q.staff, options: q.type === "choice" || q.type === "multi" ? q.options : undefined,
             flag: flag.length ? flag : undefined, help: String(q.help || "").trim() || undefined,
-            when: when, exclusive: excl.length ? excl : undefined, prefill: q.prefill || undefined, appt: q.appt ? q.appt : undefined, staff: q.staff ? true : undefined };
+            when: when, exclusive: excl.length ? excl : undefined, prefill: q.prefill || undefined, appt: q.appt ? q.appt : undefined, staff: q.staff ? true : undefined,
+            fresh: q.fresh ? true : undefined, addonsHere: q.type === "heading" && q.addonsHere ? true : undefined };
         }) }, { resign: !!(rs && rs.checked), services: services });
         /* the editor stays open on what was saved, so she can keep going */
         editing = JSON.parse(JSON.stringify(saved)); editing.services = services.slice(); base = JSON.stringify(editing); dropDraft();
