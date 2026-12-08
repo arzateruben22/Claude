@@ -73,6 +73,8 @@ import { clientFile } from "../_shared/plans.ts";
 import { MEMORY_KINDS, remember } from "../_shared/profiles.ts";
 import { learnedBlock } from "../_shared/learn.ts";
 import { loadServiceSettings, menuNotes } from "../_shared/service-settings.ts";
+import { loadPlanPrices, PLANS } from "../_shared/membership.ts";
+import { CATALOG } from "../_shared/catalog.ts";
 import { fixTypos } from "../_shared/typos.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { EMAIL, giftBalance, lookUpOrder } from "../_shared/lookups.ts";
@@ -170,7 +172,16 @@ const STABLE: Record<Site, string> = { v2: stableFor("v2"), v3: stableFor("v3") 
 let menuAt = 0, menuText = "";
 const menuBlock = async (db: ReturnType<typeof admin>) => {
   if (Date.now() - menuAt < 60_000) return menuText;
-  menuText = menuNotes(await loadServiceSettings(db)); menuAt = Date.now();
+  const notes = menuNotes(await loadServiceSettings(db));
+  /* her membership prices as she set them (Studio → Membership prices) against her facial prices now: the bundle's numbers
+     go stale when she changes either (Dec 8 2026: the chat said Glow Premium was $240, saving $70) */
+  await loadPlanPrices(db).catch(() => {});
+  const plan = (id: string) => {
+    const p = PLANS[id], f = CATALOG[p.primary], save = Math.max(0, (f?.price_cents ?? 0) - p.price_cents);
+    return `${p.name}: $${p.price_cents / 100} a month (the ${f?.name ?? p.facial} is $${(f?.price_cents ?? 0) / 100}, so members save $${save / 100} a visit)`;
+  };
+  const prices = "# Membership prices right now\nThese replace any membership price or saving written above. " + plan("glow") + ". " + plan("ageless") + ".";
+  menuText = [notes, prices].filter(Boolean).join("\n\n"); menuAt = Date.now();
   return menuText;
 };
 

@@ -8,11 +8,10 @@
  *
  *   Glow          $175/mo  the Lumevina Custom Facial or the Monthly Acne
  *                          Treatment ($200 booked on its own: saves $25)
- *   Glow Premium  $260/mo  the Glow Premium Facial: a 90-minute custom facial with LED
- *                          therapy, a hydrating sheet mask and up to 3 upgrades included
- *                          ($310 on its own: saves $50),
- *                          and a skincare welcome gift Evelyn hand-picks, given at
- *                          the first Premium facial (record.gift: "owed" → "given")
+ *   Glow Premium  $240/mo  one 90-minute custom facial each month with up to three
+ *                          enhancements included ($310 on its own: saves $70), and a
+ *                          complimentary welcome skincare gift, given at the first
+ *                          Premium facial (record.gift: "owed" → "given")
  *   (Dec 1 2026: Glow Premium went from $240 to $260.)
  *   (Nov 30 2026: Glow Premium replaces Ageless; its plan id stays "ageless" so
  *   members, Stripe subscriptions and the database keep working. The founding
@@ -100,8 +99,10 @@
       primary: "glow-premium-facial",
       covers: ["glow-premium-facial", "lumevina-custom-facial", "monthly-acne-treatment"],
       facial: "Glow Premium Facial",
-      line: "One 90-minute custom facial every month, with up to 3 upgrades included",
-      perks: ["One surprise skincare gift handpicked by me for your first Premium facial"] }
+      /* Evelyn's wording, Dec 8 2026 (her request on Everything Lumevina) */
+      line: "One 90-minute custom facial each month, with up to three enhancements included",
+      perks: ["Enhancements may include a tightening peptide mask, dermaplaning, a customized light peel, a hydro-facial, a CO₂ mask, or an Exosome Lux sheet mask",
+              "A complimentary welcome skincare gift, given at your first Premium facial"] }
   ];
   /* what both memberships include (shown once, below the cards on the site) */
   var SHARED = ["10% off skincare from the Lumevina shelf",
