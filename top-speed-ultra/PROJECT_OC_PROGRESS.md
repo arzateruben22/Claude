@@ -4,6 +4,71 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-07/08 (PT): App Store prep, part A (claude/app-store-prep)
+
+The brief is `owner-refs/briefs/app-store-prep-2026-12-07.md` and the checklist is `PROJECT_OC_APP_STORE.md` (its
+part A statuses are updated).
+
+**Done:**
+- **A2, the app build.** `npm run build:ios` sets `VITE_IOS_APP=true`, which becomes the `__IOS_APP__` define in
+  vite.config.ts and `src/platform.ts`. With it:
+  - the build is public, with no owner mode and no Testing tab;
+  - Online and Loop Lab are gone;
+  - links to other sites open in the phone's browser;
+  - there is no service worker or manifest;
+  - fonts are self-hosted from `ios-app/fonts`, so nothing is requested at start.
+- **A5, A6, A7, the store.**
+  - `src/store/payments.ts` has a `PaymentProvider` seam: `PAYMENTS` is Stripe on the web and `APPLE_IAP`
+    (`src/store/iap.ts`, a stub until C3) in the app.
+  - In the app: no Stripe page, no card form, no email sign-in, and Restore Purchases asks Apple.
+  - Hidden in the app: the Chad Pack and the Rovente's locked entries.
+- **A3, safe areas.** The menu bar, the pause panel (also the phone layout's own padding), the garage and Bests
+  sheets sideways, the World Map's controls sideways and the menu bar's icons sideways now clear the Dynamic Island, the notch and the home bar.
+  New `tests/safe-areas.mjs` and `tests/safe-area-tour.mjs`, plus a check at the end of the phone group (393 x 852
+  and 852 x 393).
+  - The audit skips a line that sits under a band only mid-scroll, when the player can scroll it clear, as in any
+    iPhone scroll view.
+- **A1, A4, A17, the shell.** `ios-app/` holds Capacitor 8.6.2.
+  - `npx cap add ios` worked on Linux: Swift Package Manager, no CocoaPods.
+  - Also there: the icon and launch screen, `npm run check` (20/20), and the Mac steps in the README.
+- **A9, credits.** Settings > Credits, in the app build only.
+- **A16, the phone budget.** `ios-app/PERF.md` and `tests/phone-budget.mjs`.
+  - In a Pursuit run, measured in the test browser: JS heap 164.6 MB, decoded music 58.1 MB, GPU (model) 129.4 MB.
+  - The ranked cuts start with streaming the music.
+- **A8, A10, A11, A12, A13, A15, the paperwork.** Drafted in `ios-app/store/` and `ios-app/pages/`, with the
+  owner's decisions marked TODO.
+- **A14, screenshots.** Not started (out of time).
+
+**The default web build.**
+- **After the store work, before any CSS change:** sha256 of `dist/top-speed-ultra.html` and `artifact.html` was
+  identical to the start build's.
+- **Final build:** the CSS differs only in the safe-area expressions, which compute to the old values when there
+  are no insets, plus the Credits rules (`.credits`, used only by the app). The JavaScript is identical
+  (`tests/web-build-diff.py`: entry and 9/9 chunks).
+
+**Tests.** These are frozen copies in the scratchpad, on a heavily loaded machine.
+- **Start build** (d4478f12), `npm test --only=boot,phone,store,launch`: **85/86**.
+  - One failure: "menu: START RUN is fully above the tab bar … for every tile" (locator.click timeout).
+  - The check clicks 'Easy', 'Medium' and 'Extreme' tiles, which the menu no longer has (Free Drive and Pursuit), so
+    it fails on the start build too. It was not fixed here.
+- **Final default build:** `--only=boot,phone,store,launch` gave **84/87**. The three failures were:
+  - the same stale START RUN check;
+  - "iPhone safe areas" at 852 x 393, where the garage's More button sat 4 px into the right band (fixed: the
+    menu bar's gap narrows under a side inset);
+  - "phone: the store and the checkout fit a 390 × 844 screen" (browserContext.close: target closed).
+  After the fix, `--only=phone,store` on the last build gave **55/56**: safe areas clear at 393 x 852 and
+  852 x 393, the store fit check passed, and the only failure was the stale START RUN check.
+- **Final app build,** `node tests/app-build.mjs`: **22/22**.
+  - Groups: app, store (including a StoreKit bridge faked to `iap.ts`'s contract: 4,99 € price, purchase grants,
+    refund then Restore takes the items back), credits, and safe areas at 440 x 956 and 956 x 440.
+  - Earlier runs on the way there:
+    - one failure because the check expected a different case of the words "Test mode";
+    - one because the check matched "It's yours" with the wrong case (the CSS upper-cases it);
+    - one landscape failure (the World Map), which was fixed.
+
+**Found for C3 (the README notes it):** after an In-App Purchase, the in-game receipt shows the catalog's US price,
+not the App Store's charged amount.
+
 ## 2026-11-23 (third repair): Vega & Vinnie’s: Ultra's sun map back under S1's rows, HD and Ultra greenery from a leaf atlas, glazed storefronts, the patio's stained floor and globes, the Car button's first tap (claude/vv-look, uncommitted)
 
 The third art and code reviews rejected the second repair (the entry below) for Ultra's S1 budgets (the sun's map over

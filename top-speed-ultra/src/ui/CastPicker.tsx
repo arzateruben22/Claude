@@ -15,6 +15,8 @@ import { packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter 
 import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
 import type { Stage } from './castStage';
+// (the app build hides the pack while it is coming soon: src/platform.ts SHOW_COMING_SOON)
+import { SHOW_COMING_SOON } from '../platform';
 import mateo from './assets/cast/mateo-reyes.webp';
 import danny from './assets/cast/danny-tran.webp';
 import marcus from './assets/cast/marcus-bell.webp';
@@ -53,7 +55,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
   const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
     <h2>Character</h2>
-    <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Lot 57 and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>
+    {SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Lot 57 and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Lot 57 and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>}
     <div className="cast-pick">
       <figure className="cast-stage">
         <canvas ref={canvas} aria-label={`${c.name}, turning`} />
@@ -70,7 +72,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
           </button>
         ))}
       </div>
-      <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
+{SHOW_COMING_SOON || owned || offer.onSale ?       <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
         <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? 'TEST unlock on · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
         <div className="cast-grid" role="radiogroup" aria-label="Pack characters">
           {CAST_PACK.identities.map((x) => (
@@ -91,7 +93,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
             : <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: true })}>TEST: try the pack</button>}
           <p className="fine">Test build only. This switch lets you play the two and drive the pack's car now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
         </>}
-      </section>
+      </section> : null}
     </div>
     <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
     <div className="row">

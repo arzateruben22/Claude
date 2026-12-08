@@ -29,6 +29,10 @@ import { GLACIER_SILVER, FOUNDER_ICE, plaqueNumber, founderWindowText } from '..
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { Store } from './Store';
+import { SHOW_COMING_SOON, IOS_APP } from '../platform';
+// the app build's garage (src/platform.ts): a pack's car shows only when it is yours or on sale, not as a locked
+// coming-soon entry (App Review rejects placeholders); SHOW_COMING_SOON puts it back
+const appCar = (c: { id: string; pack?: string | null }, owned: string[]) => SHOW_COMING_SOON || !c.pack || owned.includes(c.id) || packOffer().onSale;
 import { Seg } from './controls';
 import { SettingsPanel } from './Settings';
 import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
@@ -627,8 +631,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 // Free Drive's switch: Offline is the game; Online is the live-servers work, not built, so it says so and cannot be picked
                 <div className="net" role="group" aria-label="Free Drive connection">
                   <button type="button" aria-pressed="true">Offline</button>
-                  <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online Free Drive: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>
-                  <small>Online: {FREE_DRIVE_ONLINE.note}</small>
+                  {SHOW_COMING_SOON && <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online Free Drive: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>}
+                  {SHOW_COMING_SOON && <small>Online: {FREE_DRIVE_ONLINE.note}</small>}
                 </div>
               ) : (
                 // (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01)
@@ -669,6 +673,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
     { key: 'feedback', node: <button type="button" onClick={() => { setMoreOpen(false); openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
+  // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
+  if (!SHOW_COMING_SOON) moreItems.pop();
 
   return (
     <div ref={appRef} className={'app' + (idle ? ' hud-idle' : '') + (settings.hudStyle === 'minimal' ? ' hud-min' : '')} data-hud={layout} data-intro={playing && introUi !== 'off' ? introUi : undefined} data-skin={retroOn(settings) ? 'retro' : 'ultra'}
@@ -1129,7 +1135,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
   const book = game.profile, owner = game.ownerMode, p = book.p;
   return (
     <div className="mp-cars" role="radiogroup" aria-label="Your car">
-      {garageCars(owner, p.vehicles).map((c) => {
+      {(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles)).map((c) => {
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : miles ? `${miles} mi` : 'Locked';
@@ -1257,7 +1263,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
       );
     })()}
     {/* named for its car: the menu's Drive dock stays on screen beside the garage, and is the only plain "Drive" */}
-    {tab === 'cars' && <CarCarousel cars={garageCars(owner, p.vehicles)} start={game.carId} onMove={() => game.holdStills()} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
+    {tab === 'cars' && <CarCarousel cars={(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles))} start={game.carId} onMove={() => game.holdStills()} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
         const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition === 'standard', glow = pr.glowing(c.id);
         const locked = !owner && !owned, miles = (CAR_MILES as Record<string, number>)[c.id];
         // a pack's car (the Rossini Scarlatta, castPack.ts): locked until the pack's grant, or a test build's TEST switch

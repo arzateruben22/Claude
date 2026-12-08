@@ -12,7 +12,16 @@
 //     takes the card (and Apple Pay or Google Pay where the device has them). Card data never touches the game.
 //     Stripe sends you back here; confirmReturn() waits for the server (the `stripe-webhook` function writes the
 //     purchase and its entitlements) and shows the receipt.
+//
+// ═══ THE PAYMENT INTERFACE ═══ (PaymentProvider, PAYMENTS below; PROJECT_OC_APP_STORE.md A5)
+//   The store buys, restores and lists prices through one interface. The web builds' provider is this file's own
+//   checkout() and entitlements.ts restore(), exactly as above (Stripe live, the 4242 form in test mode). The iPhone
+//   app build's provider is Apple's In-App Purchase (iap.ts, a stub until the Mac step adds StoreKit): there,
+//   checkout() hands every purchase to it, so no Stripe page and no card field can be reached from the app.
+//   IOS_APP is a build-time constant (src/platform.ts): a web build folds the app's branches away.
 import { CONFIG, sbHeaders } from './config';
+import { IOS_APP } from '../platform';
+import { APPLE_IAP } from './iap';
 import { sessionLoad, sessionSave, shortId } from './bus';
 import { current, accessToken, ensureProfile, ageState } from './account';
 import { grantTest, restore, Receipt } from './entitlements';
@@ -103,6 +112,8 @@ export function precheck(req: CheckoutRequest, now = Date.now()): { ok: true; it
 }
 
 export async function checkout(req: CheckoutRequest, card?: TestCard): Promise<CheckoutResult> {
+  // (the app build: Apple's In-App Purchase only; never Stripe, never the card form)
+  if (IOS_APP) return APPLE_IAP.buy(req);
   const pre = precheck(req);
   if (!pre.ok) return pre;
   // ═══ STRIPE INTEGRATION POINT ═══
@@ -134,6 +145,7 @@ async function processTest(item: Sku, req: CheckoutRequest, card?: TestCard): Pr
 // LIVE: create the Checkout Session on the server and go to Stripe's page
 const PENDING = 'ocu.store.pending';
 async function startStripeCheckout(item: Sku, req: CheckoutRequest): Promise<CheckoutResult> {
+  if (IOS_APP) return { ok: false, code: 'refused', message: 'Purchases in the app go through the App Store.' };
   if (!CONFIG.canRedirect) return { ok: false, code: 'refused', message: 'Buying works on the game\'s website, not from a copy opened from disk.' };
   const token = await accessToken();
   if (!token) return { ok: false, code: 'auth', message: 'Your sign-in has expired. Sign in again.' };
@@ -215,3 +227,19 @@ export async function onSaleFromServer(): Promise<{ on_sale: string[]; livemode:
     return r.ok ? await r.json() as { on_sale: string[]; livemode: boolean } : null;
   } catch { return null; }
 }
+
+// ------------------------------------------------------------------------------------------- the payment interface
+export type RestoreResult = { ok: boolean; count: number; message: string };
+export interface PaymentProvider {
+  id: 'web' | 'apple-iap';
+  /** buy one item: a receipt, a refusal with the reason, or (web, live) on the way to Stripe's page */
+  buy(req: CheckoutRequest, card?: TestCard): Promise<CheckoutResult>;
+  /** load what this player owns again (web: the account's items; app: what the Apple ID owns) */
+  restore(): Promise<RestoreResult>;
+  /** each sku's price as the payment provider shows it, or null to show the catalog's */
+  prices(): Promise<Record<string, string> | null>;
+}
+/** the web builds: Stripe (live) or the 4242 test form, exactly as before the interface */
+export const WEB_PAYMENTS: PaymentProvider = { id: 'web', buy: checkout, restore, prices: async () => null };
+/** the build's provider: the store's one way to buy and restore */
+export const PAYMENTS: PaymentProvider = IOS_APP ? APPLE_IAP : WEB_PAYMENTS;

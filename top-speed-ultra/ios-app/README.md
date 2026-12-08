@@ -1,0 +1,113 @@
+# Top Speed OC: Ultra, the iPhone app
+
+The game wrapped as an iPhone app with [Capacitor](https://capacitorjs.com) 8.6.2. The checklist this belongs to is
+`../PROJECT_OC_APP_STORE.md`; this file is item A17, the steps on the Mac.
+
+## What is here
+
+| Path | What it is |
+| --- | --- |
+| `capacitor.config.ts` | The app's id (`com.topspeedoc.ultra`, **a placeholder: TODO for the owner**), its name, the web folder, the launch colour |
+| `package.json` | Capacitor's three packages, as this folder's own dev dependencies (not the game's) |
+| `scripts/copy-web.mjs` | Builds the game's app build (`npm run build:ios` in `../`) and copies it to `www/index.html`. Refuses a web build |
+| `scripts/check-shell.mjs` | Checks the shell on any machine: config, Info.plist, device family, icon, launch screen, `www/` |
+| `scripts/make-icons.py` | Makes the icon and the launch screen from the game's OC mask (Pillow) |
+| `assets/icon-1024.png` | The icon master: 1024 x 1024, square corners, no transparency (App Store Connect takes this) |
+| `assets/splash-2732.png` | The launch screen's mark on the loading screen's night blue (`#060d18`) |
+| `fonts/` | The game's four font families (SIL Open Font License, Latin subsets), put inside the app build's page so it starts with no network |
+| `ios/` | The Xcode project, made by `npx cap add ios` **on Linux** (Capacitor 8 uses Swift Package Manager, so no CocoaPods was needed). `ios/App/App/public/` (the copied game) is not committed: `cap sync` writes it |
+| `store/` | The App Store Connect paperwork: products, privacy label, age rating, listing, name check, screenshots |
+| `pages/` | The privacy policy and support page, ready to host |
+| `PERF.md` | What the app build costs a phone, measured in the test browser, and where to cut |
+
+What the app build changes from the web game (`../src/platform.ts`): owner mode can't be turned on and there are no
+TEST switches (it is the public build underneath); coming-soon items are hidden (`SHOW_COMING_SOON`); the store pays
+through Apple's In-App Purchase only (`../src/store/iap.ts`: a stub until step 7 below), with Restore Purchases and no
+email sign-in, no card form and no Stripe; links to other sites open in Safari; the fonts are inside the page.
+The web builds are byte-for-byte what they were (the switch is a build-time constant).
+
+## On the Mac, from clone to TestFlight
+
+You need: a Mac with the current Xcode (from the Mac App Store) and its command-line tools, Node 22 or newer, an
+iPhone with a cable, and the Apple Developer Program membership (checklist B1) with the tax and bank forms done in
+App Store Connect (B2; needed before anything can be sold, not for TestFlight).
+
+1. **Get the code and the tools.**
+   ```sh
+   git clone <the repository> && cd <repository>/top-speed-ultra
+   npm install                 # the game
+   cd ios-app && npm install   # Capacitor
+   ```
+2. **Set the real bundle id** (TODO for the owner). Register an App ID in the developer account (Certificates,
+   Identifiers & Profiles > Identifiers > +, explicit, with In-App Purchase ticked). If it isn't
+   `com.topspeedoc.ultra`, change it in three places: `capacitor.config.ts` `appId`, `../src/store/iap.ts`
+   `BUNDLE_ID` (the product ids start with it) and `store/products.md`; then in Xcode (step 4) the target's Bundle
+   Identifier.
+3. **Build the game into the app.**
+   ```sh
+   npm run sync                # = node scripts/copy-web.mjs (npm run build:ios in ../) && npx cap sync ios
+   node scripts/check-shell.mjs  # every line should PASS
+   ```
+4. **Open it in Xcode.** `npx cap open ios` (or open `ios/App/App.xcodeproj`). Xcode fetches
+   `capacitor-swift-pm` 8.6.2 by Swift Package Manager on first open; wait for "Resolving packages" to finish.
+   Select the **App** target > **Signing & Capabilities**: tick *Automatically manage signing*, choose the team,
+   check the Bundle Identifier, and press **+ Capability > In-App Purchase**. On the **General** tab set Version
+   (1.0) and Build (1; raise it for every upload).
+5. **Run on a phone.** Plug the iPhone in, trust the Mac, turn on Settings > Privacy & Security > Developer Mode
+   (it restarts), pick the phone as the run destination and press Run. The first launch may need Settings > General
+   > VPN & Device Management > trust the developer. Check, at least: the launch screen goes straight into the game's
+   own loading screen with no white flash; the menu, a Free Drive run, a Pursuit run (its music), the garage and the
+   store, upright and sideways; nothing under the Dynamic Island or the home bar; the store says *Test mode* and Buy
+   says In-App Purchase is not connected yet; the sound plays after the first tap. Write what you find in
+   `../PROJECT_OC_PROGRESS.md` (checklist C2).
+6. **Products in App Store Connect.** My Apps > + > New App (iOS, the name from `store/listing.md`, the bundle id,
+   a SKU such as `topspeedocultra`). Then Monetization > In-App Purchases: add each product in
+   `store/products.md` as **Non-Consumable**, with its id, reference name, price and the display name and
+   description given there, and a review screenshot of the item in the game's store. Add the privacy policy URL
+   (checklist B4) under App Privacy, and fill the privacy label from `store/privacy-label.md` and the age rating
+   from `store/age-rating.md`.
+7. **Wire In-App Purchase** (checklist C3). The game's side is done and tested in the browser against a fake:
+   `../src/store/iap.ts` looks for a Capacitor plugin named `OcStore` and calls four methods:
+   `products({ ids })`, `purchase({ id })`, `currentEntitlements()` and `sync()`. The file's header is the
+   contract. Write the plugin in Swift with StoreKit 2 in `ios/App/App/` (a `CAPPlugin` subclass registered as
+   `OcStore`, or a local Swift package): `Product.products(for:)`, `product.purchase()` (check the
+   `VerificationResult`, call `transaction.finish()`), `Transaction.currentEntitlements` and `AppStore.sync()`;
+   also listen to `Transaction.updates` at launch so Ask to Buy approvals and refunds arrive. Test with a StoreKit
+   Configuration file in Xcode (File > New > StoreKit Configuration File, synced from App Store Connect), then with a
+   Sandbox account (Settings > App Store > Sandbox Account on the phone). This step has not been written or compiled
+   here: there is no Mac or Swift toolchain on the machine that built this folder.
+   **Fix with C3:** after a purchase, the store's thank-you sheet shows the catalog's US price (for example
+   "$5.00 USD") on the in-game receipt, even where the App Store charged another amount (the fake test charged
+   "4,99 €"). Before selling, show the App Store's display price there, or drop the amount from the app's receipt,
+   because Apple's own receipt is the real one.
+8. **Upload to TestFlight.** In Xcode choose *Any iOS Device (arm64)*, then Product > Archive. In the Organizer:
+   Distribute App > App Store Connect > Upload. When the build has processed (an email arrives), App Store Connect >
+   TestFlight: add yourself and friends as internal testers (up to 100, no review needed) or make an external group
+   (a short beta review). Export compliance is already answered in Info.plist (`ITSAppUsesNonExemptEncryption` =
+   false: the app has no encryption of its own; live mode's HTTPS calls are exempt).
+9. **Submit** (checklist C5) once TestFlight is clean: the screenshots (`store/screenshots/`), the words
+   (`store/listing.md`), the review notes in that file, then Add for Review.
+
+To update the app after a change to the game: `npm run sync` again, raise the Build number, archive, upload.
+
+## Known unknowns (only a real iPhone answers these)
+
+- **Frame rate and heat.** The game renders WebGL in WKWebView. Measured only in a software renderer here
+  (`PERF.md`); a real phone is the test (checklist C2).
+- **Memory.** iOS kills a web view's content process that grows too large, with no warning to the page (the app
+  shows a blank screen). `PERF.md` has the measured start and Pursuit numbers and the cuts to make first.
+- **Sound.** WKWebView, like Safari, starts audio only after a tap; the game already waits for one on the web.
+  Check that the radio and Pursuit's music start, and what happens when the phone's silent switch is on (the web
+  view follows the ringer's audio session; a plugin can change that if the owner wants sound in silent mode).
+- **Storage.** Saves, bests and the store ledger are the page's `localStorage`. In a Capacitor app it lives in the
+  app's own data and survives updates, but it is deleted with the app, and iCloud backup of it is not verified.
+- **Review risk: "minimum functionality" (guideline 4.2).** Apple rejects apps that are a website in a wrapper. This
+  one is a full offline game with no browsing, which is the usual case Apple accepts; the review notes in
+  `store/listing.md` say so. Not something we can check before submitting.
+- **Review risk: payments (guideline 3.1.1).** Digital items in an iPhone app must be sold with In-App Purchase, and
+  the app must not point players to the web store. The app build has no Stripe, no card form and no link to a web
+  store; keep it that way. Apple keeps 15 % (Small Business Program, under $1M a year; apply for it) or 30 %.
+- **Accounts.** Web purchases (Stripe, by email) and app purchases (by Apple ID) are separate today: an item bought on
+  the web does not appear in the app. Joining them needs the server (Supabase) to record App Store transactions, a
+  later decision for the owner.
+- **Capacitor.** Pinned at 8.6.2 (released 2026-11-12). Version 9 came out on 2026-11-30; move to it only on purpose.

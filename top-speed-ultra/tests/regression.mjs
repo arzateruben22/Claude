@@ -7002,6 +7002,32 @@ await group('phone', async (use) => {
       return line;
     } finally { await ctx.close(); }
   });
+  // The iPhone's safe areas (PROJECT_OC_APP_STORE.md A3): the notch or Dynamic Island and the home bar emulated with the
+  // DevTools protocol (tests/safe-areas.mjs: the game's own env(safe-area-inset-*) CSS, no hook in the game), 59 / 34 px
+  // upright and 59 px a side (21 at the bottom) sideways, on a 393 x 852 iPhone both ways; then the menu, the garage, the
+  // store, the character picker, the World Map, a Free Drive run's HUD, pause, the end card and a Pursuit run's HUD
+  // (tests/safe-area-tour.mjs) each with no control and no text of its own inside the bands. The app build runs the
+  // same tour at the 6.9" size too (tests/app-build.mjs).
+  await check('iPhone safe areas: no control or HUD text under the Dynamic Island, the home bar or the sides, upright and sideways (menu, garage, store, character picker, map, HUD, pause, end card, Pursuit)', async () => {
+    const { IPHONE_INSETS } = await import('./safe-areas.mjs');
+    const { safeAreaTour } = await import('./safe-area-tour.mjs');
+    const out = [];
+    for (const [w, h] of [[393, 852], [852, 393]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+      try {
+        await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html') && !sessionStorage.getItem('sa')) { sessionStorage.setItem('sa', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s)); } }, { quality: 'low', style: 'standard', v: 6, adaptive: false, handling: HANDLING });
+        const pg = await ctx.newPage(); pg.setDefaultTimeout(240000);
+        const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+        await firstGoto(pg, pathToFileURL(GAME).href);
+        await pg.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { timeout: BOOT_MS });
+        const found = await safeAreaTour(pg, w > h ? IPHONE_INSETS.landscape : IPHONE_INSETS.portrait);
+        expect(!Object.keys(found).length, `${w} x ${h}: ${JSON.stringify(found)}`);
+        expect(errs.length === 0, `${w} x ${h}: ${errs.slice(0, 2).join(' | ')}`);
+        out.push(`${w} x ${h} clear`);
+      } finally { await ctx.close(); }
+    }
+    return out.join('; ');
+  });
 });
 
 // the driving HUD with a destination set (owner, 2026-11-09, "lets fix the interface when i choose a destiantion", with
