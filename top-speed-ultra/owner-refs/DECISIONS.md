@@ -597,6 +597,11 @@ are the owner's to answer). Item 3 stays off (the music stays downloaded).
 To the ETA for the render group and the voice check's rerun on the build of db14d41 (Pursuit's intro fixes, the phone
 chat folded, the pavement's tones, the repaired checks). Covers that build only, once those pass.
 
+### 2026-12-08 ~9:25 AM PT: "Send me the App Store screenshots ? Also make the parking / backlot for Vega and vinnies more HD"
+
+- The screenshots: sent (four preview sheets and a zip of the 24 PNGs); previews in `ios-app/store/screenshots-preview/`.
+- Vega & Vinnie's parking lot and back lot: more detail and realism on the HD and Ultra looks (Retro Low stays stylised).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
