@@ -8,9 +8,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 ## State on 2026-12-07 ~8:30 PM PT (read this first; newer than the section below)
 
 - **Branch:** `claude/pursuit-one` (everything is merged and pushed; no agent is running).
-- **Live link:** v47, https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (build d77ffd0c). Publish there only on the
+- **Live link:** v48, https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (build 24d1871b). Publish there only on the
   owner's word.
-- **Preview link:** version 33, https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw (the same build as v47).
+- **Preview link:** version 34, https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw (the same build as v48).
 - **Vega & Vinnie's direct link:** https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd (a snapshot of 930b5b5d built
   with `VITE_START_VENUE=stoppage`; republish it to refresh it).
 - **The full suite on the live build:** 367 passed, 5 failed, all named in the last PROGRESS entry.
@@ -52,7 +52,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 Prompt for the next chat:
 
 > Project OC, top-speed-ultra/, branch claude/pursuit-one. Read CLAUDE.md, then PROJECT_OC_HANDOFF.md "State on
-> 2026-12-07 ~8:30 PM PT" and the last three PROJECT_OC_PROGRESS.md entries. Live is v47 and the preview is the same
+> 2026-12-07 ~8:30 PM PT" and the last three PROJECT_OC_PROGRESS.md entries. Live is v48 and the preview is the same
 > build. Start with "Next work" item 1 unless I ask for something else. Ask me before publishing live. Times in Pacific.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
