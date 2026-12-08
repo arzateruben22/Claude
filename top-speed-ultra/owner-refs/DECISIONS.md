@@ -579,8 +579,8 @@ The owner restated the handoff's "Next work" list 1 to 7 (the three old checks a
 screenshots; music streaming; Pursuit intro; freeway leftovers; graphics leftovers; small items) and added
 "Except #3 I want downloaded".
 
-- Our reading (not yet confirmed): do the list in order, but not #3's streaming: the music stays downloaded with the
-  game, not streamed. Any phone-memory saving for the music must keep the files in the build.
+- Confirmed by the owner (2026-12-08, "Yes, I meant keep the music downloaded"): do the list in order, but not #3's
+  streaming: the music stays downloaded with the game, not streamed. Any phone-memory saving for the music must keep the files in the build.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
