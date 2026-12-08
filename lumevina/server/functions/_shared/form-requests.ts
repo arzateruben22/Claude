@@ -11,8 +11,9 @@
 //   submitRequest(db, token, response)                 → saves the signed form; Evelyn is notified
 
 // deno-lint-ignore-file no-explicit-any
-import { flagsFor, loadServiceSettings, type Enhancement, type Form } from "./service-settings.ts";
+import { checkGuardian, flagsFor, isMinor, loadServiceSettings, shownQuestions, type Enhancement, type Form } from "./service-settings.ts";
 import { esc, page, sendEmail } from "./mail.ts";
+import { CATALOG } from "./catalog.ts";
 import { notifyOwner } from "./notify.ts";
 
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
@@ -43,12 +44,18 @@ export function checkAddons(list: Enhancement[] | null | undefined, given: any):
   return { addons: out };
 }
 
-/** Their answers checked against her form as it is now: required answers, allowed choices, a signature when it asks for one. */
-export function checkResponse(f: Form, r: any): { answers: Record<string, unknown>; signed_name: string | null; signature_png: string | null; flags: { id: string; label: string; answer: string }[] } | { reason: string; question?: string } {
+/** Their answers checked against her form as it is now: required answers (only on the questions they were shown: a
+ *  follow-up whose rule didn't match is skipped, and anything sent for it dropped), allowed choices, a signature when it
+ *  asks for one, and a parent or guardian's signature for a client under 18 when the form has a guardian statement.
+ *  onDay: the visit's date, for their age. Used by the booking's forms, a link she sent, and her own tests. */
+export function checkResponse(f: Form, r: any, onDay?: string | null): { answers: Record<string, unknown>; signed_name: string | null; signature_png: string | null;
+  flags: { id: string; label: string; answer: string }[]; guardian: any } | { reason: string; question?: string } {
+  const raw: Record<string, unknown> = {};
+  for (const q of f.questions) if (q.type !== "heading" && !q.staff) raw[q.id] = answerOf(q, r?.answers?.[q.id]);
   const answers: Record<string, unknown> = {};
-  for (const q of f.questions) {
+  for (const q of shownQuestions(f, raw)) {
     if (q.type === "heading") continue;
-    const v = answerOf(q, r?.answers?.[q.id]);
+    const v = raw[q.id];
     const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
     if (q.required && empty) return { reason: "required", question: q.id };
     answers[q.id] = v;
@@ -56,7 +63,11 @@ export function checkResponse(f: Form, r: any): { answers: Record<string, unknow
   const signed = clip(r?.signed_name, 120);
   const png = String(r?.signature_png ?? "");
   if (f.sign && !signed) return { reason: "signature" };
-  return { answers, flags: flagsFor(f, answers), signed_name: signed || null, signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null };
+  const g = checkGuardian(f, answers, onDay, r?.guardian);
+  if ("reason" in g) return g;
+  const flags = flagsFor(f, answers);
+  if (isMinor(f, answers, onDay)) flags.unshift({ id: "_minor", label: g.guardian ? `Under 18: ${g.guardian.name} (${g.guardian.relationship}) signed and must be present throughout` : "Under 18: check your age policy before treating", answer: "Under 18" });
+  return { answers, flags, guardian: g.guardian, signed_name: signed || null, signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null };
 }
 
 /** One or more of her live forms to one client: one email, one link (#form=<batch>) that opens them in turn. */
@@ -83,6 +94,8 @@ export async function sendRequest(db: any, o: { email: string; name: string; for
   const emailed = link ? await sendEmail(o.email, one ? `Please fill in: ${forms[0].title}` : `Please fill in ${forms.length} forms before your visit`, page(first ? `Hi ${first},` : "Hi,",
     `<p style="font-size:15px;line-height:1.55">${one ? "Please fill in this form" : "Please fill in these forms"} before your next visit. It takes a few minutes on your phone.</p><ul style="font-size:15px;line-height:1.5;padding-left:18px">${list}</ul>` +
     (rows[0].note ? `<p style="font-size:15px;line-height:1.55;padding:12px 14px;background:#F6F1EA;border-radius:12px">${esc(rows[0].note)}</p>` : "") +
+    // a form's own line for the email (e.g. when to fill it in), each once
+    [...new Set(forms.map((f) => f.linkNote ?? "").filter(Boolean))].map((t) => `<p style="font-size:14px;line-height:1.55;color:#4A403A;white-space:pre-line">${esc(t)}</p>`).join("") +
     `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#161412;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">${one ? "Open the form" : "Open the forms"}</a></p>` +
     `<p style="margin-top:18px;font-size:13px;color:#7D5A44">This link is just for you. Questions? Reply to this email or message me from your Blueprint.</p>`),
     Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false) : false;
@@ -94,30 +107,47 @@ export async function requestsFor(db: any, email: string) {
   return data ?? [];
 }
 
-/** The client's page: every form under this link (a batch, or one request's own token). */
+/** The client's page: every form under this link (a batch, or one request's own token), with what's on file to fill in
+ *  (their phone and birthday, the visit's date and services) for them to confirm or correct. */
 export async function openRequest(db: any, token: string) {
   const { data: rows } = await db.from("form_requests").select("*").or(`batch.eq.${token},token.eq.${token}`).order("created_at");
   if (!rows?.length) return null;
   const forms = (await loadServiceSettings(db)).forms;
   const items = await Promise.all(rows.map(async (rq: any) => {
     const f = forms.find((x) => x.id === rq.form_id) ?? null;
-    // a form asked before every visit: their last answers, to confirm or update (never the signature or the agreements)
-    const prev = f?.everyVisit && !rq.signed_at ? await lastAnswers(db, rq.email, f.id) : null;
+    // a form asked before every visit, or one that reuses another form's answers: their last answers, to confirm or
+    // update (never the signature or the agreements)
+    const prev = f && (f.everyVisit || f.reuse?.length) && !rq.signed_at ? await lastAnswers(db, rq.email, f.everyVisit ? [f.id, ...(f.reuse ?? [])] : f.reuse ?? []) : null;
     return { token: rq.token, form: f && (f.status ?? "live") !== "off" ? f : null, form_title: rq.form_title, signed_at: rq.signed_at, declined_at: rq.declined_at, declinable: !!f?.declinable,
       addons: rq.addons ?? null, for_date: rq.for_date ?? null, previous: prev };
   }));
+  const bookingId = rows.find((r: any) => r.booking_id)?.booking_id ?? null;
+  const [{ data: c }, { data: b }] = await Promise.all([
+    db.from("contacts").select("phone, birthday").eq("email", String(rows[0].email).toLowerCase()).maybeSingle(),
+    bookingId ? db.from("bookings").select("date, services").eq("id", bookingId).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const services = ((b?.services ?? []) as string[]).map((id) => CATALOG[id]?.name ?? id);
   // the first one keeps the old single-form shape too, for links sent before Dec 7 2026
-  return { ...items[0], items, name: rows[0].name, note: rows[0].note };
+  return { ...items[0], items, name: rows[0].name, email: rows[0].email, note: rows[0].note,
+    profile: { phone: c?.phone ?? null, dob: c?.birthday ?? null }, visit: { date: b?.date ?? rows[0].for_date ?? null, services } };
 }
 
-/** A client's answers the last time they signed this form, for a returning visit (agreements and initials are asked fresh). */
-export async function lastAnswers(db: any, email: string, formId: string) {
-  const { data } = await db.from("form_responses").select("answers, questions, signed_at").eq("email", String(email).toLowerCase()).eq("form_id", formId)
-    .order("signed_at", { ascending: false }).limit(1).maybeSingle();
-  if (!data) return null;
+/** A client's last answers on these forms (newest first, each question once), for a returning visit or a form that
+ *  reuses another's answers. Agreements, initials and headings are asked fresh. */
+export async function lastAnswers(db: any, email: string, formIds: string[] | string) {
+  const ids = Array.isArray(formIds) ? formIds : [formIds];
+  if (!ids.length) return null;
+  const { data } = await db.from("form_responses").select("form_id, answers, questions, signed_at").eq("email", String(email).toLowerCase()).in("form_id", ids)
+    .order("signed_at", { ascending: false }).limit(12);
+  if (!data?.length) return null;
   const answers: Record<string, unknown> = {};
-  for (const q of (data.questions ?? []) as any[]) if (!["agree", "initials", "heading"].includes(q.type) && data.answers?.[q.id] != null) answers[q.id] = data.answers[q.id];
-  return { answers, signed_at: data.signed_at };
+  for (const row of data) {
+    for (const q of (row.questions ?? []) as any[]) {
+      if (["agree", "initials", "heading"].includes(q.type) || q.staff || answers[q.id] != null || row.answers?.[q.id] == null) continue;
+      answers[q.id] = row.answers[q.id];
+    }
+  }
+  return { answers, signed_at: data[0].signed_at };
 }
 
 /** "No thanks" on a form she marked declinable (the Model Release): recorded, nothing else changes. */
@@ -137,7 +167,7 @@ export async function submitRequest(db: any, token: string, r: any) {
   if (rq.declined_at) await db.from("form_requests").update({ declined_at: null }).eq("id", rq.id);   // changed their mind and signed
   const f = (await loadServiceSettings(db)).forms.find((x) => x.id === rq.form_id);
   if (!f) return { status: 410, body: { reason: "form_gone" } };
-  const c = checkResponse(f, r);
+  const c = checkResponse(f, r, rq.for_date ?? null);
   if ("reason" in c) return { status: 400, body: c };
   const ad = checkAddons(rq.addons, r?.addons);
   if ("reason" in ad) return { status: 400, body: ad };
@@ -145,7 +175,7 @@ export async function submitRequest(db: any, token: string, r: any) {
   const { data: resp, error } = await db.from("form_responses").insert({
     booking_id: null, for_booking: rq.booking_id ?? null, for_date: rq.for_date ?? null, email: rq.email, name: rq.name ?? rq.email, form_id: f.id, form_title: f.title, form_kind: f.kind,
     form_version: f.version ?? 1, questions: f.questions, answers: c.answers, signed_name: c.signed_name, signature_png: c.signature_png, signed_at: now,
-    flags: c.flags.length ? c.flags : null, addons: ad.addons.length ? ad.addons : null,
+    flags: c.flags.length ? c.flags : null, addons: ad.addons.length ? ad.addons : null, guardian: c.guardian,
   }).select("id").single();
   if (error) { console.error("form_request", error); return { status: 500, body: { reason: "failed" } }; }
   await db.from("form_requests").update({ signed_at: now, response_id: resp.id }).eq("id", rq.id);

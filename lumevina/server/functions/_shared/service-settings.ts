@@ -19,22 +19,36 @@ import { CATALOG } from "./catalog.ts";
 // flag: answers that need Evelyn's review before she treats (e.g. ["yes"] on "Are you pregnant or nursing?"), shown to her
 // only. help: a line of explanation under the question. "heading" is a titled block of text inside the form (no answer);
 // "initials" asks for the client's initials beside a statement (Dec 8 2026).
-export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[]; flag?: string[]; help?: string };
+// Dec 8 2026 (Evelyn's consent and intake forms): when: shown only when an earlier question's answer includes one of
+// these values; exclusive: choices on a "select any" question that clear the others ("None", "Unsure"); prefill: filled in
+// from what's on file (name, email, phone, dob, visit, services) for them to confirm or correct; appt: the answer shows on
+// her appointment screen (robe size, quiet or chat); staff: hers alone, filled in on her review screen, never shown to clients.
+export type When = { q: string; any: string[] };
+export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[]; flag?: string[]; help?: string;
+  when?: When; exclusive?: string[]; prefill?: string; appt?: boolean | string; staff?: boolean };   // appt: true, or a short label for it ("Robe size")
 // status: "draft" until Evelyn approves it, "live" (attached to bookings and sendable), "off" (kept, never used).
 // A form saved before Dec 7 2026 has no status and counts as live. declinable: the client may say no (Model Release).
 // everyVisit: asked again before every visit of its services (returning clients see their last answers to confirm or update).
 // addons: carries the add-ons Evelyn picked for that appointment (enhancements below), each consented to separately.
 // review: Evelyn's private notes on the form (e.g. wording a lawyer should check); never shown to clients.
-export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[]; status?: "draft" | "live" | "off"; declinable?: boolean; everyVisit?: boolean; addons?: boolean; review?: string };
+// guardian: the parent or guardian's statement for a client under 18 ("[client name]" is filled in); their name, relationship
+// and signature are then required. reuse: other forms whose last answers fill in questions with the same id (asked once,
+// confirmed after). steps: which group of add-ons she picks from for it ("acne": the acne visit steps). linkNote: a line for
+// the email with the link (e.g. when to fill it in).
+export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[]; status?: "draft" | "live" | "off"; declinable?: boolean; everyVisit?: boolean; addons?: boolean; review?: string;
+  guardian?: string; reuse?: string[]; steps?: string; linkNote?: string };
 // Her add-ons library (Studio → Settings → Enhancements): what a client reads and consents to before one is performed.
 // procell: offered on the same visit as ProCell microchanneling (false = only with her other treatments).
-export type Enhancement = { id: string; name: string; price: number; desc: string; risks: string; aftercare: string; procell: boolean; status: "live" | "off" };
+// group: "" for her usual add-ons, "acne" for the steps of an acne visit (offered only with a form whose steps is "acne").
+export type Enhancement = { id: string; name: string; price: number; desc: string; risks: string; aftercare: string; procell: boolean; status: "live" | "off"; group?: string };
 export const isLive = (f: Form) => (f.status ?? "live") === "live";
 export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; deleted?: boolean; pre?: number; post?: number; name?: string; line?: string; note?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
 export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[]; enhancements: Enhancement[]; at?: string };
 
 const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date", "initials", "heading"];
+export const PREFILLS = ["name", "email", "phone", "dob", "visit", "services"];
+export const STEP_GROUPS = ["acne"];
 const KINDS = ["intake", "waiver", "consent"];
 const txt = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const id = (v: unknown) => txt(v, 60).replace(/[^\w-]/g, "");
@@ -51,13 +65,21 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     intro: txt(f?.intro, 6000), sign: !!f?.sign, version: Math.max(1, Math.round(Number(f?.version) || 1)),
     status: ["draft", "live", "off"].includes(f?.status) ? f.status : "live", declinable: !!f?.declinable,
     everyVisit: !!f?.everyVisit, addons: !!f?.addons, review: txt(f?.review, 8000) || undefined,
-    questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 120).map((q: any) => {
+    ...(txt(f?.guardian, 1500) ? { guardian: txt(f?.guardian, 1500) } : {}),
+    ...(Array.isArray(f?.reuse) && f.reuse.length ? { reuse: f.reuse.slice(0, 10).map(id).filter(Boolean) } : {}),
+    ...(STEP_GROUPS.includes(f?.steps) ? { steps: f.steps } : {}),
+    ...(txt(f?.linkNote, 600) ? { linkNote: txt(f?.linkNote, 600) } : {}),
+    questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 200).map((q: any) => {
       const type = TYPES.includes(q?.type) ? q.type : "short";
       const options = (Array.isArray(q?.options) ? q.options : []).slice(0, 30).map((o: unknown) => txt(o, 200)).filter(Boolean);
       const allowed = type === "yesno" ? ["yes", "no"] : type === "choice" || type === "multi" ? options : [];
       const flag = (Array.isArray(q?.flag) ? q.flag : []).map((o: unknown) => txt(o, 200)).filter((o: string) => allowed.includes(o));
-      return { id: id(q?.id), type, label: txt(q?.label, 4000), required: type === "heading" ? false : !!q?.required, options,
-        ...(flag.length ? { flag } : {}), ...(txt(q?.help, 600) ? { help: txt(q?.help, 600) } : {}) };
+      const exclusive = type === "multi" ? (Array.isArray(q?.exclusive) ? q.exclusive : []).map((o: unknown) => txt(o, 200)).filter((o: string) => options.includes(o)) : [];
+      const when = q?.when && typeof q.when === "object" && id(q.when.q) ? { q: id(q.when.q), any: (Array.isArray(q.when.any) ? q.when.any : []).slice(0, 30).map((o: unknown) => txt(o, 200)).filter(Boolean) } : null;
+      return { id: id(q?.id), type, label: txt(q?.label, 4000), required: type === "heading" || q?.staff ? false : !!q?.required, options,
+        ...(flag.length ? { flag } : {}), ...(txt(q?.help, 600) ? { help: txt(q?.help, 600) } : {}),
+        ...(when && when.any.length ? { when } : {}), ...(exclusive.length ? { exclusive } : {}),
+        ...(PREFILLS.includes(q?.prefill) ? { prefill: q.prefill } : {}), ...(q?.appt ? { appt: typeof q.appt === "string" && txt(q.appt, 30) ? txt(q.appt, 30) : true } : {}), ...(q?.staff ? { staff: true } : {}) };
     }).filter((q: Question) => q.id && q.label),
   })).filter((f: Form) => f.id && f.title);
   const known = new Set(forms.map((f) => f.id));
@@ -98,11 +120,48 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     const eid = id(e?.id), name = txt(e?.name, 80), price = Number(e?.price);
     if (!/^enh-[\w-]+$/.test(eid) || !name || !(price >= 0 && price <= 5000) || enhancements.some((x) => x.id === eid)) continue;
     enhancements.push({ id: eid, name, price: Math.round(price * 100) / 100, desc: txt(e?.desc, 1500), risks: txt(e?.risks, 2500),
-      aftercare: txt(e?.aftercare, 2500), procell: !!e?.procell, status: e?.status === "off" ? "off" : "live" });
+      aftercare: txt(e?.aftercare, 2500), procell: !!e?.procell, status: e?.status === "off" ? "off" : "live", ...(STEP_GROUPS.includes(e?.group) ? { group: e.group } : {}) });
   }
   // when she made this change (her browser's clock): a page that opens never replaces a newer unsaved change with this copy
   const at = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(v?.at ?? "")) ? String(v.at) : new Date().toISOString();
   return { deposits, forms, formsFor, services, added, enhancements, at };
+}
+
+/** Whether an answer matches a "shown when" rule: a "select any" answer that includes one of the values, or one of them. */
+const matches = (a: unknown, any: string[]) => Array.isArray(a) ? a.some((x) => any.includes(String(x))) : any.includes(String(a ?? ""));
+
+/** The questions the client sees with these answers: never hers (staff), and a follow-up only when its rule matches
+ *  (and the question it follows is shown). A rule that points at a question no longer on the form is ignored. */
+export function shownQuestions(f: { questions: Question[] }, answers: Record<string, unknown>): Question[] {
+  const ids = new Set(f.questions.map((q) => q.id)), shown = new Set<string>(), out: Question[] = [];
+  for (const q of f.questions) {
+    if (q.staff) continue;
+    if (q.when && ids.has(q.when.q) && !(shown.has(q.when.q) && matches(answers[q.when.q], q.when.any))) continue;
+    shown.add(q.id); out.push(q);
+  }
+  return out;
+}
+
+/** Under 18 on the visit day (or today): from the form's date-of-birth question. */
+export function isMinor(f: { questions: Question[] }, answers: Record<string, unknown>, onDay?: string | null): boolean {
+  const q = f.questions.find((x) => x.prefill === "dob" || x.id === "dob");
+  const m = q ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(answers[q.id] ?? "")) : null;
+  if (!m) return false;
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(onDay ?? "")) ? String(onDay) : new Date().toISOString().slice(0, 10);
+  const [y, mo, da] = d.split("-").map(Number);
+  let age = y - Number(m[1]);
+  if (mo < Number(m[2]) || (mo === Number(m[2]) && da < Number(m[3]))) age--;
+  return age >= 0 && age < 18;
+}
+
+/** A form with a parent or guardian statement, signed by a client under 18: the guardian's name, relationship and signature. */
+export function checkGuardian(f: Form, answers: Record<string, unknown>, onDay: string | null | undefined, g: any):
+  { guardian: { name: string; relationship: string; signature_png: string | null; signed_at: string } | null } | { reason: string } {
+  if (!f.guardian || !isMinor(f, answers, onDay)) return { guardian: null };
+  const name = txt(g?.name, 120), relationship = txt(g?.relationship, 80), png = String(g?.signature_png ?? "");
+  const okPng = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000;
+  if (!name || !relationship || !okPng) return { reason: "guardian" };
+  return { guardian: { name, relationship, signature_png: png, signed_at: new Date().toISOString() } };
 }
 
 /** The answers on a signed form that need Evelyn's review before treatment (each question's flag list). */

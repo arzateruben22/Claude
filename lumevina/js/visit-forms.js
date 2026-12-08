@@ -61,8 +61,10 @@
     return { node: wrap, png: function () { return inked ? c.toDataURL("image/png") : ""; } };
   };
 
-  /* pv: their answer last time (a form asked every visit), filled in for them to confirm or change */
-  var field = function (q, pv) {
+  /* pv: their answer last time (a form asked every visit), filled in for them to confirm or change.
+     from: where pv came from: "prev" (their last visit), "file" (what's on file: name, birthday, visit) or "draft"
+     (what they typed before tapping Finish later), so only last visit's answers are marked "from last visit" */
+  var field = function (q, pv, from) {
     var box = el("div", "vf-q"), id = "vf-" + q.id;
     if (q.type === "heading") {
       /* a titled block of the form's own text: no answer */
@@ -99,6 +101,8 @@
     else if (q.type === "yesno" || q.type === "choice" || q.type === "multi") {
       var opts = q.type === "yesno" ? [["yes", "Yes"], ["no", "No"]] : (q.options || []).map(function (o) { return [o, o]; });
       var grp = el("div", "vf-opts"); grp.setAttribute("role", q.type === "multi" ? "group" : "radiogroup");
+      /* a long list of choices reads one per line on a phone */
+      if (opts.length > 4 || opts.some(function (o) { return o[1].length > 26; })) grp.classList.add("is-list");
       opts.forEach(function (o, i) {
         var l2 = el("label", "vf-opt"), inp = el("input");
         inp.type = q.type === "multi" ? "checkbox" : "radio"; inp.name = id; inp.value = o[0]; inp.id = id + "-" + i;
@@ -106,13 +110,66 @@
         l2.append(inp, el("span", "", o[1])); grp.appendChild(l2);
       });
       box.appendChild(grp);
+      /* "None" or "Unsure" clears the other choices, and another choice clears them (Dec 8 2026) */
+      var excl = q.type === "multi" && q.exclusive && q.exclusive.length ? q.exclusive : null;
+      if (excl) grp.addEventListener("change", function (e) {
+        var t = e.target; if (!t || !t.checked) return;
+        var one = excl.indexOf(t.value) !== -1;
+        [].slice.call(grp.querySelectorAll("input:checked")).forEach(function (x) { if (x !== t && (one || excl.indexOf(x.value) !== -1)) x.checked = false; });
+      });
       get = function () {
         var on = [].slice.call(grp.querySelectorAll("input:checked")).map(function (x) { return x.value; });
         return q.type === "multi" ? on : (on[0] || "");
       };
     } else { var t = el("input"); t.type = "text"; t.id = id; if (had) t.value = String(pv); box.appendChild(t); get = function () { return t.value.trim(); }; }
-    if (had) box.classList.add("is-prev");
+    if (had) box.classList.add(from === "file" ? "is-file" : from === "draft" ? "is-draft" : "is-prev");
     return { node: box, q: q, get: get };
+  };
+
+  /* Dec 8 2026: follow-ups that show only when they apply. A question with when { q, any } shows when the earlier
+     question q is shown and its answer includes one of those values; it is skipped (and not saved) otherwise. Her own
+     questions (staff) never show here. The same rule runs on the server (service-settings.ts shownQuestions). */
+  var matches = function (a, any) { return Array.isArray(a) ? a.some(function (x) { return any.indexOf(String(x)) !== -1; }) : any.indexOf(String(a == null ? "" : a)) !== -1; };
+  var shownIds = function (qs, answers) {
+    var ids = {}, shown = {};
+    qs.forEach(function (q) { ids[q.id] = 1; });
+    qs.forEach(function (q) {
+      if (q.staff) return;
+      if (q.when && ids[q.when.q] && !(shown[q.when.q] && matches(answers[q.when.q], q.when.any || []))) return;
+      shown[q.id] = 1;
+    });
+    return shown;
+  };
+  /* under 18 on the visit day (or today), from the form's date-of-birth question */
+  var ageOn = function (dob, day) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob || "")); if (!m) return null;
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(String(day || "")) ? String(day).split("-").map(Number) : (function (t) { return [t.getFullYear(), t.getMonth() + 1, t.getDate()]; })(new Date());
+    var age = d[0] - +m[1]; if (d[1] < +m[2] || (d[1] === +m[2] && d[2] < +m[3])) age--;
+    return age;
+  };
+  var dobQ = function (f) { return (f.questions || []).filter(function (q) { return q.prefill === "dob" || q.id === "dob"; })[0] || null; };
+  var niceDay = function (k) { return new Date(String(k) + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }); };
+  /* what's on file for a question that asks to be filled in (prefill) */
+  var onFile = function (q, o) {
+    var pr = o.profile || {}, v = o.visit || {};
+    switch (q.prefill) {
+      case "name": return o.name || "";
+      case "email": return o.email || "";
+      case "phone": return pr.phone || "";
+      case "dob": return /^\d{4}-\d{2}-\d{2}$/.test(String(pr.dob || "")) ? pr.dob : "";
+      case "visit": return v.date ? (q.type === "date" ? v.date : niceDay(v.date)) : "";
+      case "services": return (v.services || []).join(", ");
+    }
+    return "";
+  };
+  /* "Finish later" keeps what they typed on this phone, so the link picks up where they left off */
+  var PROG = "lumevina_form_progress";
+  var progAll = function () { try { return JSON.parse(localStorage.getItem(PROG)) || {}; } catch (e) { return {}; } };
+  var progGet = function (k) { var p = progAll()[k]; return p && Date.now() - new Date(p.at).getTime() < 30 * 864e5 ? p : null; };
+  var progPut = function (k, v) {
+    try { var all = progAll(); if (v) all[k] = Object.assign({ at: new Date().toISOString() }, v); else delete all[k];
+      var keys = Object.keys(all); if (keys.length > 20) keys.sort(function (a, b) { return String(all[a].at).localeCompare(String(all[b].at)); }).slice(0, keys.length - 20).forEach(function (x) { delete all[x]; });
+      localStorage.setItem(PROG, JSON.stringify(all)); } catch (e) { /* private mode */ }
   };
 
   var money = function (n) { n = Number(n) || 0; return "$" + (n % 1 ? n.toFixed(2) : String(n)); };
@@ -161,17 +218,35 @@
     var show = function () {
       var f = list[i];
       box.textContent = "";
-      var x = el("button", "vf-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close (finish later)"); x.addEventListener("click", close);
+      var pkey = (o.ref || "x") + "|" + f.id, draft = o.preview ? null : progGet(pkey);
+      var x = el("button", "vf-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close (finish later)"); x.addEventListener("click", function () { saveProg(); close(); });
       box.appendChild(x);
-      box.appendChild(el("p", "vf-kick", (KIND[f.kind] || "Form") + (list.length > 1 ? " · " + (i + 1) + " of " + list.length : "")));
+      box.appendChild(el("p", "vf-kick", (o.preview ? "Preview · " : "") + (KIND[f.kind] || "Form") + (list.length > 1 ? " · " + (i + 1) + " of " + list.length : "")));
       box.appendChild(el("h2", "vf-title", f.title)).id = "vf-title";
+      /* the visit it's for: the day and what they booked */
+      var vis = o.visit || {};
+      if (vis.date || (vis.services && vis.services.length)) box.appendChild(el("p", "vf-visit", "For your visit" + (vis.date ? " on " + niceDay(vis.date) : "") + (vis.services && vis.services.length ? ": " + vis.services.join(", ") : "")));
       if (f.intro) f.intro.split(/\n{2,}/).forEach(function (p) { box.appendChild(el("p", "vf-intro", p)); });
       /* a form asked every visit: their last answers are filled in to confirm or update */
       var prev = o.previous && o.previous[f.id];
-      if (prev && prev.answers) box.appendChild(el("p", "vf-prev", "Welcome back. Your answers from " + new Date(prev.signed_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) +
+      if (draft) box.appendChild(el("p", "vf-prev", "Welcome back. What you filled in before is still here, so you can pick up where you left off."));
+      else if (prev && prev.answers) box.appendChild(el("p", "vf-prev", "Welcome back. Your answers from " + new Date(prev.signed_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) +
         " are filled in below. Please check every one and change anything that's different now: new medications, treatments, health changes or skincare. The agreements and initials are signed fresh each visit."));
-      var fields = (f.questions || []).map(function (q) { return field(q, prev && prev.answers ? prev.answers[q.id] : null); });
+      var qs = (f.questions || []).filter(function (q) { return !q.staff; });
+      var fields = qs.map(function (q) {
+        var d = draft && draft.answers ? draft.answers[q.id] : undefined;
+        if (d != null && !(q.type === "agree" && d === false)) return field(q, d, "draft");
+        var pv = prev && prev.answers ? prev.answers[q.id] : null;
+        if (pv != null && pv !== "") return field(q, pv, "prev");
+        var fv = q.prefill ? onFile(q, o) : "";
+        return field(q, fv || null, fv ? "file" : null);
+      });
       var form = el("form", "vf-form"); form.noValidate = true;
+      /* how far along they are: answered questions out of the ones they're shown */
+      var prog = el("div", "vf-progress"), bar = el("span", "vf-progress-bar"), ptxt = el("span", "vf-progress-t");
+      prog.append(el("span", "vf-progress-track"), ptxt); prog.firstChild.appendChild(bar);
+      var countable = fields.filter(function (fl) { return !fl.skip; }).length;
+      if (countable >= 8) form.appendChild(prog);
       fields.forEach(function (fl) { form.appendChild(fl.node); });
       var ads = f._addons && f._addons.length ? addonCards(f._addons) : null;
       if (ads) form.appendChild(ads.node);
@@ -184,9 +259,47 @@
         s.append(nameIn, sig.node, el("p", "vf-fine", "Typing your name and signing means you agree to this form, the same as signing on paper."));
         form.appendChild(s);
       }
+      /* a client under 18: a parent or legal guardian adds their name, relationship and signature under her statement */
+      var gd = null, dq = dobQ(f);
+      if (f.guardian) {
+        var gbox = el("div", "vf-sign vf-guardian"); gbox.hidden = true;
+        gbox.appendChild(el("p", "vf-sec-h", "Parent or legal guardian"));
+        var gtext = el("p", "vf-intro");
+        var gname = el("input"), grel = el("input"), gpad = pad();
+        gname.type = grel.type = "text"; gname.placeholder = "Parent or guardian's full name"; grel.placeholder = "Relationship to the client (e.g. mother)";
+        gname.setAttribute("aria-label", "Parent or guardian's full name"); grel.setAttribute("aria-label", "Relationship to the client");
+        var gdate = el("p", "vf-fine", "Dated " + new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + ". Typing your name and signing is the same as signing on paper.");
+        gbox.append(gtext, gname, grel, gpad.node, gdate);
+        form.appendChild(gbox);
+        gd = { box: gbox, text: gtext, name: gname, rel: grel, pad: gpad };
+        if (draft && draft.guardian) { gname.value = draft.guardian.name || ""; grel.value = draft.guardian.relationship || ""; }
+      }
+      var minor = function () { if (!dq) return false; var fl = fields.filter(function (z) { return z.q.id === dq.id; })[0], a = fl ? ageOn(fl.get(), vis.date) : null; return a != null && a >= 0 && a < 18; };
+      var current = function () { var a = {}; fields.forEach(function (fl) { if (!fl.skip) a[fl.q.id] = fl.get(); }); return a; };
+      var refresh = function () {
+        var a = current(), shown = shownIds(qs, a), total = 0, done = 0;
+        fields.forEach(function (fl) {
+          var on = !!shown[fl.q.id]; fl.node.hidden = !on;
+          if (!on || fl.skip) return;
+          total++; var v = a[fl.q.id]; if (Array.isArray(v) ? v.length : v !== "" && v !== false && v != null) done++;
+        });
+        bar.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+        ptxt.textContent = done + " of " + total + " answered";
+        if (gd) {
+          var who = (nameIn && nameIn.value.trim()) || o.name || "the client";
+          gd.text.textContent = String(f.guardian).replace(/\[client name\]/gi, who);
+          gd.box.hidden = !minor();
+        }
+      };
+      var saveProg = function () {
+        if (o.preview || o.collect) return;
+        progPut(pkey, { answers: current(), guardian: gd ? { name: gd.name.value.trim(), relationship: gd.rel.value.trim() } : null });
+      };
+      form.addEventListener("input", refresh); form.addEventListener("change", function () { refresh(); saveProg(); });
+      refresh();
       var msg = el("p", "vf-msg"); msg.setAttribute("role", "status");
-      var go = el("button", "btn btn-solid vf-go", i < list.length - 1 ? "Save and next" : "Save and finish"); go.type = "submit";
-      var later = el("button", "btn btn-ghost", "Finish later"); later.type = "button"; later.addEventListener("click", close);
+      var go = el("button", "btn btn-solid vf-go", o.preview ? "Check my answers" : i < list.length - 1 ? "Save and next" : "Save and finish"); go.type = "submit";
+      var later = el("button", "btn btn-ghost", o.preview ? "Close preview" : "Finish later"); later.type = "button"; later.addEventListener("click", function () { saveProg(); close(); });
       var row = el("div", "vf-actions"); row.append(go, later);
       /* an optional form (Model Release): "No thanks" is recorded and changes nothing about their visit */
       var decTok = f.declinable && ((o.reqFor && o.reqFor[f.id]) || o.request);
@@ -204,17 +317,18 @@
         form.insertBefore(el("p", "vf-optional", "Optional: you can say no, and it won’t affect your treatments."), form.firstChild);
       }
       form.append(msg, row);
+      if (!o.preview && !o.collect && countable >= 8) form.appendChild(el("p", "vf-fine", "Need a break? Tap Finish later: your answers stay on this phone, and the same link picks up where you left off."));
       box.appendChild(form);
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        var answers = {}, missing = null;
+        var all = current(), shown = shownIds(qs, all), answers = {}, missing = null;
         fields.forEach(function (fl) {
-          if (fl.skip) return;
-          var v = fl.get(); answers[fl.q.id] = v;
+          if (fl.skip || !shown[fl.q.id]) return;
+          var v = all[fl.q.id]; answers[fl.q.id] = v;
           var empty = Array.isArray(v) ? !v.length : v === "" || v === false;
           if (fl.q.required && empty && !missing) missing = fl;
         });
-        if (missing) { msg.textContent = missing.q.type === "initials" ? "Please add your initials beside: " + missing.q.label.slice(0, 90) + (missing.q.label.length > 90 ? "…" : "") : "Please answer: " + missing.q.label; var inp = missing.node.querySelector("input, textarea"); if (inp) inp.focus(); return; }
+        if (missing) { msg.textContent = missing.q.type === "initials" ? "Please add your initials beside: " + missing.q.label.slice(0, 90) + (missing.q.label.length > 90 ? "…" : "") : "Please answer: " + missing.q.label.slice(0, 140) + (missing.q.label.length > 140 ? "…" : ""); var inp = missing.node.querySelector("input, textarea"); if (inp) inp.focus(); return; }
         var addons = null;
         if (ads) {
           addons = {};
@@ -227,21 +341,44 @@
         }
         var signedName = nameIn ? nameIn.value.trim() : "";
         if (f.sign && !signedName) { msg.textContent = "Type your full name to sign."; nameIn.focus(); return; }
+        var guardian = null, isMinor = minor();
+        if (gd && isMinor) {
+          guardian = { name: gd.name.value.trim(), relationship: gd.rel.value.trim(), signature_png: gd.pad.png() };
+          if (!guardian.name) { msg.textContent = "A parent or guardian needs to type their full name."; gd.name.focus(); return; }
+          if (!guardian.relationship) { msg.textContent = "Add the parent or guardian's relationship to the client."; gd.rel.focus(); return; }
+          if (!guardian.signature_png) { msg.textContent = "A parent or guardian needs to sign in the box."; gd.box.scrollIntoView({ block: "center" }); return; }
+        }
+        var flags = qs.filter(function (q) { var a = answers[q.id]; return a != null && q.flag && q.flag.length && (Array.isArray(a) ? a.some(function (x) { return q.flag.indexOf(x) !== -1; }) : q.flag.indexOf(String(a)) !== -1); })
+          .map(function (q) { var a = answers[q.id]; return { id: q.id, label: q.label, answer: Array.isArray(a) ? a.filter(function (x) { return q.flag.indexOf(x) !== -1; }).join(", ") : String(a) }; });
+        if (isMinor) flags.unshift({ id: "_minor", label: guardian ? "Under 18: " + guardian.name + " (" + guardian.relationship + ") signed and must be present throughout" : "Under 18: check your age policy before treating", answer: "Under 18" });
         var row2 = { ref: o.ref || null, form_id: f.id, form_title: f.title, form_kind: f.kind, form_version: f.version || 1,
           questions: f.questions, answers: answers, signed_name: signedName || null, signature_png: sig ? sig.png() : "",
-          name: o.name || signedName || "", email: o.email || "", services: o.services || [], signed_at: new Date().toISOString(),
+          name: o.name || signedName || "", email: o.email || "", services: o.services || [], signed_at: new Date().toISOString(), for_date: vis.date || null,
           addons: ads ? ads.rows.map(function (ar) { var av = addons[ar.a.id]; return Object.assign({}, ar.a, { consent: av.consent, initials: av.consent ? av.initials : null }); }) : null,
-          flags: (f.questions || []).filter(function (q) { var a = answers[q.id]; return q.flag && q.flag.length && (Array.isArray(a) ? a.some(function (x) { return q.flag.indexOf(x) !== -1; }) : q.flag.indexOf(String(a)) !== -1); })
-            .map(function (q) { var a = answers[q.id]; return { id: q.id, label: q.label, answer: Array.isArray(a) ? a.filter(function (x) { return q.flag.indexOf(x) !== -1; }).join(", ") : String(a) }; }) };
-        if (!row2.flags.length) row2.flags = null;
+          flags: flags.length ? flags : null, guardian: guardian };
+        if (o.preview) {
+          /* her preview: nothing is saved; she sees what would reach her */
+          box.textContent = "";
+          box.appendChild(el("p", "vf-kick", "Preview · nothing was saved"));
+          box.appendChild(el("h2", "vf-title", "What you'd see"));
+          box.appendChild(el("p", "vf-intro", flags.length ? "These answers would be flagged for your review before you treat:" : "Nothing would be flagged for review with these answers."));
+          if (flags.length) { var ul = el("ul", "vf-preview-flags"); flags.forEach(function (fl) { var li = el("li"); li.append(el("b", "", fl.answer), document.createTextNode(" · " + fl.label)); ul.appendChild(li); }); box.appendChild(ul); }
+          var skipped = qs.filter(function (q) { return q.type !== "heading" && !shown[q.id]; }).length;
+          if (skipped) box.appendChild(el("p", "vf-fine", skipped + " follow-up question" + (skipped === 1 ? " was" : "s were") + " skipped because they didn't apply."));
+          var again = el("button", "btn btn-ghost", "Back to the form"), done2 = el("button", "btn btn-solid", "Close preview"); again.type = done2.type = "button";
+          again.addEventListener("click", show); done2.addEventListener("click", close);
+          var r3 = el("div", "vf-actions"); r3.append(done2, again); box.appendChild(r3); done2.focus();
+          return;
+        }
         var next = function () {
+          progPut(pkey, null);
           if (o.collect) {
             collected.push(row2); sent++;
             if (++i < list.length) show(); else { if (o.onCollect) o.onCollect(collected); close(); }
             return;
           }
-          var all = saved().filter(function (r) { return !(r.ref && r.ref === row2.ref && r.form_id === row2.form_id); });
-          all.push(row2); keep(all); sent++;
+          var all2 = saved().filter(function (r) { return !(r.ref && r.ref === row2.ref && r.form_id === row2.form_id); });
+          all2.push(row2); keep(all2); sent++;
           document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
           var rqt = (o.reqFor && o.reqFor[f.id]) || o.request;
           if (rqt) markSigned(rqt);
@@ -254,16 +391,16 @@
         fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/book", {
           method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key },
           body: JSON.stringify(reqTok
-            ? { action: "form_request_submit", token: reqTok, response: { answers: answers, signed_name: signedName, signature_png: row2.signature_png, addons: addons } }
-            : { action: "forms_submit", token: o.token, responses: [{ form_id: f.id, answers: answers, signed_name: signedName, signature_png: row2.signature_png }] })
+            ? { action: "form_request_submit", token: reqTok, response: { answers: answers, signed_name: signedName, signature_png: row2.signature_png, addons: addons, guardian: guardian } }
+            : { action: "forms_submit", token: o.token, responses: [{ form_id: f.id, answers: answers, signed_name: signedName, signature_png: row2.signature_png, guardian: guardian }] })
         }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
           go.disabled = false;
           if (j && j.saved) { msg.textContent = ""; next(); return; }
-          msg.textContent = j && j.reason === "required" ? "A required answer is missing." : j && /^addon/.test(j.reason || "") ? "Please choose for each add-on, with your initials to consent." : j && j.reason === "signature" ? "Type your full name to sign." : "It didn't save. Check your connection and try again.";
+          msg.textContent = j && j.reason === "required" ? "A required answer is missing." : j && /^addon/.test(j.reason || "") ? "Please choose for each add-on, with your initials to consent." : j && j.reason === "signature" ? "Type your full name to sign." : j && j.reason === "guardian" ? "A parent or guardian needs to add their name, relationship and signature." : "It didn't save. Check your connection and try again.";
         }, function () { go.disabled = false; msg.textContent = "It didn't save. Check your connection and try again."; });
       });
       box.focus();
-      var first = form.querySelector("input, textarea"); if (first) first.focus();
+      var first = form.querySelector(".vf-q:not([hidden]) input, .vf-q:not([hidden]) textarea"); if (first && !o.preview) first.focus();
     };
     show();
   };
@@ -295,9 +432,14 @@
           var rows = reqs().filter(function (x) { return x.token === token || x.batch === token; });
           if (!rows.length) return null;
           var items = rows.map(function (r) { var f = ST.form(r.form_id);
-            var last = f && f.everyVisit ? saved().filter(function (x) { return x.form_id === r.form_id && String(x.email || "").toLowerCase() === String(r.email || "").toLowerCase(); }).pop() : null;
+            /* their last answers on this form (asked every visit) or the forms it reuses, newest first, each question once */
+            var from = f ? (f.everyVisit ? [f.id] : []).concat(f.reuse || []) : [], last = null;
+            saved().filter(function (x) { return from.indexOf(x.form_id) !== -1 && String(x.email || "").toLowerCase() === String(r.email || "").toLowerCase(); }).reverse().forEach(function (x) {
+              if (!last) last = { answers: {}, signed_at: x.signed_at };
+              (x.questions || []).forEach(function (q) { if (["agree", "initials", "heading"].indexOf(q.type) === -1 && !q.staff && last.answers[q.id] == null && x.answers && x.answers[q.id] != null) last.answers[q.id] = x.answers[q.id]; });
+            });
             return { token: r.token, form: f && f.status !== "off" ? f : null, form_title: r.form_title, signed_at: r.signed_at, declined_at: r.declined_at, declinable: !!(f && f.declinable),
-              addons: r.addons || null, previous: last ? { answers: last.answers, signed_at: last.signed_at } : null }; });
+              addons: r.addons || null, for_date: r.for_date || null, previous: last }; });
           return { items: items, name: rows[0].name, email: rows[0].email, note: rows[0].note };
         })());
     got.then(function (r) {
@@ -312,10 +454,28 @@
         if (r.note && n === 0) f.intro = r.note + (f.intro ? "\n\n" + f.intro : "");
         reqFor[f.id] = it.token; return f;
       });
-      open({ forms: forms, reqFor: reqFor, previous: previous, ref: "req:" + token, name: r.name || "", email: r.email || "" });
+      var fd = (todo.filter(function (it) { return it.for_date; })[0] || {}).for_date || null;
+      open({ forms: forms, reqFor: reqFor, previous: previous, ref: "req:" + token, name: r.name || "", email: r.email || "", profile: r.profile || null,
+        visit: r.visit ? { date: r.visit.date || fd, services: r.visit.services || [] } : fd ? { date: fd, services: [] } : null });
     });
   };
-  var fromHash = function () { var m = /^#form=([0-9a-zA-Z]+)$/.exec(location.hash); if (m) openRequest(m[1]); };
+  /* Evelyn's "Try it as a client" (Studio → Forms → Preview): her saved form, drafts too, exactly as a client sees it,
+     for tomorrow's visit; nothing is saved, and at the end she sees what would be flagged (Dec 8 2026) */
+  var openPreview = function (id) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
+    var go = function () {
+      var f = ST.form(id);
+      if (!f) return notice("That form isn’t here yet", "Save it in Studio first, then tap Try it as a client again.");
+      var t = new Date(Date.now() + 864e5), k = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+      open({ forms: [Object.assign({}, f, { declinable: false })], preview: true, ref: "preview", name: "", email: "", visit: { date: k, services: [] } });
+    };
+    /* her settings arrive from the server a moment after the page opens */
+    if (ST.form(id)) go(); else { var n = 0, w = setInterval(function () { if (ST.form(id) || ++n > 20) { clearInterval(w); go(); } }, 250); }
+  };
+  var fromHash = function () {
+    var m = /^#form=([0-9a-zA-Z]+)$/.exec(location.hash); if (m) return openRequest(m[1]);
+    var p = /^#formpreview=([\w-]+)$/.exec(location.hash); if (p) openPreview(p[1]);
+  };
   window.addEventListener("hashchange", fromHash);
   setTimeout(fromHash, 300);
 

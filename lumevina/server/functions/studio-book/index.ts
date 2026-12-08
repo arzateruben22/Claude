@@ -73,11 +73,28 @@ Deno.serve(async (req) => {
         .in("status", ["held", "completed", "no_show", "cancelled"]).order("date").order("start_min").limit(400);
       const rows = data ?? [];
       const emails = [...new Set(rows.map((b: any) => norm(b.guest_email)).filter(Boolean))];
-      const [{ data: cs }, { data: forms }, { data: ms }] = await Promise.all([
+      const [{ data: cs }, { data: forms }, { data: ms }, { data: rs }] = await Promise.all([
         db.from("contacts").select("email, phone, notes, card_label, visits, last_visit, source").in("email", emails),
         db.from("intake_forms").select("email, signed_at").in("email", emails),
         db.from("memberships").select("email, plan, status, credits").in("email", emails).neq("status", "cancelled"),
+        db.from("form_responses").select("email, questions, answers, flags, reviewed_at, signed_at").in("email", emails).order("signed_at", { ascending: false }).limit(1500),
       ]);
+      // Dec 8 2026: what they told her for the appointment itself (robe size, quiet or chat), newest answer each, and the
+      // flagged answers on their signed forms she hasn't reviewed yet
+      const prefsOf = (e: string) => {
+        const out: { label: string; answer: string }[] = [], seen = new Set<string>();
+        for (const r of (rs ?? []).filter((x: any) => x.email === e)) {
+          for (const q of (r.questions ?? []) as any[]) {
+            if (!q.appt || q.staff || seen.has(q.id)) continue;
+            const a = r.answers?.[q.id];
+            if (a == null || a === "" || (Array.isArray(a) && !a.length)) continue;
+            seen.add(q.id);
+            out.push({ label: typeof q.appt === "string" ? q.appt : String(q.label).split("\n")[0].slice(0, 48), answer: Array.isArray(a) ? a.join(", ") : a === "yes" ? "Yes" : a === "no" ? "No" : String(a).slice(0, 160) });
+          }
+        }
+        return out.slice(0, 8);
+      };
+      const toReview = (e: string) => (rs ?? []).filter((x: any) => x.email === e && x.flags?.length && !x.reviewed_at).reduce((n: number, x: any) => n + x.flags.length, 0);
       const by = (list: any[] | null, e: string) => (list ?? []).find((x: any) => x.email === e) ?? null;
       return json({ bookings: rows.map((b: any) => {
         const e = norm(b.guest_email), c = by(cs, e), m = by(ms, e);
@@ -86,7 +103,8 @@ Deno.serve(async (req) => {
           name: b.guest_name, email: e, phone: b.phone || c?.phone || null, note: b.note, status: b.status, source: b.source,
           deposit_cents: b.deposit_cents, paid_cents: b.paid_cents ?? 0, total_cents: b.total_cents,
           card: b.card_label || c?.card_label || null, member: m ? { plan: PLANS[m.plan]?.name, credits: m.credits } : null,
-          membership_facial: !!b.membership_id, intake: !!by(forms, e), notes: c?.notes ?? null, visits: c?.visits ?? 0,
+          membership_facial: !!b.membership_id, intake: !!by(forms, e) || (rs ?? []).some((x: any) => x.email === e), notes: c?.notes ?? null, visits: c?.visits ?? 0,
+          prefs: prefsOf(e), to_review: toReview(e),
           from_glossgenius: c?.source === "glossgenius", cancel_kind: b.cancel_kind, fee_cents: b.fee_cents, fee_kind: b.fee_kind, fee_waived: !!b.fee_waived_at,
           balance_paid_cents: b.balance_paid_cents, tip_cents: b.tip_cents, checkout: b.checkout ? { method: b.checkout.method, charged_cents: b.checkout.charged_cents } : null,
           link_pending: !!b.checkout?.pending,

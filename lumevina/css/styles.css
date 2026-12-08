@@ -8398,3 +8398,19 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 
 /* a section, group or gift choice with nothing left in it (a deleted service, Dec 8 2026): gone, and the grid closes up */
 .sector-btn[hidden], .wax-group[hidden], .wax-row[hidden], .gift-svc[hidden] { display: none !important; }
+
+/* Evelyn's longer forms (Dec 8 2026): the visit it's for, how far along, follow-ups, a guardian's signature */
+.vf-visit { margin: 0; padding: 0.55rem 0.8rem; border-radius: 12px; font-size: 0.88rem; line-height: 1.45; background: var(--linen, rgba(var(--accent-rgb), 0.08)); }
+/* stuck to the very top of the form while scrolling (the modal's own top padding is covered too) */
+.vf-progress { position: sticky; top: -1.5rem; z-index: 2; display: grid; gap: 0.3rem; margin: -1.1rem -1.3rem 0; padding: 1.5rem 1.3rem 0.6rem;
+  background: rgb(var(--glass-rgb)); box-shadow: 0 1px 0 rgba(var(--accent-rgb), 0.16); }
+.vf-progress-track { display: block; height: 6px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.16); overflow: hidden; }
+.vf-progress-bar { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--mauve); transition: width 0.25s ease; }
+.vf-progress-t { font-size: 0.76rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
+.vf-q[hidden], .vf-guardian[hidden] { display: none !important; }
+.vf-opts.is-list { flex-direction: column; gap: 0.5rem; }
+.vf-q.is-file .vf-label::after { content: " · on file, change it if needed"; font-weight: 400; color: var(--ink-60); font-size: 0.8rem; }
+.vf-guardian { padding: 0.9rem; border-radius: 14px; border: 1px solid rgba(var(--accent-rgb), 0.3); background: rgba(var(--accent-rgb), 0.05); }
+.vf-guardian .vf-sec-h { margin: 0; }
+.vf-preview-flags { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.9rem; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .vf-progress-bar { transition: none; } }

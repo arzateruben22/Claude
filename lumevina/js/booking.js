@@ -2142,7 +2142,8 @@
     b.textContent = done ? "Look over or change them" : "Fill in " + (need.length === 1 ? "the form" : "the forms");
     b.addEventListener("click", function () {
       window.LumevinaVisitForms.open({ services: state.services.map(function (s) { return s.id; }), forms: formsNeeded(), collect: true, previous: formsPrevious,
-        name: nameInput.value.trim(), email: emailInput.value.trim(),
+        name: nameInput.value.trim(), email: emailInput.value.trim(), profile: { phone: phoneInput ? phoneInput.value.trim() : "" },
+        visit: { date: state.dayKey || null, services: state.services.map(function (s) { return s.name; }) },
         onCollect: function (rows) { collectedForms = rows; paintForms(); consentStatus.textContent = ""; } });
     });
     formsBox.appendChild(b);
@@ -2557,7 +2558,7 @@
       phone: phoneInput ? phoneInput.value.trim() : "", sms_ok: !!(smsCheck && smsCheck.checked),
       consent: { signature: consentSignature, policies: true }, flash: flashActive(), offer: currentOffer() ? currentOffer().id : "",
       client_type: state.clientType || "",
-      forms: (collectedForms || []).map(function (r) { return { form_id: r.form_id, answers: r.answers, signed_name: r.signed_name || "", signature_png: r.signature_png || "" }; }), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
+      forms: (collectedForms || []).map(function (r) { return { form_id: r.form_id, answers: r.answers, signed_name: r.signed_name || "", signature_png: r.signature_png || "", guardian: r.guardian || null }; }), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,
       gift_code: giftCode || "", use_member: memberUse,
       returnUrl: location.href.split(/[?#]/)[0],

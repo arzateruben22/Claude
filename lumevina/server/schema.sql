@@ -852,6 +852,11 @@ alter table form_responses add column if not exists addons jsonb;
 alter table form_responses add column if not exists flags jsonb;
 alter table form_responses add column if not exists reviewed_at timestamptz;
 alter table form_responses add column if not exists review_note text;
+-- Dec 8 2026: a parent or guardian's name, relationship and signature for a client under 18; her review decision
+-- (proceed / modify / more_info / defer / other_service) and her answers to a form's provider-only questions.
+alter table form_responses add column if not exists guardian jsonb;
+alter table form_responses add column if not exists review_decision text;
+alter table form_responses add column if not exists staff_answers jsonb;
 alter table form_requests enable row level security;
 
 -- ── Drop shipping and order tracking (Nov 30 2026) ──

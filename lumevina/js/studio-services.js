@@ -327,8 +327,20 @@
       if (f.review) { var rv = el("div", "fp-review"); rv.appendChild(el("b", "", "Your notes (only you see this)")); String(f.review).split(/\n{2,}/).forEach(function (p3) { rv.appendChild(el("p", "", p3)); }); box.appendChild(rv); }
       if (f.everyVisit) box.appendChild(el("p", "fp-note", "Asked before every visit. Returning clients see their last answers filled in to confirm or update."));
       String(f.intro || "").split(/\n{2,}/).filter(Boolean).forEach(function (p2) { box.appendChild(el("p", "fp-intro", p2)); });
-      (f.questions || []).forEach(function (q) {
+      var byId = {}; (f.questions || []).forEach(function (q) { if (q.id) byId[q.id] = q; });
+      var nice = function (v) { return v === "yes" ? "Yes" : v === "no" ? "No" : v; };
+      /* the real thing on the website, as a client sees it (follow-ups opening, "None" clearing, the guardian box);
+         nothing is saved. Only for a saved form: the website reads her saved forms. */
+      if (f.id && ST.form(f.id)) {
+        var tryIt = el("button", "bk-export fp-try", "Try it as a client"); tryIt.type = "button";
+        tryIt.addEventListener("click", function () { window.open("./#formpreview=" + encodeURIComponent(f.id), "_blank", "noopener"); });
+        box.appendChild(tryIt);
+        box.appendChild(el("p", "fp-note", "Opens the form on the website so you can answer it like a client. Follow-ups open as you answer, and at the end you see what would be flagged for you. Nothing is saved."));
+      }
+      var staffQs = (f.questions || []).filter(function (q) { return q.staff; });
+      (f.questions || []).filter(function (q) { return !q.staff; }).forEach(function (q) {
         var w = el("div", "fp-q");
+        if (q.when && byId[q.when.q]) { w.classList.add("is-cond"); w.appendChild(el("p", "fp-cond", "↳ Only if “" + String(byId[q.when.q].label).split(/\n/)[0].slice(0, 70) + "” is " + (q.when.any || []).map(nice).join(" or "))); }
         if (q.type === "heading") { var hp = String(q.label).split(/\n{2,}/); w.className = "fp-q fp-sec"; w.appendChild(el("h3", "fp-sec-h", hp.shift())); hp.forEach(function (t) { w.appendChild(el("p", "fp-intro", t)); }); box.appendChild(w); return; }
         if (q.type === "initials") { w.className = "fp-q fp-init"; w.append(el("p", "fp-label", q.label), el("div", "fp-field fp-ini", "Initials")); box.appendChild(w); return; }
         if (q.flag && q.flag.length) w.classList.add("is-flag");
@@ -340,9 +352,20 @@
           } else w.appendChild(el("div", "fp-field" + (q.type === "long" ? " is-long" : "")));
         }
         if (q.help) w.appendChild(el("p", "fp-help", q.help));
-        if (q.flag && q.flag.length) w.appendChild(el("p", "fp-flag", "⚑ Flagged for your review: " + q.flag.map(function (v) { return v === "yes" ? "Yes" : v === "no" ? "No" : v; }).join(", ")));
+        var bits = [];
+        if (q.prefill) bits.push("filled in from their file");
+        if (q.exclusive && q.exclusive.length) bits.push("“" + q.exclusive.join("” / “") + "” clears the other choices");
+        if (q.appt) bits.push("shows on your appointment screen");
+        if (bits.length) w.appendChild(el("p", "fp-help fp-bits", bits.join(" · ")));
+        if (q.flag && q.flag.length) w.appendChild(el("p", "fp-flag", "⚑ Flagged for your review: " + q.flag.map(nice).join(", ")));
         box.appendChild(w);
       });
+      if (f.guardian) { var gb = el("div", "fp-sign"); gb.appendChild(el("b", "", "If they're under 18: parent or legal guardian")); gb.appendChild(el("p", "", String(f.guardian))); gb.appendChild(el("p", "fp-help", "Their name, relationship and drawn signature, dated. Required for a client under 18.")); box.appendChild(gb); }
+      if (staffQs.length) {
+        var sb = el("div", "fp-review"); sb.appendChild(el("b", "", "Only you see this: you fill it in when you review their form"));
+        var sul = el("ul"); staffQs.forEach(function (q) { sul.appendChild(el("li", "", String(q.label).split(/\n/)[0])); }); sb.appendChild(sul);
+        box.appendChild(sb);
+      }
       if (f.addons) box.appendChild(el("div", "fp-sign", "Add-ons you pick for the appointment show here, each with its price, risks and aftercare, for the client to consent to (with initials) or decline."));
       if (f.sign) box.appendChild(el("div", "fp-sign", "Signature: their typed full name and a drawn signature"));
       if (f.declinable) box.appendChild(el("p", "fp-decl", "They can also tap “No thanks” to decline this form."));
@@ -436,6 +459,7 @@
       if (isDirty() && !window.confirm("You have unsaved changes to “" + (editing.title || "this form") + "”. Discard them?")) return;
       editing = JSON.parse(JSON.stringify(f));
       editing.questions = editing.questions || [];
+      editing.questions.forEach(function (q) { if (!q.id) q.id = qid(); });
       /* a ready-made form arrives with its usual services ticked; a saved one shows where it's attached now */
       editing.services = !f.id && Array.isArray(f.services) ? f.services.filter(function (id) { return SV.all.some(function (s) { return s.id === id; }); })
         : SV.all.filter(function (s) { return f.id && ST.formIdsFor(s.id).indexOf(f.id) !== -1; }).map(function (s) { return s.id; });
@@ -446,6 +470,9 @@
       var t = editor.querySelector(".ss-title"); if (t) t.focus();
       if (restoring) touched();
     };
+    var qid = function () { return "q_" + Math.random().toString(36).slice(2, 10); };
+    var short = function (t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+    var PREFILL = [["", "Nothing filled in"], ["name", "Their name"], ["email", "Their email"], ["phone", "Their phone"], ["dob", "Their date of birth (under 18 asks for a guardian)"], ["visit", "The visit's date"], ["services", "The services they booked"]];
     var paintEditor = function () {
       var f = editing, y = window.scrollY, wasOpen = !editor.hidden;
       editor.textContent = "";
@@ -515,11 +542,61 @@
           op.addEventListener("change", function () { paintEditor(); });
           li.appendChild(op);
         }
+        /* Dec 8 2026: "None" choices that clear the others, follow-ups, what's filled in from their file, her own questions */
+        if (q.type === "multi" && (q.options || []).length) {
+          var ex = el("div", "ss-q-flags"); ex.appendChild(el("span", "", "Picking this clears the others:"));
+          q.options.forEach(function (o) {
+            var l4 = el("label", "ss-check"), c4 = el("input"); c4.type = "checkbox"; c4.checked = (q.exclusive || []).indexOf(o) !== -1;
+            c4.addEventListener("change", function () { q.exclusive = (q.exclusive || []).filter(function (v) { return v !== o; }); if (c4.checked) q.exclusive.push(o); });
+            l4.append(c4, el("span", "", o)); ex.appendChild(l4);
+          });
+          li.appendChild(ex);
+        }
+        var more = el("details", "ss-q-more"), msum = el("summary", "");
+        var tags = [];
+        if (q.when) { var par = f.questions.filter(function (p) { return p.id === q.when.q; })[0]; if (par) tags.push("Shows when “" + short(par.label, 40) + "” is " + q.when.any.map(function (v) { return v === "yes" ? "Yes" : v === "no" ? "No" : v; }).join(" or ")); }
+        if (q.staff) tags.push("Only you see this");
+        if (q.appt) tags.push("On your appointment screen");
+        if (q.prefill) tags.push("Filled in: " + PREFILL.filter(function (x) { return x[0] === q.prefill; })[0][1].replace(/ \(.*\)$/, "").toLowerCase());
+        msum.textContent = tags.length ? tags.join(" · ") : "More: show only when it applies, fill in from their file…";
+        more.appendChild(msum);
+        var parents = f.questions.slice(0, i).filter(function (p) { return p.id && (p.type === "yesno" || p.type === "choice" || p.type === "multi"); });
+        if (parents.length || q.when) {
+          var wl = el("label", "ss-wide", "Show this question"), ws = el("select");
+          var o0 = el("option", "", "Always"); o0.value = ""; ws.appendChild(o0);
+          parents.forEach(function (p) { var o5 = el("option", "", "Only when they answer: " + short(p.label, 60)); o5.value = p.id; if (q.when && q.when.q === p.id) o5.selected = true; ws.appendChild(o5); });
+          ws.addEventListener("change", function () { q.when = ws.value ? { q: ws.value, any: [] } : undefined; paintEditor(); touched(); });
+          wl.appendChild(ws); more.appendChild(wl);
+          var par2 = q.when && parents.filter(function (p) { return p.id === q.when.q; })[0];
+          if (par2) {
+            var wv = el("div", "ss-q-flags"); wv.appendChild(el("span", "", "…with any of:"));
+            (par2.type === "yesno" ? [["yes", "Yes"], ["no", "No"]] : (par2.options || []).map(function (o) { return [o, o]; })).forEach(function (o) {
+              var l6 = el("label", "ss-check"), c6 = el("input"); c6.type = "checkbox"; c6.checked = q.when.any.indexOf(o[0]) !== -1;
+              c6.addEventListener("change", function () { q.when.any = q.when.any.filter(function (v) { return v !== o[0]; }); if (c6.checked) q.when.any.push(o[0]); });
+              l6.append(c6, el("span", "", o[1])); wv.appendChild(l6);
+            });
+            more.appendChild(wv);
+          }
+        }
+        if (q.type !== "heading") {
+          var pl = el("label", "ss-wide", "Fill in from what's on file (they can correct it)"), ps = el("select");
+          PREFILL.forEach(function (x) { var o7 = el("option", "", x[1]); o7.value = x[0]; if ((q.prefill || "") === x[0]) o7.selected = true; ps.appendChild(o7); });
+          ps.addEventListener("change", function () { q.prefill = ps.value || undefined; });
+          pl.appendChild(ps); more.appendChild(pl);
+          var al = el("label", "ss-check"), ac = el("input"); ac.type = "checkbox"; ac.checked = !!q.appt;
+          ac.addEventListener("change", function () { q.appt = ac.checked ? q.appt || true : undefined; });
+          al.append(ac, el("span", "", "Show their answer on my appointment screen")); more.appendChild(al);
+          var sl2 = el("label", "ss-check"), sc2 = el("input"); sc2.type = "checkbox"; sc2.checked = !!q.staff;
+          sc2.addEventListener("change", function () { q.staff = sc2.checked || undefined; if (sc2.checked) q.required = false; });
+          sl2.append(sc2, el("span", "", "Only I see this: I fill it in when I review their form (clients never see it)")); more.appendChild(sl2);
+        }
+        if (tags.length) more.classList.add("has-tags");
+        li.appendChild(more);
         li.appendChild(tools); ql.appendChild(li);
       });
       editor.appendChild(ql);
       var add = el("button", "crm-plan-btn", "+ Add a question"); add.type = "button";
-      add.addEventListener("click", function () { f.questions.push({ type: "short", label: "", required: false }); paintEditor(); var all = editor.querySelectorAll(".ss-q-label"); all[all.length - 1].focus(); });
+      add.addEventListener("click", function () { f.questions.push({ id: qid(), type: "short", label: "", required: false }); paintEditor(); var all = editor.querySelectorAll(".ss-q-label"); all[all.length - 1].focus(); });
       editor.appendChild(add);
 
       editor.appendChild(el("h4", "ss-h4", "Goes with these services"));
@@ -550,6 +627,24 @@
       adc.addEventListener("change", function () { f.addons = adc.checked; });
       adl.append(adc, el("span", "", "Include the add-ons I pick for the appointment (each with its price, risks and aftercare, consented to separately)"));
       opts.append(evl, adl);
+      /* Dec 8 2026: under 18, answers reused from her other forms, which add-ons she picks from, the email line */
+      var gl = el("label", "ss-wide", "Parent or guardian statement for clients under 18 (needs a date-of-birth question filled in from their file; [client name] is filled in). Leave empty for none."), ga = el("textarea"); ga.rows = 3; ga.value = f.guardian || "";
+      ga.addEventListener("input", function () { f.guardian = ga.value; }); gl.appendChild(ga); opts.appendChild(gl);
+      var others = ST.forms().filter(function (x) { return x.id !== f.id; });
+      if (others.length) {
+        var ru = el("div", "ss-q-flags ss-reuse"); ru.appendChild(el("span", "", "Fill in answers they already gave on (same questions only):"));
+        others.forEach(function (x) {
+          var l8 = el("label", "ss-check"), c8 = el("input"); c8.type = "checkbox"; c8.checked = (f.reuse || []).indexOf(x.id) !== -1;
+          c8.addEventListener("change", function () { f.reuse = (f.reuse || []).filter(function (v) { return v !== x.id; }); if (c8.checked) f.reuse.push(x.id); });
+          l8.append(c8, el("span", "", x.title)); ru.appendChild(l8);
+        });
+        opts.appendChild(ru);
+      }
+      var stl = el("label", "ss-wide", "Add-ons I pick from for this form"), sts = el("select");
+      [["", "My usual add-ons (Settings → Enhancements)"], ["acne", "Acne visit steps"]].forEach(function (x) { var o9 = el("option", "", x[1]); o9.value = x[0]; if ((f.steps || "") === x[0]) o9.selected = true; sts.appendChild(o9); });
+      sts.addEventListener("change", function () { f.steps = sts.value || undefined; }); stl.appendChild(sts); opts.appendChild(stl);
+      var lnl = el("label", "ss-wide", "A line for the email with the link (optional, e.g. when to fill it in)"), lni = el("textarea"); lni.rows = 2; lni.value = f.linkNote || "";
+      lni.addEventListener("input", function () { f.linkNote = lni.value; }); lnl.appendChild(lni); opts.appendChild(lnl);
       var rvl = el("label", "ss-wide", "Your private notes on this form (never shown to clients)"), rva = el("textarea", "ss-review"); rva.rows = 6; rva.value = f.review || "";
       rva.addEventListener("input", function () { f.review = rva.value; }); rvl.appendChild(rva); opts.appendChild(rvl);
       var rs = null;
@@ -576,11 +671,18 @@
         if (!qs.length && !f.sign) { msg.textContent = "Add a question or ask for a signature."; return; }
         var services = f.services.slice();
         var saved = ST.saveForm({ id: f.id, title: f.title.trim(), kind: f.kind, intro: f.intro || "", sign: !!f.sign, version: f.version, status: f.status, declinable: !!f.declinable,
-          everyVisit: !!f.everyVisit, addons: !!f.addons, review: String(f.review || "").trim() || undefined, questions: qs.map(function (q) {
+          everyVisit: !!f.everyVisit, addons: !!f.addons, review: String(f.review || "").trim() || undefined,
+          /* Dec 8 2026: a guardian's statement for clients under 18, answers reused from other forms, the add-on group, the email line */
+          guardian: String(f.guardian || "").trim() || undefined, reuse: f.reuse && f.reuse.length ? f.reuse : undefined, steps: f.steps || undefined, linkNote: String(f.linkNote || "").trim() || undefined,
+          questions: qs.map(function (q) {
           var allowed = q.type === "yesno" ? ["yes", "no"] : q.type === "choice" || q.type === "multi" ? (q.options || []) : [];
           var flag = (q.flag || []).filter(function (v) { return allowed.indexOf(v) !== -1; });
-          return { id: q.id, type: q.type, label: q.label.trim(), required: !!q.required, options: q.type === "choice" || q.type === "multi" ? q.options : undefined,
-            flag: flag.length ? flag : undefined, help: String(q.help || "").trim() || undefined };
+          var excl = q.type === "multi" ? (q.exclusive || []).filter(function (v) { return allowed.indexOf(v) !== -1; }) : [];
+          /* a follow-up keeps its rule while the question it follows is still on the form */
+          var when = q.when && qs.some(function (p) { return p.id && p.id === q.when.q; }) && (q.when.any || []).length ? { q: q.when.q, any: q.when.any.slice() } : undefined;
+          return { id: q.id, type: q.type, label: q.label.trim(), required: !!q.required && !q.staff, options: q.type === "choice" || q.type === "multi" ? q.options : undefined,
+            flag: flag.length ? flag : undefined, help: String(q.help || "").trim() || undefined,
+            when: when, exclusive: excl.length ? excl : undefined, prefill: q.prefill || undefined, appt: q.appt ? q.appt : undefined, staff: q.staff ? true : undefined };
         }) }, { resign: !!(rs && rs.checked), services: services });
         /* the editor stays open on what was saved, so she can keep going */
         editing = JSON.parse(JSON.stringify(saved)); editing.services = services.slice(); base = JSON.stringify(editing); dropDraft();
@@ -646,7 +748,7 @@
           d.appendChild(fb);
         }
         var dl = el("dl", "ss-answers");
-        (r.questions || []).forEach(function (q) {
+        (window.LumevinaShownAnswers ? window.LumevinaShownAnswers(r) : r.questions || []).forEach(function (q) {
           if (q.type === "heading") { var h = el("dt", "ss-ans-head", q.label); dl.appendChild(h); return; }
           var a = (r.answers || {})[q.id];
           var txt = Array.isArray(a) ? a.join(", ") : a === true ? "Agreed" : a === false ? "Not ticked" : a === "yes" ? "Yes" : a === "no" ? "No" : (a || "—");
@@ -659,6 +761,8 @@
         }
         if (r.signed_name) d.appendChild(el("p", "ss-signed", "Signed: " + r.signed_name + (r.email ? " · " + r.email : "")));
         if (r.signature_png && /^data:image\/png;base64,/.test(r.signature_png)) { var img = el("img", "ss-sig"); img.src = r.signature_png; img.alt = "Signature of " + (r.signed_name || "the client"); d.appendChild(img); }
+        /* her review: decision, private note, the form's provider-only questions (Dec 8 2026) */
+        if (window.LumevinaFormReviewBox) d.appendChild(window.LumevinaFormReviewBox(r, function () { drawResponses(); }));
         li.appendChild(d); resEl.appendChild(li);
       });
       if (rows.length > 60) resEl.appendChild(el("li", "ss-none", "Showing the first 60. Search by name to find an older one."));
@@ -707,7 +811,7 @@
       all.forEach(function (a) {
         var li = el("li", "ad-row" + (a.status === "live" ? "" : " is-off")), t = el("div");
         t.appendChild(el("strong", "", a.name + " · " + mny(a.price)));
-        t.appendChild(el("span", "", (a.status === "live" ? "On" : "Off") + " · " + (a.procell ? "can be added to ProCell microchanneling" : "with your other treatments only (not the same day as ProCell)")));
+        t.appendChild(el("span", "", (a.status === "live" ? "On" : "Off") + " · " + (a.group === "acne" ? "an acne visit step (offered with the acne forms)" : a.procell ? "can be added to ProCell microchanneling" : "with your other treatments only (not the same day as ProCell)")));
         var act = el("div", "ss-row-actions");
         var tg = el("button", a.status === "live" ? "crm-plan-btn" : "bk-export", a.status === "live" ? "Turn off" : "Turn on"); tg.type = "button";
         tg.addEventListener("click", function () { ST.saveAddon(Object.assign({}, a, { status: a.status === "live" ? "off" : "live" })); });
@@ -755,6 +859,11 @@
       pc.addEventListener("change", function () { e.procell = pc.checked; });
       pl.append(pc, el("span", "", "Can be added on the same visit as ProCell microchanneling (only if it's safe on freshly microchanneled skin and within your scope)"));
       adEd.appendChild(pl);
+      /* Dec 8 2026: the steps of an acne visit (extractions, enzyme, peel...) are picked only with the acne forms */
+      var gl2 = el("label", "ss-check"), gc2 = el("input"); gc2.type = "checkbox"; gc2.checked = e.group === "acne";
+      gc2.addEventListener("change", function () { e.group = gc2.checked ? "acne" : undefined; });
+      gl2.append(gc2, el("span", "", "An acne visit step: offered only with the acne forms (not with my other forms)"));
+      adEd.appendChild(gl2);
       var m = el("p", "ss-err"); m.setAttribute("role", "status");
       var sv = el("button", "bk-export", "Save"), cn = el("button", "crm-plan-btn", "Close"); sv.type = cn.type = "button";
       cn.addEventListener("click", function () { if (!adLeave()) return; adCur = null; adBase = ""; adDrop(); adEd.hidden = true; });

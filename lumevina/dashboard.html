@@ -643,6 +643,27 @@
     .fp-flag { margin: 0; font-size: 0.76rem; color: #9A5B12; }
     .ss-q-help { margin-top: 0.3rem; font-size: 0.82rem !important; }
     .ss-q-flags { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; font-size: 0.8rem; color: #9A5B12; margin-top: 0.3rem; }
+    /* Dec 8 2026: follow-ups, what's filled in from their file, her own questions, her review of a signed form */
+    .ss-q-flags.ss-reuse { color: var(--ink-70, #4A403A); }
+    .ss-q-more { margin-top: 0.35rem; font-size: 0.8rem; }
+    .ss-q-more > summary { cursor: pointer; color: var(--ink-60); padding: 0.2rem 0; }
+    .ss-q-more.has-tags > summary { color: #5B4A8A; font-weight: 600; }
+    .ss-q-more[open] { display: grid; gap: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--surface-2, #F6F3EF); }
+    .ss-q-more select { font: inherit; font-size: 0.82rem; max-width: 100%; }
+    .fp-cond { margin: 0; font-size: 0.74rem; font-weight: 600; color: #5B4A8A; }
+    .fp-q.is-cond { padding-left: 0.7rem; border-left: 2px solid #CFC6E6; }
+    .fp-bits { color: #5B4A8A; }
+    .fp-try { justify-self: start; }
+    .sf-rev { display: grid; gap: 0.45rem; margin-top: 0.6rem; padding: 0.75rem 0.85rem; border-radius: 12px; border: 1px solid #CFC6E6; background: #F7F5FC; }
+    .sf-rev b { font-size: 0.86rem; }
+    .sf-rev label { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--ink-60); }
+    .sf-rev select, .sf-rev textarea, .sf-rev input[type="text"] { font: inherit; font-size: 0.88rem; color: var(--ink); padding: 0.45rem 0.55rem; border-radius: 9px; border: 1px solid var(--edge); background: #fff; width: 100%; box-sizing: border-box; }
+    .sf-rev .sf-rev-opts { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; }
+    .sf-rev .sf-rev-opts label { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--ink); }
+    .sf-rev-done { font-size: 0.8rem; color: #2E6B47; }
+    .sf-guard { font-size: 0.82rem; }
+    .ap-prefs { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-top: 0.3rem; font-size: 0.78rem; color: var(--ink-60); }
+    .ap-prefs b { font-weight: 600; color: var(--ink); }
     .ad-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.6rem 0; border-top: 1px dashed var(--edge); }
     .ad-row strong { font-size: 0.92rem; }
     .ad-row span { display: block; font-size: 0.78rem; color: var(--ink-60); }

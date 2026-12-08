@@ -166,6 +166,8 @@
     if (r.membership_facial) facts.push("Membership facial");
     else if (r.paid_cents) facts.push("Deposit " + money(r.paid_cents));
     if (r.phone) facts.push('<a href="tel:' + esc(String(r.phone).replace(/[^\d+]/g, "")) + '">' + esc(fmtPhone(r.phone)) + "</a>");
+    /* Dec 8 2026: answers they gave for the appointment itself (robe size, quiet or chat) and flagged answers to review */
+    if (r.to_review) facts.push('<span class="ap-warn">⚑ ' + r.to_review + " form answer" + (r.to_review === 1 ? "" : "s") + " to review</span>");
     var state = "", acts = [];
     if (r.status === "completed") state = "Done" + (r.balance_paid_cents != null ? " · " + money(r.balance_paid_cents) : "") + (r.tip_cents ? " + " + money(r.tip_cents) + " tip" : "") + (r.checkout && r.checkout.method ? " · " + r.checkout.method : "");
     else if (r.status === "no_show") state = "No-show" + (r.fee_cents ? " · fee " + money(r.fee_cents) + (r.fee_waived ? " refunded" : " charged") : "");
@@ -185,6 +187,7 @@
       '<div class="ap-main"><div class="ap-who"><strong>' + esc(r.name || r.email) + "</strong>" + badges.join("") + "</div>" +
       '<div class="ap-what">' + esc(r.names) + "</div>" +
       '<div class="ap-facts">' + facts.join(" · ") + "</div>" +
+      ((r.prefs || []).length ? '<div class="ap-prefs">' + r.prefs.map(function (p) { return "<span><b>" + esc(p.label) + ":</b> " + esc(p.answer) + "</span>"; }).join("") + "</div>" : "") +
       (r.note ? '<div class="ap-note">“' + esc(r.note) + "”</div>" : "") +
       (state ? '<div class="ap-state">' + esc(state) + "</div>" : "") +
       (acts.length ? '<div class="ap-acts">' + acts.join("") + "</div>" : "") +

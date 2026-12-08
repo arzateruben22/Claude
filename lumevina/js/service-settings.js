@@ -82,7 +82,7 @@
       if (!/^enh-[\w-]+$/.test(id) || !name || !(price >= 0 && price <= 5000) || out.some(function (x) { return x.id === id; })) return;
       var t = function (v, n) { return String(v || "").trim().slice(0, n); };
       out.push({ id: id, name: name, price: Math.round(price * 100) / 100, desc: t(e.desc, 1500), risks: t(e.risks, 2500), aftercare: t(e.aftercare, 2500),
-        procell: !!e.procell, status: e.status === "live" ? "live" : "off" });
+        procell: !!e.procell, status: e.status === "live" ? "live" : "off", group: e.group === "acne" ? "acne" : undefined });
     });
     return out;
   };

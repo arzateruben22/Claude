@@ -52,8 +52,7 @@ import { notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
-import { TOKEN as REQ_TOKEN, answerOf, declineRequest, lastAnswers, openRequest, submitRequest } from "../_shared/form-requests.ts";
-import { flagsFor } from "../_shared/service-settings.ts";
+import { TOKEN as REQ_TOKEN, checkResponse, declineRequest, lastAnswers, openRequest, submitRequest } from "../_shared/form-requests.ts";
 import {
   CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
@@ -104,22 +103,12 @@ const formRows = (b: any, forms: any[], responses: any[]) => {
   for (const f of forms) {
     const r = responses.find((x: any) => String(x?.form_id ?? "") === f.id);
     if (!r) return { ok: false as const, form_id: f.id };
-    const answers: Record<string, unknown> = {};
-    for (const q of f.questions) {
-      if (q.type === "heading") continue;
-      const v = answerOf(q, r?.answers?.[q.id]);
-      const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
-      if (q.required && empty) return { ok: false as const, form_id: f.id };
-      answers[q.id] = v;
-    }
-    const signedName = clip(r?.signed_name, 120), png = String(r?.signature_png ?? "");
-    if (f.sign && !signedName) return { ok: false as const, form_id: f.id };
-    const flags = flagsFor(f, answers);
+    const c = checkResponse(f, r, b.date);
+    if ("reason" in c) return { ok: false as const, form_id: f.id };
     rows.push({
       booking_id: b.id, for_booking: b.id, for_date: b.date, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
-      form_version: f.version ?? 1, questions: f.questions, answers, signed_name: signedName || null,
-      signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null,
-      signed_at: new Date().toISOString(), flags: flags.length ? flags : null,
+      form_version: f.version ?? 1, questions: f.questions, answers: c.answers, signed_name: c.signed_name, signature_png: c.signature_png,
+      signed_at: new Date().toISOString(), flags: c.flags.length ? c.flags : null, guardian: c.guardian,
     });
   }
   return { ok: true as const, rows };
@@ -369,7 +358,7 @@ Deno.serve(async (req) => {
       const forms = formsForServices(await loadServiceSettings(db), b.services ?? []);
       const { data: had } = await db.from("form_responses").select("form_id").eq("booking_id", b.id);
       const previous: Record<string, unknown> = {};
-      for (const f of forms) if (f.everyVisit) { const p = await lastAnswers(db, norm(b.guest_email), f.id); if (p) previous[f.id] = p; }
+      for (const f of forms) if (f.everyVisit || f.reuse?.length) { const p = await lastAnswers(db, norm(b.guest_email), f.everyVisit ? [f.id, ...(f.reuse ?? [])] : f.reuse ?? []); if (p) previous[f.id] = p; }
       return json({ forms, done: (had ?? []).map((r: any) => r.form_id), previous });
     }
 
@@ -382,23 +371,12 @@ Deno.serve(async (req) => {
       for (const r of (Array.isArray(body.responses) ? body.responses : []).slice(0, 20)) {
         const f = forms.find((x) => x.id === String(r?.form_id ?? ""));
         if (!f) continue;
-        const answers: Record<string, unknown> = {};
-        for (const q of f.questions) {
-          if (q.type === "heading") continue;
-          const v = answerOf(q, r?.answers?.[q.id]);
-          const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
-          if (q.required && empty) return json({ reason: "required", form_id: f.id, question: q.id }, 400);
-          answers[q.id] = v;
-        }
-        const signedName = clip(r?.signed_name, 120);
-        const png = String(r?.signature_png ?? "");
-        if (f.sign && !signedName) return json({ reason: "signature", form_id: f.id }, 400);
-        const flags = flagsFor(f, answers);
+        const c = checkResponse(f, r, b.date);
+        if ("reason" in c) return json({ ...c, form_id: f.id }, 400);
         rows.push({
           booking_id: b.id, for_booking: b.id, for_date: b.date, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
-          form_version: f.version ?? 1, questions: f.questions, answers, signed_name: signedName || null,
-          signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null,
-          signed_at: new Date().toISOString(), flags: flags.length ? flags : null,
+          form_version: f.version ?? 1, questions: f.questions, answers: c.answers, signed_name: c.signed_name, signature_png: c.signature_png,
+          signed_at: new Date().toISOString(), flags: c.flags.length ? c.flags : null, guardian: c.guardian,
         });
       }
       if (!rows.length) return json({ reason: "nothing" }, 400);
@@ -433,7 +411,7 @@ Deno.serve(async (req) => {
       const need = await notYetSigned(db, signedIn, formsForServices(await loadServiceSettings(db), services));
       // a returning client's last answers on the forms asked every visit, to confirm or update
       const previous: Record<string, unknown> = {};
-      if (signedIn) for (const f of need) if (f.everyVisit) { const p = await lastAnswers(db, signedIn, f.id); if (p) previous[f.id] = p; }
+      if (signedIn) for (const f of need) if (f.everyVisit || f.reuse?.length) { const p = await lastAnswers(db, signedIn, f.everyVisit ? [f.id, ...(f.reuse ?? [])] : f.reuse ?? []); if (p) previous[f.id] = p; }
       return json({ forms: need.map((f: any) => f.id), signed_in: !!signedIn, previous });
     }
     case "intake_get": {

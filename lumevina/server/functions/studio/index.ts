@@ -473,10 +473,28 @@ Deno.serve(async (req) => {
       if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
       return json({ requests: await requestsFor(db, email) });
     }
-    case "form_review": {                         // { id } → she has reviewed a signed form's flagged answers (Dec 8 2026)
+    case "form_review": {                         // { id, decision?, note?, staff? } → her review of a signed form (Dec 8 2026)
+      // decision: proceed as planned / proceed with changes / need more information / postpone / offer another service.
+      // staff: her answers to the form's own provider-only questions (peel used, skin response, guardian present...).
+      // The client's answers and signature are never changed here.
       const id = String(body.id ?? "");
       if (!/^[0-9a-f-]{36}$/.test(id)) return json({ reason: "id" }, 400);
-      const { data, error } = await db.from("form_responses").update({ reviewed_at: new Date().toISOString(), review_note: String(body.note ?? "").slice(0, 1000) || null }).eq("id", id).select("id, reviewed_at, review_note").single();
+      const { data: row } = await db.from("form_responses").select("questions, staff_answers").eq("id", id).maybeSingle();
+      if (!row) return json({ reason: "not_found" }, 404);
+      const DECISIONS = ["proceed", "modify", "more_info", "defer", "other_service"];
+      const upd: Record<string, unknown> = { reviewed_at: new Date().toISOString(), review_note: String(body.note ?? "").slice(0, 4000) || null };
+      if (body.decision !== undefined) upd.review_decision = DECISIONS.includes(body.decision) ? body.decision : null;
+      if (body.staff && typeof body.staff === "object") {
+        const staffQs = ((row.questions ?? []) as any[]).filter((q) => q.staff);
+        const out: Record<string, unknown> = { ...(row.staff_answers ?? {}) };
+        for (const q of staffQs) {
+          if (!(q.id in body.staff)) continue;
+          const v = body.staff[q.id];
+          out[q.id] = Array.isArray(v) ? v.map((x: unknown) => String(x).slice(0, 200)).slice(0, 30) : typeof v === "boolean" ? v : String(v ?? "").slice(0, 4000);
+        }
+        upd.staff_answers = out;
+      }
+      const { data, error } = await db.from("form_responses").update(upd).eq("id", id).select("id, reviewed_at, review_note, review_decision, staff_answers").single();
       return error ? json({ reason: "failed" }, 500) : json(data);
     }
     case "form_responses": {

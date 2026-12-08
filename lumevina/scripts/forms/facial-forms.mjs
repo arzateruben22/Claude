@@ -1,0 +1,420 @@
+// Evelyn's facial, waxing, dermaplaning and peel forms (her requests of Dec 8 2026), as drafts for her to preview, edit
+// and approve in Studio → Settings → Forms. Her own wording is kept as she wrote it; question ids shared between forms
+// let a later form fill in what a client already answered (reuse), so they confirm instead of retyping.
+import { A, C, D, H, L, M, S, T, YN, bullets, except, req, when } from "./lib.mjs";
+
+export const TIMING = "Please fill out and sign your form within the 24 hours before your facial. The morning of your visit works perfectly, too. That gives me the most up-to-date picture of how your skin feels and time to review your answers. If anything changes after you submit it, just let me know before we begin. — Evelyn";
+const POLICIES = "I've read and agree to Lumevina's current booking policies (FAQs & Policies on lumevina.com).";
+const GUARDIAN = "As the parent or legal guardian of [client name], I give permission for this treatment, I've read this form, and I agree to it on their behalf.";
+
+/* ── shared questions: the same id on every form, so a later form fills in what they already told her ── */
+const YNU = ["No", "Yes", "Unsure"];
+export const ABOUT = [
+  T("name", "Full name", { ...req, prefill: "name" }),
+  D("dob", "Date of birth", { ...req, prefill: "dob", help: "Clients under 18 need a parent or legal guardian to sign." }),
+  T("email", "Email", { ...req, prefill: "email" }),
+  T("phone", "Mobile number", { ...req, prefill: "phone" }),
+];
+const CONDITIONS = ["Eczema or dermatitis", "Psoriasis", "Rosacea", "Melasma", "Cold sores or herpes simplex", "Allergies or allergic reactions", "Asthma or respiratory sensitivities",
+  "Diabetes", "Autoimmune condition", "Thyroid condition", "Hormonal imbalance or PCOS", "Bleeding or clotting disorder", "Poor wound healing", "Keloids or raised scarring",
+  "Seizures, epilepsy or light sensitivity", "Heart condition or implanted medical device", "Cancer or current or recent cancer treatment", "Immune suppression",
+  "Active infection, open wound or unexplained skin lesion", "Another medical or skin condition", "None of these", "Prefer to discuss privately"];
+const PREG = ["None of these", "Pregnant", "Possibly pregnant", "Breastfeeding", "Trying to conceive", "Prefer to discuss privately"];
+const MEDS = ["Prescription medications", "Over-the-counter medications", "Oral or topical antibiotics", "Isotretinoin (Accutane)", "Prescription retinoids (tretinoin, adapalene, tazarotene)",
+  "Spironolactone", "Hormonal birth control or hormone therapy", "Steroids", "Blood thinners", "Medications that make skin sun-sensitive", "Immune-suppressing medications",
+  "Vitamins or dietary supplements", "None of these", "Unsure"];
+export const HEALTH = [
+  M("conditions", "Do you have, or have you had, any of these?", CONDITIONS, { ...req, exclusive: ["None of these"], flag: except(CONDITIONS, "None of these") }),
+  L("conditions_d", "For each one you picked: details, how severe, dates, and whether it's current", { ...req, ...when("conditions", ...except(CONDITIONS, "None of these")), help: "You can write “discuss at visit” if you'd rather talk in person." }),
+  M("pregnancy", "Are you pregnant, breastfeeding, trying to conceive, or is there a chance you could be pregnant?", PREG, { ...req, exclusive: ["None of these"], flag: except(PREG, "None of these") }),
+  C("allergies", "Do you have any known allergies to skincare ingredients, medications, foods, latex, adhesives, fragrances or numbing creams?", YNU, { ...req, flag: ["Yes", "Unsure"] }),
+  L("allergies_d", "What are you allergic to, and what happens?", { ...req, ...when("allergies", "Yes", "Unsure") }),
+  C("reaction", "Have you ever had a bad reaction to a facial, skincare product or cosmetic treatment?", YNU, { ...req, flag: ["Yes", "Unsure"] }),
+  L("reaction_d", "What was it, when, and what happened?", { ...req, ...when("reaction", "Yes", "Unsure") }),
+];
+export const MEDICATIONS = [
+  M("meds", "Which of these do you take now, or have you stopped in the past year?", MEDS, { ...req, exclusive: ["None of these"],
+    flag: ["Isotretinoin (Accutane)", "Prescription retinoids (tretinoin, adapalene, tazarotene)", "Blood thinners", "Medications that make skin sun-sensitive", "Immune-suppressing medications", "Steroids", "Unsure"] }),
+  L("meds_d", "For each: the name, the dose if you know it, and when you started or stopped", { ...req, ...when("meds", ...except(MEDS, "None of these")) }),
+  T("iso_last", "When did you last take isotretinoin (Accutane)?", { ...req, ...when("meds", "Isotretinoin (Accutane)"), help: "Your best estimate is fine." }),
+];
+const APPT_STYLE = C("appt_style", "What type of appointment experience do you prefer?", ["A quiet, relaxing appointment with minimal conversation.", "A conversational appointment — I enjoy chatting.",
+  "A combination of relaxation and conversation.", "No preference — whatever feels natural."], { appt: "Quiet or chat",
+  help: "In a quiet appointment, I'll still share important treatment information, check on your comfort and ask anything I need to." });
+const ROBE = C("robe", "What robe size would you prefer for your comfort?", ["XS", "S", "M", "L", "XL", "2XL", "3XL", "No preference"], { appt: "Robe" });
+export const COMFORT = [
+  APPT_STYLE, ROBE,
+  C("massage", "Are you comfortable with facial, neck, shoulder or décolleté massage when it's included?", ["Yes", "Some areas only", "I'd rather skip massage"], { appt: "Massage" }),
+  T("no_touch", "Any areas you'd prefer I don't touch or massage?", { appt: "Don't touch" }),
+  M("env_sens", "Are you sensitive to any of these?", ["Fragrance", "Steam", "Heat", "Bright light", "Sound", "None of these"], { exclusive: ["None of these"], appt: "Sensitive to" }),
+  T("access", "Any positioning limitations or accessibility needs?", { appt: "Access needs" }),
+  T("comfort_more", "Is there anything I can do to make your appointment more comfortable?", { appt: "Comfort" }),
+];
+const PHOTO_OPTS = ["I consent to private clinical photography for my client record and treatment progress.", "I prefer not to have clinical photographs taken."];
+export const PHOTO = C("photo_consent", "Clinical photos", PHOTO_OPTS, { ...req, flag: ["I prefer not to have clinical photographs taken."], appt: "Photos",
+  help: "These stay private in your client record and are never used for marketing." });
+const ROUTINE_HELP_AM = "Brand, product name, how often, and roughly how long you've used it. Include cleanser, toner or essence, serums, vitamin C, moisturizer and sunscreen. “None” is fine.";
+const ROUTINE_HELP_PM = "Include retinoids, exfoliating acids, benzoyl peroxide, pigment correctors, prescription creams, facial oils, masks, scrubs, spot treatments and at-home devices.";
+
+/* ── staff-only fields (her private provider section) ── */
+export const PROVIDER = [
+  S("p_observed", "Observed skin condition"),
+  S("p_concerns", "Primary and secondary concerns", "short"),
+  S("p_barrier", "Skin sensitivity and barrier assessment"),
+  S("p_contra", "Relevant contraindications and precautions"),
+  S("p_tested", "Products tested, if any"),
+  S("p_reactions", "Observed product reactions"),
+  S("p_treatment", "Treatment performed"),
+  S("p_enh", "Enhancements selected", "short"),
+  S("p_mods", "Treatment modifications"),
+  S("p_homecare", "Recommended home care"),
+  S("p_budget", "Client's preferred skincare budget", "short"),
+  S("p_bought", "Products purchased or declined"),
+  S("p_goals", "Short-term and long-term skin goals"),
+  S("p_followup", "Recommended follow-up frequency", "short"),
+  S("p_monitor", "Progress to monitor at the next visit"),
+];
+
+/* ════ FORM 1: First Visit Facial ════ */
+const CONCERNS = ["Active acne or breakouts", "Blackheads, whiteheads or congestion", "Enlarged pores", "Acne scarring", "Post-acne redness", "Post-acne dark spots", "Hyperpigmentation",
+  "Melasma", "Sun damage", "Uneven skin tone", "Uneven texture", "Fine lines and wrinkles", "Loss of firmness or elasticity", "Dryness or dehydration", "Excess oil production",
+  "Redness or sensitivity", "Compromised skin barrier", "Dullness", "Overall skin maintenance", "Other"];
+const TREAT = ["Professional facials", "Chemical peels", "Dermaplaning", "Microneedling or microchanneling", "Laser or IPL treatments", "Radiofrequency treatments", "Botox or other neuromodulators",
+  "Dermal fillers", "Facial waxing, threading or hair removal", "Permanent makeup", "Cosmetic surgery", "Another advanced skin treatment", "None of these"];
+const HOME = ["Yes, I’d love a personalized skincare routine.", "Yes, but I’d prefer to incorporate products I already own when appropriate.", "Yes, but I’d like to make changes gradually.",
+  "I’m open to hearing your recommendations before deciding.", "I’m currently happy with my routine.", "I’m not interested in purchasing skincare at this time."];
+const BUDGET = ["Under $100", "$100–$200", "$200–$300", "$300–$400", "$400+", "I have a specific budget I’d like to share.",
+  "I don’t have a set budget. I’d prefer to hear all your recommendations and pricing before deciding.", "I’m not planning to purchase products at this time."];
+const PNA = "Prefer not to answer";
+export const SKIN_GOALS = [
+  H("h_skin", "Skin concerns & goals"),
+  M("concerns", "What are your primary skin concerns?", CONCERNS, { ...req, flag: ["Compromised skin barrier"] }),
+  T("concerns_other", "What's the other concern?", when("concerns", "Other")),
+  T("concern_top", "Which concern bothers you the most?", req),
+  C("concern_since", "How long have you been experiencing these concerns?", ["Less than 6 months", "6 months to a year", "1–3 years", "More than 3 years"]),
+  C("concern_trend", "Have your concerns recently improved, worsened or stayed the same?", ["Improved", "Worsened", "Stayed the same", "It goes up and down"]),
+  C("skin_type", "How would you describe your skin on a typical day?", ["Oily", "Dry", "Combination", "Normal", "Sensitive", "Not sure"]),
+  C("skin_discomfort", "Does your skin often feel tight, itchy, irritated, hot or uncomfortable?", ["Often", "Sometimes", "Rarely", "Never"]),
+  C("skin_reactive", "Does your skin react easily to new products?", ["Yes", "Sometimes", "No", "Unsure"]),
+  L("triggers", "Have you noticed any patterns or triggers that affect your skin?"),
+  L("tried", "What have you previously tried to address these concerns?"),
+  L("helped", "What has helped your skin in the past?"),
+  L("worse", "What has made your skin worse?"),
+  L("achieve", "What would you ideally like to achieve through working with me?", req),
+  M("looking_for", "Are you looking for relaxation, corrective skincare, preventative care, maintenance or a combination?", ["Relaxation", "Corrective skincare", "Preventative care", "Maintenance"]),
+  C("event", "Do you have an upcoming event or specific timeline for your skin goals?", ["No", "Yes"]),
+  T("event_d", "What's the event or timeline, and when?", when("event", "Yes")),
+  L("journey", "Anything else about your skin journey you'd like me to know? (Optional)"),
+];
+export const ROUTINE = [
+  H("h_routine", "Your current skincare routine", "This part is especially important to me. I want to understand exactly what you're using, not just whether you have a routine. If typing every product is a hassle, list what you remember and bring your products, or photos of them, to your visit."),
+  L("routine_am", "Your morning routine", { ...req, help: ROUTINE_HELP_AM }),
+  L("routine_pm", "Your evening routine", { ...req, help: ROUTINE_HELP_PM }),
+  C("spf", "How often do you wear sunscreen?", ["Every day", "Most days", "Sometimes", "Rarely or never"], req),
+  C("spf_reapply", "Do you reapply sunscreen when you're out in the sun?", ["Yes", "Sometimes", "No"]),
+  C("exfoliate", "How often do you exfoliate?", ["Daily", "A few times a week", "Weekly", "Rarely", "Never", "Not sure"]),
+  C("prod_change", "Have you recently introduced or stopped any products?", ["No", "Yes"]),
+  T("prod_change_d", "Which products, and when?", when("prod_change", "Yes")),
+  C("prod_irritate", "Do any products cause burning, stinging, redness or irritation?", YNU, { ...req, flag: ["Yes", "Unsure"] }),
+  T("prod_irritate_d", "Which ones, and what happens?", { ...req, ...when("prod_irritate", "Yes", "Unsure") }),
+  C("consistent", "Are you consistent with your routine?", ["Very consistent", "Mostly", "On and off", "Not really"]),
+  C("routine_hard", "Do you have difficulty maintaining your current routine?", ["No", "Sometimes", "Yes"]),
+  C("satisfied", "Are you satisfied with your current skincare products?", ["Yes", "Somewhat", "No", "Not sure"]),
+];
+export const LIFESTYLE = [
+  H("h_life", "Lifestyle & your skin", "Lifestyle can sometimes influence skin health. These questions help me spot possible patterns, not judge. Skip anything you'd rather not answer."),
+  C("stress", "How would you describe your current stress levels?", ["Low", "Moderate", "High", PNA]),
+  C("sleep", "How many hours of sleep do you typically get?", ["Less than 5", "5–6", "7–8", "More than 8", PNA]),
+  C("exercise", "Do you exercise often or take heated workouts?", ["Rarely", "A few times a week", "Most days", "Heated workouts (like hot yoga)", PNA]),
+  M("environment", "Are you often exposed to any of these?", ["Sunlight", "Heat", "Dust", "Chemicals", "None of these", PNA], { exclusive: ["None of these", PNA] }),
+  C("smoke", "Do you smoke or vape?", ["No", "Yes", "Sometimes", PNA]),
+  L("eating", "How would you describe your typical eating habits? (Optional)"),
+  C("foods", "Have you noticed any relationship between certain foods and your skin?", ["No", "Yes", "Not sure", PNA]),
+  T("foods_d", "Which foods, and what do you notice?", when("foods", "Yes")),
+  C("hormonal", "Have you had recent hormonal or menstrual changes?", ["No", "Yes", "Not applicable", PNA]),
+  T("hormonal_d", "What changed, and when?", when("hormonal", "Yes")),
+  C("picking", "Do you often pick, squeeze or touch your skin?", ["No", "Sometimes", "Often", PNA]),
+  C("life_change", "Have you had any major lifestyle changes recently?", ["No", "Yes", PNA]),
+  T("life_change_d", "What changed?", when("life_change", "Yes")),
+  L("habits", "Is there anything about your daily habits that you feel may affect your skin? (Optional)"),
+];
+export const BUDGET_QS = [
+  C("homecare", "Are you open to personalized home care recommendations?", HOME),
+  C("budget", "Do you have a budget in mind for skincare products?", BUDGET, { help: "Sharing a budget helps me prioritize my recommendations. It never determines the quality of your facial or the care you receive." }),
+  T("budget_d", "What amount or range feels comfortable?", when("budget", "I have a specific budget I’d like to share.")),
+  C("routine_style", "Do you prefer a simple, minimal routine, or are you comfortable with multiple steps?", ["Simple and minimal", "A few steps", "I'm comfortable with multiple steps"]),
+  C("long_plan", "Are you interested in discussing a long-term treatment plan?", ["Yes", "Maybe", "No"]),
+  M("homecare_worry", "Any concerns about maintaining a professional skincare routine?", ["Time", "Cost", "Consistency", "None"], { exclusive: ["None"] }),
+];
+const HOME_INTRO = "Professional treatments and consistent home care work together to support your skin goals. During your appointment, I may recommend products based on your skin’s needs, your existing routine and what I believe would benefit you most.\n\nSkincare products are not included in the price of your facial or consultation. Purchasing products is completely optional, and there is no obligation to purchase during your appointment.";
+
+const firstFacial = {
+  id: "form_first_facial", title: "First Visit Facial — Comprehensive Intake & Treatment Consent", kind: "consent", sign: true, status: "draft", version: 1,
+  services: ["new-client-consultation"], linkNote: TIMING.replace(" — Evelyn", ""), guardian: GUARDIAN,
+  intro: "Let’s get to know your skin.\n\nMy approach to skincare goes beyond what I see on the surface. I take the time to understand your skin history, lifestyle, current routine, sensitivities, previous treatments and personal goals so I can make informed decisions about your skin.\n\nThe more I know, the better I can personalize your treatment and recommendations. Every question has a purpose, and I encourage you to answer as openly and accurately as possible.\n\nThere is no judgment here. Whether you’re completely new to skincare or have tried everything, we’ll work together to determine what makes the most sense for you.\n\n" + TIMING,
+  questions: [
+    H("h_you", "About you"),
+    ...ABOUT,
+    T("pronouns", "Preferred pronouns (optional)"),
+    T("occupation", "Occupation, if you're comfortable sharing"),
+    C("heard", "How did you hear about Lumevina?", ["Instagram", "Google search", "A friend or family member", "Another social media site", "Other"]),
+    ...SKIN_GOALS,
+    H("h_health", "Health & medical history", "These questions help me determine which products, ingredients and treatments are appropriate for your skin.\n\nAnswering yes to any of these questions does not automatically disqualify you from receiving a facial. Your answers allow me to review your individual circumstances and determine whether your treatment should be customized, modified or postponed for your safety."),
+    ...HEALTH,
+    C("surgery", "Have you recently had surgery or a medical procedure?", ["No", "Yes"], { ...req, flag: ["Yes"] }),
+    L("surgery_d", "What was it, when, and has it healed?", { ...req, ...when("surgery", "Yes") }),
+    C("physician", "Are you currently under the care of a physician for a condition that may affect your skin or treatment?", ["No", "Yes"], { ...req, flag: ["Yes"] }),
+    L("physician_d", "What care are you receiving, and were you given any restrictions?", { ...req, ...when("physician", "Yes") }),
+    L("health_other", "Is there anything else about your health that you believe I should know? (Optional)"),
+    H("h_meds", "Medications & supplements", "Please include what you take now and anything you've stopped recently. Please don't stop or change a prescription for your facial: if anything needs adjusting, I'll plan around it."),
+    ...MEDICATIONS,
+    C("meds_change", "Have you recently started, stopped or changed any medication or supplement?", ["No", "Yes"], { ...req, flag: ["Yes"] }),
+    T("meds_change_d", "What changed, and when?", { ...req, ...when("meds_change", "Yes") }),
+    ...ROUTINE,
+    H("h_treat", "Previous & upcoming treatments", "These answers help me decide which enhancements are appropriate during your facial."),
+    M("treatments", "Have you recently had, or do you have coming up, any of these?", TREAT, { ...req, exclusive: ["None of these"], flag: except(TREAT, "Professional facials", "None of these") }),
+    L("treatments_d", "For each: the treatment, the date, the area treated, and any complications", { ...req, ...when("treatments", ...except(TREAT, "None of these")) }),
+    C("sun", "Have you recently had sunburn, tanning or long hours in the sun?", ["No", "Yes"], { ...req, flag: ["Yes"] }),
+    T("sun_d", "When, and on which areas?", when("sun", "Yes")),
+    C("upcoming", "Do you have upcoming travel, outdoor activities or special events?", ["No", "Yes"]),
+    T("upcoming_d", "What, and when?", when("upcoming", "Yes")),
+    T("actives_last", "When did you last use exfoliating products or retinoids?", { ...req, help: "The product and roughly when. “I don't use these” is a fine answer." }),
+    C("irritation_now", "Have you recently had unusual irritation, peeling, swelling or sensitivity?", YNU, { ...req, flag: ["Yes", "Unsure"] }),
+    T("irritation_now_d", "Where, and when did it start?", { ...req, ...when("irritation_now", "Yes", "Unsure") }),
+    ...LIFESTYLE,
+    H("h_home", "Home care & skincare budget", HOME_INTRO),
+    ...BUDGET_QS,
+    H("h_comfort", "Your comfort & appointment preferences", "I want every client to feel comfortable and cared for during their appointment. I'll keep these on file, so you won't have to answer them every visit unless something changes."),
+    ...COMFORT,
+    H("h_photo", "Photography", "Progress photos help me document changes in your skin, evaluate how treatments are working and personalize future recommendations. Clinical photos stay private and are never automatically used for marketing.\n\nIf I'd ever like to share a photo publicly, I'll send a separate Model Release Form for your approval. Saying no to marketing photos never affects your treatment."),
+    PHOTO,
+    H("h_consent", "Facial treatment consent & terms and conditions"),
+    H("h_c1", "Personalized treatment", "I understand that my facial will be customized by my licensed esthetician, Evelyn Romero, based on my skin’s condition, treatment goals, health history and suitability on the day of my appointment.\n\nMy treatment may include cleansing, exfoliation, extractions, professional skincare products, masks, massage, hydration and appropriate facial modalities or enhancements discussed with me.\n\nI understand that certain treatments or enhancements may require additional screening and separate consent."),
+    H("h_c2", "Potential reactions and risks", "I understand that professional facial treatments may result in temporary redness, tenderness, sensitivity, dryness, tightness, mild swelling, flaking, peeling or temporary breakouts.\n\nAlthough precautions are taken to minimize adverse reactions, allergic reactions, irritation, bruising, burns, infection, pigment changes or scarring may occur depending on the treatment and individual skin response.\n\nI agree to communicate any discomfort, burning, itching or unusual sensations during my treatment."),
+    H("h_c3", "Treatment expectations", "I understand that individual results vary and that a single facial may not resolve longstanding skin concerns. Achieving and maintaining results may require consistent home care, lifestyle considerations and follow-up treatments.\n\nNo specific result or timeline is guaranteed."),
+    H("h_c4", "Scope of care", "I understand that esthetic services are intended to support the health and appearance of my skin and are not intended to diagnose or medically treat health or skin conditions.\n\nIf a concern is severe or requires medical evaluation, my esthetician may recommend that I consult an appropriate healthcare professional."),
+    H("h_c5", "Additional treatments and enhancements", "I understand that additional enhancements may be recommended during my appointment. Any additional charges, relevant risks and treatment details will be discussed with me before proceeding.\n\nI may accept or decline any optional enhancement."),
+    H("h_c6", "Client responsibilities", "I confirm that I have provided accurate and complete information regarding my health, allergies, medications, skincare routine and recent procedures.\n\nI agree to inform my esthetician of any changes before receiving future treatments and to follow the recommended pre- and post-treatment instructions.\n\nI agree to contact my esthetician if I experience an unexpected or prolonged reaction following my appointment and seek appropriate medical attention for severe reactions."),
+    H("h_c7", "Consent to treatment", "I confirm that I have read and understood the information provided, have had the opportunity to ask questions before treatment and voluntarily consent to the facial treatment discussed with me.\n\nI understand that I may request modifications or stop my treatment at any time."),
+    A("agree_terms", "I have read and agree to the consent and terms above, and I voluntarily consent to my facial."),
+    A("agree_policies", POLICIES),
+    ...PROVIDER,
+  ],
+  review: "Draft built from your First Visit Facial request (Dec 8 2026). Please check:\n\n• The “How did you hear about Lumevina?” choices are my guess: change them to the ones you want.\n\n• Product photo uploads aren't built yet, so the routine questions ask clients to type their products (or bring them, or photos of them, to the visit).\n\n• If they pick active acne, you can send the Acne Bootcamp First Visit form from their appointment.\n\n• The fields under “Only you see this” are your private provider section: you fill them in when you review their form.\n\n• Before you approve, it's worth having the consent wording reviewed by a California attorney.",
+};
+
+/* ════ FORM 2: Returning Client — Custom Facial Update ════ */
+const CHANGES = ["New medical conditions or diagnoses", "New or discontinued medications or supplements", "Changes in medication dosage", "Pregnancy, breastfeeding or trying to conceive",
+  "New allergies or sensitivities", "Recent illness, infection or cold sore", "Open wounds, rashes or unexplained skin irritation", "Recent surgery or medical procedures",
+  "Botox, fillers or other injectables", "Chemical peels", "Laser or IPL treatments", "Microneedling or microchanneling", "Facial waxing or hair removal",
+  "Sunburn, tanning or excessive sun exposure", "Significant hormonal, lifestyle or stress changes", "Upcoming travel, cosmetic treatments or special events", "No changes"];
+const returning = {
+  id: "form_return_facial", title: "Returning Client — Custom Facial Update & Treatment Consent", kind: "consent", sign: true, status: "draft", version: 1, everyVisit: true,
+  reuse: ["form_first_facial"], services: ["lumevina-custom-facial", "custom-facial-dermaplaning", "glow-premium-facial"], linkNote: TIMING.replace(" — Evelyn", ""), guardian: GUARDIAN,
+  intro: "Let’s check in with your skin.\n\nYour skin’s needs can change from one appointment to the next. This quick check-in helps me understand how your skin has been doing since your last visit and allows me to personalize today’s treatment accordingly.\n\n" + TIMING,
+  questions: [
+    D("dob", "Date of birth", { ...req, prefill: "dob" }),
+    H("h_progress", "Skin progress"),
+    C("progress", "How has your skin been since your last appointment?", ["Significantly improved", "Some improvement", "About the same", "Slightly worse", "Significantly worse"], { ...req, flag: ["Significantly worse"] }),
+    C("progress_happy", "Are you happy with your current progress?", ["Yes", "Somewhat", "No"]),
+    T("progress_better", "What improvements have you noticed?"),
+    C("new_concern", "Have you developed any new skin concerns?", ["No", "Yes"]),
+    T("new_concern_d", "What's new?", when("new_concern", "Yes")),
+    T("focus", "What would you like me to focus on during this appointment?"),
+    C("goals_changed", "Have your skin goals changed since your last visit?", ["No", "Yes"]),
+    T("goals_changed_d", "What are your goals now?", when("goals_changed", "Yes")),
+    H("h_last", "Your last treatment"),
+    C("last_response", "How did your skin respond to your last facial?", ["Great", "Mostly fine", "Some irritation", "Not well"]),
+    C("last_reaction", "Did you experience any unexpected or prolonged redness, irritation, peeling, swelling, breakouts or sensitivity?", ["No", "Yes"], { ...req, flag: ["Yes"] }),
+    L("last_reaction_d", "Please describe the reaction, when it started and how long it lasted.", { ...req, ...when("last_reaction", "Yes") }),
+    C("aftercare_ok", "Were you able to follow your aftercare instructions?", ["Yes", "Mostly", "Not really"]),
+    T("last_enjoy", "Is there anything you particularly enjoyed or would prefer to avoid during your next facial?"),
+    H("h_homecare", "Home care check-in"),
+    C("consistency", "Have you been consistent with your recommended skincare routine?", ["Very consistent", "Mostly consistent", "Occasionally", "Not consistent", "I am not currently following a recommended routine."]),
+    L("consistency_why", "What's made it hard to keep up? No judgment: it helps me make your routine work for you. (Optional)", when("consistency", "Occasionally", "Not consistent", "I am not currently following a recommended routine.")),
+    C("prod_change", "Have you added, removed or changed any products?", ["No", "Yes"]),
+    T("prod_change_d", "Which products, and when?", when("prod_change", "Yes")),
+    C("prod_irritate", "Are any products causing irritation or discomfort?", YNU, { ...req, flag: ["Yes", "Unsure"] }),
+    T("prod_irritate_d", "Which ones, and what happens?", { ...req, ...when("prod_irritate", "Yes", "Unsure") }),
+    C("ran_out", "Have you run out of any products?", ["No", "Yes"]),
+    T("ran_out_d", "Which ones?", when("ran_out", "Yes")),
+    T("actives_last", "When did you last use retinoids, exfoliating acids, benzoyl peroxide or other active ingredients?", { ...req, help: "The product and roughly when. “I don't use these” is a fine answer." }),
+    C("review_routine", "Would you like me to review or adjust your routine?", ["Yes", "Maybe", "No"]),
+    C("replenish", "Are you interested in replenishing products or hearing new recommendations during your visit?", ["Yes", "Maybe", "No"]),
+    T("budget_note", "Is there a budget you would like me to keep in mind for any recommendations? (Optional)"),
+    H("h_onfile", "Your health information on file", "Here's what you've told me before. Please check that it's still accurate, and update anything that has changed."),
+    ...HEALTH,
+    ...MEDICATIONS,
+    H("h_changes", "Health & treatment safety updates"),
+    M("changes", "Since your last appointment, have any of these changed or happened?", CHANGES, { ...req, exclusive: ["No changes"], flag: except(CHANGES, "No changes") }),
+    L("changes_d", "Please share the details, dates and the areas involved.", { ...req, ...when("changes", ...except(CHANGES, "No changes")) }),
+    H("h_prefs", "Your appointment preferences", "These are the preferences you gave me before. Change anything that's different today."),
+    APPT_STYLE, ROBE, ...COMFORT.slice(2),
+    H("h_photo", "Photography", "Your clinical photo preference is below. Marketing photos are separate: I'd only ever ask with the Model Release Form, and saying no never affects your treatment."),
+    PHOTO,
+    H("h_consent", "Today's treatment: consent & terms", bullets(
+      "I understand that today’s facial will be customized based on my current skin condition, treatment goals and disclosed health information.",
+      "I understand that professional facial treatments may cause temporary redness, sensitivity, dryness, tenderness, peeling, swelling or breakouts. Less common adverse reactions may include allergic reactions, burns, infection, pigment changes or scarring.",
+      "I agree to communicate discomfort or unusual sensations during treatment and notify my esthetician of unexpected reactions afterward.",
+      "I understand that results vary and that consistent home care and follow-up treatments may be recommended to support my goals.",
+      "I confirm that I have disclosed any relevant changes to my health, medications, skincare routine and recent cosmetic procedures.",
+      "I understand that optional enhancements and any additional charges will be discussed with me before proceeding. Treatments requiring separate consent will be reviewed and authorized individually.",
+      "I have had the opportunity to ask questions before treatment and voluntarily consent to today’s customized facial. I understand that I may decline any portion of the treatment or request that it stop at any time.")),
+    A("agree_terms", "I have read and agree to the statements above, and I voluntarily consent to today's customized facial."),
+    A("agree_policies", POLICIES),
+    S("p_observed", "Observed skin condition today"),
+    S("p_treatment", "Treatment performed"),
+    S("p_enh", "Enhancements selected", "short"),
+    S("p_mods", "Treatment modifications"),
+    S("p_homecare", "Home care changes recommended"),
+    S("p_bought", "Products purchased or declined"),
+    S("p_monitor", "Progress to monitor at the next visit"),
+    S("p_followup", "Recommended follow-up", "short"),
+  ],
+  review: "Draft built from your Returning Client request (Dec 8 2026). It's asked before every Custom Facial and Glow Premium Facial. Answers from the First Visit form (health, medications, preferences, photos) fill in automatically for clients to confirm or update; their earlier signed forms are never changed.\n\nBefore you approve, it's worth having the consent wording reviewed by a California attorney.",
+};
+
+/* ════ Dermaplaning ════ */
+const dpq = (id, label, detail, o = {}) => [YN(id, label, { ...req, flag: ["yes"], ...o }), L(id + "_d", detail, { ...req, ...when(id, "yes") })];
+const dermaplaning = {
+  id: "form_dermaplaning", title: "Dermaplaning Consent + Terms & Conditions", kind: "consent", sign: true, status: "draft", version: 1, everyVisit: true,
+  reuse: ["form_first_facial", "form_return_facial"], services: ["custom-facial-dermaplaning", "refresh-peel-dermaplaning", "corrective-peel-dermaplaning"],
+  linkNote: TIMING.replace(" — Evelyn", "").replace("before your facial", "before your appointment"),
+  intro: "About dermaplaning\n\nDermaplaning is a professional exfoliation treatment that uses a sterile, single-use blade to gently remove dead skin cells and fine vellus hair from the surface of the skin.\n\nPotential benefits include smoother skin, improved skin texture, a brighter complexion, smoother makeup application, and improved absorption of skincare products.\n\nDermaplaning does not cause facial hair to grow back thicker, darker, or faster.\n\nIdeally, please complete this within the 24 hours before your appointment or the morning of your visit. If dermaplaning is added during your appointment, please complete it before we begin.",
+  questions: [
+    H("h_screen", "Treatment screening", "Answering yes does not automatically disqualify you from receiving dermaplaning. I will review your responses and determine whether the treatment is appropriate, needs to be modified, or should be postponed."),
+    ...dpq("dp_acne", "Do you currently have inflamed acne, open blemishes, cuts, wounds, or irritated skin?", "Where, and how is it now?"),
+    ...dpq("dp_infect", "Do you have any active cold sores, skin infections, or unexplained rashes?", "What, where, and when did it start?"),
+    ...dpq("dp_cond", "Do you have rosacea, eczema, psoriasis, or any other condition affecting your skin?", "Which condition, and is it active now?"),
+    ...dpq("dp_dry", "Are you currently experiencing excessive dryness, peeling, sensitivity, or sunburn?", "What are you noticing, and where?"),
+    ...dpq("dp_actives", "Have you recently used retinol, prescription retinoids, exfoliating acids, benzoyl peroxide, or other potentially irritating skincare products?", "What did you use, and when did you last use it?"),
+    ...dpq("dp_iso", "Are you currently taking isotretinoin (Accutane), or have you taken it within the past six months?", "When was your last dose? Your best estimate is fine."),
+    ...dpq("dp_proc", "Have you recently received a chemical peel, laser treatment, microneedling, facial waxing, or another advanced skin treatment?", "What did you receive, and when?"),
+    ...dpq("dp_blood", "Are you taking blood-thinning medications, or do you have a bleeding disorder or condition that affects healing?", "Please share the details."),
+    ...dpq("dp_prior", "Have you previously experienced an adverse reaction to dermaplaning?", "What happened?"),
+    L("dp_else", "Is there anything else regarding your skin, health, medications, or recent treatments that I should know before proceeding? (Optional)"),
+    H("h_risks", "Potential risks & side effects", "Although precautions are taken to minimize risks, dermaplaning may result in temporary redness, sensitivity, dryness, irritation, minor scratches or nicks, pinpoint bleeding, breakouts, folliculitis, or, less commonly, infection, scarring, or changes in pigmentation.\n\nIndividual skin responses vary, and specific results cannot be guaranteed."),
+    H("h_terms", "Terms & conditions", "By signing this consent form, I acknowledge and agree that:\n\n" + bullets(
+      "I have provided accurate and complete information regarding my health, medications, skincare routine, and recent treatments.",
+      "I understand the purpose, potential benefits, risks, and limitations of dermaplaning.",
+      "I understand that dermaplaning may be included in my selected facial or offered as an optional enhancement. Any additional charges will be communicated and approved before treatment.",
+      "I understand that my esthetician may modify, postpone, or decline dermaplaning if it is not appropriate for my skin at the time of treatment, even when it is included in my selected service.",
+      "I understand that I may decline dermaplaning or request that the treatment be stopped at any time.",
+      "I agree to follow all personalized pre- and post-treatment instructions, including avoiding irritating skincare products and excessive sun exposure and wearing daily sunscreen.",
+      "I agree to notify my esthetician of any unexpected or prolonged reactions following treatment.",
+      "I have had the opportunity to ask questions and voluntarily authorize my licensed esthetician, Evelyn Romero, to perform dermaplaning as part of my appointment.")),
+    A("agree_terms", "I have read and agree to the terms and conditions above."),
+    S("p_dp_ok", "Dermaplaning approved for this visit", "yesno"),
+    S("p_dp_notes", "Treatment notes: modifications and skin response"),
+  ],
+  review: "Draft built from your Dermaplaning request (Dec 8 2026). It goes with the services that include dermaplaning and is asked each visit. To send it on its own when a client adds dermaplaning during an appointment, open their appointment, tap Forms, and tick it.\n\nBefore you approve, it's worth having the terms reviewed by a California attorney.",
+};
+
+/* ════ Chemical Peel & Advanced Exfoliation ════ */
+const pq = (id, label, detail, flag = true) => [YN(id, label, { ...req, ...(flag ? { flag: ["yes"] } : {}) }), L(id + "_d", detail, { ...req, ...when(id, "yes") })];
+const peel = {
+  id: "form_peel", title: "Chemical Peel & Advanced Exfoliation Consent", kind: "consent", sign: true, status: "draft", version: 1, everyVisit: true,
+  reuse: ["form_first_facial", "form_return_facial"], guardian: GUARDIAN,
+  services: ["refresh-peel", "refresh-peel-dermaplaning", "corrective-peel", "corrective-peel-dermaplaning", "light-chemical-peel", "medium-chemical-peel", "biorepeel-1", "biorepeel-3"],
+  linkNote: TIMING.replace(" — Evelyn", "").replace("before your facial", "before your appointment"),
+  intro: "This consent covers chemical peels and advanced exfoliation: a standalone peel, a peel in a customized facial, Acne Bootcamp treatments, and peel enhancements added during an appointment.\n\nIdeally, please complete it within the 24 hours before your appointment or the morning of your visit, not during your treatment time. If you've filled it in before, your last answers are filled in: please confirm or update them and sign a new treatment consent.",
+  questions: [
+    D("dob", "Date of birth", { ...req, prefill: "dob" }),
+    H("h_screen", "Health & skin screening", "Answering yes does not necessarily disqualify you from treatment. I will evaluate your individual circumstances and determine whether treatment should be modified, postponed, or avoided."),
+    ...pq("pl_preg", "Are you pregnant, breastfeeding, or trying to conceive?", "Please share the details."),
+    ...pq("pl_allergy", "Do you have any known allergies or sensitivities to skincare ingredients, aspirin, or medications?", "What are you allergic or sensitive to, and what happens?"),
+    ...pq("pl_meds", "Are you currently taking any prescription medications, including antibiotics, acne medications, or medications that increase sun sensitivity?", "Which medications, and since when?"),
+    ...pq("pl_iso", "Have you taken Accutane/isotretinoin within the past 12 months?", "When was your last dose? Your best estimate is fine."),
+    ...pq("pl_actives", "Are you currently using retinoids, tretinoin, benzoyl peroxide, exfoliating acids, or other active skincare ingredients?", "Which products, and when did you last use them?"),
+    ...pq("pl_proc", "Have you recently received waxing, laser treatments, microchanneling, microneedling, chemical peels, injectables, or other advanced treatments?", "What did you receive, where, and when?"),
+    ...pq("pl_hist", "Do you have a history of cold sores, herpes simplex, abnormal scarring, keloids, or post-inflammatory hyperpigmentation?", "Which, and when was the last time it happened?"),
+    ...pq("pl_skin", "Are you experiencing any open wounds, sunburn, skin irritation, rashes, infections, or compromised skin?", "What, where, and since when?"),
+    ...pq("pl_cond", "Do you have any medical or autoimmune conditions that may affect skin healing?", "Please share the details."),
+    ...pq("pl_prior", "Have you previously experienced an adverse reaction to a chemical peel?", "What happened, and when?"),
+    ...pq("pl_sun", "Do you have any upcoming vacations, significant sun exposure, or special events within the next two weeks?", "What, and when?"),
+    ...pq("pl_change", "Have there been any recent changes to your health, medications, or skincare routine?", "What changed, and when?"),
+    H("h_about", "About your treatment", "Chemical peels are professional exfoliating treatments customized to your skin condition, concerns, sensitivity, and treatment goals.\n\nPotential benefits include improving the appearance of acne, congestion, uneven skin tone, hyperpigmentation, superficial acne scarring, fine lines, and overall skin texture.\n\nThe type and strength of peel, application method, and treatment frequency will be determined by your licensed esthetician. A patch test may be recommended when appropriate.\n\nResults vary, and multiple treatments combined with consistent professional home care may be necessary to achieve your desired results."),
+    H("h_risks", "Risks & treatment expectations", "Chemical peels may cause:\n\n" + bullets(
+      "Temporary redness, warmth, stinging, tingling, or discomfort.",
+      "Dryness, tightness, sensitivity, swelling, flaking, or peeling.",
+      "Temporary acne flare-ups.",
+      "Changes in pigmentation, including darkening or lightening of the skin.",
+      "Less common complications, including allergic reactions, burns, blistering, infection, cold sore reactivation, or scarring.") +
+      "\n\nHealing time and the amount of visible peeling vary depending on the individual and treatment performed. Peeling may begin several days after treatment and, depending on the peel, may continue for up to 10 days.\n\nVisible peeling is not required for a chemical peel to be effective. No guarantees are made regarding results, healing time, discomfort, or the amount of peeling."),
+    A("agree_risks", "I understand and accept these risks and expectations."),
+    H("h_after", "Post-treatment responsibilities", "I agree to:\n\n" + bullets(
+      "Follow all personalized pre- and post-treatment instructions.",
+      "Use only approved skincare products during the recovery period.",
+      "Wear broad-spectrum SPF 30 or higher daily and avoid direct sun exposure and tanning.",
+      "Avoid strenuous exercise, excessive sweating, saunas, steam rooms, and hot tubs for 48–72 hours or as instructed.",
+      "Avoid picking, peeling, scratching, rubbing, or manually removing flaking skin.",
+      "Avoid retinoids, exfoliating acids, scrubs, and other active ingredients until cleared to resume them.",
+      "Avoid direct hot shower spray and unnecessary friction on treated skin.",
+      "Avoid additional exfoliating treatments or waxing until the skin has recovered.",
+      "Promptly notify my esthetician of unexpected or concerning reactions and seek medical attention when necessary.")),
+    A("agree_after", "I agree to these post-treatment responsibilities."),
+    H("h_consent", "Treatment consent & terms and conditions", "I voluntarily consent to the chemical peel or professional exfoliation treatment discussed with my licensed esthetician, Evelyn Romero, at Lumevina Aesthetics Spa.\n\nI acknowledge that the treatment, potential benefits, risks, expected side effects, alternatives, and aftercare requirements have been explained to me and that I have had the opportunity to ask questions.\n\nI certify that the information I have provided regarding my health, medications, allergies, and skincare routine is complete and accurate. I agree to notify my esthetician of any changes before receiving treatment.\n\nI understand that my treatment may be customized, modified, or discontinued based on my skin’s condition and response. I also understand that additional peel enhancements discussed during my appointment require my agreement before application.\n\nI acknowledge that results are not guaranteed and that failure to follow recommended pre- and post-treatment instructions may increase the risk of complications and negatively affect my results.\n\nTo the extent permitted by applicable law, I voluntarily assume the inherent risks associated with the agreed-upon treatment and release and hold harmless Evelyn Romero, Lumevina Aesthetics Spa, and its representatives from claims arising from those inherent risks. This acknowledgment does not waive liability that cannot legally be waived.\n\nBy signing below, I acknowledge that I have read, understood, and voluntarily agreed to this consent form."),
+    A("agree_consent", "I have read and understood this consent form and voluntarily agree to it."),
+    H("h_prefs", "Your preferences"),
+    ROBE,
+    PHOTO,
+    C("marketing", "Would you be open to hearing about sharing photos for Lumevina's website or social media?", ["I'm open to hearing about it", "No thanks"], { help: "Completely optional. I'd send the separate Model Release so you can approve exactly which photos and where. Saying no never affects your treatment." }),
+    S("p_peel", "Peel used", "short"),
+    S("p_strength", "Strength / layers", "short"),
+    S("p_apply", "Application details"),
+    S("p_mods", "Treatment modifications"),
+    S("p_response", "Skin response"),
+    S("p_approved", "Esthetician review: approved for treatment", "yesno"),
+  ],
+  review: "Draft built from your Chemical Peel request (Dec 8 2026). Please check:\n\n• Have the release and hold-harmless paragraph (in “Treatment consent & terms and conditions”) reviewed by a California attorney before you approve, as you planned.\n\n• Peel-specific aftercare: for now, add it as a note when you send the form, or in the client's chart. Attaching a separate aftercare sheet per peel isn't built yet.\n\n• The fields under “Only you see this” are where you record the peel, strength, application, modifications and skin response.",
+};
+
+/* ════ Waxing ════ */
+const waxing = {
+  id: "form_waxing", title: "Waxing Consent & Intake", kind: "consent", sign: true, status: "draft", version: 1, everyVisit: true,
+  guardian: "I give Evelyn Romero written permission to wax the areas listed for [client name], and I will be present throughout the service.",
+  services: ["brazilian-wax", "first-time-brazilian", "wax-wednesday", "brazilian-wax-mini-vajacial", "bikini-line-wax", "extended-bikini-line", "inner-thigh-add-on", "underarm-wax",
+    "full-arm-wax", "half-arm-wax", "full-back-wax", "half-back-wax", "full-stomach-wax", "stomach-strip-wax", "full-butt-wax", "half-leg-wax", "full-leg-wax", "brow-wax-tweeze",
+    "brow-underarm-wax", "upper-lip-wax", "nostril-wax", "nose-wax", "sideburn-wax", "hairline-wax", "full-face-wax", "full-face-wax-cooling-mask"],
+  intro: "One form for all the waxing services you've booked together. If you've filled it in before, your last answers are filled in below: please confirm them or update anything that's changed.",
+  questions: [
+    T("name", "Full name", { ...req, prefill: "name" }),
+    D("dob", "Date of birth", { ...req, prefill: "dob", help: "Anyone under 18 needs a parent or legal guardian present throughout the service." }),
+    T("wx_areas", "Areas to wax at this visit", { ...req, prefill: "services", help: "Change this if you'd like a different area." }),
+    H("h_before", "Before your wax", "Choose “Unsure” if you're not sure, and I'll go over it with you."),
+    C("wx_allergy", "Any known allergies or previous reactions to waxing? Include wax resin, adhesives, latex or fragrance.", ["None", "Yes", "Unsure"], { ...req, flag: ["Yes", "Unsure"] }),
+    L("wx_allergy_d", "What triggered the reaction and what happened?", { ...req, ...when("wx_allergy", "Yes", "Unsure") }),
+    C("wx_iso", "Are you taking oral isotretinoin (Accutane), or have you taken it in the past six months?", ["No", "Yes, I'm taking it now", "I stopped within the past six months", "Unsure"],
+      { ...req, flag: ["Yes, I'm taking it now", "I stopped within the past six months", "Unsure"] }),
+    T("wx_iso_last", "If you've stopped, when was your last dose?", { ...req, ...when("wx_iso", "I stopped within the past six months"), help: "Your best estimate is fine." }),
+    { ...H("wx_iso_note", "About isotretinoin", "Waxing must wait at least six months after your last dose of oral isotretinoin. I'll reach out to you about your appointment."),
+      ...when("wx_iso", "Yes, I'm taking it now", "I stopped within the past six months", "Unsure") },
+    C("wx_actives", "Have you recently used retinol, tretinoin, adapalene, benzoyl peroxide, exfoliating acids or scrubs where we'll wax?", ["No", "Yes", "Unsure"], { ...req, flag: ["Yes", "Unsure"] }),
+    L("wx_actives_d", "Which product, where and when?", { ...req, ...when("wx_actives", "Yes", "Unsure") }),
+    C("wx_skin", "Is any skin we'll wax sunburned, irritated, peeling, broken or affected by a rash, cold sore or infection?", ["No", "Yes", "Unsure"], { ...req, flag: ["Yes", "Unsure"] }),
+    L("wx_skin_d", "Where, and what does it look like?", { ...req, ...when("wx_skin", "Yes", "Unsure"), help: "I'll skip broken, infected or sunburned skin until it has healed." }),
+    T("wx_skip", "Is there a spot you'd like me to skip?"),
+    T("wx_last", "When was the area last shaved or waxed, if ever?", { ...req, help: "An approximate date is fine." }),
+    C("wx_proc", "Have you recently had a peel, laser treatment, microneedling or injections where we'll wax?", ["No", "Yes", "Unsure"], { ...req, flag: ["Yes", "Unsure"] }),
+    L("wx_proc_d", "What did you have, and the approximate dates?", { ...req, ...when("wx_proc", "Yes", "Unsure") }),
+    C("wx_meds", "Do you take any prescription or over-the-counter medicines?", ["None", "Yes", "Unsure"], req),
+    L("wx_meds_d", "What prescription or over-the-counter medicines do you take? Include blood thinners, antibiotics or steroids.", { ...req, ...when("wx_meds", "Yes", "Unsure") }),
+    M("wx_health", "Is there anything else I should know?", ["Blood thinners", "Antibiotics", "Steroids", "Easy bruising", "Slow healing", "Diabetes", "Pregnancy", "Something else", "None", "Unsure"],
+      { ...req, exclusive: ["None"], flag: ["Blood thinners", "Antibiotics", "Steroids", "Easy bruising", "Slow healing", "Diabetes", "Pregnancy", "Something else", "Unsure"] }),
+    L("wx_health_d", "Tell me a little more", { ...req, ...when("wx_health", "Blood thinners", "Antibiotics", "Steroids", "Easy bruising", "Slow healing", "Diabetes", "Pregnancy", "Something else", "Unsure") }),
+    H("h_pref", "Appointment preference (optional)"),
+    C("appt_style", "Would you prefer a quiet appointment, or would you like to chat?", ["A quiet appointment, please", "I’d love to chat", "Either is fine with me"],
+      { appt: "Quiet or chat", help: "I’ll still check in about your comfort. You can ask me to pause or stop anytime." }),
+    H("h_after", "After your wax", bullets(
+      "For 24–48 hours, keep the area clean and cool. Skip hot baths, saunas, swimming, sweaty workouts and tight clothing that rubs.",
+      "Wait 2–3 days before using scrubs or exfoliating acids, and longer if the area is still irritated. Use shade or broad-spectrum SPF 30+ on exposed, intact skin.",
+      "Message me promptly about lifted skin or unexpected reactions. Seek medical advice for blisters, spreading redness, pus, worsening pain, or redness or swelling lasting more than two days.")),
+    H("h_consent", "Consent to waxing", "I authorize my licensed esthetician, Evelyn Romero, to wax the areas discussed and listed above. Waxing removes hair from the root. Mild redness, swelling, tenderness or sensitivity usually ease within a few hours to several days. Bruising or minor lifting of the skin’s surface can also occur. I understand that Evelyn will take every precaution to minimize adverse reactions and that results cannot be guaranteed.\n\nI certify that I have provided a complete and accurate medical history, including all known allergies, prescription and over-the-counter medications, topical products and conditions that may affect treatment. I agree to follow all pre- and post-treatment instructions and recommended home care, and to contact Evelyn promptly about unexpected concerns.\n\nThis document constitutes full disclosure and supersedes previous verbal or written statements about these waxing services. I have read and understand this form, had the opportunity to ask questions and voluntarily accept the risks and consent to treatment.\n\nI release and hold harmless Evelyn Romero from liability for any conditions, complications, or reactions resulting from information that I failed to disclose or that were present prior to treatment and may be affected by the waxing service."),
+    A("wx_agree", "I have read this consent and I agree to it."),
+    S("p_guardian_here", "Under 18: parent or guardian confirmed present at check-in", "yesno"),
+    S("p_wx_notes", "Notes: areas waxed, skipped areas, skin response"),
+  ],
+  review: "Draft built from your Waxing Consent & Intake request (Dec 8 2026). It goes with every waxing service; booking several waxing services together asks for it once.\n\n• The six-month isotretinoin note appears only when a client says they take it, stopped recently, or is unsure.\n\n• For clients under 18, the parent or guardian signs under your statement, and you confirm they're present at check-in in your review (“Only you see this”).\n\n• Letting clients reopen the aftercare after their visit (from My Profile) isn't built yet.\n\n• Before you approve, it's worth having the release paragraph reviewed by a California attorney.",
+};
+
+export const FACIAL_FORMS = [waxing, firstFacial, returning, dermaplaning, peel];

@@ -75,6 +75,60 @@
     lset("lumevina_form_responses", lget("lumevina_form_responses").map(function (x) { if (x.signed_at === r.signed_at && x.form_id === r.form_id) x.reviewed_at = new Date().toISOString(); return x; }));
     return Promise.resolve({ reviewed_at: new Date().toISOString() });
   };
+  /* Dec 8 2026: her review of a signed form: proceed / with changes / need more info / postpone / another service, her
+     private note, and the form's own provider-only questions (peel used, skin response, guardian present...). Saved on the
+     signed form; the client's answers and signature never change. Also used by Settings → Forms (studio-services.js). */
+  var DECIDE = [["proceed", "Proceed as planned"], ["modify", "Proceed with changes"], ["more_info", "Need more information"], ["defer", "Postpone"], ["other_service", "Offer another service"]];
+  api.saveReview = function (r, rev) {
+    if (LIVE && r.id) return call(Object.assign({ action: "form_review", id: r.id }, rev));
+    var at = new Date().toISOString(), out = { reviewed_at: at, review_note: rev.note || null, review_decision: rev.decision || null, staff_answers: Object.assign({}, r.staff_answers || {}, rev.staff || {}) };
+    lset("lumevina_form_responses", lget("lumevina_form_responses").map(function (x) { if (x.signed_at === r.signed_at && x.form_id === r.form_id) Object.assign(x, out); return x; }));
+    return Promise.resolve(out);
+  };
+  var reviewBox = function (r, onSaved) {
+    var mk = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    var wrap = mk("div", "sf-rev"), uid = "rv" + Math.random().toString(36).slice(2, 8);
+    if (r.guardian && r.guardian.name) {
+      var g = mk("p", "sf-guard", "Under 18 · parent or guardian: " + r.guardian.name + " (" + (r.guardian.relationship || "relationship not given") + ")" + (r.guardian.signed_at ? ", signed " + day(r.guardian.signed_at) : ""));
+      wrap.appendChild(g);
+      if (/^data:image\/png;base64,/.test(r.guardian.signature_png || "")) { var gi = mk("img", "sf-sig"); gi.src = r.guardian.signature_png; gi.alt = "Signature of " + r.guardian.name; wrap.appendChild(gi); }
+    }
+    wrap.appendChild(mk("b", "", "Your review (only you see this)"));
+    if (r.reviewed_at) wrap.appendChild(mk("span", "sf-rev-done", "✓ Reviewed " + day(r.reviewed_at) + (r.review_decision ? " · " + (DECIDE.filter(function (d) { return d[0] === r.review_decision; })[0] || ["", ""])[1] : "")));
+    var dl = mk("div", "sf-rev-opts"); dl.setAttribute("role", "radiogroup"); dl.setAttribute("aria-label", "Your decision");
+    DECIDE.forEach(function (d) { var l = mk("label"), c = mk("input"); c.type = "radio"; c.name = uid + "-d"; c.value = d[0]; c.checked = r.review_decision === d[0]; l.append(c, mk("span", "", d[1])); dl.appendChild(l); });
+    wrap.appendChild(dl);
+    var get = [];
+    (r.questions || []).filter(function (q) { return q.staff; }).forEach(function (q, k) {
+      var v = (r.staff_answers || {})[q.id], l = mk("label", "", q.label), id = uid + "-" + k;
+      if (q.type === "long") { var t = mk("textarea"); t.rows = 2; t.value = v || ""; l.appendChild(t); get.push([q.id, function () { return t.value.trim(); }]); }
+      else if (q.type === "yesno" || q.type === "choice" || q.type === "multi") {
+        var box2 = mk("div", "sf-rev-opts"), opts = q.type === "yesno" ? [["yes", "Yes"], ["no", "No"]] : (q.options || []).map(function (o) { return [o, o]; });
+        opts.forEach(function (o) { var l2 = mk("label"), c2 = mk("input"); c2.type = q.type === "multi" ? "checkbox" : "radio"; c2.name = id; c2.value = o[0];
+          c2.checked = Array.isArray(v) ? v.indexOf(o[0]) !== -1 : v === o[0]; l2.append(c2, mk("span", "", o[1])); box2.appendChild(l2); });
+        l.appendChild(box2);
+        get.push([q.id, function () { var on = [].slice.call(box2.querySelectorAll("input:checked")).map(function (x) { return x.value; }); return q.type === "multi" ? on : on[0] || ""; }]);
+      } else if (q.type === "agree") { var c3 = mk("input"); c3.type = "checkbox"; c3.checked = v === true; l.insertBefore(c3, l.firstChild); l.style.display = "flex"; l.style.gap = "0.4rem"; get.push([q.id, function () { return c3.checked; }]); }
+      else { var t2 = mk("input"); t2.type = q.type === "date" ? "date" : "text"; t2.value = v || ""; l.appendChild(t2); get.push([q.id, function () { return t2.value.trim(); }]); }
+      wrap.appendChild(l);
+    });
+    var nl = mk("label", "", "Private note: reason, follow-up, what you changed"), na = mk("textarea"); na.rows = 2; na.value = r.review_note || ""; nl.appendChild(na); wrap.appendChild(nl);
+    var save = mk("button", "ch-btn sm", r.reviewed_at ? "Update my review" : "Save my review"); save.type = "button";
+    save.addEventListener("click", function () {
+      var dc = dl.querySelector("input:checked"), staff = {};
+      get.forEach(function (x) { staff[x[0]] = x[1](); });
+      save.disabled = true; save.textContent = "Saving…";
+      api.saveReview(r, { decision: dc ? dc.value : null, note: na.value.trim(), staff: staff }).then(function (j) {
+        Object.assign(r, { reviewed_at: j.reviewed_at || new Date().toISOString(), review_note: j.review_note, review_decision: j.review_decision, staff_answers: j.staff_answers || staff });
+        toast("Review saved."); if (onSaved) onSaved(r); else { save.disabled = false; save.textContent = "Update my review"; }
+      }, function () { save.disabled = false; save.textContent = "Couldn’t save. Try again"; });
+    });
+    wrap.appendChild(save);
+    return wrap;
+  };
+  window.LumevinaFormReviewBox = reviewBox;
+  /* a signed form's answers to show her: not the follow-ups that were skipped, not her own questions */
+  window.LumevinaShownAnswers = function (r) { return (r.questions || []).filter(function (q) { return !q.staff && !(q.when && !Object.prototype.hasOwnProperty.call(r.answers || {}, q.id)); }); };
   var flagBox = function (r, i) {
     if (!r || !r.flags || !r.flags.length) return "";
     if (r.reviewed_at) return '<div class="sf-flags is-ok">⚑ ' + r.flags.length + " flagged answer" + (r.flags.length === 1 ? "" : "s") + " · reviewed " + esc(day(r.reviewed_at)) + "</div>";
@@ -125,7 +179,7 @@
         (adds.length ? '<div class="sf-addons" hidden><b>Add-ons for this visit</b><small class="sf-fine">Ticked add-ons go in the consent form: the client reads each one’s risks, aftercare and price and consents with their initials, or says not today.</small>' +
           adds.map(function (a) {
             var no = isPro && !a.procell;
-            return '<label' + (no ? ' class="is-no"' : "") + '><input type="checkbox" value="' + esc(a.id) + '"' + (no ? " disabled" : "") + '><span>' + esc(a.name) + " · " + (a.price ? "$" + esc(a.price) : "included") +
+            return '<label data-group="' + esc(a.group || "") + '"' + (no ? ' class="is-no"' : "") + '><input type="checkbox" value="' + esc(a.id) + '"' + (no ? " disabled" : "") + '><span>' + esc(a.name) + " · " + (a.price ? "$" + esc(a.price) : "included") +
               (no ? " · not on the same day as ProCell" : "") + "</span></label>";
           }).join("") + "</div>" : "") +
         '<label class="sf-l">A note for ' + esc(f1) + ' (optional, shown above the first form)<textarea class="sf-note" rows="2" placeholder="e.g. Please have these done before Thursday."></textarea></label>' +
@@ -134,7 +188,11 @@
       var addBox = box.querySelector(".sf-addons");
       var syncAdd = function () {
         if (!addBox) return;
-        addBox.hidden = !Array.prototype.some.call(box.querySelectorAll(".sf-pick-list input:checked"), function (x) { var f = ST.form(x.value); return f && f.addons; });
+        var ticked = Array.prototype.map.call(box.querySelectorAll(".sf-pick-list input:checked"), function (x) { return ST.form(x.value); }).filter(function (f) { return f && f.addons; });
+        addBox.hidden = !ticked.length;
+        /* an acne visit's forms offer the acne steps; her other forms offer her usual add-ons (Dec 8 2026) */
+        var groupsOn = {}; ticked.forEach(function (f) { groupsOn[f.steps || ""] = 1; });
+        Array.prototype.forEach.call(addBox.querySelectorAll("label[data-group]"), function (l) { var on = !!groupsOn[l.getAttribute("data-group")]; l.hidden = !on; if (!on) l.querySelector("input").checked = false; });
       };
       box.onchange = syncAdd; syncAdd();
       box.onclick = function (e) {
@@ -210,12 +268,14 @@
         return '<li class="sf-done"><b>' + esc(r.form_title) + (old ? ' <em class="sf-tag is-old">older version</em>' : "") + (fl && !r.reviewed_at ? ' <em class="sf-tag is-flag">⚑ ' + fl.length + " to review</em>" : "") + '</b><span>Signed ' + esc(day(r.signed_at)) + (r.signed_name ? " by " + esc(r.signed_name) : "") + " · version " + esc(r.form_version || 1) + (r.for_date ? " · for the visit on " + esc(day(r.for_date + "T12:00:00")) : "") + "</span>" +
           flagBox(r, i) +
           '<button type="button" class="ch-link sf-view" data-i="' + i + '">' + (openResp === i ? "Hide" : "View") + "</button>" +
-          (openResp === i ? '<dl class="sf-ans">' + (r.questions || []).filter(function (q) { return q.type !== "heading"; }).map(function (q) { var a = (r.answers || {})[q.id], hit = flagIds.indexOf(q.id) !== -1;
+          (openResp === i ? '<dl class="sf-ans">' + window.LumevinaShownAnswers(r).filter(function (q) { return q.type !== "heading"; }).map(function (q) { var a = (r.answers || {})[q.id], hit = flagIds.indexOf(q.id) !== -1;
             return "<dt" + (hit ? ' class="is-flag"' : "") + ">" + (hit ? "⚑ " : "") + esc(q.type === "initials" ? "Initialed: " + q.label : q.label) + "</dt><dd>" + esc(a === true ? "Agreed" : a === false ? "No" : Array.isArray(a) ? a.join(", ") : a || "—") + "</dd>"; }).join("") +
             ((r.addons || []).length ? "<dt>Add-ons for this visit</dt><dd>" + r.addons.map(function (a) { return esc(a.name) + " ($" + esc(a.price) + "): " + (a.consent ? "consented, initials " + esc(a.initials || "") : "declined"); }).join("<br>") + "</dd>" : "") +
             (r.signature_png ? '<dt>Signature</dt><dd><img src="' + esc(r.signature_png) + '" alt="Signature of ' + esc(r.signed_name || "") + '" class="sf-sig"></dd>' : "") + "</dl>" : "") + "</li>";
       }).join("") + "</ul>" : '<p class="ch-none">Nothing signed yet. Forms they sign when booking show here too.</p>');
     if (picking) picker(box.querySelector(".sf-pick"), cur, [], function () { picking = false; refresh(); });
+    /* the open signed copy: her review under it */
+    if (openResp >= 0 && resps[openResp]) { var li = box.querySelectorAll(".sf-done")[openResp]; if (li) li.appendChild(reviewBox(resps[openResp], function () { paint(); })); }
   };
   var refresh = function () { if (!cur) return; api.list(cur).then(function (d) { data = d; paint(); }, function () { paint(); }); };
   var startPick = function () { picking = true; paint(); if (box) box.scrollIntoView({ behavior: "smooth", block: "start" }); };
