@@ -40,7 +40,8 @@
   };
   var saveNote = function (node) {
     var s = ST.saveStatus();
-    node.textContent = !LIVE ? "Saved on this device (demo)." : s === "saving" ? "Saving…" : s === "saved" ? "Saved. The website uses it now." :
+    node.setAttribute("data-state", s || "");
+    node.textContent = !LIVE ? "Saved on this device (demo)." : s === "saving" ? "Saving…" : s === "saved" ? "✓ Saved. It's on the website now (refresh the site to see it)." :
       s === "no_key" ? "Add your studio key (Lumevina Studio, above) to save this for the website." : s === "failed" ? "Didn't save. Check the connection and change it again." : "";
   };
 
@@ -59,7 +60,7 @@
           name.appendChild(el("strong", "", s.name));
           var orig = ST.menuService ? ST.menuService(s.id) : {}, ed = ST.serviceEdit ? ST.serviceEdit(s.id) : {};
           var changed = ed.price != null || ed.min != null || ST.isCustom(s.id);
-          name.appendChild(el("span", "", changed ? "Menu: " + money(orig.price) + (orig.min ? " · " + orig.min + " min" : "") + " · " + money(menu) + " deposit" : (s.from ? "Price is the lowest option" : "")));
+          name.appendChild(el("span", "", changed ? "Original: " + money(orig.price) + (orig.min ? " · " + orig.min + " min" : "") + " · " + money(menu) + " deposit" : (s.from ? "Price is the lowest option" : "")));
           /* her price and length */
           var pr = el("label", "ss-amt"), prIn = el("input");
           prIn.type = "number"; prIn.min = "0"; prIn.step = "1"; prIn.inputMode = "decimal"; prIn.value = String(s.price);
@@ -73,7 +74,7 @@
           var mn = el("label", "ss-amt"), mnIn = el("input");
           mnIn.type = "number"; mnIn.min = "15"; mnIn.max = "480"; mnIn.step = "5"; mnIn.inputMode = "numeric"; mnIn.value = s.min ? String(s.min) : "";
           mnIn.setAttribute("aria-label", "Length of " + s.name + ", in minutes");
-          mn.append(mnIn, el("span", "", "min"));
+          mn.append(el("span", "", "Length"), mnIn, el("span", "", "min"));
           mnIn.addEventListener("change", function () {
             var v = Math.round(Number(mnIn.value) || 0);
             if (v < 15 || v > 480) { mnIn.value = s.min ? String(s.min) : ""; return; }
@@ -155,8 +156,8 @@
           }
           if (ed.hidden) row.classList.add("is-off");
           if (changed) {
-            var r = el("button", "crm-plan-btn ss-reset", "Menu"); r.type = "button";
-            r.title = "Put back the menu's price, length and deposit";
+            var r = el("button", "crm-plan-btn ss-reset", "Undo my changes"); r.type = "button";
+            r.title = "Put back the original price, length and deposit";
             r.addEventListener("click", function () { ST.resetService(s.id); ST.resetDeposit(s.id); });
             row.appendChild(r);
           }
@@ -167,7 +168,18 @@
       });
     };
     var openGroups = function () { return [].map.call(depList.querySelectorAll("details"), function (d) { return d.open; }); };
-    var repaint = function () { var o = openGroups(); paintDeposits(); [].forEach.call(depList.querySelectorAll("details"), function (d, i) { if (o[i]) d.open = true; }); saveNote(depMsg); };
+    /* never redraw the list while she's typing in it (that wiped what she was typing, Dec 8 2026): just the save note,
+       and the redraw waits until she leaves the field */
+    var waiting = false;
+    var repaint = function () {
+      saveNote(depMsg);
+      var a = document.activeElement;
+      if (a && depList.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+        if (!waiting) { waiting = true; depList.addEventListener("focusout", function later() { depList.removeEventListener("focusout", later); setTimeout(function () { waiting = false; repaint(); }, 0); }); }
+        return;
+      }
+      var o = openGroups(), y = window.scrollY; paintDeposits(); [].forEach.call(depList.querySelectorAll("details"), function (d, i) { if (o[i]) d.open = true; }); window.scrollTo(0, y);
+    };
     paintDeposits();
     ST.onChange(repaint);
     /* Add a new service */

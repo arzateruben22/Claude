@@ -256,31 +256,54 @@
   };
 
   var emit = function () { apply(); listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } }); };
-  var write = function (st) {
-    st = clean(st);
-    st.at = new Date().toISOString();
-    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private mode */ }
-    emit();
+  /* Saving (Dec 8 2026). Every change is kept here at once, then sent to the server one save at a time, always the newest
+     copy: two quick edits can't arrive out of order and undo each other. A change not yet on the server is marked pending,
+     so opening Studio (or reloading) never replaces it with the server's older copy; it's sent again instead. */
+  var PENDING = KEY + "_pending";
+  var pending = function () { try { return localStorage.getItem(PENDING) || ""; } catch (e) { return ""; } };
+  var inFlight = false, again = false, lastWrite = 0;
+  var push = function () {
     if (!LIVE) return;
     var key = "";
     try { key = localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { /* private mode */ }
     if (!key) { saveStatus = "no_key"; emit(); return; }
-    saveStatus = "saving";
+    if (inFlight) { again = true; return; }
+    inFlight = true; again = false;
+    var st = read(), at = st.at || new Date().toISOString();
+    saveStatus = "saving"; listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } });
     fetch(base + "/functions/v1/studio", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services, added: st.added } })
-    }).then(function (r) { saveStatus = r.ok ? "saved" : "failed"; }, function () { saveStatus = "failed"; }).then(emit);
+      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services, added: st.added, enhancements: st.enhancements, at: at } })
+    }).then(function (r) {
+      inFlight = false;
+      if (r.ok) { if (pending() === at && !again) { try { localStorage.removeItem(PENDING); } catch (e) { /* private mode */ } } saveStatus = again ? "saving" : "saved"; }
+      else saveStatus = "failed";
+    }, function () { inFlight = false; saveStatus = "failed"; }).then(function () {
+      listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } });
+      if (again) push();
+    });
+  };
+  var write = function (st) {
+    st = clean(st);
+    st.at = new Date().toISOString();
+    lastWrite = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(PENDING, st.at); } catch (e) { /* private mode */ }
+    emit();
+    push();
   };
 
   /* live: everyone books against the saved settings */
   if (LIVE && window.fetch) {
+    var asked = Date.now();
     fetch(base + "/rest/v1/site_settings?key=eq.service_settings&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         var v = rows && rows[0] && rows[0].value;
         if (!v) return;
-        try { localStorage.setItem(KEY, JSON.stringify(clean(v))); } catch (e) { /* private mode */ }
+        /* a change made here while this loaded, or one that never reached the server, wins: send it again */
+        if (lastWrite > asked || (pending() && (!v.at || pending() > v.at))) { push(); return; }
+        try { localStorage.setItem(KEY, JSON.stringify(clean(v))); localStorage.removeItem(PENDING); } catch (e) { /* private mode */ }
         emit();
       }, function () { /* offline: the last copy stands */ });
   }

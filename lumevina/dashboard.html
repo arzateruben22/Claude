@@ -581,7 +581,17 @@
     .hc-days { display: grid; gap: 0.45rem; margin-top: 0.5rem; }
     .hc-day b { width: 6.5rem; font-weight: 600; }
     .ss-group > summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; padding: 0.2rem 0; }
-    .ss-dep-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, auto); gap: 0.5rem 0.8rem; align-items: center; padding: 0.55rem 0; border-top: 1px dashed var(--edge); }
+    /* one service per card (Dec 8 2026): its name on its own line, then labeled fields that wrap, never squeezed */
+    .ss-dep-row { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; padding: 0.9rem 0.95rem; margin: 0.55rem 0; border: 1px solid var(--edge); border-radius: 14px; background: var(--panel); }
+    .ss-dep-row > .ss-dep-name { flex: 1 1 100%; }
+    .ss-dep-row > .ss-buf { flex: 1 1 100%; padding-top: 0.55rem; border-top: 1px dashed var(--edge); }
+    .ss-dep-row .ss-amt span { white-space: nowrap; }
+    .ss-dep-row .ss-amt input { width: 5.2rem; }
+    .ss-dep-row .ss-reset { margin-left: auto; }
+    #deposits-card .ss-msg { position: sticky; top: 0.5rem; z-index: 3; padding: 0.55rem 0.8rem; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge); }
+    #deposits-card .ss-msg:empty { display: none; }
+    #deposits-card .ss-msg[data-state="saved"] { color: #2F6B3A; border-color: #9CC7A3; background: #EEF7EF; }
+    #deposits-card .ss-msg[data-state="failed"], #deposits-card .ss-msg[data-state="no_key"] { color: #8A2E1E; border-color: #E2A595; background: #FBEDE9; }
     .ss-dep-name { display: grid; gap: 0.1rem; min-width: 0; }
     .ss-dep-name strong { font-size: 0.9rem; font-weight: 600; }
     .ss-dep-name span { font-size: 0.78rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
@@ -604,7 +614,7 @@
     .ss-buf-k { font-weight: 600; }
     .ss-buf-note { color: var(--ink-60); font-size: 0.78rem; }
     .ss-dep-row.is-off .ss-dep-name strong { text-decoration: line-through; color: var(--ink-60); }
-    @media (max-width: 760px) { .ss-dep-row { grid-template-columns: repeat(3, auto); justify-content: start; } .ss-dep-name { grid-column: 1 / -1; } }
+
     .ss-forms, .ss-responses { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.5rem; }
     .ss-form-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.7rem 0.8rem; border: 1px solid var(--edge); border-radius: 14px; }
     .ss-form-row div:first-child { display: grid; gap: 0.15rem; min-width: 0; }
@@ -1552,7 +1562,7 @@
 
         <div class="card" id="deposits-card">
           <h2>Services, prices &amp; deposits</h2>
-          <p class="sub">Change any service's price, its length in minutes and its deposit, or switch it off so it can't be booked online. Under each one, "Blocked time" keeps minutes free before it (prep) and after it (cleaning, a break): clients only see the treatment's length, and no one can book into that time. The website and booking calendar use your change right away. Open a group to edit it; "Menu" puts back the original.</p>
+          <p class="sub">Change any service's price, its length in minutes and its deposit, or switch it off so it can't be booked online. Under each one, "Blocked time" keeps minutes free before it (prep) and after it (cleaning, a break): clients only see the treatment's length, and no one can book into that time. The website and booking calendar use your change right away. Open a group to edit it; "Undo my changes" puts back the original. The note at the top says when each change is saved.</p>
           <details class="ss-add"><summary>Add a new service</summary>
             <div class="ss-add-form">
               <label>Group <select class="ss-add-sector"></select></label>
@@ -1564,8 +1574,8 @@
               <button type="button" class="bk-export ss-add-go">Add to the menu</button>
             </div>
           </details>
-          <div class="ss-dep"></div>
           <p class="st-status ss-msg" role="status"></p>
+          <div class="ss-dep"></div>
         </div>
 
         <!-- ── Forms: intake questions, waivers and consent forms, per service (js/studio-services.js) ── -->

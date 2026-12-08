@@ -31,7 +31,7 @@ export type Enhancement = { id: string; name: string; price: number; desc: strin
 export const isLive = (f: Form) => (f.status ?? "live") === "live";
 export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; pre?: number; post?: number; name?: string; line?: string; note?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
-export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[]; enhancements: Enhancement[] };
+export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[]; enhancements: Enhancement[]; at?: string };
 
 const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date", "initials", "heading"];
 const KINDS = ["intake", "waiver", "consent"];
@@ -98,7 +98,9 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     enhancements.push({ id: eid, name, price: Math.round(price * 100) / 100, desc: txt(e?.desc, 1500), risks: txt(e?.risks, 2500),
       aftercare: txt(e?.aftercare, 2500), procell: !!e?.procell, status: e?.status === "off" ? "off" : "live" });
   }
-  return { deposits, forms, formsFor, services, added, enhancements };
+  // when she made this change (her browser's clock): a page that opens never replaces a newer unsaved change with this copy
+  const at = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(v?.at ?? "")) ? String(v.at) : new Date().toISOString();
+  return { deposits, forms, formsFor, services, added, enhancements, at };
 }
 
 /** The answers on a signed form that need Evelyn's review before treatment (each question's flag list). */
