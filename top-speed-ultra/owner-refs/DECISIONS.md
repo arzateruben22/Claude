@@ -607,6 +607,10 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Vega & Vinnie's lot keeps getting detail passes: the buildings, the light posts, the lot surface (HD and Ultra).
 - People scattered round the lot: standing by cars, talking, walking to and from the door.
 
+### 2026-12-08 ~10:05 AM PT: "Those are fine rn but we'll add / revise later for the Apple previews"
+
+- The App Store screenshots as sent are fine for now; the owner will add or revise shots later for the store previews.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
