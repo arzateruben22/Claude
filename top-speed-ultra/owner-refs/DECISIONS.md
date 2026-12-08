@@ -669,6 +669,16 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 
 - Fresh HUD screenshots on a phone, playing as your character at Vega & Vinnie's, on the current build (the new sign spot, the pergola patio, the level hedges), with what each icon means. Same tool as this morning: `tests/vv-hud.mjs`.
 
+### 2026-12-08 ~1:40 PM PT: (a two-phone HUD mock, inside the bar in third person) "Use this as a reference for what's seamless, but make there be the text icon that appears at the top of each persons head"
+
+- Reference: `owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png`. The on-foot HUD should feel like it:
+  - top: a "Tonight >" pill with the day and time, a "Mood · Fine" pill with the face and a status dot, and the pause button; nothing else up top (the five need rings, the crowd and TV chips fold into "Tonight" and "Mood");
+  - bottom: a "My car" pill bottom-left and a "View: Top" pill (camera icon) bottom-right; the Drive button only by the car;
+  - a small hint bubble "Tap a person to interact" pointing at a person;
+  - a tap on a person opens a bottom sheet: their name, a close X, and rows with icons: Talk (highlighted), Joke, Challenge · Darts, View profile (replacing the round radial buttons and the "i").
+- "The text icon that appears at the top of each person's head": a small chat-bubble icon above each person's head you can talk to (tap it, or the person, to open their sheet).
+- Queued behind it: the two entrances (~12:45 PM).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
