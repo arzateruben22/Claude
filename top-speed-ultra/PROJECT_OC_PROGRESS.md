@@ -12947,3 +12947,24 @@ before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `R
 - Not done: no listen and no phone run (the music's level, the loop seam, frame times at the cut, memory: about 61 MB
   decoded while a Pursuit run is on); night, rain and the other cars not shot; the shots' patrol car is gone at control;
   the owner still has to confirm the music generator's licence covers a game that may be sold.
+
+## 2026-12-07 ~4:25 PM PT: preview version 30 (the intro, the music, the cockpit, the movement pass, the names)
+
+- **Build:** `claude/pursuit-one` at a2fe38fc (the code; later commits are tests and docs), frozen as `dist-v32`.
+  `artifact.html` 10,684,352 bytes (the two music tracks are 3 MB of it). Published to the preview link as version
+  30. Not live (v46 is unchanged).
+- **In it since version 29:** the on-foot animation pass; the cockpit interiors pass 1; Jordy and Jessica (were Mateo
+  and Jas); Chadaline out and the pack named the Chad Pack (the owner, 2026-12-07); Pursuit's intro (both shots) and
+  the owner's two tracks.
+- **Tests on that build:**
+  - `boot,render,scarlatta`: 64/65. The failure was the arms check still counting three bands (Chadaline's two are
+    gone); its one reading passed. Count corrected (1e55147a); rerun below.
+  - `pursuit,abilities,perf`: 63/63.
+  - `cast,cast-seat,cast-seat-phone,cast-pack,cast-pack-seat,cast-pack-seat-phone`: 30/32. Both failures were checks
+    still written for two pack characters ("identities.length === 2"; a leftover variable in a message). Corrected;
+    rerun of the catalog, pack and arms checks: 12/12.
+  - `cast-venues,cast-pack-venues,venues,store,phone,launch`: still running when the preview was published (25
+    passed, 1 failed at that point: "menu: START RUN is fully above the tab bar", which waits for an "Easy" tile that
+    the menu has not had since Pursuit replaced the timed runs; it fails the same way in the v41 logs).
+- **Not checked:** nobody has listened to the music in the game. The `pursuit` group on a quiet machine is still owed
+  before a live push.
