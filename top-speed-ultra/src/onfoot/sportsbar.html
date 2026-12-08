@@ -246,6 +246,20 @@
   #talk .bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
   #talk .bub svg { width: 17px; height: 17px; }
   #talk button:hover .bub, #talk button:focus-visible .bub { background: #2a2636; border-color: #fff; }
+  /* (owner, 2026-12-08: "any text said pops up for everyone to see") speech bubbles over the speaker's head: the hint's
+     dark glass, the speaker's name small in lime, the line in two lines at most (an ellipsis past them; about 28
+     characters a line on a phone), a tail down to the head (up when it had to sit below); pooled, moved with a transform,
+     over the chat icons and under the sheets. The caption strip steps aside while its line's bubble is up. */
+  #speech { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #speech .say { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: min(300px, calc(100vw - 16px)); padding: 6px 12px 7px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(18, 16, 24, 0.86); color: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
+  #speech .say.on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+  #speech .say b { display: block; font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #speech .say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: calc(14px * var(--ts)); font-weight: 500; line-height: 1.3; }
+  #speech .say::after { content: ""; position: absolute; left: var(--cx, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
+  #speech .say.below::after { bottom: auto; top: -6px; transform: rotate(225deg); }
+  @media (max-width: 520px) { #speech .say { max-width: calc(28ch + 26px); } #speech .say span { font-size: calc(13.5px * var(--ts)); } }
+  #caption.bubbled { visibility: hidden; }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   /* a person's menu: a bottom sheet (their name, a close X, a row for each thing to do, View profile last) */
   #radial.ps { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: auto; padding: 0 12px calc(12px + var(--safe-b)); pointer-events: none; }
   #radial.ps.on { display: flex; justify-content: center; }
@@ -331,6 +345,8 @@
   <div id="reticle" aria-hidden="true"></div>
   <div id="talk"></div>
   <div id="talkHint" class="bubble" aria-hidden="true">Tap a person to interact</div>
+  <div id="speech" aria-hidden="true"></div>
+  <div id="speechLive" class="sr" role="log" aria-live="polite" aria-atomic="true"></div>
   <div id="radial" role="menu" aria-label="What you can do here"></div>
   <button id="cheer" aria-label="Cheer">CHEER</button>
   <div id="sparks" aria-hidden="true"></div>

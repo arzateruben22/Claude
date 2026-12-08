@@ -461,6 +461,17 @@ if (want('closed')) {
     await shot(page, png('s1-closed-640x360-tue0930'));
     return `all ${r.doors.length} doors locked (${r.doors.map((d) => d.id).join(', ')}); a tap inside from the front walk ${r.inTap ? `found a path that ended outside (${r.inPos.u}, ${r.inPos.v})` : 'had no path'}; the walk to your car arrived; "${r.hud.place.text.trim()}", "${r.hud.crowd.text.trim()}"`;
   });
+  // (2026-12-08, the doors' follow-up) the patio gate is shut while the bar is: its leaves across the gap and its collider
+  // on, so the patio can't be reached from the frontage side
+  await check('closed: the patio gate is shut with the doors (locked, leaves closed), and a tap onto the patio from outside the gate gets nobody in', async () => {
+    const r = await H(page, `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
+      const gate = o.doors().find((d) => d.id === 'gate');
+      const a = g(4.3, -6.9); o.go(a[0], a[1]); const pt = g(8.0, -2.6); const p = o.tap(pt[0], pt[1]); o.sim(40, true);
+      return { gate, tap: !!p, pos: o.pos() }; })()`);
+    expect(r.gate && r.gate.locked && r.gate.open === 0, 'the gate: ' + JSON.stringify(r.gate));
+    expect(!(r.pos.v > -5.45 && r.pos.u > 2.05 && r.pos.u < 19.48), 'got onto the patio: ' + JSON.stringify(r.pos));
+    return `gate locked, leaves shut (open ${r.gate.open}); a tap onto the patio from outside the gate ${r.tap ? 'found a path that ended' : 'had no path; stayed'} at u ${r.pos.u}, v ${r.pos.v}`;
+  });
   await ctx.close().catch(() => {});
 }
 
@@ -887,6 +898,39 @@ if (want('seamless')) {
     expect(top.shown.length === 0, `${top.shown.length} bubbles overhead`);
     const back = await H(page, 'window.__onfoot.talkHeads()');
     return `${t.shown.length} bubbles (${t.shown.map((s, i) => `${s.label.replace('Talk to ', '')} ${dist[i].toFixed(1)} m`).join(', ')}); the tap on ${name}'s opened their sheet [${sheet.rows.join(', ')}] (${n1}); 0 while open, 0 overhead, ${back.shown.length} back in first person; View profile opened "${card[1]}"`;
+  });
+  // (owner, 2026-12-08: "make it where any text said pops up for everyone to see") speech bubbles over the speaker's head
+  await check('seamless: speech bubbles: a Talk in third person puts your line over your head and their reply over theirs, inside the screen, clear of the top row, the pills and each other; their chat icon down meanwhile; the live region reads "Name: line"; the caption strip steps aside; both gone after their time', async () => {
+    await H(page, `window.__onfoot.pose('door')`); await H(page, 'window.__onfoot.view("third")'); await frames(page, 4);
+    const t = await H(page, 'window.__onfoot.talkHeads()');
+    expect(t.shown.length >= 1, 'nobody to talk to');
+    const id = t.shown[0].id;
+    await H(page, 'window.__onfoot.speechHold(true)');
+    const r = await H(page, `window.__onfoot.interact(${id}, 'talk', { outcome: 'accept' })`);
+    expect(r.ok && r.accepted, 'the Talk: ' + JSON.stringify(r).slice(0, 300));
+    await frames(page, 4);
+    const sp = await H(page, 'window.__onfoot.speech()'), vp = page.viewportSize();
+    const mine = sp.shown.find((b) => b.who === 'you'), theirs = sp.shown.find((b) => b.who === `n${id}`);
+    expect(mine && theirs, 'bubbles: ' + JSON.stringify(sp));
+    expect(r.caption.endsWith(theirs.text) && r.caption.startsWith(theirs.name), `their bubble "${theirs.name}: ${theirs.text}" vs the caption "${r.caption}"`);
+    const b = {}; for (const k of ['tonight', 'needs', 'menu', 'car', 'viewBtn']) b[k] = await box('#' + k);
+    const topRow = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h), foot = Math.min(b.car.y, b.viewBtn.y);
+    for (const q of sp.shown) {
+      expect(q.x >= 0 && q.y >= 0 && q.x + q.w <= vp.width && q.y + q.h <= vp.height, 'a bubble off the screen: ' + JSON.stringify(q));
+      expect(q.y >= topRow && q.y + q.h <= foot, `a bubble over the top row (${topRow}) or the pills (${foot}): ` + JSON.stringify(q));
+    }
+    for (let i = 0; i < sp.shown.length; i++) for (let j = i + 1; j < sp.shown.length; j++) expect(!over(sp.shown[i], sp.shown[j]), 'bubbles overlap: ' + JSON.stringify([sp.shown[i], sp.shown[j]]));
+    const icons = await H(page, 'window.__onfoot.talkHeads()');
+    expect(!icons.shown.some((s) => s.id === id), `${theirs.name}'s chat icon is up beside their bubble`);
+    expect(sp.live === `${theirs.name}: ${theirs.text}` && sp.heard.includes(`You: ${mine.text}`), 'the live region: ' + JSON.stringify({ live: sp.live, heard: sp.heard }));
+    expect(sp.captionHidden, 'the caption strip still shows the line its bubble shows');
+    const s1 = await shot(page, png('seamless-speech-393x852'));
+    await H(page, 'window.__onfoot.speechHold(false)');
+    await page.waitForTimeout(5600); await frames(page, 3);
+    const after = await H(page, 'window.__onfoot.speech()');
+    expect(!after.shown.some((q) => q.who === 'you' || q.who === `n${id}`), 'still up after their time: ' + JSON.stringify(after.shown));
+    await H(page, 'window.__onfoot.view("first")');
+    return `you: "${mine.text}" (${mine.x},${mine.y} ${mine.w}x${mine.h}); ${theirs.name}: "${theirs.text}" (${theirs.x},${theirs.y} ${theirs.w}x${theirs.h}); top row ends ${topRow}, pills from ${foot}; ${sp.shown.length} bubbles, no overlap; ${icons.shown.length} chat icons, not ${theirs.name}'s; live "${sp.live}"; caption stepped aside; ${after.shown.length} bubbles 5.6 s after release (${s1})`;
   });
   await ctx.close().catch(() => {});
 }

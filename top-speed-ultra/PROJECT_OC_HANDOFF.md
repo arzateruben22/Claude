@@ -40,8 +40,14 @@ Done (committed; checks below in PROGRESS):
   beside the main door, front-row patio tables west, the banner over the gate. Door ids `main`/`patio`/`back`. Shots in
   `tests/out/vv-doors/` (local only).
 
-Left: run the s3b `talk` group (chat with NPCs) and report; the games groups (s2b/s3b) and the cross group after the
-two-doors move; bushes and the bar's inside detail pass; budgets group
+- (owner, ~12:30 PM: "any text said pops up for everyone to see"; done ~1:15 PM, see PROGRESS) speech bubbles over
+  the speaker's head for every line (yours, guests', staff's, nearby groups' chatter), `venues/sportsbar/speech.ts`;
+  the caption strip steps aside while a line's bubble is up; `#speechLive` reads "Name: line"; hooks `speech()`,
+  `speechHold()`; shots `node tests/vv-speech.mjs` into `tests/out/vv-speech/`. Single-player only (nothing claims
+  other players see it). The patio gate now locks with the doors (door id `gate`). The s3b talk/interactions/games and
+  s2b checks/controls groups pass after the move (one s2b camera check fixed: it counted polls, not frames).
+
+Left: the cross group after the two-doors move (now with the gate in `doors()`); bushes and the bar's inside detail pass; budgets group
 (HD cars and lot people add calls); ask before publishing live.
 
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)

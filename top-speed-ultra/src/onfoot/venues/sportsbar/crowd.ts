@@ -1706,7 +1706,7 @@ export class Crowd {
     return p;
   }
   /** the person's radial menu items (S3a: a hello; S3b brings the 11 interactions) */
-  sayHi(n: Npc) { const lines = ['Hey!', 'Oh, hey.', 'How\'s it going?', 'Good crowd tonight.']; n.met = true; this.life.sayCaption(n.name, lines[n.id % lines.length], 2.5); return true; }
+  sayHi(n: Npc) { const lines = ['Hey!', 'Oh, hey.', 'How\'s it going?', 'Good crowd tonight.']; n.met = true; this.life.sayCaption(n.name, lines[n.id % lines.length], 2.5, { kind: 'npc', id: n.id }); return true; }
   byId(id: number) { return this.npcs.find((n) => n.id === id) ?? null; }
   /** a patch of floor clear of the crowd: no live guest or staff on shift within r, no place the crowd uses (a seat's or
    *  spot's stand point, a filler's included) within rs (where you stand to watch a screen when every place that sees

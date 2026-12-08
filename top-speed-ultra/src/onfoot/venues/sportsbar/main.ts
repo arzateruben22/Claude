@@ -324,7 +324,7 @@ async function main() {
   await stage();
   const player = new BarPlayer(set, grid, (x, z) => grid.isRoad(x, z), def, F);
   // the third-person camera stays under the patio's ceiling (2.97 m) and the front's awning (3.2 m at its edge)
-  player.doorways = venue.doors.map((d) => L(d.centre[0], d.centre[1]));
+  player.doorways = venue.doors.filter((d) => d.id !== 'gate').map((d) => L(d.centre[0], d.centre[1]));   // (the patio gate is no doorway: open air either side)
   player.canopies = [
     { poly: [[PATIO.out.u0 - 0.3, PATIO.out.v0 - 0.4], [PATIO.out.u1 + 0.3, PATIO.out.v0 - 0.4], [PATIO.out.u1 + 0.3, southWallV(PATIO.out.u1)], [PATIO.out.u0 - 0.3, southWallV(PATIO.out.u0)]], capY: 2.68 },
     { poly: [fd(-0.2, 0.2), fd(1.2, 0.2), fd(1.2, 10.25), fd(-0.2, 10.25)], capY: 2.95 },
@@ -1173,7 +1173,7 @@ async function main() {
       setView(o.view ?? 'third');
       const [fu, fv] = o.from ?? [7.3, 3.5], p = L(fu, fv); player.seat = null; player.place(p[0], p[1]);
       // (2026-12-08, two doors) facing the door nearest your car (the back door, for the lot's stalls)
-      const dn = venue.doors.map((x) => L(x.centre[0], x.centre[1])).sort((a, b) => Math.hypot(a[0] - lot.door.x, a[1] - lot.door.z) - Math.hypot(b[0] - lot.door.x, b[1] - lot.door.z))[0];
+      const dn = venue.doors.filter((x) => x.id !== 'gate').map((x) => L(x.centre[0], x.centre[1])).sort((a, b) => Math.hypot(a[0] - lot.door.x, a[1] - lot.door.z) - Math.hypot(b[0] - lot.door.x, b[1] - lot.door.z))[0];
       const d = dn; player.yaw = Math.atan2(d[0] - player.x, d[1] - player.z); player.heading = player.yaw; player.pitch = -0.08; player.resetCamEase();
       const f = document.getElementById('fade'); walkLog.fadeSeen = false;
       if (f) f.classList.remove('dip');

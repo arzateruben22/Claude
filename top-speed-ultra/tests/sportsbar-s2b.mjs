@@ -210,7 +210,9 @@ if (want('checks')) {
       const cam = await H(page, 'window.__onfoot.camera()'), p = await H(page, 'window.__onfoot.pos()'), g = await H(page, `window.__onfoot.game('${id}')`);
       const d = Math.hypot(cam.p.x - p.x, cam.p.z - p.z);
       expect(inn.mode === (id.startsWith('pool') ? 'pool' : id.startsWith('darts') ? 'darts' : 'shuffleboard') && back.blend === 0 && !back.camOn && d < 0.25, JSON.stringify({ inn, back, d, cam, p, r: r?.ok }));
-      expect(inn.frames >= 3 && back.lastReturnFrames >= 3, `the move took ${inn.frames} and ${back.lastReturnFrames} frames (want a 0.5 s move)`);
+      // (2026-12-08) the move's own frame count (the camera's lastEnterFrames), not the polls it took to see it: frames
+      // ran faster than the 200 ms poll and one poll saw the whole move (dt is capped at 0.1 s, so 0.5 s is 5+ frames)
+      expect(inn.lastEnterFrames >= 3 && back.lastReturnFrames >= 3, `the move took ${inn.lastEnterFrames} and ${back.lastReturnFrames} frames (want a 0.5 s move; ${inn.frames} polls)`);
       out.push(`${id}: in over ${inn.lastEnterFrames} frames, back over ${back.lastReturnFrames} (turn ${g.turn}), the camera ${d.toFixed(3)} m from your eye`);
       await H(page, 'window.__onfoot.leaveGame()');
       await blendTo(page, 0);

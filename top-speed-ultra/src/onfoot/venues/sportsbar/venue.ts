@@ -25,7 +25,7 @@ import {
 
 /** the three doors since 2026-12-08: the main door (the south wall, by the sign, onto the patio), the patio door, the back
  *  door (the north wall, by the lot) */
-export type DoorId = 'main' | 'patio' | 'back';
+export type DoorId = 'main' | 'patio' | 'back' | 'gate';
 export interface BarVenue {
   colliders: Collider[];
   /** colliders that hold only while the bar is closed (the doors, locked) */
@@ -713,6 +713,15 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const [G0, G1] = PATIO.gate;
     const fenceRuns: [P2, P2][] = [[[U0, wallV(U0)], [U0, V0]], [[U0, V0], [G0, V0]], [[G1, V0], [U1, V0]], [[U1, V0], [U1, wallV(U1)]]];
     for (const gu of [G0, G1]) fbox(pSteel, gu - 0.05, gu + 0.05, V0 - 0.5, V0 + 0.05, FL, FL + PATIO.fenceH + 0.05, STEEL);
+    // (2026-12-08, the doors' follow-up) the gate itself: two low glass-and-steel leaves (the doors' leaves at 1.0 m) that
+    // slide apart along the fence while the bar is open and someone is near, and close the gap when it shuts. Its
+    // collider holds only while the bar is closed, as the doors' do (main.ts locks every door, the gate among them)
+    {
+      const [ga, gb] = [L(G0, V0), L(G1, V0)];
+      const gc = seg(ga[0], ga[1], gb[0], gb[1], PATIO.fenceT, 'door', false); gc.dyn = true; closedOnly.push(gc);
+      const [glx, glz] = F.dirToLocal(1, 0);
+      doorSpecs.push({ id: 'gate', centre: [(G0 + G1) / 2, V0], t: [1, 0], n: [0, 1], s0: 0, s1: G1 - G0, at: (s: number, off: number, y: number) => P3(G0 + s, V0 + off, y), rot: Math.atan2(-glz, glx), collider: gc });
+    }
     // a concrete ramp out of the gate, from the patio's 0.15 m slab down to the ground over 0.9 m
     fquad(pConc, [[G0, V0, FL], [G1, V0, FL], [G1, V0 - 0.9, 0.01], [G0, V0 - 0.9, 0.01]], 0xc8c3b8);
     const PH = 2.95, POSTS = [0, 1, 2, 3, 4].map((i) => U0 + ((U1 - U0) * i) / 4);   // (2026-12-08) five posts over the shorter patio
@@ -973,17 +982,24 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   // ---------------------------------------------------------------- the doors: a double door in the front, glass doors to the patio
   const doors: BarVenue['doors'] = [];
   const leafGeo = doorLeafGeometry(0.88, 2.28);
-  const doorLeaves = new THREE.InstancedMesh(leafGeo, m.doorLeaf, 6);
+  const doorLeaves = new THREE.InstancedMesh(leafGeo, m.doorLeaf, 8);
   doorLeaves.name = 'door-leaves'; doorLeaves.frustumCulled = false; doorLeaves.castShadow = false;
   // each leaf slides along its wall at a fixed offset and height: its point at s = 0 and its local direction, worked out
   // once (poseDoors runs every frame in the overhead view and allocates nothing)
-  const leafPose: { x0: number; y0: number; z0: number; tx: number; ty: number; tz: number; s0: number; dir: number; travel: number; q: THREE.Quaternion }[] = [];
+  const leafPose: { x0: number; y0: number; z0: number; tx: number; ty: number; tz: number; s0: number; dir: number; travel: number; q: THREE.Quaternion; sy?: number }[] = [];
   const leafAt = (at: (s: number, off: number, y: number) => number[], off: number) => { const a = at(0, off, FL), b = at(1, off, FL); return { x0: a[0], y0: a[1], z0: a[2], tx: b[0] - a[0], ty: b[1] - a[1], tz: b[2] - a[2] }; };
   for (const d of doorSpecs) {
     const k = leafPose.length, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d.rot, 0));
     // (2026-12-08) the back door stands 0.3 m from the north-east corner: both its leaves slide west into the wall (the
     // far one past the near one), none toward the corner
     const back = d.id === 'back';
+    // (2026-12-08) the patio gate's two leaves: 1.0 m tall, on the patio side of the rail, sliding apart along the fence
+    if (d.id === 'gate') {
+      const sy = 1.0 / 2.28, w = d.s1 - d.s0;
+      leafPose.push({ ...leafAt(d.at, 0.08), s0: 0, dir: -1, travel: 0.86, q, sy }, { ...leafAt(d.at, 0.14), s0: w - 0.88, dir: 1, travel: 0.86, q, sy });
+      doors.push({ id: d.id, centre: d.centre, along: d.t, leaves: [k, k + 1], open: 0, collider: d.collider });
+      continue;
+    }
     leafPose.push({ ...leafAt(d.at, UNIT.wallT * 0.5 - 0.04), s0: d.s0, dir: -1, travel: 0.86, q }, { ...leafAt(d.at, UNIT.wallT * 0.5 + 0.04), s0: d.s1 - 0.88, dir: back ? -1 : 1, travel: back ? d.s1 - d.s0 + 0.02 : 0.86, q });
     doors.push({ id: d.id, centre: d.centre, along: d.t, leaves: [k, k + 1], open: 0, collider: d.collider });
   }
@@ -1015,10 +1031,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const pm4 = new THREE.Matrix4(), pp = new THREE.Vector3(), psc = new THREE.Vector3();
   const poseDoors = (cut: Record<string, boolean>) => {
     for (let di = 0; di < doors.length; di++) {
-      const d = doors[di], low = cut[d.id === 'back' ? 'north' : 'south'] ? 0.33 : 1;
+      const d = doors[di], low = d.id !== 'gate' && cut[d.id === 'back' ? 'north' : 'south'] ? 0.33 : 1;
       for (let j = 0; j < d.leaves.length; j++) {
         const li = d.leaves[j], lp = leafPose[li], s = lp.s0 + lp.dir * lp.travel * d.open;
-        pp.set(lp.x0 + lp.tx * s, lp.y0 + lp.ty * s, lp.z0 + lp.tz * s); psc.set(1, low, 1);
+        pp.set(lp.x0 + lp.tx * s, lp.y0 + lp.ty * s, lp.z0 + lp.tz * s); psc.set(1, low * (lp.sy ?? 1), 1);
         doorLeaves.setMatrixAt(li, pm4.compose(pp, lp.q, psc));
       }
     }

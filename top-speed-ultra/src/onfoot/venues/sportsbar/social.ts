@@ -28,6 +28,7 @@ import { wonGameValue, GameKind, PLAYED_TOGETHER } from '../../engine/sim/games'
 import type { TvEvent } from '../../engine/sim/tv';
 import type { P2 } from '../../engine/venue-def';
 import { NpcGames } from './npcgames';
+import type { Speaker } from './speech';
 
 const SECS = 60;
 const GAME_KINDS: GameKind[] = ['pool', 'darts', 'shuffleboard'];
@@ -210,7 +211,12 @@ export class Social {
           if ((inYours || near) && !this.ex && now - this.lastCaption > 6) {
             const night = this.c.clock().night > 0.5, matchOn = this.life.tv.bigChannel(this.life.T) !== 3;
             const gn = this.goalNow(), l = pickLine(hash32('line', sp.id, g.turns), night, matchOn, gn.goal60, gn.late);
-            this.lastCaption = now; this.life.sayCaption(sp.name, l.text, Math.min(5.5, 1.2 + l.text.length * 0.055));
+            this.lastCaption = now; this.life.sayCaption(sp.name, l.text, Math.min(5.5, 1.2 + l.text.length * 0.055), { kind: 'npc', id: sp.id });
+          } else if (!inYours && !near && now - this.lastAmbient > 4 && Math.hypot(sp.x - pl.x, sp.z - pl.z) < 10) {
+            // (owner, 2026-12-08) the chatter of a group farther off (within 10 m): its bubble only, not read out
+            const night = this.c.clock().night > 0.5, matchOn = this.life.tv.bigChannel(this.life.T) !== 3;
+            const gn = this.goalNow(), l = pickLine(hash32('line', sp.id, g.turns), night, matchOn, gn.goal60, gn.late);
+            this.lastAmbient = now; this.life.sayBubble({ kind: 'npc', id: sp.id }, sp.name, l.text, false);
           }
         }
       }
@@ -265,6 +271,11 @@ export class Social {
   }
   /** a person's head point: a guest's eyes from their body when drawn, else their standing or seated height; written
    *  into one scratch vector (read it before the next call) */
+  /** (owner, 2026-12-08) a drawn guest's head point for their speech bubble (false when they aren't drawn or here) */
+  headPoint(id: number, out: THREE.Vector3): boolean {
+    const n = this.npc(id); if (!n || n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T) return false;
+    out.copy(this.headOf(id)); return true;
+  }
   private headOf(id: number): THREE.Vector3 {
     const w = this._w;
     if (id === YOU) { const p = this.c.player; return w.set(p.x, p.y + 1.55, p.z); }
@@ -569,7 +580,12 @@ export class Social {
     // the line and the spark: shown when you're in it or near (3.5 m)
     const pl = this.c.player, nearYou = !actor || Math.hypot(t.x - pl.x, t.z - pl.z) < 3.5 || (actor && Math.hypot(actor.x - pl.x, actor.z - pl.z) < 3.5);
     let line = '', who = '';
-    if (nearYou) { const l = this.lineFor(actor, t, kind, ok); line = l.text; who = l.who; if (line) { this.lastCaption = this.T; this.life.sayCaption(who, line, Math.min(5.5, 1.4 + line.length * 0.05)); } }
+    if (nearYou) {
+      const l = this.lineFor(actor, t, kind, ok); line = l.text; who = l.who;
+      // (owner, 2026-12-08) a guest's joke over their own head first, then the listener's answer over theirs
+      if (l.pre && actor) this.life.sayBubble(this.spk(actor), actor.name, l.pre);
+      if (line) { this.lastCaption = this.T; this.life.sayCaption(who, line, Math.min(5.5, 1.4 + line.length * 0.05), this.spk(l.by)); }
+    }
     this.spark(t, ok && D.acc.rapport >= 0 ? (ok ? 'good' : 'bad') : ok ? 'good' : 'bad');
     if (actor && kind !== 'goodbye') this.spark(actor, ok ? 'good' : 'bad');
     // the target's answer on their body
@@ -589,11 +605,13 @@ export class Social {
   }
   private cheeredWith = new Set<string>();
   youJokeAt = -1e9;
+  /** the last ambient chatter bubble (sim seconds) */
+  private lastAmbient = -1e9;
   lastOutcome: Record<string, unknown> | null = null;
   private relNums(a: PersonId, b: PersonId) { const r = this.rels.get(a, b); return { rapport: r ? +r.rapport.toFixed(4) : 0, friendship: r ? +r.friendship.toFixed(4) : 0 }; }
   private diff(a: Needs, b: Needs) { const o: Record<string, number> = {}; for (const k of NEEDS) { const d = b[k] - a[k]; if (Math.abs(d) > 1e-6) o[k] = +d.toFixed(4); } return o; }
   /** the beat's line: the actor's words, then (for a joke) the target's laugh or not; memory and your state pick first */
-  private lineFor(actor: Npc | null, t: Npc, kind: Kind, ok: boolean): { who: string; text: string } {
+  private lineFor(actor: Npc | null, t: Npc, kind: Kind, ok: boolean): { who: string; text: string; by: Npc | null; pre?: string } {
     const night = this.c.clock().night > 0.5, matchOn = this.life.tv.bigChannel(this.life.T) !== 3;
     const team = (x: string | null) => (x ? teamByAbbr(x)?.name ?? null : null);
     const seed = hash32('beat', t.id, Math.floor(this.T), kind.length);
@@ -606,10 +624,33 @@ export class Social {
     // says the joke, the toast, the cheer, the goodbye, the round
     const actorName = actor ? actor.name : 'You';
     switch (kind) {
-      case 'joke': { const j = pickFor('joke', null, seed, lc); const r = pickFor('laugh', ok ? 'yes' : 'no', seed >>> 3, lc); return { who: actor ? actor.name : t.name, text: actor ? `${j.text} · ${t.name}: ${r.text}` : r.text }; }
-      case 'cheer': case 'high-five': case 'toast': case 'goodbye': return { who: ok || kind === 'goodbye' ? (kind === 'goodbye' ? actorName : t.name) : t.name, text: pickFor(kind as LineKind, kind === 'goodbye' ? null : ok ? 'yes' : 'no', seed, lc).text };
-      case 'round': return { who: t.name, text: pickFor('thanks', 'yes', seed, lc).text };
-      default: return { who: t.name, text: pickFor(kind as LineKind, ok ? 'yes' : 'no', seed, lc).text };
+      // (owner, 2026-12-08: the speech bubbles) a guest's joke and the listener's laugh were one caption ("joke · Name:
+      // laugh"); now the joke goes over the teller's head (pre) and the laugh over the listener's
+      case 'joke': { const j = pickFor('joke', null, seed, lc); const r = pickFor('laugh', ok ? 'yes' : 'no', seed >>> 3, lc); return { who: t.name, text: r.text, by: t, pre: actor ? j.text : undefined }; }
+      case 'cheer': case 'high-five': case 'toast': case 'goodbye': return kind === 'goodbye' ? { who: actorName, by: actor, text: pickFor('goodbye', null, seed, lc).text } : { who: t.name, by: t, text: pickFor(kind as LineKind, ok ? 'yes' : 'no', seed, lc).text };
+      case 'round': return { who: t.name, by: t, text: pickFor('thanks', 'yes', seed, lc).text };
+      default: return { who: t.name, by: t, text: pickFor(kind as LineKind, ok ? 'yes' : 'no', seed, lc).text };
+    }
+  }
+  /** a speaker for the speech bubbles: a guest, or you (null) */
+  private spk(n: Npc | null): Speaker { return n ? { kind: 'npc', id: n.id } : { kind: 'you' }; }
+  /** (owner, 2026-12-08: "any text said pops up") what you say as you start an interaction, over your head before
+   *  their answer; a joke is the joke itself. Goodbye's line is yours already (lineFor) */
+  private askLine(n: Npc, kind: Kind, second: Npc | null, game: GameKind | null): string {
+    const seed = hash32('ask', n.id, Math.floor(this.T), kind.length), pick = (a: string[]) => a[seed % a.length];
+    const lc = { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 };
+    switch (kind) {
+      case 'talk': return pick([`Hey ${n.name}, mind if I join you?`, 'Hi! How\'s your night going?', 'Hey, good spot. Room for one more?']);
+      case 'joke': return pickFor('joke', null, seed, lc).text;
+      case 'cheer': return pick(['Come on!', 'Yes! Let\'s go!']);
+      case 'high-five': return pick(['Up top!', 'High five!']);
+      case 'toast': return pick(['Cheers!', 'To tonight!']);
+      case 'round': return 'This round\'s on me.';
+      case 'introduce': return second ? `${n.name}, have you met ${second.name}?` : `${n.name}, meet my friend.`;
+      case 'challenge': return `Up for a game of ${game ?? 'pool'}?`;
+      case 'team': return 'So who are you backing tonight?';
+      case 'console': return 'Tough one. They\'ll bounce back.';
+      default: return '';
     }
   }
   private youState(): 'holding' | 'thirsty' | 'tired' | 'won' | null {
@@ -737,6 +778,7 @@ export class Social {
     if (av) { if (D.clip === 'talk') av.play('talk'); else life.clips.play(av, D.clip, { upper: !!this.c.player.seat }); }
     life.clipYouLog(kind, D.clip);
     n.met = true;
+    { const a = this.askLine(n, kind, second, game); if (a) life.sayBubble({ kind: 'you' }, 'You', a); }
     const before = { rel: this.relNums(YOU_ID, this.pid(n)), you: { ...life.needs }, them: { ...n.needs }, tokens: life.save.tokens };
     const p = this.pFor(null, n, kind);
     let ok: boolean, extra: Record<string, unknown> = {};
@@ -802,7 +844,7 @@ export class Social {
     const g = this.youIn!;
     for (const id of g.members) { const m = this.npc(id); if (m && this.present(g, id) && !(m.slot && this.crowd.slots.get(m.slot)?.seatId !== undefined)) m.heading = Math.atan2(this.c.player.x - m.x, this.c.player.z - m.z); }
     const l = pickFor('hello', null, hash32('join', n.id, Math.floor(this.T)), { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 });
-    this.life.sayCaption(n.name, l.text, 3); this.lastCaption = this.T;
+    this.life.sayCaption(n.name, l.text, 3, this.spk(n)); this.lastCaption = this.T;
     n.met = true; this.rels.meet(YOU_ID, this.pid(n), this.Tm);
     this.life.clipYouLog('join', 'talk');
     this.life.refreshHud(true);
@@ -817,7 +859,7 @@ export class Social {
     const e = this.ex!; const seed = hash32('ex', e.n.id, e.count, Math.floor(this.T));
     const lc = { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 };
     const gn = this.goalNow(), l = e.count === 0 ? null : pickLine(seed, lc.night, lc.matchOn, gn.goal60, gn.late);
-    if (l) { this.life.sayCaption(e.n.name, l.text, 6); this.lastCaption = this.T; }
+    if (l) { this.life.sayCaption(e.n.name, l.text, 6, this.spk(e.n)); this.lastCaption = this.T; }
     const w = pickFor('warm', null, seed, lc).text, q = pickFor('quip', null, seed >>> 5, lc).text;
     e.chips = [w, q]; this.c.hud.replies(e.chips);
   }
@@ -825,6 +867,8 @@ export class Social {
   reply(i: 0 | 1) {
     const e = this.ex; if (!e) return null;
     const n = e.n, delta = i === 0 ? 2 : n.traits.playful > 0.5 ? 4 : -2;
+    // (owner, 2026-12-08) your reply over your head
+    if (e.chips?.[i]) this.life.sayBubble({ kind: 'you' }, 'You', e.chips[i]);
     const r = this.rels.apply(YOU_ID, this.pid(n), delta, this.Tm, i === 0 ? 'warm' : 'quip', delta > 0);
     if (delta > 0) r.exchanges++;
     this.spark(n, delta > 0 ? 'good' : 'bad');
@@ -841,7 +885,7 @@ export class Social {
   }
   private endExchange(wrap: boolean) {
     const e = this.ex; this.ex = null; this.c.hud.replies(null);
-    if (wrap && e) { const l = pickFor('wrap', null, hash32('wrap', e.n.id, Math.floor(this.T)), { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 }); this.life.sayCaption(e.n.name, l.text, 4); }
+    if (wrap && e) { const l = pickFor('wrap', null, hash32('wrap', e.n.id, Math.floor(this.T)), { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 }); this.life.sayCaption(e.n.name, l.text, 4, this.spk(e.n)); }
   }
   get exchange() { return this.ex ? { with: this.ex.n.key, count: this.ex.count, wrapAt: this.ex.wrapAt, chips: this.ex.chips } : null; }
 
@@ -909,6 +953,8 @@ export class Social {
     for (const n of this.crowd.npcs) {
       // (a party that's settling up still talks: its menu offers Talk; one walking out of the door doesn't)
       if (n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T || n.act?.action === 'leave') continue;
+      // (owner, 2026-12-08) someone with a speech bubble up has no chat icon meanwhile (the two never overlap)
+      if (this.life.speech?.speaking(n.id)) continue;
       const d = Math.hypot(n.x - p.x, n.z - p.z);
       if (d > R || (k === max && d >= this.thD[k - 1])) continue;
       if (this.crowd.indoorXZ(n.x, n.z) !== inside) continue;

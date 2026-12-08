@@ -36,6 +36,7 @@ import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS } from './layout
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
+import { Speech, Speaker, SPEECH_MAX, SPEECH_MAX_LOW } from './speech';
 import type { BarView } from './views';
 import type { BarVenue } from './venue';
 import type { BarMats } from './mats';
@@ -167,7 +168,12 @@ export class BarLife {
   get shadowBefore() { return this.ctx.shadowHooks.before; }
   get shadowAfter() { return this.ctx.shadowHooks.after; }
   /** a guest's caption line (its sim time noted, as the staff's are) */
-  sayCaption(who: string, text: string, seconds = 3) { this.say(who, text, seconds); }
+  sayCaption(who: string, text: string, seconds = 3, from?: Speaker) { this.say(who, text, seconds, from); }
+  /** (owner, 2026-12-08) the speech bubbles over heads (speech.ts) */
+  speech!: Speech;
+  /** a line said with no caption (a talking group's chatter near you, a line of yours before the reply): its bubble
+   *  only, read out to a screen reader when `announce` */
+  sayBubble(from: Speaker, who: string, text: string, announce = true) { if (this.speech) this.speech.say(from, who, text, { announce }); }
   /** a slot free for you: nobody's reservation and no filler or guest on it */
   private freeForYou(id: string) { if (id.startsWith(YOUR_SPOT)) return this.res.free(id, 'you'); return this.crowd ? !this.crowd.slotTaken(id, 'you') && this.res.free(id, 'you') : this.res.free(id, 'you'); }
   private cheerT = 0; private lastMoment: TvEvent | null = null; private teamMomentAt?: number; private teamLostAt?: number;
@@ -210,6 +216,16 @@ export class BarLife {
   // ------------------------------------------------------------------------------------------------ attach to the page
   attach(ctx: LifeCtx) {
     this.ctx = ctx;
+    // (owner, 2026-12-08) speech bubbles over the speaker's head (speech.ts)
+    this.speech = new Speech({
+      camera: ctx.camera, canvas: ctx.canvas,
+      firstPerson: () => ctx.avatarDrawn() === 0 && ctx.view() !== 'overhead',
+      npcHead: (id, out) => !!this.crowd && this.crowd.social.headPoint(id, out),
+      youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
+      walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
+      topBottom: () => ctx.barHud.topBottom, footTop: () => ctx.barHud.footTop,
+      lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = ch.getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
+    });
     for (const s of ctx.venue.slots) this.slots.set(s.id, s);
     // the jukebox's own use spot (it has no layout slot)
     const [jx, jz] = ctx.F.fromFrame(JUKEBOX_SPOT[0], JUKEBOX_SPOT[1]);
@@ -413,6 +429,8 @@ export class BarLife {
     this.mapScreens();
     if (this.cheerT > 0) { this.cheerT -= dt; if (this.cheerT <= 0) c.barHud.cheer(false); }
     this.refreshHud();
+    // the speech bubbles first (a speaker's chat icon stays down while they speak), then the chat icons
+    if (this.speech) { this.speech.max = c.quality() === 'low' ? SPEECH_MAX_LOW : SPEECH_MAX; this.speech.frame(!c.hud.paused && !c.barHud.anySheet()); }
     this.talkHeads();
     if (this.dirty && realNow - this.savedAt > 5) this.persist();
   }
@@ -464,11 +482,16 @@ export class BarLife {
    *  its camera, at the frame's edge, so the page hides it then (darts and shuffleboard show it over your shoulder) */
   get gameHidesYou() { return !!this.games && this.games.camOn && this.games.cams.shown === 'pool'; }
   /** take every toast and caption down (the clock was set, or a fast-forward starts) */
-  clearMessages() { if (!this.ctx) return; this.ctx.hud.clearToast(/[\s\S]/); this.ctx.hud.caption(null, ''); this.toastAt = this.capAt = -1; }
+  clearMessages() { if (!this.ctx) return; this.ctx.hud.clearToast(/[\s\S]/); this.ctx.hud.caption(null, ''); this.toastAt = this.capAt = -1; this.speech?.clear(); }
   /** a toast from the life layer (its sim time noted, for the fast-forward) */
   tell(text: string, seconds = 3) { this.ctx.hud.toast(text, seconds); this.toastAt = this.T * SECS; this.toastFor = seconds; }
   /** a staff member's caption (its sim time noted, for the fast-forward) */
-  private say(who: string, text: string, seconds = 3) { this.ctx.hud.caption(who, text, seconds); this.capAt = this.T * SECS; this.capFor = seconds; }
+  private say(who: string, text: string, seconds = 3, from?: Speaker) {
+    this.ctx.hud.caption(who, text, seconds); this.capAt = this.T * SECS; this.capFor = seconds;
+    // its bubble over the speaker's head (the caption strip steps aside while it's up; a speaker off screen keeps the
+    // caption, which reads the line out itself)
+    if (from && this.speech) this.speech.say(from, who, text, { announce: true, captioned: true });
+  }
 
   // ------------------------------------------------------------------------------------------------ needs and mood
   private doing(): Doing {
@@ -1001,11 +1024,13 @@ export class BarLife {
     if (it.kind === 'drink') {
       o.stage = 'making'; o.label = `Pouring your ${it.name}`; o.start = this.T * SECS; o.readyAt = this.T * SECS + prep;
       const [u] = this.ctx.F.toFrame(this.ctx.player.x, this.ctx.player.z);
-      this.crowd.bartenderFor(u).order(it.id, u, prep, () => { this.give(it); this.dropOrder(o, 'handed over'); this.say('Bartender', `One ${it.name}. Enjoy.`, 2.5); });
-      this.say('Bartender', `${it.name}, coming up.`, 2.5);
+      const bt = this.crowd.bartenderFor(u);
+      bt.order(it.id, u, prep, () => { this.give(it); this.dropOrder(o, 'handed over'); this.say('Bartender', `One ${it.name}. Enjoy.`, 2.5, { kind: 'staff', body: bt }); });
+      this.say('Bartender', `${it.name}, coming up.`, 2.5, { kind: 'staff', body: bt });
     } else {
       o.stage = 'kitchen'; o.label = `Your ${it.name} is in the kitchen`; o.start = this.T * SECS; o.readyAt = this.T * SECS + prep;
-      this.say('Bartender', `${it.name}. The kitchen'll have it out to you.`, 3);
+      const [u] = this.ctx.F.toFrame(this.ctx.player.x, this.ctx.player.z);
+      this.say('Bartender', `${it.name}. The kitchen'll have it out to you.`, 3, { kind: 'staff', body: this.crowd.bartenderFor(u) });
     }
     this.note(`order ${o.id}: ${it.id} at the bar, ${prep.toFixed(1)} s`);
   }
@@ -1042,14 +1067,14 @@ export class BarLife {
     const it = o.item!, r = mulberry(hash32('prep', o.id, Math.floor(this.T * 10)));
     if (it.id === this.save.favourites.drink || it.id === this.save.favourites.food) this.goal('order-favourite');
     o.stage = 'taking'; o.t = 8; o.label = `Ordering your ${it.name}`;
-    this.say('Server', it.kind === 'drink' ? `${it.name}. Back in a minute.` : `${it.name}. I'll bring it out from the kitchen.`, 2.5);
+    this.say('Server', it.kind === 'drink' ? `${it.name}. Back in a minute.` : `${it.name}. I'll bring it out from the kitchen.`, 2.5, { kind: 'staff', body: o.sv ?? (o.sv = this.yourServer()) });
     const prep = it.prep[0] + (it.prep[1] - it.prep[0]) * r();
     o.start = this.T * SECS; o.readyAt = this.T * SECS + 8 + (it.kind === 'food' ? prep : 25);
     // after 8 s the server goes for it: the bartender pours drinks at the pick-up; food waits at the pass (S3a: the
     // order's own server, its jobs ahead of the crowd's)
     const sv = o.sv ?? (o.sv = this.yourServer());
     sv.add({ kind: 'deliver', label: 'fetch', delay: 8, to: () => (it.kind === 'drink' ? sv.pickup : sv.pass), arrive: () => {
-      const fetch = () => { sv.carry = it.id; o.stage = 'carrying'; o.label = `Your ${it.name} is on the way`; sv.add({ kind: 'deliver', label: 'bring', to: () => this.besidePlayer(), arrive: () => { sv.carry = null; this.give(it); this.dropOrder(o, 'delivered'); this.say('Server', `${it.name}. Enjoy.`, 2.5); } }, true); };
+      const fetch = () => { sv.carry = it.id; o.stage = 'carrying'; o.label = `Your ${it.name} is on the way`; sv.add({ kind: 'deliver', label: 'bring', to: () => this.besidePlayer(), arrive: () => { sv.carry = null; this.give(it); this.dropOrder(o, 'delivered'); this.say('Server', `${it.name}. Enjoy.`, 2.5, { kind: 'staff', body: sv }); } }, true); };
       if (it.kind === 'drink') { o.stage = 'making'; o.label = `Pouring your ${it.name}`; this.crowd.bartenderFor(26.15).order(it.id, 26.15, 4 + 4 * r(), fetch); }
       else { o.stage = 'kitchen'; o.label = `Your ${it.name} is in the kitchen`; const wait = () => { if (this.T * SECS >= o.readyAt) fetch(); else sv.add({ kind: 'deliver', label: 'wait at the pass', delay: Math.max(1, o.readyAt - this.T * SECS), to: () => sv.pass, arrive: wait }, true); }; wait(); }
     } }, true);
@@ -1065,7 +1090,7 @@ export class BarLife {
         // S3a: the least busy server on shift brings it, ahead of the crowd's jobs (the S2a server alone could have a
         // long queue of the crowd's table service in front of yours)
         const it = o.item!, sv = o.sv = this.yourServer(); o.stage = 'carrying'; o.label = `Your ${it.name} is on the way`;
-        sv.add({ kind: 'deliver', label: 'fetch food', to: () => sv.pass, arrive: () => { sv.carry = it.id; sv.add({ kind: 'deliver', label: 'bring food', to: () => this.besidePlayer(), arrive: () => { sv.carry = null; this.give(it); this.dropOrder(o, 'delivered'); this.say('Server', `${it.name}. Enjoy.`, 2.5); } }, true); } }, true);
+        sv.add({ kind: 'deliver', label: 'fetch food', to: () => sv.pass, arrive: () => { sv.carry = it.id; sv.add({ kind: 'deliver', label: 'bring food', to: () => this.besidePlayer(), arrive: () => { sv.carry = null; this.give(it); this.dropOrder(o, 'delivered'); this.say('Server', `${it.name}. Enjoy.`, 2.5, { kind: 'staff', body: sv }); } }, true); } }, true);
       }
     }
     // the server buses empties when free
@@ -1567,6 +1592,11 @@ export class BarLife {
       setTokens(n: number) { self.save.tokens = Math.max(0, Math.round(n)); self.dirty = true; return self.save.tokens; },
       /** (owner, 2026-12-08) the chat bubbles over heads now: who, where, the box of each; and the hint bubble's text */
       talkHeads() { return self.ctx.barHud.talkShown(); },
+      /** (owner, 2026-12-08) the speech bubbles over heads now: name, text and box ({name, text, x, y, w, h}), the live
+       *  region's text, whether the caption strip stepped aside */
+      speech() { return self.speech.report(); },
+      /** (the checks) hold the bubbles' clocks while a slow browser reads them (false lets them run on) */
+      speechHold(on: boolean) { return self.speech.hold(on); },
       personMenu(id: number) { return self.openPerson(id) ? { items: self.ctx.barHud.radialItems, info: !!document.querySelector('#radial .info') } : null; },
       relsLoaded() { return self.relsLoaded; },
       /** an item into your hand now (a check's setup: Toast needs you holding a drink) */
