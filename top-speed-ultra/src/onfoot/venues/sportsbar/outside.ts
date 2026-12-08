@@ -30,7 +30,7 @@ import { hedgeRun, pineCards } from './leaves';
 /** where the photos' pieces stand (game x, z), for the checks and the proof frames */
 export const OUTSIDE = {
   pylon: [-6602.3, -9368.6] as P2,               // where the pylon stood until 2026-12-08 (the street-edge hedge still runs past it)
-  pylonAt: [7, -16.3] as P2,                        // (frame u, v) the pylon since 2026-12-08: by the freeway in front of the patio
+  pylonAt: [4, -16.3] as P2,  // (owner, 2026-12-08: "scoot the sign a little more to the right") u 7 to 4                        // (frame u, v) the pylon since 2026-12-08: by the freeway in front of the patio
   walkway: { x0: -6636.0, x1: -6603.0, z: -9384.8, w: 1.8 },
   stoneWall: { x: -6602.7, z0: -9358.6, z1: -9364.9 },
   backflow: [-6603.35, -9362.6] as P2,
@@ -181,7 +181,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
   // pylon's cream shield on a steel arm off the wall just right of the door (as you face it from the walk), over the
   // walk and above the door's head, read along the walk and from the lot's approach; a rod top and bottom
   {
-    const FNv = F.fromFrame(...fd(1, 0)), FSv = F.fromFrame(...fd(0, 1)), W = 1.05, H = 1.1, Y = 3.05, S0 = FRONT.door[1] + 0.45;
+    const FNv = F.fromFrame(...fd(1, 0)), FSv = F.fromFrame(...fd(0, 1)), W = 0.9, H = 0.94, Y = 2.8, S0 = FRONT.door[1] + 0.45;
     const [cx, cz] = F.fromFrame(...fd(0.2 + W / 2, S0));
     for (const s2 of [1, -1]) signs.panel(cx + FSv[0] * s2 * 0.012, Y, cz + FSv[1] * s2 * 0.012, W, H, FSv[0] * s2, FSv[1] * s2, ATLAS.shield);
     const rot = Math.atan2(-FNv[1], FNv[0]);

@@ -282,7 +282,7 @@ async function main() {
   for (const r of outside.raised) grid.fillPoly(grid.raised, r);              // the lot's raised centre walkway
   grid.fillPoly(grid.raised, venue.region.rampLow, 0);                             // the kerb ramp: one step at its midline
   // (2026-12-08, the owner) people scattered round the lot (lotfolk.ts): standers and walkers, ambient only
-  const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...fd(1.6, FRONT.doorC)));
+  const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...fd(1.6, FRONT.doorC)), () => parked.colliders);
   scene.add(lotFolk.group);
   const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true); };
   set.rebuild(); grid.computeFree(set);
@@ -1035,7 +1035,7 @@ async function main() {
     door: () => { setView('first'); const p = L(5.0, 8.2); player.place(p[0], p[1]); const t = L(35.8, 4.75); lookAtPoint(t[0], 2.2, t[1]); },
     'tv-east': () => { setView('third'); const p = L(33.5, 4.75); player.place(p[0], p[1]); const t = L(3.6, 8.2); lookAtPoint(t[0], 1.5, t[1]); },
     stall: () => { setView('third'); player.place(lot.spawn.x, lot.spawn.z); const t = L(6.4, 16.5); lookAtPoint(t[0], 1.5, t[1]); },
-    patio: () => { setView('third'); const p = L(3.0, -2.75); player.place(p[0], p[1]); const t = L(20.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
+    patio: () => { setView('third'); const p = L(3.0, -2.75); player.place(p[0], p[1]); const t = L(PATIO.u1 - 1.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
     // the target the unit's centre, 35 m away at 55 degrees, facing +v (setView's own move to your position is replaced)
     overhead: () => { const c = L(18, 8); setView('overhead'); overhead.moveTo({ target: new THREE.Vector3(c[0], 0, c[1]), yaw: F.yawFromFrame(0, 1), pitch: (55 * Math.PI) / 180, dist: 35 }); overhead.snap(); },
   };
@@ -1135,7 +1135,7 @@ async function main() {
       const x = player.x, z = player.z, [u, v] = F.toFrame(x, z), within = (a: number, b: number, c: number, d: number) => u > a && u < b && v > c && v < d;
       const nearStall = def.parking.stalls.some((s) => Math.hypot(s.x - x, s.z - z) < 6);
       const inside = def.indoor(u, v);
-      const spot = within(14.0, 27.6, 11.5, 15.8) ? 'bar' : v < 0.3 && u > 2 && u < 24 ? 'patio'
+      const spot = within(14.0, 27.6, 11.5, 15.8) ? 'bar' : v < 0.3 && u > 2 && u < PATIO.u1 ? 'patio'
         : within(8.9, 17.4, 4.3, 9.5) || within(7.6, 12.6, 11.5, 15.8) || within(3.2, 9.9, 1.0, 1.9) ? 'games'
         : within(20.5, 31.3, 0.75, 2.35) ? 'booths' : nearStall ? 'lot' : !inside && v >= 0.3 ? 'front' : null;
       return { spot, sitting: !!player.seat, moving: !!player.path || player.speed > 0.2, talking: !!life.crowd?.social.youIn, orders: life.log.filter((l) => /^order \d+: .* at (the bar|a table)/.test(l.what)).length, paused: hud.paused, ...G(x, z) };

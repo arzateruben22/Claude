@@ -5,6 +5,38 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Vega & Vinnie's pass, 2026-12-08 ~9:40 AM to noon PT (in flight; branch `claude/pursuit-one`; newer than the state below)
+
+What the owner asked (all in `owner-refs/DECISIONS.md`, 2026-12-08 entries; screenshots in `owner-refs/images/vv-pylon-2026-12-08/`):
+the lot more HD with NPCs scattered in it; keep rendering the buildings, light posts, bushes and the bar's inside;
+natural hand movements; test chatting with NPCs; the big pylon moved to the front by the freeway, seen from the
+patio; a banner at the front entrance; the patio 30% shorter at the tip end; no trees by the sign; the HUD explained.
+**Direction (owner): money-making set aside; focus on the social and community side.**
+
+Done (committed; checks below in PROGRESS):
+- `venues/sportsbar/lotfolk.ts` (new): people in the lot (Low 5, HD 10, Ultra 16; a third when closed): standers at
+  the stalls' aisle ends (pairs talking, singles idling; colliders) and walkers on the walk grid between stalls and the
+  front walk. Hooks `lotFolk()`, `parkedColliders()`. A `sportsbar.mjs` vv check.
+- `lot.ts`: HD and Ultra light poles (base with bolts, tapered bronze pole, mast arms, LED shoebox heads; twin on the
+  median). `quality.ts`/`main.ts`: HD parks the detailed car models too, and HD and Ultra draw the far cars as the
+  game's phone models, not boxes.
+- `people/anim.ts`: relaxed curled fingers; idle hands drift and every 10-15 s clasp in front or come up to the chest;
+  talking is strokes with rests (a leading hand, palm up, fingers open). `src/onfoot/test-gestures.ts` is the sheet.
+- `outside.ts`: the pylon at frame (7, -16.3), 1.35x, faces to the freeway and the patio (`OUTSIDE.pylonAt`); a
+  double-sided shield banner on an arm right of the front door. `layout.ts`: the shade trees at v -19 removed.
+- The patio u 2.05-19.48 (was 26.95): six tables, the high-top, heaters and planters moved, the patio door 16.2-18.0,
+  five cover posts. Tests updated (seats 89; the patio 70% of the old area).
+- `tests/vv-hud.mjs`: the phone HUD shots (sent to the owner with an icon legend).
+- (owner, ~12:30 PM: "scoot the sign a little more to the right and the circled patio should be on same side as the
+  sign") the pylon to frame (4, -16.3); the covered front (the wood pergola and two heaters on the walk south of the
+  door) removed; its pergola is now the freeway-side patio's cover (open wood rafters and purlins in place of the
+  solid ceiling, so the tables read from above). Fixes from the first test run: the table row and the high-top moved
+  in from the fence (3 seats had no path), the patio high-top zone, the trees check (6 palms), lot people skip spots
+  beside a parked car.
+
+Left: run the s3b `talk` group (chat with NPCs) and report; bushes and the bar's inside detail pass; budgets group
+(HD cars and lot people add calls); ask before publishing live.
+
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
 
 - **Branch:** `claude/pursuit-one`. **Live: v49** (db14d41), https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. The

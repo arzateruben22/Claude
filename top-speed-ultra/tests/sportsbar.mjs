@@ -162,13 +162,13 @@ if (want('data')) {
     expect(!X.tight.length && X.tunnels === want_.tunnelled, `tight ${JSON.stringify(X.tight)}, tunnels ${X.tunnels} vs ${want_.tunnelled}`);
     return `${B.piers} piers built (${B.piersNear} near), ${B.leftOut} left out (${B.leftOutNear} near) over ${B.under.join(', ')}; ${B.connectors.connectors} connectors, worst spread ${B.connectors.worst} m; ${X.crossings} crossings without a junction all clear 5.5 m or are in tunnels (${X.tunnels})`;
   });
-  await check('data: the 10 street trees at the script\'s spots, each in the near set, at most 4 calls', async () => {
+  await check('data: the 6 street trees (palms; the 4 shade trees gone since 2026-12-08) at the script\'s spots, each in the near set, at most 4 calls', async () => {
     const t = await H(page, 'window.__onfoot.trees()'), v = await H(page, 'window.__onfoot.vis()');
-    expect(t.length === 10 && t.filter((x) => x.kind === 'palm').length === 6, JSON.stringify(t));
+    expect(t.length === 6 && t.every((x) => x.kind === 'palm'), JSON.stringify(t));
     const worst = Math.max(...want_.trees.map((w, i) => Math.hypot(w.frame[0] - t[i].frame[0], w.frame[1] - t[i].frame[1])));
     expect(worst < 0.06, `trees off the script's spots by ${worst} m`);
-    expect(v.trees.length <= 4 && v.trees.filter((m) => /trunks/.test(m.name)).reduce((a, m) => a + m.instances, 0) === 10, JSON.stringify(v.trees));
-    return `6 palms and 4 shade trees within ${worst.toFixed(3)} m of the script's spots, in ${v.trees.length} instanced meshes (${v.trees.map((m) => `${m.name} ${m.instances}`).join(', ')})`;
+    expect(v.trees.length <= 4 && v.trees.filter((m) => /trunks/.test(m.name)).reduce((a, m) => a + m.instances, 0) === 6, JSON.stringify(v.trees));
+    return `6 palms within ${worst.toFixed(3)} m of the script's spots, in ${v.trees.length} instanced meshes (${v.trees.map((m) => `${m.name} ${m.instances}`).join(', ')})`;
   });
   const lay = await H(page, 'window.__onfoot.layout()'); summary.layout = { fillBias: lay.fillBias, stalls: lay.stalls.length };
   await check('data: the front fits: walk, ramp and flares, bikes, planters, patio and fence each 0.4 m or more from aisle 416\'s ribbon; the ribbon 3.5 m or more from building 61', async () => {
@@ -177,7 +177,7 @@ if (want('data')) {
     d.ramp = polyDist(rectFD(1.5, 3.3, 7.55, 10.35), rib);
     d.bikes = polyDist(rectFD(1.9, 2.9, 12.5, 15.5), rib);
     d.planter1 = polyDist(rectFD(2.1, 2.7, 2.5, 3.7), rib); d.planter2 = polyDist(rectFD(2.1, 2.7, 16.4, 17.6), rib);
-    d.patio = polyDist(boxR(1.95, 27.05, -5.55, 0.3), rib);   // (the patio runs to u 27 since 2026-11-16)
+    d.patio = polyDist(boxR(1.95, 19.58, -5.55, 0.3), rib);   // (the patio ran to u 27 from 2026-11-16; to u 19.5 since 2026-12-08, 30% shorter)
     d.building = polyDist(lay.building.host, rib);
     const bad = Object.entries(d).filter(([k, v]) => (k === 'building' ? v < 3.5 : v < 0.4));
     expect(!bad.length, JSON.stringify(d));
@@ -187,11 +187,11 @@ if (want('data')) {
     const inner = lay.building.unitInner, bad = [];
     const wallV = (u) => { const a = lay.building.unitOuter[0], b = lay.building.unitOuter[1]; return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]); };
     for (const z of lay.zones) if (![[z.u0, z.v0], [z.u1, z.v0], [z.u1, z.v1], [z.u0, z.v1]].every(([u, v]) => inPolyP(u, v, inner) || inner.some((p, i) => segDist(u, v, p[0], p[1], inner[(i + 1) % 4][0], inner[(i + 1) % 4][1]) < 1e-3))) bad.push(`zone ${z.id}`);
-    for (const z of lay.patio.zones) if (z.u0 < 2.05 - 1e-6 || z.u1 > 26.95 + 1e-6 || z.v0 < -5.45 - 1e-6 || z.v1 > wallV(z.u0) + 1e-6 || z.v1 > wallV(z.u1) + 1e-6) bad.push(`patio zone ${z.id}`);
+    for (const z of lay.patio.zones) if (z.u0 < 2.05 - 1e-6 || z.u1 > 19.48 + 1e-6 || z.v0 < -5.45 - 1e-6 || z.v1 > wallV(z.u0) + 1e-6 || z.v1 > wallV(z.u1) + 1e-6) bad.push(`patio zone ${z.id}`);
     const pz = new Set(lay.patio.zones.map((z) => z.id));
     for (const s of lay.slots) {
       const patio = s.at[1] < 0.2 && (pz.has(s.zone) || s.zone === '');
-      if (patio) { if (s.at[0] - s.r < 2.05 - 1e-3 || s.at[0] + s.r > 26.95 + 1e-3 || s.at[1] - s.r < -5.45 - 1e-3 || s.at[1] + s.r > wallV(s.at[0]) + 1e-3) bad.push(`patio slot ${s.id}`); }
+      if (patio) { if (s.at[0] - s.r < 2.05 - 1e-3 || s.at[0] + s.r > 19.48 + 1e-3 || s.at[1] - s.r < -5.45 - 1e-3 || s.at[1] + s.r > wallV(s.at[0]) + 1e-3) bad.push(`patio slot ${s.id}`); }
       else if (!circIn(s.at[0], s.at[1], s.r, inner)) bad.push(`slot ${s.id}`);
     }
     expect(!bad.length, bad.join(', '));
@@ -420,15 +420,15 @@ if (want('seats')) {
   const { ctx, page, errors } = await open([640, 360], 'quality=low&day=Sat&hour=12&hint=0');
   await check('seats: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
   await H(page, 'window.__onfoot.freeze(true)');
-  await check('seats: tap to go reaches every one of the 93 seats from just inside the front door and sits you down', async () => {
+  await check('seats: tap to go reaches every one of the 89 seats from just inside the front door and sits you down', async () => {
     const r = await H(page, `(() => { const o = window.__onfoot, st = o.startAt().door, out = [];
       for (const s of o.seats()) { o.go(st.x, st.z); const p = o.tapSeat(s.id); if (!p) { out.push({ id: s.id, kind: s.kind, nopath: true }); continue; } o.sim(p.length / 1.2 + 12, true); const e = o.pos(); out.push({ id: s.id, kind: s.kind, at: s.at, sat: e.sitting === s.id, len: p.length }); }
       return out; })()`);
     const bad = r.filter((x) => !x.sat);
     summary.seats = { n: r.length, kinds: [...new Set(r.map((x) => x.kind))], longest: Math.max(...r.map((x) => x.len ?? 0)) };
-    expect(r.length === 93, `${r.length} seats`);   // 91 and, since 2026-11-16, the patio high-top's 2 stools
+    expect(r.length === 89, `${r.length} seats`);   // 91 and, since 2026-11-16, the patio high-top's 2 stools; since 2026-12-08 six patio tables, not seven (4 chairs fewer)
     expect(!bad.length, `${bad.length} not seated: ${JSON.stringify(bad.slice(0, 6))}`);
-    return `93 seats (${summary.seats.kinds.join(', ')}), all seated; paths up to ${summary.seats.longest} m`;
+    return `${summary.seats.n ?? 89} seats (${summary.seats.kinds.join(', ')}), all seated; paths up to ${summary.seats.longest} m`;
   });
   await check('seats: sit and stand work on each kind (the action button)', async () => {
     const r = await H(page, `(() => { const o = window.__onfoot, out = {};
@@ -867,11 +867,13 @@ if (want('vv')) {
     expect(!/Stoppage/.test(text) && text.includes(NAME) && s.tokens === 12 && s.visits >= 3, text);
     return `memories ${JSON.stringify(s.memories.map((m) => m.text))}, highlights ${JSON.stringify(s.highlights)}, tokens ${s.tokens}`;
   });
-  await vcheck('vv: the patio is sized to the owner\'s rule: the inside 3 to 4 times the patio (both areas printed)', async () => {
+  // (owner, 2026-12-08: "reduce the length of the patio by 30%") replaces the 2026-11-16 rule (the inside 3 to 4 times
+  // the patio): the patio is 70% of that length, so 70% of that area (its v edges are unchanged)
+  await vcheck('vv: the patio is 30% shorter than the 2026-11-16 patio (u 2.05 to 26.95): 70% of its area, within 1% (both areas printed)', async () => {
     const a = await H(page, 'window.__onfoot.areas()'); summary.vvAreas = a;
-    console.log(`        inside ${a.inside} m2, patio ${a.patio} m2, inside / patio ${a.ratio}`);
-    expect(a.ratio >= 3 && a.ratio <= 4, `ratio ${a.ratio}`);
-    expect(a.patio >= 126 && a.patio <= 168, `patio ${a.patio} m2 outside 126-168`);
+    const old = ((26.95 - 2.05) * (0.012 * 2.05 + 5.45 + 0.012 * 26.95 + 5.45)) / 2, share = a.patio / old;
+    console.log(`        inside ${a.inside} m2, patio ${a.patio} m2 (${(share * 100).toFixed(1)}% of ${old.toFixed(1)}), inside / patio ${a.ratio}`);
+    expect(share >= 0.69 && share <= 0.71, `the patio is ${(share * 100).toFixed(1)}% of the old one`);
     return `inside ${a.inside} m2, patio ${a.patio} m2, inside / patio = ${a.ratio}`;
   });
   // (--vv-nowalk leaves the walk out, for a quick re-run of the checks after it; about 15 minutes here)

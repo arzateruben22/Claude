@@ -42,7 +42,8 @@ export class LotFolk {
   /** the aisle-end spots: one per stall, on the aisle side, clear of the car and inside the walk area */
   private spots: { x: number; z: number; face: number }[] = [];
 
-  constructor(private grid: Grid, stalls: Stall[], avoid: { x: number; z: number }[], private door: P2) {
+  /** cars: the parked cars' boxes now (a spot in or beside one is skipped; the fill changes with the hour) */
+  constructor(private grid: Grid, stalls: Stall[], avoid: { x: number; z: number }[], private door: P2, private cars: () => { ax: number; az: number; hx: number; hz: number; c: number; s: number }[] = () => []) {
     this.group.name = 'lot-folk'; this.group.userData.group = 'people';
     for (const s of stalls) {
       if (s.mine) continue;
@@ -72,8 +73,10 @@ export class LotFolk {
     this.folk = []; this.colliders = [];
     if (!this.spots.length) return;
     const r = rnd(this.seed * 7919 + 17), n = Math.max(1, Math.round(COUNT[this.q] * (this.open ? 1 : 0.34)));
-    const used = new Set<number>();
-    const spot = () => { for (let k = 0; k < 40; k++) { const i = Math.floor(r() * this.spots.length); if (!used.has(i)) { used.add(i); return this.spots[i]; } } return null; };
+    const used = new Set<number>(), cars = this.cars();
+    // (2026-12-08, the test found one) a spot inside or within 0.45 m of a parked car's box (a pair stands 0.5 m either side)
+    const inCar = (x: number, z: number) => cars.some((c) => { const dx = x - c.ax, dz = z - c.az, lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c; return Math.abs(lx) < c.hx + 0.45 && Math.abs(lz) < c.hz + 0.45; });
+    const spot = () => { for (let k = 0; k < 60; k++) { const i = Math.floor(r() * this.spots.length); if (used.has(i)) continue; used.add(i); const s = this.spots[i]; if (inCar(s.x, s.z) || inCar(s.x - 0.5, s.z) || inCar(s.x + 0.5, s.z)) continue; return s; } return null; };
     let slot = Math.floor(r() * CROWD_CAST.length);
     while (this.folk.length < n) {
       const left = n - this.folk.length, walk = this.folk.filter((f) => f.kind === 'walk').length < Math.ceil(n * 0.4) && r() < 0.5;

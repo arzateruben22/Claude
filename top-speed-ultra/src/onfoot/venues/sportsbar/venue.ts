@@ -16,7 +16,7 @@ import type { BarMats } from './mats';
 import { HEX } from './brand';
 import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT } from './tex';
 import { lod } from './lod';
-import { sprayFountain, oliveShrub } from './leaves';
+import { sprayFountain } from './leaves';
 import {
   UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
@@ -120,11 +120,6 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const blob = (bt: Batch, x: number, y: number, z: number, r: number, h: number, seg: number, hex: number, top = hex) => {
     const R = [0.62, 1, 0.86, 0.34], Y = [0, 0.34, 0.74, 1];
     for (let i = 0; i < 3; i++) bt.cyl(x, y + Y[i] * h, z, R[i] * r, R[i + 1] * r, (Y[i + 1] - Y[i]) * h, seg, i < 2 ? hex : top, i === 2);
-  };
-  /** a clipped shrub at frame (u, v): one rounded clump (the owner's photos' boxwood and red-tip hedging) */
-  const shrub = (u: number, v: number, y: number, r: number, h: number, hex = 0x3a5530, bt: Batch = plants, seg = 6) => {
-    const [x, z] = L(u, v);
-    blob(bt, x, y, z, r, h, seg, hex, hex === 0x3a5530 ? 0x4d6b38 : hex);
   };
   // (2026-11-23) the rooftop HVAC units, kept out of the shadow maps at HD and Ultra as the patio's steel is
   const hvac = new Batch(steel.uvScale); hvac.ao = steel.ao;
@@ -649,7 +644,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   {
     const fm = fd(-0.27, FRONT.doorC);
     fpanel(exit, fm[0], fm[1], 2.75, 0.42, 0.19, FS_IN, ATLAS.exit);
-    fpanel(exit, 18.9, 0.55, 2.75, 0.42, 0.19, [0, 1], ATLAS.exit);
+    fpanel(exit, (PATIO.door[0] + PATIO.door[1]) / 2, 0.55, 2.75, 0.42, 0.19, [0, 1], ATLAS.exit);
   }
 
   // ---------------------------------------------------------------- the screens (12): a still SIMULATED test card
@@ -703,13 +698,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     pConc.walls(ring(pr), 0, FL, 0x5a544c);
     // the fence line: steel posts and a top rail at 1.1 m (the collider), wrapped outside by the slat planter walls
     const fenceLine: P2[] = [[U0, wallV(U0)], [U0, V0], [U1, V0], [U1, wallV(U1)]];
-    const PH = 2.95, POSTS = [2.0, 7.0, 12.0, 17.0, 22.0, 27.0];
+    const PH = 2.95, POSTS = [0, 1, 2, 3, 4].map((i) => U0 + ((U1 - U0) * i) / 4);   // (2026-12-08) five posts over the shorter patio
     for (let i = 1; i < fenceLine.length; i++) {
       const [a, b] = [fenceLine[i - 1], fenceLine[i]];
       ftube(pSteel, [a[0], a[1], FL + PATIO.fenceH], [b[0], b[1], FL + PATIO.fenceH], 0.03, 5, STEEL);
       col.push(seg(...L(a[0], a[1]), ...L(b[0], b[1]), PATIO.fenceT, 'fence', false));
       // the slat planter wall outside the line: a black box 0.38 m deep, 0.95 m tall, horizontal slats on its face,
-      // shrubs in it rising to about 1.9 m
+      // shrubs in it rising to about 1.9 m (clipped level with the rail since 2026-12-08)
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]), tu = (b[0] - a[0]) / len, tv = (b[1] - a[1]) / len;
       const nu = tv, nv = -tu;                                                   // outward (away from the patio)
       const sgn = ((a[0] + b[0]) / 2 - 14) * nu + ((a[1] + b[1]) / 2 + 2.7) * nv > 0 ? 1 : -1, ou = nu * sgn, ov = nv * sgn;
@@ -731,33 +726,26 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       // metre. Warm uplights under them every 1.5 m (baked), so after dark they glow from below as in the photos
       // (vv-look r3, the art review: still bright lime faceted blobs) at HD and Ultra olive leafy shrubs of crossed and
       // leaning leaf sprays (leaves.ts), taller, as the photos' (to about 2.2 m), lit warm from below by the uplights
-      for (let t = 0.3; t < len - 0.1; t += 0.6) {
-        const [cu, cv] = off(t, 0.25, 0), [sx2, sz2] = L(cu, cv);
-        oliveShrub(leaves, sx2, 0.9, sz2, 0.42 + 0.06 * Math.sin(t * 7.1), 1.05 + 0.25 * Math.sin(t * 3.3 + len), t * 13.7 + len);
-      }
-      for (let t = 0.6; t < len - 0.1; t += 1.3) { const [pu, pv] = off(t, 0.25, 0); shrub(pu, pv, 0.95, 0.56, 0.85, 0x34502a, plantsLo, 5); }
+      // (owner, 2026-12-08: "remove the bushes at the patio or make it leveled surface as the guard rails") the shrubs
+      // clipped to a flat-topped hedge level with the guard rail (FL + 1.1 m): a box of dark leaf green on the wall's
+      // top, its top face a shade lighter (HD and Ultra), at every mode in the plants' batch
+      box4(0.03, len - 0.03, 0.06, 0.44, 0.97, FL + PATIO.fenceH, 0x34502a, plants);
+      box4(0.05, len - 0.05, 0.08, 0.42, FL + PATIO.fenceH - 0.01, FL + PATIO.fenceH + 0.005, 0x46663a, plantsHi);
       for (let t = 0.75; t < len - 0.3; t += 1.5) { const [pu, pv] = off(t, 0.7, 0); light(pu, pv, 0.9, 0.38, 0, 1.6); }
     }
     // black steel posts and beams, the dark textured ceiling on them
     for (const u of POSTS) { fbox(pSteel, u - 0.07, u + 0.07, V0 - 0.07, V0 + 0.07, FL, PH, STEEL); fbox(pSteel, u - 0.05, u + 0.05, V0, wallV(u) - 0.02, PH - 0.22, PH, STEEL); }
     fbox(pSteel, U0 - 0.05, U1 + 0.05, V0 - 0.07, V0 + 0.07, PH - 0.26, PH, STEEL);
+    // (owner, 2026-12-08: "the circled patio should be on same side as the sign is on by the street / freeway side")
+    // the covered front patio's dark wood pergola moved here, over the patio by the freeway, in place of the solid
+    // ceiling (VV pass 4's planes): wood rafters from the wall to the beam every 0.6 m and three purlins along u on
+    // them, open between, so the tables read from above and from the lot, and the sun falls through in stripes
     {
-      const DOWN = [0, -1, 0], UPF = [0, 1, 0];
-      // (VV pass 4) the ceiling 0x2b2724 to 0x3d322a: it read black at noon and after dark; the photos' ceiling is a
-      // dark textured brown that the bulbs warm
-      // (VV pass 4, item 6) and at Low it was still a black band over the top third of the patio frames by day: a
-      // face turned down gets no sun and too little sky to clear the toon's first step, and the baked occlusion
-      // halved it again. No occlusion here, and a glow of its own on the interior's channel (the light bouncing
-      // off the sunlit slab by day, the bulbs and the doorway after dark; off when the bar is closed)
-      paint.ao = false; paint.emit = [0, 0, 2.0];
-      paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.02), DOWN, 0x3d322a, 1.4);
-      paint.ao = true; paint.emit = null;
-      paint.plane(pr, [], (u, v) => P3(u, v, PH + 0.16), UPF, 0x3a3a3c, 4.0);
-      // (VV pass 4) the cover's face for the sun's map: the paint batch casts nothing, so the sun reached the patio's
-      // floor through its own ceiling at HD and Ultra. Facing down between the underside and the top, in the concrete
-      // batch's shared part (which casts at HD and Ultra): hidden by the underside below and the fascia round it
-      concrete.plane(pr, [], (u, v) => P3(u, v, PH + 0.09), DOWN, 0x2b2724);
-      paint.walls(ring([[U0 - 0.05, V0 - 0.08], [U1 + 0.05, V0 - 0.08], [U1 + 0.05, wallV(U1)], [U0 - 0.05, wallV(U0)]]), PH, PH + 0.18, 0x141416);
+      const WOOD = 0x2a221c;
+      for (let u = U0 + 0.05; u <= U1 - 0.04; u += 0.6) fbox(pSteel, u - 0.04, u + 0.04, V0 - 0.15, wallV(u) - 0.02, PH, PH + 0.16, WOOD);
+      for (const t of [0.2, 0.5, 0.8]) { const v = V0 + (wallV((U0 + U1) / 2) - V0) * t; fbox(pSteel, U0 - 0.1, U1 + 0.1, v - 0.035, v + 0.035, PH + 0.16, PH + 0.23, WOOD); }
+      // a wood ledger on the wall that the rafters hang from
+      fbox(pSteel, U0 - 0.05, U1 + 0.05, wallV(U0) - 0.1, wallV(U0) - 0.02, PH - 0.05, PH + 0.18, WOOD);
     }
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every
     // post, and two runs down its length, sagging between their ends (warm amber bulbs in the neon batch)
@@ -845,7 +833,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       }
     });
     // planters along the fence: low black boxes with shrubs
-    for (const [u0, u1, v0, v1] of PATIO_PLANTERS) { fbox(paint, u0, u1, v0, v1, FL, FL + 0.55, 0x161618); for (let u = u0 + 0.35; u < u1 - 0.2; u += 0.6) { const [x, z] = L(u, (v0 + v1) / 2); oliveShrub(leaves, x, FL + 0.5, z, 0.3, 0.75, u * 5.1 + v0); } for (let u = u0 + 0.45; u < u1 - 0.2; u += 0.9) shrub(u, (v0 + v1) / 2, FL + 0.55, 0.42, 0.6, 0x3f6232, plantsLo, 5); }
+    // (owner, 2026-12-08) their shrubs clipped flat, level with the guard rail
+    for (const [u0, u1, v0, v1] of PATIO_PLANTERS) { fbox(paint, u0, u1, v0, v1, FL, FL + 0.55, 0x161618); fbox(plants, u0 + 0.04, u1 - 0.04, v0 + 0.04, v1 - 0.04, FL + 0.55, FL + PATIO.fenceH, 0x3f6232); }
     // the patio door (the leaves are the door mesh below), its approach kept clear
     void PV1;
   }
@@ -905,44 +894,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       // tall: it hides the camera as a wall does, so the third-person camera never sits inside it
       col.push(poly(ring([FS_D(D0, H0), FS_D(D1, H0), FS_D(D1, H1), FS_D(D0, H1)]), 'hedge', true));
     }
-    // (2026-11-23, the art review: the photo's covered front patio, left of the door, didn't show) a dark wood pergola
-    // off the facade over the walk south of the door: three posts on the furniture strip (d 2.6), a header beam and
-    // rafters back to the wall at 3.0 m, Edison bulbs in swags along the header; a pyramid flame heater and a
-    // stainless mushroom heater under it, in the furniture strip clear of the walk's 1.5 m path
-    // (drawn at every mode but kept out of HD and Ultra's shadow maps, like the patio's: built apart, added to both
-    // of the paint's and the steel's parts; Ultra's sun map has no room for it)
-    {
-      const fPaint = new Batch(paint.uvScale), fSteel = new Batch(steel.uvScale); fPaint.ao = paint.ao; fSteel.ao = steel.ao;
-      // (VV pass 4: from the lot its header and rafters at 3.0 m crossed the sign's tagline, "SPORTS BAR & CANTINA", which
-      // sits 3.6 m up on the wall: the header came out at 3.6 to 3.8 m on the wall from a standing eye 7.6 m out. At
-      // 2.72 m every piece of it projects below the sign's bottom edge from there, as the photo's covered front sits
-      // under the sign; the heaters under it are 2.4 m at most, the bulbs' swags 2.1 m above the walk at their lowest)
-      const WOOD = 0x2a221c, PD = 2.6, PY = 2.72, SAG = 0.26;
-      for (const sp of [0.5, 4.35, 7.25]) { const c = FS_D(PD, sp); fbox(fPaint, c[0] - 0.07, c[0] + 0.07, c[1] - 0.07, c[1] + 0.07, FL, PY, WOOD); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.12, 'pole', false)); }
-      const h0 = FS_D(PD, 0.35), h1 = FS_D(PD, 7.4);
-      ftube(fPaint, [h0[0], h0[1], PY - 0.06], [h1[0], h1[1], PY - 0.06], 0.09, 4, WOOD);
-      for (let sp = 0.5; sp < 7.4; sp += 0.85) { const a = FS_D(0.05, sp), b = FS_D(PD + 0.25, sp); ftube(fPaint, [a[0], a[1], PY + 0.08], [b[0], b[1], PY + 0.08], 0.05, 4, WOOD); }
-      for (const [s0, s1] of [[0.5, 4.35], [4.35, 7.25]] as [number, number][]) {
-        const a = FS_D(PD - 0.05, s0), b = FS_D(PD - 0.05, s1), n = 7;
-        for (let k = 1; k < n; k++) { const t = k / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, y = PY - 0.2 - SAG * 4 * t * (1 - t); fcyl(neon, u, v, y - 0.05, 0.014, 0.03, 0.065, 4, 0xffb24a, false); }
-        for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, y0 = PY - 0.12 - SAG * 4 * t0 * (1 - t0), y1 = PY - 0.12 - SAG * 4 * t1 * (1 - t1); ftube(steelHi, [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, y0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1, y1], 0.006, 3, 0x111111); }
-        const m = FS_D(PD - 0.3, (s0 + s1) / 2); light(m[0], m[1], PY - 0.4, 2.4, 0, 4.5, 0.6);
-      }
-      // the pyramid flame heater: a black base, four posts, a glass tube with the flame, a cap
-      { const c = FS_D(2.0, 1.25), [u, v] = c, y0 = FL;
-        fbox(fPaint, u - 0.22, u + 0.22, v - 0.22, v + 0.22, y0, y0 + 0.14, 0x1a1a1c);
-        for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ftube(fSteel, [u + du * 0.19, v + dv * 0.19, y0 + 0.14], [u + du * 0.08, v + dv * 0.08, y0 + 2.05], 0.013, 4, 0x9aa0a6);
-        fcyl(fSteel, u, v, y0 + 2.05, 0.15, 0.17, 0.06, 4, 0x9aa0a6); fcyl(fSteel, u, v, y0 + 2.11, 0.17, 0.02, 0.12, 4, 0x9aa0a6);
-        fcyl(glassPatio, u, v, y0 + 0.2, 0.065, 0.065, 1.75, 8, 0xffffff, false);
-        fcyl(flamesHi, u, v, y0 + 0.32, 0.045, 0.012, 1.4, 6, 0xffffff, false); fcyl(lampsLo, u, v, y0 + 0.32, 0.045, 0.012, 1.4, 4, 0xff8a40, false);
-        light(u, v, y0 + 1.1, 4, 0, 4.5);
-        const [x, z] = L(u, v); col.push(circ(x, z, 0.3, 'heater', false)); }
-      // the stainless mushroom heater
-      { const c = FS_D(2.05, 5.4), [u, v] = c;
-        mushroom(fSteel, u, v, 0.92);
-        const [x, z] = L(u, v); col.push(circ(x, z, 0.26, 'heater', false)); }
-      paintLo.add(fPaint); paintHi.add(fPaint); steelLo.add(fSteel); steelHi.add(fSteel);
-    }
+    // (owner, 2026-12-08) the covered front patio (a wood pergola, a flame heater and a mushroom heater on the walk south
+    // of the door, from 2026-11-23) moved to the patio by the freeway: its pergola is the patio's cover now
     // the red bollards along the kerb, clear of the ramp, the planters and the bike rack
     for (const sb of [0.4, 1.9, 5.0, 6.3, 11.3, 16.0]) { const c = FS_D(3.0, sb); fcyl(paint, c[0], c[1], FL, 0.11, 0.11, 0.92, 8, 0x8c3b26, false); fcyl(paint, c[0], c[1], FL + 0.92, 0.11, 0.02, 0.05, 8, 0x7a3220); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.14, 'pole', false)); }
     // the chalkboard A-frame beside the door, in the furniture strip

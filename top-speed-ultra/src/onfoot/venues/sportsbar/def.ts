@@ -148,7 +148,7 @@ export async function loadSite(): Promise<BarSite> {
   const room: Room = {
     id: 'unit', outer: unitOuter, inner: unitInner, floorY: UNIT.floor, ceilingM: UNIT.ceiling, roofM: UNIT.roof,
     walls: [
-      { id: 'south', a: hostF[s], b: cutS, t: UNIT.wallT, glazed: true, openings: [{ s0: 18.0, s1: 19.8, kind: 'door', y0: 0.15, y1: 2.4 }] },
+      { id: 'south', a: hostF[s], b: cutS, t: UNIT.wallT, glazed: true, openings: [{ s0: 16.2, s1: 18.0, kind: 'door', y0: 0.15, y1: 2.4 }] },
       { id: 'party', a: cutS, b: cutN, t: UNIT.partyT, glazed: false, openings: [] },
       { id: 'north', a: cutN, b: hostF[t], t: UNIT.wallT, glazed: false, openings: [] },
       // the front measured from the south-east corner, as the plan's s is

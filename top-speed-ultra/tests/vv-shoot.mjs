@@ -46,11 +46,11 @@ const VIEWS = [
   ['pylon-lot', 'front-pylon-street', [15, 21], [-6611.5, 1.6, -9372.4, -6597.0, 3.2, -9366.0]],
   ['strip-corner2', 'lot-strip-corner', [15, 21], [-6597.0, 1.7, -9410.0, -6612.0, 3.0, -9398.0]],
   // (2026-12-08, the owner) the pylon by the freeway in front of the patio: from the patio, from the frontage road
-  ['pylon-patio', 'front-pylon-sign', [15, 21], (g) => [...g(15.0, -2.4), 1.6, ...g(7.0, -16.3), 5.0]],
-  ['pylon-fwy', 'front-pylon-sign', [15, 21], (g) => [...g(14.0, -36.0), 1.6, ...g(7.0, -16.3), 4.6]],
+  ['pylon-patio', 'front-pylon-sign', [15, 21], (g) => [...g(15.0, -2.4), 1.6, ...g(4.0, -16.3), 5.0]],
+  ['pylon-fwy', 'front-pylon-sign', [15, 21], (g) => [...g(14.0, -36.0), 1.6, ...g(4.0, -16.3), 4.6]],
   ['banner', 'front-entrance', [15, 21], (g) => [...g(-3.6, 10.2), 1.7, ...g(4.35, 11.4), 2.3]],
   ['patio1', 'patio-night-1', [21], (g) => [...g(3.4, -0.6), 2.4, ...g(16.0, -5.0), 0.6]],
-  ['patio2', 'patio-night-2', [21], (g) => [...g(26.4, -0.5), 1.6, ...g(14.0, -4.6), 1.0]],
+  ['patio2', 'patio-night-2', [21], (g) => [...g(18.9, -0.5), 1.6, ...g(7.0, -4.6), 1.0]],
   ['patio3', 'patio-night-3', [21], (g) => [...g(2.6, -2.8), 1.6, ...g(16.0, -3.6), 1.2]],
 ];
 const xyz = (c) => [c[0], c[2], c[1], c[3], c[5], c[4]];   // g(u, v) returns [x, z]; the camera wants x, y, z

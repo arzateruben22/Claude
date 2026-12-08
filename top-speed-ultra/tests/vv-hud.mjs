@@ -10,7 +10,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html'), OUT = path.join(ROOT, 'tests', 'out', 'vv-hud');
+// --third: every shot in third person (your character on screen; the owner, 2026-12-08 ~1:15 PM: "as the character")
+const THIRD = process.argv.includes('--third');
+const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html'), OUT = path.join(ROOT, 'tests', 'out', THIRD ? 'vv-hud-3rd' : 'vv-hud');
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const H = (page, js) => page.evaluate(js);
@@ -25,9 +27,12 @@ for (const [tag, vw, vh] of [['portrait', 393, 852], ['landscape', 852, 393]]) {
   await page.goto(pathToFileURL(PAGE).href + '?quality=high&day=Sat&hour=20&hint=1');
   await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: 2400000, polling: 500 });
   await frames(page, 4);
+  // a pose puts the camera back in first person: tap the view button until it offers the next mode (third person on)
+  const third = async () => { for (let k = 0; THIRD && k < 3 && /third/i.test(await page.getAttribute('#viewBtn', 'aria-label') ?? ''); k++) { await page.click('#viewBtn'); await frames(page, 8); } };
+  await third();
   const shot = async (n, name, note) => { const f = `${tag}-${n}-${name}.png`; await page.screenshot({ path: path.join(OUT, f) }); out.shots.push({ file: f, note, hud: await labels(page) }); console.log(f); };
   if (tag === 'portrait') await shot(1, 'arrive-lot', 'arriving in the lot, Saturday 8 PM');
-  await H(page, "window.__onfoot.pose('door')"); await frames(page, 6);
+  await H(page, "window.__onfoot.pose('door')"); await frames(page, 6); await third();
   await shot(2, 'inside-door', 'inside by the front door, Saturday 9 PM');
   if (tag === 'portrait') {
     // a guest near you, their menu (what a tap on a person opens)

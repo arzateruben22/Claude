@@ -46,10 +46,12 @@ export const ZONES: Zone[] = ([
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'inside' as const, u0, u1, v0, v1 }));
 
 /** the patio (the owner, 2026-11-16: "Bar inside size should be about 3-4x as much as the patio"): the fence's inner
- *  faces at u 2.05 and u 26.95 and v -5.45 (its centreline at u 2.0, u 27.0 and v -5.5), so the patio runs u 2-27
+ *  faces at u 2.05 and u 19.48 and v -5.45 (its centreline at u 2.0, u 19.53 and v -5.5), so the patio runs u 2-19.5 (u 2-27 until 2026-12-08)
  *  (it ran to u 24 before the owner's rule: 121 m2, 4.2x the inside). It grew along u, away from aisle 416 and the
  *  driveway (seg 418), whose closest points to the patio stay where they were (u 20; see "Site plan") */
-export const PATIO = { u0: 2.05, u1: 26.95, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [18.0, 19.8] as [number, number], out: { u0: 2.0, u1: 27.0, v0: -5.5 } };
+// (owner, 2026-12-08: "reduce the length of the patio by 30%") 24.9 m long to 17.43 m, keeping its end by the bar's
+// front tip and the drive; the patio door moved 1.8 m toward the tip (16.2 to 18.0) so it stays inside the shorter patio
+export const PATIO = { u0: 2.05, u1: 19.48, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [16.2, 18.0] as [number, number], out: { u0: 2.0, u1: 19.53, v0: -5.5 } };
 /** the south wall's outer face in the frame: v at u (the arm's south wall isn't exactly on v = 0) */
 export const southWallV = (u: number) => 0.012 * u;
 /** the patio's area inside its fence (the fence's inner faces to the south wall's outer face), m2 */
@@ -57,21 +59,23 @@ export const patioArea = () => { const { u0, u1, v0 } = PATIO; return ((u1 - u0)
 /** the patio's café plan (the owner's night photos, 2026-11-23 repair): seven round butcher-block tables on black
  *  pedestals in two staggered rows (centre u, v), four mesh bistro chairs each on the diagonals 0.64 m out, facing the
  *  table; one collider circle of PT_R covers the table and its chairs (the walk weaves between the rows) */
-export const PATIO_TABLES: P2[] = [[4.3, -1.3], [7.2, -4.0], [10.1, -1.3], [12.75, -4.0], [15.4, -1.3], [18.9, -4.0], [22.6, -1.3]];
+// (2026-12-08, the patio 30% shorter) six tables, not seven, in the same two staggered rows; the high-top and the heaters
+// moved with them; the door's approach (u 16.2 to 18.0, v -1.5 to 0) kept clear
+export const PATIO_TABLES: P2[] = [[4.3, -1.3], [6.35, -4.0], [8.4, -1.3], [10.45, -4.0], [12.5, -1.3], [14.55, -4.0]];
 export const PT_CHAIRS: { id: string; d: P2 }[] = [{ id: 'ne', d: [0.45, 0.45] }, { id: 'nw', d: [-0.45, 0.45] }, { id: 'sw', d: [-0.45, -0.45] }, { id: 'se', d: [0.45, -0.45] }];
 export const PT_R = 0.85;
 /** the two pyramid flame heaters on their wood-topped planter pedestals against the slat planter wall, and the
  *  stainless mushroom heater beside it (the owner's patio photos) */
-export const HEATERS: P2[] = [[9.9, -4.55], [15.8, -4.55], [21.6, -4.5]];
+export const HEATERS: P2[] = [[8.0, -4.55], [12.3, -4.55], [16.6, -4.5]];
 /** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
-export const PATIO_HIGHTOP = { at: [25.0, -2.7] as P2, stools: [[24.45, -2.7], [25.55, -2.7], [25.0, -2.15], [25.0, -3.25]] as P2[] };
-export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [9.9, 11.7, -5.45, -4.95], [14.1, 15.9, -5.45, -4.95], [22.0, 23.9, -5.45, -4.95], [25.1, 26.9, -5.45, -4.95]];
+export const PATIO_HIGHTOP = { at: [17.6, -3.0] as P2, stools: [[17.05, -3.0], [18.15, -3.0], [17.6, -2.45], [17.6, -3.55]] as P2[] };
+export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [8.4, 9.6, -5.45, -4.95], [12.7, 13.9, -5.45, -4.95], [17.0, 17.6, -5.45, -4.95], [18.9, 19.4, -5.45, -4.95]];
 export const PZONES: Zone[] = ([
-  ['patio door', 18.0, 19.8, -1.5, 0.0],
+  ['patio door', 16.2, 18.0, -1.5, 0.0],
   ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
   ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
-  ['patio high-top', 23.8, 26.2, -3.8, -1.6],
+  ['patio high-top', 16.4, 18.8, -4.15, -1.8],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];
@@ -173,6 +177,6 @@ export const SCREENS: { id: string; at: P2; y: number; face: P2; w: number; h: n
  *  every 6 m from s -6 to s 24, and 4 shade trees south of the arm at v -19 every 6 m from u -2 to u 16 */
 export const TREES: { kind: 'palm' | 'shade'; at: P2 }[] = [
   ...[-6, 0, 6, 12, 18, 24].map((s) => ({ kind: 'palm' as const, at: fd(10.1, s) })),
-  // (2026-12-08) a gap in the shade trees round the pylon at frame (7, -16.3), so it reads from the freeway and the patio
-  ...[-3, 1.5, 12.5, 17].map((u) => ({ kind: 'shade' as const, at: [u, -19] as P2 })),
+  // (owner, 2026-12-08: "remove the trees all entirely by the sign") the four shade trees that stood at frame v -19,
+  // between the patio and the frontage road, are gone: the pylon stands there in the open
 ];
