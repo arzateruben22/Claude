@@ -530,6 +530,13 @@ The App Store agent's commits were refused by the session's permission check par
 session to commit its last 15 files for it. The owner was asked first and answered: "yes, commit it" (quoting the
 offer: commit and push those files, merge the branch, test, and put it on the preview).
 
+## 2026-12-07 ~6:45 PM PT: go-ahead for the live link
+
+The owner, with App Store prep merged and max-graphics pass 2 finishing: "Push to live link when everything passes".
+My reading: once max-graphics pass 2 is merged with the rest, run the full suite on that one build on a quiet
+machine; if it passes (old, known-stale failures named, nothing new), publish that build to the live link as v47.
+This go-ahead covers that one build only. If something new fails, fix or hold and tell the owner; do not publish.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
