@@ -884,6 +884,18 @@ export class Game {
   // later ones get the lights' half-second flash over the HUD, with control at once. Reduced motion: one still.
   private intro: { kind: 'full' | 'still'; t: number; path: Path; s0: number; d0: number; v0: number; run: number; copD: number; hud: boolean; siren: boolean; before: string } | null = null;
   private introSeen = false;
+  // after control: the shots' patrol car easing off behind the player (drawn only), until it is well back or 4 s pass
+  private ghostOut: { t: number; path: Path; s: number; d: number; v: number } | null = null;
+  /** (tests) the dropping-back patrol car: its gap behind the player (m), or null once it has gone */
+  get ghostGap() { const g = this.ghostOut; return g ? this.phys.s - g.s : null; }
+  private ghostOutStep(dt: number) {
+    const g = this.ghostOut; if (!g) return;
+    g.t += dt; g.v = Math.max(0, g.v - 3.5 * dt); g.s += g.v * dt;
+    const gap = this.phys.s - g.s;
+    // gone once well back, after 4 s, off the player's road, at the run's end, or if the player falls back onto it
+    if (g.t > 4 || gap > 75 || gap < 6 || this.path !== g.path || this.over || !this.pur.on) { this.ghostOut = null; this.traffic.setGhost(null); return; }
+    this.traffic.setGhost(g.path, g.s, g.d, g.v);
+  }
   private introOutside = false;      // the shot is from outside the car (the seat's cabin view waits for the sweep's end)
   private introHoldT: number | null = null;
   private introN = 0;
@@ -926,6 +938,7 @@ export class Game {
     return JSON.stringify([this.path.id, p.s, p.d, p.x, p.z, p.y, p.psi, p.vx, p.vy, p.r, p.gear, p.rpm, this.pur, this.score, this.distance, this.steps, this.top, this.held, this.overtakes, T.cars.length, T.cops.length, ts, tv, this.pickups.stats]);
   }
   private beginIntro(kind: IntroKind | null) {
+    this.ghostOut = null;
     if (!kind) return;
     if (kind === 'flash') {
       this.traffic.setGhost(null);
@@ -979,13 +992,26 @@ export class Game {
     this.iC.set(g.x - ORIGIN.x, g.y, g.z - ORIGIN.z); this.iF.set(Math.sin(psi), 0, Math.cos(psi));
     const c = introCam(I.kind === 'full' ? I.t : STILL_AT, this.camera.aspect < 0.95, this.car.root.position, this.iC, this.iF, this.icam);
     this.iQ.setFromRotationMatrix(this.iM.lookAt(c.p, c.look, UP));
-    if (c.w <= 0) { this.wantP.copy(c.p); this.wantQ.copy(this.iQ); }
-    else {
-      this.wantP.lerpVectors(c.p, this.wantP, c.w); this.wantP.y += Math.sin(Math.PI * c.w) * 0.4;   // a low arc over the patrol car's shoulder
-      this.iQ.slerp(this.wantQ, c.w); this.wantQ.copy(this.iQ);
+    // a driving camera inside the car's body (the seat, the hood): the sweep ends behind the car, where the chase camera
+    // would stand, and cuts to it at the end, so the camera never passes through the tail and rear glass (2026-12-07)
+    const P = this.car.root.position, inside = this.wantP.distanceToSquared(P) < 2.8 * 2.8, CUT = 0.93;
+    let w = c.w, f1 = fov;
+    if (inside && c.w < CUT) {
+      const portrait = this.camera.aspect < 0.95;
+      this.wantP.copy(P).addScaledVector(this.iF, portrait ? -8.2 : -6.6); this.wantP.y = P.y + (portrait ? 2.9 : 2.25);
+      this.tmpV.copy(P).addScaledVector(this.iF, 3.5); this.tmpV.y += 0.9;
+      this.wantQ.setFromRotationMatrix(this.iM.lookAt(this.wantP, this.tmpV, UP));
+      this.iQ.setFromRotationMatrix(this.iM.lookAt(c.p, c.look, UP));
+      w = smoothstep(0, 1, c.w / CUT); f1 = portrait ? 80 : 60;
     }
-    this.introOutside = c.w < 0.93;
-    const f = lerp(c.fov, fov, c.w);
+    if (inside && c.w >= CUT) w = 1;                                   // the cut into the car
+    if (w <= 0) { this.wantP.copy(c.p); this.wantQ.copy(this.iQ); }
+    else if (w < 1) {
+      this.wantP.lerpVectors(c.p, this.wantP, w); this.wantP.y += Math.sin(Math.PI * w) * 0.4;   // a low arc over the patrol car's shoulder
+      this.iQ.slerp(this.wantQ, w); this.wantQ.copy(this.iQ);
+    }
+    this.introOutside = c.w < CUT;
+    const f = w >= 1 ? fov : lerp(c.fov, f1, w);
     this.camBlend = 1;
     if (this.camera.fov !== f) { this.camera.fov = f; this.camera.updateProjectionMatrix(); }
     return f;
@@ -998,7 +1024,12 @@ export class Game {
     removeEventListener('keydown', this.introSkip, true); removeEventListener('pointerdown', this.introSkip, true);
     this.phys.placeAt(I.path, I.s0, I.d0, I.v0);
     this.car.teleport(this.phys);
-    this.traffic.setGhost(null); this.traffic.rewind = 0; this.traffic.rewindPath = null; this.traffic.barsSteady = false;
+    // the shots' patrol car stays on after control and drops back out of sight (it was gone on the frame control came:
+    // 2026-12-07's "what looks off"). Drawn only, as in the shots: not one of the run's units, nothing it does counts.
+    const gh = this.traffic.ghostCar;
+    this.ghostOut = gh && (why === 'done' || why === 'skip') && I.kind === 'full' ? { t: 0, path: I.path, s: Math.min(gh.s, I.s0 - 8), d: I.copD, v: I.v0 } : null;
+    if (!this.ghostOut) this.traffic.setGhost(null);
+    this.traffic.rewind = 0; this.traffic.rewindPath = null; this.traffic.barsSteady = false;
     this.chaseFwd.set(Math.sin(this.phys.psi), 0, Math.cos(this.phys.psi));
     this.acc = 0; this.camBlend = 1; this.last = performance.now();
     if (why !== 'done') this.audio.sirenStop();
@@ -2760,6 +2791,7 @@ export class Game {
     if (!p.airborne && this.abilityEndHeld) this.endEffect('focus');
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
+    this.ghostOutStep(dt);
     const passes = this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
     for (let ci = 0; ci < nContacts; ci++) {

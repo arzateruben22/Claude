@@ -6,8 +6,8 @@
 //      settles into the driving view the player has chosen (SHOT2 seconds), the HUD fading in from HUD_AT.
 // Nothing here touches the run: Game draws the player's car and the traffic back along the road (the run's start state
 // is already made and is put back exactly at control), and the patrol car is Traffic's ghost, drawn only.
-// The numbers are per orientation: a phone held upright has a narrow view, so its cameras stand further back and higher
-// to keep both cars whole in frame.
+// The numbers are per orientation: a phone held upright has a narrow view, so its first shot stacks the cars in depth
+// and its second stands further back and higher, to keep both cars whole in frame.
 import * as THREE from 'three';
 
 export const INTRO = {
@@ -46,9 +46,12 @@ export function introCam(t: number, portrait: boolean, P: THREE.Vector3, C: THRE
   if (lat > 0.2) L.multiplyScalar(1 / lat); else L.set(F.z, 0, -F.x);
   if (t < INTRO.SHOT1) {
     const k = ease((t + INTRO.LEAD) / (INTRO.SHOT1 + INTRO.LEAD));
-    const ahead = portrait ? mix(13.5, 11, k) : mix(9.5, 6.4, k);
-    out.p.copy(P).addScaledVector(F, ahead).addScaledVector(L, Math.max(1.3, lat * 0.5)); out.p.y = P.y + (portrait ? 0.95 : 0.5);
-    out.look.copy(P).addScaledVector(D, portrait ? 0.3 : 0.42); out.look.y = P.y + 0.72;
+    // (an upright phone: the camera stands over the player's own lane, a little toward the patrol car, so the two cars
+    // stack one behind the other in the tall frame instead of side by side in its narrow width; from 13.5 m on the lane
+    // line they were small, 2026-12-07)
+    const ahead = portrait ? mix(10.6, 9.7, k) : mix(9.5, 6.4, k);
+    out.p.copy(P).addScaledVector(F, ahead).addScaledVector(L, portrait ? Math.min(0.75, lat * 0.25) : Math.max(1.3, lat * 0.5)); out.p.y = P.y + (portrait ? 1.15 : 0.5);
+    out.look.copy(P).addScaledVector(D, portrait ? 0.27 : 0.42); out.look.y = P.y + (portrait ? 0.6 : 0.72);
     out.fov = portrait ? 60 : 36; out.w = 0; out.shot = 1;
     return out;
   }

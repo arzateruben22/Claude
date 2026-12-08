@@ -1795,16 +1795,25 @@ await group('pursuit', async (use) => {
       await frames(ip, 3);
       const c = await istate();
       expect(c.st.w > 0.5 && c.ui === 'hud' && c.purT === 0 && c.steps === a.steps, 'the sweep: ' + JSON.stringify(c));
+      // (2026-12-08) the sweep stays outside the car until its cut into the seat: never through the tail
+      const out = await game(ip, async () => { const g = window.__game, r = []; for (const t of [2.5, 2.7, 2.8, 2.85]) { g.introHold(t); const f0 = g.frames; while (g.frames < f0 + 2) await new Promise((q) => setTimeout(q, 50));
+        const f = g.introFrame(), p = g.car.root.position; r.push({ t, w: +g.introState.w.toFixed(2), d: +Math.hypot(f.cam[0] - (g.phys.x), f.cam[2] - (g.phys.z)).toFixed(2), dy: +(f.cam[1] - p.y).toFixed(2) }); } return r; });
+      expect(out.some((o) => o.w < 0.93) && out.filter((o) => o.w < 0.93).every((o) => o.d > 3 || o.dy > 1.6), 'the sweep comes within the car before the cut: ' + JSON.stringify(out));
       await game(ip, () => window.__game.introHold(null));
       await ip.waitForFunction(() => !window.__game.introState, null, { timeout: 900000 });
       const d0 = await istate();
+      // (2026-12-08) the shots' patrol car is still drawn behind at control, then drops back and goes
+      const gap0 = await game(ip, () => window.__game.ghostGap);
+      expect(gap0 !== null && gap0 > 6 && gap0 < 30, `the patrol car at control: gap ${gap0}`);
       await frames(ip, 4);
       await ip.waitForFunction(() => window.__game.pur.t > 0, null, { timeout: 900000 });
       const d = await istate();
       const L = d.log[0];
       expect(d.log.length === 1 && L.kind === 'full' && L.end === 'done' && L.same && L.purT === 0 && L.steps === a.steps, 'control: ' + JSON.stringify(d.log));
       expect(d0.ui === '' && !d0.wash && d.purT > 0 && d.purT < 5 && !d.paused, 'after control: ' + JSON.stringify({ d0: d0.ui, purT: d.purT }));
-      return `shot 1 at 0.6 s: ${xy(a.fr)}, the car ${fmt(a.st.s0 - a.st.s)} m back; shot 2 at 1.45 s: ${xy(b.fr)}; the HUD from 2.0 s; the siren asked for once; no step simulated before control, the run's state the same before and after, the chase clock 0 at control and running after`;
+      const gone = await game(ip, () => { const g = window.__game; g.setPaused(true); g.fastForward(4.5, { throttle: 1 }); g.setPaused(false); return { gap: g.ghostGap, ghost: !!g.traffic.ghostCar }; });
+      expect(gone.gap === null && !gone.ghost, 'the patrol car is still drawn 4.5 s after control: ' + JSON.stringify(gone));
+      return `shot 1 at 0.6 s: ${xy(a.fr)}, the car ${fmt(a.st.s0 - a.st.s)} m back; shot 2 at 1.45 s: ${xy(b.fr)}; the HUD from 2.0 s; the siren asked for once; no step simulated before control, the run's state the same before and after, the chase clock 0 at control and running after; the sweep outside the car until the cut (${out.map((o) => `${o.t} s ${o.d} m`).join(', ')}); the patrol car ${fmt(gap0)} m behind at control, gone by 4.5 s`;
     });
     await check("Pursuit's intro: a retry gets the lights' half-second flash only, with control at once; Free Drive and a start by the game's own hook have none", async () => {
       await again();
