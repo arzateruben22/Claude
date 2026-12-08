@@ -7113,7 +7113,8 @@ await group('nav-hud', async (use) => {
   const headFor = async (p) => {
     await game(p, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true, density: 'none' }); g.chooseOwnerCar('oc-hyper'); });
     await game(p, () => { [...document.querySelectorAll('[role="radio"]')].find((r) => /Free Drive/.test(r.textContent)).click(); });
-    await game(p, () => { [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Drive').click(); });
+    // (the menu's start button reads "Start run" since the Midnight Performance menu; it read "Drive" when this was written)
+    await game(p, () => { document.querySelector('.overlay.menu .mp-go .btn.go').click(); });
     await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
     // (FOCUS TIME put in hand: the round key shows only with an item since 2026-12-06)
     await game(p, () => { const g = window.__game, m = g.findMain('CA-22 East'); g.placeCar(m, m.len * 0.35, 1, 60); g.setCam('chase'); g.holdItem('focus'); });
@@ -8437,10 +8438,19 @@ async function econMenu(page, tag) {
     return `"${r.text}", ${r.chip}, bar ${r.w}, ${r.miles}; widget ${Math.round(r.box.w)} x ${Math.round(r.box.h)} at (${Math.round(r.box.x)}, ${Math.round(r.box.y)})`;
   });
   await check(`economy ${tag}: the goals panel lists three goals, the weekly challenge and the streak, with honest copy`, async () => {
-    // the way in is the widget's own button (the rail's Goals button is laid out but not seen at 1280 x 720)
-    const open = page.locator('[data-pg="open-goals"]'); await open.scrollIntoViewIfNeeded();
-    const ob = await open.boundingBox(); expect(ob && ob.width > 100 && ob.height >= 40, `the Goals and passport button is not a real target: ${JSON.stringify(ob)}`);
+    // the way in: on a desktop the widget's own button (the rail's Goals button is laid out but not seen at 1280 x 720); on
+    // a phone the top bar's More (the widget is a slim strip there since the phone menu of 2026-12-06, its button kept for
+    // screen readers only), then Goals. Either way a real, visible target.
+    const phone = await game(page, () => innerWidth <= 700);
+    const open = phone ? page.locator('.mp-bar .mp-ic[aria-label="More"]') : page.locator('[data-pg="open-goals"]');
+    await open.scrollIntoViewIfNeeded();
+    const ob = await open.boundingBox(); expect(ob && ob.width >= (phone ? 44 : 100) && ob.height >= 40, `the way to Goals is not a real target: ${JSON.stringify(ob)}`);
     await open.click();
+    if (phone) {
+      const g = page.locator('.mp-more [data-goals]'); await g.waitFor();
+      const gb = await g.boundingBox(); expect(gb && gb.width > 100 && gb.height >= 40, `More's Goals is not a real target: ${JSON.stringify(gb)}`);
+      await g.click();
+    }
     await page.waitForSelector('[data-pg="goals"]');
     await page.waitForSelector('[data-pg="passport"]');
     await page.waitForTimeout(1500);
@@ -8530,10 +8540,16 @@ await group('economy', async (use) => {
       // The speed is set back to the target every tenth of a second (the autopilot slows for bends), and what the rule pays is worked
       // out per tenth of a second from the miles driven then and the speed (6 a mile above 150 mph, 10 more above 200)
       for (const x of pr.goals().daily) x.done = true; pr.s.daily.bonus = true; pr.goals().weekly.done = true;
+      // (the profile's event pay is taken out too, read from its own counters: a near miss 10, a clean pass 3, an interchange
+      // 15, a first drive on a freeway 50 (profile.ts add). Before 2026-12-08 it was not, and one full-suite run read 80 cash
+      // over the rule at 165 mph in moderate traffic; `events` now reports what such pay was)
+      const evPay = () => { const p = g.profile.p; return { n: p.nearMisses, c: p.cleanPasses, i: p.interchanges, f: p.freeways.length }; };
       const cash = (cruise) => {
-        const c0 = g.profile.p.credits, d0 = g.profile.p.distance, m0 = pr.s.miles; let want = 0, miFast = 0;
+        const c0 = g.profile.p.credits, d0 = g.profile.p.distance, m0 = pr.s.miles, e0 = evPay(); let want = 0, miFast = 0;
         for (let k = 0; k < 250; k++) { g.phys.vx = cruise; const m1 = pr.s.miles; g.fastForward(0.1, {}, cruise + 5); const dm = pr.s.miles - m1, mph = (cruise + g.phys.vx) / 2 * 2.236936; if (mph > 150) { want += dm * 6; miFast += dm; } if (mph > 200) want += dm * 10; }
-        return { bonus: (g.profile.p.credits - c0) - (g.profile.p.distance - d0) / 200, want, mi: pr.s.miles - m0, miFast, v: g.phys.vx };
+        const e1 = evPay(), ev = { near: e1.n - e0.n, clean: e1.c - e0.c, interchange: e1.i - e0.i, freeway: e1.f - e0.f };
+        const events = 10 * ev.near + 3 * ev.clean + 15 * ev.interchange + 50 * ev.freeway;
+        return { bonus: (g.profile.p.credits - c0) - (g.profile.p.distance - d0) / 200 - events, events, ev, want, mi: pr.s.miles - m0, miFast, v: g.phys.vx };
       };
       const slow = cash(55), fast = cash(75), vfast = cash(93);
       return { ratio: out, tiers, cm, base, ext, slow, fast, vfast };
@@ -8545,7 +8561,7 @@ await group('economy', async (use) => {
     expect(Math.abs(r.slow.bonus) < 0.05, `at ${Math.round(r.slow.v * 2.237)} mph the bonus is ${r.slow.bonus.toFixed(3)}`);
     expect(r.fast.miFast > 0.5 && Math.abs(r.fast.bonus - r.fast.want) < 0.08 * r.fast.want + 0.1, `at ${Math.round(r.fast.v * 2.237)} mph: bonus ${r.fast.bonus.toFixed(2)} cash, the rule gives ${r.fast.want.toFixed(2)} for ${r.fast.miFast.toFixed(2)} mi over 150`);
     expect(r.vfast.v * 2.237 > 185 && r.vfast.bonus > r.fast.bonus && Math.abs(r.vfast.bonus - r.vfast.want) < 0.12 * r.vfast.want + 0.1, `at ${Math.round(r.vfast.v * 2.237)} mph: bonus ${r.vfast.bonus.toFixed(2)} cash, the rule gives ${r.vfast.want.toFixed(2)}`);
-    return `Free Drive points per mile ${['none', 'light', 'moderate', 'heavy', 'expert'].map((d) => q[d].toFixed(2)).join(' / ')} (none / light / moderate / heavy / expert); Speed Survival tiers ${JSON.stringify(r.tiers)}; Extreme cash x${r.cm.expert} (${r.base.toFixed(2)} -> ${r.ext.toFixed(2)}); speed bonus ${r.slow.bonus.toFixed(2)} cash at ${Math.round(r.slow.v * 2.237)} mph, ${r.fast.bonus.toFixed(1)} at ${Math.round(r.fast.v * 2.237)} mph over ${r.fast.mi.toFixed(2)} mi (rule ${r.fast.want.toFixed(1)}), ${r.vfast.bonus.toFixed(1)} at ${Math.round(r.vfast.v * 2.237)} mph over ${r.vfast.mi.toFixed(2)} mi (rule ${r.vfast.want.toFixed(1)})`;
+    return `Free Drive points per mile ${['none', 'light', 'moderate', 'heavy', 'expert'].map((d) => q[d].toFixed(2)).join(' / ')} (none / light / moderate / heavy / expert); Speed Survival tiers ${JSON.stringify(r.tiers)}; Extreme cash x${r.cm.expert} (${r.base.toFixed(2)} -> ${r.ext.toFixed(2)}); speed bonus ${r.slow.bonus.toFixed(2)} cash at ${Math.round(r.slow.v * 2.237)} mph, ${r.fast.bonus.toFixed(1)} at ${Math.round(r.fast.v * 2.237)} mph over ${r.fast.mi.toFixed(2)} mi (rule ${r.fast.want.toFixed(1)}), ${r.vfast.bonus.toFixed(1)} at ${Math.round(r.vfast.v * 2.237)} mph over ${r.vfast.mi.toFixed(2)} mi (rule ${r.vfast.want.toFixed(1)}); event pay taken out ${[r.slow, r.fast, r.vfast].map((x) => `${x.events} (${JSON.stringify(x.ev)})`).join(' / ')}`;
   });
   await check('economy: crossing 50 miles opens the Brio: a toast, a glowing garage card, and a saved unlock that survives a store sync', async () => {
     const r = await game(page, () => {
