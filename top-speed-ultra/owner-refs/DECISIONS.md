@@ -647,6 +647,12 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - The shade trees by the pylon go entirely.
 - The patio is 30% shorter. Read with the earlier "move it to the front tip": the patio keeps its tip end (by the front and the drive) and loses the far end; this replaces the full move to the tip.
 
+### 2026-12-08 ~12:10 PM PT: (overhead, two red circles: the covered front at the entrance, and the sign) "Scoot the sign a little more to the right and the circled patio should be on same side as the sign is on by the street / freeway side"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/sign-right-front-patio-circled.jpg`.
+- The sign moves a little to the right in that view (east, toward the drive's arrows).
+- The circled "patio" is the covered front on the entrance walk (the pergola with its heaters, which reads as a patio from above). It goes to the sign's side, the street and freeway side: the front pergola and its heaters come off the entrance walk, and the patio there (south side) is opened up so its table tops read from above, as the owner asked earlier ("with table tops").
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
