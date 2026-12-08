@@ -12983,3 +12983,27 @@ before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `R
   the venue groups was cut off by the two-hour limit on its background job, in `venues`, at 67 passes and the one old
   menu failure).
 - **Not checked:** nobody has listened to it; its level (0.36 of the slider) is set by the files' mean levels.
+
+## 2026-12-07 ~5:30 PM PT: freeway clean edges (no cut-off sides, closed ends)
+
+- Branch `claude/freeway-clean-edges` from `claude/pursuit-one` (9903414e). Brief:
+  `owner-refs/briefs/freeway-clean-edges-2026-12-07.md`. Survey, notes and sheets:
+  `control/gfx/freeway-clean-edges-2026-12-07/` (`AUDIT.md`, `README.md`). Not merged. `Roads.ts` only; no material,
+  light or sky change.
+- **Surveyed** the whole network by scan (1,129 terrain tiles, 9,144 road chunks) and by frames (198 of a 390-frame
+  walk, every carriageway's start and map-edge end). Found: barriers hanging over the ground with the sky under them
+  along 119.9 km of edges (58.6 km on the carriageways); 307 roads ending in a straight chop; 374 ramps and 10
+  carriageways starting from nothing; 365 open edges at gores (1,078 m); the CA-241's ramps 40 to 85 m off the ground.
+  No ground through any pavement and no plant or building on one.
+- **Fixed**: barriers' backs go down to the ground as retaining walls (`fillDepth`; 3,676 m left of 119,894 m, no
+  triangles added); every dead end and bare start is closed by a concrete wall (`closure`, 12 triangles each).
+- **Left, ranked**: the CA-241's ramps' heights; 3,676 m of barrier still short at crossings; the open edges at gores;
+  the hollow in the ground at a start; an elevated start still begins in mid-air; F7 (other roads over ramps' lanes).
+- **May look worse**: 5 to 11 m of plain, streaked concrete where there was sky; a wall's end is a straight edge.
+- Tests, frozen builds, `--only=boot,interchanges,survival,render,perf`: start 86/88, final 88/90 (two new checks in
+  `interchanges`, both passing). The same two fail on both: "blocky arms: the watch band and bangle ..." (fails again
+  on a rerun of each build, same numbers) and "recovers from a lost WebGL context" (passes on a rerun of each).
+- Chunk build time in the render group's check: median 1.7 to 2.1 ms, total 3.4 to 4.4 s for 1,307 chunks (one run
+  each under load; within the check's limit).
+- Not done: night and rain frames, a phone run, the rest of the frame walk (192 frames), ramps' lanes.
+

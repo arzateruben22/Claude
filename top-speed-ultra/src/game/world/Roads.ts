@@ -361,6 +361,27 @@ export class Roads {
       }
       return best;
     };
+    // (clean edges) How far under a barrier's back at (row, d) the ground can be: the lowest the terrain may put any
+    // corner of the triangle under that point (Terrain.build: the map's ground less its noise, or a road's height where
+    // one within reach pulls the ground to it). A bound, not the ground itself (Roads doesn't know which tile, at
+    // which detail, is under it): the back goes this far down and the ground hides what it doesn't need. 0 where
+    // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
+    // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
+    const fillDepth = (row: Row, d: number, sg: number) => {
+      if (row.y - net.ground(row.ax, row.az) > 4.5) return FILL_MIN;
+      const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
+      let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
+      // (this road too, where it comes back round under itself: a loop ramp)
+      for (const h of net.near(x, z, 48, FILL_HITS)) {
+        const q = h.path;
+        if (q === p && Math.abs(h.s - row.s) < 60) continue;
+        const yq = q.height(clamp(h.s, 0, q.len));
+        if (yq - 1.6 < low) low = yq - 1.6;
+      }
+      const depth = clamp(y - low, FILL_MIN, FILL_MAX);
+      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 0.6)) return 0;
+      return depth;
+    };
     // Is (s, d) on row i, at height y, over a better-ranked carriageway's travel lanes (widened by margin) by 0.05 m to
     // CLEAR_TOP? There this road's surface goes, and its deck, barriers and paint with it: the levelling holds a road
     // over a carriageway's lanes at grade with it or clear of it (Network.laneRuns), and this is where it couldn't (a
@@ -763,6 +784,21 @@ export class Roads {
           // its back no lower than clearance over a carriageway's travel lanes (CLEAR): a Jersey's back cut to 0.35 m
           // hung to 4.45 m over the CA-91 East's lanes from the CA-91 West's edge 4.8 m over them
           const bd = rowsOf.map((row) => (crowded && clearUnder(rowIdx.get(row)!) ? Math.min(-back, Math.max(DECK_EDGE, headroom(row.s, w + 0.6 * sg, row.y))) : -back));
+          // (clean edges) and down to the ground behind it, as a retaining wall: the ground's grid is 12 m (40 m far off),
+          // so where it falls away from the road's edge (a lower carriageway or ramp alongside takes the ground between
+          // them, a hillside) the back's 1.4 m didn't reach it, and from the lower road the barrier hung in the sky with
+          // the sky under it (the road's surface isn't drawn from below): 80 km of edges, 40 km on the carriageways.
+          // Looked at every 4th row (8 m), each row taking the deeper of the looks either side.
+          if (kd !== 2) {
+            const last = rowsOf.length - 1, look = new Float32Array(rowsOf.length);
+            for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
+            if (last % 4) look[last] = fillDepth(rowsOf[last], w + 0.6 * sg, sg);
+            for (let i = 0; i <= last; i++) {
+              const a = i - (i % 4), b = Math.min(last, a + 4), f = i === a ? look[a] : Math.max(look[a], look[b]);
+              // (not where it's been thinned to clear a carriageway under it, nor where a look found a road under it)
+              if (bd[i] >= -back && look[a] > 0 && look[b] > 0 && f > bd[i]) bd[i] = f;
+            }
+          }
           // (the textures run up the face by its height: the wall's whole 4.6 m, the barrier's 0.82 m; the back takes the top's)
           const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % 1;
           let g = this.strip(rowsOf, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
@@ -905,6 +941,13 @@ export class Roads {
       }
     }
 
+    // (clean edges) how far a closing wall's foot goes under the road at s, from d0 to d1 across: FILL_MIN into the
+    // ground, or nothing where another road's pavement is under it within 9 m (ramp 895 starts 5.7 m over the I-5 North:
+    // its wall's foot hung 4.3 m over those lanes)
+    const closeFoot = (s: number, d0: number, d1: number) => {
+      for (let d = d0; d <= d1 + 0.01; d += Math.max(0.5, (d1 - d0) / Math.ceil(d1 - d0))) { const a = p.at(s, d, AT); if (net.pavedAt(a.x, a.z, a.y - 9, a.y - 0.3, p, 1)) return 0.05; }
+      return FILL_MIN;
+    };
     // -------------------------------------------------------------- a crash cushion where a road just stops
     const span = s1 >= p.end - 0.1 ? net.endSpan(p) : null;
     if (span) {
@@ -912,6 +955,46 @@ export class Roads {
       const e = p.at(p.end - 1.5, (span.a + span.b) / 2);
       const g = new THREE.BoxGeometry(span.b - span.a + 0.8, 1.1, 3); g.rotateY(e.h); g.translate(e.x - ox, e.y + 0.55, e.z - oz);
       own(new THREE.Mesh(g, this.m.cushion)).castShadow = true;
+      // (clean edges) and a concrete wall across behind it, a little taller, its foot in the ground: the road is closed
+      // off, where the pavement just stopped in a straight chop behind a yellow block
+      const ft = closeFoot(p.end, span.a - 0.4, span.b + 0.4);
+      const w = new THREE.BoxGeometry(span.b - span.a + 0.8, CLOSE_H + ft, 0.6), c = p.at(p.end, (span.a + span.b) / 2);
+      w.rotateY(e.h); w.translate(c.x - ox, c.y + (CLOSE_H - ft) / 2, c.z - oz);
+      const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'end';
+    }
+    // (clean edges) and where a road starts from nothing (the map's edge, a street's on-ramp: no road carries on into
+    // it), the same wall across its start between its barriers, unless another road is there
+    if (s0 === 0 && !p.prev && !p.inc.some((j) => j.s < 1)) {
+      const e = p.at(0, 0), fx = Math.sin(e.h), fz = Math.cos(e.h), mid = (p.wallL + p.wallR) / 2;
+      let clear = true;
+      for (const d of [p.wallL - 0.3, p.paveL, mid, p.paveR, p.wallR + 0.3]) { const a = p.at(0, d, AT); if (net.covered(a.x - fx * 0.3, a.z - fz * 0.3, a.y, p, 0.6, false, LEVEL)) clear = false; }
+      if (clear) {
+        const ft = closeFoot(0, p.wallL - 0.6, p.wallR + 0.6);
+        const w = new THREE.BoxGeometry(p.wallR - p.wallL + 1.2, CLOSE_H + ft, 0.6), c = p.at(0, mid);
+        w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * 0.3 - oz);
+        const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
+      }
+    }
+    // and a carriageway that starts wider than the road feeding it (the I-5 North's five lanes from a one-lane ramp, the
+    // CA-91 West from the CA-241's two): the wall across each part of its start that no road runs into, a lane or more wide
+    if (s0 === 0 && p.main) {
+      const e = p.at(0, 0), fx = Math.sin(e.h), fz = Math.cos(e.h), d0 = p.wallL - 0.6, d1 = p.wallR + 0.6, n = Math.ceil((d1 - d0) / 0.5);
+      let from = NaN;
+      for (let k = 0; k <= n + 1; k++) {
+        const d = d0 + ((d1 - d0) * k) / n, a = k <= n ? p.at(0, d, AT) : null;
+        const clear = !!a && !net.pavedAt(a.x - fx * 0.4, a.z - fz * 0.4, a.y - LEVEL, a.y + LEVEL, p, 0.5);
+        if (clear && isNaN(from)) from = d;
+        if (!clear && !isNaN(from)) {
+          const to = d0 + ((d1 - d0) * (k - 1)) / n;
+          if (to - from >= LANE_W) {
+            const ft = closeFoot(0, from, to);
+            const w = new THREE.BoxGeometry(to - from, CLOSE_H + ft, 0.6), c = p.at(0, (from + to) / 2);
+            w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * 0.3 - oz);
+            const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
+          }
+          from = NaN;
+        }
+      }
     }
     // and where it was cut back off another road's lanes (Network.trimEnds), up in the air, a wall across its end from a
     // parapet's height (0.9 m) down to the ground, the deck's width: its end closed, not a slab stopping in mid-air (unless
@@ -1255,7 +1338,8 @@ function signMaterial(map: THREE.Texture) {
 // a sign bridge's truss is GANTRY_H up; its panels' tops are GANTRY_TOP up
 const GANTRY_H = 6.9, GANTRY_TOP = GANTRY_H + 0.55 + 1.95;
 // scratch for a chunk's overlap tests (one chunk is built at a time)
-const ROW_HITS: Hit[] = [], ROW_P: Path[] = [], ROW_S: number[] = [], DECK_HITS: Hit[] = [], CLEAR_Q: Path[] = [], CLEAR_S: number[] = [];
+const FILL_HITS: Hit[] = [], FILL_MIN = 1.4, FILL_MAX = 40, CLOSE_H = 1.3;
+const ROW_HITS: Hit[] = [],ROW_P: Path[] = [], ROW_S: number[] = [], DECK_HITS: Hit[] = [], CLEAR_Q: Path[] = [], CLEAR_S: number[] = [];
 // a cut side's pieces (m) (how far from a carriageway's travel lanes one must stay is Network's SIDE_CLEAR)
 export const SIDE_PIECE = 0.3;
 const SIDE_HITS: Hit[] = [], SIDE_AT = { x: 0, y: 0, z: 0, h: 0 };

@@ -1,0 +1,78 @@
+[
+ {
+  "item": "57s-wall-from-57n",
+  "tag": "start-retro-1",
+  "look": "retro",
+  "calls": 305,
+  "tris": 355541,
+  "lastCalls": 305,
+  "lastTris": 355541,
+  "lamps": 0,
+  "s": 1900.3,
+  "road": "CA-57 South",
+  "weather": "clear",
+  "time": "day",
+  "st": {
+   "roads": 33,
+   "tiles": 30,
+   "traffic": 0
+  }
+ },
+ {
+  "item": "57s-wall-from-57n-back",
+  "tag": "start-retro-1",
+  "look": "retro",
+  "calls": 369,
+  "tris": 394311,
+  "lastCalls": 369,
+  "lastTris": 394311,
+  "lamps": 0,
+  "s": 1950.3,
+  "road": "CA-57 South",
+  "weather": "clear",
+  "time": "day",
+  "st": {
+   "roads": 35,
+   "tiles": 31,
+   "traffic": 0
+  }
+ },
+ {
+  "item": "5n-end",
+  "tag": "start-retro-1",
+  "look": "retro",
+  "calls": 230,
+  "tris": 288323,
+  "lastCalls": 230,
+  "lastTris": 288323,
+  "lamps": 0,
+  "s": 94285.3,
+  "road": "I-5 North",
+  "weather": "clear",
+  "time": "day",
+  "st": {
+   "roads": 17,
+   "tiles": 31,
+   "traffic": 0
+  }
+ },
+ {
+  "item": "ramp23-end",
+  "tag": "start-retro-1",
+  "look": "retro",
+  "calls": 242,
+  "tris": 320723,
+  "lastCalls": 242,
+  "lastTris": 320723,
+  "lamps": 0,
+  "s": 936.9,
+  "road": "",
+  "weather": "clear",
+  "time": "day",
+  "st": {
+   "roads": 59,
+   "tiles": 32,
+   "traffic": 0
+  }
+ }
+]
