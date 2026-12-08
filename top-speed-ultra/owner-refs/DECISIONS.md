@@ -517,6 +517,13 @@ it waits for the owner's pick (a new track or reuse) and for the agents in fligh
 browser will not play sound before the first tap, so the menu's music starts on the first touch; it uses the same
 Music slider; the track must not be decoded twice when a Pursuit run starts.
 
+## 2026-12-07: the home screen's track, "Midnight Grid"
+
+The owner sent `Midnight_Grid_2026-12-08T002832.mp4` (no words with it) after the advice above to use a third track
+on the home screen. Kept as sent: `owner-refs/audio/menu-music-2026-12-07/midnight-grid.mp4`. Wired as the home
+screen's music (`src/game/audio/MenuMusic.ts`): it starts on the first touch, stops when a run starts, returns with
+the menu, and follows the same Music slider. Covered by the owner's word on the ElevenLabs licence the same day.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -9,9 +9,10 @@
 import math, os, subprocess, sys
 from array import array
 
-SRC, OUT, X, SR = 'owner-refs/audio/pursuit-music-2026-12-07', 'src/game/audio/music', 1.0, 48000
+OUT, X, SR = 'src/game/audio/music', 1.0, 48000
 os.makedirs(OUT, exist_ok=True)
-for name in ('shadow-briefing', 'shadow-circuit'):
+# (2026-12-07, later) the home screen's track, "Midnight Grid" (owner-refs/audio/menu-music-2026-12-07/), the same way
+for SRC, name in (('owner-refs/audio/pursuit-music-2026-12-07', 'shadow-briefing'), ('owner-refs/audio/pursuit-music-2026-12-07', 'shadow-circuit'), ('owner-refs/audio/menu-music-2026-12-07', 'midnight-grid')):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{SRC}/{name}.mp4', '-vn', '-ac', '2', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True, check=True).stdout
     pcm = array('h'); pcm.frombytes(raw)
     n, x = len(pcm) // 2, int(X * SR)

@@ -51,6 +51,7 @@ import { ProfileBook, Earned } from './profile';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Score } from './audio/Score';
+import { MenuMusic } from './audio/MenuMusic';
 import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
 const STILL_AT = 0.95;                // reduced motion's still: shot 1 as it is at this moment
 const UP = new THREE.Vector3(0, 1, 0);
@@ -270,6 +271,17 @@ export class Game {
   readonly input: Input;
   readonly audio = new AudioEngine();
   readonly soundtrack = new Score(this.audio);     // Pursuit's music
+  readonly menuMusic = new MenuMusic(this.audio);  // the home screen's (owner, 2026-12-07: "Midnight Grid")
+  // a browser plays nothing before a touch or a key: the first one on the menu starts the sound and the menu's music
+  private menuTouch = () => {
+    if (!this.attract || !this.settings || this.settings.pursuitMusic <= 0) return;
+    if (!this.audio.ready) {
+      this.audio.start(); if (!this.audio.ready) return;
+      this.audio.vol = { master: this.settings.master, engine: this.settings.engine, ambient: this.settings.ambient }; this.audio.applyVolumes();
+      this.audio.silence();
+    }
+    this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play();
+  };
   private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
@@ -717,6 +729,8 @@ export class Game {
 
   private startAttract() {
     this.soundtrack?.stop(); this.soundtrack?.free();
+    addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
+    if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
     this.attract = true; this.over = false; this.mode = 'free';
     this.held = null; this.pickups.reset(false);
     if (this.gov.rungs.length) this.govLadder(true);
@@ -755,6 +769,7 @@ export class Game {
     this.audio.vol = { master: this.settings.master, engine: this.settings.engine, ambient: this.settings.ambient };
     this.audio.applyVolumes();
     // Pursuit's music: fetched and decoded behind the loading screen (never in Free Drive, never at volume 0)
+    this.menuMusic.stop(0.6);
     this.soundtrack.stop(); this.scoreHot = false; this.soundtrack.setVolume(this.settings.pursuitMusic);
     if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
     this.mode = mode; this.attract = false; this.over = false;
@@ -987,7 +1002,7 @@ export class Game {
     { const a = assistsFor(s); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
     this.audio.vol = { master: s.master, engine: s.engine, ambient: s.ambient }; this.audio.applyVolumes();
     this.audio.setMusicVolume(s.music);
-    this.soundtrack.setVolume(s.pursuitMusic);
+    this.soundtrack.setVolume(s.pursuitMusic); this.menuMusic.setVolume(s.pursuitMusic);
     if (d && this.traffic) this.applyDensity();
     if (q) {
       this.stopBench();                    // a graphics check running on the menu is moot once the player picks a preset
@@ -3690,6 +3705,7 @@ export class Game {
   }
 
   dispose() {
+    removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);
     this.offStore();
