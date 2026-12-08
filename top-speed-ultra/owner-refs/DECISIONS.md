@@ -665,6 +665,10 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - The shrubs in the patio's slat planter walls (rising to about 1.9 m) come down to the guard rail's height (1.1 m) as a flat-topped clipped hedge, or go. Taken as: clipped flat at the rail.
 - Queued behind it, still to build: the two entrances (2026-12-08 ~12:45 PM).
 
+### 2026-12-08 ~1:15 PM PT: "Provide me the hud menu too as the character playing in Vegas"
+
+- Fresh HUD screenshots on a phone, playing as your character at Vega & Vinnie's, on the current build (the new sign spot, the pergola patio, the level hedges), with what each icon means. Same tool as this morning: `tests/vv-hud.mjs`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
