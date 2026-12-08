@@ -602,6 +602,11 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - The screenshots: sent (four preview sheets and a zip of the 24 PNGs); previews in `ios-app/store/screenshots-preview/`.
 - Vega & Vinnie's parking lot and back lot: more detail and realism on the HD and Ultra looks (Retro Low stays stylised).
 
+### 2026-12-08 ~9:40 AM PT: "Like keep rendering the graphics for the parking lot and make there be npcs scattered there too, keep rendering the graphics like buildings, light posts, etc."
+
+- Vega & Vinnie's lot keeps getting detail passes: the buildings, the light posts, the lot surface (HD and Ultra).
+- People scattered round the lot: standing by cars, talking, walking to and from the door.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
