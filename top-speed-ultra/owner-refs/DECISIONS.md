@@ -653,6 +653,12 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - The sign moves a little to the right in that view (east, toward the drive's arrows).
 - The circled "patio" is the covered front on the entrance walk (the pergola with its heaters, which reads as a patio from above). It goes to the sign's side, the street and freeway side: the front pergola and its heaters come off the entrance walk, and the patio there (south side) is opened up so its table tops read from above, as the owner asked earlier ("with table tops").
 
+### 2026-12-08 ~12:45 PM PT: (overhead, two red circles: the north side of the tip by the parking lot, and the freeway side where the patio's cover is) "So there should be two entrances, one by the front where the Vegas and vinnies sign in as one by the parking lot in the back"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/two-entrances-front-and-lot-circled.jpg` (taken before the 12:10 changes: the patio's solid cover and the sign's old spot).
+- Two entrances: a front one on the sign's side (the freeway side, the lower circle) and a back one from the parking lot (the upper circle, the north side by the lot).
+- Today's single door is on the tip's east face, between the two circles. Asked the owner whether that door goes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
