@@ -633,6 +633,10 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 
 - The patio belongs in the circled spot (the bar's south end by the drive and the freeway), with its tables reading clearly; not "on the side". Asked the owner to pick the exact reading (see the next entry).
 
+### 2026-12-08 ~11:05 AM PT: (asked: open the patio where it is, move it to the front tip, or extend it toward the freeway) "Move it to the front tip"
+
+- The patio moves from the long south wall to the bar's front tip: by the entrance and the drive's arrows, facing the freeway, its tables reading from above, the freeway and the drive. A relayout: the patio door, the crowd's zones and the checks move with it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
