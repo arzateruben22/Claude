@@ -13113,3 +13113,21 @@ Brief `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`; notes, numbers and 1
 - **Not measured**: a real phone's frame time with the probe on.
 - **Left, ranked**: far shadows; the pavement's repeat (needs a second texture or per-lane UV offsets); traffic and
   trees in the probe; lamp lights on Medium and lamp shadows; rain's mountains and clouds; the brief's 6 to 9.
+
+## 2026-12-07 ~7:30 PM PT: the final build of the day (d77ffd0c), preview version 33; the full suite started
+
+- **Build:** `claude/pursuit-one` at d77ffd0c, frozen as `dist-v38`: App Store prep part A (merge e2f0c08f), the rear
+  view moved off the road, the music up and the engine down, `Game.jumpToVenue` (930b5b5d), and max-graphics pass 2
+  (the reflection probe, lamp lights at night, rain's sky). Published to the preview link as version 33. Not live.
+- **A second private artifact**, https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd: the build of 930b5b5d made with
+  `VITE_START_VENUE=stoppage`, which opens at Vega & Vinnie's door (shot in the test browser: on foot in the lot,
+  `venue().phase === 'foot'`).
+- **Tests before the full suite:** the app build (`npm run build:ios`, `tests/app-build.mjs`) 22/22 on the App Store
+  merge; the merged default build's `boot,phone` run was stopped at 21 passes when pass 2 landed (superseded by the
+  full suite). "menu: START RUN is fully above the tab bar" asked for Easy, Medium and Extreme tiles the menu has not
+  had since 2026-11-29; it now uses Free Drive and Pursuit and passes (`--only=phone --check="menu fits|START RUN"`,
+  3/3 on `dist-v38`).
+- **Not yet checked on this build:** the rear view against the drawn HUD (its box was measured against the owner's
+  screenshot: upright 14, 60, 218 x 92; sideways top centre 230 x 97); the sound levels by ear.
+- **The full suite** on `dist-v38` runs in three parallel parts (logs `full38-A/B/C.log` in scratch). The owner's word
+  (DECISIONS, ~6:45 PM PT): publish this build live as v47 if it passes.
