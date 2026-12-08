@@ -683,6 +683,12 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 
 - A reminder, read against the HUD shots just sent (the needs sheet and the pause sheet show "50 house tokens" and their note): in the new HUD, nothing about tokens or earning shows; the sheets lead with people (friends, who's here, who to talk to). The token code stays, hidden, until the owner brings it back.
 
+### 2026-12-08 ~12:30 PM PT: "And make it where any text say pops up for everyone to see"
+
+- Read as: whatever is said shows as a speech bubble over the speaker's head in the world, not only in the caption strip. That covers your character's lines (Talk, Joke, Challenge, Cheer, a toast) and the guests' and staff's replies, so everyone in the room sees who said what. This matches the chat icons over heads from the HUD reference.
+- Single-player for now: "everyone" means everyone in the bar on your screen. Real multiplayer chat stays on the roadmap and isn't claimed.
+- Queued behind the two entrances (lean rule: one or two features in flight).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
