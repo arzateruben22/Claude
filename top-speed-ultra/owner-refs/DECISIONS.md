@@ -637,6 +637,11 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 
 - The patio moves from the long south wall to the bar's front tip: by the entrance and the drive's arrows, facing the freeway, its tables reading from above, the freeway and the drive. A relayout: the patio door, the crowd's zones and the checks move with it.
 
+### 2026-12-08 ~11:15 AM PT: "Provide me the hud menu as a character when I'm at Vega and vinnies and tell me what icon means as well too, for now let's put aside the money making aspect of the game and focus on the social / community aspect of the game"
+
+- Send the owner the on-foot HUD at Vega & Vinnie's (as the character), with what each icon means.
+- Direction: money-making (the store, prices, monetization work) is set aside for now; the focus is the social and community side of the game.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
