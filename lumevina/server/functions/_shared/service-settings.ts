@@ -15,16 +15,25 @@
 // deno-lint-ignore-file no-explicit-any
 import { CATALOG } from "./catalog.ts";
 
-export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[] };
+// flag: answers that need Evelyn's review before she treats (e.g. ["yes"] on "Are you pregnant or nursing?"), shown to her
+// only. help: a line of explanation under the question. "heading" is a titled block of text inside the form (no answer);
+// "initials" asks for the client's initials beside a statement (Dec 8 2026).
+export type Question = { id: string; type: string; label: string; required?: boolean; options?: string[]; flag?: string[]; help?: string };
 // status: "draft" until Evelyn approves it, "live" (attached to bookings and sendable), "off" (kept, never used).
 // A form saved before Dec 7 2026 has no status and counts as live. declinable: the client may say no (Model Release).
-export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[]; status?: "draft" | "live" | "off"; declinable?: boolean };
+// everyVisit: asked again before every visit of its services (returning clients see their last answers to confirm or update).
+// addons: carries the add-ons Evelyn picked for that appointment (enhancements below), each consented to separately.
+// review: Evelyn's private notes on the form (e.g. wording a lawyer should check); never shown to clients.
+export type Form = { id: string; title: string; kind: "intake" | "waiver" | "consent"; intro?: string; sign?: boolean; version?: number; questions: Question[]; status?: "draft" | "live" | "off"; declinable?: boolean; everyVisit?: boolean; addons?: boolean; review?: string };
+// Her add-ons library (Studio → Settings → Enhancements): what a client reads and consents to before one is performed.
+// procell: offered on the same visit as ProCell microchanneling (false = only with her other treatments).
+export type Enhancement = { id: string; name: string; price: number; desc: string; risks: string; aftercare: string; procell: boolean; status: "live" | "off" };
 export const isLive = (f: Form) => (f.status ?? "live") === "live";
 export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; pre?: number; post?: number; name?: string; line?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
-export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[] };
+export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[]; enhancements: Enhancement[] };
 
-const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date"];
+const TYPES = ["short", "long", "yesno", "choice", "multi", "agree", "date", "initials", "heading"];
 const KINDS = ["intake", "waiver", "consent"];
 const txt = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const id = (v: unknown) => txt(v, 60).replace(/[^\w-]/g, "");
@@ -40,10 +49,15 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     id: id(f?.id), title: txt(f?.title, 120), kind: KINDS.includes(f?.kind) ? f.kind : "intake",
     intro: txt(f?.intro, 6000), sign: !!f?.sign, version: Math.max(1, Math.round(Number(f?.version) || 1)),
     status: ["draft", "live", "off"].includes(f?.status) ? f.status : "live", declinable: !!f?.declinable,
-    questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 80).map((q: any) => ({
-      id: id(q?.id), type: TYPES.includes(q?.type) ? q.type : "short", label: txt(q?.label, 2000), required: !!q?.required,
-      options: (Array.isArray(q?.options) ? q.options : []).slice(0, 20).map((o: unknown) => txt(o, 200)).filter(Boolean),
-    })).filter((q: Question) => q.id && q.label),
+    everyVisit: !!f?.everyVisit, addons: !!f?.addons, review: txt(f?.review, 8000) || undefined,
+    questions: (Array.isArray(f?.questions) ? f.questions : []).slice(0, 120).map((q: any) => {
+      const type = TYPES.includes(q?.type) ? q.type : "short";
+      const options = (Array.isArray(q?.options) ? q.options : []).slice(0, 30).map((o: unknown) => txt(o, 200)).filter(Boolean);
+      const allowed = type === "yesno" ? ["yes", "no"] : type === "choice" || type === "multi" ? options : [];
+      const flag = (Array.isArray(q?.flag) ? q.flag : []).map((o: unknown) => txt(o, 200)).filter((o: string) => allowed.includes(o));
+      return { id: id(q?.id), type, label: txt(q?.label, 4000), required: type === "heading" ? false : !!q?.required, options,
+        ...(flag.length ? { flag } : {}), ...(txt(q?.help, 600) ? { help: txt(q?.help, 600) } : {}) };
+    }).filter((q: Question) => q.id && q.label),
   })).filter((f: Form) => f.id && f.title);
   const known = new Set(forms.map((f) => f.id));
   const formsFor: Record<string, string[]> = {};
@@ -77,7 +91,26 @@ export function cleanServiceSettings(v: any): ServiceSettings {
     added.push({ id: aid, sector: ["facials", "procell", "peels", "acne", "consult", "waxing"].includes(a?.sector) ? a.sector : "facials", name, price: Math.round(price * 100) / 100,
       min: Math.round(min), deposit: Math.max(0, Math.min(price, Math.round(dep * 100) / 100)), desc: txt(a?.desc, 600) || undefined });
   }
-  return { deposits, forms, formsFor, services, added };
+  const enhancements: Enhancement[] = [];
+  for (const e of (Array.isArray(v?.enhancements) ? v.enhancements : []).slice(0, 40)) {
+    const eid = id(e?.id), name = txt(e?.name, 80), price = Number(e?.price);
+    if (!/^enh-[\w-]+$/.test(eid) || !name || !(price >= 0 && price <= 5000) || enhancements.some((x) => x.id === eid)) continue;
+    enhancements.push({ id: eid, name, price: Math.round(price * 100) / 100, desc: txt(e?.desc, 1500), risks: txt(e?.risks, 2500),
+      aftercare: txt(e?.aftercare, 2500), procell: !!e?.procell, status: e?.status === "off" ? "off" : "live" });
+  }
+  return { deposits, forms, formsFor, services, added, enhancements };
+}
+
+/** The answers on a signed form that need Evelyn's review before treatment (each question's flag list). */
+export function flagsFor(f: { questions: Question[] }, answers: Record<string, unknown>) {
+  const out: { id: string; label: string; answer: string }[] = [];
+  for (const q of f.questions) {
+    if (!q.flag?.length) continue;
+    const a = answers[q.id];
+    const hit = Array.isArray(a) ? a.filter((x) => q.flag!.includes(String(x))) : q.flag.includes(String(a ?? "")) ? [String(a)] : [];
+    if (hit.length) out.push({ id: q.id, label: q.label, answer: hit.join(", ") });
+  }
+  return out;
 }
 
 // the menu's own values, before hers are written over them (a warm function instance keeps CATALOG between requests)

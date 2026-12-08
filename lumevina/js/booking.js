@@ -2100,7 +2100,7 @@
   formsBox.hidden = true;
   consentContinue.parentNode.insertBefore(formsBox, consentContinue);
   /* a signed-in client's forms already on file (current version) aren't asked again: functions/book → forms_needed */
-  var formsOnFile = null, formsOnFileFor = "";
+  var formsOnFile = null, formsOnFileFor = "", formsPrevious = null;
   var formsNeeded = function () {
     var VF = window.LumevinaVisitForms;
     var all = VF ? VF.formsFor(state.services.map(function (s) { return s.id; })) : [];
@@ -2113,7 +2113,7 @@
     formsOnFileFor = key;
     fetch(SHOP_FORMS.supabase.replace(/\/$/, "") + "/functions/v1/book", { method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP_FORMS.key, Authorization: "Bearer " + tok },
       body: JSON.stringify({ action: "forms_needed", services: key.split(",") }) })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.signed_in && Array.isArray(j.forms)) { formsOnFile = j.forms; paintForms(); } }, function () {});
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.signed_in && Array.isArray(j.forms)) { formsOnFile = j.forms; formsPrevious = j.previous || null; paintForms(); } }, function () {});
   };
   var SHOP_FORMS = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE_FORMS = /^https:\/\//.test(SHOP_FORMS.supabase || "") && !!SHOP_FORMS.key;
@@ -2132,7 +2132,7 @@
     b.className = done ? "linklike" : "btn btn-ghost booking-forms-go";
     b.textContent = done ? "Look over or change them" : "Fill in " + (need.length === 1 ? "the form" : "the forms");
     b.addEventListener("click", function () {
-      window.LumevinaVisitForms.open({ services: state.services.map(function (s) { return s.id; }), forms: formsNeeded(), collect: true,
+      window.LumevinaVisitForms.open({ services: state.services.map(function (s) { return s.id; }), forms: formsNeeded(), collect: true, previous: formsPrevious,
         name: nameInput.value.trim(), email: emailInput.value.trim(),
         onCollect: function (rows) { collectedForms = rows; paintForms(); consentStatus.textContent = ""; } });
     });

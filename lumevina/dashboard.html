@@ -610,6 +610,27 @@
     .ss-form-row div:first-child { display: grid; gap: 0.15rem; min-width: 0; }
     .ss-form-row span, .ss-none { font-size: 0.8rem; color: var(--ink-60); }
     .ss-row-actions, .ss-new, .ss-actions, .ss-q-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .fp-review { padding: 0.8rem 0.9rem; border-radius: 12px; background: #FFF6E6; border: 1px solid #E9C98B; font-size: 0.82rem; line-height: 1.5; display: grid; gap: 0.35rem; }
+    .fp-review p { margin: 0; white-space: pre-line; }
+    .fp-note, .fp-help { margin: 0; font-size: 0.8rem; color: var(--ink-60); line-height: 1.45; }
+    .fp-sec { padding-top: 0.6rem; border-top: 1px solid var(--edge); }
+    .fp-sec-h { margin: 0; font-size: 0.98rem; }
+    .fp-init { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: 0.6rem; align-items: start; }
+    .fp-ini { display: grid; place-items: center; font-size: 0.75rem; color: var(--ink-60); }
+    .fp-flag { margin: 0; font-size: 0.76rem; color: #9A5B12; }
+    .ss-q-help { margin-top: 0.3rem; font-size: 0.82rem !important; }
+    .ss-q-flags { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; font-size: 0.8rem; color: #9A5B12; margin-top: 0.3rem; }
+    .ad-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.6rem 0; border-top: 1px dashed var(--edge); }
+    .ad-row strong { font-size: 0.92rem; }
+    .ad-row span { display: block; font-size: 0.78rem; color: var(--ink-60); }
+    .ad-row.is-off strong { color: var(--ink-60); }
+    .sf-addons { display: grid; gap: 0.3rem; padding: 0.7rem 0.8rem; border-radius: 12px; border: 1px solid var(--edge); }
+    .sf-addons label { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.86rem; }
+    .sf-addons label.is-no { opacity: 0.5; }
+    .sf-flags { margin: 0.4rem 0 0; padding: 0.6rem 0.75rem; border-radius: 10px; background: #FFF6E6; border: 1px solid #E9C98B; font-size: 0.82rem; display: grid; gap: 0.3rem; }
+    .sf-flags ul { margin: 0; padding-left: 1.1rem; }
+    .sf-flags.is-ok { background: transparent; border-color: var(--edge); color: var(--ink-60); }
+    .sf-tag.is-flag { background: #FBE7C6; color: #7A4A0B; }
     .ss-editor { margin: 0.9rem 0; padding: 1rem; border: 1px solid var(--edge); border-radius: 16px; display: grid; gap: 0.7rem; }
     .ss-h3 { font-size: 0.95rem; margin: 0.9rem 0 0.2rem; }
     .ss-h4 { font-size: 0.85rem; margin: 0.4rem 0 0; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-60); }
@@ -1560,11 +1581,22 @@
             <button class="crm-plan-btn" type="button" data-new-form="consent">Acne Treatment Consent</button>
             <button class="crm-plan-btn" type="button" data-new-form="model">Model Release</button>
             <button class="crm-plan-btn" type="button" data-new-form="pregnancy">Pregnancy &amp; Breastfeeding Release</button>
+            <button class="crm-plan-btn" type="button" data-new-form="procell">ProCell Microchanneling Consent</button>
           </div>
           <p class="st-status ss-msg" role="status"></p>
           <div class="ss-editor" hidden></div>
           <h3 class="ss-h3">Filled in by clients</h3>
           <ul class="ss-responses"></ul>
+        </div>
+
+        <!-- ── Enhancements: add-ons a client consents to before each is performed (js/studio-services.js, Dec 8 2026) ── -->
+        <div class="card" id="addons-card">
+          <h2>Enhancements</h2>
+          <p class="sub">The add-ons you can pick for an appointment (from its Forms button), including ones added in person. The client reads what it is, its risks, extra aftercare and price, and consents with their initials (or says not today) before you do it. It's saved with their signed consent in their chart. Turn one off to stop offering it; edits apply to forms sent after the change.</p>
+          <ul class="ad-list"></ul>
+          <div class="ss-new"><button class="bk-export ad-new" type="button">+ New enhancement</button><button class="crm-plan-btn ad-suggest" type="button">Add the suggested ones</button></div>
+          <p class="st-status ad-msg" role="status"></p>
+          <div class="ss-editor ad-editor" hidden></div>
         </div>
 
         <!-- ── Calendar sync ── -->

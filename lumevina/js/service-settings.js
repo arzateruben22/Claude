@@ -72,6 +72,19 @@
     });
     return out;
   };
+  /* her add-ons library (Settings → Enhancements, Dec 8 2026): what a client reads and consents to before one is performed */
+  var cleanAddons = function (list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).slice(0, 40).forEach(function (e) {
+      e = e || {};
+      var id = String(e.id || "").replace(/[^\w-]/g, ""), name = String(e.name || "").trim().slice(0, 80), price = Number(e.price);
+      if (!/^enh-[\w-]+$/.test(id) || !name || !(price >= 0 && price <= 5000) || out.some(function (x) { return x.id === id; })) return;
+      var t = function (v, n) { return String(v || "").trim().slice(0, n); };
+      out.push({ id: id, name: name, price: Math.round(price * 100) / 100, desc: t(e.desc, 1500), risks: t(e.risks, 2500), aftercare: t(e.aftercare, 2500),
+        procell: !!e.procell, status: e.status === "live" ? "live" : "off" });
+    });
+    return out;
+  };
   var clean = function (s) {
     s = s && typeof s === "object" ? s : {};
     var dep = {};
@@ -85,6 +98,7 @@
       formsFor: s.formsFor && typeof s.formsFor === "object" ? s.formsFor : {},
       services: cleanEdits(s.services),
       added: cleanAdded(s.added),
+      enhancements: cleanAddons(s.enhancements),
       at: s.at || null
     };
   };
@@ -305,6 +319,15 @@
       write(st);
     },
 
+    addons: function () { return read().enhancements; },
+    saveAddon: function (a) {
+      var st = read();
+      if (!a.id) a.id = "enh-" + String(a.name || "addon").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) + "-" + Date.now().toString(36).slice(-4);
+      var i = st.enhancements.map(function (x) { return x.id; }).indexOf(a.id);
+      if (i === -1) st.enhancements.push(a); else st.enhancements[i] = a;
+      write(st); return a;
+    },
+    removeAddon: function (id) { var st = read(); st.enhancements = st.enhancements.filter(function (x) { return x.id !== id; }); write(st); },
     forms: function () { return read().forms; },
     form: function (id) { return read().forms.filter(function (f) { return f.id === id; })[0] || null; },
     /* opts.resign: this change needs a new signature from clients who signed an earlier version (the version goes up).

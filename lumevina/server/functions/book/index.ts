@@ -52,7 +52,8 @@ import { notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
-import { TOKEN as REQ_TOKEN, declineRequest, openRequest, submitRequest } from "../_shared/form-requests.ts";
+import { TOKEN as REQ_TOKEN, answerOf, declineRequest, lastAnswers, openRequest, submitRequest } from "../_shared/form-requests.ts";
+import { flagsFor } from "../_shared/service-settings.ts";
 import {
   CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
@@ -94,7 +95,8 @@ const notYetSigned = async (db: any, email: string | null, forms: any[]) => {
   const { data } = await db.from("form_responses").select("form_id, form_version").eq("email", email).in("form_id", forms.map((f) => f.id));
   const best = new Map<string, number>();
   for (const r of data ?? []) best.set(r.form_id, Math.max(best.get(r.form_id) ?? 0, Number(r.form_version) || 1));
-  return forms.filter((f) => (best.get(f.id) ?? 0) < (f.version ?? 1));
+  // a form she asks before every visit (ProCell consent) is asked each time; the rest only until signed at this version
+  return forms.filter((f) => f.everyVisit || (best.get(f.id) ?? 0) < (f.version ?? 1));
 };
 
 const formRows = (b: any, forms: any[], responses: any[]) => {
@@ -104,26 +106,30 @@ const formRows = (b: any, forms: any[], responses: any[]) => {
     if (!r) return { ok: false as const, form_id: f.id };
     const answers: Record<string, unknown> = {};
     for (const q of f.questions) {
-      const a = r?.answers?.[q.id];
-      const v = q.type === "multi" ? (Array.isArray(a) ? a.map((x: unknown) => clip(x, 200)).filter((x: string) => q.options?.includes(x)) : [])
-        : q.type === "agree" ? a === true
-        : q.type === "yesno" ? (a === "yes" || a === "no" ? a : "")
-        : q.type === "choice" ? (q.options?.includes(String(a)) ? String(a) : "")
-        : clip(a, q.type === "long" ? 4000 : 400);
+      if (q.type === "heading") continue;
+      const v = answerOf(q, r?.answers?.[q.id]);
       const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
       if (q.required && empty) return { ok: false as const, form_id: f.id };
       answers[q.id] = v;
     }
     const signedName = clip(r?.signed_name, 120), png = String(r?.signature_png ?? "");
     if (f.sign && !signedName) return { ok: false as const, form_id: f.id };
+    const flags = flagsFor(f, answers);
     rows.push({
-      booking_id: b.id, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
+      booking_id: b.id, for_booking: b.id, for_date: b.date, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
       form_version: f.version ?? 1, questions: f.questions, answers, signed_name: signedName || null,
       signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null,
-      signed_at: new Date().toISOString(),
+      signed_at: new Date().toISOString(), flags: flags.length ? flags : null,
     });
   }
   return { ok: true as const, rows };
+};
+/** Answers that need her review: one Studio alert for the visit, before she treats. */
+const flagAlert = async (db: any, b: any, rows: any[]) => {
+  const hits = rows.filter((r) => r.flags?.length);
+  if (!hits.length) return;
+  await notifyOwner(db, { kind: "booking", url: "dashboard.html#appointments", title: `⚑ Review before treating: ${b.guest_name || b.guest_email}`,
+    body: `${fmtWhen(b.date, b.start_min)}. ` + hits.map((r) => r.form_title + ": " + r.flags.map((x: any) => x.answer + " — " + String(x.label).slice(0, 80)).join("; ")).join(" · ") }).catch(() => null);
 };
 
 Deno.serve(async (req) => {
@@ -237,6 +243,7 @@ Deno.serve(async (req) => {
         }
         const { error: fe } = await db.from("form_responses").upsert(rows.rows, { onConflict: "booking_id,form_id" });
         if (fe) console.error("forms", fe);
+        else await flagAlert(db, b, rows.rows);
       }
 
       // nothing due and a card already on file (a member's, or theirs when signed in): booked now
@@ -361,7 +368,9 @@ Deno.serve(async (req) => {
       if (!b) return json({ reason: "not_found" }, 404);
       const forms = formsForServices(await loadServiceSettings(db), b.services ?? []);
       const { data: had } = await db.from("form_responses").select("form_id").eq("booking_id", b.id);
-      return json({ forms, done: (had ?? []).map((r: any) => r.form_id) });
+      const previous: Record<string, unknown> = {};
+      for (const f of forms) if (f.everyVisit) { const p = await lastAnswers(db, norm(b.guest_email), f.id); if (p) previous[f.id] = p; }
+      return json({ forms, done: (had ?? []).map((r: any) => r.form_id), previous });
     }
 
     case "forms_submit": {
@@ -375,12 +384,8 @@ Deno.serve(async (req) => {
         if (!f) continue;
         const answers: Record<string, unknown> = {};
         for (const q of f.questions) {
-          const a = r?.answers?.[q.id];
-          const v = q.type === "multi" ? (Array.isArray(a) ? a.map((x: unknown) => clip(x, 200)).filter((x: string) => q.options?.includes(x)) : [])
-            : q.type === "agree" ? a === true
-            : q.type === "yesno" ? (a === "yes" || a === "no" ? a : "")
-            : q.type === "choice" ? (q.options?.includes(String(a)) ? String(a) : "")
-            : clip(a, q.type === "long" ? 4000 : 400);
+          if (q.type === "heading") continue;
+          const v = answerOf(q, r?.answers?.[q.id]);
           const empty = Array.isArray(v) ? !v.length : v === "" || v === false;
           if (q.required && empty) return json({ reason: "required", form_id: f.id, question: q.id }, 400);
           answers[q.id] = v;
@@ -388,16 +393,18 @@ Deno.serve(async (req) => {
         const signedName = clip(r?.signed_name, 120);
         const png = String(r?.signature_png ?? "");
         if (f.sign && !signedName) return json({ reason: "signature", form_id: f.id }, 400);
+        const flags = flagsFor(f, answers);
         rows.push({
-          booking_id: b.id, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
+          booking_id: b.id, for_booking: b.id, for_date: b.date, email: norm(b.guest_email), name: b.guest_name, form_id: f.id, form_title: f.title, form_kind: f.kind,
           form_version: f.version ?? 1, questions: f.questions, answers, signed_name: signedName || null,
           signature_png: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) && png.length < 120000 ? png : null,
-          signed_at: new Date().toISOString(),
+          signed_at: new Date().toISOString(), flags: flags.length ? flags : null,
         });
       }
       if (!rows.length) return json({ reason: "nothing" }, 400);
       const { error } = await db.from("form_responses").upsert(rows, { onConflict: "booking_id,form_id" });
       if (error) { console.error("forms", error); return json({ reason: "failed" }, 500); }
+      await flagAlert(db, b, rows);
       return json({ saved: rows.map((r) => r.form_id) });
     }
 
@@ -424,7 +431,10 @@ Deno.serve(async (req) => {
     case "forms_needed": {
       const services = (Array.isArray(body.services) ? body.services : []).map(String).slice(0, 8);
       const need = await notYetSigned(db, signedIn, formsForServices(await loadServiceSettings(db), services));
-      return json({ forms: need.map((f: any) => f.id), signed_in: !!signedIn });
+      // a returning client's last answers on the forms asked every visit, to confirm or update
+      const previous: Record<string, unknown> = {};
+      if (signedIn) for (const f of need) if (f.everyVisit) { const p = await lastAnswers(db, signedIn, f.id); if (p) previous[f.id] = p; }
+      return json({ forms: need.map((f: any) => f.id), signed_in: !!signedIn, previous });
     }
     case "intake_get": {
       if (!signedIn) return json({ reason: "sign_in" }, 401);

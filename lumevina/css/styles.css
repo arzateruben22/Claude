@@ -6959,6 +6959,25 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .vf-fine { margin: 0; font-size: 0.78rem; color: var(--ink-60); line-height: 1.45; }
 .vf-msg { margin: 0; min-height: 1.2em; font-size: 0.88rem; color: var(--mauve); }
 .vf-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* long consent forms (ProCell, Dec 8 2026): titled sections, initials beside statements, last visit's answers, add-ons */
+.vf-sec { padding-top: 0.7rem; border-top: 1px solid rgba(var(--accent-rgb), 0.18); }
+.vf-sec-h { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
+.vf-help { margin: 0; font-size: 0.82rem; color: var(--ink-60); line-height: 1.45; }
+.vf-init { grid-template-columns: minmax(0, 1fr) 5.2rem; align-items: start; column-gap: 0.8rem; }
+.vf-init .vf-label { font-weight: 450; }
+.vf-init input[type="text"] { text-align: center; text-transform: uppercase; padding: 0.5rem 0.4rem; }
+.vf-init .vf-help { grid-column: 1 / -1; }
+.vf-prev { margin: 0; padding: 0.7rem 0.85rem; border-radius: 12px; font-size: 0.88rem; line-height: 1.5;
+  background: rgba(var(--accent-rgb), 0.08); border: 1px solid rgba(var(--accent-rgb), 0.22); }
+.vf-q.is-prev .vf-label::after { content: " · from last visit"; font-weight: 400; color: var(--ink-60); font-size: 0.8rem; }
+.vf-addons { display: grid; gap: 0.7rem; padding-top: 0.7rem; border-top: 1px solid rgba(var(--accent-rgb), 0.18); }
+.vf-addon { display: grid; gap: 0.35rem; padding: 0.85rem 0.95rem; border-radius: 14px; border: 1px solid rgba(var(--accent-rgb), 0.24); background: var(--surface-1, #fff); }
+.vf-addon-h { display: flex; justify-content: space-between; gap: 0.8rem; align-items: baseline; }
+.vf-addon-p { font-variant-numeric: lining-nums; white-space: nowrap; }
+.vf-addon-k { margin: 0.25rem 0 0; font-size: 0.76rem; font-weight: 650; letter-spacing: 0.04em; color: var(--mauve); }
+.vf-addon-t { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--ink-60); }
+.vf-addon .vf-opts { flex-direction: column; margin-top: 0.3rem; }
+.vf-addon-i { font: inherit; width: 7rem; text-transform: uppercase; text-align: center; border: 1px solid rgba(var(--accent-rgb), 0.28); border-radius: 10px; padding: 0.5rem; }
 
 /* ── the consult gate (js/consult.js): an active Evelyn checks first ── */
 .sh-consult { border-style: dashed; }

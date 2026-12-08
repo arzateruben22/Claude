@@ -39,10 +39,13 @@
   };
 
   var api = {
-    send: function (c, ids, note) {
-      if (LIVE) return call({ action: "form_request", email: c.email, name: c.name, form_ids: ids, note: note });
+    send: function (c, ids, note, extra) {
+      extra = extra || {};
+      if (LIVE) return call({ action: "form_request", email: c.email, name: c.name, form_ids: ids, note: note, booking_id: extra.booking || null, addon_ids: extra.addons || [] });
       var batch = hex(), now = new Date().toISOString();
-      var rows = ids.map(function (id) { var f = ST.form(id); return { token: hex(), batch: batch, email: c.email, name: c.name, form_id: id, form_title: f ? f.title : id, note: note, created_at: now, signed_at: null, declined_at: null }; });
+      var picked = (extra.addons || []).map(function (id) { return ST.addons().filter(function (a) { return a.id === id; })[0]; }).filter(Boolean);
+      var rows = ids.map(function (id) { var f = ST.form(id); return { token: hex(), batch: batch, email: c.email, name: c.name, form_id: id, form_title: f ? f.title : id, note: note, created_at: now, signed_at: null, declined_at: null,
+        for_date: extra.date || null, addons: f && f.addons && picked.length ? picked : null }; });
       lset("lumevina_form_requests", lget("lumevina_form_requests").concat(rows));
       return Promise.resolve({ requests: rows, emailed: false, link: siteRoot() + "#form=" + batch });
     },
@@ -66,6 +69,18 @@
     });
     return out;
   };
+  /* she marks a signed form's flagged answers reviewed (before treating) */
+  api.review = function (r) {
+    if (LIVE && r.id) return call({ action: "form_review", id: r.id });
+    lset("lumevina_form_responses", lget("lumevina_form_responses").map(function (x) { if (x.signed_at === r.signed_at && x.form_id === r.form_id) x.reviewed_at = new Date().toISOString(); return x; }));
+    return Promise.resolve({ reviewed_at: new Date().toISOString() });
+  };
+  var flagBox = function (r, i) {
+    if (!r || !r.flags || !r.flags.length) return "";
+    if (r.reviewed_at) return '<div class="sf-flags is-ok">⚑ ' + r.flags.length + " flagged answer" + (r.flags.length === 1 ? "" : "s") + " · reviewed " + esc(day(r.reviewed_at)) + "</div>";
+    return '<div class="sf-flags"><b>⚑ Review before treating</b><ul>' + r.flags.map(function (x) { return "<li><b>" + esc(x.answer) + "</b> · " + esc(x.label) + "</li>"; }).join("") + "</ul>" +
+      '<button type="button" class="ch-btn sm sf-reviewed" data-r="' + i + '">I’ve reviewed these</button></div>';
+  };
   var LABEL = { signed: "Signed", waiting: "Sent, waiting", resign: "Needs signing again", declined: "Declined", none: "Not signed yet" };
   var stateLine = function (s) {
     return s.state === "signed" ? "Signed " + day(s.signed.signed_at) + (s.signed.signed_name ? " by " + s.signed.signed_name : "")
@@ -76,33 +91,58 @@
   };
 
   /* ── the checklist ── */
-  var picker = function (box, c, services, onDone) {
+  var picker = function (box, c, services, onDone, visit) {
+    visit = visit || {};
     box.innerHTML = '<p class="ch-none">Loading their forms…</p>';
     api.list(c).then(function (data) {
       var st = standing(data), live = ST.forms().filter(ST.isLive);
       var needed = {}; (services || []).forEach(function (sid) { ST.formsFor(sid).forEach(function (f) { needed[f.id] = 1; }); });
       if (!live.length) { box.innerHTML = '<p class="ch-none">No live forms yet. In Settings → Forms, Preview and Approve the ones you want to use.</p>'; return; }
       var f1 = first(c.name) || "them";
+      var resps = data[1], isPro = (services || []).some(function (id) { return /^procell/.test(id); });
+      /* a form asked every visit (ProCell consent) is ticked for each visit of its services, even when signed before */
+      var forThisVisit = function (f) { var s = st[f.id]; return needed[f.id] && !f.declinable && (f.everyVisit || s.state === "none" || s.state === "resign"); };
+      var adds = ST.addons ? ST.addons().filter(function (a) { return a.status === "live"; }) : [];
       box.innerHTML = '<ul class="sf-pick-list">' + live.map(function (f) {
-        var s = st[f.id], on = needed[f.id] && (s.state === "none" || s.state === "resign") && !f.declinable;
+        var s = st[f.id], on = forThisVisit(f);
+        var latest = resps.filter(function (r) { return r.form_id === f.id; })[0];
         return '<li class="is-' + s.state + '"><label><input type="checkbox" value="' + esc(f.id) + '"' + (on ? " checked" : "") + '><span><b>' + esc(f.title) + "</b>" +
           (needed[f.id] ? '<em class="sf-tag">For this visit</em>' : "") + (f.declinable ? '<em class="sf-tag is-opt">Optional</em>' : "") +
-          '<small>' + esc(stateLine(s)) + "</small></span></label>" +
-          '<button type="button" class="ch-link sf-prev" data-prev="' + esc(f.id) + '">Preview</button></li>';
+          (latest && latest.flags && latest.flags.length && !latest.reviewed_at ? '<em class="sf-tag is-flag">⚑ ' + latest.flags.length + " to review</em>" : "") +
+          '<small>' + esc(stateLine(s)) + (f.everyVisit && s.state === "signed" ? " · asked again each visit" : "") + "</small></span></label>" +
+          '<button type="button" class="ch-link sf-prev" data-prev="' + esc(f.id) + '">Preview</button>' + flagBox(latest, resps.indexOf(latest)) + "</li>";
       }).join("") + "</ul>" +
+        (adds.length ? '<div class="sf-addons" hidden><b>Add-ons for this visit</b><small class="sf-fine">Ticked add-ons go in the consent form: the client reads each one’s risks, aftercare and price and consents with their initials, or says not today.</small>' +
+          adds.map(function (a) {
+            var no = isPro && !a.procell;
+            return '<label' + (no ? ' class="is-no"' : "") + '><input type="checkbox" value="' + esc(a.id) + '"' + (no ? " disabled" : "") + '><span>' + esc(a.name) + " · " + (a.price ? "$" + esc(a.price) : "included") +
+              (no ? " · not on the same day as ProCell" : "") + "</span></label>";
+          }).join("") + "</div>" : "") +
         '<label class="sf-l">A note for ' + esc(f1) + ' (optional, shown above the first form)<textarea class="sf-note" rows="2" placeholder="e.g. Please have these done before Thursday."></textarea></label>' +
         '<div class="sf-act">' + (onDone ? '<button type="button" class="ch-link sf-cancel">Cancel</button>' : "") + '<button type="button" class="ch-btn sm sf-send">Send selected forms</button></div>' +
         '<p class="sf-fine">One email, one private link: they fill in and sign each on their phone. Signed forms show in their chart.</p>';
+      var addBox = box.querySelector(".sf-addons");
+      var syncAdd = function () {
+        if (!addBox) return;
+        addBox.hidden = !Array.prototype.some.call(box.querySelectorAll(".sf-pick-list input:checked"), function (x) { var f = ST.form(x.value); return f && f.addons; });
+      };
+      box.onchange = syncAdd; syncAdd();
       box.onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
+        if (b.classList.contains("sf-reviewed")) {
+          var rr = resps[+b.getAttribute("data-r")]; b.disabled = true;
+          api.review(rr).then(function (j) { rr.reviewed_at = j.reviewed_at || new Date().toISOString(); toast("Marked reviewed."); picker(box, c, services, onDone, visit); document.dispatchEvent(new CustomEvent("lumevina:forms-changed")); }, function () { b.disabled = false; toast("Couldn’t save that just now."); });
+          return;
+        }
         if (b.hasAttribute("data-prev")) { var pf = ST.form(b.getAttribute("data-prev")); if (pf && window.LumevinaFormPreview) window.LumevinaFormPreview(pf); return; }
         if (b.classList.contains("sf-cancel")) { if (onDone) onDone(false); return; }
         if (b.classList.contains("sf-send")) {
           var ids = Array.prototype.map.call(box.querySelectorAll(".sf-pick-list input:checked"), function (x) { return x.value; });
           if (!ids.length) { toast("Tick at least one form."); return; }
           var note = box.querySelector(".sf-note").value.trim();
+          var addonIds = addBox && !addBox.hidden ? Array.prototype.map.call(addBox.querySelectorAll("input:checked"), function (x) { return x.value; }) : [];
           b.disabled = true; b.textContent = "Sending…";
-          api.send(c, ids, note).then(function (r) {
+          api.send(c, ids, note, { booking: visit.booking || null, date: visit.date || null, addons: addonIds }).then(function (r) {
             toast(LIVE ? (r.emailed ? "Sent " + ids.length + (ids.length === 1 ? " form" : " forms") + ". " + (first(c.name) || "They") + " will get an email with the link." : "Saved, but the email didn't go out. Use Copy link in their chart to text it.") : "Sent (preview: no email). Copy link in their chart opens it as the client.");
             if (onDone) onDone(true);
             document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
@@ -113,18 +153,18 @@
   };
 
   /* the appointment's Forms button: the checklist in a sheet, with that visit's services */
-  var sheet = function (c, services, when) {
+  var sheet = function (c, services, when, booking) {
     var back = document.createElement("div"), sh = document.createElement("div");
     back.className = "fp-back"; sh.className = "fp-box sf-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.tabIndex = -1;
     sh.innerHTML = '<button type="button" class="fp-x" aria-label="Close">×</button><p class="fp-kick">Forms for this visit' + (when ? " · " + esc(day(when + "T12:00:00")) : "") + '</p><h2 class="fp-title">' + esc(c.name || c.email) + '</h2><div class="sf-body"></div>';
     var close = function () { back.remove(); sh.remove(); };
     back.addEventListener("click", close); sh.querySelector(".fp-x").addEventListener("click", close);
     document.body.append(back, sh); sh.focus();
-    picker(sh.querySelector(".sf-body"), c, services, function () { close(); });
+    picker(sh.querySelector(".sf-body"), c, services, function () { close(); }, { booking: booking || null, date: when || null });
   };
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".ap-forms"); if (!b) return;
-    sheet({ email: String(b.getAttribute("data-email") || "").toLowerCase(), name: b.getAttribute("data-name") || "" }, String(b.getAttribute("data-services") || "").split(",").filter(Boolean), b.getAttribute("data-date"));
+    sheet({ email: String(b.getAttribute("data-email") || "").toLowerCase(), name: b.getAttribute("data-name") || "" }, String(b.getAttribute("data-services") || "").split(",").filter(Boolean), b.getAttribute("data-date"), b.getAttribute("data-booking") || "");
   });
 
   /* ── in the chart ── */
@@ -156,9 +196,13 @@
         groups.declined.map(function (s) { return line(s, "sf-decl"); }).join("") + "</ul>" : "") +
       (resps.length ? '<p class="sf-sub">Signed copies</p><ul class="sf-list">' + resps.map(function (r, i) {
         var F = ST.form(r.form_id), old = F && (Number(r.form_version) || 1) < (Number(F.version) || 1);
-        return '<li class="sf-done"><b>' + esc(r.form_title) + (old ? ' <em class="sf-tag is-old">older version</em>' : "") + '</b><span>Signed ' + esc(day(r.signed_at)) + (r.signed_name ? " by " + esc(r.signed_name) : "") + " · version " + esc(r.form_version || 1) + "</span>" +
+        var fl = r.flags && r.flags.length ? r.flags : null, flagIds = fl ? fl.map(function (x) { return x.id; }) : [];
+        return '<li class="sf-done"><b>' + esc(r.form_title) + (old ? ' <em class="sf-tag is-old">older version</em>' : "") + (fl && !r.reviewed_at ? ' <em class="sf-tag is-flag">⚑ ' + fl.length + " to review</em>" : "") + '</b><span>Signed ' + esc(day(r.signed_at)) + (r.signed_name ? " by " + esc(r.signed_name) : "") + " · version " + esc(r.form_version || 1) + (r.for_date ? " · for the visit on " + esc(day(r.for_date + "T12:00:00")) : "") + "</span>" +
+          flagBox(r, i) +
           '<button type="button" class="ch-link sf-view" data-i="' + i + '">' + (openResp === i ? "Hide" : "View") + "</button>" +
-          (openResp === i ? '<dl class="sf-ans">' + (r.questions || []).map(function (q) { var a = (r.answers || {})[q.id]; return "<dt>" + esc(q.label) + "</dt><dd>" + esc(a === true ? "Agreed" : a === false ? "No" : Array.isArray(a) ? a.join(", ") : a || "—") + "</dd>"; }).join("") +
+          (openResp === i ? '<dl class="sf-ans">' + (r.questions || []).filter(function (q) { return q.type !== "heading"; }).map(function (q) { var a = (r.answers || {})[q.id], hit = flagIds.indexOf(q.id) !== -1;
+            return "<dt" + (hit ? ' class="is-flag"' : "") + ">" + (hit ? "⚑ " : "") + esc(q.type === "initials" ? "Initialed: " + q.label : q.label) + "</dt><dd>" + esc(a === true ? "Agreed" : a === false ? "No" : Array.isArray(a) ? a.join(", ") : a || "—") + "</dd>"; }).join("") +
+            ((r.addons || []).length ? "<dt>Add-ons for this visit</dt><dd>" + r.addons.map(function (a) { return esc(a.name) + " ($" + esc(a.price) + "): " + (a.consent ? "consented, initials " + esc(a.initials || "") : "declined"); }).join("<br>") + "</dd>" : "") +
             (r.signature_png ? '<dt>Signature</dt><dd><img src="' + esc(r.signature_png) + '" alt="Signature of ' + esc(r.signed_name || "") + '" class="sf-sig"></dd>' : "") + "</dl>" : "") + "</li>";
       }).join("") + "</ul>" : '<p class="ch-none">Nothing signed yet. Forms they sign when booking show here too.</p>');
     if (picking) picker(box.querySelector(".sf-pick"), cur, [], function () { picking = false; refresh(); });
@@ -177,6 +221,11 @@
         var b = ev.target.closest("button"); if (!b || b.closest(".sf-pick")) return;
         if (b.classList.contains("sf-open")) { picking = !picking; return paint(); }
         if (b.classList.contains("sf-view")) { var i = +b.getAttribute("data-i"); openResp = openResp === i ? -1 : i; return paint(); }
+        if (b.classList.contains("sf-reviewed")) {
+          var rv = data[1][+b.getAttribute("data-r")]; if (!rv) return; b.disabled = true;
+          api.review(rv).then(function (j) { rv.reviewed_at = j.reviewed_at || new Date().toISOString(); toast("Marked reviewed."); paint(); }, function () { b.disabled = false; toast("Couldn’t save that just now."); });
+          return;
+        }
         if (b.classList.contains("sf-copy")) {
           var link = siteRoot() + "#form=" + b.getAttribute("data-token");
           (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { toast("Link copied. Text it to them if the email went astray."); }, function () { window.prompt("Copy this link", link); });

@@ -453,13 +453,20 @@ Deno.serve(async (req) => {
       const email = norm(body.email);
       const ids = (Array.isArray(body.form_ids) ? body.form_ids : body.form_id ? [body.form_id] : []).map(String).slice(0, 12);
       if (!EMAIL.test(email) || !ids.length) return json({ reason: "email" }, 400);
-      try { return json(await sendRequest(db, { email, name: String(body.name ?? ""), form_ids: ids, note: String(body.note ?? "") })); }
+      const addonIds = (Array.isArray(body.addon_ids) ? body.addon_ids : []).map(String).slice(0, 12);
+      try { return json(await sendRequest(db, { email, name: String(body.name ?? ""), form_ids: ids, note: String(body.note ?? ""), booking_id: body.booking_id ? String(body.booking_id) : null, addon_ids: addonIds })); }
       catch (e: any) { console.error("form_request", e); return json({ reason: e?.reason ?? "not_sent" }, 400); }
     }
     case "form_requests": {                       // { email } → { requests } sent to this client, signed or waiting
       const email = norm(body.email);
       if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
       return json({ requests: await requestsFor(db, email) });
+    }
+    case "form_review": {                         // { id } → she has reviewed a signed form's flagged answers (Dec 8 2026)
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json({ reason: "id" }, 400);
+      const { data, error } = await db.from("form_responses").update({ reviewed_at: new Date().toISOString(), review_note: String(body.note ?? "").slice(0, 1000) || null }).eq("id", id).select("id, reviewed_at, review_note").single();
+      return error ? json({ reason: "failed" }, 500) : json(data);
     }
     case "form_responses": {
       let q = db.from("form_responses").select("*").order("signed_at", { ascending: false }).limit(Math.min(500, Number(body.limit) || 200));

@@ -840,6 +840,18 @@ create index if not exists form_requests_email on form_requests (email, created_
 alter table form_requests add column if not exists batch text;               -- one link for several forms sent together
 alter table form_requests add column if not exists declined_at timestamptz;  -- "No thanks" on a declinable form (Model Release)
 create index if not exists form_requests_batch on form_requests (batch);
+-- Dec 8 2026: a form sent for one appointment, with the add-ons she picked for it (each consented to separately), and the
+-- answers that need her review before she treats (flags), which she marks reviewed. for_booking / for_date tie a signed
+-- form to its visit without replacing the one signed at booking (booking_id stays unique per form).
+alter table form_requests add column if not exists booking_id uuid references bookings (id) on delete set null;
+alter table form_requests add column if not exists for_date date;
+alter table form_requests add column if not exists addons jsonb;
+alter table form_responses add column if not exists for_booking uuid references bookings (id) on delete set null;
+alter table form_responses add column if not exists for_date date;
+alter table form_responses add column if not exists addons jsonb;
+alter table form_responses add column if not exists flags jsonb;
+alter table form_responses add column if not exists reviewed_at timestamptz;
+alter table form_responses add column if not exists review_note text;
 alter table form_requests enable row level security;
 
 -- ── Drop shipping and order tracking (Nov 30 2026) ──

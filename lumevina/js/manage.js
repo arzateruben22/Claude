@@ -105,7 +105,7 @@
       fm.hidden = false;
       fm.textContent = "Fill in your forms (" + left.length + ")";
       fm.addEventListener("click", function () {
-        window.LumevinaVisitForms.open({ services: v.services, ref: v.token, token: v.token, name: v.name, done: r.done || [],
+        window.LumevinaVisitForms.open({ services: v.services, ref: v.token, token: v.token, name: v.name, done: r.done || [], previous: r.previous || null,
           onDone: function () { var n = window.LumevinaVisitForms.pending(v.services, v.token, r.done || []).length; fm.hidden = !n; fm.textContent = "Fill in your forms (" + n + ")"; } });
       });
     });
