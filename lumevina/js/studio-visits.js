@@ -114,7 +114,12 @@
     if (!LIVE) { say("Visits show here once the website is live."); return; }
     if (!studioKey()) return;
     say("Loading…");
-    studio({ action: "visits", days: range }).then(function (j) { data = j; say(""); paint(); },
+    studio({ action: "visits", days: range }).then(function (j) {
+      /* an answer without the numbers (an older server, an error page) shows nothing rather than breaking the screen */
+      data = j && Array.isArray(j.days) ? j : null;
+      ["sources", "devices", "sections", "pages"].forEach(function (k) { if (data && !Array.isArray(data[k])) data[k] = []; });
+      say(data ? "" : "Visits didn\u2019t load. Reopen this screen in a moment."); paint();
+    },
       function () { say("Visits didn’t load. Check your connection and reopen this screen."); });
   };
   load();
