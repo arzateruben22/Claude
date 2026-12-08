@@ -1061,3 +1061,25 @@ grant select, insert, update, delete on clients, intake_forms, push_tokens to au
 -- "Change pickup time" link in their email), and the private code in that link. functions/_shared/pickup.ts.
 alter table public.orders add column if not exists pickup_day date, add column if not exists pickup_window text, add column if not exists pickup_token text;
 create unique index if not exists orders_pickup_token_idx on public.orders (pickup_token) where pickup_token is not null;
+
+-- ─────────────────────────────────────────────────────────────
+-- Website visits (Dec 8 2026): one row per page load of the public site (js/visits.js → functions/track), read by
+-- Studio → Website visits. No names, emails, IP addresses or cookies: `visitor` is a one-way hash of a random id kept in
+-- that browser and the day, so it counts unique visitors per day and can't follow anyone from one day to the next.
+-- Written only by functions/track and read only by functions/studio (service role).
+-- ─────────────────────────────────────────────────────────────
+create table if not exists page_views (
+  id uuid primary key,                            -- made by the browser for this page load
+  at timestamptz not null default now(),
+  page text not null,                             -- '/', '/school.html', '/privacy.html', '/404.html'
+  source text not null,                           -- instagram | facebook | google | tiktok | yelp | glossgenius | email | other | direct
+  ref_host text,                                  -- the site they came from, when there is one
+  device text not null check (device in ('phone', 'tablet', 'computer')),
+  visitor text not null,
+  is_return boolean not null default false,       -- this browser had visited before today
+  sections text[] not null default '{}',          -- the parts of the page that came on screen (shop, book, services, ...)
+  seconds int,                                    -- time on the page while it was in front of them
+  updated_at timestamptz
+);
+create index if not exists page_views_recent on page_views (at desc);
+alter table page_views enable row level security;

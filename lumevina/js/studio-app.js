@@ -101,6 +101,7 @@
     { id: "deposits", name: "Services & prices", title: "Services, prices & deposits", g: "studio", i: "wallet", units: ["#deposits-card"], kw: "services prices price length minutes deposit name description wording add new service hide online menu" },
     { id: "gifts", name: "Gift cards", title: "Gift certificates", g: "money", i: "gift", units: ["#gifts-card"], kw: "gift certificates balance codes redeem" },
     { id: "members", name: "Memberships", title: "Glow Membership", g: "grow", i: "heart", units: ["#members"], kw: "glow premium members plans facials owed billing" },
+    { id: "visits", name: "Website visits", title: "Website visits", g: "grow", i: "globe", units: ["#visits-card"], kw: "website visits views visitors traffic analytics instagram google people site" },
     { id: "openings", name: "Openings", title: "Last-minute openings", g: "grow", i: "clock", units: ["#flash-openings"], kw: "last minute slow week available times banner incentive flash price exact time gap cancellation" },
     { id: "live", name: "Skin School", title: "Skin School Live", g: "grow", i: "cap", units: ["#live-card"], kw: "class classes live glow party seats" },
     { id: "goals", name: "Goals", title: "Goals", g: "grow", i: "target", units: ["#goals-card"], kw: "targets month plan" },

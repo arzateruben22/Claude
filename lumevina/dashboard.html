@@ -506,6 +506,24 @@
     .rvd-text { margin: 0; font-size: 0.9rem; line-height: 1.5; }
     .rvd-hidden { opacity: 0.6; }
     .or-acts select { font: inherit; font-size: 0.82rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.35rem 0.55rem; }
+    /* Website visits (js/studio-visits.js) */
+    .vs-tiles { margin-top: 0.6rem; }
+    .vs-tile .bk-tv { font-variant-numeric: tabular-nums; }
+    .vs-chart { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin: 1rem 0 0.4rem; padding-top: 1.1rem; border-bottom: 1px solid var(--edge); }
+    .vs-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+    .vs-col-bar { width: 100%; max-width: 34px; min-height: 2px; background: var(--ink-45, #8a8178); border-radius: 5px 5px 0 0; }
+    .vs-col.is-today .vs-col-bar { background: var(--ink); }
+    .vs-col-n { font-size: 0.68rem; color: var(--ink-60); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+    .vs-col-k { position: absolute; bottom: -1.2rem; font-size: 0.66rem; color: var(--ink-60); }
+    .vs-grid { display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 1.8rem; }
+    .vs-block h3 { font-size: 0.86rem; margin: 0 0 0.5rem; }
+    .vs-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+    .vs-bar-row { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; }
+    .vs-bar-n { color: var(--ink-60); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .vs-track { height: 6px; border-radius: 99px; background: var(--edge); margin-top: 0.25rem; overflow: hidden; }
+    .vs-fill { height: 100%; border-radius: 99px; background: var(--ink); }
+    .vs-none { font-size: 0.82rem; color: var(--ink-60); }
+    .vs-foot { margin-top: 1rem; }
     /* Product requests (js/studio-product-requests.js) */
     .pq-sum { margin-top: 0.3rem; color: var(--ink); }
     .pq-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
@@ -1231,6 +1249,16 @@
           <strong>Drop ship</strong>: "Brand" follows the brand switch above; choose On or Off to set one product its own way.</p>
         </div>
 
+        <!-- ── Website visits: the site's own counter (js/visits.js → functions/track; js/studio-visits.js, Dec 8 2026) ── -->
+        <div class="card" id="visits-card">
+          <h2>Website visits</h2>
+          <p class="sub">Who's visiting lumevina.com: visitors, page views, where they came from and what they looked at. Your own
+          visits from a phone or computer signed in to Studio aren't counted, and no names or emails are kept.</p>
+          <div class="or-tabs vs-tabs" role="group" aria-label="Time range"></div>
+          <p class="st-status vs-msg" role="status"></p>
+          <div class="vs-body"></div>
+        </div>
+
         <!-- ── Product requests: what clients ask you to carry or restock (js/studio-product-requests.js, Dec 8 2026) ── -->
         <div class="card" id="product-requests">
           <h2>Product requests</h2>
@@ -1755,6 +1783,7 @@
   <script src="js/studio-services.js"></script>
   <script src="js/studio-orders.js"></script>
   <script src="js/studio-product-requests.js"></script>
+  <script src="js/studio-visits.js"></script>
   <script src="js/studio-reviews.js"></script>
   <script src="js/react-bits.js"></script>
   <script src="js/shipping.js"></script>

@@ -41,6 +41,7 @@
 // POST { action: "review_reply", id, reply } / { action: "review_hide", id, hidden, reason }  (hide only for spam, abuse or private details)
 // POST { action: "openings_set", value }           This Week's Openings: on, banner and each opening (site_settings "openings")
 // POST { action: "fulfillment_set", value }        drop shipping by brand and product (site_settings "fulfillment")
+// POST { action: "visits", days } → { days[], views, visitors, sources, devices, sections, pages, ... }   her Website visits card
 // POST { action: "product_requests" } → { requests }   the shop's Request a product form, newest first (her tally card)
 // POST { action: "product_request_set", id, status } → { ok }   new | replied | ordered | stocked | declined
 // POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
@@ -167,6 +168,41 @@ Deno.serve(async (req) => {
         .order("created_at", { ascending: false }).limit(1000);
       if (error) { console.error("product_requests", error); return json({ reason: "not_loaded" }, 500); }
       return json({ requests: data ?? [] });
+    }
+    // her Website visits card: the site's own counter (functions/track), added up by day in Los Angeles time
+    case "visits": {
+      const days = Math.max(1, Math.min(90, Math.round(Number(body.days) || 7)));
+      const dayOf = (t: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+      const today = dayOf(new Date());
+      const keys: string[] = [];
+      for (let i = days - 1; i >= 0; i--) keys.push(dayOf(new Date(Date.now() - i * 864e5)));
+      const first = keys[0];
+      const { data, error } = await db.from("page_views").select("at, page, source, device, visitor, is_return, sections, seconds")
+        .gte("at", new Date(Date.now() - (days + 1) * 864e5).toISOString()).order("at", { ascending: true }).limit(50000);
+      if (error) { console.error("visits", error); return json({ reason: "not_loaded" }, 500); }
+      const rows = (data ?? []).filter((r: any) => dayOf(r.at) >= first);
+      const perDay: Record<string, { views: number; who: Set<string> }> = {};
+      for (const k of keys) perDay[k] = { views: 0, who: new Set() };
+      const tally = (m: Record<string, number>, k: string) => { m[k] = (m[k] ?? 0) + 1; };
+      const sources: Record<string, number> = {}, devices: Record<string, number> = {}, sections: Record<string, number> = {}, pages: Record<string, number> = {};
+      let secs = 0, timed = 0, ret = 0;
+      for (const r of rows as any[]) {
+        const d = perDay[dayOf(r.at)];
+        if (d) { d.views++; d.who.add(r.visitor); }
+        tally(sources, r.source); tally(devices, r.device); tally(pages, r.page);
+        for (const sec of r.sections ?? []) tally(sections, sec);
+        if (r.seconds > 0) { secs += r.seconds; timed++; }
+        if (r.is_return) ret++;
+      }
+      const list = (m: Record<string, number>) => Object.entries(m).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
+      const { data: firstRow } = await db.from("page_views").select("at").order("at", { ascending: true }).limit(1).maybeSingle();
+      return json({
+        today, since: firstRow?.at ?? null,
+        days: keys.map((k) => ({ day: k, views: perDay[k].views, visitors: perDay[k].who.size })),
+        views: rows.length, visitors: keys.reduce((n, k) => n + perDay[k].who.size, 0),
+        avg_seconds: timed ? Math.round(secs / timed) : null, returning: rows.length ? Math.round((ret / rows.length) * 100) : 0,
+        sources: list(sources), devices: list(devices), sections: list(sections), pages: list(pages),
+      });
     }
     case "product_request_set": {
       const id = String(body.id ?? ""), status = String(body.status ?? "");
