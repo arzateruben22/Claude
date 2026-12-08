@@ -573,14 +573,17 @@ Sent with `images/police-lightbar-2026-12-07/lightbars-float.png` (the intro sho
 
 To "Publish this build to the live link once those checks pass?" (the dash speed, light bar and mirror build, 24d1871b). Covers that build only. Published as live v48 after 90/90.
 
-### 2026-12-08 (PT): the next-work order, and "Except #3 I want downloaded"
+### 2026-12-07 ~10:40 PM PT: the next-work order, and "Except #3 I want downloaded"
 
 The owner restated the handoff's "Next work" list 1 to 7 (the three old checks and the cash reading; App Store
 screenshots; music streaming; Pursuit intro; freeway leftovers; graphics leftovers; small items) and added
 "Except #3 I want downloaded".
 
-- Confirmed by the owner (2026-12-08, "Yes, I meant keep the music downloaded"): do the list in order, but not #3's
+- Confirmed by the owner (~11:00 PM PT, "Yes, I meant keep the music downloaded"): do the list in order, but not #3's
   streaming: the music stays downloaded with the game, not streamed. Any phone-memory saving for the music must keep the files in the build.
+- Note for the owner (open): `ios-app/PERF.md` cut 1's "stream" meant playing the music from its compressed file
+  already on the phone (an `<audio>` element), not from the internet; the music would stay downloaded either way.
+  Not done unless the owner says so; nothing in it fetches anything.
 
 ## Open (the owner decides)
 - The 1,200 membership price.

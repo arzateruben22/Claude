@@ -23,7 +23,7 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | A11 | Answers for Apple's privacy label, written from what the game really stores and sends | drafted 2026-12-07 ("Data Not Collected", from the code) | `ios-app/store/privacy-label.md` |
 | A12 | Answers for the age-rating questionnaire | drafted 2026-12-07 (expected 13+) | `ios-app/store/age-rating.md` |
 | A13 | The store page's words: name, subtitle, description, keywords, what's new, review notes for Apple | drafted 2026-12-07 (TODOs for the owner inside) | `ios-app/store/listing.md` |
-| A14 | Screenshots at Apple's sizes (6.9" and 6.5" iPhone, upright and sideways) from the app build | to do (not started: out of time) | `ios-app/store/screenshots/` |
+| A14 | Screenshots at Apple's sizes (6.9" and 6.5" iPhone, upright and sideways) from the app build | done 2026-12-07 (24 PNGs, 6 scenes x 2 sizes x 2 ways, from the app build; `tests/store-screenshots.mjs`; picks and reshoots are the owner's) | `ios-app/store/screenshots/` |
 | A15 | A name check: other apps and trademarks called "Top Speed" | done 2026-12-07 (some hosts blocked; a lawyer's search still needed) | `ios-app/store/name-check.md` |
 | A16 | A memory and size budget for a phone: what loads at start, what Pursuit's music costs, where to cut | done 2026-12-07 (measured in the test browser only; `tests/phone-budget.mjs`) | `ios-app/PERF.md` |
 | A17 | Step-by-step for the Mac: open, sign, run on a phone, upload to TestFlight | written 2026-12-07 (not yet run on a Mac) | `ios-app/README.md` |

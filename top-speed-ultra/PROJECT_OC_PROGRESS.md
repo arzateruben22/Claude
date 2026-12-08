@@ -13184,3 +13184,35 @@ Three owner reports, each with a screenshot (owner-refs/DECISIONS.md, 8:50 to 9:
   clusters 3/3, survival's traffic meshes 2/2). The full suite was not rerun for this build.
 - `dist/artifact.html` byte-identical to the tested build; published as live version 48. In it since v47: every
   car's dash repaints whole, the patrol cars' light bar as one unit on the roof, the rear view placed clear of the HUD.
+
+## 2026-12-07 ~11:20 PM PT: three old checks repaired; App Store screenshots (A14)
+
+The owner's order for the night (owner-refs/DECISIONS.md, ~10:40 PM PT): the handoff's "Next work" 1 to 7, except #3:
+the music stays downloaded, not streamed (confirmed ~11:00 PM PT). No game code changed; the build tested is the
+same code as live v48 (`npm run build` at 909eb7e, frozen copy).
+
+- **"destination set in the OC Hypercar" (`nav-hud`, phone and desktop), failing since v41.** Two faults in the
+  check, none in the game: it clicked a menu button named "Drive" (now "Start run": `undefined.click`); and it set
+  owner mode on the game alone, so the Free Drive tile's click saved the menu's settings over it, owner mode off, and
+  the run started in the Rossini GT with no THRUST, a wait that never ended (found with a step-by-step probe). Now it
+  clicks Start run and sets owner mode through `window.__updateSettings`. `--only=nav-hud`: 3/3 (phone 390 x 844 and
+  844 x 390 at DPR 3; desktop 1450 x 767, 1350 x 750, 1280 x 600, Auto-drive).
+- **"economy 390x844: the goals panel".** A phone does reach Goals: the top bar's More (48 x 48) lists Goals (probed
+  at 390 x 844). The check only tried the widget's "Goals and passport" button, which the phone menu of 2026-12-06
+  keeps for screen readers only. On a phone it now goes More, then Goals, and checks both are real targets. The
+  owner's open question (a tappable Founders' Road strip) stays open, but there is a way in.
+- **The 80 cash in "Road Points ... the speed bonus".** Not reproduced and not proven. The check counted all cash
+  earned while cruising at 165 mph in moderate traffic, and the profile pays near misses (10), clean passes (3),
+  interchanges (15) and a first drive on a freeway (50) into the same cash; 80 fits those. The check now takes that
+  pay out, read from the profile's own counters, and reports it: this run 0 at every speed (7.4 cash at 166 mph,
+  rule 7.4; 24.8 at 207 mph, rule 24.8).
+- `--only=economy,economy-phone`: 16/16.
+- **App Store screenshots (A14).** `tests/store-screenshots.mjs` drives the app build (`npm run build:ios`) at 3x
+  with the phone's safe areas emulated: 6.9" 1320 x 2868 and 6.5" 1242 x 2688, upright and sideways; menu, Free
+  Drive (chase), cockpit at night, Pursuit, garage, World Map; Ultra. Every file's pixel size read back from the PNG
+  and listed in `ios-app/store/screenshots/manifest.json` with its hash and settings; no page errors. Software
+  rendering (SwiftShader); not from a phone. Viewed by eye (contact sheets of the 6.9" set): the HUD clear of the
+  insets. Weak shots for the owner to judge: Pursuit upright has no patrol car in frame (sideways has one); the night
+  cockpit faces a wall and its pale door trim reads as slabs (the cockpit pass's leftovers); the sideways menu and
+  the upright garage are cut at the bottom where they scroll; "sunset" reads as day.
+- Not live; nothing published.

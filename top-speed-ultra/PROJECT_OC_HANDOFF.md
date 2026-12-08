@@ -5,7 +5,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State on 2026-12-07 ~10:30 PM PT (read this first; newer than the section below)
+## State on 2026-12-07 ~11:30 PM PT (read this first; newer than the sections below)
+
+- **Branch:** `claude/pursuit-one`. Live v48 and preview version 34 as below; nothing published since.
+- **Done tonight** (PROGRESS "2026-12-07 ~11:20 PM PT"): Next work item 1, the three old checks repaired
+  (`nav-hud` 3/3, `economy,economy-phone` 16/16); the 80 cash not reproduced, the check now reports any event pay.
+  Item 2, App Store A14: 24 screenshots in `ios-app/store/screenshots/` (manifest with true sizes); the owner picks
+  and the weak ones are named in PROGRESS. C1 to C5 need a Mac.
+- **Owner, ~10:40 to 11:00 PM PT:** do Next work in order, but item 3 changes: the music stays downloaded, never
+  streamed. Open: whether PERF.md cut 1 (play the music from its compressed file on the phone, still downloaded) is
+  wanted; asked.
+- **Next:** item 4 (Pursuit's intro), then 5, 6, 7 of the list below. Item 3 is off unless the owner says otherwise.
+
+## State on 2026-12-07 ~10:30 PM PT
 
 - **Branch:** `claude/pursuit-one` (everything is merged and pushed; no agent is running).
 - **Live link:** v48, https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (build 24d1871b). Publish there only on the
@@ -55,8 +67,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 Prompt for the next chat:
 
 > Project OC, top-speed-ultra/, branch claude/pursuit-one. Read CLAUDE.md, then PROJECT_OC_HANDOFF.md "State on
-> 2026-12-07 ~10:30 PM PT" and the last three PROJECT_OC_PROGRESS.md entries. Live is v48 and the preview is the same
-> build. Start with "Next work" item 1 unless I ask for something else. Ask me before publishing live. Times in Pacific.
+> 2026-12-07 ~11:30 PM PT" (and the 10:30 PM section under it) and the last three PROJECT_OC_PROGRESS.md entries. Live
+> is v48 and the preview is the same build. Start with "Next work" item 4 unless I ask for something else; item 3 is
+> off (the music stays downloaded). Ask me before publishing live. Times in Pacific.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 
