@@ -52,7 +52,8 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   const memberExtras = !!coveredId && !b.flash && (b.reward === "member" || b.reward == null);
   // the memberships' 15% on the rest of the visit (Glow Premium's upgrades are in its facial), never on ProCell or a medium-depth peel
   const procell = services.filter((id: string) => excluded(id)).reduce((a: number, id: string) => a + (CATALOG[id]?.price_cents ?? 0), 0);
-  if (memberExtras && svc > procell && extrasFor(m) > 0) { const off = Math.round((svc - procell) * extrasFor(m)); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; }
+  let extrasOn = false;
+  if (memberExtras && svc > procell && extrasFor(m) > 0) { const off = Math.round((svc - procell) * extrasFor(m)); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; extrasOn = off > 0; }
   if (b.referral_code && svc > 0) { const off = Math.min(REFERRAL_OFF_CENTS, svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }
   // the reward chosen when booking (one per visit)
   if ((b.reward === "welcome" || b.reward === "birthday") && b.reward_cents > 0 && svc > 0) {
@@ -84,11 +85,19 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   }
 
   let due = Math.max(0, svc) + shelf;
-  const discount = Math.min(due, Math.max(0, Math.round(Number(input.discount_cents) || 0)));
+  /* ONE discount per visit, never stacked (Ruben, Dec 8 2026): when the client already has one on this visit (an opening's
+     price, a friend's code, the welcome reward, the birthday treat or the member 15%), a discount typed at checkout isn't
+     added on top; the quote says which one is already on, and Studio shows it. */
+  const onVisit = b.flash ? (b.offer_label ? `This week's opening, ${b.offer_label}` : "the flash opening price")
+    : b.referral_code ? `a friend's code (${b.referral_code})` : b.reward === "welcome" && b.reward_cents > 0 ? "the welcome reward"
+    : b.reward === "birthday" && b.reward_cents > 0 ? "the birthday treat" : extrasOn ? "the member 15% off" : "";
+  const asked = Math.max(0, Math.round(Number(input.discount_cents) || 0));
+  const discountRefused = asked > 0 && onVisit ? onVisit : "";
+  const discount = discountRefused ? 0 : Math.min(due, asked);
   if (discount) { lines.push({ label: "Discount", cents: -discount }); due -= discount; }
   // sales tax on the products (not the treatments), at her rate, after the discount on them
   const rateNow = shelf > 0 ? await taxRate(db) : 0;
-  const tax = productTax(rateNow, shelf, Math.max(0, svc) + shelf, discount, input.product_discount_cents);
+  const tax = productTax(rateNow, shelf, Math.max(0, svc) + shelf, discount, discount ? input.product_discount_cents : 0);
   if (tax) { lines.push({ label: `Sales tax (${Math.round(rateNow * 100000) / 1000}% on products)`, cents: tax }); due += tax; }
   const deposit = Math.min(due, b.deposit_cents ?? 0);
   if (deposit) { lines.push({ label: "Deposit, paid when booking", cents: -deposit }); due -= deposit; }
@@ -120,7 +129,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     full_price: !promo && !points && !(b.points_redeemed > 0),
     points_balance: await balance(db, email),
     points_value_cents: await blocksCents(db, email, Math.floor((await balance(db, email)) / 100)),
-    promo_on_visit: promo };
+    promo_on_visit: promo, discount_refused: discountRefused || null };
 }
 
 /** Records a paid visit and does everything that follows from it. */

@@ -379,6 +379,8 @@
       got.then(function (quote) {
         if (mine !== seq || view !== "co") return;
         st.quote = quote; st.bad = false; st.msg = "";
+        /* one discount per visit: the client already has one, so hers isn't added (the server decides) */
+        if (quote && quote.discount_refused) { st.msg = "One discount per visit: " + (cur.name || "this client") + " already has " + quote.discount_refused + ", so your discount isn’t added."; st.bad = true; }
         keepScroll(paintCo); drawPromosMsg();
         if (edit && layer.querySelector("#edit-total")) drawEdit();
         if (layer.querySelector(".pm-amt")) layer.querySelector(".pm-amt").textContent = money(totalNow());

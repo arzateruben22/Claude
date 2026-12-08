@@ -1,0 +1,20 @@
+import { quoteVisit } from "./visits.mjs";
+globalThis.Deno = { env: { get: () => "" } };
+/* a database that has nothing: no membership, no products, no gift cards, no points */
+const q = () => { const o = new Proxy(function () {}, { get: (t, k) => k === "then" ? (res) => res({ data: null, count: 0, error: null }) : k === "maybeSingle" || k === "single" ? () => Promise.resolve({ data: null }) : () => o, apply: () => o }); return o; };
+const db = { from: () => q(), rpc: () => Promise.resolve({ data: 0, error: null }) };
+let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + n + (x ? "  → " + x : "")); };
+const base = { guest_email: "client@example.com", services: ["lumevina-custom-facial"], deposit_cents: 0 };
+const run = (b, inp) => quoteVisit(db, { ...base, ...b }, inp);
+let r = await run({}, { discount_cents: 2000 });
+ok("no other discount: hers applies", r.lines.some((l) => l.label === "Discount" && l.cents === -2000) && !r.discount_refused, JSON.stringify(r.lines));
+r = await run({ reward: "welcome", reward_cents: 1000 }, { discount_cents: 2000 });
+ok("welcome reward on the visit: hers isn't added", !r.lines.some((l) => l.label === "Discount") && /welcome/.test(r.discount_refused || ""), JSON.stringify(r.lines));
+ok("…and the welcome reward stays", r.lines.some((l) => l.label === "Welcome reward" && l.cents === -1000));
+r = await run({ referral_code: "GLOW-AB12" }, { discount_cents: 500 });
+ok("friend's code on the visit: hers isn't added", !r.lines.some((l) => l.label === "Discount") && /friend/.test(r.discount_refused || ""));
+r = await run({ flash: true, offer_id: "o1", offer_cents: 2000, offer_label: "$20 off" }, { discount_cents: 500 });
+ok("an opening's price: hers isn't added", !r.lines.some((l) => l.label === "Discount") && /opening/.test(r.discount_refused || ""));
+r = await run({ reward: "welcome", reward_cents: 1000 }, { points: 200 });
+ok("points never on top of a reward", r.points === 0);
+console.log(`\n${pass} passed, ${fail} failed`);
