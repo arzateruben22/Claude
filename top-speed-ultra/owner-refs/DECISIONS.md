@@ -689,6 +689,13 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Single-player for now: "everyone" means everyone in the bar on your screen. Real multiplayer chat stays on the roadmap and isn't claimed.
 - Queued behind the two entrances (lean rule: one or two features in flight).
 
+### 2026-12-08 ~1:30 PM PT: "And there be a security guard right there wearing a security shirt and make there an action to show ur ID and make a fake ID pop up showing generic information and identification"
+
+- Ref: `images/vv-doors-2026-12-08/back-door-security-guard-here.png` (the back-door shot from the lot; "right there" = beside the back door).
+- Plan: a security guard (staff, black shirt reading SECURITY) stands beside the back door during open hours. Walking up gives a "Show ID" action: the guard asks for ID (speech bubble), an ID card pops up on screen with generic, made-up details (your character's name, a placeholder photo of your avatar, a made-up date of birth showing 21+, a made-up ID number, an invented issuer, not a copy of any real government ID), the guard checks it ("You're good, enjoy your night") and you go in.
+- Fictional in-game prop only: no real state's licence design, seals or layouts.
+- Queued behind the avatar fix / wrap-up now running (lean rule: one or two features in flight).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
