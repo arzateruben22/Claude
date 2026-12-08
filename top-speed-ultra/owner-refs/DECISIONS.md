@@ -701,6 +701,7 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Ref: `images/vv-doors-2026-12-08/bar-left-vertical-circled.jpg` (overhead; circled: the bar along the lot-side wall with the darts, the bar stools and the high-tops below it).
 - In the overhead, "left" is the west end (+u, away from the tip; the V&V mural, restrooms and kitchen) and "vertical" runs across the building, lot wall to patio wall.
 - Bar: move it to the west end, running across the building; "cut off anything behind": see the clarifying answer below.
+- Answer (AskUserQuestion, ~1:35 PM PT): "Shorten the building". Everything past the bar goes: the building ends at the bar's back wall, restrooms and kitchen are removed, and the building is shorter outside too.
 - Banner: longer and horizontal, over the front entrance (replaces the small square sign hung over the gate).
 - Main entrance: move the main door west along the patio wall, so you come in through the gate by the sign and walk a little way across the patio to reach it.
 - Queued behind the avatar fix with the security guard.
