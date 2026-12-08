@@ -569,6 +569,10 @@ Sent with `images/police-lightbar-2026-12-07/lightbars-float.png` (the intro sho
 
 - The light bar is now one unit sitting on the measured roof: a dark foot and core always drawn, the red and blue lenses lit over it.
 
+### 2026-12-07 ~10:10 PM PT: "Yes"
+
+To "Publish this build to the live link once those checks pass?" (the dash speed, light bar and mirror build, 24d1871b). Covers that build only. Published as live v48 after 90/90.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

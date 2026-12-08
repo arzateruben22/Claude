@@ -13176,3 +13176,11 @@ Three owner reports, each with a screenshot (owner-refs/DECISIONS.md, 8:50 to 9:
 - Running on `dist-v40`: pursuit, boot, scarlatta, phone. The earlier run on `dist-v39` was cut off by its own
   25-minute limit, no result.
 - Not live: v47 stays as it is until the owner says so.
+
+## 2026-12-07 ~10:15 PM PT: v48 is live (24d1871b)
+
+- The owner's "Yes" to publishing once the checks passed (owner-refs/DECISIONS.md).
+- On `dist-v40`: pursuit, boot, scarlatta, phone: 90/90 passed. With the two targeted checks before (render's
+  clusters 3/3, survival's traffic meshes 2/2). The full suite was not rerun for this build.
+- `dist/artifact.html` byte-identical to the tested build; published as live version 48. In it since v47: every
+  car's dash repaints whole, the patrol cars' light bar as one unit on the roof, the rear view placed clear of the HUD.
