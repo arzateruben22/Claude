@@ -379,7 +379,10 @@ export class Roads {
         if (yq - 1.6 < low) low = yq - 1.6;
       }
       const depth = clamp(y - low, FILL_MIN, FILL_MAX);
-      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 0.6)) return 0;
+      // (any pavement within 4.5 m of the foot: the looks are 8 m apart and the wall runs straight between them, so a
+      // road crossing under it between two looks is still seen by one; with 0.6 m ramp 895's wall hung 4.3 m over the
+      // I-5 North's lanes between two clear looks)
+      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 4.5)) return 0;
       return depth;
     };
     // Is (s, d) on row i, at height y, over a better-ranked carriageway's travel lanes (widened by margin) by 0.05 m to
@@ -941,6 +944,13 @@ export class Roads {
       }
     }
 
+    // (clean edges) how far a closing wall's foot goes under the road at s, from d0 to d1 across: FILL_MIN into the
+    // ground, or nothing where another road's pavement is under it within 9 m (ramp 895 starts 5.7 m over the I-5 North:
+    // its wall's foot hung 4.3 m over those lanes)
+    const closeFoot = (s: number, d0: number, d1: number) => {
+      for (let d = d0; d <= d1 + 0.01; d += Math.max(0.5, (d1 - d0) / Math.ceil(d1 - d0))) { const a = p.at(s, d, AT); if (net.pavedAt(a.x, a.z, a.y - 9, a.y - 0.3, p, 1)) return 0.05; }
+      return FILL_MIN;
+    };
     // -------------------------------------------------------------- a crash cushion where a road just stops
     const span = s1 >= p.end - 0.1 ? net.endSpan(p) : null;
     if (span) {
@@ -950,8 +960,9 @@ export class Roads {
       own(new THREE.Mesh(g, this.m.cushion)).castShadow = true;
       // (clean edges) and a concrete wall across behind it, a little taller, its foot in the ground: the road is closed
       // off, where the pavement just stopped in a straight chop behind a yellow block
-      const w = new THREE.BoxGeometry(span.b - span.a + 0.8, CLOSE_H + FILL_MIN, 0.6), c = p.at(p.end, (span.a + span.b) / 2);
-      w.rotateY(e.h); w.translate(c.x - ox, c.y + (CLOSE_H - FILL_MIN) / 2, c.z - oz);
+      const ft = closeFoot(p.end, span.a - 0.4, span.b + 0.4);
+      const w = new THREE.BoxGeometry(span.b - span.a + 0.8, CLOSE_H + ft, 0.6), c = p.at(p.end, (span.a + span.b) / 2);
+      w.rotateY(e.h); w.translate(c.x - ox, c.y + (CLOSE_H - ft) / 2, c.z - oz);
       const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'end';
     }
     // (clean edges) and where a road starts from nothing (the map's edge, a street's on-ramp: no road carries on into
@@ -961,8 +972,9 @@ export class Roads {
       let clear = true;
       for (const d of [p.wallL - 0.3, p.paveL, mid, p.paveR, p.wallR + 0.3]) { const a = p.at(0, d, AT); if (net.covered(a.x - fx * 0.3, a.z - fz * 0.3, a.y, p, 0.6, false, LEVEL)) clear = false; }
       if (clear) {
-        const w = new THREE.BoxGeometry(p.wallR - p.wallL + 1.2, CLOSE_H + FILL_MIN, 0.6), c = p.at(0, mid);
-        w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - FILL_MIN) / 2, c.z - fz * 0.3 - oz);
+        const ft = closeFoot(0, p.wallL - 0.6, p.wallR + 0.6);
+        const w = new THREE.BoxGeometry(p.wallR - p.wallL + 1.2, CLOSE_H + ft, 0.6), c = p.at(0, mid);
+        w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * 0.3 - oz);
         const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
       }
     }
@@ -978,8 +990,9 @@ export class Roads {
         if (!clear && !isNaN(from)) {
           const to = d0 + ((d1 - d0) * (k - 1)) / n;
           if (to - from >= LANE_W) {
-            const w = new THREE.BoxGeometry(to - from, CLOSE_H + FILL_MIN, 0.6), c = p.at(0, (from + to) / 2);
-            w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - FILL_MIN) / 2, c.z - fz * 0.3 - oz);
+            const ft = closeFoot(0, from, to);
+            const w = new THREE.BoxGeometry(to - from, CLOSE_H + ft, 0.6), c = p.at(0, (from + to) / 2);
+            w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * 0.3 - oz);
             const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
           }
           from = NaN;

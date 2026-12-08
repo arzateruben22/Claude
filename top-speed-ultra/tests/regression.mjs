@@ -533,7 +533,7 @@ const LANES_SCAN = (only) => {
   const g = window.__game, net = g.net, roads = g.roads, M = roads.m, LO = 0.05, SURF = 0.1, HI = 4.5, EVERY = 1, STEP = 1.2;
   const V3 = g.camera.position.constructor, M4 = g.camera.matrixWorld.constructor;
   const surface = new Set([M.asphalt, M.pcc, M.shoulder, M.paint]);
-  const kindOf = (o, self) => surface.has(o.material) ? (self ? 'road surface' : 'street') : !self ? 'street bridge' : o.userData.cutSide ? 'cut side' : o.userData.endWall ? 'end wall' : o.material === M.concrete ? 'barrier' : o.material === M.wall ? 'sound wall'
+  const kindOf = (o, self) => surface.has(o.material) ? (self ? 'road surface' : 'street') : !self ? 'street bridge' : o.userData.cutSide ? 'cut side' : o.userData.endWall ? 'end wall' : o.userData.closure ? 'closing wall' : o.material === M.concrete || o.material === M.jersey ? 'barrier' : o.material === M.wall ? 'sound wall'
     : o.material === M.under ? 'deck' : o.material === M.cushion ? 'crash cushion' : o.isInstancedMesh ? 'light standard' : 'sign bridge or column';
   const PR = { s: 0, d: 0 }, AT = { x: 0, y: 0, z: 0, h: 0 };
   // (s, d) of (x, z) on p from a guess, or null unless the projection lands back on the point
