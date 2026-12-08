@@ -10,7 +10,7 @@ const YNS = ["No", "Yes", "Not sure"];
 const fresh = { fresh: true };
 const GUARDIAN = "As the parent or legal guardian of [client name], I give permission for this treatment, I've read this form, and I agree to it on their behalf.";
 const ACNE_SERVICES_FIRST = ["new-client-consultation-acne"], ACNE_SERVICES_MONTHLY = ["monthly-acne-treatment", "biweekly-acne-treatment"];
-const PROCELL = ["procell-microchanneling", "procell-acne-scars-1", "procell-package-signature", "procell-package-deluxe", "procell-package-rebook"];
+const PROCELL = ["procell-microchanneling", "procell-microchanneling-dermaplaning", "procell-acne-scars-1", "procell-package-signature", "procell-package-deluxe", "procell-package-rebook"];
 
 /* ── the acne visit steps she picks per appointment (Studio → Settings → Enhancements, "An acne visit step") ── */
 export const STEP_ADDONS = [

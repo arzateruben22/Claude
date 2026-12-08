@@ -278,7 +278,7 @@ const returning = {
 const dpq = (id, label, detail, o = {}) => [YN(id, label, { ...req, flag: ["yes"], ...o }), L(id + "_d", detail, { ...req, ...when(id, "yes") })];
 const dermaplaning = {
   id: "form_dermaplaning", title: "Dermaplaning Consent + Terms & Conditions", kind: "consent", sign: true, status: "draft", version: 1, everyVisit: true,
-  reuse: ["form_first_facial", "form_return_facial"], services: ["custom-facial-dermaplaning", "refresh-peel-dermaplaning", "corrective-peel-dermaplaning"],
+  reuse: ["form_first_facial", "form_return_facial"], services: ["custom-facial-dermaplaning", "refresh-peel-dermaplaning", "corrective-peel-dermaplaning", "procell-microchanneling-dermaplaning"],
   linkNote: TIMING.replace(" — Evelyn", "").replace("before your facial", "before your appointment"),
   intro: "About dermaplaning\n\nDermaplaning is a professional exfoliation treatment that uses a sterile, single-use blade to gently remove dead skin cells and fine vellus hair from the surface of the skin.\n\nPotential benefits include smoother skin, improved skin texture, a brighter complexion, smoother makeup application, and improved absorption of skincare products.\n\nDermaplaning does not cause facial hair to grow back thicker, darker, or faster.\n\nIdeally, please complete this within the 24 hours before your appointment or the morning of your visit. If dermaplaning is added during your appointment, please complete it before we begin.",
   questions: [
@@ -307,7 +307,7 @@ const dermaplaning = {
     S("p_dp_ok", "Dermaplaning approved for this visit", "yesno"),
     S("p_dp_notes", "Treatment notes: modifications and skin response"),
   ],
-  review: "Draft built from your Dermaplaning request (Dec 8 2026). It goes with the services that include dermaplaning and is asked each visit. To send it on its own when a client adds dermaplaning during an appointment, open their appointment, tap Forms, and tick it.\n\nBefore you approve, it's worth having the terms reviewed by a California attorney.",
+  review: "Draft built from your Dermaplaning request (Dec 8 2026). It goes with the services that include dermaplaning (Custom Facial, the peels and Custom Procell with Dermaplaning) and is asked each visit. To send it on its own when a client adds dermaplaning during an appointment, open their appointment, tap Forms, and tick it.\n\nBefore you approve, it's worth having the terms reviewed by a California attorney.",
 };
 
 /* ════ Chemical Peel & Advanced Exfoliation ════ */

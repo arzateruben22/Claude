@@ -96,16 +96,20 @@
         desc: "Request an appointment outside regular hours or on a day the studio is closed. Share your preferred date, time, and service. I’ll confirm availability before you book." }
     ] },
     { group: "ProCell Microchanneling", key: "procell", items: [
-      { id: "procell-microchanneling", name: "Custom Procell Microchanneling", price: 350, min: 70, deposit: 100, note: "$350 per session",
-        desc: "Collagen stimulation paired with a growth factor serum, for acne scars, fine lines, enlarged pores and uneven texture. Includes numbing, LED and aftercare.",
-        about: "A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.\n" +
-          "Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.\n" +
-          "I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation." },
-      /* Dec 8 2026 (Evelyn): a quick add-on for Custom Procell: no description, just the price and the button. $30, the same as
-         dermaplaning on the Custom Facial; she can change the price or time in Studio. No extra calendar time, like dermaplaning
-         on the Custom Facial: Custom Procell (70 min) already books a 90-minute block. Offered only with Custom Procell (only):
-         Advanced Procell and the packages already include dermaplaning when it suits the skin. */
-      { id: "procell-dermaplaning-add-on", name: "Dermaplaning Add On", price: 30, min: 0, deposit: 0, addon: true, only: ["procell-microchanneling"] },
+      /* Dec 8 2026 (Evelyn): Custom Procell like the Custom Facial: one heading, two options right under it, Custom Procell
+         ($350) and Custom Procell with Dermaplaning ($380). It replaced a separate "Dermaplaning Add On" row the same night.
+         The id "procell-microchanneling" stays the plain option (bookings, forms and packages point at it). Her wording from
+         Studio (name, description, details, 60 minutes) is the default here too. */
+      { id: "procell-custom-menu", name: "Custom Procell", price: 350, from: true, min: 60, deposit: 100,
+        options: [
+          { id: "procell-microchanneling", name: "Custom Procell", short: "Custom Procell", line: "Custom Procell", price: 350, min: 60 },
+          { id: "procell-microchanneling-dermaplaning", name: "Custom Procell with Dermaplaning", short: "With dermaplaning", line: "Custom Procell with Dermaplaning", price: 380, min: 60, extra: DERMAPLANING }
+        ],
+        desc: "A customized collagen-stimulating treatment to improve skin texture, soften acne scars and fine lines, and promote overall skin rejuvenation.",
+        about: "A customized treatment that pairs collagen stimulation with a growth factor serum to soften the appearance of acne scars, fine lines, and enlarged pores while improving uneven skin texture and overall skin quality.\n\n" +
+          "Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.\n\n" +
+          "Dermaplaning is not included but can be added to your treatment.\n\n" +
+          "For optimal results, I recommend starting with a series of 4 sessions. Depending on your skin and goals, additional sessions may be recommended. We’ll discuss your personalized treatment plan and available package options during your consultation." },
       /* One treatment, $450. It had two options; the second ($550, with take-home masks and a recovery kit)
          came off on Dec 1 2026, and its id is on the retired list in scripts/build-services.mjs. This id keeps the
          "-1" so anything saved against it (deposit, forms, bookings) still lines up. */

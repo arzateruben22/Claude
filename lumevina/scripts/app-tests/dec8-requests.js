@@ -1,5 +1,5 @@
-// Browser test for Evelyn's Dec 8 2026 (12:04 AM) request: the After-Hours Appointment closes every section of the menu, a
-// Dermaplaning Add On ($30) is offered with Custom Procell only, her wording reaches every After-Hours row, and her prices
+// Browser test for Evelyn's Dec 8 2026 requests: the After-Hours Appointment closes every section of the menu, Custom Procell
+// has a with-dermaplaning option ($380) right under it, her wording reaches every After-Hours row, and her prices
 // as she set them in Studio are what the page starts with (no old price shows first).
 //   NODE_PATH=/opt/node22/lib/node_modules node scripts/app-tests/dec8-requests.js [path/to/lumevina]
 const { chromium, devices } = require("playwright");
@@ -27,13 +27,21 @@ const STORED = { deposits: {}, forms: [], formsFor: {}, added: [], enhancements:
   ok("her wording reaches every After-Hours row", names.length >= 6 && names.every((n) => n === "After-Hours Visit"), JSON.stringify(names));
   const prices = await p.evaluate(() => [...document.querySelectorAll(".sector-btn")].map((x) => x.dataset.sector + " " + x.querySelector(".sector-price").textContent));
   ok("section prices don't count After-Hours or the add-on", prices.some((x) => x === "procell from $350") && prices.some((x) => x === "facials from $200"), JSON.stringify(prices));
-  const addRow = await p.evaluate(() => { const r = document.querySelector('.wax-row[data-service="procell-dermaplaning-add-on"]'); return r ? { text: r.textContent.replace(/\s+/g, " ").trim(), desc: !!r.querySelector(".wax-desc-main") } : null; });
-  ok("ProCell has a Dermaplaning Add On row: price and button, no caption", addRow && /Dermaplaning Add On/.test(addRow.text) && /\$30/.test(addRow.text) && !addRow.desc, JSON.stringify(addRow));
+  /* Custom Procell is a heading with two options right under it, like the Custom Facial (her request, 12:27 AM) */
+  const pc = await p.evaluate(() => { const h = document.querySelector('.wax-row--parent[data-service="procell-custom-menu"]'); if (!h) return null;
+    const o1 = h.nextElementSibling, o2 = o1 && o1.nextElementSibling;
+    return { head: h.querySelector(".wax-item > strong").textContent, o1: o1 && o1.dataset.service, o1t: o1 && o1.textContent.replace(/\s+/g, " "), o2: o2 && o2.dataset.service, o2t: o2 && o2.textContent.replace(/\s+/g, " "),
+      addOn: !!document.querySelector('[data-service="procell-dermaplaning-add-on"]') }; });
+  ok("ProCell: “Custom Procell” heading, then Custom Procell $350, then Custom Procell with Dermaplaning $380", pc && pc.head === "Custom Procell" && pc.o1 === "procell-microchanneling" && /\$350/.test(pc.o1t)
+    && pc.o2 === "procell-microchanneling-dermaplaning" && /Custom Procell with Dermaplaning/.test(pc.o2t) && /\$380/.test(pc.o2t), JSON.stringify(pc));
+  ok("the separate Dermaplaning Add On row is gone", pc && !pc.addOn);
   const offered = async (svc) => p.evaluate((svc) => { const s = document.querySelector("#bkl-svc"); s.value = svc; s.dispatchEvent(new Event("change", { bubbles: true }));
     const a = document.querySelector(".bkl-addons"); return a && !a.hidden ? a.textContent : ""; }, svc);
   const withCustom = await offered("procell-microchanneling");
-  ok("booking Custom Procell offers the Dermaplaning Add On (+$30)", /Dermaplaning Add On/.test(withCustom) && /30/.test(withCustom), withCustom.slice(0, 160));
-  ok("booking Advanced Procell doesn't (dermaplaning is included)", !/Dermaplaning Add On/.test(await offered("procell-acne-scars-1")));
+  ok("booking Custom Procell offers the upgrade to Custom Procell with Dermaplaning (+$30)", /Custom Procell with Dermaplaning/.test(withCustom) && /30/.test(withCustom), withCustom.slice(0, 160));
+  ok("booking Advanced Procell doesn't (dermaplaning is included)", !/Dermaplaning/.test(await offered("procell-acne-scars-1")));
+  const sheet = await p.evaluate(() => { const r = document.querySelector('.wax-row[data-service="procell-microchanneling-dermaplaning"] .wax-item'); r.click(); return new Promise((res) => setTimeout(() => res(document.body.innerText), 600)); });
+  ok("its details mention dermaplaning", /dermaplaning/i.test(sheet));
   ok("no page errors", !errs.length, errs.join(" | "));
   console.log(`\n${pass} passed, ${fail} failed`);
   await b.close(); process.exit(fail ? 1 : 0);

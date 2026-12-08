@@ -48,6 +48,25 @@ export const MENU_GROUPS: Record<string, MenuGroup> = {
    }
   ]
  },
+ "procell-custom-menu": {
+  "name": "Custom Procell",
+  "desc": "A customized collagen-stimulating treatment to improve skin texture, soften acne scars and fine lines, and promote overall skin rejuvenation.",
+  "about": "A customized treatment that pairs collagen stimulation with a growth factor serum to soften the appearance of acne scars, fine lines, and enlarged pores while improving uneven skin texture and overall skin quality.\n\nYour session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.\n\nDermaplaning is not included but can be added to your treatment.\n\nFor optimal results, I recommend starting with a series of 4 sessions. Depending on your skin and goals, additional sessions may be recommended. We’ll discuss your personalized treatment plan and available package options during your consultation.",
+  "options": [
+   {
+    "id": "procell-microchanneling",
+    "name": "Custom Procell",
+    "ownDesc": "",
+    "ownAbout": ""
+   },
+   {
+    "id": "procell-microchanneling-dermaplaning",
+    "name": "Custom Procell with Dermaplaning",
+    "ownDesc": "",
+    "ownAbout": ""
+   }
+  ]
+ },
  "procell-package-menu": {
   "name": "ProCell Microchanneling Packages",
   "desc": "A series of four Procell treatments with a complimentary at-home recovery kit. Payment plans are available.",

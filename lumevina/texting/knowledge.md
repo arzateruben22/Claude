@@ -210,15 +210,15 @@ Request an appointment outside regular hours or on a day the studio is closed. S
 
 ## ProCell Microchanneling
 
-### Custom Procell Microchanneling ($350 per session)
-$350, 70 min. $100 deposit when booked.
-A customized treatment that pairs collagen stimulation with a growth factor serum to soften the look of acne scars, fine lines, and enlarged pores and improve uneven texture.
+### Custom Procell
+Custom Procell: $350, 60 min · Custom Procell with Dermaplaning: $380, 60 min. $100 deposit when booked.
+A customized treatment that pairs collagen stimulation with a growth factor serum to soften the appearance of acne scars, fine lines, and enlarged pores while improving uneven skin texture and overall skin quality.
+
 Your session includes numbing, extractions as needed, a deeply hydrating mask, LED light therapy, and personalized aftercare instructions.
-I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 7. We’ll talk through your treatment plan and package options at your consultation.
 
-### Dermaplaning Add On
-$30. No deposit. Only alongside another service.
+Dermaplaning is not included but can be added to your treatment.
 
+For optimal results, I recommend starting with a series of 4 sessions. Depending on your skin and goals, additional sessions may be recommended. We’ll discuss your personalized treatment plan and available package options during your consultation.
 
 ### Advanced Procell (New)
 $450, 80 min. $100 deposit when booked.
