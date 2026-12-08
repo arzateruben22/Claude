@@ -5,36 +5,55 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State on 2026-12-07 ~3:20 PM PT (read this first; newer than the section below)
+## State on 2026-12-07 ~8:30 PM PT (read this first; newer than the section below)
 
-- **Branch:** `claude/pursuit-one`. **Live link:** v47 since 2026-12-07 ~8:20 PM PT (d77ffd0c, the same build as preview 33; the full suite 367/372, the five named in the progress log) (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV); publish
-  there only on the owner's word. **Preview link:** version 33 (d77ffd0c: everything of 2026-12-07 merged, all agents done; the full suite running, live as v47 if it passes, the owner's word). Before it: version 32 (the freeway clean-up, 1863e69a), after version 31 (the home screen music, 733419d0); version 30 was with everything in the next bullet (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw).
-- **Merged since preview 29, not yet on the preview:** the on-foot animation pass (c29e02b5), the cockpit interiors
-  pass 1 (ac2bcd5f), Jordy and Jessica (were Mateo and Jas) and Chadaline out, the pack now the Chad Pack (10e16f2d),
-  Pursuit's intro and the owner's two music tracks (a2fe38fc). Tests of that combined build were running at this
-  update (`boot,render,scarlatta` 64/65, the one failure a check's count fixed in 1e55147a; `pursuit,abilities,perf`,
-  the cast groups, `venues,store,phone,launch` still to read). When they pass: publish it to the preview, log it,
-  send the owner the cockpit pair sheets (`control/gfx/cockpit-interiors-2026-12-07/`).
-- **Agents in flight (each pushes its own branch and writes notes; merge with `--no-ff`, PROGRESS always conflicts,
-  keep both sides):**
-  - `claude/max-graphics-2`: brief `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`.
-  - `claude/freeway-clean-edges`: merged (1863e69a), on preview 32. Its "left" list: `control/gfx/freeway-clean-edges-2026-12-07/README.md`.
-  - `claude/app-store-prep`: brief `owner-refs/briefs/app-store-prep-2026-12-07.md`; checklist `PROJECT_OC_APP_STORE.md`.
-    Reported done except screenshots; pushed to eeadd25c; its last 15 files were left staged and uncommitted in its
-    worktree (its commits were refused); the owner was asked whether this session may commit them. Not merged.
-- **Owed before the next live push:** the `pursuit` group on a quiet machine (two checks flake under load); the
-  owner has not listened to the music in the game.
-- **Queued small items:** the phone chat panel collapsed to a button; animation leftovers (dances skate, the booth
-  carry, feet on tall seats, Lot 57's guests); the intro's patrol car vanishing at control and the camera passing
-  through the car's tail.
-- **Standing direction (owner):** realism first on Ultra and the standard looks; Retro Low stays stylised.
+- **Branch:** `claude/pursuit-one` (everything is merged and pushed; no agent is running).
+- **Live link:** v47, https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (build d77ffd0c). Publish there only on the
+  owner's word.
+- **Preview link:** version 33, https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw (the same build as v47).
+- **Vega & Vinnie's direct link:** https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd (a snapshot of 930b5b5d built
+  with `VITE_START_VENUE=stoppage`; republish it to refresh it).
+- **The full suite on the live build:** 367 passed, 5 failed, all named in the last PROGRESS entry.
+
+### Waiting on the owner
+- By eye and ear, never checked: the rear-view mirror against the HUD on a sideways phone; the music and engine
+  balance (music +4.5 dB, engine -5 dB, my numbers).
+- The retaining walls beside raised roads are plain concrete (the barrier's texture stretched): a wall texture, or a
+  lower wall with the slope above it?
+- The phone menu has had no visible Goals and passport button since 2026-12-06: make the Founders' Road strip
+  tappable?
+- The Chad Pack with one character: name, price ($22.22) and 18+ kept as my call.
+- App Store (`PROJECT_OC_APP_STORE.md` part B): the developer account, tax and bank forms, a Mac, where the privacy
+  and support pages are hosted, the bundle id, the final app name ("Top Speed" is crowded on the store; see
+  `ios-app/store/name-check.md`), the price tiers, whether the pack is in version 1.
+
+### Next work, in my order
+1. Repair the two `nav-hud` "destination set in the OC Hypercar" checks (they fail on `undefined.click`, since v41)
+   and the phone goals check; find the 80 cash the Road Points check once read (it passed on rerun).
+2. App Store A14: screenshots at Apple's sizes from `npm run build:ios`. Then C1 to C5 need a Mac.
+3. Phone memory: stream the music instead of decoding it whole (`ios-app/PERF.md`, the first cut).
+4. Pursuit's intro: the patrol car vanishes at control; the camera passes through the car's tail; cars small upright.
+5. Freeway, left: the CA-241 ramps on walls of earth (heights), 3.7 km of barrier short of the ground, 365 open
+   edges at gores, the CA-91 West's start in mid-air (`control/gfx/freeway-clean-edges-2026-12-07/README.md`).
+6. Graphics, left: far shadows, the pavement's repeat (a second texture), traffic and trees in the reflection
+   probe, lamp shadows, the probe in the cabins (`control/gfx/max-graphics-2-2026-12-07/README.md`).
+7. Small: the phone chat panel collapsed to a button; the animation pass's leftovers
+   (`control/gfx/onfoot-animation-2026-12-07/`); cockpit pass leftovers (`control/gfx/cockpit-interiors-2026-12-07/`).
+
+### How this branch is worked
+- Standing direction (owner): realism first on Ultra and the standard looks; Retro Low stays stylised.
+- Owner material and decisions: `owner-refs/` (`DECISIONS.md` has every message of 2026-12-07). Briefs:
+  `owner-refs/briefs/`.
+- Agents work in their own branches and worktrees; merge with `--no-ff` (PROGRESS always conflicts: keep both sides).
+  An agent whose commits are refused by the permission check must not be committed for without the owner's yes.
+- Test a frozen copy of `dist/`, `GAME_HTML=<copy>/top-speed-ultra.html node tests/regression.mjs --only=<groups>`;
+  the app build: `npm run build:ios`, then `node tests/app-build.mjs <copy>/top-speed-ultra.html`.
 
 Prompt for the next chat:
 
 > Project OC, top-speed-ultra/, branch claude/pursuit-one. Read CLAUDE.md, then PROJECT_OC_HANDOFF.md "State on
-> 2026-12-07" and the last three PROJECT_OC_PROGRESS.md entries. Check origin for claude/max-graphics-2,
-> claude/freeway-clean-edges and claude/app-store-prep: merge what is finished (read each one's notes first), run the
-> targeted test groups, publish to the preview link, show me the before/after sheets. Ask me before publishing live.
+> 2026-12-07 ~8:30 PM PT" and the last three PROJECT_OC_PROGRESS.md entries. Live is v47 and the preview is the same
+> build. Start with "Next work" item 1 unless I ask for something else. Ask me before publishing live. Times in Pacific.
 
 ## Current state and the launch prompt (updated 2026-11-24 ~5:00 PM PT; read this first)
 
