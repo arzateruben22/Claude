@@ -79,7 +79,7 @@ export class ReflectionProbe {
     this.step = 0;
     const zero = new THREE.Vector3();
     for (let k = 0; k <= FACES; k++) this.doStep(r, scene, at, zero, psi, { ...o, every: 1 });
-    this.wait = 0;
+    this.wait = 0; this.frameCalls = 0; this.frameTris = 0;     // (not a frame's step: the frame's counts leave it out)
   }
 
   private make(r: THREE.WebGLRenderer) {

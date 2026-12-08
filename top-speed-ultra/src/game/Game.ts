@@ -1548,6 +1548,8 @@ export class Game {
     this.startScale = this.pickStart();
     this.govScale = this.startScale; this.renderScale = q.renderScale * this.govScale;
     this.renderer.shadowMap.enabled = q.shadows > 0;
+    // (the max-graphics pass 2: rain's grey deck is the realistic looks'; Retro's banded sky has its own rain, as it was)
+    this.env.overcastDeck = retroOn(this.settings) && !this.benchQ ? 0 : 1;
     const far = this.live.drawDistance * 1.15;
     this.camera.far = far; this.camera.updateProjectionMatrix();
     this.env.setQuality(q.shadows, far);

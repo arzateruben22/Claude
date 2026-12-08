@@ -119,6 +119,10 @@ export class Environment {
   private cur: State; private tgt: State;
   private liveT = 0;
   private overcastK = 0;
+  overcastDeck = 1;                  // how much of the rain sky's grey deck is applied (tests and the before/after frames: 0 is the sky as it was)
+  private deckK = 0;
+  /** (tests) the grey deck now: 0 clear .. 1 rain by day */
+  get deck() { return this.deckK; }
 
   constructor(private scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     this.renderer = renderer;
@@ -360,8 +364,15 @@ export class Environment {
     // colour instead of washing it to a pale grey, and that colour lifted by a third. Under cloud, at dusk and at night
     // it is as it was; the sky that lights the scene is untouched, so nothing on the ground changes with it.)
     const blue = day * (1 - overcast) * smoothstep(0.12, 0.45, c.alt);
-    (this.sky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 - 0.18 * overcast) * (1 - 0.2 * blue);
-    (this.sky.material as THREE.ShaderMaterial).uniforms.skySat.value = 1 + 0.38 * blue;
+    // (the max-graphics pass 2) rain fell from a blue sky: under the heaviest cloud (rain in full, fog half, the
+    // cloudy preset not at all) the sky kept its Rayleigh blue between fair-weather clouds over a dark, wet road. Now
+    // the visible sky there loses its colour and a quarter of its level (a grey deck with the clouds' darker bases
+    // in it), and the sky light on the ground comes down a fifth: a rain day is a darker day. `overcastDeck` scales
+    // it (0: as it was).
+    const deck = smoothstep(0.75, 1, overcast) * this.overcastDeck;
+    this.deckK = deck;
+    (this.sky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 - 0.18 * overcast) * (1 - 0.2 * blue) * (1 - 0.25 * deck);
+    (this.sky.material as THREE.ShaderMaterial).uniforms.skySat.value = lerp(1 + 0.38 * blue, 0.1, deck);
     // the sky that lights the scene (the environment map) is bright and even under cloud, so it isn't dimmed with
     // the visible sky: the cabin's dark plastics and the paint are lit mostly by its reflection and would go black
     (this.envSky.material as THREE.ShaderMaterial).uniforms.skyGain.value = gain * (1 + 0.6 * overcast);
@@ -387,7 +398,7 @@ export class Environment {
     if (moon > 0.5) { this.sun.color.setRGB(0.55, 0.66, 1); this.sun.intensity = 0.32 * c.sun + 0.08; dirFrom(0.7, 2.8, this.sunDir); }
     this.hemi.color.setRGB(lerp(0.12, 0.74, day), lerp(0.16, 0.82, day), lerp(0.28, 0.93, day)).lerp(OVERCAST_SKY, overcast);
     this.hemi.groundColor.setRGB(lerp(0.03, 0.48, day), lerp(0.03, 0.42, day), lerp(0.04, 0.33, day)).lerp(OVERCAST_GROUND, overcast);
-    this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day));
+    this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(c.haze); (this.scene.background as THREE.Color).copy(c.haze);
     fog.near = Math.min(c.fogNear, this.farPlane * 0.12);

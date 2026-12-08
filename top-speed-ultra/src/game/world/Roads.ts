@@ -83,6 +83,9 @@ export class Roads {
     (this.glow.material as THREE.Material).forceSinglePass = true;
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
+    // (the max-graphics pass 2) the pavement's repeat on High and Ultra: one tile is a lane wide and a slab long, so
+    // its blotches stood in a regular grid over every lane to the horizon. See detile() below.
+    if (q.post) { detile(this.m.pcc as THREE.MeshStandardMaterial, true); detile(this.m.asphalt as THREE.MeshStandardMaterial, false); }
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
     // (freeway pass 3: at night the Retro style keeps this share of its near light on the lanes, the shoulders and the
@@ -231,6 +234,8 @@ export class Roads {
     this.glow.count = n; this.glow.instanceMatrix.needsUpdate = true;
     this.glow.position.set(this.glowAt.x - ORIGIN.x, 0, this.glowAt.z - ORIGIN.z);
   }
+  /** (tests and the before/after frames) the pavement's de-tiling: value 0 is the tile alone */
+  get pave() { return PAVE; }
   get lampCount() { return this.glow.visible ? this.glow.count : 0; }
 
   // build what's within the draw distance (nearest and in front first), drop what's well beyond it
@@ -1324,6 +1329,37 @@ const SHADE_HITS: Hit[] = [], SHADE_AT = { x: 0, y: 0, z: 0, h: 0 }, LAMP_AT = {
 // the lamps' light: at most this many pools at once (a chunk has two or three), and the scratch to place them
 const GLOW_MAX = 640, GLOW_M = new THREE.Matrix4(), GLOW_Q = new THREE.Quaternion(), GLOW_P = new THREE.Vector3();
 const GLOW_Q2 = new THREE.Quaternion(), GLOW_S = new THREE.Vector3(), AXIS_X = new THREE.Vector3(1, 0, 0);
+// The pavement's repeat (the max-graphics pass 2). The tile is read a second time at a second scale that shares no
+// period with the first, from a coarse level of its mip chain (its joints and cracks blur away there; its broad
+// blotches and wear stay), and that second reading is what breaks the grid:
+// - concrete: the lanes keep their slabs and joints; each slab takes a shade of its own (4 %, one in sixteen a newer,
+//   lighter slab: as on a real concrete freeway, where slabs are replaced one at a time), and the broad second reading
+//   lightens and darkens the road in patches several lanes wide and tens of metres long;
+// - asphalt: the same tile stretched 2.7 times along the road (the wheel paths and the oil line run along it, so they
+//   stay in their lanes) is blended in by the broad second reading.
+// Two more texture reads a fragment on asphalt, one on concrete; no new texture. PAVE (tests and the before/after
+// frames) scales the whole effect: 0 is the tile alone.
+export const PAVE = { value: 1 };
+function detile(m: THREE.MeshStandardMaterial, slabs: boolean) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPave = PAVE;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPave;').replace('#include <map_fragment>', `#include <map_fragment>
+	{
+		// (the second reading: 4.3 lanes by 7.3 slabs to a tile, three mip levels down)
+		float rdBig = texture2D( map, vMapUv * vec2( 0.23, 0.137 ) + vec2( 0.37, 0.11 ), 3.0 ).g;
+		${slabs ? `float rdK = rdBig / 0.285 - 1.0;
+		vec2 rdCell = floor( vec2( vMapUv.x, vMapUv.y + 0.06 * fract( vMapUv.x ) ) );
+		float rdH = fract( sin( dot( rdCell, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+		float rdShade = 1.0 + 0.08 * ( rdH - 0.5 ) + 0.07 * step( 0.9375, fract( rdH * 7.31 ) );
+		diffuseColor.rgb *= mix( 1.0, rdShade * ( 1.0 + 0.6 * rdK ), uPave );`
+    : `float rdK = rdBig / 0.105 - 1.0;
+		vec3 rdLong = texture2D( map, vec2( vMapUv.x, vMapUv.y * 0.37 + 0.5 ) ).rgb;
+		diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb / max( sampledDiffuseColor.rgb, vec3( 1e-3 ) ) * rdLong, 0.7 * smoothstep( -0.15, 0.15, rdK ) * uPave );
+		diffuseColor.rgb *= mix( 1.0, 1.0 + 0.35 * rdK, uPave );`}
+	}`);
+  };
+  m.customProgramCacheKey = () => (slabs ? 'pave-slabs' : 'pave-long');
+}
 // the lens under a light standard's head, in the lamp's frame (the road at y = 0)
 const LENS_Y = 12.4;
 // the nearest standards as real lights (realLamps): a light's level at full night (cd: 1/d2, so the road 12 m under

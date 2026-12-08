@@ -50,13 +50,6 @@
     "density": "heavy"
    },
    {
-    "name": "55n-5-night",
-    "label": "CA-55 North",
-    "s": 12650,
-    "lane": 2,
-    "time": "night"
-   },
-   {
     "name": "405-wall-night-hood",
     "label": "I-405 North",
     "s": 11500,
@@ -81,14 +74,6 @@
     "lane": 3,
     "time": "night",
     "density": "heavy",
-    "eval": "let n = 0; for (const c of g.traffic.cars) { c.acc = -3; n++; } return { braking: n };"
-   },
-   {
-    "name": "55n-5-braking-night",
-    "label": "CA-55 North",
-    "s": 12650,
-    "lane": 2,
-    "time": "night",
     "eval": "let n = 0; for (const c of g.traffic.cars) { c.acc = -3; n++; } return { braking: n };"
    }
   ]
