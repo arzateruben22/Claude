@@ -13007,3 +13007,22 @@ before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `R
   each under load; within the check's limit).
 - Not done: night and rain frames, a phone run, the rest of the frame walk (192 frames), ramps' lanes.
 
+
+## 2026-12-07 ~7:40 PM PT: preview version 32 (the freeway clean-up); version 31's venue checks; the App Store pass
+
+- **Build:** `claude/pursuit-one` at 1863e69a (the merge of `claude/freeway-clean-edges`, cca0effe), frozen as
+  `dist-v34`. Published to the preview link as version 32. Not live (v46 is unchanged).
+- **Tests on that build:** `boot` 19/19; `interchanges,survival` 17/17 (the pass's two new checks among them);
+  `render,perf` 53/54: "turn signals are calculated" read 0 flashes on a lane change right under load; rerun with
+  `--only=render --check="turn signals"`: 3/3.
+- **Version 31's build (`dist-v33`):** `venues,cast-venues,cast-pack-venues,launch` 32/32. Its `boot` run hit the
+  2,400 s limit under load after 8 passes (every later check "browser has been closed"); boot was run again on
+  version 32's build, above.
+- **For the owner's eye:** the retaining walls replace 5 to 11 m of sky (and, from below, the view of the green
+  slope) with plain concrete in the barrier's texture stretched tall. A wall texture, or a lower wall with the slope
+  above it, is the next step if the owner wants it.
+- **The App Store pass (`claude/app-store-prep`):** reported done for A1 to A13 and A15 to A17, screenshots (A14) not
+  started. Pushed to eeadd25c (steps 1 to 5). Its last 15 files (the paperwork, `ios-app/PERF.md`, the README, the
+  last safe-area fixes, two test files) are staged in its worktree, uncommitted: its commits were refused by the
+  session's permission check, and it asked this session to commit for it. Not done: the owner was asked first. Not
+  merged.

@@ -8,7 +8,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 ## State on 2026-12-07 ~3:20 PM PT (read this first; newer than the section below)
 
 - **Branch:** `claude/pursuit-one`. **Live link:** v46 (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV); publish
-  there only on the owner's word. **Preview link:** version 31 (version 30 plus the home screen music, 733419d0), published 2026-12-07 ~5:20 PM PT; version 30 was with everything in the next bullet (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw).
+  there only on the owner's word. **Preview link:** version 32 (the freeway clean-up merged, 1863e69a; ~7:40 PM PT), after version 31 (the home screen music, 733419d0); version 30 was with everything in the next bullet (https://claude.ai/artifact/StHznA4GFArcdC12S3aLKw).
 - **Merged since preview 29, not yet on the preview:** the on-foot animation pass (c29e02b5), the cockpit interiors
   pass 1 (ac2bcd5f), Jordy and Jessica (were Mateo and Jas) and Chadaline out, the pack now the Chad Pack (10e16f2d),
   Pursuit's intro and the owner's two music tracks (a2fe38fc). Tests of that combined build were running at this
@@ -18,8 +18,10 @@ model: routine work to `opus`, hard reasoning to `fable`.
 - **Agents in flight (each pushes its own branch and writes notes; merge with `--no-ff`, PROGRESS always conflicts,
   keep both sides):**
   - `claude/max-graphics-2`: brief `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`.
-  - `claude/freeway-clean-edges`: brief `owner-refs/briefs/freeway-clean-edges-2026-12-07.md`.
+  - `claude/freeway-clean-edges`: merged (1863e69a), on preview 32. Its "left" list: `control/gfx/freeway-clean-edges-2026-12-07/README.md`.
   - `claude/app-store-prep`: brief `owner-refs/briefs/app-store-prep-2026-12-07.md`; checklist `PROJECT_OC_APP_STORE.md`.
+    Reported done except screenshots; pushed to eeadd25c; its last 15 files were left staged and uncommitted in its
+    worktree (its commits were refused); the owner was asked whether this session may commit them. Not merged.
 - **Owed before the next live push:** the `pursuit` group on a quiet machine (two checks flake under load); the
   owner has not listened to the music in the game.
 - **Queued small items:** the phone chat panel collapsed to a button; animation leftovers (dances skate, the booth
