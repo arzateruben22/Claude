@@ -254,10 +254,8 @@ export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): Dash
     // frame and drew the live text on it; a browser may drop a 2D canvas's pixels (a lost and restored context under
     // memory pressure, on iOS too), and a blank base then cleared nothing: every speed shown piled on the last, the
     // digits that change filling to a white block. The OC Hypercar's display now draws its base into the frame itself
-    // on every redraw, so a redraw always starts from the whole face. The Rovente's red one keeps the cached base:
-    // pass A changes the hypercar only)
-    const direct = pal === 'ice', base = direct ? null : canvas(1024, 512)[0];
-    if (base) hyperBase(base.getContext('2d')!, low, C);
+    // on every redraw, so a redraw always starts from the whole face. The Rovente's red one and the Vela E's do the
+    // same since 2026-12-07: the owner's iPhone showed the Rovente's speed as that same white block)
     const t = tex(c), w = watch(24);
     const p: DashPainter = {
       tex: t, draws: 0, shown: {},
@@ -269,7 +267,7 @@ export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): Dash
         k[19] = Math.round(r.kw / 15); k[20] = lowNow ? 0 : Math.round(r.gx * 10); k[21] = lowNow ? 0 : Math.round(r.gy * 10);
         k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : '';
         if (!w.changed()) return false;
-        if (base) g.drawImage(base, 0, 0); else { g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; hyperBase(g, low, C); g.restore(); }
+        g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; hyperBase(g, low, C); g.restore();
         hyperLive(g, r, lowNow, p.shown, C); t.needsUpdate = true; p.draws++;
         return true;
       },
@@ -351,8 +349,7 @@ function velaLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sho
 export function velaDash(q: 'phone' | 'high'): DashPainter {
   return once('dash.vela' + q, () => {
     const low = q === 'phone';
-    const [base, bg] = canvas(1024, 512), [c, g] = canvas(1024, 512);
-    velaBase(bg, low);
+    const [c, g] = canvas(1024, 512);
     const t = tex(c), w = watch(18);
     const p: DashPainter = {
       tex: t, draws: 0, shown: {},
@@ -362,7 +359,7 @@ export function velaDash(q: 'phone' | 'high'): DashPainter {
         k[7] = r.dest ? r.turn : ''; k[8] = navQ(r); k[9] = r.dest; k[10] = r.dest ? qMi(r.destMi) : 0; k[11] = r.dest ? '' : r.road;
         k[12] = r.clock; k[13] = Math.round(r.tempF); k[14] = Math.round(r.tripMi * 10); k[15] = Math.round(r.topMph); k[16] = Math.round(r.kw / 10); k[17] = 0;
         if (!w.changed()) return false;
-        g.drawImage(base, 0, 0); velaLive(g, r, lowNow, p.shown); t.needsUpdate = true; p.draws++;
+        g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; velaBase(g, low); g.restore(); velaLive(g, r, lowNow, p.shown); t.needsUpdate = true; p.draws++;
         return true;
       },
     };

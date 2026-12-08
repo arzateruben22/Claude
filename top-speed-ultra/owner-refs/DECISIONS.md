@@ -557,6 +557,18 @@ Sent with a screenshot (`images/pursuit-mirror-2026-12-07/mirror-under-the-speed
 - Our reading (ours, not confirmed): the mirror overlaps the speed readout. Fix: the mirror now measures the HUD boxes on screen and sits below any visible one, on every look and screen shape.
 - Open: the owner may have meant the car's own dash cluster number instead. Asked.
 
+### 2026-12-07 ~9:20 PM PT: "No dumbass I meant the speed on the digital dashboard"
+
+Sent with `images/pursuit-mirror-2026-12-07/dash-speed-unreadable-retro.png` (the Rovente, Retro Low, 141 mph: the cluster's speed a white block). Our earlier reading (the mirror over the speed box) was wrong; the mirror fix stays as its own fix.
+
+- Cause: the Rovente's (and the Vela E's) display still copied a cached background canvas on each redraw; iOS can drop that canvas, and the figures then pile into a white block. The hypercar was fixed for this on 2026-12-06; now every car's display repaints its whole face.
+
+### 2026-12-07 ~9:25 PM PT: "Also make sure the police sirens are adjusted accordingly and don't look like their floating"
+
+Sent with `images/police-lightbar-2026-12-07/lightbars-float.png` (the intro shot: red blocks hanging above the patrol cars).
+
+- The light bar is now one unit sitting on the measured roof: a dark foot and core always drawn, the red and blue lenses lit over it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

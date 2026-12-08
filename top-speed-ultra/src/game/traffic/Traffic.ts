@@ -38,6 +38,7 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // how hard the patrol cars chase (Game sets it from Pursuit's heat): `close`, m/s over your speed while they catch up;
 // `top`, their own top speed (m/s); `ramEvery`, seconds between a cop's bumper taps
 export interface CopTuning { close: number; top: number; ramEvery: number }
+const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
 const A = IDM.accel, B = IDM.comfort;
@@ -55,7 +56,8 @@ export class Traffic {
   pace = 1;                                            // how fast everyone drives (slower in rain and fog)
   viewAhead = 1600;
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
-  private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh };
+  private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh; foot: THREE.InstancedMesh; core: THREE.InstancedMesh };
+  barY = 0;   // the light bar's foot above the road (the patrol car's measured roof; the suite reads it)
   // how dark it is, for the lamps' glow (0 by day: no glow drawn; 1 at night)
   private lampNight = { value: 0 };
   setNight(k: number) { this.lampNight.value = smoothstep(0.3, 0.8, k); }
@@ -94,10 +96,23 @@ export class Traffic {
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, trimM, cap) : null });
     }
-    // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops)
-    const barGeo = new THREE.BoxGeometry(0.7, 0.18, 0.42);
-    const mkBar = (c: THREE.Color) => { const im = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), 12); im.count = 0; im.userData.retroSkip = true; /* (Retro's toon pass keeps its pure red and blue) */ im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im; };
-    this.bars = { red: mkBar(new THREE.Color(1, 0.02, 0.02)), blue: mkBar(new THREE.Color(0.05, 0.25, 1)) };
+    // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
+    // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
+    // stood at the class's nominal roof height, above the real roof where the bar is, and the unlit half was not drawn,
+    // so one bright block hung in the air. Now the roof is measured from the car's own body under the bar's footprint,
+    // and the bar is a whole unit: a dark foot and a dark core always drawn, the lit halves over the core)
+    const lens = new THREE.BoxGeometry(0.7, 0.14, 0.42), foot = new THREE.BoxGeometry(1.5, 0.05, 0.5), core = new THREE.BoxGeometry(1.4, 0.12, 0.38);
+    lens.translate(0, 0.11, 0); foot.translate(0, 0.025, 0); core.translate(0, 0.1, 0);
+    const mkBar = (g: THREE.BufferGeometry, mat: THREE.Material, skip: boolean) => { const im = new THREE.InstancedMesh(g, mat, 12); im.count = 0; if (skip) im.userData.retroSkip = true; /* (Retro's toon pass keeps its pure red and blue) */ im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im; };
+    const lit = (c: THREE.Color) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), dark = new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: 0.35, metalness: 0.4 });
+    this.bars = { red: mkBar(lens, lit(new THREE.Color(1, 0.02, 0.02)), true), blue: mkBar(lens, lit(new THREE.Color(0.05, 0.25, 1)), true), foot: mkBar(foot, dark, false), core: mkBar(core, dark, false) };
+    // the roof under the bar: the highest point of the patrol car's body and glass within the bar's footprint
+    let roof = -1;
+    for (const g of [this.classes[0].body, this.classes[0].glass]) {
+      const q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) if (Math.abs(q.getX(i)) < 0.6 && Math.abs(q.getZ(i) - BAR_Z) < 0.35 && q.getY(i) > roof) roof = q.getY(i);
+    }
+    this.barY = (roof > 0 ? roof : this.classes[0].height) - 0.015;
     this.group.name = 'traffic';
   }
   // Pursuit's intro (pursuitIntro.ts): a patrol car that is only drawn (never stepped, never in `cars`, so the run's
@@ -506,8 +521,10 @@ export class Traffic {
       });
       if (c.cop && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
-        this.w4.compose(V.set(-0.36, cl.height + 0.09, -0.1), IDQ, flash || this.barsSteady ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));
-        this.w4.compose(V.set(0.36, cl.height + 0.09, -0.1), IDQ, flash && !this.barsSteady ? ZERO : ONE); this.bars.blue.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        const y = this.barY;
+        this.w4.compose(V.set(-0.36, y, BAR_Z), IDQ, flash || this.barsSteady ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        this.w4.compose(V.set(0.36, y, BAR_Z), IDQ, flash && !this.barsSteady ? ZERO : ONE); this.bars.blue.setMatrixAt(nb, this.w4.premultiply(this.m4));
+        this.w4.compose(V.set(0, y, BAR_Z), IDQ, ONE).premultiply(this.m4); this.bars.foot.setMatrixAt(nb, this.w4); this.bars.core.setMatrixAt(nb, this.w4);
         nb++;
       }
       const hazards = c.stopT > 0;
@@ -518,8 +535,7 @@ export class Traffic {
         m.blink.setMatrixAt(i * 2 + k, this.w4.premultiply(this.m4));
       }
     }
-    this.bars.red.count = this.bars.blue.count = nb;
-    this.bars.red.instanceMatrix.needsUpdate = this.bars.blue.instanceMatrix.needsUpdate = true;
+    for (const im of [this.bars.red, this.bars.blue, this.bars.foot, this.bars.core]) { im.count = nb; im.instanceMatrix.needsUpdate = true; }
     this.meshes.forEach((m, k) => {
       const n = counts[k], cl = this.classes[k];
       m.body.count = m.glass.count = m.tail.count = m.head.count = n;

@@ -1472,8 +1472,8 @@ await group('survival', async (use) => {
     // the trim carries the body details (mirrors on stalks, door seams, handles, pillars, arch liners, sills, plates,
     // the third brake light) in the same one instanced mesh per class: seven meshes a class, as before them
     expect(r.cls.every((c) => c.trimTris >= 150), 'a class\'s trim lacks its body details: ' + r.cls.map((c) => c.id + ':' + c.trimTris).join(' '));
-    // (7 per class, and Pursuit's light bar: a red and a blue mesh for every patrol car)
-    expect(r.meshes === r.cls.length * 7 + 2, `${r.meshes} instanced traffic meshes for ${r.cls.length} classes, not ${r.cls.length * 7} + the light bar's 2`);
+    // (7 per class, and Pursuit's light bar: a red and a blue lens, a foot and a core)
+    expect(r.meshes === r.cls.length * 7 + 4, `${r.meshes} instanced traffic meshes for ${r.cls.length} classes, not ${r.cls.length * 7} + the light bar's 4`);
     expect(r.semis >= 2, `only ${r.semis} semis in ${r.cars} cars`);
     expect(r.right === r.semis, `${r.semis - r.right} of ${r.semis} semis spawned outside the two right lanes: ${JSON.stringify(r.lanes)}`);
     return `${r.cls.length} classes in ${r.meshes} instanced meshes, trim ${r.cls.map((c) => c.id + ' ' + c.trimTris).join(', ')} triangles; semi ${semi.len} m × ${semi.wid} m with ${semi.wheels} wheels; ${r.semis} of ${r.cars} cars are semis, all in the two right lanes`;
@@ -4666,6 +4666,35 @@ await group('render', async (use) => {
     await game(page, () => { const g = window.__game; g.car.configure({ ...window.__clWas }); });
     expect(!fails.length, fails.join('; '));
     return runs.join(', ');
+  });
+  // (owner, 2026-12-07: the Rovente's speed was that same white block on their iPhone.) No car's cluster copies a
+  // cached canvas into its display any more: every redraw paints the whole face, so a dropped canvas cannot pile figures
+  await check('the Rovente\'s and the Vela E\'s clusters redraw whole: no cached canvas is copied into the display, and the figure follows the speed', async () => {
+    const out = [];
+    for (const car of ['rossini-scarlatta', 'vela-e']) {
+      await game(page, (c) => {
+        const g = window.__game; window.__clWas = g.car.config; g.car.configure({ ...g.car.config, car: c });
+        const cv = g.car.interior.group.userData.dash.main.tex.image, P = CanvasRenderingContext2D.prototype;
+        window.__drawImage = P.drawImage; window.__copies = 0;
+        P.drawImage = function (src, ...a) { if (this.canvas === cv && src instanceof HTMLCanvasElement) { window.__copies++; return; } return window.__drawImage.call(this, src, ...a); };
+      }, car);
+      for (const v of [52, 58, 64, 131, 141]) {
+        await game(page, (v) => { window.__game.phys.vx = v / 2.236936; }, v);
+        await page.waitForFunction((v) => window.__game.car.interior.group.userData.dash.main.shown.mph === String(v), v, { timeout: FRAMES_MS, polling: 50 });
+      }
+      const r = await game(page, () => {
+        const g = window.__game, d = g.car.interior.group.userData.dash.main, cv = d.tex.image;
+        // the figure's box at the canvas's own scale: lit pixels there must be a figure's share, not a filled block
+        const k = cv.width / 1024, x = d === undefined ? 0 : Math.round(380 * k), w = Math.round(264 * k), y = Math.round(84 * k), h = Math.round(96 * k);
+        const px = cv.getContext('2d').getImageData(x, y, w, h).data; let lit = 0;
+        for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 600) lit++;
+        CanvasRenderingContext2D.prototype.drawImage = window.__drawImage; g.car.configure({ ...window.__clWas });
+        return { copies: window.__copies, share: lit / (w * h), shown: d.shown.mph };
+      });
+      expect(r.copies === 0 && r.shown === '141', `${car}: ${JSON.stringify(r)}`);
+      out.push(`${car} copies ${r.copies}, shows ${r.shown}`);
+    }
+    return out.join('; ');
   });
   // the OC Hypercar's cabin after the owner's interior reference (2026-11-23, control/hypercar/owner-ref-2026-11-15/
   // interior.png: "the cockpit needs to match exactly to the reference image"): white leather where the dash's ends
