@@ -9054,7 +9054,7 @@ await group('cast', async (use) => {
     info = await game(page, () => window.__castInfo());
     const ids = info.cast.map((c) => c.id), men = info.cast.filter((c) => c.presentation === 'm').length;
     expect(ids.length === 6 && men === 3 && info.cast.every((c) => c.unlock === 'base'), JSON.stringify(ids));
-    expect(info.pack.unlock === 'pack' && info.pack.identities.length === 2 && info.pack.identities.every((id) => !ids.includes(id)), JSON.stringify(info.pack));
+    expect(info.pack.unlock === 'pack' && info.pack.identities.join() === 'chad' && info.pack.identities.every((id) => !ids.includes(id)), JSON.stringify(info.pack));
     return `${ids.join(', ')}; pack '${info.pack.sku}' with ${info.pack.identities.length} identities`;
   });
   await check('cast: the six presets build within the phone budget (LOD 2, 1 and 0)', async () => {
@@ -9359,7 +9359,7 @@ await group('cast-pack', async (use) => {
     // locked again (the switch off): the same save is not played
     const off = await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, packTest: false }); return g.driverArms; });
     expect(off.outfit !== 'jacket' && off.skin !== m.skin, JSON.stringify(off).slice(0, 200));
-    return `TEST unlock: state "${un.state}", store ledger unchanged (owned ${lock.owned}); reloaded as ${after.s} (menu "${after.menu}"): arms #${a.tone.toString(16)} f fur sleeve #${a.sleeve.toString(16)}, gold watch, ring, nails #${a.nails.toString(16)}; chad: #${r.arms.tone.toString(16)} m jacket #${r.arms.sleeve.toString(16)} over cuff #${r.arms.cuff.toString(16)}, ability ${r.ability}; switch off: back to the look without a character`;
+    return `TEST unlock: state "${un.state}", store ledger unchanged (owned ${lock.owned}); reloaded as ${after.s} (menu "${after.menu}"): chad: #${r.arms.tone.toString(16)} m jacket #${r.arms.sleeve.toString(16)} over cuff #${r.arms.cuff.toString(16)}, ability ${r.ability}; switch off: back to the look without a character`;
   });
   await check('cast pack: the store\'s entitlement unlocks the pack (a test-mode ledger entry, as a purchase would write it)', async () => {
     await game(page, () => {
