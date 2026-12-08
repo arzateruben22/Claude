@@ -66,16 +66,18 @@ export const PT_CHAIRS: { id: string; d: P2 }[] = [{ id: 'ne', d: [0.45, 0.45] }
 export const PT_R = 0.85;
 /** the two pyramid flame heaters on their wood-topped planter pedestals against the slat planter wall, and the
  *  stainless mushroom heater beside it (the owner's patio photos) */
-export const HEATERS: P2[] = [[8.0, -4.55], [12.3, -4.55], [16.6, -4.5]];
+export const HEATERS: P2[] = [[3.9, -4.6], [12.3, -4.55], [16.6, -4.5]];   // (2026-12-08) the first at the open west end, clear of the back row's chairs
 /** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
-export const PATIO_HIGHTOP = { at: [17.6, -3.0] as P2, stools: [[17.05, -3.0], [18.15, -3.0], [17.6, -2.45], [17.6, -3.55]] as P2[] };
-export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [8.4, 9.6, -5.45, -4.95], [12.7, 13.9, -5.45, -4.95], [17.0, 17.6, -5.45, -4.95], [18.9, 19.4, -5.45, -4.95]];
+export const PATIO_HIGHTOP = { at: [17.6, -2.7] as P2, stools: [[17.05, -2.7], [18.15, -2.7], [17.6, -2.15], [17.6, -3.25]] as P2[] };
+export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [17.0, 17.6, -5.45, -4.95], [18.9, 19.4, -5.45, -4.95]];
+// (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
+// pinched the walk to the back row's chairs on the shorter patio
 export const PZONES: Zone[] = ([
   ['patio door', 16.2, 18.0, -1.5, 0.0],
   ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
   ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
-  ['patio high-top', 16.4, 18.8, -4.15, -1.8],
+  ['patio high-top', 16.4, 18.8, -3.95, -1.55],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];

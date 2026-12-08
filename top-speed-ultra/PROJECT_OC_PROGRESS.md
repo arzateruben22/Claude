@@ -4,6 +4,13 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~2:00 PM PT: Vega & Vinnie's, the sign, the pergola patio, level hedges, lot people (branch claude/pursuit-one)
+
+- Owner asks (DECISIONS 2026-12-08): the sign further right; the covered front patio to the freeway side; the patio's bushes level with the rail; people in the lot; the patio 30% shorter; no trees by the sign; natural hands.
+- Built: pylon at frame (4, -16.3); the front-walk pergola and its heaters removed, the patio's solid ceiling replaced by open wood rafters and purlins (tables read from above; the overhead probe checked by eye); the planter-wall shrubs and the patio planters clipped flat at the rail (FL + 1.1 m), two inner planter boxes removed; six tables, the high-top and the heaters re-placed so every chair has a path; lot people skip spots beside parked cars.
+- Checked: `node tests/sportsbar.mjs --only=data,seats` 22 of 22 pass (run vv1208e: 89 seats all seated, every stand point reachable, 6 palms). Earlier run vv1208b: vv group 7 of 7 after the lot-people fix (the parked-car check passes). Shots: `tests/out/vv/*-r2.png`, `*-r3.png` (pylon from the patio and the freeway, the patio at night), `tests/out/vv-hud-3rd/` (the HUD in third person, sent to the owner).
+- Not checked yet: the budgets group (HD cars and lot people add calls).
+
 ## 2026-12-07/08 (PT): App Store prep, part A (claude/app-store-prep)
 
 The brief is `owner-refs/briefs/app-store-prep-2026-12-07.md` and the checklist is `PROJECT_OC_APP_STORE.md` (its
