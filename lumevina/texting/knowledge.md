@@ -6,7 +6,7 @@
 
 Lumevina Aesthetics Spa, Woodland Hills, CA. Owner and esthetician: Evelyn Romero. Every treatment is with her.
 
-Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book "New Clients Start Here"; for breakouts, the Acne Program's "New Client Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
+Booking: right here on the website, in the Book section: pick a treatment, a day and a time. Some treatments take a deposit when booked, set per service (each treatment's own line below gives its exact deposit): every facial $50, peels $50, ProCell $100, the Acne Program (its consultation and treatments) $50, waxing $15 to $30 (some have none); consultations are paid in full when booked. Glow members book facials with no deposit once memberships are on. The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. New clients book the First Visit Facial (under New Clients Start Here); for breakouts, the Acne Program's "Acne Program Consultation + Treatment". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.
 
 Her menu: every treatment, with prices, times and her own descriptions, is under "Her treatments, in her words" below. Not offered right now: the Ageless Grace Facial (off her menu since Dec 1 2026; a tightening peptide mask is now one of the enhancements she can include in a Glow Premium Facial), couples facials, back facials, BioRePeel, leg waxing, full-face, nose, sideburn and hairline waxing.
 
@@ -195,7 +195,7 @@ Skincare products are sold separately.
 After your visit, I’ll send you a personalized skincare routine so you know exactly what to use and when.
 
 ### Lumevina Custom Facial (Returning clients)
-Lumevina Custom Facial: $200, 60 min · Lumevina Custom Facial + Dermaplaning: from $230, 60 min. $50 deposit when booked.
+Lumevina Custom Facial: $200, 60 min · Lumevina Custom Facial + Dermaplaning: from $230, 65 min. $50 deposit when booked.
 A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.
 
 ### Glow Premium Facial (Included with Glow Premium)
@@ -227,7 +227,7 @@ Your treatment includes numbing, extractions as needed, a deeply hydrating mask,
 I recommend starting with 4 sessions. Depending on your skin and goals, we may plan up to 6. We’ll go over your treatment plan and package options at your first appointment.
 
 ### ProCell Microchanneling Packages (Save $400)
-Custom Procell Package + Recovery Kit: $1300, 60 min · Advanced Procell Package + Recovery Kit: $1600, 90 min · Procell Package (book if you paid in full): already paid for, 60 min. $100 deposit when booked.
+Custom Procell Package + Recovery Kit: $1300, 60 min · Advanced Procell Package + Recovery Kit: $1600, 80 min · Procell Package (book if you paid in full): already paid for, 60 min. $100 deposit when booked.
 Each package includes 4 collagen-stimulating ProCell treatments designed to soften the look of acne scars and fine lines and improve uneven texture and tone.
 Both packages include numbing, extractions as needed, a hydrating sheet mask, and LED light therapy at each visit.
 Book your full series to save. Ask me about payment plans!
@@ -287,11 +287,11 @@ Already purchased a Procell package? Book your next session here. It's covered b
 ## Peels
 
 ### Refresh Peel
-No Downtime Peel: $220, 60 min · No Downtime Peel + Dermaplaning: $270, 15 min. $50 deposit when booked.
+No Downtime Peel: $220, 60 min · No Downtime Peel + Dermaplaning: $250, 70 min. $50 deposit when booked.
 Perfect for new and existing clients, this peel gently exfoliates to renew and brighten the skin with minimal downtime. Some clients may experience 2–3 days of light flaking, while others may not visibly peel, and both are completely normal. Ideal as your first peel or for deeper exfoliation during the summer months. A series is recommended for optimal results. Required aftercare products must be purchased before beginning a peel series.
 
 ### Corrective Peel (Existing clients)
-Medium Chemical Peel: $240, 60 min · Medium Chemical Peel + Dermaplaning: $270, 60 min. $50 deposit when booked.
+Medium Chemical Peel: $240, 60 min · Medium Chemical Peel + Dermaplaning: $270, 70 min. $50 deposit when booked.
 This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service.
 
 ## Acne Program
@@ -305,21 +305,21 @@ Face Reality products are sold separately.
 Follow-ups are typically every two weeks, with monthly visits available.
 
 ### Monthly Acne Treatment (Acne Program clients)
-from $200, 70 min. $30 deposit when booked.
+from $200, 70 min. $50 deposit when booked.
 This service is for clients already enrolled in the Acne Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed.
 
 ### Bi-Weekly Acne Treatment (By my recommendation)
-$115, 45 min. $30 deposit when booked.
+$100, 40 min. $50 deposit when booked.
 Recommended for clients who need additional support during their acne journey, especially during the first few months or while purging. Bi-weekly treatments can help accelerate progress, minimize setbacks, and keep your skin on track. This service is by recommendation only and is not appropriate for everyone; I will determine if bi-weekly visits are beneficial based on your skin’s condition and severity. Treatments are customized at each visit and may include a peel, hydration-focused care, or other corrective treatments. First-time clients: please book Consultation + Treatment.
 
 ## Consultations
 
 ### In-Person Consultation
-$75, 45 min. $75 deposit when booked.
+$75, 35 min. $75 deposit when booked.
 Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready.
 
 ### Virtual Consultations (Mondays only)
-$75, 45 min. $75 deposit when booked. Message Evelyn first; she confirms the time.
+$75, 35 min. $75 deposit when booked. Message Evelyn first; she confirms the time.
 Have more questions about your skin or not sure where to start? During this consultation, we’ll take a deep dive into your skin type, concerns, and long-term goals. I’ll assess your skin and create a customized treatment plan, including at-home product recommendations to support real, lasting results. Please note: this service is available on Mondays only. Be sure to reach out beforehand before booking.
 
 ## Waxing: Brazilian & Bikini
@@ -333,7 +333,7 @@ $65, 40 min. $30 deposit when booked.
 Enjoy $10 off when you book a Brazilian on any Wednesdays. Please avoid booking this service if it is not on a Wednesday.
 
 ### Brazilian Wax + Mini Vajacial
-$95, 50 min. $30 deposit when booked.
+$95, 40 min. $30 deposit when booked.
 Take your Brazilian wax to the next level with this post-wax skin treatment designed to soothe, clarify, and prevent ingrown hairs. This service includes a full Brazilian wax, extractions (if needed), ingrown hair removal, and a cooling, hydrating mask to calm the skin and leave the area smooth, refreshed, and glowing.
 
 ### Bikini Line
@@ -356,7 +356,7 @@ $60, 40 min. $30 deposit when booked.
 Includes all hair on the arm.
 
 ### Half Arm
-$30, 30 min. No deposit.
+$30, 30 min. $15 deposit when booked.
 Includes hair on half of the arms (your choice on which half).
 
 ### Full Back
@@ -364,7 +364,7 @@ $60, 45 min. $30 deposit when booked.
 
 
 ### Half Back
-$30, 25 min. No deposit.
+$30, 25 min. $15 deposit when booked.
 
 
 ### Full Stomach Wax

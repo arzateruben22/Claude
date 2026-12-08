@@ -143,6 +143,25 @@
   /* on her menu right now: not deleted or turned off in Studio (Dec 8 2026: the chat still offered Wax Wednesday) */
   var on = function (id) { var s = SV.get(id); return !!s && !s.hidden; };
   var nm = function (id, fallback) { var s = SV.get(id); return (s && s.name) || fallback; };
+  /* what each part of her menu takes up front, read from the menu as she has it now (her Studio deposits are already on it,
+     js/service-settings.js). Dec 8 2026: this was typed out and said ProCell and peels had no deposit and consultations $30. */
+  var depositsFor = function (sector) {
+    var list = (SV.all || []).filter(function (s) { return s.sector === sector && on(s.id) && !s.ask && !s.options && s.price > 0; });
+    if (!list.length) return "";
+    if (list.every(function (s) { return (s.deposit || 0) >= s.price; })) return "paid in full when you book";
+    var v = list.map(function (s) { return s.deposit || 0; }), pos = v.filter(function (d) { return d > 0; });
+    if (!pos.length) return "no deposit";
+    var lo = Math.min.apply(null, pos), hi = Math.max.apply(null, pos);
+    return (lo === hi ? "$" + lo : "$" + lo + " to $" + hi) + (pos.length < v.length ? " (some have none)" : "");
+  };
+  var depositLine = function () {
+    var parts = [["facials", "facials"], ["peels", "peels"], ["procell", "ProCell"], ["acne", "the Acne Program"], ["waxing", "waxing"]]
+      .map(function (g) { var d = depositsFor(g[0]); return d ? g[1] + " " + d : ""; }).filter(Boolean);
+    var c = depositsFor("consult");
+    if (!parts.length) return "Each service shows its deposit on the menu.";
+    return "Booking online takes a non-refundable deposit: " + parts.join(", ") + "." + (c === "paid in full when you book" ? " Consultations are paid in full when you book." : c ? " Consultations: " + c + "." : "");
+  };
+
   var mins = function (id, fallback) { var s = SV.get(id); return (s && s.min) || fallback; };
   /* two prices that may or may not be the same: "$250" or "$250 and $270" */
   var both = function (a, fa, b, fb) { var x = price(a, fa), y = price(b, fb); return x === y ? x : x + " and " + y; };
@@ -300,7 +319,7 @@
       return "Gift certificates come in $50, $100, $200, $400 or any amount you choose, and go toward any treatment. Use the balance toward your treatment: any remaining amount stays on the gift certificate, and you can pay the difference if your treatment costs more."; },
       acts: [["Send a gift", "#gift"]] },
     { id: "deposit", node: "cancel", k: /deposit|refund/, a: function () {
-      return "Some treatments take a non-refundable deposit when you book: $50 for every facial and for the acne consultation, $30 for a consultation, $20 or $30 for waxing and acne treatments; peels and ProCell have none." +
+      return depositLine() +
         (off("membership") ? "" : " Glow members book facials with no deposit: their card on file holds the time.") +
         " It goes toward your total, and with 24 hours’ notice it moves to a new date in the same month. If anything comes up after your visit, reach out within 24 hours."; } },
     { id: "pay", k: /\bpay\b|payment|cash|credit card|\bcard\b|venmo|zelle|apple pay/, a: function () {

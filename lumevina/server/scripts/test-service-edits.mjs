@@ -13,7 +13,7 @@ await test("her price and length are what the server uses (75 min books a 90-min
   await load({ services: { "lumevina-custom-facial": { price: 215, min: 75 } } });
   assert.equal(CATALOG["lumevina-custom-facial"].price_cents, 21500);
   assert.equal(CATALOG["lumevina-custom-facial"].dur_min, 90);
-  assert.equal(CATALOG["brazilian-wax"].price_cents, 7500);
+  assert.equal(CATALOG["brazilian-wax"].price_cents, 7000);   // her Studio price, Dec 8
 });
 await test("a hidden service can't be booked online", async () => {
   await load({ services: { "brazilian-wax": { hidden: true } } });

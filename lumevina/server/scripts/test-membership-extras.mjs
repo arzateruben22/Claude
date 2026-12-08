@@ -38,7 +38,7 @@ await test("Glow: the Custom Facial is covered and the Refresh Peel booked with 
   const q = await visit(db, "g@example.com", ["lumevina-custom-facial", "refresh-peel"]);
   assert.equal(q.ok, true, JSON.stringify(q));
   assert.equal(q.covered, "lumevina-custom-facial");
-  assert.equal(q.extras_off_cents, Math.round(23000 * 0.15), "15% of the $230 Refresh Peel");
+  assert.equal(q.extras_off_cents, Math.round(22000 * 0.15), "15% of the $220 Refresh Peel");
 });
 await test("Glow Premium: the Glow Premium Facial is covered and the same Refresh Peel is full price", async () => {
   const db = makeDb({ memberships: [member("ageless", "p@example.com")], site_settings: [] });
@@ -49,7 +49,7 @@ await test("Glow Premium: the Glow Premium Facial is covered and the same Refres
   assert.notEqual(q.reward, "member", "the member discount isn't what applies to a Premium visit");
   // with no other reward picked (a signed-in first booking would otherwise take the $10 welcome reward), the peel is full price
   const plain = await visit(db, "p@example.com", ["glow-premium-facial", "refresh-peel"], "none");
-  assert.equal(plain.total_cents ?? plain.total, 23000, "they pay the peel at its regular price");
+  assert.equal(plain.total_cents ?? plain.total, 22000, "they pay the peel at its regular price");
 });
 await test("Glow Premium still isn't discounted on other services (a wax) the same visit", async () => {
   const db = makeDb({ memberships: [member("ageless", "p@example.com")], site_settings: [] });

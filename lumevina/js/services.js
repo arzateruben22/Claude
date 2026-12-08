@@ -77,7 +77,7 @@
       { id: "custom-facial-menu", name: "Lumevina Custom Facial", price: 200, from: true, min: 60, deposit: 50, note: "Returning clients",
         options: [
           { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", short: "Custom facial", line: "Custom Facial", price: 200, min: 60 },
-          { id: "custom-facial-dermaplaning", name: "Lumevina Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 60, extra: DERMAPLANING }
+          { id: "custom-facial-dermaplaning", name: "Lumevina Custom Facial + Dermaplaning", short: "With dermaplaning", line: "Custom Facial with Dermaplaning", price: 230, from: true, min: 65, extra: DERMAPLANING }
         ],
         desc: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes.",
         about: "A personalized facial for returning clients, tailored to what your skin needs that day. Includes a double cleanse, enzyme or gentle acid exfoliation, extractions as needed, a targeted mask, intentional massage, Celluma LED therapy, and cooling cryo globes." },
@@ -127,10 +127,10 @@
           { id: "procell-package-signature", name: "Custom Procell Package + Recovery Kit", short: "Custom Procell Package + Recovery Kit", price: 1300, min: 60,
             desc: "Four customized Procell treatments paired with a complimentary $200 at-home recovery kit to support skin rejuvenation, collagen production, firmness, and continued skin improvement between treatments.",
             about: "A series of 4 customized collagen-stimulating Procell treatments designed to soften the appearance of acne scars and fine lines, improve uneven texture and tone, and promote overall skin rejuvenation.\n\nEach treatment includes:\nNumbing\nExtractions as needed\nDeeply hydrating sheet mask\nLED light therapy\nComplimentary dermaplaning when appropriate for your skin\nPersonalized aftercare instructions\n\nComplimentary at-home recovery kit ($200 value):\n30 hydrating sheet masks\nFull-size Face Lift Intensive Firming Serum\nFull-size barrier-supporting cream with exosomes\n\nYour at-home regimen is designed to support skin recovery, strengthen the skin barrier, replenish hydration, and support collagen production, firmness, and elasticity beyond the treatment room.\n\n$1,300 | Up to $400 in savings\n\nBook your full series and save. Payment plans are available.\n\nResults vary based on individual skin concerns, treatment consistency, and adherence to recommended home care. Additional sessions may be recommended." },
-          { id: "procell-package-deluxe", name: "Advanced Procell Package + Recovery Kit", short: "Advanced Procell Package + Recovery Kit", price: 1600, min: 90,
+          { id: "procell-package-deluxe", name: "Advanced Procell Package + Recovery Kit", short: "Advanced Procell Package + Recovery Kit", price: 1600, min: 80,
             desc: "Four enhanced Procell treatments combining customized booster peels, exosome masks, and a complimentary recovery kit for clients seeking amplified skin rejuvenation and improvement in targeted skin concerns.",
             about: "A series of 4 enhanced Procell treatments designed for clients seeking a more intensive approach to improving the appearance of stubborn acne scars, dark spots, uneven texture, fine lines, and overall skin rejuvenation. Each session combines collagen stimulation with a customized booster peel and exosome recovery mask to complement your results.\n\nEach treatment includes:\nNumbing\nExtractions as needed\nCustomized booster peel\nHydrating exosome sheet mask\nLED light therapy\nComplimentary dermaplaning when appropriate for your skin\nPersonalized aftercare instructions\n\nComplimentary at-home recovery kit ($200+ value):\n30 hydrating sheet masks\nFull-size Face Lift Intensive Firming Serum\nFull-size barrier-supporting cream with exosomes\n\nYour at-home regimen is designed to support skin recovery, strengthen the skin barrier, replenish hydration, and support collagen production, firmness, and elasticity beyond the treatment room.\n\n$1,600 | $400+ in savings\n\nBook your full series and save. Payment plans are available.\n\nResults vary based on individual skin concerns, treatment consistency, and adherence to recommended home care. Additional sessions may be recommended." },
-          { id: "procell-package-rebook", name: "Procell Package (book if you paid in full)", short: "Procell Package (book if you paid in full)", price: 0, min: 60,
+          { id: "procell-package-rebook", name: "Procell Package (book if you paid in full)", short: "Procell Package (book if you paid in full)", price: 0, min: 60, deposit: 0,
             about: "Already purchased a Procell package? Book your next session here. It's covered by your package." }
         ],
         desc: "A series of four Procell treatments with a complimentary at-home recovery kit. Payment plans are available.",
@@ -142,14 +142,14 @@
       { id: "refresh-peel-menu", name: "Refresh Peel", price: 220, from: true, min: 60, deposit: 50,
         options: [
           { id: "refresh-peel", name: "No Downtime Peel", short: "No-downtime peel", price: 220, min: 60 },
-          { id: "refresh-peel-dermaplaning", name: "No Downtime Peel + Dermaplaning", short: "With dermaplaning", price: 270, min: 15, extra: DERMAPLANING }
+          { id: "refresh-peel-dermaplaning", name: "No Downtime Peel + Dermaplaning", short: "With dermaplaning", price: 250, min: 70, extra: DERMAPLANING }
         ],
         desc: "Gentle renewal with minimal downtime; maybe 2–3 days of light flaking. A great first peel. Aftercare products required for a series.",
         about: "Perfect for new and existing clients, this peel gently exfoliates to renew and brighten the skin with minimal downtime. Some clients may experience 2–3 days of light flaking, while others may not visibly peel, and both are completely normal. Ideal as your first peel or for deeper exfoliation during the summer months. A series is recommended for optimal results. Required aftercare products must be purchased before beginning a peel series." },
       { id: "corrective-peel-menu", name: "Corrective Peel", price: 240, from: true, min: 60, deposit: 50, note: "Existing clients",
         options: [
           { id: "corrective-peel", name: "Medium Chemical Peel", short: "Medium chemical peel", price: 240, min: 60 },
-          { id: "corrective-peel-dermaplaning", name: "Medium Chemical Peel + Dermaplaning", short: "With dermaplaning", price: 270, min: 60, extra: DERMAPLANING }
+          { id: "corrective-peel-dermaplaning", name: "Medium Chemical Peel + Dermaplaning", short: "With dermaplaning", price: 270, min: 70, extra: DERMAPLANING }
         ],
         desc: "Medium depth, for sun damage, fine lines, wrinkles and acne scars. Peeling up to a week. Prep and a homecare routine come first.",
         about: "This is a medium-depth peel for existing clients only. Peeling may last up to one week; results and visible peeling may vary. This treatment helps improve sun damage, fine lines, wrinkles, and acne scars by deeply exfoliating and renewing the skin. A series is recommended for best results. Prep and a specific homecare routine are required before booking this service." }
@@ -159,19 +159,19 @@
         first: 2, firstName: "Acne Program visit", firstNote: "If acne is your main concern, start here.",
         desc: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options. A customized acne facial, a take-home Acne Care Guide, and your personalized routine afterward.",
         about: "Struggling with acne and feel like nothing works? You’re not alone, and you’re not out of options.\nWe’ll talk through your breakout history, what you’ve tried, and possible triggers like skincare, makeup, hormones, stress, diet, medications, and daily habits.\nYou’ll receive a customized acne facial with extractions as needed and a take-home Acne Care Guide. We’ll discuss which Face Reality products I recommend during your visit, and I’ll send your personalized routine afterward so you know what to use and when.\nFace Reality products are sold separately.\nFollow-ups are typically every two weeks, with monthly visits available." },
-      { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 30, note: "Acne Program clients",
+      { id: "monthly-acne-treatment", name: "Monthly Acne Treatment", price: 200, from: true, min: 70, deposit: 50, note: "Acne Program clients",
         desc: "Double cleanse, enzyme or chemical exfoliation, extractions, high frequency, custom mask, LED and finishing products.",
         about: "This service is for clients already enrolled in the Acne Program. First-time clients must book the Consultation + Treatment. Includes double cleanse, enzyme/chemical exfoliation, extractions, high frequency, custom mask, LED therapy, and finishing products. If a peel is added, extra time will be needed." },
-      { id: "biweekly-acne-treatment", name: "Bi-Weekly Acne Treatment", price: 115, min: 45, deposit: 30, note: "By my recommendation",
+      { id: "biweekly-acne-treatment", name: "Bi-Weekly Acne Treatment", price: 100, min: 40, deposit: 50, note: "By my recommendation",
         desc: "Extra support in the first months or while purging. Customized each visit: a peel, hydration-focused care or other corrective care.",
         about: "Recommended for clients who need additional support during their acne journey, especially during the first few months or while purging. Bi-weekly treatments can help accelerate progress, minimize setbacks, and keep your skin on track. This service is by recommendation only and is not appropriate for everyone; I will determine if bi-weekly visits are beneficial based on your skin’s condition and severity. Treatments are customized at each visit and may include a peel, hydration-focused care, or other corrective treatments. First-time clients: please book Consultation + Treatment." }
     ] },
     { group: "Consultations", key: "consult", items: [
-      { id: "in-person-consultation", name: "In-Person Consultation", price: 75, min: 45, deposit: 75,
+      { id: "in-person-consultation", name: "In-Person Consultation", price: 75, min: 35, deposit: 75,
         first: 3, firstName: "Skincare consultation", firstNote: "Great if you'd like to begin with products first and start treatments later, when you're ready.",
         desc: "A deep dive into your skin type, concerns and goals, with a plan and at-home product picks. Start with products, treatments later.",
         about: "Have questions about your skin or not sure where to start? We’ll take a deep dive into your skin type, concerns, and goals. I’ll assess your skin in person and create a customized plan with at-home product recommendations. While starting with the New Client Consultation + Treatment is ideal, this option is great if you’d like to begin with products first and start treatments later when you’re ready." },
-      { id: "virtual-consultation", name: "Virtual Consultations", price: 75, min: 45, deposit: 75, ask: true, note: "Mondays only",
+      { id: "virtual-consultation", name: "Virtual Consultations", price: 75, min: 35, deposit: 75, ask: true, note: "Mondays only",
         desc: "Your skin, concerns and long-term goals by video, with a treatment plan and at-home picks. Mondays only; message me first.",
         about: "Have more questions about your skin or not sure where to start? During this consultation, we’ll take a deep dive into your skin type, concerns, and long-term goals. I’ll assess your skin and create a customized treatment plan, including at-home product recommendations to support real, lasting results. Please note: this service is available on Mondays only. Be sure to reach out beforehand before booking." }
     ] },
@@ -183,7 +183,7 @@
         { id: "wax-wednesday", name: "Wax Wednesday", price: 65, min: 40, deposit: 30, note: "Wednesdays only",
           desc: "$10 off a Brazilian on any Wednesday. Please book it on a Wednesday only.",
           about: "Enjoy $10 off when you book a Brazilian on any Wednesdays. Please avoid booking this service if it is not on a Wednesday." },
-        { id: "brazilian-wax-mini-vajacial", name: "Brazilian Wax + Mini Vajacial", price: 95, min: 50, deposit: 30,
+        { id: "brazilian-wax-mini-vajacial", name: "Brazilian Wax + Mini Vajacial", price: 95, min: 40, deposit: 30,
           desc: "A full Brazilian, extractions if needed, ingrown hair removal and a cooling, hydrating mask to soothe and prevent ingrowns.",
           about: "Take your Brazilian wax to the next level with this post-wax skin treatment designed to soothe, clarify, and prevent ingrown hairs. This service includes a full Brazilian wax, extractions (if needed), ingrown hair removal, and a cooling, hydrating mask to calm the skin and leave the area smooth, refreshed, and glowing." },
         { id: "bikini-line-wax", name: "Bikini Line", price: 40, min: 30, deposit: 30,
@@ -196,9 +196,9 @@
       { group: "Body", items: [
         { id: "underarm-wax", name: "Underarm Wax", price: 20, min: 20, deposit: 0 },
         { id: "full-arm-wax", name: "Full Arm", price: 60, min: 40, deposit: 30, desc: "All hair on the arm.", about: "Includes all hair on the arm." },
-        { id: "half-arm-wax", name: "Half Arm", price: 30, min: 30, deposit: 0, desc: "Half of the arms; your choice of which half.", about: "Includes hair on half of the arms (your choice on which half)." },
+        { id: "half-arm-wax", name: "Half Arm", price: 30, min: 30, deposit: 15, desc: "Half of the arms; your choice of which half.", about: "Includes hair on half of the arms (your choice on which half)." },
         { id: "full-back-wax", name: "Full Back", price: 60, min: 45, deposit: 30 },
-        { id: "half-back-wax", name: "Half Back", price: 30, min: 25, deposit: 0 },
+        { id: "half-back-wax", name: "Half Back", price: 30, min: 25, deposit: 15 },
         { id: "full-stomach-wax", name: "Full Stomach Wax", price: 35, min: 40, deposit: 30, desc: "All the hair on the abdomen and between the breasts.", about: "Includes all the hair on the abdomen and between the breast." },
         { id: "stomach-strip-wax", name: "Stomach Strip Add On", price: 10, min: 10, deposit: 0, addon: true, desc: "The line of hair under the belly button, toward the bikini.", about: "Line of hair underneath the belly button towards the bikini." },
         { id: "full-butt-wax", name: "Full Butt", price: 40, min: 45, deposit: 30, desc: "The entire area, including the cheeks and between them.", about: "A complete hair removal service that includes the entire butt area, including the cheeks and between the cheeks." }
@@ -207,7 +207,7 @@
         { id: "brow-menu", name: "Brow Wax + Tweeze", price: 25, from: true, min: 30, deposit: 0,
           options: [
             { id: "brow-wax-tweeze", name: "Brow Wax + Tweeze", short: "Brow wax + tweeze", price: 25, min: 30 },
-            { id: "brow-underarm-wax", name: "Brow Wax + Underarm Wax", short: "Brows + underarms", price: 45, min: 45, deposit: 30 }
+            { id: "brow-underarm-wax", name: "Brow Wax + Underarm Wax", short: "Brows + underarms", price: 45, min: 45, deposit: 15 }
           ] },
         { id: "upper-lip-wax", name: "Upper Lip", price: 10, min: 10, deposit: 0 },
         { id: "nostril-wax", name: "Nostril Wax", price: 10, min: 15, deposit: 0, desc: "Hair removal from inside the nose.", about: "Removal of hair from the inside of the nose." }

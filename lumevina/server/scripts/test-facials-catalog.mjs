@@ -1,5 +1,5 @@
 // Test for the server's price list after the Facials rewrite (Dec 1 2026):
-//   - the new lines and prices (New Clients Start Here $220 / from $250, 70 min; Custom Facial $200 / from $230; Glow Premium $310, 90 min)
+//   - the new lines and prices (New Clients Start Here $220 / from $250, 70 min; Custom Facial $200 / from $230; Glow Premium $300 (her Studio price, Dec 8), 90 min)
 //   - the Ageless Grace Facial's three ids are still known (so an older booking or certificate reads its name and price) but not offered
 //   - the referral's facial list and the gift certificate list don't include it
 //   - a visit prices from the real catalog; a retired id is refused for a new booking
@@ -32,8 +32,8 @@ await test("Custom Facial $200, with dermaplaning $230", () => {
   assert.equal(C.CATALOG["lumevina-custom-facial"].price_cents, 20000);
   assert.equal(C.CATALOG["custom-facial-dermaplaning"].price_cents, 23000);
 });
-await test("Glow Premium Facial $310, 90 minutes, bookable", () => {
-  assert.equal(C.CATALOG["glow-premium-facial"].price_cents, 31000);
+await test("Glow Premium Facial $300, 90 minutes, bookable", () => {
+  assert.equal(C.CATALOG["glow-premium-facial"].price_cents, 30000);
   assert.equal(C.CATALOG["glow-premium-facial"].dur_min, 90);
   assert.equal(C.CATALOG["glow-premium-facial"].offered, true);
 });
@@ -63,10 +63,10 @@ await test("the gift certificate list in create-checkout has no Ageless Grace an
 });
 
 console.log("pricing a visit");
-await test("a Glow Premium Facial visit prices at $310 for a guest", async () => {
+await test("a Glow Premium Facial visit prices at $300 for a guest", async () => {
   const db = makeDb({ memberships: [], site_settings: [] });
   const v = await B.priceVisit(db, { services: ["glow-premium-facial"], date: "2027-03-02", start: 600, email: "guest@example.com", signedIn: false, reward: "none" });
-  assert.equal(v.total_cents, 31000);
+  assert.equal(v.total_cents, 30000);
 });
 await test("an Ageless Grace id can't be booked any more (the visit is refused), though its name is still known for older bookings", async () => {
   const db = makeDb({ memberships: [], site_settings: [] });
@@ -126,10 +126,10 @@ await test("Evelyn can still change it from the dashboard: her $0 or $75 for a f
   assert.equal((await visit(set(0), "guest@example.com", ["lumevina-custom-facial"], false)).deposit_cents, 0);
   assert.equal((await visit(set(75), "guest@example.com", ["lumevina-custom-facial"], false)).deposit_cents, 7500);
 });
-await test("a facial with an acne treatment sums the deposits for a guest: $50 + $30", async () => {
+await test("a facial with an acne treatment sums the deposits for a guest: $50 + $50 (acne treatments take $50 since her Dec 8 Studio setting)", async () => {
   const db = makeDb({ memberships: [], site_settings: [] });
   const v = await visit(db, "guest@example.com", ["lumevina-custom-facial", "monthly-acne-treatment"], false);
-  assert.equal(v.deposit_cents, 8000);
+  assert.equal(v.deposit_cents, 10000);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

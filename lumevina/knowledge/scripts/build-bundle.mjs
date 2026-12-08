@@ -85,8 +85,22 @@ const TREATMENTS = "# Her treatments, in her words\n\nFrom her GlossGenius page:
 // membership and points held back; v3 books here, with both. The ask
 // function picks one by what the website says it runs.
 globalThis.window.LumevinaHours = undefined;
-const DEPOSITS = "Some treatments take a deposit when booked, set per service: $50 for every facial (New Clients Start Here, the Custom Facial, both dermaplaning options and the Glow Premium Facial; Glow members book facials with no deposit once memberships are on), $50 for the New Client Consultation + Treatment (acne), $30 for the In-Person or Virtual Consultation, $30 for the Monthly and Bi-Weekly Acne Treatments, the Brazilian, Wax Wednesday, Bikini Line, Brazilian + Mini Vajacial, Full Arm and Full Back, and $20 for Half Arm, Half Back and Full Butt; peels and ProCell have none.";
-const WHAT_TO_BOOK = "New clients book \"New Clients Start Here\"; for breakouts, the Acne Program's \"New Client Consultation + Treatment\". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.";
+/* what each part of her menu takes up front, from the menu itself (Dec 8 2026: this was typed out and still said
+   consultations $30, acne treatments $30, and no deposit for peels or ProCell, long after the menu changed) */
+const depositsFor = (sector) => {
+  const list = SV.all.filter((s) => s.sector === sector && !s.ask && !s.options && s.price > 0);
+  if (!list.length) return "";
+  if (list.every((s) => (s.deposit || 0) >= s.price)) return "paid in full when booked";
+  const v = list.map((s) => s.deposit || 0), pos = v.filter((d) => d > 0);
+  if (!pos.length) return "no deposit";
+  const lo = Math.min(...pos), hi = Math.max(...pos);
+  return (lo === hi ? "$" + lo : "$" + lo + " to $" + hi) + (pos.length < v.length ? " (some have none)" : "");
+};
+const DEPOSITS = "Some treatments take a deposit when booked, set per service (each treatment's own line below gives its exact deposit): " +
+  [["facials", "every facial"], ["peels", "peels"], ["procell", "ProCell"], ["acne", "the Acne Program (its consultation and treatments)"], ["waxing", "waxing"]]
+    .map(([k, label]) => { const d = depositsFor(k); return d ? label + " " + d : ""; }).filter(Boolean).join(", ") +
+  "; consultations are " + (depositsFor("consult") || "paid when booked") + ". Glow members book facials with no deposit once memberships are on.";
+const WHAT_TO_BOOK = "New clients book the " + SV.get("new-client-consultation").name + " (under New Clients Start Here); for breakouts, the Acne Program's \"" + SV.get("new-client-consultation-acne").name + "\". The Virtual Consultation is Mondays only, by message first. After-hours appointments, outside her hours or on a closed day, are an extra $50: the client uses the Request a Time button (on the website's menu, under the Book calendar, or in the chat's hours answer) to send a preferred date, time and service, and Evelyn confirms availability before it is booked.";
 const BOOKING = {
   v2: "Booking: for now, every booking goes through Evelyn's GlossGenius page (https://lumevina.glossgenius.com/); the Book buttons on this website open it. Booking directly on this website is coming soon (Evelyn is getting used to the site first). " + DEPOSITS + " " + WHAT_TO_BOOK,
   v3: "Booking: right here on the website, in the Book section: pick a treatment, a day and a time. " + DEPOSITS + " The deposit is paid by card on Stripe's secure page, and the card stays on file to hold the booking; a treatment with no deposit just needs a card on file. Glow members pay no deposits. The confirmation email has a link to move or cancel the appointment (also in My Profile, signed in with the same email), and a reminder comes before the visit, by text too if they ask for one. An appointment can be moved online once: to change it again, the client replies to the confirmation email and Evelyn helps. Cancelling or rescheduling within 48 hours, or cancelling a Saturday appointment, keeps the deposit and charges a $43 cancellation / rescheduling fee to the card on file automatically; whether to reverse a fee is Evelyn's call, so hand that to her. A full day has a waitlist: a cancellation emails the first person waiting. Appointments already booked on GlossGenius stand as they are; new ones are booked here. " + WHAT_TO_BOOK
