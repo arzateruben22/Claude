@@ -679,6 +679,10 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - "The text icon that appears at the top of each person's head": a small chat-bubble icon above each person's head you can talk to (tap it, or the person, to open their sheet).
 - Queued behind it: the two entrances (~12:45 PM).
 
+### 2026-12-08 ~1:50 PM PT: "Remember I said to put the money earning aspect to the side and just focus on the social aspect"
+
+- A reminder, read against the HUD shots just sent (the needs sheet and the pause sheet show "50 house tokens" and their note): in the new HUD, nothing about tokens or earning shows; the sheets lead with people (friends, who's here, who to talk to). The token code stays, hidden, until the owner brings it back.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
