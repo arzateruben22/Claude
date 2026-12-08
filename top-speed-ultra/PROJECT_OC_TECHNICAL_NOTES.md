@@ -134,6 +134,16 @@ traffic code.
 - **Barriers.** A path has a barrier along each paved edge wherever that edge point isn't on another road (from 2.5 m
   below it to 2.5 m above it). Where a barrier's back is over another road less than 4.5 m below, `Roads` cuts it to
   0.35 m (it hangs 1.4 m), so it stays over that road's roofs.
+  - **Its back goes down to the ground** (clean edges, 2026-12-07). `Roads` `fillDepth()` takes a barrier's back, 1.4 m
+    deep before, down as far as the terrain can be under it (the map's ground less its noise, or the height of any road
+    within 48 m that pulls the ground to it; 40 m at most): the ground's 12 m grid falls away from a road's edge beside
+    a lower road or a hillside, and the barrier hung in the sky seen from below (119.9 km of edges). A bound, not the
+    tile's own heights; the ground hides the rest. Not on a bridge (over 4.5 m up), not where the back is cut short or
+    thinned over another road, not where pavement is under it. No triangles added. `control/gfx/freeway-clean-edges-2026-12-07/`
+    has the scans (`scripts/backs.mjs` measures it against the built terrain).
+  - **Closing walls.** A road that just stops has a concrete wall across behind its crash cushion; a ramp no road runs
+    into, and each part of a carriageway's start that no road runs into, has one across its start (`userData.closure`).
+    Drawn only, no collision. A wall's foot stays out of the air over another road (`closeFoot`).
   - This one rule produces gaps where ramps split off, gore noses, merges, and Y junctions where one freeway ends in
     another. It's computed lazily per sample and cached, a window of ±32 samples at a time.
   - A ramp that starts at another road has no barrier for its first three samples. They're set outright, because the

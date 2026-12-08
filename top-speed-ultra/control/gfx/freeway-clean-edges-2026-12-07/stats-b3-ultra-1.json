@@ -1,0 +1,40 @@
+[
+ {
+  "item": "57s-wall-from-57n",
+  "tag": "b3-ultra-1",
+  "look": "ultra",
+  "calls": 801,
+  "tris": 3537499,
+  "lastCalls": 801,
+  "lastTris": 3537499,
+  "lamps": 0,
+  "s": 1900.3,
+  "road": "CA-57 South",
+  "weather": "clear",
+  "time": "day",
+  "st": {
+   "roads": 83,
+   "tiles": 123,
+   "traffic": 0
+  }
+ },
+ {
+  "item": "5n-end",
+  "tag": "b3-ultra-1",
+  "look": "ultra",
+  "calls": 561,
+  "tris": 2398813,
+  "lastCalls": 561,
+  "lastTris": 2398813,
+  "lamps": 0,
+  "s": 94285.3,
+  "road": "I-5 North",
+  "weather": "clear",
+  "time": "day",
+  "st": {
+   "roads": 69,
+   "tiles": 124,
+   "traffic": 0
+  }
+ }
+]
