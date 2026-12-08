@@ -6,7 +6,7 @@ import { eq, freshDb, S } from "./helpers";
 import type { DB } from "../src/db/client";
 import { buildNav, navArchivedSeasonIds, type NavSeason } from "../src/domain/season-nav";
 import { navArchiveSeason, navRestoreSeason } from "../src/domain/season-nav-set";
-import { seasonArchive } from "../src/domain/season-archive";
+import { seasonArchive, withHandArchived } from "../src/domain/season-archive";
 
 const ep = (id: string) => ({ id, title: id });
 const season = (o: Partial<NavSeason> & { id: string; seriesId: string; number: number; episodes: number; uploaded: number }): NavSeason =>
@@ -64,6 +64,16 @@ describe("posts of a season moved by hand", () => {
     const ids = navArchivedSeasonIds([{ id: "a", navArchivedAt: new Date() }, { id: "b", navArchivedAt: null }]);
     expect([...ids]).toEqual(["a"]);
     expect(navArchivedSeasonIds([]).size).toBe(0);
+  });
+});
+
+describe("the wall and the review queue leave a season archived by hand out", () => {
+  it("adds the hand-archived seasons to the uploaded ones, and nothing else", () => {
+    const st = (id: string, navArchivedAt: Date | null) => ({ id, navArchivedAt }) as unknown as Parameters<typeof withHandArchived>[0]["seasons"][number];
+    const a = { seasonIds: new Set(["s1", "s2"]), seasons: [st("s1", null), st("s2", null), st("s3", new Date()), st("s4", null)] };
+    expect([...withHandArchived(a).seasonIds].sort()).toEqual(["s1", "s2", "s3"]);
+    const none = { seasonIds: new Set(["s1"]), seasons: [st("s1", null), st("s4", null)] };
+    expect(withHandArchived(none).seasonIds).toBe(none.seasonIds);   // unchanged when nothing was moved by hand
   });
 });
 

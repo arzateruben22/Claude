@@ -164,6 +164,14 @@ export const lessonOnWorkingSeason = (a: Pick<SeasonArchive, "lessonIds">, lesso
 export const seriesOnWorkingSeason = (a: Pick<SeasonArchive, "seriesIds">, seriesId: AnyPgColumn | SQL): SQL =>
   a.seriesIds.size ? sql`${seriesId} not in ${ids(a.seriesIds)}` : sql`true`;
 
+/** The uploaded seasons plus the ones moved to the Archived row by hand (seasons.nav_archived_at, season-nav.ts): what the
+ *  wall and the review queue leave out, so an archived season never asks to be reviewed or shows as the current one. The
+ *  Upload Desk, calendar and Library keep the uploaded seasons' rule alone. */
+export function withHandArchived(a: Pick<SeasonArchive, "seasons" | "seasonIds">): Pick<SeasonArchive, "seasonIds"> {
+  const hand = a.seasons.filter((s) => s.navArchivedAt).map((s) => s.id);
+  return hand.length ? { seasonIds: new Set([...a.seasonIds, ...hand]) } : { seasonIds: a.seasonIds };
+}
+
 /** For rows already loaded: whether an episode (by its season) is in an archived season. */
 export const inArchivedSeason = (a: Pick<SeasonArchive, "seasonIds">, e: { seasonId: string | null }): boolean => !!e.seasonId && a.seasonIds.has(e.seasonId);
 

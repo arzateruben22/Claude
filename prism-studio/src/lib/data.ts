@@ -18,7 +18,7 @@ import { CHANNELS, OFFICIAL, PLANNED_SEASONS, youtubeStudioFor } from "@/domain/
 import { achievementOnActiveChannel, activeChannelBySlug, activeChannels, archivedChannels, isArchived, onActiveChannel } from "@/domain/channels";
 import { plannedSeason, seasonLine, seasonProgress, type SeasonProgress } from "@/domain/season";
 import {
-  archivedSeasonOf, inArchivedSeason, lessonOnWorkingSeason, onWorkingSeason, seasonArchive, seriesOnWorkingSeason, type ArchivedSeason, type SeasonArchive,
+  archivedSeasonOf, inArchivedSeason, lessonOnWorkingSeason, onWorkingSeason, seasonArchive, seriesOnWorkingSeason, withHandArchived, type ArchivedSeason, type SeasonArchive,
 } from "@/domain/season-archive";
 import { slotsForDate } from "@/domain/schedule";
 import { episodeUploaded, INSTAGRAM_ON, onActivePlatform, placementDestinations, platformActive } from "@/domain/publications";
@@ -107,7 +107,7 @@ export async function reviewQueue() {
   const s = await settings(d);
   const arch = await workingSeasons();
   const eps = await d.select().from(S.episodes).where(and(inArray(S.episodes.state, ["ready_for_review", "correction_needed"]), demoFilter(s.showDemo, S.episodes.isDemo), onActiveChannel(S.episodes.channelId),
-    onWorkingSeason(arch, S.episodes.seasonId))).orderBy(asc(S.episodes.updatedAt));
+    onWorkingSeason(withHandArchived(arch), S.episodes.seasonId))).orderBy(asc(S.episodes.updatedAt));   // a season archived by hand asks for no review
   return (await Promise.all(eps.map((e) => episodeFull(e.id)))).filter((f): f is NonNullable<typeof f> => !!f);
 }
 
@@ -117,7 +117,7 @@ export async function reviewOrder() {
   const s = await settings(d);
   const arch = await workingSeasons();
   return d.select({ id: S.episodes.id, title: S.episodes.title }).from(S.episodes).where(and(inArray(S.episodes.state, ["ready_for_review", "correction_needed"]), demoFilter(s.showDemo, S.episodes.isDemo), onActiveChannel(S.episodes.channelId),
-    onWorkingSeason(arch, S.episodes.seasonId))).orderBy(asc(S.episodes.updatedAt));
+    onWorkingSeason(withHandArchived(arch), S.episodes.seasonId))).orderBy(asc(S.episodes.updatedAt));
 }
 
 const OPEN_STATUSES = ["planned", "ready", "handed_off"] as const;
@@ -325,15 +325,20 @@ export type MonitorCard = {
  *  complete, else the last, never an archived (uploaded) one. A channel with no series yet gets its planned season
  *  (titles, no numbers), if it has one; a channel whose seasons are all archived shows none. */
 async function currentSeasons(d: DB, chans: { id: string; slug: string }[]) {
-  const arch = await workingSeasons();
+  const arch = await workingSeasons(), shown = withHandArchived(arch);
+  // a series whose seasons are all archived (uploaded, or moved to the Archived row by hand) is never the current one
+  const hidden = new Set([...arch.seriesIds, ...[...new Set(arch.seasons.map((x) => x.seriesId))].filter((id) => arch.seasons.filter((x) => x.seriesId === id).every((x) => shown.seasonIds.has(x.id)))]);
   const all = await d.select().from(S.series).where(eq(S.series.isDemo, false)).orderBy(asc(S.series.sort), asc(S.series.createdAt));
-  const ser = all.filter((x) => !arch.seriesIds.has(x.id));
+  const ser = all.filter((x) => !hidden.has(x.id));
   const eps = await d.select({ seriesId: S.episodes.seriesId, state: S.episodes.state, title: S.episodes.title, seriesOrder: S.episodes.seriesOrder, number: S.episodes.number })
-    .from(S.episodes).where(and(eq(S.episodes.isDemo, false), isNotNull(S.episodes.seriesId), onWorkingSeason(arch, S.episodes.seasonId)));
+    .from(S.episodes).where(and(eq(S.episodes.isDemo, false), isNotNull(S.episodes.seriesId), onWorkingSeason(shown, S.episodes.seasonId)));
   return new Map(chans.map((c): [string, SeasonProgress | null] => {
     const mine = ser.filter((x) => x.channelId === c.id);
     if (!mine.length && all.some((x) => x.channelId === c.id)) return [c.slug, null];   // every season uploaded and archived
-    const cur = mine.find((x) => x.status === "active") ?? mine.find((x) => x.status !== "complete") ?? mine.at(-1);
+    // what's next to approve first: the season of the lowest-numbered episode waiting for review, else the active one
+    const firstReview = eps.filter((e) => mine.some((x) => x.id === e.seriesId) && ["ready_for_review", "correction_needed"].includes(e.state)).sort((a, b) => a.number - b.number)[0];
+    const reviewing = firstReview ? mine.find((x) => x.id === firstReview.seriesId) : undefined;
+    const cur = reviewing ?? mine.find((x) => x.status === "active") ?? mine.find((x) => x.status !== "complete") ?? mine.at(-1);
     const plan = PLANNED_SEASONS[c.slug];
     const mineEps = cur ? eps.filter((e) => e.seriesId === cur.id) : [];
     if (cur && (mineEps.length || !plan)) return [c.slug, seasonProgress(cur.title, mineEps)];
@@ -484,11 +489,13 @@ export async function rigView() {
   const tz = s.timezone, today = localDate(new Date(), tz);
   const endOfToday = zonedTimeToUtc(addDays(today, 1), "00:00", tz);
   const chans = await activeChannels(d);
-  const tasks = (await loadTasks(d, inArray(S.publications.status, [...OPEN_STATUSES]))).filter((t) => !t.e.isDemo && !t.p.simulated);
-  const arch = await workingSeasons();
+  const arch = await workingSeasons(), shown = withHandArchived(arch);
+  // a season moved to the Archived row by hand is archived on the wall too: no cover, review count or post from it
+  const onWall = (e: { seasonId: string | null }) => !e.seasonId || !shown.seasonIds.has(e.seasonId);
+  const tasks = (await loadTasks(d, inArray(S.publications.status, [...OPEN_STATUSES]))).filter((t) => !t.e.isDemo && !t.p.simulated && onWall(t.e));
   const eps = await d.select({ id: S.episodes.id, channelId: S.episodes.channelId, state: S.episodes.state, number: S.episodes.number }).from(S.episodes)
-    .where(and(eq(S.episodes.isDemo, false), onActiveChannel(S.episodes.channelId), onWorkingSeason(arch, S.episodes.seasonId)));
-  const renders = [...await currentExports(d, "youtube"), ...await currentExports(d, "tiktok")];
+    .where(and(eq(S.episodes.isDemo, false), onActiveChannel(S.episodes.channelId), onWorkingSeason(shown, S.episodes.seasonId)));
+  const renders = [...await currentExports(d, "youtube"), ...await currentExports(d, "tiktok")].filter((r) => onWall(r.e));
   const when = (at: Date) => formatLocal(at, tz, at < endOfToday ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
   const seasons = await currentSeasons(d, chans);
   const layout = rigLayout(chans.map((c) => c.slug), INSTAGRAM_ON);
@@ -498,11 +505,12 @@ export async function rigView() {
     const scheduled = mine.filter((t) => t.p.scheduledFor);
     const dueToday = scheduled.filter((t) => t.p.scheduledFor! < endOfToday);
     const chEps = eps.filter((e) => e.channelId === c.id);
-    const toReview = chEps.filter((e) => ["ready_for_review", "correction_needed"].includes(e.state));
+    const toReview = chEps.filter((e) => ["ready_for_review", "correction_needed"].includes(e.state)).sort((a, b) => a.number - b.number);
     const next = scheduled[0] ?? null;
-    const reviewRender = renders.find((r) => toReview.some((e) => e.id === r.e.id));
+    // the screen shows what's next: a scheduled post, else the next episode to approve (lowest number first), else any open post
+    const reviewRender = toReview.map((e) => renders.find((r) => r.e.id === e.id)).find(Boolean) ?? null;
     const anyRender = renders.find((r) => r.e.channelId === c.id);
-    const cover = (next ? coverOf(next) : null) ?? (mine[0] ? coverOf(mine[0]) : null) ?? (reviewRender ? coverOf(reviewRender) : null) ?? (anyRender ? coverOf(anyRender) : null);
+    const cover = (next ? coverOf(next) : null) ?? (reviewRender ? coverOf(reviewRender) : null) ?? (mine[0] ? coverOf(mine[0]) : null) ?? (anyRender ? coverOf(anyRender) : null);
     // in production = past the idea stage; ideas are counted separately ("1 in script · 5 ideas")
     const inWork = chEps.filter((e) => e.state !== "idea"), ideas = chEps.length - inWork.length;
     const production = [
