@@ -12890,3 +12890,25 @@ strips in `before/`), then the fixes from the top of its ranking (`RESULTS.md`, 
 - **Left, ranked**: the dances' feet still skate (the clip layer moves the root after the legs are solved); a sit at
   a booth passes the table's corner (straight-line carry); feet hang 2 to 8 cm over the floor on a 0.47 m bench;
   a sharp corner dips the hips up to 5 cm; Lot 57's far guests not looked at.
+
+## 2026-12-07 ~7:00 PM PT: the max-graphics pass 2 (branch `claude/max-graphics-2`, not merged)
+
+Brief `owner-refs/briefs/max-graphics-pass2-2026-12-07.md`; notes, numbers and 19 pair sheets in
+`control/gfx/max-graphics-2-2026-12-07/README.md`. Items 1 to 4 worked; 5 to 9 not started.
+
+- **Kept.** (1) A local reflection probe on the car's paint and glass (`src/game/render/probe.ts`): High and Ultra only,
+  one cube face a frame at most (every 3rd frame on a phone), 42 to 168 calls and 64 k to 227 k triangles a face, 2 to
+  4 % of an Ultra frame's time on a step's frame by the software renderer's ratio (6 % on High), off down the governor's
+  ladder at "Bloom off". (2) The nearest street lamps as real lights at night (4 on a desktop's Ultra, 2 on High and
+  phones; no calls or triangles added). (3) Rain's sky a grey deck by day on the realistic looks.
+- **Dropped.** The pavement's second reading (the pairs showed streaks near the camera but the lane grid to the horizon
+  as it was). The brake lamps retested with braking cars in frame: 3.2 stays.
+- **Checks added**: one in the render group (Low: no probe, no lamp lights, rain's deck), one in the perf group (Ultra:
+  the probe's budget, the governor's steps, the lamp lights).
+- **Suites, from frozen copies** (`--only=boot,render,perf,pursuit,scarlatta`; the phone group's four checks): start
+  build 95/95 and 6/6. Final build (ec78b48f's source): 97/97; phone 5/6 then 6/6 on the group's rerun ("sleeves under
+  an overpass (High)" read no sleeve pixels once). An earlier final run was cut by a container restart with one Pursuit
+  failure ("stopping with a unit on you gets you busted") that did not recur. The full suite was not run.
+- **Not measured**: a real phone's frame time with the probe on.
+- **Left, ranked**: far shadows; the pavement's repeat (needs a second texture or per-lane UV offsets); traffic and
+  trees in the probe; lamp lights on Medium and lamp shadows; rain's mountains and clouds; the brief's 6 to 9.
