@@ -379,10 +379,7 @@ export class Roads {
         if (yq - 1.6 < low) low = yq - 1.6;
       }
       const depth = clamp(y - low, FILL_MIN, FILL_MAX);
-      // (any pavement within 4.5 m of the foot: the looks are 8 m apart and the wall runs straight between them, so a
-      // road crossing under it between two looks is still seen by one; with 0.6 m ramp 895's wall hung 4.3 m over the
-      // I-5 North's lanes between two clear looks)
-      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 4.5)) return 0;
+      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 0.6)) return 0;
       return depth;
     };
     // Is (s, d) on row i, at height y, over a better-ranked carriageway's travel lanes (widened by margin) by 0.05 m to
