@@ -48,6 +48,8 @@
   /* ═══ Deposits ═══ */
   if (depCard) {
     var depMsg = depCard.querySelector(".ss-msg"), depList = depCard.querySelector(".ss-dep");
+    /* the Wording boxes that are open, what's typed in them, and which were just saved: kept across redraws */
+    var WOPEN = {}, WDRAFT = {}, WSAVED = {};
     var paintDeposits = function () {
       depList.textContent = "";
       groups().forEach(function (g) {
@@ -100,38 +102,72 @@
             if (!v) { cb.checked = false; inp.disabled = true; }
             ST.setDeposit(s.id, v);
           });
-          /* her wording: the name, the menu line, the short and the full description (an option's descriptions are its heading's) */
+          /* her wording (Dec 8 2026): opens filled in with what the website shows now, so she edits rather than retypes; stays
+             open with her text through saves and redraws (drafts below); tells her where each piece shows and when it's saved */
           var wb = el("button", "crm-plan-btn", "Wording"); wb.type = "button";
           var wbox = el("div", "ss-wording"); wbox.hidden = true;
-          wb.addEventListener("click", function () {
-            if (!wbox.hidden) { wbox.hidden = true; return; }
+          var openWording = function () {
             wbox.textContent = "";
             var host = s.parent || s.id, hostEd = ST.serviceEdit(host) || {}, own = ST.serviceEdit(s.id) || {};
             var orig = ST.menuWording(s.id), hostOrig = ST.menuWording(host);
-            var field = function (label, val, ph, long) {
+            var cur = { name: own.name || orig.name || "", line: own.line || "", note: hostEd.note === "none" ? "" : hostEd.note != null ? hostEd.note : (hostOrig.note || ""),
+              desc: hostEd.desc || hostOrig.desc || "", about: hostEd.about || hostOrig.about || "" };
+            var d = WDRAFT[s.id] || (WDRAFT[s.id] = JSON.parse(JSON.stringify(cur)));
+            var dirty = function () { return Object.keys(cur).some(function (k) { return String(d[k] || "") !== String(cur[k] || ""); }); };
+            var hostName = (hostOrig && hostOrig.name) || "";
+            wbox.appendChild(el("p", "ss-wtitle", "Wording for " + (own.name || orig.name || s.name)));
+            var status = el("p", "ss-wstatus"); status.setAttribute("role", "status");
+            var field = function (key, label, where, long) {
               var lab = el("label", "ss-wfield"), inp = el(long ? "textarea" : "input");
-              if (!long) inp.type = "text"; else inp.rows = 4;
-              inp.value = val || ""; inp.placeholder = ph || "";
-              lab.append(el("span", "", label), inp); wbox.appendChild(lab); return inp;
+              if (!long) inp.type = "text"; else inp.rows = key === "about" ? 9 : 3;
+              inp.value = d[key] || "";
+              inp.addEventListener("input", function () { d[key] = inp.value; mark(); });
+              var head = el("span", "ss-wlabel"); head.append(el("b", "", label), el("small", "", where));
+              lab.append(head, inp); wbox.appendChild(lab); return inp;
             };
-            var fName = field("Name (booking, emails, receipts)", own.name, orig.name);
-            var fLine = s.parent ? field("Line on the menu (leave empty to use the name above)", own.line, "") : null;
-            var fNote = field("Small tag beside " + (s.parent ? "the heading" : "the name") + " (for example: New, Save $300)", hostEd.note, hostOrig.note || "");
-            var fDesc = field(s.parent ? "Short description (shared by its options)" : "Short description", hostEd.desc, hostOrig.desc, true);
-            var fAbout = field("Full description (the pop-up)", hostEd.about, hostOrig.about, true);
+            field("name", "Name", "Booking page, confirmations, receipts" + (s.parent ? ", and the menu (unless you write a menu line below)" : " and the menu"));
+            if (s.parent) field("line", "Menu line (optional)", "Only if the menu should say something different from the name. Leave empty to use the name.");
+            field("note", "Small tag", s.parent ? "Beside “" + hostName + "” on the menu, e.g. New or Save $300. Leave empty for none." : "Beside the name on the menu, e.g. New. Leave empty for none.");
+            field("desc", "Short description", s.parent ? "Under “" + hostName + "” on the menu. Shared by all its options." : "Under the name on the menu", true);
+            field("about", "Full description", "The pop-up when a client taps it" + (s.parent ? " (shared by all options under “" + hostName + "”)" : "") + ". A blank line starts a new paragraph.", true);
             var save = el("button", "bk-export", "Save wording"); save.type = "button";
-            var back = el("button", "crm-plan-btn", "Menu wording"); back.type = "button";
+            var close = el("button", "crm-plan-btn", "Close"); close.type = "button";
+            var back = el("button", "crm-plan-btn ss-wback", "Put back the original wording"); back.type = "button";
+            var mark = function () {
+              var dd = dirty();
+              status.setAttribute("data-state", dd ? "dirty" : "");
+              status.textContent = dd ? "Not saved yet: tap Save wording." : "";
+              save.disabled = !dd;
+            };
+            /* store only what differs from the original menu, so "put back" and future menu updates stay clean */
+            var keep = function (v, o) { v = String(v || "").trim(); return v && v !== String(o || "").trim() ? v : null; };
             save.addEventListener("click", function () {
-              ST.setService(s.id, { name: fName.value.trim(), line: fLine ? fLine.value.trim() : null });
-              ST.setService(host, { desc: fDesc.value.trim(), about: fAbout.value.trim(), note: fNote.value.trim() });
+              var v = JSON.parse(JSON.stringify(d)), noteVal = String(v.note || "").trim();
+              delete WDRAFT[s.id]; WSAVED[s.id] = Date.now();
+              /* one save for both (the option and its heading): an emptied tag is stored as "none" so the original doesn't come back */
+              var hostPatch = { desc: keep(v.desc, hostOrig.desc), about: keep(v.about, hostOrig.about), note: noteVal === String(hostOrig.note || "").trim() ? null : (noteVal || "none") };
+              var ownPatch = { name: keep(v.name, orig.name), line: s.parent ? keep(v.line, "") : null };
+              ST.setServices(host === s.id ? [[s.id, Object.assign(ownPatch, hostPatch)]] : [[s.id, ownPatch], [host, hostPatch]]);
+              if (document.body.contains(wbox)) openWording();
+            });
+            close.addEventListener("click", function () {
+              if (dirty() && close.dataset.arm !== "1") { close.dataset.arm = "1"; close.textContent = "Close without saving?"; return; }
+              delete WDRAFT[s.id]; delete WOPEN[s.id]; wbox.hidden = true;
             });
             back.addEventListener("click", function () {
-              ST.setService(s.id, { name: null, line: null });
-              ST.setService(host, { desc: null, about: null, note: null });
+              if (back.dataset.arm !== "1") { back.dataset.arm = "1"; back.textContent = "Tap again to put back the original"; return; }
+              ST.setServices(host === s.id ? [[s.id, { name: null, line: null, desc: null, about: null, note: null }]] : [[s.id, { name: null, line: null }], [host, { desc: null, about: null, note: null }]]);
+              delete WDRAFT[s.id]; WSAVED[s.id] = Date.now(); if (document.body.contains(wbox)) openWording();
             });
-            var bar = el("div", "ss-wbar"); bar.append(save, back); wbox.appendChild(bar);
-            wbox.hidden = false;
-          });
+            var bar = el("div", "ss-wbar"); bar.append(save, close, back);
+            wbox.append(status, bar);
+            mark();
+            if (WSAVED[s.id] && Date.now() - WSAVED[s.id] < 8000 && !dirty()) { status.setAttribute("data-state", "saved"); status.textContent = "✓ Saved. Refresh the website to see it."; }
+            WOPEN[s.id] = 1; wbox.hidden = false;
+          };
+          wb.addEventListener("click", function () { if (!wbox.hidden && !dirty0()) { delete WOPEN[s.id]; wbox.hidden = true; return; } openWording(); wbox.scrollIntoView({ block: "nearest" }); });
+          var dirty0 = function () { return !!WDRAFT[s.id] && wbox.querySelector(".ss-wstatus[data-state=dirty]"); };
+          if (WOPEN[s.id]) openWording();
           /* the time she keeps free around it: prep before, clean-up or a break after (Dec 7 2026). Clients never see it. */
           var bf = el("div", "ss-buf"), cur = ST.buffer ? ST.buffer(s.id) : { pre: 0, post: 30 };
           var bufIn = function (label, key, val) {
@@ -161,8 +197,8 @@
             r.addEventListener("click", function () { ST.resetService(s.id); ST.resetDeposit(s.id); });
             row.appendChild(r);
           }
+          row.appendChild(wbox);
           sec.appendChild(row);
-          sec.appendChild(wbox);
         });
         depList.appendChild(sec);
       });
@@ -175,7 +211,17 @@
       saveNote(depMsg);
       var a = document.activeElement;
       if (a && depList.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
-        if (!waiting) { waiting = true; depList.addEventListener("focusout", function later() { depList.removeEventListener("focusout", later); setTimeout(function () { waiting = false; repaint(); }, 0); }); }
+        if (!waiting) {
+          waiting = true;
+          var later = function () {
+            setTimeout(function () {
+              var f = document.activeElement;
+              if (f && depList.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;   /* moved to another field: keep waiting */
+              depList.removeEventListener("focusout", later); waiting = false; repaint();
+            }, 0);
+          };
+          depList.addEventListener("focusout", later);
+        }
         return;
       }
       var o = openGroups(), y = window.scrollY; paintDeposits(); [].forEach.call(depList.querySelectorAll("details"), function (d, i) { if (o[i]) d.open = true; }); window.scrollTo(0, y);

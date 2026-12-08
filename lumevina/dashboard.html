@@ -605,10 +605,20 @@
     .ss-add-form label { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--ink-60); }
     .ss-add-form input, .ss-add-form select, .ss-add-form textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.45rem 0.6rem; }
     .ss-add-wide { flex-basis: 100%; }
-    .ss-wording { display: grid; gap: 0.6rem; padding: 0.6rem 0 0.9rem; }
-    .ss-wfield { display: grid; gap: 0.25rem; font-size: 0.82rem; color: var(--ink-60); }
-    .ss-wfield input, .ss-wfield textarea { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.5rem 0.6rem; }
-    .ss-wbar { display: flex; gap: 0.6rem; }
+    .ss-wording { flex: 1 1 100%; display: grid; gap: 0.8rem; padding: 0.9rem 0 0.2rem; border-top: 1px dashed var(--edge); }
+    .ss-wtitle { margin: 0; font-weight: 650; font-size: 0.95rem; }
+    .ss-wfield { display: grid; gap: 0.3rem; }
+    .ss-wlabel { display: grid; gap: 0.05rem; }
+    .ss-wlabel b { font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+    .ss-wlabel small { font-size: 0.76rem; color: var(--ink-60); line-height: 1.35; }
+    .ss-wfield input, .ss-wfield textarea { font: inherit; font-size: 0.95rem; line-height: 1.5; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 10px; padding: 0.6rem 0.7rem; width: 100%; box-sizing: border-box; }
+    .ss-wbar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    .ss-wbar .ss-wback { margin-left: auto; }
+    .ss-wbar button:disabled { opacity: 0.45; cursor: default; }
+    .ss-wstatus { margin: 0; font-size: 0.85rem; min-height: 0; }
+    .ss-wstatus:empty { display: none; }
+    .ss-wstatus[data-state="dirty"] { color: #8A5A12; }
+    .ss-wstatus[data-state="saved"] { color: #2F6B3A; }
     .ss-buf { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; font-size: 0.85rem; }
     .ss-buf .ss-amt input { width: 4.2rem; }
     .ss-buf-k { font-weight: 600; }

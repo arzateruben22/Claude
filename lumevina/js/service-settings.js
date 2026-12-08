@@ -123,7 +123,7 @@
          renaming "Skin Consultation + Custom Facial" to "First Visit Facial" in Studio didn't show on the menu) */
       it.name = e.name || t.name; it.line = e.line || (t.parent && e.name ? e.name : t.line);
       /* an option shows its heading's descriptions unless it has its own */
-      it.note = e.note || t.note;
+      it.note = e.note === "none" ? "" : e.note || t.note;
       it.desc = e.desc || (t.parent && TXT[t.parent].desc === t.desc ? (p.desc || t.desc) : t.desc);
       it.about = e.about || (t.parent ? (p.about || t.about) : t.about);
       var row = document.querySelector('.wax-row[data-service="' + id + '"]');
@@ -324,14 +324,19 @@
     menuWording: function (id) { return TXT[id] || {}; },
     entry: function (id) { return ENTRIES[id] || null; },
     serviceEdit: function (id) { return editOf(id); },
-    setService: function (id, patch) {
-      var st = read(), e = st.services[id] || {};
-      Object.keys(patch).forEach(function (k) { if (patch[k] == null || patch[k] === "" || patch[k] === false) delete e[k]; else e[k] = patch[k]; });
-      if (e.price != null && MENU[id] && Number(e.price) === MENU[id].price) delete e.price;
-      if (e.min != null && MENU[id] && Number(e.min) === MENU[id].min) delete e.min;
-      if (e.pre === BUFFER.pre) delete e.pre;
-      if (e.post === BUFFER.post) delete e.post;
-      if (Object.keys(e).length) st.services[id] = e; else delete st.services[id];
+    setService: function (id, patch) { this.setServices([[id, patch]]); },
+    /* several services' changes in one save (the Wording editor changes an option and its heading together) */
+    setServices: function (list) {
+      var st = read();
+      list.forEach(function (x) {
+        var id = x[0], patch = x[1], e = st.services[id] || {};
+        Object.keys(patch).forEach(function (k) { if (patch[k] == null || patch[k] === "" || patch[k] === false) delete e[k]; else e[k] = patch[k]; });
+        if (e.price != null && MENU[id] && Number(e.price) === MENU[id].price) delete e.price;
+        if (e.min != null && MENU[id] && Number(e.min) === MENU[id].min) delete e.min;
+        if (e.pre === BUFFER.pre) delete e.pre;
+        if (e.post === BUFFER.post) delete e.post;
+        if (Object.keys(e).length) st.services[id] = e; else delete st.services[id];
+      });
       write(st);
     },
     /* her prep before and clean-up after a service, and for a visit (several treatments are one appointment: the longest of each) */
