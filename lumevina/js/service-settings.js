@@ -51,7 +51,7 @@
         var n = Number(e[f]);
         if (e[f] != null && e[f] !== "" && isFinite(n) && n >= 0 && n <= 120) o[f] = Math.round(n);
       });
-      [["name", 80], ["line", 80], ["desc", 600], ["about", 4000]].forEach(function (f) {
+      [["name", 80], ["line", 80], ["note", 40], ["desc", 600], ["about", 4000]].forEach(function (f) {
         var t = String(e[f[0]] == null ? "" : e[f[0]]).trim().slice(0, f[1]);
         if (t) o[f[0]] = t;
       });
@@ -113,20 +113,25 @@
   /* every menu entry (a service, a heading with options, each option) and its own wording, before hers */
   var ENTRIES = {}, TXT = {};
   if (SV) SV.menu.forEach(function (g) { (g.subs || [{ items: g.items }]).forEach(function (sg) { sg.items.forEach(function (it) {
-    ENTRIES[it.id] = it; TXT[it.id] = { name: it.name, line: it.line, desc: it.desc, about: it.about };
+    ENTRIES[it.id] = it; TXT[it.id] = { name: it.name, line: it.line, note: it.note, desc: it.desc, about: it.about };
     (it.options || []).forEach(function (o) { ENTRIES[o.id] = o; TXT[o.id] = { name: o.name, line: o.line, desc: o.desc, about: o.about, parent: it.id }; });
   }); }); });
   var wording = function (st) {
     Object.keys(ENTRIES).forEach(function (id) {
       var it = ENTRIES[id], t = TXT[id], e = editOf(id, st), p = t.parent ? editOf(t.parent, st) : {};
-      it.name = e.name || t.name; it.line = e.line || t.line;
+      /* an option's line on the menu follows the name she gave it, unless she wrote a separate menu line (Dec 8 2026:
+         renaming "Skin Consultation + Custom Facial" to "First Visit Facial" in Studio didn't show on the menu) */
+      it.name = e.name || t.name; it.line = e.line || (t.parent && e.name ? e.name : t.line);
       /* an option shows its heading's descriptions unless it has its own */
+      it.note = e.note || t.note;
       it.desc = e.desc || (t.parent && TXT[t.parent].desc === t.desc ? (p.desc || t.desc) : t.desc);
       it.about = e.about || (t.parent ? (p.about || t.about) : t.about);
       var row = document.querySelector('.wax-row[data-service="' + id + '"]');
       if (!row) return;
       var strong = row.querySelector(".wax-item > strong");
       if (strong) strong.textContent = strong.classList.contains("wax-opt") ? (it.line || it.name) : it.name;
+      var tag = row.querySelector(".wax-item > .wax-note");
+      if (tag && (e.note || tag.dataset.edited)) { tag.textContent = it.note || ""; tag.hidden = !it.note; tag.dataset.edited = "1"; }
       var dm = row.querySelector(".wax-desc-main");
       if (dm && (e.desc || dm.dataset.edited)) { dm.textContent = it.desc || ""; dm.dataset.edited = "1"; }
     });
@@ -226,6 +231,22 @@
       }
     });
     wording(st);
+    /* gift certificates for a treatment: her name and price */
+    document.querySelectorAll(".gift-svc[data-svc]").forEach(function (g) {
+      var s = SV.get(g.getAttribute("data-svc")); if (!s) return;
+      var it = ENTRIES[s.id], nm = (it && it.name) || s.name;
+      g.setAttribute("data-amount", String(s.price)); g.setAttribute("data-name", nm);
+      var gn = g.querySelector(".gift-amt-name"); if (gn) gn.textContent = nm + " · " + money(s.price);
+    });
+    /* memberships: "Regularly $X" is the facial's price as she set it */
+    var M = window.LumevinaMembership;
+    if (M && M.plan) ["glow", "ageless"].forEach(function (pid) {
+      var p = M.plan(pid), s = p && SV.get(p.primary);
+      if (!s || !(s.price > 0)) return;
+      p.value = s.price;
+      var r = M.current && M.current(), mine = r && r.plan === pid && (r.status === "active" || r.status === "cancelling");
+      if (!mine) document.querySelectorAll('[data-rate="' + pid + '"]').forEach(function (e) { e.textContent = "Save " + money(p.value - p.price) + " per visit · Regularly " + money(p.value); });
+    });
     /* a menu heading whose options are all hidden goes too */
     document.querySelectorAll(".wax-row--parent[data-service]").forEach(function (p) {
       var opts = [], n = p.nextElementSibling;

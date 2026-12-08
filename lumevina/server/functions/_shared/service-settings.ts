@@ -29,7 +29,7 @@ export type Form = { id: string; title: string; kind: "intake" | "waiver" | "con
 // procell: offered on the same visit as ProCell microchanneling (false = only with her other treatments).
 export type Enhancement = { id: string; name: string; price: number; desc: string; risks: string; aftercare: string; procell: boolean; status: "live" | "off" };
 export const isLive = (f: Form) => (f.status ?? "live") === "live";
-export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; pre?: number; post?: number; name?: string; line?: string; desc?: string; about?: string };
+export type ServiceEdit = { price?: number; min?: number; hidden?: boolean; pre?: number; post?: number; name?: string; line?: string; note?: string; desc?: string; about?: string };
 export type AddedService = { id: string; sector: string; name: string; price: number; min: number; deposit: number; desc?: string };
 export type ServiceSettings = { deposits: Record<string, number>; forms: Form[]; formsFor: Record<string, string[]>; services: Record<string, ServiceEdit>; added: AddedService[]; enhancements: Enhancement[] };
 
@@ -78,7 +78,7 @@ export function cleanServiceSettings(v: any): ServiceSettings {
       const n = Number((e as any)[f]);
       if (real && (e as any)[f] != null && (e as any)[f] !== "" && isFinite(n) && n >= 0 && n <= 120) o[f] = Math.round(n);
     }
-    for (const [f, n] of [["name", 80], ["line", 80], ["desc", 600], ["about", 4000]] as [keyof ServiceEdit, number][]) {
+    for (const [f, n] of [["name", 80], ["line", 80], ["note", 40], ["desc", 600], ["about", 4000]] as [keyof ServiceEdit, number][]) {
       const t = txt((e as any)[f], n);
       if (t) (o as any)[f] = t;
     }

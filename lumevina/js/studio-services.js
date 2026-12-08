@@ -114,18 +114,19 @@
               lab.append(el("span", "", label), inp); wbox.appendChild(lab); return inp;
             };
             var fName = field("Name (booking, emails, receipts)", own.name, orig.name);
-            var fLine = s.parent ? field("Line on the menu", own.line, orig.line) : null;
+            var fLine = s.parent ? field("Line on the menu (leave empty to use the name above)", own.line, "") : null;
+            var fNote = field("Small tag beside " + (s.parent ? "the heading" : "the name") + " (for example: New, Save $300)", hostEd.note, hostOrig.note || "");
             var fDesc = field(s.parent ? "Short description (shared by its options)" : "Short description", hostEd.desc, hostOrig.desc, true);
             var fAbout = field("Full description (the pop-up)", hostEd.about, hostOrig.about, true);
             var save = el("button", "bk-export", "Save wording"); save.type = "button";
             var back = el("button", "crm-plan-btn", "Menu wording"); back.type = "button";
             save.addEventListener("click", function () {
               ST.setService(s.id, { name: fName.value.trim(), line: fLine ? fLine.value.trim() : null });
-              ST.setService(host, { desc: fDesc.value.trim(), about: fAbout.value.trim() });
+              ST.setService(host, { desc: fDesc.value.trim(), about: fAbout.value.trim(), note: fNote.value.trim() });
             });
             back.addEventListener("click", function () {
               ST.setService(s.id, { name: null, line: null });
-              ST.setService(host, { desc: null, about: null });
+              ST.setService(host, { desc: null, about: null, note: null });
             });
             var bar = el("div", "ss-wbar"); bar.append(save, back); wbox.appendChild(bar);
             wbox.hidden = false;
