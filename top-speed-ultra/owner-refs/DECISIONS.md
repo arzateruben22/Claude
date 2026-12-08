@@ -658,6 +658,7 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Screenshot: `owner-refs/images/vv-pylon-2026-12-08/two-entrances-front-and-lot-circled.jpg` (taken before the 12:10 changes: the patio's solid cover and the sign's old spot).
 - Two entrances: a front one on the sign's side (the freeway side, the lower circle) and a back one from the parking lot (the upper circle, the north side by the lot).
 - Today's single door is on the tip's east face, between the two circles. Asked the owner whether that door goes.
+- Owner's answer (AskUserQuestion): "Move it to two doors": the tip door closes; the main door goes on the freeway side by the sign, opening onto the patio; a back door goes on the lot side by the parked cars.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
