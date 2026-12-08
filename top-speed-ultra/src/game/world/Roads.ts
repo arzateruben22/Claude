@@ -83,6 +83,8 @@ export class Roads {
     (this.glow.material as THREE.Material).forceSinglePass = true;
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
+    // (2026-12-08, Next work 6: the pavement's repeat) every slab, or every patch of asphalt, its own tone, in the shader
+    pavementVariation(this.m.pcc, 'slab'); pavementVariation(this.m.asphalt, 'patch');
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
     // (freeway pass 3: at night the Retro style keeps this share of its near light on the lanes, the shoulders and the
@@ -1378,6 +1380,30 @@ export function signText(text: string[]) {
 }
 
 const soundWall = (x: number, z: number) => fbm2(x * 0.0021, z * 0.0021, 2, 13) > 0.45;
+// The pavement's repeat (Next work 6; control/gfx/max-graphics-2-2026-12-07 "Dropped"): a lane's tile is one lane wide by
+// one slab (concrete) or 3.7 m (asphalt) long, the same tile in every lane, so from 20 m to the horizon the lanes read as
+// one grid. A second texture would cost the phone memory; instead the shader gives each tile its own tone from a hash of
+// where it is (no texture, no upload). Concrete: each slab a shade lighter or darker, and one in eleven a newer, lighter
+// replacement slab (and one in twenty a darker, stained one), stepped at its joints as real slabs are (the transverse joint's skew, textures.ts pcc, followed).
+// Asphalt: a soft variation over two lanes by three tiles, no steps. Off on the Retro style (its toon twin runs this
+// hook, which leaves a toon shader alone: Retro's lanes stay two flat tones).
+function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch') {
+  const hash = 'float pvH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }';
+  const body = kind === 'slab'
+    ? `vec2 pvC = mod( vec2( floor( vMapUv.x ), floor( vMapUv.y + 0.06 * fract( vMapUv.x ) ) ), 251.0 );
+		float pvA = pvH( pvC ), pvB = pvH( pvC + 17.0 );
+		diffuseColor.rgb *= 1.0 + ( pvA - 0.5 ) * 0.2 + ( pvB > 0.91 ? 0.12 : pvB < 0.05 ? -0.09 : 0.0 );`
+    : `vec2 pvP = vMapUv * vec2( 0.4, 0.22 ), pvI = floor( pvP ), pvF = fract( pvP ); pvF = pvF * pvF * ( 3.0 - 2.0 * pvF );
+		pvI = mod( pvI, 251.0 );
+		float pvN = mix( mix( pvH( pvI ), pvH( pvI + vec2( 1.0, 0.0 ) ), pvF.x ), mix( pvH( pvI + vec2( 0.0, 1.0 ) ), pvH( pvI + vec2( 1.0, 1.0 ) ), pvF.x ), pvF.y );
+		diffuseColor.rgb *= 1.0 + ( pvN - 0.5 ) * 0.24;`;
+  m.onBeforeCompile = (sh) => {
+    if (sh.fragmentShader.includes('lights_toon_pars_fragment')) return;      // the Retro style's toon twin: as it was
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${hash}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\n#ifdef USE_MAP\n\t{\n\t\t${body}\n\t}\n#endif`);
+  };
+  m.customProgramCacheKey = () => 'pave-' + kind;
+}
 // A guide sign's face (freeway pass 2): by day the sheeting as it was (its faint glow, 0x0b2a18); at night lit by the
 // floodlights under it, its own colours given back as light, SIGN_LIT.value of them at the foot and under half that at
 // the top. One program and one uniform for every face (Roads.setNight sets it); the Retro style's toon twin runs the
