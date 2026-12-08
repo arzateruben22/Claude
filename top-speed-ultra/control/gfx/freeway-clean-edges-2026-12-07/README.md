@@ -26,7 +26,9 @@ constants lines at the foot of the file; nothing in `Environment.ts`, `Terrain.t
   where the back was already cut short or thinned over another road, and not where another road's pavement is under it
   within that depth. Looked at every 4th row (8 m).
 - **Cost.** No triangles and no draw calls: the same strip, its last vertex lower. One `near()` search every 8 m of
-  barrier while a chunk builds.
+  barrier while a chunk builds: the render group's chunk-build check read median 1.7 ms, p95 7.5 ms, 3.4 s for 1,307
+  chunks on the start build and 2.1 ms, 10.4 ms, 4.4 s on the final one (one run each, on a loaded machine; the check's
+  limit is three times the base's 2.0, 6.5 and 3.4 s). Chunks build one a frame while streaming, as before.
 - **Measured** (`scripts/backs.mjs`, every chunk, the built terrain under each): 3,415 runs and 119,894 m hanging on the
   start build, 473 runs and 3,676 m on the final build (carriageways: 1,615 runs and 58,614 m, then 203 and 1,718 m).
 
@@ -42,9 +44,10 @@ constants lines at the foot of the file; nothing in `Environment.ts`, `Terrain.t
 
 - A ramp no road runs into (374 street on-ramps) has the same wall across its start, between its barriers, unless
   another road is there.
-- A carriageway has it across each part of its start that no road runs into, a lane or more wide: the I-5 South,
-  CA-91 East and West, CA-55 North and CA-57 South started as bare pavement in a field, the I-405 South and CA-22 West
-  wider than the one-lane ramp feeding them (`pairs-starts-retro.jpg`).
+- A carriageway has it across each part of its start that no road runs into, a lane or more wide. Ten have one: the
+  I-5 North and South, I-405 South, CA-91 East and West, CA-55 North, CA-57 North and South, CA-22 West and CA-133
+  North, which started as bare pavement in a field or wider than the one-lane ramp feeding them
+  (`pairs-starts-retro.jpg`).
 - No collision was added: the walls are drawn only (a car cannot reach an end, and nothing drives backwards past a
   start in play).
 - **Cost.** One draw call and 12 triangles for each closed end or start in view; 26,198,380 to 26,206,720 triangles
@@ -56,7 +59,7 @@ constants lines at the foot of the file; nothing in `Environment.ts`, `Terrain.t
 ## Regression checks added (`tests/regression.mjs`, the `interchanges` group)
 
 - "no barrier hangs over the ground: its back reaches down to it": every 12th chunk built with the terrain under it,
-  at most 150 hanging feet (61 of 94,509 on the build that added the walls; thousands before).
+  at most 150 hanging feet (36 of 94,743 on the final build; thousands before).
 - "every dead end is closed by a wall across it, and roads that start from nothing by one across their start".
 
 ## Frames
@@ -97,3 +100,15 @@ over another road, which is in none of these views.
 - **A wall's end is a straight vertical edge** where a barrier run stops at a bridge or a gap (seen by the CA-57
   North's end, top left of the frame in `audit-ends-and-starts-before.jpg`'s after counterpart).
 - **Draw calls** up by 1 to 4 in a frame that has a closed end or start in view.
+
+## Tests
+
+Frozen builds, `--only=boot,interchanges,survival,render,perf`:
+
+- Start (`9903414e`): 86 of 88. Failed: "blocky arms: the watch band and bangle stand clear of the sleeve or skin under
+  them (the Closer, Chadaline)" and "recovers from a lost WebGL context" (a 15 s timeout).
+- Final (`10c3e747`'s source): 88 of 90, the two new checks among the passes. Failed: the same two.
+- Rerun on each build, `--only=render` with those two checks: the lost WebGL context passes on both; the blocky arms
+  check fails on both with the same numbers (the Closer's left band, 216 against 132), so it is not this pass's.
+- A build in between failed the boot group's "no road structure inside the travel lanes of the 20 carriageways" (ramp
+  895's start wall 4.3 m over the I-5 North); fixed by `closeFoot` and passing on the final build.
