@@ -10,23 +10,23 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 
 | # | Item | Status | Where it lands |
 | --- | --- | --- | --- |
-| A1 | An iPhone app shell round the game (Capacitor): config, the app's id and name, the web build copied in, loads with no network | to do | `ios-app/` |
-| A2 | An "app build" of the game (`npm run build:ios`): not the owner test build, owner mode off, test-only switches hidden, no service worker or install prompts | to do | `package.json`, `src/` |
-| A3 | Safe areas: nothing under the notch, the Dynamic Island or the home bar, upright and sideways, on the current iPhone sizes | to do | `src/ui/styles.css`, a `phone` check |
-| A4 | The app icon (1024 px master and the set) and a launch screen, from the game's own logo | to do | `ios-app/assets/` |
-| A5 | A payment seam: the store asks one interface to buy and to restore, with Stripe behind it on the web and a slot for Apple's In-App Purchase in the app. No Stripe page can open in the app build | to do | `src/store/payments.ts` |
-| A6 | "Restore Purchases" in the store (Apple requires it) | to do | `src/ui/Store.tsx` |
-| A7 | Coming-soon items hidden in the app build (Apple rejects placeholders): the Chad Pack and its locked car | to do | `src/store/`, the garage |
-| A8 | The product list for App Store Connect: each item's product id, type (non-consumable), name, description and price tier | to do | `ios-app/store/products.md` |
-| A9 | A credits and licences screen in the game: the map (OpenStreetMap, ODbL), elevation, the music, fonts, code libraries | to do | Settings |
-| A10 | A privacy policy and a support page, as plain web pages ready to host | to do | `ios-app/pages/` |
-| A11 | Answers for Apple's privacy label, written from what the game really stores and sends | to do | `ios-app/store/privacy-label.md` |
-| A12 | Answers for the age-rating questionnaire | to do | `ios-app/store/age-rating.md` |
-| A13 | The store page's words: name, subtitle, description, keywords, what's new, review notes for Apple | to do | `ios-app/store/listing.md` |
-| A14 | Screenshots at Apple's sizes (6.9" and 6.5" iPhone, upright and sideways) from the app build | to do | `ios-app/store/screenshots/` |
-| A15 | A name check: other apps and trademarks called "Top Speed" | to do | `ios-app/store/name-check.md` |
-| A16 | A memory and size budget for a phone: what loads at start, what Pursuit's music costs, where to cut | to do | `ios-app/PERF.md` |
-| A17 | Step-by-step for the Mac: open, sign, run on a phone, upload to TestFlight | to do | `ios-app/README.md` |
+| A1 | An iPhone app shell round the game (Capacitor): config, the app's id and name, the web build copied in, loads with no network | done 2026-12-07 (Capacitor 8.6.2; `npx cap add ios` ran on Linux; `npm run check` 20/20; not yet built on a Mac) | `ios-app/` |
+| A2 | An "app build" of the game (`npm run build:ios`): not the owner test build, owner mode off, test-only switches hidden, no service worker or install prompts | done 2026-12-07 (`tests/app-build.mjs` group `app`; the default web build's JS is unchanged) | `package.json`, `src/` |
+| A3 | Safe areas: nothing under the notch, the Dynamic Island or the home bar, upright and sideways, on the current iPhone sizes | done 2026-12-08 (menu bar, pause, garage sideways; `tests/safe-areas.mjs`, the phone group and `app-build.mjs` group `safe`; see the progress log) | `src/ui/styles.css`, a `phone` check |
+| A4 | The app icon (1024 px master and the set) and a launch screen, from the game's own logo | done 2026-12-07 (`ios-app/scripts/make-icons.py`; needs the owner's look) | `ios-app/assets/` |
+| A5 | A payment seam: the store asks one interface to buy and to restore, with Stripe behind it on the web and a slot for Apple's In-App Purchase in the app. No Stripe page can open in the app build | done 2026-12-07 (`PAYMENTS`: Stripe on the web, `APPLE_IAP` in the app; a stub until C3) | `src/store/payments.ts` |
+| A6 | "Restore Purchases" in the store (Apple requires it) | done 2026-12-07 (app build: Restore Purchases asks Apple through the seam) | `src/ui/Store.tsx` |
+| A7 | Coming-soon items hidden in the app build (Apple rejects placeholders): the Chad Pack and its locked car | done 2026-12-07 (also hidden: Online, Loop Lab, the Rovente in the garage) | `src/store/`, the garage |
+| A8 | The product list for App Store Connect: each item's product id, type (non-consumable), name, description and price tier | drafted 2026-12-07 (owner decisions marked TODO; the founder window ends 2026-12-31) | `ios-app/store/products.md` |
+| A9 | A credits and licences screen in the game: the map (OpenStreetMap, ODbL), elevation, the music, fonts, code libraries | done 2026-12-07 (Settings, Credits; the app build only) | Settings |
+| A10 | A privacy policy and a support page, as plain web pages ready to host | drafted 2026-12-07 (contact details TODO; hosting is B4) | `ios-app/pages/` |
+| A11 | Answers for Apple's privacy label, written from what the game really stores and sends | drafted 2026-12-07 ("Data Not Collected", from the code) | `ios-app/store/privacy-label.md` |
+| A12 | Answers for the age-rating questionnaire | drafted 2026-12-07 (expected 13+) | `ios-app/store/age-rating.md` |
+| A13 | The store page's words: name, subtitle, description, keywords, what's new, review notes for Apple | drafted 2026-12-07 (TODOs for the owner inside) | `ios-app/store/listing.md` |
+| A14 | Screenshots at Apple's sizes (6.9" and 6.5" iPhone, upright and sideways) from the app build | to do (not started: out of time) | `ios-app/store/screenshots/` |
+| A15 | A name check: other apps and trademarks called "Top Speed" | done 2026-12-07 (some hosts blocked; a lawyer's search still needed) | `ios-app/store/name-check.md` |
+| A16 | A memory and size budget for a phone: what loads at start, what Pursuit's music costs, where to cut | done 2026-12-07 (measured in the test browser only; `tests/phone-budget.mjs`) | `ios-app/PERF.md` |
+| A17 | Step-by-step for the Mac: open, sign, run on a phone, upload to TestFlight | written 2026-12-07 (not yet run on a Mac) | `ios-app/README.md` |
 
 ## B. Needs the owner
 

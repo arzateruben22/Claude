@@ -76,6 +76,10 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    Configuration file in Xcode (File > New > StoreKit Configuration File, synced from App Store Connect), then with a
    Sandbox account (Settings > App Store > Sandbox Account on the phone). This step has not been written or compiled
    here: there is no Mac or Swift toolchain on the machine that built this folder.
+   **Fix with C3:** after a purchase, the store's thank-you sheet shows the catalog's US price (for example
+   "$5.00 USD") on the in-game receipt, even where the App Store charged another amount (the fake test charged
+   "4,99 €"). Before selling, show the App Store's display price there, or drop the amount from the app's receipt,
+   because Apple's own receipt is the real one.
 8. **Upload to TestFlight.** In Xcode choose *Any iOS Device (arm64)*, then Product > Archive. In the Organizer:
    Distribute App > App Store Connect > Upload. When the build has processed (an email arrives), App Store Connect >
    TestFlight: add yourself and friends as internal testers (up to 100, no review needed) or make an external group

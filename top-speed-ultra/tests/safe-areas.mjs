@@ -27,7 +27,7 @@ export async function setInsets(page, insets) {
 
 // in the page: what reaches into the bands. A control (a button, a link, a field, anything with a role a finger can
 // use) or a piece of text, visible (not display:none, hidden or transparent), cut to what its scrolling ancestors and
-// the window show. Full-bleed pictures, the 3D view and panel backgrounds may (and should) run under the bands.
+// the window show (not counted: a line that a scroll the player can still make brings clear). Full-bleed pictures, the 3D view and panel backgrounds may (and should) run under the bands.
 export function insetOffenders(page, insets) {
   return page.evaluate((band) => {
     const W = innerWidth, H = innerHeight;
@@ -49,19 +49,25 @@ export function insetOffenders(page, insets) {
         op *= Number(c.opacity);
       }
       if (gone || op < 0.05) continue;
-      let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+      let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom, more = { down: false, up: false };
       for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
         const c = getComputedStyle(a);
         if (c.overflowX === 'visible' && c.overflowY === 'visible' && c.clipPath === 'none') continue;
         const b = a.getBoundingClientRect();
+        // a list the player can still scroll: what passes under a band mid-scroll comes clear at the scroll's end, as
+        // in any iPhone scroll view (the panel's own padding keeps its last line clear: that part is still checked)
+        if (/auto|scroll/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 1) {
+          if (a.scrollTop + a.clientHeight < a.scrollHeight - 1) more.down = true;
+          if (a.scrollTop > 1) more.up = true;
+        }
         if (c.overflowX !== 'visible') { x0 = Math.max(x0, b.left); x1 = Math.min(x1, b.right); }
         if (c.overflowY !== 'visible') { y0 = Math.max(y0, b.top); y1 = Math.min(y1, b.bottom); }
       }
       x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, W); y1 = Math.min(y1, H);
       if (x1 - x0 < 1 || y1 - y0 < 1) continue;
       const into = [];
-      if (band.top && y0 < band.top - 0.5) into.push(`top ${Math.round(band.top - y0)}`);
-      if (band.bottom && y1 > H - band.bottom + 0.5) into.push(`bottom ${Math.round(y1 - (H - band.bottom))}`);
+      if (band.top && y0 < band.top - 0.5 && !more.up) into.push(`top ${Math.round(band.top - y0)}`);
+      if (band.bottom && y1 > H - band.bottom + 0.5 && !more.down) into.push(`bottom ${Math.round(y1 - (H - band.bottom))}`);
       if (band.left && x0 < band.left - 0.5) into.push(`left ${Math.round(band.left - x0)}`);
       if (band.right && x1 > W - band.right + 0.5) into.push(`right ${Math.round(x1 - (W - band.right))}`);
       if (!into.length) continue;

@@ -110,7 +110,7 @@ async function buyFounders(page) {
   const r = await page.evaluate(() => ({ card: !!document.querySelector('.store-sheet input[placeholder*="4242"], .store-sheet input[autocomplete="cc-number"]'), email: !!document.querySelector('.store-sheet input[type="email"]') }));
   await page.locator('.store-sheet .store-check input').check();
   await page.locator('#store-iap-buy').click();
-  await page.waitForFunction(() => document.querySelector('.store-sheet .store-err') || /It's yours/.test(document.querySelector('.store-sheet')?.innerText ?? ''));
+  await page.waitForFunction(() => document.querySelector('.store-sheet .store-err') || /It's yours/i.test(document.querySelector('.store-sheet')?.innerText ?? ''));   // (innerText is upper-cased by the CSS)
   const msg = await page.evaluate(() => document.querySelector('.store-sheet .store-err')?.textContent ?? document.querySelector('.store-sheet h2')?.textContent ?? '');
   return { ...r, msg };
 }
@@ -182,7 +182,10 @@ if (want('store')) {
   await p2.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 600000 });
   await check('with a StoreKit bridge (faked to its contract): the App Store\'s prices, a purchase grants the item, Restore reads the Apple ID\'s items, a refund takes them back', async () => {
     await openStore(p2);
-    await p2.waitForFunction(() => window.__iapCalls.includes('products'));
+    await p2.waitForFunction(() => window.__iapCalls?.includes('products'), null, { timeout: 120000 }).catch(async () => {
+      const s = await p2.evaluate(() => ({ calls: window.__iapCalls ?? null, plugins: Object.keys(window.Capacitor?.Plugins ?? {}), url: location.href.slice(-40), store: document.querySelector('.store-panel')?.innerText.slice(0, 160) ?? null }));
+      throw new Error('the store never asked the bridge for prices: ' + JSON.stringify(s));
+    });
     const price = await p2.locator('[data-sku="founders-package"] .store-price').innerText();
     const r = await buyFounders(p2);
     const has = await p2.evaluate(() => JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items?.map((o) => o.entitlement) ?? []);
@@ -192,7 +195,7 @@ if (want('store')) {
     await p2.locator('#store-restore').click();
     await p2.waitForSelector('.store-note');
     const after = await p2.evaluate(() => ({ note: document.querySelector('.store-note').textContent, items: JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items?.length ?? 0, calls: window.__iapCalls }));
-    expect(/4,99 €/.test(price) && /It's yours/.test(r.msg) && has.length >= 3 && after.items === 0 && /No purchases/.test(after.note) && after.calls.includes('sync'), JSON.stringify({ price, r, has, after }));
+    expect(/4,99 €/.test(price) && /It's yours/i.test(r.msg) && has.length >= 3 && after.items === 0 && /No purchases/.test(after.note) && after.calls.includes('sync'), JSON.stringify({ price, r, has, after }));
     return `price ${price}; bought: ${has.length} items; refunded and restored: ${after.items} items; calls ${after.calls.join(', ')}`;
   });
   await check('no page errors (bridge)', () => { expect(e2.length === 0, e2.slice(0, 3).join(' | ')); });

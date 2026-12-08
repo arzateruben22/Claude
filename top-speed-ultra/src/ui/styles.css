@@ -477,7 +477,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
     linear-gradient(90deg, var(--scrim-3) 0%, var(--scrim-2) 18%, var(--scrim) 36%, var(--scrim-0) 52%),
     linear-gradient(0deg, var(--scrim-3) 0%, var(--scrim-2) 18%, var(--scrim-0) 42%); }
 /* the top bar: the OC ULTRA lockup, GARAGE / BESTS / PROFILE, the settings cog and the overflow */
-.mp-bar { position: absolute; z-index: 6; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: calc(70px + max(6px, env(safe-area-inset-top)));
+.mp-bar { position: absolute; z-index: 6; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: max(8px, calc(16px - env(safe-area-inset-right, 0px))); height: calc(70px + max(6px, env(safe-area-inset-top)));   /* (sideways on an iPhone the side insets take the room: A3) */
   padding: max(6px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 0 max(28px, env(safe-area-inset-left)); }
 :root[data-theme="light"] .mp-bar { background: #0b0f1a; box-shadow: 0 2px 0 var(--ice); }
 .mp-bar .brand .lockup { --mk: 104px; }
@@ -1631,12 +1631,12 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .wm-canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .wm-canvas:active { cursor: grabbing; }
 .wm-canvas canvas { display: block; width: 100%; height: 100%; }
-.wm-head { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 20px; display: grid; gap: 4px; pointer-events: none; }
+.wm-head { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); display: grid; gap: 4px; pointer-events: none; }
 .wm-head h2 { margin: 0; font: 800 34px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 2px 12px var(--shadow); }
 .wm-head .fine { font-size: 11px; }
-.wm-zoom { position: absolute; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 6px; }
+.wm-zoom { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 6px; }
 .wm-zoom .tbtn { min-width: 52px; justify-content: center; padding: 0 12px; font-size: 16px; }
-.wm-side { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: 330px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 14px;
+.wm-side { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 330px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 14px;
   background: var(--hex) left top / 56px 97px, var(--glass-2); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 0 var(--ice); clip-path: var(--chamfer); }
 .wm-tabs { padding: 0; }
 .wm-tabs button { flex: 1; }
@@ -2009,7 +2009,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .pause-ov .btn.slim { min-height: 46px; color: var(--ink); background: none; box-shadow: inset 0 0 0 1px var(--line-2); font: 700 12px/1 var(--f-ui); letter-spacing: 0.2em; clip-path: none; }
 .pause-ov .btn.slim::before { display: none; }
 @media (hover: hover) { .pause-ov .btn.slim:hover { background: var(--ice-wash); box-shadow: inset 0 0 0 1px var(--ice-line); } }
-@media (max-width: 700px) { .pause-ov .panel.paused { padding: 20px 20px 22px; } .pause-ov .panel.paused h2 { font-size: 34px; } }
+@media (max-width: 700px) { .pause-ov .panel.paused { padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px)); } .pause-ov .panel.paused h2 { font-size: 34px; } }
 
 /* ------------------------------------------------------------------ Messages and Contacts, in PROFILE (story.ts) */
 .msgs { display: grid; gap: 8px; align-content: start; }
@@ -2355,7 +2355,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .overlay.menu[data-panel="garage"] .mp-tabs button[aria-current="page"], .overlay.menu[data-panel="board"] .mp-tabs button[aria-current="page"] { color: #f4f1ec; }
   .overlay.menu[data-panel="garage"] .mp-tabs button[aria-current="page"]::after, .overlay.menu[data-panel="board"] .mp-tabs button[aria-current="page"]::after { background: #f29a3e; box-shadow: 0 0 10px rgba(242, 154, 62, 0.7); height: 3px; border-radius: 2px; }
   .overlay.menu[data-panel="garage"] .sheet, .overlay.menu[data-panel="board"] .sheet { background: #070d18; }
-  .overlay.menu[data-panel="garage"] .sheet.sub .sheet-scroll, .overlay.menu[data-panel="board"] .sheet.sub .sheet-scroll { padding: 0; }
+  .overlay.menu[data-panel="garage"] .sheet.sub .sheet-scroll, .overlay.menu[data-panel="board"] .sheet.sub .sheet-scroll { padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }   /* (sideways, clear of the Dynamic Island: A3) */
   .overlay.menu[data-panel="garage"] .sheet.sub .sheet-body, .overlay.menu[data-panel="board"] .sheet.sub .sheet-body { width: 100%; gap: 0; }
   .overlay.menu[data-panel="garage"] .sheet-body > .back, .overlay.menu[data-panel="board"] .sheet-body > .back { display: none; }
   .sheet.sub .panel.in-sheet.garage { clip-path: none; padding: 0 16px 26px; min-height: 100%; box-shadow: none; display: flex; flex-direction: column; gap: 12px; animation: none; }
