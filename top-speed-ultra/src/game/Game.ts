@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { ReflectionProbe } from './render/probe';
 import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor } from './settings';
 import type { Difficulty } from './settings';
 import { MinuteMeter, DriftTracker, bestOf, bestsFor, recordBest, recordDrift, driftBest, driftBests, migrateBests, shareLine, round1 } from './bests';
@@ -86,6 +87,8 @@ const SHOTS: Shot[] = [
   { f: [-15, -12], s: 0, y: 8.5, at: 10, fov: 44, len: 6 },         // the drone, high behind
 ];
 const DT = 1 / 120;
+const PROBE_HEAVY = 6000;          // an instanced roadside set with more triangles than this is left out of the probe's faces
+const PROBE_FAR = 300;             // how far the world is drawn into the reflection probe's faces (m); the sky's layers beyond it
 // the governor's traffic step (SMOOTH): `steps` density levels lighter, never under Light (no traffic at all would
 // change the drive, not just its cost)
 const DENS_ORDER: Density[] = ['none', 'light', 'moderate', 'heavy', 'expert'];
@@ -341,6 +344,64 @@ export class Game {
   private workMs = 0; private lastDrawn = 0;
   injectMs = 0;                      // test hook: artificial work added to every frame (ms), the governor sees it as load
   private perfCalls = 0; private perfTris = 0;
+  // the local reflection probe (render/probe.ts): the car's paint and glass reflect the place. High and Ultra only
+  // (the presets with a composer: the probe's faces then use the main view's own programs), until the governor has
+  // taken Bloom off; a step every frame on Ultra in full, every second frame below it, every third on a phone
+  readonly probe = new ReflectionProbe();
+  probeOff = false;                  // (tests and the before/after frames: the sky's map on the car, as before)
+  private probeEvery(): number {
+    if (this.probeOff || !this.composer || !this.live.bloom || this.style) return 0;
+    return this.dev.phone ? 3 : this.live.ao ? 1 : 2;
+  }
+  lampsOff = false;                  // (tests and the before/after frames: no lamp lights, the painted pools alone)
+  private lampLightCount(): number {
+    if (this.lampsOff || !this.composer || this.style) return 0;
+    return !this.dev.phone && this.live.ao ? 4 : 2;
+  }
+  private probeArgs() {
+    const e = this.env, far = Math.min(PROBE_FAR, this.camera.far);
+    // what the map leaves out: the car itself and what rides with it; the traffic (its instanced meshes are never
+    // culled: every face would draw every car, 0.8 M triangles a face on Ultra); and the roadside's heavy instanced
+    // sets (a tile's trees and shrubs: 0.5 M triangles a face). The road, its walls, decks, signs and lamps, the
+    // ground and the buildings stay.
+    const hide = this.probeHide; hide.length = 0;
+    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
+    if (e.rainLines) hide.push(e.rainLines);
+    for (const tile of this.terrain.group.children) for (const o of tile.children) {
+      const im = o as THREE.InstancedMesh;
+      if (!im.isInstancedMesh) continue;
+      const ud = im.userData as { probeTris?: number };
+      ud.probeTris ??= ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * im.count;
+      if (ud.probeTris > PROBE_HEAVY) hide.push(im);
+    }
+    return { far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
+      key: `${this.settings.time}|${this.settings.weather}|${e.daylight.toFixed(2)}|${this.driving}` };
+  }
+  private probeTick(dt: number) {
+    const every = this.probeEvery(), pr = this.probe;
+    if (!every || this.covered) { if (pr.stats.on && !every) pr.dispose(); pr.frameCalls = 0; pr.frameTris = 0; return; }
+    const p = this.phys;
+    // (the sky map's own sky and lamp glints stand round the car for the faces, and go back to their scene's centre after)
+    this.probeBackdrop(true);
+    pr.update(this.renderer, this.scene, this.car.root.position, this.carVel.set(Math.sin(p.psi) * p.vx, 0, Math.cos(p.psi) * p.vx), p.psi, { ...this.probeArgs(), every, dt });
+    this.probeBackdrop(false);
+    if (pr.stats.cycles !== this.probeCycle) { this.probeCycle = pr.stats.cycles; pr.setMaterials(this.car.outsideMaterials(this.probeSet)); this.probeSet.clear(); }
+  }
+  private probeBackdrop(on: boolean) {
+    for (const o of [this.env.lampRing, this.env.mapSky]) { if (on) o.position.copy(this.car.root.position); else o.position.set(0, 0, 0); o.updateMatrixWorld(true); }
+  }
+  private probeCycle = -1;
+  private probeHide: THREE.Object3D[] = [];
+  private probeSet = new Set<THREE.Material>();
+  /** the probe's whole map now (the warm-up, tests, proof frames): six faces and the filter in one call */
+  probeFlush() {
+    if (!this.probeEvery()) { this.probe.dispose(); return false; }
+    this.probeBackdrop(true);
+    this.probe.flush(this.renderer, this.scene, this.car.root.position, this.phys.psi, this.probeArgs());
+    this.probeBackdrop(false);
+    this.probeCycle = this.probe.stats.cycles; this.probe.setMaterials(this.car.outsideMaterials(this.probeSet)); this.probeSet.clear();
+    return true;
+  }
   private fpsN = 0; private fpsT = 0; private fps = 60;
   private hudT = 0;
   private hudOn = true;
@@ -631,6 +692,8 @@ export class Game {
       try { compiled = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(prev); }
       await compiled;
       if (this.ctxLost) return;
+      // (the reflection probe's first map, behind the loading screen: its targets and its filter's programs)
+      this.probeFlush();
       say(0.55); await breathe();
       // 3. a hidden frame from each camera (on the menu its own film camera only), finished on the GPU
       const list: CamMode[] = this.attract ? ['cinematic'] : views;
@@ -1656,6 +1719,8 @@ export class Game {
     this.startScale = this.pickStart();
     this.govScale = this.startScale; this.renderScale = q.renderScale * this.govScale;
     this.renderer.shadowMap.enabled = q.shadows > 0;
+    // (the max-graphics pass 2: rain's grey deck is the realistic looks'; Retro's banded sky has its own rain, as it was)
+    this.env.overcastDeck = retroOn(this.settings) && !this.benchQ ? 0 : 1;
     const far = this.live.drawDistance * 1.15;
     this.camera.far = far; this.camera.updateProjectionMatrix();
     this.env.setQuality(q.shadows, far);
@@ -2144,6 +2209,7 @@ export class Game {
     // the composer and its targets made again at the current size, the Retro pass kept. What went with the old context
     // is dropped, not disposed, here and below: three's dispose would send its stale handles to the new context
     this.disposeComposer(true);
+    this.probe.dispose(true);              // the probe's targets went with the context too: made and drawn again by its next steps
     this.applyQuality();
     // the garage's reveal stage, if one is open: its own environment map was GPU-only too
     const r = this.rv;
@@ -2463,6 +2529,7 @@ export class Game {
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
+    this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
     this.draw(now, dt);
     this.renderCorner(dt);
     if (!this.attract) {
@@ -2493,6 +2560,7 @@ export class Game {
   private draw(now: number, dt: number) {
     if (this.covered) {
       this.stageDrew = false;
+      this.probe.apply(false);
       this.renderReveal(dt); this.renderStills();
       if (this.stageDrew || !this.coverClean) {
         const r = this.renderer, c = r.getClearColor(this.tmpColor).getHex(), a = r.getClearAlpha();
@@ -2508,8 +2576,10 @@ export class Game {
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.uniforms.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
+    this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
     this.renderReveal(dt);                              // the garage's reveal stage, under this frame's own render
     this.renderStills();                                // and the showroom's stills for the carousel's neighbours
+    this.probe.apply(this.probeEvery() > 0);            // the place's map on the car for the game's own views
     // the frame's draw calls and triangles for the overlay: every pass of the main view counted together
     const info = this.renderer.info, auto = info.autoReset;
     info.reset(); info.autoReset = false;
@@ -2520,7 +2590,8 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
-    this.perfCalls = info.render.calls; this.perfTris = info.render.triangles;
+    // (with the probe's step this frame: its face or its filter is this frame's work too)
+    this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;
     this.env.renderFlare();
     this.renderRearView();
@@ -2586,6 +2657,9 @@ export class Game {
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
     // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
     this.roads.setNight(dark); this.traffic.setNight(dark);
+    // (the max-graphics pass 2: the nearest standards as real lights where the probe runs, High and Ultra: four on
+    // Ultra in full, two below it and on a phone; in the scene with the car's beams)
+    this.roads.realLamps(this.lampLightCount(), this.car.beams[0]?.visible ?? false, dark, this.phys.x, this.phys.y, this.phys.z);
     // (freeway pass 3: the houses and offices take less of the environment map after dark, props.setBuildingNight)
     P.setBuildingNight(smoothstep(0.35, 0.8, dark));
     const lamp = P.mats.lampHead() as THREE.MeshStandardMaterial;

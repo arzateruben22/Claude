@@ -225,6 +225,19 @@ export class PlayerCar {
   }
 
   get config() { return this.cfg; }
+  /** the materials of what shows from outside (the body, its glass and lamps, the wheels), not the cabin's or the
+   *  arms': what the reflection probe's map goes on (render/probe.ts) */
+  outsideMaterials(out = new Set<THREE.Material>()): Set<THREE.Material> {
+    const skip: (THREE.Object3D | undefined)[] = [this.interior?.group, this.arms?.group];
+    const walk = (o: THREE.Object3D) => {
+      if (skip.includes(o)) return;
+      const m = (o as THREE.Mesh).material;
+      if (m) for (const x of Array.isArray(m) ? m : [m]) out.add(x);
+      for (const c of o.children) walk(c);
+    };
+    walk(this.root);
+    return out;
+  }
 
   // build what changed
   configure(c: CarConfig) {

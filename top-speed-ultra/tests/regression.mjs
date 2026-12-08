@@ -4532,6 +4532,29 @@ await group('render', async (use) => {
     expect(r.spoke < -0.12, `the Folata's anodised inset reaches y ${r.spoke} on the wheel (the dial alone stops at -0.07)`);
     return `day ${r.day}: GT sky ${r.a.sky}, bounce ${r.a.bounce} and ${r.b.bounce} turned round, cut ${r.a.occ}; Rovente sky ${r.rov.sky}, cut ${r.rov.occ}; hypercar sky ${r.hyper.sky}; 0 at night and outside; the Folata's inset to y ${r.spoke}`;
   });
+  // (the max-graphics pass 2) the reflection probe and the lamp lights are High's and Ultra's: on Low and Medium (Retro
+  // Low, the default, among them) neither exists: no targets, no lights, the car's materials on the sky's map
+  await check('max graphics 2: Low and Medium (Retro Low) run no reflection probe, no lamp lights; rain\'s sky is a grey deck', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, q = g.settings.quality, mats = [...g.car.outsideMaterials()];
+      const out = { q, style: g.settings.style, every: g.probeEvery(), on: g.probe.stats.on, tex: !!g.probe.texture, lamps: g.lampLightCount(), lights: g.roads.lampLightState.length,
+        own: mats.filter((m) => m.envMap).length, mats: mats.length };
+      // the sky by the weather, by day: its colour and level (the sky shader's skySat and skyGain), the sky light
+      const s0 = { ...g.settings }, e = g.env, u = e.sky.material.uniforms;
+      const at = (time, weather) => { g.updateSettings({ ...g.settings, time, weather }); e.set(time, weather, true); for (let i = 0; i < 20; i++) g.weatherTick(0.1); return { deck: e.deck, sat: u.skySat.value, gain: u.skyGain.value, hemi: e.hemi.intensity }; };
+      out.clear = at('day', 'clear'); out.cloudy = at('day', 'cloudy'); out.rain = at('day', 'rain');
+      e.overcastDeck = 0; e.set('day', 'rain', true); out.rainWas = { sat: u.skySat.value, gain: u.skyGain.value, hemi: e.hemi.intensity }; e.overcastDeck = 1;
+      out.night = at('night', 'rain');
+      g.updateSettings(s0); e.set(s0.time, s0.weather, true); for (let i = 0; i < 20; i++) g.weatherTick(0.1);
+      return out;
+    });
+    expect(r.q === 'low' || r.q === 'medium', `this group runs on ${r.q}`);
+    expect(r.every === 0 && !r.on && !r.tex && r.lamps === 0 && r.lights === 0 && r.own === 0 && r.mats > 5, JSON.stringify(r));
+    expect(r.clear.deck === 0 && r.clear.sat > 1 && r.cloudy.deck === 0 && r.rain.deck > 0.95 && r.rain.sat < 0.2, `the deck: clear ${JSON.stringify(r.clear)}, cloudy ${JSON.stringify(r.cloudy)}, rain ${JSON.stringify(r.rain)}`);
+    expect(r.rainWas.sat >= 1 && r.rain.gain < 0.8 * r.rainWas.gain && r.rain.hemi < 0.85 * r.rainWas.hemi && r.rain.hemi > 0.7 * r.rainWas.hemi, `rain against the sky it had: ${JSON.stringify(r.rain)} against ${JSON.stringify(r.rainWas)}`);
+    expect(r.night.deck < 0.05, `the deck is the day's: at night ${JSON.stringify(r.night)}`);
+    return `${r.q} ${r.style}: no probe (no target, 0 of the car's ${r.mats} outside materials hold a map of their own), no lamp lights; rain by day: the sky's colour ${fmt(r.rainWas.sat)} -> ${fmt(r.rain.sat)}, its level x${fmt(r.rain.gain / r.rainWas.gain)}, the sky light x${fmt(r.rain.hemi / r.rainWas.hemi)}; clear (${fmt(r.clear.sat)}) and cloudy (${fmt(r.cloudy.sat)}) as they were; no deck at night`;
+  });
   // (owner, 2026-12-06: "for the blinker lights going left or right make it act more caluclated ... it shouldn't be
   // blinking all the time when pressing the right key or right button": PlayerCar's SIG_* rules: a lane change only
   // toward a line between lanes, at least 3 flashes, cancelled when the car settles; a turn only with the wheel held
@@ -8840,11 +8863,76 @@ await group('economy-phone', async (use) => {
 await group('perf', async (use) => {
   // (a --check that names none of a context's checks skips opening it)
   const wants = (...names) => !checkOnly || names.some((n) => checkOnly.split('|').some((c) => n.includes(c)));
-  if (wants('governor:', 'Settings: "Ultra', 'the performance overlay', 'Settings: a saved', 'graphics check: every round')) {
+  if (wants('max graphics 2: Ultra', 'governor:', 'Settings: "Ultra', 'the performance overlay', 'Settings: a saved', 'graphics check: every round')) {
   const { page } = await use({ settings: { quality: 'ultra', adaptive: true } });
   // the frame loop stopped (each Ultra frame is many seconds in software), the governor fed only by these checks,
   // from the top of Ultra's ladder
   const stopLoop = () => game(page, () => { const g = window.__game; g.govFeed = false; cancelAnimationFrame(g.raf); g.raf = 0; g.govLadder(false); return g.govState; });
+  // (the max-graphics pass 2) before the loop is stopped: the reflection probe and the lamp lights on Ultra
+  await check('max graphics 2: Ultra\'s reflection probe (a budgeted map of the place on the car, off down the governor\'s ladder), the nearest lamps as lights at night', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, out = {};
+      out.every = g.probeEvery(); out.flushed = g.probeFlush();
+      const st = g.probe.stats, tex = g.probe.texture, env = g.scene.environment;
+      out.calls = st.calls.slice(); out.tris = st.tris.slice(); out.cycles = st.cycles;
+      out.size = tex ? [tex.image.width, tex.image.height] : null; out.envSize = env ? [env.image.width, env.image.height] : null;
+      out.mapping = tex ? [tex.mapping, env.mapping] : null;
+      g.draw(performance.now(), 0);
+      const mats = [...g.car.outsideMaterials()].filter((m) => m.isMeshStandardMaterial);
+      out.mats = mats.length; out.held = mats.filter((m) => m.envMap === tex).length; out.applied = g.probe.isApplied; out.count = g.probe.materialCount;
+      const main = g.perfCalls - g.probe.frameCalls;
+      out.main = [main, g.perfTris - g.probe.frameTris];
+      // the garage's stage draws with the sky's map: off at the top of the next frame's stage pictures
+      g.probe.apply(false); out.cleared = mats.filter((m) => m.envMap).length; g.probe.apply(true);
+      // down the ladder: every second frame once AO is off, gone with Bloom (the materials back on the sky's map)
+      g.applyGov(1); out.every1 = g.probeEvery();
+      g.applyGov(4); out.every4 = g.probeEvery(); g.probeTick(0); out.on4 = g.probe.stats.on; out.tex4 = !!g.probe.texture; out.held4 = mats.filter((m) => m.envMap).length;
+      g.applyGov(0); out.back = g.probeFlush() && !!g.probe.texture;
+      // night: the lamp lights come into the scene with the car's beams
+      // (the menu's drive runs in the car's or the theme's own hour until the player sets one: set, then put back)
+      const s0 = { ...g.settings }, a0 = g.attractAtmo, hour = (t) => { g.updateSettings({ ...g.settings, time: t, weather: 'clear' }); g.attractAtmo = false; g.syncAtmosphere(true); for (let i = 0; i < 150; i++) g.weatherTick(0.1); };
+      out.n0 = g.roads.lampLightState.length;
+      hour('sunset'); hour('day');
+      out.day = g.roads.lampLightState.length;
+      hour('night');
+      out.beams = g.car.beams[0].visible; out.want = g.lampLightCount(); out.night = g.roads.lampLightState;
+      // along the standards: at a lamp its light is at full; over 150 m and more, in 1 m steps, no light moves to another
+      // lamp while it is over a step's share of the fade, and no level steps by more than a fifth
+      const R = g.roads, level = R.lampLevel, L = [];
+      for (const b of R.built.values()) if (b.lamps) for (let i = 0; i < b.lamps.length; i += 6) L.push([b.lamps[i], b.lamps[i + 1], b.lamps[i + 2]]);
+      out.lampsBuilt = L.length;
+      if (L.length > 3) {
+        const p = g.phys; L.sort((a, b) => Math.hypot(a[0] - p.x, a[2] - p.z) - Math.hypot(b[0] - p.x, b[2] - p.z));
+        const a = L[0], b = L.find((l) => Math.abs(l[1] - a[1]) < 7 && Math.hypot(l[0] - a[0], l[2] - a[2]) > 150) ?? L[L.length - 1];
+        R.realLamps(out.want, true, 1, a[0], a[1], a[2]);
+        const at = R.lampLightState; out.atLamp = Math.max(...at.map((l) => l.i)); out.level = level;
+        const top = at.find((l) => l.i === out.atLamp); out.atOff = Math.hypot(top.x - a[0], top.z - a[2]); out.atUp = top.y - a[1];
+        let prev = null, jump = 0, moved = 0; const n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n; R.realLamps(out.want, true, 1, a[0] + (b[0] - a[0]) * t, a[1], a[2] + (b[2] - a[2]) * t);
+          const now = R.lampLights.slice(0, out.want).map((l) => [l.intensity, l.position.x, l.position.z]);
+          if (prev) now.forEach((l, i) => { jump = Math.max(jump, Math.abs(l[0] - prev[i][0])); if ((l[1] !== prev[i][1] || l[2] !== prev[i][2]) && (l[0] > 0.16 * level || prev[i][0] > 0.16 * level)) moved++; });
+          prev = now;
+        }
+        out.jump = jump; out.moved = moved; out.walked = n;
+      }
+      g.updateSettings(s0); g.attractAtmo = a0; g.syncAtmosphere(true); for (let i = 0; i < 150; i++) g.weatherTick(0.1);
+      out.dayAgain = g.roads.lampLightState.length;
+      return out;
+    });
+    expect(r.every === 1 && r.flushed && r.cycles >= 1, `the probe on Ultra in full: every ${r.every}, cycles ${r.cycles}`);
+    expect(r.size && r.envSize && r.size[0] === r.envSize[0] && r.size[1] === r.envSize[1] && r.mapping[0] === r.mapping[1], `the probe's map ${r.size} against the sky's ${r.envSize} (mapping ${r.mapping}): a different size is a second program for every material`);
+    const faces = r.calls.slice(0, 6), ft = r.tris.slice(0, 6), sum = (a) => a.reduce((x, y) => x + y, 0);
+    expect(r.calls.length === 7 && Math.max(...faces) <= 260 && Math.max(...ft) <= 400000 && r.calls[6] <= 30, `a step over its budget (260 calls, 400,000 triangles a face; 30 calls the filter): calls ${r.calls}, triangles ${r.tris}`);
+    expect(Math.max(...faces) <= 0.3 * r.main[0] && Math.max(...ft) <= 0.15 * r.main[1], `a face against the main view's frame (${r.main}): calls ${faces}, triangles ${ft}`);
+    expect(r.applied && r.held === r.mats && r.mats > 5 && r.cleared === 0, `the car's outside materials on the probe's map in the game's views: ${r.held} of ${r.mats}; ${r.cleared} still on it for the stage`);
+    expect(r.every1 === 2 && r.every4 === 0 && !r.on4 && !r.tex4 && r.held4 === 0 && r.back, `down the ladder: every ${r.every1} with AO off, ${r.every4} with Bloom off (on ${r.on4}, map ${r.tex4}, ${r.held4} materials still on it); back ${r.back}`);
+    expect(r.day === 0 && r.beams && r.want === 4 && r.night.length === 4 && r.night.every((l) => l.i >= 0 && l.i <= r.level + 0.01 || r.level === undefined) && r.dayAgain === r.n0, `lamp lights: ${r.day} by day, ${r.night.length} of ${r.want} at night (beams ${r.beams}), ${r.dayAgain} with the hour put back (${r.n0} before): ${JSON.stringify(r.night)}`);
+    expect(r.lampsBuilt > 3, `only ${r.lampsBuilt} light standards built round the menu's drive`);
+    expect(r.atLamp > 0.9 * r.level && r.atOff < 1 && r.atUp > 10 && r.atUp < 13, `at a standard: its light ${fmt(r.atLamp)} of ${r.level}, ${fmt(r.atOff)} m off its pool, ${fmt(r.atUp)} m up`);
+    expect(r.moved === 0 && r.jump <= 0.2 * r.level, `over ${r.walked} m in 1 m steps: ${r.moved} moves of a light over 16 % of its level (a step's worth of the 14 m fade), the largest step ${fmt(r.jump)} of ${r.level}`);
+    return `a map the sky's size (${r.size.join(' x ')}); a cycle ${sum(faces)} calls and ${sum(ft).toLocaleString('en-US')} triangles in six faces (at most ${Math.max(...faces)} and ${Math.max(...ft).toLocaleString('en-US')} a face, the main view's frame ${r.main[0]} and ${r.main[1].toLocaleString('en-US')}), the filter ${r.calls[6]} calls; on ${r.held}/${r.mats} of the car's outside materials, off for the stage; every 2nd frame with AO off, gone with Bloom off; at night ${r.night.length} lamp lights with the beams (none by day), full at a standard (${fmt(r.atLamp)} cd, ${fmt(r.atUp)} m up), no lit light moved to another lamp and no step over ${fmt(r.jump)} cd a metre in ${r.walked} m`;
+  });
   const s0 = await stopLoop();
   await page.evaluate(`window.__govFeed = ${govFeedInPage.toString()}`);
   const feed = (seconds, model) => game(page, (a) => window.__govFeed(a), { seconds, model });

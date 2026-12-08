@@ -147,6 +147,64 @@ export class Roads {
     this.envK = 1 - on * (1 - at.near);
   }
 
+  // (the max-graphics pass 2) The nearest light standards as real lights on the realistic looks' upper presets: `n`
+  // point lights at the heads of the n standards nearest the car on its own level, so the cars, the walls, the
+  // barriers and the road under a lamp are lit by it (the painted pools and lenses stay: they are the far lamps).
+  // No shadows. A light's level falls to nothing as its lamp becomes the (n+1)th nearest, so a light never jumps
+  // while lit; each stays on its lamp until that lamp leaves the nearest n. `show` is the car's own beams' switch:
+  // the lights enter and leave the scene with the beams, so the lit materials have the same two light set-ups (day,
+  // night) they had. Call every frame; n = 0 (Retro, Low, Medium) makes and costs nothing.
+  private lampLights: THREE.PointLight[] = [];
+  private lampKeys: number[] = [];
+  private lampNear: { key: number; x: number; y: number; z: number; d: number }[] = [];
+  lampLevel = LAMP_CD;               // a lamp light's intensity at full night (cd); tests and tuning
+  realLamps(n: number, show: boolean, dark: number, x: number, y: number, z: number) {
+    const lights = this.lampLights, on = smoothstep(0.35, 0.8, dark);
+    while (lights.length < n) {
+      const l = new THREE.PointLight(0xffbd70, 0, LAMP_REACH, 2); l.name = 'lamp-light'; l.visible = false;
+      lights.push(l); this.lampKeys.push(-1); this.group.add(l);
+    }
+    for (let i = 0; i < lights.length; i++) lights[i].visible = show && i < n;
+    if (!n || !show) return;
+    // the n + 1 nearest standards on the car's level, every call (a few hundred lamps at most: a stale list let a
+    // lamp into the nearest n while the one it replaced was still lit, a step of a third of a light's level)
+    const near = this.lampNear;
+    {
+      near.length = 0;
+      for (const b of this.built.values()) {
+        const L = b.lamps; if (!L) continue;
+        for (let i = 0; i < L.length; i += 6) {
+          if (Math.abs(L[i + 1] - y) > 7) continue;
+          const dx = L[i] - x, dz = L[i + 2] - z, d = dx * dx + dz * dz;
+          if (near.length > n && d >= near[n].d) continue;
+          let k = Math.min(near.length, n);
+          if (near.length <= n) near.push({ key: 0, x: 0, y: 0, z: 0, d: 0 });
+          while (k > 0 && near[k - 1].d > d) { const a = near[k], c = near[k - 1]; a.key = c.key; a.x = c.x; a.y = c.y; a.z = c.z; a.d = c.d; k--; }
+          const e = near[k]; e.key = Math.round(L[i]) * 100003 + Math.round(L[i + 2]); e.x = L[i]; e.y = L[i + 1]; e.z = L[i + 2]; e.d = d;
+        }
+      }
+      // each light stays on its lamp; a lamp new to the nearest n takes a light whose lamp has left them
+      const keys = this.lampKeys, m = Math.min(n, near.length);
+      for (let i = 0; i < n; i++) { let held = false; for (let k = 0; k < m; k++) if (near[k].key === keys[i]) held = true; if (!held) keys[i] = -1; }
+      for (let k = 0; k < m; k++) {
+        if (keys.indexOf(near[k].key) >= 0 && keys.indexOf(near[k].key) < n) continue;
+        const free = keys.indexOf(-1); if (free < 0 || free >= n) break;
+        keys[free] = near[k].key;
+      }
+    }
+    const keys = this.lampKeys, edge = near.length > n ? Math.sqrt((near[n].x - x) ** 2 + (near[n].z - z) ** 2) : 1e9;
+    for (let i = 0; i < n; i++) {
+      const l = lights[i]; let e = null as (typeof near)[number] | null;
+      for (let k = 0; k < Math.min(n, near.length); k++) if (near[k].key === keys[i]) e = near[k];
+      if (!e) { l.intensity = 0; continue; }
+      const d = Math.hypot(e.x - x, e.z - z);
+      l.position.set(e.x - ORIGIN.x, e.y + LENS_Y - 0.6, e.z - ORIGIN.z);
+      l.intensity = this.lampLevel * on * clamp((edge - d) / LAMP_FADE, 0, 1) * (1 - smoothstep(LAMP_REACH * 0.75, LAMP_REACH, d));
+    }
+  }
+  /** (tests) the lamp lights now: how many are in the scene, their levels and where each is */
+  get lampLightState() { return this.lampLights.filter((l) => l.visible).map((l) => ({ i: +l.intensity.toFixed(2), x: +(l.position.x + ORIGIN.x).toFixed(1), y: +l.position.y.toFixed(1), z: +(l.position.z + ORIGIN.z).toFixed(1) })); }
+
   // how dark it is (0 day .. 1 night): the lamps' pools and glows come up through dusk, the bridges' shade fades
   setNight(k: number) {
     if (Math.abs(k - this.night) < 0.004) return;
@@ -1352,6 +1410,9 @@ const GLOW_MAX = 640, GLOW_M = new THREE.Matrix4(), GLOW_Q = new THREE.Quaternio
 const GLOW_Q2 = new THREE.Quaternion(), GLOW_S = new THREE.Vector3(), AXIS_X = new THREE.Vector3(1, 0, 0);
 // the lens under a light standard's head, in the lamp's frame (the road at y = 0)
 const LENS_Y = 12.4;
+// the nearest standards as real lights (realLamps): a light's level at full night (cd: 1/d2, so the road 12 m under
+// it takes LAMP_CD / 144), how far it reaches (m), and over how many metres it fades as its lamp leaves the nearest
+const LAMP_CD = 150, LAMP_REACH = 95, LAMP_FADE = 14;
 // (freeway pass 3) how much of the Retro style's near night light the road surfaces keep far off (see the constructor)
 const ROAD_NIGHT = 0.9;
 // one lamp's light, in its own frame (x across the road, z along it, the road at y = 0): a pool on the road, 13 m

@@ -1,0 +1,21 @@
+[
+ { "change": "1-probe", "frame": "pu-405-under-deck", "before": "p6off", "after": "p6on", "crop": [180, 780, 620, 1120], "zoom": 3, "note": "Ultra: under a deck on I-405" },
+ { "change": "1-probe", "frame": "pu-405-under-deck-hood", "before": "p6off", "after": "p6on", "note": "Ultra: under the deck, the hood camera" },
+ { "change": "1-probe", "frame": "pu-405-traffic", "before": "p6off", "after": "p6on", "crop": [180, 780, 620, 1120], "zoom": 3, "note": "Ultra: open road beside a wall" },
+ { "change": "1-probe", "frame": "pu-73-summit-sunset", "before": "p6off", "after": "p6on", "crop": [180, 780, 620, 1120], "zoom": 3, "note": "Ultra: SR-73 summit, sunset" },
+ { "change": "1-probe", "frame": "pu-405-wall-hyper", "before": "p6off", "after": "p6on", "crop": [180, 780, 620, 1120], "zoom": 3, "note": "Ultra: the OC Hypercar beside a wall" },
+ { "change": "1-probe", "frame": "ph-405-under-deck", "before": "p6off", "after": "p6on", "crop": [180, 780, 620, 1120], "zoom": 3, "note": "High: under a deck" },
+ { "change": "2-lamps", "frame": "nu-405-wall-night", "before": "p6a", "after": "p6b", "crop": [0, 500, 780, 1150], "zoom": 2, "note": "Ultra night: lamp lights alone" },
+ { "change": "2-lamps", "frame": "nu-crush5-truck-night", "before": "p6a", "after": "p6b", "crop": [0, 500, 780, 1150], "zoom": 2, "note": "Ultra night, heavy traffic: lamp lights alone" },
+ { "change": "2-lamps", "frame": "nu-405-wall-night-hood", "before": "p6a", "after": "p6b", "note": "Ultra night, hood camera: lamp lights alone" },
+ { "change": "2-lamps-probe", "frame": "nu-405-wall-night", "before": "p6a", "after": "p6c", "crop": [0, 500, 780, 1150], "zoom": 2, "note": "Ultra night: lamp lights and the probe" },
+ { "change": "2-lamps-probe", "frame": "nu-crush5-truck-night", "before": "p6a", "after": "p6c", "crop": [0, 500, 780, 1150], "zoom": 2, "note": "Ultra night, heavy traffic: lamp lights and the probe" },
+ { "change": "2-lamps-probe", "frame": "nu-405-wall-night-hood", "before": "p6a", "after": "p6c", "note": "Ultra night, hood camera: lamp lights and the probe" },
+ { "change": "2-lamps-probe", "frame": "pu-55n-5-night", "before": "p6off", "after": "p6on", "crop": [0, 500, 780, 1150], "zoom": 2, "note": "Ultra night: SR-55 at I-5" },
+ { "change": "2-brake-lamps", "frame": "br-crush5-braking-night", "before": "p6b32", "after": "p6b17", "crop": [100, 560, 680, 860], "zoom": 3, "note": "every car braking: the lamps at 3.2 and at 1.7" },
+ { "change": "dropped-pavement", "frame": "pv-i5n-hill", "before": "p8tile", "after": "p8two", "note": "Ultra: I-5 North, concrete" },
+ { "change": "dropped-pavement", "frame": "pv-405-traffic", "before": "p8tile", "after": "p8two", "note": "Ultra: I-405, concrete" },
+ { "change": "dropped-pavement", "frame": "pv-73-summit", "before": "p8tile", "after": "p8two", "note": "Ultra: SR-73, asphalt" },
+ { "change": "4-rain-sky", "frame": "rs-canyon-rain", "before": "p8blue", "after": "p8deck", "note": "Ultra: SR-91 canyon, rain" },
+ { "change": "4-rain-sky", "frame": "ss-canyon-rain", "before": "p8blue", "after": "p8deck", "note": "the standard look on Low: rain" }
+]
