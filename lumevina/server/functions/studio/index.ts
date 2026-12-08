@@ -33,8 +33,10 @@
 //                                                    to imported clients who haven't booked here or been invited
 // POST { action: "sales_tax_set", rate_pct }        sales tax on studio product sales (site_settings "sales_tax"); 0 turns it off
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
-// POST { action: "service_settings_set", value }   her deposits per service and her forms (site_settings →
-//                                                    js/service-settings.js; functions/book charges the deposits)
+// POST { action: "service_settings_set", value, base? }   her deposits per service and her forms (site_settings →
+//                                                    js/service-settings.js; functions/book charges the deposits).
+//                                                    base: the `at` of the saved copy this change started from; when the
+//                                                    saved copy is a newer one → { conflict: true, value } and nothing is written
 // POST { action: "reviews" } → { reviews }  every website review, hidden ones too
 // POST { action: "review_reply", id, reply } / { action: "review_hide", id, hidden, reason }  (hide only for spam, abuse or private details)
 // POST { action: "openings_set", value }           This Week's Openings: on, banner and each opening (site_settings "openings")
@@ -387,6 +389,15 @@ Deno.serve(async (req) => {
     }
     case "service_settings_set": {
       const value = cleanServiceSettings(body.value);
+      /* Two devices (Dec 8 2026). A save says which saved copy it started from (`base`: that copy's `at`). When the saved
+         copy is no longer that one (her phone saved in between), nothing is written: she gets the current copy back, the
+         page lays her change over it and saves again (js/service-settings.js). A tab left open all day used to put its
+         old copy over everything changed since. Pages from before this send no base and save as they did. */
+      if (typeof body.base === "string" && body.base) {
+        const { data: cur } = await db.from("site_settings").select("value").eq("key", "service_settings").maybeSingle();
+        const curAt = String(cur?.value?.at ?? "");
+        if (curAt && curAt !== body.base) return json({ conflict: true, value: cleanServiceSettings(cur!.value) });
+      }
       await db.from("site_settings").upsert({ key: "service_settings", value, updated_at: new Date().toISOString() });
       return json({ value });
     }

@@ -282,10 +282,65 @@
   var emit = function () { apply(); listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } }); };
   /* Saving (Dec 8 2026). Every change is kept here at once, then sent to the server one save at a time, always the newest
      copy: two quick edits can't arrive out of order and undo each other. A change not yet on the server is marked pending,
-     so opening Studio (or reloading) never replaces it with the server's older copy; it's sent again instead. */
-  var PENDING = KEY + "_pending";
+     so opening Studio (or reloading) never replaces it with the server's older copy; it's sent again instead.
+
+     Two devices (her phone and her laptop). Each save says which server copy it started from (BASEKEY keeps the last copy
+     known to be on the server). When the server's copy has moved on, nothing is overwritten: only what she changed HERE
+     is laid over the newer copy, and that goes up. A tab left open all day used to save its old copy over everything she
+     had changed since on the other device. A save that fails is tried again by itself, and a tab she comes back to
+     reads the server's copy again. */
+  var PENDING = KEY + "_pending", BASEKEY = KEY + "_base";
   var pending = function () { try { return localStorage.getItem(PENDING) || ""; } catch (e) { return ""; } };
-  var inFlight = false, again = false, lastWrite = 0;
+  var baseCopy = function () { try { var v = JSON.parse(localStorage.getItem(BASEKEY)); return v && typeof v === "object" ? clean(v) : null; } catch (e) { return null; } };
+  var setBase = function (v) { try { localStorage.setItem(BASEKEY, JSON.stringify(v)); } catch (e) { /* private mode */ } };
+  var store = function (st, mark) {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); if (mark) localStorage.setItem(PENDING, mark); else localStorage.removeItem(PENDING); } catch (e) { /* private mode */ }
+  };
+  /* the same content, whatever order its fields are in (the server stores them sorted) */
+  var canon = function (v) {
+    if (Array.isArray(v)) return v.map(canon);
+    if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { if (v[k] !== undefined) o[k] = canon(v[k]); }); return o; }
+    return v;
+  };
+  var same = function (a, b) { return JSON.stringify(canon(a === undefined ? null : a)) === JSON.stringify(canon(b === undefined ? null : b)); };
+  var body = function (st) { return { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services, added: st.added, enhancements: st.enhancements }; };
+  /* b: the server copy this device started from, l: this device's copy, r: the server's copy now.
+     What she changed here (l differs from b) wins; everything else is the server's. */
+  var mergeMap = function (b, l, r, deep) {
+    var out = {}, keys = {};
+    Object.keys(r).forEach(function (k) { out[k] = r[k]; });
+    Object.keys(b).forEach(function (k) { keys[k] = 1; }); Object.keys(l).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      if (same(l[k], b[k])) return;                          /* not touched here */
+      if (l[k] === undefined) { delete out[k]; return; }     /* taken off here */
+      /* a service's wording, price and time are separate fields: her new price here and a new name from the other device both stay */
+      out[k] = deep && r[k] && l[k] && typeof l[k] === "object" ? mergeMap(b[k] || {}, l[k], r[k], false) : l[k];
+    });
+    return out;
+  };
+  var mergeList = function (b, l, r) {
+    var idx = function (list) { var m = {}; list.forEach(function (x) { m[x.id] = x; }); return m; };
+    var bm = idx(b), lm = idx(l), rm = idx(r), out = [];
+    r.forEach(function (x) {
+      if (bm[x.id] && !lm[x.id]) return;                                  /* removed here */
+      out.push(lm[x.id] && !same(lm[x.id], bm[x.id]) ? lm[x.id] : x);     /* changed here, else the server's */
+    });
+    l.forEach(function (x) { if (!rm[x.id] && (!bm[x.id] || !same(x, bm[x.id]))) out.push(x); });   /* added here (or changed here after it was removed there) */
+    return out;
+  };
+  var merge = function (b, l, r) {
+    return clean({ deposits: mergeMap(b.deposits, l.deposits, r.deposits), formsFor: mergeMap(b.formsFor, l.formsFor, r.formsFor),
+      services: mergeMap(b.services, l.services, r.services, true), forms: mergeList(b.forms, l.forms, r.forms),
+      added: mergeList(b.added, l.added, r.added), enhancements: mergeList(b.enhancements, l.enhancements, r.enhancements) });
+  };
+  var tell = function () { listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } }); };
+  var inFlight = false, again = false, lastWrite = 0, lastLoad = 0, retryTimer = null, retryN = 0;
+  /* a save that didn't get through (no signal, a server hiccup) goes again by itself: 4 s, 10 s, 30 s, then every minute */
+  var retryLater = function () {
+    if (retryTimer || !pending()) return;
+    var wait = [4000, 10000, 30000, 60000][Math.min(retryN, 3)]; retryN++;
+    retryTimer = setTimeout(function () { retryTimer = null; if (pending()) push(); }, wait);
+  };
   var push = function () {
     if (!LIVE) return;
     var key = "";
@@ -293,18 +348,33 @@
     if (!key) { saveStatus = "no_key"; emit(); return; }
     if (inFlight) { again = true; return; }
     inFlight = true; again = false;
-    var st = read(), at = st.at || new Date().toISOString();
-    saveStatus = "saving"; listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } });
+    var st = read(), at = st.at || new Date().toISOString(), bc = baseCopy();
+    var value = body(st); value.at = at;
+    var req = { action: "service_settings_set", value: value };
+    if (bc && bc.at) req.base = bc.at;
+    saveStatus = "saving"; tell();
     fetch(base + "/functions/v1/studio", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key },
-      body: JSON.stringify({ action: "service_settings_set", value: { deposits: st.deposits, forms: st.forms, formsFor: st.formsFor, services: st.services, added: st.added, enhancements: st.enhancements, at: at } })
+      body: JSON.stringify(req)
     }).then(function (r) {
-      inFlight = false;
-      if (r.ok) { if (pending() === at && !again) { try { localStorage.removeItem(PENDING); } catch (e) { /* private mode */ } } saveStatus = again ? "saving" : "saved"; }
-      else saveStatus = "failed";
-    }, function () { inFlight = false; saveStatus = "failed"; }).then(function () {
-      listeners.forEach(function (fn) { try { fn(); } catch (e) { /* keep going */ } });
+      if (!r.ok) throw new Error("save " + r.status);
+      return r.json().catch(function () { return {}; });
+    }).then(function (j) {
+      inFlight = false; retryN = 0;
+      if (j && j.conflict && j.value && bc) {
+        /* her other device saved first: what she changed here goes onto that newer copy, and up again */
+        var remote = clean(j.value), m = merge(bc, read(), remote);
+        m.at = new Date().toISOString();
+        setBase(remote); store(m, m.at);
+        again = true; saveStatus = "saving"; apply();
+        return;
+      }
+      setBase(clean(value));
+      if (pending() === at && !again) { try { localStorage.removeItem(PENDING); } catch (e) { /* private mode */ } }
+      saveStatus = again ? "saving" : "saved";
+    }, function () { inFlight = false; saveStatus = "failed"; retryLater(); }).then(function () {
+      tell();
       if (again) push();
     });
   };
@@ -312,25 +382,55 @@
     st = clean(st);
     st.at = new Date().toISOString();
     lastWrite = Date.now();
-    try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(PENDING, st.at); } catch (e) { /* private mode */ }
+    store(st, st.at);
     emit();
     push();
   };
 
   /* live: everyone books against the saved settings */
-  if (LIVE && window.fetch) {
-    var asked = Date.now();
+  var loaded = false;
+  var load = function () {
+    if (!LIVE || !window.fetch) return;
+    var asked = Date.now(); lastLoad = asked;
     fetch(base + "/rest/v1/site_settings?key=eq.service_settings&select=value", { headers: { apikey: SHOP.key, Authorization: "Bearer " + SHOP.key } })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
-        var v = rows && rows[0] && rows[0].value;
+        var v = rows && rows[0] && rows[0].value, first = !loaded;
         if (!v) return;
-        /* a change made here while this loaded, or one that never reached the server, wins: send it again */
-        if (lastWrite > asked || (pending() && (!v.at || pending() > v.at))) { push(); return; }
-        try { localStorage.setItem(KEY, JSON.stringify(clean(v))); localStorage.removeItem(PENDING); } catch (e) { /* private mode */ }
-        emit();
+        loaded = true;
+        var remote = clean(v), bc = baseCopy(), local = read(), key = "";
+        try { key = localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { /* private mode */ }
+        var take = function () { var changed = !same(body(remote), body(local)); store(remote, ""); setBase(remote); if (changed || first) emit(); };
+        /* nothing of hers waiting here: the server's copy */
+        if (!(lastWrite > asked) && !pending()) { take(); return; }
+        if (bc) {
+          /* a change made here that isn't on the server yet. If the server's copy has moved on (her other device), lay
+             her change over it; then send it. */
+          if (remote.at !== bc.at) {
+            var m = merge(bc, local, remote);
+            setBase(remote);
+            if (same(body(m), body(remote))) { take(); return; }      /* her change is already there */
+            m.at = new Date().toISOString(); store(m, m.at); emit();
+          }
+          push(); return;
+        }
+        /* an unsent change from before this device kept a server copy to compare with: it's sent whole when she's signed
+           in and it's the newer one; otherwise the server's copy stands (a signed-out page used to show a stale copy forever) */
+        if (key && (lastWrite > asked || !v.at || pending() > v.at)) { push(); return; }
+        take();
       }, function () { /* offline: the last copy stands */ });
-  }
+  };
+  load();
+  /* coming back to a tab that's been open a while: read the server's copy again (her other device may have changed it),
+     and send anything still waiting */
+  var refresh = function () {
+    if (document.visibilityState === "hidden" || inFlight) return;
+    if (pending() && !retryTimer) { push(); return; }
+    if (Date.now() - lastLoad > 30000) load();
+  };
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("focus", refresh);
+  window.addEventListener("online", function () { if (pending()) push(); });
   window.addEventListener("storage", function (e) { if (e.key === KEY) emit(); });
 
   var uid = function (p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
