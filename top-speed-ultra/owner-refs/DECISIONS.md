@@ -623,6 +623,12 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Screenshot: `owner-refs/images/vv-pylon-2026-12-08/pylon-now-street-edge.png` (our HD frame of the pylon among the palms at the street edge).
 - Move the big pylon sign to the front of the building, on the freeway side, placed so it reads from outside on the patio.
 
+### 2026-12-08 ~10:50 AM PT: (overhead screenshot, the bar's south end circled in red) "Patio and sign should be right there as well as another Vega and vinnies banner in the front entrance"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/patio-and-sign-spot-circled.jpg`. The circle takes in the bar's south end: the patio's cover, the drive with the arrows in front of it, and the grass by the shrubs toward the freeway.
+- The patio stays there and has to read clearly there; the big pylon sign moves into that circle, at the front by the freeway, seen from the patio.
+- Add another Vega & Vinnie's banner at the front entrance.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
