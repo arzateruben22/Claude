@@ -117,6 +117,7 @@
             });
           },
           pay: function (who) {
+            if (!handle.ready) return Promise.resolve({ message: "The payment box is still loading. Try again in a moment.", notReady: true });
             handle.total();   /* Stripe asks that the current total is read before paying */
             var go;
             try { go = actions.confirm(); } catch (e) { return Promise.resolve({ message: (e && e.message) || "That payment didn't go through." }); }
@@ -128,11 +129,17 @@
           destroy: function () { try { element.destroy(); } catch (e) { /* gone */ } container.textContent = ""; }
         };
         checkout.on("change", function (s) { session = s; if (opts.onChange) opts.onChange(handle); });
-        return new Promise(function (ok) {
+        /* Pay only works once Stripe says the box is ready (else confirm() throws "Please ensure that the Payment
+           Element is mounted…"). If it errors or hasn't loaded in 20 seconds, give up so js/cart.js falls back to the
+           panel or Stripe's own page, rather than showing a Pay button that can't pay. (Dec 9 2026: it used to carry on
+           after 6 seconds regardless, and a slow phone hit that error.) */
+        return new Promise(function (ok, fail) {
           var done = false;
-          var ready = function () { if (!done) { done = true; ok(handle); } };
+          var ready = function () { if (!done) { done = true; handle.ready = true; ok(handle); } };
+          var give = function (why) { if (!done) { done = true; try { element.destroy(); } catch (e) { /* gone */ } fail(new Error(why)); } };
           element.on("ready", ready);
-          setTimeout(ready, 6000);
+          element.on("loaderror", function (ev) { give((ev && ev.error && ev.error.message) || "loaderror"); });
+          setTimeout(function () { give("timeout"); }, 20000);
         });
       });
     });

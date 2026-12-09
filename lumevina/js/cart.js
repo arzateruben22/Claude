@@ -1017,6 +1017,10 @@
     payBtn.disabled = true;
     paying.then(function (err) {
       payBtn.disabled = false;
+      /* the box itself isn't working (not mounted or not ready): pay through Stripe's panel or page instead */
+      if (err && (err.notReady || /mounted|ready event|IntegrationError/i.test(err.message || ""))) {
+        checkoutForm.dataset.noInline = "1"; resetInline(); payBtn.click(); return;
+      }
       checkoutStatus.textContent = (err && err.message) || "That payment didn't go through. Check the details and try again.";
     }, function (e) {
       payBtn.disabled = false;
