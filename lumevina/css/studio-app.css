@@ -131,10 +131,10 @@ html.app #inventory td:first-child, html.app #inventory th:first-child { width: 
 .app-tile-ico svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
 .app-tile-name { font: 400 0.78rem/1.15 var(--font-d); text-align: center; overflow-wrap: anywhere; }
 .app-tile[data-tone="sage"] .app-tile-ico { background: #DDE5D8; color: #3F5A45; }
-.app-tile[data-tone="sand"] .app-tile-ico { background: #EDE2CF; color: #7A5B2E; }
-.app-tile[data-tone="clay"] .app-tile-ico { background: #E9D3BE; color: #86492A; }
+.app-tile[data-tone="sand"] .app-tile-ico { background: #E7E4DE; color: #6B625A; }
+.app-tile[data-tone="clay"] .app-tile-ico { background: #D8D4CD; color: #403D39; }
 .app-tile[data-tone="stone"] .app-tile-ico { background: #E6E3DE; color: #4A4843; }
-.app-tile[data-tone="ink"] .app-tile-ico { background: #2A2723; color: #F6F4EF; }
+.app-tile[data-tone="ink"] .app-tile-ico { background: #171717; color: #F6F4EF; }
 .app-pin { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--app-card); border: 1px solid var(--app-line); color: var(--app-faint); font-style: normal; }
 .app-pin svg { width: 13px; height: 13px; stroke-width: 2; }
 .app-pin.is-on { background: var(--app-ink); border-color: var(--app-ink); color: #fff; }
