@@ -722,6 +722,16 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 
 - Approval to republish the live link (v50 → v51) with the security guard with Show ID and the free-text button (d734f01).
 
+### 2026-12-08 ~6:25 PM PT: "The front needs to match more like this"
+
+- Ref: `images/vv-front-2026-12-08/front-should-match-this.png` (a rendered storefront):
+  - a dark charcoal facade with large cream script "Vega & Vinnie's" and serif "SPORTS BAR & CANTINA" lettering on the wall above the entrance;
+  - a black glass door with a wood surround, an accessible-entrance sign, stone wainscot along the base;
+  - a white-and-red angel-wings mural beside the door;
+  - a dark wood pergola patio with string lights, tall pyramid and mushroom patio heaters, dark slat fence, a shrub;
+  - an A-frame chalkboard with a beer mug, a big terracotta pot with a red-leaf shrub, a green hedge wall reading "WINES · COLD BEER", a rust-red planter box, rust bollards, a concrete walk.
+- The mural in the ref carries a real MLB team's name and logo; we don't use real teams' marks, so ours is an original wings mural with our own words.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
