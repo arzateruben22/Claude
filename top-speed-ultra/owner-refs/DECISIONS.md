@@ -733,6 +733,13 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Answer (AskUserQuestion, ~6:30 PM PT): "Door beside patio": the main door moves out of the patio onto the building wall just past the patio's west end, with the big lettering above it and the mural, hedge wall, planters and chalkboard beside it; the patio keeps its own gate (this replaces "walk through the patio a little").
 - The mural in the ref carries a real MLB team's name and logo; we don't use real teams' marks, so ours is an original wings mural with our own words.
 
+### 2026-12-08 ~7:50 PM PT: "Render the outside cars too and make them look more hd and crisp and reduce the parking lot size by 30%" / "Also that appears when choosing hd graphics"
+
+- Refs (the owner's iPhone, live v51, Sun 12:30): `images/vv-lot-hd-2026-12-08/lot-cars-blocky-phone.png` (the lot from outside: parked cars blocky and low-detail, the far row drawn as black shapes) and `hd-black-screen-phone.png` (inside, after choosing HD graphics: the whole view black except the "Play pool / Pool table 2" pill and the tap dot).
+- Asked: the parked cars outside fully rendered (no black stand-ins), more detailed and crisp (HD); the parking lot 30% smaller.
+- Bug: HD graphics on the owner's phone renders a black scene inside the bar. Fix first; it's on the live link.
+- Order: the HD black-screen bug now (in its own worktree, alongside the storefront); the lot cars and the lot shrink after the storefront, since both change the outside.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
