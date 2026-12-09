@@ -790,7 +790,9 @@ export class Crowd {
     if (n.hiddenUntil && n.hiddenUntil <= now) { n.hiddenUntil = 0; n.needs.bladder = 100; this.finish(n, 'done'); }
     // walking
     const speed = WALK * n.speedK;
-    if (n.path) {
+    // (2026-12-09) talking with you: they stop and face you (social.ts heldByYou), and walk on after
+    if (n.path && this.social.heldByYou(n)) n.stuckT = 0;
+    else if (n.path) {
       let left = speed * dS;
       while (left > 0 && n.path) {
         const tg = n.path[n.pi], dx = tg[0] - n.x, dz = tg[1] - n.z, d = Math.hypot(dx, dz);
@@ -1625,7 +1627,8 @@ export class Crowd {
         continue;
       }
       const p = n.p!; p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading; this.setFill(p, n.x, n.z);
-      p.play(n.path ? 'walk' : seated ? 'sit' : this.talking(n) ? 'talk' : 'idle');
+      const held = !!n.path && this.social.heldByYou(n);
+      p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : 'idle');
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       p.update(dt); this.life.clips.apply(p, dt);
       this.posture(n);

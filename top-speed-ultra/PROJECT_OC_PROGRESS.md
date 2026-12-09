@@ -65,6 +65,19 @@ Owner, 2026-12-09 ~7:55 AM PT (DECISIONS; brief `owner-refs/briefs/vv-loading-hu
   `game-hud-inside-no-passport-390x844.png`, `game-tonight-passport-row-390x844.png`,
   `game-passport-card-390x844.png`, `toggle-before-1st-390x844.png`, `toggle-after-3rd-390x844.png` ("3rd person"
   tag), `toggle-back-1st-390x844.png`; `bar.json`, `game.json`.
+- **Follow-up, ~10:35 AM PT: the "Talk in third person" failure, found and fixed.** Cause (traced with a temporary
+  hook sampling the talk partner each frame): the check talks to the nearest guest with a chat bubble; when that guest
+  is a walker (here Esther, mid-walk with a 9-point path), they accepted the Talk and **kept walking**, out of the
+  framing's 3.5 m range (`social.ts` talkPartner) within about 2 s, so the blend never rose. Which guest is nearest
+  varies between runs (another run picked a standing Natalie and passed), so the check passed or failed by chance;
+  this change set's crowd walks made a walker nearby more likely, but the bug is in the game: the guest you're
+  talking with walked off mid-conversation. Fix: `Social.heldByYou(n)` (your exchange, or the 5 s after any of your
+  interactions with them); `crowd.ts` stepNpc pauses that guest's walk (no movement, the watchdog not counting),
+  they play the talk clip facing you, and walk on afterwards. New check "seamless: a walking guest who accepts your
+  Talk stops where they are, facing you, while you talk, and walks on after". On a saved copy of the sportsbar build
+  (`--only=seamless,walks`): **16 of 16** (seamless 10/10, free text included; walks 6/6). The Talk check: settled
+  in 4 samples, step max 0.168 m/frame, heads 69 px apart. The new check: guest 14 moved 0.000 m in 2 sim s of the
+  Talk, still mid-walk, framed; 0.92 m on 8 s after. (The test process still hangs after printing its summary; killed.)
 - Not run: the full suite; the budgets group (Low's +480 venue triangles); a real phone.
 
 ## 2026-12-09 ~8:30 AM PT: Vega & Vinnie's parked cars: shaped grilles, front bumpers and tails (branch claude/pursuit-one; not published)

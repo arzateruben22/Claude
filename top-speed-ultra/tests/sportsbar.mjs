@@ -1060,7 +1060,7 @@ if (want('seamless')) {
       stepMax = Math.max(stepMax, dist(c.cam, prev.cam) / Math.max(1, c.frames - prev.frames)); prev = c;
     }
     expect(first !== null && first < 0.9, `the framing cut in (blend ${first} on the first frames)`);
-    expect(prev.blend >= 0.98, `not settled after ${n} samples: ${prev.blend}`);
+    expect(prev.blend >= 0.98, `not settled after ${n} samples: ${prev.blend} (them: ${JSON.stringify(prev.them)})`);
     expect(stepMax <= 0.35, `a camera step of ${stepMax.toFixed(3)} m a frame`);
     const vp = page.viewportSize(), on = (q) => q.front && q.x > 0 && q.x < vp.width && q.y > 0 && q.y < vp.height;
     expect(on(prev.youScreen) && on(prev.themScreen), 'a head off the screen: ' + JSON.stringify({ you: prev.youScreen, them: prev.themScreen }));
@@ -1086,6 +1086,33 @@ if (want('seamless')) {
     expect(rm.blend >= 0.9, `reduced motion: blend ${rm.blend} two frames in`);
     await H(page, 'window.__onfoot.view("first")');
     return `fill and rim on LOD 0 and 1; in: first sample ${first}, settled in ${n} samples, step max ${stepMax.toFixed(3)} m/frame; camera ${prev.camToYou} m from you; heads at x ${prev.youScreen.x} and ${prev.themScreen.x} (${apart.toFixed(0)} px apart); back to ${back.blend} in ${m} samples, step max ${outStep.toFixed(3)} m/frame; reduced motion ${rm.blend} after 2 frames (${s1})`;
+  });
+  // (2026-12-09) the Talk check above failed when the nearest guest was a walker: they accepted and walked on, out of
+  // the framing's 3.5 m. A guest you're talking with now stops for it (social.ts heldByYou) and walks on after
+  await check('seamless: a walking guest who accepts your Talk stops where they are, facing you, while you talk, and walks on after', async () => {
+    for (let k = 0; k < 4; k++) await H(page, 'window.__onfoot.reply(0)').catch(() => null);
+    await H(page, 'window.__onfoot.fastForward(6 / 60)');
+    const find = () => H(page, `(() => { const L = window.__onfoot.people().list; return L.filter((p) => p.mode === 'live' && p.walking && p.indoor && !p.hidden && p.action !== 'leave').map((p) => ({ id: p.id, u: p.u, v: p.v, action: p.action })); })()`);
+    let w = await find(), tries = 0;
+    while (!w.length && tries++ < 10) { await H(page, 'window.__onfoot.fastForward(10 / 60)'); w = await find(); }
+    expect(w.length > 0, 'no walker inside to talk to');
+    let got = null;
+    for (const c of w.slice(0, 6)) { const r = await H(page, `window.__onfoot.interact(${c.id}, 'talk', { outcome: 'accept' })`); if (r.ok && r.accepted) { got = c; break; } }
+    expect(got, 'no walker took the Talk: ' + JSON.stringify(w.slice(0, 6)));
+    const at = async () => (await H(page, `window.__onfoot.people().list.find((p) => p.id === ${got.id})`));
+    const a0 = await at();
+    await H(page, 'window.__onfoot.fastForward(2 / 60)'); await frames(page, 2);
+    const a1 = await at(), cam = await H(page, 'window.__onfoot.talkCam()');
+    const moved = Math.hypot(a1.u - a0.u, a1.v - a0.v);
+    expect(moved < 0.05, `walked ${moved.toFixed(2)} m during the Talk (${JSON.stringify({ a0, a1 })})`);
+    expect(a1.walking, 'their walk was dropped, not paused');
+    expect(cam.them !== null, 'the framing lost them: ' + JSON.stringify(cam));
+    for (let k = 0; k < 4; k++) await H(page, 'window.__onfoot.reply(0)').catch(() => null);
+    await H(page, 'window.__onfoot.fastForward(8 / 60)');
+    const a2 = await at(), on = Math.hypot(a2.u - a1.u, a2.v - a1.v);
+    expect(on > 0.3 || !a2.walking, `still standing ${on.toFixed(2)} m on after the Talk ended: ${JSON.stringify(a2)}`);
+    await H(page, 'window.__onfoot.view("first")');
+    return `guest ${got.id} (${got.action}): moved ${moved.toFixed(3)} m in 2 sim s of the Talk, still mid-walk, framed; ${on.toFixed(2)} m on (walking: ${a2.walking}) 8 s after`;
   });
   // ---------------------------------------------------------------- (owner, 2026-12-08 ~1:30 PM PT) the security guard
   const GOUT = path.join(ROOT, 'tests', 'out', 'vv-guard'); mkdirSync(GOUT, { recursive: true });

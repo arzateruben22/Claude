@@ -15,8 +15,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
   their walk on the patio side of the south glass (`crowd.ts`), with a wall-crossing audit and two `walks` checks; the
   yellow rectangles were the Low string-light bulbs (now globes); `#viewBtn` one toggle with a "1st person / 3rd
   person" tag; the new loading screen (`loadscreen.ts`, `vv-loading-bg.webp`) driven by the real build steps.
-- Left: the full suite; the budgets group (+480 triangles at Low); a real-phone look; the "seamless: a Talk in third
-  person" check fails on this branch (a baseline run to compare hit its time cap; not known whether it predates this change); the patio's Low bulbs are
+- Fixed after: the "seamless: a Talk in third person" failure (a walking guest kept walking during your Talk; they now stop for it; seamless 10/10).
+- Left: the full suite; the budgets group (+480 triangles at Low); a real-phone look; the patio's Low bulbs are
   still crossed quads.
 
 ## Main menu style (owner, 2026-12-09 ~1:35 AM PT; built ~3:05 AM PT; branch `claude/pursuit-one`; not published)

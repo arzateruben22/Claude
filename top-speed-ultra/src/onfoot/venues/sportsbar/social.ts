@@ -178,6 +178,10 @@ export class Social {
   /** in a conversation: in a group with someone else present (the needs' conversation rates, the emotion "Social") */
   inConversation(n: Npc) { const g = n.grp; if (!g || !this.present(g, n.id)) return false; for (const id of g.members) if (id !== n.id && this.present(g, id)) return true; return false; }
   talking(n: Npc) { return !!n.grp && n.grp.speaker === n.id; }
+  /** (2026-12-09) a guest you're talking with (your exchange, or the 5 s after any of your interactions with them)
+   *  stands still for it: a walker who accepts your Talk stops where they are, facing you, and walks on after (before,
+   *  they kept walking, out of the conversation framing's 3.5 m within a couple of seconds). crowd.ts's step reads it */
+  heldByYou(n: Npc) { return this.ex?.n === n || (!!this.withYou && this.withYou.n === n && this.T < this.withYou.until); }
   private _pr: number[] = [];
   private syncT = 0;
   /** the groups' talk: one speaker at a time (engine/sim/groups.ts), the speaker's line when you're near or in the
