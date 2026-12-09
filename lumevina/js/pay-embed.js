@@ -50,23 +50,38 @@
     for (var i = 0; i < apps.length; i++) if (apps[i][0].test(ua)) return apps[i][1];
     return null;
   })();
+  /* does Apple Pay actually work on this page? (some apps' browsers allow it; Instagram's and Facebook's don't) */
+  var applePayHere = function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } };
+  var cleanUrl = function () { return location.href.replace(/([?&])order=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1"); };
   var walletNote = function (opts) {
     opts = opts || {};
     if (!inApp) return null;
-    var apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || "");
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent || "");
+    if (apple && applePayHere()) return null;   /* it works right here: nothing to say */
     var wallet = apple ? "Apple Pay" : "Google Pay", browser = apple ? "Safari" : "Chrome";
     var box = el("div", "pe-inapp");
     box.setAttribute("role", "note");
-    box.appendChild(el("b", "", "Want " + wallet + "?"));
-    box.appendChild(el("p", "", wallet + " doesn't work inside " + inApp + ". Tap ••• at the top of the screen and choose “Open in browser” (or copy the link into " + browser + "). " + (opts.cart ? "Your cart comes with you." : "You may need to start again there.") + " Paying by card works right here."));
+    box.appendChild(el("b", "", "Pay with " + wallet));
+    box.appendChild(el("p", "", inApp + " blocks " + wallet + ". One tap opens this page in " + browser + (opts.cart ? ", with your cart," : "") + " where it works. Or pay by card right here."));
+    /* straight out to Safari / Chrome: x-safari-https:// on iPhone (iOS 17+), an intent for Chrome on Android */
+    var go = el("button", "pe-inapp-go", "Open in " + browser + " for " + wallet); go.type = "button";
+    var help = el("p", "pe-inapp-help", "If " + browser + " didn’t open: tap ••• at the top of the screen and choose “Open in browser”.");
+    help.hidden = true;
+    go.addEventListener("click", function () {
+      var url = cleanUrl();
+      location.href = apple ? "x-safari-" + url
+        : "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
+      setTimeout(function () { if (!document.hidden) help.hidden = false; }, 1500);
+    });
     var copy = el("button", "pe-inapp-copy", "Copy link"); copy.type = "button";
     copy.addEventListener("click", function () {
-      var url = location.href.replace(/([?&])order=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1");
+      var url = cleanUrl();
       var done = function () { copy.textContent = "Copied. Paste it into " + browser; };
       try { navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); }); }
       catch (e) { window.prompt("Copy this link:", url); }
     });
-    box.appendChild(copy);
+    var row = el("div", "pe-inapp-row"); row.appendChild(go); row.appendChild(copy);
+    box.appendChild(row); box.appendChild(help);
     return box;
   };
 

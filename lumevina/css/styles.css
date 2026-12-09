@@ -8354,6 +8354,10 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 .co-paybox .pe-inapp { margin: 0; }
 .pe-inapp b { display: block; font-weight: 600; margin-bottom: 0.2rem; }
 .pe-inapp p { margin: 0 0 0.55rem; color: var(--ink-60); }
+.pe-inapp-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pe-inapp-go { font: inherit; font-weight: 500; padding: 0.55rem 1rem; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+.pe-inapp-help { margin: 0.55rem 0 0 !important; font-size: 0.8rem; }
+.pe-inapp-help[hidden] { display: none; }
 .pe-inapp-copy { font: inherit; font-weight: 500; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
 
 /* ── The payment box inside the cart's checkout form (js/pay-inline.js) ── */
