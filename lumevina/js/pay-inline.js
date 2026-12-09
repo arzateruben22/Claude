@@ -85,7 +85,7 @@
     buttonHeight: 52,
     buttonType: { applePay: "plain", googlePay: "plain" },
     buttonTheme: { applePay: "black", googlePay: "black" },
-    paymentMethods: { applePay: "always", googlePay: "always", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
+    paymentMethods: { applePay: "always", googlePay: "auto", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
     layout: { maxColumns: 2, maxRows: 1, overflow: "never" }
   };
   var shipTo = function (actions, who) {
@@ -130,7 +130,7 @@
               if (m.applePay || m.googlePay) ok(handle); else { handle.destroy(); fail(new Error("no wallet")); }
             });
             ece.on("loaderror", function (ev) { if (window.__payDbg) window.__payDbg("stripe loaderror: " + (ev && ev.error && ev.error.message)); if (!done) { done = true; handle.destroy(); fail(new Error("loaderror")); } });
-            setTimeout(function () { if (!done) { if (window.__payDbg) window.__payDbg("no answer from Stripe after 20s"); done = true; handle.destroy(); fail(new Error("timeout")); } }, 20000);
+            setTimeout(function () { if (!done) { if (window.__payDbg) window.__payDbg("no answer from Stripe after 10s"); done = true; handle.destroy(); fail(new Error("timeout")); } }, 10000);
             if (window.__payDbg) window.__payDbg("mounting buttons, w=" + container.getBoundingClientRect().width);
             ece.mount(container);
           });
@@ -160,26 +160,25 @@
         var pe = document.createElement("div"); pe.className = "co-pe";
         container.appendChild(pe);
         var peOpts = { layout: { type: "accordion", defaultCollapsed: false, radios: "always", spacedAccordionItems: true } };
-        var ece = null;
-        try {
-          if (typeof checkout.createExpressCheckoutElement === "function") {
-            ece = checkout.createExpressCheckoutElement(ECE_OPTS);
-            peOpts.wallets = { applePay: "never", googlePay: "never" };
-          }
-        } catch (e) { ece = null; }
-        var element = checkout.createPaymentElement(peOpts);
-        element.mount(pe);
-        if (ece) {
+        var ece = null, element = null;
+        try { if (typeof checkout.createExpressCheckoutElement === "function") ece = checkout.createExpressCheckoutElement(ECE_OPTS); } catch (e) { ece = null; }
+        /* the list below is made once the big buttons answer: wallets out of the list only when the big Apple Pay /
+           Google Pay button really showed. No answer in 6 seconds (Safari, Dec 9 2026): Apple Pay stays in the list. */
+        var bigWallet = new Promise(function (ok) {
+          if (!ece) return ok(false);
+          var t = setTimeout(function () { if (window.__payDbg) window.__payDbg("payment box: big button no answer, Apple Pay in the list"); exp.classList.remove("co-wait"); exp.hidden = true; ok(false); }, 6000);
           ece.on("ready", function (ev) {
             if (window.__payDbg) window.__payDbg("payment box: stripe ready " + JSON.stringify(ev && ev.availablePaymentMethods));
             var m = (ev && ev.availablePaymentMethods) || {};
+            clearTimeout(t);
             exp.classList.remove("co-wait");
             exp.hidden = !(m.applePay || m.googlePay);
+            ok(!exp.hidden);
           });
-          ece.on("loaderror", function () { exp.classList.remove("co-wait"); exp.hidden = true; });
+          ece.on("loaderror", function () { clearTimeout(t); exp.classList.remove("co-wait"); exp.hidden = true; ok(false); });
           ece.on("confirm", function (ev) { confirmExpress(actions, ev, opts); });
           ece.mount(exp.querySelector(".co-express-btns"));
-        }
+        });
         var session = actions.getSession();
         var handle = {
           session: function () { return session; },
@@ -212,20 +211,26 @@
               return c && c.type === "error" ? (c.error || { message: "That payment didn't go through." }) : new Promise(function () {});
             }, function (e) { return { message: (e && e.message) || "That payment didn't go through." }; });
           },
-          destroy: function () { try { element.destroy(); } catch (e) { /* gone */ } try { if (ece) ece.destroy(); } catch (e) { /* gone */ } container.textContent = ""; }
+          destroy: function () { try { if (element) element.destroy(); } catch (e) { /* gone */ } try { if (ece) ece.destroy(); } catch (e) { /* gone */ } container.textContent = ""; }
         };
         checkout.on("change", function (s) { session = s; if (opts.onChange) opts.onChange(handle); });
         /* Pay only works once Stripe says the box is ready (else confirm() throws "Please ensure that the Payment
            Element is mounted…"). If it errors or hasn't loaded in 20 seconds, give up so js/cart.js falls back to the
            panel or Stripe's own page, rather than showing a Pay button that can't pay. (Dec 9 2026: it used to carry on
            after 6 seconds regardless, and a slow phone hit that error.) */
-        return new Promise(function (ok, fail) {
+        return bigWallet.then(function (big) {
+          if (big) peOpts.wallets = { applePay: "never", googlePay: "never" };
+          else if (ece) { try { ece.destroy(); } catch (e) { /* gone */ } ece = null; }
+          element = checkout.createPaymentElement(peOpts);
+          element.mount(pe);
+          return new Promise(function (ok, fail) {
           var done = false;
           var ready = function () { if (!done) { done = true; handle.ready = true; ok(handle); } };
           var give = function (why) { if (!done) { done = true; try { element.destroy(); } catch (e) { /* gone */ } fail(new Error(why)); } };
           element.on("ready", ready);
           element.on("loaderror", function (ev) { give((ev && ev.error && ev.error.message) || "loaderror"); });
           setTimeout(function () { give("timeout"); }, 20000);
+          });
         });
       });
     });

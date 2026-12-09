@@ -633,7 +633,7 @@
     giftDetails.hidden = !cartHasGift();
     shipDetails.hidden = !cartHasRetail();
     /* Apple Pay / Google Pay at the top as soon as the checkout opens */
-    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 700);
+    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 1500);
     if (shipDetails.hidden === false) { setupDelivery(); syncShip(); }
     /* one "Payment" heading: the last section shown carries it */
     var gp = giftDetails.querySelector(".checkout-subhead--pay");
