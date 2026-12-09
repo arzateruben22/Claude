@@ -61,10 +61,47 @@
   };
 
   /* ── Persistence ── */
+  /* Inside Instagram, Facebook or TikTok the cart also rides in the page's address (?cart=…), so "Open in browser"
+     brings it along to Safari or Chrome, where Apple Pay and Google Pay work (Dec 9 2026). Only what's in the cart:
+     no names, emails or addresses. */
+  var IN_APP = !!(window.LumevinaPay && window.LumevinaPay.inApp);
+  var b64 = function (t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  var unb64 = function (t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return decodeURIComponent(escape(atob(t))); };
+  var carryCart = function () {
+    if (!IN_APP || !window.history || !history.replaceState) return;
+    try {
+      var u = new URL(location.href), ids = Object.keys(cart);
+      if (ids.length) u.searchParams.set("cart", b64(JSON.stringify(ids.map(function (id) { var it = cart[id]; return [id, it.name, it.price, it.qty]; }))));
+      else u.searchParams.delete("cart");
+      history.replaceState(history.state, "", u.toString());
+    } catch (err) { /* old browser: the note's "start again" still holds */ }
+  };
+  var cameWith = false;
+  var takeCarried = function () {
+    try {
+      var u = new URL(location.href), raw = u.searchParams.get("cart");
+      if (!raw) return;
+      if (!IN_APP) { u.searchParams.delete("cart"); history.replaceState(history.state, "", u.toString()); }
+      var rows = JSON.parse(unb64(raw));
+      if (!Array.isArray(rows)) return;
+      var got = {};
+      rows.slice(0, 40).forEach(function (r) {
+        if (!Array.isArray(r)) return;
+        var id = String(r[0] || ""), name = String(r[1] || "").slice(0, 140), price = Number(r[2]), qty = Math.floor(Number(r[3]));
+        if (!/^(retail|gift)-[a-z0-9-]{1,80}$/i.test(id) || !name || !(price >= 0 && price <= 5000) || !(qty >= 1 && qty <= 20)) return;
+        got[id] = { id: id, name: name, price: price, qty: qty };   /* the server prices every line again at checkout */
+      });
+      if (!Object.keys(got).length) return;
+      Object.keys(cart).forEach(function (id) { delete cart[id]; });
+      Object.keys(got).forEach(function (id) { cart[id] = got[id]; });
+      cameWith = true;
+    } catch (err) { /* a broken link: keep this browser's own cart */ }
+  };
   var save = function () {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
     } catch (err) { /* private mode: cart just won't persist */ }
+    carryCart();
   };
 
   var load = function () {
@@ -983,7 +1020,7 @@
       payWrap = document.createElement("div"); payWrap.className = "co-paybox";
       payWrap.innerHTML = '<div class="co-ship-choices" hidden></div><div class="co-pe-wrap"></div>' +
         '<button type="button" class="linklike co-edit">Edit my details</button>';
-      var note = window.LumevinaPay && window.LumevinaPay.walletNote && window.LumevinaPay.walletNote();
+      var note = window.LumevinaPay && window.LumevinaPay.walletNote && window.LumevinaPay.walletNote({ cart: true });
       if (note) payWrap.insertBefore(note, payWrap.querySelector(".co-pe-wrap"));
       payWrap.querySelector(".co-edit").addEventListener("click", function () { resetInline(); checkoutStatus.textContent = ""; });
       var ways = checkoutForm.querySelector(".co-pay");
@@ -1300,7 +1337,14 @@
 
   /* ── Boot ── */
   load();
+  takeCarried();
+  if (cameWith) save();
   render();
+  if (cameWith && !IN_APP) {
+    noticeEl.textContent = "Your cart came with you. Check out below.";
+    noticeEl.hidden = false;
+    setTimeout(openDrawer, 400);
+  }
   if (LIVE) returned();
   reorder();
 })();

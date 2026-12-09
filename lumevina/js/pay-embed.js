@@ -50,17 +50,18 @@
     for (var i = 0; i < apps.length; i++) if (apps[i][0].test(ua)) return apps[i][1];
     return null;
   })();
-  var walletNote = function () {
+  var walletNote = function (opts) {
+    opts = opts || {};
     if (!inApp) return null;
     var apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || "");
     var wallet = apple ? "Apple Pay" : "Google Pay", browser = apple ? "Safari" : "Chrome";
     var box = el("div", "pe-inapp");
     box.setAttribute("role", "note");
     box.appendChild(el("b", "", "Want " + wallet + "?"));
-    box.appendChild(el("p", "", wallet + " doesn't work inside " + inApp + ". Tap ••• at the top of the screen and choose “Open in browser” (or copy the link into " + browser + "). You may need to start again there. Paying by card works right here."));
+    box.appendChild(el("p", "", wallet + " doesn't work inside " + inApp + ". Tap ••• at the top of the screen and choose “Open in browser” (or copy the link into " + browser + "). " + (opts.cart ? "Your cart comes with you." : "You may need to start again there.") + " Paying by card works right here."));
     var copy = el("button", "pe-inapp-copy", "Copy link"); copy.type = "button";
     copy.addEventListener("click", function () {
-      var url = location.origin + location.pathname + location.hash;
+      var url = location.href.replace(/([?&])order=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1");
       var done = function () { copy.textContent = "Copied. Paste it into " + browser; };
       try { navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); }); }
       catch (e) { window.prompt("Copy this link:", url); }
@@ -128,5 +129,5 @@
     }).catch(function (err) { close(true); throw err; });
   };
 
-  window.LumevinaPay = { on: function () { return !!KEY && !framed; }, open: open, walletNote: walletNote, close: function () { close(false); } };
+  window.LumevinaPay = { on: function () { return !!KEY && !framed; }, open: open, walletNote: walletNote, inApp: inApp, close: function () { close(false); } };
 })();
