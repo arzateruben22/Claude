@@ -4,6 +4,19 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~6:20 PM PT: live v51 (owner: "Push them live") and the direct V&V link
+
+- Published `dist/artifact.html` built at 4b280bf (adds the security guard with Show ID and the free-text button,
+  d734f01) to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as **v51** (version 1796782811-1898).
+- Checks on that build, `npm test -- --only=venues,phone`: 49 PASS, 3 FAIL, all in the driving phone group:
+  "cluster ... oc-hyper: the cluster redrew with nothing changing (88,66 -> 88,67)", "Go to lists all twenty
+  carriageways" and "Go to: navigation line ..." (both locator timeouts at 240 s). No driving code changed since v49
+  (`git diff db14d41 HEAD -- src/ui src/game` is only progressVenue.ts, the venue passport's position), so these are not
+  from today's work; not investigated yet. The venues group passed in full, including "tap Car, then Drive".
+- Refreshed the Vega & Vinnie's direct link https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd (version 1796782866-33f1)
+  with the same commit built with `VITE_START_VENUE=stoppage`; a headless load reached `#onfoot-host #car` with no
+  page errors.
+
 ## 2026-12-08 ~5:35 PM PT: live v50 (owner: "Push it live")
 
 - Published `dist/artifact.html` to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as **v50** (version 1796780116-b9be).

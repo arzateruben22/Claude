@@ -93,8 +93,10 @@ Left:
 - The layout (bar west, building shortened, door moved, long banner) left: the s3b "on-screen guests' pool match"
   check fails, flaky (it failed on b927e92 too); the s2a and s2b clipshot positions were moved to the new standing floor but
   the clipshots/s2a groups were not run; `cross`/`walks` not run.
-- **Live is v50** (2026-12-08 ~5:35 PM PT, owner "Push it live"): d392be1 + 259e5bc. The security guard and free text
-  (d734f01) are not live yet; ask the owner before the next publish. See PROGRESS for the release checks.
+- **Live is v51** (2026-12-08 ~6:20 PM PT, owner "Push them live"): 4b280bf, everything from today including the guard
+  and free text. Direct V&V link https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd refreshed to the same build. Open:
+  3 driving phone checks fail (cluster redraw, two Go to timeouts), driving code unchanged since v49; budgets 16/23.
+  Ask the owner before the next publish.
 - TODO placeholders: none (`grep -rn TODO src/onfoot/venues/sportsbar/` is empty).
 
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
