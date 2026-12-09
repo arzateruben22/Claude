@@ -7,3 +7,5 @@ Disallow: /server/
 Disallow: /knowledge/
 Disallow: /marketing/
 Disallow: /scripts/
+
+Sitemap: https://lumevina.com/sitemap.xml

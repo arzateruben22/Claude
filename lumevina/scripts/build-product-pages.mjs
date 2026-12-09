@@ -1,0 +1,209 @@
+// Lumevina — a page of its own for every product on the shelf, for Google and for sharing (Dec 9 2026).
+//
+//   node scripts/build-product-pages.mjs --site https://lumevina.com      (from lumevina/)
+//   → shop/<brand>-<product>/index.html   one per live product   (lumevina.com/shop/face-reality-11-l-mandelic-serum/)
+//   → shop/index.html                      every product, by brand, each linking to its page
+//   → sitemap.xml                          the home page, the shop, every product page
+//
+// Each page is the home page's own frame — its <head>, header, menu, footer, cart, checkout and the same scripts,
+// copied from index.html as it is when this runs — with only <main> swapped for the product. So the look, the cart,
+// checkout and Apple Pay are the very same code as on the home page, never a second copy to drift. <base href="/">
+// keeps every relative path (css/, js/, img/, the catalog's photos) and the menu's #links pointing at the home page.
+//
+// What a search engine reads is written into the HTML here (name, brand, photo, Evelyn's description, when to use
+// it, who it's for, ingredients, price, Product + BreadcrumbList structured data). js/product-page.js then makes the
+// price, availability and the button live from the same stock the shop uses (js/inventory.js), so the page and the
+// shop never disagree. Run again whenever the catalog or index.html changes; nothing else reads these files.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const args = process.argv.slice(2);
+const site = (args[args.indexOf("--site") + 1] || "").replace(/\/$/, "");
+if (!/^https:\/\//.test(site)) { console.error("usage: node scripts/build-product-pages.mjs --site https://<her domain>"); process.exit(1); }
+
+globalThis.window = {};
+await import(path.join(root, "js/catalog.js"));
+await import(path.join(root, "js/product-details.js"));
+const CAT = globalThis.window.LUMEVINA_CATALOG;
+const DETAILS = globalThis.window.LUMEVINA_PRODUCT_DETAILS || {};
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const slugify = (s) => String(s).toLowerCase().replace(/&/g, " and ").replace(/%/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const money = (n) => "$" + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(Math.round(n)));
+const jsonLd = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
+const BRAND_KEY = { "Face Reality": "fr", "GlyMed Plus": "gm", "Mixi Skincare": "mx", "Circadia": "ci", "Factor Five": "ff", "KRX": "krx", "Dermathod": "dm", "SIV": "siv" };
+const strength = (name) => { const m = /^(\d+(?:\.\d+)?%)\s+(.+)$/.exec(name); return m ? { big: m[1], rest: m[2] } : null; };
+
+// the products a client can buy: not hidden, not a draft, not the online consult (a service, booked from Services)
+const live = CAT.products.filter((p) => !p.hidden && !p.draft && p.kind !== "consult" && p.price > 0);
+// the name as people say it: "Dermathod Med Shield", never "Dermathod Dermathod Med Shield"
+const full = (p) => (p.name.toLowerCase().startsWith(p.brand.toLowerCase()) ? p.name : `${p.brand} ${p.name}`);
+const slugOf = (p) => slugify(full(p));
+const seen = new Map();
+for (const p of live) {
+  const s = slugOf(p);
+  if (seen.has(s)) { console.error(`two products would share /shop/${s}/: ${seen.get(s)} and ${p.id}`); process.exit(1); }
+  seen.set(s, p.id);
+}
+
+// ── the home page's frame ──
+const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const mainAt = home.indexOf("\n  <main>"), mainEnd = home.indexOf("</main>");
+const headEnd = home.indexOf("</head>");
+if (mainAt < 0 || mainEnd < 0 || headEnd < 0) { console.error("index.html: <main> or </head> not found"); process.exit(1); }
+const before = home.slice(0, mainAt), after = home.slice(mainEnd + "</main>".length);
+
+// <head>: the page's own title, description, share card and canonical address; everything else stays the home page's
+const frameHead = (o) => {
+  let h = before;
+  const swap = (re, to, what) => { if (!re.test(h)) { console.error(`index.html: ${what} not found`); process.exit(1); } h = h.replace(re, to); };
+  swap(/<meta charset="UTF-8">/, `<meta charset="UTF-8">\n  <base href="/">`, "charset");
+  swap(/<title>[^<]*<\/title>/, `<title>${esc(o.title)}</title>`, "title");
+  swap(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(o.description)}">`, "description");
+  swap(/<meta property="og:type" content="[^"]*">/, `<meta property="og:type" content="${o.ogType || "website"}">`, "og:type");
+  swap(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(o.title)}">`, "og:title");
+  swap(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(o.description)}">`, "og:description");
+  swap(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(o.image)}">`, "og:image");
+  h = h.replace(/\n\s*<meta property="og:image:width" content="[^"]*">\n\s*<meta property="og:image:height" content="[^"]*">/, "");
+  const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
+    `  <link rel="stylesheet" href="css/product-page.css?v=20261209pp">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
+  return h.replace("</head>", extra + "</head>");
+};
+const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209pp"></script>\n${pageScript || ""}</body>`);
+
+// ── one product ──
+const picture = (p, eager) => {
+  const st = strength(p.name);
+  return `<span class="sh-label pd-label sh-${BRAND_KEY[p.brand] || "x"}${p.photo ? " has-photo" : ""}">` +
+    (p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)} by ${esc(p.brand)}" width="1000" height="1000"${eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"'} decoding="async">` : "") +
+    `<span class="sh-brand">${esc(p.brand)}</span>` + (st ? `<span class="sh-big">${esc(st.big)}</span>` : "") +
+    `<span class="sh-label-name">${esc(st ? st.rest : p.name)}</span></span>`;
+};
+const SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const facts = (p) => {
+  const D = DETAILS[p.id] || {};
+  let out = "";
+  if (D.when) {
+    const am = /morning|\bam\b/i.test(D.when), pm = /night|evening|bedtime|\bpm\b/i.test(D.when);
+    out += `<div class="pd-block"><p class="pd-block-k">When to use it</p>` +
+      (am || pm ? `<div class="pd-ampm">${am ? `<span class="pd-ap">${SUN}<span>AM</span></span>` : ""}${pm ? `<span class="pd-ap">${MOON}<span>PM</span></span>` : ""}</div>` : "") +
+      `<p class="pd-block-t">${esc(D.when)}</p></div>`;
+  }
+  if (D.skin || D.note || D.who) {
+    out += `<div class="pd-block"><p class="pd-block-k">Skin types + concerns</p>`;
+    if (D.skin && D.skin.length) out += `<div class="pd-skin">${D.skin.map((t) => `<span class="pd-skin-chip">${esc(t)}</span>`).join("")}</div>`;
+    if (D.note) {
+      const m = /^(pro tip(?:\s*\u{1F90D})?):?\s*/iu.exec(D.note);
+      out += m ? `<p class="pd-block-t pd-note"><strong>${/\u{1F90D}/u.test(m[1]) ? "Pro tip \u{1F90D} " : "Pro tip: "}</strong>${esc(D.note.slice(m[0].length))}</p>` : `<p class="pd-block-t pd-note">${esc(D.note)}</p>`;
+    }
+    if (D.who) out += `<p class="pd-block-t">${esc(D.who)}</p>`;
+    out += `</div>`;
+  }
+  if (D.desc) {
+    out += `<details class="pd-acc pd-desc" open><summary>Description</summary>` +
+      (D.lead ? `<p class="pd-block-t pd-lead">${esc(D.lead)}</p>` : "") + `<p class="pd-block-t">${esc(D.desc)}</p>` +
+      (D.points && D.points.length ? `<ul class="pd-points">${D.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "") +
+      (D.disclaimer ? `<p class="pd-block-t pd-disclaimer">${esc(D.disclaimer)}</p>` : "") + `</details>`;
+  }
+  return out;
+};
+const describe = (p) => {
+  const D = DETAILS[p.id] || {};
+  const base = D.lead || D.desc || p.about || "";
+  const s = `${full(p)}${p.size ? ` (${p.size})` : ""}: ${base}`.replace(/\s+/g, " ").trim();
+  const tail = " Shop it from Evelyn's shelf at Lumevina Aesthetics Spa, Woodland Hills: free pickup or shipped.";
+  return (s.length > 150 ? s.slice(0, 147).replace(/\s+\S*$/, "") + "…" : s) + (s.length < 100 ? tail : "");
+};
+// on her shelf now, shipped by the brand, or not available online (the same three states the shop shows)
+const availability = (p) => (p.stock > 0 ? "in" : p.dropship || p.drop ? "drop" : "out");
+const STOCK_TEXT = { in: "In stock", drop: "Ships to you", out: "Ask me" };
+const HOW = { in: "Pick it up free at the studio in Woodland Hills, CA, or have it shipped. Shipping is calculated at checkout.", drop: "Shipped directly by the brand. Shipping is calculated at checkout.", out: "" };
+
+const productPage = (p) => {
+  const slug = slugOf(p), url = `${site}/shop/${slug}/`, D = DETAILS[p.id] || {};
+  const s = availability(p), image = p.photo ? `${site}/${p.photo}` : `${site}/img/share.jpg`;
+  const title = `${full(p)}${p.size ? ` · ${p.size}` : ""} | Lumevina Aesthetics Spa`;
+  const description = describe(p);
+  const ld = [
+    { "@context": "https://schema.org", "@type": "Product", name: full(p), brand: { "@type": "Brand", name: p.brand },
+      sku: p.id, category: p.cat, image: [image], description: (D.desc || p.about || description).slice(0, 5000), url,
+      offers: { "@type": "Offer", url, priceCurrency: "USD", price: Number(p.price).toFixed(2), itemCondition: "https://schema.org/NewCondition",
+        availability: s === "out" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+        seller: { "@type": "Organization", name: "Lumevina Aesthetics Spa" } } },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${site}/` },
+      { "@type": "ListItem", position: 2, name: "Shop", item: `${site}/shop/` },
+      { "@type": "ListItem", position: 3, name: full(p), item: url }] },
+  ];
+  const more = live.filter((x) => x.brand === p.brand && x.id !== p.id).slice(0, 4);
+  const main = `
+  <main class="pp-main">
+    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="shop/">Shop</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.brand)}</span></nav>
+    <article class="pp" data-product="${esc(p.id)}" itemscope>
+      <div class="pd-inner">
+        <div class="pd-pic">${picture(p, true)}</div>
+        <div class="pd-info">
+          <p class="pd-brand">${esc(p.brand)} · ${esc(p.cat)}</p>
+          <h1 class="pd-name">${esc(p.name)}</h1>
+          ${p.size ? `<p class="pd-size">${esc(p.size)}</p>` : ""}
+          ${p.about && !D.desc ? `<p class="pd-about">${esc(p.about)}</p>` : ""}
+          <div class="pd-facts">${facts(p)}</div>
+          <div class="pd-buy"><span class="pd-price">${money(p.price)}</span><span class="pd-stock sh-stock is-${s}">${STOCK_TEXT[s]}</span></div>
+          <div class="pd-action">${s === "out"
+            ? `<a class="btn btn-ghost" href="./?product=${esc(p.id)}#shop">Request this product</a>`
+            : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart, ${money(p.price)}">Add to cart</button>`}</div>
+          <p class="pd-how"${HOW[s] ? "" : " hidden"}>${esc(HOW[s])}</p>
+          <div class="pd-more">${p.ingredients ? `<details class="pd-acc"><summary>Ingredients</summary><p class="pd-block-t">${esc(p.ingredients)}</p></details>` : ""}</div>
+          <ul class="pd-notes" role="list">
+            <li class="pd-consult" hidden>I check this one with you first: a two-minute note about your skin, and I unlock it for you, usually within a day.</li>
+            <li>Not sure it suits your skin? <a class="inline-link" href="./#contact">Ask me</a> or <a class="inline-link" href="./#services">book a visit</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+    ${more.length ? `<section class="pp-more" aria-labelledby="pp-more-h">
+      <h2 class="pp-more-h" id="pp-more-h">More from ${esc(p.brand)}</h2>
+      <ul class="pp-grid" role="list">${more.map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul>
+      <p class="pp-all"><a class="btn btn-ghost" href="shop/">See the whole shelf</a></p>
+    </section>` : ""}
+  </main>`;
+  return frameHead({ title, description, image, url, ogType: "product", ld }) + main + frameTail();
+};
+
+// ── the shop's own page: every product, by brand ──
+const shopPage = () => {
+  const url = `${site}/shop/`, brands = [...new Set(live.map((p) => p.brand))];
+  const title = "Shop professional skincare | Lumevina Aesthetics Spa, Woodland Hills";
+  const description = `Evelyn's shelf: ${brands.join(", ")}. Free pickup in Woodland Hills or shipped to you.`;
+  const ld = [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: live.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${site}/shop/${slugOf(p)}/`, name: full(p) })) }];
+  const main = `
+  <main class="pp-main">
+    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Shop</span></nav>
+    <header class="pp-shop-head"><h1 class="pp-shop-h">Shop the shelf</h1><p class="pp-shop-sub">The professional skincare I use in my treatment room. Free pickup in Woodland Hills, or shipped to you.</p>
+      <p><a class="btn btn-solid" href="./#shop">Shop with search and filters</a></p></header>
+    ${brands.map((b) => `<section class="pp-more" aria-labelledby="pp-b-${slugify(b)}"><h2 class="pp-more-h" id="pp-b-${slugify(b)}">${esc(b)}</h2>
+      <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul></section>`).join("\n    ")}
+  </main>`;
+  return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail();
+};
+
+// ── write: the old shop/ folder goes first, so a renamed or removed product leaves no stale page behind ──
+const out = path.join(root, "shop");
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, "index.html"), shopPage());
+for (const p of live) {
+  fs.mkdirSync(path.join(out, slugOf(p)), { recursive: true });
+  fs.writeFileSync(path.join(out, slugOf(p), "index.html"), productPage(p));
+}
+const today = new Date().toISOString().slice(0, 10);
+const urls = [`${site}/`, `${site}/shop/`, ...live.map((p) => `${site}/shop/${slugOf(p)}/`)];
+fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  urls.map((u) => `  <url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join("\n") + `\n</urlset>\n`);
+// the id → page map js/product-page.js and the shop read (old ?product= links can offer the page)
+fs.writeFileSync(path.join(root, "js/product-pages.js"), `/* generated by scripts/build-product-pages.mjs: each product's own page */\nwindow.LUMEVINA_PRODUCT_PAGES = ${JSON.stringify(Object.fromEntries(live.map((p) => [p.id, `shop/${slugOf(p)}/`])))};\n`);
+console.log(`${live.length} product pages, the shop page and sitemap.xml (${urls.length} addresses)`);

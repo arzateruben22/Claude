@@ -1,0 +1,69 @@
+/* Lumevina — a product's own page (shop/<product>/) and the shop page (shop/), built by scripts/build-product-pages.mjs.
+   Only these pages load this file. The product reuses the home page's product view (.pd-* in styles.css), set in
+   the page instead of a pop-up, so it looks the same as the view clients already know. */
+
+.pp-main {
+  width: min(64rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: calc(5.6rem + env(safe-area-inset-top, 0px)) 0 4rem;
+}
+html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px)); }
+
+/* Home / Shop / brand */
+.pp-crumbs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+  margin: 0 0 1.1rem; font-size: 0.82rem; color: var(--ink-60);
+}
+.pp-crumbs a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+.pp-crumbs a:hover, .pp-crumbs a:focus-visible { color: var(--ink); border-bottom-color: currentColor; }
+.pp-crumbs [aria-current] { color: var(--ink); }
+
+/* the product: the pop-up's card, in the page */
+.pp {
+  border-radius: 24px; overflow: hidden; overflow: clip;   /* clip, not hidden: the photo can stay in view (sticky) */
+  background: var(--porcelain); color: var(--ink);
+  box-shadow: 0 30px 80px -50px rgba(var(--shadow-rgb), 0.55);
+  border: 1px solid var(--panel-edge-soft);
+}
+.pp .pd-pic .sh-label { width: 100%; height: auto; aspect-ratio: 1 / 1; position: sticky; top: 5.5rem; }
+.pp .pd-info { padding-top: 2.2rem; }
+
+/* More from the brand, and the shop page's shelves */
+.pp-more { margin-top: 3rem; }
+.pp-more-h {
+  margin: 0 0 1rem; font-family: var(--font-display); font-weight: 500;
+  font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; color: var(--plum);
+}
+.pp-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 1rem;
+}
+.pp-grid > li { min-width: 0; }
+.pp-card {
+  display: flex; flex-direction: column; gap: 0.35rem; height: 100%;
+  color: inherit; text-decoration: none;
+}
+.pp-card .sh-label { aspect-ratio: 1 / 1; width: 100%; height: auto; border-radius: 18px; overflow: hidden; }
+.pp-card .sh-big { font-size: 2.6rem; }
+.pp-card-name { font-size: 0.92rem; font-weight: 600; line-height: 1.25; color: var(--ink); }
+.pp-card-price { font-size: 0.88rem; color: var(--ink-60); font-variant-numeric: tabular-nums; }
+.pp-card:hover .pp-card-name, .pp-card:focus-visible .pp-card-name { text-decoration: underline; text-underline-offset: 3px; }
+.pp-card:focus-visible { outline: 2px solid var(--mauve); outline-offset: 4px; border-radius: 18px; }
+.pp-all { margin: 1.6rem 0 0; text-align: center; }
+
+/* the shop page's heading */
+.pp-shop-head { margin: 0 0 0.5rem; }
+.pp-shop-h {
+  margin: 0; font-family: var(--font-display); font-weight: 500;
+  font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: 1; color: var(--plum);
+}
+.pp-shop-sub { max-width: 34rem; margin: 0.8rem 0 1.2rem; color: var(--ink-60); }
+
+@media (max-width: 700px) {
+  .pp-main { width: calc(100% - 1.5rem); padding-top: calc(5rem + env(safe-area-inset-top, 0px)); }
+  .pp { border-radius: 20px; }
+  .pp .pd-pic .sh-label { position: relative; top: auto; }
+  .pp .pd-info { padding: 1.3rem 1.25rem 1.6rem; }
+  .pp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+  .pp-card .sh-big { font-size: 2rem; }
+}
