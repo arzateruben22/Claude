@@ -203,6 +203,13 @@ Deno.serve(async (req) => {
         due -= credit;
       }
 
+      // bookings.client_id must point at a row in the clients table, and sign-in alone doesn't make one (Dec 9 2026: every
+      // signed-in booking failed on it). Without that row the booking is saved by email, like a guest's, instead of failing.
+      if (clientId) {
+        const { data: row } = await db.from("clients").select("id").eq("id", clientId).maybeSingle();
+        if (!row) clientId = null;
+      }
+
       // hold the time (the database refuses an overlap, cleaning time included)
       const m = price.covered ? price.member : null;
       const { data: b, error } = await db.from("bookings").insert({
