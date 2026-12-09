@@ -1105,7 +1105,7 @@
   var dbg = function (t) {
     if (!DBG || !earlyBox) return;
     var d = earlyBox.querySelector(".co-dbg");
-    if (!d) { d = document.createElement("p"); d.className = "co-dbg"; d.style.cssText = "font:12px monospace;color:#a33;margin:0;white-space:pre-wrap"; earlyBox.appendChild(d); }
+    if (!d) { d = document.createElement("p"); d.className = "co-dbg"; d.style.cssText = "font:12px monospace;color:#a33;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%"; earlyBox.appendChild(d); }
     d.textContent += (d.textContent ? "\n" : "") + new Date().toTimeString().slice(0, 8) + " " + t;
   };
   window.__payDbg = function (t) { dbg(t); };
