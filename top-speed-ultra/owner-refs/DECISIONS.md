@@ -765,6 +765,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Approval to publish live once the mirrored storefront is done: the main game (slug 13a6c5c6…, URL 3RkEetQBRvcm3dpNeVwMgV) and the direct V&V link (Q59BNdN3wyUYQiRRjMUrdd). Covers the HD fix, settings menu, steady crowd, 1st/3rd switch, HD parked cars, lot 30% smaller and the mirrored storefront.
 
+### 2026-12-09 ~12:35 AM PT: "Fix the weird leg movement and the passport logo / banner"
+
+- Ref: `images/vv-legs-passport-2026-12-09/phone-back-door-legs-passport.png` (owner's iPhone, v52, Sun 12:30, 3rd person walking toward the back door; the guard by the door).
+- The player's walk cycle looks wrong (legs split/twisted mid-stride).
+- The "Passport · First visit 4/10" pill sits over the joystick ring and crowds My car; a white half-circle shows behind it. Fix its placement and look.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
