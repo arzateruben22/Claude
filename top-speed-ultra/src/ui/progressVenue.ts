@@ -12,7 +12,8 @@ const fmtMin = (secs: number) => { const m = Math.floor(secs / 60); return m >= 
 export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): VenueCard {
   const v = passportVenue(id)!;
   const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  const root = mk('div', { position: 'fixed', bottom: 'calc(44px + env(safe-area-inset-bottom))', left: 'max(8px, env(safe-area-inset-left))', display: 'flex', flexDirection: 'column-reverse', alignItems: 'flex-start', maxHeight: 'calc(100vh - 120px)', zIndex: '2147483000', fontFamily: font, color: '#eaf2ff', maxWidth: 'min(300px, calc(100vw - 16px))', pointerEvents: 'none' });
+  // sits above the venue HUD's bottom pills (My car, chat, View: owner, 2026-12-08, the seamless HUD); at 44 px it covered My car
+  const root = mk('div', { position: 'fixed', bottom: 'calc(104px + env(safe-area-inset-bottom))', left: 'max(8px, env(safe-area-inset-left))', display: 'flex', flexDirection: 'column-reverse', alignItems: 'flex-start', maxHeight: 'calc(100vh - 120px)', zIndex: '2147483000', fontFamily: font, color: '#eaf2ff', maxWidth: 'min(300px, calc(100vw - 16px))', pointerEvents: 'none' });
   root.style.width = 'min(300px, calc(100vw - 16px))';
   root.dataset.passport = id;
   const pill = mk('button', { pointerEvents: 'auto', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '40px', padding: '6px 12px', border: '1px solid rgba(160,200,255,.45)', borderRadius: '20px', background: 'rgba(8,14,28,.82)', color: '#eaf2ff', font: `600 13px/1.2 ${font}`, cursor: 'pointer', backdropFilter: 'blur(6px)' });
