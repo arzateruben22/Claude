@@ -6,7 +6,8 @@
 //   node tests/sportsbar.mjs                          every group
 //   node tests/sportsbar.mjs --only=data,walks         some groups: data, walks, seats, closed, honesty, cross,
 //                                                      budgets, rates, shadows, cars, memory, shots, lot57, vv,
-//                                                      seamless (2026-12-08: the phone HUD, the chat bubbles)
+//                                                      seamless (2026-12-08: the phone HUD, the chat bubbles, the
+//                                                      back door's guard and the ID card, free text)
 //                                                      (vv: Vega & Vinnie's, 2026-11-16: the name, the patio's size,
 //                                                      the walk out to your car, the Car button, a lost context)
 //   node tests/sportsbar.mjs --walks=1000             how many random walks (default 1000)
@@ -476,6 +477,12 @@ if (want('closed')) {
     expect(r.gate && r.gate.locked && r.gate.open === 0, 'the gate: ' + JSON.stringify(r.gate));
     expect(!(r.pos.v > -5.45 && r.pos.u > 2.05 && r.pos.u < 19.48), 'got onto the patio: ' + JSON.stringify(r.pos));
     return `gate locked, leaves shut (open ${r.gate.open}); a tap onto the patio from outside the gate ${r.tap ? 'found a path that ended' : 'had no path; stayed'} at u ${r.pos.u}, v ${r.pos.v}`;
+  });
+  // (owner, 2026-12-08 ~1:30 PM PT) the security guard is on the door during open hours only
+  await check('closed: no security guard at the back door while the bar is closed (Tuesday 09:30)', async () => {
+    const g = await H(page, 'window.__onfoot.guard()');
+    expect(g && !g.onDuty && !g.visible && !g.offer, JSON.stringify(g));
+    return `onDuty ${g.onDuty}, drawn ${g.visible}, no Show ID offer`;
   });
   await ctx.close().catch(() => {});
 }
@@ -996,6 +1003,153 @@ if (want('seamless')) {
     expect(rm.blend >= 0.9, `reduced motion: blend ${rm.blend} two frames in`);
     await H(page, 'window.__onfoot.view("first")');
     return `fill and rim on LOD 0 and 1; in: first sample ${first}, settled in ${n} samples, step max ${stepMax.toFixed(3)} m/frame; camera ${prev.camToYou} m from you; heads at x ${prev.youScreen.x} and ${prev.themScreen.x} (${apart.toFixed(0)} px apart); back to ${back.blend} in ${m} samples, step max ${outStep.toFixed(3)} m/frame; reduced motion ${rm.blend} after 2 frames (${s1})`;
+  });
+  // ---------------------------------------------------------------- (owner, 2026-12-08 ~1:30 PM PT) the security guard
+  const GOUT = path.join(ROOT, 'tests', 'out', 'vv-guard'); mkdirSync(GOUT, { recursive: true });
+  const gshot = async (name) => { await frames(page, 1); await page.screenshot({ path: path.join(GOUT, png(name)), timeout: 900000 }); return path.join('tests/out/vv-guard', png(name)); };
+  const gshots = [];
+  await check('seamless: the security guard stands outside the back door on the lot side during open hours, in a black shirt with SECURITY across the chest and back (on the chest bone), facing you as you come up; shots from the lot by night and by day, third person and first', async () => {
+    await H(page, `window.__onfoot.pose('backdoor')`); await frames(page, 4);
+    const g = await H(page, 'window.__onfoot.guard()');
+    expect(g && g.onDuty && g.visible, 'not on duty at Sat 21:00: ' + JSON.stringify(g));
+    expect(g.pos.u > 8.65 && g.pos.u < 10.5 && g.pos.v > 16.6 && g.pos.v < 17.6, 'not beside the back door (u 6.85-8.65) outside the north wall: ' + JSON.stringify(g.pos));
+    const sh = g.shirt, rgb = [(sh >> 16) & 255, (sh >> 8) & 255, sh & 255];
+    expect(rgb.every((c) => c < 0x30), 'the shirt is not black: #' + sh.toString(16));
+    expect(g.lettering.word === 'SECURITY' && g.lettering.front && g.lettering.back && g.lettering.onChestBone, 'lettering: ' + JSON.stringify(g.lettering));
+    gshots.push(await gshot('guard-backdoor-night-third'));
+    await H(page, 'window.__onfoot.view("first")'); await frames(page, 3); gshots.push(await gshot('guard-backdoor-night-first'));
+    await H(page, `window.__onfoot.setClock('Sat', 14)`); await frames(page, 3);
+    const gd = await H(page, 'window.__onfoot.guard()');
+    expect(gd.onDuty && gd.visible, 'not on duty at Sat 14:00: ' + JSON.stringify(gd));
+    gshots.push(await gshot('guard-backdoor-day-first'));
+    await H(page, 'window.__onfoot.view("third")'); await frames(page, 3); gshots.push(await gshot('guard-backdoor-day-third'));
+    // walking up: he turns to you
+    await H(page, `window.__onfoot.pose('backdoor-near')`); await frames(page, 6);
+    const near = await H(page, 'window.__onfoot.guard()');
+    expect(near.greeted >= 1 && near.distToYou < 3.2 && near.offer, 'no greeting or offer up close: ' + JSON.stringify(near));
+    return `at u ${g.pos.u}, v ${g.pos.v} (the back door u 6.85-8.65, the wall's face v ~16.5); shirt #${sh.toString(16).padStart(6, '0')}; ${g.lettering.word} front and back on the chest bone; on duty at 21:00 and 14:00; up close: greeted ${near.greeted}x, ${near.distToYou} m, offer on; ${gshots.join(', ')}`;
+  });
+  await check('seamless: Show ID: the action pill near him and his sheet\'s first row say Show ID; the pill opens a modal ID card (dialog, focus inside and kept there by Tab, Escape closes) with your name, your avatar\'s photo, a made-up 21+ date of birth, a made-up number, height, eyes, the invented issuer and "Game prop — not a real ID", no real-ID wording; his bubble asks for it, "Hand it over" gets "You\'re good. Enjoy your night." and the card closes', async () => {
+    await H(page, `window.__onfoot.pose('backdoor-near')`); await frames(page, 4);
+    const act = await H(page, `[document.getElementById('act').classList.contains('on'), document.getElementById('act').textContent]`);
+    expect(act[0] && act[1] === 'Show ID', 'the action pill: ' + JSON.stringify(act));
+    const sheet = await H(page, 'window.__onfoot.guardSheet()');
+    const lead = await H(page, `document.querySelector('#radial .prow.lead')?.dataset.key`);
+    expect(sheet && sheet.items[0].key === 'show-id' && sheet.items.some((i) => i.key === 'say') && !sheet.profile && lead === 'show-id', 'his sheet: ' + JSON.stringify(sheet));
+    await H(page, `document.querySelector('#radial .x').click()`);
+    await H(page, 'window.__onfoot.speechHold(true)');
+    await page.click('#act'); await frames(page, 3);
+    const card = await H(page, 'window.__onfoot.idCard()'), g = await H(page, 'window.__onfoot.guard()'), cast = await H(page, 'window.__onfoot.cast()');
+    const sp = await H(page, 'window.__onfoot.speech()');
+    const ask = sp.shown.find((b) => b.name === 'Security');
+    expect(ask && /Can I see your ID\?/.test(ask.text), 'his bubble: ' + JSON.stringify(sp.shown));
+    expect(card.open && card.role === 'dialog' && card.modal === 'true' && card.focusInside, 'the card: ' + JSON.stringify(card).slice(0, 300));
+    const f = card.fields;
+    expect(f.name && card.text.includes(f.name) && f.age >= 21 && /^\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(f.born) && /^OCR \d{4} \d{4}$/.test(f.idNo) && f.height && f.eyes && f.portrait, 'fields: ' + JSON.stringify(f));
+    const born = new Date(`${f.born} 12:00`), now = new Date(), age = now.getFullYear() - born.getFullYear() - ((now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())) ? 1 : 0);
+    expect(age === f.age && age >= 21, `born ${f.born} is ${age}, the card says ${f.age}`);
+    expect(/Orange Coast Resident Card/.test(card.text) && /Game prop — not a real ID/.test(card.text), card.text);
+    const real = /driver'?s? licen[cs]e|\bDL\b|motor vehicles|\bDMV\b|state of|california|united states|\bUSA\b|government|official|federal|real id|identification card|\bseal\b/i;
+    const rest = card.text.replace('Game prop — not a real ID', '');   // (the disclaimer itself says "not a real ID")
+    expect(!real.test(rest), 'real-ID wording: ' + (rest.match(real) ?? [''])[0]);
+    const pic = await H(page, `(() => { const i = document.querySelector('#idCard img.idpic'); return i ? [i.naturalWidth, i.naturalHeight, i.alt] : null; })()`);
+    expect(pic && pic[0] > 0 && pic[1] > 0, 'the photo: ' + JSON.stringify(pic));
+    const vp = page.viewportSize();
+    expect(card.box[0] >= 0 && card.box[1] >= 0 && card.box[0] + card.box[2] <= vp.width && card.box[1] + card.box[3] <= vp.height, 'the card off screen: ' + card.box);
+    for (let k = 0; k < 4; k++) await page.keyboard.press('Tab');
+    const trapped = await H(page, 'window.__onfoot.idCard().focusInside');
+    expect(trapped, 'Tab left the card');
+    const s1 = await gshot('idcard-open-393x852-third');
+    await H(page, 'window.__onfoot.view("first")'); await frames(page, 3);
+    const s2 = await gshot('idcard-open-393x852-first');
+    await page.keyboard.press('Escape'); await frames(page, 2);
+    const esc = await H(page, 'window.__onfoot.idCard()'), g2 = await H(page, 'window.__onfoot.guard()');
+    expect(!esc.open && !g2.idShown, 'Escape: ' + JSON.stringify({ open: esc.open, idShown: g2.idShown }));
+    await H(page, 'window.__onfoot.view("third")');
+    await H(page, 'window.__onfoot.showId()'); await frames(page, 2);
+    await page.click('#idGive'); await frames(page, 2);
+    const ok = await H(page, 'window.__onfoot.speech()');
+    const good = ok.shown.find((b) => b.name === 'Security');
+    expect(good && good.text === "You're good. Enjoy your night.", 'his answer: ' + JSON.stringify(ok.shown));
+    await page.waitForTimeout(1400); await frames(page, 2);
+    const s3 = await gshot('guard-bubble-393x852-third');
+    await H(page, 'window.__onfoot.view("first")'); await frames(page, 3);
+    const s4 = await gshot('guard-bubble-393x852-first');
+    await H(page, 'window.__onfoot.speechHold(false)');
+    const after = await H(page, 'window.__onfoot.idCard()'), g3 = await H(page, 'window.__onfoot.guard()');
+    const act2 = await H(page, `document.getElementById('act').classList.contains('on') && document.getElementById('act').textContent === 'Show ID'`);
+    expect(!after.open && g3.idShown && g3.checked >= 1 && !g3.offer && !act2, 'after: ' + JSON.stringify({ open: after.open, g3 }));
+    await H(page, 'window.__onfoot.view("first")');
+    return `pill "${act[1]}"; sheet [${sheet.items.map((i) => i.key).join(', ')}], no profile; "${ask.text}"; card: ${f.name}, born ${f.born} (${f.age}), ${f.idNo}, ${f.height}, ${f.eyes} eyes, issued ${f.issued}, photo ${pic[0]}x${pic[1]}, "${f.issuer}", "${f.note}"; Tab kept focus inside; Escape closed it (not checked); "Hand it over": "${good.text}", closed, idShown, the pill gone; ${[s1, s2, s3, s4].join(', ')}`;
+  });
+  // ---------------------------------------------------------------- (owner, 2026-12-08 ~2:25 PM PT) free text
+  await check('seamless: free text: the chat button at the foot (44 px or more, clear of My car, the view, the action pill and the credit; gone overhead); it opens a one-line box (80 max, focused, Escape cancels); from a guest\'s sheet "Say something" opens it for them; "hey, what\'s the score?" goes up over you, the guest answers in a bubble within 2 s; a masked word shows as ***; a second line inside 1.5 s waits', async () => {
+    await H(page, `window.__onfoot.pose('door')`); await H(page, 'window.__onfoot.view("third")'); await frames(page, 4);
+    const b = {}; for (const id of ['chatBtn', 'car', 'viewBtn', 'credit', 'act']) b[id] = await box('#' + id);
+    expect(b.chatBtn.shown && b.chatBtn.w >= 44 && b.chatBtn.h >= 44, 'the button: ' + JSON.stringify(b.chatBtn));
+    for (const k of ['car', 'viewBtn', 'credit', 'act']) if (b[k].shown) expect(!over(b.chatBtn, b[k]), `the chat button overlaps ${k}: ` + JSON.stringify([b.chatBtn, b[k]]));
+    await H(page, 'window.__onfoot.view("overhead")'); await frames(page, 2);
+    const ov = await box('#chatBtn');
+    await H(page, 'window.__onfoot.view("third")'); await frames(page, 2);
+    expect(!ov.shown, 'the chat button shows overhead');
+    await page.click('#chatBtn'); await frames(page, 1);
+    const box1 = await H(page, 'window.__onfoot.chat()');
+    expect(box1.box.open && box1.box.focus && box1.box.max === 80 && !box1.button.shown, 'the box: ' + JSON.stringify(box1));
+    await page.keyboard.press('Escape'); await frames(page, 1);
+    const box2 = await H(page, 'window.__onfoot.chat()');
+    expect(!box2.box.open && box2.button.shown, 'Escape did not cancel: ' + JSON.stringify(box2));
+    // a guest: their sheet's Say something
+    let t = await H(page, 'window.__onfoot.talkHeads()');
+    for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); }
+    if (!t.shown.length) { await H(page, `window.__onfoot.pose('tv-east')`); await H(page, 'window.__onfoot.view("third")'); for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); } }
+    expect(t.shown.length >= 1, 'nobody to talk to');
+    const id = t.shown[0].id, name = t.shown[0].label.replace('Talk to ', '');
+    const menu = await H(page, `window.__onfoot.personMenu(${id})`);
+    expect(menu && menu.items.some((i) => i.key === 'say'), 'no Say something row: ' + JSON.stringify(menu));
+    await page.click('#radial .prow[data-key="say"]'); await frames(page, 1);
+    const box3 = await H(page, 'window.__onfoot.chat()');
+    expect(box3.box.open && box3.box.to === `to ${name}`, 'the box for them: ' + JSON.stringify(box3.box));
+    // (headless Chromium shows no keyboard: the box rides on the visual viewport's bottom edge, --kb; a 291 px keyboard is
+    // stood in for by setting --kb and a grey band labelled as simulated, for the shot only)
+    await H(page, `(() => { const k = document.createElement('div'); k.id = 'fakeKb'; k.textContent = 'keyboard area (simulated in the test)'; k.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:291px;background:#3a3a40;color:#ccc;font:14px system-ui;display:flex;align-items:center;justify-content:center;z-index:6'; document.body.append(k); document.getElementById('chatBox').style.setProperty('--kb', '291px'); })()`);
+    await page.keyboard.type("hey, what's the score?");
+    const kb1 = await gshot('freetext-box-keyboard-393x852-third');
+    await H(page, 'window.__onfoot.view("first")'); await frames(page, 2);
+    const kb2 = await gshot('freetext-box-keyboard-393x852-first');
+    await H(page, 'window.__onfoot.view("third")'); await frames(page, 1);
+    const kbBox = await H(page, `(() => { const r = document.getElementById('chatBox').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
+    expect(kbBox[1] <= page.viewportSize().height - 291 + 1, 'the box is under the keyboard: ' + kbBox);
+    await H(page, `(() => { document.getElementById('fakeKb')?.remove(); document.getElementById('chatBox').style.setProperty('--kb', '0px'); })()`);
+    await page.keyboard.press('Enter'); await frames(page, 1);
+    const log = (await H(page, 'window.__onfoot.chat()')).log.at(-1);
+    expect(log && log.text === "hey, what's the score?" && log.to === name && log.reply, 'the line: ' + JSON.stringify(log));
+    let sp = await H(page, 'window.__onfoot.speech()'), w = 0;
+    while (!sp.lines.some((l) => l.who === `n${id}` && l.text === log.reply) && w++ < 40) { await page.waitForTimeout(150); sp = await H(page, 'window.__onfoot.speech()'); }
+    const mine = sp.lines.find((l) => l.who === 'you'), theirs = sp.lines.find((l) => l.who === `n${id}` && l.text === log.reply);
+    expect(mine && mine.text === "hey, what's the score?", 'your line: ' + JSON.stringify(sp.lines));
+    expect(theirs, `no reply from ${name}: ` + JSON.stringify(sp.lines));
+    const lag = (theirs.at - log.t) / 1000;
+    expect(lag >= 0.5 && lag <= 2, `the reply came ${lag.toFixed(2)} s after`);
+    await H(page, 'window.__onfoot.speechHold(true)'); await frames(page, 3);
+    sp = await H(page, 'window.__onfoot.speech()');
+    const bubMine = sp.shown.find((q) => q.who === 'you'), bubTheirs = sp.shown.find((q) => q.who === `n${id}`);
+    expect(bubMine && bubTheirs, 'the two bubbles on screen: ' + JSON.stringify(sp.shown));
+    expect(sp.heard.includes("You: hey, what's the score?"), 'the live region: ' + JSON.stringify(sp.heard));
+    const b1 = await gshot('freetext-bubbles-393x852-third');
+    await H(page, 'window.__onfoot.view("first")'); await frames(page, 3);
+    const b2 = await gshot('freetext-bubbles-393x852-first');
+    await H(page, 'window.__onfoot.speechHold(false)');
+    // the filter and the cooldown
+    await page.waitForTimeout(1600);
+    const m = await H(page, `window.__onfoot.say('what the shit is this')`);
+    const c = await H(page, `window.__onfoot.say('second line right away')`);
+    expect(m.shown && m.text === 'what the *** is this' && m.masked === 1, 'the filter: ' + JSON.stringify(m));
+    expect(!c.shown && c.cooldown, 'the cooldown: ' + JSON.stringify(c));
+    await page.waitForTimeout(1600);
+    const d = await H(page, `window.__onfoot.say('second line right away')`);
+    expect(d.shown, 'after the cooldown: ' + JSON.stringify(d));
+    await H(page, 'window.__onfoot.view("first")');
+    return `button ${b.chatBtn.w}x${b.chatBtn.h} at (${b.chatBtn.x.toFixed(0)}, ${b.chatBtn.y.toFixed(0)}), clear of the pills; gone overhead; box focused, 80 max, Escape cancels; ${name}'s sheet → "to ${name}"; "${log.text}" (${log.bucket}) → ${name}: "${log.reply}" ${lag.toFixed(2)} s later, both bubbles on screen; live "${sp.live}"; "${m.text}" (masked ${m.masked}); a line 0 s later: cooldown (wait ${c.wait} s), after 1.6 s: shown; ${[kb1, kb2, b1, b2].join(', ')}`;
   });
   await ctx.close().catch(() => {});
 }

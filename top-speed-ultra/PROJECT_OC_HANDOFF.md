@@ -78,8 +78,18 @@ Left:
   didn't drop with your caster off). The rows need re-basing or the costs trimming.
 - Not tried on a real phone (everything is headless SwiftShader).
 - Queued: the bushes and the bar's inside detail pass.
-- Not built yet (DECISIONS 2026-12-08): the security guard at the back door with Show ID (the back door is unchanged
-  at u 6.85-8.65 on the north wall, with clear lot outside it for him).
+- Flaky in `seamless`: the older "speech bubbles" check (a guest's next line in the continuing Talk lands inside the
+  5.6 s wait) and the talk-camera check (one fail in three runs on 2026-12-08 evening); not from the guard or free text.
+- (~4:45 PM PT, done; see PROGRESS) **the security guard** at the back door (`venues/sportsbar/guard.ts`, `layout.ts
+  GUARD_AT` (9.4, 17.03), on duty while open only, black tee with SECURITY front and back, Show ID in his sheet and as
+  the action pill near him, a made-up "Orange Coast Resident Card" ID card with your name, an avatar snapshot, a 21+
+  date of birth and "Game prop — not a real ID"); he never locks the door, the main door stays unguarded (the owner
+  wasn't asked), guests don't stop for him (skipped). **Free text** (`venues/sportsbar/chat.ts`): the chat button at
+  the foot, "Say something" in every sheet, an 80-character box on the visual viewport's bottom, keyword-bucket replies
+  after 0.8 s, a masked word list, 1.5 s cooldown; no AI, no network, single-player. Hooks `guard()`, `showId()`,
+  `giveId()`, `idCard()`, `say(text)`, `chat()`; poses `backdoor`, `backdoor-near`. Shots `tests/out/vv-guard/`
+  (local only). Left: a real phone's keyboard (visualViewport) untried; budgets not re-run (one more body and one call
+  outside); s3b interactions "Buy a round" and "Introduce" fail before and after (pre-existing since the layout move).
 - The layout (bar west, building shortened, door moved, long banner) left: the s3b "on-screen guests' pool match"
   check fails, flaky (it failed on b927e92 too); the s2a and s2b clipshot positions were moved to the new standing floor but
   the clipshots/s2a groups were not run; `cross`/`walks` not run.

@@ -206,6 +206,10 @@ export class Speech {
       const e = this.es[i], r = this.els[i].getBoundingClientRect();
       out.push({ name: e.name, text: e.text, who: e.key, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), below: this.els[i].classList.contains('below'), age: +(t - e.t0).toFixed(2) });
     }
-    return { shown: out, live: this.live.textContent ?? '', heard: this.heard.slice(), held: this.heldAt >= 0, captionHidden: this.capHidden, max: this.max, said: this.said };
+    // (2026-12-08, free text) every line up now, laid out or not, with when it was said (performance.now() ms): a slow
+    // test browser's frame can take longer than a reply's delay, so a check reads the line's own time here
+    const lines: { who: string; name: string; text: string; at: number }[] = [];
+    for (let i = 0; i < SPEECH_MAX; i++) { const e = this.es[i]; if (e.on) lines.push({ who: e.key, name: e.name, text: e.text, at: Math.round(e.t0 * 1000) }); }
+    return { shown: out, lines, live: this.live.textContent ?? '', heard: this.heard.slice(), held: this.heldAt >= 0, captionHidden: this.capHidden, max: this.max, said: this.said };
   }
 }

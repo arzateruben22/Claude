@@ -64,6 +64,10 @@ export const northWallV = (u: number) => 16.185 + ((36 - u) * 0.333) / 29.563;
 export const MAIN_OUT: P2 = [(MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, -1.0];
 export const MAIN_GATE_OUT: P2 = [4.3, -6.7];          // (the gate stays by the sign, u 3.4 to 5.2)
 export const BACK_OUT: P2 = [(BACK_DOOR.u0 + BACK_DOOR.u1) / 2, 17.4];
+/** (owner, 2026-12-08: "a security guard right there", owner-refs/images/vv-doors-2026-12-08/back-door-security-guard-here.png)
+ *  where the guard stands on duty: outside the back door on the lot side, just west of its frame (the door's east side
+ *  has only 0.4 m of wall before the corner and its planter), 0.55 m off the north wall's face, clear of the way in */
+export const GUARD_AT: P2 = [BACK_DOOR.u1 + 0.75, northWallV(BACK_DOOR.u1 + 0.75) + 0.55];
 
 /** the darts (2026-12-08, two doors: 1.15 m west and 0.35 m narrower, clear of the back door at u 6.85 to 8.65 and
  *  short of the bar's first gap at u 13.75; they ran u 7.6 to 12.6, the boards 1.7 m apart at 8.4, 10.1 and 11.8, now

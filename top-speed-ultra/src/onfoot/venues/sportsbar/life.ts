@@ -42,6 +42,9 @@ import type { BarVenue } from './venue';
 import type { BarMats } from './mats';
 import { BAR_NAME, BAR_OLD_NAMES } from './brand';
 import { Crowd } from './crowd';
+import { Guard, IdCard, idFields, portraitOf, GUARD_NAME, GUARD_NEAR_M } from './guard';
+import { ChatBox, Replies, maskLine, CHAT_MAX, CHAT_COOLDOWN_S, REPLY_DELAY_S } from './chat';
+import type { PersonOptions } from '../../people';
 import type { VisState } from '../../engine/venue-def';
 
 export interface LifeCtx {
@@ -60,6 +63,8 @@ export interface LifeCtx {
   overheadTarget: () => { x: number; z: number };
   visState: () => VisState;
   avatarDrawn: () => 0 | 1 | 2;
+  /** (owner, 2026-12-08) your character's display name and options (the guard's ID card) */
+  you?: { name: string; opts: PersonOptions };
 }
 type Slot = BarVenue['slots'][number];
 interface Held { item: BarItem; left: number; next: number; sipT: number; nudged?: boolean }
@@ -171,6 +176,15 @@ export class BarLife {
   sayCaption(who: string, text: string, seconds = 3, from?: Speaker) { this.say(who, text, seconds, from); }
   /** (owner, 2026-12-08) the speech bubbles over heads (speech.ts) */
   speech!: Speech;
+  /** (owner, 2026-12-08 ~1:30 PM PT) the security guard at the back door, his ID card; (~2:25 PM PT) free text */
+  guard: Guard | null = null;
+  idCard!: IdCard;
+  chat!: ChatBox;
+  private replies = new Replies();
+  private chatTo: number | 'guard' | null = null;
+  private lastSaid = -1e9;
+  private portrait: string | null | undefined = undefined;
+  private chatLog: { text: string; masked: number; to: string | null; reply: string | null; bucket: string | null; t: number }[] = [];
   /** a line said with no caption (a talking group's chatter near you, a line of yours before the reply): its bubble
    *  only, read out to a screen reader when `announce` */
   sayBubble(from: Speaker, who: string, text: string, announce = true) { if (this.speech) this.speech.say(from, who, text, { announce }); }
@@ -223,9 +237,17 @@ export class BarLife {
       npcHead: (id, out) => !!this.crowd && this.crowd.social.headPoint(id, out),
       youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
       walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
-      topBottom: () => ctx.barHud.topBottom, footTop: () => ctx.barHud.footTop,
+      topBottom: () => ctx.barHud.topBottom, footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),
       lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = ch.getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
     });
+    // (owner, 2026-12-08) the guard's ID card and the free-text box
+    this.idCard = new IdCard();
+    this.idCard.onGive = () => this.giveId();
+    this.idCard.onClose = (given) => { this.inputBack(); if (!given && this.guard?.on) this.guardSay('No problem. Whenever you\'re ready.'); };
+    this.chat = new ChatBox();
+    this.chat.onSend = (t) => { this.sayLine(t, this.chatTo); };
+    this.chat.onClose = () => { document.getElementById('hud')?.classList.remove('chatting'); this.inputBack(); };
+    ctx.barHud.onChat = () => this.openChat(null);
     for (const s of ctx.venue.slots) this.slots.set(s.id, s);
     // the jukebox's own use spot (it has no layout slot)
     const [jx, jz] = ctx.F.fromFrame(JUKEBOX_SPOT[0], JUKEBOX_SPOT[1]);
@@ -289,6 +311,10 @@ export class BarLife {
     const pq = q === 'low' ? 'phone' : 'high', c = this.ctx;
     const old = [this.bartender?.p, this.server?.p, this.house?.p].filter(Boolean) as Person[];
     const keepB = this.bartender, keepS = this.server, keepH = this.house;
+    // (owner, 2026-12-08) the guard at the back door (his own body, rebuilt with the crew; he keeps whether he's seen your ID)
+    const idShown = this.guard?.idShown ?? false;
+    this.guard?.dispose(c.scene);
+    this.guard = new Guard(c.F, pq); this.guard.idShown = idShown; c.scene.add(this.guard.p.group);
     this.bartender = new Bartender(c.F, this.clips, pq);
     this.server = new Server(c.F, c.grid, this.clips, pq);
     this.house = new HousePlayer(c.F, c.grid, this.clips, pq);
@@ -413,6 +439,7 @@ export class BarLife {
     const c = this.ctx; if (!c) return;
     // S3a: the build scheduler checks the gap here, at the top of the update and before the render
     this.crowd.frame(dt, c.visState(), c.avatarDrawn());
+    if (this.guard) { const k = c.clock(), pl = c.player; this.guard.update(c.hud.paused ? 0 : dt, { open: k.open, night: k.night, youX: pl.x, youZ: pl.z, youOutside: !this.crowd.indoorXZ(pl.x, pl.z), camX: c.camera.position.x, camZ: c.camera.position.z, say: (l) => this.sayBubble({ kind: 'staff', body: this.guard! }, GUARD_NAME, l, true) }); }
     const paused = c.hud.paused || c.barHud.isOpen('needsSheet') || c.barHud.isOpen('guide') || c.barHud.isOpen('tired');
     const realNow = performance.now() / 1000;
     if (!paused) {
@@ -1267,8 +1294,11 @@ export class BarLife {
     const c = this.ctx, F = c.F;
     if (c.barHud.radialOpen) { c.barHud.closeRadial(); this.radialFor = null; }
     // S3a: a person first (a body, a card or a filler) if the ray meets one before anything else
-    const who = this.crowd?.tapPerson(ray, Math.min(wallT, 40));
+    // (owner, 2026-12-08) the guard at the back door first when the ray meets him before anyone else
+    const gt = this.guard?.hit(ray, Math.min(wallT, 40)) ?? null;
+    const who = this.crowd?.tapPerson(ray, Math.min(gt ?? wallT, wallT, 40));
     if (who) { this.openPerson(who.id, sx, sy); return true; }
+    if (gt !== null) { this.openGuard(sx, sy); return true; }
     const [ou, ov] = F.toFrame(ray.origin.x, ray.origin.z), [du, dv] = F.toFrame(ray.direction.x, ray.direction.z), dy = ray.direction.y, oy = ray.origin.y;
     let best: SmartObject | null = null, bt = Math.min(wallT, 40);
     for (const o of this.objects) {
@@ -1311,12 +1341,105 @@ export class BarLife {
     if (sx === undefined || sy === undefined) { const v = this._v.set(n.x, n.y + 1.5, n.z).project(this.ctx.camera); sx = (v.x * 0.5 + 0.5) * this.ctx.canvas.clientWidth; sy = (-v.y * 0.5 + 0.5) * this.ctx.canvas.clientHeight; }
     this.radialFor = `person:${id}`;
     this.ctx.barHud.talkHintOff = true;
-    this.ctx.barHud.radial(sx, sy, n.name, this.crowd.social.menuFor(n), true);
+    // (owner, 2026-12-08: free text) "Say something" before View profile
+    this.ctx.barHud.radial(sx, sy, n.name, [...this.crowd.social.menuFor(n), { label: 'Say something', key: 'say' }], true);
     return true;
+  }
+  // ------------------------------------------------------------------------------------------------ the guard, free text
+  /** the guard's sheet: Show ID first (when he hasn't seen it yet), Say something; no profile */
+  openGuard(sx?: number, sy?: number) {
+    const g = this.guard; if (!g || !g.on) return false;
+    this.radialFor = 'guard';
+    this.ctx.barHud.talkHintOff = true;
+    const items = [{ label: g.idShown ? 'Show ID again' : 'Show ID', key: 'show-id' }, { label: 'Say something', key: 'say' }];
+    this.ctx.barHud.radial(sx ?? innerWidth / 2, sy ?? innerHeight / 2, `${GUARD_NAME} · back door`, items, true, false);
+    return true;
+  }
+  /** the action pill's offer near the door: Show ID while he hasn't seen it, you're outside within reach, standing */
+  guardOffer() {
+    const g = this.guard, p = this.ctx?.player;
+    return !!g && !!p && g.on && !g.idShown && !p.seat && !this.idCard?.open && g.dist(p.x, p.z) < GUARD_NEAR_M && !!this.crowd && !this.crowd.indoorXZ(p.x, p.z);
+  }
+  private guardSay(line: string) { const g = this.guard; if (!g) return; g.p.say(line, Math.min(3, 0.8 + line.length * 0.05)); this.say(GUARD_NAME, line, 3, { kind: 'staff', body: g }); }
+  /** the page's input back on after a card or the box closes (off while a sheet is up, or in the overhead view) */
+  private inputBack() { const c = this.ctx; c.input.enabled = !c.barHud.anySheet() && !this.idCard?.open && !this.chat?.open && c.view() !== 'overhead'; }
+  /** Show ID: he turns to you and asks; the made-up card pops up (your name, a snapshot of your avatar, a date of birth
+   *  making you 21+, a made-up number, an invented issuer) */
+  showId() {
+    const g = this.guard, c = this.ctx;
+    if (!g || !g.on) { this.tell('Nobody on the door right now', 2.5); return false; }
+    this.closeRadial(); if (this.chat?.open) this.chat.close();
+    g.face(c.player.x, c.player.z); g.asked++;
+    this.guardSay(`${c.clock().night > 0.3 ? 'Evening' : 'Afternoon'}. Can I see your ID?`);
+    const you = c.you ?? { name: 'You', opts: null as unknown as PersonOptions };
+    if (this.portrait === undefined) this.portrait = you.opts ? portraitOf(c.renderer, you.opts) : null;
+    const f = { ...idFields(you.name, you.opts?.body.height ?? 1.75, new Date()), portrait: !!this.portrait };
+    this.idCard.show(f, this.portrait ?? null);
+    c.input.enabled = false;
+    return true;
+  }
+  /** "Hand it over": he checks it, says you're good, the card goes after a moment and you're waved in */
+  giveId() {
+    const g = this.guard; if (!g || !this.idCard.open) return false;
+    g.checked++; g.idShown = true; this.idCard.giving = true;
+    this.guardSay('You\'re good. Enjoy your night.');
+    setTimeout(() => { this.idCard.close(true); this.tell('Waved in · the back door is all yours', 2.5); }, 1100);
+    return true;
+  }
+  /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
+  openChat(to: number | 'guard' | null) {
+    const c = this.ctx; this.closeRadial();
+    this.chatTo = to;
+    const name = to === 'guard' ? GUARD_NAME : to !== null ? this.crowd.byId(to)?.name ?? null : null;
+    this.chat.show(name);
+    document.getElementById('hud')?.classList.add('chatting');
+    c.input.enabled = false;
+    return true;
+  }
+  /** who answers a line: the person it was opened for, else the nearest within 4 m in front of you (a guest on your side
+   *  of the walls, or the guard) */
+  private listener(to: number | 'guard' | null): { kind: 'npc'; id: number; name: string } | { kind: 'guard'; name: string } | null {
+    const c = this.ctx, p = c.player;
+    if (to === 'guard') return this.guard?.on ? { kind: 'guard', name: GUARD_NAME } : null;
+    if (to !== null) { const n = this.crowd.byId(to); return n && n.mode === 'live' ? { kind: 'npc', id: n.id, name: n.name } : null; }
+    const dir = c.camera.getWorldDirection(this._v), fl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / fl, fz = dir.z / fl, over = c.view() === 'overhead';
+    const youIn = this.crowd.indoorXZ(p.x, p.z);
+    let best: { kind: 'npc'; id: number; name: string } | { kind: 'guard'; name: string } | null = null, bd = 4;
+    const front = (x: number, z: number, d: number) => over || ((x - p.x) * fx + (z - p.z) * fz) / Math.max(d, 1e-3) > 0.2;
+    for (const n of this.crowd.npcs) {
+      if (n.mode !== 'live' || n.draw === 'off') continue;
+      const d = Math.hypot(n.x - p.x, n.z - p.z);
+      if (d < bd && front(n.x, n.z, d) && this.crowd.indoorXZ(n.x, n.z) === youIn) { bd = d; best = { kind: 'npc', id: n.id, name: n.name }; }
+    }
+    const g = this.guard;
+    if (g?.on && !youIn) { const d = g.dist(p.x, p.z); if (d < bd && front(g.x, g.z, d)) { bd = d; best = { kind: 'guard', name: GUARD_NAME }; } }
+    return best;
+  }
+  /** your own line (free text): masked, rate limited, up as your bubble; someone near answers after 0.8 s */
+  sayLine(raw: string, to: number | 'guard' | null = null) {
+    const now = performance.now() / 1000, text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+    if (!text) return { shown: false, why: 'empty', reply: null };
+    if (now - this.lastSaid < CHAT_COOLDOWN_S) { this.tell('One sec · you just said something', 1.5); return { shown: false, why: 'cooldown', cooldown: true, wait: +(CHAT_COOLDOWN_S - (now - this.lastSaid)).toFixed(2), reply: null }; }
+    this.lastSaid = now;
+    const m = maskLine(text);
+    const onScreen = this.speech.say({ kind: 'you' }, 'You', m.text, { announce: true });
+    const who = this.listener(to);
+    const r = who ? this.replies.pick(m.text, who.kind === 'guard') : null;
+    if (who && r) {
+      setTimeout(() => {
+        if (who.kind === 'guard') { if (this.guard?.on) this.guardSay(r.line); return; }
+        const n = this.crowd.byId(who.id); if (!n || n.mode !== 'live') return;
+        this.sayCaption(n.name, r.line, 3, { kind: 'npc', id: n.id });
+      }, REPLY_DELAY_S * 1000);
+    }
+    this.chatLog.push({ text: m.text, masked: m.masked, to: who?.name ?? null, reply: r?.line ?? null, bucket: r?.bucket ?? null, t: Math.round(now * 1000) }); if (this.chatLog.length > 20) this.chatLog.shift();
+    return { shown: true, onScreen, text: m.text, masked: m.masked, to: who ? who.name : null, toId: who && who.kind === 'npc' ? who.id : who ? 'guard' : null, bucket: r?.bucket ?? null, reply: r?.line ?? null, replyIn: r ? REPLY_DELAY_S : null };
   }
   private pick(key: string) {
     const o = this.radialFor; this.ctx.barHud.closeRadial(); this.radialFor = null;
     if (!o) return;
+    if (o === 'guard') { if (key === 'show-id') this.showId(); else if (key === 'say') this.openChat('guard'); return; }
+    if (o.startsWith('person:') && key === 'say') { this.openChat(Number(o.slice(7))); return; }
     if (o.startsWith('person:')) { const n = this.crowd.byId(Number(o.slice(7))); if (n) this.crowd.social.pick(n, key); return; }
     const r = this.use(o, key);
     if (!r.ok) this.ctx.hud.toast(r.why ?? "Can't do that now", 2.5);
@@ -1597,6 +1720,23 @@ export class BarLife {
       speech() { return self.speech.report(); },
       /** (the checks) hold the bubbles' clocks while a slow browser reads them (false lets them run on) */
       speechHold(on: boolean) { return self.speech.hold(on); },
+      /** (owner, 2026-12-08) the guard at the back door: on duty, where (game x, z and frame u, v), the shirt and its
+       *  lettering, whether he's seen your ID, the card's fields */
+      guard() {
+        const g = self.guard; if (!g) return null;
+        const [u, v] = self.ctx.F.toFrame(g.x, g.z), G = self.ctx.F.toGame(g.x, g.z), p = self.ctx.player;
+        return { onDuty: g.on, visible: g.p.group.visible, pos: { x: +G[0].toFixed(3), z: +G[1].toFixed(3), u: +u.toFixed(2), v: +v.toFixed(2) }, heading: +g.heading.toFixed(3), shirt: g.shirt, lettering: g.lettering, lod: g.p.stats().lod, idShown: g.idShown, greeted: g.greeted, asked: g.asked, checked: g.checked, distToYou: +g.dist(p.x, p.z).toFixed(2), offer: self.guardOffer(), card: self.idCard.fields ? { ...self.idCard.fields } : null };
+      },
+      guardSheet() { return self.openGuard() ? { items: self.ctx.barHud.radialItems, profile: !!document.querySelector('#radial .info') } : null; },
+      showId() { return self.showId(); },
+      giveId() { return self.giveId(); },
+      closeId() { self.idCard.close(false); return self.idCard.report(); },
+      idCard() { return self.idCard.report(); },
+      /** (owner, 2026-12-08: free text) say a line as the box sends it: {shown, text, masked, to, bucket, reply} */
+      say(text: string, to: number | 'guard' | null = null) { return self.sayLine(text, to); },
+      openChat(to: number | 'guard' | null = null) { self.openChat(to); return self.chat.report(); },
+      closeChat() { self.chat.close(); return self.chat.report(); },
+      chat() { return { box: self.chat.report(), log: self.chatLog.slice(), button: (() => { const b = document.getElementById('chatBtn')!, r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { shown: r.width > 0 && cs.display !== 'none', box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], label: b.getAttribute('aria-label') }; })() }; },
       personMenu(id: number) { return self.openPerson(id) ? { items: self.ctx.barHud.radialItems, info: !!document.querySelector('#radial .info') } : null; },
       relsLoaded() { return self.relsLoaded; },
       /** an item into your hand now (a check's setup: Toast needs you holding a drink) */

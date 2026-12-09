@@ -47,6 +47,7 @@ import { PRESET, LABEL } from './quality';
 import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
+import { GUARD_AT } from './layout';
 import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_GATE_OUT, DARTS, sbU, BAR } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
@@ -286,7 +287,10 @@ async function main() {
   // (2026-12-08, two doors) the lot's walkers head for the back door, the lot's own way in
   const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...BACK_OUT), () => parked.colliders);
   scene.add(lotFolk.group);
-  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true); };
+  // (owner, 2026-12-08) the security guard beside the back door while the bar is open: a body you walk round, as the lot's
+  // standers are (guard.ts)
+  const guardCol = (() => { const [x, z] = L(GUARD_AT[0], GUARD_AT[1]); return circ(x, z, 0.3, 'person', true, true); })();
+  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); if (open) set.all.push(guardCol); set.rebuild(); grid.computeFree(set, true); };
   set.rebuild(); grid.computeFree(set);
   await stage();
 
@@ -588,12 +592,13 @@ async function main() {
   };
   const nearCar = () => Math.hypot(lot.door.x - player.x, lot.door.z - player.z) < 2.6;
   const avail: [string | null, string | null] = [null, null];
-  const available = (): [string | null, string | null] => { avail[0] = player.seat ? 'Stand' : nearCar() ? 'Drive' : nearSeat() ? 'Sit' : null; avail[1] = life.second(); return avail; };
+  const available = (): [string | null, string | null] => { avail[0] = player.seat ? 'Stand' : nearCar() ? 'Drive' : nearSeat() ? 'Sit' : life.guardOffer() ? 'Show ID' : null; avail[1] = life.second(); return avail; };
   const doAction = (which: 1 | 2): string | null => {
     const [a] = available();
     if (which === 2) return life.doSecond();
     if (which !== 1 || !a) return null;
     if (a === 'Stand') { player.stand(true); return 'stand'; }
+    if (a === 'Show ID') { life.showId(); return 'show-id'; }
     if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
     if (a === 'Drive') { hud.toast(`${BAR_NAME} is on its own page for now. Driving out comes when it joins the game.`, 4.5); return 'drive'; }
@@ -636,7 +641,8 @@ async function main() {
   };
   barHud.setView(view); bin.setOverhead(view === 'overhead'); hud.setMotion(reduced);
   barHud.setUltra(ultraUnlocked);
-  hud.onAct = (w) => { doAction(w); canvas.focus(); };
+  // (Show ID opens a modal card that takes the focus itself)
+  hud.onAct = (w) => { if (doAction(w) !== 'show-id') canvas.focus(); };
   hud.onView = (v) => setView(v);
   const switchQuality = (qq: Quality) => {
     if (qq === quality) return;
@@ -935,7 +941,7 @@ async function main() {
   const lifeClock = { day: 0, hour: 0, live: false, open: false, night: 0, share: 0 };
   // (in the game the games' pointer listeners on window are tracked, so they come off with the venue)
   track(() => life.attach({ scene, camera, F, def, venue, mats, grid, set, player, hud, barHud, person: () => person, view: () => view, quality: () => quality, reduced: () => reduced,
-    clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
+    you: { name: choice.name, opts: personOpts }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
     renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
@@ -1056,6 +1062,9 @@ async function main() {
     stall: () => { setView('third'); player.place(lot.spawn.x, lot.spawn.z); const t = L(6.4, 16.5); lookAtPoint(t[0], 1.5, t[1]); },
     patio: () => { setView('third'); const p = L(3.0, -2.75); player.place(p[0], p[1]); const t = L(PATIO.u1 - 1.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
     // the target the unit's centre (u 15 since the building's 30 m), 35 m away at 55 degrees, facing +v (setView's own move to your position is replaced)
+    // (owner, 2026-12-08) the back door from the lot, where the owner's screenshot stood: the guard beside it
+    backdoor: () => { setView('third'); const p = L(9.6, 23.5); player.place(p[0], p[1]); const t = L(8.4, 16.5); lookAtPoint(t[0], 1.3, t[1]); },
+    'backdoor-near': () => { setView('third'); const p = L(9.0, 19.3); player.place(p[0], p[1]); const t = L(GUARD_AT[0], GUARD_AT[1]); lookAtPoint(t[0], 1.4, t[1]); },
     overhead: () => { const c = L(15, 8); setView('overhead'); overhead.moveTo({ target: new THREE.Vector3(c[0], 0, c[1]), yaw: F.yawFromFrame(0, 1), pitch: (55 * Math.PI) / 180, dist: 35 }); overhead.snap(); },
   };
   const simulate = (n: number, stick: { x: number; y: number; run: boolean }, untilStop = false) => {

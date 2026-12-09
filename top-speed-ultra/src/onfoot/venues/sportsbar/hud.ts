@@ -40,6 +40,9 @@ export const ICONS: Record<string, string> = {
   challenge: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="M11 13l9-9M16 4h4v4"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.6-4 3.6-6.5 7.5-6.5s6.9 2.5 7.5 6.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  // (owner, 2026-12-08) Say something (free text) and Show ID
+  say: '<path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/><path d="M8.5 10h7M8.5 13h4.5"/>',
+  idcard: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 15.5c.5-1.3 1.5-2 2.7-2s2.2.7 2.7 2M14 10h4M14 13h3"/>',
   join: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.6-5.6 6-5.6 1.5 0 2.8.4 3.9 1.2M18 13v7M14.5 16.5h7"/>',
   cheer2: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 9V5.5a1.5 1.5 0 0 1 3 0V11M16 10a1.5 1.5 0 0 1 3 0v3.5A7.5 7.5 0 0 1 11.5 21h-.5A6 6 0 0 1 5 15v-3.5a1.5 1.5 0 0 1 2-1.4"/>',
   toast: '<path d="M8 3h5l-.6 7.5a2 2 0 0 1-2 1.8h0a2 2 0 0 1-2-1.8zM10.5 12.3V20M8 20h5M14 6l7-2M16.5 9.5l4 1.5"/>',
@@ -51,7 +54,7 @@ export const ICONS: Record<string, string> = {
   introduce: '<circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 19c.4-3 2.4-5 5-5M21.5 19c-.4-3-2.4-5-5-5M10 17h4M12.5 15.5L14 17l-1.5 1.5"/>',
 };
 /** a person's sheet: each interaction's icon */
-const ROW_ICON: Record<string, string> = { talk: 'talk', joke: 'joke', challenge: 'challenge', join: 'join', cheer: 'cheer2', 'high-five': 'wave', toast: 'toast', round: 'round', introduce: 'introduce', team: 'team', console: 'heart', goodbye: 'wave', more: 'more', card: 'user' };
+const ROW_ICON: Record<string, string> = { say: 'say', 'show-id': 'idcard', talk: 'talk', joke: 'joke', challenge: 'challenge', join: 'join', cheer: 'cheer2', 'high-five': 'wave', toast: 'toast', round: 'round', introduce: 'introduce', team: 'team', console: 'heart', goodbye: 'wave', more: 'more', card: 'user' };
 const rowIcon = (key: string) => ROW_ICON[key] ?? 'talk';
 /** at most this many chat bubbles over heads at once (fewer on Low: life.ts) */
 export const TALK_MAX = 8;
@@ -84,6 +87,8 @@ export class BarHud {
   onTonight: () => void = () => {};
   /** a chat bubble over a head was tapped: that person's id */
   onTalk: (id: number) => void = () => {};
+  /** (owner, 2026-12-08: free text) the chat button at the foot */
+  onChat: () => void = () => {};
   private onPick: ((key: string) => void) | null = null;
   private onPerson: ((id: number) => void) | null = null;
   private sparkEls: HTMLElement[] = []; private sparkI = 0;
@@ -134,6 +139,7 @@ export class BarHud {
     // Tonight's sheet down first (without moving the focus: the next sheet has it)
     const quiet = () => { $('tonightSheet').classList.remove('on'); };
     $('tonight').addEventListener('click', () => this.onTonight());
+    $('chatBtn').addEventListener('click', () => this.onChat());
     $('crowd').addEventListener('click', () => { quiet(); this.onSheet(false); });
     $('tonightPeople').addEventListener('click', () => { quiet(); this.onPeople(); });
     // the chat bubbles over heads
@@ -172,6 +178,7 @@ export class BarHud {
   /** Lot 57's setView for the person views; the bar sets the label and the three buttons itself for overhead */
   setView(v: BarView) {
     if (v !== 'overhead') this.hud.setView(v);
+    $('hud').classList.toggle('ovh', v === 'overhead');
     $('viewLabel').textContent = v === 'first' ? '3rd' : v === 'third' ? 'Top' : '1st';
     $('viewBtn').setAttribute('aria-label', v === 'first' ? 'Switch to third person' : v === 'third' ? 'Switch to the overhead view' : 'Switch to first person');
     for (const b of $('segView').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === v));
@@ -250,7 +257,7 @@ export class BarHud {
    *  high up, on the big screen, never covers it) and above the pills at the foot and the map credit; keys 1 to 6 pick.
    *  A person's menu (info = true) is a bottom sheet instead (owner, 2026-12-08: the seamless HUD): their name and a
    *  close X, a row with an icon for each thing to do (the first highlighted), and "View profile" (the card) last */
-  radial(x: number, y: number, title: string, items: RadialItem[], info = false) {
+  radial(x: number, y: number, title: string, items: RadialItem[], info = false, profile = true) {
     const el = $('radial'), portrait = innerHeight > innerWidth, n = items.length;
     this.radialItems = items; this.radialOpen = true; this.talkHide();
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -258,7 +265,7 @@ export class BarHud {
     if (info) {
       el.innerHTML = `<div class="psheet"><div class="phead"><span class="pname">${esc(title)}</span><button class="x" aria-label="Close">${svgIcon('close', '')}</button></div><div class="prows">`
         + items.map((it, i) => `<button role="menuitem" class="prow${i === 0 ? ' lead' : ''}" data-key="${esc(it.key)}">${svgIcon(rowIcon(it.key), '')}<span>${esc(it.label)}</span>${coarse ? '' : `<kbd aria-hidden="true">${i + 1}</kbd>`}</button>`).join('')
-        + `<button role="menuitem" class="prow info" data-key="card" aria-label="View ${esc(title)}'s profile">${svgIcon('user', '')}<span>View profile</span></button></div></div>`;
+        + (profile ? `<button role="menuitem" class="prow info" data-key="card" aria-label="View ${esc(title)}'s profile">${svgIcon('user', '')}<span>View profile</span></button>` : '') + '</div></div>';
       el.classList.add('on');
       (el.querySelector('button[role=menuitem]') as HTMLElement | null)?.focus();
       return;
