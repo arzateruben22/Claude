@@ -802,6 +802,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Start button: slanted brushed-metal bar; "START RUN ›" with ice-blue stripes for Free Drive, "START PURSUIT ›" with red/blue stripes for Pursuit.
 - Bottom tabs Race / Garage / Bests. The old tagline ("Any interchange. Your own pace.") goes.
 
+### 2026-12-09 ~1:45 AM PT: "Yes push it to live menu"
+
+- Approval to publish the new main-menu style live as soon as it's done and tested (both links), without a shot review first.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
