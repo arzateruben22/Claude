@@ -754,6 +754,13 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - A 1st / 3rd person toggle on the HUD, one tap, without the menu (the top-down view moves into Camera & graphics).
 - Queued after the storefront and the HD black-screen fix; then the lot cars and lot size.
 
+### 2026-12-08 ~9:20 PM PT: "okay just make it the other side and the patio to the left"
+
+- Ref: `images/vv-front-2026-12-08/mirror-it-patio-to-the-left.webp` (the owner's screenshot of the built storefront: door and lettering left of centre, patio on the right).
+- Mirror it so it reads like the storefront reference: standing on the walk facing the door, the patio is on the LEFT and the storefront (lettering, door, mural, hedge wall) on the right.
+- Facing the building from the freeway side, left is east (toward the tip and the pylon sign). So the patio moves west along the wall (it keeps its size, its gate and its door into the bar) and the storefront and main door go on the east part of the south wall, between the patio and the tip, by the sign. The interior shifts to suit (the shuffleboard and host stand move off the new door).
+- Queued behind the parking-lot work running now (both change the outside).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
