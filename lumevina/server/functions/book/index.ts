@@ -117,7 +117,7 @@ const formRows = (b: any, forms: any[], responses: any[]) => {
 const flagAlert = async (db: any, b: any, rows: any[]) => {
   const hits = rows.filter((r) => r.flags?.length);
   if (!hits.length) return;
-  await notifyOwner(db, { kind: "booking", url: "dashboard.html#appointments", title: `⚑ Review before treating: ${b.guest_name || b.guest_email}`,
+  await notifyOwner(db, { kind: "booking", url: "dashboard.html#appointments", email: true, title: `⚑ Review before treating: ${b.guest_name || b.guest_email}`,
     body: `${fmtWhen(b.date, b.start_min)}. ` + hits.map((r) => r.form_title + ": " + r.flags.map((x: any) => x.answer + " — " + String(x.label).slice(0, 80)).join("; ")).join(" · ") }).catch(() => null);
 };
 
@@ -374,7 +374,7 @@ async function handle(req: Request): Promise<Response> {
         fee = await chargeFee(db, moved, "late_cancel", lateFeeCents(b), "auto").catch((e) => { console.error("late move charge", String(e)); return { ok: false, reason: "failed" }; });
       }
       await sendBookingMessage(db, moved, "moved", { from, fee });
-      await notifyOwner(db, { kind: "booking", url: "dashboard.html#appointments", title: `Moved: ${b.guest_name}`, body: `${names(b.services)}: ${from} → ${fmtWhen(date, start)}.` }).catch(() => {});
+      await notifyOwner(db, { kind: "booking", url: "dashboard.html#appointments", email: true, title: `Moved: ${b.guest_name}`, body: `${names(b.services)}: ${from} → ${fmtWhen(date, start)}.` }).catch(() => {});
       return json({ booking: view(moved), fee: fee ? (fee.ok ? { ok: true, cents: fee.cents, card: fee.card } : { ok: false, reason: fee.reason }) : null });
     }
 

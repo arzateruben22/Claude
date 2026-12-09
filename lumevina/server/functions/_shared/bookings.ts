@@ -241,10 +241,12 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
 
   const full = { ...b, points_earned: got.points };
   await sendBookingMessage(db, full, "confirmed", { points: got });
+  /* Dec 9 2026: by email too, so she hears about every booking even with phone alerts off */
   if (!opts.quiet) await notifyOwner(db, {
-    kind: "booking", url: "dashboard.html#appointments",
+    kind: "booking", url: "dashboard.html#appointments", email: true,
     title: `New booking: ${b.guest_name || email}`,
-    body: `${names(b.services)}, ${fmtWhen(b.date, b.start_min)}.` + (b.membership_id ? " Membership facial." : b.paid_cents ? ` Deposit ${money(b.paid_cents)}.` : "") + (b.note ? `\n“${b.note}”` : ""),
+    body: `${names(b.services)}, ${fmtWhen(b.date, b.start_min)}.` + (b.membership_id ? " Membership facial." : b.paid_cents ? ` Deposit ${money(b.paid_cents)}.` : "") + (b.note ? `\n“${b.note}”` : "") +
+      "\n" + [email, b.phone].filter(Boolean).join(" · "),
   }).catch((e) => console.error("notify", e));
   return { ok: true as const, booking: full, points: got };
 }
@@ -346,7 +348,7 @@ export async function cancelBooking(db: any, b: any, by: "client" | "evelyn", o:
       : fee ? ` The ${money(lateFeeCents(b))} late-cancellation charge (50% of the service) couldn't be charged (${fee.reason === "no_card" ? "no card on file" : fee.reason === "already" ? "already charged" : fee.reason}): send a pay link from Appointments.`
       : lateFeeCents(b) < 50 ? " The deposit kept covers the 50%."
       : (b.payment_method ? ` You can charge the ${money(lateFeeCents(b))} (50% of the service) from Appointments.` : " No card on file for the charge.");
-    await notifyOwner(db, { kind: "cancel", url: "dashboard.html#appointments",
+    await notifyOwner(db, { kind: "cancel", url: "dashboard.html#appointments", email: true,
       title: `${late ? "Late cancellation" : "Cancelled"}: ${b.guest_name || email}`,
       body: `${names(b.services)}, ${fmtWhen(b.date, b.start_min)}.` + feeNote }).catch(() => {});
   }

@@ -1,6 +1,6 @@
 // Lumevina — telling Evelyn (Lumevina Studio): one call records the alert
 // (the dashboard's feed and the morning email read it), pushes it to every
-// phone she turned notifications on for, and, for orders and questions,
+// phone she turned notifications on for, and, for orders, questions and bookings,
 // emails her too.
 //
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (npx web-push generate-vapid-keys),
