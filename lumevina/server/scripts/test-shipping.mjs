@@ -114,5 +114,30 @@ await test("pickup is free and doesn't ask Shippo", async () => {
   assert.equal(net.shippo.length, before);
 });
 
+console.log("\nOne shipment (Evelyn, Dec 9 2026)");
+const order3 = async (items) => {
+  off();
+  const db = makeDb({ request_log: [], contacts: [], orders: [], products: [
+    { id: "fr-cleanser", name: "Cleanser", brand: "Face Reality", price_cents: 3000, stock: 4, hidden: false, kind: "product", consult: false },
+    { id: "fr-serum", name: "Serum FR", brand: "Face Reality", price_cents: 5000, stock: 0, hidden: false, kind: "product", consult: false },
+    { id: "cd-mist", name: "Mist", brand: "Circadia", price_cents: 4000, stock: 3, hidden: false, kind: "product", consult: false }] });
+  globalThis.__db = db;
+  const res = await handler(new Request("https://x/functions/v1/create-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "a@example.com", delivery: "ship", zip: "91364", items }) }));
+  const o = db.tables.orders[0];
+  return { status: res.status, by: Object.fromEntries((o?.items ?? []).map((i) => [i.id, i.fulfill])), kind: o?.fulfillment };
+};
+await test("one item out of stock: the whole order ships from the supplier, nothing from her shelf", async () => {
+  const r = await order3([{ id: "fr-cleanser", qty: 1 }, { id: "fr-serum", qty: 1 }]);
+  assert.equal(r.status, 200); assert.deepEqual(r.by, { "fr-cleanser": "drop", "fr-serum": "drop" }); assert.equal(r.kind, "drop");
+});
+await test("everything on her shelf: it ships from the spa as before", async () => {
+  const r = await order3([{ id: "fr-cleanser", qty: 1 }]);
+  assert.deepEqual(r.by, { "fr-cleanser": "spa" });
+});
+await test("a brand the supplier can't send (Circadia) still ships from her shelf", async () => {
+  const r = await order3([{ id: "fr-serum", qty: 1 }, { id: "cd-mist", qty: 1 }]);
+  assert.deepEqual(r.by, { "fr-serum": "drop", "cd-mist": "spa" });
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

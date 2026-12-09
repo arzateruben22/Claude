@@ -14,7 +14,8 @@
 //
 // Drop shipping (Evelyn, Nov 30 2026; _shared/fulfillment.ts): a product her
 // supplier ships sells past her shelf count; each line is marked pickup, spa
-// (shipped from her shelf) or drop (the supplier ships it). Free pickup only
+// (shipped from her shelf) or drop (the supplier ships it). When one line drops, every line the supplier can send
+// drops too (Evelyn, Dec 9 2026: one shipment, not part from her shelf). Free pickup only
 // when every line is on her shelf (reason "pickup_unavailable" otherwise).
 // Signed in with save_address: Stripe keeps the address they type on their
 // customer and fills it in next time (customer_update[shipping]=auto).
@@ -106,6 +107,7 @@ async function handle(req: Request): Promise<Response> {
     if (id && qty > 0 && qty <= 20) want.set(id, (want.get(id) ?? 0) + qty);
   }
   const items: { id: string; name: string; qty: number; price_cents: number; fulfill?: string }[] = [];
+  const canDrop = new Set<string>();   // products the supplier can send
   const fulfillment = await loadFulfillment(db);
   const services = new Set<string>();
   const shipInfo = new Map<string, { category: string | null; weight_oz: number | null }>();   // for the live shipping price
@@ -122,6 +124,7 @@ async function handle(req: Request): Promise<Response> {
       // an active Evelyn checks first: only with her yes for this email (the shop asks before it gets here)
       if (p.consult && approval && !mayBuy(approval, id)) return json({ reason: "consult_needed", id, name: p.name }, 409);
       if (p.kind === "consult") services.add(id);
+      if (dropships(fulfillment, p)) canDrop.add(id);
       shipInfo.set(id, { category: p.category ?? null, weight_oz: p.weight_oz ?? null });
       items.push({ id, name: p.name, qty: p.kind === "consult" ? 1 : qty, price_cents: p.kind === "consult" || !rate ? p.price_cents : Math.round(p.price_cents * (1 - rate)),
         fulfill: p.kind === "consult" ? "none" : short ? "drop" : "shelf" });
@@ -161,6 +164,9 @@ async function handle(req: Request): Promise<Response> {
     else { const first = pickupSlots()[0]; if (first) { pickupDay = first.day; pickupWindow = first.window; } }
   }
   if (delivery === "pickup" && physical.some((i) => i.fulfill === "drop")) return json({ reason: "pickup_unavailable" }, 409);
+  // Evelyn, Dec 9 2026: when anything has to come from the supplier, the whole order does (every product the supplier can
+  // send), not part from her shelf and part from the supplier; only a product the supplier can't send stays on her shelf
+  if (delivery === "ship" && physical.some((i) => i.fulfill === "drop")) for (const i of physical) if (canDrop.has(i.id)) i.fulfill = "drop";
   for (const i of physical) i.fulfill = delivery === "pickup" ? "pickup" : i.fulfill === "drop" ? "drop" : "spa";
   const freeOver = FREE_OVER_CENTS > 0 && physicalCents >= FREE_OVER_CENTS;
   let shippingCents = delivery === "ship" && !rate && !freeOver ? SHIP_CENTS : 0;

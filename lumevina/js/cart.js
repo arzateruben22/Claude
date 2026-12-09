@@ -223,10 +223,18 @@
   };
   /* how each shelf product reaches them: "shelf" (Evelyn has enough here: pickup
      or shipped from the spa) or "drop" (the supplier ships it straight to them) */
-  var fulfillOf = function (id) {
+  var ownFulfill = function (id) {
     if (!INV || !INV.avail) return "shelf";
     var p = INV.get(id);
     return p && INV.avail(p, cart[id] ? cart[id].qty : 1) === "drop" ? "drop" : "shelf";
+  };
+  /* Evelyn, Dec 9 2026: when anything in the order has to come from the supplier, the whole order does (every product the
+     supplier can send), not part from her shelf and part from the supplier. The same rule is on the server (create-checkout). */
+  var fulfillOf = function (id) {
+    if (ownFulfill(id) === "drop") return "drop";
+    var p = INV && INV.get(id);
+    if (!p || !INV.dropship || !INV.dropship(p)) return "shelf";
+    return retailIds().some(function (x) { return ownFulfill(x) === "drop"; }) ? "drop" : "shelf";
   };
   var retailIds = function () { return Object.keys(cart).filter(function (id) { return id.indexOf("retail-") === 0 && id.indexOf("retail-svc-") !== 0; }); };
   /* free pickup only when every product is on her shelf */
