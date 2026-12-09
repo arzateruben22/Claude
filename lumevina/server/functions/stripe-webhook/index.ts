@@ -29,7 +29,8 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cancelOrder, fulfillOrder } from "../_shared/orders.ts";
-import { confirmBooking } from "../_shared/bookings.ts";
+import { confirmBooking, names } from "../_shared/bookings.ts";
+import { money } from "../_shared/mail.ts";
 import { completeVisit } from "../_shared/visits.ts";
 import { creditInvoice, ensureMembership, syncSubscription, PLANS } from "../_shared/membership.ts";
 import { notifyOwner } from "../_shared/notify.ts";
@@ -101,7 +102,12 @@ Deno.serve(async (req) => {
 
   // ── memberships: billing ──
   if (event.type === "invoice.paid") {
-    const m = await creditInvoice(db, o);
+    const m: any = await creditInvoice(db, o);
+    /* Dec 9 2026: every month's payment emails Evelyn too (the first month is the "New member" email, so only renewals) */
+    if (m?.counted && o.billing_reason === "subscription_cycle") {
+      await notifyOwner(db, { kind: "member", email: true, url: "dashboard.html#members", title: `Membership renewed: ${m.name || m.email}`,
+        body: `${PLANS[m.plan]?.name ?? "Glow Membership"}: ${money(o.amount_paid)} paid.` + (m.on_hold ? " Two facials are waiting, so billing pauses until they use one." : "") }).catch(() => {});
+    }
     return done(m ? "credited" : "ignored");
   }
   if (event.type === "invoice.payment_failed") {
@@ -142,7 +148,7 @@ Deno.serve(async (req) => {
       const { data: b } = await db.from("bookings").select("status, stripe_payment_intent").eq("id", id).maybeSingle();
       if (b?.status === "cancelled") {
         await stripe("refunds", { payment_intent: card.payment_intent, metadata: { booking_id: id } }, { idempotency: `refund-late-${id}` });
-        await notifyOwner(db, { kind: "booking", title: "A deposit was refunded", body: "A client paid after their held time had been released, so the deposit went back to them automatically.", url: "dashboard.html#appointments" }).catch(() => {});
+        await notifyOwner(db, { kind: "booking", email: true, title: "A deposit was refunded", body: "A client paid after their held time had been released, so the deposit went back to them automatically.", url: "dashboard.html#appointments" }).catch(() => {});
       }
     }
     return done(r.ok ? "confirmed" : "already");
@@ -169,7 +175,10 @@ Deno.serve(async (req) => {
     const { data: b } = await db.from("bookings").select("*").eq("id", id).maybeSingle();
     if (b && b.status !== "completed") {
       const card = await cardFrom(o);
-      await completeVisit(db, b, b.checkout?.pending ?? {}, { method: "link", charge_id: card.payment_intent, charged_cents: card.paid_cents });
+      const r = await completeVisit(db, b, b.checkout?.pending ?? {}, { method: "link", charge_id: card.payment_intent, charged_cents: card.paid_cents });
+      /* Dec 9 2026: she sent the link and walked away; now she hears it was paid */
+      if (r.ok) await notifyOwner(db, { kind: "booking", email: true, url: "dashboard.html#appointments", title: `Visit paid: ${b.guest_name || b.guest_email}`,
+        body: `${names(r.quote?.services ?? b.services ?? [])}: ${money(card.paid_cents ?? 0)} paid by link on their phone.` }).catch(() => {});
     }
     return done();
   }

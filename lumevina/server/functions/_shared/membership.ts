@@ -120,7 +120,7 @@ export async function creditInvoice(db: any, invoice: any) {
     await db.from("membership_ledger").insert({ membership_id: m.id, kind: "held" });
   }
   await db.from("memberships").update(patch).eq("id", m.id);
-  return { ...m, ...patch };
+  return { ...m, ...patch, counted: true };                // first time this invoice was seen (the webhook emails Evelyn on renewals)
 }
 
 /** Stripe changed the subscription (cancelled at a date, ended, card updated): mirror it. */
