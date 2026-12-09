@@ -6,6 +6,8 @@
 //   node tests/sportsbar.mjs                          every group
 //   node tests/sportsbar.mjs --only=data,walks         some groups: data, walks, seats, closed, honesty, cross,
 //                                                      budgets, rates, shadows, cars, memory, shots, lot57, vv,
+//                                                      hdsafe (2026-12-09: HD and Ultra on an emulated iPhone, the
+//                                                      render guard's step-down),
 //                                                      seamless (2026-12-08: the phone HUD, the chat bubbles, the
 //                                                      back door's guard and the ID card, free text)
 //                                                      (vv: Vega & Vinnie's, 2026-11-16: the name, the patio's size,
@@ -1309,6 +1311,89 @@ if (want('vv')) {
     return `luma ${before.mean} before, ${after.mean} after (near-black ${after.black}); lost ${c.lost}, restored ${c.restored}`;
   });
   await ctx.close().catch(() => {});
+  await closeAll();
+}
+
+// ------------------------------------------------------------------------------------------------ HD on a phone
+// (owner, 2026-12-08: HD graphics drew the bar black on the iPhone, live v51, Sun 12:30). An iPhone as Playwright
+// emulates it (393 x 660, touch: the page boots at Low, as on the phone) with the WebGL limits an iPhone has stood in by
+// an init script (no OES_texture_float_linear; MAX_TEXTURE_SIZE 4096, MAX_SAMPLES 4, MAX_FRAGMENT_UNIFORM_VECTORS 224,
+// MAX_TEXTURE_IMAGE_UNITS 16). SwiftShader can't make the Apple GPU's NaN itself (its pow() of a negative base isn't
+// NaN), so the render guard is proved with a NaN written on purpose (poisonFrame), and the HDR frame is read back for
+// non-finite pixels at each preset.
+const iosLimits = (deny) => `(${((DENY) => {
+  const off = new Set(DENY);
+  for (const C of [WebGL2RenderingContext, WebGLRenderingContext]) {
+    const ge = C.prototype.getExtension, gp = C.prototype.getParameter, gs = C.prototype.getSupportedExtensions;
+    C.prototype.getExtension = function (n) { return off.has(n) ? null : ge.call(this, n); };
+    C.prototype.getSupportedExtensions = function () { return (gs.call(this) ?? []).filter((n) => !off.has(n)); };
+    C.prototype.getParameter = function (q) {
+      const v = gp.call(this, q);
+      if (q === this.MAX_TEXTURE_SIZE) return Math.min(v, 4096);
+      if (q === 0x8D57) return Math.min(v, 4);                                  // MAX_SAMPLES
+      if (q === this.MAX_FRAGMENT_UNIFORM_VECTORS) return Math.min(v, 224);
+      if (q === this.MAX_TEXTURE_IMAGE_UNITS) return Math.min(v, 16);
+      return v;
+    };
+  }
+}).toString()})(${JSON.stringify(deny)})`;
+if (want('hdsafe')) {
+  console.log('HD and Ultra on a phone (iPhone 14 Pro emulated, iOS WebGL limits, Sun 12:30 inside the bar)');
+  const { ctx, page, errors } = await open([393, 660], 'hint=0', true, iosLimits(['OES_texture_float_linear']));
+  const inside = (q) => H(page, `(async () => { const o = window.__onfoot; const s = await o.switchSheet(${JSON.stringify(q)}); o.pose('door'); o.setClock('Sun', 12.5); o.view('third'); o.readFrame(); return { s, f: o.readFrame(), hdr: o.hdrProbe(), h: o.renderHealth() }; })()`);
+  await check('hdsafe: the phone boots at Low; HD and Ultra (as chosen on the pause sheet) draw the bar inside at Sun 12:30, third person at the door: not black, no NaN or Inf in the HDR frame, no step-down, no console errors', async () => {
+    const boot = await H(page, 'window.__onfoot.renderHealth().quality');
+    const out = {};
+    for (const q of ['hd', 'ultra']) {
+      const r = await inside(q); await frames(page, 4);
+      const h = await H(page, 'window.__onfoot.renderHealth()');
+      out[q] = { mean: r.f.mean, black: r.f.black, nan: r.hdr.nan, inf: r.hdr.inf, max: +r.hdr.max.toFixed(2), checks: h.checks, steps: h.steps.length, quality: h.quality };
+      await shot(page, png(`hdsafe-${q}-door-sun1230-393x660`));
+      expect(h.quality === q && !h.steps.length, `${q}: the guard stepped down: ${JSON.stringify(h)}`);
+      expect(r.f.mean > 15 && r.f.black < 0.5, `${q}: the frame is black: ${JSON.stringify(r.f)}`);
+      expect(r.hdr.nan === 0 && r.hdr.inf === 0, `${q}: non-finite pixels in the HDR frame: ${JSON.stringify(r.hdr)}`);
+    }
+    const night = await H(page, "(() => { const o = window.__onfoot; o.setClock('Sat', 21); o.readFrame(); return { f: o.readFrame(), hdr: o.hdrProbe() }; })()");
+    expect(night.hdr.nan === 0 && night.hdr.inf === 0 && night.f.black < 0.6, `Ultra, Sat 21:00: ${JSON.stringify(night)}`);
+    expect(boot === 'low', `booted at ${boot}, not Low`);
+    expect(!errors.length, errors.join(' | '));
+    summary.hdsafe = { boot, ...out, ultraNight: { mean: night.f.mean, nan: night.hdr.nan } };
+    return `booted ${boot}; HD luma ${out.hd.mean} (near-black ${out.hd.black}, NaN ${out.hd.nan}, Inf ${out.hd.inf}); Ultra luma ${out.ultra.mean} (near-black ${out.ultra.black}, NaN ${out.ultra.nan}, Inf ${out.ultra.inf}); Ultra Sat 21:00 luma ${night.f.mean}, NaN ${night.hdr.nan}; guard checks ${out.ultra.checks}, no step-down`;
+  });
+  await check('hdsafe: the render guard: a NaN written into the HDR frame (as the cones did on the iPhone) turns it black; the page steps Ultra to HD and HD to Low by itself and says so in a toast, and the frame is drawn again', async () => {
+    const steps = [];
+    for (const [from, to] of [['ultra', 'hd'], ['hd', 'low']]) {
+      await H(page, `(async () => { const o = window.__onfoot; o.poisonFrame(false); await o.switchSheet(${JSON.stringify(from)}); o.pose('door'); o.setClock('Sun', 12.5); o.view('third'); })()`);
+      await frames(page, 2);
+      const n0 = (await H(page, 'window.__onfoot.renderHealth()')).steps.length;
+      await H(page, 'window.__onfoot.poisonFrame(true)');
+      const black = await H(page, 'window.__onfoot.readFrame()');
+      await page.waitForFunction(([k, q]) => { const h = window.__onfoot.renderHealth(); return h.steps.length > k && h.quality === q && !document.getElementById('busy').classList.contains('on'); }, [n0, to], { timeout: T, polling: 300 });
+      await frames(page, 2);
+      const h = await H(page, 'window.__onfoot.renderHealth()'), f = await H(page, 'window.__onfoot.readFrame()');
+      const st = h.steps[h.steps.length - 1];
+      expect(black.black > 0.9, `${from}: the NaN didn't black the frame (the test's premise): ${JSON.stringify(black)}`);
+      expect(st.from === from && st.reason === 'black', `${from}: ${JSON.stringify(h.steps)}`);
+      expect(new RegExp(`^${from === 'ultra' ? 'Ultra' : 'HD'} graphics couldn't draw on this device \\(the picture came out black\\), so we switched to ${to === 'hd' ? 'HD' : 'Low'}\\.$`).test(h.toast), `toast: ${h.toast}`);
+      expect(f.mean > 15 && f.black < 0.5, `${from} to ${to}: still black: ${JSON.stringify(f)}`);
+      steps.push(`${from} (near-black ${black.black}) to ${h.quality}, luma ${f.mean}, "${h.toast}"`);
+    }
+    await shot(page, png('hdsafe-guard-toast-393x660'));
+    await H(page, 'window.__onfoot.poisonFrame(false)');
+    return steps.join('; ');
+  });
+  await ctx.close().catch(() => {});
+  await check('hdsafe: a device with no float colour buffers (EXT_color_buffer_float and _half_float off): choosing HD steps back to Low with a toast (its render targets), not a black screen at HD', async () => {
+    const o2 = await open([393, 660], 'hint=0', true, iosLimits(['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear']));
+    try {
+      await H(o2.page, "window.__onfoot.switchSheet('hd')");
+      await o2.page.waitForFunction(() => { const h = window.__onfoot.renderHealth(); return h.steps.length > 0 && h.quality === 'low' && !document.getElementById('busy').classList.contains('on'); }, null, { timeout: T, polling: 300 });
+      const h = await H(o2.page, 'window.__onfoot.renderHealth()');
+      expect(!h.floatTargets && h.steps[0].from === 'hd' && h.steps[0].reason === 'target', JSON.stringify(h));
+      expect(/^HD graphics couldn't draw on this device \(its render targets are not supported\), so we switched to Low\.$/.test(h.toast), h.toast);
+      return `float targets ${h.floatTargets}; ${JSON.stringify(h.steps)}; "${h.toast}"`;
+    } finally { await o2.ctx.close().catch(() => {}); }
+  });
   await closeAll();
 }
 
