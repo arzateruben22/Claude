@@ -287,11 +287,13 @@ const firstHud = (): HudStyle => (typeof matchMedia === 'function' && matchMedia
 // hint in Settings, but it never changes this preset: only the player's own pick in Settings does (qualityChosen).
 export const DEFAULT_QUALITY: Quality = 'low';
 export const DEFAULT_STYLE: Style = 'retro';
+// Who drives when the player hasn't picked (owner, 2026-12-09: "choose Tyrone as default"); Tyrone's id stays 'marcus-bell'
+export const DEFAULT_CHARACTER = 'marcus-bell';
 
 export function defaults(): Settings {
   return {
     quality: DEFAULT_QUALITY, adaptive: true, qualityChosen: false, showPerf: false, density: 'light', tile: 'free', handling: PROFILES.arcade.h, transmission: 'auto',
-    master: 0.8, engine: 0.9, ambient: 0.7, pursuitMusic: 0.5, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: '', packTest: false, music: 0.6, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
+    master: 0.8, engine: 0.9, ambient: 0.7, pursuitMusic: 0.5, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: DEFAULT_CHARACTER, packTest: false, music: 0.6, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
     hudStyle: firstHud(), owner: false, chat: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
   };
 }
@@ -376,7 +378,8 @@ function readSettings(): { s: Settings; migrated: boolean } {
       driver: 'closer',       // (owner, 2026-12-07: the Driver choice, looks only since the pickups, "remove it": one look for all)
       presentation: v.presentation === 'f' ? 'f' : 'm',
       skin: Math.max(0, Math.min(4, Number(v.skin ?? d.skin) || 0)),
-      character: isCastId(v.character) ? v.character : '',
+      // (owner, 2026-12-09: "choose Tyrone as default") no character saved, or the old empty default: Tyrone
+      character: isCastId(v.character) ? v.character : DEFAULT_CHARACTER,
       packTest: v.packTest === true,
       transmission: 'auto',   // SETTINGS_V 5: automatic for everyone, a saved 'manual' included
       hudStyle: v.hudStyle === 'minimal' || v.hudStyle === 'modern' ? v.hudStyle : d.hudStyle,

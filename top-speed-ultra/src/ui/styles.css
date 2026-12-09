@@ -555,6 +555,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-who:hover { box-shadow: inset 0 0 0 1px var(--ice); }
 .mp-who:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 .mp-who-face { width: 44px; height: 44px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #d79a62, #8b5528); box-shadow: 0 0 0 2px var(--ice); }
+.mp-who-face { animation: mp-who-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both; }   /* (owner, 2026-12-09: "make the character icon pop up") */
+@keyframes mp-who-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mp-who-face { animation: none; } }
 .mp-who-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
 .mp-who-face .ico { width: 22px; height: 22px; color: rgba(0, 0, 0, 0.6); }
 .mp-who-text { display: grid; gap: 3px; }

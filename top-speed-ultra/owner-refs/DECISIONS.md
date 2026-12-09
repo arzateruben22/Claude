@@ -771,6 +771,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - The player's walk cycle looks wrong (legs split/twisted mid-stride).
 - The "Passport · First visit 4/10" pill sits over the joystick ring and crowds My car; a white half-circle shows behind it. Fix its placement and look.
 
+### 2026-12-09 ~12:55 AM PT: "Also make the character icon pop up and choose Tyrone as default"
+
+- Ref: `images/vv-legs-passport-2026-12-09/menu-character-icon.png` (main menu on the owner's iPhone: the round character button top right shows only a generic person icon).
+- Tyrone (id `marcus-bell`) is the default character: new players, and any save with no character picked (the old empty default). Relocking the pack in test falls back to Tyrone.
+- The character icon pops in on the menu (scale-in; none with reduced motion) and now shows Tyrone's portrait instead of the blank icon.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

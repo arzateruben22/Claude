@@ -13,7 +13,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { formatReport, copyText } from './feedback';
-import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -1302,7 +1302,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
               {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
               {packTestOffered() && !packCarOwned() && <>
-                {owned ? <button type="button" className="btn" id="garage-pack-test" onClick={() => { update({ packTest: false, ...(isPackId(settings.character) ? { character: '' } : {}) }); bump((n) => n + 1); onPick(); }}>TEST: lock the pack again</button>
+                {owned ? <button type="button" className="btn" id="garage-pack-test" onClick={() => { update({ packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) }); bump((n) => n + 1); onPick(); }}>TEST: lock the pack again</button>
                   : <button type="button" className="btn" id="garage-pack-test" onClick={() => { update({ packTest: true }); bump((n) => n + 1); }}>TEST: try the pack</button>}
                 <p className="fine">Test build only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
               </>}

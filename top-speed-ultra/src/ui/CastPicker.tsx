@@ -14,6 +14,7 @@ import { CAST, castById, closestCharacter, CastId, CAST_PACK, isPackId } from '.
 import { packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter } from '../game/castPack';
 import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
+import { DEFAULT_CHARACTER } from '../game/settings';
 import type { Stage } from './castStage';
 // (the app build hides the pack while it is coming soon: src/platform.ts SHOW_COMING_SOON)
 import { SHOW_COMING_SOON } from '../platform';
@@ -89,7 +90,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
         <p className="fine">One more driver, planned to be sold together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at him here. Looks only: he drives the same as everyone else.</p>
         {testOffered && !owned && <>
           {unlocked
-            ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: '' } : {}) })}>TEST: lock the pack again</button>
+            ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) })}>TEST: lock the pack again</button>
             : <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: true })}>TEST: try the pack</button>}
           <p className="fine">Test build only. This switch lets you play the two and drive the pack's car now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
         </>}
