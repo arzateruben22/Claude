@@ -718,6 +718,10 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Approval to republish the live link (artifact 3RkEetQBRvcm3dpNeVwMgV, v49) with today's committed work: the seamless HUD, two entrances, speech bubbles, the lit avatar and conversation camera, the bar at the west end with the shortened building, the moved main door and the long banner.
 - The security guard and free-text button were mid-build at the time; they are not in this release and go live only when the owner asks again.
 
+### 2026-12-08 ~5:40 PM PT: "Push them live"
+
+- Approval to republish the live link (v50 → v51) with the security guard with Show ID and the free-text button (d734f01).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
