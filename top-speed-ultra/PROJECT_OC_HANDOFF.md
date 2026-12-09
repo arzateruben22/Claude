@@ -138,6 +138,18 @@ Left:
   `walks` not run; the free-text seamless check failed once (see PROGRESS); the traffic models' front fascia is still
   plain planes (a later pass); no real phone; not published.
 
+- (owner, 2026-12-08 ~9:20 PM PT, DECISIONS "okay just make it the other side and the patio to the left"; brief
+  `owner-refs/briefs/vv-mirror-front-2026-12-09.md`; ref `owner-refs/images/vv-front-2026-12-08/mirror-it-patio-to-the-left.webp`;
+  done 2026-12-09, see PROGRESS) **the storefront mirrored**: from the walk facing the door the patio is on the left
+  (patio u 12.52-29.9, gate u 12.75-14.55 at its east end, joined to the walk by a new apron; patio door unchanged) and
+  the storefront on the right (main door u 10.0-11.8; lantern, accessible sign, pot, mural, corten planter, hedge wall
+  east of it toward the tip and pylon; walk u 9.0-12.0; parapet from the corner to u 15.5). Inside: booth 4 into the
+  old door's gap (u 20.55), host stand u 11.95-12.45, DOOR_START (10.9, 1.2); 89 seats. `sportsbar.mjs
+  --only=data,seats,vv,seamless,closed,walks` 47/47; `npm test -- --only=venues` 14/14. Tests that encoded the old door/patio updated (see
+  PROGRESS). Shots `tests/out/vv-mirror/` (local), tool `tests/vv-mirror-shoot.mjs`. Left: `cross`, `budgets` not run;
+  `sportsbar_zones.py`'s walk-grid check fails at 1 of 25 offsets for the staff nook (grid-origin shift; the game's
+  grid check passes); no real phone; not published.
+
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
 
 - **Branch:** `claude/pursuit-one`. **Live: v49** (db14d41), https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. The

@@ -50,7 +50,7 @@ import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
 import { GUARD_AT } from './layout';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_OUT, DARTS, sbU, BAR, BOOTH_US } from './layout';
+import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_OUT, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
@@ -280,7 +280,7 @@ async function main() {
   const set = new ColliderSet();
   const treeCols = def.trees.map((t) => circ(t.x, t.z, t.kind === 'palm' ? 0.36 : 0.3, 'tree', true));
   set.add(...streets.colliders, ...venue.colliders, ...lot.colliders, ...outside.colliders, mine.collider, ...venue.closedOnly, ...treeCols);
-  const rings: P2[][] = [def.edge, lot.aisleRibbon, venue.region.front, venue.region.patio, venue.region.walk, venue.region.interior];
+  const rings: P2[][] = [def.edge, lot.aisleRibbon, venue.region.front, venue.region.patio, venue.region.walk, venue.region.apron, venue.region.interior];
   let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
   for (const r of rings) for (const [x, z] of r) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
   const grid = new WalkGrid(Math.floor(bx0 - 3), Math.floor(bz0 - 3), Math.ceil(bx1 + 3), Math.ceil(bz1 + 3));
@@ -1101,8 +1101,11 @@ async function main() {
     'tv-east': () => { setView('third'); const p = L(25.5, 6.4); player.place(p[0], p[1]); const t = L(3.6, 8.2); lookAtPoint(t[0], 1.5, t[1]); },
     stall: () => { setView('third'); player.place(lot.spawn.x, lot.spawn.z); const t = L(6.4, 16.5); lookAtPoint(t[0], 1.5, t[1]); },
     // (2026-12-08, the storefront) the storefront head-on from the walk, as the owner's ref frames it
-    storefront: () => { setView('third'); const p = L(21.65, -6.4); player.place(p[0], p[1]); const t = L(22.6, 0.2); lookAtPoint(t[0], 2.9, t[1]); },
-    patio: () => { setView('third'); const p = L(3.0, -2.75); player.place(p[0], p[1]); const t = L(PATIO.u1 - 1.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
+    // (2026-12-09, the mirror) on the walk in front of the door, looking a little east of it (the ref's framing mirrored:
+    // the patio on the left, the mural and the hedge wall on the right)
+    storefront: () => { setView('third'); const dc = (MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, p = L(dc, -6.4); player.place(p[0], p[1]); const t = L(dc - 0.95, 0.2); lookAtPoint(t[0], 2.9, t[1]); },
+    // (2026-12-09, the mirror) from just inside the patio's east end (by the gate) looking west down its length
+    patio: () => { setView('third'); const p = L(PATIO.u0 + 1.0, -2.75); player.place(p[0], p[1]); const t = L(PATIO.u1 - 1.0, -2.75); lookAtPoint(t[0], 1.0, t[1]); },
     // the target the unit's centre (u 15 since the building's 30 m), 35 m away at 55 degrees, facing +v (setView's own move to your position is replaced)
     // (owner, 2026-12-08) the back door from the lot, where the owner's screenshot stood: the guard beside it
     backdoor: () => { setView('third'); const p = L(9.6, 23.5); player.place(p[0], p[1]); const t = L(8.4, 16.5); lookAtPoint(t[0], 1.3, t[1]); },
@@ -1209,7 +1212,7 @@ async function main() {
       const x = player.x, z = player.z, [u, v] = F.toFrame(x, z), within = (a: number, b: number, c: number, d: number) => u > a && u < b && v > c && v < d;
       const nearStall = def.parking.stalls.some((s) => Math.hypot(s.x - x, s.z - z) < 6);
       const inside = def.indoor(u, v);
-      const spot = within(25.9, 29.8, 3.3, 16.0) ? 'bar' : v < 0.3 && u > 2 && u < PATIO.u1 ? 'patio'
+      const spot = within(25.9, 29.8, 3.3, 16.0) ? 'bar' : v < 0.3 && u > PATIO.u0 - 0.1 && u < PATIO.u1 ? 'patio'
         : within(8.9, 17.4, 4.3, 9.5) || within(DARTS.u0, DARTS.u1, 11.5, 15.8) || within(sbU(3.2), sbU(9.9), 1.0, 1.9) ? 'games'
         : BOOTH_US.some((b0) => within(b0, b0 + 2.15, 0.75, 2.35)) ? 'booths' : nearStall ? 'lot' : !inside && v >= 0.3 ? 'front' : null;
       return { spot, sitting: !!player.seat, moving: !!player.path || player.speed > 0.2, talking: !!life.crowd?.social.youIn, orders: life.log.filter((l) => /^order \d+: .* at (the bar|a table)/.test(l.what)).length, paused: hud.paused, ...G(x, z) };

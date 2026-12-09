@@ -21,7 +21,7 @@ import {
   UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
-  BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_US, WALK,
+  BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_US, WALK, APRON,
 } from './layout';
 
 /** the three doors since 2026-12-08: the main door (the south wall, by the sign, onto the patio), the patio door, the back
@@ -48,7 +48,7 @@ export interface BarVenue {
   insideLights: { x: number; y: number; z: number; kind: 'pool' | 'fill' | 'back' }[];
   /** the walk region's pieces (local rings): the front walk, the patio painted to 0.5 m past its fence, the interior
    *  painted to 0.5 m past the walls' inner faces; and what's cut out of it (the lane and the flap) */
-  region: { front: P2[]; patio: P2[]; walk: P2[]; interior: P2[]; cut: P2[][]; raised: P2[][]; rampLow: P2[] };
+  region: { front: P2[]; patio: P2[]; walk: P2[]; apron: P2[]; interior: P2[]; cut: P2[][]; raised: P2[][]; rampLow: P2[] };
   layout: Record<string, unknown>;
 }
 
@@ -252,14 +252,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // (2026-12-08, two doors) the front has no door now: its glazing runs to FRONT.glassTo, then the solid mural wall
     // (2026-12-08, the storefront) the south wall west of the patio (from the fence's outer line, u 19.53) is the solid
     // charcoal storefront with the main door in it; the patio's stretch keeps its glazing
-    const sU = (u: number) => (u - w.a[0]) / t[0], sStore = w.id === 'south' ? sU(PATIO.out.u1) : Infinity;
+    // (2026-12-09, the mirror: "the patio to the left") the storefront is the south wall EAST of the patio now, from the
+    // corner (s 0) to the fence's outer line (u 12.47); the patio's stretch west of it keeps its glazing
+    const sU = (u: number) => (u - w.a[0]) / t[0], sStore = w.id === 'south' ? sU(PATIO.out.u0) : -Infinity;
+    const isStore = (s0: number) => w.id === 'south' && s0 < sStore - 0.01;
     const splits = w.id === 'front' ? [FRONT.glassTo] : w.id === 'south' ? [sStore] : [];
-    const outOf = (s0: number) => (s0 >= sStore - 0.01 ? STORE_C : outC);
+    const outOf = (s0: number) => (isStore(s0) ? STORE_C : outC);
     const pushRun = (s0: number, s1: number) => { let a = s0; for (const sp of splits) if (sp > a && sp < s1) { runs.push({ s0: a, s1: sp, kind: runKind(a) }); a = sp; } runs.push({ s0: a, s1, kind: runKind(a) }); };
     // (Vega & Vinnie's, the owner's front photo: north of the front door the facade is a solid black wall carrying the
     // wings mural, so that run is solid; the glazing south of the door, behind the covered front, keeps its storefront
     // over a stone-veneer wainscot to 1.1 m)
-    const runKind = (s0: number): 'solid' | 'glass' => ((w.id === 'front' && s0 >= FRONT.glassTo - 0.01) || s0 >= sStore - 0.01 ? 'solid' : w.glazed ? 'glass' : 'solid');
+    const runKind = (s0: number): 'solid' | 'glass' => ((w.id === 'front' && s0 >= FRONT.glassTo - 0.01) || isStore(s0) ? 'solid' : w.glazed ? 'glass' : 'solid');
     for (const d of doors) { if (d.s0 > cursor) pushRun(cursor, d.s0); runs.push({ s0: d.s0, s1: d.s1, kind: 'door', id: d.id }); cursor = d.s1; }
     if (cursor < len) pushRun(cursor, len);
     const glassY = w.id === 'front' ? [1.1, 3.05] : [0.95 + FL, 2.75], doorY = 2.45;
@@ -303,25 +306,28 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       // (2026-12-08, the building shortened) the band's end over the party line closed, facing west, so the new end
       // reads finished above the neighbour's lower parapet (north: its a end; south: its b end)
       const se = w.id === 'north' ? 0 : w.id === 'south' ? len : -1;
-      const seTop = w.id === 'south' ? STORE_PARAPET : band;
+      const seTop = band;   // (2026-12-09, the mirror: the storefront's raised parapet is at the south wall's east end now)
       if (se >= 0) { const f = se === 0 ? -1 : 1; S.full.quadTo(at(se, 0, TOP), at(se, T, TOP), at(se, T, seTop), at(se, 0, seTop), [tl0[0] * f, 0, tl0[1] * f], w.id === 'south' ? STORE_C : FACADE); }
     }
     // (2026-12-08, the storefront) the raised parapet over the storefront and the patio's west end (from u 16.5), the
     // lettering's wall: charcoal, capped, its east end closed
+    // (2026-12-09, the mirror) over the storefront at the wall's east end and the patio's east end: from the corner (s 0)
+    // to u 15.5, both its ends closed (west over the patio, east over the front's lower band at the corner)
     if (w.id === 'south') {
-      const sP = sU(16.5), y0 = band, y1 = STORE_PARAPET;
-      q(S.full, sP, len, 0, y0, y1, STORE_C, -1); q(S.full, sP, len, T, y0, y1, STORE_C, 1);
-      S.full.quadTo(at(sP, 0, y1), at(len, 0, y1), at(len, T, y1), at(sP, T, y1), UP, 0x1c1b1c);
-      S.full.quadTo(at(sP, 0, y0), at(sP, T, y0), at(sP, T, y1), at(sP, 0, y1), [-tl0[0], 0, -tl0[1]], STORE_C);
+      const sP = sU(15.5), y0 = band, y1 = STORE_PARAPET;
+      q(S.full, 0, sP, 0, y0, y1, STORE_C, -1); q(S.full, 0, sP, T, y0, y1, STORE_C, 1);
+      S.full.quadTo(at(0, 0, y1), at(sP, 0, y1), at(sP, T, y1), at(0, T, y1), UP, 0x1c1b1c);
+      S.full.quadTo(at(sP, 0, y0), at(sP, T, y0), at(sP, T, y1), at(sP, 0, y1), [tl0[0], 0, tl0[1]], STORE_C);
+      S.full.quadTo(at(0, 0, y0), at(0, T, y0), at(0, T, y1), at(0, 0, y1), [-tl0[0], 0, -tl0[1]], STORE_C);
       // a slim cap flashing along its top edge, a shade lighter, so the parapet's line reads against the sky
-      q(S.full, sP, len, -0.02, y1 - 0.12, y1, 0x3a3632, -1);
+      q(S.full, 0, sP, -0.02, y1 - 0.12, y1, 0x3a3632, -1);
     }
     // the stone-veneer wainscot on the outer faces (the owner's front and lot photos: ledgestone in tans and browns
     // under the glazing and the black wall, to about 1.1 m on the front): one textured quad per 3.5 m or less, 3 cm proud
     // (2026-11-23: it was laid stone by stone, about 4k triangles; the atlas's ledgestone strip reads the same)
     if (w.id !== 'party') for (const r of runs) {
       if (r.kind === 'door') continue;
-      const top = w.id === 'front' || r.s0 >= sStore - 0.01 ? 1.1 : r.kind === 'solid' ? 0.9 : glassY[0];
+      const top = w.id === 'front' || isStore(r.s0) ? 1.1 : r.kind === 'solid' ? 0.9 : glassY[0];
       const n0 = Math.max(1, Math.ceil((r.s1 - r.s0) / 3.5)), V = ATLAS.veneer, vt = V.v0 + (V.v1 - V.v0) * Math.min(1, top / 1.1);
       for (let k = 0; k < n0; k++) {
         const s0 = r.s0 + ((r.s1 - r.s0) * k) / n0, s1 = r.s0 + ((r.s1 - r.s0) * (k + 1)) / n0, uw = V.u0 + (V.u1 - V.u0) * Math.min(1, (s1 - s0) / 3.5);
@@ -753,7 +759,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       // shrubs in it rising to about 1.9 m (clipped level with the rail since 2026-12-08)
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]), tu = (b[0] - a[0]) / len, tv = (b[1] - a[1]) / len;
       const nu = tv, nv = -tu;                                                   // outward (away from the patio)
-      const sgn = ((a[0] + b[0]) / 2 - 14) * nu + ((a[1] + b[1]) / 2 + 2.7) * nv > 0 ? 1 : -1, ou = nu * sgn, ov = nv * sgn;
+      const sgn = ((a[0] + b[0]) / 2 - (U0 + U1) / 2) * nu + ((a[1] + b[1]) / 2 + 2.7) * nv > 0 ? 1 : -1, ou = nu * sgn, ov = nv * sgn;   // (outward from the patio's middle; (14, -2.7) until the mirror)
       const off = (t: number, d: number, y: number): [number, number, number] => [a[0] + tu * t + ou * d, a[1] + tv * t + ov * d, y];
       const box4 = (t0: number, t1: number, d0: number, d1: number, y0: number, y1: number, hex: number, b: Batch = paint) => {
         const c = off((t0 + t1) / 2, (d0 + d1) / 2, 0); const [x, z] = L(c[0], c[1]);
@@ -982,6 +988,11 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   // accessible-entrance sign is honest. The ref's real team mark and slogan are never drawn: the mural is ours. Seen
   // from the walk the ref's order runs mirrored (the patio on the right, the hedge wall on the left): the patio is east
   // of the door here, as the site has it. Every piece in the existing batches and atlases (no new draw call)
+  // (owner, 2026-12-08 ~9:20 PM PT: "okay just make it the other side and the patio to the left", brief
+  // owner-refs/briefs/vv-mirror-front-2026-12-09.md) mirrored: the storefront at the south wall's east end, the patio
+  // west of it, so from the walk facing the door the patio is on the left and, to the right of the door, the lantern,
+  // the accessible-entrance sign, the pot, the mural over the rust planter box and the hedge wall toward the tip and the
+  // pylon. The same pieces and sizes, each at its mirrored place about the door (0.3 m further east for the sign)
   {
     const sw = southWallV, DC = (MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2;
     /** a quad on the south wall's outer face, `off` metres out, u0 to u1 and y0 to y1, facing the walk (south) */
@@ -991,12 +1002,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // 6.3 m parapet; lit from the walk after dark
     { const SW = 8.6, SH = SW / STORE_ASPECT, y0 = 3.55; sq(word, DC - SW / 2, DC + SW / 2, y0, y0 + SH, WORD_UV.store, 0.035); light(DC, -2.2, 3.4, 10, 0, 9, 1.4); }
     // the wings mural beside the door (ours: "Take Flight", no team's name or mark), 4.4 m x 1.65 m over the wainscot
-    sq(signs, 23.15, 27.55, 1.3, 2.95, ATLAS.mural, 0.025);
-    // the accessible-entrance sign beside the door (the walk is flush with the threshold: no step anywhere)
-    sq(signs, 19.98, 20.36, 1.3, 1.68, ATLAS.ada, 0.03);
-    // the wall lantern west of the door: a black bracket, a black cage round a warm glass body, a cap
+    sq(signs, 4.7, 9.1, 1.3, 2.95, ATLAS.mural, 0.025);
+    // the accessible-entrance sign beside the door (the walk is flush with the threshold: no step anywhere); (2026-12-09)
+    // on the door's east side, under the lantern (the patio's slat wall leaves no room on its west side)
+    sq(signs, MAIN_DOOR.u0 - 0.65, MAIN_DOOR.u0 - 0.27, 1.3, 1.68, ATLAS.ada, 0.03);
+    // the wall lantern east of the door (west until 2026-12-09): a black bracket, a black cage round a warm glass body, a cap
     {
-      const lu = MAIN_DOOR.u1 + 0.42, lv = sw(lu) - 0.2;
+      const lu = MAIN_DOOR.u0 - 0.42, lv = sw(lu) - 0.2;
       fbox(lamps, lu - 0.04, lu + 0.04, sw(lu) - 0.22, sw(lu) - 0.01, 2.62, 2.66, 0x141416);
       fcyl(lamps, lu, lv, 2.28, 0.05, 0.05, 0.03, 6, 0x141416);
       fcyl(neon, lu, lv, 2.31, 0.065, 0.075, 0.27, 6, 0xffbf70, false);
@@ -1006,8 +1018,9 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     }
     // the hedge wall at the building's west end, against the storefront: a clipped box of leaves from the ground to 3 m,
     // 1.9 m along the wall and 0.45 m deep, its plaque reading WINES COLD BEER; HD and Ultra a leafy face of small tufts
+    // (2026-12-09, the mirror) toward the east end, past the mural, 2.3 m from the corner
     {
-      const H0 = 28.0, H1 = 29.95, D = 0.45, Y1 = 3.0, wv = (u: number) => sw(u) - 0.01;
+      const H0 = 2.3, H1 = 4.25, D = 0.45, Y1 = 3.0, wv = (u: number) => sw(u) - 0.01;
       fbox(plants, H0, H1, wv(H0) - D, wv(H0), 0, Y1, 0x3f5a2e);
       for (let k = 0; k < 13; k++) for (let y = 0.15, j = 0; y < Y1 - 0.08; y += 0.16, j++) {
         const u = H0 + 0.08 + k * 0.145 + 0.05 * Math.sin(y * 13 + k * 2.1);
@@ -1018,35 +1031,40 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       const pu = (H0 + H1) / 2; fpanel(signs, pu, wv(pu) - D - 0.012, 1.6, 0.5, 1.12, [0, -1], ATLAS.wines);
       col.push(poly(ring([[H0, wv(H0) - D], [H1, wv(H1) - D], [H1, wv(H1)], [H0, wv(H0)]]), 'hedge', true));
     }
-    // the rust (corten) planter box under the mural's west half, low clipped shrubs in it
+    // the rust (corten) planter box under the mural's west half, low clipped shrubs in it (2026-12-09: its east half,
+    // mirrored)
     {
-      const P0 = 24.6, P1 = 27.85, D = 0.7, h = 0.72, r: P2[] = [[P0, sw(P0) - D], [P1, sw(P1) - D], [P1, sw(P1) - 0.02], [P0, sw(P0) - 0.02]];
+      const P0 = 4.4, P1 = 7.65, D = 0.7, h = 0.72, r: P2[] = [[P0, sw(P0) - D], [P1, sw(P1) - D], [P1, sw(P1) - 0.02], [P0, sw(P0) - 0.02]];
       concrete.cap(ring(r), FL + h, 0x3a2a20); concrete.walls(ring(r), 0, FL + h, 0x8a4126);
       for (let u = P0 + 0.35; u < P1 - 0.2; u += 0.62) { const [x, z] = L(u, sw(u) - D / 2); blob(plants, x, FL + h - 0.04, z, 0.3, 0.42, 6, 0x3d5c2e, 0x557a3a); }
       col.push(poly(ring(r), 'planter', false));
     }
     // the big terracotta pot with its red-leaf shrub in front of the mural, by the door
-    pot(23.75, sw(23.75) - 0.75, 0.42, 0.66, 173.2);
+    pot(8.5, sw(8.5) - 0.75, 0.42, 0.66, 173.2);
     // the A-frame chalkboard (a beer mug in chalk) on the walk east of the door, by the patio's slat wall
+    // (2026-12-09, the mirror) on the walk's east edge beside the door, by the pot (the patio side has no room for it)
     {
-      const au = 20.45, av = -1.55;
+      const au = MAIN_DOOR.u0 - 0.6, av = -1.6;
       fpanel(signs, au, av - 0.2, FL + 0.43, 0.56, 0.84, [0, -1], ATLAS.aframe); fpanel(signs, au, av + 0.2, FL + 0.43, 0.56, 0.84, [0, 1], ATLAS.aframe);
       const [x, z] = L(au, av); col.push(circ(x, z, 0.3, 'stand', false));
     }
     // the concrete walk from the drive to the door: level with the slab (0.15 m) for WALK.flush m out from the wall, a
     // flush threshold, then easing down to the ground over 3 m (1:20), then at grade to the drive's edge; rust bollards
     // along its west edge and at its foot
+    // (2026-12-09, the mirror) its exposed edge (the face, the bollards) is the east one now, the west on the patio's slat
+    // wall; the apron at grade from its foot along the patio's south side to the gate
     {
       const U0 = WALK.u0, U1 = WALK.u1, VF = -WALK.flush, VR = VF - 3.0, V0 = WALK.v0, Y0 = 0.012;
       const W0: [number, number, number] = [U0, sw(U0), FL], W1: [number, number, number] = [U1, sw(U1), FL];
       fquad(concrete, [W0, W1, [U1, VF, FL], [U0, VF, FL]], 0xd6d1c6);
       fquad(concrete, [[U0, VF, FL], [U1, VF, FL], [U1, VR, Y0], [U0, VR, Y0]], 0xd0cbc0);
       fquad(concrete, [[U0, VR, Y0], [U1, VR, Y0], [U1, V0, Y0], [U0, V0, Y0]], 0xd6d1c6);
-      // its west edge's face where it stands above the ground
-      const [wx, wz] = F.dirToLocal(1, 0), WEST = [wx, 0, wz];
-      concrete.quadTo(P3(U1, sw(U1), 0), P3(U1, VF, 0), P3(U1, VF, FL), P3(U1, sw(U1), FL), WEST, 0xc4bfb4);
-      concrete.tri(P3(U1, VF, 0), P3(U1, VR, Y0), P3(U1, VF, FL), 0xc4bfb4); concrete.tri(P3(U1, VF, 0), P3(U1, VF, FL), P3(U1, VR, Y0), 0xc4bfb4);
-      for (const [bu, bv] of [[U1 + 0.25, -2.6], [U1 + 0.25, -4.6], [U1 + 0.25, -6.6], [U0 + 0.2, V0 + 0.35], [U1 - 0.2, V0 + 0.35]] as P2[]) {
+      fquad(concrete, [[APRON.u0, APRON.v0, Y0], [APRON.u1, APRON.v0, Y0], [APRON.u1, APRON.v1, Y0], [APRON.u0, APRON.v1, Y0]], 0xd0cbc0);
+      // its east edge's face where it stands above the ground
+      const [ex, ez] = F.dirToLocal(-1, 0), EAST = [ex, 0, ez];
+      concrete.quadTo(P3(U0, sw(U0), 0), P3(U0, VF, 0), P3(U0, VF, FL), P3(U0, sw(U0), FL), EAST, 0xc4bfb4);
+      concrete.tri(P3(U0, VF, 0), P3(U0, VR, Y0), P3(U0, VF, FL), 0xc4bfb4); concrete.tri(P3(U0, VF, 0), P3(U0, VF, FL), P3(U0, VR, Y0), 0xc4bfb4);
+      for (const [bu, bv] of [[U0 - 0.25, -2.6], [U0 - 0.25, -4.6], [U0 - 0.25, -6.6], [U0 + 0.2, V0 + 0.35], [U1 - 0.2, V0 + 0.35]] as P2[]) {
         fcyl(paint, bu, bv, 0, 0.11, 0.11, 0.95, 8, 0x8a3a24, false); fcyl(paint, bu, bv, 0.95, 0.11, 0.03, 0.06, 8, 0x77311e);
         const [x, z] = L(bu, bv); col.push(circ(x, z, 0.14, 'pole', false));
       }
@@ -1109,6 +1127,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   // (2026-12-08, the storefront) the walk to the main door: walkable from the drive's edge to the wall, raised (the
   // slab's 0.15 m) to the middle of its easing, as the front's kerb ramp is
   const sw0 = southWallV, walkRing: P2[] = [[WALK.u0, WALK.v0], [WALK.u1, WALK.v0], [WALK.u1, sw0(WALK.u1) + 0.3], [WALK.u0, sw0(WALK.u0) + 0.3]];
+  // (2026-12-09, the mirror) the apron from the walk's foot to the patio gate, overlapping each by 0.05 m
+  const apronRing: P2[] = [[APRON.u0 - 0.05, APRON.v0], [APRON.u1, APRON.v0], [APRON.u1, APRON.v1 + 0.05], [APRON.u0 - 0.05, APRON.v1 + 0.05]];
   const walkRaised: P2[] = [[WALK.u0, -WALK.flush - 1.5], [WALK.u1, -WALK.flush - 1.5], [WALK.u1, sw0(WALK.u1) + 0.01], [WALK.u0, sw0(WALK.u0) + 0.01]];
   const rampLow: P2[] = [fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s1 + FRONT.ramp.flare), fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s1 + FRONT.ramp.flare)];
   void hostOuterF;
@@ -1135,8 +1155,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       (() => { const [x, z] = L(26.5, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.4, z, kind: 'fill' as const }; })(),
       (() => { const [x, z] = L(28.4, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.6, z, kind: 'back' as const }; })(),
     ],
-    region: { front: ring(frontRing), patio: ring(patioPaint), walk: ring(walkRing), interior: ring(interior), cut: lane.map(ring), raised: [ring(frontRing), ring(walkRaised), ring([[PATIO.out.u0, PATIO.out.v0], [PATIO.out.u1, PATIO.out.v0], [PATIO.out.u1, southWallV(PATIO.out.u1) + 0.01], [PATIO.out.u0, southWallV(PATIO.out.u0) + 0.01]]), ring(insetConvex(room.inner, -UNIT.wallT))], rampLow: ring(rampLow) },
-    layout: { frontRing, patioPaint, walkRing, interior, lane, rampLow },
+    region: { front: ring(frontRing), patio: ring(patioPaint), walk: ring(walkRing), apron: ring(apronRing), interior: ring(interior), cut: lane.map(ring), raised: [ring(frontRing), ring(walkRaised), ring([[PATIO.out.u0, PATIO.out.v0], [PATIO.out.u1, PATIO.out.v0], [PATIO.out.u1, southWallV(PATIO.out.u1) + 0.01], [PATIO.out.u0, southWallV(PATIO.out.u0) + 0.01]]), ring(insetConvex(room.inner, -UNIT.wallT))], rampLow: ring(rampLow) },
+    layout: { frontRing, patioPaint, walkRing, apronRing, interior, lane, rampLow },
   };
 }
 

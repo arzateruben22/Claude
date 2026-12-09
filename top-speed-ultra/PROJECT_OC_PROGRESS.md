@@ -4,6 +4,63 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 PT: Vega & Vinnie's, the storefront mirrored: the patio to the left (branch claude/pursuit-one; not published)
+
+- Owner ask (DECISIONS 2026-12-08 ~9:20 PM PT, "okay just make it the other side and the patio to the left"); brief
+  `owner-refs/briefs/vv-mirror-front-2026-12-09.md`; ref `owner-refs/images/vv-front-2026-12-08/mirror-it-patio-to-the-left.webp`.
+- What moved (frame u west, v north; standing on the walk facing the door, left = west = higher u):
+  - **Patio** from u 2.05-19.48 to **u 12.52-29.9** (fence centrelines 12.47 and 29.95, by the unit's end at u 30).
+    17.38 m long, 0.05 m less than before: the south wall isn't on v = 0, so the same length further west came out at
+    71.0% of the 2026-11-16 area, past the vv check's 70% +-1%; now 70.8% (99.1 m2). Patio door unchanged (u 16.2-18.0).
+    **Gate** in the south fence at the patio's east end, u 12.75-14.55 (was u 3.4-5.2 by the sign); a new concrete
+    **apron** at grade (u 12.0-14.9, v -7.3 to -5.95, walkable) joins it to the walk's foot. Furniture laid out afresh
+    (same counts: 6 tables x 4 chairs, the high-top's 4 stools = 28 seats): front row (19.8/22.8/25.8, -1.2), back row
+    (18.3/21.6/24.9, -4.2), high-top (28.0, -2.9) in the west end; flame heaters (29.35, -0.65) and (12.95, -3.0),
+    mushroom heater (13.1, -0.6); planters SW corner, u 15.6-16.2 and 26.6-27.2 on the south fence. Patio screens to
+    u 24.45 and 19.0 on the wall.
+  - **Storefront** (venue.ts): the charcoal solid run is now the south wall EAST of the patio (s 0 to the fence line
+    u 12.47); the glazed run is the patio's stretch. Raised 6.3 m parapet from the corner to u 15.5, both ends capped.
+    **Main door u 10.0-11.8** (was 20.75-22.55), 0.1 m past the shuffleboard's far end (u 9.9, unchanged). Lettering
+    centred on the door (6.6-15.2). East of the door, toward the tip and the pylon: lantern (u 9.58), accessible sign
+    (9.35-9.73, under the lantern; no room on the patio side), big pot (8.5), mural "Take Flight" (4.7-9.1), corten
+    planter (4.4-7.65), hedge wall WINES COLD BEER (2.3-4.25). A-frame on the walk at (9.4, -1.6). **Walk** u 9.0-12.0
+    from v -7.8 (0.46 m off aisle 416's ribbon) to the wall, flush 1.6 m then 1:20; its exposed edge, face and three
+    side bollards on the east now.
+  - **Inside**: booth 4 moved from u 10.3 (the new door's way in) into the old door's gap, u 20.55-22.7, so the four
+    booths are one run; host stand u 11.95-12.45 v 3.2-3.7, host at (12.95, 3.45) facing the door; DOOR_START
+    (10.9, 1.2); MAIN_WALK/MAIN_OUT follow the door; MAIN_GATE_OUT (13.65, -6.75) on the apron. Bar, back door, guard,
+    lot, parked cars untouched. **89 seats** (61 inside, 28 patio).
+  - Also: `crowd.ts` patio-party test uses both patio ends; `main.ts` poses `storefront` (on the walk at the door,
+    looking a little east, the ref's framing mirrored) and `patio` (from the east end), the patio spot test, the walk
+    grid takes the apron's ring.
+- Checks (headless Chromium, SwiftShader):
+  - `node tests/sportsbar.mjs --only=data,seats,vv,seamless,closed,walks`: **47 of 47 pass** (data 20, walks 3, seats
+    3, closed 4, seamless 8, vv 9). Front fits: storefront walk 0.46 m, apron 0.65 m, patio 1.88 m off the ribbon; 89
+    seats all seated from inside the new door (paths up to 21.88 m); 1000 random walks clean (921,216 positions); the
+    gate locked when closed and a tap onto the patio from the apron had no path; vv walk host stand -> car 453 frames,
+    near-black at the doors <= 5.1%; patio 99.1 m2. The known "seamless: free text" check passed this run.
+  - A one-off script: at Sat 12:00 a tap from the walk's foot to the patio (20.5, -2.7) arrived, and to inside the
+    main door (14.0, 2.9) arrived.
+  - `npx tsc --noEmit -p tsconfig.json`: clean.
+  - `tools/anaheim/sportsbar_zones.py` (updated to match): zones, slots and overlaps all pass; **the walk-grid check
+    fails at one of its 25 offsets for the two pass-server spots in the staff nook** (1.67 and 2.46 m from a reached
+    cell). Cause: the script's grid origin comes from the walk area's bounds, which the patio now extends to u 29.9;
+    with the origin shifted, the nook's one entrance (between booth 3 and the partition, 1.25 m) is not connected at that
+    alignment. The original script passes with its old origin. The game's own grid check (data, "walking on the real
+    grid") passes: 133 stand points, worst 0.357 m.
+  - `npm run build` (exit 0) then `npm test -- --only=venues`: **14/14 passed** (V&V: navigateTo, Get out, "a short walk and in through the front door" 42.2 m, Car then Drive; no page errors).
+- Test changes (they encoded the old positions): data front-fits (patio box 12.42-30.0, storefront walk 9.0-12.0 to
+  -7.8, the apron added); the patio-zone and patio-slot bounds 2.05/19.48 -> 12.52/29.9; the walks self-test patio
+  fence line (1.4..2.6, -3) -> (11.7..13.2, -4), across the new east fence; closed's gate test start (4.3, -6.9) ->
+  (13.65, -6.9), tap (8.0, -2.6) -> (16.0, -2.6), patio bounds updated; cross's main-door point [21.65, 0.38] ->
+  [10.9, 0.38] (cross not run).
+- Shots (`node tests/vv-mirror-shoot.mjs --tag=after --q=low,hd`; local only, `tests/out/` is ignored):
+  `tests/out/vv-mirror/front-{low,hd}-after.png` (head-on from the walk, Sat 12:00, the ref's framing: patio left,
+  door, then pot, mural, hedge wall right), `overhead-{low,hd}-after.png`, `inside-{low,hd}-after.png` (first person
+  just inside the main door); before shots at Low `*-low-before.png` (front-low-before was taken at 21:00: the pose
+  sets 21:00, fixed in the script after).
+- Not run: cross, budgets, honesty, s3b, Ultra shots. No real phone. Not published.
+
 ## 2026-12-08 ~10:00 PM PT: Vega & Vinnie's, the parked cars HD (no black stand-ins) and the lot 30% smaller (branch claude/pursuit-one)
 
 Owner request: `owner-refs/DECISIONS.md` "2026-12-08 ~7:50 PM PT" ("Render the outside cars too and make them look

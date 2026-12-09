@@ -184,8 +184,11 @@ if (want('data')) {
     d.ramp = polyDist(rectFD(1.5, 3.3, 7.55, 10.35), rib);
     d.bikes = polyDist(rectFD(1.9, 2.9, 12.5, 15.5), rib);
     d.planter1 = polyDist(rectFD(2.1, 2.7, 2.5, 3.7), rib); d.planter2 = polyDist(rectFD(2.1, 2.7, 16.4, 17.6), rib);
-    d.patio = polyDist(boxR(1.95, 19.58, -5.55, 0.3), rib);   // (the patio ran to u 27 from 2026-11-16; to u 19.5 since 2026-12-08, 30% shorter)
-    d.storefrontWalk = polyDist(boxR(20.0, 23.4, -7.0, 0.3), rib);   // (2026-12-08, the storefront: the walk from the drive to the main door)
+    // (2026-12-09, the mirror: the patio u 12.47 to 29.95 west of the storefront, the walk u 9.0 to 12.0 to v -7.8, and the
+    // apron from its foot to the patio gate; they were u 1.95 to 19.58 and u 20.0 to 23.4 to v -7.0)
+    d.patio = polyDist(boxR(12.42, 30.0, -5.55, 0.3), rib);   // (the patio ran to u 27 from 2026-11-16; to u 19.5 since 2026-12-08, 30% shorter)
+    d.storefrontWalk = polyDist(boxR(9.0, 12.0, -7.8, 0.3), rib);   // (2026-12-08, the storefront: the walk from the drive to the main door)
+    d.apron = polyDist(boxR(11.95, 14.9, -7.3, -5.9), rib);
     d.building = polyDist(lay.building.host, rib);
     const bad = Object.entries(d).filter(([k, v]) => (k === 'building' ? v < 3.5 : v < 0.4));
     expect(!bad.length, JSON.stringify(d));
@@ -195,11 +198,12 @@ if (want('data')) {
     const inner = lay.building.unitInner, bad = [];
     const wallV = (u) => { const a = lay.building.unitOuter[0], b = lay.building.unitOuter[1]; return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]); };
     for (const z of lay.zones) if (![[z.u0, z.v0], [z.u1, z.v0], [z.u1, z.v1], [z.u0, z.v1]].every(([u, v]) => inPolyP(u, v, inner) || inner.some((p, i) => segDist(u, v, p[0], p[1], inner[(i + 1) % 4][0], inner[(i + 1) % 4][1]) < 1e-3))) bad.push(`zone ${z.id}`);
-    for (const z of lay.patio.zones) if (z.u0 < 2.05 - 1e-6 || z.u1 > 19.48 + 1e-6 || z.v0 < -5.45 - 1e-6 || z.v1 > wallV(z.u0) + 1e-6 || z.v1 > wallV(z.u1) + 1e-6) bad.push(`patio zone ${z.id}`);
+    // (2026-12-09, the mirror: the patio's inner faces at u 12.52 and 29.9; 2.05 and 19.48 before)
+    for (const z of lay.patio.zones) if (z.u0 < 12.52 - 1e-6 || z.u1 > 29.9 + 1e-6 || z.v0 < -5.45 - 1e-6 || z.v1 > wallV(z.u0) + 1e-6 || z.v1 > wallV(z.u1) + 1e-6) bad.push(`patio zone ${z.id}`);
     const pz = new Set(lay.patio.zones.map((z) => z.id));
     for (const s of lay.slots) {
       const patio = s.at[1] < 0.2 && (pz.has(s.zone) || s.zone === '');
-      if (patio) { if (s.at[0] - s.r < 2.05 - 1e-3 || s.at[0] + s.r > 19.48 + 1e-3 || s.at[1] - s.r < -5.45 - 1e-3 || s.at[1] + s.r > wallV(s.at[0]) + 1e-3) bad.push(`patio slot ${s.id}`); }
+      if (patio) { if (s.at[0] - s.r < 12.52 - 1e-3 || s.at[0] + s.r > 29.9 + 1e-3 || s.at[1] - s.r < -5.45 - 1e-3 || s.at[1] + s.r > wallV(s.at[0]) + 1e-3) bad.push(`patio slot ${s.id}`); }
       else if (!circIn(s.at[0], s.at[1], s.r, inner)) bad.push(`slot ${s.id}`);
     }
     expect(!bad.length, bad.join(', '));
@@ -393,7 +397,7 @@ if (want('walks')) {
     const before = fails.length;
     verify(line([1.8, 7.0], [4.3, 7.0]), 'self-test front wall');
     verify(line([29.0, 2.0], [30.6, 2.0]), 'self-test party wall');
-    verify(line([1.4, -3.0], [2.6, -3.0]), 'self-test patio fence');
+    verify(line([11.7, -4.0], [13.2, -4.0]), 'self-test patio fence');   // (2026-12-09, the mirror: the east fence at u 12.47, from the walk; u 2.0 before)
     verify(line([11.0, 6.9], [11.0, 6.9]), 'self-test pool table');
     const caught = fails.splice(before);
     await check('walks: the independent checker catches a path through the front wall, the party wall, the patio fence and into a pool table', async () => {
@@ -494,10 +498,11 @@ if (want('closed')) {
   await check('closed: the patio gate is shut with the doors (locked, leaves closed), and a tap onto the patio from outside the gate gets nobody in', async () => {
     const r = await H(page, `(() => { const o = window.__onfoot, f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
       const gate = o.doors().find((d) => d.id === 'gate');
-      const a = g(4.3, -6.9); o.go(a[0], a[1]); const pt = g(8.0, -2.6); const p = o.tap(pt[0], pt[1]); o.sim(40, true);
+      // (2026-12-09, the mirror: the gate at u 12.75 to 14.55, its outside on the apron; at u 3.4 to 5.2 before)
+      const a = g(13.65, -6.9); o.go(a[0], a[1]); const pt = g(16.0, -2.6); const p = o.tap(pt[0], pt[1]); o.sim(40, true);
       return { gate, tap: !!p, pos: o.pos() }; })()`);
     expect(r.gate && r.gate.locked && r.gate.open === 0, 'the gate: ' + JSON.stringify(r.gate));
-    expect(!(r.pos.v > -5.45 && r.pos.u > 2.05 && r.pos.u < 19.48), 'got onto the patio: ' + JSON.stringify(r.pos));
+    expect(!(r.pos.v > -5.45 && r.pos.u > 12.52 && r.pos.u < 29.9), 'got onto the patio: ' + JSON.stringify(r.pos));
     return `gate locked, leaves shut (open ${r.gate.open}); a tap onto the patio from outside the gate ${r.tap ? 'found a path that ended' : 'had no path; stayed'} at u ${r.pos.u}, v ${r.pos.v}`;
   });
   // (owner, 2026-12-08 ~1:30 PM PT) the security guard is on the door during open hours only
@@ -607,7 +612,7 @@ if (want('cross')) {
         const names = [];
         for (const sideIn of [true, false]) {
           await H(page, `(() => { const o = window.__onfoot; o.view('first'); o.setClock('Sat', ${hour}); const f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
-            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [21.65, 0.38] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors; the main door at u 10.3 to 12.1 since the entrance moved west; u 20.75 to 22.55 on the storefront since that evening)
+            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [10.9, 0.38] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors; the main door at u 10.3 to 12.1 since the entrance moved west; u 20.75 to 22.55 on the storefront since that evening; u 10.0 to 11.8 since the mirror, 2026-12-09)
             const k = ${sideIn ? -1.4 : 0.6}, p = g(c[0] + out[0] * k, c[1] + out[1] * k); o.go(p[0], p[1]);
             const yaw = Math.atan2(out[0] * f.A[0] + out[1] * f.B[0], out[0] * f.A[1] + out[1] * f.B[1]) * 180 / Math.PI; o.look(yaw, -4); })()`);
           await frames(page, 1);

@@ -47,10 +47,13 @@ export const ROUTES_END: P2 = [-6613.2, -9374.9];
 // (owner, 2026-12-08 ~6:25 PM PT: "the front needs to match more like this", answered "Door beside patio") the main door
 // on the storefront at u 20.75 to 22.55: the stand at the head of the way in between booths 1 and 2, east of it (the
 // way in runs north from the door between the booths, u 20.55 to 22.75), the host behind it facing the door
-export const HOST_STAND = { u0: 19.35, u1: 19.85, v0: 3.2, v1: 3.7 };
-export const HOST_AT: P2 = [18.85, 3.45];
-/** the way the host faces: toward the main door's inside (u 21.65, v 0.6) */
-export const HOST_FACE: P2 = (() => { const du = 21.65 - HOST_AT[0], dv = 0.6 - HOST_AT[1], l = Math.hypot(du, dv); return [du / l, dv / l] as P2; })();
+// (owner, 2026-12-08 ~9:20 PM PT: "okay just make it the other side and the patio to the left", brief
+// owner-refs/briefs/vv-mirror-front-2026-12-09.md) the storefront mirrored: the main door at u 10.0 to 11.8, east of
+// the patio; the stand west of its way in (u 10.0 to 11.8), the host behind it (west) facing the door
+export const HOST_STAND = { u0: 11.95, u1: 12.45, v0: 3.2, v1: 3.7 };
+export const HOST_AT: P2 = [12.95, 3.45];
+/** the way the host faces: toward the main door's inside (its centre, v 0.6) */
+export const HOST_FACE: P2 = (() => { const du = 10.9 - HOST_AT[0], dv = 0.6 - HOST_AT[1], l = Math.hypot(du, dv); return [du / l, dv / l] as P2; })();
 
 /** the two doors (owner, 2026-12-08: "one by the front where the Vegas and vinnies sign is, and one by the parking lot
  *  in the back"; answered "Move it to two doors"): the main door in the south wall by the pylon, opening onto the
@@ -63,18 +66,30 @@ export const HOST_FACE: P2 = (() => { const du = 21.65 - HOST_AT[0], dv = 0.6 - 
 // just past the patio's west end (u 19.48): u 20.75 to 22.55, between booths 1 and 2 (u 10.3 to 12.1 before, inside the
 // patio). Step-free: the walk outside is laid level with the 0.15 m slab at the door (a flush threshold), easing down
 // to the ground along its length
-export const MAIN_DOOR = { u0: 20.75, u1: 22.55 };
+// (owner, 2026-12-08 ~9:20 PM PT: "okay just make it the other side and the patio to the left") the storefront
+// mirrored: standing on the walk facing the door the patio is on your left (west) and the storefront on your right
+// (east, toward the tip and the pylon). The door at u 10.0 to 11.8 (u 20.75 to 22.55 before), just east of the patio's
+// east fence (u 12.47) and 0.1 m west of the shuffleboard's far end (u 9.9): it opens onto the floor where booth 4
+// stood (moved into the old door's gap, BOOTH_US)
+export const MAIN_DOOR = { u0: 10.0, u1: 11.8 };
 export const BACK_DOOR = { u0: 6.85, u1: 8.65 };
 /** the north wall's outer face at u (it runs from (36, 16.185) to the north-east corner (6.437, 16.518)) */
 export const northWallV = (u: number) => 16.185 + ((36 - u) * 0.333) / 29.563;
 /** a point just outside each door (the walk outside the main door, the lot side of the back door), the patio gate's
  *  outside, and a point just inside each */
 export const MAIN_OUT: P2 = [(MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, -1.0];
-export const MAIN_GATE_OUT: P2 = [4.3, -6.7];          // (the gate stays by the sign, u 3.4 to 5.2)
+// (2026-12-09, the mirror) the gate at the patio's east end now, u 12.75 to 14.55, by the storefront's walk; its outside
+// on the apron that joins the walk (it stood by the sign at u 3.4 to 5.2, outside at (4.3, -6.7))
+export const MAIN_GATE_OUT: P2 = [13.65, -6.75];
 /** (2026-12-08, the storefront) the concrete walk to the main door: from the drive's edge in front of the patio (v
  *  WALK.v0, 0.4 m or more off aisle 416's ribbon, whose end is there) north to the storefront, u0 to u1; its head at the door is level with the slab (flush threshold) for FLUSH m
  *  out, then it eases down to the ground (1:20 at most, no step) */
-export const WALK = { u0: 20.0, u1: 23.4, v0: -7.0, flush: 1.6 };
+// (2026-12-09, the mirror) u 9.0 to 12.0 (20.0 to 23.4 before): its west edge on the patio's slat wall, its exposed edge
+// east; v0 -7.8, 0.45 m off aisle 416's ribbon (the drive's edge falls toward the tip). APRON: a strip at grade from the
+// walk's foot west along the patio's south slat wall to the gate (u 12.75 to 14.55) and past it, so the gate is
+// reached from the walk
+export const WALK = { u0: 9.0, u1: 12.0, v0: -7.8, flush: 1.6 };
+export const APRON = { u0: 12.0, u1: 14.9, v0: -7.3, v1: -5.95 };
 /** a point on the walk in front of the door: guests coming in by the main door pass here (the patio gate's for the patio) */
 export const MAIN_WALK: P2 = [(MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, -4.5];
 export const BACK_OUT: P2 = [(BACK_DOOR.u0 + BACK_DOOR.u1) / 2, 17.4];
@@ -89,7 +104,7 @@ export const GUARD_AT: P2 = [BACK_DOOR.u1 + 0.75, northWallV(BACK_DOOR.u1 + 0.75
  *  its bed runs 6.7 m west from here) */
 export const DARTS = { u0: 8.75, u1: 13.4 };
 // (2026-12-08, the entrance moved west) the shuffleboard back where it stood before the morning's move: its bed from
-// u 3.2, the main door clear west of it
+// u 3.2, the main door clear west of it (2026-12-09, the mirror: the door at u 10.0, 0.1 m past its far end)
 export const SHUFFLE_U0 = 3.2;
 /** a shuffleboard point given as it was before 2026-12-08 (bed from u 3.2): the same point on the moved bed */
 export const sbU = (u: number) => u - 3.2 + SHUFFLE_U0;
@@ -97,7 +112,9 @@ export const sbU = (u: number) => u - 3.2 + SHUFFLE_U0;
 /** the booths along the south wall (2026-12-08: four from u 18.4, past the patio door; five from u 20.5 before).
  *  (2026-12-08, the storefront) each booth's east end: the main door's way in (u 20.55 to 22.75) between the first and
  *  the second, the fourth by the shuffleboard where the old main door was; 4 booths, 16 seats, as before */
-export const BOOTH_US = [18.4, 22.75, 24.9, 10.3], BOOTHS = BOOTH_US.length;
+// (2026-12-09, the mirror) the fourth booth (u 10.3 to 12.45, where the mirrored main door's way in runs now) moved into
+// the storefront door's old gap, u 20.55 to 22.7, between booths 1 and 2: the four in one run, 16 seats as before
+export const BOOTH_US = [18.4, 22.75, 24.9, 20.55], BOOTHS = BOOTH_US.length;
 
 export const ZONES: Zone[] = ([
   ['darts', DARTS.u0, DARTS.u1, 11.5, 15.8], ['pool', 8.9, 17.4, 4.3, 9.5], ['shuffleboard', SHUFFLE_U0, SHUFFLE_U0 + 6.7, 1.15, 1.75],
@@ -121,7 +138,13 @@ export const ZONES: Zone[] = ([
 // front tip and the drive; the patio door moved 1.8 m toward the tip (16.2 to 18.0) so it stays inside the shorter patio
 // (2026-12-08, two doors) a gate in the south fence (gate, u) by the sign, the way from the frontage road; since the
 // entrance moved west the same day the main door is 6 m further along, a short walk across the patio from the gate
-export const PATIO = { u0: 2.05, u1: 19.48, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [16.2, 18.0] as [number, number], gate: [3.4, 5.2] as [number, number], out: { u0: 2.0, u1: 19.53, v0: -5.5 } };
+// (owner, 2026-12-08 ~9:20 PM PT: "okay just make it the other side and the patio to the left") the patio moved to the
+// west part of the south wall: the fence's inner faces at u 12.52 and u 29.9 (centrelines 12.47 and 29.95, by the
+// unit's end), so the storefront (u 0 to 12.47) is east of it. 17.38 m long, 0.05 m less than before: the south wall
+// isn't quite on v = 0 (southWallV), so the same length further west would be 1.5% deeper on average, past the 70%-of-
+// the-old-area rule's 1%. The patio door stays at u 16.2 to 18.0 (the inside unchanged there); the gate at the patio's
+// east end by the walk, u 12.75 to 14.55
+export const PATIO = { u0: 12.52, u1: 29.9, v0: -5.45, fenceT: 0.1, fenceH: 1.1, door: [16.2, 18.0] as [number, number], gate: [12.75, 14.55] as [number, number], out: { u0: 12.47, u1: 29.95, v0: -5.5 } };
 /** the south wall's outer face in the frame: v at u (the arm's south wall isn't exactly on v = 0) */
 export const southWallV = (u: number) => 0.012 * u;
 /** the patio's area inside its fence (the fence's inner faces to the south wall's outer face), m2 */
@@ -134,15 +157,25 @@ export const patioArea = () => { const { u0, u1, v0 } = PATIO; return ((u1 - u0)
 // (2026-12-08, the entrance moved west) rearranged round the walk from the gate (u 3.4 to 5.2) to the main door (u 10.3
 // to 12.1): two tables east of it by the wall, four west of it (one in the front row beyond the door, three in the
 // back row), each table's ring 0.55 m or more off the line from the gate to the door (an aisle about 1.2 m clear)
-export const PATIO_TABLES: P2[] = [[4.2, -1.2], [7.2, -1.2], [13.6, -1.2], [8.5, -4.2], [11.6, -4.2], [14.7, -4.2]];
+// (2026-12-09, the mirror) laid out afresh in the moved patio round the walk from the gate (u 12.75 to 14.55, the east
+// end) to the patio door (u 16.2 to 18.0): the east end kept open for it, three tables in the front row west of the
+// door's approach, three in the back row, the high-top in the west end
+export const PATIO_TABLES: P2[] = [[19.8, -1.2], [22.8, -1.2], [25.8, -1.2], [18.3, -4.2], [21.6, -4.2], [24.9, -4.2]];
 export const PT_CHAIRS: { id: string; d: P2 }[] = [{ id: 'ne', d: [0.45, 0.45] }, { id: 'nw', d: [-0.45, 0.45] }, { id: 'sw', d: [-0.45, -0.45] }, { id: 'se', d: [0.45, -0.45] }];
 export const PT_R = 0.85;
 /** the two pyramid flame heaters on their wood-topped planter pedestals against the slat planter wall, and the
  *  stainless mushroom heater beside it (the owner's patio photos) */
-export const HEATERS: P2[] = [[2.6, -4.0], [9.75, -0.55], [18.9, -1.5]];   // (2026-12-08, the entrance moved west) the first by the east fence beside the gate, the second by the wall between the walk and the main door, the mushroom heater in the corner past the patio door
+// (2026-12-08, the entrance moved west: the first by the east fence beside the gate, the second by the wall between the
+// walk and the main door, the mushroom heater in the corner past the patio door)
+// (2026-12-09, the mirror) the first flame heater by the wall in the west end, the second by the east fence beside the
+// walk in from the gate (clear of every chair's stand-up point: one between the front row's tables blocked two); the
+// mushroom heater in the east corner by the wall
+export const HEATERS: P2[] = [[29.35, -0.65], [12.95, -3.0], [13.1, -0.6]];
 /** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
-export const PATIO_HIGHTOP = { at: [17.4, -3.1] as P2, stools: [[16.85, -3.1], [17.95, -3.1], [17.4, -2.55], [17.4, -3.65]] as P2[] };
-export const PATIO_PLANTERS: [number, number, number, number][] = [[2.1, 2.9, -5.4, -4.4], [17.0, 17.6, -5.45, -4.95], [18.9, 19.4, -5.45, -4.95]];
+// (2026-12-09, the mirror) the high-top in the patio's west end; the planters: the corner one in the south-west corner,
+// two along the south fence (west of the gate, and by the high-top)
+export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, stools: [[27.45, -2.9], [28.55, -2.9], [28.0, -2.35], [28.0, -3.45]] as P2[] };
+export const PATIO_PLANTERS: [number, number, number, number][] = [[29.1, 29.9, -5.4, -4.4], [15.6, 16.2, -5.45, -4.95], [26.6, 27.2, -5.45, -4.95]];
 // (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
 // pinched the walk to the back row's chairs on the shorter patio
 export const PZONES: Zone[] = ([
@@ -150,7 +183,7 @@ export const PZONES: Zone[] = ([
   ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
   ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
-  ['patio high-top', 16.2, 18.6, -4.2, -2.0],
+  ['patio high-top', PATIO_HIGHTOP.at[0] - 1.2, PATIO_HIGHTOP.at[0] + 1.2, PATIO_HIGHTOP.at[1] - 1.1, PATIO_HIGHTOP.at[1] + 1.1],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];
@@ -191,7 +224,7 @@ export const POSTS_C = BAR_SCREENS_V.map((v) => barC(v)).sort((a, b) => a - b);
 export const PASS: P2 = [28.85, 2.85];
 export const BARBACK_HOME: P2 = [29.3, 1.2];
 export const SERVER_HOMES: P2[] = [PASS, [28.0, 1.2], [25.4, 9.3]];
-export const DOOR_START: P2 = [21.65, 1.2];   // just inside the main door (it was [5.0, 8.2], inside the front door; [4.3, 1.2] until the entrance moved west; [11.2, 1.2] until the storefront, 2026-12-08)
+export const DOOR_START: P2 = [10.9, 1.2];   // just inside the main door ([21.65, 1.2] until the mirror, 2026-12-09; it was [5.0, 8.2], inside the front door; [4.3, 1.2] until the entrance moved west; [11.2, 1.2] until the storefront, 2026-12-08)
 export const JUKEBOX: P2 = [15.0, 0.95];       // (2026-12-08) against the south wall between the host stand and the patio door (u 32 before)
 /** the standing floor in front of the bar, facing the big screen (it stood in front of the TV wall until 2026-12-08) */
 export const STANDING_U = [21.9, 22.8, 23.7, 24.6], STANDING_V = [4.6, 5.5, 6.4, 7.3, 8.2];
@@ -281,8 +314,9 @@ export const SCREENS: { id: string; at: P2; y: number; face: P2; w: number; h: n
   { id: 'tv-r-hi', at: [22.5, 16.05], y: 2.6, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
   ...BAR_SCREENS_V.map((v, i) => ({ id: `bar-${i + 1}`, at: [UNIT.partyFace - 0.02, v] as P2, y: 2.75, face: [-1, 0] as P2, w: 1.43, h: 0.81, channel: ((i % 3) + 1) as 1 | 2 | 3 })),
   { id: 'darts', at: [DARTS.u0 + 2.3, 16.12], y: 2.95, face: [0, -1], w: 1.1, h: 0.62, channel: 2 },
-  { id: 'patio-1', at: [6.0, -0.02], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
-  { id: 'patio-2', at: [14.0, 0.12], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
+  // (2026-12-09, the mirror) on the moved patio's wall (u 6.0 and 14.0 before), the same 0.07 m or so off its face
+  { id: 'patio-1', at: [24.45, 0.22], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
+  { id: 'patio-2', at: [19.0, 0.16], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
 ];
 
 /** our 10 street trees (frame), as tools/anaheim/sportsbar_sets.py places them: 6 palms 10.1 m out from the front wall

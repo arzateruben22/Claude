@@ -705,7 +705,7 @@ export class Crowd {
       m.x = f[0]; m.z = f[1]; m.y = 0; m.lastX = m.x; m.lastZ = m.z;
       m.act = { action: 'arrive', object: s.zone, slot: id, stage: 'walk', t0: this.T, dur: Infinity, continuous: false, tags: [], score: 0, screen: null, why: 'arriving' };
       this.walkToSlot(m, s);
-      if (viaMain) this.viaMain(m, s.at[1] < 0.2 && s.at[0] < PATIO.u1);
+      if (viaMain) this.viaMain(m, s.at[1] < 0.2 && s.at[0] > PATIO.u0 - 0.5 && s.at[0] < PATIO.u1 + 0.5);
     });
   }
   private leave(p: Party) {
