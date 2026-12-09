@@ -1,9 +1,10 @@
-# Project OC: live servers (design approved 2026-12-09 ~1:00 PM PT; slice 1 in work)
+# Project OC: live servers (design approved 2026-12-09 ~1:00 PM PT; slice 1 built and checked on a local server, not deployed)
 
 The owner, 2026-12-09 ~11:00 AM PT: "Now how do I make this playable on a live server". This is the design.
 **Nothing here is bought or deployed.** Multiplayer is still roadmap only (`CLAUDE.md`, honest claims) and the game
-still says so. The owner approved the eight decisions in section 10 ("Approve all"); slice 1 is being built against a
-local room server, and goes on the internet only when the owner has opened the hosting accounts.
+still says so. The owner approved the eight decisions in section 10 ("Approve all"); slice 1 is built and passes
+its checks against a room server run on this machine (section 11). It goes on the internet only when the owner has
+opened the hosting accounts; the steps are in `server/rooms/README.md`.
 
 Read with: `PROJECT_OC_CHAT.md` (the `ChatTransport` seam and the on-device test), `server/README.md` (the store's
 Supabase accounts), `src/onfoot/venues/sportsbar/steady.ts` (`crowdTarget`), `PROJECT_OC_APP_STORE.md`.
@@ -297,7 +298,7 @@ screen.
 
 Each has my recommendation; "yes to all" approves them as written.
 
-1. **Hosting:** Cloudflare Workers Paid, $5 a month, for the room server. Accounts stay on Supabase.
+1. **Hosting:** Cloudflare Workers Paid, $5 a month, for the room server. Accounts stay on Supabase. (Found while building: the free plan is enough to start the friends test; see section 11.)
 2. **No guest play online** (offline stays account-free).
 3. **Vega & Vinnie's cap:** 45 players in public rooms, 16 in the friends test.
 4. **The filter online:** the server masks at level 4 at least for everyone; the hate list is a maintained open list
@@ -307,7 +308,36 @@ Each has my recommendation; "yes to all" approves them as written.
 7. **Who reviews reports within 24 hours:** the owner, by email alert, until there is a moderator page.
 8. **A lawyer reads the privacy policy and terms before public rooms** (not needed for the friends test).
 
+## 11. Slice 1 as built (2026-12-09)
+
+Where it is: the room server in `server/rooms/` (a Worker and one Durable Object per room), the tables in
+`server/supabase/migrations/0003_rooms.sql`, the game side in `src/net/roomProtocol.ts`, `src/net/onlineTransport.ts`
+and `src/onfoot/venues/sportsbar/online.ts`, the checks in `tests/online.mjs` (suite group `online`).
+
+- **Only a build made with `VITE_ROOMS_URL` set offers Online.** The default build, the published preview and the
+  app have none of it on screen and open no link (checked). In the test build it is a row in V&V's Settings, labelled
+  "Friends test · invite only · not a public server", and nothing connects until you join with a code.
+- **The friends test can start on Cloudflare's free plan.** The room object uses the SQLite storage class, which the
+  free plan allows (100,000 requests a day by web search; not metered by us). Decision 1's $5 plan is needed only
+  when a test outgrows that.
+- **What the server decides:** who gets in (signed in, 13+, not banned, a valid code, the cap), where you can be
+  (walkable floor, walking speed, one person per seat), what text goes out (filter at level 4 at least, rate limit,
+  20 m radius, blocks both ways), and what a report holds (its own copy of the lines).
+
+Limits of this slice, on purpose or not yet done:
+
+- Simulated guests are each device's own: two players see the same number of guests but not the same faces in the
+  same seats. A guest in a seat a player takes steps aside on that device only.
+- No emote buttons yet (the wire carries emotes; there is no button). No kick or ban button: bans are a row the owner
+  adds in Supabase. No moderator page.
+- The hate-term list on the server is empty until the owner uploads one (README, "moderation"); the game's own
+  filter list still applies.
+- One room link per player; a dropped link shows "Connection lost" and you join again by hand.
+- The friends-test build signs in for real (Supabase magic link) while the store in it stays in test mode.
+- Checked with a stand-in for Supabase. The migration has not been run on a real Postgres.
+
 ## Not checked
+- Slice 1 on real Cloudflare or real Supabase; two phones; more than three players in one room; a long session.
 
 - Every price above (web search only; no account opened, nothing metered).
 - Whether the artifact preview can reach an outside server.
