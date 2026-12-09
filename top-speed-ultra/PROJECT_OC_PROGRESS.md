@@ -4,6 +4,52 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~8:50 PM PT: Vega & Vinnie's, HD drew the bar black on the owner's iPhone: the cause, the fix, a render guard (branch claude/pursuit-one)
+
+- **The bug** (owner, live v51, ~7:50 PM PT, `owner-refs/images/vv-lot-hd-2026-12-08/hd-black-screen-phone.png`): after
+  choosing HD, Sun 12:30, inside the bar near Pool table 2: the canvas black except a strip of ceiling across the top;
+  the HUD fine. Low on the same phone draws (the lot screenshot a minute earlier).
+- **Cause (inferred, not reproduced on an Apple GPU; no iPhone here).** The pool pendants' light cones (look.ts
+  `ConeShader`, HD and Ultra only, drawn by day while the bar is open) computed `pow( 1.0 - vH, 1.4 )` on an
+  interpolated 0..1 height; a hair over 1 gives a negative base, and pow() of a negative base is NaN on Apple GPUs (exp2
+  of log2). One NaN in the half-float frame is spread by the bloom's separable blur across whole rows of the frame and
+  tone mapped to black: a full-width black band with a hard top edge, as in the screenshot (the cones sit at the pool
+  tables, middle-to-low in that view).
+  - Shown in headless Chromium (SwiftShader, iPhone 14 Pro emulated): a NaN written on purpose at the cone's foot
+    (temporary shader edit, `sqrt( vH - 2.0 )` where vH > 0.99) turned the whole HD frame black (readFrame mean 0.1,
+    near-black 100%) with the HUD drawn, as on the phone. Without it HD at the door, Sun 12:30, third person: mean 48-53,
+    and the HDR frame read back (new `hdrProbe`) has 0 NaN and 0 Inf (brightest 2.3 by day, 4.2 at Sat 21:00).
+  - **Did not reproduce** with the real shader: SwiftShader's pow() of a negative base isn't NaN, so the iPhone's exact
+    failure can't be made here. Booting Low then switching to HD (the owner's path), and booting at HD, both draw.
+  - Ruled out here: missing float colour buffers. Denying both EXT_color_buffer_float and EXT_color_buffer_half_float
+    blacks HD (mean 2.5) **and Low too** (mean 0, the page's PMREM and Low's own targets are half-float); the phone draws
+    Low, so it has them. Denying either one alone, or OES_texture_float_linear: HD draws (mean 53.7). Program limits:
+    the busiest program uses 6 samplers and about 86 uniform vectors (under 16 and 224); every program links. The guard's
+    snapshot (guard.ts) only runs on Show ID.
+- **Fix** (look.ts): the cone clamps its height and edge coordinate, takes pow() of `max( 1.0 - h, 0.0 )`, and
+  normalizes its normal and view vectors in the fragment with the length kept off zero.
+- **The net** (`src/onfoot/venues/sportsbar/renderguard.ts`, wired in main.ts): at HD or Ultra a shader that fails to
+  build (three's `debug.onShaderError`), a post-chain target the device can't render into (no float colour buffers,
+  or an incomplete framebuffer), a context lost and restored, or a frame that comes out black through the post chain
+  while the same view drawn straight to the screen isn't, steps the page down one preset (Ultra to HD, HD to Low) with
+  a toast: "HD graphics couldn't draw on this device (the picture came out black), so we switched to Low." The frame
+  test reads three one-pixel rows every 1.5 s at HD/Ultra; only near-black rows (90%+) trigger the one-off direct
+  render to compare. Hooks: `renderHealth()`, `poisonFrame(on)`, `hdrProbe()`.
+- **Checks** (headless Chromium, SwiftShader; dist/sportsbar/sportsbar.html and the full `npm run build`):
+  - new group `node tests/sportsbar.mjs --only=hdsafe` (iPhone 14 Pro emulated, touch so it boots Low; init script with
+    no OES_texture_float_linear and MAX_TEXTURE_SIZE 4096, MAX_SAMPLES 4, MAX_FRAGMENT_UNIFORM_VECTORS 224,
+    MAX_TEXTURE_IMAGE_UNITS 16): **3 of 3 pass**. HD luma 48.7 (near-black 0.0435, NaN 0, Inf 0); Ultra luma 46.7
+    (near-black 0.0292, NaN 0, Inf 0); Ultra Sat 21:00 luma 35.3, NaN 0; no step-down. Poisoned: Ultra (near-black 1)
+    to HD, luma 55.6; HD (near-black 1) to Low, luma 85.8, with the toasts. No float colour buffers: HD steps to Low,
+    reason "target", toast "...(its render targets are not supported), so we switched to Low."
+  - `node tests/sportsbar.mjs --only=seamless,vv --vv-nowalk`: seamless **8 of 8 pass**; the vv group then failed to
+    open the page because my concurrent `npm run build` emptied dist/ under it (my mistake, not the code); re-run
+    against a frozen copy (`BAR_HTML=...`, `--only=vv --vv-nowalk`): **8 of 8 pass** (the lost-context check: luma 84.9
+    before and after).
+  - `npm test -- --only=venues` on the full build: **14/14 passed**.
+- Not done: no check on a real iPhone. The owner should try HD inside the bar again once this is live; if anything
+  else on the phone draws black, the page now drops to Low with the toast instead of staying black.
+
 ## 2026-12-08 ~6:20 PM PT: live v51 (owner: "Push them live") and the direct V&V link
 
 - Published `dist/artifact.html` built at 4b280bf (adds the security guard with Show ID and the free-text button,

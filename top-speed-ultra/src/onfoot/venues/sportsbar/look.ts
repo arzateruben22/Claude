@@ -154,13 +154,18 @@ const ConeShader = {
   uniforms: { uOn: { value: 0 }, uCol: { value: new THREE.Color(1.0, 0.76, 0.48) } },
   vertexShader: /* glsl */ `
 attribute float aH; attribute float aS; varying float vH; varying float vS; varying vec3 vN; varying vec3 vV;
-void main() { vH = aH; vS = aS; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vN = normalize( normalMatrix * normal ); vV = normalize( -mv.xyz ); gl_Position = projectionMatrix * mv; }`,
+void main() { vH = aH; vS = aS; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: /* glsl */ `
 uniform float uOn; uniform vec3 uCol; varying float vH; varying float vS; varying vec3 vN; varying vec3 vV;
+// (2026-12-09, the owner's iPhone drew the bar black at HD) vH and vS are clamped before use: interpolated across a face
+// they can land a hair outside 0..1, and pow() of a negative base is NaN on Apple GPUs (exp2 of log2); one NaN pixel in
+// the half-float frame was spread over the whole picture by the bloom's blur and tone mapped to black. The normals'
+// lengths are kept off zero for the same reason (renderguard.ts is the net for anything else)
 void main() {
-  float face = abs( dot( normalize( vN ), normalize( vV ) ) );
-  float edge = smoothstep( 0.0, 0.35, vS ) * smoothstep( 1.0, 0.65, vS );
-  float fall = pow( 1.0 - vH, 1.4 ) * smoothstep( 0.0, 0.06, vH );
+  float h = clamp( vH, 0.0, 1.0 ), s = clamp( vS, 0.0, 1.0 );
+  float face = clamp( abs( dot( vN, vV ) ) * inversesqrt( max( dot( vN, vN ) * dot( vV, vV ), 1e-8 ) ), 0.0, 1.0 );
+  float edge = smoothstep( 0.0, 0.35, s ) * smoothstep( 1.0, 0.65, s );
+  float fall = pow( max( 1.0 - h, 0.0 ), 1.4 ) * smoothstep( 0.0, 0.06, h );
   gl_FragColor = vec4( uCol * ( uOn * edge * fall * ( 0.3 + 0.7 * face * face ) ), 1.0 );
 }`,
 };
