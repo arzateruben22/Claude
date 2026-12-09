@@ -4,6 +4,47 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~4:30 AM PT: Vega & Vinnie's, the parked cars read as shaped cars at Low and HD (branch claude/pursuit-one; not published)
+
+- Owner (DECISIONS 2026-12-09 ~1:00 AM PT): "keep rendering the graphics in the parking lot there too"; ref
+  `owner-refs/images/vv-legs-passport-2026-12-09/lot-mycar-button.png` (iPhone, Low, 3rd person, midday): dark cars as
+  near-black blocks, a big black patch on the white car's side, the cars flat next to the player.
+- Causes (read in code, confirmed in the before shots): (1) the parked cars wore the driving game's traffic materials
+  (`preview/traffic.ts trafficMaterials`); Low's Toon (`lot57/retro.ts`) swaps every lit material for a toon one with no
+  reflection or specular, so the paint kept only its flat colour; (2) the glass is 0x0b0d10, which the toon and the
+  9-step posterize turn pure black: **the black patch is the side glass**, seen from above at ~2 m, its edge stepping
+  along the loft's cells (reproduced on the near dark car in `third-low-before.png`); (3) bumpers, grille and sills at
+  0.03 linear went to solid black slabs; (4) at HD the paint's metalness 0.62 leaves little diffuse, so charcoal and
+  navy cars were dark grey shapes with no definition.
+- Fix, `src/onfoot/venues/sportsbar/parked.ts` only (the driving game's cars and `preview/traffic.ts` unchanged): the
+  bar's own paint/glass/trim materials, one set per ParkedCars, shared by every kind and level (no draw added). A
+  clearcoat written into the emissive term so the toon carries it to Low: the hemisphere light's sky colour mirrored
+  over a crisp horizon and its ground colour below, by Fresnel (the top surfaces light, the sides darker: the shoulder
+  line and the panels' curvature read), plus the sun's highlight (hard-edged under the toon, a tight lobe at HD); it
+  follows the clock (dim at night). Paint non-metallic (roughness 0.4); glass smoked blue-grey 0x27313b with a strong
+  coat (the sky shows in the windows); the trim's black plastic lifted 0.03 -> 0.07 and the tyres 0.035 -> 0.05 (door
+  cuts, liners and pillars stay dark as the panel lines). Coat gains lighter at HD/Ultra (the env map also lights them).
+- `tests/vv-lot-shoot.mjs`: `--out=`, `--w=`/`--h=` and a `third` view (you in 3rd person in the aisle beside a parked
+  car at Sun 12:30, the row ahead, the HUD hidden).
+- Numbers (vv-lot-shoot, before = the build before this change, after = this one; parked calls/tris, frame calls/tris):
+  Low lot 19/44,636, frame 84/150,745 before and 84/155,041 after; Low third 19/44,652 both, frame 107/199,120 both;
+  Low night 13/28,422 both; Low overhead 19/44,636 both; HD lot 22/128,164 both, frame 106/290,678 both; HD third
+  22/128,180 both, frame 128/436,510 both; HD night 16/97,436 both; HD overhead 22/128,164 both. The parked cars' calls
+  and triangles are identical before and after at every view; the one frame difference (Low lot, +4.3k tris) is not in
+  the parked rows (not broken down further).
+- Shots, 390x844 @2 (lot, third, night) and 1280x720 @2 (overhead, car), Low and HD, before and after:
+  `tests/out/vv-lot2/` (local, gitignored): `third-{low,hd}-{before,after}.png` (the ref's framing),
+  `lot-*`, `night-*`, `overhead-*`, `car-*`, numbers in `lot-shoot-{before,after}.json`. Seen: the black side glass is
+  gone (glass reads as glass), dark cars keep their colour with a lit top and a darker side, the grille/bumpers dark
+  grey not black, night unchanged in character.
+- Tests: `npx vite build --config src/onfoot/vite.sportsbar.config.ts` ok. `node tests/sportsbar.mjs --only=data` 20/20
+  (its budgets part then died: `npm run build` had emptied dist meanwhile); rerun on a frozen copy
+  `--only=vv,hdsafe,budgets` 18 of 36: vv and hdsafe 13/13, budgets 5/23. The before build's budgets (BAR_HTML on the
+  frozen before copy, same run conditions) were also 5/23, with the same 18 failing views and the same numbers (e.g.
+  390x844 low door: 94 calls 153.6k > 74, 101.4k both): pre-existing (the brief said 16/23 failures; here 18 of 23
+  failed both before and after). `npm run build && npm test -- --only=venues` 15/15.
+- Not run: Ultra shots (Ultra uses the HD coat), the full suite, a real phone. Not published.
+
 ## 2026-12-09 ~3:05 AM PT: the main menu's Race tab in the owner's new style (branch claude/pursuit-one; not published)
 
 - Owner: "Apply these as the new styles" (DECISIONS 2026-12-09 ~1:35 AM PT); brief `owner-refs/briefs/menu-style-2026-12-09.md`;

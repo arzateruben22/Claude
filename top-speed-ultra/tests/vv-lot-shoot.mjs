@@ -7,11 +7,15 @@
 //   overhead-<q>-<tag>.png     the lot from above, Sun 12:30 (1280 x 720)
 //   night-<q>-<tag>.png        the lot view at Sat 21:00 (393 x 852, DPR 2)
 //   car-<q>-<tag>.png          one parked car close up, Sun 12:30 (1280 x 720)
+//   third-<q>-<tag>.png        (2026-12-09) you in the third-person view in the aisle beside a parked car, Sun 12:30,
+//                              the row of cars ahead (the owner's lot-mycar-button.png framing; the HUD hidden)
 //   lot-shoot-<tag>.json       per view: the parked cars' draw calls and triangles (breakdown()'s parked-* rows),
 //                              the whole frame's, the stall count and the parked count
 //
 //   node tests/vv-lot-shoot.mjs --tag=before --html=/path/to/old/sportsbar.html     (default dist/sportsbar/sportsbar.html)
 //   node tests/vv-lot-shoot.mjs --tag=after --q=low,hd --only=lot,overhead,night,car
+//   node tests/vv-lot-shoot.mjs --out=vv-lot2 --w=390 --h=844 --only=lot,third,night,overhead,car   (another folder and
+//                              the phone views' size)
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -20,8 +24,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
 const PAGE = path.resolve(arg('html', path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html')));
-const OUT = path.join(ROOT, 'tests', 'out', 'vv-lot');
-const TAG = arg('tag', 'after'), QS = arg('q', 'low,hd').split(','), ONLY = arg('only', 'lot,overhead,night,car').split(',');
+const OUT = path.join(ROOT, 'tests', 'out', arg('out', 'vv-lot'));
+const TAG = arg('tag', 'after'), QS = arg('q', 'low,hd').split(','), ONLY = arg('only', 'lot,overhead,night,car').split(','), W = +arg('w', 393), H = +arg('h', 852);
 const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p));
 mkdirSync(OUT, { recursive: true });
 
@@ -29,6 +33,7 @@ mkdirSync(OUT, { recursive: true });
 // looking west-north-west along the row with the accessible stalls, the strip mall behind
 const LOT_CAM = [-6610.5, 1.7, -9359.5, -6627.0, 1.5, -9373.5];
 // the lot from above: high over the building's east end, looking north-west over the whole courtyard
+const THIRD = [-6605.6, -9364.2, 200, -12];
 const OVER_CAM = [-6606.0, 58.0, -9343.0, -6632.0, 0.0, -9384.0];
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -63,8 +68,14 @@ for (const q of QS) {
     writeFileSync(JS, JSON.stringify(log, null, 1));
   };
   // (fixed cameras: camera(p) holds the view; the state is outside, so the outside car budget applies)
-  await shoot('lot', `lot-${q}-${TAG}.png`, { fn: (c) => { const o = window.__onfoot; o.setClock('Sun', 12.5); o.camera(c); }, arg: LOT_CAM }, [393, 852]);
-  await shoot('night', `night-${q}-${TAG}.png`, { fn: (c) => { const o = window.__onfoot; o.setClock('Sat', 21); o.camera(c); }, arg: LOT_CAM }, [393, 852]);
+  await shoot('lot', `lot-${q}-${TAG}.png`, { fn: (c) => { const o = window.__onfoot; o.setClock('Sun', 12.5); o.camera(c); }, arg: LOT_CAM }, [W, H]);
+  await shoot('night', `night-${q}-${TAG}.png`, { fn: (c) => { const o = window.__onfoot; o.setClock('Sat', 21); o.camera(c); }, arg: LOT_CAM }, [W, H]);
+  // (2026-12-09, the owner's lot-mycar-button.png) you, in the third-person view, standing in the aisle beside a parked
+  // car at midday, looking down the lane with the row of cars ahead on the left (the game's own camera, not a fixed one)
+  await shoot('third', `third-${q}-${TAG}.png`, { fn: (a) => {
+    const o = window.__onfoot; o.camera(null); o.setClock('Sun', 12.5); o.view('third');
+    o.go(a[0], a[1]); o.look(a[2], a[3]); o.sim(0.2);
+  }, arg: THIRD }, [W, H]);
   // (a fixed camera high over the building's east end, so the whole courtyard lot and its west end are in the frame)
   await shoot('overhead', `overhead-${q}-${TAG}.png`, { fn: (c) => { const o = window.__onfoot; o.setClock('Sun', 12.5); o.camera(c); }, arg: OVER_CAM }, [1280, 720]);
   // the car nearest a point in the row with the accessible stalls, from 3.2 m off its front quarter

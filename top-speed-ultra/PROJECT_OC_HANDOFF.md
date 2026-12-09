@@ -150,6 +150,14 @@ Left:
   graphics; V swaps, O the top view). New checks `sportsbar.mjs --only=vvsettings,steady`. Left: `s3a`, `cross`,
   `walks`, `budgets` not run; no real phone; not published. Queued next (DECISIONS): the lot cars and lot size.
 
+- (owner, 2026-12-09 ~1:00 AM PT, DECISIONS "keep rendering the graphics in the parking lot there too"; ref
+  `owner-refs/images/vv-legs-passport-2026-12-09/lot-mycar-button.png`; done ~4:30 AM PT, see PROGRESS) **the parked cars
+  shaped and crisp at Low and HD**: `venues/sportsbar/parked.ts` has its own paint/glass/trim with an emissive-term
+  clearcoat (sky over a horizon + the sun's highlight) that survives Low's toon; the black patch was the 0x0b0d10 glass
+  posterized to black; trim blacks lifted. Same calls and triangles. Shots `tests/out/vv-lot2/` (local), incl. the
+  ref's framing `third-*`. Left: Ultra not shot; budgets 18/23 failing before and after (pre-existing); no real phone;
+  not published.
+
 - (owner, 2026-12-08 ~7:50 PM PT, DECISIONS "Render the outside cars too and make them look more hd and crisp and
   reduce the parking lot size by 30%"; ref `owner-refs/images/vv-lot-hd-2026-12-08/lot-cars-blocky-phone.png`; done
   ~10:00 PM PT, see PROGRESS) **the parked cars HD**: `venues/sportsbar/parked.ts` (the bar's own; Lot 57's file
