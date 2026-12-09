@@ -49,11 +49,25 @@
     if (!paid && c && typeof c.onClose === "function") c.onClose();
   };
 
+  /* a slow phone can take a while; past this, give up so the caller sends them to Stripe's own page */
+  var LIMIT = 20000;
+  var within = function (p) { return Promise.race([p, new Promise(function (ok, fail) { setTimeout(function () { fail(new Error("timeout")); }, LIMIT); })]); };
+
   var open = function (secret, opts) {
     opts = opts || {};
     if (!KEY || framed || !secret) return Promise.reject(new Error("off"));
-    return loadStripe().then(function (Stripe) {
-      close(true);
+    /* the panel (with "Loading secure checkout…") shows at once, before Stripe's script is in, so a second tap
+       can't start a second payment while a slow phone loads (Dec 9 2026) */
+    close(true);
+    var shell = el("div", "pe"); shell.setAttribute("role", "dialog"); shell.setAttribute("aria-modal", "true"); shell.setAttribute("aria-label", "Secure checkout");
+    var shellSheet = el("div", "pe-sheet"), shellBox = el("div", "pe-box");
+    shellBox.appendChild(el("p", "pe-wait", "Loading secure checkout…"));
+    shellSheet.appendChild(shellBox); shell.appendChild(shellSheet);
+    document.body.appendChild(shell); document.documentElement.classList.add("pe-open");
+    panel = shell; current = { onClose: opts.onClose, loading: true };
+    return within(loadStripe()).then(function (Stripe) {
+      if (panel !== shell) return;   /* closed meanwhile */
+      shell.remove(); panel = null;
       panel = el("div", "pe");
       panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "Secure checkout");
       var sheet = el("div", "pe-sheet");
@@ -73,7 +87,7 @@
       document.addEventListener("keydown", function esc(e) { if (e.key === "Escape" && panel) { document.removeEventListener("keydown", esc); close(false); } });
       current = { onClose: opts.onClose };
       var stripe = Stripe(KEY);
-      return stripe.initEmbeddedCheckout({ fetchClientSecret: function () { return Promise.resolve(secret); } }).then(function (checkout) {
+      return within(stripe.initEmbeddedCheckout({ fetchClientSecret: function () { return Promise.resolve(secret); } })).then(function (checkout) {
         if (!current) { checkout.destroy(); return; }
         current.checkout = checkout;
         wait.remove();

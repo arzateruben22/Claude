@@ -38,7 +38,8 @@
       s.src = SRC; s.async = true;
       s.onload = function () {
         StripeEndive = window.Stripe;
-        if (before) window.Stripe = before;
+        /* hand window.Stripe back as it was (even if that's nothing), so js/pay-embed.js loads its own plain v3 copy */
+        try { window.Stripe = before; } catch (e) { /* read-only */ }
         StripeEndive && StripeEndive !== before ? ok(StripeEndive) : (loading = null, fail(new Error("stripe")));
       };
       s.onerror = function () { if (before) window.Stripe = before; loading = null; fail(new Error("stripe")); };
