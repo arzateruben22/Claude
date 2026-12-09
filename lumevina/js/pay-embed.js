@@ -53,6 +53,7 @@
   /* does Apple Pay actually work on this page? (some apps' browsers allow it; Instagram's and Facebook's don't) */
   var applePayHere = function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } };
   var cleanUrl = function () { return location.href.replace(/([?&])order=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1"); };
+  /* not shown since Dec 9 2026: Apple Pay works inside Instagram's browser after all. Kept for the in-app check. */
   var walletNote = function (opts) {
     opts = opts || {};
     if (!inApp) return null;
@@ -126,9 +127,7 @@
       var box = el("div", "pe-box"); box.id = "pe-box";
       var wait = el("p", "pe-wait", "Loading secure checkout…");
       box.appendChild(wait);
-      sheet.appendChild(head);
-      var note = walletNote(); if (note) sheet.appendChild(note);
-      sheet.appendChild(box); panel.appendChild(sheet);
+      sheet.appendChild(head); sheet.appendChild(box); panel.appendChild(sheet);
       document.body.appendChild(panel);
       document.documentElement.classList.add("pe-open");
       document.addEventListener("keydown", function esc(e) { if (e.key === "Escape" && panel) { document.removeEventListener("keydown", esc); close(false); } });
