@@ -93,7 +93,7 @@ async function handle(req: Request): Promise<Response> {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   await loadServiceSettings(db).catch(() => null);   // a facial certificate is priced at her current price
   // each call opens a Stripe page and a pending order: a handful per person is plenty
-  if (await tooMany(db, req, "checkout", 20, 15, email)) return json({ reason: "slow_down" }, 429);
+  if (await tooMany(db, req, "checkout", express ? 40 : 20, 15, noEmail ? null : email)) return json({ reason: "slow_down" }, 429);
 
   // a signed-in member buying for themselves: their plan's shelf discount, free shipping
   let rate = 0, signedIn = "";

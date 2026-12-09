@@ -148,7 +148,9 @@
         /* Apple Pay and Google Pay as big buttons on top ("Express checkout"), the way most shops show them, rather than
            a row inside the list with Stripe's "Another step will appear…" line (Dec 9 2026). If those buttons can't
            load, the wallets go back into the list below so nobody loses Apple Pay. */
-        var exp = document.createElement("div"); exp.className = "co-express"; exp.hidden = true;
+        /* collapsed, not display:none, while Stripe loads: it sizes the buttons to the width they get, and a hidden
+           box has none (then it reports no wallet and Apple Pay never shows) */
+        var exp = document.createElement("div"); exp.className = "co-express co-wait";
         exp.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or"><span>or pay another way</span></p>';
         container.appendChild(exp);
         var pe = document.createElement("div"); pe.className = "co-pe";
@@ -166,9 +168,10 @@
         if (ece) {
           ece.on("ready", function (ev) {
             var m = (ev && ev.availablePaymentMethods) || {};
+            exp.classList.remove("co-wait");
             exp.hidden = !(m.applePay || m.googlePay);
           });
-          ece.on("loaderror", function () { exp.hidden = true; });
+          ece.on("loaderror", function () { exp.classList.remove("co-wait"); exp.hidden = true; });
           ece.on("confirm", function (ev) { confirmExpress(actions, ev, opts); });
           ece.mount(exp.querySelector(".co-express-btns"));
         }

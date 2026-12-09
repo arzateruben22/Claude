@@ -1104,7 +1104,7 @@
     early.seq++;
     if (early.handle) { try { early.handle.destroy(); } catch (e) { /* gone */ } }
     early.handle = null; early.secret = ""; early.key = "";
-    if (earlyBox) { earlyBox.hidden = true; earlyBox.querySelector(".co-express-btns").textContent = ""; }
+    if (earlyBox) { earlyBox.hidden = true; earlyBox.classList.remove("co-wait"); earlyBox.querySelector(".co-express-btns").textContent = ""; }
   };
   var earlyReady = function () {
     if (!INLINE() || payBox || (payWrap && !payWrap.hidden) || !window.LumevinaInline.mountExpress || !Object.keys(cart).length) return false;
@@ -1127,29 +1127,33 @@
     early.key = key;
     var seq = early.seq;
     if (!earlyBox) {
-      earlyBox = document.createElement("div"); earlyBox.className = "co-express co-early"; earlyBox.hidden = true;
+      earlyBox = document.createElement("div"); earlyBox.className = "co-express co-early";
       earlyBox.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or">or pay another way</p>';
       var ways = checkoutForm.querySelector(".co-pay");          /* right above "Ways to pay" */
       ways.parentNode.insertBefore(earlyBox, ways);
     }
+    /* collapsed but full width while Stripe loads (see js/pay-inline.js: a display:none box gets no Apple Pay) */
+    earlyBox.hidden = false; earlyBox.classList.add("co-wait");
     fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
       body: key
     }).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
-      if (seq !== early.seq || !j || !j.inline || !j.client_secret) return;
+      if (seq !== early.seq) return;
+      if (!j || !j.inline || !j.client_secret) throw new Error("start");
       early.secret = j.client_secret;
       return window.LumevinaInline.mountExpress(j.client_secret, earlyBox.querySelector(".co-express-btns"), {
         who: null,
         onExpressError: function (e) { checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Try again, or pay by card below."; }
       }).then(function (h) {
         if (seq !== early.seq || payBox) { try { h.destroy(); } catch (e) { /* gone */ } return; }
-        early.handle = h; earlyBox.hidden = false;
+        early.handle = h; earlyBox.classList.remove("co-wait"); earlyBox.hidden = false;
       });
     }).catch(function (e) {
       if (seq !== early.seq) return;
-      earlyBox.hidden = true;
+      earlyBox.hidden = true; earlyBox.classList.remove("co-wait");
       if (e && e.message === "no wallet") early.noWallet = true;
+      else early.key = "";              /* a hiccup (network, busy): try again on the next change or the next open */
     });
   };
   var earlySoon = function () { clearTimeout(early.t); early.t = setTimeout(earlyTry, 900); };
