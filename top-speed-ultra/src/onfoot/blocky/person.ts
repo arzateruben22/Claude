@@ -1,0 +1,133 @@
+// buildBlocky: one of the eight as a blocky toy figure, behind the people builder's own Person interface
+// (people/person.ts), so the venues, the picker and the tests use it exactly as they used the realistic builder:
+// group, options, rig, setExpression, say, lookAt, play, update, setLod, eyes, stats, dispose. The skeleton, the
+// animator and the coarse-level material are the people builder's own; the meshes are blocks (figure.ts), one skinned
+// mesh a level of detail ('lod0', 'lod1', 'lod2'), each one draw call, its face a decal (faces.ts) that blinks and
+// moves its mouth as the person talks.
+import * as THREE from 'three';
+import { B } from '../people/body';
+import { makeSkeleton } from '../people/skeleton';
+import { Animator } from '../people/anim';
+import { lodMaterial } from '../people/lod';
+import type { Person } from '../people/person';
+import type { PersonOptions } from '../people/params';
+import { LOOKS } from './spec';
+import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
+import { faceAtlas, FaceId, FACE_IDS, ROW_V } from './faces';
+
+/** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
+export function atlasSpecs() {
+  const out = {} as Record<FaceId, { skin: number; aspect: number }>;
+  for (const id of FACE_IDS) { const L = LOOKS[id], y = layout(L); out[id] = { skin: L.skin, aspect: y.Hh / y.W }; }
+  return out;
+}
+
+/** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff'): the uniform from their outfit */
+function uniformOf(o: PersonOptions): Uniform | null {
+  if (!/:staff$/.test(o.name ?? '')) return null;
+  const top = o.outfit[0], tr = o.outfit.find((g) => g.kind === 'trousers' || g.kind === 'jeans'), sh = o.outfit.find((g) => g.kind === 'sneakers');
+  return { kind: top?.kind ?? 'tee', color: top?.color ?? 0x333333, accent: top?.accent, trousers: tr?.color ?? 0x22252a, shoes: sh?.color ?? 0x161616, sole: sh?.accent ?? 0xf2f2f0 };
+}
+
+const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
+
+export function buildBlocky(o: PersonOptions, id: FaceId): Person {
+  const t0 = performance.now();
+  const L = LOOKS[id], y = layout(L), rig = blockyRig(L, y), uni = uniformOf(o);
+  const sk = makeSkeleton(rig);
+  const group = new THREE.Group();
+  group.name = o.name ?? `person-${o.seed}`;
+  group.add(sk.root);
+  group.userData.blocky = id;
+  const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) };
+  const anim = new Animator(rig, o.body, o.seed);
+  const lods: (THREE.Group | null)[] = [null, null, null];
+  const faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[] } | null)[] = [null, null, null];
+  const mats: THREE.Material[] = [];
+  let lod = -1, row = 0;
+  const eye = eyePoint(L, y), headJ = rig.joints[B.head];
+
+  const buildLod = (n: 0 | 1 | 2) => {
+    const t1 = performance.now();
+    const mb = buildFigure(L, y, n, uni);
+    const g = mb.build();
+    const mat = lodMaterial();
+    mat.map = faceAtlas(atlasSpecs());
+    mat.name = 'blocky';
+    mats.push(mat);
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.name = 'lod' + n;
+    m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true;
+    // (the regression check reads it: the face is the decal on the head's front, these vertices)
+    m.userData.faceDecal = mb.faceVerts.length;
+    const G = new THREE.Group(); G.name = 'blocky-lod' + n; G.add(m);
+    group.add(G);
+    group.updateMatrixWorld(true);
+    m.bind(sk.skeleton, new THREE.Matrix4());
+    faces[n] = { mesh: m, verts: mb.faceVerts, base: mb.faceUV.filter((_, i) => i % 2 === 1) };
+    buildMs[`lod${n}`] = Math.round(performance.now() - t1);
+    return G;
+  };
+  // the skeleton's inverses from the rest pose, before any animation
+  group.updateMatrixWorld(true);
+  sk.skeleton.calculateInverses();
+
+  // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
+  const r = rnd(o.seed * 7 + 3);
+  let blinkIn = 1.5 + r() * 3, blinkLeft = 0, speakLeft = 0, flapIn = 0, open = false, expr = '';
+  const setRow = (k: number) => {
+    const f = faces[lod];
+    if (!f) return;
+    const uv = f.mesh.geometry.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < f.verts.length; i++) uv.setY(f.verts[i], f.base[i] - k * ROW_V);
+    uv.needsUpdate = true;
+    row = k;
+  };
+  const face = (dt: number) => {
+    blinkIn -= dt;
+    if (blinkIn <= 0) { blinkLeft = 0.12; blinkIn = 2.2 + r() * 4; }
+    if (blinkLeft > 0) blinkLeft -= dt;
+    if (speakLeft > 0) {
+      speakLeft -= dt; flapIn -= dt;
+      if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; }
+    } else open = expr === 'laugh';
+    const k = blinkLeft > 0 ? 1 : open ? 2 : 0;
+    if (k !== row) setRow(k);
+  };
+
+  const p: Person = {
+    group, options: o, rig,
+    setExpression(name) { expr = name; if (name === 'laugh') anim.play('laugh'); },
+    say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
+    lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
+    play(a) { anim.play(a); },
+    update(dt) {
+      anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
+      anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
+      face(dt);
+    },
+    setLod(n) {
+      if (n === lod) return;
+      if (!lods[n]) lods[n] = buildLod(n);
+      lods.forEach((m, i) => { if (m) m.visible = i === n; });
+      lod = n;
+      const k = row; row = -1; setRow(k);
+    },
+    eyes(out = new THREE.Vector3()) {
+      const hb = sk.bones[B.head];
+      hb.updateWorldMatrix(true, false);
+      return out.set(eye[0] - headJ[0], eye[1] - headJ[1], eye[2] - headJ[2]).applyMatrix4(hb.matrixWorld);
+    },
+    stats() {
+      const f = faces[lod], g = f?.mesh.geometry;
+      return { lod, tris: g ? Math.round((g.index ? g.index.count : g.attributes.position.count) / 3) : 0, calls: f ? 1 : 0, buildMs };
+    },
+    dispose() {
+      group.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).geometry.dispose(); });
+      for (const m of mats) m.dispose();
+    },
+  };
+  p.setLod(o.lod ?? 1);
+  p.update(0);
+  return p;
+}

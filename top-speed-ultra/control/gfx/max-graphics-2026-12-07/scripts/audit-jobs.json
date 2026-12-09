@@ -1,0 +1,2094 @@
+{
+ "up-first": {
+  "look": "ultra",
+  "landscape": 0,
+  "frames": [
+   {
+    "name": "i5n-hill",
+    "label": "I-5 North",
+    "s": 34460,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain"
+   },
+   {
+    "name": "rossini-gt-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "241n-summit",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "55n-5-night",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "rain"
+   },
+   {
+    "name": "rossini-brio-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "seed"
+   },
+   {
+    "name": "oc-hyper-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "seed"
+   },
+   {
+    "name": "i5s-coast-sunset",
+    "label": "I-5 South",
+    "s": 91000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "73s-coast",
+    "label": "CA-73 South",
+    "s": 21000,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon-sunset",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit-night",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "rossini-scarlatta-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "57n-brea",
+    "label": "CA-57 North",
+    "s": 20200,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "133s-canyon",
+    "label": "CA-133 South",
+    "s": 6400,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit-mist",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "mist"
+   },
+   {
+    "name": "rossini-gt-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   }
+  ]
+ },
+ "rp-net": {
+  "look": "retro",
+  "landscape": 0,
+  "frames": [
+   {
+    "name": "i405n-wall",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i405s-73split",
+    "label": "I-405 South",
+    "s": 27700,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i5n-hill",
+    "label": "I-5 North",
+    "s": 34460,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i5n-405split",
+    "label": "I-5 North",
+    "s": 40800,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-coast",
+    "label": "I-5 South",
+    "s": 91000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-crush",
+    "label": "I-5 South",
+    "s": 31300,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-55",
+    "label": "CA-91 East",
+    "s": 31300,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91w-241",
+    "label": "CA-91 West",
+    "s": 31300,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "55n-5",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "55s-405",
+    "label": "CA-55 South",
+    "s": 17250,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "57n-91",
+    "label": "CA-57 North",
+    "s": 6650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "57n-brea",
+    "label": "CA-57 North",
+    "s": 20200,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-curve",
+    "label": "CA-22 East",
+    "s": 3250,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73s-coast",
+    "label": "CA-73 South",
+    "s": 21000,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-405",
+    "label": "CA-73 North",
+    "s": 28200,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "133s-canyon",
+    "label": "CA-133 South",
+    "s": 6400,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "133n-end",
+    "label": "CA-133 North",
+    "s": 7700,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-grade",
+    "label": "CA-241 North",
+    "s": 39100,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241s-261",
+    "label": "CA-241 South",
+    "s": 9100,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "261s",
+    "label": "CA-261 South",
+    "s": 3080,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   }
+  ]
+ },
+ "rp-looks": {
+  "look": "retro",
+  "landscape": 0,
+  "frames": [
+   {
+    "name": "73n-summit-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon-sunset",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-coast-sunset",
+    "label": "I-5 South",
+    "s": 91000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-sunset",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit-night",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "55n-5-night",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "73s-coast-night",
+    "label": "CA-73 South",
+    "s": 21000,
+    "lane": 1,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-crush-night",
+    "label": "I-5 South",
+    "s": 31300,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "density": "heavy"
+   },
+   {
+    "name": "91e-canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain"
+   },
+   {
+    "name": "73n-summit-mist",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "mist"
+   },
+   {
+    "name": "22e-crush-night-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "rain"
+   },
+   {
+    "name": "i5n-hill-fog",
+    "label": "I-5 North",
+    "s": 34460,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "fog"
+   },
+   {
+    "name": "55n-5-sunset-rain",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "rain"
+   }
+  ]
+ },
+ "rl-net": {
+  "look": "retro",
+  "landscape": 1,
+  "frames": [
+   {
+    "name": "i5n-405split",
+    "label": "I-5 North",
+    "s": 40800,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-coast",
+    "label": "I-5 South",
+    "s": 91000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "55n-5",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "57n-brea",
+    "label": "CA-57 North",
+    "s": 20200,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit-night",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain"
+   },
+   {
+    "name": "55n-5-night-rain",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "rain"
+   }
+  ]
+ },
+ "up-net": {
+  "look": "ultra",
+  "landscape": 0,
+  "frames": [
+   {
+    "name": "i5n-hill",
+    "label": "I-5 North",
+    "s": 34460,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-coast",
+    "label": "I-5 South",
+    "s": 91000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-55",
+    "label": "CA-91 East",
+    "s": 31300,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "55n-5",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "57n-brea",
+    "label": "CA-57 North",
+    "s": 20200,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73s-coast",
+    "label": "CA-73 South",
+    "s": 21000,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "133s-canyon",
+    "label": "CA-133 South",
+    "s": 6400,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241s-261",
+    "label": "CA-241 South",
+    "s": 9100,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "i405s-73split",
+    "label": "I-405 South",
+    "s": 27700,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon-sunset",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-sunset",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "i5s-coast-sunset",
+    "label": "I-5 South",
+    "s": 91000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit-night",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "55n-5-night",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "73s-coast-night",
+    "label": "CA-73 South",
+    "s": 21000,
+    "lane": 1,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon-rain",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain"
+   },
+   {
+    "name": "22e-crush-night-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "rain"
+   },
+   {
+    "name": "73n-summit-mist",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "mist"
+   },
+   {
+    "name": "55n-5-sunset-rain",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "rain"
+   }
+  ]
+ },
+ "ul-net": {
+  "look": "ultra",
+  "landscape": 1,
+  "frames": [
+   {
+    "name": "22e-crush",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "91e-canyon",
+    "label": "CA-91 East",
+    "s": 62000,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "241n-summit",
+    "label": "CA-241 North",
+    "s": 35000,
+    "lane": 0,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear"
+   },
+   {
+    "name": "73n-summit-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear"
+   },
+   {
+    "name": "22e-crush-night-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "night",
+    "weather": "rain"
+   }
+  ]
+ },
+ "rp-cars": {
+  "look": "retro",
+  "landscape": 0,
+  "frames": [
+   {
+    "name": "rossini-brio-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-gt-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "seed"
+   },
+   {
+    "name": "vela-e-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-corsa-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-scarlatta-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "seed"
+   },
+   {
+    "name": "oc-hyper-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-brio-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   }
+  ]
+ },
+ "up-cars": {
+  "look": "ultra",
+  "landscape": 0,
+  "frames": [
+   {
+    "name": "rossini-brio-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-gt-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "seed"
+   },
+   {
+    "name": "vela-e-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-corsa-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-scarlatta-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "seed"
+   },
+   {
+    "name": "oc-hyper-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-hood-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "hood",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-brio-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "night",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-chase-sunset",
+    "label": "CA-73 North",
+    "s": 14300,
+    "lane": 1,
+    "cam": "chase",
+    "time": "sunset",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-chase-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain",
+    "car": "rossini-brio"
+   },
+   {
+    "name": "rossini-gt-chase-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain",
+    "car": "rossini-gt"
+   },
+   {
+    "name": "vela-e-chase-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain",
+    "car": "vela-e"
+   },
+   {
+    "name": "rossini-corsa-chase-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain",
+    "car": "rossini-corsa"
+   },
+   {
+    "name": "rossini-scarlatta-chase-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain",
+    "car": "rossini-scarlatta"
+   },
+   {
+    "name": "oc-hyper-chase-rain",
+    "label": "CA-22 East",
+    "s": 18950,
+    "lane": 2,
+    "cam": "chase",
+    "time": "day",
+    "weather": "rain",
+    "car": "oc-hyper"
+   }
+  ]
+ },
+ "ul-cars": {
+  "look": "ultra",
+  "landscape": 1,
+  "frames": [
+   {
+    "name": "rossini-brio-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-gt-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "seed"
+   },
+   {
+    "name": "vela-e-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-corsa-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-scarlatta-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "seed"
+   },
+   {
+    "name": "oc-hyper-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "seed"
+   }
+  ]
+ },
+ "rl-cars": {
+  "look": "retro",
+  "landscape": 1,
+  "frames": [
+   {
+    "name": "rossini-brio-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-brio-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-brio",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-gt-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-gt-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-gt",
+    "traffic": "seed"
+   },
+   {
+    "name": "vela-e-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "none"
+   },
+   {
+    "name": "vela-e-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "vela-e",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-corsa-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-corsa-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-corsa",
+    "traffic": "seed"
+   },
+   {
+    "name": "rossini-scarlatta-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "none"
+   },
+   {
+    "name": "rossini-scarlatta-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "rossini-scarlatta",
+    "traffic": "seed"
+   },
+   {
+    "name": "oc-hyper-chase-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "chase",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "none"
+   },
+   {
+    "name": "oc-hyper-cockpit-day",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "cam": "cockpit",
+    "time": "day",
+    "weather": "clear",
+    "car": "oc-hyper",
+    "traffic": "seed"
+   }
+  ]
+ }
+}

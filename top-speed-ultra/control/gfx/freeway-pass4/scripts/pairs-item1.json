@@ -1,0 +1,17 @@
+[
+ {"change": "1-env-night", "frame": "ultra-night", "before": "b0", "after": "b1", "crop": [180, 800, 620, 1150], "zoom": 2, "note": "the GT"},
+ {"change": "1-env-night", "frame": "ultra-night-sideways", "before": "b0", "after": "b1"},
+ {"change": "1-env-night", "frame": "ultra-night-wall", "before": "b0", "after": "b1", "crop": [700, 350, 1050, 560], "zoom": 2, "note": "under a deck"},
+ {"change": "1-env-night", "frame": "ultra-signs-night", "before": "b0", "after": "b1", "crop": [60, 150, 420, 330], "zoom": 2, "note": "office tower"},
+ {"change": "1-env-night", "frame": "ultra-night-seat", "before": "b0", "after": "b1", "crop": [0, 740, 780, 1400], "zoom": 1, "note": "the GT's cabin"},
+ {"change": "1-env-night", "frame": "ultra-night@rossini-scarlatta", "before": "b0", "after": "b1", "crop": [180, 800, 620, 1150], "zoom": 2, "note": "the Rovente"},
+ {"change": "1-env-night", "frame": "ultra-night-seat@rossini-scarlatta", "before": "b0", "after": "b1"},
+ {"change": "1-env-night", "frame": "ultra-night@oc-hyper", "before": "b0", "after": "b1", "crop": [180, 800, 620, 1150], "zoom": 2, "note": "the OC Hypercar"},
+ {"change": "1-env-night", "frame": "ultra-night-seat@oc-hyper", "before": "b0", "after": "b1"},
+ {"change": "1-env-night", "frame": "std-night-traffic", "before": "b0", "after": "b1", "note": "standard Low"},
+ {"change": "1-env-night", "frame": "std-night-seat", "before": "b0", "after": "b1", "note": "standard Low"},
+ {"change": "1-env-night", "frame": "ultra-sunset", "before": "b0", "after": "b1", "note": "unchanged"},
+ {"change": "1-env-night", "frame": "ultra-sunset-sideways", "before": "b0", "after": "b1", "note": "unchanged"},
+ {"change": "1-env-night", "frame": "ultra-wall-sunset", "before": "b0", "after": "b1", "note": "unchanged"},
+ {"change": "1-env-night", "frame": "ultra-day", "before": "b0", "after": "b1", "note": "unchanged"}
+]

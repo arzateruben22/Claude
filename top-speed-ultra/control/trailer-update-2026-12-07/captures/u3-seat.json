@@ -1,0 +1,18 @@
+{
+ "shot": "u3-seat",
+ "seed": 103,
+ "frames": 75,
+ "road": "I-405 North",
+ "mph": 101,
+ "traffic": 100,
+ "log": {
+  "mph": [
+   101,
+   101
+  ],
+  "collisions": 0,
+  "firstHit": null,
+  "flareFrames": []
+ },
+ "errors": []
+}

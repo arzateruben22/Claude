@@ -1,0 +1,699 @@
+{
+ "build": "top-speed-ultra.html",
+ "made": "2026-12-08T07:19:53.412Z",
+ "renderer": "Chromium SwiftShader (software)",
+ "shots": [
+  {
+   "file": "6.5/landscape-1-menu.png",
+   "size": "6.5",
+   "orient": "landscape",
+   "scene": "menu",
+   "width": 2688,
+   "height": 1242,
+   "want": [
+    2688,
+    1242
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "ee0baf60d10c4f9fe14b8a5a3a455803a7605d8f60f6ace66194e0723279be94",
+   "secs": 62
+  },
+  {
+   "file": "6.5/landscape-2-drive.png",
+   "size": "6.5",
+   "orient": "landscape",
+   "scene": "drive",
+   "width": 2688,
+   "height": 1242,
+   "want": [
+    2688,
+    1242
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "sunset",
+    "density": "light",
+    "tile": "free",
+    "start": "CA-73 South"
+   },
+   "sha256": "1bb926330f7f17c55cf8b865bc4dc6224e0c17542bac29fa5c1661462f0766f9",
+   "secs": 123
+  },
+  {
+   "file": "6.5/landscape-3-cockpit.png",
+   "size": "6.5",
+   "orient": "landscape",
+   "scene": "cockpit",
+   "width": 2688,
+   "height": 1242,
+   "want": [
+    2688,
+    1242
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "density": "moderate",
+    "tile": "free",
+    "start": "I-405 North"
+   },
+   "sha256": "3c7ce1e09c776f7517b697bf84f090145a60c0257879bc9f92002d418e923aac",
+   "secs": 96
+  },
+  {
+   "file": "6.5/landscape-4-pursuit.png",
+   "size": "6.5",
+   "orient": "landscape",
+   "scene": "pursuit",
+   "width": 2688,
+   "height": 1242,
+   "want": [
+    2688,
+    1242
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "day",
+    "density": "moderate",
+    "tile": "medium"
+   },
+   "sha256": "ea85b8fbca347061af04b4db4d9399cc4b3b3df797b48bca7fb9019dd7f3d572",
+   "secs": 139
+  },
+  {
+   "file": "6.5/landscape-5-garage.png",
+   "size": "6.5",
+   "orient": "landscape",
+   "scene": "garage",
+   "width": 2688,
+   "height": 1242,
+   "want": [
+    2688,
+    1242
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "86560586d2d7d7aabd928d058d7d22cdf9fcbe14f28b48196511809b3c155f9c",
+   "secs": 53
+  },
+  {
+   "file": "6.5/landscape-6-map.png",
+   "size": "6.5",
+   "orient": "landscape",
+   "scene": "map",
+   "width": 2688,
+   "height": 1242,
+   "want": [
+    2688,
+    1242
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "5f1839bdfdede2159a9ca992a7dc02f4cac1f7afa35804271e150ff61891a91d",
+   "secs": 79
+  },
+  {
+   "file": "6.5/portrait-1-menu.png",
+   "size": "6.5",
+   "orient": "portrait",
+   "scene": "menu",
+   "width": 1242,
+   "height": 2688,
+   "want": [
+    1242,
+    2688
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "43b692c38cedb8ca3dd16cf71cfc5016b78045c9254878cd1ece2cb2a92631fc",
+   "secs": 51
+  },
+  {
+   "file": "6.5/portrait-2-drive.png",
+   "size": "6.5",
+   "orient": "portrait",
+   "scene": "drive",
+   "width": 1242,
+   "height": 2688,
+   "want": [
+    1242,
+    2688
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "sunset",
+    "density": "light",
+    "tile": "free",
+    "start": "CA-73 South"
+   },
+   "sha256": "46e38a2e6c7715a143038b1954910a81ee1e3de523bfe17409dfaec41fa6ecc0",
+   "secs": 124
+  },
+  {
+   "file": "6.5/portrait-3-cockpit.png",
+   "size": "6.5",
+   "orient": "portrait",
+   "scene": "cockpit",
+   "width": 1242,
+   "height": 2688,
+   "want": [
+    1242,
+    2688
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "density": "moderate",
+    "tile": "free",
+    "start": "I-405 North"
+   },
+   "sha256": "ee4135a5a2795b3e60385c987d208ea964576eebaf69a5f1621b56e4974f3542",
+   "secs": 109
+  },
+  {
+   "file": "6.5/portrait-4-pursuit.png",
+   "size": "6.5",
+   "orient": "portrait",
+   "scene": "pursuit",
+   "width": 1242,
+   "height": 2688,
+   "want": [
+    1242,
+    2688
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "day",
+    "density": "moderate",
+    "tile": "medium"
+   },
+   "sha256": "de5eb6ed6d071086f8c33da264ba2d749c713c646c8ec1ea012eb1e33d6d0347",
+   "secs": 155
+  },
+  {
+   "file": "6.5/portrait-5-garage.png",
+   "size": "6.5",
+   "orient": "portrait",
+   "scene": "garage",
+   "width": 1242,
+   "height": 2688,
+   "want": [
+    1242,
+    2688
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "83902d052ede908136b4b0bf02fc5f0c87dce3ff93256da0cd2a6295940ff161",
+   "secs": 65
+  },
+  {
+   "file": "6.5/portrait-6-map.png",
+   "size": "6.5",
+   "orient": "portrait",
+   "scene": "map",
+   "width": 1242,
+   "height": 2688,
+   "want": [
+    1242,
+    2688
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "924ea5e6c8ead465c0cc5f0615c0d5c8b5555f9ff98345c4f53661197a4036c8",
+   "secs": 88
+  },
+  {
+   "file": "6.9/landscape-1-menu.png",
+   "size": "6.9",
+   "orient": "landscape",
+   "scene": "menu",
+   "width": 2868,
+   "height": 1320,
+   "want": [
+    2868,
+    1320
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "de25f124869321d0c8a2c7a38edf0f7a2ef31b3b6571ae706c6b0bfb682cb72f",
+   "secs": 57
+  },
+  {
+   "file": "6.9/landscape-2-drive.png",
+   "size": "6.9",
+   "orient": "landscape",
+   "scene": "drive",
+   "width": 2868,
+   "height": 1320,
+   "want": [
+    2868,
+    1320
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "sunset",
+    "density": "light",
+    "tile": "free",
+    "start": "CA-73 South"
+   },
+   "sha256": "ac9060ec375b14030b2a4629fe7be912b7eacb245cd13be8aad94519a5061bdc",
+   "secs": 124
+  },
+  {
+   "file": "6.9/landscape-3-cockpit.png",
+   "size": "6.9",
+   "orient": "landscape",
+   "scene": "cockpit",
+   "width": 2868,
+   "height": 1320,
+   "want": [
+    2868,
+    1320
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "density": "moderate",
+    "tile": "free",
+    "start": "I-405 North"
+   },
+   "sha256": "16c7b02847302076abf422f89216fc2a041201b393345fd6bbcf62de81b5f0d6",
+   "secs": 106
+  },
+  {
+   "file": "6.9/landscape-4-pursuit.png",
+   "size": "6.9",
+   "orient": "landscape",
+   "scene": "pursuit",
+   "width": 2868,
+   "height": 1320,
+   "want": [
+    2868,
+    1320
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "day",
+    "density": "moderate",
+    "tile": "medium"
+   },
+   "sha256": "49a2c11ba050a3cbc3437404db78c8b6380ff9e62371b0d2ede197670a5ddd59",
+   "secs": 157
+  },
+  {
+   "file": "6.9/landscape-5-garage.png",
+   "size": "6.9",
+   "orient": "landscape",
+   "scene": "garage",
+   "width": 2868,
+   "height": 1320,
+   "want": [
+    2868,
+    1320
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "ee071cf13da21b287e77b802868a8d873b9f0c475b75600b3e886a48069a563a",
+   "secs": 61
+  },
+  {
+   "file": "6.9/landscape-6-map.png",
+   "size": "6.9",
+   "orient": "landscape",
+   "scene": "map",
+   "width": 2868,
+   "height": 1320,
+   "want": [
+    2868,
+    1320
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "9f1d05589ca3400c2275b08be458a5809fe7e7c48bd4983c69f11cb8413bd9c9",
+   "secs": 94
+  },
+  {
+   "file": "6.9/portrait-1-menu.png",
+   "size": "6.9",
+   "orient": "portrait",
+   "scene": "menu",
+   "width": 1320,
+   "height": 2868,
+   "want": [
+    1320,
+    2868
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "24e72f9849fa164d3a225aa0b6a0a97b69da485813893475d8497d66220606de",
+   "secs": 56
+  },
+  {
+   "file": "6.9/portrait-2-drive.png",
+   "size": "6.9",
+   "orient": "portrait",
+   "scene": "drive",
+   "width": 1320,
+   "height": 2868,
+   "want": [
+    1320,
+    2868
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "sunset",
+    "density": "light",
+    "tile": "free",
+    "start": "CA-73 South"
+   },
+   "sha256": "dd71e4c7c5c98954c4d1b89833fa30b81c9109d32651100331f630ef2026ccea",
+   "secs": 135
+  },
+  {
+   "file": "6.9/portrait-3-cockpit.png",
+   "size": "6.9",
+   "orient": "portrait",
+   "scene": "cockpit",
+   "width": 1320,
+   "height": 2868,
+   "want": [
+    1320,
+    2868
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "density": "moderate",
+    "tile": "free",
+    "start": "I-405 North"
+   },
+   "sha256": "790be9fcd561f44e7300a7a52fe9a4d9f217ac5a91ae744f5d9ce8c04db62382",
+   "secs": 104
+  },
+  {
+   "file": "6.9/portrait-4-pursuit.png",
+   "size": "6.9",
+   "orient": "portrait",
+   "scene": "pursuit",
+   "width": 1320,
+   "height": 2868,
+   "want": [
+    1320,
+    2868
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "day",
+    "density": "moderate",
+    "tile": "medium"
+   },
+   "sha256": "094c976f5ecba247220ba61926b124ce49774496cf61c173e5c9e8a8514b01d9",
+   "secs": 152
+  },
+  {
+   "file": "6.9/portrait-5-garage.png",
+   "size": "6.9",
+   "orient": "portrait",
+   "scene": "garage",
+   "width": 1320,
+   "height": 2868,
+   "want": [
+    1320,
+    2868
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "209f7bf5d6192fb10e099747de247af3bdf05c607e44591ab3edf21725bc5ad7",
+   "secs": 64
+  },
+  {
+   "file": "6.9/portrait-6-map.png",
+   "size": "6.9",
+   "orient": "portrait",
+   "scene": "map",
+   "width": 1320,
+   "height": 2868,
+   "want": [
+    1320,
+    2868
+   ],
+   "ok": true,
+   "errors": [],
+   "settings": {
+    "v": 6,
+    "adaptive": false,
+    "weather": "clear",
+    "graphicsCheck": "done",
+    "quality": "ultra",
+    "style": "standard",
+    "qualityChosen": true,
+    "look": "hd",
+    "time": "night",
+    "tile": "free"
+   },
+   "sha256": "a374b16e8a14ec8320277251e12ed6081e0d136509e0d87ffde7b6ce1b0e4f3a",
+   "secs": 88
+  }
+ ]
+}

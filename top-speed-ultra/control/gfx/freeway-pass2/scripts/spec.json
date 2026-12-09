@@ -1,0 +1,274 @@
+{
+ "rows": [
+  {
+   "per_row": 3,
+   "h": 760,
+   "tiles": [
+    {
+     "label": "Retro Low \u00b7 Night: lamps, clouds, the pool",
+     "items": [
+      [
+       "before-night-traffic",
+       "before-night-traffic.png"
+      ],
+      [
+       "after-night-traffic",
+       "after-night-traffic.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Night, from the seat",
+     "items": [
+      [
+       "before-night-seat",
+       "before-night-seat.png"
+      ],
+      [
+       "after-night-seat",
+       "after-night-seat.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Signs and houses, night",
+     "items": [
+      [
+       "before-night-signs",
+       "before-night-signs.png"
+      ],
+      [
+       "after-night-signs",
+       "after-night-signs.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Sign bridge 40 m, day",
+     "items": [
+      [
+       "before-signs-near",
+       "before-signs-near.png"
+      ],
+      [
+       "after-signs-near",
+       "after-signs-near.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Sign bridge 40 m, night",
+     "items": [
+      [
+       "before-night-signs-near",
+       "before-night-signs-near.png"
+      ],
+      [
+       "after-night-signs-near",
+       "after-night-signs-near.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Sign bridge, pass 1's camera",
+     "items": [
+      [
+       "before-signs",
+       "before-signs.png"
+      ],
+      [
+       "after-signs",
+       "after-signs.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Sunset: the far range",
+     "items": [
+      [
+       "before-sky-sunset",
+       "before-sky-sunset.png"
+      ],
+      [
+       "after-sky-sunset",
+       "after-sky-sunset.png"
+      ]
+     ]
+    },
+    {
+     "label": "Standard Low \u00b7 Sunset: the far range",
+     "items": [
+      [
+       "before-std-sky-sunset",
+       "before-std-sky-sunset.png"
+      ],
+      [
+       "after-std-sky-sunset",
+       "after-std-sky-sunset.png"
+      ]
+     ]
+    },
+    {
+     "label": "Standard Low \u00b7 Clear day (kept)",
+     "items": [
+      [
+       "before-std-road-paint",
+       "before-std-road-paint.png"
+      ],
+      [
+       "after-std-road-paint",
+       "after-std-road-paint.png"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "per_row": 1,
+   "h": 330,
+   "tiles": [
+    {
+     "label": "Retro Low \u00b7 Night, sideways",
+     "items": [
+      [
+       "before-night-sideways",
+       "before-night-sideways.png"
+      ],
+      [
+       "after-night-sideways",
+       "after-night-sideways.png"
+      ]
+     ]
+    },
+    {
+     "label": "Retro Low \u00b7 Signs at night from the seat, sideways",
+     "items": [
+      [
+       "before-night-signs-seat",
+       "before-night-signs-seat.png"
+      ],
+      [
+       "after-night-signs-seat",
+       "after-night-signs-seat.png"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "per_row": 1,
+   "h": 300,
+   "tiles": [
+    {
+     "label": "Zoom \u00b7 sign bridge, day (x1.5)",
+     "items": [
+      [
+       "before",
+       "zoom-before-signs-near.png"
+      ],
+      [
+       "after",
+       "zoom-after-signs-near.png"
+      ]
+     ]
+    },
+    {
+     "label": "Zoom \u00b7 sign bridge, night (x1.5)",
+     "items": [
+      [
+       "before",
+       "zoom-before-night-signs-near.png"
+      ],
+      [
+       "after",
+       "zoom-after-night-signs-near.png"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "per_row": 1,
+   "h": 440,
+   "tiles": [
+    {
+     "label": "Zoom \u00b7 night sky, lamps, pool",
+     "items": [
+      [
+       "before",
+       "zoom-before-night-traffic.png"
+      ],
+      [
+       "after",
+       "zoom-after-night-traffic.png"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "per_row": 3,
+   "h": 760,
+   "tiles": [
+    {
+     "label": "Ultra \u00b7 Clear day",
+     "items": [
+      [
+       "before-ultra-day",
+       "before-ultra-day.png"
+      ],
+      [
+       "after-ultra-day",
+       "after-ultra-day.png"
+      ]
+     ]
+    },
+    {
+     "label": "Ultra \u00b7 Sunset",
+     "items": [
+      [
+       "before-ultra-sunset",
+       "before-ultra-sunset.png"
+      ],
+      [
+       "after-ultra-sunset",
+       "after-ultra-sunset.png"
+      ]
+     ]
+    },
+    {
+     "label": "Ultra \u00b7 Night traffic",
+     "items": [
+      [
+       "before-ultra-night",
+       "before-ultra-night.png"
+      ],
+      [
+       "after-ultra-night",
+       "after-ultra-night.png"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "per_row": 1,
+   "h": 390,
+   "tiles": [
+    {
+     "label": "Ultra \u00b7 Signs at night, sideways",
+     "items": [
+      [
+       "before-ultra-signs-night",
+       "before-ultra-signs-night.png"
+      ],
+      [
+       "after-ultra-signs-night",
+       "after-ultra-signs-night.png"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

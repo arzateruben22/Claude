@@ -1,0 +1,6 @@
+[
+ { "name": "57s-wall-from-57n", "id": 9, "s": 1900, "lane": 0, "cam": "ob", "ob": [25, -9.2, -26, 15] },
+ { "name": "57s-wall-from-57n-back", "id": 9, "s": 1950, "lane": 0, "cam": "ob", "ob": [-40, -9.2, -26, -10] },
+ { "name": "5n-end", "id": 0, "s": 94285, "lane": 2 },
+ { "name": "ramp23-end", "id": 23, "s": -45, "lane": 0, "fromEnd": true }
+]

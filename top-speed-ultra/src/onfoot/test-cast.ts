@@ -1,0 +1,215 @@
+// The cast's test page (dev server only: npx vite --config src/onfoot/vite.config.ts, then /test-cast.html).
+//   ?who=<cast id>&lod=0|1&quality=high|phone   one character on a neutral grey studio, as the sheets are shot;
+//        window.__cast.shot('front'|'side'|'back'|'three'|'head'|'headSide'|'headThree') frames it
+//   &fh=beard|fullBeard|stubble, &hair=<style>     the same character with another beard or hair (comparisons)
+//   ?who=preset-<name>&grey=0.5                 one of the builder's own presets (regression heads), with grey strands
+//        shot('yaw45'|'game45'|'shoe90'|'bust0')  the head from 45 degrees, at game distance, the feet, the bust
+//        shot('hair180'|'near135')  (cast r2) long hair's whole length; the head at about a metre through a wide lens
+//   ?view=lineup&lod=1                          the six side by side (front)
+//   ?view=crowd&n=18                            crowd members from the cast (crowdPerson), slots 0..n-1
+//   ?view=eight&lod=2                           (bar-people graphics pass 2) the eight characters of the selection
+//        side by side, as the crowd draws them (CROWD_CAST: the six and the pack's two, in their picker outfits)
+//   &skin=<hex>&wear=<hex>&face=<json>&body=<json>  (pass 2) one character with another skin tone, suit colour, face or
+//        body fields (the reference comparisons)
+//   &retro=1                                    (pass 2) drawn in the bar's Low look: Lot 57's toon materials and Retro
+//        pass with the bar's ink threshold (0.04); shot('phone<metres>') a phone's portrait camera (78 degrees) at eye
+//        height that far in front (one character: the body; the eight: the row's middle)
+//        shot('handR<deg>'|'handL<deg>')  (people pass 3) that hand close up, 0.55 m away
+//   &avatar=1                                   (people pass 3) one character built as the bar builds your own on Low (seed
+//        9900, 16 mm hands and clean lines at LOD 1: sportsbar/main.ts buildAvatar)
+// window.__cast.ready turns true once built; stats() reports each person's triangles, calls and build time.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildPerson, buildRealistic, Person, preset, PresetName } from './people';
+import { facesReady } from './blocky';
+// (2026-12-06, the blocky cast) &people=real builds the cast with the realistic builder instead (before/after frames);
+// shot('portrait') the picker's head-and-shoulders portrait, three-quarter on
+const REAL = q0().get('people') === 'real';
+function q0() { return new URLSearchParams(location.search); }
+import { CAST, castPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
+import { Toon, RetroPass } from './lot57/retro';
+
+declare global { interface Window { __cast?: Record<string, unknown> } }
+const q = new URLSearchParams(location.search);
+const view = q.get('view') ?? 'one';
+const quality = (q.get('quality') ?? 'high') as 'high' | 'phone';
+const lod = Number(q.get('lod') ?? 0) as 0 | 1 | 2;
+const canvas = document.createElement('canvas');
+canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
+document.body.style.margin = '0';
+document.body.appendChild(canvas);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = Number(q.get('exp') ?? 1);   // (blocky cast: &exp= for the proof frames' exposure)
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg')!, 16) : 0x9fa1a6);   // the sheets' neutral grey (&bg=<hex>: the portraits' lighter grey)
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8680, 0.6));
+const key = new THREE.DirectionalLight(0xfff4e8, 2.0); key.position.set(2, 4, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -6, right: 6, top: 3, bottom: -1, near: 0.5, far: 20 });
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xe8eeff, 0.7); fill.position.set(-4, 2, -3); scene.add(fill);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x9a9ca0, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.05, 100);
+const people: Person[] = [];
+const rows: Record<string, unknown>[] = [];
+
+function add(o: ReturnType<typeof castPerson>, x: number, ry = 0) {
+  const t0 = performance.now();
+  const p = (REAL ? buildRealistic : buildPerson)({ ...o, quality, lod });
+  const ms = Math.round(performance.now() - t0);
+  p.group.position.set(x, 0, 0); p.group.rotation.y = ry;
+  p.group.traverse((m) => { if ((m as THREE.Mesh).isMesh && !m.userData.noShadow) { m.castShadow = true; } });
+  scene.add(p.group); people.push(p);
+  p.update(0.016);
+  rows.push({ name: o.name, ...p.stats(), ms });
+  return p;
+}
+
+let target: Person | null = null;
+function shot(a: string) {
+  const p = target ?? people[0];
+  const h = p.options.body.height;
+  const head = new THREE.Vector3(); p.eyes(head);
+  const ang: Record<string, number> = { front: 0, three: -0.75, side: -Math.PI / 2, back: Math.PI, head: 0, headSide: -Math.PI / 2, headThree: 0.6 };   // (the sheets' side view is the right side, nose to the right)
+  // yaw<deg> (yaw0, yaw45, yaw90, yaw-45): the head close up from that many degrees round to the person's right;
+  // game<deg>: the same angle at game distance (2.5 m, the venue camera's field of view), for what a beard or a
+  // hairline does at the size it is played at; shoe<deg>: the feet close up
+  if (a === 'portrait') {
+    // (blocky cast) the picker's portrait: the head and shoulders, three-quarter on, a little above the eyes
+    const r0 = 0.42;
+    camera.fov = 24; camera.position.set(head.x + Math.sin(r0) * 2.15, head.y + 0.04, head.z + Math.cos(r0) * 2.15);
+    camera.lookAt(head.x, head.y - 0.13, head.z);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
+  if (pm2) {
+    // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front
+    const d = Number(pm2[1]), cx = view === 'one' ? p.group.position.x : 0;
+    camera.fov = 78; camera.position.set(cx, 1.6, d); camera.lookAt(cx, 1.0, 0);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (people pass 3) handR<deg> / handL<deg>: that hand close up (0.55 m, from that many degrees round to the person's right,
+  // a little above), as the bar's close camera sees your own hand
+  const hm = /^hand([LR])(-?\d+)$/.exec(a);
+  if (hm) {
+    const bone = p.group.getObjectByName(hm[1] === 'R' ? 'handR' : 'handL')!, fing = p.group.getObjectByName(hm[1] === 'R' ? 'fingR' : 'fingL')!;
+    p.update(0); p.group.updateMatrixWorld(true);
+    const c = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld).lerp(new THREE.Vector3().setFromMatrixPosition(fing.matrixWorld), 0.6);
+    const r = -Number(hm[2]) * Math.PI / 180;
+    camera.fov = 30; camera.position.set(c.x + Math.sin(r) * 0.55, c.y + 0.12, c.z + Math.cos(r) * 0.55); camera.lookAt(c);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  const ym = /^(yaw|game|shoe|bust|foot|collar|hair|near)(-?\d+)$/.exec(a);
+  const r = ym ? -Number(ym[2]) * Math.PI / 180 : ang[a] ?? 0;
+  if (ym && ym[1] === 'game') {
+    camera.fov = 55; camera.position.set(head.x + Math.sin(r) * 2.5, head.y + 0.1, head.z + Math.cos(r) * 2.5);
+    camera.lookAt(head.x, head.y - 0.02, head.z);
+  } else if (ym && ym[1] === 'shoe') {
+    camera.fov = 22; camera.position.set(p.group.position.x + Math.sin(r) * 1.9, 0.22, Math.cos(r) * 1.9);
+    camera.lookAt(p.group.position.x, 0.1, 0.04);
+  } else if (ym && ym[1] === 'foot') {
+    // (2026-11-15) the feet from above, as a standing person's shoes are seen (the sheets' front views look down on them)
+    camera.fov = 22; camera.position.set(p.group.position.x + Math.sin(r) * 1.25, 0.8, Math.cos(r) * 1.25);
+    camera.lookAt(p.group.position.x, 0.04, 0.05);
+  } else if (ym && ym[1] === 'collar') {
+    // (2026-11-16) the collar and the chest close up, from a little above (the neckline, an open shirt's fronts)
+    camera.fov = 22; camera.position.set(p.group.position.x + Math.sin(r) * 1.0, h * 0.88, Math.cos(r) * 1.0);
+    camera.lookAt(p.group.position.x, h * 0.8, 0.03);
+  } else if (ym && ym[1] === 'hair') {
+    // (cast r2) the whole length of long hair, from above the crown to below the shoulder blades
+    camera.fov = 26; camera.position.set(head.x + Math.sin(r) * 1.25, head.y - 0.12, head.z + Math.cos(r) * 1.25);
+    camera.lookAt(head.x, head.y - 0.17, head.z - 0.03);
+  } else if (ym && ym[1] === 'near') {
+    // (cast r2) as the venue's third-person camera sees the head at about a metre (a wide lens): what a hard alpha edge does at that size
+    camera.fov = 50; camera.position.set(head.x + Math.sin(r) * 1.0, head.y + 0.12, head.z + Math.cos(r) * 1.0);
+    camera.lookAt(head.x, head.y - 0.05, head.z);
+  } else if (ym && ym[1] === 'bust') {
+    camera.fov = 22; camera.position.set(p.group.position.x + Math.sin(r) * 2.6, h * 0.8, Math.cos(r) * 2.6);
+    camera.lookAt(p.group.position.x, h * 0.78, 0);
+  } else if (ym) {
+    camera.fov = 22; camera.position.set(head.x + Math.sin(r) * 0.8, head.y - 0.02, head.z + Math.cos(r) * 0.8);
+    camera.lookAt(head.x, head.y - 0.035, head.z - 0.02);
+  } else if (a.startsWith('head')) {
+    const d = 1.0;
+    camera.fov = 22; camera.position.set(head.x + Math.sin(r) * d, head.y - 0.02, head.z + Math.cos(r) * d);
+    camera.lookAt(head.x, head.y - 0.03, head.z);
+  } else {
+    const d = h * 4.2;
+    camera.fov = 22; camera.position.set(p.group.position.x + Math.sin(r) * d, h * 0.53, Math.cos(r) * d);
+    camera.lookAt(p.group.position.x, h * 0.5, 0);
+  }
+  // (blocky cast) &lit=view: the key and fill turn with the camera, as each of the owner's sheet views is lit from the front
+  if (q.get('lit') === 'view') {
+    const c = Math.cos(r), s = Math.sin(r);
+    key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+  }
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+  return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+}
+// (pass 2) &retro=1: the bar's Low look on the studio (the toon materials, then the Retro pass at the bar's ink)
+const retro = q.get('retro') === '1';
+let toon: Toon | null = null, pass: RetroPass | null = null;
+function draw() {
+  if (!retro) { renderer.render(scene, camera); return; }
+  if (!toon) { renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight, false); toon = new Toon(renderer); pass = new RetroPass(renderer); const u = (pass as unknown as { mat?: THREE.ShaderMaterial }).mat?.uniforms?.uInk; if (u) u.value = 0.04; scene.environment = null; }
+  toon.style(scene);
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); pass!.setSize(sz.x, sz.y);
+  pass!.render(scene, camera);
+}
+
+async function main() {
+  await new Promise((r) => setTimeout(r, 50));
+  if (view === 'one') {
+    const id = (q.get('who') ?? 'mateo-reyes') as CastId;
+    // ?fh=<facial hair> and ?hair=<style> try another value on the same character (the beard and hair comparisons);
+    // ?who=preset-<name> is one of the builder's own presets (the regression heads), &grey= its share of grey strands
+    const o = id.startsWith('preset-') ? preset(id.slice(7) as PresetName) : castPerson(id);
+    if (q.get('grey')) o.look = { ...o.look, grey: Number(q.get('grey')) };
+    if (q.get('fh')) o.look = { ...o.look, facialHair: q.get('fh') as typeof o.look.facialHair };
+    if (q.get('hair')) o.look = { ...o.look, hair: q.get('hair') as typeof o.look.hair };
+    // (bar-people graphics pass 2) &skin=<hex> another skin tone, &wear=<hex> another colour for every garment but the
+    // top (a suit's jacket and trousers), &face=<json> face fields over the character's (the reference comparisons)
+    if (q.get('skin')) o.look = { ...o.look, skin: parseInt(q.get('skin')!, 16) };
+    if (q.get('wear')) { const c = parseInt(q.get('wear')!, 16); o.outfit = o.outfit.map((g, i) => (i > 0 && !/shoe|sneaker|boot|heel|loafer|flat|sandal|oxford|stiletto/i.test(g.kind) ? { ...g, color: c } : g)); }
+    if (q.get('face')) o.face = { ...o.face, ...JSON.parse(q.get('face')!) };
+    if (q.get('body')) o.body = { ...o.body, ...JSON.parse(q.get('body')!) };
+    if (q.get('avatar') === '1') Object.assign(o, { seed: 9900, handStep: 0.016, cleanLines: true });
+    target = add(o, 0);
+    target.play('idle');
+  } else if (view === 'lineup') {
+    CAST.forEach((c, i) => add(castPerson(c.id), (i - 2.5) * 0.85));
+    camera.position.set(0, 1.0, 9.5); camera.lookAt(0, 0.9, 0);
+  } else if (view === 'eight') {
+    CROWD_CAST.forEach((c, i) => add(castPerson(c.id), (i - 3.5) * 0.8));
+    camera.position.set(0, 1.0, 10); camera.lookAt(0, 0.9, 0);
+  } else if (view === 'crowd') {
+    const n = Number(q.get('n') ?? 18);
+    for (let i = 0; i < n; i++) add(crowdPerson(500 + i * 13, i), ((i % 9) - 4) * 0.8 + (i >= 9 ? 0.4 : 0), 0).group.position.z = i >= 9 ? -1.4 : 0;
+    camera.position.set(0, 1.4, 11); camera.lookAt(0, 0.9, -0.5);
+  }
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  draw();
+  await facesReady();
+  draw();
+  window.__cast = { ready: true, shot, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
+}
+window.__cast = { ready: false };
+main().catch((e) => { window.__cast = { ready: false, error: String((e as Error)?.stack ?? e) }; });

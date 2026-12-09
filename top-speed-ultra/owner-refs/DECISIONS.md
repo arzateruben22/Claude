@@ -1,0 +1,842 @@
+# Owner decisions (append new ones with the date, Pacific time)
+
+## Standing
+- Store: test mode until the owner says live. Exactly three items: the Chad pack (18+), the Founders package,
+  the OC Hypercar Founder Edition. Purchases 13+. Never sell power, credits or cash; no loot boxes or premium currency.
+- Our own brands only: no Ferrari, Honda, Rolex, Hot Wheels, F1, real team, MLB or Golden Road trade dress.
+- Map data from OpenStreetMap/Overture only. No fake live data, weather, multiplayer or occupancy.
+- Never ask for passwords, seed phrases or API keys in chat.
+- Lean usage and "owner material lives in the repo": see top-speed-ultra/CLAUDE.md.
+
+## Vega & Vinnie's (2026-11-16)
+- "the new name for stoppage time will be called "Vega & Vinnie's"" (5:50 PM).
+- The front goes off the owner's photos, an accurate representation of Lopez and Lefty's; our own names and logo.
+- "Bar inside size should be about 3-4x as much as the patio" (6:25 PM).
+- "make sure the bar exit goes to the parking lot accurately and seamlessly" (6:40 PM).
+
+## Cast (2026-11-23)
+- Chad's hair: "too curly, make it look more wavy or more straight". Shipped wavy in v27.
+- Graphics "giving 2000's sims vibes": real 3D GLB character assets queued (Fable queue in PROJECT_OC_HANDOFF.md).
+
+## Rossini Scarlatta, the Chad car (2026-11-30, Pacific)
+- ~10:50 PM: the owner sent the first reference sheet again (pixel-identical to `images/car2/reference-sheet.jpg`:
+  red hypercar, black canopy and spine, gold-lit intake fins, chrome blade wheels) with "At the same time be working
+  on the Chad car as well too (I forgot the name we gave this)". Read as: this sheet is the Chad car's look again
+  (on 2026-11-30 ~12:30 AM the Crimson PDF had replaced it; the owner then said that build "looks similar to our OC
+  hypercar"). The name is the Rossini Scarlatta. Session's reading, to confirm with the owner.
+- ~10:55 PM: "Maybe not give a spoiler to not make it look similar to our OC hypercar or make the spoiler look
+  different". Decided in session: no tall wing on pylons; a low built-in tail lip carrying the red light line.
+- ~10:56 PM: the owner sent the steering wheel again (pixel-identical to `images/car2/wheel/wheel-ref-1.webp`: crimson
+  leather rim with carbon top and bottom, a red light line at 12 o'clock and on the lower spoke, sculpted bronze
+  spokes, bronze paddles marked - and +, a faceted dark hub, black touch pads with thin icons, a red cluster
+  behind) with "Make this the steering wheel for the car too to the best of ur ability". So wheel-ref-1 is THE
+  wheel of the three. The hub emblem drawn in the picture is not used (our own badge; `images/car2/plan.md`).
+
+- ~11:52 PM, after the first pass's renders: "Keep rendering the wheel to make it look exactly like the reference
+  image and change the front to make it look slightly more diff than the OC hyper car still (perhaps use a
+  Lamborghini svj adventador as a reference model)". Read as: iterate the steering wheel against wheel-ref-1 until
+  it matches; give the nose a sharper, lower wedge with big angular intakes. Our brand rule still holds (CLAUDE.md
+  "Our own brands"): the real car is inspiration for the general character only, no copied design cue, badge or name.
+
+## The Founders package's colours (2026-11-30, Pacific)
+- ~11:00 PM: the owner sent the Founder Pack mockup again (the 2026-11-17 one, `images/founder-pack-2026-11-17/`) with
+  "Also incorporate this color pack to the best you can with our current color package we have on the game", then a
+  clearer copy: `images/founder-pack-2026-11-30/founder-pack-clearer.jpg` ("Here's a clearer picture").
+- What it shows, THE FOUNDERS COLLECTION, 5 exclusive finishes with matching brake calipers: OBSIDIAN satin black
+  with burnt copper calipers; GLACIER pearl white with ice blue; AFTERGLOW midnight violet with champagne; EVERGREEN
+  emerald metallic with brushed silver; SOLAR FLARE molten copper with gloss black. Perks: Founder '26 badge, Founder
+  run-card frame, Founders roll (your name in the credits, optional). "$10 · TEST MODE · NOTHING IS CHARGED". Small
+  print: available until December 31, 2026, then never again; cosmetic only; does not include the OC Hypercar
+  Founder Edition.
+- Earlier decisions it builds on (2026-11-17, `briefs/brief-founderui.md`): the store lists three items; the Colour
+  Studio's colours are replaced by this Founders Collection.
+
+## Answers (2026-12-01 ~12:25 AM PT)
+- The store: "founders package should be for brake calipers and car colors so there should be 3 menu items to buy
+  which is that, the OC hypercar and then the chad package which has the Scarletta car too". So the three items
+  stand: the Founders package (the car colours and their brake calipers), the OC Hypercar Founder Edition, the Chad
+  package (with the Rossini Scarlatta).
+- "glacier is fine": the Founders finish keeps the name Glacier beside the hypercar's Glacier Silver.
+- The red sheet (`images/car2/reference-sheet.jpg`) is the Scarlatta's look, not the Crimson PDF: "that is correct".
+
+## Answers (2026-12-01 ~12:05 PM PT)
+Asked: 1. publish to the live link as v41 (after the full suite)? 2. is $10 the Founders package price? 3. should the
+Scarlatta get OC Hypercar speed in Free Drive, or stay at the Corsa's level? 4. the bar's over-limit rows: raise the
+limits or lighten the crowd and the HD patio? The owner:
+- "1.) yes": publish as v41 once the full suite has run and its result has been told.
+- "2.) we'll make it $5": the Founders package is $5 (test mode until the owner says live).
+- "3.) yes get the OC hypercar speed": the Rossini Scarlatta drives at the OC Hypercar's level in Free Drive. This is
+  the owner's second paid-power exception, on the same terms as the hypercar's (PROJECT_OC_MONETIZATION.md rule 3a):
+  Free Drive only; in scored play (Pursuit) it runs at the Rossini Corsa's level.
+- "4.) whatever you think is best": the session's call (recorded in PROJECT_OC_PROGRESS.md with the reason).
+- New ask: "And also rendering freeway graphics now too and overall graphics for the game": the freeway's look and the
+  game's graphics overall, in work from now.
+
+## Afternoon messages (2026-12-01 ~12:30 to 1:50 PM PT)
+- "Switching to opus now": the owner changed the chat's model; the work goes on in this chat.
+- "okay just keep rednedering grahpic for everything": keep the graphics work going across the game.
+- "and give me the latest link": the link is the one live link (it was still on v40; v41 waits for the full suite).
+- With a desktop screenshot of the live link (`images/menu-desktop-2026-12-01/live-v40-desktop-menu-cut-off.webp`, the
+  menu with Pursuit picked, cut off under the mode tiles): "doesnt look like everything is being displayed and also
+  wheres the chad car". Two things: on a desktop window the menu's lower part (START RUN, the start line, Founders'
+  Road) was under the bottom edge and the page did not scroll; and the Scarlatta is in v41, which was not yet
+  published.
+- "and keep rendering the npcs as well too": the people (the bar's guests and staff, the cast) are part of the
+  graphics work.
+
+## From the v41 preview (2026-12-01 ~2:05 PM PT)
+With a screenshot of the Scarlatta's seat view in Pursuit
+(`images/scarlatta-seat-2026-12-01/preview-v41-seat-hands-in-the-wheel.png`): "fix the hand to not get mixed into the
+car like right there and also make it where the cop catches up to you too and you cant go to slow or you get caught".
+- The hands on the Scarlatta's wheel must not sink into the wheel, its grips or its paddles.
+- Pursuit: the patrol cars catch up to you, and driving too slow gets you caught (a way to lose besides the crash and
+  being boxed in and stopped).
+
+- A few minutes later: "keep rednerign every car as well too and also give every a car a different name and as far
+  as the chad car call it somehting similar that starts with an r". Every car is part of the graphics work; every car
+  gets a different name; the Chad car's name is to be something similar that starts with an R. (What "similar" is
+  similar to, and whether the Rossini family name goes from the other cars, was asked back before renaming anything.)
+
+## Car names and the model (2026-12-01 ~2:40 PM PT)
+Asked what "a different name for every car" covers, and which R name the Chad car gets. The owner chose:
+- **"Every car its own name"**: no two cars share "Rossini". The session proposes the six names and shows the garage
+  on the preview link before anything goes live.
+- **The Chad car is the "Rovente"** (Italian for red-hot; it was the Rossini Scarlatta).
+- The names proposed with that (the session's, for the owner to see in the garage and change): **Rossini GT** (kept:
+  the original, and the "R" badge is its maker's), **Raffica** (was the Rossini Brio; Italian for a gust), **Rombo**
+  (was the Rossini Corsa; the roar of an engine), **Vela E** (kept), **OC Hypercar** (kept), **Rovente**. The three
+  new names start with R so the "R" badge on those bodies still reads true. Brief: `briefs/car-names-2026-12-01.md`.
+- "Run on opus now too" (after "Switching to opus now" earlier): the work is to run on Opus. This chat's own model is
+  set in the app, not from inside the chat; the background agents were moved to Opus from here on.
+
+- Then (~2:55 PM PT, on Opus): "Change raffica and Romabo - that's too many cars with R's". Asked again with
+  options, the owner chose **Folata** for the Brio (Italian for a gust of wind) and **Tempesta** for the Corsa
+  (Italian for storm). The names now: Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente.
+- On the Folata and the Tempesta, any ROSSINI wordmark becomes FOLATA / TEMPESTA; the round "R" badge stays as it
+  is for now (the owner decides).
+
+## The people (2026-12-01 ~4:45 PM PT, on the bar and people pass 1 sheet)
+"Bro that npc is ugly switch it immediately to our default chad for right now and also all the npcs should be our
+character selection and make sure to keep rendering them to get them looking as close to our reference images".
+- The player's own default on-foot character (the default look a save has before a character is picked, shown in
+  the sheet's "Your character" frames) is to be **Chad** for now.
+- **Every NPC is to be one of the characters from the character selection** (no more builder-made random guests).
+- Keep improving them toward the reference images (`images/npc-refs/`, `images/pack/`, the cast's sheets).
+
+## The Rovente's new front and rear (2026-12-01 ~5:10 PM PT)
+The owner sent back the sheet made from the design brief (`control/rovente-brief/Rovente-design-brief.pdf`):
+`images/rovente-2026-12-01/rovente-front-rear-redesign.webp` ("ROVENTE, Front and rear redesign"), then "keep
+rednering everything". It is the look to build:
+- **Front:** a smooth rounded nose with a raised centre; on each side a dark rounded headlamp housing with **two
+  stacked warm-white rectangular light blocks**; the round gold "R" badge on the nose; sharp faceted lower intakes in
+  black, angled in a V; a thin carbon splitter with a gold edge line; no blue blades, no canards.
+- **Rear:** a smooth tail with a slim lamp band each side holding **three red chevrons** (">>>" on the left, "<<<" on
+  the right, "three Ys per side"); a small gold "R" in the middle; a black lower with **twin oval exhausts** in the
+  centre and a plain low diffuser; no wing, no mesh panel, no full-width light bar.
+- Unchanged: the side (gold lines, the slatted side intake), the black canopy and the roof scoop, the dark chrome
+  wheels with red calipers, the candy crimson.
+
+## The loading screen (2026-12-01 ~6:15 PM PT)
+"make this the new loading screen as well too", with `images/loading-2026-12-01/loading-screen-mockup.webp`: a dark
+shaded-relief map of the Orange County coast seen from above at night (the ocean deep navy on the left, the coast lit
+blue at its edge, the hills in warm grey relief, the street grid faint), one glowing orange route running from a
+bright dot near the coast up into the hills; on the left the OC ULTRA lockup, "Loading Orange County" and the percent
+in a large serif ("68%").
+
+## The garage (2026-12-01 ~6:40 PM PT)
+"to the best of ur ability, adjust the menu to make it look like this when switch bewteen cars, colors, etc.", with a
+picture of a garage screen (wide window). The picture came inline in the chat and was not saved as a file in this
+session, so it is described here: a cream panel; at the top a "< MENU" button, a divider, GARAGE in the display face,
+a blue "OWNER MODE · TEST BUILD" tag, and on the right a "CHOOSE A CHARACTER >" button with the avatar; a rule; the
+tabs Vehicles (blue, selected), Paint, Wheels, Upgrades, Customize as slanted buttons in one row; then two columns. On
+the left the car carousel: the centred car large on its dark stage (with "REPLAY REVEAL" on the hypercar), the
+neighbours peeking at the sides with their names ("ROVENTE" with its colour swatch), and under it "< 05 / 06 >"
+centred. On the right the car's details: a blue eyebrow ("FOUNDER EDITION"), the name large (OC HYPERCAR), a "DRIVING
+IT" chip with a check, a 2 x 2 grid of figures (2,012 HP power; 2.6 s 0-60 mph; 336 MPH top speed; 1,690 KG weight)
+with dividers, the paint and light swatches (Glacier Silver, Founder Ice), a "FOUNDER DETAILS >" row, and the serial
+plate "No. 0000 · TEST". Asked for the owner to re-send it as a file if the session needs it again.
+
+- A second garage picture (~6:55 PM PT), with "make this the new menu hud too and adjust accoridngly" and "like when
+  switching cars etc." (inline in the chat again, not saved as a file): the same garage in the loading screen's night
+  look. Deep navy; the relief map with its glowing orange route in the top right corner; "< MENU", the OC ULTRA
+  lockup and GARAGE in white italic; "CHOOSE A CHARACTER >" with an amber outline; the tabs as dark slanted buttons, the
+  chosen one (Vehicles) bare with a glowing amber underline; the car large on its turntable with no box round it,
+  "REPLAY REVEAL" in an amber-outlined pill under it; under that "< 05 / 06 >" with the numbers in an italic serif and,
+  after a divider, the next car as a thumbnail card ("ROVENTE"); on the right "FOUNDER EDITION", OC HYPERCAR, a
+  "DRIVING IT" chip outlined in amber with a check, the four figures in a 2 x 2 grid in italic serif numerals, the
+  Glacier Silver and Founder Ice swatches, and "FOUNDER DETAILS >".
+
+- The garage on an iPhone (~8:45 PM PT): "need something more like thi son iphone", with
+  `images/garage-2026-12-01/garage-iphone-mockup.webp` (two phone screens): the top bar reads the OC ULTRA lockup,
+  a divider and GARAGE, with the theme button; under it the map with its lit route behind the car, large on its
+  turntable, no neighbours showing; "< 01 / 06 >" under the car; the name large with its paint swatch, the eyebrow
+  under it (FOUNDER EDITION), a "DRIVING IT" chip (or "LOCKED" with a padlock); the four figures two by two; a "CAR
+  DETAILS >" row; for the hypercar the Founders' Road card (30 days left, the progress, VIEW FOUNDERS' ROAD); a large
+  amber DONE; the tab bar (Race, Garage, Bests) with Garage underlined in amber. (The two earlier garage pictures came
+  inline and were not saved; this one was.)
+
+- (~10:00 PM PT) "okay keep rednderign freeway graphics and cars, etc.": a third freeway pass and the cars pass
+  (`briefs/graphics-passes-2026-12-01.md` item 3) next.
+
+## The garage stage on the owner's iPhone (2026-12-01 ~11:00 PM PT)
+
+- (~10:30 PM PT) "update the live link": v41 published (see the progress log).
+- (~11:00 PM PT) Six screenshots of the live link's garage on his iPhone, one per car (Rossini GT, Folata, Tempesta,
+  Vela E, OC Hypercar Founder Edition, Rovente; owner mode), saved in `images/garage-live-v41-2026-12-01/`, with:
+  "Keep rendering the cars on the display menu". What the screenshots show: the car on the turntable drawn blocky
+  (stair-stepped edges on the car and the turntable's rim), the stage's lit floor ending in hard straight edges at the
+  sides and the bottom (the light tube's reflection cut off), the light tubes floating; the Rossini GT, Folata and
+  Tempesta read as one body in three colours at this size. Taken as: keep improving how each car looks on the garage
+  stage (its picture's sharpness and edges here; the cars' own looks in the cars pass, `briefs/graphics-passes-2026-12-01.md`
+  item 3).
+
+- (~11:02 and 11:04 PM PT) Two screenshots from the OC Hypercar's seat at speed on I-405 North, Retro (11:02) and
+  Ultra (11:04), saved in `images/hypercar-seat-2026-12-01/`, with: "Steering wheel too, it should be carbon fiber at
+  the bottom" and "Fix the hood too from this pov on both retro and ultra mode". What they show: on Retro the wheel's
+  top is flat grey and its bottom plain black (no weave anywhere); on Ultra the weave shows on the top and faintly on
+  the bottom. The owner's wheel reference (`images/hyper-wheel/wheel-ref-1.webp`) has carbon on the top section and
+  on the flat bottom section and centre spoke, navy suede grips with blue stitching, silver end caps. The hood from the
+  seat: on Retro a black blob with a wavy outline and a large flat grey shape at the left (the pillar/door); on Ultra
+  the silver hood with ragged, stair-stepped black vents and a jagged dark band under the windscreen. Both go to the
+  cars pass first (`briefs/graphics-passes-2026-12-01.md` item 3).
+
+- (~11:20 PM PT) "Keep rendering the cars for both on displays and for in game": the cars pass covers every car on the
+  garage stage and in the game's own views (chase, hood, seat); the stage's picture itself (sharpness, edges, floor) is
+  done on `claude/pursuit-one` alongside.
+
+## The cars after the night's passes (2026-12-02 morning)
+
+- The owner, with a seat-view screenshot of the OC Hypercar's wheel on the preview link (version 10), saved as
+  `images/hypercar-wheel-2026-12-02/wheel-preview-v10.webp`: "I just need carbon fiber at the bottom of the steering
+  wheel like the flat part, not the connecting part". Taken as: carbon on the rim's flat bottom section only; the
+  bottom spoke that joins the rim to the hub goes back to what it was (the cars pass had made it carbon with a blue
+  line). The rim's top is left as it is (carbon since before the pass, as in his wheel reference).
+- His answers to four questions:
+  1. Does the hypercar's bonnet still go black on Retro with the sun behind? "No".
+  2. The Folata's gloss white wheels or silver? "whichever one you think looks best".
+  3. Different headlights for the GT and the Folata (they share a face at garage size)? "yes change it".
+  4. "push it to a live link and keep rdneidng the cars on display to make them look better": the preview build
+     (version 10) goes to the live link as v42; a second cars pass on how each car looks on the garage display.
+
+- (~9:20 AM PT) Three iPhone screenshots of the garage on v42 (owner mode), saved in `images/garage-nav-2026-12-02/`:
+  the Upgrades tab and the Customize tab (each only a "coming later" note, under the character card and DONE, then
+  three paragraphs: cash and miles, owner mode, "The makes are our own"), and the Paint tab scrolled down (nine
+  paints, the Founders Collection's five finishes, two notes, then the Vehicles / Paint / Wheels / Upgrades / Customize
+  row a second time). His words: "We need to make this all more seamless an easier and more aesthetic to navigate so
+  take off off anything unnecessary or integrate multiple selections into one". Taken as: fewer tabs (drop the
+  placeholders, put paint, finishes and wheels together), no repeated rows or notes, the car always in view while it
+  is changed.
+
+- (~9:27 AM PT) A screenshot of the Bests tab on v42 (`images/garage-nav-2026-12-02/04-bests-tab.webp`: PERSONAL
+  BESTS, three rows of choices (Easy / Pursuit / Extreme, Open / Hypercar Unleashed, Pursuit / Free Drive), three
+  paragraphs of explanation, "Nothing here yet." twice, "No runs yet."), with: "Same with this tab too - Make it more
+  interesting and simple".
+
+- (~9:45 AM PT) "Also when clicking the arrow fast between cars like when selecting it tends to stutter / lag so fix
+  that too": the garage carousel's arrows, tapped quickly.
+
+- (~12:00 PM PT) "Stop once current tuning tasks are completed": finish what is running (cars pass 2's merge and its
+  checks, the preview update, the log), then start nothing new.
+
+- (~12:30 PM PT) With a screenshot of the menu on a phone during the first-visit graphics check (the card "Checking
+  graphics on this device · Trying Medium · about 5 s" with Skip, over the menu; `images/graphics-check-2026-12-02/`):
+  "What does it mean by trying medium, low, etc.?" and "Also is there a way to just fully load graphics in the loading
+  screen instead of the home menu ?" Answered in chat (the check draws the scene at each quality level for about a
+  second and keeps the fastest this device holds smoothly; it runs once per device). The second is a request: **run the
+  graphics check behind the loading screen, as its last step, instead of over the menu** (Sunday's first item).
+- "We'll continue these updates Sunday" (Sunday 2026-12-06).
+
+- (2026-12-03) Two screenshots of the wide garage on a desktop (preview build: the OC Hypercar Founder Edition, and the
+  Rovente), saved in `images/garage-wide-2026-12-03/`, with: "so the oc hyper car looks wonderful (although it can
+  probably still use rendering) but make sure all the other cars are as HD as possible come to Sundays tasks". Taken as:
+  Sunday, bring the Rossini GT, Folata, Tempesta, Vela E and Rovente up to the OC Hypercar's level of detail and finish
+  on the garage display and in the game (the hypercar is the bar; it can still be improved too).
+
+- (2026-12-03) Two screenshots of the Rovente in the game (`images/rovente-2026-12-03/`: from the seat, the red pillar
+  and door panel filling the left of the view, the left hand on the rim pushed into the wheel and dash, the digital
+  dashboard cut off by the body; and from the chase camera by day, the tail with its chevron lamps and twin exhausts),
+  with, all for Sunday:
+  - "when drifting, it only drift when i press the right arrow and not the left arrow" (on the computer, the keyboard);
+  - "the hand still seems to be warped into the car right there. and fix the digital dashboard as well too to fully
+    show it accurately and not get warped into the car";
+  - "keep rendering this car too, so it can show the metal rear grille and all the intricate details of a usual exotic
+    hypercar" (the Rovente's tail: a metal mesh grille and the detail of an exotic's rear, our own design).
+
+- (2026-12-03, 8:15 on his phone) A screenshot of the OC Hypercar from the seat on Retro, the wheel turned left, at
+  about 190 mph (`images/hypercar-seat-2026-12-03/seat-retro-steering-left.webp`): a white line along the rim's bottom
+  left as the wheel turns, and the cluster's speed digits garbled (the "19" followed by a broken block). His words:
+  "For Sunday too, fix the white line when serving left at the bottom of the steering wheel as well as the numbers on
+  the digital dashboard".
+
+- (2026-12-03) Two pictures (`images/hypercar-hood-2026-12-03/`: a close render of the hypercar's wheel, and the
+  seat view on the freeway as the sightline guide) with a written direction for the OC Hypercar's hood from the
+  driver's seat, then the same for the Rovente and the other cars if necessary, "for Sundays tasks as well too". The
+  direction is saved word for word in `briefs/hypercar-hood-seat-2026-12-03.md`.
+
+- (2026-12-03) "and replicate the new steering wheel reference image as well too, we can take off the sign n the middle
+  for now and we'll add a new one later": the OC Hypercar's wheel built to `images/hypercar-hood-2026-12-03/01-wheel-reference.webp`,
+  with no emblem on the hub for now (a new one comes later from the owner).
+
+## Sunday 2026-12-06
+
+- (~2:25 PM PT) "i also want to make navigation menu just as seamless as possible, a new user should be be to open and
+  know where the option to play is and choose car immediately".
+- (~2:25 PM PT) "also dont give a skip option button, let the graphics fully render before the user can play": the first
+  visit's graphics check on the loading screen runs to the end, no Skip (the Settings re-run is the player's own ask
+  and keeps its card).
+
+- (~2:50 PM PT) "make the default color dark mode": the menus open in the dark theme for a new player (the sun button
+  still switches to light, and a player's own choice is kept).
+
+- (~3:00 PM PT) "make the oc hypercar unlock banner cenetered": the menu's Founders' Road card (0 / 500 to the OC
+  Hypercar), on a phone left-aligned and narrower than the rows above it.
+
+- (~3:05 PM PT) A phone mockup of the menu (`images/menu-mockup-2026-12-06/menu-phone-mockup.webp`): the night freeway
+  with the red car as the hero, the OC ULTRA lockup top left, "Any interchange. / Your own pace." in a clean bold
+  sans (sentence case), a band with GARAGE > on the left and the I-405 NORTH start on the right, three car cards (each
+  car pictured, the name italic, a padlock and the miles on a locked one; the driven one outlined in glowing blue),
+  two brushed-metal mode tiles (Free Drive with a road icon and the Offline / Online switch, outlined in blue when
+  picked; Pursuit with a badge icon, "ESCAPE THE COPS"), a wide brushed-silver START RUN with a dark italic label,
+  Founders' Road as a full-width strip (title, the days-left chip, "0 / 500", a bar), the tab bar with a chequered-flag
+  RACE. His words: "make it appear like this and keep rendering the cars".
+- (~3:05 PM PT) "also be working on the live proximity chat". Multiplayer is roadmap only (no servers, accounts or
+  moderation yet): a Fable-class design (networking, voice, safety for a 13+ game, privacy), queued with a Fable
+  prompt in the handoff.
+- (~3:06 PM PT) "were also gonna drop the character skills and add just add mini-items to pick up while driving on the
+  pursuit game mode to use the abilities instead": the characters lose their abilities; in Pursuit, small pickups on
+  the road give the abilities instead.
+
+- (~3:30 PM PT) "And keep rendering freeways": a fourth freeway pass (brief `briefs/freeway-pass4-2026-12-06.md`),
+  queued behind the two car passes running (two features in flight at a time).
+
+- (~4:15 PM PT, on the preview's thirteenth version) "Looks good but have it say something else besides turning on
+  graphics just say loading": the loading screen's last steps (the graphics check, the cars' pictures) read "Loading".
+
+- (~5:45 PM PT) Seven blocky character sheets from ChatGPT in the chat (Kate, Chad, Marcus, Chadaline, Leila, Jas, Danny;
+  Mateo's not yet), made from our prompts: transcribed with every colour code in
+  `briefs/blocky-cast-sheets-2026-12-06.md`. The images reached the chat only, not this machine's files: the owner is
+  asked to send them again as files so they are kept in `images/blocky-cast-2026-12-06/`.
+
+- (~5:40 PM PT) Mateo's blocky sheet and six face decals in the chat: transcribed in
+  `briefs/blocky-cast-sheets-2026-12-06.md` (the faces unlabelled; matched by their features). All eight characters'
+  sheets are in; the blocky cast is the next build.
+
+- (~6:00 PM PT) The driving view's hands: asked "what do you think?", the recommendation was blocky, matching the
+  character on foot (each character's own cuffs, sleeves, watch and rings from the sheets); the owner: "yes make the
+  hands blocky". Built after the blocky cast lands, with seat pairs on Retro and Ultra, the wheel straight and turned.
+
+- (~6:15 PM PT) "hows vega vinnies looking" (answered with a status and fresh phone shots of the current build), then
+  "keep rendering vega vinnies and the npcs": the NPCs are the blocky cast (in flight); a venue pass
+  (`briefs/vv-pass-2026-12-06.md`) follows once the blocky cast is merged.
+
+- (~6:40 PM PT) "okay the npcs should be the new roblox charcters": the crowd at the venues is the eight blocky
+  characters (already in the blocky cast build's brief, item 3).
+
+- (~6:45 PM PT, 2026-12-06) A screenshot of the loading screen in the preview on a desktop window about 970 x 880 (`images/13` in
+  the chat: the map slid left at 60 % with a black band down its right side), with: "fix how it goes black on the right
+  side".
+
+- (~8:00 PM PT, 2026-12-06) "ETA now ? And can you be building a live proximity chat in the meantime with what you
+  can work with ?" Built now, on the player's device only (no server, accounts or keys exist): the chat itself, text
+  and voice by distance, the controls and safety defaults, and a test link between two tabs on the same computer, all
+  behind owner mode and labelled as a test. Going online (the server, sign-in, moderation, age rules) stays the Fable
+  design in the handoff and needs the owner's hosting. Brief: `briefs/proximity-chat-local-2026-12-06.md`.
+
+- (~8:18 PM PT, 2026-12-06) An updated trailer, 25 s, 1920 x 1080, 30 fps, with sound
+  (`video/trailer-2026-12-06/owner-trailer-update.mp4`; contact sheets beside it), with: "Also here's an updated
+  trailer, I really like the beginning but fix anything with our new update added and graphics etc", then "Lmk if
+  level labs can help with this" (read as ElevenLabs, the AI audio service). Brief:
+  `briefs/trailer-update-2026-12-06.md`.
+
+- (~8:25 PM PT, 2026-12-06) "so give me a prompt to give to eleven labs": the music, sound-effect and voiceover
+  prompts for the trailer, timed to its cuts: `briefs/trailer-elevenlabs-prompts-2026-12-06.md`.
+
+- (~8:55 PM PT, 2026-12-06) "okay you gotta make that more simple for me" (the ElevenLabs prompts): cut to one music
+  prompt and one optional voice line ("The simple version" in `briefs/trailer-elevenlabs-prompts-2026-12-06.md`), with
+  an upload folder, `audio/trailer-2026-12-06/`.
+
+- (~8:58 PM PT, 2026-12-06) "sent": the trailer's music from ElevenLabs, "Midnight Runout"
+  (`audio/trailer-2026-12-06/`), no voice line. Its big hit came at 18 s rather than 22 s, so the new cut follows the
+  music (`briefs/trailer-update-2026-12-06.md`, "The owner's music").
+
+- (~9:15 PM PT, 2026-12-06) Looking at the OC Hypercar's wheel from the seat (the hood round 2 sheet, the carbon on the
+  rim reading blue): "make the blue carbon fiber more black or closer looing to actual carbon fiber".
+
+- (~9:40 PM PT, 2026-12-06) On the carbon comparison sheet (the "A dark grey · ultra-left" frame, the wheel turned
+  left): "fix the white lline at the bottom left" (the white end cap where the bottom carbon meets the left grip).
+
+- (~10:10 PM PT, 2026-12-06) "eta for everything now? and also for the blinker lights going left or right make it act
+  more caluclated if that makes sense like it shouldn't be blinking all the time when pressing the right key or right
+  button etc." (the player car's turn signals).
+
+- (~10:58 PM PT, 2026-12-06) With a screenshot of the live link (v42): Free Drive in the OC Hypercar, Auto-drive on to
+  Vega & Vinnie's (11.7 mi), 69 mph on CA-91 East toward the CA-55 South split: "also make it when we auto drive, when
+  we press accelerate that it'll apply and still have us auto dive". Gas under Auto-drive now speeds the car up while
+  the autopilot keeps steering; steering or braking still take over.
+
+- (~11:27 PM PT, 2026-12-06) With a screenshot from the seat (the preview's blocky hands, the Closer's white shirt and
+  gold watch: `images/blocky-hands-2026-12-06/owner-wrist-flicker.png`): "fix the flicker that happens there". The
+  watch band was the sleeve's own size and fought it in the depth buffer.
+
+- (~11:31 PM PT, 2026-12-06) "take off the last names of the characters and only include the first name": the eight
+  are shown as Mateo, Danny, Marcus, Leila, Jas, Kate, Chad, Chadaline (the ids keep the full names, so saves hold).
+
+- (~11:50 PM PT, 2026-12-06) "yes push live": the preview's version 20 build (the blocky cast and hands, the wrist fix,
+  first names, gas under Auto-drive, the turn signals, the wheel's carbon, chat in owner mode) to the live link, once
+  its running checks pass.
+
+- (~11:55 PM PT, 2026-12-06) "yes do the slimmer forearms and bigger fists if you think its best if not leave alone":
+  done (the forearm about 16 % slimmer, the fist about 12 % bigger, a longer thumb). Also, with a crop of the Vega &
+  Vinnie's phone frame's top bar: "wha are tthose top buttons for ?" (answered: Car, the needs and mood, the view, pause).
+
+- (~12:35 AM PT, 2026-12-07) "push it live": the preview's version 21 (the slimmer blocky forearms and bigger fists) to
+  the live link, as v44.
+
+- (~12:48 AM PT, 2026-12-07) "eta for everything now? and keep rendering freeway graphics and car graphics both
+  outside and inside": freeway pass 4 (`briefs/freeway-pass4-2026-12-06.md`) and a car graphics pass, outside and
+  inside (`briefs/cars-graphics-pass-2026-12-07.md`), move ahead of the Vega & Vinnie's pass.
+
+- (~1:08 AM PT, 2026-12-07) "Keep rendering graphics": freeway pass 4 started now (`claude/freeway-pass4`), alongside
+  the trailer and the pickups' wrap-up; the car graphics pass follows when the trailer lands.
+
+- (~1:20 AM PT, 2026-12-07) On the Pursuit pickups' three questions: (1) the daytime visibility "use ur best judgment"
+  (made bigger and brighter by day); (2) Free Drive items: "I think just pursuit" (none in Free Drive); (3) the Driver
+  choice (the Closer, the Ace, the Wrench), looks only since the pickups: "remove it".
+
+- (~6:05 AM PT, 2026-12-07, after the car pass's hood before/after) "Keep rendering the hood": another round on the
+  OC Hypercar's hood from the seat, toward the owner's sightline guide
+  (`images/hypercar-hood-2026-12-03/02-seat-freeway-sightline.webp`); brief `briefs/hypercar-hood-round2-2026-12-07.md`.
+  It goes ahead of what is queued; freeway pass 4 wraps up at its next clean step to keep two in flight.
+
+- (~9:00 AM PT, 2026-12-07) The owner's answers to the four questions after the hood round 2 (preview version 25):
+  1. The hood's seat-versus-garage balance: "whichever looks more aesthetically appealing and HD". The session's call:
+     keep round 2's balance as merged. From the seat it is closer to the guide (darker, slimmer vents; the crest's
+     highlights at the guide's level), and in the garage the deck behind the vents is a shade deeper with crisper
+     highlights, which reads more sculpted, not dull. Halving it would make the seat's hood paler again.
+  2. The seat camera (the guide is drawn from the centre line, the driver sits 0.27 m left): "leave as is".
+  3. "push to live link": v45 = preview version 25 (car pass, freeway pass 4, Vega & Vinnie's pass 4, the hood round
+     2, the Pursuit pickups and the Driver removal).
+  4. The older open items: "use ur best judgment". The session's calls:
+     - Retro's beams reach only ~4.5 m: fix it (the beams should light the road and the traffic ahead on Retro), in the
+       pass after freeway pass 5, which owns the headlight pool now.
+     - The Folata's grey lower spoke: keep the wheel's design, give the spoke a little detail so it isn't a flat grey
+       block; the next car pass.
+     - Chat: the slur list stays empty in the on-device test (owner mode only, no other players can connect); the
+       online version uses a server-side moderation service with a maintained, vetted list chosen then (the Fable
+       design). V talks only while voice is on: keep. The ranges (text 250 m, voice 60 m): keep. Two tabs of the hosted
+       preview: check when the chat is on a preview. The phone's chat panel over the road: collapse it to a small
+       button by default on phones (a small UI task, queued).
+     - Mateo's face decal: keep the version transcribed from the chat image; if the owner wants an exact match, they
+       can send the file again.
+     - The Messages contacts: first names only (Mara, Jun, Sal, Dee, Nina), as for the cast; done this morning.
+
+- (~9:15 AM PT, 2026-12-07) "And switch the order of available cars to play to make the slowest car first then to
+  fastest etc." The garage carousel and the menu's car list, by the top speed each card shows (Free Drive's numbers):
+  Folata 201, Rossini GT 211, Vela E 224, Tempesta 232, Rovente 336, OC Hypercar 336 mph (the two at 336 share one
+  machine; the OC Hypercar, whose numbers the Rovente borrows, last). The Rossini GT stays the car everyone starts with.
+  Also asked: "Has the in game pick up power ups been added?" Yes: the Pursuit pickups (tokens on the road) are in v45.
+
+- (~10:00 AM PT, 2026-12-07) The owner set the session to the top model and said: "Run fable to maximize graphics for
+  the whole freeway and cars". This replaces the earlier "don't hand anything to Fable" for this work. Brief:
+  `briefs/max-graphics-freeway-cars-2026-12-07.md`, branch `claude/max-graphics`.
+
+- (~11:35 AM PT, 2026-12-07) "Keep rendering to make the game look as realistic as possible". The standing direction
+  for the graphics passes from here: realism first. Applied to the realistic looks (Ultra, and the standard looks
+  under it); Retro Low stays the stylized look it is unless the owner says otherwise. Added to
+  `briefs/max-graphics-freeway-cars-2026-12-07.md`.
+
+- (~12:40 PM PT, 2026-12-07) "Push anything live that's ready rn": v46 = preview version 27. A one-time word, not a
+  standing one: later builds still wait for the owner.
+
+- (~12:50 PM PT, 2026-12-07) "And use fable to optimize graphics for the cockpit interior including the dashboard".
+  Brief: `briefs/cockpit-interiors-2026-12-07.md`, branch `claude/cockpit-interiors` (top model).
+
+- (~1:05 PM PT, 2026-12-07) "Also make there be a new character display icon on the main menu": the chosen character's
+  round portrait with the name, beside the car line on the menu (the portrait alone, top right of the headline, on a
+  phone); a tap opens the character picker.
+- (~1:20 PM PT, 2026-12-07) "Change the name from Marcus to Tyrone": the character's display name (`cast.ts`); the id
+  `marcus-bell` and the file names stay.
+
+- (~1:35 PM PT, 2026-12-07) "Also make sure the walking and speed walking animation is smooth and doesn't look awkward
+  for the characters as well as sitting down etc." Brief: `briefs/onfoot-animation-2026-12-07.md`, branch
+  `claude/onfoot-animation`. Also asked: "what's on the checklist to put this on the Apple Store" (answered in chat from
+  `PROJECT_OC_MONETIZATION.md` section 6 and `PROJECT_OC_LAUNCH_90.md` gate B2; no decision made).
+
+- (~1:55 PM PT, 2026-12-07) "Also should we do like a 3 second animation of the cops chasing us when we click pursuit?"
+  Recommended yes (skippable, the full one on the first run of a session, a fair start, a still for reduced motion),
+  and asked which of two shots. The owner: "Yes do both". Brief: `briefs/pursuit-intro-2026-12-07.md`; queued behind
+  the three running passes.
+
+- (~2:00 PM PT, 2026-12-07) On the Pursuit intro: "Showing both cars". Both shots frame the player's car and the police
+  car together (added to the brief).
+
+- (~2:15 PM PT, 2026-12-07) Pursuit's background music: the owner will generate it and asked for a prompt in the mood of
+  a 1990s spy game's pause-menu theme. The prompts: `audio/pursuit-music-prompt-2026-12-07.md`. Waiting for the file.
+
+- (~2:10 PM PT, 2026-12-07) The owner sent two generated tracks for Pursuit, "Shadow Briefing" and "Shadow Circuit":
+  "Goated songs in my opinion". Saved in `audio/pursuit-music-2026-12-07/` with the plan to use both.
+
+## 2026-12-07: the character picker's names; Chadaline out
+
+The owner, with a screenshot of the picker (`owner-refs/images/cast-names-2026-12-07/picker-screenshot.png`):
+"Change Mateo's name to - Jordy. Change Jas name to - Jessica. get rid of ChadAline and only keep Chad".
+
+- Mateo is shown as **Jordy**, Jas as **Jessica** (the ids `mateo-reyes` and `jas-cruz` stay, as `marcus-bell` did
+  for Tyrone).
+- **Chadaline is out**: the pack, the picker, the store's words and the venues' crowd. Chad stays.
+- My calls (the owner did not say): the pack is now named the **Chad Pack**; its price ($22.22), 18+ and the Rovente
+  stay as they were; the sku id `cast-pack-duo` stays; her data stays in `cast.ts` unused (`PACK_RETIRED`), so she
+  can come back with one line.
+
+## 2026-12-07: the music's licence
+
+The owner, asked to confirm the generator's licence before the two Pursuit tracks are sold in a game: "Yes eleven
+labs is good to use for commercial use". The tracks (`owner-refs/audio/pursuit-music-2026-12-07/`) are cleared for
+the game on the owner's word. Not checked by me: the plan's terms themselves.
+
+## 2026-12-07: no freeway debris, no cut-off freeways
+
+The owner: "Make sure there's do freeway debris or freeways that parts cut off on the side etc either and keep
+making everything look as realistically possible". My reading: nothing stray on or beside the road, and no freeway
+whose side or end is visibly cut off; Pursuit's pickups stay (they are meant to be there). Brief:
+`owner-refs/briefs/freeway-clean-edges-2026-12-07.md`, branch `claude/freeway-clean-edges`.
+
+## 2026-12-07: App Store preparation starts
+
+The owner, after the list of what is left for the Apple App Store: "Okay make a checklist on everything you can do
+our end right now in the meantime and work on that". The checklist is `PROJECT_OC_APP_STORE.md` (part A is ours, now;
+B is the owner's; C needs a Mac). Brief: `owner-refs/briefs/app-store-prep-2026-12-07.md`.
+
+## 2026-12-07: music on the home screen (an idea, the owner asked for thoughts)
+
+The owner, after preview version 30: "I kind of like the faster paced best for the police chase so If we can mimics
+the same style for the Home Screen as well too or thoughts ?" The faster track is Shadow Circuit. My advice, given
+in chat: yes to music on the home screen in that style; best as a third track made in the same style (so the chase
+still steps up from the menu), or Shadow Circuit itself at a lower level as the quick version. Queued, not built:
+it waits for the owner's pick (a new track or reuse) and for the agents in flight to land. Notes for the build: a
+browser will not play sound before the first tap, so the menu's music starts on the first touch; it uses the same
+Music slider; the track must not be decoded twice when a Pursuit run starts.
+
+## 2026-12-07: the home screen's track, "Midnight Grid"
+
+The owner sent `Midnight_Grid_2026-12-08T002832.mp4` (no words with it) after the advice above to use a third track
+on the home screen. Kept as sent: `owner-refs/audio/menu-music-2026-12-07/midnight-grid.mp4`. Wired as the home
+screen's music (`src/game/audio/MenuMusic.ts`): it starts on the first touch, stops when a run starts, returns with
+the menu, and follows the same Music slider. Covered by the owner's word on the ElevenLabs licence the same day.
+
+## 2026-12-07: the App Store pass's uncommitted files
+
+The App Store agent's commits were refused by the session's permission check partway through, and it asked the main
+session to commit its last 15 files for it. The owner was asked first and answered: "yes, commit it" (quoting the
+offer: commit and push those files, merge the branch, test, and put it on the preview).
+
+## 2026-12-07 ~6:45 PM PT: go-ahead for the live link
+
+The owner, with App Store prep merged and max-graphics pass 2 finishing: "Push to live link when everything passes".
+My reading: once max-graphics pass 2 is merged with the rest, run the full suite on that one build on a quiet
+machine; if it passes (old, known-stale failures named, nothing new), publish that build to the live link as v47.
+This go-ahead covers that one build only. If something new fails, fix or hold and tell the owner; do not publish.
+
+## 2026-12-07 ~6:50 PM PT: the rear view off the road; the music up, the engine down; a link straight to Vega & Vinnie's
+
+The owner, with a screenshot of Pursuit on an upright phone, the rear view across the middle of the road
+(`owner-refs/images/pursuit-mirror-2026-12-07/mirror-blocks-the-road.png`): "It shouldn't block the driver when it
+shows the police and also make the soundtrack louder and engine noise quite" (then: "*quieter"). And: "Also give me a
+link to directly go to Vega and vinnies".
+
+- The rear view is a small mirror in the top band now: upright at the left under the speed box, sideways top centre.
+- The music's levels are up about 4.5 dB (Score.ts, MenuMusic.ts) and the engine's bus is down about 5 dB
+  (AudioEngine ENGINE_TRIM). My numbers; the owner has not heard them yet.
+- `Game.jumpToVenue('stoppage')`: the page's address `?venue=stoppage`, or a build made with
+  `VITE_START_VENUE=stoppage`, opens at the bar's door. The direct link is a second private artifact of that build.
+
+### 2026-12-07 ~8:50 PM PT: "Fix th dashboard number still"
+
+Sent with a screenshot (`images/pursuit-mirror-2026-12-07/mirror-under-the-speed-box-retro.png`): Pursuit on Retro Low, phone upright, the rear-view mirror drawn under the speed box ("141 MPH") and the camera button.
+
+- Our reading (ours, not confirmed): the mirror overlaps the speed readout. Fix: the mirror now measures the HUD boxes on screen and sits below any visible one, on every look and screen shape.
+- Open: the owner may have meant the car's own dash cluster number instead. Asked.
+
+### 2026-12-07 ~9:20 PM PT: "No dumbass I meant the speed on the digital dashboard"
+
+Sent with `images/pursuit-mirror-2026-12-07/dash-speed-unreadable-retro.png` (the Rovente, Retro Low, 141 mph: the cluster's speed a white block). Our earlier reading (the mirror over the speed box) was wrong; the mirror fix stays as its own fix.
+
+- Cause: the Rovente's (and the Vela E's) display still copied a cached background canvas on each redraw; iOS can drop that canvas, and the figures then pile into a white block. The hypercar was fixed for this on 2026-12-06; now every car's display repaints its whole face.
+
+### 2026-12-07 ~9:25 PM PT: "Also make sure the police sirens are adjusted accordingly and don't look like their floating"
+
+Sent with `images/police-lightbar-2026-12-07/lightbars-float.png` (the intro shot: red blocks hanging above the patrol cars).
+
+- The light bar is now one unit sitting on the measured roof: a dark foot and core always drawn, the red and blue lenses lit over it.
+
+### 2026-12-07 ~10:10 PM PT: "Yes"
+
+To "Publish this build to the live link once those checks pass?" (the dash speed, light bar and mirror build, 24d1871b). Covers that build only. Published as live v48 after 90/90.
+
+### 2026-12-07 ~10:40 PM PT: the next-work order, and "Except #3 I want downloaded"
+
+The owner restated the handoff's "Next work" list 1 to 7 (the three old checks and the cash reading; App Store
+screenshots; music streaming; Pursuit intro; freeway leftovers; graphics leftovers; small items) and added
+"Except #3 I want downloaded".
+
+- Confirmed by the owner (~11:00 PM PT, "Yes, I meant keep the music downloaded"): do the list in order, but not #3's
+  streaming: the music stays downloaded with the game, not streamed. Any phone-memory saving for the music must keep the files in the build.
+- Note for the owner (open): `ios-app/PERF.md` cut 1's "stream" meant playing the music from its compressed file
+  already on the phone (an `<audio>` element), not from the internet; the music would stay downloaded either way.
+  Not done unless the owner says so; nothing in it fetches anything.
+
+### 2026-12-08 ~8:00 AM PT: "Do everything"
+
+To the list of what is left (Next work 4 to 7, and the owner's open questions). Taken as: build 4 to 7. The Fable-class
+parts (freeway heights and edges, far and lamp shadows, the probe's contents, the dances' feet) are queued with a Fable
+prompt in PROJECT_OC_HANDOFF.md; the routine parts are built in this session. The owner's questions stay open (they
+are the owner's to answer). Item 3 stays off (the music stays downloaded).
+
+### 2026-12-08 ~8:56 AM PT: "Push to live when it passes"
+
+To the ETA for the render group and the voice check's rerun on the build of db14d41 (Pursuit's intro fixes, the phone
+chat folded, the pavement's tones, the repaired checks). Covers that build only, once those pass.
+
+### 2026-12-08 ~9:25 AM PT: "Send me the App Store screenshots ? Also make the parking / backlot for Vega and vinnies more HD"
+
+- The screenshots: sent (four preview sheets and a zip of the 24 PNGs); previews in `ios-app/store/screenshots-preview/`.
+- Vega & Vinnie's parking lot and back lot: more detail and realism on the HD and Ultra looks (Retro Low stays stylised).
+
+### 2026-12-08 ~9:40 AM PT: "Like keep rendering the graphics for the parking lot and make there be npcs scattered there too, keep rendering the graphics like buildings, light posts, etc."
+
+- Vega & Vinnie's lot keeps getting detail passes: the buildings, the light posts, the lot surface (HD and Ultra).
+- People scattered round the lot: standing by cars, talking, walking to and from the door.
+
+### 2026-12-08 ~10:05 AM PT: "Those are fine rn but we'll add / revise later for the Apple previews"
+
+- The App Store screenshots as sent are fine for now; the owner will add or revise shots later for the store previews.
+
+### 2026-12-08 ~10:20 AM PT: "Keep rendering bushes too and everything and anything including inside the bar and have natural hand movements and let's test out chatting with npcs as well too"
+
+- Detail passes go on past the lot: the bushes and hedges, and everything inside the bar too (HD and Ultra).
+- People's hands should move naturally (talking gestures, idle hands).
+- Test chatting with the NPCs (the bar's Talk).
+- Queued in that order behind the lot pass in flight (lean rule: one or two features at a time).
+
+### 2026-12-08 ~10:35 AM PT: (screenshot of the pylon at the lot's street edge) "Also that big sign should be in the front of the building by the freeways and make it visible when I'm outside the patio"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/pylon-now-street-edge.png` (our HD frame of the pylon among the palms at the street edge).
+- Move the big pylon sign to the front of the building, on the freeway side, placed so it reads from outside on the patio.
+
+### 2026-12-08 ~10:50 AM PT: (overhead screenshot, the bar's south end circled in red) "Patio and sign should be right there as well as another Vega and vinnies banner in the front entrance"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/patio-and-sign-spot-circled.jpg`. The circle takes in the bar's south end: the patio's cover, the drive with the arrows in front of it, and the grass by the shrubs toward the freeway.
+- The patio stays there and has to read clearly there; the big pylon sign moves into that circle, at the front by the freeway, seen from the patio.
+- Add another Vega & Vinnie's banner at the front entrance.
+
+### 2026-12-08 ~11:00 AM PT: "And the patio should also be there as well too with table tops - the patio shouldn't be on the side"
+
+- The patio belongs in the circled spot (the bar's south end by the drive and the freeway), with its tables reading clearly; not "on the side". Asked the owner to pick the exact reading (see the next entry).
+
+### 2026-12-08 ~11:05 AM PT: (asked: open the patio where it is, move it to the front tip, or extend it toward the freeway) "Move it to the front tip"
+
+- The patio moves from the long south wall to the bar's front tip: by the entrance and the drive's arrows, facing the freeway, its tables reading from above, the freeway and the drive. A relayout: the patio door, the crowd's zones and the checks move with it.
+
+### 2026-12-08 ~11:15 AM PT: "Provide me the hud menu as a character when I'm at Vega and vinnies and tell me what icon means as well too, for now let's put aside the money making aspect of the game and focus on the social / community aspect of the game"
+
+- Send the owner the on-foot HUD at Vega & Vinnie's (as the character), with what each icon means.
+- Direction: money-making (the store, prices, monetization work) is set aside for now; the focus is the social and community side of the game.
+
+### 2026-12-08 ~11:35 AM PT: "Just remove the trees all entirely by the sign and reduce the length of the patio by 30%"
+
+- The shade trees by the pylon go entirely.
+- The patio is 30% shorter. Read with the earlier "move it to the front tip": the patio keeps its tip end (by the front and the drive) and loses the far end; this replaces the full move to the tip.
+
+### 2026-12-08 ~12:10 PM PT: (overhead, two red circles: the covered front at the entrance, and the sign) "Scoot the sign a little more to the right and the circled patio should be on same side as the sign is on by the street / freeway side"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/sign-right-front-patio-circled.jpg`.
+- The sign moves a little to the right in that view (east, toward the drive's arrows).
+- The circled "patio" is the covered front on the entrance walk (the pergola with its heaters, which reads as a patio from above). It goes to the sign's side, the street and freeway side: the front pergola and its heaters come off the entrance walk, and the patio there (south side) is opened up so its table tops read from above, as the owner asked earlier ("with table tops").
+
+### 2026-12-08 ~12:45 PM PT: (overhead, two red circles: the north side of the tip by the parking lot, and the freeway side where the patio's cover is) "So there should be two entrances, one by the front where the Vegas and vinnies sign in as one by the parking lot in the back"
+
+- Screenshot: `owner-refs/images/vv-pylon-2026-12-08/two-entrances-front-and-lot-circled.jpg` (taken before the 12:10 changes: the patio's solid cover and the sign's old spot).
+- Two entrances: a front one on the sign's side (the freeway side, the lower circle) and a back one from the parking lot (the upper circle, the north side by the lot).
+- Today's single door is on the tip's east face, between the two circles. Asked the owner whether that door goes.
+- Owner's answer (AskUserQuestion): "Move it to two doors": the tip door closes; the main door goes on the freeway side by the sign, opening onto the patio; a back door goes on the lot side by the parked cars.
+
+### 2026-12-08 ~1:05 PM PT: "Remove the bushes at the patio or make it leveled surface as the guard rails"
+
+- The shrubs in the patio's slat planter walls (rising to about 1.9 m) come down to the guard rail's height (1.1 m) as a flat-topped clipped hedge, or go. Taken as: clipped flat at the rail.
+- Queued behind it, still to build: the two entrances (2026-12-08 ~12:45 PM).
+
+### 2026-12-08 ~1:15 PM PT: "Provide me the hud menu too as the character playing in Vegas"
+
+- Fresh HUD screenshots on a phone, playing as your character at Vega & Vinnie's, on the current build (the new sign spot, the pergola patio, the level hedges), with what each icon means. Same tool as this morning: `tests/vv-hud.mjs`.
+
+### 2026-12-08 ~1:40 PM PT: (a two-phone HUD mock, inside the bar in third person) "Use this as a reference for what's seamless, but make there be the text icon that appears at the top of each persons head"
+
+- Reference: `owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png`. The on-foot HUD should feel like it:
+  - top: a "Tonight >" pill with the day and time, a "Mood · Fine" pill with the face and a status dot, and the pause button; nothing else up top (the five need rings, the crowd and TV chips fold into "Tonight" and "Mood");
+  - bottom: a "My car" pill bottom-left and a "View: Top" pill (camera icon) bottom-right; the Drive button only by the car;
+  - a small hint bubble "Tap a person to interact" pointing at a person;
+  - a tap on a person opens a bottom sheet: their name, a close X, and rows with icons: Talk (highlighted), Joke, Challenge · Darts, View profile (replacing the round radial buttons and the "i").
+- "The text icon that appears at the top of each person's head": a small chat-bubble icon above each person's head you can talk to (tap it, or the person, to open their sheet).
+- Queued behind it: the two entrances (~12:45 PM).
+
+### 2026-12-08 ~1:50 PM PT: "Remember I said to put the money earning aspect to the side and just focus on the social aspect"
+
+- A reminder, read against the HUD shots just sent (the needs sheet and the pause sheet show "50 house tokens" and their note): in the new HUD, nothing about tokens or earning shows; the sheets lead with people (friends, who's here, who to talk to). The token code stays, hidden, until the owner brings it back.
+
+### 2026-12-08 ~12:30 PM PT: "And make it where any text say pops up for everyone to see"
+
+- Read as: whatever is said shows as a speech bubble over the speaker's head in the world, not only in the caption strip. That covers your character's lines (Talk, Joke, Challenge, Cheer, a toast) and the guests' and staff's replies, so everyone in the room sees who said what. This matches the chat icons over heads from the HUD reference.
+- Single-player for now: "everyone" means everyone in the bar on your screen. Real multiplayer chat stays on the roadmap and isn't claimed.
+- Queued behind the two entrances (lean rule: one or two features in flight).
+
+### 2026-12-08 ~1:30 PM PT: "And there be a security guard right there wearing a security shirt and make there an action to show ur ID and make a fake ID pop up showing generic information and identification"
+
+- Ref: `images/vv-doors-2026-12-08/back-door-security-guard-here.png` (the back-door shot from the lot; "right there" = beside the back door).
+- Plan: a security guard (staff, black shirt reading SECURITY) stands beside the back door during open hours. Walking up gives a "Show ID" action: the guard asks for ID (speech bubble), an ID card pops up on screen with generic, made-up details (your character's name, a placeholder photo of your avatar, a made-up date of birth showing 21+, a made-up ID number, an invented issuer, not a copy of any real government ID), the guard checks it ("You're good, enjoy your night") and you go in.
+- Fictional in-game prop only: no real state's licence design, seals or layouts.
+- Queued behind the avatar fix / wrap-up now running (lean rule: one or two features in flight).
+
+### 2026-12-08 ~1:30 PM PT: "Also make the bar appear on the left side going vertical and cut off anything behind and make the vega and vinnies banner display longer in the front entrance, should be a horizontal banner too and also make the entrance more to the left where you have to walk through the outside patio a little"
+
+- Ref: `images/vv-doors-2026-12-08/bar-left-vertical-circled.jpg` (overhead; circled: the bar along the lot-side wall with the darts, the bar stools and the high-tops below it).
+- In the overhead, "left" is the west end (+u, away from the tip; the V&V mural, restrooms and kitchen) and "vertical" runs across the building, lot wall to patio wall.
+- Bar: move it to the west end, running across the building; "cut off anything behind": see the clarifying answer below.
+- Answer (AskUserQuestion, ~1:35 PM PT): "Shorten the building". Everything past the bar goes: the building ends at the bar's back wall, restrooms and kitchen are removed, and the building is shorter outside too.
+- Banner: longer and horizontal, over the front entrance (replaces the small square sign hung over the gate).
+- Main entrance: move the main door west along the patio wall, so you come in through the gate by the sign and walk a little way across the patio to reach it.
+- Queued behind the avatar fix with the security guard.
+
+### 2026-12-08 ~2:25 PM PT: "Make their be a free text button as well too"
+
+- Read with the speech-bubble request: a chat button on the HUD (and a "Say something" row in the person sheet) opens a text box; you type your own line, it pops up as a speech bubble over your head like every other line.
+- Guests nearby react with a short reply picked from written lines by simple keywords (greeting, drinks, the game on TV, a joke, a compliment, goodbye; a friendly fallback otherwise). Not an AI chatbot, and nothing claims other real players see it (single-player).
+- Limits: about 80 characters, a basic word filter, rate limit so it can't be spammed; works with the keyboard on a phone without hiding the bubble.
+- Queued after the layout change and the security guard (lean rule).
+
+### 2026-12-08 ~4:00 PM PT: "Push it live"
+
+- Approval to republish the live link (artifact 3RkEetQBRvcm3dpNeVwMgV, v49) with today's committed work: the seamless HUD, two entrances, speech bubbles, the lit avatar and conversation camera, the bar at the west end with the shortened building, the moved main door and the long banner.
+- The security guard and free-text button were mid-build at the time; they are not in this release and go live only when the owner asks again.
+
+### 2026-12-08 ~5:40 PM PT: "Push them live"
+
+- Approval to republish the live link (v50 → v51) with the security guard with Show ID and the free-text button (d734f01).
+
+### 2026-12-08 ~6:25 PM PT: "The front needs to match more like this"
+
+- Ref: `images/vv-front-2026-12-08/front-should-match-this.png` (a rendered storefront):
+  - a dark charcoal facade with large cream script "Vega & Vinnie's" and serif "SPORTS BAR & CANTINA" lettering on the wall above the entrance;
+  - a black glass door with a wood surround, an accessible-entrance sign, stone wainscot along the base;
+  - a white-and-red angel-wings mural beside the door;
+  - a dark wood pergola patio with string lights, tall pyramid and mushroom patio heaters, dark slat fence, a shrub;
+  - an A-frame chalkboard with a beer mug, a big terracotta pot with a red-leaf shrub, a green hedge wall reading "WINES · COLD BEER", a rust-red planter box, rust bollards, a concrete walk.
+- Answer (AskUserQuestion, ~6:30 PM PT): "Door beside patio": the main door moves out of the patio onto the building wall just past the patio's west end, with the big lettering above it and the mural, hedge wall, planters and chalkboard beside it; the patio keeps its own gate (this replaces "walk through the patio a little").
+- The mural in the ref carries a real MLB team's name and logo; we don't use real teams' marks, so ours is an original wings mural with our own words.
+
+### 2026-12-08 ~7:50 PM PT: "Render the outside cars too and make them look more hd and crisp and reduce the parking lot size by 30%" / "Also that appears when choosing hd graphics"
+
+- Refs (the owner's iPhone, live v51, Sun 12:30): `images/vv-lot-hd-2026-12-08/lot-cars-blocky-phone.png` (the lot from outside: parked cars blocky and low-detail, the far row drawn as black shapes) and `hd-black-screen-phone.png` (inside, after choosing HD graphics: the whole view black except the "Play pool / Pool table 2" pill and the tap dot).
+- Asked: the parked cars outside fully rendered (no black stand-ins), more detailed and crisp (HD); the parking lot 30% smaller.
+- Bug: HD graphics on the owner's phone renders a black scene inside the bar. Fix first; it's on the live link.
+- Order: the HD black-screen bug now (in its own worktree, alongside the storefront); the lot cars and the lot shrink after the storefront, since both change the outside.
+
+### 2026-12-08 ~8:00 PM PT: settings style, a steady crowd, a 1st/3rd person button
+
+Owner's words: "Go off this style for navigation menu and take off the crowd simulation - we'll just always make it crowded but not overly crowded and we'll adjust accordingly when live severs are implemented and we'll make a rule too accommodate crowd level. Figure out what's the best amount to have at capacity for Vega and vinnies and be Servers with players there will remove npcs the more are there" / "Also make a 1st person and 3rd person button easy to click without having to go to them menu".
+
+- Style ref: `images/vv-settings-2026-12-08/settings-menu-style.png`.
+  - The pause/settings menu is a dark rounded sheet over the blurred game, with a big "Settings" title.
+  - It has row cards with an icon, a title and a grey subtitle showing the current value, plus a chevron: Camera & graphics ("First person · Low"), Game clock ("Sunday · 12:30"), Sound ("Room, TVs, music & effects"), Accessibility ("Medium text · Full motion").
+  - Each row opens its own page with "‹ Settings" back. Sound has sliders with percentages: Room ambience, TV volume, Music, Sound effects.
+  - A big light-blue "Resume game" button sits at the bottom.
+- Crowd: no more crowd simulation by day and hour. The bar is always busy but not packed. Session's recommendation for capacity: about 60 guests at any time (two thirds of the 89 seats plus people standing at the bar and the TVs), plus the staff.
+- The rule for later live servers (roadmap only; nothing claims multiplayer exists): each real player there takes one guest's place. Guests = max(15, 60 − players), so a full room never goes past about 60 people plus staff, and a room of real people still has a few guests about.
+- A 1st / 3rd person toggle on the HUD, one tap, without the menu (the top-down view moves into Camera & graphics).
+- Queued after the storefront and the HD black-screen fix; then the lot cars and lot size.
+
+### 2026-12-08 ~9:20 PM PT: "okay just make it the other side and the patio to the left"
+
+- Ref: `images/vv-front-2026-12-08/mirror-it-patio-to-the-left.webp` (the owner's screenshot of the built storefront: door and lettering left of centre, patio on the right).
+- Mirror it so it reads like the storefront reference: standing on the walk facing the door, the patio is on the LEFT and the storefront (lettering, door, mural, hedge wall) on the right.
+- Facing the building from the freeway side (north), left is west (toward the bar end) and right is east (toward the tip and the pylon sign); the patio is on the right (east) today. So the patio moves west along the wall (it keeps its size, its gate and its door into the bar) and the storefront and main door go on the east part of the south wall, between the patio and the tip, by the sign. The interior shifts to suit (the shuffleboard and host stand move off the new door).
+- Queued behind the parking-lot work running now (both change the outside).
+
+### 2026-12-08 late PT: "publish when it finishes"
+
+- Approval to publish live once the mirrored storefront is done: the main game (slug 13a6c5c6…, URL 3RkEetQBRvcm3dpNeVwMgV) and the direct V&V link (Q59BNdN3wyUYQiRRjMUrdd). Covers the HD fix, settings menu, steady crowd, 1st/3rd switch, HD parked cars, lot 30% smaller and the mirrored storefront.
+
+### 2026-12-09 ~12:35 AM PT: "Fix the weird leg movement and the passport logo / banner"
+
+- Ref: `images/vv-legs-passport-2026-12-09/phone-back-door-legs-passport.png` (owner's iPhone, v52, Sun 12:30, 3rd person walking toward the back door; the guard by the door).
+- The player's walk cycle looks wrong (legs split/twisted mid-stride).
+- The "Passport · First visit 4/10" pill sits over the joystick ring and crowds My car; a white half-circle shows behind it. Fix its placement and look.
+
+### 2026-12-09 ~12:55 AM PT: "Also make the character icon pop up and choose Tyrone as default"
+
+- Ref: `images/vv-legs-passport-2026-12-09/menu-character-icon.png` (main menu on the owner's iPhone: the round character button top right shows only a generic person icon).
+- Tyrone (id `marcus-bell`) is the default character: new players, and any save with no character picked (the old empty default). Relocking the pack in test falls back to Tyrone.
+- The character icon pops in on the menu (scale-in; none with reduced motion) and now shows Tyrone's portrait instead of the blank icon.
+
+### 2026-12-09 ~1:10 AM PT: "yes publish when it's done"
+
+- Approval to publish both links (main game and the direct V&V link) once the legs, passport pill and Tyrone/character-icon work is done and tested.
+
+### 2026-12-09 ~1:00 AM PT: "Also make the car button somewhere else so it's easier to use that side to walk and keep rendering the graphics in the parking lot there too"
+
+- Ref: `images/vv-legs-passport-2026-12-09/lot-mycar-button.png` (owner's iPhone, v52, in the lot, 3rd person).
+- Move "My car" off the bottom-left (that thumb is the walk joystick) so the left side is free to walk.
+- Keep improving the parked cars' graphics in the lot (in the shot the dark cars still read as near-black blocks, and the white car has a black patch on its side).
+
+### 2026-12-09 ~1:05 AM PT: "Make walking faster an option while inside too"
+
+- A faster walk (jog/run) the player can choose, available inside the bar as well as outside. Easy to reach on a phone (no menu dive). Handed to the legs/passport/My car pass since it shares the gait code.
+
+### 2026-12-09 ~1:35 AM PT: "Apply these as the new styles" (two main-menu designs)
+
+- Refs: `images/menu-style-2026-12-09/menu-pursuit-selected.png` and `menu-free-drive-selected.png`. The new main menu style.
+- Header: OC ULTRA logo top left; settings gear and profile icon top right. Route chip under it (I-405 shield + "I-405 NORTH ›").
+- Hero: the chosen car from behind on a night freeway; the car's name huge in italic display type ("ROSSINI GT").
+- Car strip: three cars, name under each, the chosen one with a check and an ice-blue underline; slashes between.
+- Modes: two slanted (parallelogram) cards, Free Drive and Pursuit. Selected Free Drive: ice-blue top edge glow. Selected Pursuit: red-to-blue glowing border, police light bar, a check top right.
+- Offline | Online segmented switch under the modes.
+- Start button: slanted brushed-metal bar; "START RUN ›" with ice-blue stripes for Free Drive, "START PURSUIT ›" with red/blue stripes for Pursuit.
+- Bottom tabs Race / Garage / Bests. The old tagline ("Any interchange. Your own pace.") goes.
+
+### 2026-12-09 ~1:45 AM PT: "Yes push it to live menu"
+
+- Approval to publish the new main-menu style live as soon as it's done and tested (both links), without a shot review first.
+
+### 2026-12-09 ~4:45 AM PT: "Yes and keep fixing it"
+
+- Publish the parked-car fix (ae22db9) to both links now, and keep improving the lot's parked cars (more pop: shinier paint, brighter highlights, crisper shape).
+
+### 2026-12-09 ~7:30 AM PT: "Yes and yes"
+
+- Publish the lot cars' second pass (188407c) to both links, and start on the parked cars' grilles and front bumpers (new geometry; they read as flat panels up close).
+
+### 2026-12-09 ~7:55 AM PT: "Get rid of the passport icon right there, also an npc just walked through there so fix that and also make it where you tap 1st or 3rd person pov it toggles and displays the point of view and keep rendering Vega and vinnies and make this the new loading screen"
+
+- Refs: `images/vv-loading-2026-12-09/phone-inside-passport-npc-through-wall.png` (owner's iPhone, v55/56, inside V&V by the patio window, 3rd person) and `loading-screen-ref.png` (the new loading screen).
+- Remove the Passport pill from the V&V HUD.
+- An NPC walked through the wall/window there (by the patio window wall): fix it. (Also in the shot: small yellow rectangles floating in the room, check what they are.)
+- 1st/3rd: one tap on the switch toggles the view, and the view it switched to is shown (a clear label/toast of the point of view).
+- Keep improving how Vega & Vinnie's renders.
+- The new loading screen, per the ref: OC ULTRA logo top left; the bar's storefront at night behind; "SOUTH CLAUDINA WAY · ANAHEIM" in ice blue; "VEGA & VINNIE'S" huge italic; "Sports Bar & Cantina · Patio · Games"; a slanted progress bar with a status line ("Lighting the patio…") and the percent.
+
+### 2026-12-09 ~9:35 AM PT: "Yes"
+
+- Publish the parked cars' grilles, bumpers and lamps (9dfbc65) to both links.
+
+### 2026-12-09 ~10:30 AM PT: "Yes"
+
+- Publish the V&V loading screen, passport off the HUD, one-tap 1st/3rd, the NPC wall fix and Tyrone on foot to both links once the 3rd-person talk camera is fixed and retested.
+
+### 2026-12-09 ~11:00 AM PT: "Now how do I make this playable on a live server and next steps to put this in the App Store"
+
+- Asked for the plan for live servers (multiplayer) and the App Store. Answered in chat; the server design is Fable-class and is queued in `PROJECT_OC_HANDOFF.md` ("Fable prompt: live servers"); the App Store steps are `PROJECT_OC_APP_STORE.md` parts B and C.
+
+## Open (the owner decides)
+- The 1,200 membership price.
+- Whether the Vela E is visible.
+- The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
+  improving the code-built one.

@@ -1,0 +1,18 @@
+{
+ "shot": "u6-rovente",
+ "seed": 106,
+ "frames": 60,
+ "road": "I-405 North",
+ "mph": 69,
+ "traffic": 100,
+ "log": {
+  "mph": [
+   69,
+   70
+  ],
+  "collisions": 0,
+  "firstHit": null,
+  "flareFrames": []
+ },
+ "errors": []
+}

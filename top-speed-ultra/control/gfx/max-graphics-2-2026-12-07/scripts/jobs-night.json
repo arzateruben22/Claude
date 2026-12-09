@@ -1,0 +1,81 @@
+{
+ "nt": {
+  "look": "ultra",
+  "landscape": 0,
+  "dpr": 1,
+  "modes": {
+   "a": "g.probeOff = true; g.lampsOff = true;",
+   "b": "g.probeOff = true; g.lampsOff = false;",
+   "c": "g.probeOff = false; g.lampsOff = false;"
+  },
+  "frames": [
+   {
+    "name": "405-wall-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "time": "night"
+   },
+   {
+    "name": "55n-5-night",
+    "label": "CA-55 North",
+    "s": 12650,
+    "lane": 2,
+    "time": "night"
+   }
+  ]
+ },
+ "nu": {
+  "look": "ultra",
+  "landscape": 0,
+  "modes": {
+   "a": "g.probeOff = true; g.lampsOff = true;",
+   "b": "g.probeOff = true; g.lampsOff = false;",
+   "c": "g.probeOff = false; g.lampsOff = false;"
+  },
+  "frames": [
+   {
+    "name": "405-wall-night",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "time": "night"
+   },
+   {
+    "name": "crush5-truck-night",
+    "label": "I-5 South",
+    "s": 31300,
+    "lane": 3,
+    "time": "night",
+    "density": "heavy"
+   },
+   {
+    "name": "405-wall-night-hood",
+    "label": "I-405 North",
+    "s": 11500,
+    "lane": 3,
+    "time": "night",
+    "cam": "hood"
+   }
+  ]
+ },
+ "br": {
+  "look": "ultra",
+  "landscape": 0,
+  "modes": {
+   "b32": "g.traffic.brakeLevel = 3.2;",
+   "b17": "g.traffic.brakeLevel = 1.7;"
+  },
+  "frames": [
+   {
+    "name": "crush5-braking-night",
+    "label": "I-5 South",
+    "s": 31300,
+    "lane": 3,
+    "time": "night",
+    "density": "heavy",
+    "eval": "let n = 0; for (const c of g.traffic.cars) { c.acc = -3; n++; } return { braking: n };"
+   }
+  ]
+ }
+}

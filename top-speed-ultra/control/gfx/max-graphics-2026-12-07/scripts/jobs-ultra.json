@@ -1,0 +1,16 @@
+{
+ "u": { "look": "ultra", "landscape": 0, "frames": [
+  { "name": "405-deck", "label": "I-405 North", "s": 11500, "lane": 3 },
+  { "name": "405-traffic", "label": "I-405 North", "s": 20100, "lane": 2, "v": 27, "density": "heavy" },
+  { "name": "73-summit-sunset", "label": "CA-73 North", "s": 14300, "lane": 1, "time": "sunset" }
+ ] },
+ "uw": { "look": "ultra", "landscape": 0, "frames": [
+  { "name": "55n-5-night", "label": "CA-55 North", "s": 12650, "lane": 2, "time": "night" },
+  { "name": "canyon-rain", "label": "CA-91 East", "s": 62000, "lane": 2, "weather": "rain" },
+  { "name": "crush22-night-rain", "label": "CA-22 East", "s": 18950, "lane": 2, "time": "night", "weather": "rain" }
+ ] },
+ "ul": { "look": "ultra", "landscape": 1, "frames": [
+  { "name": "405-deck", "label": "I-405 North", "s": 11500, "lane": 3 },
+  { "name": "canyon-rain", "label": "CA-91 East", "s": 62000, "lane": 2, "weather": "rain" }
+ ] }
+}

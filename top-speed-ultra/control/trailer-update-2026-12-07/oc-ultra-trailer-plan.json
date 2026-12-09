@@ -1,0 +1,137 @@
+{
+ "segments": [
+  {
+   "shot": "owner",
+   "newFrames": [
+    0,
+    119
+   ],
+   "sourceFrames": [
+    0,
+    119
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u1-405",
+   "newFrames": [
+    120,
+    179
+   ],
+   "sourceFrames": [
+    0,
+    59
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u2-stage",
+   "newFrames": [
+    180,
+    284
+   ],
+   "sourceFrames": [
+    0,
+    104
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u3-seat",
+   "newFrames": [
+    285,
+    359
+   ],
+   "sourceFrames": [
+    0,
+    74
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u4-chase",
+   "newFrames": [
+    360,
+    419
+   ],
+   "sourceFrames": [
+    0,
+    59
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u5-drift",
+   "newFrames": [
+    420,
+    479
+   ],
+   "sourceFrames": [
+    21,
+    80
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u6-rovente",
+   "newFrames": [
+    480,
+    539
+   ],
+   "sourceFrames": [
+    0,
+    59
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "u7-tail",
+   "newFrames": [
+    540,
+    599
+   ],
+   "sourceFrames": [
+    0,
+    59
+   ],
+   "heldLastFrame": false
+  },
+  {
+   "shot": "owner",
+   "newFrames": [
+    600,
+    749
+   ],
+   "sourceFrames": [
+    660,
+    749
+   ],
+   "heldLastFrame": true
+  }
+ ],
+ "gain": {
+  "120": 0.459,
+  "121": 0.581,
+  "122": 0.7030000000000001,
+  "123": 0.825,
+  "124": 0.9470000000000001,
+  "596": 0.855,
+  "597": 0.542,
+  "598": 0.229,
+  "599": 0.107
+ },
+ "lowerThirds": {
+  "lt-405.png": [
+   124,
+   128,
+   174,
+   178
+  ],
+  "lt-sun.png": [
+   432,
+   434,
+   503,
+   505
+  ]
+ }
+}

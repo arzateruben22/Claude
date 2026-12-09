@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vega &amp; Vinnie&#39;s on Foot</title>
+<meta name="description" content="Vega &amp; Vinnie&#39;s, our own fictional sports bar on South Claudina Way in Anaheim, to walk on foot. Everyone in it is simulated and the matches follow the time of day; nothing here is live.">
+<meta name="theme-color" content="#1E1B3A">
+<style>
+  :root {
+    --violet: #1E1B3A; --violet-2: #141228; --lime: #C3F23A; --coral: #FF6B4A; --chalk: #F1EFE7; --oak: #9A6B43;
+    --panel: rgba(20, 18, 40, 0.84); --line: rgba(241, 239, 231, 0.28);
+    --sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --wide: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--violet-2); color: var(--chalk); font-family: var(--sans); overflow: hidden; }
+  body { -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; font-size: calc(15px * var(--ts)); letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 8px; }
+  .pill:hover { background: rgba(30, 27, 58, 0.96); }
+  .pill svg { width: 20px; height: 20px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  #act, #act2 { position: absolute; border-radius: 50%; border: 2px solid rgba(241, 239, 231, 0.75); background: #B8402A; color: #fff8ee; font-weight: 800; letter-spacing: 0.03em; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+  #act.on, #act2.on { display: block; }
+  #stick { position: absolute; left: 0; top: 0; width: 128px; height: 128px; border-radius: 50%; border: 2px solid rgba(241, 239, 231, 0.55); background: rgba(20, 18, 40, 0.28); display: none; pointer-events: none; }
+  #knob { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; background: rgba(241, 239, 231, 0.85); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+  /* (2026-12-09) the stick out at its edge: the faster pace (a jog outside, a brisk walk inside), the ring lit */
+  #stick.fast { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(195, 242, 58, 0.35); }
+  /* the toasts sit under the top centre column and the screens chip (--tcb, their measured bottom: hud.ts), never over
+     the "Simulated crowd" chip; in a game they sit just above the game's bar (--gbt, measured by games.ts) */
+  #toast { position: absolute; left: 50%; top: calc(var(--tcb, 128px) + 6px); transform: translateX(-50%); padding: 10px 16px; font-size: calc(14px * var(--ts)); font-weight: 600; max-width: calc(100% - 40px); text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  #hud.gaming #toast { top: auto; bottom: var(--gbt, 120px); padding: 6px 14px; font-size: calc(13px * var(--ts)); }
+  /* S4's second repair (the art review: on a phone the full credit covered the bottom of the frame): after the first
+     seconds the credit shrinks to one line naming the map data, the full credit one tap away (hud.ts) */
+  #creditShort { display: none; white-space: nowrap; }
+  #creditShort u { text-decoration-color: rgba(241, 239, 231, 0.6); }
+  #credit.brief { white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+  #credit.brief #creditShort { display: inline; }
+  #credit.brief #creditFull { display: none; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse at 50% 40%, #2c2858 0%, var(--violet) 45%, var(--violet-2) 100%); z-index: 6; text-align: center; padding: 24px; }
+  #loading h1 { margin: 0; font-family: var(--wide); font-weight: 900; font-size: clamp(34px, 7vw, 76px); letter-spacing: 0.06em; line-height: 0.95; transform: scaleX(1.25); text-shadow: 0 0 18px rgba(195, 242, 58, 0.45); }
+  #loading h1 small { display: block; font-family: var(--sans); font-size: 0.24em; letter-spacing: 0.32em; color: var(--lime); margin-top: 10px; text-shadow: none; transform: scaleX(0.8); }
+  #loading .board { font-family: var(--wide); color: var(--lime); border: 3px solid var(--lime); border-radius: 12px; padding: 4px 14px; font-size: calc(28px * var(--ts)); letter-spacing: 0.1em; }
+  #loading p { margin: 0; max-width: 460px; font-size: calc(14px * var(--ts)); line-height: 1.5; opacity: 0.92; }
+  #bar { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: rgba(241, 239, 231, 0.2); overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0%; background: var(--lime); transition: width 0.2s; }
+  #status { font-size: calc(13px * var(--ts)); opacity: 0.85; min-height: 18px; }
+  /* (owner, 2026-12-09) the loading screen from the owner's image: the art at the top (the full width on a phone, its
+     foot fading into the near-black), the OC mark top left, the words and the slanted bar over the dark at the foot */
+  #loading.vvl { display: block; padding: 0; gap: 0; text-align: left; background: #05070c; overflow: hidden; }
+  .vvl-art { position: absolute; left: 0; right: 0; top: 0; height: min(100%, calc(100vw * 1.4375)); background: #0b1020 center 30% / cover no-repeat; }
+  .vvl-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 12, 0.25) 0%, rgba(5, 7, 12, 0) 14%, rgba(5, 7, 12, 0) 52%, rgba(5, 7, 12, 0.72) 80%, #05070c 100%); }
+  .vvl-mark { position: absolute; left: calc(20px + var(--safe-l)); top: calc(18px + var(--safe-t)); display: flex; align-items: flex-end; gap: 7px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+  .vvl-mark svg { display: block; width: 92px; height: auto; transform: skewX(-6deg); }
+  .vvl-mark span { font: italic 900 15px/1 var(--wide); letter-spacing: 0.18em; color: #eef1f5; margin-bottom: 3px; }
+  .vvl-foot { position: absolute; left: calc(22px + var(--safe-l)); right: calc(22px + var(--safe-r)); bottom: calc(30px + var(--safe-b)); max-width: 620px; }
+  #loading.vvl .vvl-where { margin: 0 0 6px; max-width: none; color: #7fd3ff; font: italic 700 calc(13px * var(--ts, 1))/1.2 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+  #loading.vvl h1 { margin: 0; transform: skewX(-9deg); transform-origin: left bottom; font: italic 900 clamp(28px, 9.8vw, 76px)/0.98 var(--wide); letter-spacing: 0; white-space: nowrap; color: #f4f6f9;
+    background: linear-gradient(180deg, #ffffff 0%, #e4e8ee 46%, #a3aab5 56%, #f1f3f6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7)); }
+  #loading.vvl h1 small { display: block; margin-top: 9px; transform: none; font: italic 500 calc(15px * var(--ts, 1))/1.25 var(--sans); letter-spacing: 0.05em; color: #e9edf3; -webkit-text-fill-color: #e9edf3; background: none; white-space: normal; }
+  #loading.vvl #bar { display: flex; align-items: center; gap: 4px; width: 100%; height: 12px; margin: 20px 0 10px; border-radius: 0; background: none; overflow: visible; }
+  #loading.vvl #bar b { flex: none; width: 6px; height: 12px; background: #7fd3ff; transform: skewX(-32deg); box-shadow: 0 0 8px rgba(127, 211, 255, 0.7); }
+  #loading.vvl #bar .vvl-track { flex: 1; height: 5px; margin-left: 5px; background: rgba(205, 214, 228, 0.3); transform: skewX(-32deg); overflow: hidden; }
+  #loading.vvl #bar .vvl-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4fbfff, #a6e6ff); box-shadow: 0 0 10px rgba(127, 211, 255, 0.85); transition: width 0.25s ease-out; }
+  .vvl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: italic 500 calc(15px * var(--ts, 1))/1.3 var(--sans); color: #e6ebf2; }
+  #loading.vvl #status { min-height: 0; opacity: 1; font-size: inherit; }
+  #pct { font-variant-numeric: tabular-nums; }
+  #loading.vvl .vvl-note { margin: 16px 0 0; max-width: none; font-size: calc(11.5px * var(--ts, 1)); line-height: 1.4; opacity: 0.6; }
+  #loading.vvl-rm #bar .vvl-track i { transition: none; }
+  /* a phone held sideways (or any wide, short window): the art fills the screen, darkened at the left and the foot */
+  @media (orientation: landscape) {
+    .vvl-art { height: 100%; background-position: center 38%; }
+    .vvl-art::after { background: linear-gradient(90deg, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.35) 55%, rgba(5, 7, 12, 0) 80%), linear-gradient(180deg, rgba(5, 7, 12, 0) 45%, rgba(5, 7, 12, 0.8) 100%); }
+    .vvl-foot { bottom: calc(18px + var(--safe-b)); max-width: min(560px, 62vw); }
+    #loading.vvl h1 { font-size: clamp(26px, 5.4vw, 64px); }
+    #loading.vvl .vvl-note { display: none; }
+  }
+  .sheet { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10, 9, 22, 0.58); z-index: 4; padding: 16px; }
+  .sheet.on { display: flex; }
+  .sheet .panel { width: min(470px, 100%); max-height: calc(100% - 20px); overflow: auto; padding: 18px 18px 14px; }
+  .sheet h2 { margin: 0 0 8px; font-family: var(--wide); font-weight: 900; letter-spacing: 0.05em; font-size: calc(20px * var(--ts)); }
+  .sheet p { margin: 0 0 10px; font-size: calc(15px * var(--ts)); line-height: 1.5; }
+  .sheet .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+  .sheet .row > span { min-width: 92px; font-size: calc(14px * var(--ts)); font-weight: 700; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .seg button { min-height: 40px; padding: 0 12px; border: 0; background: transparent; font-size: calc(14px * var(--ts)); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--chalk); color: var(--violet); }
+  .seg button[aria-disabled="true"] { opacity: 0.7; cursor: not-allowed; }
+  .sheet select, .sheet input[type=range] { min-height: 40px; font: inherit; font-size: calc(14px * var(--ts)); color: var(--violet); background: var(--chalk); border-radius: 10px; border: 0; padding: 0 8px; }
+  .sheet input[type=range] { padding: 0; accent-color: var(--lime); background: transparent; width: 160px; }
+  .sheet .mix { display: inline-flex; align-items: center; gap: 6px; font-size: calc(13px * var(--ts)); font-weight: 600; }
+  .sheet .mix input[type=range] { width: 110px; }
+  .sheet .go { margin-top: 8px; min-height: 46px; width: 100%; border-radius: 12px; border: 0; background: var(--chalk); color: var(--violet); font-weight: 800; font-size: calc(16px * var(--ts)); }
+  .small { font-size: calc(12px * var(--ts)) !important; opacity: 0.9; }
+  /* S4's repair, the transitions: the switch sheet is painted at once (it hides the switch) and fades away after; a
+     short dip to the night violet covers the cut into and out of the overhead view. Both are off under reduced motion
+     (the rules below turn every transition and animation off) */
+  #busy { position: fixed; inset: 0; display: flex; visibility: hidden; opacity: 0; align-items: center; justify-content: center; background: rgba(10, 9, 22, 0.82); z-index: 7; font-size: calc(20px * var(--ts)); font-weight: 700; transition: opacity 0.3s ease-out, visibility 0s linear 0.3s; }
+  #busy.on { visibility: visible; opacity: 1; transition: none; }
+  #fade { position: fixed; inset: 0; background: #0b0a18; opacity: 0; pointer-events: none; z-index: 6; }
+  #fade.dip { animation: dip 0.45s ease-out; }
+  @keyframes dip { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+  /* S2a: Lot 57's P1b HUD pieces (its Hud binds them): captions, reply chips, the order and holding chip, the order sheet */
+  #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: calc(17px * var(--ts)); line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+  #caption.on { opacity: 1; }
+  #caption b { display: block; font-size: calc(12px * var(--ts)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); margin-bottom: 2px; }
+  #chips { position: absolute; left: 50%; bottom: calc(62px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 10px; }
+  #chips.on { display: flex; }
+  #chips button { min-height: 52px; min-width: 120px; padding: 8px 16px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); font-size: calc(15px * var(--ts)); font-weight: 700; }
+  #chips button small { display: block; font-size: calc(11px * var(--ts)); font-weight: 700; letter-spacing: 0.04em; opacity: 0.75; margin-bottom: 1px; }
+  #status2 { position: absolute; left: calc(10px + var(--safe-l)); top: calc(110px + var(--safe-t)); display: none; align-items: center; gap: 10px; min-height: 40px; padding: 5px 14px 5px 8px; border-radius: 20px; font-size: calc(13px * var(--ts)); font-weight: 700; max-width: min(300px, calc(100% - 140px)); }
+  #status2.on { display: flex; }
+  #status2 i { display: block; width: 24px; height: 24px; border-radius: 50%; flex: none; background: conic-gradient(var(--lime) calc(var(--p, 0) * 1turn), rgba(241, 239, 231, 0.2) 0); -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); }
+  #status2.ready i { background: var(--lime); -webkit-mask: none; mask: none; }
+  #status2.hold i { background: var(--coral); -webkit-mask: none; mask: none; border: 3px solid var(--chalk); }
+  #order .panel { width: min(640px, 100%); }
+  #order .who { margin: 0 0 12px; font-size: calc(16px * var(--ts)); }
+  #order .who b { color: var(--lime); }
+  #menuItems { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+  #menuItems button { min-height: 58px; padding: 8px 12px; border-radius: 14px; border: 2px solid var(--line); background: rgba(241, 239, 231, 0.07); text-align: left; font-size: calc(16px * var(--ts)); font-weight: 800; line-height: 1.2; }
+  #menuItems button:hover { background: rgba(241, 239, 231, 0.16); }
+  #menuItems button small { display: block; font-size: calc(12.5px * var(--ts)); font-weight: 500; opacity: 0.9; margin-top: 3px; }
+  #menuItems button kbd { float: right; font: 700 calc(12px * var(--ts)) var(--sans); opacity: 0.7; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-left: 8px; }
+  #order .note { font-size: calc(13px * var(--ts)); margin: 12px 0 0; }
+  #order .go { background: transparent; color: var(--chalk); border: 2px solid var(--line); }
+  /* S2a: the needs strip and the mood face (top centre), the queue (under Car), the TV chip (top right), the radial
+     menu, the Cheer button; the needs panel, the TV guide card and the tired prompt */
+  #queue { display: flex; gap: 6px; margin-top: 6px; }
+  #queue button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 0; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+  #queue button svg { width: 22px; height: 22px; }
+  #queue button.now { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(195, 242, 58, 0.35); }
+  #queue button i { position: absolute; right: -3px; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--violet); border: 1px solid var(--line); font: 700 calc(10px * var(--ts))/12px var(--sans); font-style: normal; }
+  #radial { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; z-index: 3; }
+  #radial.on { display: block; }
+  #radial button { position: absolute; transform: translate(-50%, -50%); min-height: 56px; min-width: 56px; max-width: 180px; padding: 6px 14px; border-radius: 28px; border: 2px solid rgba(241, 239, 231, 0.8); background: rgba(20, 18, 40, 0.94); font-size: calc(14px * var(--ts)); font-weight: 800; line-height: 1.15; white-space: normal; text-align: center; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
+  #radial button:hover, #radial button:focus-visible { background: #2c2858; }
+  #radial button kbd { display: block; font: 700 calc(10px * var(--ts)) var(--sans); opacity: 0.7; }
+  #radial .hub { position: absolute; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(195, 242, 58, 0.3); pointer-events: none; }
+  #radial .title { position: absolute; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: 10px; background: rgba(10, 9, 22, 0.86); font-size: calc(12px * var(--ts)); font-weight: 700; white-space: nowrap; pointer-events: none; }
+  #cheer.on { display: block; }
+  .needrow { display: grid; grid-template-columns: 24px 70px 1fr 110px 34px; align-items: center; gap: 8px; margin: 7px 0; font-size: calc(14px * var(--ts)); }
+  .needrow svg { width: 20px; height: 20px; }
+  .needrow .bar { height: 12px; border-radius: 6px; background: rgba(241, 239, 231, 0.18); overflow: hidden; }
+  .needrow .bar i { display: block; height: 100%; border-radius: 6px; }
+  .needrow .word { font-weight: 700; }
+  .needrow .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .good { background: #6cc24a; } .fair { background: #e8b931; } .low { background: #ff6b4a; }
+  #moodlets { margin: 8px 0; padding: 0; list-style: none; font-size: calc(13px * var(--ts)); }
+  #moodlets li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid rgba(241, 239, 231, 0.12); }
+  .tokens { font-size: calc(15px * var(--ts)); font-weight: 800; }
+  .three { margin: 6px 0 0; padding-left: 18px; font-size: calc(13px * var(--ts)); }
+  .three li.done { text-decoration: line-through; opacity: 0.75; }
+  #guideList .fx { display: grid; grid-template-columns: 52px 30px 1fr 30px 74px; gap: 6px; align-items: center; padding: 6px 4px; border-bottom: 1px solid rgba(241, 239, 231, 0.12); font-size: calc(13.5px * var(--ts)); }
+  #guideList .fx.feat { background: rgba(195, 242, 58, 0.1); border-radius: 8px; }
+  #guideList .fx .t { font-weight: 800; font-variant-numeric: tabular-nums; }
+  #guideList .fx .s { text-align: right; font-weight: 800; }
+  #guideList h3 { margin: 12px 0 4px; font-size: calc(13px * var(--ts)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--lime); }
+  #sides { display: flex; flex-wrap: wrap; gap: 8px; }
+  #sides button { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: rgba(241, 239, 231, 0.06); font-weight: 700; font-size: calc(14px * var(--ts)); display: inline-flex; align-items: center; gap: 6px; }
+  #sides button[aria-pressed="true"] { border-color: var(--lime); background: rgba(195, 242, 58, 0.16); }
+  #tired .row { justify-content: center; }
+  #tired .row button { min-width: 120px; }
+  .sheet .alt { margin-top: 8px; min-height: 46px; width: 100%; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--chalk); font-weight: 800; font-size: calc(16px * var(--ts)); }
+  /* S4's repair, the text size: every size on the page is its px times --ts (Small 0.88, Medium 1, Large 1.18); the
+     earlier rule set em sizes on #hud, which the px sizes inside it ignored, so Small and Medium were the same */
+  :root { --ts: 1; } html.t0 { --ts: 0.88; } html.t2 { --ts: 1.18; }
+  /* S2b: the games' bar (the score, whose turn, how to play), the dart's swaying aim and the cue's power */
+  #gamebar { position: absolute; left: 50%; bottom: calc(60px + var(--safe-b)); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 2px; padding: 7px 14px; max-width: min(560px, calc(100% - 360px)); text-align: center; pointer-events: none; }
+  #gamebar.on { display: flex; }
+  #gamebar b { font-family: var(--wide); font-weight: 900; font-size: calc(12px * var(--ts)); letter-spacing: 0.08em; color: var(--lime); }
+  #gameScore { font-size: calc(14px * var(--ts)); font-weight: 700; }
+  #gameHint { font-size: calc(12.5px * var(--ts)); font-weight: 600; opacity: 0.92; }
+  #gamePower { display: none; width: 180px; height: 8px; border-radius: 4px; background: rgba(241, 239, 231, 0.22); overflow: hidden; margin-top: 3px; }
+  #gamePower.on { display: block; }
+  #gamePower s { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: linear-gradient(90deg, var(--lime), var(--coral)); }
+  #reticle { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid var(--lime); box-shadow: 0 0 0 1px rgba(20, 18, 40, 0.8), inset 0 0 0 1px rgba(20, 18, 40, 0.8); display: none; pointer-events: none; }
+  #reticle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--lime); }
+  #reticle.on { display: block; }
+  @media (max-width: 520px) { #gamebar { max-width: calc(100% - 24px); bottom: calc(150px + var(--safe-b)); } }
+  /* a short landscape phone: the bar in two tight lines, low over the credit, so more of the table shows */
+  @media (max-height: 420px) { #gamebar { bottom: calc(52px + var(--safe-b)); padding: 4px 12px; gap: 0; } #gamebar b { font-size: calc(10.5px * var(--ts)); } #gameScore { font-size: calc(12.5px * var(--ts)); } #gameHint { font-size: calc(11.5px * var(--ts)); } }
+  /* S3b: a person's card, the pick list, People here, the "i" in a person's menu, the sparks and puffs over heads */
+  #card .panel, #pick .panel, #peopleSheet .panel { width: min(420px, 100%); }
+  #card .cardTop { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; font-size: calc(15px * var(--ts)); }
+  #card .cardTop .face { width: 40px; height: 40px; flex: none; }
+  #card .cardTop small { font-size: calc(13px * var(--ts)); opacity: 0.9; }
+  #card .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; background: rgba(195, 242, 58, 0.2); color: var(--lime); font-size: calc(12px * var(--ts)); font-weight: 800; }
+  #card .chip.dim { background: rgba(241, 239, 231, 0.12); color: var(--chalk); }
+  #card .relbar { position: relative; height: 10px; border-radius: 5px; background: rgba(241, 239, 231, 0.16); margin: 4px 0 10px; overflow: hidden; }
+  #card .relbar i { position: absolute; top: 0; bottom: 0; }
+  #card .relbar i.pos { background: var(--lime); } #card .relbar i.neg { background: var(--coral); }
+  #card .relbar s { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--chalk); }
+  #pickList, #peopleList { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+  #pickList button, #peopleList button { min-height: 48px; padding: 6px 14px; border-radius: 12px; border: 2px solid var(--line); background: rgba(241, 239, 231, 0.06); font-size: calc(15px * var(--ts)); font-weight: 700; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  #peopleList button span { font-size: calc(13px * var(--ts)); font-weight: 600; opacity: 0.92; }
+  #sparks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #sparks .spark { position: absolute; display: none; transform: translate(-50%, -50%); font: 900 calc(26px * var(--ts)) var(--sans); text-shadow: 0 0 6px rgba(10, 9, 22, 0.9), 0 0 2px rgba(10, 9, 22, 1); }
+  #sparks .spark.on { display: block; animation: spark 1.3s ease-out forwards; }
+  #sparks .spark.good { color: var(--lime); } #sparks .spark.bad { color: var(--coral); }
+  @keyframes spark { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.7); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  body.rm * { transition: none !important; animation: none !important; }
+  @media (max-width: 520px) {
+    /* The top of a phone in two rows, not four (owner, 2026-11-30: "four rows of labels ... make it less cluttered").
+       Row one: Car, the needs between the buttons, the view and pause. Row two: one slim strip of three joined
+       parts, the "Simulated crowd" chip, what's on the screens and the clock (hud.ts lays it out and joins them).
+       The bar's name and its hours leave the phone's top (the name is on the board and the front; a closed bar
+       still says so in the crowd chip). */
+    #radial button { min-height: 48px; min-width: 48px; font-size: calc(13px * var(--ts)); padding: 4px 10px; }
+    #status2 { top: auto; bottom: calc(96px + var(--safe-b)); }
+    #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
+    .needrow { grid-template-columns: 22px 62px 1fr 90px 30px; font-size: calc(13px * var(--ts)); }
+  }
+  @media (max-height: 420px) {
+    /* a short landscape phone: the needs panel in two columns, so the bars and the close button both fit */
+    #needsSheet .panel { width: min(780px, 100%); padding: 12px 16px 10px; }
+    #needsSheet .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    #needsSheet h2 { font-size: calc(17px * var(--ts)); margin-bottom: 4px; }
+    #needsSheet .needrow { margin: 3px 0; }
+    #needsSheet p { margin-bottom: 5px; }
+    #needsSheet .go, #guide .go { margin-top: 4px; min-height: 42px; }
+  }
+  /* The seamless HUD (owner, 2026-12-08: "use this as a reference for what's seamless", and "focus on the social
+     aspect"; owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png). One row at the top: "Tonight ›" with the
+     clock (the crowd, the screens, People here and tonight's three are in its sheet), "Mood · Fine" with the face and a
+     dot for the lowest need (the needs panel), and pause. At the foot: My car and the view. Dark glass pills with a thin
+     light border; a person's menu is a bottom sheet, and a chat bubble floats over the head of each person near you
+     that you could talk to. */
+  .glass { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; min-width: 48px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(18, 16, 24, 0.78); color: #fff; font-family: var(--sans); font-size: calc(15px * var(--ts)); font-weight: 600; letter-spacing: 0.01em; line-height: 1.15; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .glass:hover { background: rgba(32, 29, 42, 0.9); }
+  .glass svg { width: 22px; height: 22px; flex: none; }
+  #top { position: absolute; top: calc(10px + var(--safe-t)); left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #tl { display: flex; flex-direction: column; align-items: flex-start; flex: none; }
+  #tonight { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 5px 18px; }
+  #tonight b { font-size: calc(16px * var(--ts)); font-weight: 800; }
+  #tonight b .chev { font-weight: 700; margin-left: 6px; }
+  #clock { font-size: calc(14px * var(--ts)); font-weight: 500; color: #ECEAF2; font-variant-numeric: tabular-nums; }
+  #needs { min-width: 0; flex: 0 1 auto; padding: 0 16px 0 11px; }
+  #mood { display: inline-flex; flex: none; } #mood svg { width: 26px; height: 26px; }
+  #moodText { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #moodDot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(18, 16, 24, 0.8); }
+  #menu { width: 48px; padding: 0; justify-content: center; border-radius: 50%; flex: none; }
+  /* (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk") My car sits under
+     Tonight at the top left, not at the foot: the left lower third is the walk stick's, which starts wherever a thumb
+     lands there; the passport pill (src/ui/progressVenue.ts) goes under it */
+  #car { margin-top: 8px; min-height: 44px; padding: 0 16px 0 13px; font-size: calc(14px * var(--ts)); }
+  #viewBtn { position: absolute; right: calc(12px + var(--safe-r)); bottom: calc(24px + var(--safe-b)); padding: 0 18px 0 15px; }
+  /* the action buttons sit above the View pill (the Cheer button too), never over the pills */
+  #act { width: 76px; height: 76px; font-size: calc(18px * var(--ts)); right: calc(18px + var(--safe-r)); bottom: calc(88px + var(--safe-b)); }
+  #act2 { width: 56px; height: 56px; font-size: calc(14px * var(--ts)); right: calc(104px + var(--safe-r)); bottom: calc(98px + var(--safe-b)); background: var(--violet); }
+  #cheer { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(84px + var(--safe-b)); width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--chalk); background: var(--lime); color: var(--violet); font-family: var(--wide); font-weight: 900; font-size: calc(18px * var(--ts)); letter-spacing: 0.04em; display: none; box-shadow: 0 6px 22px rgba(195, 242, 58, 0.45); }
+  #chips { bottom: calc(88px + var(--safe-b)); }
+  /* the map credit: a slim line at the foot, under the pills (in full for the first seconds on a big screen; a tap
+     shows it in full again) */
+  #credit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(3px + var(--safe-b)); max-width: min(780px, calc(100% - 24px)); padding: 1px 8px; border-radius: 8px; background: rgba(18, 16, 24, 0.66); color: #ECEAF2; font-size: calc(10px * var(--ts)); line-height: 1.35; cursor: pointer; z-index: 1; }
+  #credit.brief { max-width: calc(100% - 24px); }
+  /* hints are small speech bubbles: the first visit's how-to-walk, and "Tap a person to interact" under the nearest
+     chat bubble, its caret pointing at it */
+  .bubble { position: absolute; padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(18, 16, 24, 0.84); color: #fff; font-size: calc(14px * var(--ts)); font-weight: 500; line-height: 1.3; pointer-events: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .bubble::before { content: ""; position: absolute; left: var(--cx, 50%); width: 12px; height: 12px; margin-left: -6px; background: inherit; border: inherit; transform: rotate(45deg); }
+  #hint { left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); text-align: center; max-width: calc(100% - 40px); transition: opacity 0.6s; }
+  #hint::before { bottom: -7px; border-top: 0; border-left: 0; }
+  #talkHint { left: 0; top: 0; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
+  #talkHint.on { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+  #talkHint::before { top: -7px; border-right: 0; border-bottom: 0; }
+  /* the chat bubbles over heads: pooled buttons (44 px to tap; the bubble inside smaller), moved with a transform */
+  #talk { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #talk button { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -44px 0 0 -22px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s, visibility 0s linear 0.25s; }
+  #talk button.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.25s; }
+  #talk .bub { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 26px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(18, 16, 24, 0.84); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+  #talk .bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
+  #talk .bub svg { width: 17px; height: 17px; }
+  #talk button:hover .bub, #talk button:focus-visible .bub { background: #2a2636; border-color: #fff; }
+  /* (owner, 2026-12-08: "any text said pops up for everyone to see") speech bubbles over the speaker's head: the hint's
+     dark glass, the speaker's name small in lime, the line in two lines at most (an ellipsis past them; about 28
+     characters a line on a phone), a tail down to the head (up when it had to sit below); pooled, moved with a transform,
+     over the chat icons and under the sheets. The caption strip steps aside while its line's bubble is up. */
+  #speech { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #speech .say { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: min(300px, calc(100vw - 16px)); padding: 6px 12px 7px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(18, 16, 24, 0.86); color: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
+  #speech .say.on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+  #speech .say b { display: block; font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #speech .say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: calc(14px * var(--ts)); font-weight: 500; line-height: 1.3; }
+  #speech .say::after { content: ""; position: absolute; left: var(--cx, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
+  #speech .say.below::after { bottom: auto; top: -6px; transform: rotate(225deg); }
+  @media (max-width: 520px) { #speech .say { max-width: calc(28ch + 26px); } #speech .say span { font-size: calc(13.5px * var(--ts)); } }
+  #caption.bubbled { visibility: hidden; }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* a person's menu: a bottom sheet (their name, a close X, a row for each thing to do, View profile last) */
+  #radial.ps { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: auto; padding: 0 12px calc(12px + var(--safe-b)); pointer-events: none; }
+  #radial.ps.on { display: flex; justify-content: center; }
+  #radial .psheet { pointer-events: auto; width: min(440px, 100%); max-height: calc(100vh - var(--tcb, 70px) - 18px); overflow: auto; padding: 12px 14px 8px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(18, 16, 24, 0.9); color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #radial .phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 8px 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
+  #radial .pname { font-size: calc(26px * var(--ts)); font-weight: 800; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #radial .psheet button { position: static; transform: none; box-shadow: none; max-width: none; white-space: nowrap; }
+  #radial .psheet .x { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  #radial .psheet .x svg { width: 24px; height: 24px; }
+  #radial .prows { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+  #radial .psheet .prow { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.03); color: #fff; font-size: calc(17px * var(--ts)); font-weight: 700; text-align: left; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+  #radial .psheet .prow svg { width: 26px; height: 26px; flex: none; }
+  #radial .psheet .prow kbd { margin-left: auto; font: 700 calc(11px * var(--ts)) var(--sans); opacity: 0.75; border: 1px solid currentColor; border-radius: 6px; padding: 1px 6px; display: inline; }
+  #radial .psheet .prow:hover, #radial .psheet .prow:focus-visible { background: rgba(255, 255, 255, 0.12); }
+  #radial .psheet .prow.lead { background: #B9D9F2; border-color: #B9D9F2; color: #0F1420; }
+  #radial .psheet .prow.lead:hover, #radial .psheet .prow.lead:focus-visible { background: #CFE5F7; }
+  #radial .psheet .x:hover, #radial .psheet .x:focus-visible { background: rgba(255, 255, 255, 0.12); }
+  /* the objects' menus keep their pills round the point, in the same glass */
+  #radial:not(.ps) button { border: 1px solid rgba(255, 255, 255, 0.34); background: rgba(18, 16, 24, 0.88); color: #fff; }
+  #radial:not(.ps) button:hover, #radial:not(.ps) button:focus-visible { background: #2a2636; }
+  #radial:not(.ps) .title { background: rgba(18, 16, 24, 0.88); border: 1px solid rgba(255, 255, 255, 0.2); }
+  /* the sheets in the same glass */
+  .sheet .panel { background: rgba(18, 16, 24, 0.92); border-color: rgba(255, 255, 255, 0.2); border-radius: 22px; }
+  /* Tonight's sheet: the bar and its hours, rows for the crowd, the screens and People here, tonight's three */
+  #tonightSheet .panel { width: min(440px, 100%); }
+  #place { margin: -2px 0 12px; font-size: calc(14px * var(--ts)); font-weight: 600; opacity: 0.95; }
+  #place b { font-family: var(--wide); font-weight: 900; letter-spacing: 0.08em; font-size: calc(12px * var(--ts)); }
+  .trows { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+  .trow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.04); text-align: left; font-size: calc(15px * var(--ts)); font-weight: 700; }
+  .trow:hover { background: rgba(255, 255, 255, 0.12); }
+  .trow .rt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .trow .rt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow small { font-size: calc(12.5px * var(--ts)); font-weight: 500; opacity: 0.92; }
+  .trow .chev { font-size: calc(20px * var(--ts)); opacity: 0.8; }
+  .trow svg { width: 22px; height: 22px; flex: none; }
+  .trow .dot { flex: none; width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; background: var(--lime); }
+  .trow .dot.tv { border-radius: 2px; background: var(--coral); }
+  @media (max-width: 520px) {
+    #status2 { top: auto; bottom: calc(84px + var(--safe-b)); }
+    #needs { padding: 0 14px 0 10px; gap: 8px; }
+  }
+  /* a phone held sideways (a short screen): the pills a touch slimmer, a person's sheet in two columns */
+  @media (max-height: 480px) {
+    .glass { min-height: 44px; }
+    #menu { width: 44px; }
+    #viewBtn { bottom: calc(18px + var(--safe-b)); }
+    #car { margin-top: 6px; }
+    #act { bottom: calc(72px + var(--safe-b)); right: calc(14px + var(--safe-r)); width: 68px; height: 68px; }
+    #act2 { bottom: calc(78px + var(--safe-b)); right: calc(92px + var(--safe-r)); }
+    #cheer { bottom: calc(70px + var(--safe-b)); width: 84px; height: 84px; }
+    #hint { bottom: calc(80px + var(--safe-b)); }
+    #chips { bottom: calc(72px + var(--safe-b)); }
+    #caption { bottom: calc(70px + var(--safe-b)); padding: 6px 14px; }
+    #hud:has(#chips.on) #caption { bottom: calc(128px + var(--safe-b)); }
+    #radial .psheet { width: min(620px, 100%); padding-top: 8px; }
+    #radial .phead { padding-bottom: 4px; margin-bottom: 8px; }
+    #radial .pname { font-size: calc(21px * var(--ts)); }
+    #radial .prows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #radial .psheet .prow { min-height: 46px; font-size: calc(15px * var(--ts)); }
+    #radial .psheet .prow svg { width: 22px; height: 22px; }
+  }
+
+  /* (owner, 2026-12-08 ~2:25 PM PT: "a free text button") the chat button at the foot, between My car and the view, the
+     pills' glass; the box on the visual viewport's bottom edge (--kb: the keyboard's height, chat.ts), over the HUD */
+  #chatBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(24px + var(--safe-b)); width: 48px; height: 48px; padding: 0; justify-content: center; }
+  #chatBtn svg { width: 24px; height: 24px; }
+  #hud.gaming #chatBtn, #hud.ovh #chatBtn, #hud.chatting #chatBtn { display: none; }
+  #chatBox { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 5; display: none; padding: 6px calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l)); }
+  #chatBox.on { display: block; }
+  #chatBox .cbw { max-width: 560px; margin: 0 auto; padding: 8px 8px 8px 10px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(18, 16, 24, 0.93); color: #fff; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  #chatBox .cbm { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px 6px; font-size: calc(12px * var(--ts)); color: rgba(255, 255, 255, 0.78); }
+  #chatBox .cbm b { color: var(--lime); font-weight: 700; letter-spacing: 0.04em; }
+  #chatBox .cbr { display: flex; align-items: center; gap: 8px; }
+  #chatInput { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.07); color: #fff; font: 500 16px var(--sans); }
+  #chatInput::placeholder { color: rgba(255, 255, 255, 0.62); }
+  #chatInput:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+  #chatSend { min-width: 64px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #B9D9F2; color: #0F1420; font: 800 calc(15px * var(--ts)) var(--sans); }
+  #chatBox .x { width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  #chatBox .x svg { width: 22px; height: 22px; }
+  #chatBox button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+  /* (owner, 2026-12-08 ~1:30 PM PT) the made-up ID card the guard checks: a game prop, dark glass, no real ID's layout */
+  #idCard .idc { width: min(360px, 100%); padding: 14px 14px 12px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.24); background: linear-gradient(140deg, rgba(34, 50, 70, 0.95), rgba(18, 16, 24, 0.95) 70%); color: #fff; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: idpop 0.28s ease-out; }
+  @keyframes idpop { from { transform: translateY(18px) scale(0.96); opacity: 0; } }
+  body.rm #idCard .idc { animation: none; }
+  #idCard h2 { margin: 0 0 10px; font-family: var(--sans); font-size: calc(13px * var(--ts)); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); }
+  #idCard .idtop { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.16); font: 900 calc(12.5px * var(--ts)) var(--wide); letter-spacing: 0.07em; text-transform: uppercase; color: #B9D9F2; }
+  #idCard .idmark svg { display: block; width: 24px; height: 24px; color: var(--lime); }
+  #idCard .idmain { display: flex; gap: 12px; align-items: flex-start; }
+  #idCard .idpic { display: block; width: 92px; height: 115px; flex: none; border-radius: 10px; object-fit: cover; background: #9fb4c8; border: 1px solid rgba(255, 255, 255, 0.3); }
+  #idCard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-content: start; font-size: calc(13.5px * var(--ts)); line-height: 1.3; }
+  #idCard dt { color: rgba(255, 255, 255, 0.7); font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; align-self: center; }
+  #idCard dd { margin: 0; font-weight: 600; }
+  #idCard dd.idname { font-weight: 800; }
+  #idCard .idage { color: rgba(255, 255, 255, 0.75); font-weight: 500; }
+  #idCard .idnote { margin: 10px 0 2px; text-align: center; font-size: calc(12px * var(--ts)); color: #F1D9A0; }
+  #idCard .idbtns { display: flex; gap: 8px; }
+  #idCard .idbtns button { flex: 1; }
+  /* (owner, 2026-12-08 ~8 PM PT: "go off this style for navigation menu", owner-refs/images/vv-settings-2026-12-08/
+     settings-menu-style.png) the settings sheet: a dark rounded sheet over the blurred game, a big title, row cards (an
+     icon, the title, the current values in grey, a chevron), a page for each with "‹ Settings" back, and a light-blue
+     "Resume game" kept in view at the foot. A phone held upright: the sheet rises from the bottom, the game above it;
+     sideways: centred, the rows in two columns. Every target 44 px or more; grey text 7:1 or better on the sheet */
+  #pause { background: rgba(8, 8, 12, 0.38); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); padding: calc(10px + var(--safe-t)) calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l)); }
+  #pause .spanel { display: flex; flex-direction: column; width: min(480px, 100%); max-height: 100%; overflow: hidden; padding: 0; border-radius: 28px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(24, 24, 30, 0.95); color: #F4F2EE; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
+  #pause .spage { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 22px 20px 8px; }
+  #pause .spage[hidden] { display: none; }
+  #pause .stitle { margin: 6px 4px 18px; font-family: var(--sans); font-weight: 800; letter-spacing: 0.005em; font-size: calc(34px * var(--ts)); line-height: 1.1; color: #F4F2EE; }
+  #pause .srows { display: flex; flex-direction: column; gap: 12px; }
+  #pause .srows.second { margin-top: 18px; gap: 10px; }
+  #pause .srow { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 68px; padding: 10px 14px 10px 18px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.035); color: #F4F2EE; text-align: left; }
+  #pause .srows.second .srow { min-height: 56px; }
+  #pause .srow:hover { background: rgba(255, 255, 255, 0.09); }
+  #pause .srow .sic { width: 30px; height: 30px; flex: none; }
+  #pause .srow .rt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  #pause .srow .rtt { font-size: calc(18px * var(--ts)); font-weight: 700; line-height: 1.2; }
+  #pause .srow small { font-size: calc(14.5px * var(--ts)); font-weight: 500; color: #BDBDC7; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pause .srow .chev { flex: none; display: inline-flex; width: 24px; height: 24px; opacity: 0.9; }
+  #pause .srow .chev svg { width: 24px; height: 24px; }
+  #pause .sback { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; margin: -4px 0 2px -6px; padding: 0 12px 0 4px; border: 0; border-radius: 12px; background: transparent; color: #E9E9EF; font-size: calc(17px * var(--ts)); font-weight: 600; }
+  #pause .sback svg { width: 22px; height: 22px; }
+  #pause .sback:hover { background: rgba(255, 255, 255, 0.08); }
+  #pause .sfield { display: flex; flex-direction: column; gap: 8px; margin: 0 2px 18px; }
+  #pause .sfield .fl, #pause .sfield label { font-size: calc(16px * var(--ts)); font-weight: 700; color: #F4F2EE; }
+  #pause .sfield.sl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin-bottom: 12px; }
+  #pause .sfield.sl input { grid-column: 1 / -1; }
+  #pause .sfield output { font-size: calc(16px * var(--ts)); font-weight: 600; color: #E9E9EF; font-variant-numeric: tabular-nums; }
+  #pause .seg { display: flex; width: 100%; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.22); overflow: hidden; }
+  #pause .seg button { flex: 1 1 0; min-height: 44px; padding: 0 8px; font-size: calc(15px * var(--ts)); font-weight: 600; color: #F4F2EE; }
+  #pause .seg button + button { border-left: 1px solid rgba(255, 255, 255, 0.16); }
+  #pause .seg button[aria-pressed="true"] { background: #B9D9F2; color: #0F1420; }
+  #pause select { min-height: 44px; width: 100%; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22); background: #2A2A32; color: #F4F2EE; padding: 0 10px; font-size: calc(16px * var(--ts)); }
+  #pause input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; accent-color: #8CCBF2; cursor: pointer; }
+  #pause input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #8CCBF2 var(--fill, 50%), rgba(255, 255, 255, 0.2) var(--fill, 50%)); }
+  #pause input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 2px solid #fff; background: #DCEFFC; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+  #pause input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); }
+  #pause input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: #8CCBF2; }
+  #pause input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: #DCEFFC; }
+  #pause .snote { margin: 4px 2px 14px; font-size: calc(14px * var(--ts)); line-height: 1.45; color: #BDBDC7; }
+  #pause #pauseCard { margin: 0 2px 14px; }
+  #pause .sfoot { flex: none; padding: 10px 20px calc(18px); background: linear-gradient(rgba(24, 24, 30, 0), rgba(24, 24, 30, 0.95) 30%); }
+  #pause .resume { width: 100%; min-height: 58px; border: 0; border-radius: 20px; background: #B9D9F2; color: #0F1420; font-size: calc(19px * var(--ts)); font-weight: 800; letter-spacing: 0.01em; }
+  #pause .resume:hover { background: #CFE5F7; }
+  #pause :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #pause .resume:focus-visible, #pause .seg button[aria-pressed="true"]:focus-visible { outline-color: #C3F23A; }
+  @media (max-width: 520px) { #pause { align-items: flex-end; } #pause .spanel { max-height: calc(100% - 70px); } }
+  @media (max-height: 480px) {
+    #pause { align-items: center; }
+    #pause .spanel { width: min(760px, 100%); max-height: 100%; border-radius: 22px; }
+    #pause .spage { padding: 12px 18px 4px; }
+    #pause .stitle { font-size: calc(26px * var(--ts)); margin: 2px 4px 10px; }
+    #pause .srows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #pause .srows.second { margin-top: 8px; }
+    #pause .srow, #pause .srows.second .srow { min-height: 56px; padding: 6px 10px 6px 14px; gap: 12px; }
+    #pause .srow .sic { width: 26px; height: 26px; }
+    #pause .sfield { margin-bottom: 10px; }
+    #pause #mixRow { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+    #pause .sfoot { padding: 6px 18px 10px; }
+    #pause .resume { min-height: 48px; }
+  }
+  /* (owner, 2026-12-08: "a 1st person and 3rd person button easy to click without having to go to the menu") the
+     view switch at the foot: two halves, one tap each, the current one lit (aria-pressed); the top view is in
+     Camera & graphics (O on a keyboard), where neither half is lit */
+  /* (owner, 2026-12-09: "make 1st/3rd a one-tap toggle that shows the view it switched to") one button: a tap anywhere
+     flips first and third person; the light-blue knob slides to the view it switched to (no slide under reduced motion)
+     and #viewTag shows "1st person" / "3rd person" for a moment. In the top view the knob is off */
+  #viewBtn.vtog { padding: 2px; gap: 0; cursor: pointer; }
+  #viewBtn.vtog > span[data-pv] { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 58px; min-height: 44px; color: #fff; font-family: var(--sans); font-size: calc(16px * var(--ts)); font-weight: 700; transition: color 0.2s; }
+  #viewBtn.vtog > span[data-on="true"] { color: #0F1420; }
+  #viewBtn.vtog .vknob { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 58px; border-radius: 999px; background: #B9D9F2; transition: transform 0.22s ease-out, opacity 0.2s; }
+  #viewBtn.vtog[data-view="third"] .vknob { transform: translateX(58px); }
+  #viewBtn.vtog[data-view="overhead"] .vknob { opacity: 0; }
+  #viewBtn.vtog:hover { background: rgba(40, 38, 52, 0.84); }
+  #viewBtn.vtog:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  #viewTag { position: absolute; left: 50%; bottom: calc(84px + var(--safe-b)); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(18, 16, 24, 0.86); border: 1px solid rgba(185, 217, 242, 0.55); color: #fff; font-family: var(--sans); font-size: calc(14px * var(--ts)); font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  #viewTag.on { opacity: 1; transition: none; }   /* (shown at once; it fades out) */
+</style>
+</head>
+<body>
+<noscript><div style="padding:24px;font:16px/1.5 system-ui;color:#F1EFE7;background:#1E1B3A">Vega &amp; Vinnie&#39;s on foot is a 3D page: it needs JavaScript and WebGL. Vega &amp; Vinnie&#39;s is our own fictional sports bar on South Claudina Way in Anaheim. Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</div></noscript>
+<canvas id="view" tabindex="0" aria-label="Vega &amp; Vinnie&#39;s, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog outdoors, E for the action, V for first or third person, O for the top view, C for your car, Escape for settings."></canvas>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clock">—</span></button><button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
+    <button id="needs" class="glass" aria-haspopup="dialog" aria-label="Your mood and needs (Tab)"></button>
+    <button id="menu" class="glass" aria-label="Settings (pause)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+  </div>
+  <!-- (owner, 2026-12-09: "1st/3rd as one tap toggle") one button: a tap anywhere on it flips the view; the lit half
+       slides to the view it switched to, and #viewTag says it for a moment -->
+  <button id="viewBtn" type="button" class="glass vtog" data-view="first" aria-label="Camera: first person. Tap for third person (V)"><span class="vknob" aria-hidden="true"></span><span data-pv="first" data-on="true" aria-hidden="true">1st</span><span data-pv="third" data-on="false" aria-hidden="true">3rd</span></button>
+  <div id="viewTag" role="status" aria-live="polite"></div>
+  <button id="chatBtn" class="glass" aria-label="Say something: type your own line" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/><path d="M8.5 10h7M8.5 13h4.5"/></svg></button>
+  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+  <button id="act2" aria-label="Second action"></button>
+  <button id="act" aria-label="Action"></button>
+  <div id="hint" class="bubble" role="note">Drag left to walk (to the edge to go faster) · drag right to look · tap to go</div>
+  <div id="toast" class="panel" role="status" aria-live="polite"></div>
+  <div id="caption" class="panel" role="status" aria-live="polite"></div>
+  <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button></div>
+  <div id="status2" class="panel" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="status2Text"></span></div>
+  <div id="gamebar" class="panel" role="status" aria-live="polite"><b id="gameTitle"></b><span id="gameScore"></span><span id="gameHint"></span><i id="gamePower" aria-hidden="true"><s></s></i></div>
+  <div id="reticle" aria-hidden="true"></div>
+  <div id="talk"></div>
+  <div id="talkHint" class="bubble" aria-hidden="true">Tap a person to interact</div>
+  <div id="speech" aria-hidden="true"></div>
+  <div id="speechLive" class="sr" role="log" aria-live="polite" aria-atomic="true"></div>
+  <div id="radial" role="menu" aria-label="What you can do here"></div>
+  <button id="cheer" aria-label="Cheer">CHEER</button>
+  <div id="sparks" aria-hidden="true"></div>
+  <div id="credit" role="button" tabindex="0" aria-expanded="true" aria-controls="creditFull"><span id="creditShort">Map data: OpenStreetMap, Overture (ODbL) · <u>credits</u></span><span id="creditFull">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0). Vega &amp; Vinnie&#39;s and everyone in it are fictional.</span></div>
+</div>
+<div id="tonightSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Tonight at Vega &amp; Vinnie&#39;s">
+  <div class="panel">
+    <h2 id="tonightTitle">Tonight</h2>
+    <p id="place"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="hours">—</span></p>
+    <div class="trows">
+      <button id="crowd" class="trow" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="rt"><span id="crowdText">Simulated people</span><small>Who's here, and why it's simulated</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <button id="tvchip" class="trow" aria-haspopup="dialog"><span class="dot tv" aria-hidden="true"></span><span class="rt"><span id="tvText">Screens · simulated</span><small>What's on the screens · pick a side (G)</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <button id="tonightPeople" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span>People here</span><small>Everyone here you've met</small></span><span class="chev" aria-hidden="true">›</span></button>
+    </div>
+    <p class="small"><b>Tonight's three</b> (optional, no timer)</p>
+    <ol class="three" id="tonightThree"></ol>
+    <button class="go" data-close>Close</button>
+  </div>
+</div>
+<div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="panel">
+    <h2 id="aboutTitle">Simulated people</h2>
+    <p>Vega &amp; Vinnie&#39;s is a fictional sports bar. Everyone here is simulated: while it&#39;s open the bar is always busy but never packed, about 60 guests coming and going, plus the staff. The matches on the screens follow the time of day and the day of the week. Nothing here is live, and nobody here is a real person or another player.</p>
+    <p class="small">The name, the hours, the menu, the screens and the sign are ours. The streets are the real ones, as OpenStreetMap maps them.</p>
+    <button class="go" data-close>Got it</button>
+  </div>
+</div>
+<div id="pause" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <div class="panel spanel">
+    <!-- (owner, 2026-12-08 ~8 PM PT, owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png) the settings sheet:
+         a big title, a row card for each page (an icon, the title, the current values in grey, a chevron), each page with
+         "‹ Settings" back and its own big title; a light-blue "Resume game" at the foot -->
+    <section class="spage" id="sp-main" data-page="main" aria-labelledby="pauseTitle">
+      <h2 id="pauseTitle" class="stitle">Settings</h2>
+      <div class="srows">
+        <button type="button" class="srow" data-open="cam" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.6-2.2h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span class="rt"><span class="rtt">Camera &amp; graphics</span><small id="subCam">First person · Low</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="clock" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2.2"/></svg><span class="rt"><span class="rtt">Game clock</span><small id="subClock">Saturday · 21:00</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="sound" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="rt"><span class="rtt">Sound</span><small id="subSound">Room, TVs, music &amp; effects</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="a11y" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="1.8"/><path d="M5 8.4l7 1.6 7-1.6M12 10v4.5M12 14.5L8.5 21M12 14.5l3.5 6.5"/></svg><span class="rt"><span class="rtt">Accessibility</span><small id="subA11y">Medium text · Full motion</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+      </div>
+      <div class="srows second">
+        <button type="button" id="peopleBtn" class="srow"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span class="rtt">People here</span><small>Everyone here you&#39;ve met</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="about" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><span class="rt"><span class="rtt">About this place</span><small id="subAbout">Tonight&#39;s three · map credits</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+      </div>
+    </section>
+    <section class="spage" id="sp-cam" data-page="cam" aria-labelledby="camTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="camTitle" class="stitle">Camera &amp; graphics</h2>
+      <div class="sfield"><span class="fl" id="lblView">View</span><div class="seg" id="segView" role="group" aria-labelledby="lblView"><button data-v="first">First person</button><button data-v="third">Third person</button><button data-v="overhead">Top view</button></div></div>
+      <div class="sfield"><span class="fl" id="lblQ">Graphics</span><div class="seg" id="segQ" role="group" aria-labelledby="lblQ"><button data-q="low">Low</button><button data-q="hd">HD</button><button data-q="ultra">Ultra</button></div></div>
+      <p class="snote">First and third person are also on the 1st | 3rd switch at the foot of the screen (V). Top view: O. Low suits most phones; HD and Ultra draw more people and light.</p>
+    </section>
+    <section class="spage" id="sp-clock" data-page="clock" aria-labelledby="clockTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="clockTitle" class="stitle">Game clock</h2>
+      <div class="sfield"><span class="fl" id="lblClock">Clock</span><div class="seg" id="segClock" role="group" aria-labelledby="lblClock"><button data-c="live">This device</button><button data-c="set">Set</button></div></div>
+      <div class="sfield" id="clockSet"><label class="fl" for="day">Day</label><select id="day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
+      <div class="sfield sl"><label for="hour">Time</label><output id="hourOut" for="hour"></output><input id="hour" type="range" min="0" max="23.75" step="0.25"></div>
+      <p class="snote">The clock is simulated: it sets the sun, the bar&#39;s fictional hours and what&#39;s on the screens. While the bar is open it&#39;s always busy, never packed.</p>
+    </section>
+    <section class="spage" id="sp-sound" data-page="sound" aria-labelledby="soundTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="soundTitle" class="stitle">Sound</h2>
+      <div id="mixRow">
+        <div class="sfield sl"><label for="mix-room">Room ambience</label><output id="mixv-room" for="mix-room">—</output><input id="mix-room" type="range" min="0" max="100" step="5"></div>
+        <div class="sfield sl"><label for="mix-screens">TV volume</label><output id="mixv-screens" for="mix-screens">—</output><input id="mix-screens" type="range" min="0" max="100" step="5"></div>
+        <div class="sfield sl"><label for="mix-music">Music</label><output id="mixv-music" for="mix-music">—</output><input id="mix-music" type="range" min="0" max="100" step="5"></div>
+        <div class="sfield sl"><label for="mix-effects">Sound effects</label><output id="mixv-effects" for="mix-effects">—</output><input id="mix-effects" type="range" min="0" max="100" step="5"></div>
+      </div>
+      <p class="snote">Every sound is made in code, and the commentary has no words.</p>
+    </section>
+    <section class="spage" id="sp-a11y" data-page="a11y" aria-labelledby="a11yTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="a11yTitle" class="stitle">Accessibility</h2>
+      <div class="sfield"><span class="fl" id="lblText">Text size</span><div class="seg" id="segText" role="group" aria-labelledby="lblText"><button data-t="0">Small</button><button data-t="1">Medium</button><button data-t="2">Large</button></div></div>
+      <div class="sfield"><span class="fl" id="lblMotion">Motion</span><div class="seg" id="segMotion" role="group" aria-labelledby="lblMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
+      <div class="sfield"><span class="fl" id="lblPace">Faster inside</span><div class="seg" id="segPace" role="group" aria-labelledby="lblPace"><button data-p="on">On</button><button data-p="off">Off</button></div></div>
+      <div class="sfield"><span class="fl" id="lblHints">Hints</span><div class="seg" id="segHints" role="group" aria-labelledby="lblHints"><button data-h="on">On</button><button data-h="off">Off</button></div></div>
+      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on. To go faster, push the walk stick out to its edge (or hold Shift): a jog outside, and with Faster inside on, a brisk walk inside too.</p>
+    </section>
+    <section class="spage" id="sp-about" data-page="about" aria-labelledby="aboutPageTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="aboutPageTitle" class="stitle">About this place</h2>
+      <div id="pauseCard"><p class="tokens" id="pauseTokens" hidden></p><p class="small" id="pauseTokenNote" hidden></p><p class="small"><b>Tonight&#39;s three</b> (optional, no timer)</p><ol class="three" id="pauseThree"></ol><p class="small" id="pauseSave"></p></div>
+      <p class="snote">Vega &amp; Vinnie&#39;s is our own fictional sports bar. Everyone here is simulated: nobody is a real person or another player.</p>
+      <p class="snote">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</p>
+    </section>
+    <div class="sfoot"><button type="button" class="resume" data-close>Resume game</button></div>
+  </div>
+</div>
+<div id="card" class="sheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+  <div class="panel">
+    <h2 id="cardTitle">Someone</h2>
+    <div id="cardBody"></div>
+    <p class="small">Everyone here is simulated: nobody is a real person or another player.</p>
+    <button class="go" data-close>Close</button>
+  </div>
+</div>
+<div id="pick" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="panel">
+    <h2 id="pickTitle">Pick</h2>
+    <div id="pickList" role="menu"></div>
+    <button class="go" data-close>Not now</button>
+  </div>
+</div>
+<div id="peopleSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="peopleTitle">
+  <div class="panel">
+    <h2 id="peopleTitle">People here</h2>
+    <p class="small">Everyone here you've met, closest friends first. Simulated people, kept on this device only.</p>
+    <div id="peopleList"></div>
+    <button class="go" data-close>Close</button>
+  </div>
+</div>
+<div id="order" class="sheet" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+  <div class="panel">
+    <h2 id="orderTitle">Order</h2>
+    <p class="who" id="orderWho"></p>
+    <div id="menuItems"></div>
+    <p class="note">You drove here, so your drinks are alcohol-free. On the house.</p>
+    <button class="go" data-close>Not now</button>
+  </div>
+</div>
+<div id="needsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="needsTitle">
+  <div class="panel">
+    <h2 id="needsTitle">How you're doing</h2>
+    <div class="cols"><div>
+    <div id="needRows"></div>
+    <p id="moodLine"></p>
+    <ul id="moodlets"></ul>
+    </div><div>
+    <p class="tokens" id="tokenLine" hidden></p>
+    <p class="small" id="tokenNote" hidden></p>
+    <p class="small" id="threeHead"><b>Tonight's three</b> (optional, no timer)</p>
+    <ol class="three" id="threeList"></ol>
+    <p class="small" id="saveNote"></p>
+    </div></div>
+    <button class="go" data-close>Close</button>
+  </div>
+</div>
+<div id="guide" class="sheet" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="panel">
+    <h2 id="guideTitle">On the screens</h2>
+    <p id="guideNote"></p>
+    <div id="guideList"></div>
+    <h3 class="small" style="margin:12px 0 6px">Pick a side</h3>
+    <div id="sides" role="group" aria-label="Pick a side"></div>
+    <button class="go" data-close>Close</button>
+  </div>
+</div>
+<div id="tired" class="sheet" role="dialog" aria-modal="true" aria-labelledby="tiredTitle">
+  <div class="panel">
+    <h2 id="tiredTitle">Worn out. Head home?</h2>
+    <p>You're running on empty. Your car's in the lot.</p>
+    <button class="go" id="tiredLeave">Leave</button>
+    <button class="alt" id="tiredStay" data-close>Stay a while</button>
+  </div>
+</div>
+<div id="chatBox" role="dialog" aria-label="Say something">
+  <div class="cbw">
+    <div class="cbm"><span><b>Say something</b> <span id="chatTo"></span></span><span id="chatCount" aria-hidden="true">0/80</span></div>
+    <div class="cbr"><button class="x" data-close aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="chatInput" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" placeholder="Type a line (80 max)" aria-label="Your line, 80 characters at most"><button id="chatSend">Send</button></div>
+  </div>
+</div>
+<div id="idCard" class="sheet" role="dialog" aria-modal="true" aria-labelledby="idTitle" aria-describedby="idBody">
+  <div class="idc">
+    <h2 id="idTitle">Your ID</h2>
+    <div id="idBody"></div>
+    <div class="idbtns"><button id="idGive" class="go">Hand it over</button><button class="alt" data-close>Not now</button></div>
+  </div>
+</div>
+<div id="busy" role="status" aria-live="polite"></div>
+<div id="fade" aria-hidden="true"></div>
+<!-- (owner, 2026-12-09, owner-refs/images/vv-loading-2026-12-09/loading-screen-ref.png) the loading screen: the owner's
+     art behind (venues/sportsbar/loadscreen.ts paints it and the OC mark), the street, the name, the line under it, a
+     slanted bar driven by the real build steps, the step and the percent -->
+<div id="loading" class="vvl" role="status" aria-live="polite">
+  <div class="vvl-art" aria-hidden="true"></div>
+  <div class="vvl-mark" aria-hidden="true"></div>
+  <div class="vvl-foot">
+    <p class="vvl-where">South Claudina Way · Anaheim</p>
+    <h1>VEGA &amp; VINNIE&#39;S<small>Sports Bar &amp; Cantina · Patio · Games</small></h1>
+    <div id="bar" role="progressbar" aria-label="Loading Vega &amp; Vinnie&#39;s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b><b></b><span class="vvl-track"><i></i></span></div>
+    <div class="vvl-row"><span id="status">Loading…</span><span id="pct">0%</span></div>
+    <p class="vvl-note">Our own fictional sports bar. The people and the matches are simulated.</p>
+  </div>
+</div>
+<script type="module" src="./venues/sportsbar/main.ts"></script>
+</body>
+</html>

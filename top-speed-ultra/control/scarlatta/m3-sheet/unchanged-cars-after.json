@@ -1,0 +1,52 @@
+{
+ "rossini-gt@high": {
+  "meshes": 26,
+  "tris": 120976,
+  "hash": "12b9aed3"
+ },
+ "rossini-gt@phone": {
+  "meshes": 26,
+  "tris": 58494,
+  "hash": "9939e000"
+ },
+ "rossini-brio@high": {
+  "meshes": 26,
+  "tris": 115362,
+  "hash": "a5ecd097"
+ },
+ "rossini-brio@phone": {
+  "meshes": 26,
+  "tris": 56342,
+  "hash": "38fc5517"
+ },
+ "rossini-corsa@high": {
+  "meshes": 26,
+  "tris": 121639,
+  "hash": "ef895614"
+ },
+ "rossini-corsa@phone": {
+  "meshes": 26,
+  "tris": 59779,
+  "hash": "832e3804"
+ },
+ "vela-e@high": {
+  "meshes": 26,
+  "tris": 112846,
+  "hash": "a58c8b97"
+ },
+ "vela-e@phone": {
+  "meshes": 26,
+  "tris": 53016,
+  "hash": "d3b1a824"
+ },
+ "oc-hyper@high": {
+  "meshes": 33,
+  "tris": 141874,
+  "hash": "6593b2d1"
+ },
+ "oc-hyper@phone": {
+  "meshes": 33,
+  "tris": 71075,
+  "hash": "1834235c"
+ }
+}

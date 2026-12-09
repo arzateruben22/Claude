@@ -1,0 +1,512 @@
+[
+ {
+  "item": "night-traffic",
+  "tag": "before",
+  "look": "retro",
+  "calls": 454,
+  "tris": 1292141,
+  "lastCalls": 454,
+  "lastTris": 1292141,
+  "lamps": 56,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "night-seat",
+  "tag": "before",
+  "look": "retro",
+  "calls": 416,
+  "tris": 1264413,
+  "lastCalls": 416,
+  "lastTris": 1264413,
+  "lamps": 58,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 49,
+   "tiles": 33,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "night-signs",
+  "tag": "before",
+  "look": "retro",
+  "calls": 630,
+  "tris": 1133727,
+  "lastCalls": 630,
+  "lastTris": 1133727,
+  "lamps": 89,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 127,
+   "tiles": 32,
+   "traffic": 113
+  }
+ },
+ {
+  "item": "night-signs-near",
+  "tag": "before",
+  "look": "retro",
+  "calls": 653,
+  "tris": 1187321,
+  "lastCalls": 653,
+  "lastTris": 1187321,
+  "lamps": 91,
+  "s": 2880.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 137,
+   "tiles": 32,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "signs-near",
+  "tag": "before",
+  "look": "retro",
+  "calls": 645,
+  "tris": 1161519,
+  "lastCalls": 645,
+  "lastTris": 1161519,
+  "lamps": 0,
+  "s": 2880.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 139,
+   "tiles": 32,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "signs",
+  "tag": "before",
+  "look": "retro",
+  "calls": 650,
+  "tris": 1163487,
+  "lastCalls": 650,
+  "lastTris": 1163487,
+  "lamps": 0,
+  "s": 2860.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 140,
+   "tiles": 32,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "sky-sunset",
+  "tag": "before",
+  "look": "retro",
+  "calls": 402,
+  "tris": 871675,
+  "lastCalls": 402,
+  "lastTris": 871675,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "night-sideways",
+  "tag": "before",
+  "look": "retro",
+  "calls": 647,
+  "tris": 1480609,
+  "lastCalls": 647,
+  "lastTris": 1480609,
+  "lamps": 97,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "night-signs-seat",
+  "tag": "before",
+  "look": "retro",
+  "calls": 787,
+  "tris": 1247509,
+  "lastCalls": 787,
+  "lastTris": 1247509,
+  "lamps": 95,
+  "s": 2880.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 145,
+   "tiles": 37,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "std-sky-sunset",
+  "tag": "before",
+  "look": "std",
+  "calls": 337,
+  "tris": 598081,
+  "lastCalls": 5,
+  "lastTris": 10,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "std-road-paint",
+  "tag": "before",
+  "look": "std",
+  "calls": 465,
+  "tris": 913771,
+  "lastCalls": 465,
+  "lastTris": 913771,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "night-traffic",
+  "tag": "after",
+  "look": "retro",
+  "calls": 454,
+  "tris": 1298157,
+  "lastCalls": 454,
+  "lastTris": 1298157,
+  "lamps": 56,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 46,
+   "tiles": 30,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "night-seat",
+  "tag": "after",
+  "look": "retro",
+  "calls": 416,
+  "tris": 1270597,
+  "lastCalls": 416,
+  "lastTris": 1270597,
+  "lamps": 58,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 49,
+   "tiles": 33,
+   "traffic": 154
+  }
+ },
+ {
+  "item": "night-signs",
+  "tag": "after",
+  "look": "retro",
+  "calls": 628,
+  "tris": 1145995,
+  "lastCalls": 628,
+  "lastTris": 1145995,
+  "lamps": 89,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 127,
+   "tiles": 32,
+   "traffic": 113
+  }
+ },
+ {
+  "item": "night-signs-near",
+  "tag": "after",
+  "look": "retro",
+  "calls": 651,
+  "tris": 1199757,
+  "lastCalls": 651,
+  "lastTris": 1199757,
+  "lamps": 91,
+  "s": 2880.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 137,
+   "tiles": 32,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "signs-near",
+  "tag": "after",
+  "look": "retro",
+  "calls": 642,
+  "tris": 1166055,
+  "lastCalls": 642,
+  "lastTris": 1166055,
+  "lamps": 0,
+  "s": 2880.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 139,
+   "tiles": 32,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "signs",
+  "tag": "after",
+  "look": "retro",
+  "calls": 647,
+  "tris": 1168023,
+  "lastCalls": 647,
+  "lastTris": 1168023,
+  "lamps": 0,
+  "s": 2860.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 140,
+   "tiles": 32,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "sky-sunset",
+  "tag": "after",
+  "look": "retro",
+  "calls": 398,
+  "tris": 875899,
+  "lastCalls": 398,
+  "lastTris": 875899,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "night-sideways",
+  "tag": "after",
+  "look": "retro",
+  "calls": 645,
+  "tris": 1495673,
+  "lastCalls": 645,
+  "lastTris": 1495673,
+  "lamps": 97,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "night-signs-seat",
+  "tag": "after",
+  "look": "retro",
+  "calls": 785,
+  "tris": 1261433,
+  "lastCalls": 785,
+  "lastTris": 1261433,
+  "lamps": 95,
+  "s": 2880.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 145,
+   "tiles": 37,
+   "traffic": 115
+  }
+ },
+ {
+  "item": "std-sky-sunset",
+  "tag": "after",
+  "look": "std",
+  "calls": 333,
+  "tris": 602305,
+  "lastCalls": 5,
+  "lastTris": 10,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 47,
+   "tiles": 32,
+   "traffic": 86
+  }
+ },
+ {
+  "item": "std-road-paint",
+  "tag": "after",
+  "look": "std",
+  "calls": 462,
+  "tris": 920203,
+  "lastCalls": 462,
+  "lastTris": 920203,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 115,
+   "tiles": 30,
+   "traffic": 169
+  }
+ },
+ {
+  "item": "ultra-day",
+  "tag": "before",
+  "look": "ultra",
+  "calls": 2560,
+  "tris": 7863883,
+  "lastCalls": 2560,
+  "lastTris": 7863883,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 344,
+   "tiles": 130,
+   "traffic": 429
+  }
+ },
+ {
+  "item": "ultra-sunset",
+  "tag": "before",
+  "look": "ultra",
+  "calls": 2080,
+  "tris": 7768771,
+  "lastCalls": 5,
+  "lastTris": 10,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 221,
+   "tiles": 121,
+   "traffic": 380
+  }
+ },
+ {
+  "item": "ultra-night",
+  "tag": "before",
+  "look": "ultra",
+  "calls": 1544,
+  "tris": 7816475,
+  "lastCalls": 1544,
+  "lastTris": 7816475,
+  "lamps": 134,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 153,
+   "tiles": 127,
+   "traffic": 410
+  }
+ },
+ {
+  "item": "ultra-signs-night",
+  "tag": "before",
+  "look": "ultra",
+  "calls": 2344,
+  "tris": 9336567,
+  "lastCalls": 2344,
+  "lastTris": 9336567,
+  "lamps": 305,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 403,
+   "tiles": 124,
+   "traffic": 494
+  }
+ },
+ {
+  "item": "ultra-day",
+  "tag": "after",
+  "look": "ultra",
+  "calls": 2548,
+  "tris": 7899503,
+  "lastCalls": 2548,
+  "lastTris": 7899503,
+  "lamps": 0,
+  "s": 1150.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 344,
+   "tiles": 130,
+   "traffic": 429
+  }
+ },
+ {
+  "item": "ultra-sunset",
+  "tag": "after",
+  "look": "ultra",
+  "calls": 2068,
+  "tris": 7785379,
+  "lastCalls": 5,
+  "lastTris": 10,
+  "lamps": 0,
+  "s": 31800.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 221,
+   "tiles": 121,
+   "traffic": 380
+  }
+ },
+ {
+  "item": "ultra-night",
+  "tag": "after",
+  "look": "ultra",
+  "calls": 1534,
+  "tris": 7843919,
+  "lastCalls": 1534,
+  "lastTris": 7843919,
+  "lamps": 134,
+  "s": 20100.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 153,
+   "tiles": 127,
+   "traffic": 410
+  }
+ },
+ {
+  "item": "ultra-signs-night",
+  "tag": "after",
+  "look": "ultra",
+  "calls": 2336,
+  "tris": 9388485,
+  "lastCalls": 2336,
+  "lastTris": 9388485,
+  "lamps": 305,
+  "s": 2820.3,
+  "road": "I-405 North",
+  "st": {
+   "roads": 403,
+   "tiles": 124,
+   "traffic": 494
+  }
+ }
+]

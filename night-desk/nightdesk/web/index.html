@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Desk</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=IBM+Plex+Mono:wght@400;600&family=Mr+Dafoe&display=swap">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<!--BODY-->
+<div class="app">
+  <header class="status" aria-label="Desk status">
+    <h1 class="brand">Night Desk</h1>
+    <dl class="stats">
+      <div><dt>mode</dt><dd id="st-mode">connecting</dd></div>
+      <div><dt>coins</dt><dd id="st-seen">0</dd></div>
+      <div><dt>stomped</dt><dd class="down" id="st-killed">0</dd></div>
+      <div><dt>judged</dt><dd class="violet" id="st-judged">0</dd></div>
+      <div><dt>holding</dt><dd class="up" id="st-open">0</dd></div>
+      <div><dt>bank</dt><dd id="st-bank">—</dd></div>
+      <div><dt>today</dt><dd id="st-day">—</dd></div>
+      <div class="wide"><dt>night</dt><dd id="st-night">1</dd></div>
+    </dl>
+    <div class="right">
+      <span class="badge">paper money</span>
+      <span class="utc" id="clock">--:-- UTC</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="The crew: tap one to keep it on screen"></nav>
+
+  <section class="stage" aria-label="The crawler's web">
+    <canvas id="web" role="img" aria-label="Coins the crawler found, grouped by what the desk decided, with the spider walking between them"></canvas>
+    <div class="heading" id="heading">
+      <h2><span id="h-num">01</span> <span id="h-name">crawler</span></h2>
+      <p class="h-role" id="h-role">reads every new pool</p>
+      <p class="h-status" id="h-status">standing by</p>
+    </div>
+    <ul class="legend">
+      <li style="--c: var(--cyan)">watching</li>
+      <li style="--c: var(--down)">stomped</li>
+      <li style="--c: var(--up)">holding</li>
+      <li style="--c: var(--gold)">sold</li>
+      <li style="--c: var(--violet)">judge said no</li>
+      <li style="--c: var(--ink-dim)">let go</li>
+    </ul>
+  </section>
+
+  <section class="panels" aria-label="Desk readouts">
+    <article class="panel">
+      <header><h3>Desk log</h3><span class="cyan"><span id="p-epm">0</span>/min</span></header>
+      <ol class="log" id="log"></ol>
+    </article>
+    <article class="panel">
+      <header><h3>Book</h3><span class="up" id="p-open">0 open</span></header>
+      <ol class="book" id="positions"></ol>
+      <p class="sub-h">closed <span id="p-closed"></span></p>
+      <ol class="book" id="trades"></ol>
+    </article>
+    <article class="panel">
+      <header><h3>Rule radar</h3><span class="cyan" id="p-focus">—</span></header>
+      <canvas class="radar" id="radar" role="img" aria-label="The coin on the desk: each scan score against its line"></canvas>
+      <dl class="kinds" id="kinds"></dl>
+    </article>
+    <article class="panel">
+      <header><h3>Kill heat</h3><span class="down" id="p-killed">0</span></header>
+      <div class="heat" id="heat"></div>
+      <p class="lbl">stomped per hour</p>
+      <p class="big" id="p-kph">0/h</p>
+      <dl class="counts">
+        <div><dt>seen</dt><dd id="c-seen">0</dd></div>
+        <div><dt>judged</dt><dd class="violet" id="c-judged">0</dd></div>
+        <div><dt>bought</dt><dd class="up" id="c-bought">0</dd></div>
+        <div><dt>sold</dt><dd class="gold" id="c-sold">0</dd></div>
+      </dl>
+    </article>
+    <article class="panel">
+      <header><h3>Balance</h3><span class="cyan" id="p-since">+0.0%</span></header>
+      <canvas class="wave" id="wave" role="img" aria-label="Paper balance over time"></canvas>
+      <div class="gauge">
+        <canvas id="gauge" aria-hidden="true"></canvas>
+        <p class="score"><b id="p-bank">—</b><span id="p-day">today —</span></p>
+      </div>
+      <p class="pink" id="p-limit">daily loss limit —</p>
+      <p class="dim" id="p-pf">profit factor —</p>
+    </article>
+    <article class="panel">
+      <header><h3>desk.toml</h3><span id="p-verdict">—</span></header>
+      <pre class="code" id="code">The crawler hasn't found anything yet.</pre>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <p class="notes" id="notes"></p>
+    <p>Paper trading only: no wallet is connected and no real orders are ever sent. In demo mode every coin is
+      simulated; results are not a forecast. Live mode uses real market data with fake money.</p>
+  </footer>
+</div>
+<noscript><p style="padding:16px">The desk needs JavaScript to show live data.</p></noscript>
+<!--/BODY-->
+<script src="desk.js"></script>
+</body>
+</html>

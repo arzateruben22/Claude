@@ -1,0 +1,169 @@
+// The eight characters as blocky toy figures (owner, 2026-12-06): built to the owner's four-view character sheets in
+// owner-refs/images/blocky-cast-2026-12-06 (their colour codes as printed, transcribed in
+// owner-refs/briefs/blocky-cast-sheets-2026-12-06.md). The ids are cast.ts's. Our own style: rounded matte blocks, no
+// other toy maker's names, marks or likenesses. The realistic catalog in cast.ts (the people builder's parameters, the
+// cockpit arms' sleeves and skin) is left as it was; this file is what the on-foot figures, the picker's turntable and
+// the portraits are built from.
+// Proportions are shares of the character's height (cast.ts heightCm), read off the sheets' front and side views: the
+// head about a fifth of the height and nearly as wide as the torso, no neck, the torso a third, the legs the rest with
+// the knee's seam a little above a quarter of the height. Widths are drawn at WIDTH (layout in figure.ts) of the sheets'
+// so that neighbours on bar stools and benches touch less.
+import type { FaceId } from './faces';
+
+export interface Build {
+  /** to the top of the head, metres (hair, a cap and heels add to it) */
+  H: number;
+  /** the head: width, height, depth (shares of H) */
+  head: [number, number, number];
+  /** the torso (shares of H): width at the shoulders, at the waist, at the hips (the pelvis), depth; a bust and a belly */
+  torso: { w: number; waist: number; hip: number; d: number; bust?: number; belly?: number };
+  /** the arms' width (share of H) */
+  arm: number;
+}
+export type ShoeKind = 'sneakers' | 'chunky' | 'oxfords' | 'slides' | 'blockHeels' | 'stilettos';
+export interface Look {
+  id: FaceId;
+  skin: number;
+  build: Build;
+  hair: { color: number; style: 'kate' | 'chad' | 'bald' | 'chadaline' | 'leila' | 'jas' | 'danny' | 'mateo'; tie?: number; beard?: number };
+  /** the top: what shows in an open outer layer's front, or the whole torso */
+  top: { kind: 'tee' | 'tank' | 'henley' | 'shirt' | 'dress'; color: number; buttons?: number; sleeve: 'short' | 'none' | 'long' };
+  outer: null | {
+    kind: 'overshirt' | 'suit' | 'blazer' | 'bomber' | 'shrug'; color: number;
+    sleeve: 'shortRolled' | 'long' | 'upper';
+    /** two chest pockets with flaps, one chest pocket, or flap pockets at the hips */
+    pockets?: 'chest2' | 'chest1' | 'hips';
+    buttons?: number; zip?: number; rib?: number;
+    /** a shirt's cuffs at the wrists (the suit) */
+    cuff?: number;
+  };
+  bottom: null | { kind: 'trousers' | 'jeans' | 'cargo' | 'shorts' | 'chinos'; color: number; turnUp?: boolean };
+  /** a dress's skirt to mid-thigh */
+  skirt?: number;
+  shoes: { kind: ShoeKind; color: number; sole: number; laces?: number };
+  acc: {
+    studs?: number; hoops?: number; chain?: number; rings?: number; sunglassesUp?: number; pocketSquare?: number;
+    /** the glasses' arms back to the ears (the frame itself is on Danny's decal) */
+    glassesArms?: number;
+    watch?: { band: number; face: number; side: 'L' | 'R' };
+    bangle?: { color: number; side: 'L' | 'R' };
+    cap?: { crown: number; brim: number; mark: number };
+  };
+}
+
+export const LOOKS: Record<FaceId, Look> = {
+  // Mateo (sheet "Mateo Character Turnaround Sheet"): Skin #B77D55 · Hair #201C1B · Cap #202124 · Brim #777A80 · OC
+  // #FFFFFF · Tee #292A2D · Chain #BEC4CA · Jeans #273244 · Shoes #191A1D. A black cap with white block letters "OC" and
+  // a grey flat brim; tight black curls as chunky blocks round the head under the cap; a black tee with short sleeves
+  // over the shoulders; a thin silver chain in a U; dark navy jeans; black sneakers. The broadest torso of the eight.
+  'mateo-reyes': {
+    id: 'mateo-reyes', skin: 0xb77d55,
+    build: { H: 1.75, head: [0.215, 0.215, 0.205], torso: { w: 0.31, waist: 0.31, hip: 0.3, d: 0.18, belly: 0.01 }, arm: 0.115 },
+    hair: { color: 0x201c1b, style: 'mateo' },
+    top: { kind: 'tee', color: 0x292a2d, sleeve: 'short' }, outer: null,
+    bottom: { kind: 'jeans', color: 0x273244 },
+    shoes: { kind: 'sneakers', color: 0x191a1d, sole: 0x2b2c30 },
+    acc: { chain: 0xbec4ca, cap: { crown: 0x202124, brim: 0x777a80, mark: 0xffffff } },
+  },
+  // Danny ("Danny four-view character sheet"): Skin #D9A67A · Hair #201C1B · Glasses #8F959B · Overshirt #6B7851 · Tee
+  // #FFFFFF · Chinos #8A8F95 · Sneakers #F2F2F2 · Watch #B0B5BB · Watch face #F7F7F7. Thick black hair swept up and to
+  // one side; the rectangular glasses on his decal (their arms here in 3D); an olive overshirt, sleeves rolled above the
+  // elbow, one chest pocket on his left, buttons down his right front, open over a white tee; grey chinos; white
+  // sneakers; a silver watch on his left wrist.
+  'danny-tran': {
+    id: 'danny-tran', skin: 0xd9a67a,
+    build: { H: 1.72, head: [0.205, 0.21, 0.2], torso: { w: 0.28, waist: 0.275, hip: 0.27, d: 0.16 }, arm: 0.105 },
+    hair: { color: 0x201c1b, style: 'danny' },
+    top: { kind: 'tee', color: 0xffffff, sleeve: 'short' },
+    outer: { kind: 'overshirt', color: 0x6b7851, sleeve: 'shortRolled', pockets: 'chest1', buttons: 0x55613f },
+    bottom: { kind: 'chinos', color: 0x8a8f95 },
+    shoes: { kind: 'sneakers', color: 0xf2f2f2, sole: 0xffffff },
+    acc: { glassesArms: 0x8f959b, watch: { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' } },
+  },
+  // Marcus ("Marcus lifeguard character sheet"): Skin #4B2E1F · Beard #201C1B · Sunglasses #292A2D · Henley #BEC4CA ·
+  // Button #FFFFFF · Shorts #C9B184 · Sandals #6B4A3B · Sandal sole #3E2B22. Bald, small block ears; a full black beard
+  // (on the decal, and round the jaw in 3D); a scar through his right eyebrow (decal); dark sunglasses pushed up on top
+  // of his head; a light-grey short-sleeve henley with three white buttons; khaki shorts with turned-up hems; brown
+  // slide sandals with the toes showing. Tall and broad.
+  'marcus-bell': {
+    id: 'marcus-bell', skin: 0x4b2e1f,
+    build: { H: 1.88, head: [0.205, 0.215, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.28, d: 0.17 }, arm: 0.115 },
+    hair: { color: 0x201c1b, style: 'bald', beard: 0x201c1b },
+    top: { kind: 'henley', color: 0xbec4ca, buttons: 0xffffff, sleeve: 'short' }, outer: null,
+    bottom: { kind: 'shorts', color: 0xc9b184, turnUp: true },
+    shoes: { kind: 'slides', color: 0x6b4a3b, sole: 0x3e2b22 },
+    acc: { sunglassesUp: 0x292a2d },
+  },
+  // Leila ("Leila character turnaround sheet"): Skin #B6865C · Hair #402D24 · Blazer #B48A5D · Top #F3E7D5 · Pants
+  // #1D1D1F · Shoes #1D1D1F · Earrings #D4AF37. Long dark-brown wavy hair from a side part, over the shoulders and down
+  // the back; gold hoops; a camel blazer to the hip with notched lapels and flap pockets over a cream top; black
+  // trousers; black low block heels.
+  'leila-farahani': {
+    id: 'leila-farahani', skin: 0xb6865c,
+    build: { H: 1.68, head: [0.2, 0.21, 0.195], torso: { w: 0.26, waist: 0.235, hip: 0.26, d: 0.15, bust: 0.006 }, arm: 0.095 },
+    hair: { color: 0x402d24, style: 'leila' },
+    top: { kind: 'shirt', color: 0xf3e7d5, sleeve: 'long' },
+    outer: { kind: 'blazer', color: 0xb48a5d, sleeve: 'long', pockets: 'hips' },
+    bottom: { kind: 'trousers', color: 0x1d1d1f },
+    shoes: { kind: 'blockHeels', color: 0x1d1d1f, sole: 0x1d1d1f },
+    acc: { hoops: 0xd4af37 },
+  },
+  // Jas ("Jas four-view character sheet"; her decal confirmed by the owner): Skin #D8A77A · Hair #201C1B · Jacket
+  // #202124 · Tank #FFFFFF · Zipper #A7A9AC · Ribbing #292A2D · Jeans #C7D8EA · Sneakers #FFFFFF · Hair tie #191A1D. A
+  // high black ponytail falling down her back, strands framing the face; a puffy black bomber, open, grey zipper edges,
+  // ribbed cuffs, hem and collar; a white tank; wide light-wash jeans; chunky white sneakers. Petite.
+  'jas-cruz': {
+    id: 'jas-cruz', skin: 0xd8a77a,
+    build: { H: 1.6, head: [0.21, 0.215, 0.2], torso: { w: 0.285, waist: 0.275, hip: 0.265, d: 0.17, bust: 0.004 }, arm: 0.112 },
+    hair: { color: 0x201c1b, style: 'jas', tie: 0x191a1d },
+    top: { kind: 'tank', color: 0xffffff, sleeve: 'none' },
+    outer: { kind: 'bomber', color: 0x202124, sleeve: 'long', zip: 0xa7a9ac, rib: 0x292a2d },
+    bottom: { kind: 'jeans', color: 0xc7d8ea },
+    shoes: { kind: 'chunky', color: 0xffffff, sole: 0xf0f0f0 },
+    acc: {},
+  },
+  // Kate ("Kate boat captain turnaround sheet"): Skin #C58A5F · Hair #E6D3AB · Tie #1F3554 · Overshirt #8FB4D9 · Tee
+  // #FFFFFF · Trousers #6F7C57 · Shoes #243657 · Sole #E7E4DA · Button #E5E5E5 · Freckles #8B5A3C (decal). Full
+  // sun-bleached blonde hair swept across the forehead to one side, a low ponytail with a navy tie; a light-blue
+  // overshirt, sleeves rolled above the elbow, two chest pockets with flaps and buttons, buttons down one front, open over
+  // a white tee; olive cargo trousers with a side pocket on each leg; navy sneakers with white soles and laces.
+  'kate-morgan': {
+    id: 'kate-morgan', skin: 0xc58a5f,
+    build: { H: 1.75, head: [0.2, 0.21, 0.195], torso: { w: 0.275, waist: 0.27, hip: 0.27, d: 0.16, bust: 0.004 }, arm: 0.105 },
+    hair: { color: 0xe6d3ab, style: 'kate', tie: 0x1f3554 },
+    top: { kind: 'tee', color: 0xffffff, sleeve: 'short' },
+    outer: { kind: 'overshirt', color: 0x8fb4d9, sleeve: 'shortRolled', pockets: 'chest2', buttons: 0xe5e5e5 },
+    bottom: { kind: 'cargo', color: 0x6f7c57 },
+    shoes: { kind: 'sneakers', color: 0x243657, sole: 0xe7e4da, laces: 0xffffff },
+    acc: {},
+  },
+  // Chad ("Chad four-view character sheet"): Skin #F3D7C1 · Hair #6B4A34 · Suit #1E2A49 · Shirt #FFFFFF · Pocket square
+  // #F4F4F4 · Shoes #191A1D · Earrings #C0C3C9 · Suit button #2E3339 · Shirt button #D9D9D9. Full, swept-back wavy brown
+  // hair; light stubble (decal); silver studs; a navy suit to the hip, notched lapels, one button, a white pocket square
+  // on his left, flap pockets; a white shirt open at the collar, white cuffs at the wrists; black oxfords. Tall.
+  chad: {
+    id: 'chad', skin: 0xf3d7c1,
+    build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11 },
+    hair: { color: 0x6b4a34, style: 'chad' },
+    top: { kind: 'shirt', color: 0xffffff, buttons: 0xd9d9d9, sleeve: 'long' },
+    outer: { kind: 'suit', color: 0x1e2a49, sleeve: 'long', pockets: 'hips', buttons: 0x2e3339, cuff: 0xffffff },
+    bottom: { kind: 'trousers', color: 0x1e2a49 },
+    shoes: { kind: 'oxfords', color: 0x191a1d, sole: 0x191a1d },
+    acc: { studs: 0xc0c3c9, pocketSquare: 0xf4f4f4 },
+  },
+  // Chadaline ("Chadaline" sheet): Skin #D9A97C · Hair #2A201C · Dress #A72A2A · Fur #F5EEE1 · Gold #D4AF37 · Shoes
+  // #191A1D. Long, voluminous dark wavy hair to mid-back, wider than her head; gold hoops; a fitted red dress with a
+  // square neckline to mid-thigh, an hourglass block figure (the bust, a narrow waist, round wide hips); a cream faux-fur
+  // shrug as big puffs over the shoulders and upper arms; a gold watch on her right wrist, a gold bangle on her left, gold
+  // rings; black stiletto heels.
+  chadaline: {
+    id: 'chadaline', skin: 0xd9a97c,
+    build: { H: 1.68, head: [0.21, 0.215, 0.2], torso: { w: 0.25, waist: 0.18, hip: 0.31, d: 0.16, bust: 0.02 }, arm: 0.095 },
+    hair: { color: 0x2a201c, style: 'chadaline' },
+    top: { kind: 'dress', color: 0xa72a2a, sleeve: 'none' },
+    outer: { kind: 'shrug', color: 0xf5eee1, sleeve: 'upper' },
+    bottom: null, skirt: 0xa72a2a,
+    shoes: { kind: 'stilettos', color: 0x191a1d, sole: 0x191a1d },
+    acc: { hoops: 0xd4af37, rings: 0xd4af37, watch: { band: 0xd4af37, face: 0xf3ead2, side: 'R' }, bangle: { color: 0xd4af37, side: 'L' } },
+  },
+};

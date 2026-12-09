@@ -1,0 +1,18 @@
+[
+ { "change": "2-shadows", "frame": "shu2-405-deck-30", "before": "m1", "after": "m2", "note": "Ultra: I-405, 30 m before a deck" },
+ { "change": "2-shadows", "frame": "shu2-405-deck-50", "before": "m1", "after": "m2", "note": "Ultra: I-405, 50 m before a deck" },
+ { "change": "2-shadows", "frame": "u-405-traffic", "before": "m1", "after": "m2", "note": "Ultra: I-405, heavy traffic" },
+ { "change": "2-shadows", "frame": "u-73-summit-sunset", "before": "m1", "after": "m2", "note": "Ultra: SR-73 summit, sunset" },
+ { "change": "2-shadows", "frame": "shr2-405-deck-30", "before": "m1", "after": "m2", "note": "Retro Low: 30 m before a deck" },
+ { "change": "2-shadows", "frame": "shr2-405-deck-30-seat", "before": "m1", "after": "m2", "note": "Retro Low: from the seat" },
+ { "change": "2-shadows", "frame": "shr-405-overpass-before", "before": "m1", "after": "m2", "note": "Retro Low: before an overpass" },
+ { "change": "2-shadows", "frame": "shr-405-traffic", "before": "m1", "after": "m2", "note": "Retro Low: heavy traffic" },
+ { "change": "2-shadows", "frame": "shrl-405-deck", "before": "m1", "after": "m2", "note": "Retro Low: sideways" },
+ { "change": "3-wet-road", "frame": "uw-canyon-rain", "before": "m2", "after": "m4", "note": "Ultra: SR-91 canyon, rain" },
+ { "change": "3-wet-road", "frame": "uw-crush22-night-rain", "before": "m2", "after": "m4", "note": "Ultra: SR-22, night rain" },
+ { "change": "3-wet-road", "frame": "sw-canyon-rain", "before": "m2", "after": "m4", "note": "the standard look on Low" },
+ { "change": "3-wet-road", "frame": "rw-canyon-rain", "before": "m2", "after": "m4", "note": "Retro Low" },
+ { "change": "3-wet-road", "frame": "rw-crush22-night-rain", "before": "m2", "after": "m4", "note": "Retro Low, night rain" },
+ { "change": "dropped-pavement-drift", "frame": "u-405-deck", "before": "m2", "after": "m3", "note": "dropped: reads the same" },
+ { "change": "dropped-brake-lamps", "frame": "uw-55n-5-night", "before": "m2", "after": "m4", "crop": [180, 600, 480, 800], "zoom": 3, "note": "dropped: reads the same" }
+]

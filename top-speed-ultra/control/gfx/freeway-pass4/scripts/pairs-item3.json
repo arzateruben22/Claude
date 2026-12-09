@@ -1,0 +1,33 @@
+[
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-day",
+  "before": "b3-aoall",
+  "after": "b3-ao200",
+  "crop": [
+   0,
+   620,
+   600,
+   800
+  ],
+  "zoom": 2
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-day-sideways",
+  "before": "b3-aoall",
+  "after": "b3-ao200"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-traffic-day",
+  "before": "b3-aoall",
+  "after": "b3-ao200"
+ },
+ {
+  "change": "3-ao-reach",
+  "frame": "ultra-night",
+  "before": "b3-aoall",
+  "after": "b3-ao200"
+ }
+]

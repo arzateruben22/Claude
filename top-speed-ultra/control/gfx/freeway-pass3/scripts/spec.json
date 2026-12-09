@@ -1,0 +1,37 @@
+{
+ "rows": [
+  {"per_row": 3, "h": 760, "tiles": [
+   {"label": "1 Ultra · day: the far range (AO left it out)", "items": [["before b0", "b0-ultra-day.png"], ["after b4", "b4-ultra-day.png"]]},
+   {"label": "1 Ultra · sunset: the range at dusk", "items": [["before b0", "b0-ultra-sunset.png"], ["after b4", "b4-ultra-sunset.png"]]},
+   {"label": "1 Ultra · night: the edge across the road", "items": [["before b0", "b0-ultra-night.png"], ["after b4", "b4-ultra-night.png"]]}
+  ]},
+  {"per_row": 3, "h": 760, "tiles": [
+   {"label": "4 Retro Low · night: lamp glow in one pass", "items": [["before b0", "b0-night-traffic.png"], ["after b1", "b1-night-traffic.png"]]},
+   {"label": "2 Retro Low · night: the lamps' flare", "items": [["before b1", "b1-night-signs.png"], ["after b2", "b2-night-signs.png"]]},
+   {"label": "3 Retro Low · night: road and paint far off", "items": [["before b2", "b2-night-traffic.png"], ["after b5", "b5-night-traffic.png"]]}
+  ]},
+  {"per_row": 3, "h": 300, "tiles": [
+   {"label": "2 crop: the lamps at middle distance (x2)", "items": [["before", "crop-before-flare-night-traffic.png"], ["after", "crop-after-flare-night-traffic.png"]]},
+   {"label": "3 crop: the road 30-90 m (x2)", "items": [["before", "crop-before-road-night-night-traffic.png"], ["after", "crop-after-road-night-night-traffic.png"]]},
+   {"label": "1 crop: Ultra night road and range (x2)", "items": [["before", "crop-before-range-ultra-night.png"], ["after", "crop-after-range-ultra-night.png"]]}
+  ]},
+  {"per_row": 2, "h": 390, "tiles": [
+   {"label": "5 Ultra · night: the houses (sideways)", "items": [["before b4", "b4-ultra-signs-night.png"], ["after b6", "b6-ultra-signs-night.png"]]},
+   {"label": "7 Ultra · night: the oleander; offices half (sideways)", "items": [["before b6", "b6-ultra-signs-night.png"], ["after b8", "b8-ultra-signs-night.png"]]}
+  ]},
+  {"per_row": 3, "h": 300, "tiles": [
+   {"label": "5 crop: the houses (x2)", "items": [["before", "crop-before-houses-ultra-signs-night.png"], ["after", "crop-after-houses-ultra-signs-night.png"]]},
+   {"label": "7 crop: Retro oleander (x2)", "items": [["before", "crop-before-shrub-ramp-sideways.png"], ["after", "crop-after-shrub-ramp-sideways.png"]]},
+   {"label": "7 crop: Ultra oleander at night (x2)", "items": [["before", "crop-before-shrub-ultra-signs-night.png"], ["after", "crop-after-shrub-ultra-signs-night.png"]]}
+  ]},
+  {"per_row": 3, "h": 760, "tiles": [
+   {"label": "6 Retro Low · rain", "items": [["before b5", "b5-rain.png"], ["after b7", "b7-rain.png"]]},
+   {"label": "6 Retro Low · fog", "items": [["before b5", "b5-fog.png"], ["after b7", "b7-fog.png"]]},
+   {"label": "6 Retro Low · rain at night", "items": [["before b5", "b5-night-rain.png"], ["after b7", "b7-night-rain.png"]]}
+  ]},
+  {"per_row": 2, "h": 390, "tiles": [
+   {"label": "6 Retro Low · rain (sideways)", "items": [["before b5", "b5-rain-sideways.png"], ["after b7", "b7-rain-sideways.png"]]},
+   {"label": "7 Retro Low · exit ramp: the oleander (sideways)", "items": [["before b5", "b5-ramp-sideways.png"], ["after b8", "b8-ramp-sideways.png"]]}
+  ]}
+ ]
+}

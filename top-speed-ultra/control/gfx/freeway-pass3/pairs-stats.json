@@ -1,0 +1,1183 @@
+{
+ "note": "every frame shot this pass: calls/tris are every pass of the main view (Game.draw perfCalls/perfTris); order_in_session matters (what has streamed in). b4 ultra-signs-night appears twice: the fourth frame of a session (chain2) and alone (chain9); b0 night-traffic and the other b0 night frames are in shoot-b0-night.log.",
+ "frames": [
+  {
+   "build": "b0",
+   "frame": "night-traffic",
+   "log": "shoot-b0-night.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 454,
+   "tris": 1298157,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "night-signs",
+   "log": "shoot-b0-night.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 628,
+   "tris": 1145995,
+   "lamps": 89,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 127,
+    "tiles": 32,
+    "traffic": 113
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "night-signs-near",
+   "log": "shoot-b0-night.log",
+   "session": 1,
+   "order_in_session": 3,
+   "calls": 651,
+   "tris": 1199757,
+   "lamps": 91,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 137,
+    "tiles": 32,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "night-seat",
+   "log": "shoot-b0-night.log",
+   "session": 1,
+   "order_in_session": 4,
+   "calls": 416,
+   "tris": 1269981,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "night-sideways",
+   "log": "shoot-b0-night.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 645,
+   "tris": 1495673,
+   "lamps": 97,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "night-traffic-sideways",
+   "log": "shoot-b0-night.log",
+   "session": 2,
+   "order_in_session": 2,
+   "calls": 470,
+   "tris": 1319037,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b1",
+   "frame": "night-traffic",
+   "log": "chain1.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 453,
+   "tris": 1289533,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b1",
+   "frame": "night-signs",
+   "log": "chain1.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 627,
+   "tris": 1132289,
+   "lamps": 89,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 127,
+    "tiles": 32,
+    "traffic": 113
+   }
+  },
+  {
+   "build": "b1",
+   "frame": "night-signs-near",
+   "log": "chain1.log",
+   "session": 1,
+   "order_in_session": 3,
+   "calls": 650,
+   "tris": 1185743,
+   "lamps": 91,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 137,
+    "tiles": 32,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b1",
+   "frame": "night-seat",
+   "log": "chain1.log",
+   "session": 1,
+   "order_in_session": 4,
+   "calls": 415,
+   "tris": 1261357,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b1",
+   "frame": "night-sideways",
+   "log": "chain1.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 643,
+   "tris": 1480723,
+   "lamps": 97,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b1",
+   "frame": "night-traffic-sideways",
+   "log": "chain1.log",
+   "session": 2,
+   "order_in_session": 2,
+   "calls": 469,
+   "tris": 1310413,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b2",
+   "frame": "night-traffic",
+   "log": "chain1.log",
+   "session": 3,
+   "order_in_session": 1,
+   "calls": 453,
+   "tris": 1294237,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b2",
+   "frame": "night-signs",
+   "log": "chain1.log",
+   "session": 3,
+   "order_in_session": 2,
+   "calls": 627,
+   "tris": 1139765,
+   "lamps": 89,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 127,
+    "tiles": 32,
+    "traffic": 113
+   }
+  },
+  {
+   "build": "b2",
+   "frame": "night-signs-near",
+   "log": "chain1.log",
+   "session": 3,
+   "order_in_session": 3,
+   "calls": 650,
+   "tris": 1193387,
+   "lamps": 91,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 137,
+    "tiles": 32,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b2",
+   "frame": "night-seat",
+   "log": "chain1.log",
+   "session": 3,
+   "order_in_session": 4,
+   "calls": 415,
+   "tris": 1266061,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b2",
+   "frame": "night-sideways",
+   "log": "chain1.log",
+   "session": 4,
+   "order_in_session": 1,
+   "calls": 644,
+   "tris": 1488883,
+   "lamps": 97,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b2",
+   "frame": "night-traffic-sideways",
+   "log": "chain1.log",
+   "session": 4,
+   "order_in_session": 2,
+   "calls": 469,
+   "tris": 1315117,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "night-traffic",
+   "log": "chain1.log",
+   "session": 5,
+   "order_in_session": 1,
+   "calls": 453,
+   "tris": 1294237,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "night-signs",
+   "log": "chain1.log",
+   "session": 5,
+   "order_in_session": 2,
+   "calls": 627,
+   "tris": 1139765,
+   "lamps": 89,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 127,
+    "tiles": 32,
+    "traffic": 113
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "night-signs-near",
+   "log": "chain1.log",
+   "session": 5,
+   "order_in_session": 3,
+   "calls": 650,
+   "tris": 1193387,
+   "lamps": 91,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 137,
+    "tiles": 32,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "night-seat",
+   "log": "chain1.log",
+   "session": 5,
+   "order_in_session": 4,
+   "calls": 415,
+   "tris": 1266061,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "night-sideways",
+   "log": "chain1.log",
+   "session": 6,
+   "order_in_session": 1,
+   "calls": 644,
+   "tris": 1488883,
+   "lamps": 97,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "night-traffic-sideways",
+   "log": "chain1.log",
+   "session": 6,
+   "order_in_session": 2,
+   "calls": 469,
+   "tris": 1315117,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "ultra-day",
+   "log": "chain2.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 2548,
+   "tris": 7899503,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 344,
+    "tiles": 130,
+    "traffic": 429
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "ultra-sunset",
+   "log": "chain2.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 2066,
+   "tris": 7784803,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 31800.3,
+   "weather": "clear",
+   "time": "sunset",
+   "streamed": {
+    "roads": 221,
+    "tiles": 121,
+    "traffic": 380
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "ultra-night",
+   "log": "chain2.log",
+   "session": 1,
+   "order_in_session": 3,
+   "calls": 1534,
+   "tris": 7843919,
+   "lamps": 134,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  {
+   "build": "b0",
+   "frame": "ultra-signs-night",
+   "log": "chain2.log",
+   "session": 1,
+   "order_in_session": 4,
+   "calls": 2336,
+   "tris": 9388485,
+   "lamps": 305,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 403,
+    "tiles": 124,
+    "traffic": 494
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "ultra-day",
+   "log": "chain2.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 2525,
+   "tris": 7362021,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 344,
+    "tiles": 130,
+    "traffic": 429
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "ultra-sunset",
+   "log": "chain2.log",
+   "session": 2,
+   "order_in_session": 2,
+   "calls": 2043,
+   "tris": 7307689,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 31800.3,
+   "weather": "clear",
+   "time": "sunset",
+   "streamed": {
+    "roads": 221,
+    "tiles": 121,
+    "traffic": 380
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "ultra-night",
+   "log": "chain2.log",
+   "session": 2,
+   "order_in_session": 3,
+   "calls": 1508,
+   "tris": 7299803,
+   "lamps": 134,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 153,
+    "tiles": 127,
+    "traffic": 410
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "ultra-signs-night",
+   "log": "chain2.log",
+   "session": 2,
+   "order_in_session": 4,
+   "calls": 2310,
+   "tris": 8702577,
+   "lamps": 305,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 403,
+    "tiles": 124,
+    "traffic": 494
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-traffic",
+   "log": "chain3.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 453,
+   "tris": 1294237,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-signs",
+   "log": "chain3.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 627,
+   "tris": 1139765,
+   "lamps": 89,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 127,
+    "tiles": 32,
+    "traffic": 113
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-signs-near",
+   "log": "chain3.log",
+   "session": 1,
+   "order_in_session": 3,
+   "calls": 650,
+   "tris": 1193387,
+   "lamps": 91,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 137,
+    "tiles": 32,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-seat",
+   "log": "chain3.log",
+   "session": 1,
+   "order_in_session": 4,
+   "calls": 415,
+   "tris": 1266061,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-sideways",
+   "log": "chain3.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 644,
+   "tris": 1488883,
+   "lamps": 97,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-traffic-sideways",
+   "log": "chain3.log",
+   "session": 2,
+   "order_in_session": 2,
+   "calls": 469,
+   "tris": 1315117,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "road-paint",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 520,
+   "tris": 1383337,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "traffic-day",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 447,
+   "tris": 1278961,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "ramp",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 3,
+   "calls": 516,
+   "tris": 1113495,
+   "lamps": 0,
+   "road": "CA-133 South",
+   "s": 117.8,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 126,
+    "tiles": 31,
+    "traffic": 120
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "rain",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 4,
+   "calls": 524,
+   "tris": 1383939,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "rain",
+   "time": "day",
+   "streamed": {
+    "roads": 115,
+    "tiles": 35,
+    "traffic": 169
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "fog",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 5,
+   "calls": 522,
+   "tris": 1377487,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "fog",
+   "time": "day",
+   "streamed": {
+    "roads": 120,
+    "tiles": 38,
+    "traffic": 168
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "signs-near",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 6,
+   "calls": 642,
+   "tris": 1166055,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 145,
+    "tiles": 37,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "wall-upright",
+   "log": "chain4.log",
+   "session": 1,
+   "order_in_session": 7,
+   "calls": 434,
+   "tris": 882629,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 11500.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "interchange",
+   "log": "chain4.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 645,
+   "tris": 1176159,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 3150.1,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 129,
+    "tiles": 34,
+    "traffic": 120
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "traffic-day-sideways",
+   "log": "chain4.log",
+   "session": 2,
+   "order_in_session": 2,
+   "calls": 463,
+   "tris": 1299841,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "ramp-sideways",
+   "log": "chain4.log",
+   "session": 2,
+   "order_in_session": 3,
+   "calls": 557,
+   "tris": 1139729,
+   "lamps": 0,
+   "road": "CA-133 South",
+   "s": 117.8,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 126,
+    "tiles": 31,
+    "traffic": 120
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "rain-sideways",
+   "log": "chain4.log",
+   "session": 2,
+   "order_in_session": 4,
+   "calls": 465,
+   "tris": 1299867,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "rain",
+   "time": "day",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "wall",
+   "log": "chain4.log",
+   "session": 2,
+   "order_in_session": 5,
+   "calls": 470,
+   "tris": 910949,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 11500.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 49,
+    "tiles": 30,
+    "traffic": 86
+   }
+  },
+  {
+   "build": "b6",
+   "frame": "ultra-signs-night",
+   "log": "chain5.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 2518,
+   "tris": 10425491,
+   "lamps": 308,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 405,
+    "tiles": 129,
+    "traffic": 494
+   }
+  },
+  {
+   "build": "b7",
+   "frame": "rain",
+   "log": "chain6.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 522,
+   "tris": 1377423,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "rain",
+   "time": "day",
+   "streamed": {
+    "roads": 115,
+    "tiles": 30,
+    "traffic": 168
+   }
+  },
+  {
+   "build": "b7",
+   "frame": "fog",
+   "log": "chain6.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 520,
+   "tris": 1376911,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "fog",
+   "time": "day",
+   "streamed": {
+    "roads": 120,
+    "tiles": 33,
+    "traffic": 168
+   }
+  },
+  {
+   "build": "b7",
+   "frame": "road-paint",
+   "log": "chain6.log",
+   "session": 1,
+   "order_in_session": 3,
+   "calls": 520,
+   "tris": 1377461,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 1150.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 121,
+    "tiles": 33,
+    "traffic": 168
+   }
+  },
+  {
+   "build": "b7",
+   "frame": "night-rain",
+   "log": "chain6.log",
+   "session": 1,
+   "order_in_session": 4,
+   "calls": 453,
+   "tris": 1294237,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "rain",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 154
+   }
+  },
+  {
+   "build": "b7",
+   "frame": "rain-sideways",
+   "log": "chain6.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 465,
+   "tris": 1294055,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "rain",
+   "time": "day",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 153
+   }
+  },
+  {
+   "build": "b5",
+   "frame": "night-rain",
+   "log": "chain6.log",
+   "session": 3,
+   "order_in_session": 1,
+   "calls": 453,
+   "tris": 1288425,
+   "lamps": 56,
+   "road": "I-405 North",
+   "s": 20100.3,
+   "weather": "rain",
+   "time": "night",
+   "streamed": {
+    "roads": 46,
+    "tiles": 30,
+    "traffic": 153
+   }
+  },
+  {
+   "build": "b8",
+   "frame": "ramp",
+   "log": "chain7.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 516,
+   "tris": 1113495,
+   "lamps": 0,
+   "road": "CA-133 South",
+   "s": 117.8,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 126,
+    "tiles": 33,
+    "traffic": 120
+   }
+  },
+  {
+   "build": "b8",
+   "frame": "signs-near",
+   "log": "chain7.log",
+   "session": 1,
+   "order_in_session": 2,
+   "calls": 660,
+   "tris": 1188487,
+   "lamps": 0,
+   "road": "I-405 North",
+   "s": 2880.3,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 137,
+    "tiles": 33,
+    "traffic": 115
+   }
+  },
+  {
+   "build": "b8",
+   "frame": "ramp-sideways",
+   "log": "chain7.log",
+   "session": 2,
+   "order_in_session": 1,
+   "calls": 558,
+   "tris": 1140017,
+   "lamps": 0,
+   "road": "CA-133 South",
+   "s": 117.8,
+   "weather": "clear",
+   "time": "day",
+   "streamed": {
+    "roads": 126,
+    "tiles": 33,
+    "traffic": 120
+   }
+  },
+  {
+   "build": "b8",
+   "frame": "ultra-signs-night",
+   "log": "chain7.log",
+   "session": 3,
+   "order_in_session": 1,
+   "calls": 2518,
+   "tris": 10425491,
+   "lamps": 308,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 405,
+    "tiles": 129,
+    "traffic": 494
+   }
+  },
+  {
+   "build": "b4",
+   "frame": "ultra-signs-night",
+   "log": "chain9.log",
+   "session": 1,
+   "order_in_session": 1,
+   "calls": 2518,
+   "tris": 10425491,
+   "lamps": 308,
+   "road": "I-405 North",
+   "s": 2820.3,
+   "weather": "clear",
+   "time": "night",
+   "streamed": {
+    "roads": 405,
+    "tiles": 129,
+    "traffic": 494
+   }
+  }
+ ]
+}
