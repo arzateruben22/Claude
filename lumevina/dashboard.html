@@ -1058,7 +1058,7 @@
     .cs-st { font-weight: 600; } .cs-st.is-approved, .cs-st.is-done { color: #2f7d4f; } .cs-st.is-declined { color: #a4432f; }
   .ev-ico { display: inline-block; width: 1.3em; height: 0.7em; vertical-align: 0; fill: currentColor; }   /* the EV mark: wide, sitting on the baseline at cap height */
 </style>
-  <link rel="stylesheet" href="css/studio-app.css?v=20261209look2">
+  <link rel="stylesheet" href="css/studio-app.css?v=20261209pay">
   <link rel="stylesheet" href="css/studio-chart.css?v=20261209look">
   <link rel="stylesheet" href="css/blueprint.css?v=20261209look">
 </head>
@@ -1128,6 +1128,16 @@
           <p class="sb-sub"><span class="sb-pending">&ndash;</span> on its way (pending)</p>
           <p class="sb-msg" role="status"></p>
           <button type="button" class="bk-export sb-refresh">Refresh</button>
+        </div>
+        <!-- ── Where the money came from: every payment named, with who paid (js/studio-payments.js, Dec 9 2026) ── -->
+        <div class="card pm-card" id="payments-card" hidden>
+          <div class="pm-head"><h2>Where it came from</h2>
+            <div class="pm-range" role="group" aria-label="How far back"><button type="button" data-days="7" aria-pressed="false">7 days</button><button type="button" data-days="30" aria-pressed="true">30 days</button><button type="button" data-days="90" aria-pressed="false">90 days</button></div></div>
+          <p class="sub">Every payment, newest first: what it was for and who paid. Tap one to open it in Stripe.</p>
+          <div class="pm-bank" hidden></div>
+          <div class="pm-sum"></div>
+          <ol class="pm-list"></ol>
+          <p class="sb-msg pm-msg" role="status"></p>
         </div>
         <div class="card pr-card" id="priorities"></div>
 
@@ -1782,6 +1792,7 @@
   <script src="js/studio-plan-editor.js"></script>
   <script src="js/studio-priorities.js"></script>
   <script src="js/studio-balance.js"></script>
+  <script src="js/studio-payments.js?v=20261209pay"></script>
   <script src="js/studio-consults.js"></script>
   <script src="js/giftcards.js"></script>
   <script src="js/save-file.js"></script>
@@ -4357,6 +4368,6 @@
     }
   })();
   </script>
-  <script src="js/studio-app.js"></script>
+  <script src="js/studio-app.js?v=20261209pay"></script>
 </body>
 </html>

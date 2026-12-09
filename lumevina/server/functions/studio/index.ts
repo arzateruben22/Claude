@@ -8,6 +8,9 @@
 // POST { action: "push_unsubscribe", endpoint }
 // POST { action: "push_test" }                     → { sent }  a test notification to every phone
 // POST { action: "stripe_balance" }              → { available_cents, pending_cents, live }  Stripe's balance (read-only), for the Home card
+// POST { action: "stripe_payments", days? }       → { payments, refunds, payouts, live, more }  what the balance is made of: each
+//                                                    payment named (deposit, visit, sale, order, membership, fee, Tap to Pay) with
+//                                                    who paid and for what, refunds, and bank deposits (read-only; _shared/payments.ts)
 // POST { action: "alerts", limit? }                → { alerts }  the feed (orders, questions, low stock)
 // POST { action: "orders", limit? }                → { orders }  paid orders, newest first
 // POST { action: "shelf_set", id, stock?, price?, cost?, low_at?, hidden? }   a recount, a new price, her cost (private),
@@ -74,6 +77,7 @@ import { cleanOpenings } from "../_shared/openings.ts";
 import { notifyOwner, pushAll } from "../_shared/notify.ts";
 import { priorities } from "../_shared/priorities.ts";
 import { stripe } from "../_shared/stripe.ts";
+import { recentPayments } from "../_shared/payments.ts";
 import { ownerMode, studioGate } from "../_shared/studio.ts";
 import { recordSale } from "../_shared/sales.ts";
 import { BUCKET } from "../_shared/photos.ts";
@@ -154,6 +158,11 @@ Deno.serve(async (req) => {
       if (!r.ok) return json({ reason: "unavailable" }, 502);
       const usd = (list: any) => (Array.isArray(list) ? list : []).filter((x: any) => x?.currency === "usd").reduce((a: number, x: any) => a + Number(x.amount || 0), 0);
       return json({ available_cents: usd(r.data.available), pending_cents: usd(r.data.pending), live: !!r.data.livemode });
+    }
+    case "stripe_payments": {                     // Payments: where the money came from (each payment named, with the client)
+      const r = await recentPayments(db, Math.max(1, Math.min(90, Math.round(Number(body.days) || 30))));
+      if (!r) return json({ reason: "unavailable" }, 502);
+      return json(r);
     }
     case "alerts": {
       const { data } = await db.from("studio_alerts").select("*").order("created_at", { ascending: false }).limit(limit);

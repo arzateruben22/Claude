@@ -116,7 +116,7 @@
     { id: "sync", name: "Calendar sync", title: "Calendar sync", g: "studio", i: "sync", units: ["#sync-card"], kw: "google apple calendar feed subscribe" },
     { id: "account", name: "Account", title: "Account & alerts", g: "studio", i: "user", units: ["#studio"], kw: "sign in sign out notifications key phone home screen install" },
     { id: "stock", name: "Sold out & low", title: "Sold out & running low", g: "shelf", i: "box", units: ["#app-stock"], kw: "sold out running low restock reorder stock" },
-    { id: "payments", name: "Payments", title: "Payments", g: "money", i: "card", units: ["#stripe-balance-card"], kw: "stripe balance payout available pending money" },
+    { id: "payments", name: "Payments", title: "Payments", g: "money", i: "card", units: ["#stripe-balance-card", "#payments-card"], kw: "stripe balance payout available pending money deposit refund where came from paid who" },
     { id: "todo", name: "Your list", title: "Your list", g: "talk", i: "check", units: ["#chart-reminders", "#priorities"], kw: "to do today this week check in chart follow up priorities" },
     { id: "site", name: "Your website", title: "Your website", g: "studio", i: "globe", link: true, kw: "site shop booking public" }
   ];
@@ -179,7 +179,7 @@
     '<h2 class="app-home-h">Studio overview</h2>' +
     '<nav class="app-over" aria-label="Studio overview">' +
       '<a class="app-row" href="#/tool/stock" data-row="stock"><span class="app-row-ico">' + svg("box") + '</span><span class="app-row-t"><b>Inventory</b><small id="app-row-stock">Stock and reorders</small></span>' + svg("chev") + "</a>" +
-      '<a class="app-row" href="#/tool/payments" data-row="payments"><span class="app-row-ico">' + svg("card") + '</span><span class="app-row-t"><b>Payments</b><small>View Stripe balance</small></span>' + svg("chev") + "</a>" +
+      '<a class="app-row" href="#/tool/payments" data-row="payments"><span class="app-row-ico">' + svg("card") + '</span><span class="app-row-t"><b>Payments</b><small>Balance and where it came from</small></span>' + svg("chev") + "</a>" +
       '<a class="app-row" href="#/tool/teach" data-row="playbook" id="app-row-playbook"><span class="app-row-ico">' + svg("openbook") + '</span><span class="app-row-t"><b>Skin playbook</b><small>Review drafted answers</small></span>' + svg("chev") + "</a>" +
       '<a class="app-row" href="#/tool/todo" data-row="todo" id="app-row-todo" hidden><span class="app-row-ico">' + svg("check") + '</span><span class="app-row-t"><b>Your list</b><small></small></span>' + svg("chev") + "</a>" +
     "</nav>");
