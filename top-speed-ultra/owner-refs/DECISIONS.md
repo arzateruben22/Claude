@@ -851,6 +851,16 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   day the Cloudflare and Supabase accounts exist; slice 2 about two more days; voice about three, after its own
   design. Estimates, not promises. The eight decisions are still open.
 
+### 2026-12-09 ~1:00 PM PT: "Approve all"
+
+- The eight decisions in `PROJECT_OC_MULTIPLAYER.md` section 10 are approved as written: (1) Cloudflare Workers Paid
+  for the rooms, accounts on Supabase; (2) no guest play online; (3) V&V caps 45 public, 16 friends test; (4) the
+  server masks at level 4 at least, the hate list is a maintained open list held on the server; (5) voice later, off
+  by default, adults only; (6) the online test build on Cloudflare Pages; (7) the owner reviews reports within 24
+  hours by email alert; (8) a lawyer reads the privacy policy and terms before public rooms.
+- Slice 1 starts, built and tested against a local room server. The accounts (Cloudflare, Supabase, the email sender,
+  a domain) are still the owner's to open; nothing is deployed or paid for by a session.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

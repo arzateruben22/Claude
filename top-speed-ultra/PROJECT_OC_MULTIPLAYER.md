@@ -1,9 +1,9 @@
-# Project OC: live servers (design, waiting for the owner's approval)
+# Project OC: live servers (design approved 2026-12-09 ~1:00 PM PT; slice 1 in work)
 
 The owner, 2026-12-09 ~11:00 AM PT: "Now how do I make this playable on a live server". This is the design.
-**Nothing here is built, bought or deployed.** Multiplayer is still roadmap only (`CLAUDE.md`, honest claims) and the
-game still says so. Building starts when the owner approves the eight decisions in section 10 and opens the hosting
-account.
+**Nothing here is bought or deployed.** Multiplayer is still roadmap only (`CLAUDE.md`, honest claims) and the game
+still says so. The owner approved the eight decisions in section 10 ("Approve all"); slice 1 is being built against a
+local room server, and goes on the internet only when the owner has opened the hosting accounts.
 
 Read with: `PROJECT_OC_CHAT.md` (the `ChatTransport` seam and the on-device test), `server/README.md` (the store's
 Supabase accounts), `src/onfoot/venues/sportsbar/steady.ts` (`crowdTarget`), `PROJECT_OC_APP_STORE.md`.
