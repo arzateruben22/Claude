@@ -8434,3 +8434,32 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 .pr-sheet .field textarea:focus { outline: none; border-color: var(--mauve); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.136); }
 .pr-sheet .field textarea::placeholder { color: var(--ink-35); }
 .pr-sheet input[aria-invalid="true"] { border-color: var(--danger); }
+
+/* ─── The client app's tab bar (js/app-tabs.js, Dec 9 2026): only in the iPhone app and the Home Screen web app ─── */
+.app-bar { display: none; }
+html.has-tabs .app-bar {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; z-index: 62; left: 0; right: 0; bottom: 0;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: rgba(251, 250, 247, 0.94); -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px);
+  border-top: 1px solid var(--panel-edge-soft);
+}
+.app-bar-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 50px; margin: 0 3px; padding: 5px 0 3px; border: 0; border-radius: 16px;
+  background: transparent; color: var(--ink-35); font: 500 0.69rem/1.1 "Jost", system-ui, sans-serif; letter-spacing: 0.02em; white-space: nowrap; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background-color 0.2s, color 0.2s; }
+.app-bar-ico { position: relative; display: grid; place-items: center; width: 26px; height: 26px; }
+.app-bar-tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.app-bar-tab[aria-current="page"] { color: var(--ink); background: var(--blush); }
+.app-bar-tab[aria-current="page"] svg { stroke-width: 1.9; }
+.app-bar-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.app-bar-badge { position: absolute; top: -4px; right: -9px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: #fff;
+  font: 600 0.62rem/17px "Jost", system-ui, sans-serif; text-align: center; }
+.app-bar-badge[hidden] { display: none; }
+/* room for the bar; the chat bubble steps aside (Chat is a tab); anything else floating at the bottom sits above it */
+html.has-tabs body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+html.has-tabs .ask-fab { display: none; }
+html.has-tabs .mem-nudge, html.has-tabs .preview-note { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.menu-open .app-bar { visibility: hidden; }
+@media (min-width: 821px) {
+  html.has-tabs .app-bar { left: 50%; right: auto; width: min(36rem, 100%); transform: translateX(-50%); border: 1px solid var(--panel-edge-soft); border-bottom: 0; border-radius: 18px 18px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .app-bar-tab { transition: none; } }
