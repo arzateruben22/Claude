@@ -86,7 +86,7 @@
     buttonType: { applePay: "plain", googlePay: "plain" },
     buttonTheme: { applePay: "black", googlePay: "black" },
     paymentMethods: { applePay: "always", googlePay: "auto", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
-    layout: { maxColumns: 2, maxRows: 1, overflow: "never" }
+    layout: { maxColumns: 2, maxRows: 1, overflow: "auto" }
   };
   var shipTo = function (actions, who) {
     if (!who || !who.address) return Promise.resolve(null);
