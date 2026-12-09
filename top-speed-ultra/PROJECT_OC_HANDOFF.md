@@ -158,6 +158,9 @@ Left:
   posterized to black; trim blacks lifted. Same calls and triangles. Shots `tests/out/vv-lot2/` (local), incl. the
   ref's framing `third-*`. Left: Ultra not shot; budgets 18/23 failing before and after (pre-existing); no real phone;
   not published.
+  Second pass (~6:45 AM PT, owner on v55 "keep fixing it", see PROGRESS): sky band and hard glint, top-light, baked AO
+  darkening the lower body, per-detail trim gloss, chrome window line, brighter rims, darker contact shadow; same calls,
+  +0.9k tris Low / +1.8k HD. Shots `tests/out/vv-lot3/` (local; HD overhead not shot, disk full). Not published.
 
 - (owner, 2026-12-08 ~7:50 PM PT, DECISIONS "Render the outside cars too and make them look more hd and crisp and
   reduce the parking lot size by 30%"; ref `owner-refs/images/vv-lot-hd-2026-12-08/lot-cars-blocky-phone.png`; done

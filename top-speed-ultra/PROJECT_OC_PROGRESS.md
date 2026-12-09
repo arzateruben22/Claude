@@ -4,6 +4,42 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~6:45 AM PT: Vega & Vinnie's parked cars, second pass: they pop at Low and HD (branch claude/pursuit-one; not published)
+
+- Owner on v55 (via the coordinator): "keep fixing it"; the first pass read as subtle. Asked for a clear glossy read
+  (a brighter, sharper sky band along the roof/shoulder, a crisp sun glint), stronger top/side/lower-body separation
+  for charcoal and black cars, readable details (lamps catching light, a chrome window line, plates, mirrors, rims
+  bright against the tyre), a darker base, and Low's toon kept bold and clean.
+- `src/onfoot/venues/sportsbar/parked.ts` only (the driving game's cars and `preview/traffic.ts` unchanged):
+  - the coat stronger and with a band of sky just over the horizon (the streak along the roof and the shoulder) and a
+    sharper glint (Low: two hard steps; HD: a 600-power core and a 60-power halo); under the toon the horizon, the
+    band, the glint and the top-light are stepped (a stepped Fresnel broke into patches on the far level, so it stays
+    smooth)
+  - a top-light in the paint's own colour on up-facing surfaces, and the models' baked AO (`ao`, which the first
+    pass's materials ignored) now darkens the base colour (paint: AO^2.2 at Low, ^2 at HD) and fades the coat toward
+    the sills: light top, mid sides, dark rocker and underside
+  - per-detail gloss on the trim (a `gloss` attribute from the vertex colours): lamps, rims, chrome, mirror glass 1;
+    black plastic 0.35; plates 0.35; door cuts and liners 0.2; tyres 0. Rims lifted 0.55 -> 0.8, tail lamps 0.55 ->
+    0.75 red
+  - a chrome strip along the side glass's lower edge (from the glass's own level boundary edges, 3 cm tall, merged into
+    the trim: no draw added)
+  - contact shadow opacity 0.8 -> 1 and the patch 0.8 m (was 1.2 m) wider than the car
+  - glass 0x1f2832 (was 0x27313b)
+- Numbers (vv-lot-shoot; before = ae22db9/v55, after = this; parked calls/tris): Low lot 19/44,636 -> 19/45,536; Low
+  third 19/44,652 -> 19/45,516; Low night 13/28,422 -> 13/28,942; Low overhead 19/44,636 -> 19/45,536; Low car 19/44,636
+  -> 19/45,536; HD lot 22/128,164 -> 22/129,960; HD third 22/128,180 -> 22/130,004; HD night 16/97,436 -> 16/98,708; HD
+  car 22/128,172 -> 22/129,988. Same draw calls everywhere; +0.9k tris at Low and +1.8k at HD (the chrome strips).
+- Shots `tests/out/vv-lot3/` (local, gitignored), before and after: `third-{low,hd}`, `lot-{low,hd}`, `car-{low,hd}`,
+  `night-{low,hd}`, `overhead-low`; numbers in `lot-shoot-{before,after}.json`. **The HD overhead pair was not shot**: the
+  disk filled (df: 252G size, 69G used, a few MB available; the first HD batch died with ENOSPC; I cleared the npm cache
+  and my own scratch files to get ~40 MB).
+- Tests on a frozen copy of this build (BAR_HTML): `sportsbar.mjs --only=data,vv,hdsafe,budgets` 37 of 56: data 20/20,
+  hdsafe all pass, vv all but the walk, which failed on ENOSPC writing a frame; rerun `--only=vv --vv-walk` 3/3 (the
+  walk passes: 453 frames). Budgets 5/23, the same 18 failing views as before this pass (and as at v54), e.g. 390x844 low
+  door 94 calls 153.9k (was 153.6k) > 74, 101.4k: pre-existing. `npm run build && npm test -- --only=venues` 15/15.
+- Not run: Ultra shots, HD overhead shots, the full suite, a real phone. The front fascia (grille, bumpers) is still the
+  traffic model's flat planes. Not published.
+
 ## 2026-12-09 ~4:30 AM PT: Vega & Vinnie's, the parked cars read as shaped cars at Low and HD (branch claude/pursuit-one; not published)
 
 - Owner (DECISIONS 2026-12-09 ~1:00 AM PT): "keep rendering the graphics in the parking lot there too"; ref
