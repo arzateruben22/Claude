@@ -16,7 +16,7 @@ below is the checklist.
 | `functions/rewards/` | (v3) A signed-in client's Glow Points, history, referral link and birthday month |
 | `functions/profile/` | A signed-in client's skin profile and the chat's notes about them: see, save (with their yes), forget, delete |
 | `functions/studio-book/` | (v3) Evelyn's Appointments: the list, checkout at the visit (products, card on file, cash or a pay link), fees, cancel, booking for a client, card requests, the waitlist |
-| `functions/client-reminders/` | (v3) Run hourly: reminder email, the day-before text, review request, rebook nudge, running-low refill, each once |
+| `functions/client-reminders/` | (v3) Run hourly: reminder email, unsigned-forms emails 24 h and 3 h before, the day-before text, review request, rebook nudge, running-low refill, each once |
 | `functions/client-prefs/` | (v3) The unsubscribe link in client emails |
 | `functions/availability/` | Busy times for the booking calendar: website bookings plus her Google Calendar (where GlossGenius writes) |
 | `functions/stripe-webhook/` | Every Stripe event: paid orders, bookings, saved cards, visit pay links, membership invoices and subscription changes |

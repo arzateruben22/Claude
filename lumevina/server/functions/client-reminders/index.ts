@@ -11,6 +11,9 @@
 //   text_reminder  a text the day before, to clients who said yes to texts
 //   form_reminder  email, about 24 hours before (Evelyn, Dec 2 2026): complete the pre-visit form, or update the answers if anything
 //                  has changed; skipped when the three-day reminder only just went out
+//   forms_24h      email, about 24 hours before (Dec 9 2026): forms Evelyn sent that are still unsigned (consent and the
+//   forms_3h       rest), and again about 3 hours before if they still aren't; nothing when all are signed
+//                  (_shared/form-reminders.ts). At 24 hours it takes the place of form_reminder, so it's one email.
 //   review         the day after a visit: a short thank-you and Evelyn's
 //                  Google review link (REVIEW_URL), at most once in 90 days
 //   rebook         4 weeks after a visit, with nothing booked since: "time
@@ -34,6 +37,7 @@ import { sendSMS } from "../_shared/sms.ts";
 import { norm, unsubscribeUrl } from "../_shared/contacts.ts";
 import { fmtWhen, hoursUntil, manageUrl, names, sendBookingMessage, site } from "../_shared/bookings.ts";
 import { memberFor } from "../_shared/membership.ts";
+import { formNudge, waitingForms } from "../_shared/form-reminders.ts";
 
 const REBOOK_DAYS = 28;
 const RESTOCK_DAYS = 56;
@@ -44,7 +48,7 @@ const btn = (href: string, label: string) =>
 Deno.serve(async (req) => {
   { const g = await cronGate(req); if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status }); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const sent: Record<string, number> = { reminder: 0, form_reminder: 0, text_reminder: 0, review: 0, rebook: 0, restock: 0, owner_nudge: 0 };
+  const sent: Record<string, number> = { reminder: 0, form_reminder: 0, forms_24h: 0, forms_3h: 0, text_reminder: 0, review: 0, rebook: 0, restock: 0, owner_nudge: 0 };
 
   /** claims a message (kind + ref) before sending it; false when it already went */
   const claim = async (kind: string, ref: string, email: string) => {
@@ -66,6 +70,17 @@ Deno.serve(async (req) => {
     if (h > 2 && h <= 72 && await claim("reminder", b.id, b.guest_email)) {
       reminderNow = true;
       if (await sendBookingMessage(db, b, "reminder")) sent.reminder++;
+    }
+    // unsigned forms: 24 hours and 3 hours before (each once)
+    const formWindow = h > 18 && h <= 25 ? "24h" : h > 2 && h <= 3.5 ? "3h" : null;
+    if (formWindow) {
+      try {
+        const waiting = await waitingForms(db, b);
+        if (waiting.length && await claim(`forms_${formWindow}`, b.id, b.guest_email)) {
+          if (await formNudge(db, b, formWindow, waiting)) sent[`forms_${formWindow}`]++;
+          if (formWindow === "24h") await claim("form_reminder", b.id, b.guest_email);   // one email that day, not two
+        }
+      } catch (_e) { /* never stop the rest of the run */ }
     }
     if (!reminderNow && h > 18 && h <= 25 && await claim("form_reminder", b.id, b.guest_email)) {
       try { if (await sendBookingMessage(db, b, "form_reminder")) sent.form_reminder++; } catch (_e) { /* never stop the rest of the run */ }
