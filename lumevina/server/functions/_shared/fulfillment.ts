@@ -39,3 +39,7 @@ export const orderKind = (lines: { fulfill?: string }[]) => {
   const k = [...new Set(lines.map((l) => l.fulfill).filter((x) => x && x !== "none"))];
   return k.length > 1 ? "mixed" : (k[0] ?? "none");
 };
+
+/* the placeholder email on an order started by the express button before an email was typed
+   (functions/create-checkout); the paid order takes the wallet's email instead (_shared/orders.ts) */
+export const EXPRESS_EMAIL = "express@checkout.invalid";

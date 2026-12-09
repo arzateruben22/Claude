@@ -40,7 +40,7 @@ import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { BIRTHDAY_SHOP_CENTS, BIRTHDAY_SHOP_MIN_CENTS, birthdayAvailable, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "../_shared/points.ts";
 import { getContact } from "../_shared/contacts.ts";
 import { customerFor, stripe } from "../_shared/stripe.ts";
-import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
+import { dropships, EXPRESS_EMAIL, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
 import { cleanZip, FLAT_CENTS, liveRates, type ShipOption } from "../_shared/shipping.ts";
 import { open as pickupOpen, slots as pickupSlots } from "../_shared/pickup.ts";
 import { alertFailure } from "../_shared/notify.ts";
@@ -81,8 +81,15 @@ async function handle(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   const body = await req.json().catch(() => ({}));
-  const email = clip(body.email, 200).toLowerCase();
-  if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+  // the Apple Pay / Google Pay button on the checkout's first screen (js/cart.js, Dec 9 2026) starts before an email
+  // is typed: the wallet gives Stripe the email, and the paid order takes it from there (_shared/orders.ts)
+  const express = body.express === true && body.elements === true;
+  let email = clip(body.email, 200).toLowerCase();
+  if (!EMAIL.test(email)) {
+    if (!express) return json({ reason: "email" }, 400);
+    email = EXPRESS_EMAIL;
+  }
+  let noEmail = email === EXPRESS_EMAIL;
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   await loadServiceSettings(db).catch(() => null);   // a facial certificate is priced at her current price
   // each call opens a Stripe page and a pending order: a handful per person is plenty
@@ -94,6 +101,7 @@ async function handle(req: Request): Promise<Response> {
   if (jwt && jwt !== Deno.env.get("SUPABASE_ANON_KEY")) {
     const { data } = await db.auth.getUser(jwt);
     signedIn = String(data.user?.email ?? "").toLowerCase();
+    if (noEmail && EMAIL.test(signedIn)) { email = signedIn; noEmail = false; }   // signed in: the express order is theirs
     const m = signedIn === email ? await memberFor(db, email) : null;
     if (isLive(m)) rate = PLANS[m.plan]?.retail ?? 0;
   }
@@ -222,7 +230,7 @@ async function handle(req: Request): Promise<Response> {
   if (customer) {
     f.set("customer", customer);
     if (body.save_address) f.set("customer_update[shipping]", "auto");
-  } else f.set("customer_email", email);
+  } else if (!noEmail) f.set("customer_email", email);
   // the payment box inside the site's own checkout form (js/pay-inline.js, Dec 7 2026): Stripe's "elements" mode,
   // pinned to the API version the page's Stripe.js is (js.stripe.com/endive). No cancel page, and no custom_text in this mode.
   const inline = body.elements === true;

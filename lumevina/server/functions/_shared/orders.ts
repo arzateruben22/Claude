@@ -14,6 +14,7 @@ import { pickupBlock, shortLabel } from "./pickup.ts";
 import { notifyOwner } from "./notify.ts";
 import { earn, useReward } from "./points.ts";
 import { upsertContact } from "./contacts.ts";
+import { EXPRESS_EMAIL } from "./fulfillment.ts";
 
 // a line's way to them (create-checkout sets it; older orders have none): pickup, spa or drop
 const fulfillOf = (o: any, i: any) => i.fulfill ?? (o.delivery === "pickup" ? "pickup" : "spa");
@@ -77,6 +78,11 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const { data: order } = await db.from("orders").select("*").eq("id", id).maybeSingle();
   if (!order) return "unknown order";
   if (order.status !== "pending") return "already handled";
+  // started from the express button before an email was typed: the wallet's email is the order's
+  if (order.email === EXPRESS_EMAIL) {
+    const real = String(session.customer_details?.email ?? session.customer_email ?? "").toLowerCase().trim();
+    if (real) { order.email = real; await db.from("orders").update({ email: real }).eq("id", id); }
+  }
 
   const address = order.delivery === "ship" ? addressOf(session) : null;
   const name = address?.name || session.customer_details?.name || order.name || "";

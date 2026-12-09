@@ -632,6 +632,8 @@
 
     giftDetails.hidden = !cartHasGift();
     shipDetails.hidden = !cartHasRetail();
+    /* Apple Pay / Google Pay at the top as soon as the checkout opens */
+    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 0);
     if (shipDetails.hidden === false) { setupDelivery(); syncShip(); }
     /* one "Payment" heading: the last section shown carries it */
     var gp = giftDetails.querySelector(".checkout-subhead--pay");
@@ -1106,18 +1108,20 @@
   };
   var earlyReady = function () {
     if (!INLINE() || payBox || (payWrap && !payWrap.hidden) || !window.LumevinaInline.mountExpress || !Object.keys(cart).length) return false;
-    var em = checkoutForm.elements.email;
-    if (!em.value.trim() || !em.checkValidity()) return false;
+    /* the wallet gives Stripe the email, name and shipping address: only a gift for someone else needs details first */
     if (cartHasGift() && !giftToMe.checked && (!giftNameInput.value.trim() || !giftEmailInput.value.trim() || !giftEmailInput.checkValidity())) return false;
-    if (cartHasRetail() && delivery() === "ship") {
-      if (!window.LumevinaShip || window.LumevinaShip.readAddress(modal, "co").problems.length) return false;
-    }
     return true;
+  };
+  /* the first-screen payment: none of the typed details, so typing doesn't restart it (the server takes express: true without an email) */
+  var earlyBody = function () {
+    var b = checkoutBody(false, true);
+    b.email = ""; b.name = ""; b.zip = ""; b.save_address = false; b.express = true;
+    return b;
   };
   var earlyTry = function () {
     if (early.noWallet) return;          /* this phone/browser has no Apple Pay or Google Pay: don't keep starting payments */
     if (!earlyReady()) { if (early.key) earlyKill(); return; }
-    var body = checkoutBody(false, true), key = JSON.stringify(body);
+    var key = JSON.stringify(earlyBody());
     if (key === early.key) return;
     earlyKill();
     early.key = key;
@@ -1125,8 +1129,7 @@
     if (!earlyBox) {
       earlyBox = document.createElement("div"); earlyBox.className = "co-express co-early"; earlyBox.hidden = true;
       earlyBox.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or">or pay another way</p>';
-      var ways = checkoutForm.querySelector(".co-pay");
-      ways.parentNode.insertBefore(earlyBox, ways);
+      checkoutForm.insertBefore(earlyBox, checkoutForm.firstChild);
     }
     fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
       method: "POST",
@@ -1136,7 +1139,7 @@
       if (seq !== early.seq || !j || !j.inline || !j.client_secret) return;
       early.secret = j.client_secret;
       return window.LumevinaInline.mountExpress(j.client_secret, earlyBox.querySelector(".co-express-btns"), {
-        who: whoNow(),
+        who: null,
         onExpressError: function (e) { checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Try again, or pay by card below."; }
       }).then(function (h) {
         if (seq !== early.seq || payBox) { try { h.destroy(); } catch (e) { /* gone */ } return; }
@@ -1155,14 +1158,6 @@
     var payBtn = checkoutForm.querySelector(".checkout-pay");
     if (payBox && INLINE()) { payInline(); return; }
     var inline = INLINE();
-    /* the payment already started for the wallet button above: use it, rather than start a second one */
-    if (inline && early.secret && early.key === JSON.stringify(checkoutBody(false, true))) {
-      var reuse = early.secret;
-      earlyKill();
-      payBtn.disabled = true;
-      openInline(reuse).catch(function () { checkoutForm.dataset.noInline = "1"; resetInline(); payBtn.disabled = false; payBtn.click(); });
-      return;
-    }
     earlyKill();
     payBtn.disabled = true;
     checkoutStatus.textContent = "Opening the secure payment page…";
