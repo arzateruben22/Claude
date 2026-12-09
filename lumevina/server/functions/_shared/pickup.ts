@@ -102,11 +102,11 @@ export function pickupBlock(o: { pickup_day?: string | null; pickup_window?: str
   const d = o.pickup_day && o.pickup_window ? describe(o.pickup_day, o.pickup_window) : null;
   if (!d) return "";
   const p = (html: string, last = false) => `<p style="margin:0 0 ${last ? 0 : 12}px;font-size:15px;line-height:1.55">${html}</p>`;
-  return `<div style="margin:20px 0 0;background:#F5F1EA;border-radius:14px;padding:18px">` +
+  return `<div style="margin:20px 0 0;background:#F6F4EF;border-radius:14px;padding:18px">` +
     p(`Your Lumevina pickup is scheduled for <strong>${esc(d.when)}</strong> between <strong style="white-space:nowrap">${esc(d.start)}</strong> and <strong style="white-space:nowrap">${esc(d.end)}</strong>.`) +
     p(PICKUP_ADDRESS.map(esc).join("<br>")) +
     p("Park on Vanowen for the easiest entrance. Press <strong>Call</strong> on the intercom, and once you're inside, you'll see the front desk on your right. Give them your name and ask for your Lumevina order. Before you head out, please double-check that the bag has your name on it and all your products are inside.") +
-    p(`Running late? You can still stop by until <strong style="white-space:nowrap">${esc(d.latest)}</strong> that day. If you need a different day or time, use the button below to see the next available window. If none of the times work for you, text <a href="sms:${PICKUP_TEXT.replace(/\D/g, "")}" style="color:#161412;white-space:nowrap">${esc(PICKUP_TEXT)}</a>.`, true) +
+    p(`Running late? You can still stop by until <strong style="white-space:nowrap">${esc(d.latest)}</strong> that day. If you need a different day or time, use the button below to see the next available window. If none of the times work for you, text <a href="sms:${PICKUP_TEXT.replace(/\D/g, "")}" style="color:#171717;white-space:nowrap">${esc(PICKUP_TEXT)}</a>.`, true) +
     (o.pickup_token && siteUrl() ? button(changeLink(o.pickup_token), "Change pickup time") : "") +
     `</div>`;
 }

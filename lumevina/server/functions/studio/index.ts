@@ -307,7 +307,7 @@ Deno.serve(async (req) => {
         const first = String(q.name ?? "").split(" ")[0];
         emailed = await sendEmail(q.email, "I replied to your question", page(first ? `Hi ${first},` : "Hi,",
           reply.split(/\n{2,}/).map((para) => `<p style="font-size:15px;line-height:1.55">${esc(para).replace(/\n/g, "<br>")}</p>`).join("") +
-          `<p style="margin-top:20px;font-size:13px;color:#7D5A44">You asked: “${esc(q.text)}”<br>Reply to this email to write back to me.</p>`),
+          `<p style="margin-top:20px;font-size:13px;color:#6B625A">You asked: “${esc(q.text)}”<br>Reply to this email to write back to me.</p>`),
           Deno.env.get("OWNER_EMAIL") ?? undefined);
       }
       /* a general answer for the chat, from her reply, for her to approve */
@@ -388,10 +388,10 @@ Deno.serve(async (req) => {
         const ok = await sendEmail(c.email, "Book with Evelyn on her new website", page(`Hi${first ? " " + esc(first) : ""},`,
           `<p style="font-size:15px;line-height:1.55">I've moved my booking to my own website. It takes about a minute: pick your treatment, a day and a time, and your card stays on file for next time. Reminders come by email (and text, if you'd like), and you can move or cancel from the link in them.</p>` +
           `<p style="font-size:15px;line-height:1.55">Create your free profile there for <strong>$${WELCOME_CENTS / 100} toward your first $${WELCOME_MIN_CENTS / 100}+ booking</strong> or skincare order, and full-price visits earn Glow Points after that.</p>` +
-          `<p style="margin:22px 0 8px"><a href="${esc(site())}/#book" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">Book my next visit</a></p>` +
+          `<p style="margin:22px 0 8px"><a href="${esc(site())}/#book" style="background:#171717;color:#F6F4EF;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">Book my next visit</a></p>` +
           `<p style="font-size:14px;line-height:1.5">Already booked on GlossGenius? That appointment stands, nothing to do.</p>` +
           `<p style="font-size:15px">— Evelyn</p>` +
-          `<p style="font-size:12px;color:#7D5A44;margin-top:24px"><a href="${esc(await unsubscribeUrl(c.email))}" style="color:#7D5A44">Stop these emails</a></p>`),
+          `<p style="font-size:12px;color:#6B625A;margin-top:24px"><a href="${esc(await unsubscribeUrl(c.email))}" style="color:#6B625A">Stop these emails</a></p>`),
           Deno.env.get("OWNER_EMAIL") ?? undefined);
         if (ok) { sent++; await db.from("contacts").update({ invited_at: new Date().toISOString() }).eq("email", c.email); }
       }
@@ -518,7 +518,7 @@ Deno.serve(async (req) => {
         shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? button(trackUrl(t), "Track your package") : "")],
         delivered: [`Your order ${o.ref} was delivered`, `Delivered${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shows as delivered. Anything missing or damaged? Reply to this email and Evelyn will make it right.</p>`],
       };
-      if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#7D5A44">Order number <strong style="color:#161412">${esc(o.ref)}</strong></p>` + mail[status][2]));
+      if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#6B625A">Order number <strong style="color:#171717">${esc(o.ref)}</strong></p>` + mail[status][2]));
       return json({ order: after, emailed });
     }
     // ── Send a form from a client's chart (../_shared/form-requests.ts) ──
@@ -693,7 +693,7 @@ Deno.serve(async (req) => {
       const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
       const emailed = await sendEmail(email, "A message from Evelyn", page(first ? `Hi ${first},` : "Hi,",
         text.split(/\n{2,}/).map((para) => `<p style="font-size:15px;line-height:1.55">${esc(para).replace(/\n/g, "<br>")}</p>`).join("") +
-        (site ? `<p style="margin-top:18px"><a href="${esc(site)}/#blueprint" style="color:#161412">Reply from your Blueprint</a></p>` : "")), Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false);
+        (site ? `<p style="margin-top:18px"><a href="${esc(site)}/#blueprint" style="color:#171717">Reply from your Blueprint</a></p>` : "")), Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false);
       return json({ ok: true, emailed, messages: await thread(db, email) });
     }
     case "message_draft": {                       // a fresh suggested reply to one waiting message, with their Blueprint in view; she edits it

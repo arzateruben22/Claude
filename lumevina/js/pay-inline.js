@@ -53,8 +53,8 @@
     return {
       theme: "flat",
       variables: {
-        colorPrimary: css("--ink", "#161412"),
-        colorText: css("--ink", "#161412"),
+        colorPrimary: css("--ink", "#171717"),
+        colorText: css("--ink", "#171717"),
         colorTextSecondary: "#6b625b",
         colorBackground: "#ffffff",
         colorDanger: "#9b3d3d",
@@ -64,12 +64,12 @@
         spacingUnit: "4px"
       },
       rules: {
-        ".Input": { border: "1px solid rgba(74,52,42,0.18)", boxShadow: "none", padding: "14px 14px" },
-        ".Input:focus": { border: "1px solid " + css("--ink", "#161412"), boxShadow: "none" },
-        ".Label": { fontWeight: "500", color: css("--ink", "#161412") },
-        ".Tab": { border: "1px solid rgba(74,52,42,0.18)", boxShadow: "none" },
-        ".Tab--selected": { border: "1px solid " + css("--ink", "#161412"), boxShadow: "none" },
-        ".AccordionItem": { border: "1px solid rgba(74,52,42,0.18)", boxShadow: "none" }
+        ".Input": { border: "1px solid rgba(64, 61, 57,0.18)", boxShadow: "none", padding: "14px 14px" },
+        ".Input:focus": { border: "1px solid " + css("--ink", "#171717"), boxShadow: "none" },
+        ".Label": { fontWeight: "500", color: css("--ink", "#171717") },
+        ".Tab": { border: "1px solid rgba(64, 61, 57,0.18)", boxShadow: "none" },
+        ".Tab--selected": { border: "1px solid " + css("--ink", "#171717"), boxShadow: "none" },
+        ".AccordionItem": { border: "1px solid rgba(64, 61, 57,0.18)", boxShadow: "none" }
       }
     };
   };

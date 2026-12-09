@@ -5,6 +5,15 @@ the server blueprint is in `server/`, the icon and splash are drawn, and the
 privacy policy page exists. What remains needs two accounts (Apple, Stripe)
 and a Mac — this file is the exact order to do it in.
 
+## One app for clients and Evelyn (Dec 9 2026)
+
+The app is the website plus Studio. Clients use it like the site; Evelyn taps
+**Studio** in the footer (next to Privacy) and signs in, the same as on the web.
+`app/copy-site.js` bundles index, Skin School, Studio (dashboard + checkout) and
+the 404 page. The icon and launch screen are drawn from her logo
+(`img/logo-full.svg`) in the website's colors by `node app/make-icons.js`;
+`npm run assets` then makes every iOS size from `app/resources/`.
+
 ## 0. Accounts (do these first — Apple's takes a day or two)
 
 - [ ] **Apple Developer Program** — enroll at

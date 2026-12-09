@@ -5206,7 +5206,7 @@ html:not(.book-site) .bk-move { display: none; }
 .spa-article:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .spa-article-tag {
   position: absolute; left: 0.6rem; bottom: 0.6rem; padding: 0.35rem 0.75rem; border-radius: 999px;
-  background: rgba(22, 20, 18, 0.8); color: var(--linen); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em;
+  background: rgba(23, 23, 23, 0.8); color: var(--linen); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 @media (prefers-reduced-motion: reduce) { .spa-article-img { transition: none; } }
@@ -6063,7 +6063,7 @@ html:not(.book-site) .bk-move { display: none; }
 .ask-shot { position: relative; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--panel-edge); }
 .ask-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ask-shot-x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; display: grid; place-items: center;
-  font: 600 0.95rem/1 var(--font-body); color: #fff; background: rgba(22, 20, 18, 0.72); cursor: pointer; }
+  font: 600 0.95rem/1 var(--font-body); color: #fff; background: rgba(23, 23, 23, 0.72); cursor: pointer; }
 .ask-shot-x:focus-visible { outline: 2px solid var(--mauve); outline-offset: 1px; }
 .ask-shot-add { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 0.8rem; border-radius: 999px; cursor: pointer;
   font: 600 0.8rem/1 var(--font-body); color: var(--ink); border: 1px dashed rgba(var(--accent-rgb), 0.55); background: rgba(var(--accent-rgb), 0.06); }
@@ -6990,7 +6990,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .sh-consult { border-style: dashed; }
 .sh-consult.is-waiting { opacity: .72; cursor: default; }
 .sh-consult-card { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; margin: 0 0 1.2rem; padding: 1.1rem 1.3rem; border-radius: 18px;
-  background: linear-gradient(135deg, #F8F2EC, #EBE5DF); border: 1px solid rgba(22,20,18,.08); }
+  background: linear-gradient(135deg, #F8F2EC, #EBE5DF); border: 1px solid rgba(23, 23, 23,.08); }
 .sh-consult-text { min-width: 0; }
 .sh-consult-card h3 { margin: 0 0 .3rem; font-size: 1.1rem; line-height: 1.2; }
 .sh-consult-card p:last-child { margin: 0; font-size: .92rem; line-height: 1.45; color: #4a433d; max-width: 54ch; }
@@ -7001,8 +7001,8 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .cs-kicker { margin: 0 0 .3rem; }
 .cs-lead { margin: .4rem 0 .9rem; font-size: .98rem; line-height: 1.5; }
 .cs-form label, .cs-lab { display: block; margin: .8rem 0 .3rem; font-size: .88rem; font-weight: 600; }
-.cs-form input, .cs-form textarea { width: 100%; padding: .72rem .85rem; border: 1px solid rgba(22,20,18,.18); border-radius: 12px; font: inherit; font-size: 1rem; background: #fff; color: inherit; }
-.cs-form input:focus, .cs-form textarea:focus { outline: 2px solid #161412; outline-offset: 1px; }
+.cs-form input, .cs-form textarea { width: 100%; padding: .72rem .85rem; border: 1px solid rgba(23, 23, 23,.18); border-radius: 12px; font: inherit; font-size: 1rem; background: #fff; color: inherit; }
+.cs-form input:focus, .cs-form textarea:focus { outline: 2px solid #171717; outline-offset: 1px; }
 .cs-hint { margin: .5rem 0 0; font-size: .82rem; line-height: 1.4; color: #68625C; }
 .cs-status { min-height: 1.2em; margin: .6rem 0 0; font-size: .9rem; color: #68625C; }
 .cs-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
@@ -7013,7 +7013,7 @@ html.in-app .nc { scroll-margin-top: 8.5rem; }
 .watch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem 1.4rem; margin-top: 1.6rem; }
 @media (max-width: 1000px) { .watch-grid { grid-template-columns: repeat(2, 1fr); } }
 .watch-item { margin: 0; }
-.watch-item video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #000; object-fit: cover; box-shadow: 0 10px 30px rgba(22,20,18,.12); }
+.watch-item video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #000; object-fit: cover; box-shadow: 0 10px 30px rgba(23, 23, 23,.12); }
 .watch-item.no-src video { pointer-events: none; opacity: .85; }
 .watch-item figcaption { margin-top: .6rem; font-size: .92rem; line-height: 1.4; }
 .watch-item figcaption b { display: block; font-weight: 650; }

@@ -346,7 +346,7 @@
   /* one design for the slip, on screen, printed, and in the saved file */
   var SLIP_CSS =
     ".slip{box-sizing:border-box;width:4in;height:6in;background:#fff;color:#000;padding:.3in .3in .25in;display:flex;flex-direction:column;" +
-      "font-family:Inter,-apple-system,'Helvetica Neue',Arial,sans-serif;overflow:hidden;letter-spacing:0}" +
+      "font-family:Jost,-apple-system,'Helvetica Neue',Arial,sans-serif;overflow:hidden;letter-spacing:0}" +
     ".slip p,.slip ul{margin:0}" +
     ".slip-head{text-align:center;border-bottom:2pt solid #000;padding-bottom:.1in}" +
     ".slip-brand{font-weight:800;font-size:22pt;letter-spacing:.18em;line-height:1}" +

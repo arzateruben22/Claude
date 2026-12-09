@@ -39,7 +39,7 @@ const REBOOK_DAYS = 28;
 const RESTOCK_DAYS = 56;
 const day = (offset: number) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
 const btn = (href: string, label: string) =>
-  `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
+  `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#171717;color:#F6F4EF;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
 
 Deno.serve(async (req) => {
   { const g = await cronGate(req); if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status }); }
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
     return data?.email_ok !== false;
   };
   const footer = async (email: string) =>
-    `<p style="font-size:12px;color:#7D5A44;margin-top:24px"><a href="${esc(await unsubscribeUrl(email))}" style="color:#7D5A44">Stop these emails</a></p>`;
+    `<p style="font-size:12px;color:#6B625A;margin-top:24px"><a href="${esc(await unsubscribeUrl(email))}" style="color:#6B625A">Stop these emails</a></p>`;
 
   // ── appointment reminders ──
   const { data: soon } = await db.from("bookings").select("*").eq("status", "held").gte("date", day(-1)).lte("date", day(4));
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
         `<p style="font-size:15px;line-height:1.55">It was lovely to see you. If you have a minute, a few words on Google help other people find the studio, and they mean a lot to me.</p>` +
         btn(review, "Review us on Google") +
         // the website review is separate from Google's (nothing is given for either)
-        `<p style="font-size:14px;line-height:1.55;color:#4A342A">You can also share your visit on my website: <a href="${esc(site())}/?review=${b.manage_token}#reviews" style="color:#161412">write a review here</a>.</p>` +
+        `<p style="font-size:14px;line-height:1.55;color:#403D39">You can also share your visit on my website: <a href="${esc(site())}/?review=${b.manage_token}#reviews" style="color:#171717">write a review here</a>.</p>` +
         `<p style="font-size:15px">— Evelyn</p>` + await footer(email)), Deno.env.get("OWNER_EMAIL") ?? undefined)) sent.review++;
     }
   }

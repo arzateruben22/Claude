@@ -364,7 +364,7 @@ export async function offerWaitlist(db: any, date: string, freed?: { start_min: 
     const link = `${site()}/?book=${encodeURIComponent((w.services ?? [])[0] ?? "")}&day=${date}#book`;
     const ok = await sendEmail(w.email, "A time just opened at Lumevina Aesthetics Spa", page(`A time opened, ${esc(String(w.name).split(" ")[0])}`,
       `<p style="font-size:15px;line-height:1.55">Someone cancelled, and ${esc(when)} is open now. The first to book it gets it.</p>` +
-      `<p style="margin:20px 0"><a href="${esc(link)}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">See the time and book</a></p>`));
+      `<p style="margin:20px 0"><a href="${esc(link)}" style="background:#171717;color:#F6F4EF;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">See the time and book</a></p>`));
     if (w.sms_ok && w.phone) await sendSMS(w.phone, `Lumevina Aesthetics Spa: a time opened on ${when}. First to book gets it: ${link}`);
     if (ok) sent++;
     await db.from("waitlist").update({ status: "offered", offered_at: new Date().toISOString() }).eq("id", w.id);
@@ -373,9 +373,9 @@ export async function offerWaitlist(db: any, date: string, freed?: { start_min: 
 }
 
 // ── the messages ──
-const row = (k: string, v: string) => `<tr><td style="padding:6px 0;color:#7D5A44;font-size:13px;width:38%">${esc(k)}</td><td style="padding:6px 0;font-size:15px">${v}</td></tr>`;
+const row = (k: string, v: string) => `<tr><td style="padding:6px 0;color:#6B625A;font-size:13px;width:38%">${esc(k)}</td><td style="padding:6px 0;font-size:15px">${v}</td></tr>`;
 const button = (href: string, label: string) =>
-  `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#161412;color:#F5F1EA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
+  `<p style="margin:22px 0 8px"><a href="${esc(href)}" style="background:#171717;color:#F6F4EF;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">${esc(label)}</a></p>`;
 
 const ACTIVES_TXT = "please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if I've instructed you to.";
 
@@ -389,12 +389,12 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const { data: form } = await db.from("intake_forms").select("email").eq("email", email).maybeSingle();
   const details = `<table style="width:100%;border-collapse:collapse;margin:8px 0 4px">` +
     row("When", esc(when)) + row("Treatment", esc(svc)) +
-    row("Where", esc(address || "Lumevina Aesthetics Spa, Woodland Hills") + (address ? "" : "<br><span style=\"font-size:13px;color:#7D5A44\">The address is in your booking text from me.</span>")) +
+    row("Where", esc(address || "Lumevina Aesthetics Spa, Woodland Hills") + (address ? "" : "<br><span style=\"font-size:13px;color:#6B625A\">The address is in your booking text from me.</span>")) +
     (b.membership_id ? row("Paid", "Your membership facial") : b.paid_cents ? row("Deposit paid", esc(money(b.paid_cents)) + " (it goes toward your total)") : "") +
-    (b.card_label ? row("Card on file", esc(b.card_label) + "<br><span style=\"font-size:13px;color:#7D5A44\">Nothing is charged to it unless you choose to pay with it, or for a cancellation or reschedule less than 24 hours ahead (50% of the service price, charged automatically) or a no-show (100% of the service price).</span>") : "") +
+    (b.card_label ? row("Card on file", esc(b.card_label) + "<br><span style=\"font-size:13px;color:#6B625A\">Nothing is charged to it unless you choose to pay with it, or for a cancellation or reschedule less than 24 hours ahead (50% of the service price, charged automatically) or a no-show (100% of the service price).</span>") : "") +
     `</table>`;
   const manage = button(manageUrl(b), "Cancel or move it");
-  const policy = `<p style="font-size:13px;line-height:1.5;color:#7D5A44">Move or cancel up to 24 hours ahead and your deposit moves with you to a new date that month. You can move an appointment once. Cancelling or rescheduling less than 24 hours before your appointment charges 50% of the service price to your card on file (a deposit you paid counts toward it). A missed appointment is charged 100% of the service. Saturday appointments can't be moved online, and cancelling one counts as late. There's a 15-minute grace period if you're running late.</p>`;
+  const policy = `<p style="font-size:13px;line-height:1.5;color:#6B625A">Move or cancel up to 24 hours ahead and your deposit moves with you to a new date that month. You can move an appointment once. Cancelling or rescheduling less than 24 hours before your appointment charges 50% of the service price to your card on file (a deposit you paid counts toward it). A missed appointment is charged 100% of the service. Saturday appointments can't be moved online, and cancelling one counts as late. There's a 15-minute grace period if you're running late.</p>`;
   const arrive = `<p style="font-size:14px;line-height:1.5">Free street parking is available in front of the building or along either side of the building. Please avoid parking in the building's lot.</p>` +
     `<p style="font-size:14px;line-height:1.5">When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait.</p>`;
   // every facial confirmation: pause actives at least 3 days ahead, or longer if Evelyn has said so (her words, Dec 2 2026)
@@ -403,13 +403,13 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   // peels and microchanneling have their own prep (index.html → FAQs → Treatment prep & aftercare)
   const ids: string[] = b.services ?? [];
   const isPeel = ids.some((id) => /peel/.test(id)), isPro = ids.some((id) => /^procell/.test(id));
-  const prepLink = `<a href="${esc(site())}/#policies" style="color:#161412">full prep list</a>`;
+  const prepLink = `<a href="${esc(site())}/#policies" style="color:#171717">full prep list</a>`;
   const prep = (isPro ? `<p style="font-size:14px;line-height:1.5"><strong>Before your microchanneling:</strong> pause retinoids, acids and scrubs 5–7 days before; no waxing, laser or tanning on your face for 7 days; Botox or fillers 2 weeks apart; skip alcohol for 24 hours before; and tell me about blood thinners or cold sores. It isn't done during pregnancy or breastfeeding. Here's the ${prepLink}.</p>` : "") +
     (isPeel ? `<p style="font-size:14px;line-height:1.5"><strong>Before your peel:</strong> pause retinoids, acids and scrubs 5–7 days before (Acne Program clients: Acne Med and mandelic 3 days before); no waxing, laser or tanning on your face for 7 days; and tell me if you get cold sores or are pregnant or breastfeeding. Expect flaking on days 3–5. Here's the ${prepLink}.</p>` : "");
-  const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#161412">open it here</a> (two minutes).</p>`;
+  const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#171717">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {
-    const pts = extra.points?.points ? `<p style="font-size:14px;color:#7D5A44">✦ ${extra.points.points} Glow Points earned. The rest of your visit earns more when you check out.</p>` : "";
+    const pts = extra.points?.points ? `<p style="font-size:14px;color:#6B625A">✦ ${extra.points.points} Glow Points earned. The rest of your visit earns more when you check out.</p>` : "";
     subject = `You're booked: ${svc}`;
     title = `You're booked${first ? ", " + first : ""}.`;
     body = details + pts + formLine + actives + prep + arrive + manage + policy;

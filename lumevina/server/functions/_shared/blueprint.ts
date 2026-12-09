@@ -104,8 +104,8 @@ const notifyClient = async (email: string, name: string | null, version: number,
   return sendEmail(email, version <= 1 ? "Your Acne Blueprint is ready" : "I updated your Acne Blueprint", page(first ? `Hi ${first},` : "Hi,",
     `<p style="font-size:15px;line-height:1.55">${version <= 1 ? "Your Acne Blueprint is ready: your routine, what to do tonight, and everything we went over." : "I made a change to your Acne Blueprint."}</p>` +
     (note ? `<p style="font-size:15px;line-height:1.55;padding:12px 14px;background:#F6F1EA;border-radius:12px"><strong>What changed:</strong> ${esc(note)}</p>` : "") +
-    (link ? `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#161412;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Open my Blueprint</a></p>` : "") +
-    `<p style="margin-top:18px;font-size:13px;color:#7D5A44">Sign in with this email address to see it. Questions? Message me from your Blueprint.</p>`),
+    (link ? `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#171717;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Open my Blueprint</a></p>` : "") +
+    `<p style="margin-top:18px;font-size:13px;color:#6B625A">Sign in with this email address to see it. Questions? Message me from your Blueprint.</p>`),
     Deno.env.get("OWNER_EMAIL") ?? undefined);
 };
 

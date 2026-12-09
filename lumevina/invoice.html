@@ -16,9 +16,9 @@
   @font-face { font-family: "Jost"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/jost-latin-500-normal.woff2") format("woff2"); }
 
   :root{
-    --linen:#f7f1eb; --porcelain:#fdfaf6; --ink:#443640; --ink-60:rgba(68,54,64,.68);
-    --ink-35:rgba(68,54,64,.42); --edge:rgba(90,62,78,.14); --edge-soft:rgba(90,62,78,.08);
-    --mauve:#a5798b; --plum:#7d5468; --rose:#c9a2b4; --sage:#adc2a5;
+    --linen:#f6f4ef; --porcelain:#FBFAF7; --ink:#171717; --ink-60:rgba(64,61,57,.78);
+    --ink-35:rgba(64,61,57,.55); --edge:rgba(64,61,57,.16); --edge-soft:rgba(64,61,57,.09);
+    --mauve:#6B625A; --plum:#403D39; --rose:#D8D4CD; --sage:#4E6A45;   /* the website's palette (Dec 9 2026) */
     --disp:"Cormorant Garamond",Georgia,serif; --body:"Jost","Avenir Next","Segoe UI",sans-serif;
   }
   *{box-sizing:border-box;}
@@ -26,7 +26,7 @@
     font-weight:300;line-height:1.5;-webkit-font-smoothing:antialiased;
     padding:clamp(1rem,4vw,3rem);}
   .doc{max-width:46rem;margin:0 auto;background:var(--porcelain);border:1px solid var(--edge);
-    border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(68,54,64,.12);}
+    border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(64,61,57,.12);}
   .doc-band{height:6px;background:linear-gradient(100deg,var(--plum),var(--mauve) 55%,var(--rose));}
   .doc-inner{padding:clamp(1.5rem,4vw,2.75rem);}
 
@@ -41,7 +41,7 @@
   .meta dd{margin:0;color:var(--ink);font-weight:400;font-variant-numeric:tabular-nums;}
   .pill{display:inline-block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;
     padding:.28rem .6rem;border-radius:999px;font-weight:500;}
-  .pill--part{background:rgba(165,121,139,.16);color:var(--plum);}
+  .pill--part{background:rgba(154,142,130,.18);color:var(--plum);}
 
   .rule{height:1px;background:var(--edge);margin:1.6rem 0;}
   .billto{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mauve);margin:0 0 .35rem;}
@@ -52,12 +52,13 @@
   thead th{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-35);
     font-weight:500;text-align:left;padding:0 0 .6rem;border-bottom:1px solid var(--edge);}
   thead th.num{text-align:right;}
+  th.num + th.num, td.num + td.num{padding-left:1.1rem;}   /* Qty and Amount never run together on a phone */
   .grp td{padding:1.05rem 0 .35rem;}
   .grp .glabel{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--plum);
     font-weight:500;display:flex;align-items:center;gap:.5rem;}
   .grp .glabel::before{content:"";width:16px;height:16px;border-radius:5px;display:inline-block;}
   .grp.appt .glabel::before{background:linear-gradient(135deg,var(--plum),var(--rose));}
-  .grp.retail .glabel::before{background:linear-gradient(135deg,var(--sage),#cfe0c9);}
+  .grp.retail .glabel::before{background:linear-gradient(135deg,var(--sage),#E6E8DC);}
   tbody tr.line td{padding:.5rem 0;border-bottom:1px solid var(--edge-soft);vertical-align:top;font-size:.92rem;}
   tr.line .desc strong{font-weight:500;color:var(--ink);}
   tr.line .desc span{display:block;font-size:.78rem;color:var(--ink-60);margin-top:.12rem;}
@@ -70,7 +71,7 @@
   .totals .grand{border-top:1px solid var(--edge);margin-top:.4rem;padding-top:.7rem;
     font-family:var(--disp);font-size:1.5rem;font-weight:600;}
   .totals .paid{color:var(--sage);filter:saturate(.7) brightness(.75);}
-  .totals .due{background:rgba(165,121,139,.1);border-radius:10px;padding:.55rem .7rem;margin-top:.5rem;
+  .totals .due{background:rgba(154,142,130,.12);border-radius:10px;padding:.55rem .7rem;margin-top:.5rem;
     font-weight:500;color:var(--plum);}
 
   .foot{margin-top:1.9rem;padding-top:1.2rem;border-top:1px solid var(--edge);
@@ -90,8 +91,8 @@
     <div class="doc-inner">
       <div class="top">
         <div class="brand">
-          <img src="img/logo-full.png" alt="Lumevina Aesthetics Spa">
-          <div class="where">Woodland Hills, California<br>Lumevina.aesthetics@gmail.com · @lumevina</div>
+          <img src="img/logo-ink.png" alt="Lumevina Aesthetics Spa">
+          <div class="where">Woodland Hills, California<br>lumevina.com</div>
         </div>
         <div class="meta">
           <div class="kind">Receipt</div>

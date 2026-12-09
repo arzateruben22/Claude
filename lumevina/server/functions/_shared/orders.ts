@@ -60,14 +60,14 @@ export async function emailGift(card: { code: string; amount_cents: number; reci
   const body =
     `<p style="font-size:15px;line-height:1.5">${hi}</p>` +
     `<p style="font-size:15px;line-height:1.5">${card.deliver_to_buyer ? "Here's the gift certificate you bought, ready to give." : `${esc(fromName || "Someone")} sent you a gift of glow.`}</p>` +
-    (card.message ? `<p style="font-size:15px;line-height:1.5;padding:12px 14px;background:#fff;border-left:2px solid #B2967D;border-radius:0 8px 8px 0">${esc(card.message)}</p>` : "") +
+    (card.message ? `<p style="font-size:15px;line-height:1.5;padding:12px 14px;background:#fff;border-left:2px solid #9A8E82;border-radius:0 8px 8px 0">${esc(card.message)}</p>` : "") +
     // the certificate itself: the same sandy pearl as the one on the website
     `<div style="margin:18px 0 16px;padding:18px 20px;background:#F2E2D9;border:1px solid #E6CDBF;border-radius:16px">` +
-    `<p style="margin:0 0 6px;font-size:13px;color:#4A342A">Certificate</p>` +
+    `<p style="margin:0 0 6px;font-size:13px;color:#403D39">Certificate</p>` +
     `<p style="margin:0;font-size:24px;font-weight:700;letter-spacing:.06em">${esc(card.code)}</p>` +
     `<p style="margin:4px 0 0;font-size:15px">${card.kind === "service" ? `One ${esc(card.label ?? "treatment")}, on the house` : `${money(card.amount_cents)} toward any treatment`}.</p>` +
     `</div>` +
-    `<p style="font-size:14px;line-height:1.5;color:#4A342A">Book your visit${site() ? ` at <a href="${esc(site())}#services" style="color:#161412">${esc(site().replace(/^https?:\/\//, ""))}</a>` : ""}, and show this code at your visit. Anything left stays on it for next time; if the visit costs more, you pay only the difference.</p>`;
+    `<p style="font-size:14px;line-height:1.5;color:#403D39">Book your visit${site() ? ` at <a href="${esc(site())}#services" style="color:#171717">${esc(site().replace(/^https?:\/\//, ""))}</a>` : ""}, and show this code at your visit. Anything left stays on it for next time; if the visit costs more, you pay only the difference.</p>`;
   return sendEmail(to, card.deliver_to_buyer ? "Your Lumevina Aesthetics Spa gift certificate" : "A gift for you from Lumevina Aesthetics Spa", page("A gift of glow", body));
 }
 
@@ -151,7 +151,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     ...(tax ? [["Sales tax", money(tax)]] : []),
   ];
   const table = `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.4">` +
-    lines.map(([a, b]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #EDE5DA;vertical-align:top">${esc(a)}</td><td style="padding:10px 0;border-bottom:1px solid #EDE5DA;text-align:right;white-space:nowrap;vertical-align:top">${esc(b)}</td></tr>`).join("") +
+    lines.map(([a, b]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #E7E4DE;vertical-align:top">${esc(a)}</td><td style="padding:10px 0;border-bottom:1px solid #E7E4DE;text-align:right;white-space:nowrap;vertical-align:top">${esc(b)}</td></tr>`).join("") +
     `<tr><td style="padding:14px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px">Total</td><td style="padding:14px 0 0;text-align:right;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;white-space:nowrap">${money(total)}</td></tr></table>`;
   const studio = order.source === "studio";
   const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : session.paid_how === "tap_app" ? ", paid with Tap to Pay" : ""}.`
@@ -161,15 +161,15 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     : order.delivery === "pickup" ? ""
     : consult ? "I message you within two business days to set your consultation, online or at the studio; the details are in the next email."
     : order.gifts.some((g: any) => !g.to_buyer) ? "Each certificate is emailed to its recipient (on the date you chose, if you picked one)." : "";
-  const track = shelf.length && !studio ? ` Ask Lumevina on the website${site() ? ` (<a href="${esc(site())}" style="color:#161412">${esc(site().replace(/^https?:\/\//, ""))}</a>)` : ""} can tell you where it is any time with this number and your email.` : "";
+  const track = shelf.length && !studio ? ` Ask Lumevina on the website${site() ? ` (<a href="${esc(site())}" style="color:#171717">${esc(site().replace(/^https?:\/\//, ""))}</a>)` : ""} can tell you where it is any time with this number and your email.` : "";
   // the shelf products, back in the bag in one tap next time (js/cart.js reads ?reorder=; Buy again in My Profile does the same signed in)
   const shelfIds = shelf.map((i: any) => i.id).filter((id: string) => !isConsultItem(id));
-  const again = shelfIds.length && site() ? `<p style="font-size:14px;line-height:1.5;margin-top:14px;color:#4A342A">Running low later? <a href="${esc(site())}/?reorder=${encodeURIComponent(shelfIds.join(","))}#shop" style="color:#161412">Put these back in your bag</a> in one tap, or sign in and open Buy again under My Profile.</p>` : "";
+  const again = shelfIds.length && site() ? `<p style="font-size:14px;line-height:1.5;margin-top:14px;color:#403D39">Running low later? <a href="${esc(site())}/?reorder=${encodeURIComponent(shelfIds.join(","))}#shop" style="color:#171717">Put these back in your bag</a> in one tap, or sign in and open Buy again under My Profile.</p>` : "";
   // pickup: when and where, in Evelyn's words, with "Change pickup time" (functions/_shared/pickup.ts)
   const pickup = !studio && order.delivery === "pickup" ? (pickupBlock(order) || infoBox("Pickup",
     `<p style="margin:0">We'll email you as soon as your order is ready at the front desk.</p>`)) : "";
   await sendEmail(order.email, studio ? "Your Lumevina Aesthetics Spa receipt" : `Your Lumevina Aesthetics Spa order ${order.ref}`, page(`Thank you${name ? ", " + name.split(" ")[0] : ""}!`,
-    `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#7D5A44">Order number <strong style="color:#161412">${esc(order.ref)}</strong></p>` + table + pickup +
+    `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${esc(order.ref)}</strong></p>` + table + pickup +
     (next || track ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0">${esc(next)}${next ? " " : ""}${track.trim()}</p>` : "") + again));
 
   // Glow Points on full-price skincare and treatments (not gift certificates, shipping or tax; none when the

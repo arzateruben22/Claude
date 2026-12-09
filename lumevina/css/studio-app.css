@@ -24,7 +24,7 @@ html.app {
   --app-ink: #171717; --app-mute: #5E564F; --app-faint: #6F665D; --app-sage: #4E6A45; --app-bad: #A4432F;
   --app-tabs: 66px; --app-bar: 52px;
   --app-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --app-sage-soft: #E6E8DC; --app-sage-ink: #3F5838; --app-cocoa: #2B2118; --app-ground: #FAF6F0;
+  --app-sage-soft: #E6E8DC; --app-sage-ink: #3F5838; --app-cocoa: #171717; --app-ground: #F6F4EF;
   --font-d: "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-b: "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--app-ground);
@@ -134,7 +134,7 @@ html.app #inventory td:first-child, html.app #inventory th:first-child { width: 
 .app-tile[data-tone="sand"] .app-tile-ico { background: #EDE2CF; color: #7A5B2E; }
 .app-tile[data-tone="clay"] .app-tile-ico { background: #E9D3BE; color: #86492A; }
 .app-tile[data-tone="stone"] .app-tile-ico { background: #E6E3DE; color: #4A4843; }
-.app-tile[data-tone="ink"] .app-tile-ico { background: #2A2723; color: #F5F1EA; }
+.app-tile[data-tone="ink"] .app-tile-ico { background: #2A2723; color: #F6F4EF; }
 .app-pin { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--app-card); border: 1px solid var(--app-line); color: var(--app-faint); font-style: normal; }
 .app-pin svg { width: 13px; height: 13px; stroke-width: 2; }
 .app-pin.is-on { background: var(--app-ink); border-color: var(--app-ink); color: #fff; }
@@ -248,8 +248,8 @@ html.app.has-hubback .hub-back { display: none !important; }
 
 /* Home: Sale and Check out, side by side under the date (Dec 9 2026) */
 .app-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0 0 1.4rem; }
-.app-act { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.1rem; border-radius: 999px; border: 1px solid var(--app-cocoa, #2B2118);
-  color: var(--app-cocoa, #2B2118); background: transparent; font: 500 1rem/1 var(--font-b, inherit); text-decoration: none; }
+.app-act { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.1rem; border-radius: 999px; border: 1px solid var(--app-cocoa, #171717);
+  color: var(--app-cocoa, #171717); background: transparent; font: 500 1rem/1 var(--font-b, inherit); text-decoration: none; }
 .app-act svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.app-act.is-main { background: var(--app-cocoa, #2B2118); color: #fff; }
+.app-act.is-main { background: var(--app-cocoa, #171717); color: #fff; }
 .app-act:active { transform: scale(0.98); }

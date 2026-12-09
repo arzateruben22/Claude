@@ -6,7 +6,7 @@
   <title>Check out · Lumevina Studio</title>
   <meta name="description" content="Evelyn's checkout: close out a guest, take the balance after the deposit, and add products from the shelf.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#FBFAF7">
+  <meta name="theme-color" content="#F6F4EF">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Checkout">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,14 +17,16 @@
     @font-face { font-family: "Jost"; font-style: normal; font-weight: 300; font-display: swap; src: url("fonts/jost-latin-300-normal.woff2") format("woff2"); }
     @font-face { font-family: "Jost"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/jost-latin-400-normal.woff2") format("woff2"); }
     @font-face { font-family: "Jost"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/jost-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); }
 
     /* Checkout, in the shop's own colours: porcelain ground, black ink, warm stone lines, sage for what is paid.
        One task a screen, big tap targets, the money in one steady column, and a tab bar that stays put. */
     :root {
       color-scheme: light;
-      --ground: #FBFAF7; --card: #FFFFFF; --soft: #F1EEE8; --line: #DDD8D0; --line-2: #ECE8E1;
+      --ground: #F6F4EF; --card: #FFFFFF; --soft: #F1EEE8; --line: #DDD8D0; --line-2: #ECE8E1;
       --ink: #171717; --mute: #5E564F; --faint: #6F665D; --sage: #4E6A45; --warn: #9A5B2E; --bad: #A4432F;
       --r: 12px; --font: "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;   /* headings, as on the website */
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { -webkit-text-size-adjust: 100%; }
@@ -42,7 +44,7 @@
     @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
     .kicker { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 500; color: var(--mute); }
-    .title { font-size: 2.5rem; font-weight: 400; letter-spacing: -0.025em; line-height: 1.04; margin: 0.4rem 0 0.3rem; }
+    .title { font-family: var(--serif); font-size: 2.75rem; font-weight: 500; letter-spacing: 0; line-height: 1.04; margin: 0.4rem 0 0.3rem; }
     .lede { color: var(--mute); font-size: 0.98rem; }
     .sec { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 2rem 0 0.7rem; font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 500; color: var(--mute); }
     .sec b { font-weight: 500; color: var(--ink); letter-spacing: 0; font-size: 0.9rem; }
@@ -84,7 +86,7 @@
     .back:hover { color: var(--ink); }
     .who { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1rem; align-items: center; margin: 0.4rem 0 0.4rem; }
     .who .av { width: 3.4rem; height: 3.4rem; font-size: 1.12rem; }
-    .who h1 { font-size: 1.85rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+    .who h1 { font-family: var(--serif); font-size: 2rem; font-weight: 500; letter-spacing: 0; line-height: 1.1; }
     .who p { color: var(--mute); font-size: 0.93rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; }
     .chip { font-size: 0.8rem; padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); background: var(--card); }
@@ -225,7 +227,7 @@
     .tab { width: 100%; min-height: 3rem; display: grid; place-content: center; justify-items: center; gap: 3px; padding: 4px 0 2px; color: var(--faint); text-decoration: none; font-size: 0.69rem; font-weight: 500; letter-spacing: 0.02em; position: relative; -webkit-tap-highlight-color: transparent; }
     .tab svg { width: 1.55rem; height: 1.55rem; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
     .tab:hover { color: var(--ink); }
-    .tab[aria-current="page"] { color: #2B2118; background: #E6E8DC; border-radius: 16px; }
+    .tab[aria-current="page"] { color: #171717; background: #E6E8DC; border-radius: 16px; }
     .tabs li { padding: 0 3px; }
     .tab[aria-current="page"] svg { stroke-width: 1.95; }
 
@@ -263,7 +265,7 @@
   <div id="layer"></div>
 
   <script src="js/site-config.js"></script>
-  <script src="js/studio-auth.js"></script>
+  <script src="js/studio-auth.js?v=20261209look"></script>
   <script src="js/catalog.js"></script>
   <script src="js/synced.js"></script>
   <script src="js/inventory.js"></script>

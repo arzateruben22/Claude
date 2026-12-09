@@ -4,7 +4,7 @@
   "webDir": "www",
   "ios": {
     "contentInset": "automatic",
-    "backgroundColor": "#f7f1eb"
+    "backgroundColor": "#f6f4ef"
   },
   "plugins": {
     "PushNotifications": {

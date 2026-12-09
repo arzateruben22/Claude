@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
   const subject = "Today at Lumevina: " + (urgent.length ? pushBody(items) : bits.join(", "));
   const owner = Deno.env.get("OWNER_EMAIL");
   if (owner) await sendEmail(owner, subject, page("Good morning, Evelyn", parts.join("") +
-    (site ? `<p style="margin-top:18px"><a href="${esc(site)}/dashboard.html" style="color:#161412">Open Lumevina Studio</a></p>` : "")));
+    (site ? `<p style="margin-top:18px"><a href="${esc(site)}/dashboard.html" style="color:#171717">Open Lumevina Studio</a></p>` : "")));
   await pushAll(db, { title: urgent.length ? "Today at Lumevina" : "Good morning ✨", body: urgent.length ? pushBody(items) : bits.join(" · "), url: "dashboard.html#priorities", tag: "digest" });
   return new Response("sent", { status: 200 });
 });

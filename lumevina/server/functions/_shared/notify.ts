@@ -49,7 +49,7 @@ export async function notifyOwner(db: any, a: Alert) {
     const site = Deno.env.get("SITE_URL") ?? "";
     await sendEmail(owner, a.title, page(a.title,
       `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;white-space:pre-line">${esc(a.body ?? "")}</p>` +
-      (site && a.url ? `<p><a href="${esc(site.replace(/\/$/, "") + "/" + a.url.replace(/^\//, ""))}" style="color:#161412">Open the dashboard</a></p>` : "")));
+      (site && a.url ? `<p><a href="${esc(site.replace(/\/$/, "") + "/" + a.url.replace(/^\//, ""))}" style="color:#171717">Open the dashboard</a></p>` : "")));
   }
 }
 

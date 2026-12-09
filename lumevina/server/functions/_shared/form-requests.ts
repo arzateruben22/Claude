@@ -89,15 +89,15 @@ export async function sendRequest(db: any, o: { email: string; name: string; for
   if (error) throw error;
   const first = clip(o.name, 120).split(" ")[0];
   const link = site() ? `${site()}/#form=${batch}` : "";
-  const list = forms.map((f) => `<li style="margin:4px 0">${esc(f.title)}${f.declinable ? ' <span style="color:#7D5A44">(optional)</span>' : ""}</li>`).join("");
+  const list = forms.map((f) => `<li style="margin:4px 0">${esc(f.title)}${f.declinable ? ' <span style="color:#6B625A">(optional)</span>' : ""}</li>`).join("");
   const one = forms.length === 1;
   const emailed = link ? await sendEmail(o.email, one ? `Please fill in: ${forms[0].title}` : `Please fill in ${forms.length} forms before your visit`, page(first ? `Hi ${first},` : "Hi,",
     `<p style="font-size:15px;line-height:1.55">${one ? "Please fill in this form" : "Please fill in these forms"} before your next visit. It takes a few minutes on your phone.</p><ul style="font-size:15px;line-height:1.5;padding-left:18px">${list}</ul>` +
     (rows[0].note ? `<p style="font-size:15px;line-height:1.55;padding:12px 14px;background:#F6F1EA;border-radius:12px">${esc(rows[0].note)}</p>` : "") +
     // a form's own line for the email (e.g. when to fill it in), each once
-    [...new Set(forms.map((f) => f.linkNote ?? "").filter(Boolean))].map((t) => `<p style="font-size:14px;line-height:1.55;color:#4A403A;white-space:pre-line">${esc(t)}</p>`).join("") +
-    `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#161412;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">${one ? "Open the form" : "Open the forms"}</a></p>` +
-    `<p style="margin-top:18px;font-size:13px;color:#7D5A44">This link is just for you. Questions? Reply to this email or message me from your Blueprint.</p>`),
+    [...new Set(forms.map((f) => f.linkNote ?? "").filter(Boolean))].map((t) => `<p style="font-size:14px;line-height:1.55;color:#403D39;white-space:pre-line">${esc(t)}</p>`).join("") +
+    `<p style="margin-top:18px"><a href="${esc(link)}" style="display:inline-block;background:#171717;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">${one ? "Open the form" : "Open the forms"}</a></p>` +
+    `<p style="margin-top:18px;font-size:13px;color:#6B625A">This link is just for you. Questions? Reply to this email or message me from your Blueprint.</p>`),
     Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false) : false;
   return { requests: data, emailed: !!emailed, link };
 }

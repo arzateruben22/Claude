@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     if (error || !after) return json({ reason: "failed" }, 500);
     const first = String(o.name ?? "").split(" ")[0];
     await sendEmail(o.email, `Your new pickup time · order ${o.ref}`, page(`You're all set${first ? ", " + first : ""}`,
-      `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#7D5A44">Order number <strong style="color:#161412">${o.ref}</strong></p>` +
+      `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${o.ref}</strong></p>` +
       `<p style="margin:0;font-size:15px;line-height:1.55">Your pickup time is updated.</p>` + pickupBlock(after)));
     await notifyOwner(db, { kind: "order", title: `Pickup moved · ${o.name || o.email}`, body: `Order ${o.ref}: now ${shortLabel(day, win)}${before ? " (was " + before + ")" : ""}.`, url: "dashboard.html#orders-card" });
     return json({ ok: true, ...view(after) });
