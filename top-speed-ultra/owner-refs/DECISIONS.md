@@ -814,6 +814,15 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Publish the lot cars' second pass (188407c) to both links, and start on the parked cars' grilles and front bumpers (new geometry; they read as flat panels up close).
 
+### 2026-12-09 ~7:55 AM PT: "Get rid of the passport icon right there, also an npc just walked through there so fix that and also make it where you tap 1st or 3rd person pov it toggles and displays the point of view and keep rendering Vega and vinnies and make this the new loading screen"
+
+- Refs: `images/vv-loading-2026-12-09/phone-inside-passport-npc-through-wall.png` (owner's iPhone, v55/56, inside V&V by the patio window, 3rd person) and `loading-screen-ref.png` (the new loading screen).
+- Remove the Passport pill from the V&V HUD.
+- An NPC walked through the wall/window there (by the patio window wall): fix it. (Also in the shot: small yellow rectangles floating in the room, check what they are.)
+- 1st/3rd: one tap on the switch toggles the view, and the view it switched to is shown (a clear label/toast of the point of view).
+- Keep improving how Vega & Vinnie's renders.
+- The new loading screen, per the ref: OC ULTRA logo top left; the bar's storefront at night behind; "SOUTH CLAUDINA WAY · ANAHEIM" in ice blue; "VEGA & VINNIE'S" huge italic; "Sports Bar & Cantina · Patio · Games"; a slanted progress bar with a status line ("Lighting the patio…") and the percent.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
