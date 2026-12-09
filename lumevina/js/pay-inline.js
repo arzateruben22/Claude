@@ -112,6 +112,7 @@
       if (typeof checkout.createExpressCheckoutElement !== "function") throw new Error("no express");
       return checkout.loadActions().then(function (res) {
         if (!res || res.type !== "success") throw new Error((res && res.error && res.error.message) || "load");
+        if (window.__payDbg) window.__payDbg("stripe loaded, w=" + container.getBoundingClientRect().width);
         var actions = res.actions;
         return shipTo(actions, opts.who).then(function (bad) {
           if (bad) throw new Error(bad.message || "address");
@@ -122,12 +123,14 @@
           return new Promise(function (ok, fail) {
             var done = false;
             ece.on("ready", function (ev) {
+              if (window.__payDbg) window.__payDbg("stripe ready: " + JSON.stringify(ev && ev.availablePaymentMethods));
               if (done) return; done = true;
               var m = (ev && ev.availablePaymentMethods) || {};
               if (m.applePay || m.googlePay) ok(handle); else { handle.destroy(); fail(new Error("no wallet")); }
             });
-            ece.on("loaderror", function () { if (!done) { done = true; handle.destroy(); fail(new Error("loaderror")); } });
+            ece.on("loaderror", function (ev) { if (window.__payDbg) window.__payDbg("stripe loaderror: " + (ev && ev.error && ev.error.message)); if (!done) { done = true; handle.destroy(); fail(new Error("loaderror")); } });
             setTimeout(function () { if (!done) { done = true; handle.destroy(); fail(new Error("timeout")); } }, 20000);
+            if (window.__payDbg) window.__payDbg("mounting buttons, w=" + container.getBoundingClientRect().width);
             ece.mount(container);
           });
         });

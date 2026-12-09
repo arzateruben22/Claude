@@ -1100,6 +1100,15 @@
      a payment is started quietly and the wallet button shows above "Ways to pay" ── */
   var early = { key: "", secret: "", handle: null, seq: 0, t: 0 };
   var earlyBox = null;
+  /* lumevina.com/?paydebug=1 shows what the first-screen Apple Pay button is doing, on the phone itself */
+  var DBG = /[?&]paydebug=1/.test(location.search);
+  var dbg = function (t) {
+    if (!DBG || !earlyBox) return;
+    var d = earlyBox.querySelector(".co-dbg");
+    if (!d) { d = document.createElement("p"); d.className = "co-dbg"; d.style.cssText = "font:12px monospace;color:#a33;margin:0;white-space:pre-wrap"; earlyBox.appendChild(d); }
+    d.textContent += (d.textContent ? "\n" : "") + new Date().toTimeString().slice(0, 8) + " " + t;
+  };
+  window.__payDbg = function (t) { dbg(t); };
   var earlyKill = function () {
     early.seq++;
     if (early.handle) { try { early.handle.destroy(); } catch (e) { /* gone */ } }
@@ -1119,6 +1128,8 @@
     return b;
   };
   var earlyTry = function () {
+    if (DBG && !earlyBox) { earlyBox = document.createElement("div"); earlyBox.className = "co-express co-early"; earlyBox.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or">or pay another way</p>'; var w0 = checkoutForm.querySelector(".co-pay"); w0.parentNode.insertBefore(earlyBox, w0); }
+    if (DBG) dbg("check: inline=" + INLINE() + " box=" + !!payBox + " wallet-known-none=" + !!early.noWallet + " items=" + Object.keys(cart).length + " ua=" + navigator.userAgent.slice(-60));
     if (early.noWallet) return;          /* this phone/browser has no Apple Pay or Google Pay: don't keep starting payments */
     if (!earlyReady()) { if (early.key) earlyKill(); return; }
     var key = JSON.stringify(earlyBody());
@@ -1132,26 +1143,31 @@
       var ways = checkoutForm.querySelector(".co-pay");          /* right above "Ways to pay" */
       ways.parentNode.insertBefore(earlyBox, ways);
     }
-    /* collapsed but full width while Stripe loads (see js/pay-inline.js: a display:none box gets no Apple Pay) */
-    earlyBox.hidden = false; earlyBox.classList.add("co-wait");
+    /* shown full size while Stripe loads: Stripe draws the buttons only into a visible box with width */
+    earlyBox.hidden = false; dbg("starting payment…");
     fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
       body: key
-    }).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
+    }).then(function (res) {
+      dbg("server " + res.status);
+      return res.json().catch(function () { return null; }).then(function (j) { if (!res.ok) dbg("server said " + JSON.stringify(j)); return res.ok ? j : null; });
+    }).then(function (j) {
       if (seq !== early.seq) return;
       if (!j || !j.inline || !j.client_secret) throw new Error("start");
+      dbg("payment started, loading Stripe buttons…");
       early.secret = j.client_secret;
       return window.LumevinaInline.mountExpress(j.client_secret, earlyBox.querySelector(".co-express-btns"), {
         who: null,
         onExpressError: function (e) { checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Try again, or pay by card below."; }
       }).then(function (h) {
         if (seq !== early.seq || payBox) { try { h.destroy(); } catch (e) { /* gone */ } return; }
-        early.handle = h; earlyBox.classList.remove("co-wait"); earlyBox.hidden = false;
+        early.handle = h; earlyBox.classList.remove("co-wait"); earlyBox.hidden = false; dbg("buttons ready");
       });
     }).catch(function (e) {
       if (seq !== early.seq) return;
-      earlyBox.hidden = true; earlyBox.classList.remove("co-wait");
+      dbg("failed: " + (e && e.message));
+      earlyBox.hidden = !DBG; earlyBox.classList.remove("co-wait");
       if (e && e.message === "no wallet") early.noWallet = true;
       else early.key = "";              /* a hiccup (network, busy): try again on the next change or the next open */
     });
