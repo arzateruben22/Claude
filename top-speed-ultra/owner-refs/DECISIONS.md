@@ -827,6 +827,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Publish the parked cars' grilles, bumpers and lamps (9dfbc65) to both links.
 
+### 2026-12-09 ~10:30 AM PT: "Yes"
+
+- Publish the V&V loading screen, passport off the HUD, one-tap 1st/3rd, the NPC wall fix and Tyrone on foot to both links once the 3rd-person talk camera is fixed and retested.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
