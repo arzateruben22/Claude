@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
       if (!r.ok) return json({ reason: "stripe" }, 502);
       await db.from("memberships").update({ status: "cancelling", cancel_at: end, paused_bill_at: null }).eq("id", m.id);
       await db.from("membership_ledger").insert({ membership_id: m.id, kind: "cancel-requested" });
-      await notifyOwner(db, { kind: "member", url: "dashboard.html#members", title: `Membership ending: ${m.name || signedIn}`, body: `${PLANS[m.plan].name}, last day ${new Date(end).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.` }).catch(() => {});
+      await notifyOwner(db, { kind: "member", email: true, url: "dashboard.html#members", title: `Membership ending: ${m.name || signedIn}`, body: `${PLANS[m.plan].name}, last day ${new Date(end).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.` }).catch(() => {});
       return json({ member: await fresh() });
     }
     case "keep": {

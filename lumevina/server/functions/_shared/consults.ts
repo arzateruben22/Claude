@@ -60,7 +60,7 @@ export async function requestConsult(db: any, body: any, names: Map<string, stri
   await sendEmail(email, "I'll look at this with you", page(name ? `Hi ${esc(first(name))},` : "Hi,",
     `<p style="font-size:15px;line-height:1.55">Got it. ${what ? `You asked about <strong>${esc(what)}</strong>. ` : ""}I read what you wrote and reply within a day, usually sooner. If it's right for your skin I unlock it for this email address, and you'll get a link straight to it.</p>` +
     `<p style="font-size:13px;color:#6B625A">Reply to this email if you want to add anything, like a photo in daylight.</p>`), Deno.env.get("OWNER_EMAIL") ?? undefined);
-  await notifyOwner(db, { kind: "consult", title: `${name || email} wants ${what || "an active"}`,
+  await notifyOwner(db, { kind: "consult", email: true, title: `${name || email} wants ${what || "an active"}`,
     body: `${note ? note.slice(0, 180) + (note.length > 180 ? "…" : "") : "No note."} Approve or decline in Consults.`, url: "dashboard.html#consults" });
   return { id, products };
 }

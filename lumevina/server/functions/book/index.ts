@@ -477,7 +477,7 @@ async function handle(req: Request): Promise<Response> {
       if (!had) {
         await db.from("waitlist").insert({ date, services, name, email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok });
         await upsertContact(db, { email, name, phone: clip(body.phone, 40), sms_ok: !!body.sms_ok });
-        await notifyOwner(db, { kind: "waitlist", url: "dashboard.html#appointments", title: `Waitlist: ${name}`, body: `Wants ${fmtWhen(date, 720).replace(/ at .*/, "")}${services.length ? " · " + names(services) : ""}.` }).catch(() => {});
+        await notifyOwner(db, { kind: "waitlist", email: true, url: "dashboard.html#appointments", title: `Waitlist: ${name}`, body: `Wants ${fmtWhen(date, 720).replace(/ at .*/, "")}${services.length ? " · " + names(services) : ""}.` }).catch(() => {});
       }
       return json({ ok: true });
     }

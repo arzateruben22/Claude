@@ -180,7 +180,7 @@ export async function submitRequest(db: any, token: string, r: any) {
   if (error) { console.error("form_request", error); return { status: 500, body: { reason: "failed" } }; }
   await db.from("form_requests").update({ signed_at: now, response_id: resp.id }).eq("id", rq.id);
   const yes = ad.addons.filter((a) => a.consent).map((a) => a.name), no = ad.addons.filter((a) => !a.consent).map((a) => a.name);
-  await notifyOwner(db, { kind: "booking", url: "dashboard.html#/clients",
+  await notifyOwner(db, { kind: "booking", url: "dashboard.html#/clients", email: c.flags.length > 0,
     title: c.flags.length ? `⚑ Review before treating: ${rq.name || rq.email}` : `${rq.name || rq.email} signed ${f.title}`,
     body: (c.flags.length ? `${f.title}: ${c.flags.map((x) => x.answer + " — " + x.label.slice(0, 80)).join("; ")}. ` : "It's in their chart and on the Forms card. ") +
       (yes.length ? `Consented to: ${yes.join(", ")}. ` : "") + (no.length ? `Declined: ${no.join(", ")}.` : "") }).catch(() => null);
