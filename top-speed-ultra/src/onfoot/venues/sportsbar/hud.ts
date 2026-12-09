@@ -98,6 +98,8 @@ export class BarHud {
   onPersonView: (v: 'first' | 'third') => void = () => {};
   /** the Accessibility page's Hints: on or off */
   onHints: (on: boolean) => void = () => {};
+  /** (2026-12-09) Accessibility's Faster inside: the stick's edge (Shift) is a brisk walk indoors */
+  onPace: (on: boolean) => void = () => {};
   /** the settings sheet's page now ('main', 'cam', 'clock', 'sound', 'a11y', 'about') */
   settingsAt = 'main';
   private settingsFrom: HTMLElement | null = null;
@@ -127,9 +129,11 @@ export class BarHud {
     const hudEl = $('hud');
     const mark = () => {
       let bottom = 0;
-      for (const id of ['tonight', 'needs', 'menu']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
+      // (My car is under Tonight since 2026-12-09: the toasts and the chat bubbles stay under it too)
+      for (const id of ['tonight', 'needs', 'menu', 'car']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
       let foot = innerHeight;
-      for (const id of ['car', 'viewBtn']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) foot = Math.min(foot, r.top); }
+      // (My car moved to the top left, 2026-12-09: the foot is the view switch and the chat button)
+      for (const id of ['viewBtn', 'chatBtn']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) foot = Math.min(foot, r.top); }
       this.topBottom = Math.round(bottom); this.footTop = Math.round(foot);
       if (bottom > 0) hudEl.style.setProperty('--tcb', `${this.topBottom}px`);
     };
@@ -179,6 +183,7 @@ export class BarHud {
     $('radial').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.classList.contains('x')) { this.closeRadial(); this.onRadialClose(); return; } if (b?.dataset.key) this.onRadial(b.dataset.key); });
     $('sides').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b) this.onSide(b.dataset.team || null); });
     $('tiredLeave').addEventListener('click', () => { this.sheet('tired', false); this.onLeave(); });
+    $('segPace').addEventListener('click', (e) => { const p = (e.target as HTMLElement).dataset.p; if (p) this.onPace(p === 'on'); });
     $('segText').addEventListener('click', (e) => { const t = (e.target as HTMLElement).dataset.t; if (t !== undefined) this.onText(Number(t) as 0 | 1 | 2); });
     // S3b: the pick list's and People here's rows, the pause menu's People here
     $('pickList').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b?.dataset.key) return; const f = this.onPick; this.sheet('pick', false); f?.(b.dataset.key); });
@@ -259,6 +264,7 @@ export class BarHud {
     }
   }
   /** the Accessibility page's Hints buttons */
+  setPace(on: boolean) { for (const b of $('segPace').querySelectorAll('button')) b.setAttribute('aria-pressed', String(((b as HTMLElement).dataset.p === 'on') === on)); }
   setHints(on: boolean) { for (const b of $('segHints').querySelectorAll('button')) b.setAttribute('aria-pressed', String(((b as HTMLElement).dataset.h === 'on') === on)); }
   /** what the settings sheet shows (the hooks) */
   settingsState() {

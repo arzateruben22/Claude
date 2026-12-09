@@ -12,18 +12,44 @@ const fmtMin = (secs: number) => { const m = Math.floor(secs / 60); return m >= 
 export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): VenueCard {
   const v = passportVenue(id)!;
   const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  // sits above the venue HUD's bottom pills (My car, chat, View: owner, 2026-12-08, the seamless HUD); at 44 px it covered My car
-  const root = mk('div', { position: 'fixed', bottom: 'calc(104px + env(safe-area-inset-bottom))', left: 'max(8px, env(safe-area-inset-left))', display: 'flex', flexDirection: 'column-reverse', alignItems: 'flex-start', maxHeight: 'calc(100vh - 120px)', zIndex: '2147483000', fontFamily: font, color: '#eaf2ff', maxWidth: 'min(300px, calc(100vw - 16px))', pointerEvents: 'none' });
-  root.style.width = 'min(300px, calc(100vw - 16px))';
+  // (owner, 2026-12-09: "Fix ... the passport logo / banner") a compact pill at the top left, just under the venue HUD's
+  // top-left group (Vega & Vinnie's "Tonight", My car and the queue; Lot 57's Car and, where the pill would reach it,
+  // the top centre's name and crowd chip), opening downward. It sat at the foot (104 px
+  // up, over the HUD's My car, chat and view pills) where a thumb starts the movement stick: the stick's ring and knob
+  // were drawn under it (a white half-circle behind the pill) and a thumb landing on it opened the card instead of
+  // walking. Its top follows that group (placed every quarter second and on a resize); it steps aside while a venue
+  // sheet (pause, settings, Tonight, a person's card) is up, as those sheets cover the top-left.
+  const root = mk('div', { position: 'fixed', top: 'calc(66px + env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', zIndex: '2147483000', fontFamily: font, color: '#eaf2ff', maxWidth: 'min(300px, calc(100vw - 24px))', pointerEvents: 'none' });
+  root.style.width = 'min(300px, calc(100vw - 24px))';
   root.dataset.passport = id;
-  const pill = mk('button', { pointerEvents: 'auto', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '40px', padding: '6px 12px', border: '1px solid rgba(160,200,255,.45)', borderRadius: '20px', background: 'rgba(8,14,28,.82)', color: '#eaf2ff', font: `600 13px/1.2 ${font}`, cursor: 'pointer', backdropFilter: 'blur(6px)' });
+  const pill = mk('button', { pointerEvents: 'auto', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '7px', minHeight: '36px', padding: '4px 12px 4px 10px', border: '1px solid rgba(160,200,255,.45)', borderRadius: '18px', background: 'rgba(8,14,28,.82)', color: '#eaf2ff', font: `600 12.5px/1.2 ${font}`, cursor: 'pointer', backdropFilter: 'blur(6px)', boxShadow: '0 3px 10px rgba(0,0,0,.28)', whiteSpace: 'nowrap' });
   (pill as HTMLButtonElement).type = 'button'; pill.setAttribute('aria-expanded', 'false'); pill.dataset.passportPill = '';
-  const panel = mk('div', { pointerEvents: 'auto', display: 'none', marginBottom: '6px', padding: '12px', overflowY: 'auto', maxHeight: 'calc(100vh - 170px)', border: '1px solid rgba(160,200,255,.35)', borderRadius: '12px', background: 'rgba(8,14,28,.9)', backdropFilter: 'blur(8px)', font: `400 12.5px/1.45 ${font}` });
+  const panel = mk('div', { pointerEvents: 'auto', display: 'none', marginTop: '6px', padding: '12px', overflowY: 'auto', maxHeight: 'calc(100vh - 140px)', border: '1px solid rgba(160,200,255,.35)', borderRadius: '12px', background: 'rgba(8,14,28,.9)', backdropFilter: 'blur(8px)', font: `400 12.5px/1.45 ${font}` });
   panel.dataset.passportPanel = '';
-  const msg = mk('div', { pointerEvents: 'none', marginBottom: '6px', padding: '7px 11px', borderRadius: '10px', background: 'rgba(30,111,216,.92)', color: '#fff', font: `600 12.5px/1.35 ${font}`, display: 'none' });
+  const msg = mk('div', { pointerEvents: 'none', marginTop: '6px', padding: '7px 11px', borderRadius: '10px', background: 'rgba(30,111,216,.92)', color: '#fff', font: `600 12.5px/1.35 ${font}`, display: 'none' });
   msg.dataset.passportMsg = ''; msg.setAttribute('role', 'status');
-  root.append(pill, panel, msg);
+  root.append(pill, msg, panel);
   host.appendChild(root);
+  // under the venue HUD's top-left group (and its status line, when that shows up there), and out of the way of a sheet
+  const place = () => {
+    let top = 0, sheet = false;
+    // (and under the top centre's column where the pill would reach it: Lot 57's name, hours and crowd chip)
+    const pr = pill.getBoundingClientRect(), x0 = pr.width > 0 ? pr.left : 12, x1 = pr.width > 0 ? pr.right : 212;
+    for (const e of host.querySelectorAll<HTMLElement>('#tl, #status2, #tc > *')) {
+      const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      if (r.width < 1 || r.height < 1 || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || r.top > innerHeight * 0.4 || r.left > x1 + 4 || r.right < x0 - 4) continue;
+      top = Math.max(top, r.bottom);
+    }
+    for (const e of host.querySelectorAll<HTMLElement>('.sheet')) { if (getComputedStyle(e).display !== 'none') { sheet = true; break; } }
+    if (top > 0) { const t = `${Math.round(top + 8)}px`; if (root.style.top !== t) root.style.top = t; }
+    const vis = sheet ? 'hidden' : '';
+    if (root.style.visibility !== vis) root.style.visibility = vis;
+    const mh = `calc(100vh - ${Math.round((top || 66) + 60)}px)`;
+    if (panel.style.maxHeight !== mh) panel.style.maxHeight = mh;
+  };
+  const placeT = window.setInterval(place, 250);
+  addEventListener('resize', place);
+  place();
   // a tap on the card is not a tap on the venue behind it
   for (const t of ['pointerdown', 'pointerup', 'touchstart', 'mousedown', 'click', 'keydown']) root.addEventListener(t, (e) => e.stopPropagation());
   let open = false, idle = false, msgT = 0;
@@ -68,6 +94,6 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
   return {
     update(active) { if (idle === !active && !open) return; idle = !active; render(); },
     say(text) { msg.textContent = text; msg.style.display = 'block'; clearTimeout(msgT); msgT = window.setTimeout(() => { msg.style.display = 'none'; }, 4200); render(); },
-    dispose() { clearTimeout(msgT); root.remove(); },
+    dispose() { clearTimeout(msgT); clearInterval(placeT); removeEventListener('resize', place); root.remove(); },
   };
 }

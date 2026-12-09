@@ -878,15 +878,17 @@ if (want('seamless')) {
   const box = (sel) => H(page, `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, shown: b.width > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 }; })()`);
   const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const seen = () => H(page, `(() => { const out = []; const walk = (n) => { if (n.nodeType === 3) { const p = n.parentElement, b = p && p.getBoundingClientRect(), cs = p && getComputedStyle(p); if (p && b.width > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && n.textContent.trim()) out.push(n.textContent.trim()); } else if (n.nodeType === 1 && getComputedStyle(n).display !== 'none') for (const c of n.childNodes) walk(c); }; walk(document.body); return out.join(' • '); })()`);
-  await check('seamless: one row at the top (Tonight with the clock, Mood with the face and a worded dot, pause), My car and the view at the foot; no chip strip; the credit, the pills and the action button clear of each other; no token text in the HUD, the needs, Tonight or the pause sheet', async () => {
+  await check('seamless: one row at the top (Tonight with the clock, Mood with the face and a worded dot, pause), My car under Tonight (2026-12-09) and the view at the foot; no chip strip; the credit, the pills and the action button clear of each other; no token text in the HUD, the needs, Tonight or the pause sheet', async () => {
     await H(page, `window.__onfoot.pose('door')`); await frames(page, 3);
     const b = {}; for (const id of ['tonight', 'needs', 'menu', 'car', 'viewBtn', 'credit', 'crowd', 'tvchip', 'place', 'act']) b[id] = await box('#' + id);
     const vp = page.viewportSize(), inV = (r) => r.shown && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 0.5 && r.y + r.h <= vp.height + 0.5;
     expect(['tonight', 'needs', 'menu', 'car', 'viewBtn', 'credit'].every((k) => inV(b[k])), JSON.stringify(b));
     expect(!b.crowd.shown && !b.tvchip.shown && !b.place.shown, 'a chip is still on the HUD: ' + JSON.stringify({ crowd: b.crowd, tv: b.tvchip, place: b.place }));
     const top = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h);
-    expect(top < 80 && b.car.y > vp.height - 100 && b.viewBtn.y > vp.height - 100, `top row ends at ${top}; car at ${b.car.y}, view at ${b.viewBtn.y}`);
-    const pairs = [['tonight', 'needs'], ['needs', 'menu'], ['car', 'viewBtn'], ['credit', 'car'], ['credit', 'viewBtn']];
+    // (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk") My car under
+    // Tonight at the top left, 44 px to tap, not at the foot
+    expect(top < 80 && b.car.y >= b.tonight.y + b.tonight.h && b.car.y + b.car.h < 150 && b.car.x < vp.width / 2 && b.car.h >= 44 && b.viewBtn.y > vp.height - 100, `top row ends at ${top}; car at ${JSON.stringify(b.car)}, view at ${b.viewBtn.y}`);
+    const pairs = [['tonight', 'needs'], ['needs', 'menu'], ['car', 'viewBtn'], ['car', 'tonight'], ['car', 'needs'], ['credit', 'car'], ['credit', 'viewBtn']];
     if (b.act.shown) pairs.push(['act', 'viewBtn'], ['act', 'car']);
     for (const [p, q] of pairs) expect(!over(b[p], b[q]), `${p} overlaps ${q}: ${JSON.stringify([b[p], b[q]])}`);
     const tonight = await H(page, `document.getElementById('tonight').textContent`), mood = await H(page, `[document.getElementById('needs').textContent, document.getElementById('needs').getAttribute('aria-label'), document.getElementById('moodDot').className]`);
@@ -909,7 +911,32 @@ if (want('seamless')) {
     await page.click('#menu'); await frames(page, 1); texts.pause = await seen(); await H(page, `document.querySelector('#pause [data-close]').click()`);
     const tok = Object.entries(texts).filter(([, t]) => /token/i.test(t)).map(([k, t]) => `${k}: ${(t.match(/.{0,40}token.{0,40}/i) ?? [''])[0]}`);
     expect(!tok.length, 'token text shows: ' + tok.join(' | '));
-    return `top row ends at ${top.toFixed(0)} px ("${tonight.replace(/\s+/g, ' ').trim()}", "${mood[0]}", dot ${mood[2]}); car and "${view[0]}" from y ${b.car.y.toFixed(0)}; credit ${b.credit.w.toFixed(0)} x ${b.credit.h.toFixed(0)} at y ${b.credit.y.toFixed(0)}; no "token" in the HUD, the needs, Tonight or the pause sheet`;
+    return `top row ends at ${top.toFixed(0)} px ("${tonight.replace(/\s+/g, ' ').trim()}", "${mood[0]}", dot ${mood[2]}); My car at y ${b.car.y.toFixed(0)} under Tonight, "${view[0]}" at y ${b.viewBtn.y.toFixed(0)}; credit ${b.credit.w.toFixed(0)} x ${b.credit.h.toFixed(0)} at y ${b.credit.y.toFixed(0)}; no "token" in the HUD, the needs, Tonight or the pause sheet`;
+  });
+  // (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk";
+  // owner-refs/images/vv-legs-passport-2026-12-09/lot-mycar-button.png) the walk stick starts wherever a thumb lands on
+  // the left of the screen, so the left lower third holds nothing to tap (above the one-line map credit at the very
+  // foot), in first and third person, inside and in the lot; and a touch there walks
+  await check('seamless: the left lower third is the walk stick\'s: no button or pill there (My car moved to the top left), and a drag there walks', async () => {
+    const vp = page.viewportSize(), zone = { x: 0, y: vp.height * 2 / 3, w: vp.width / 3, h: vp.height / 3 - 26 }, hitsAll = [];
+    for (const [pose, v] of [['door', 'first'], ['door', 'third'], ['backdoor', 'third']]) {
+      await H(page, `window.__onfoot.pose('${pose}')`); await H(page, `window.__onfoot.view('${v}')`); await frames(page, 3);
+      const hits = await H(page, `(() => { const z = ${JSON.stringify(zone)}, out = []; for (const e of document.querySelectorAll('#hud button, #hud [role=button], #hud a, #hud input, [data-passport-pill]')) { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 1 || cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05 || cs.pointerEvents === 'none') continue; if (b.x < z.x + z.w && z.x < b.x + b.width && b.y < z.y + z.h && z.y < b.y + b.height) out.push((e.id || e.className || e.tagName) + ' ' + [b.x, b.y, b.width, b.height].map(Math.round).join(',')); } return out; })()`);
+      hitsAll.push(...hits.map((h) => `${pose}/${v}: ${h}`));
+    }
+    expect(!hitsAll.length, 'in the walk stick\'s corner: ' + hitsAll.join('; '));
+    // a drag from the middle of that corner walks you (the stick, not a button)
+    await H(page, "window.__onfoot.pose('backdoor')"); await H(page, "window.__onfoot.view('third')"); await frames(page, 2);
+    const p0 = await H(page, 'window.__onfoot.pos()'), cx = zone.w / 2, cy = zone.y + zone.h / 2;
+    const top = await H(page, `(() => { const e = document.elementFromPoint(${cx}, ${cy}); return e ? (e.id || e.tagName) : null; })()`);
+    // (a touch, as a thumb: Playwright's mouse is a look drag; the pointer events a finger sends)
+    const ev = (type, y) => H(page, `(() => { const t = ${JSON.stringify(type)} === 'pointerdown' ? document.elementFromPoint(${cx}, ${cy}) : window; t.dispatchEvent(new PointerEvent(${JSON.stringify(type)}, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: ${cx}, clientY: ${y}, bubbles: true, cancelable: true })); })()`);
+    await ev('pointerdown', cy); await ev('pointermove', cy - 30); await ev('pointermove', cy - 60);
+    await frames(page, 12);
+    const p1 = await H(page, 'window.__onfoot.pos()'); await ev('pointerup', cy - 60); await frames(page, 2);
+    const moved = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+    expect(top === 'view' && moved > 0.2, `the corner's top element ${top}; moved ${moved.toFixed(2)} m`);
+    return `nothing to tap in x 0-${zone.w.toFixed(0)}, y ${zone.y.toFixed(0)}-${(zone.y + zone.h).toFixed(0)} (3 views); the canvas under the thumb; a drag there walked ${moved.toFixed(2)} m`;
   });
   await check('seamless: chat bubbles over heads inside on a Saturday night: some (at most 8), nearest first, each on screen and 44 px to tap, "Talk to <name>"; a tap on one opens that person\'s sheet (name, Talk first, View profile), with every bubble down; View profile opens their card; none overhead', async () => {
     await H(page, `window.__onfoot.pose('door')`); await frames(page, 4);
@@ -963,7 +990,8 @@ if (want('seamless')) {
     expect(mine && theirs, 'bubbles: ' + JSON.stringify(sp));
     expect(r.caption.endsWith(theirs.text) && r.caption.startsWith(theirs.name), `their bubble "${theirs.name}: ${theirs.text}" vs the caption "${r.caption}"`);
     const b = {}; for (const k of ['tonight', 'needs', 'menu', 'car', 'viewBtn']) b[k] = await box('#' + k);
-    const topRow = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h), foot = Math.min(b.car.y, b.viewBtn.y);
+    // (My car is at the top left since 2026-12-09: the foot is the view switch; the bubbles stay under My car too)
+    const topRow = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h, b.car.y + b.car.h), foot = b.viewBtn.y;
     for (const q of sp.shown) {
       expect(q.x >= 0 && q.y >= 0 && q.x + q.w <= vp.width && q.y + q.h <= vp.height, 'a bubble off the screen: ' + JSON.stringify(q));
       expect(q.y >= topRow && q.y + q.h <= foot, `a bubble over the top row (${topRow}) or the pills (${foot}): ` + JSON.stringify(q));
@@ -1326,6 +1354,86 @@ if (want('vv')) {
     expect(!p2.moving && dDoor < 0.6, `after the second tap: ${dDoor.toFixed(2)} m from the car door, moving ${p2.moving}`);
     const calls = (await H(page, 'window.__onfoot.carLog()')).slice(-2).map((c) => c.did).join(' then ');
     return `sound before the tap ${audio0 ? 'on' : 'off'}, after it ${audio1 ? 'on' : 'off'}; first tap: ${carLog[log0].did}, walking, ${moved.toFixed(2)} m in 20 frames (from ${(Math.hypot(p0.x - car.door.x, p0.z - car.door.z)).toFixed(2)} m off the car door); second tap: at the car door (${dDoor.toFixed(2)} m); Car calls: ${calls}`;
+  });
+  // (owner, 2026-12-09: "Fix the weird leg movement"; owner-refs/images/vv-legs-passport-2026-12-09/) your blocky driver's
+  // walk and jog (a full push of the phone's stick outside), unrendered from the back door into the lot, at 60 frames a
+  // second and at 15 (a slow phone: 4 sim steps a frame, the avatar once a frame), then stopped; and the lot's walkers,
+  // who share the animator. The numbers (tests/onfoot/gait-metrics.mjs): the feet under the hips (not slanting in, never
+  // crossing), each leg's swing either side of straight down (it hung 46 degrees behind at a jog), the swing centred
+  // under the body, a planted foot not sliding, the knees bending forward, opposite arm and leg, the same stride at
+  // 15 frames a second as at 60, and a still, square stance once stopped
+  await vcheck('vv: the walk cycle (2026-12-09): legs under the hips and swinging about straight down, feet planted, knees forward, opposite arm and leg, the same at 15 fps, a clean stop; the faster pace inside (2.2 m/s, off: 1.4); the lot\'s walkers too', async () => {
+    const { gaitMetrics, bodyFrame: loc } = await import('./onfoot/gait-metrics.mjs');
+    const start = () => H(page, "(() => { const o = window.__onfoot; o.freeze(true); o.pose('backdoor'); o.setClock('Sun', 12.5); o.view('third'); const y = o.pos().yaw; o.look(y * 180 / Math.PI + 180, -6); o.freeze(true); return o.pos(); })()");
+    const out = {}, bad = [];
+    for (const [gait, stick, want] of [['walk', { x: 0, y: 0.8 }, 1.4], ['jog', { x: 0, y: 1 }, 3.0]]) {
+      await start();
+      await H(page, `window.__onfoot.gaitSample(${JSON.stringify(stick)}, 36, 1)`);                          // getting going
+      const m60 = gaitMetrics(await H(page, `window.__onfoot.gaitSample(${JSON.stringify(stick)}, 72, 1)`), 1 / 60);
+      await start();
+      await H(page, `window.__onfoot.gaitSample(${JSON.stringify(stick)}, 36, 4)`);
+      const m15 = gaitMetrics(await H(page, `window.__onfoot.gaitSample(${JSON.stringify(stick)}, 72, 4)`), 4 / 60);
+      // stopped: 1.5 s, the last half second read
+      const st = (await H(page, 'window.__onfoot.gaitSample({ x: 0, y: 0 }, 90, 1)')).slice(-30);
+      let still = 0, off = 0;
+      for (let i = 0; i < st.length; i++) for (const k of ['L', 'R']) {
+        const a = st[i].j['foot' + k], T = loc(st[i], st[i].j['thigh' + k]), A = loc(st[i], a);
+        off = Math.max(off, Math.abs(A.f), Math.abs(A.l - T.l));
+        if (i) { const b = st[i - 1].j['foot' + k]; still = Math.max(still, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+      }
+      out[gait] = { m60, m15, stop: { still: +still.toFixed(4), off: +off.toFixed(3) } };
+      for (const [tag, m] of [['60fps', m60], ['15fps', m15]]) {
+        if (Math.abs(m.speed - want) > 0.2 * want) bad.push(`${gait} ${tag}: ground speed ${m.speed} m/s, not ${want} (the walk ran into something)`);
+        if (m.inward > 0.02) bad.push(`${gait} ${tag}: a foot ${m.inward} m in from under its hip`);
+        if (m.cross < 0.15) bad.push(`${gait} ${tag}: the feet ${m.cross} m apart across the body`);
+        if (m.back > 33 || m.fwd > 33) bad.push(`${gait} ${tag}: a leg ${m.back} degrees behind / ${m.fwd} ahead of straight down`);
+        if (Math.abs(m.asym) > 7) bad.push(`${gait} ${tag}: the swing ${m.asym} degrees more behind than ahead`);
+        if (m.slide > 0.006) bad.push(`${gait} ${tag}: a planted foot slid ${m.slide} m in a step`);
+        if (m.kneeBack > 0.004) bad.push(`${gait} ${tag}: a knee ${m.kneeBack} m behind the hip-ankle line`);
+        if (m.armLeg > -0.5) bad.push(`${gait} ${tag}: arm and leg together (correlation ${m.armLeg})`);
+      }
+      if (Math.abs(m15.back - m60.back) > 6 || Math.abs(m15.fwd - m60.fwd) > 6) bad.push(`${gait}: 15 fps ${m15.back}/${m15.fwd} degrees against 60 fps ${m60.back}/${m60.fwd}`);
+      if (still > 0.001 || off > 0.04) bad.push(`${gait}: stopped, a foot moved ${still} m in a step or sat ${off} m off under its hip`);
+    }
+    // (owner, 2026-12-09: "Make walking faster an option while inside too") inside, the stick at its edge: a brisk walk
+    // (2.2 m/s) with Faster inside on (the default), a walk (1.4) with it off; the legs matched at the brisk pace too.
+    // (The walks group's stick walks run a third of their legs at the faster pace, inside and out, against the colliders)
+    {
+      const inside = () => H(page, "(() => { const o = window.__onfoot; o.freeze(true); o.pose('tv-east'); o.setClock('Sun', 12.5); o.view('third'); o.freeze(true); return o.pos(); })()");
+      const p0 = await inside(), pace0 = await H(page, 'window.__onfoot.pace()');
+      await H(page, 'window.__onfoot.gaitSample({ x: 0, y: 1 }, 36, 1)');
+      const mB = gaitMetrics(await H(page, 'window.__onfoot.gaitSample({ x: 0, y: 1 }, 72, 1)'), 1 / 60), inB = (await H(page, 'window.__onfoot.pos()')).indoors;
+      await inside(); await H(page, 'window.__onfoot.pace(false)');
+      await H(page, 'window.__onfoot.gaitSample({ x: 0, y: 1 }, 36, 1)');
+      const mW = gaitMetrics(await H(page, 'window.__onfoot.gaitSample({ x: 0, y: 1 }, 72, 1)'), 1 / 60);
+      await H(page, 'window.__onfoot.pace(true)');
+      out.inside = { start: { u: p0.u, v: p0.v, indoors: p0.indoors }, pace: pace0, brisk: mB, paceOff: mW, stillInside: inB };
+      if (!p0.indoors || !inB) bad.push(`inside: the pose or the brisk walk was not indoors (${p0.indoors}, ${inB})`);
+      if (!pace0.briskInside || pace0.pressed !== 'on') bad.push(`inside: Faster inside not on by default (${JSON.stringify(pace0)})`);
+      if (Math.abs(mB.speed - 2.2) > 0.25) bad.push(`inside: the brisk walk at ${mB.speed} m/s, not 2.2`);
+      if (Math.abs(mW.speed - 1.4) > 0.15) bad.push(`inside: with Faster inside off, ${mW.speed} m/s, not a 1.4 walk`);
+      if (mB.inward > 0.02 || mB.cross < 0.15 || mB.back > 33 || mB.fwd > 33 || Math.abs(mB.asym) > 7 || mB.slide > 0.006 || mB.kneeBack > 0.004 || mB.armLeg > -0.5) bad.push(`inside brisk: ${JSON.stringify(mB)}`);
+    }
+    // the lot's walkers (the same animator): 10 s of the lot, each walker's walk from its 30th frame on a path
+    // (each walker's longest unbroken run on a path: a walker pausing at a stall's end drops out of the sample)
+    const longest = (w) => { let best = [], cur = []; for (let i = 0; i < w.length; i++) { if (w[i]) cur.push(w[i]); else cur = []; if (cur.length > best.length) best = cur.slice(); } return best.slice(30); };
+    const ws = (await H(page, 'window.__onfoot.walkerSample(600, 1)')).map(longest).filter((w) => w.length >= 90);
+    // the straight stretches (heading steady within 0.03 rad over 20 frames, 45 frames or more) get the avatar's limits;
+    // the whole run, corners and all, only that the feet never cross
+    const dh = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const straights = (w) => { const segs = []; let cur = []; for (let i = 0; i < w.length; i++) { const ok = i >= 20 && dh(w[i].heading, w[i - 20].heading) < 0.03 && (i + 20 >= w.length || dh(w[i + 20].heading, w[i].heading) < 0.03); if (ok) cur.push(w[i]); else { if (cur.length >= 45) segs.push(cur); cur = []; } } if (cur.length >= 45) segs.push(cur); return segs; };
+    out.walkers = ws.map((w) => ({ all: gaitMetrics(w, 1 / 60), straight: straights(w).map((sg) => gaitMetrics(sg, 1 / 60)) }));
+    let nStraight = 0;
+    for (const [i, { all, straight }] of out.walkers.entries()) {
+      if (all.cross < 0.05 || all.kneeBack > 0.004) bad.push(`walker ${i} (whole run): ${JSON.stringify(all)}`);
+      for (const m of straight) { nStraight++; if (m.inward > 0.02 || m.cross < 0.12 || m.back > 33 || m.fwd > 33 || m.kneeBack > 0.004) bad.push(`walker ${i} straight: ${JSON.stringify(m)}`); }
+    }
+    if (!nStraight) bad.push('no straight walker stretch to measure');
+    await H(page, 'window.__onfoot.freeze(false)');
+    summary.vvGait = out;
+    expect(!bad.length, bad.join('; ') + ' | ' + JSON.stringify(out));
+    const f = (m) => `${m.back}/${m.fwd} deg, in ${m.inward} m, slide ${m.slide} m`;
+    return `walk ${f(out.walk.m60)} (15 fps ${f(out.walk.m15)}); jog ${f(out.jog.m60)} (15 fps ${f(out.jog.m15)}); stopped still; inside brisk ${out.inside.brisk.speed} m/s ${f(out.inside.brisk)}, Faster inside off ${out.inside.paceOff.speed} m/s; ${out.walkers.length} lot walkers checked (${out.walkers.reduce((a, w) => a + w.straight.length, 0)} straight stretches; corners: feet never cross)`;
   });
   await vcheck('vv: a lost WebGL context (WEBGL_lose_context) comes back and the venue is not black afterwards', async () => {
     const before = await H(page, "(() => { const o = window.__onfoot; o.freeze(true); o.camera(null); o.view('third'); return o.readFrame(); })()");

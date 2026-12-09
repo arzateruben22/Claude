@@ -5,6 +5,16 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## VV legs, passport pill, My car, Faster inside: 2026-12-09 PT (done; branch `claude/pursuit-one`; not published)
+
+Owner asked: "Fix the weird leg movement and the passport logo / banner"; move My car off the walk side; "Make walking
+faster an option while inside too". Refs `owner-refs/images/vv-legs-passport-2026-12-09/`. Done (details and test
+results in PROGRESS, 2026-12-09 "the walk cycle, the passport pill"): the blocky figures' own gait in
+`people/anim.ts`; the passport pill at the top left under the HUD (`src/ui/progressVenue.ts`); My car under Tonight;
+BRISK 2.2 m/s inside (WALK 1.4, JOG 3.0 outside) by the stick's edge or Shift, an Accessibility "Faster inside"
+switch. Left: a real-phone look; the full suite; the two sleeve checks failed in the phone group (not investigated;
+not on-foot code); 180 deg reversals still bring the feet briefly close.
+
 ## Vega & Vinnie's pass, 2026-12-08 ~9:40 AM to noon PT (in flight; branch `claude/pursuit-one`; newer than the state below)
 
 What the owner asked (all in `owner-refs/DECISIONS.md`, 2026-12-08 entries; screenshots in `owner-refs/images/vv-pylon-2026-12-08/`):

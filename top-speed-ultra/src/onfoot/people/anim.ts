@@ -17,6 +17,29 @@
 //     carried from where it stood to the seat, turns, lowers with a settle and ends on the seat; and the reverse to
 //     stand. `group.userData.floor` (the floor's height under the person, world) lets a seated person's feet find
 //     the floor; without it the last height they stood at is used.
+//
+// (2026-12-09, the owner: "Fix the weird leg movement") The blocky toy figures (blocky/, every cast member and your
+// driver) walk as a toy does, on the same planted-foot solver: their gait was a realistic body's, and on a body of
+// rigid blocks it read as legs split and twisted. What was wrong on a block body, and what a blocky figure does now:
+//   - the pelvis turned with the leading leg (6-9 degrees) and the chest against it (9-14): two blocks twisting at the
+//     waist, up to 23 degrees apart at a jog. The torso stays square (no turn, no hip drop), and sways less;
+//   - the feet came in toward one line (22% walking, 52% jogging): square legs slanting in, their blocks meeting. The
+//     feet stay under the hips;
+//   - the stride was a long human one (a stance up to 1.25 leg lengths), set mostly behind the body (the foot came
+//     down 0.4 leg lengths ahead and left 0.85 behind): jogging (a full push of the phone's stick outside) the back
+//     leg reached 46 degrees behind the hip, the foot hung out behind. The stance is at most 0.92 (walking) or 0.9
+//     (jogging, with a little more time in the air: a foot down 32% of a stride, not 38%) of the leg, centred under the
+//     hip, so the steps come quicker (about 2.9 a second walking and 3.5 jogging, from 2.5 and 3.0 for the driver's
+//     0.61 m legs) and each leg swings about 25 degrees either side, still matched to the ground speed (the feet stay
+//     planted);
+//   - a planted foot's heel rose to 58 degrees behind (a block shoe standing on its toe) and the swing lifted 13 cm
+//     jogging: 22 degrees and 8.5 cm;
+//   - a swing eased in fully kept the lifted foot near where it left the ground while the body ran on, so it trailed
+//     further behind after it lifted: the swing is closer to even over the ground;
+//   - on a corner a planted foot stayed put while the body turned off it, and ended up under the other hip (the legs
+//     crossed): it pivots under its hip as the body comes round (a little sideways slide, on a turn only), steps
+//     sooner, and a swinging foot keeps to its own side.
+// The realistic builder's bodies (blocky off) keep the realistic gait unchanged.
 import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
 import { BodyShape } from './params';
@@ -134,7 +157,9 @@ export class Animator {
   // ------------------------------------------------------------------------------------------------ the body over the ground
   private home(i: number, out: THREE.Vector3) {
     // a foot's place under its hip (world): narrower while walking, on one line while running
-    const w = this.homeX * (1 - 0.22 * this.wg - 0.3 * this.runW) * (i ? -1 : 1), c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
+    // (a blocky figure's feet stay under its hips: its square legs slanting in met each other)
+    const narrow = this.blocky ? 0 : 0.22 * this.wg + 0.3 * this.runW;
+    const w = this.homeX * (1 - narrow) * (i ? -1 : 1), c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
     return out.set(this.vx + c * w, 0, this.vz - s * w);
   }
   private snap(tx: number, ty: number, tz: number, tyaw: number) {
@@ -207,11 +232,13 @@ export class Animator {
 
     // ---- the gait for this speed: the share of a cycle a foot is down, the cycle's length, how far a stance travels
     const Lg = this.legL, sC = Math.min(spd, 3.6);
-    const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), 0.38, this.runW);
+    const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.blocky ? 0.32 : 0.38, this.runW);
     let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
-    const maxLen = mix(1.08, 1.25, this.runW) * Lg;
+    // (a blocky figure: a shorter stance, centred under the hip, so quicker steps and each leg about 25 degrees either
+    // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
+    const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg;
     if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
-    const stanceLen = spd * duty * Tc, lead = Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    const stanceLen = spd * duty * Tc, lead = this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
@@ -222,17 +249,28 @@ export class Animator {
       for (const f of F) if (!f.down) f.dur = 0;
     }
     if (this.moving) this.phase = (this.phase + dist / (Math.max(spd, 0.2) * Tc)) % 1;
-    const liftMax = mix(0.03 + 0.028 * Math.min(spd, 1.6), 0.13, this.runW);
+    const liftMax = mix(0.03 + 0.028 * Math.min(spd, 1.6), this.blocky ? 0.085 : 0.13, this.runW);
     if (this.moving) {
       // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
       for (let i = 0; i < 2; i++) {
         const f = F[i], o = F[1 - i], hm = this.home(i, _v); if (!f.down || !(o.down || o.s > 0.45)) continue;
         const ex = f.x - hm.x, ez = f.z - hm.z, along = ex * vhx + ez * vhz, side = Math.abs(ex * vhz - ez * vhx);
-        if (-along > stanceLen - lead + 0.16 * Lg || side > 0.3 * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
+        // (a blocky figure's foot steps sooner when the body turns off it: 0.3 leg lengths aside put a foot under the
+        // other hip on a corner, the square legs crossed)
+        if (-along > stanceLen - lead + 0.16 * Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
       }
     }
     for (let i = 0; i < 2; i++) {
-      const f = F[i], hm = this.home(i, _v);
+      const f = F[i], hm = this.home(i, _v), wasUp = !f.down;
+      if (this.moving && this.blocky && f.down) {
+        // (a blocky figure on a corner) a planted foot the body turns off, in toward the other foot, pivots back under its
+        // hip as the body comes round, instead of staying put until its step: held, it ended up under the other hip and
+        // the square legs crossed
+        // (only toward the other foot: a foot further out than its hip leaves the legs apart, and stays planted)
+        const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), lat = ((f.x - hm.x) * c - (f.z - hm.z) * s) * (i ? 1 : -1), over = lat - 0.04;
+        if (over > 0) { const k = over * (i ? 1 : -1) * (1 - Math.exp(-dt / 0.05)); f.x -= c * k; f.z += s * k; }
+        f.yaw += wrap(this.vyaw - f.yaw) * (1 - Math.exp(-dt / 0.08));
+      }
       if (this.moving) {
         const ph = (this.phase + 0.5 * i) % 1, stance = ph < duty;
         if (f.down && !stance) this.liftOff(f, 0, liftMax);
@@ -240,12 +278,14 @@ export class Animator {
           if (f.dur > 0) { f.dur = 0; }
           const s = stance ? Math.min(1, f.s + dt / 0.09) : (ph - duty) / (1 - duty);
           f.s = Math.max(f.s, s);
-          const rem = (1 - f.s) * (1 - duty) * Tc, e = sm(f.s);
+          // (a blocky figure's swing is closer to even over the ground: eased in fully, its foot hung back behind the
+          // body for the first third of a long jogging swing while the body ran on)
+          const rem = (1 - f.s) * (1 - duty) * Tc, e = this.blocky ? mix(f.s, sm(f.s), 0.35) : sm(f.s);
           const Lx = hm.x + vhx * (spd * rem + lead), Lz = hm.z + vhz * (spd * rem + lead);
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
-          f.pitch = mix(f.pitch0, -16 * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
+          f.pitch = mix(f.pitch0, -(this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
       } else if (!f.down) {
@@ -256,6 +296,12 @@ export class Animator {
         f.x = f.fx + (hm.x - f.fx) * e; f.z = f.fz + (hm.z - f.fz) * e; f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
         f.h = f.lift * Math.sin(Math.PI * f.s); f.pitch = f.pitch0 * (1 - e);
         if (f.s >= 0.995) { f.down = true; f.h = 0; f.pitch = 0; f.x = hm.x; f.z = hm.z; f.yaw = this.vyaw; }
+      }
+      if (this.moving && this.blocky && (!f.down || wasUp)) {
+        // (a blocky figure on a corner) a swinging foot, and where it comes down, come no more than 5 cm in from under
+        // its hip: its path from where it lifted to where it lands cut under the other hip while the body turned
+        const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), lat = ((f.x - hm.x) * c - (f.z - hm.z) * s) * (i ? 1 : -1), over = lat - 0.05;
+        if (over > 0) { const k = over * (i ? 1 : -1); f.x -= c * k; f.z += s * k; }
       }
       f.err = Math.hypot(f.x - hm.x, f.z - hm.z) + 0.2 * Math.abs(wrap(f.yaw - this.vyaw));
     }
@@ -330,9 +376,12 @@ export class Animator {
       _ax.normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
     };
     const spdK = Math.min(1, this.spd / 1.3);
-    // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little
-    R(B.hips, [0, 1, 0], (6 + 3 * run) * DEG * sw); R(B.chest, [0, 1, 0], -(9 + 5 * run) * DEG * sw);
-    R(B.hips, [0, 0, 1], 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
+    // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
+    // blocky figure's: its hips and chest are two blocks, and turned against each other they read as a twisted waist)
+    if (!this.blocky) {
+      R(B.hips, [0, 1, 0], (6 + 3 * run) * DEG * sw); R(B.chest, [0, 1, 0], -(9 + 5 * run) * DEG * sw);
+      R(B.hips, [0, 0, 1], 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
+    }
     // the lean: into the speed, and into a start or out of a stop
     const lean = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
     R(B.spine, [1, 0, 0], lean * 0.6); R(B.chest, [1, 0, 0], lean * 0.4); R(B.neck, [1, 0, 0], -lean * 0.35); R(B.head, [1, 0, 0], -lean * 0.3);
@@ -352,10 +401,10 @@ export class Animator {
     const heavy = clamp((this.body.fat - 0.55) / 0.45);
     // ---- the pelvis: side to side over the standing foot, its height from the legs' reach, a bounce when running
     const oneDown = F[0].down !== F[1].down, stand = F[0].down ? 0 : 1;
-    const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st;
+    const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st * (this.blocky ? 0.4 : 1);
     this.swayX += (wantSway - this.swayX) * this.ease(0.13);
     P.root.x += this.swayX;
-    const standY = rig.heel * 0.92 - rig.dims.thigh * 0.004 - (0.012 * this.wg + 0.05 * this.runW) * this.legL;
+    const standY = rig.heel * 0.92 - rig.dims.thigh * 0.004 - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
     const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + 0.012 * rig.s : 0;
     const sitY = this.blocky ? 0.47 + seatDrop - J[B.hips][1] : this.seatHeight + 0.085 * rig.s - (J[B.hips][1] - 0.02 * rig.s) + rig.heel * 0.2;
     // (seated, the body settles into the seat: a dip of a centimetre and a half that comes back)
@@ -379,7 +428,9 @@ export class Animator {
         // a planted foot rolls: toes up as it lands ahead of the hip, the heel rising as the body passes over it
         const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
         const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
-        pitch = (-16 * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + 58 * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
+        // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
+        const toeUp = this.blocky ? 6 : 16, heelUp = this.blocky ? 22 : 58;
+        pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
         f.pitch = pitch;
       }
       const pz = pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);

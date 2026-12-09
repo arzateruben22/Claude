@@ -141,6 +141,8 @@ export class LotFolk {
       if (Math.hypot(f.x - camX, f.z - camZ) < 60) p.update(dt);
     }
   }
+  /** (the walk-cycle check) the built walkers on a path now: their bodies and speeds */
+  walkers() { return this.folk.filter((f) => f.kind === 'walk' && f.path && f.p).map((f) => ({ g: f.p!.group, speed: f.speed })); }
   /** for the hooks and the tests */
   report() { return this.folk.map((f) => ({ kind: f.kind, x: +f.x.toFixed(2), z: +f.z.toFixed(2), walking: !!f.path, built: !!f.p, lod: f.p ? f.p.stats().lod : null })); }
   dispose() { for (const b of this.pool) if (b) b.dispose(); this.pool = []; this.folk = []; }

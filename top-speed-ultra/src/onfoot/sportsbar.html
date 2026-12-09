@@ -31,6 +31,8 @@
   #act.on, #act2.on { display: block; }
   #stick { position: absolute; left: 0; top: 0; width: 128px; height: 128px; border-radius: 50%; border: 2px solid rgba(241, 239, 231, 0.55); background: rgba(20, 18, 40, 0.28); display: none; pointer-events: none; }
   #knob { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; background: rgba(241, 239, 231, 0.85); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+  /* (2026-12-09) the stick out at its edge: the faster pace (a jog outside, a brisk walk inside), the ring lit */
+  #stick.fast { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(195, 242, 58, 0.35); }
   /* the toasts sit under the top centre column and the screens chip (--tcb, their measured bottom: hud.ts), never over
      the "Simulated crowd" chip; in a game they sit just above the game's bar (--gbt, measured by games.ts) */
   #toast { position: absolute; left: 50%; top: calc(var(--tcb, 128px) + 6px); transform: translateX(-50%); padding: 10px 16px; font-size: calc(14px * var(--ts)); font-weight: 600; max-width: calc(100% - 40px); text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
@@ -218,7 +220,10 @@
   #moodText { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   #moodDot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(18, 16, 24, 0.8); }
   #menu { width: 48px; padding: 0; justify-content: center; border-radius: 50%; flex: none; }
-  #car { position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(24px + var(--safe-b)); padding: 0 18px 0 15px; }
+  /* (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk") My car sits under
+     Tonight at the top left, not at the foot: the left lower third is the walk stick's, which starts wherever a thumb
+     lands there; the passport pill (src/ui/progressVenue.ts) goes under it */
+  #car { margin-top: 8px; min-height: 44px; padding: 0 16px 0 13px; font-size: calc(14px * var(--ts)); }
   #viewBtn { position: absolute; right: calc(12px + var(--safe-r)); bottom: calc(24px + var(--safe-b)); padding: 0 18px 0 15px; }
   /* the action buttons sit above the View pill (the Cheer button too), never over the pills */
   #act { width: 76px; height: 76px; font-size: calc(18px * var(--ts)); right: calc(18px + var(--safe-r)); bottom: calc(88px + var(--safe-b)); }
@@ -305,7 +310,8 @@
   @media (max-height: 480px) {
     .glass { min-height: 44px; }
     #menu { width: 44px; }
-    #car, #viewBtn { bottom: calc(18px + var(--safe-b)); }
+    #viewBtn { bottom: calc(18px + var(--safe-b)); }
+    #car { margin-top: 6px; }
     #act { bottom: calc(72px + var(--safe-b)); right: calc(14px + var(--safe-r)); width: 68px; height: 68px; }
     #act2 { bottom: calc(78px + var(--safe-b)); right: calc(92px + var(--safe-r)); }
     #cheer { bottom: calc(70px + var(--safe-b)); width: 84px; height: 84px; }
@@ -434,17 +440,16 @@
 <canvas id="view" tabindex="0" aria-label="Vega &amp; Vinnie&#39;s, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog outdoors, E for the action, V for first or third person, O for the top view, C for your car, Escape for settings."></canvas>
 <div id="hud" hidden>
   <div id="top">
-    <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clock">—</span></button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
+    <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clock">—</span></button><button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
     <button id="needs" class="glass" aria-haspopup="dialog" aria-label="Your mood and needs (Tab)"></button>
     <button id="menu" class="glass" aria-label="Settings (pause)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   </div>
-  <button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button>
   <div id="viewBtn" class="glass vtog" role="group" aria-label="Camera: first or third person (V)"><button type="button" data-pv="first" aria-pressed="true" aria-label="First person">1st</button><button type="button" data-pv="third" aria-pressed="false" aria-label="Third person">3rd</button></div>
   <button id="chatBtn" class="glass" aria-label="Say something: type your own line" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/><path d="M8.5 10h7M8.5 13h4.5"/></svg></button>
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <button id="act2" aria-label="Second action"></button>
   <button id="act" aria-label="Action"></button>
-  <div id="hint" class="bubble" role="note">Drag left to walk · drag right to look · tap to go</div>
+  <div id="hint" class="bubble" role="note">Drag left to walk (to the edge to go faster) · drag right to look · tap to go</div>
   <div id="toast" class="panel" role="status" aria-live="polite"></div>
   <div id="caption" class="panel" role="status" aria-live="polite"></div>
   <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button></div>
@@ -531,8 +536,9 @@
       <h2 id="a11yTitle" class="stitle">Accessibility</h2>
       <div class="sfield"><span class="fl" id="lblText">Text size</span><div class="seg" id="segText" role="group" aria-labelledby="lblText"><button data-t="0">Small</button><button data-t="1">Medium</button><button data-t="2">Large</button></div></div>
       <div class="sfield"><span class="fl" id="lblMotion">Motion</span><div class="seg" id="segMotion" role="group" aria-labelledby="lblMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
+      <div class="sfield"><span class="fl" id="lblPace">Faster inside</span><div class="seg" id="segPace" role="group" aria-labelledby="lblPace"><button data-p="on">On</button><button data-p="off">Off</button></div></div>
       <div class="sfield"><span class="fl" id="lblHints">Hints</span><div class="seg" id="segHints" role="group" aria-labelledby="lblHints"><button data-h="on">On</button><button data-h="off">Off</button></div></div>
-      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on.</p>
+      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on. To go faster, push the walk stick out to its edge (or hold Shift): a jog outside, and with Faster inside on, a brisk walk inside too.</p>
     </section>
     <section class="spage" id="sp-about" data-page="about" aria-labelledby="aboutPageTitle" hidden>
       <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>

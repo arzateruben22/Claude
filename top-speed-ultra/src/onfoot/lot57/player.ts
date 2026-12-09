@@ -13,6 +13,9 @@ import type { Seat } from './venue';
 import type { Person } from '../people';
 
 export const WALK = 1.4, JOG = 3.0, ACCEL = JOG / 0.25, DECEL = JOG / 0.15;
+/** (Vega & Vinnie's, owner 2026-12-09: "Make walking faster an option while inside too") the faster pace indoors: a
+ *  brisk walk (a light jog for a blocky figure), not the 3 m/s jog outside, so it reads right among the tables */
+export const BRISK = 2.2;
 const STEP = 1 / 60;
 
 export interface Stick { x: number; y: number; run: boolean }      // y forward, x right; |stick| <= 1
@@ -46,6 +49,8 @@ export class Player {
   eye = 1.6;                         // eye height from your driver
   bobPhase = 0;
   reducedMotion = false;
+  /** the faster pace (Shift, the stick at its edge) works indoors too, at BRISK (Lot 57: off, a walk inside) */
+  briskInside = false;
   /** the last thing that held you, for the toasts: 'edge' (the end of the hangout area), 'kerb', or a collider tag */
   lastBlock = '';
   rescues = 0;
@@ -147,7 +152,7 @@ export class Player {
         const dx = fx * sy + rx * sx, dz = fz * sy + rz * sx, l = Math.hypot(dx, dz) || 1;
         tx = dx / l; tz = dz / l;
         const run = stick.run || mag > 0.92;
-        want = run && !this.indoors ? JOG : mag >= 0.75 || stick.run ? WALK : WALK * (0.35 + 0.65 * mag / 0.75);
+        want = run && !this.indoors ? JOG : run && this.briskInside ? BRISK : mag >= 0.75 || stick.run ? WALK : WALK * (0.35 + 0.65 * mag / 0.75);
       }
     }
     // accelerate toward the wanted velocity (reach it in about 0.25 s, stop in 0.15 s)

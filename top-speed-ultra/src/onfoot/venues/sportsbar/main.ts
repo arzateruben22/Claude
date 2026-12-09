@@ -768,7 +768,13 @@ async function main() {
     if (!on && hud.hintVisible) hud.hint(false);
     try { localStorage.setItem('sportsbar.hints', on ? 'on' : 'off'); } catch { /* a convenience */ }
   };
-  if (!coarse) { const el = document.getElementById('hint'); if (el) el.textContent = 'W A S D to walk · drag to look · click to go · E to act · V for 1st or 3rd person'; }
+  // (owner, 2026-12-09: "Make walking faster an option while inside too") the faster pace (the stick at its edge, Shift)
+  // works inside too, as a brisk walk (BRISK, 2.2 m/s; 3 m/s jogging outside); Accessibility's Faster inside turns it
+  // off (the edge then walks inside, as before); on by default, kept on this device
+  const paceKept = (() => { try { return localStorage.getItem('sportsbar.pace'); } catch { return null; } })();
+  player.briskInside = paceKept !== 'off'; barHud.setPace(player.briskInside);
+  barHud.onPace = (on) => { player.briskInside = on; barHud.setPace(on); try { localStorage.setItem('sportsbar.pace', on ? 'on' : 'off'); } catch { /* a convenience */ } };
+  if (!coarse) { const el = document.getElementById('hint'); if (el) el.textContent = 'W A S D to walk (Shift: faster) · drag to look · click to go · E to act · V for 1st or 3rd person'; }
   try { localStorage.setItem('sportsbar.seen', '1'); } catch { /* a convenience */ }
   const _follow = new THREE.Vector3(), _dir = new THREE.Vector3();
   const avFill = { value: new THREE.Color(0, 0, 0) };
@@ -1146,6 +1152,15 @@ async function main() {
     const mean = sum / n;
     return { w, h, mean: +mean.toFixed(1), black: +(black / n).toFixed(4), spread: +Math.sqrt(Math.max(0, sum2 / n - mean * mean)).toFixed(1) };
   };
+  /** a body's leg and arm joints (world, local metres), its place and facing, and a speed: the walk-cycle check's input */
+  const legsOf = (g: THREE.Object3D, speed: number) => {
+    g.updateMatrixWorld(true);
+    const out: Record<string, number[]> = {}, v = new THREE.Vector3();
+    for (const n of ['hips', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR', 'armL', 'handL', 'armR', 'handR']) {
+      const b = g.getObjectByName(n); if (!b) continue; b.getWorldPosition(v); out[n] = [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)];
+    }
+    return { j: out, x: +g.position.x.toFixed(4), y: +g.position.y.toFixed(4), z: +g.position.z.toFixed(4), heading: +g.rotation.y.toFixed(4), speed: +speed.toFixed(3) };
+  };
   const hooks = {
     ready: false, frames: 0, buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
@@ -1280,11 +1295,14 @@ async function main() {
     },
     /** n steps of the walk (each a sim step, the doors, the camera, the avatar, the visibility rule and the exposure,
      *  as the frame runs them), then one frame drawn and read back */
-    walkStep(n: number, o: { read?: boolean } = {}) {
+    walkStep(n: number, o: { read?: boolean; stick?: { x: number; y: number; run?: boolean }; batch?: boolean } = {}) {
+      // (2026-12-09) `stick`: held on the stick for the n steps (the walk-cycle frames); `batch`: the avatar updated once
+      // for the n steps, as a slow phone's frame does (the frame loop runs up to 6 sim steps, then one avatar update)
+      const stick = { x: o.stick?.x ?? 0, y: o.stick?.y ?? 0, run: !!o.stick?.run };
       for (let i = 0; i < n; i++) {
         const px = player.x, pz = player.z;
-        updateDoors(STEP); simStep({ x: 0, y: 0, run: false });
-        const hide = placeCamera(STEP); updateAvatar(STEP, hide);
+        updateDoors(STEP); simStep(stick);
+        const hide = placeCamera(STEP); if (!o.batch) updateAvatar(STEP, hide); else if (i === n - 1) updateAvatar(STEP * n, hide);
         if (vis.update(camera, view, quality, nearPoint())) { avDirty = true; walkLog.states.push({ step: walkLog.steps, state: vis.state }); }
         easeExposure(STEP);
         const cj = camera.position.distanceTo(walkLog.camPrev), ps = Math.hypot(player.x - px, player.z - pz);
@@ -1346,6 +1364,30 @@ async function main() {
         return out;
       } finally { for (const [m, prev] of wrapped) m.onBeforeShadow = prev; }
     },
+    /** (2026-12-09, the walk cycle) your avatar's leg and arm joints now (world, local metres), its body's place and
+     *  facing, and the player's speed: the walk-cycle check reads the feet, knees and hands from it */
+    avatarLegs() { const p = person; return p ? legsOf(p.group, player.speed) : null; },
+    /** (the walk cycle, the people sharing the animator) n frames of the lot's people (unrendered, 1/60 s each, or `per`
+     *  steps a frame), the joints of each walker on a path read after each frame, by walker */
+    walkerSample(n: number, per = 1) {
+      const out: ReturnType<typeof legsOf>[][] = [], ids = new Map<THREE.Object3D, number>();
+      for (let i = 0; i < n; i++) {
+        lotFolk.update(STEP * per, camera.position.x, camera.position.z);
+        for (const w of lotFolk.walkers()) { if (!ids.has(w.g)) { ids.set(w.g, out.length); out.push([]); } out[ids.get(w.g)!][i] = legsOf(w.g, w.speed); }
+      }
+      return out;
+    },
+    /** (2026-12-09, the walk cycle) n sim steps with the stick held, unrendered, the avatar updated every step (or every
+     *  `per` steps, a slow phone's frame), its joints read after each update */
+    gaitSample(stick: { x: number; y: number; run?: boolean }, n: number, per = 1) {
+      const st = { x: stick.x, y: stick.y, run: !!stick.run }, out: ReturnType<typeof hooks.avatarLegs>[] = [];
+      for (let i = 0; i < n; i++) {
+        updateDoors(STEP); simStep(st);
+        const hide = placeCamera(STEP);
+        if ((i + 1) % per === 0) { updateAvatar(STEP * per, hide); out.push(hooks.avatarLegs()); }
+      }
+      return out;
+    },
     walkLog() { return { steps: walkLog.steps, camJumpMax: +walkLog.camJumpMax.toFixed(3), camJumpAt: walkLog.camJumpAt, playerStepMax: +walkLog.playerStepMax.toFixed(3), states: walkLog.states, fadeSeen: walkLog.fadeSeen }; },
     /** (2026-12-08) the third-person camera's conversation framing: the blend (0-1), whom it frames (their head), your
      *  head, the camera, and where the two heads land on the screen (CSS px; front: in front of the camera) */
@@ -1357,6 +1399,8 @@ async function main() {
       const filled = (n: string) => { const m = person?.group.getObjectByName(n) as THREE.Mesh | undefined; return m ? !!(m.material as THREE.Material).userData.filled : null; };
       return { blend: +player.talkBlend.toFixed(3), view, frames: hooks.frames, avatarLod: person ? person.stats().lod : null, filled: { lod0: filled('lod0'), lod1: filled('lod1') }, them: t ? r3(t) : null, themScreen: t ? scr(t) : null, you: r3(you), youScreen: scr(you), cam: r3(camera.position), camToYou: +Math.hypot(camera.position.x - player.x, camera.position.z - player.z).toFixed(3) };
     },
+    /** (2026-12-09) Faster inside on or off (Accessibility's switch), and its state */
+    pace(on?: boolean) { if (on !== undefined) barHud.onPace(on); return { briskInside: player.briskInside, pressed: document.querySelector('#segPace [aria-pressed=true]')?.getAttribute('data-p') ?? null }; },
     reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
     bobRange() { const ys: number[] = []; const e = new THREE.Vector3(); for (let i = 0; i < 60; i++) { player.step({ x: 0, y: 0.75, run: false }); ys.push(player.eyePos(e).y - player.y); } return +(Math.max(...ys) - Math.min(...ys)).toFixed(4); },
     camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y }; },

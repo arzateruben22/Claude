@@ -4,6 +4,63 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 PT: Vega & Vinnie's, the walk cycle, the passport pill, My car moved, Faster inside (branch claude/pursuit-one; not published)
+
+- Owner: "Fix the weird leg movement and the passport logo / banner" (`owner-refs/images/vv-legs-passport-2026-12-09/phone-back-door-legs-passport.png`);
+  "make the car button somewhere else so it's easier to use that side to walk" (`lot-mycar-button.png`, same folder);
+  "Make walking faster an option while inside too" (DECISIONS, d4906de).
+- **The legs, cause.** The blocky toy figures (every cast member, your driver, the lot's people; `anim.ts`, `blocky = !rig.field`)
+  ran the realistic human gait: the pelvis yawed 6-9 deg against the chest's 9-14 deg, so the hip and chest blocks
+  twisted up to 23 deg apart at a jog; the feet narrowed toward the centre line (22% of the hip width walking, 52%
+  jogging), so the square legs slanted in and met; the stride (up to 1.25 leg lengths) hung behind the body (at a
+  jog the back leg reached 46 deg behind, 30 ahead); the heel rolled to 58 deg and the swing lifted 13 cm with a
+  smoothstep that made the lifted foot trail; on corners the feet crossed.
+- **The legs, fix** (`src/onfoot/people/anim.ts`, all behind `this.blocky`; the realistic gait is unchanged): feet
+  under the hips (no narrowing), the stance centred under the hip, max stride 0.92/0.9 leg lengths, duty 0.32 at a
+  run, lift 8.5 cm, swing pitch -6 deg, heel roll 22 / toe 6 deg, the swing eased near linear, no hip/chest yaw or
+  hip roll, side sway x0.4, run drop 2.5 cm, an earlier side step (0.14 Lg) and, moving, a planted foot pulled back
+  under its hip only when it sits over 4 cm inward plus a swing/landing clamp (never more than 5 cm inward), so the
+  feet don't cross on turns. Steps ~2.9/s walking (was 2.5), ~3.5/s jogging (was 3.0).
+- **Measured** (`tests/onfoot/gait-metrics.mjs`, the drawn body frame; driver at Vega & Vinnie's back door):
+  before 60 fps jog back/fwd 46.1/30.3 deg, inward 0.071 m; walk 26/25; 15 fps walk reached 48.3 back. After: walk
+  22.6/26.3 (15 fps 21.4/26.3), inward 0.007 m, slide 0.0031 m; jog 23/27.8 (15 fps 24.7/27), inward 0.003; brisk
+  inside 2.2 m/s 22.9/26.6, slide 0.0019; stop clean (still 0, offset 0.032 walk, 0.022 jog); the lot's walkers on
+  straight stretches inside the same limits, feet never cross on their corners.
+- **Faster inside.** Before: run (Shift, or the stick past 92%) gave JOG 3.0 m/s outside only; inside was always
+  WALK 1.4. Now `player.briskInside` gives BRISK 2.2 m/s inside (`lot57/player.ts`, `engine/player.ts`); the stick
+  ring goes lime at its edge (`input.ts`, `#stick.fast`); Accessibility has a "Faster inside" On/Off switch
+  (`#segPace`, localStorage `sportsbar.pace`, default on) with a note (push the stick to its edge or hold Shift);
+  the touch and desktop hints mention it. Collisions, doors and seats use the same sim step (checked: brisk stays
+  indoors, 2.2 m/s; off: 1.4).
+- **My car** moved from the bottom-left into the top-left column under Tonight (`sportsbar.html` `#tl`, 44 px tall;
+  `hud.ts` measures it in the top row). The lower-left third is clear of tappable UI.
+- **The passport pill** (`src/ui/progressVenue.ts`; main game on foot at VV and Lot 57): was at [8,700,202,40] over
+  the walk stick (ring [16,676,128,128]; the "white half-circle" was the stick's knob drawn under the pill). Now a
+  compact pill (36 px, 12.5 px text) at the top left, placed every 250 ms and on resize under whatever top-left HUD
+  overlaps it (`#tl`, `#status2`, `#tc > *` in the top 40%), hidden while a sheet is open. VV: pill [12,124,192,36]
+  under My car [12,66,111,44]; Lot 57: [12,143,187,36] under the LOT 57 / crowd labels. The knob draws whole.
+- **Tests.**
+  - `npx vite build --config src/onfoot/vite.sportsbar.config.ts`: built.
+  - `node tests/sportsbar.mjs --only=data,seats,vv,seamless,walks`: 43/45; failures "seamless: free text" (the
+    known flake) and the new walk-cycle check, whose walker part measured corner turns; changed it to straight
+    stretches (heading within 0.03 rad over 20 frames, 45+ frames) plus a feet-never-cross check on the whole run;
+    `--only=vv` then 10/10.
+  - New checks: `sportsbar.mjs` "vv: the walk cycle (2026-12-09)" and "seamless: the left lower third is the walk
+    stick's" (My car checks updated); `regression.mjs` "venues phone: on foot, the passport pill at the top left
+    clear of My car, the view, chat and the walk stick's corner" (VV and Lot 57).
+  - `npm run build && npm test -- --only=venues,phone`: the run hit its 30-minute background limit before the venues
+    group. Of the phone group's 38 results, 32 passed; failed: the 3 known (cluster redraw, two Go-to timeouts), the
+    two sleeve checks ("no sleeve pixels", block arms not found in frame; on-foot gait code is not used seated; not
+    re-run on the pre-change build), and iPhone safe areas (browser closed by the kill).
+    `npm test -- --only=venues` alone, after: 15/15, including the new passport check (VV pill 192x36 at (12,124),
+    Lot 57 187x36 at (12,143)).
+- **Shots** (gitignored, local): `tests/out/vv-legs/` (before/after x low/high x walk, jog, side, brisk: 12 frames
+  at 1/15 s plus a stop frame; strips `*.jpg`, numbers `before.json`/`after.json`), `tests/out/vv-passport/`
+  (before/after x VV/Lot 57 x arrive/thumb), `tests/out/venues-phone-passport-*.png`.
+- Not run: the full suite; a real phone. Caveats: the left-third check stops above the map-credit line at the very
+  foot; a 180 deg reversal still shows feet briefly near-touching; Lot 57's long map-credit box sits over the stick
+  corner on arrival (unchanged, pre-existing).
+
 ## 2026-12-09 ~1:30 AM PT: Tyrone is the default character; the menu's character icon pops in (55359c9)
 
 - Owner: "make the character icon pop up and choose Tyrone as default". `settings.ts` DEFAULT_CHARACTER = 'marcus-bell'

@@ -82,6 +82,8 @@ export class Input {
     this.stickEl.style.display = 'block';
     this.stickEl.style.transform = `translate(${t.x0 - 64}px, ${t.y0 - 64}px)`;
     this.knobEl.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    // (2026-12-09) the stick at its edge is the faster pace: the ring says so (a page may style .fast)
+    this.stickEl.classList.toggle('fast', l / R > 0.92);
   }
   private hideStick() { this.stickEl.style.display = 'none'; }
 
