@@ -13,6 +13,14 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { chargeOnFile, claimTap, findTap, stripe } from "./stripe.ts";
+import { notifyOwner } from "./notify.ts";
+import { money } from "./mail.ts";
+
+/** Evelyn: a tip came in (with every payment, as she asked) */
+const tipAlert = (db: any, who: string, tip: number, how: string) => tip > 0
+  ? notifyOwner(db, { kind: "booking", email: true, url: "dashboard.html", title: `Tip: ${money(tip)} from ${who}`,
+    body: how === "card" ? "Charged to the same card." : how === "tap_app" ? "Tap to Pay." : how === "cash" ? "Cash." : "Paid another way." }).catch((e) => console.error("notify", e))
+  : Promise.resolve();
 
 export type TipInput = { tip_cents?: unknown; signature_png?: unknown; method?: unknown; unmatched?: unknown };
 const MAX_TIP = 100000;   // $1,000
@@ -62,6 +70,7 @@ export async function addVisitTip(db: any, b: any, input: TipInput, fallback: { 
   }
   const checkout = { ...(b.checkout ?? {}), tip: tip ? { cents: tip, method: got.method, charge_id: got.charge_id } : null, signature, signed_at: new Date().toISOString() };
   await db.from("bookings").update({ tip_cents: (b.tip_cents || 0) + tip, checkout }).eq("id", b.id);
+  await tipAlert(db, b.guest_name || b.guest_email || "a client", tip, got.method);
   return { ok: true as const, tip_cents: tip, method: got.method };
 }
 
@@ -78,5 +87,6 @@ export async function addOrderTip(db: any, o: any, input: TipInput) {
   const items = tip ? [...(o.items ?? []), { id: "tip", name: "Tip", qty: 1, price_cents: tip, kind: "adjust" }] : o.items;
   const history = [...(o.status_history ?? []), { status: "signed", at: new Date().toISOString(), signature: sig(input.signature_png), tip_cents: tip, tip_method: got.method, tip_charge: got.charge_id }];
   await db.from("orders").update({ items, total_cents: (o.total_cents || 0) + tip, status_history: history }).eq("id", o.id);
+  await tipAlert(db, o.name || o.email || "a client", tip, got.method);
   return { ok: true as const, tip_cents: tip, method: got.method };
 }

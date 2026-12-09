@@ -17,6 +17,7 @@ import { getContact, norm } from "./contacts.ts";
 import { addPoints, balance, blocksCents, blocksUnder, earn, REFERRAL_BONUS } from "./points.ts";
 import { covers, excluded, extrasFor, memberFor, PLANS } from "./membership.ts";
 import { fmtWhen, names } from "./bookings.ts";
+import { notifyOwner } from "./notify.ts";
 import { productTax, taxRate } from "./tax.ts";
 
 const FLASH_OFF = 0.10, REFERRAL_OFF_CENTS = 1500;
@@ -175,5 +176,12 @@ export async function completeVisit(db: any, b: any, input: VisitInput, pay: { m
     `<p style="font-size:14px;color:#6B625A">${esc(fmtWhen(b.date, b.start_min))}</p>` +
     `<table style="width:100%;border-collapse:collapse;font-size:15px">${rows}${tipRow}<tr><td style="padding:10px 0;font-weight:700">Total</td><td style="padding:10px 0;font-weight:700;text-align:right">${money(q.charge_cents)}</td></tr></table>` +
     `<p style="font-size:14px">${paidWith}.${got.points ? ` ✦ ${got.points} Glow Points earned.` : ""}</p>`), Deno.env.get("OWNER_EMAIL") ?? undefined);
+  // Evelyn, for every checkout at the studio (a pay link tells her from the Stripe webhook, "Visit paid")
+  if (pay.method !== "link") {
+    const HOW: Record<string, string> = { card: "card on file", tap_app: "Tap to Pay", cash: "cash", other: "paid another way", link: "pay link" };
+    await notifyOwner(db, { kind: "booking", email: true, url: "dashboard.html#appointments",
+      title: `Checked out: ${b.guest_name || email} · ${money(pay.charged_cents ?? q.charge_cents)}`,
+      body: `${names(q.services)}. ${HOW[pay.method] ?? pay.method}${q.tip_cents ? `, with a ${money(q.tip_cents)} tip` : ""}.` }).catch((e) => console.error("notify", e));
+  }
   return { ok: true as const, quote: q, points: got.points };
 }

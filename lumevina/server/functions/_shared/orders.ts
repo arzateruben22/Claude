@@ -191,6 +191,8 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at the front desk: " + (shortLabel(order.pickup_day, order.pickup_window) || "time to set") + "." : ""}${zipNote(session, address)}`,
     url: "dashboard.html#orders-card", email: true,
   });
+  if (studio) await notifyOwner(db, { kind: "order", email: true, url: "dashboard.html#orders",
+    title: `Studio sale ${order.ref}: ${money(total)}`, body: `${name || order.email}: ${what}.` }).catch((e) => console.error("notify", e));
   for (const l of low) {
     await notifyOwner(db, { kind: "low_stock", title: `Low stock: ${l.name}`, body: l.stock === 0 ? "Sold out on the website now." : `${l.stock} left.`, url: "dashboard.html#inventory" });
   }
