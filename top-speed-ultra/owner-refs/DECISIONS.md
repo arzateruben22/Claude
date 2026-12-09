@@ -777,6 +777,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Tyrone (id `marcus-bell`) is the default character: new players, and any save with no character picked (the old empty default). Relocking the pack in test falls back to Tyrone.
 - The character icon pops in on the menu (scale-in; none with reduced motion) and now shows Tyrone's portrait instead of the blank icon.
 
+### 2026-12-09 ~1:10 AM PT: "yes publish when it's done"
+
+- Approval to publish both links (main game and the direct V&V link) once the legs, passport pill and Tyrone/character-icon work is done and tested.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
