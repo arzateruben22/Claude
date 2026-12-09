@@ -145,7 +145,7 @@
   };
   var load = function () {
     if (!LIVE) { var d = demo(); paint(d.items.concat([playbookItem]), "", d.sampled); return; }
-    if (!studioKey()) { paint([playbookItem], "Save your studio key under Lumevina Studio, and today’s list fills in from the server."); return; }
+    if (!studioKey()) { paint([playbookItem], "Sign in to Studio and today’s list fills in from the server."); return; }
     call({ action: "priorities" }).then(function (j) { paint((j.items || []).map(function (it) { it.url = String(it.url || "").replace(/^dashboard\.html/, ""); return it; }).concat([playbookItem]), ""); },
       function () { paint([playbookItem], "Couldn’t load today’s list just now."); });
   };

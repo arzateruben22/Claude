@@ -147,9 +147,9 @@
   };
   var load = function () {
     if (!LIVE) { sample = false; rows = demoRows(); loaded = true; if (view === "list") paintList(); return; }
-    if (!studioKey()) { rows = []; loaded = true; notice = { t: "Save your studio key in the dashboard (Settings), and your guests show up here." }; if (view === "list") paintList(); return; }
+    if (!studioKey()) { rows = []; loaded = true; notice = { t: "Sign in to Studio (on Home) and your guests show up here." }; if (view === "list") paintList(); return; }
     listCall().then(function (j) { rows = j.bookings || []; notice = null; loaded = true; if (view === "list") paintList(); },
-      function (e) { loaded = true; notice = { t: e && e.reason === "studio_key" ? "That studio key wasn’t accepted. Save it again in the dashboard (Settings)." : "Couldn’t load your guests. Check the connection.", bad: true }; if (view === "list") paintList(); });
+      function (e) { loaded = true; notice = { t: e && e.reason === "studio_key" ? "Studio signed you out. Open Home and sign in again." : "Couldn’t load your guests. Check the connection.", bad: true }; if (view === "list") paintList(); });
   };
 
   /* ── 1 · who's waiting ── */
@@ -186,28 +186,29 @@
     view = "list"; cur = null; stopPoll();
     document.getElementById("paybar").hidden = true;
     tabsEl.hidden = false;
+    var ae = document.activeElement, caret = ae && ae.id === "pick-q" ? ae.selectionStart : null;
     var date = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    var html = '<div class="view"><p class="kicker">' + esc(date) + '</p><h1 class="title">Check out</h1>' +
-      (ON ? '<button type="button" class="btn btn-solid btn-wide newsale" data-sale="1">' + I.plus + " New sale</button>" : "");
+    var html = '<div class="view"><p class="kicker">' + esc(date) + '</p><h1 class="title">Check out</h1>';
     if (!ON) {
       html += '<p class="lede">Guests appear here once booking moves to Lumevina. Until then, sell to someone at the studio from your Clients list.</p>' +
         '<div class="empty" style="padding-top:2rem"><a class="btn btn-solid" href="dashboard.html#clients">Open your Clients</a></div></div>';
       root.innerHTML = html; return;
     }
-    if (!loaded) { root.innerHTML = html + '<p class="lede">Getting today’s guests…</p></div>'; return; }
+    /* anyone: booked on the website, booked in GlossGenius, or walking in. Find them, tap, and it's their cart (Dec 9 2026) */
+    html += '<label class="sr" for="pick-q">Find a client</label><input id="pick-q" type="search" placeholder="Find a client: name, phone or email" autocomplete="off" value="' + esc(pick.q) + '">' +
+      '<button type="button" class="rowlink" data-newclient="1"><span class="rl-i">' + I.plus + '</span><span class="rl-t">Add new client<small>Someone who isn’t in your list yet</small></span>' + I.go + "</button>";
+    if (notice) html += '<p class="note' + (notice.bad ? " is-bad" : "") + '">' + esc(notice.t) + "</p>";
     var waiting = rows.filter(function (r) { return r.status === "held" && r.date <= today; })
       .sort(function (a, b) { return (a.date + pad(a.start_min / 30 | 0)).localeCompare(b.date + pad(b.start_min / 30 | 0)) || a.start_min - b.start_min; });
     var done = rows.filter(function (r) { return r.status === "completed" && r.date === today; });
-    if (notice) html += '<p class="note' + (notice.bad ? " is-bad" : "") + '">' + esc(notice.t) + "</p>";
-    if (waiting.length) {
-      html += '<p class="lede">Tap a guest to close out their visit.</p><h2 class="sec"><span>Waiting</span><b class="num">' + waiting.length + '</b></h2><ul class="guests">' + waiting.map(function (r) { return guestHtml(r, false); }).join("") + "</ul>";
-    } else if (!notice) {
-      html += '<div class="empty"><h2>All checked out</h2><p>Nobody is waiting. Guests booked for today show up here when it’s time to close out their visit.</p>' +
-        '<p class="f-n">Selling to someone without a booking? Tap <strong>New sale</strong> above.</p></div>';
-    }
+    if (waiting.length) html += '<h2 class="sec"><span>Booked on your website</span><b class="num">' + waiting.length + '</b></h2><ul class="guests">' + waiting.map(function (r) { return guestHtml(r, false); }).join("") + "</ul>";
+    html += '<h2 class="sec"><span id="pick-h">' + (pick.q.trim() ? "Matches" : "Your clients") + '</span></h2><p class="msg" id="pick-msg" role="status"></p><ul class="guests" id="pick-list"></ul>';
     if (done.length) html += '<h2 class="sec"><span>Done today</span><b class="num">' + done.length + '</b></h2><ul class="guests">' + done.map(function (r) { return guestHtml(r, true); }).join("") + "</ul>";
     if (sample && waiting.length) html += '<p class="demo">Sample guests, until real bookings arrive.</p>';
     root.innerHTML = html + "</div>";
+    drawPick();
+    if (!pick.loaded) searchPick();
+    if (caret != null) { var qi = document.getElementById("pick-q"); if (qi) { qi.focus(); try { qi.setSelectionRange(caret, caret); } catch (x) { /* search inputs */ } } }
   };
 
   /* ── 2 · a guest's checkout ──
@@ -215,7 +216,9 @@
   var view = "list", cur = null, st = null, timer = 0, seq = 0, edit = null;
   var rowById = function (id) { for (var i = 0; i < rows.length; i++) if (String(rows[i].id) === String(id)) return rows[i]; return null; };
   var itemOf = function (id) { return INV && INV.get(id); };
-  var unitCents = function (kind, id) { if (kind === "s") return svcCents(id); var it = itemOf(id); return it ? Math.round(it.price * 100) : 0; };
+  var menuCents = function (kind, id) { if (kind === "s") return svcCents(id); var it = itemOf(id); return it ? Math.round(it.price * 100) : 0; };
+  /* a New sale's line at the price she typed (Dec 9 2026: "in GlossGenius you just type the price"); otherwise the menu's */
+  var unitCents = function (kind, id) { var o = st && st.prices && st.prices[kind + ":" + id]; return o != null ? o : menuCents(kind, id); };
   var stockOf = function (p) { return p && p.stock != null && isFinite(Number(p.stock)) ? Number(p.stock) : Infinity; };
   var qtyOf = function (id) { for (var i = 0; i < st.products.length; i++) if (st.products[i].id === id) return st.products[i].qty; return 0; };
   var svcGroups = function () {
@@ -254,7 +257,7 @@
   };
   var subtotal = function () {
     var t = 0;
-    st.services.forEach(function (id) { t += svcCents(id); });
+    st.services.forEach(function (id) { t += unitCents("s", id); });
     st.products.forEach(function (p) { t += unitCents("p", p.id) * p.qty; });
     (st.custom || []).forEach(function (c) { t += c.cents * c.qty; });
     return t;
@@ -300,13 +303,13 @@
   };
   var input = function () {
     return { services: st.services, products: st.products, discount_cents: discountCents(), product_discount_cents: productDiscCents(), points: st.points, gift_code: st.gift || undefined,
-      custom: (st.custom || []).map(function (c) { return { label: c.label, cents: c.cents, qty: c.qty, taxable: !!c.taxable }; }) };
+      custom: (st.custom || []).map(function (c) { return { label: c.label, cents: c.cents, qty: c.qty, taxable: !!c.taxable }; }), prices: st.prices || {} };
   };
   /* a New sale's total: the same sums as functions/studio → sale (no deposit, no membership facial, no gift certificate) */
   var saleQuote = function (inp) {
     var lines = [], due = 0, taxBase = 0;
-    (inp.services || []).forEach(function (id) { lines.push({ label: svcName(id), cents: svcCents(id) }); due += svcCents(id); });
-    (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (!it) return; var c = Math.round(it.price * 100) * p.qty; lines.push({ label: it.name + " × " + p.qty, cents: c }); due += c; taxBase += c; });
+    (inp.services || []).forEach(function (id) { var sc = unitCents("s", id); lines.push({ label: svcName(id), cents: sc }); due += sc; });
+    (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (!it) return; var c = unitCents("p", p.id) * p.qty; lines.push({ label: it.name + " × " + p.qty, cents: c }); due += c; taxBase += c; });
     (inp.custom || []).forEach(function (c) { var cc = c.cents * c.qty; lines.push({ label: c.label + (c.qty > 1 ? " × " + c.qty : ""), cents: cc }); due += cc; if (c.taxable) taxBase += cc; });
     var gross = due;
     var disc = Math.min(Math.max(0, due), Math.round(inp.discount_cents || 0));
@@ -318,7 +321,8 @@
   var hasLines = function () { return st.services.length + st.products.length + (st.custom || []).length > 0; };
   var METHODS = {
     card: { name: "Card on file", icon: "card" },
-    tap: { name: "Tap to pay", icon: "tap", sub: "They pay with Apple Pay or Google Pay on their phone" },
+    /* not a card tapped on her phone (that needs a native iPhone app): a code they scan to pay on their own phone */
+    tap: { name: "Scan to pay", icon: "tap", sub: "They scan a code and pay on their phone" },
     link: { name: "Pay link", icon: "link", sub: "Text or show it. They enter the card on Stripe’s secure page" },
     cash: { name: "Cash", icon: "cash", sub: "Record it" },
     other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, anything else" }
@@ -327,7 +331,7 @@
   var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
     var total = money(totalNow());
-    return st.method === "card" ? "Charge " + total : st.method === "tap" ? "Tap to pay · " + total : st.method === "link" ? "Pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total;
+    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid";
   };
   var openCheckout = function (id) {
     var r = rowById(id); if (!r) return;
@@ -359,12 +363,14 @@
   var lineHtml = function (kind, id, qty) {
     var it = kind === "p" ? itemOf(id) : null;
     var name = kind === "s" ? svcName(id) : (it ? it.name : id);
-    var unit = unitCents(kind, id), off = perItemDisc(kind, id) * qty;
-    var sub = (qty > 1 ? qty + " × " + money(unit) : "") + (it && it.brand ? (qty > 1 ? " · " : "") + esc(it.brand) : "") + (off ? (qty > 1 || it ? " · " : "") + "−" + money(off).replace("−", "") + " off" : "");
+    var unit = unitCents(kind, id), off = perItemDisc(kind, id) * qty, menu = menuCents(kind, id), each = unit - (qty ? off / qty : 0);
+    var bits = [];
+    if (qty > 1) bits.push(qty + " × " + money(each));
+    if (it && it.brand) bits.push(esc(it.brand));
+    if (each !== menu) bits.push("menu " + money(menu));
     var thumb = it && it.photo ? '<img src="' + esc(it.photo) + '" alt="" loading="lazy" width="48" height="48">' : I[kind === "s" ? "svc" : "shelf"];
     return '<li><button type="button" class="cl" data-edit="' + kind + ":" + esc(id) + '"><span class="thumb thumb-s">' + thumb + '</span><span class="cl-t"><span class="cl-n">' + esc(name) + "</span>" +
-      (sub ? '<span class="cl-s">' + sub + "</span>" : "") + '</span><span class="cl-p num">' + money(unit * qty - off) + "</span>" + I.go + "</button>" +
-      '<button type="button" class="cl-disc' + (off ? " on" : "") + '" data-edit="' + kind + ":" + esc(id) + '">' + (off ? "Discount: −" + money(off).replace("−", "") + " · change" : "Add a discount") + "</button></li>";
+      (bits.length ? '<span class="cl-s">' + bits.join(" · ") + "</span>" : "") + '</span><span class="cl-p num">' + money(unit * qty - off) + "</span>" + I.go + "</button></li>";
   };
   var customLineHtml = function (c, i) {
     return '<li><button type="button" class="cl" data-cedit="' + i + '"><span class="thumb thumb-s">' + I.tag + '</span><span class="cl-t"><span class="cl-n">' + esc(c.label) + "</span>" +
@@ -398,8 +404,12 @@
       '<ul class="lines">' + lines + "</ul>" + (INV ? quickHtml() : "") +
       '<button type="button" class="rowlink" data-sheet="promos"><span class="rl-i">' + I.tag + '</span><span class="rl-t">' + (r.walkin ? "Discounts" : "Promos, gift cards &amp; discounts") + (promoSummary() ? "<small>" + esc(promoSummary()) + "</small>" : "") + "</span>" + I.go + "</button>" +
       '<ul class="sum">' + sum + "</ul>" +
-      '<h2 class="sec"><span>Pay with</span></h2>' +
-      '<button type="button" class="rowlink" data-sheet="paywith"><span class="rl-i">' + I[M.icon] + '</span><span class="rl-t">' + esc(M.name) + '</span><span class="rl-v">' + esc(st.method === "card" ? (r.card || "") : "Change") + "</span>" + I.go + "</button>" +
+      '<h2 class="sec"><span>How they’re paying</span></h2><div class="pills wrap paypills" role="group" aria-label="How they’re paying">' +
+        ["card", "tap", "link", "cash", "other"].map(function (k) {
+          var Mk = METHODS[k], off = k === "card" && !r.card;
+          var sub = k === "card" ? (r.card || "None saved") : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo…";
+          return '<button type="button" class="pill" data-pm="' + k + '" aria-pressed="' + (st.method === k) + '"' + (off ? " disabled" : "") + ">" + esc(Mk.name) + "<small>" + esc(sub) + "</small></button>";
+        }).join("") + "</div>" +
       '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p></div>";
     var pb = document.getElementById("paybar");
     pb.hidden = false;
@@ -418,7 +428,11 @@
         /* one discount per visit: the client already has one, so hers isn't added (the server decides) */
         if (quote && quote.discount_refused) { st.msg = "One discount per visit: " + (cur.name || "this client") + " already has " + quote.discount_refused + ", so your discount isn’t added."; st.bad = true; }
         keepScroll(paintCo); drawPromosMsg();
-        if (edit && layer.querySelector("#edit-total")) drawEdit();
+        /* only the line total: redrawing the sheet would take the price box away mid-typing */
+        if (edit && layer.querySelector("#edit-total")) {
+          var ek = edit.kind, eid = edit.id, eq = ek === "s" ? svcQty(eid) : qtyOf(eid);
+          if (!eq) closeSheet(); else layer.querySelector("#edit-total").textContent = "Line total: " + money((unitCents(ek, eid) - perItemDisc(ek, eid)) * eq);
+        }
         if (layer.querySelector(".pm-amt")) layer.querySelector(".pm-amt").textContent = money(totalNow());
       }, function () { if (mine !== seq || view !== "co") return; st.msg = "Couldn’t work out the total. Check the connection."; st.bad = true; keepScroll(paintCo); });
     }, 120);
@@ -456,7 +470,7 @@
   /* a New sale: live through functions/studio → sale; the demo keeps it in this browser like the Clients list's sale does */
   var finishSale = function (r, method, inp, confirmed) {
     if (LIVE) {
-      return call("studio", { action: "sale", email: r.email, name: r.name, phone: r.phone, items: inp.products, services: inp.services, custom: inp.custom,
+      return call("studio", { action: "sale", email: r.email, name: r.name, phone: r.phone, items: inp.products, services: inp.services, custom: inp.custom, prices: inp.prices,
         discount_cents: inp.discount_cents, product_discount_cents: inp.product_discount_cents, method: method === "tap" ? "link" : method,
         returnUrl: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
         if (j.url) { st.order = j.order && j.order.id; return { url: j.url }; }
@@ -505,11 +519,16 @@
   };
 
   /* ── New sale: who it's for ── */
-  var pick = { q: "", list: [], t: 0, seq: 0, msg: "" };
+  var pick = { q: "", list: [], t: 0, seq: 0, msg: "", loaded: false };
+  var lastVisit = function (d) {
+    if (!d) return "";
+    var x = new Date(String(d).slice(0, 10) + "T12:00:00"); if (isNaN(x)) return "";
+    return "Last visit " + x.toLocaleDateString("en-US", x.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+  };
   var openSale = function (c) {
     cur = { id: "sale", walkin: true, name: c.name || "", email: String(c.email || "").toLowerCase(), phone: c.phone || "", card: c.card || "", services: [], paid_cents: 0, date: today, start_min: 0 };
     view = "co"; seq++; stopPoll(); closeSheet();
-    st = { services: [], products: [], custom: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
+    st = { services: [], products: [], custom: [], prices: {}, ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
       method: cur.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", order: null };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
@@ -520,12 +539,14 @@
   };
   var drawPick = function () {
     var box = document.getElementById("pick-list"); if (!box) return;
+    var h = document.getElementById("pick-h"); if (h) h.textContent = pick.q.trim() ? "Matches" : "Your clients";
     var msg = document.getElementById("pick-msg"); if (msg) msg.textContent = pick.msg;
-    box.innerHTML = pick.list.slice(0, 60).map(function (c, i) {
+    box.innerHTML = pick.list.slice(0, pick.q.trim() ? 60 : 20).map(function (c, i) {
       var sub = [c.email, c.phone].filter(Boolean).join(" · ");
+      var meta = [lastVisit(c.last), c.card ? '<span class="ok">Card on file</span>' : ""].filter(Boolean);
       return '<li><button type="button" class="guest" data-pick="' + i + '"><span class="av" aria-hidden="true">' + esc(initials(c.name || c.email)) + "</span>" +
         '<span><span class="g-name">' + esc(c.name || c.email) + '</span><span class="g-what" style="display:block">' + esc(sub) + "</span>" +
-        (c.card ? '<span class="g-meta"><span class="ok">Card on file</span></span>' : "") + "</span><span></span></button></li>";
+        (meta.length ? '<span class="g-meta">' + meta.join(" · ") + "</span>" : "") + "</span>" + I.go + "</button></li>";
     }).join("");
   };
   var searchPick = function () {
@@ -537,26 +558,22 @@
         pick.msg = pick.list.length ? "" : q ? "No one matches. Add them as a new client." : "No clients yet. Add a new one.";
         drawPick(); return;
       }
-      if (!studioKey()) { pick.list = []; pick.msg = "Sign in to Studio to see your clients."; drawPick(); return; }
+      if (!studioKey()) { pick.list = []; pick.msg = "Sign in to Studio (on Home) to see your clients."; drawPick(); return; }
       pick.msg = "Searching…"; drawPick();
       call("studio", { action: "contacts", q: q }).then(function (j) {
         if (mine !== pick.seq) return;
-        pick.list = (j.contacts || []).map(function (c) { return { name: c.name || "", email: c.email, phone: c.phone || "", card: c.card_label || "" }; });
+        pick.list = (j.contacts || []).map(function (c) { return { name: c.name || "", email: c.email, phone: c.phone || "", card: c.card_label || "", last: c.last_visit || "" }; });
+        pick.loaded = true;
         pick.msg = pick.list.length ? "" : q ? "No one matches. Add them as a new client." : "No clients yet. Add a new one.";
         drawPick();
       }, function () { if (mine !== pick.seq) return; pick.msg = "Couldn’t load your clients. Check the connection."; drawPick(); });
     }, q ? 250 : 0);
   };
-  var paintPick = function () {
-    view = "pick"; cur = null; seq++; stopPoll(); closeSheet();
-    document.getElementById("paybar").hidden = true; tabsEl.hidden = true;
-    root.innerHTML = '<div class="view"><button type="button" class="back" data-back="1">' + I.chev + " Back</button>" +
-      '<p class="kicker">New sale</p><h1 class="title">Choose client</h1>' +
-      '<label class="sr" for="pick-q">Search your clients</label><input id="pick-q" type="search" placeholder="Search by name, phone, or email" autocomplete="off" value="' + esc(pick.q) + '">' +
-      '<button type="button" class="rowlink" data-newclient="1"><span class="rl-i">' + I.plus + '</span><span class="rl-t">Add new client<small>A name and an email for the receipt</small></span>' + I.go + "</button>" +
-      '<p class="msg" id="pick-msg" role="status"></p><ul class="guests" id="pick-list"></ul></div>';
-    window.scrollTo(0, 0);
-    drawPick(); searchPick();
+  /* New sale, Home's Sale button, Change client: the Checkout screen with the search ready to type in */
+  var paintPick = function (fresh) {
+    if (fresh) { pick.q = ""; pick.loaded = false; }
+    paintList(); window.scrollTo(0, 0);
+    var qi = document.getElementById("pick-q"); if (qi) qi.focus({ preventScroll: true });
   };
   var newClientSheet = function () {
     var q = pick.q.trim(), isMail = /@/.test(q), isPhone = /^[\d\s()+.-]{7,}$/.test(q);
@@ -698,17 +715,33 @@
     var k = edit.kind, id = edit.id, it = k === "p" ? itemOf(id) : null;
     var qty = k === "s" ? svcQty(id) : qtyOf(id);
     if (!qty) { closeSheet(); return; }
-    var d = st.ldisc[k + ":" + id] || { mode: "usd", v: 0 };
-    var off = perItemDisc(k, id) * qty;
+    var menu = menuCents(k, id), each = unitCents(k, id) - perItemDisc(k, id);
     var have = k === "p" ? stockOf(it) : Infinity;
     layer.querySelector("#edit-body").innerHTML =
       '<div class="field"><span class="f-l">' + (k === "s" ? "Service" : "Product") + '</span><span class="f-v">' + esc(k === "s" ? svcName(id) : (it ? it.name : id)) + "</span></div>" +
-      '<div class="field"><span class="f-l">Price</span><span class="f-v num">' + money(unitCents(k, id)) + '</span><span class="f-n">Prices come from your menu. Use a discount to charge less.</span></div>' +
-      '<div class="field row"><span><span class="f-l">Quantity</span><span class="f-v num" id="edit-qty">' + qty + (have !== Infinity ? ' <small class="f-s">of ' + have + " in stock</small>" : "") + '</span></span><span class="step"><button type="button" data-eq="-1" aria-label="One fewer">−</button><button type="button" data-eq="1" aria-label="One more">+</button></span></div>' +
-      '<div class="field row"><span class="f-l" style="margin:0">Discount per item</span>' + segHtml("data-emode", d.mode) + "</div>" +
-      '<div class="field"><label class="f-l" for="e-disc">' + (d.mode === "pct" ? "Percent off each" : "Dollars off each") + '</label><input id="e-disc" type="number" inputmode="decimal" min="0" step="' + (d.mode === "pct" ? "1" : "0.5") + '" placeholder="0" value="' + (d.v || "") + '"></div>' +
-      '<p class="f-t" id="edit-total">Total discount: ' + money(off) + "</p>" +
+      '<div class="field"><label class="f-l" for="e-price">Price each ($)</label><input id="e-price" type="number" inputmode="decimal" min="0" step="0.01" value="' + (each / 100) + '">' +
+      '<span class="f-n" id="e-price-n">' + (cur && cur.walkin ? "Your menu price is " + money(menu) + ". Type what you’re charging today." : "Your menu price is " + money(menu) + ". Type a lower price to give a discount.") + "</span></div>" +
+      '<div class="field row"><span><span class="f-l">Quantity</span><span class="f-v num" id="edit-qty">' + qty + (have !== Infinity ? ' <small class="f-s">of ' + have + " in stock</small>" : "") + '</span></span><span class="step"><button type="button" data-eq="-1" aria-label="One fewer">−</button><output class="num" hidden></output><button type="button" data-eq="1" aria-label="One more">+</button></span></div>' +
+      '<p class="f-t" id="edit-total">Line total: ' + money(each * qty) + "</p>" +
       '<button type="button" class="del" data-edel="1">' + I.x + " Remove from cart</button>";
+  };
+  /* typing a price: a sale takes it as the price; a booked visit takes a lower one as a discount (its prices come from the booking) */
+  var setPrice = function (val) {
+    if (!edit) return;
+    var k = edit.kind, id = edit.id, key = k + ":" + id, menu = menuCents(k, id);
+    var want = Math.round(Number(val) * 100), note = layer.querySelector("#e-price-n");
+    if (!(want >= 0) || want > 500000) return;
+    if (cur && cur.walkin) {
+      delete st.ldisc[key];
+      if (want === menu) delete st.prices[key]; else st.prices[key] = want;
+    } else {
+      if (want > menu) { want = menu; if (note) note.textContent = "That’s more than your menu price (" + money(menu) + "). To charge more, change it in Studio → Services & prices."; }
+      else if (note) note.textContent = "Your menu price is " + money(menu) + ". Type a lower price to give a discount.";
+      if (want < menu) st.ldisc[key] = { mode: "usd", v: (menu - want) / 100 }; else delete st.ldisc[key];
+    }
+    var qty = k === "s" ? svcQty(id) : qtyOf(id), tot = layer.querySelector("#edit-total");
+    if (tot) tot.textContent = "Line total: " + money((unitCents(k, id) - perItemDisc(k, id)) * qty);
+    requote(); keepScroll(paintCo);
   };
   var editSheet = function (kind, id) {
     edit = { kind: kind, id: id };
@@ -810,7 +843,7 @@
     if (d.closeq) { closeSheet(); return; }
     if (d.open) { openCheckout(d.open); return; }
     if (d.back) { paintList(); window.scrollTo(0, 0); return; }
-    if (d.sale) { pick.q = ""; paintPick(); return; }
+    if (d.sale) { paintPick(true); return; }
     if (d.repick) { paintPick(); return; }
     if (d.newclient) { newClientSheet(); return; }
     if (d.pick != null) { var pc = pick.list[+d.pick]; if (pc) openSale(pc); return; }
@@ -873,6 +906,7 @@
     var t = e.target;
     if (t.id === "pq") { qSel = t.value; drawProducts(); }
     else if (t.id === "pick-q") { pick.q = t.value; searchPick(); }
+    else if (t.id === "e-price") { setPrice(t.value); }
     else if (t.id === "e-disc" && edit) { var key = edit.kind + ":" + edit.id; var d0 = st.ldisc[key] || { mode: "usd", v: 0 }; st.ldisc[key] = { mode: d0.mode, v: Math.max(0, Number(t.value) || 0) }; var tot = layer.querySelector("#edit-total"); if (tot) tot.textContent = "Total discount: " + money(perItemDisc(edit.kind, edit.id) * (edit.kind === "s" ? svcQty(edit.id) : qtyOf(edit.id))); requote(); }
     else if (t.classList && t.classList.contains("l-disc") && t.dataset.lkey) {
       var lk2 = t.dataset.lkey, l1 = st.ldisc[lk2] || { mode: "usd", v: 0 };
@@ -889,7 +923,12 @@
   var startSale = /^#(new|sale)$/.test(location.hash);
   if (startSale && !ON) location.replace("dashboard.html#clients");
   paintList();
-  if (startSale && ON) { history.replaceState(null, "", location.pathname + location.search); paintPick(); }
+  if (startSale && ON) {
+    history.replaceState(null, "", location.pathname + location.search);
+    /* the Clients list's Check out: that client, straight to their cart */
+    var handed = null; try { handed = JSON.parse(sessionStorage.getItem("lumevina_sale_client") || "null"); sessionStorage.removeItem("lumevina_sale_client"); } catch (x) { handed = null; }
+    if (handed && handed.email) openSale(handed); else paintPick(true);
+  }
   /* a booking made on the website (another tab, or before the swipe back to this page) shows up without a reload */
   window.addEventListener("storage", function (e) { if (!LIVE && /lumevina_bookings/.test(e.key || "")) load(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && view === "list") load(); });

@@ -76,7 +76,7 @@
   var load = function () {
     if (!card) return;
     if (!LIVE) { lessons = lget(KEY, []); note = ""; return paint(); }
-    if (!studioKey()) { lessons = []; note = "Save your studio key under Lumevina Studio, and the chat’s suggested answers show up here."; return paint(); }
+    if (!studioKey()) { lessons = []; note = "Sign in to Studio and the chat’s suggested answers show up here."; return paint(); }
     call({ action: "lessons" }).then(function (j) { lessons = j.lessons || []; note = ""; paint(); },
       function () { note = "Couldn’t load the suggestions just now."; paint(); });
   };
@@ -210,7 +210,7 @@
         drawProfile(box, email, p ? p.profile : null, p ? p.updated : null, (lget("lumevina_memory", {})[email] || []).slice().reverse());
         return;
       }
-      if (!studioKey()) { box.querySelector(".crm-plan-empty").textContent = "Save your studio key under Lumevina Studio to see their profile."; loaded = false; return; }
+      if (!studioKey()) { box.querySelector(".crm-plan-empty").textContent = "Sign in to Studio to see their profile."; loaded = false; return; }
       box.querySelector(".crm-plan-empty").textContent = "Loading…";
       call({ action: "client_profile", email: email }).then(function (j) {
         drawProfile(box, email, j.profile, j.updated_at, j.memories || []);

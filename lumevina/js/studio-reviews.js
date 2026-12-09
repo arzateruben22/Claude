@@ -32,7 +32,7 @@
   var rows = [];
   var load = function () {
     if (!LIVE) { rows = demo().slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }); paint(); return; }
-    if (!studioKey()) { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Add your studio key (Lumevina Studio, in Settings) to see reviews.")); return; }
+    if (!studioKey()) { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Sign in to Studio to see reviews.")); return; }
     studio({ action: "reviews" }).then(function (j) {
       rows = (j.reviews || []).map(function (r) { return { id: r.id, name: r.display_name, email: r.email, rating: r.rating, text: r.body, about: r.about, at: r.created_at, rewarded: r.rewarded, hidden: r.hidden, hide_reason: r.hide_reason, reply: r.reply }; });
       paint();

@@ -64,7 +64,7 @@
       paint();
       return;
     }
-    if (!studioKey()) { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Add your studio key (Lumevina Studio, in Settings) to see website orders.")); return; }
+    if (!studioKey()) { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Sign in to Studio to see website orders.")); return; }
     studio({ action: "orders", limit: 100 }).then(function (j) { orders = (j.orders || []).filter(function (o) { return o.delivery !== "none"; }).map(fromLive); paint(); },
       function () { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Couldn't load orders. Check the connection.")); });
   };

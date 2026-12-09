@@ -47,7 +47,7 @@
 
   var list = [];
   var load = function () {
-    if (LIVE) return call({ action: "consults" }).then(function (j) { list = j.consults || []; render(); }, function () { card.innerHTML = '<h2>Consults</h2><p class="sub">Couldn’t load. Check the studio key above.</p>'; });
+    if (LIVE) return call({ action: "consults" }).then(function (j) { list = j.consults || []; render(); }, function () { card.innerHTML = '<h2>Consults</h2><p class="sub">Couldn’t load. Check the connection, or sign in to Studio again.</p>'; });
     var saved = lget(KEY, null);
     list = saved === null ? SAMPLE : saved;
     render();

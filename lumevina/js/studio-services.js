@@ -43,7 +43,7 @@
     var s = ST.saveStatus();
     node.setAttribute("data-state", s || "");
     node.textContent = !LIVE ? "Saved on this device (demo)." : s === "saving" ? "Saving…" : s === "saved" ? "✓ Saved. It's on the website now (refresh the site to see it)." :
-      s === "no_key" ? "Add your studio key (Lumevina Studio, above) to save this for the website." : s === "failed" ? "Didn't save. Check the connection and change it again." : "";
+      s === "no_key" ? "Sign in to Studio to save this for the website." : s === "failed" ? "Didn't save. Check the connection and change it again." : "";
   };
 
   /* ═══ Deposits ═══ */
@@ -780,7 +780,7 @@
         paintResponses(rows.slice().reverse());
         return;
       }
-      if (!studioKey()) { resEl.textContent = ""; resEl.appendChild(el("li", "ss-none", "Add your studio key (Lumevina Studio, above) to see what clients filled in.")); return; }
+      if (!studioKey()) { resEl.textContent = ""; resEl.appendChild(el("li", "ss-none", "Sign in to Studio to see what clients filled in.")); return; }
       fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/studio", {
         method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": studioKey() },
         body: JSON.stringify({ action: "form_responses" })

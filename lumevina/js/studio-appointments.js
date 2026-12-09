@@ -131,7 +131,7 @@
       paint();
       return;
     }
-    if (!studioKey()) { rows = []; waitlist = []; paint(); say("Save your studio key under Lumevina Studio above, and your appointments show up here."); return; }
+    if (!studioKey()) { rows = []; waitlist = []; paint(); say("Sign in to Studio and your appointments show up here."); return; }
     var from = new Date(); from.setDate(from.getDate() - 14);
     var to = new Date(); to.setDate(to.getDate() + 45);
     call("studio-book", { action: "list", from: dayKey(from), to: dayKey(to) }).then(function (j) {
@@ -142,7 +142,7 @@
       if ($("ap-msg").classList.contains("is-bad")) say("");   /* a success message stays */
       paint();
     }, function (e) {
-      say(e && e.reason === "studio_key" ? "That studio key wasn’t accepted. Save it again under Lumevina Studio." : "Couldn’t load appointments. Check the connection.", true);
+      say(e && e.reason === "studio_key" ? "Studio signed you out. Sign in again." : "Couldn’t load appointments. Check the connection.", true);
       paint();
     });
   };

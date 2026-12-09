@@ -146,7 +146,7 @@
           var r = err && err.reason;
           msg.textContent = r === "no_card" ? "No card on file for them. Choose cash, a pay link, or other."
             : r === "stock" ? "Only " + err.left + " of " + (err.name || "that") + " left on the shelf." : r === "unavailable" ? "One item isn't on the shelf any more."
-            : r === "email" ? "Check the email." : r === "studio_key" ? "Save your studio key under Lumevina Studio first."
+            : r === "email" ? "Check the email." : r === "studio_key" ? "Sign in to Studio first."
             : /declin|insufficient|expired|authentication|card/.test(String(r)) ? "The card didn’t go through (" + String(r).replace(/_/g, " ") + "). Try a pay link."
             : "That didn’t go through. Check the connection and try again.";
         });

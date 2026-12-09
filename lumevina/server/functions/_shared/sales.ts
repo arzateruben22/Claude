@@ -20,6 +20,8 @@ export type SaleInput = {
   items?: { id: string; qty: number }[]; services?: string[];
   // a custom charge (Dec 9 2026, like GlossGenius's): her own line and price, e.g. "Brow tint $15"; taxable when it's a product
   custom?: { label: string; cents: number; qty?: number; taxable?: boolean }[];
+  // the price she typed for a line (Dec 9 2026): { "p:<product id>": cents, "s:<service id>": cents }; otherwise the menu's
+  prices?: Record<string, number>;
   discount_cents?: number; tip_cents?: number; product_discount_cents?: number;
   method?: "card" | "cash" | "link" | "other";
   returnUrl?: string;
@@ -41,19 +43,23 @@ export async function recordSale(db: any, input: SaleInput) {
     if (id && qty > 0 && qty <= 20) want.set(id, (want.get(id) ?? 0) + qty);
   }
   const items: { id: string; name: string; qty: number; price_cents: number; kind?: string }[] = [];
+  const typed = (key: string): number | null => {
+    const v = Math.round(Number((input.prices ?? {})[key]));
+    return Number.isFinite(v) && v >= 0 && v <= 500000 ? v : null;
+  };
   if (want.size) {
     const { data: rows } = await db.from("products").select("id, name, price_cents, stock").in("id", [...want.keys()]);
     for (const [id, qty] of want) {
       const p = (rows ?? []).find((r: any) => r.id === id);
       if (!p) return { ok: false as const, reason: "unavailable", id };
       if (p.stock != null && qty > p.stock) return { ok: false as const, reason: "stock", id, left: p.stock, name: p.name };
-      items.push({ id, name: p.name, qty, price_cents: p.price_cents });
+      items.push({ id, name: p.name, qty, price_cents: typed("p:" + id) ?? p.price_cents });
     }
   }
   // a treatment done on the spot, at the menu price
   for (const id of (Array.isArray(input.services) ? input.services : []).map(String).slice(0, 8)) {
     const s = CATALOG[id];
-    if (s) items.push({ id, name: s.name, qty: 1, price_cents: s.price_cents, kind: "service" });
+    if (s) items.push({ id, name: s.name, qty: 1, price_cents: typed("s:" + id) ?? s.price_cents, kind: "service" });
   }
   // custom charges: never touch the shelf (kind set), taxed only when she marks them as a product
   for (const c of (Array.isArray(input.custom) ? input.custom : []).slice(0, 10)) {
