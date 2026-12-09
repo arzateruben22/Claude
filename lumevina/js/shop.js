@@ -159,6 +159,7 @@
             '<li class="pd-consult" hidden>I check this one with you first: a two-minute note about your skin, and I unlock it for you, usually within a day.</li>' +
             '<li class="pd-lesson" hidden>From Skin School: <a class="inline-link pd-lesson-link" href="school.html"></a></li>' +
             '<li>Not sure it suits your skin? <button class="linklike pd-ask" type="button">Ask me</button></li>' +
+            '<li class="pd-page" hidden><a class="inline-link pd-page-link" href="">See the full product page</a></li>' +
           '</ul>' +
         '</div>' +
       '</div>';
@@ -313,6 +314,9 @@
     /* the lesson behind it (js/shop-lessons.js), only while Skin School is switched on */
     var pl = sheet.querySelector(".pd-lesson"), LS = window.LumevinaLessons, lesson = LS && LS.on() ? LS.for(p) : null;
     if (pl) { pl.hidden = !lesson; if (lesson) { var a = pl.querySelector(".pd-lesson-link"); a.textContent = lesson.title; a.href = lesson.href; } }
+    /* its own page (shop/<product>/, js/product-pages.js), to read it all or share it */
+    var pg = sheet.querySelector(".pd-page"), PP = window.LUMEVINA_PRODUCT_PAGES, ppath = PP && PP[p.id];
+    if (pg) { pg.hidden = !ppath; if (ppath) pg.querySelector(".pd-page-link").href = ppath; }
     sheet.querySelector(".pd-ask").onclick = function () {
       sheet.close();
       toChat("Is the " + p.name + " (" + p.brand + ") right for my skin? ", false);

@@ -9,7 +9,7 @@
   "use strict";
 
   /* <base href="/"> sends "#ev-mark" to the home page: point the icon sprite at this page instead */
-  var here = location.pathname.replace(/^\//, "") + location.search;
+  var here = location.pathname + location.search;
   var fixUse = function (root) {
     (root.querySelectorAll ? root.querySelectorAll("use") : []).forEach(function (u) {
       var h = u.getAttribute("href");

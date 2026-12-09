@@ -6578,6 +6578,12 @@ html.pd-open { overflow: hidden; }
 .pd-thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pd-pic .sh-label { height: 100%; padding: 2.4rem 2rem 2rem; }
 .pd-pic .sh-label.has-photo { padding: 0; }
+/* computers: the picture is a square as wide as its column, and stays in view while the text scrolls beside it.
+   (It took the column's full height as its size, so a long description made it wider than its column, over the text.) */
+@media (min-width: 701px) {
+  .pd-pic .sh-label { width: 100%; height: auto; aspect-ratio: 1 / 1; position: sticky; top: 0; }
+  .pd-pic:has(.pd-thumbs) .sh-label { flex: 0 0 auto; }
+}
 .pd-pic .sh-brand { top: 1.4rem; left: 1.6rem; }
 .pd-pic .sh-big { font-size: clamp(3.4rem, 8vw, 5rem); }
 .pd-pic .sh-label-name { font-size: 1.5rem; }
