@@ -1,7 +1,8 @@
-// The bar's lot (the module map's lot.ts row): the asphalt over the lot S0-data derived, aisle 416 redrawn as ours
+// The bar's lot (the module map's lot.ts row): the asphalt over the lot S0-data derived (cut at LOT_CUT_X since
+// 2026-12-09: def.ts), aisle 416 redrawn as ours
 // (4.5 m, one-way, 6.0 m out from the front wall in front of the unit), the stall striping and wheel stops along
 // aisle 415, the ride-share pick-up box opposite the door, and 6 m pole lights (ours; no lamps are mapped here). The
-// parked cars are Lot 57's ParkedCars on the bar's own stalls (local metres, every one facing 0 or pi) and your car is
+// parked cars are the bar's own ParkedCars (parked.ts, Lot 57's idea) on the bar's own stalls (local metres, every one facing 0 or pi) and your car is
 // Lot 57's yourCar, plus our own 152-triangle stand-in of it, built the way Lot 57's stand-in is built (L5).
 import * as THREE from 'three';
 import { Kit, P2, offsetLine } from '../../engine/geom';
@@ -61,7 +62,9 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1) mark.box(s.x, 0.031, z, 0.5, 0.005, 0.12, 0xc3f23a);
   }
   // 6 m pole lights round the courtyard and by the front (ours)
-  const poles: P2[] = [[-6606.5, -9384.8], [-6619, -9384.8], [-6631.5, -9384.8], [-6644, -9384.8], [-6632.6, -9363.5], [-6645, -9369], [-6620.5, -9328.8]];   // the courtyard's 3 m median, the drive along the arm's courtyard wall (the first of the two stood in front of the lot board, seen from your stall: moved 8.4 m west along the wall, 2026-11-30), and south of the patio
+  // (2026-12-09, the lot 30% smaller: it ends at LOT_CUT_X, -6640) the median's fourth pole (-6644) is gone with the
+  // west end, and the drive's west pole moved in from -6645 to the end of the stall row, 4 m short of the bed's kerb
+  const poles: P2[] = [[-6606.5, -9384.8], [-6619, -9384.8], [-6631.5, -9384.8], [-6632.6, -9363.5], [-6637.0, -9369], [-6620.5, -9328.8]];   // the courtyard's 3 m median, the drive along the arm's courtyard wall (the first of the two stood in front of the lot board, seen from your stall: moved 8.4 m west along the wall, 2026-11-30), and south of the patio
   // (2026-11-23, the art review: a pole stood in the middle of the raised centre walkway) the four on the courtyard's
   // median stand beside the walkway, not on it: on a stall line at the head of the nearest stall, 1.3 m off the
   // walkway's centre, between two cars' noses (the stalls themselves don't move)

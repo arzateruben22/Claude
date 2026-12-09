@@ -14,7 +14,7 @@
 //   Hidden casters: a body that casts but isn't seen keeps visible, castShadow and layer 0, and a pair of
 //               onBeforeRender / onAfterRender hooks sets its draw count to 0 in every colour pass (an empty call).
 import * as THREE from 'three';
-import type { ParkedCars } from '../../engine/lot';
+import type { ParkedCars } from './parked';
 import type { VisState, VenueDef } from '../../engine/venue-def';
 import type { Frame } from '../../engine/frame';
 import type { Quality } from '../../engine/mats';

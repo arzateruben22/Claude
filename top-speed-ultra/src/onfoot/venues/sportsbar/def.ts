@@ -97,12 +97,30 @@ export function insetRing(ring: P2[], d: number[]): P2[] {
   return out;
 }
 
+/** (owner, 2026-12-08 ~7:50 PM PT: "reduce the parking lot size by 30%") the courtyard lot ends at this game x: the
+ *  mapped lot (S0-derived, 3,031 m2) west of it, the empty end by the strip's inner corner and the four westmost stalls
+ *  of each north row, is a planted bed behind a hedge (outside.ts), and the asphalt, the walk area, the stalls, the
+ *  lot's people and its lights stop here: 2,124 m2 left, 70.1% of the old lot */
+export const LOT_CUT_X = -6640.0;
+/** a ring cut by the line x = X (game), the side x >= X kept (keep 1) or x <= X (keep -1) */
+export function clipRingX(P: P2[], X: number, keep: 1 | -1): P2[] {
+  const out: P2[] = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ia = keep * (a[0] - X) >= 0, ib = keep * (b[0] - X) >= 0;
+    if (ia) out.push(a);
+    if (ia !== ib) { const t = (X - a[0]) / (b[0] - a[0]); out.push([X, a[1] + t * (b[1] - a[1])]); }
+  }
+  return out;
+}
+
 export interface BarSite {
   def: VenueDef; frame: Frame; slice: SliceJson;
   /** building 61 (game), our unit's outer and inner rings (frame), the rest of the building (frame) */
   host: P2[]; unitOuter: P2[]; unitInner: P2[]; restRing: P2[];
-  /** the derived lot (frame) and its stalls' rows; the fill bias L6's rule gives these stalls */
-  lot: P2[]; fillBias: number; yourStall: Stall;
+  /** the derived lot (frame) and its stalls' rows; the fill bias L6's rule gives these stalls. lot is the lot as
+   *  drawn and walked since 2026-12-09 (cut at LOT_CUT_X), lotMapped the whole mapped lot, lotBed the part cut off
+   *  (the planted bed), all frame */
+  lot: P2[]; lotMapped: P2[]; lotBed: P2[]; fillBias: number; yourStall: Stall;
   frameCheck: { computed: { O: P2; A: P2; B: P2 }; worst: number; points: { name: string; game: P2; frame: P2; want: P2; err: number }[]; pointInUnit: boolean };
 }
 
@@ -134,7 +152,8 @@ export async function loadSite(): Promise<BarSite> {
   const oErr = Math.hypot(fr.origin[0] - FRAME_TABLE.O[0], fr.origin[1] - FRAME_TABLE.O[1]);
   const anchorF = toF([slice.venue.x, slice.venue.z]);
   // the lot S0-data derived (frame), and our stalls on aisle 415's two east-west legs (game x, z; faces 0 or pi)
-  const lotG = decodeGame(slice.venue.site.lot_p), lot = lotG.map(toF);
+  const lotG = decodeGame(slice.venue.site.lot_p), lotMapped = lotG.map(toF);
+  const lot = clipRingX(lotG, LOT_CUT_X, 1).map(toF), lotBed = clipRingX(lotG, LOT_CUT_X, -1).map(toF);
   const stallsG = courtyardStalls(slice);
   let best = 0, bd = Infinity;
   stallsG.forEach((st, i) => { const d = Math.hypot(st.x - ROUTES_END[0], st.z - ROUTES_END[1]); if (d < bd) { bd = d; best = i; } });
@@ -194,7 +213,7 @@ export async function loadSite(): Promise<BarSite> {
     budgets: BUDGETS,
   };
   return {
-    def, frame, slice, host, unitOuter, unitInner, restRing: rest, lot, fillBias, yourStall: stalls[best],
+    def, frame, slice, host, unitOuter, unitInner, restRing: rest, lot, lotMapped, lotBed, fillBias, yourStall: stalls[best],
     frameCheck: { computed: { O: fr.origin, A: fr.A, B: fr.B }, worst: Math.max(oErr, ...pts.map((p) => p.err)), points: pts, pointInUnit: indoor(anchorF[0], anchorF[1]) },
   };
 }
@@ -221,7 +240,8 @@ function courtyardStalls(slice: SliceJson): { x: number; z: number; face: number
   rows.forEach((r, ri) => {
     const zc = r.leg.z + r.side * (half + D / 2);
     // only the southern leg's south row lies across aisle 416's line into the junction
-    for (let x = r.leg.x1 - W / 2; x - W / 2 >= r.leg.x0; x -= W) if (ri !== 3 || clear416(x, zc)) out.push({ x, z: zc, face: r.face, row: ri });
+    // (2026-12-09, the lot 30% smaller) no stall within 1.2 m of the planted bed's kerb at LOT_CUT_X
+    for (let x = r.leg.x1 - W / 2; x - W / 2 >= Math.max(r.leg.x0, LOT_CUT_X + 1.2); x -= W) if (ri !== 3 || clear416(x, zc)) out.push({ x, z: zc, face: r.face, row: ri });
   });
   return out;
 }

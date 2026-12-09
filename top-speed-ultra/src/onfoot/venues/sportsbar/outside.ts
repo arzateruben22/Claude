@@ -17,7 +17,8 @@
 // parking-rules sign; the accessible stalls moved to the stalls nearest the front door and the strip's corner.
 // It draws in the venue's existing batches (the chain-link alone adds one, outside-chain); the hedges, cypresses, pines
 // and palm undersides carry a coarse Low part and a fine HD/Ultra part in the same batch (lod.ts), so Low stays cheap.
-import { Batch, Kit, P2 } from '../../engine/geom';
+import { Batch, Kit, P2, pointInPoly } from '../../engine/geom';
+import { LOT_CUT_X } from './def';
 import { Collider, box as cbox, circ } from '../../engine/collide';
 import type { Stall } from '../../engine/lot';
 import type { Frame } from '../../engine/frame';
@@ -65,7 +66,8 @@ export const OUTSIDE = {
 
 export interface BarOutside { colliders: Collider[]; raised: P2[][]; ada: number[] }
 
-export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], slice?: { seg: { p: number[]; br?: number[][] }[] }): BarOutside {
+/** bed: the planted bed at the lot's west end (frame ring; def.ts lotBed, 2026-12-09) */
+export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], slice?: { seg: { p: number[]; br?: number[][] }[] }, bed?: P2[]): BarOutside {
   const L = (x: number, z: number): P2 => F.toLocal(x, z);
   const concrete = kit.get('venue-concrete', m.concrete, { uv: 4, cast: true });
   const plants = kit.get('venue-plants', m.plant, { cast: true });
@@ -461,5 +463,26 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
   }
   steelLo.add(steel); steelHi.add(steel); plantsLo.add(oPlants); plantsHi.add(oPlants);
   paintLo.add(nPaint); paintHi.add(nPaint); concLo.add(nConc); concHi.add(nConc);
+  // ------------------------------------------------------------------ the planted bed at the lot's west end
+  // (owner, 2026-12-08 ~7:50 PM PT: "reduce the parking lot size by 30%") the lot stops at LOT_CUT_X (def.ts): the empty
+  // west end by the strip's inner corner is a planted bed a hand above the asphalt, behind a concrete kerb and a clipped
+  // hedge along the cut, with shrubs and birds of paradise through it. Off the walk area (def.edge is the cut lot) and
+  // walled by the hedge's colliders; drawn in the venue's existing batches (no new draw call)
+  if (bed && bed.length > 2) {
+    const ring = bed.map(([u, v]) => F.fromFrame(u, v));
+    const cutZ = ring.map(([x, z]) => F.toGame(x, z)).filter(([x]) => Math.abs(x - LOT_CUT_X) < 0.05).map(([, z]) => z);
+    const zS = Math.max(...cutZ), zN = Math.min(...cutZ);
+    plants.cap(ring, 0.1, 0x4c6436);
+    concrete.slab([L(LOT_CUT_X - 0.08, zS), L(LOT_CUT_X - 0.08, zN)], 0.16, 0, 0.16, 0xd2ccc0, 0xb9b3a7);
+    hedge(LOT_CUT_X - 0.65, zS - 0.4, zN + 0.4, 0.8, 0.95);
+    const gx = ring.map(([x, z]) => F.toGame(x, z)[0]), xW = Math.min(...gx);
+    let k = 0;
+    for (let x = LOT_CUT_X - 3.2; x > xW + 1.2; x -= 3.4) for (let z = zS - 2.0; z > zN + 1.2; z -= 3.1) {
+      const jx = x + 0.9 * Math.sin(k * 2.7), jz = z + 0.8 * Math.cos(k * 1.9), [lx, lz] = L(jx, jz); k++;
+      if (!pointInPoly(lx, lz, ring) || ring.some((p, i) => { const q = ring[(i + 1) % ring.length], dx = q[0] - p[0], dz = q[1] - p[1], l2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((lx - p[0]) * dx + (lz - p[1]) * dz) / l2)); return Math.hypot(lx - p[0] - dx * t, lz - p[1] - dz * t) < 1.1; })) continue;
+      if (k % 3 === 0) birds(jx, jz, 0.9);
+      else blob(plants, lx, 0.1, lz, 0.55 + 0.25 * Math.abs(Math.sin(k * 1.3)), 0.7 + 0.35 * Math.abs(Math.cos(k * 0.7)), 6, k % 2 ? 0x3d5a30 : 0x46623a, k % 2 ? 0x5a7040 : 0x7a4a3a);
+    }
+  }
   return { colliders: col, raised, ada };
 }

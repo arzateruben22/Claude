@@ -260,11 +260,27 @@ if (want('data')) {
     expect(!bad.length, bad.join(' | '));
     return `${starts.length} walks into the counter's ends, the gate and the flap (${points} positions): none in the lane`;
   });
-  await check('data: the courtyard stalls: 55 to 62, every one facing 0 or pi; the fill bias recomputed from L6\'s rule', async () => {
-    expect(lay.stalls.length >= 55 && lay.stalls.length <= 62, `${lay.stalls.length} stalls`);
+  // (owner, 2026-12-08 ~7:50 PM PT: "reduce the parking lot size by 30%") 55 stalls before (the rule read 55 to 62); the
+  // lot cut at LOT_CUT_X leaves 47
+  await check('data: the courtyard stalls: 45 to 49 (55 before the lot was cut 30%), every one facing 0 or pi; the fill bias recomputed from L6\'s rule', async () => {
+    expect(lay.stalls.length >= 45 && lay.stalls.length <= 49, `${lay.stalls.length} stalls`);
     expect(lay.stalls.every((s) => Math.abs(s.face) < 1e-9 || Math.abs(s.face - Math.PI) < 1e-9), 'a stall not facing 0 or pi');
     const y = await H(page, 'window.__onfoot.yourCar()'), mine = lay.stalls.find((s) => s.mine);
     return `${lay.stalls.length} stalls in 4 rows; yours at (${mine.x}, ${mine.z}), its door (${y.door.x}, ${y.door.z}), the spawn (${y.spawn.x}, ${y.spawn.z}); fill bias ${lay.fillBias}`;
+  });
+  await check('data: the lot 30% smaller (owner, 2026-12-08): the lot as drawn and walked is 69-71% of the mapped lot, the bed the rest; no stall, parked car or lot pole west of the cut; the accessible stalls (3 by the back door, 2 by the strip corner) and your stall kept', async () => {
+    const a = await H(page, 'window.__onfoot.areas()'), o = await H(page, 'window.__onfoot.outside()'), f = await H(page, 'window.__onfoot.frame()');
+    const share = a.lot / a.lotMapped;
+    expect(share >= 0.69 && share <= 0.71 && Math.abs(a.lot + a.lotBed - a.lotMapped) < 1, `lot ${a.lot} m2 of ${a.lotMapped} (${(share * 100).toFixed(1)}%), bed ${a.lotBed}`);
+    const CUT = -6640, west = lay.stalls.filter((st) => st.x - 1.375 < CUT + 1.2 - 1e-6);
+    expect(!west.length, `stalls west of the cut: ${JSON.stringify(west.slice(0, 3))}`);
+    const cars = (await H(page, 'window.__onfoot.parkedColliders()')).filter((c) => c.ax + f.O[0] < CUT);
+    expect(!cars.length, `${cars.length} parked cars west of the cut`);
+    // (the lot's light poles: r 0.3, in the courtyard's box west of the cut; the street's poles past the strip are not the lot's)
+    const poles = (await H(page, 'window.__onfoot.colliders()')).filter((c) => c.tag === 'pole' && c.k === 'circ' && c.r >= 0.25 && c.x < CUT && c.x > -6666 && c.z < -9355 && c.z > -9405);
+    expect(!poles.length, `poles west of the cut: ${JSON.stringify(poles)}`);
+    expect(o.adaStalls.length === 5, `accessible stalls ${o.adaStalls.length}`);
+    return `lot ${a.lot} m2 of the mapped ${a.lotMapped} m2 (${(share * 100).toFixed(1)}%; ${(100 - share * 100).toFixed(1)}% smaller), the bed ${a.lotBed} m2; ${a.stalls} stalls (55 before); accessible stalls ${o.adaStalls.map((s) => `(${s.x}, ${s.z})`).join(' ')}`;
   });
   // the darts: S1 put each board's face inside its black backboard's box, so the zone showed three black rectangles
   // (2026-12-08, two doors: the boards 8.4/10.1/11.8 to 9.5/11.05/12.6, clear of the back door)
@@ -738,7 +754,7 @@ if (want('cars')) {
   // triangles here and its high model 120,976; the check still held S1's 62.2k and 118.3k from before the cars were
   // rebuilt in the driving game's lanes, and failed on the build from before this session as well. Within 2% of the
   // new numbers: it exists to notice the next change in what your car costs the venue.)
-  await check('cars: your car 35.1k at Low and 121.0k at HD and Ultra (2%), the parked cars near x their cap plus 152 a stand-in in 25 calls or fewer', async () => {
+  await check('cars: your car 35.1k at Low and 121.0k at HD and Ultra (2%), the parked cars detailed and far x their caps, no stand-ins, in 31 calls or fewer', async () => {
     const L = yours.low?.car?.tris, Hd = yours.high?.car?.tris, U = yours.ultra?.car?.tris;
     if (L) expect(Math.abs(L - 35.1e3) <= 35.1e3 * 0.02, `Low ${L}`);
     if (Hd) expect(Math.abs(Hd - 121.0e3) <= 121.0e3 * 0.02, `HD ${Hd}`);
@@ -749,9 +765,12 @@ if (want('cars')) {
       // (2026-12-01: 3,100 a detailed car at Low and HD, from 2,880, and 5,800 at Ultra, from 5,600: the parked cars
       // as they are built now measure 18,192 triangles at Low against the old row's 17,448, on the build from before
       // that day as well, and 208,576 at Ultra against 202,664)
-      const cap = (q === 'ultra' ? 5800 : 3100) * y.near.detailed + 152 * y.near.standins;
-      expect(calls <= 25 && tris <= cap + 1, `${q}: ${calls} calls, ${tris} > ${cap}`);
-      notes.push(`${q}: your car ${fmt(y.car.tris)} in ${y.car.calls} meshes (${fmt(y.drawn?.tris ?? 0)} of it in view at the pose); parked ${y.near.detailed} detailed + ${y.near.standins} stand-ins = ${fmt(tris)} in ${calls} calls (cap ${fmt(cap)})`);
+      // (2026-12-09, parked.ts: no stand-ins at any mode) a detailed car 3,700 at Low (the phone model with five-spoke
+      // rims) and 6,650 at HD and Ultra (the high model with them); the rest 1,270 at Low (the far level) and 3,100 at
+      // HD and Ultra (the phone model); a contact patch 2 a car; 5 kinds x 3 parts x 2 levels + 1 = 31 calls at most
+      const cap = (q === 'low' ? 3700 : 6650) * y.near.detailed + (q === 'low' ? 1270 : 3100) * (y.near.far ?? 0) + 152 * y.near.standins + 2 * y.near.count;
+      expect(calls <= 31 && tris <= cap + 1 && y.near.standins === 0, `${q}: ${calls} calls, ${tris} > ${cap}, ${y.near.standins} stand-ins`);
+      notes.push(`${q}: your car ${fmt(y.car.tris)} in ${y.car.calls} meshes (${fmt(y.drawn?.tris ?? 0)} of it in view at the pose); parked ${y.near.detailed} detailed + ${y.near.far} far (${y.near.farLevel}) = ${fmt(tris)} in ${calls} calls (cap ${fmt(cap)})`);
     }
     return notes.join('; ');
   });

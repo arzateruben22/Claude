@@ -27,7 +27,8 @@ import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
 import { Hud, loading, doneLoading } from '../../engine/hud';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
-import { ParkedCars, yourCar, yourCarId } from '../../engine/lot';
+import { yourCar, yourCarId } from '../../engine/lot';
+import { ParkedCars } from './parked';
 import * as C from '../../engine/clock';
 import * as Sch from '../../engine/schedule';
 import type { Quality } from '../../engine/mats';
@@ -171,7 +172,7 @@ async function main() {
   // nothing taller than a sedan parks between where you get out and the board on the courtyard wall
   const sightStalls = markSightStalls(def.parking.stalls, [lot.spawn.x, lot.spawn.z], L(LOT_SIGN.u0, LOT_SIGN.v), L(LOT_SIGN.u1, LOT_SIGN.v));
   // Vega & Vinnie's outside from the owner's photos (outside.ts): the pylon, the street edge, the centre walkway, the substation's wall
-  const outside = buildOutside(kit, mats, F, def.parking.stalls, slice as never);
+  const outside = buildOutside(kit, mats, F, def.parking.stalls, slice as never, site.lotBed);
   await stage();
   const world = new THREE.Group(); world.name = 'world'; world.userData.group = 'venue'; scene.add(world);
   // (2026-11-23) detail by mode at no extra draw call (lod.ts): the split batches drawn coarse at Low, fine at HD and
@@ -234,13 +235,12 @@ async function main() {
     for (const sk of skeletons) sk.dispose();
     for (const t of textures) if (!kept.has(t)) t.dispose();
   };
-  /** release replaced parked cars: Lot 57's ParkedCars.dispose() frees the instance buffers only, but each ParkedCars
-   *  builds its own model geometries (the game's trafficParts makes new ones on every call) and its stand-ins' material */
+  /** release replaced parked cars: ParkedCars.dispose() (parked.ts) frees the instance buffers and its contact patch's
+   *  material only, but each ParkedCars builds its own model geometries (the game's trafficParts makes new ones on
+   *  every call) */
   const disposeParked = (pc: ParkedCars) => {
-    const own = new Set<THREE.Material>();
-    pc.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); if (m.name.endsWith('-far')) own.add(m.material as THREE.Material); });
+    pc.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
     pc.dispose();
-    for (const mt of own) mt.dispose();
   };
   /** release a replaced your-car: every geometry it was built with, and the materials made for it alone (the unlit
    *  copies of its lamps and its contact patch's), never the car builder's shared ones (userData.materials) */
@@ -255,8 +255,11 @@ async function main() {
     for (const mt of own) mt.dispose();
   };
   // (2026-12-08, the owner: the lot more HD) at HD and Ultra the cars past the detailed ones are the game's phone
-  // models, not 150-triangle boxes; Low keeps the boxes (its Retro look draws them flat anyway)
-  const farCars = (qq: Quality) => qq !== 'low';
+  // models, not 150-triangle boxes. (2026-12-09, the owner's phone at Low: "Render the outside cars too and make them
+  // look more hd and crisp") Low no longer has boxes either: the cars past the nearest four are the same traffic models
+  // at their far level ('lod', about 1,250 triangles), so no car is a dark stand-in at any quality; every car has
+  // five-spoke rims up close and a soft contact shadow, and the lamps ride with the trim (the bar's own parked.ts)
+  const farCars = (qq: Quality): true | 'lod' => (qq !== 'low' ? true : 'lod');
   let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality));
   parked.group.userData.group = 'parked'; scene.add(parked.group);
   let parkedFill: [number, number] = [0, 0];
@@ -1069,12 +1072,14 @@ async function main() {
     const drawn = (o: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
     const sets = [streets.near.group, streets.far.group].map((g) => g.children.filter(drawn).map((m) => ({ name: m.name, instances: (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1 })));
     const trees = treeGroup.children.filter(drawn).map((m) => ({ name: m.name, instances: (m as THREE.InstancedMesh).count }));
-    const parkedDetailed = parked.group.children.filter((m) => !m.name.endsWith('-far') && (m as THREE.InstancedMesh).count > 0 && m.name.endsWith('-paint')).reduce((a, m) => a + (m as THREE.InstancedMesh).count, 0);
-    const parkedStandins = parked.group.children.filter((m) => m.name.endsWith('-far')).reduce((a, m) => a + (m as THREE.InstancedMesh).count, 0);
+    // (2026-12-09, parked.ts) detailed: the nearest cars' models; far: the rest (the phone model at HD and Ultra, its
+    // far level at Low); stand-ins: none any more (the boxes are gone at every mode)
+    const paintN = (far: boolean) => parked.group.children.filter((m) => m.name.endsWith('-paint') && m.name.includes('-far-') === far).reduce((a, m) => a + (m as THREE.InstancedMesh).count, 0);
+    const parkedDetailed = paintN(false), parkedFar = paintN(true), parkedStandins = 0;
     const lod1 = person?.group.getObjectByName('lod1') as THREE.Mesh | undefined;
     return {
       state: vis.state, view, quality,
-      parked: { near: parked.near, count: parked.count, detailed: parkedDetailed, standins: parkedStandins },
+      parked: { near: parked.near, count: parked.count, detailed: parkedDetailed, far: parkedFar, farLevel: parked.farDetail === 'lod' ? 'far level' : 'phone', standins: parkedStandins },
       yourCar: vis.yours, streets: { near: sets[0], far: sets[1] }, trees,
       casters: renderer.shadowMap.enabled ? vis.members([world, streets.near.group, streets.far.group, treeGroup, parked.group, mine.group, standin, ...(person ? [person.group] : []), ...life.peopleRoots(), life.items.group]) : null,
       people: life.visPeople(),
@@ -1223,7 +1228,7 @@ async function main() {
     render() { render(); return { calls: frameStats.calls, triangles: frameStats.tris }; },
     freeze(on: boolean) { frozen = on; return frozen; },
     /** (Vega & Vinnie's) the inside and the patio, m2, and their ratio (the owner: the inside is 3 to 4 times the patio) */
-    areas() { const inside = shoelace(site.unitInner), patio = patioArea(); return { inside: +inside.toFixed(1), patio: +patio.toFixed(1), ratio: +(inside / patio).toFixed(3), patioBox: PATIO }; },
+    areas() { const inside = shoelace(site.unitInner), patio = patioArea(); return { inside: +inside.toFixed(1), patio: +patio.toFixed(1), ratio: +(inside / patio).toFixed(3), patioBox: PATIO, lot: +shoelace(site.lot).toFixed(1), lotMapped: +shoelace(site.lotMapped).toFixed(1), lotBed: +shoelace(site.lotBed).toFixed(1), stalls: def.parking.stalls.length }; },
     /** where outside.ts put the photos' pieces (game x, z), and which stalls it painted as accessible */
     outside() { return { ...OUTSIDE, adaStalls: outside.ada.map((i) => ({ i, ...G(def.parking.stalls[i].x, def.parking.stalls[i].z) })), yourStall: G(site.yourStall.x, site.yourStall.z), door: G(lot.door.x, lot.door.z) }; },
     exposure() { return { now: +renderer.toneMappingExposure.toFixed(3), target: +exposureTarget().toFixed(3) }; },
@@ -1552,7 +1557,7 @@ async function main() {
     parkedList() {
       const kinds: Record<string, { n: number; colours: string[] }> = {};
       for (const m of parked.group.children) {
-        const im = m as THREE.InstancedMesh; if (!im.isInstancedMesh || !(im.name.endsWith('-paint') || im.name.endsWith('-far'))) continue;
+        const im = m as THREE.InstancedMesh; if (!im.isInstancedMesh || !im.name.endsWith('-paint')) continue;
         const k = im.name.split('-')[1]; kinds[k] ??= { n: 0, colours: [] };
         const c = new THREE.Color();
         for (let i = 0; i < im.count; i++) { kinds[k].n++; if (im.instanceColor) { im.getColorAt(i, c); kinds[k].colours.push(c.getHexString()); } }

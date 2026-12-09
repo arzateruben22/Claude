@@ -126,6 +126,18 @@ Left:
   graphics; V swaps, O the top view). New checks `sportsbar.mjs --only=vvsettings,steady`. Left: `s3a`, `cross`,
   `walks`, `budgets` not run; no real phone; not published. Queued next (DECISIONS): the lot cars and lot size.
 
+- (owner, 2026-12-08 ~7:50 PM PT, DECISIONS "Render the outside cars too and make them look more hd and crisp and
+  reduce the parking lot size by 30%"; ref `owner-refs/images/vv-lot-hd-2026-12-08/lot-cars-blocky-phone.png`; done
+  ~10:00 PM PT, see PROGRESS) **the parked cars HD**: `venues/sportsbar/parked.ts` (the bar's own; Lot 57's file
+  untouched): no stand-ins at any mode (they and the black/near-black paints under Low's toon look were the "black
+  shapes"); the game's traffic models, nearest at the mode's quality with five-spoke rims, the rest phone (HD/Ultra) or
+  the new far level (Low, `trafficParts` `lod: 'far'`, ~1,250 tris); clearcoat paint and glass; contact shadows (one
+  call); darkest paints lifted to charcoal. **The lot 30% smaller**: `def.ts LOT_CUT_X` -6640; lot 2,123.4 of 3,031.2 m2
+  (70.1%), the west end a planted bed behind a kerb and hedge (`outside.ts`); stalls 55 -> 47; one lot pole removed, one
+  moved. Shots `tests/out/vv-lot/` (local), tool `tests/vv-lot-shoot.mjs`. Left: `cars`, `budgets`, `memory`, `cross`,
+  `walks` not run; the free-text seamless check failed once (see PROGRESS); the traffic models' front fascia is still
+  plain planes (a later pass); no real phone; not published.
+
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
 
 - **Branch:** `claude/pursuit-one`. **Live: v49** (db14d41), https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. The

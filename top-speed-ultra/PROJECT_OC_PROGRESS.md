@@ -4,6 +4,75 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~10:00 PM PT: Vega & Vinnie's, the parked cars HD (no black stand-ins) and the lot 30% smaller (branch claude/pursuit-one)
+
+Owner request: `owner-refs/DECISIONS.md` "2026-12-08 ~7:50 PM PT" ("Render the outside cars too and make them look
+more hd and crisp and reduce the parking lot size by 30%"); ref `owner-refs/images/vv-lot-hd-2026-12-08/lot-cars-blocky-phone.png`.
+
+- **Why the far cars were black.** At Low (the phone's default) the bar used Lot 57's ParkedCars: the nearest 4 cars
+  were the game's phone traffic models and every other car a 140-triangle stand-in (a prism of the car's side profile,
+  the glasshouse and bumper bands tinted 7% and 16%, flat wheels). Low's Retro look (toon light: the sun's lit side or
+  ambient only, 9-step posterize, ink round silhouettes) drew those as flat slabs, and 5 of the 16 paints are black or
+  near-black (0x111214 twice, 0x1c1d20, navy, bottle green), which posterize to solid black: the far rows read as black
+  shapes. Not fog, not a missing environment, not a shadow: the impostor plus the palette under the toon look.
+- **The fix** (`venues/sportsbar/parked.ts`, new; Lot 57's own `lot57/lot.ts` untouched, as the engine facade says):
+  no stand-ins at any mode. Every car is the game's own traffic model (sedan, SUV, coupe, pickup, van from
+  `preview/traffic.ts`; the garage cars, Rossini GT and co., were not used: 35k-121k triangles and a dozen materials
+  each, not instanceable for 30 cars on a phone). Nearest cars (Low 4, HD 12, Ultra 36, from `def.budgets`) at the
+  mode's quality with new five-spoke rims (barrel, lip, spokes, hub); the rest at HD and Ultra the phone model (as
+  before), at Low the same model's new far level (`trafficParts(kind, 'phone', { lod: 'far' })`: the loft at 24 x 12
+  sections, 10-sided tyres; ~1,250 triangles vs 3,050; glass, mirrors, door cuts, handles, arch liners, plates and lamps
+  kept). Instanced per kind and level: paint (instance colour; the game's clearcoat paint, lit by the sky's
+  environment at HD/Ultra), glass (clearcoat, reflective), trim with the lamps merged in (off while parked). A soft
+  contact shadow under every car (the game's contact patch, one instanced call, all modes). The five darkest paints
+  lifted (black to charcoal 0x3a3e44, navy 0x2f4a78, green 0x36584a) so a dark car keeps its form at Low. The fill
+  rule, seed and draws are Lot 57's (same day/hour, same kinds in the same stalls). `preview/traffic.ts` options `lod`
+  and `rims` are opt-in; the driving game passes neither (unchanged).
+- **Draw calls / triangles (the parked cars' rows of `breakdown()`, the frame's `stats().pass`), same views, Sun 12:30
+  unless noted** (`node tests/vv-lot-shoot.mjs`; before = the HEAD build c2cddba):
+  - Lot view from the back door, Low: before 8 calls / 9,888 tris (4 detailed + 27 stand-ins; frame 72 / 111,373);
+    after 19 / 44,636 (4 detailed + 24 far-level, 0 stand-ins; frame 83 / 149,851).
+  - Lot view, HD: before 24 / 121,924 (frame 107 / 269,430); after 22 / 128,164 (12 detailed + 16 phone; frame 105 / 284,512).
+  - Night (Sat 21:00), Low: before 10 / 14,760 (frame 77 / 139,201); after 13 / 28,422 (frame 80 / 156,593). HD:
+    before 20 / 97,348 (frame 106 / 241,074); after 16 / 97,436 (frame 102 / 254,812).
+  - Overhead (a fixed camera over the whole lot), Low: before 16 / 15,980 (frame 125 / 158,763); after 19 / 44,636
+    (frame 128 / 209,225). HD: before 28 / 127,678 (frame 157 / 400,000); after 22 / 128,164 (frame 151 / 432,564).
+  - Car close-up, Low: before 12 / 12,950 (frame 86 / 161,627); after 19 / 44,636 (frame 93 / 197,043). HD: before
+    28 / 121,916 (frame 127 / 424,888); after 22 / 128,172 (frame 121 / 439,986).
+  - Parked cars: 31 before (55 stalls), 28 after (47 stalls), the same 60/130 share. At most 31 calls (5 kinds x 3
+    parts x 2 levels + the contact patch). Low's frame stays under its 150-call / 250k budget row at these views.
+- **The lot 30% smaller** (`def.ts` `LOT_CUT_X` -6640 game x, `clipRingX`): the mapped lot (3,031.2 m2) is cut along
+  game x -6640; the lot as drawn and walked (the asphalt, `def.edge`, so the walk grid and the lot's people) is
+  2,123.4 m2 (70.1%, 29.9% smaller); the west end by the strip's inner corner (907.8 m2) is a planted bed
+  (`outside.ts`: a ground cover a hand above the asphalt, a concrete kerb and a clipped hedge along the cut, shrubs
+  and birds of paradise; in existing batches, no new call). Stalls 55 -> 47 (the two north rows lose their four
+  westmost each; no stall within 1.2 m of the kerb). Lot lights: the median's fourth pole (-6644) removed, the drive's
+  west pole moved from -6645 to -6637. Kept: the three accessible stalls by the back door and the two by the strip
+  corner, your stall (-6612.6, -9380.6) and its door, the guard at GUARD_AT, the walk from the host stand out the back
+  door to your car, the storefront, the render guard, the steady crowd.
+- **Tests** (headless Chromium, SwiftShader):
+  - `node tests/sportsbar.mjs --only=data,seats,vv --tag=lot` (with the walk): 31 of 32, the one FAIL my own new lot
+    check counting street poles outside the lot (x -6695, and two 0.14 m bollards by the front); fixed to the lot's
+    light poles in the courtyard's box, then `--only=data`: 20 of 20 pass ("lot 2123.4 m2 of the mapped 3031.2 m2
+    (70.1%; 29.9% smaller), the bed 907.8 m2; 47 stalls (55 before)"). The walk: "453 frames, inside@0 outside@600
+    inside@626 outside@641; camera step max 0.065 m; luma >= 29.7; at the doors (170 frames) near-black <= 5.1%; ...
+    ended at the car door"; the Car button: walk then skip, at the car door (0.38 m).
+  - `node tests/sportsbar.mjs --only=seamless,closed,hdsafe`: 14 of 15; FAIL "seamless: free text" (only the guest's
+    bubble on screen when read, age 5.8 s; indoors, nothing of the lot). The same check fails on the HEAD build c2cddba (`BAR_HTML=` the frozen copy,
+    `--only=seamless`: 7 of 8, the same free-text FAIL, Lisa's bubble alone at age 4.18 s): pre-existing, not from this work.
+    closed 4/4, hdsafe 3/3 ("booted low; HD luma 57.8 ... Ultra luma 56.8 ... no step-down").
+  - `npm run build` then `npm test -- --only=venues`: 14/14 passed (Vega & Vinnie's: "Get out ... standing 0.38 m from
+    the driver's door", "walked 41.9 m to the front door and in", "Car walked you to 0.39 m from the door, Drive ... on the
+    ramp to I-5 North").
+  - `npx tsc --noEmit -p tsconfig.json` clean; `npx vite build --config src/onfoot/vite.sportsbar.config.ts` built.
+- **Expectations changed:** `sportsbar.mjs` data "the courtyard stalls: 55 to 62" -> "45 to 49"; new data check "the
+  lot 30% smaller"; cars "parked cars near x cap plus 152 a stand-in in 25 calls" -> detailed and far caps (Low 3,700 /
+  1,270, HD and Ultra 6,650 / 3,100), no stand-ins, 31 calls (the `cars` group not run here).
+- **Shots** `tests/out/vv-lot/` (local only): `{lot,night,overhead,car}-{low,hd}-{before,after}.png`, logs
+  `lot-shoot-after.json` (the before rows are in this entry; the before JSON kept only the overhead rows).
+- Not run: `cars`, `budgets` (16/23 failing before today), `memory`, `cross`, `walks`. No real phone. Not published.
+  TODO placeholders: none.
+
 ## 2026-12-08 ~9:10 PM PT: Vega & Vinnie's, the settings sheet in the owner's style, a steady crowd, a 1st | 3rd switch (branch claude/pursuit-one)
 
 Owner request: `owner-refs/DECISIONS.md` "2026-12-08 ~8:00 PM PT: settings style, a steady crowd, a 1st/3rd person

@@ -224,8 +224,14 @@ function mergePart(parts: THREE.BufferGeometry[]) {
   return bakeAO(mergeAll(clean), (p, n) => (0.6 + 0.4 * sstep(0.1, 1.0, p.y)) * (n.y < -0.4 ? 0.6 : 1));
 }
 
-export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { wheels?: boolean } = {}): TrafficParts {
-  const S = TRAFFIC_SPECS[kind], q = quality;
+/**
+ * o.lod 'far' (2026-12-09, the venues' parked cars past the nearest few): the same loft and details at fewer sections
+ * (24 x 12 for 44 x 18) and plainer wheels (10-sided tyres, flat discs), about 1,100 triangles for the phone model's
+ * 3,050. o.rims (the venues' parked cars up close): five-spoke rims with a dark barrel, a lip and a hub in place of
+ * the flat disc. Neither changes anything the driving game builds (it passes neither).
+ */
+export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { wheels?: boolean; lod?: 'far'; rims?: boolean } = {}): TrafficParts {
+  const S = TRAFFIC_SPECS[kind], q = quality, far = o.lod === 'far';
   const L2 = S.len / 2, W2 = S.wid / 2, zF = -L2, zR = L2;
   const tall = kind === 'van' || kind === 'boxTruck';
   // section squareness (sides, top) and how much the hood narrows ahead of the cab: a tractor is boxy with a narrow hood
@@ -236,7 +242,7 @@ export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { 
   // the body: sections along z, a rounded box whose top follows hood, glass, roof and deck
   const topAt = curve([[zF, S.hood - 0.08], [zF + 0.25, S.hood], [S.ws0, S.hood + 0.04], [S.ws1, S.roof], [S.box ? S.box[0] : S.bl0 - 0.05, S.roof], [S.bl0, S.box ? S.roof : S.roof - 0.02], [S.bl1, S.deck], [zR - 0.15, S.deck], [zR, S.deck - 0.06]]);
   const cabTop = (z: number) => (S.bed !== undefined && z > S.bl1 ? S.belt : topAt(z));
-  const ns = q === 'high' ? 70 : 44, nr = q === 'high' ? 26 : 18;
+  const ns = far ? 24 : q === 'high' ? 70 : 44, nr = far ? 12 : q === 'high' ? 26 : 18;
   // the section at z: its points around the half-section (right side up, over, left side down) and which are glass;
   // the loft samples it ns + 1 times, and the trim's details below are laid on it
   const section = (z: number) => {
@@ -324,10 +330,11 @@ export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { 
   // own, which turn)
   if (o.wheels ?? true) {
     for (const za of axles) for (const sd of [1, -1]) {
-      const ty = new THREE.TorusGeometry(S.r - 0.07, 0.075, 8, q === 'high' ? 28 : 18); ty.rotateY(Math.PI / 2); ty.scale(1.6, 1, 1); ty.translate(sd * S.track, S.r, za);
+      const ty = new THREE.TorusGeometry(S.r - 0.07, 0.075, far ? 5 : 8, far ? 10 : q === 'high' ? 28 : 18); ty.rotateY(Math.PI / 2); ty.scale(1.6, 1, 1); ty.translate(sd * S.track, S.r, za);
       trim.push(tint(ty, TRIM.tyre));
-      const rim = new THREE.CircleGeometry(S.r - 0.11, 16); rim.rotateY(sd * Math.PI / 2); rim.translate(sd * (S.track + 0.1), S.r, za);
-      trim.push(tint(rim, kind === 'boxTruck' || kind === 'semi' ? TRIM.box : TRIM.rim));
+      const rc = kind === 'boxTruck' || kind === 'semi' ? TRIM.box : TRIM.rim;
+      if (o.rims && !far) trim.push(...spokeRim(S.r - 0.11, sd, sd * (S.track + 0.1), S.r, za, rc, q === 'high' ? 28 : 18));
+      else { const rim = new THREE.CircleGeometry(S.r - 0.11, far ? 10 : 16); rim.rotateY(sd * Math.PI / 2); rim.translate(sd * (S.track + 0.1), S.r, za); trim.push(tint(rim, rc)); }
     }
   }
   return { paint: mergePart(paintParts), glass: mergePart([bg]), trim: mergePart(trim), lamps: mergePart(lamps), spec: { ...S, len: S.rig ? S.rig.total : S.len, zA, axles } };
@@ -347,6 +354,23 @@ export function buildTrafficCar(kind: TrafficKind, paint: number, quality: Quali
   add(parts.lamps, mats.lamp, 'lamps', false);
   g.add(contactPatch(S.len, S.wid, S.axles.flatMap((z) => [[-S.track, z], [S.track, z]] as [number, number][])));
   return g;
+}
+
+// a five-spoke rim facing out on side sd, its face at x: a dark barrel set back, the lip as a ring, five spokes from
+// the hub to the lip standing a little proud, and a hub cap (each face wound to face out)
+function spokeRim(R: number, sd: number, x: number, y: number, z: number, c: readonly number[], seg: number) {
+  const out: THREE.BufferGeometry[] = [];
+  const face = (g: THREE.BufferGeometry, dx: number, col: readonly number[]) => { g.rotateY(sd * Math.PI / 2); g.translate(x + sd * dx, y, z); out.push(tint(g, col)); };
+  face(new THREE.CircleGeometry(R * 0.86, seg), -0.05, [0.07, 0.07, 0.075]);          // the barrel, in shadow
+  face(new THREE.RingGeometry(R * 0.8, R, seg, 1), 0.004, c);                          // the lip
+  const lipDark = new THREE.RingGeometry(R * 0.76, R * 0.8, seg, 1); face(lipDark, -0.012, [0.18, 0.185, 0.19]);
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2, sp = new THREE.BoxGeometry(0.035, R * 0.66, R * 0.17);
+    sp.translate(0, R * 0.47, 0); sp.rotateX(a); sp.translate(x - sd * 0.012, y, z); out.push(tint(sp, c));
+  }
+  face(new THREE.CircleGeometry(R * 0.2, 10), 0.012, c);                              // the hub
+  face(new THREE.CircleGeometry(R * 0.07, 6), 0.016, [0.2, 0.2, 0.21]);               // the centre cap's badge (plain)
+  return out;
 }
 
 // a wedge across x: a trapezoid in (z, y), yFront high at z0 and yBack at z1, extruded w wide
