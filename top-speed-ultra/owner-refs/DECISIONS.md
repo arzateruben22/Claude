@@ -761,6 +761,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Facing the building from the freeway side (north), left is west (toward the bar end) and right is east (toward the tip and the pylon sign); the patio is on the right (east) today. So the patio moves west along the wall (it keeps its size, its gate and its door into the bar) and the storefront and main door go on the east part of the south wall, between the patio and the tip, by the sign. The interior shifts to suit (the shuffleboard and host stand move off the new door).
 - Queued behind the parking-lot work running now (both change the outside).
 
+### 2026-12-08 late PT: "publish when it finishes"
+
+- Approval to publish live once the mirrored storefront is done: the main game (slug 13a6c5c6…, URL 3RkEetQBRvcm3dpNeVwMgV) and the direct V&V link (Q59BNdN3wyUYQiRRjMUrdd). Covers the HD fix, settings menu, steady crowd, 1st/3rd switch, HD parked cars, lot 30% smaller and the mirrored storefront.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
