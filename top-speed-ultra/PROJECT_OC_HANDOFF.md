@@ -93,7 +93,8 @@ Left:
 - The layout (bar west, building shortened, door moved, long banner) left: the s3b "on-screen guests' pool match"
   check fails, flaky (it failed on b927e92 too); the s2a and s2b clipshot positions were moved to the new standing floor but
   the clipshots/s2a groups were not run; `cross`/`walks` not run.
-- **Live is v51** (2026-12-08 ~6:20 PM PT, owner "Push them live"): 4b280bf, everything from today including the guard
+- **Live is v52** (2026-12-08 ~11:00 PM PT, owner "publish when it finishes"): built from 77035b0. Mirrored storefront (patio left), HD parked cars, lot 30% smaller, settings sheet, steady crowd, 1st|3rd switch, HD black-screen guard. Direct V&V link (Q59BNdN3wyUYQiRRjMUrdd) republished from the same commit with VITE_START_VENUE=stoppage. Ask the owner before the next publish.
+- Was v51 (2026-12-08 ~6:20 PM PT, owner "Push them live"): 4b280bf, everything from today including the guard
   and free text. Direct V&V link https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd refreshed to the same build. Open:
   3 driving phone checks fail (cluster redraw, two Go to timeouts), driving code unchanged since v49; budgets 16/23.
   Ask the owner before the next publish.
