@@ -97,5 +97,18 @@
   }
   paint();
   INV.onChange(paint);
+  /* Share: the phone's own share menu (Instagram, Messages, Copy), or this page's link copied */
+  var sb = page.querySelector(".pp-share");
+  if (sb) sb.addEventListener("click", function () {
+    var url = location.origin + location.pathname, p = INV.get(id), title = p ? p.brand + " " + p.name : document.title;
+    var say = function (t) { var o = sb.getAttribute("data-label") || sb.textContent; sb.setAttribute("data-label", o); sb.textContent = t; setTimeout(function () { sb.textContent = o; }, 2400); };
+    var ask = function () { try { window.prompt("Copy this link:", url); } catch (e) { say(url); } };
+    var copy = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { say("Link copied"); }, ask);
+      else ask();
+    };
+    if (navigator.share) navigator.share({ title: title, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); });
+    else copy();
+  });
   document.addEventListener("lumevina:consult-changed", paint);
 })();

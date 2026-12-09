@@ -160,6 +160,7 @@
             '<li class="pd-lesson" hidden>From Skin School: <a class="inline-link pd-lesson-link" href="school.html"></a></li>' +
             '<li>Not sure it suits your skin? <button class="linklike pd-ask" type="button">Ask me</button></li>' +
             '<li class="pd-page" hidden><a class="inline-link pd-page-link" href="">See the full product page</a></li>' +
+            '<li><button class="linklike pd-share" type="button">Share this product</button></li>' +
           '</ul>' +
         '</div>' +
       '</div>';
@@ -169,6 +170,7 @@
     sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
     sheet.addEventListener("close", function () {
       document.documentElement.classList.remove("pd-open");
+      productInAddress(null);
       /* back to the product it came from, unless something else took focus (the cart, opened by Add to cart) */
       var a = document.activeElement;
       if (lastOpener && document.contains(lastOpener) && (!a || a === document.body || sheet.contains(a))) lastOpener.focus();
@@ -239,6 +241,33 @@
       if (!x[1]) return;
       var d = el("details", "pd-acc"); d.appendChild(el("summary", "", x[0])); d.appendChild(el("p", "pd-block-t", x[1])); more.appendChild(d);
     });
+  };
+
+  /* while a product is open, the address bar holds its link (?product=<id>, which opens it on arrival), so copying
+     the address shares the product; closing puts the address back. Other parts of the address stay as they are. */
+  var productInAddress = function (id) {
+    try {
+      var u = new URL(location.href);
+      if (id) u.searchParams.set("product", id); else u.searchParams.delete("product");
+      if (u.href !== location.href) history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) { /* an old browser: the address stays */ }
+  };
+  /* the product's own link: its page (shop/<product>/), or the home page opening it */
+  var productLink = function (p) {
+    var PP = window.LUMEVINA_PRODUCT_PAGES, path = PP && PP[p.id];
+    return location.origin + "/" + (path ? path : "?product=" + encodeURIComponent(p.id));
+  };
+  /* Share: the phone's own share menu (Instagram, Messages, Copy), or the link copied */
+  var share = function (btn, p) {
+    var url = productLink(p), title = p.brand + " " + p.name;
+    var say = function (t) { var o = btn.getAttribute("data-label") || btn.textContent; btn.setAttribute("data-label", o); btn.textContent = t; setTimeout(function () { btn.textContent = o; }, 2400); };
+    var ask = function () { try { window.prompt("Copy this link:", url); } catch (e) { say(url); } };
+    var copy = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { say("Link copied"); }, ask);
+      else ask();
+    };
+    if (navigator.share) navigator.share({ title: title, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); });
+    else copy();
   };
 
   var showDetail = function (p, opener) {
@@ -317,6 +346,8 @@
     /* its own page (shop/<product>/, js/product-pages.js), to read it all or share it */
     var pg = sheet.querySelector(".pd-page"), PP = window.LUMEVINA_PRODUCT_PAGES, ppath = PP && PP[p.id];
     if (pg) { pg.hidden = !ppath; if (ppath) pg.querySelector(".pd-page-link").href = ppath; }
+    sheet.querySelector(".pd-share").onclick = function () { share(this, p); };
+    productInAddress(p.id);
     sheet.querySelector(".pd-ask").onclick = function () {
       sheet.close();
       toChat("Is the " + p.name + " (" + p.brand + ") right for my skin? ", false);

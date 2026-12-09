@@ -72,7 +72,7 @@ const frameHead = (o) => {
     `  <link rel="stylesheet" href="css/product-page.css?v=20261209pp">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
-const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209pp"></script>\n${pageScript || ""}</body>`);
+const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
 
 // ── one product ──
 const picture = (p, eager) => {
@@ -161,6 +161,7 @@ const productPage = (p) => {
           <ul class="pd-notes" role="list">
             <li class="pd-consult" hidden>I check this one with you first: a two-minute note about your skin, and I unlock it for you, usually within a day.</li>
             <li>Not sure it suits your skin? <a class="inline-link" href="./#contact">Ask me</a> or <a class="inline-link" href="./#services">book a visit</a>.</li>
+            <li><button class="linklike pp-share" type="button">Share this product</button></li>
           </ul>
         </div>
       </div>
