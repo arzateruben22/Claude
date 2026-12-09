@@ -781,6 +781,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Approval to publish both links (main game and the direct V&V link) once the legs, passport pill and Tyrone/character-icon work is done and tested.
 
+### 2026-12-09 ~1:00 AM PT: "Also make the car button somewhere else so it's easier to use that side to walk and keep rendering the graphics in the parking lot there too"
+
+- Ref: `images/vv-legs-passport-2026-12-09/lot-mycar-button.png` (owner's iPhone, v52, in the lot, 3rd person).
+- Move "My car" off the bottom-left (that thumb is the walk joystick) so the left side is free to walk.
+- Keep improving the parked cars' graphics in the lot (in the shot the dark cars still read as near-black blocks, and the white car has a black patch on its side).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
