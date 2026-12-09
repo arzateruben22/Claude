@@ -8477,3 +8477,18 @@ html.has-tabs .ask-panel { bottom: calc(var(--app-bar-h) + 0.75rem); height: min
 html.has-tabs #contact, html.has-tabs #about { display: none; }
 html.has-tabs a[href="#about"], html.has-tabs .nav-links a[href="#contact"], html.has-tabs .mm-links a[href="#contact"] { display: none; }
 html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--space-5); }
+
+/* ─── Pay-over-time marks (Dec 9 2026): Afterpay, Klarna and Affirm in their own colors wherever the site offers them
+       (each service, the booking list, the cart, the pay page). Text marks in the brands' colors; each company's
+       official logo files can replace them later without touching the markup. ─── */
+.bnpl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; vertical-align: middle; }
+.bnpl-m { display: inline-flex; align-items: center; height: 1.45rem; padding: 0 0.5rem; border-radius: 0.4rem;
+  font: 700 0.74rem/1 "Helvetica Neue", Arial, system-ui, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+.bnpl-afterpay { background: #B2FCE4; color: #000; }
+.bnpl-afterpay::after { content: ""; width: 0.55rem; height: 0.55rem; margin-left: 0.3rem; border: 2px solid #000; border-left-color: transparent; border-radius: 50%; transform: rotate(-30deg); }
+.bnpl-klarna { background: #FFB3C7; color: #0B051D; }
+.bnpl-affirm { background: #fff; color: #0A0A0A; border: 1px solid rgba(64, 61, 57, 0.16); position: relative; padding-top: 0.22rem; }
+.bnpl-affirm::before { content: ""; position: absolute; left: 0.42rem; top: 0.06rem; width: 0.62rem; height: 0.3rem; border: 2px solid #4A4AF4; border-bottom: 0; border-radius: 0.75rem 0.75rem 0 0; }
+.bk-card-later .bnpl { margin-right: 0.4rem; }
+.svc-later .bnpl, .pay-row-t .bnpl { margin-top: 0.3rem; }
+.bk-card-later .bnpl { display: inline-flex; margin: 0 0 0.35rem; } .bk-card-later .bnpl-m { display: inline-flex; }

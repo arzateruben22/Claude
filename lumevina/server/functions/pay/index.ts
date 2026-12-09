@@ -4,7 +4,7 @@
 // paying for, lets them pick a tip, then opens Stripe's page for the total. Public, but every call carries
 // the link's signature (_shared/paylink.ts), so nobody can open someone else's.
 //
-// POST { action: "get", v | o, k }              → { who, lines: [{ label, cents }], due_cents, tip_base_cents }
+// POST { action: "get", v | o, k }              → { who, lines: [{ label, cents }], due_cents, tip_base_cents, pay_later }
 //                                                  or { reason: "not_found" | "paid" | "closed" }
 // POST { action: "pay", v | o, k, tip_cents }   → { url }  Stripe's page for what's due plus the tip
 //   v: a booking checked out by link (studio-book → checkout, method "link")
@@ -19,7 +19,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { quoteVisit } from "../_shared/visits.ts";
 import { payTokenOk, saleSession, visitSession } from "../_shared/paylink.ts";
-import { site } from "../_shared/bookings.ts";
+import { cardFor, site } from "../_shared/bookings.ts";
+import { payLaterOn } from "../_shared/paylater.ts";
 import { stripe } from "../_shared/stripe.ts";
 
 /** Opening the page again replaces the earlier Stripe page, so nobody can pay twice. */
@@ -53,7 +54,9 @@ Deno.serve(async (req) => {
     // the tip is on the whole visit, not just what's left after the deposit and any gift certificate
     const pre = q.lines.reduce((s: number, l: any) => s + (l.cents < 0 && /deposit|gift certificate/i.test(l.label) ? -l.cents : 0), 0);
     if (body.action === "get") {
-      return json({ who: first(b.guest_name), lines: q.lines.map((l: any) => ({ label: l.label, cents: l.cents })), due_cents: q.due_cents, tip_base_cents: q.due_cents + pre });
+      // pay over time only when a card is already on file (it can't save one: _shared/paylater.ts)
+      const later = payLaterOn() && !!(await cardFor(db, b));
+      return json({ who: first(b.guest_name), lines: q.lines.map((l: any) => ({ label: l.label, cents: l.cents })), due_cents: q.due_cents, tip_base_cents: q.due_cents + pre, pay_later: later });
     }
     if (body.action !== "pay") return json({ error: "unknown action" }, 400);
     const withTip = { ...pending, tip_cents: tip };
@@ -77,7 +80,7 @@ Deno.serve(async (req) => {
   if (body.action === "get") {
     const lines = items.map((i) => ({ label: (i.qty > 1 ? i.qty + " × " : "") + i.name, cents: i.price_cents * (i.qty || 1) }));
     if (o.tax_cents) lines.push({ label: "Sales tax", cents: o.tax_cents });
-    return json({ who: first(o.name), lines, due_cents: base, tip_base_cents: base - (o.tax_cents || 0) });
+    return json({ who: first(o.name), lines, due_cents: base, tip_base_cents: base - (o.tax_cents || 0), pay_later: payLaterOn() });
   }
   if (body.action !== "pay") return json({ error: "unknown action" }, 400);
   await expire(o.stripe_session);

@@ -88,7 +88,7 @@
       '<p class="svc-k"></p>' +
       '<h3 class="svc-title" id="svc-title"></h3>' +
       '<p class="svc-meta"></p>' +
-      '<p class="svc-later" data-pay-later hidden>Pay over time with Klarna, Afterpay or Affirm, where your total qualifies.</p>' +
+      '<p class="svc-later" data-pay-later hidden><span class="bnpl" aria-label="Afterpay, Klarna or Affirm"><span class="bnpl-m bnpl-afterpay">afterpay</span><span class="bnpl-m bnpl-klarna">Klarna.</span><span class="bnpl-m bnpl-affirm">affirm</span></span><br>Pay over time where your total qualifies.</p>' +
       '<div class="svc-about"></div>' +
       '<ul class="svc-options" role="list" hidden></ul>' +
     "</div>" +

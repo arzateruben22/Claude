@@ -44,6 +44,16 @@
   .msg { text-align: center; padding: 1rem 0; }
   .msg[data-bad] { color: #8A3B2E; }
   [hidden] { display: none !important; }
+  .later { margin: .9rem 0 0; text-align: center; font-size: .82rem; color: var(--ink-60); }
+  .later .bnpl { justify-content: center; margin-bottom: .35rem; }
+  .bnpl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; vertical-align: middle; }
+  .bnpl-m { display: inline-flex; align-items: center; height: 1.45rem; padding: 0 0.5rem; border-radius: 0.4rem;
+    font: 700 0.74rem/1 "Helvetica Neue", Arial, system-ui, sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+  .bnpl-afterpay { background: #B2FCE4; color: #000; }
+  .bnpl-afterpay::after { content: ""; width: 0.55rem; height: 0.55rem; margin-left: 0.3rem; border: 2px solid #000; border-left-color: transparent; border-radius: 50%; transform: rotate(-30deg); }
+  .bnpl-klarna { background: #FFB3C7; color: #0B051D; }
+  .bnpl-affirm { background: #fff; color: #0A0A0A; border: 1px solid rgba(64, 61, 57, 0.16); position: relative; padding-top: 0.22rem; }
+  .bnpl-affirm::before { content: ""; position: absolute; left: 0.42rem; top: 0.06rem; width: 0.62rem; height: 0.3rem; border: 2px solid #4A4AF4; border-bottom: 0; border-radius: 0.75rem 0.75rem 0 0; }
 </style>
 </head>
 <body>
@@ -64,6 +74,7 @@
     <div class="total"><span>Total</span><strong id="total">$0</strong></div>
     <button type="button" class="go" id="go">Continue to payment</button>
     <p class="note">You’ll pay on Stripe’s secure page: card, Apple Pay or Google Pay.</p>
+    <div class="later" id="later" hidden><span class="bnpl" aria-label="Afterpay, Klarna or Affirm"><span class="bnpl-m bnpl-afterpay">afterpay</span><span class="bnpl-m bnpl-klarna">Klarna.</span><span class="bnpl-m bnpl-affirm">affirm</span></span><br>Or pay over time, where your total qualifies.</div>
     <p class="msg" id="err" data-bad hidden></p>
   </div>
 </main>
@@ -106,6 +117,7 @@
     $("lines").innerHTML = (j.lines || []).map(function (l) {
       return '<li class="' + (l.cents < 0 ? "neg" : "") + '"><span>' + esc(l.label) + "</span><span>" + (l.cents < 0 ? "−" : "") + money(Math.abs(l.cents)) + "</span></li>";
     }).join("") + '<li><span><strong>Due</strong></span><span><strong>' + money(due) + "</strong></span></li>";
+    $("later").hidden = !j.pay_later;
     $("load").hidden = true; $("pay").hidden = false; paint();
   }, function () { stop("We couldn’t load this payment. Check your connection and try again."); });
 

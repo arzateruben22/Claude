@@ -1415,7 +1415,9 @@
       foot.appendChild(pt);
       if (payLaterOn() && span.lo >= PAY_LATER_MIN) {
         var pl = el("p", "bk-card-later");
-        ["Affirm", "Klarna", "Afterpay"].forEach(function (n) { pl.appendChild(el("b", "", n)); });
+        var marks = el("span", "bnpl"); marks.setAttribute("aria-label", "Afterpay, Klarna or Affirm");
+        [["afterpay", "afterpay"], ["klarna", "Klarna."], ["affirm", "affirm"]].forEach(function (n) { marks.appendChild(el("span", "bnpl-m bnpl-" + n[0], n[1])); });
+        pl.appendChild(marks);
         pl.appendChild(el("span", "", "Pay over time where your total qualifies."));
         foot.appendChild(pl);
       }
