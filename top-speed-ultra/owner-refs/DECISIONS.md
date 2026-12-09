@@ -823,6 +823,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Keep improving how Vega & Vinnie's renders.
 - The new loading screen, per the ref: OC ULTRA logo top left; the bar's storefront at night behind; "SOUTH CLAUDINA WAY · ANAHEIM" in ice blue; "VEGA & VINNIE'S" huge italic; "Sports Bar & Cantina · Patio · Games"; a slanted progress bar with a status line ("Lighting the patio…") and the percent.
 
+### 2026-12-09 ~9:35 AM PT: "Yes"
+
+- Publish the parked cars' grilles, bumpers and lamps (9dfbc65) to both links.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
