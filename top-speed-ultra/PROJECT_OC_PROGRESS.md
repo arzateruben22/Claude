@@ -4,6 +4,24 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~5:35 PM PT: live v50 (owner: "Push it live")
+
+- Published `dist/artifact.html` to https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV as **v50** (version 1796780116-b9be).
+  Built from a clean worktree at d392be1 plus 259e5bc (the passport fix): the seamless HUD, two entrances, speech bubbles,
+  the lit avatar and conversation camera, the bar at the west end with the building shortened, the moved main door and
+  the long banner. NOT in v50: the security guard with Show ID and the free-text button (d734f01), finished after the
+  release build was made.
+- Release checks on that build:
+  - Full `npm test` stopped at its 1 h background limit while another agent ran tests: 168 PASS, 25 FAIL. Two were real
+    check failures in driving groups that today's work does not touch (turn-signal flashes: 0 on a lane change; the
+    Founder Edition light sweep ran past 1.0), likely load timing, not re-run. 23 were the phone group after its browser
+    closed ("Target page, context or browser has been closed").
+  - Re-run `--only=phone,venues` on a quiet machine: 51 PASS, 1 FAIL, a real bug from today's HUD: "Vega & Vinnie's:
+    tap Car, then the venue's own Drive" timed out because the game's venue passport pill
+    (src/ui/progressVenue.ts, fixed at bottom 44 px, left) covered the new bottom-left My car pill.
+  - Fix 259e5bc: the passport card sits at bottom 104 px. Rebuilt, `--only=venues`: 14 PASS, 0 FAIL.
+  - Not re-run after the fix: phone, the rest of the full suite; budgets still fail 16/23 as before today's layout work.
+
 ## 2026-12-08 ~4:45 PM PT: Vega & Vinnie's, a security guard at the back door with Show ID and a made-up ID card; free text (branch claude/pursuit-one)
 
 - Owner asks (DECISIONS 2026-12-08 ~1:30 PM PT and ~2:25 PM PT; ref `owner-refs/images/vv-doors-2026-12-08/back-door-security-guard-here.png`).

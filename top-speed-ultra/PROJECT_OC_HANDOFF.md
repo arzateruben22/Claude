@@ -93,8 +93,8 @@ Left:
 - The layout (bar west, building shortened, door moved, long banner) left: the s3b "on-screen guests' pool match"
   check fails, flaky (it failed on b927e92 too); the s2a and s2b clipshot positions were moved to the new standing floor but
   the clipshots/s2a groups were not run; `cross`/`walks` not run.
-- Live is still **v49** (artifact 3RkEetQBRvcm3dpNeVwMgV), not republished with any of today's Vega & Vinnie's work:
-  **ask the owner before publishing.**
+- **Live is v50** (2026-12-08 ~5:35 PM PT, owner "Push it live"): d392be1 + 259e5bc. The security guard and free text
+  (d734f01) are not live yet; ask the owner before the next publish. See PROGRESS for the release checks.
 - TODO placeholders: none (`grep -rn TODO src/onfoot/venues/sportsbar/` is empty).
 
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
