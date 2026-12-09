@@ -21,6 +21,7 @@
 //        method: "card" | "cash" | "link" | "other" }   a sale at the studio to a client (_shared/sales.ts): the
 //                                                    same finish as a web order: stock, receipt, Glow Points, Buy again.
 //                                                    → { order, points } or { url } (a pay link) or { reason }
+// POST { action: "sale_tip", id, tip_cents, signature_png?, method?, unmatched? }  sign & tip after the sale is paid (_shared/tips.ts)
 // POST { action: "client_orders", email }           → { orders }  what that client bought, newest first
 // POST { action: "shelf_add", id, name, brand?, category?, price, stock?, cost?, low_at? }   a product she brings in
 // POST { action: "questions", limit? }             → { questions }  Client questions: every one waiting, and the
@@ -95,6 +96,7 @@ import { requestsFor, sendRequest } from "../_shared/form-requests.ts";
 import { blueprintText, cleanBlueprint, draftReply, library, publish as publishBlueprint, shareGuide, templateFor, thread } from "../_shared/blueprint.ts";
 import { suggestLesson } from "../_shared/learn.ts";
 import { site } from "../_shared/bookings.ts";
+import { addOrderTip } from "../_shared/tips.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -170,7 +172,9 @@ Deno.serve(async (req) => {
     }
     case "orders": {
       const { data } = await db.from("orders").select("*").eq("status", "paid").order("paid_at", { ascending: false }).limit(limit);
-      return json({ orders: data ?? [] });
+      // the client's signature stays in the order (sign & tip); the list only says it's there, to keep it light
+      const orders = (data ?? []).map((o: any) => ({ ...o, status_history: (o.status_history ?? []).map((h: any) => h?.signature ? { ...h, signature: undefined, signed: true } : h) }));
+      return json({ orders });
     }
     // her Product requests card: what clients asked her to carry or restock (the shop's Request a product form)
     case "product_requests": {
@@ -278,6 +282,13 @@ Deno.serve(async (req) => {
       if (!r.ok) return json({ reason: r.reason, id: (r as any).id, name: (r as any).name, left: (r as any).left, cents: (r as any).cents, checked: (r as any).checked },
         r.reason === "failed" || r.reason === "payment_unavailable" ? 502 : r.reason === "tap_not_found" ? 409 : 400);
       return json(r.url ? { url: r.url, order: r.order } : { order: r.order, points: Math.round((r.order?.subtotal_cents ?? 0) / 100), tap: (r as any).tap ?? null });
+    }
+    // sign & tip after a studio sale is paid (_shared/tips.ts)
+    case "sale_tip": {
+      const { data: o } = await db.from("orders").select("*").eq("id", String(body.id ?? "")).maybeSingle();
+      if (!o || o.source !== "studio") return json({ reason: "not_found" }, 404);
+      const r = await addOrderTip(db, o, body);
+      return json(r, r.ok ? 200 : r.reason === "declined" || r.reason === "no_card" ? 402 : 409);
     }
     // the Checkout's New sale, paid by pay link or tap to pay: has the order been paid yet? (the screen asks every few seconds)
     case "order_status": {

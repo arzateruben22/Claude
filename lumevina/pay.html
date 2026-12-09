@@ -6,8 +6,8 @@
 <title>Pay · Lumevina Aesthetics Spa</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
-<!-- The page behind Evelyn's pay link and "Scan to pay" code (Dec 9 2026): what they're paying for, a tip they pick
-     themselves, then Stripe's secure page for the total (functions/pay, _shared/paylink.ts). -->
+<!-- The page behind Evelyn's pay link and "Scan to pay" code (Dec 9 2026): what they're paying for and Stripe's secure
+     page; then, back here, they sign and add a tip, charged to the same card (functions/pay, _shared/paylink.ts, tips.ts). -->
 <style>
   @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); }
   @font-face { font-family: "Jost"; font-style: normal; font-weight: 300; font-display: swap; src: url("fonts/jost-latin-300-normal.woff2") format("woff2"); }
@@ -44,6 +44,9 @@
   .msg { text-align: center; padding: 1rem 0; }
   .msg[data-bad] { color: #8A3B2E; }
   [hidden] { display: none !important; }
+  .pad { position: relative; border: 1px solid var(--edge); border-radius: 14px; background: #fff; }
+  .pad canvas { display: block; width: 100%; height: 150px; touch-action: none; }
+  .pad .clear { position: absolute; right: .5rem; top: .4rem; border: 0; background: none; color: var(--ink-60); font: 400 .82rem var(--body); text-decoration: underline; cursor: pointer; }
   .later { margin: .9rem 0 0; text-align: center; font-size: .82rem; color: var(--ink-60); }
   .later .bnpl { justify-content: center; margin-bottom: .35rem; }
   .bnpl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; vertical-align: middle; }
@@ -62,8 +65,15 @@
   <div id="load" class="msg">Loading…</div>
   <div id="pay" hidden>
     <h1 id="hi">Your visit</h1>
-    <p class="sub">Thank you for coming in.</p>
+    <p class="sub" id="sub">Thank you for coming in.</p>
     <ul class="lines" id="lines"></ul>
+    <button type="button" class="go" id="go">Pay</button>
+    <p class="note">On Stripe’s secure page: card, Apple Pay or Google Pay. Afterwards you can add a tip and sign here.</p>
+    <p class="msg" id="err" data-bad hidden></p>
+  </div>
+  <div id="sign" hidden>
+    <h1>Paid, thank you<span id="hi2"></span></h1>
+    <p class="sub">Add a tip and sign below.</p>
     <h2>Add a tip</h2>
     <div class="tips" id="tips" role="group" aria-label="Tip"></div>
     <div class="row2">
@@ -71,12 +81,14 @@
       <button type="button" data-tip="0" aria-pressed="false">No tip</button>
     </div>
     <label class="custom" id="customRow" hidden><span>$</span><input id="custom" type="number" inputmode="decimal" min="0" step="1" placeholder="Tip amount" aria-label="Tip in dollars"></label>
-    <div class="total"><span>Total</span><strong id="total">$0</strong></div>
-    <button type="button" class="go" id="go">Continue to payment</button>
-    <p class="note">You’ll pay on Stripe’s secure page: card, Apple Pay or Google Pay.</p>
-    <div class="later" id="later" hidden><span class="bnpl" aria-label="Afterpay, Klarna or Affirm"><span class="bnpl-m bnpl-afterpay">afterpay</span><span class="bnpl-m bnpl-klarna">Klarna.</span><span class="bnpl-m bnpl-affirm">affirm</span></span><br>Or pay over time, where your total qualifies.</div>
-    <p class="msg" id="err" data-bad hidden></p>
+    <h2 style="margin-top:1.2rem">Sign here</h2>
+    <div class="pad"><canvas id="pad" aria-label="Signature"></canvas><button type="button" class="clear" id="clear">Clear</button></div>
+    <div class="total"><span>Tip</span><strong id="total">$0</strong></div>
+    <button type="button" class="go" id="done">Done</button>
+    <p class="note">The tip goes on the card you just used.</p>
+    <p class="msg" id="err2" data-bad hidden></p>
   </div>
+  <div id="thanks" class="msg" hidden><h1>Thank you!</h1><p class="sub">Your receipt is on its way by email.</p></div>
 </main>
 <script src="js/site-config.js"></script>
 <script>
@@ -87,40 +99,53 @@
   var $ = function (id) { return document.getElementById(id); };
   var money = function (c) { return "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var stop = function (text) { $("load").textContent = text; $("load").hidden = false; $("pay").hidden = true; };
+  var show = function (id) { ["load", "pay", "sign", "thanks"].forEach(function (x) { $(x).hidden = x !== id; }); };
+  var stop = function (text) { $("load").textContent = text; show("load"); };
   var call = function (body) {
     body.k = k; if (v) body.v = v; else body.o = o;
+    body.back = location.origin + location.pathname;
     return fetch(cfg.supabase.replace(/\/$/, "") + "/functions/v1/pay", { method: "POST",
       headers: { "Content-Type": "application/json", apikey: cfg.key, Authorization: "Bearer " + cfg.key }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
   };
   if (!(v || o) || !k || !cfg.supabase) { stop("This payment link isn’t complete. Please ask Evelyn for a new one."); return; }
 
-  var base = 0, due = 0, mode = "20", custom = 0;
+  /* ── 1. what's due, then Stripe ── */
+  var base = 0, mode = "20", custom = 0;
   var tipCents = function () { return mode === "custom" ? Math.round(custom * 100) : Math.round(base * Number(mode) / 100); };
+  var load = function (j) {
+    if (j.reason) return stop(j.reason === "closed" ? "This payment link is no longer open. Please ask Evelyn for a new one." : "We couldn’t find this payment. Please ask Evelyn for a new link.");
+    base = j.tip_base_cents || 0;
+    if (j.state === "signed") { show("thanks"); return; }
+    if (j.state === "paid" || q.get("paid")) { $("hi2").textContent = j.who ? ", " + j.who : ""; show("sign"); paint(); sizePad(); return; }
+    $("hi").textContent = j.who ? "Hi, " + j.who : "Your visit";
+    $("lines").innerHTML = (j.lines || []).map(function (l) {
+      return '<li class="' + (l.cents < 0 ? "neg" : "") + '"><span>' + esc(l.label) + "</span><span>" + (l.cents < 0 ? "−" : "") + money(Math.abs(l.cents)) + "</span></li>";
+    }).join("") + '<li><span><strong>Due</strong></span><span><strong>' + money(j.due_cents || 0) + "</strong></span></li>";
+    $("go").textContent = "Pay " + money(j.due_cents || 0);
+    show("pay");
+  };
+  call({ action: "get" }).then(load, function () { stop("We couldn’t load this payment. Check your connection and try again."); });
+  $("go").addEventListener("click", function () {
+    var go = $("go"), was = go.textContent; go.disabled = true; go.textContent = "Opening secure payment…"; $("err").hidden = true;
+    call({ action: "pay" }).then(function (j) {
+      if (j.url) { location.href = j.url; return; }
+      go.disabled = false; go.textContent = was;
+      if (j.reason === "paid") return call({ action: "get" }).then(load);
+      $("err").textContent = "Payment isn’t available just now. Please try again, or ask Evelyn."; $("err").hidden = false;
+    }, function () { go.disabled = false; go.textContent = was; $("err").textContent = "Check your connection and try again."; $("err").hidden = false; });
+  });
+
+  /* ── 2. sign & tip, after paying ── */
   var paint = function () {
     $("tips").innerHTML = ["15", "20", "25"].map(function (p) {
       return '<button type="button" data-tip="' + p + '" aria-pressed="' + (mode === p) + '">' + p + "%<small>" + money(Math.round(base * Number(p) / 100)) + "</small></button>";
-    }).join("") + "";
+    }).join("");
     document.querySelectorAll(".row2 [data-tip]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tip") === mode)); });
     $("customRow").hidden = mode !== "custom";
-    $("total").textContent = money(due + tipCents());
+    $("total").textContent = money(tipCents());
   };
-  /* the 15/20/25 grid has 3 buttons; make it 3 columns */
   $("tips").style.gridTemplateColumns = "repeat(3, 1fr)";
-
-  call({ action: "get" }).then(function (j) {
-    if (j.reason === "paid") return stop("This is already paid. Thank you!");
-    if (j.reason || j.error) return stop(j.reason === "closed" ? "This payment link is no longer open. Please ask Evelyn for a new one." : "We couldn’t find this payment. Please ask Evelyn for a new link.");
-    base = j.tip_base_cents || 0; due = j.due_cents || 0;
-    $("hi").textContent = j.who ? "Thank you, " + j.who : "Your visit";
-    $("lines").innerHTML = (j.lines || []).map(function (l) {
-      return '<li class="' + (l.cents < 0 ? "neg" : "") + '"><span>' + esc(l.label) + "</span><span>" + (l.cents < 0 ? "−" : "") + money(Math.abs(l.cents)) + "</span></li>";
-    }).join("") + '<li><span><strong>Due</strong></span><span><strong>' + money(due) + "</strong></span></li>";
-    $("later").hidden = !j.pay_later;
-    $("load").hidden = true; $("pay").hidden = false; paint();
-  }, function () { stop("We couldn’t load this payment. Check your connection and try again."); });
-
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-tip]");
     if (!b) return;
@@ -128,14 +153,33 @@
     if (mode === "custom") $("custom").focus();
   });
   $("custom").addEventListener("input", function () { custom = Math.max(0, Number($("custom").value) || 0); paint(); });
-  $("go").addEventListener("click", function () {
-    var go = $("go"); go.disabled = true; go.textContent = "Opening secure payment…"; $("err").hidden = true;
-    call({ action: "pay", tip_cents: tipCents(), back: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
-      if (j.url) { location.href = j.url; return; }
-      go.disabled = false; go.textContent = "Continue to payment";
-      $("err").textContent = j.reason === "paid" ? "This is already paid. Thank you!" : "Payment isn’t available just now. Please try again, or ask Evelyn.";
-      $("err").hidden = false;
-    }, function () { go.disabled = false; go.textContent = "Continue to payment"; $("err").textContent = "Check your connection and try again."; $("err").hidden = false; });
+
+  var pad = $("pad"), ctx = pad.getContext("2d"), drawing = false, inked = false;
+  var sizePad = function () {
+    var r = pad.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    pad.width = Math.round(r.width * d); pad.height = Math.round(r.height * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#171717"; inked = false;
+  };
+  var at = function (e) { var r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  pad.addEventListener("pointerdown", function (e) { drawing = true; pad.setPointerCapture(e.pointerId); var p = at(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+  pad.addEventListener("pointermove", function (e) { if (!drawing) return; var p = at(e); ctx.lineTo(p.x, p.y); ctx.stroke(); inked = true; });
+  pad.addEventListener("pointerup", function () { drawing = false; });
+  $("clear").addEventListener("click", sizePad);
+
+  $("done").addEventListener("click", function () {
+    if (!inked) { $("err2").textContent = "Please sign above."; $("err2").hidden = false; return; }
+    var btn = $("done"); btn.disabled = true; btn.textContent = "Saving…"; $("err2").hidden = true;
+    var tries = 0, png = pad.toDataURL("image/png");
+    var send = function () {
+      call({ action: "tip", tip_cents: tipCents(), signature_png: png }).then(function (j) {
+        if (j.ok || j.reason === "already") { show("thanks"); return; }
+        if (j.reason === "processing" && ++tries < 15) { setTimeout(send, 2000); return; }   /* Stripe's word that it's paid can take a moment */
+        btn.disabled = false; btn.textContent = "Done";
+        $("err2").textContent = j.reason === "declined" ? "The tip didn’t go through on that card. You can choose No tip, or ask Evelyn." : "Couldn’t save just now. Please try again.";
+        $("err2").hidden = false;
+      }, function () { btn.disabled = false; btn.textContent = "Done"; $("err2").textContent = "Check your connection and try again."; $("err2").hidden = false; });
+    };
+    send();
   });
 })();
 </script>

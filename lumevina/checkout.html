@@ -212,6 +212,21 @@
 
     /* ── paid ── */
     .done { text-align: center; padding-top: 3rem; }
+    .sign { padding-top: 1.5rem; padding-bottom: 2rem; }
+    .sign .title { margin: .3rem 0 .2rem; }
+    .sg-tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+    .sg-tips .pill { padding: 1rem .3rem; font-size: 1.2rem; text-align: center; }
+    .sg-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .6rem; }
+    .sg-row .pill { padding: .9rem; text-align: center; }
+    .sign .pill[aria-pressed="true"] small { color: rgba(255,255,255,.75); }
+    .sg-custom { margin-top: .6rem; display: flex; align-items: center; gap: .4rem; border: 1px solid rgba(64,61,57,.16); border-radius: 14px; background: #fff; padding: 0 .9rem; }
+    .sg-custom[hidden] { display: none; }
+    .sg-custom input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 1.1rem; padding: .8rem 0; }
+    .sg-pad { position: relative; border: 1px solid rgba(64,61,57,.16); border-radius: 14px; background: #fff; }
+    .sg-pad canvas { display: block; width: 100%; height: 160px; touch-action: none; }
+    .sg-clear { position: absolute; right: .5rem; top: .4rem; border: 0; background: none; color: var(--mute); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+    .sg-tot { display: flex; justify-content: space-between; align-items: baseline; margin: 1rem 0 .4rem; }
+    .sg-tot strong { font-size: 1.5rem; }
     .done svg { display: block; margin: 0 auto 1.2rem; }
     .done .title { font-size: 2.2rem; }
     .done .amt { font-size: 3.2rem; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0.6rem 0 0.2rem; }
@@ -273,6 +288,6 @@
   <script src="js/payments.js"></script>
   <script src="js/giftcards.js"></script>
   <script src="js/sales-tax.js"></script>
-  <script src="js/studio-checkout.js?v=20261209tip"></script>
+  <script src="js/studio-checkout.js?v=20261209sign"></script>
 </body>
 </html>

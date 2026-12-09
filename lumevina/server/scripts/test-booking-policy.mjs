@@ -255,36 +255,35 @@ console.log("\nPay over time");
 const visitLink = async (b) => {
   const r0 = await call(studioHandler, { action: "checkout", id: b.id, method: "link" });
   /* Dec 9 2026: the link is the client's tip page (pay.html); Stripe's page is made when they tap Pay there */
-  assert.ok(r0.j.tip_page && /\/pay\.html\?v=/.test(r0.j.url), "the link opens the tip page");
+  assert.ok(r0.j.tip_page && /\/pay\.html\?v=/.test(r0.j.url), "the link opens pay.html");
   const u = new URL(r0.j.url);
-  const r = await call(payHandler, { action: "pay", v: u.searchParams.get("v"), k: u.searchParams.get("k"), tip_cents: 0 });
+  const r = await call(payHandler, { action: "pay", v: u.searchParams.get("v"), k: u.searchParams.get("k") });
   const sent = net.stripe.find((x) => x.kind === "session"); return { r, sent: sent?.body ?? null }; };
-await test("a client whose card is on file can pay the visit over time: the link no longer insists on saving a card", async () => {
+await test("the visit link is cards only and saves the card, so the tip after goes on the same card", async () => {
   const b = booking(slots.inTime()); fresh(b);
   const { r, sent } = await visitLink(b);
   assert.equal(r.status, 200); assert.ok(r.j.url, "a link comes back");
-  assert.equal(sent["payment_intent_data[setup_future_usage]"], undefined, "nothing asks to save a card, so Stripe can show Klarna, Afterpay and Affirm");
-  assert.equal(sent["payment_method_types[0]"], undefined, "no method is excluded");
+  assert.equal(sent["payment_intent_data[setup_future_usage]"], "off_session");
+  assert.equal(sent["payment_method_types[0]"], "card");
   assert.equal(sent["payment_intent_data[metadata][booking_id]"], b.id);
+  assert.match(sent.success_url, /\/pay\.html\?v=.*&paid=1$/, "Stripe sends them back to sign and tip");
 });
-await test("the client's own tip on the pay page goes to Stripe on its own line and onto the visit", async () => {
+await test("sign & tip after paying: a signature and a cash tip are kept with the visit; a second time is refused", async () => {
+  const b = booking(slots.inTime(), { status: "completed", checkout: { method: "cash" } }); const db = fresh(b);
+  const sig = "data:image/png;base64,iVBORw0KGgo=";
+  const r = await call(studioHandler, { action: "tip", id: b.id, tip_cents: 3000, signature_png: sig, method: "cash" });
+  assert.equal(r.status, 200); assert.equal(r.j.tip_cents, 3000);
+  const saved = row(db, b.id);
+  assert.equal(saved.tip_cents, 3000); assert.equal(saved.checkout.signature, sig); assert.ok(saved.checkout.signed_at);
+  assert.equal((await call(studioHandler, { action: "tip", id: b.id, tip_cents: 500, method: "cash" })).j.reason, "already");
+});
+await test("a tip on the pay page waits until Stripe says the visit is paid", async () => {
   const b = booking(slots.inTime()); fresh(b);
   const r0 = await call(studioHandler, { action: "checkout", id: b.id, method: "link" });
-  const u = new URL(r0.j.url), v = u.searchParams.get("v"), k = u.searchParams.get("k");
-  const g = await call(payHandler, { action: "get", v, k });
-  assert.equal(g.status, 200); assert.ok(g.j.due_cents > 0 && g.j.tip_base_cents >= g.j.due_cents);
-  assert.equal((await call(payHandler, { action: "get", v, k: "0".repeat(32) })).status, 404, "a wrong signature opens nothing");
-  const r = await call(payHandler, { action: "pay", v, k, tip_cents: 1500 });
-  assert.equal(r.status, 200); assert.ok(r.j.url);
-  const sent = net.stripe.filter((x) => x.kind === "session").pop().body;
-  assert.equal(sent["line_items[1][price_data][unit_amount]"], "1500");
-  assert.equal(sent["line_items[1][price_data][product_data][name]"], "Tip for Evelyn");
-});
-await test("a client with no card on file still has one saved by the visit link (the fee rule needs it)", async () => {
-  const b = booking(slots.inTime(), { stripe_customer: null, payment_method: null, card_label: null }); fresh(b);
-  const { r, sent } = await visitLink(b);
-  assert.equal(r.status, 200);
-  assert.equal(sent["payment_intent_data[setup_future_usage]"], "off_session");
+  const u = new URL(r0.j.url);
+  const t = await call(payHandler, { action: "tip", v: u.searchParams.get("v"), k: u.searchParams.get("k"), tip_cents: 2000 });
+  assert.equal(t.status, 409); assert.equal(t.j.reason, "processing");
+  assert.equal((await call(payHandler, { action: "get", v: u.searchParams.get("v"), k: "0".repeat(32) })).status, 404, "a wrong signature opens nothing");
 });
 await test("PAY_LATER=off: the visit link is cards only and saves the card, as before", async () => {
   const b = booking(slots.inTime()); fresh(b); env.PAY_LATER = "off";

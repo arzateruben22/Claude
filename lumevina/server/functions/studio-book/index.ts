@@ -37,6 +37,7 @@ import { cardOnly, payLaterOn } from "../_shared/paylater.ts";
 import { cancelBooking, cardFor, chargeFee, confirmBooking, fmtWhen, lateFeeCents, names, noShowFeeCents, priceVisit, sendBookingMessage, site } from "../_shared/bookings.ts";
 import { completeVisit, quoteVisit } from "../_shared/visits.ts";
 import { payUrl, visitSession } from "../_shared/paylink.ts";
+import { addVisitTip } from "../_shared/tips.ts";
 import { PLANS } from "../_shared/membership.ts";
 import { addBooking, removeBooking } from "../_shared/google.ts";
 import { esc, money, page, sendEmail } from "../_shared/mail.ts";
@@ -178,8 +179,8 @@ Deno.serve(async (req) => {
       }
       if (method === "link") {
         if (q.charge_cents <= 0) return json(await completeVisit(db, b, input(), { method: "other", charged_cents: 0 }));
-        /* Dec 9 2026: the client picks their own tip on pay.html, then pays on Stripe's page (_shared/paylink.ts).
-           A tip Evelyn already chose (an older Studio screen) goes straight to Stripe, as before. */
+        /* Dec 9 2026: the link opens pay.html: they pay on Stripe's page, then sign and add a tip (_shared/paylink.ts, tips.ts).
+           A tip Evelyn already put on (an older Studio screen) goes straight to Stripe. */
         if (!q.tip_cents) {
           const url = await payUrl("v", b.id);
           if (url) {
@@ -193,6 +194,14 @@ Deno.serve(async (req) => {
         return json({ url: s.data.url, quote: q });
       }
       return json(await completeVisit(db, b, input(), { method, charged_cents: q.charge_cents }));
+    }
+
+    // ── sign & tip, after the visit is paid (_shared/tips.ts) ──
+    case "tip": {
+      const b = await one();
+      if (!b) return json({ reason: "not_found" }, 404);
+      const r = await addVisitTip(db, b, body);
+      return json(r, r.ok ? 200 : r.reason === "declined" || r.reason === "no_card" ? 402 : 409);
     }
 
     case "fee": {

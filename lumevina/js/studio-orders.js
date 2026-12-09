@@ -33,7 +33,7 @@
   var money = function (n) { n = Number(n) || 0; return "$" + (n % 1 ? n.toFixed(2) : n); };
   var when = function (t) { return t ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
   var KIND = { pickup: "In-spa pickup", spa: "Ship from the spa", drop: "Drop ship" };
-  var STATUS = { "new": "New", ready: "Ready for pickup", picked_up: "Picked up", packed: "Packed", ordered: "Ordered from supplier",
+  var STATUS = { "new": "New", signed: "Signed & tipped", ready: "Ready for pickup", picked_up: "Picked up", packed: "Packed", ordered: "Ordered from supplier",
     shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
   var DONE = { picked_up: 1, delivered: 1, cancelled: 1 };
 

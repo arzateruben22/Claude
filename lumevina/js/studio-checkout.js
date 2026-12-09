@@ -18,10 +18,11 @@
  * the dashboard, so the few helpers it shares (the demo bookings and the demo quote) are written out here too:
  * change one, change the other.
  *
- * Tips (back Dec 9 2026, every way of paying), asked last so it isn't an awkward exchange: for the card on file, Tap to
- * Pay, cash or other, tapping the pay button turns to a screen for the client (No tip / 15% / 20% / 25% / Other, on the
- * whole bill before the deposit and any gift certificate); their choice goes straight through. For a pay link or "Scan
- * to pay" the client picks it on their own phone (pay.html), right before Stripe's page.
+ * Sign & tip (Dec 9 2026), after the payment so it isn't an awkward exchange: they pay first, then the screen turns to
+ * the client: their signature and a tip on one page (15% / 20% / 25% / Other / No tip, on the whole bill before the
+ * deposit and any gift certificate). The card on file is charged the tip on the same card; Tap to Pay takes a second
+ * tap in the Stripe app; cash or other is recorded (studio-book → tip, studio → sale_tip, _shared/tips.ts). A pay link
+ * or "Scan to pay" does the same on the client's own phone (pay.html), right after Stripe's page.
  *
  * Tap to pay. A web page can't read a card tapped on Evelyn's phone: that needs Stripe Terminal's native iPhone
  * SDK inside an App Store app. What this does instead is the web version of it: it makes the payment page and
@@ -336,7 +337,7 @@
   var tapOk = function () { return !LIVE || TAP_OK; };
   var TAP_OK = false;
   var payOrder = function () { return ["card", "tap_app", "tap", "link", "cash", "other"].filter(function (k) { return k !== "tap_app" || tapOk(); }); };
-  /* the tip: Evelyn's choice here for the card, Tap to Pay, cash or other; a link or code lets the client choose on their phone */
+  /* sign & tip comes after the payment, here for the card on file, Tap to Pay, cash or other; a link or code on their phone */
   var tipHere = function () { return ["card", "tap_app", "cash", "other"].indexOf(st.method) >= 0; };
   var tipBase = function () {   /* on the whole bill, not just what's left after the deposit and any gift certificate */
     var q = st.quote; if (!q) return 0;
@@ -344,39 +345,22 @@
     var tax = 0; q.lines.forEach(function (l) { if (/sales tax/i.test(l.label)) tax += l.cents; });
     return Math.max(0, q.due_cents + pre - tax);
   };
-  var tipCents = function () {
-    if (!tipHere() || !st.quote || st.quote.due_cents <= 0) return 0;
-    if (st.tipMode === "custom") return Math.max(0, Math.round((st.tipCustom || 0) * 100));
-    return Math.round(tipBase() * Number(st.tipMode || 0) / 100);
-  };
   var tipHtml = function () {
-    var q = st.quote; if (!q || q.due_cents <= 0) return "";
-    return st.method === "tap" || st.method === "link" ? '<p class="note">They pick their tip on their phone, right before paying.</p>' : "";
+    if (!st.quote || st.quote.due_cents <= 0) return "";
+    return st.method === "tap" || st.method === "link" ? '<p class="note">They pay, then sign and add a tip on their phone.</p>'
+      : tipHere() ? '<p class="note">After the payment, hand them your phone to sign and add a tip.</p>' : "";
   };
-  /* the screen the client sees last: turn the phone around, they tap one, and it goes through */
-  var tipSheet = function () {
-    var base = tipBase();
-    openSheet('<div class="sheet-h"><h2>Add a tip?</h2><button type="button" class="done-btn" data-close="1">Back</button></div><div class="sheet-body" style="text-align:center">' +
-      '<p class="pm-big num" style="margin:.2rem 0 1rem">' + money(st.quote.due_cents) + '</p>' +
-      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem">' + ["15", "20", "25"].map(function (t) {
-        return '<button type="button" class="pill" data-tipgo="' + t + '" style="padding:1.1rem .3rem;font-size:1.25rem">' + t + "%<small>" + money(Math.round(base * Number(t) / 100)) + "</small></button>";
-      }).join("") + "</div>" +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.6rem"><button type="button" class="pill" data-tipother="1" style="padding:1rem">Other amount</button>' +
-      '<button type="button" class="pill" data-tipgo="0" style="padding:1rem">No tip</button></div>' +
-      '<div class="tipc" id="tipc-row" hidden style="margin-top:.8rem;display:flex;gap:.5rem"><label class="sr" for="tipc">Tip in dollars</label><input id="tipc" type="number" inputmode="decimal" min="0" step="1" placeholder="Tip $" style="flex:1;padding:.8rem .9rem;border:1px solid rgba(64,61,57,.16);border-radius:12px;font:inherit;font-size:1.1rem">' +
-      '<button type="button" class="btn btn-solid" data-tipgo="custom">Add tip</button></div></div>');
-  };
-  var totalNow = function () { return (st.quote ? st.quote.due_cents : 0) + tipCents(); };
+  var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
   var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
     var total = money(totalNow());
-    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap_app" ? (st.tapMiss ? "Record it anyway · " : !st.tipDone && st.quote && st.quote.due_cents > 0 ? "Ask for a tip, then Tap to Pay" : "Paid with Tap to Pay · ") + (st.tipDone || st.tapMiss ? total : "") : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid another way";
+    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap_app" ? (st.tapMiss ? "Record it anyway · " : "Paid with Tap to Pay · ") + total : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid another way";
   };
   var openCheckout = function (id) {
     var r = rowById(id); if (!r) return;
     cur = r; view = "co"; seq++; stopPoll();
     st = { services: (r.services || []).slice(0, MAX_SERVICES), products: [], custom: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
-      method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", tipMode: "0", tipCustom: 0, tipAsked: false };
+      method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "" };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
   var chipsHtml = function (r) {
@@ -433,9 +417,7 @@
     if (q) {
       sum = '<li><span>Subtotal</span><span>' + money(subtotal()) + "</span></li>" +
         q.lines.filter(function (l) { return l.cents < 0 || /sales tax/i.test(l.label); }).map(function (l) { return '<li class="' + (/deposit/i.test(l.label) ? "dep" : "") + '"><span>' + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("");
-      var tipNow = tipCents();
-      if (tipNow) sum += '<li><span>Tip</span><span>' + money(tipNow) + "</span></li>";
-      sum += '<li class="due"><span>Amount due</span><strong class="num">' + money(q.due_cents + tipNow) + "</strong></li>";
+      sum += '<li class="due"><span>Amount due</span><strong class="num">' + money(q.due_cents) + "</strong></li>";
     } else sum = '<li class="due"><span>Amount due</span><strong class="num">…</strong></li>';
     var M = METHODS[st.method] || METHODS.cash;
     var msg = st.msg ? esc(st.msg) : "";
@@ -451,7 +433,7 @@
           var sub = k === "card" ? (r.card || "None saved") : k === "tap_app" ? "In the Stripe app" : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo, Apple Cash or anything else";
           return '<button type="button" class="pill" data-pm="' + k + '" aria-pressed="' + (st.method === k) + '"' + (off ? " disabled" : "") + ">" + esc(Mk.name) + "<small>" + esc(sub) + "</small></button>";
         }).join("") + "</div>" +
-      tipHtml() + (st.method === "tap_app" && !st.tapMiss && st.tipDone && q && q.due_cents > 0 ? '<p class="note">First charge <strong class="num">' + money(totalNow()) + "</strong> in the Stripe app: tap <strong>+</strong>, then <strong>Tap to Pay</strong>. When it goes through, tap the button below and the sale is saved with " + esc(String(r.name || "the client").split(" ")[0]) + "’s details.</p>" : "") +
+      tipHtml() + (st.method === "tap_app" && !st.tapMiss && q && q.due_cents > 0 ? '<p class="note">First charge <strong class="num">' + money(totalNow()) + "</strong> in the Stripe app: tap <strong>+</strong>, then <strong>Tap to Pay</strong>. When it goes through, tap the button below and the sale is saved with " + esc(String(r.name || "the client").split(" ")[0]) + "’s details.</p>" : "") +
       '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p>" +
       (st.tapMiss ? '<button type="button" class="linkish" data-taplook="1">Look in Stripe again</button>' : "") + "</div>";
     var pb = document.getElementById("paybar");
@@ -516,7 +498,8 @@
       return call("studio", { action: "sale", email: r.email, name: r.name, phone: r.phone, items: inp.products, services: inp.services, custom: inp.custom, prices: inp.prices,
         discount_cents: inp.discount_cents, product_discount_cents: inp.product_discount_cents, tip_cents: inp.tip_cents || 0, method: method === "tap" ? "link" : method,
         unmatched: method === "tap_app" && !!st.tapMiss, returnUrl: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
-        if (j.url) { st.order = j.order && j.order.id; return { url: j.url }; }
+        st.order = j.order && j.order.id;
+        if (j.url) return { url: j.url };
         if (INV && INV.refresh) INV.refresh();
         document.dispatchEvent(new Event("lumevina:books"));
         return { charged: j.order ? j.order.total_cents : totalNow(), points: j.points || 0, tap: j.tap || null };
@@ -539,18 +522,15 @@
   };
   var pay = function () {
     if (st.busy || !st.quote || emptySale()) return;
-    /* Tap to Pay: the tip comes first, since she types the total into the Stripe app (then this button records it) */
-    if (st.method === "tap_app" && st.quote.due_cents > 0 && !st.tipDone && !st.tapMiss) { tipSheet(); return; }
-    if (st.method !== "tap_app" && tipHere() && st.quote.due_cents > 0 && !st.tipAsked) { tipSheet(); return; }
-    st.tipAsked = false;
     st.busy = true; st.msg = st.method === "card" ? "Charging the card…" : st.method === "tap_app" && !st.tapMiss ? "Finding the payment in Stripe…" : "Saving…"; st.bad = false; keepScroll(paintCo);
     var inp = input(), r = cur, lines = st.quote.lines.slice(), sold = soldNow();
-    inp.tip_cents = tipCents();
-    if (inp.tip_cents) lines.push({ label: "Tip", cents: inp.tip_cents });
-    finish(r, st.method, inp).then(function (res) {
+    var method = st.method, base = tipBase(), signNext = tipHere() && st.quote.due_cents > 0;
+    inp.tip_cents = 0;
+    finish(r, method, inp).then(function (res) {
       st.busy = false;
       if (res.url) { st.url = res.url; st.msg = ""; keepScroll(paintCo); linkSheet(res.url, inp, lines, sold); return; }
-      paintDone(r, res, lines, sold);
+      if (signNext) paintSign({ r: r, res: res, lines: lines, sold: sold, method: method, base: base, order: st.order });
+      else paintDone(r, res, lines, sold);
       if (LIVE && !r.sample) load();
     }, function (err) {
       st.busy = false; st.bad = true;
@@ -585,7 +565,7 @@
     cur = { id: "sale", walkin: true, name: c.name || "", email: String(c.email || "").toLowerCase(), phone: c.phone || "", card: c.card || "", services: [], paid_cents: 0, date: today, start_min: 0 };
     view = "co"; seq++; stopPoll(); closeSheet();
     st = { services: [], products: [], custom: [], prices: {}, ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
-      method: cur.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", order: null, tipMode: "0", tipCustom: 0, tipAsked: false };
+      method: cur.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", order: null };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
   var demoClients = function () {
@@ -652,6 +632,100 @@
       (i >= 0 ? '<button type="button" class="del" data-ccdel="' + i + '">' + I.x + " Remove from cart</button>" : "") + "</div>", "#cc-label");
   };
 
+  /* ── 2½ · sign & tip: paid first, then the client signs and picks a tip on one page ── */
+  var paintSign = function (c) {
+    view = "sign"; seq++; stopPoll(); closeSheet();
+    document.getElementById("paybar").hidden = true; tabsEl.hidden = true;
+    var r = c.r, first = String(r.name || "").split(" ")[0], mode = "", custom = 0, stage = "pick", busy = false, png = "";
+    var tipNow = function () { return mode === "custom" ? Math.max(0, Math.round(custom * 100)) : Math.round(c.base * Number(mode || 0) / 100); };
+    var how = c.method === "tap_app" ? "tap_app" : c.method === "card" ? "card" : c.method === "cash" ? "cash" : "other";
+    root.innerHTML = '<div class="view sign"><p class="kicker">Paid · ' + money(c.res.charged) + '</p><h1 class="title">Thank you' + (first ? ", " + esc(first) : "") + "</h1>" +
+      '<p class="lede">Add a tip and sign below.</p>' +
+      '<h2 class="sec"><span>Add a tip</span></h2><div class="sg-tips">' + ["15", "20", "25"].map(function (t) {
+        return '<button type="button" class="pill" data-sgtip="' + t + '" aria-pressed="false">' + t + "%<small>" + money(Math.round(c.base * Number(t) / 100)) + "</small></button>";
+      }).join("") + '</div><div class="sg-row"><button type="button" class="pill" data-sgtip="custom" aria-pressed="false">Other amount</button><button type="button" class="pill" data-sgtip="0" aria-pressed="false">No tip</button></div>' +
+      '<div class="sg-custom" id="sg-custom" hidden><span>$</span><label class="sr" for="sg-amt">Tip in dollars</label><input id="sg-amt" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></div>' +
+      '<h2 class="sec"><span>Sign here</span></h2><div class="sg-pad"><canvas id="sg-pad" aria-label="Signature"></canvas><button type="button" class="sg-clear" data-sgclear="1">Clear</button></div>' +
+      '<div class="sg-tot"><span>Tip</span><strong class="num" id="sg-tot">$0</strong></div>' +
+      '<div id="sg-tap"></div><p class="msg" id="sg-msg" role="status"></p>' +
+      '<button type="button" class="btn btn-solid btn-wide" id="sg-go">Done</button></div>';
+    window.scrollTo(0, 0);
+    var el = root.querySelector(".sign"), msgEl = document.getElementById("sg-msg"), go = document.getElementById("sg-go"), tapEl = document.getElementById("sg-tap");
+    var say = function (t, bad) { msgEl.textContent = t || ""; msgEl.className = "msg" + (bad ? " is-bad" : ""); };
+    var draw = function () {
+      el.querySelectorAll("[data-sgtip]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-sgtip") === mode)); });
+      document.getElementById("sg-custom").hidden = mode !== "custom";
+      document.getElementById("sg-tot").textContent = money(tipNow());
+      go.disabled = busy;
+      go.textContent = busy ? "One moment…" : stage === "tap" ? "I tapped the tip" : stage === "miss" ? "Record it anyway" : "Done";
+    };
+    /* the signature pad */
+    var pad = document.getElementById("sg-pad"), ctx = pad.getContext("2d"), drawing = false, inked = false;
+    var sizePad = function () {
+      var b = pad.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      pad.width = Math.round(b.width * d); pad.height = Math.round(b.height * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#171717"; inked = false;
+    };
+    var at = function (e) { var b = pad.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    pad.addEventListener("pointerdown", function (e) { drawing = true; try { pad.setPointerCapture(e.pointerId); } catch (x) { /* old browsers */ } var p0 = at(e); ctx.beginPath(); ctx.moveTo(p0.x, p0.y); });
+    pad.addEventListener("pointermove", function (e) { if (!drawing) return; var p1 = at(e); ctx.lineTo(p1.x, p1.y); ctx.stroke(); inked = true; });
+    pad.addEventListener("pointerup", function () { drawing = false; });
+    sizePad();
+    document.getElementById("sg-amt").addEventListener("input", function (e) { custom = Math.max(0, Number(e.target.value) || 0); draw(); });
+    var finishTip = function (tip) {
+      var lines = c.lines.slice(); if (tip) lines.push({ label: "Tip", cents: tip });
+      paintDone(r, { charged: c.res.charged + tip, points: c.res.points, tap: c.res.tap }, lines, c.sold);
+      if (LIVE && !r.sample) load();
+    };
+    var demoTip = function (tip) {
+      if (r.sample) r.tip_cents = (r.tip_cents || 0) + tip;
+      else if (r.walkin) { var all = lget("lumevina_sales", []); if (all[0]) { all[0].tip_cents = (all[0].tip_cents || 0) + tip; all[0].total_cents += tip; lset("lumevina_sales", all); } }
+      else { var settle = lget(SETTLE, {}); if (settle[r.id]) { settle[r.id].tip = (settle[r.id].tip || 0) + tip / 100; settle[r.id].signed = true; lset(SETTLE, settle); } }
+      document.dispatchEvent(new Event("lumevina:books"));
+    };
+    var send = function (unmatched) {
+      var tip = tipNow();
+      if (!LIVE || r.sample) { demoTip(tip); finishTip(tip); return; }
+      busy = true; say(how === "card" && tip ? "Adding the tip to the card…" : how === "tap_app" && tip ? "Finding the tip in Stripe…" : "Saving…"); draw();
+      var body = { tip_cents: tip, signature_png: png, method: how, unmatched: !!unmatched };
+      var req = r.walkin ? call("studio", Object.assign({ action: "sale_tip", id: c.order }, body)) : call("studio-book", Object.assign({ action: "tip", id: r.id }, body));
+      req.then(function () { finishTip(tip); }, function (err) {
+        busy = false;
+        var reason = err && err.reason;
+        if (reason === "already") { finishTip(0); return; }
+        if (reason === "tap_not_found") { stage = "miss"; say("There’s no " + money(tip) + " Tap to Pay in Stripe from the last 30 minutes. Check the amount in the Stripe app. If it went through, record it anyway.", true); draw(); return; }
+        if (reason === "declined" || reason === "no_card" || /declin|insufficient|expired|card/.test(String(reason))) {
+          stage = "pick"; how = "cash"; say("The tip didn’t go through on the card. Pick No tip, or take the tip in cash and tap Done to record it.", true); draw(); return;
+        }
+        say("That didn’t save. Check the connection and try again.", true); draw();
+      });
+    };
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b || busy) return;
+      if (b.dataset.sgtip != null) {
+        if (stage !== "pick") { stage = "pick"; tapEl.innerHTML = ""; say(""); }
+        mode = b.dataset.sgtip; draw();
+        if (mode === "custom") document.getElementById("sg-amt").focus();
+        return;
+      }
+      if (b.dataset.sgclear) { sizePad(); return; }
+      if (b.id !== "sg-go") return;
+      if (stage === "tap") { send(false); return; }
+      if (stage === "miss") { send(true); return; }
+      if (mode === "") { say("Pick a tip, or No tip.", true); return; }
+      if (!inked) { say("Please sign above.", true); return; }
+      png = pad.toDataURL("image/png");
+      var tip = tipNow();
+      if (how === "tap_app" && tip > 0 && LIVE && !r.sample) {   /* the tip is a second tap in the Stripe app */
+        stage = "tap"; say("");
+        tapEl.innerHTML = '<p class="note">Now charge the tip, <strong class="num">' + money(tip) + "</strong>, in the Stripe app: tap <strong>+</strong>, then <strong>Tap to Pay</strong>, and have them tap again. Then tap the button below.</p>";
+        draw(); return;
+      }
+      send(false);
+    });
+    draw();
+  };
+
   /* ── 3 · paid ── */
   var paintDone = function (r, res, lines, sold) {
     view = "done"; seq++; stopPoll(); closeSheet();
@@ -704,7 +778,7 @@
     var tapIt = st.method === "tap";
     openSheet('<div class="sheet-h"><h2>' + (tapIt ? "Tap to pay" : "Pay link") + '</h2><button type="button" class="done-btn" data-closeq="1">Close</button></div><div class="sheet-body">' +
       '<p class="pm-big num">' + total + "</p>" +
-      '<p class="lede" style="text-align:center">' + (demo ? "Demo: nothing is charged." : tapIt ? "Hold the code up. They scan it and pay with Apple Pay, Google Pay or a card." : "Send it. They pick a tip, then pay on Stripe’s secure page.") + "</p>" +
+      '<p class="lede" style="text-align:center">' + (demo ? "Demo: nothing is charged." : tapIt ? "Hold the code up. They scan it and pay with Apple Pay, Google Pay or a card." : "Send it. They pay on Stripe’s secure page, then sign and add a tip.") + "</p>" +
       (qr ? '<div class="qr" aria-label="Scan to pay">' + qr + "</div>" : "") +
       '<div class="linkacts">' +
       (navigator.share && !demo ? '<button type="button" class="btn btn-solid btn-wide" data-share="' + esc(url) + '">Share or AirDrop</button>' : "") +
@@ -945,14 +1019,7 @@
     if (d.padd) { addProduct(d.padd, 1); return; }
     if (d.pdec) { addProduct(d.pdec, -1); return; }
     if (d.cat != null && t.closest(".cats")) { catSel = d.cat; layer.querySelectorAll(".cats .pill").forEach(function (b) { b.setAttribute("aria-pressed", String(b === t)); }); drawProducts(); return; }
-    if (d.pm) { st.tipMode = "0"; st.tipAsked = false; st.tipDone = false; st.method = d.pm; st.url = ""; st.msg = ""; st.bad = false; st.tapMiss = false; stopPoll(); closeSheet(); keepScroll(paintCo); return; }
-    if (d.tipother) { var row = document.getElementById("tipc-row"); if (row) { row.hidden = false; row.style.display = "flex"; document.getElementById("tipc").focus(); } return; }
-    if (d.tipgo) {
-      if (d.tipgo === "custom") { var tv = document.getElementById("tipc"); st.tipCustom = Math.max(0, Number(tv && tv.value) || 0); }
-      st.tipMode = d.tipgo; closeSheet();
-      if (st.method === "tap_app") { st.tipDone = true; keepScroll(paintCo); return; }
-      st.tipAsked = true; pay(); return;
-    }
+    if (d.pm) { st.method = d.pm; st.url = ""; st.msg = ""; st.bad = false; st.tapMiss = false; stopPoll(); closeSheet(); keepScroll(paintCo); return; }
     if (d.taplook) { st.tapMiss = false; pay(); return; }
     if (d.go) { pay(); return; }
     if (d.demopaid && paySheetCtx) {
