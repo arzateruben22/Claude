@@ -806,6 +806,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Approval to publish the new main-menu style live as soon as it's done and tested (both links), without a shot review first.
 
+### 2026-12-09 ~4:45 AM PT: "Yes and keep fixing it"
+
+- Publish the parked-car fix (ae22db9) to both links now, and keep improving the lot's parked cars (more pop: shinier paint, brighter highlights, crisper shape).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
