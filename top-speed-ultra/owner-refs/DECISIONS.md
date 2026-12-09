@@ -831,6 +831,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Publish the V&V loading screen, passport off the HUD, one-tap 1st/3rd, the NPC wall fix and Tyrone on foot to both links once the 3rd-person talk camera is fixed and retested.
 
+### 2026-12-09 ~11:00 AM PT: "Now how do I make this playable on a live server and next steps to put this in the App Store"
+
+- Asked for the plan for live servers (multiplayer) and the App Store. Answered in chat; the server design is Fable-class and is queued in `PROJECT_OC_HANDOFF.md` ("Fable prompt: live servers"); the App Store steps are `PROJECT_OC_APP_STORE.md` parts B and C.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

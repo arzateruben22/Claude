@@ -611,6 +611,33 @@ architecture, map heights, the people rigs); the routine parts are being built o
 > Rules: realism first on Ultra and the standard looks, Retro Low stays stylised; times in Pacific; log every result in
 > PROJECT_OC_PROGRESS.md (never invent one); update this handoff. Don't publish; the owner says when.
 
+### Fable prompt: live servers, V&V and Free Drive together (owner, 2026-12-09: "how do I make this playable on a live server")
+
+Supersedes the design half of the proximity-chat prompt below (fold it in). Paste into a Fable 5.1 session on
+`arzateruben22/claude`, branch `claude/pursuit-one`:
+
+> Design the live servers for "Top Speed OC: Ultra" (`top-speed-ultra/`), then, once the owner approves the design and
+> its hosting, build the smallest playable slice. Read first: `CLAUDE.md` (honest claims: multiplayer is roadmap only
+> until it really works; 13+; privacy; test mode), `PROJECT_OC_ROADMAP.md`, `PROJECT_OC_CHAT.md` (the `ChatTransport`
+> interface and `LocalTransport` already built in `src/net/`; the online version is meant to drop in), `server/README.md`
+> and `server/supabase/` (the store's Supabase accounts: the only backend today), `src/onfoot/venues/sportsbar/steady.ts`
+> (`crowdTarget(players)`: the owner's rule that NPCs make way as players arrive, capacity 60 in Vega & Vinnie's),
+> `PROJECT_OC_APP_STORE.md` (the app build hides Online today) and `owner-refs/DECISIONS.md`.
+> Deliver `PROJECT_OC_MULTIPLAYER.md`: (1) hosting choice with costs at 10 / 100 / 1,000 concurrent players: Supabase
+> Realtime (already in the stack; fine for a friends beta, no server-side validation) vs. an authoritative room server
+> (Colyseus on Fly.io, or Cloudflare Durable Objects: one object per room) and why; (2) rooms: one per venue (V&V, Lot
+> 57) and per freeway area for Free Drive, caps enforced on the server, NPC count = crowdTarget(players) per room;
+> (3) what syncs and how often (position, heading, speed, car id and paint, character id, seat, emote, speech bubble),
+> interpolation, and who is "near"; (4) accounts and sign-in tickets from Supabase, guest play or not; (5) safety for
+> 13+: text filter on the server, rate limits, block and report both ways, a moderation queue, voice later and off by
+> default (Apple guideline 1.2 for user-generated content: filter, report, block, contact info); (6) anti-cheat
+> basics (speed and bounds checks, server time); (7) privacy policy and App Store privacy label changes; (8) the honest
+> in-game labels until it ships; (9) a phased plan: slice 1 = text chat and other players' avatars in Vega & Vinnie's
+> with friends (invite code), slice 2 = Free Drive presence (other cars), slice 3 = voice via an SFU. Proof for slice 1:
+> two browsers (and later two phones) see each other walk, sit and chat; NPCs drop as players join; a blocked player's
+> text never arrives; the suite group `chat` plus a new `online` group. Don't build, buy or claim anything live before
+> the owner approves the design and the hosting account. Log in `PROJECT_OC_PROGRESS.md` and this handoff.
+
 ### Fable prompt: live proximity chat (owner, 2026-12-06: "also be working on the live proximity chat")
 
 Fable prompt — paste into a Fable 5.1 session on `arzateruben22/claude`, branch `claude/pursuit-one`:
