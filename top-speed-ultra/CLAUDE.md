@@ -45,7 +45,11 @@ here, then read:
       Free Drive only (no clock, no rivals; Unleashed runs rank on their own board) and runs a race tune at or under
       the Tempesta in every scored mode. Nothing else sold changes how a car drives.
   - Never sell credits. Credits are earned by driving only.
-  - No random paid rewards (no loot boxes), no premium currency, no ads at launch.
+  - No random paid rewards (no loot boxes), no premium currency.
+  - Ads (owner, 2026-12-09; replaces "no ads at launch"): iPhone app only. Free Drive: in-world freeway billboards,
+    no interruptions. Pursuit: an optional rewarded ad to continue the chase once after a bust (that run leaves the
+    leaderboard). A "Remove ads" purchase. No pop-up (interstitial) ads. Apple's tracking prompt; non-personal ads
+    for anyone who declines. Ads never give credits, XP, score or anything that changes how a car drives.
   - Everything the game has today stays free.
   - Purchases are 13+.
   - Nothing is sold, or pre-sold, before it exists in the game.

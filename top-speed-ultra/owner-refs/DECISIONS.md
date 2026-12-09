@@ -839,6 +839,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Asks for ads in Free Drive and Pursuit, in whatever form fits best, to earn on the side. This conflicts with the standing rule "no ads at launch" (CLAUDE.md, PROJECT_OC_MONETIZATION.md rule 8); asked the owner to confirm it replaces that rule and which formats, before building.
 
+### 2026-12-09 ~11:15 AM PT: ads — the owner's answers
+
+- "Billboards + opt-in (Recommended)": this replaces "no ads at launch". Free Drive: real ads on freeway billboards, no interruptions. Pursuit: an optional "watch an ad to continue the chase once" after a bust; a continued run leaves the leaderboard. A "Remove ads" purchase. No pop-up (interstitial) ads. Ads run in the iPhone app only.
+- Tracking: "Ask to track": show Apple's "Allow tracking?" prompt; personalized ads for those who allow it, non-personal for the rest. The App Store privacy label and the privacy policy change to match.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
