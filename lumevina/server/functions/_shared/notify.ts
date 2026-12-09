@@ -5,12 +5,13 @@
 //
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (npx web-push generate-vapid-keys),
 //          OWNER_EMAIL (where her alerts and morning email go)
+//          ALERT_EMAIL (optional: a second address that also gets alertFailure's emails, e.g. whoever runs the site)
 
 // deno-lint-ignore-file no-explicit-any
 import webpush from "npm:web-push@3.6.7";
 import { esc, page, sendEmail } from "./mail.ts";
 
-export type Alert = { kind: "order" | "question" | "low_stock" | "gift" | "test" | "booking" | "cancel" | "member" | "waitlist" | "consult"; title: string; body?: string; url?: string; email?: boolean };
+export type Alert = { kind: "order" | "question" | "low_stock" | "gift" | "test" | "booking" | "cancel" | "member" | "waitlist" | "consult" | "error"; title: string; body?: string; url?: string; email?: boolean };
 
 let vapidSet = false;
 const vapid = () => {
@@ -50,4 +51,23 @@ export async function notifyOwner(db: any, a: Alert) {
       `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;white-space:pre-line">${esc(a.body ?? "")}</p>` +
       (site && a.url ? `<p><a href="${esc(site.replace(/\/$/, "") + "/" + a.url.replace(/^\//, ""))}" style="color:#161412">Open the dashboard</a></p>` : "")));
   }
+}
+
+/**
+ * Something broke for a client (Dec 9 2026, after signed-in bookings failed for days with nobody told): a Studio alert,
+ * a push and an email to Evelyn, and an email to ALERT_EMAIL when it's set. At most once every 15 minutes per title, so a
+ * client retrying (or a real outage) doesn't flood her phone. Never throws: the client's reply comes first.
+ */
+export async function alertFailure(db: any, title: string, detail: string) {
+  try {
+    const since = new Date(Date.now() - 15 * 60e3).toISOString();
+    const { count } = await db.from("studio_alerts").select("id", { count: "exact", head: true })
+      .eq("kind", "error").eq("title", title).gte("created_at", since);
+    if ((count ?? 0) > 0) return;
+    await notifyOwner(db, { kind: "error", title, body: detail, url: "dashboard.html", email: true });
+    const extra = Deno.env.get("ALERT_EMAIL");
+    if (extra && extra !== Deno.env.get("OWNER_EMAIL")) {
+      await sendEmail(extra, title, page(title, `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;white-space:pre-line">${esc(detail)}</p>`));
+    }
+  } catch (e) { console.error("alertFailure", e); }
 }

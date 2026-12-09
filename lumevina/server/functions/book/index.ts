@@ -48,7 +48,7 @@ import { isLive, memberFor } from "../_shared/membership.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
 import { blocksUnder } from "../_shared/points.ts";
 import { customerFor, embedOn, sessionReply, stripe } from "../_shared/stripe.ts";
-import { notifyOwner } from "../_shared/notify.ts";
+import { alertFailure, notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
@@ -121,8 +121,21 @@ const flagAlert = async (db: any, b: any, rows: any[]) => {
     body: `${fmtWhen(b.date, b.start_min)}. ` + hits.map((r) => r.form_title + ": " + r.flags.map((x: any) => x.answer + " — " + String(x.label).slice(0, 80)).join("; ")).join(" · ") }).catch(() => null);
 };
 
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+
+// anything that throws reaches Evelyn as an alert, and the page gets { reason: "failed" } (its "something went wrong on
+// our end" message) instead of a bare error that read as "check your connection" (Dec 9 2026)
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+  try { return await handle(req); }
+  catch (e) {
+    console.error("book", e);
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await alertFailure(db, "The booking page hit an error", `A client's request to the booking page failed.\n\n${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    return new Response(JSON.stringify({ reason: "failed" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, status = 200) =>
     new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -224,7 +237,11 @@ Deno.serve(async (req) => {
       }).select("*").single();
       if (error) {
         const taken = String(error.message ?? "").includes("no_overlap") || error.code === "23P01";
-        if (!taken) console.error("booking", error);
+        if (!taken) {
+          console.error("booking", error);
+          await alertFailure(db, "A client couldn't book on the website",
+            `${name} (${email}) tried to book ${names(price.services)} for ${fmtWhen(date, start)}, and it didn't save. Reach out to book them yourself.\n\nTechnical detail: ${String(error.message ?? error.code ?? "").slice(0, 300)}`);
+        }
         return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
       }
 
@@ -276,6 +293,8 @@ Deno.serve(async (req) => {
       const s = await stripe("checkout/sessions", embedOn(params, body.embedded));
       if (!s.ok || !(s.data?.url || s.data?.client_secret)) {
         await db.from("bookings").update({ status: "cancelled" }).eq("id", b.id).eq("status", "pending");
+        await alertFailure(db, "A client couldn't reach the payment step",
+          `${name} (${email}) tried to book ${names(price.services)} for ${fmtWhen(date, start)}, but Stripe didn't open the payment page, so the time wasn't held. Reach out to book them yourself.\n\nTechnical detail: ${String(s.data?.error?.message ?? s.status).slice(0, 300)}`);
         return json({ reason: "payment_unavailable" }, 502);
       }
       await db.from("bookings").update({ stripe_session: s.data.id }).eq("id", b.id);
@@ -494,4 +513,4 @@ Deno.serve(async (req) => {
     default:
       return json({ error: "unknown action" }, 400);
   }
-});
+}

@@ -42,6 +42,7 @@ import { customerFor, stripe } from "../_shared/stripe.ts";
 import { dropships, loadFulfillment, orderKind } from "../_shared/fulfillment.ts";
 import { cleanZip, FLAT_CENTS, liveRates, type ShipOption } from "../_shared/shipping.ts";
 import { open as pickupOpen, slots as pickupSlots } from "../_shared/pickup.ts";
+import { alertFailure } from "../_shared/notify.ts";
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
 const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial"];   // the Ageless Grace Facial came off the menu Dec 1 2026
@@ -59,8 +60,20 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 // the Stripe API version the in-form payment box (js/pay-inline.js) is built for; Stripe.js loads the same one
 const INLINE_STRIPE_VERSION = "2026-11-18.endive";
 
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+
+// anything that throws reaches Evelyn as an alert, and the page gets { reason: "failed" } instead of a bare error (Dec 9 2026)
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+  try { return await handle(req); }
+  catch (e) {
+    console.error("checkout", e);
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await alertFailure(db, "The shop checkout hit an error", `A client's checkout failed before payment.\n\n${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    return new Response(JSON.stringify({ reason: "failed" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, status = 200) =>
     new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -178,7 +191,11 @@ Deno.serve(async (req) => {
     subtotal_cents: subtotal, shipping_cents: shippingCents, reward: reward ?? (rate ? "member" : null), reward_cents: rewardCents,
     ...(pickupDay ? { pickup_day: pickupDay, pickup_window: pickupWindow, pickup_token: crypto.randomUUID().replace(/-/g, "") } : {}),
   }).select("id").single();
-  if (error || !order) { console.error(error); return json({ reason: "failed" }, 500); }
+  if (error || !order) {
+    console.error(error);
+    await alertFailure(db, "A client couldn't check out in the shop", `${email} tried to check out and the order didn't save. Reach out to help them.\n\nTechnical detail: ${String(error?.message ?? "no order").slice(0, 300)}`);
+    return json({ reason: "failed" }, 500);
+  }
 
   // ── the Stripe page ──
   // back to the page that called, on her site (or, before SITE_URL is set, the page's own origin)
@@ -280,9 +297,10 @@ Deno.serve(async (req) => {
   if (!res.ok || !(session.url || session.client_secret)) {
     console.error("stripe", session?.error ?? res.status);
     await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
+    await alertFailure(db, "A client couldn't reach the shop's payment step", `${email} tried to check out, but Stripe didn't open the payment page. Reach out to help them.\n\nTechnical detail: ${String(session?.error?.message ?? res.status).slice(0, 300)}`);
     return json({ reason: "payment_unavailable" }, 502);
   }
   await db.from("orders").update({ stripe_session: session.id }).eq("id", order.id);
   if (inline) return json({ client_secret: session.client_secret, inline: true });
   return json(session.client_secret && !session.url ? { client_secret: session.client_secret } : { url: session.url });
-});
+}

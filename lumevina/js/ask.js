@@ -1642,7 +1642,9 @@
       }, function () { /* offline: they still get the email */ });
   };
 
-  var open = function (prefill) {
+  /* opts.top: opened from inside another window (the booking window's "Message me", Dec 9 2026), so it sits above it */
+  var open = function (prefill, opts) {
+    panel.classList.toggle("ask-top", !!(opts && opts.top));
     panel.hidden = false;
     fab.setAttribute("aria-expanded", "true");
     document.documentElement.classList.add("ask-open");
@@ -1653,7 +1655,7 @@
     setTimeout(function () { input.focus({ preventScroll: true }); }, calm ? 0 : 120);
   };
   var close = function () {
-    panel.classList.remove("show");
+    panel.classList.remove("show", "ask-top");
     fab.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("ask-open");
     setTimeout(function () { panel.hidden = true; paintFab(); }, calm ? 0 : 220);

@@ -6008,6 +6008,7 @@ html:not(.book-site) .bk-move { display: none; }
   transition: opacity 220ms ease, transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .ask-panel.show { opacity: 1; transform: none; }
+.ask-panel.ask-top { z-index: 96; }   /* opened from the booking window's "Message me": above it (that window is 90) */
 .ask-panel[hidden] { display: none; }
 .ask-panel p { margin: 0; }
 .ask-panel .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

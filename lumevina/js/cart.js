@@ -1096,7 +1096,9 @@
         : j.reason === "slow_down" ? "That's a lot of tries in a row. Give it a few minutes and try again."
         : j.reason === "email" ? "Check your email address."
         : j.reason === "gift_email" ? "Check the recipient's email address."
-        : "Payments aren't available right now. Please try again in a few minutes.";
+        : j.reason === "payment_unavailable" ? "Payments aren't available right now. Please try again in a few minutes."
+        /* anything else broke on our side (Dec 9 2026): not their connection, and Evelyn has been alerted */
+        : "Something went wrong on my end, not your connection, and I've been alerted. Message me in the chat and I'll help you finish your order.";
     }, function () {
       payBtn.disabled = false;
       checkoutStatus.textContent = "Couldn't reach the payment page. Check your connection and try again.";

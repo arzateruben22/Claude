@@ -76,7 +76,7 @@ import { loadServiceSettings, menuNotes } from "../_shared/service-settings.ts";
 import { loadPlanPrices, PLANS } from "../_shared/membership.ts";
 import { CATALOG } from "../_shared/catalog.ts";
 import { fixTypos } from "../_shared/typos.ts";
-import { notifyOwner } from "../_shared/notify.ts";
+import { alertFailure, notifyOwner } from "../_shared/notify.ts";
 import { EMAIL, giftBalance, lookUpOrder } from "../_shared/lookups.ts";
 import { readPhotos, savePhotos, type Photo } from "../_shared/photos.ts";
 import { tooMany } from "../_shared/guard.ts";
@@ -434,8 +434,10 @@ Deno.serve(async (req) => {
     if (user?.email) {
       const { data: c } = await db.from("clients").select("id, name, email").eq("id", user.id).maybeSingle();
       client = { id: c?.id ?? null, name: c?.name || String(user.user_metadata?.name ?? "") || String(body.name ?? "").trim(), email: user.email };
+      // by email: memberships don't carry a clients row id (that table is empty), so looking them up by account id
+      // never found anyone and every member was answered on the guest's timeline (Dec 9 2026)
       const { count } = await db.from("memberships").select("id", { count: "exact", head: true })
-        .eq("client_id", user.id).neq("status", "cancelled");
+        .eq("email", String(user.email).toLowerCase()).neq("status", "cancelled");
       member = (count ?? 0) > 0;
       file = await clientFile(db, user.email, c?.id ?? null).catch((e) => { console.error(e); return null; });
     }
@@ -459,7 +461,11 @@ Deno.serve(async (req) => {
       id, client_id: who.id, name: who.name, email: who.email, member, kind, text: q, why: why || null,
       draft, photos: paths, photo_note: note || null, due_at,
     });
-    if (error) { console.error("question", error); return json({ error: "not_saved" }, 500); }
+    if (error) {
+      console.error("question", error);
+      await alertFailure(db, "A client's message to you didn't save", `${who.name || "A client"} (${who.email}) tried to send you a message from the chat and it didn't save. Reach out to them.\n\nTheir message: ${q.slice(0, 400)}\n\nTechnical detail: ${String(error.message ?? error.code ?? "").slice(0, 200)}`);
+      return json({ error: "not_saved" }, 500);
+    }
     // the shop's Request a product form (and a sold-out product's Request button): also one row in her product tally
     const pr = body.product && typeof body.product === "object" ? body.product as Record<string, unknown> : null;
     const prName = pr ? String(pr.product ?? "").trim().slice(0, 160) : "";

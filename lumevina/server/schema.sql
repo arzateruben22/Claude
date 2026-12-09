@@ -291,7 +291,7 @@ create table if not exists questions (
   name text not null,
   email text not null,
   member boolean not null default false,          -- members are promised a reply within 24 hours
-  kind text not null check (kind in ('urgent', 'reaction', 'pregnancy', 'medication', 'condition', 'skin', 'request', 'other')),
+  kind text not null check (kind in ('urgent', 'reaction', 'pregnancy', 'medication', 'condition', 'skin', 'personal', 'request', 'other')),
   text text not null,
   draft text,                                     -- written by the assistant, never sent as is
   status text not null default 'waiting' check (status in ('waiting', 'answered')),
@@ -675,7 +675,7 @@ alter table consults enable row level security;   -- no policies: the functions 
 -- ─────────────────────────────────────────────────────────────
 create table if not exists studio_alerts (
   id bigint generated always as identity primary key,
-  kind text not null check (kind in ('order', 'question', 'low_stock', 'gift', 'test', 'booking', 'cancel', 'member', 'waitlist')),
+  kind text not null check (kind in ('order', 'question', 'low_stock', 'gift', 'test', 'booking', 'cancel', 'member', 'waitlist', 'consult', 'error')),
   title text not null,
   body text,
   url text,                                       -- where the dashboard should open
@@ -1083,3 +1083,12 @@ create table if not exists page_views (
 );
 create index if not exists page_views_recent on page_views (at desc);
 alter table page_views enable row level security;
+
+-- Dec 9 2026: the chat sends "personal" messages and Studio raises "consult" and "error" alerts, which the rules above
+-- refused on a database made before them (the create table lines don't change an existing table). Re-running is safe.
+alter table questions drop constraint if exists questions_kind_check;
+alter table questions add constraint questions_kind_check
+  check (kind in ('urgent', 'reaction', 'pregnancy', 'medication', 'condition', 'skin', 'personal', 'request', 'other'));
+alter table studio_alerts drop constraint if exists studio_alerts_kind_check;
+alter table studio_alerts add constraint studio_alerts_kind_check
+  check (kind in ('order', 'question', 'low_stock', 'gift', 'test', 'booking', 'cancel', 'member', 'waitlist', 'consult', 'error'));

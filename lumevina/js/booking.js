@@ -1990,7 +1990,8 @@
           r.j.reason === "limit" ? "This appointment was already moved once, which is the limit online. Reply to your confirmation email and Evelyn will help." :
           r.j.reason === "saturday" ? "Saturday appointments can't be moved (see policies)." :
           r.j.reason === "opening" ? "That time is a Last-Minute Opening, which is for a new booking, so it can't be used to move this appointment. Your appointment stays as scheduled. Pick another time." :
-          r.j.reason === "hours" ? "That time isn't open. Pick another." : "It didn't move. Check your connection and try again.";
+          r.j.reason === "hours" ? "That time isn't open. Pick another." : "";
+        if (!statusEl.textContent) ourEnd(statusEl, "It didn't move.", "Message me and I'll move it");
         if (r.j.reason === "slot_taken") pullBusy();
       }, function () { confirmBtn.disabled = false; statusEl.textContent = "It didn't move. Check your connection and try again."; });
       return;
@@ -2551,6 +2552,17 @@
     payment_unavailable: "Payments aren't available right now. Please try again in a few minutes.",
     slow_down: "That's a lot of tries in a row. Give it a few minutes and try again."
   };
+  /* the server answered but something broke on our side (Dec 9 2026): say so plainly (it was "check your connection",
+     which read as their Wi-Fi) and offer the chat, where Evelyn sees it. She's alerted by the server either way. */
+  var ourEnd = function (el, lead, cta) {
+    el.textContent = (lead ? lead + " " : "") + "Something went wrong on my end, not your connection, and I've been alerted. ";
+    if (window.LumevinaAsk && window.LumevinaAsk.open) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "linklike"; b.textContent = cta;
+      b.addEventListener("click", function () { window.LumevinaAsk.open("", { top: true }); });
+      el.appendChild(b);
+    } else el.appendChild(document.createTextNode(cta + " in the chat."));
+  };
   var noEmbed = false;
   var liveBook = function () {
     payBtn.disabled = true;
@@ -2595,7 +2607,8 @@
         return;
       }
       if (r.j.confirmed) { showServerSuccess(r.j.booking); return; }
-      payStatus.textContent = REASONS[r.j.reason] || "It didn't go through. Check your connection and try again.";
+      if (!REASONS[r.j.reason]) { ourEnd(payStatus, "", "Message me and I'll book you"); return; }
+      payStatus.textContent = REASONS[r.j.reason];
       if (r.j.reason === "slot_taken") pullBusy();
     }, function () {
       payBtn.disabled = false;
