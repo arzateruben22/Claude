@@ -8476,7 +8476,7 @@ html.has-tabs .cart-drawer { bottom: var(--app-bar-h); }
 html.has-tabs .ask-panel { bottom: calc(var(--app-bar-h) + 0.75rem); height: min(36rem, calc(100dvh - var(--app-bar-h) - 2.5rem)); }
 html.has-tabs #contact, html.has-tabs #about { display: none; }
 /* in the app (Dec 9 2026): no "app coming soon" note, no second set of links (the tab bar has them), no Studio sign-in for clients */
-html.has-tabs #app, html.has-tabs .footer-nav, html.has-tabs .footer-studio { display: none; }
+html.has-tabs #app, html.has-tabs .footer-nav { display: none; }
 html.has-tabs a[href="#about"], html.has-tabs .nav-links a[href="#contact"], html.has-tabs .mm-links a[href="#contact"] { display: none; }
 html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--space-5); }
 
