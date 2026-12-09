@@ -983,6 +983,8 @@
       payWrap = document.createElement("div"); payWrap.className = "co-paybox";
       payWrap.innerHTML = '<div class="co-ship-choices" hidden></div><div class="co-pe-wrap"></div>' +
         '<button type="button" class="linklike co-edit">Edit my details</button>';
+      var note = window.LumevinaPay && window.LumevinaPay.walletNote && window.LumevinaPay.walletNote();
+      if (note) payWrap.insertBefore(note, payWrap.querySelector(".co-pe-wrap"));
       payWrap.querySelector(".co-edit").addEventListener("click", function () { resetInline(); checkoutStatus.textContent = ""; });
       var ways = checkoutForm.querySelector(".co-pay");
       ways.parentNode.insertBefore(payWrap, ways);

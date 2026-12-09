@@ -40,6 +40,35 @@
   var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   var panel = null, current = null;
 
+  /* Inside Instagram, Facebook, TikTok and similar apps, links open in the app's own browser, and Apple turns
+     Apple Pay off there (Google Pay too on Android). Cards still work. This note shows only in those apps, so
+     a client who wants Apple Pay knows to open the page in Safari or Chrome (Dec 9 2026). */
+  var inApp = (function () {
+    var ua = navigator.userAgent || "";
+    var apps = [[/Instagram/, "Instagram"], [/FBAN|FBAV|FB_IAB|FBIOS/, "Facebook"], [/musical_ly|BytedanceWebview|TikTok/i, "TikTok"],
+      [/Snapchat/, "Snapchat"], [/Pinterest/, "Pinterest"], [/LinkedInApp/, "LinkedIn"], [/Twitter/, "X"], [/Threads/, "Threads"]];
+    for (var i = 0; i < apps.length; i++) if (apps[i][0].test(ua)) return apps[i][1];
+    return null;
+  })();
+  var walletNote = function () {
+    if (!inApp) return null;
+    var apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || "");
+    var wallet = apple ? "Apple Pay" : "Google Pay", browser = apple ? "Safari" : "Chrome";
+    var box = el("div", "pe-inapp");
+    box.setAttribute("role", "note");
+    box.appendChild(el("b", "", "Want " + wallet + "?"));
+    box.appendChild(el("p", "", wallet + " doesn't work inside " + inApp + ". Tap ••• at the top of the screen and choose “Open in browser” (or copy the link into " + browser + "). You may need to start again there. Paying by card works right here."));
+    var copy = el("button", "pe-inapp-copy", "Copy link"); copy.type = "button";
+    copy.addEventListener("click", function () {
+      var url = location.origin + location.pathname + location.hash;
+      var done = function () { copy.textContent = "Copied. Paste it into " + browser; };
+      try { navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); }); }
+      catch (e) { window.prompt("Copy this link:", url); }
+    });
+    box.appendChild(copy);
+    return box;
+  };
+
   var close = function (paid) {
     if (!panel) return;
     var c = current; current = null;
@@ -81,7 +110,9 @@
       var box = el("div", "pe-box"); box.id = "pe-box";
       var wait = el("p", "pe-wait", "Loading secure checkout…");
       box.appendChild(wait);
-      sheet.appendChild(head); sheet.appendChild(box); panel.appendChild(sheet);
+      sheet.appendChild(head);
+      var note = walletNote(); if (note) sheet.appendChild(note);
+      sheet.appendChild(box); panel.appendChild(sheet);
       document.body.appendChild(panel);
       document.documentElement.classList.add("pe-open");
       document.addEventListener("keydown", function esc(e) { if (e.key === "Escape" && panel) { document.removeEventListener("keydown", esc); close(false); } });
@@ -97,5 +128,5 @@
     }).catch(function (err) { close(true); throw err; });
   };
 
-  window.LumevinaPay = { on: function () { return !!KEY && !framed; }, open: open, close: function () { close(false); } };
+  window.LumevinaPay = { on: function () { return !!KEY && !framed; }, open: open, walletNote: walletNote, close: function () { close(false); } };
 })();
