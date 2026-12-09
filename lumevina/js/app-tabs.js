@@ -44,6 +44,13 @@
   var closeSheets = function () {
     var b = { book: ".booking-close", me: ".account-close", chat: ".ask-x" }[sheet()];
     if (b) { var x = document.querySelector(b); if (x) x.click(); }
+    /* the cart, too: any tab takes you out of it */
+    var cart = document.querySelector(".cart-drawer.open .cart-close"); if (cart) cart.click();
+  };
+  var open = {
+    book: function () { if (window.LumevinaBooking && window.LumevinaBooking.open) window.LumevinaBooking.open(); },
+    me: function () { if (window.LumevinaAccount && window.LumevinaAccount.open) window.LumevinaAccount.open(); },
+    chat: function () { if (window.LumevinaAsk && window.LumevinaAsk.open) window.LumevinaAsk.open(""); }
   };
   var glide = function (y) { window.scrollTo({ top: Math.max(0, y), behavior: calm ? "auto" : "smooth" }); };
 
@@ -67,16 +74,30 @@
     if (!b) return;
     var t = b.getAttribute("data-tab");
     if (t === sheet()) return;
-    if (t === "home") { closeSheets(); glide(0); }
+    /* a sheet closing hands the page its scroll back a moment later; glide once it has */
+    var was = sheet() || document.querySelector(".cart-drawer.open");
+    var after = function (f) { if (was) setTimeout(f, 380); else f(); };
+    if (t === "home") { closeSheets(); after(function () { glide(0); }); }
     else if (t === "shop") {
       closeSheets();
       /* just below the site's header, so "Shop all products" isn't tucked under it (the header is shorter once scrolled) */
       var s = document.getElementById("shop"), nav = document.querySelector(".nav"), h = nav ? Math.min(nav.getBoundingClientRect().height, 64) : 0;
-      if (s) glide(s.getBoundingClientRect().top + window.scrollY - h - 8);
+      after(function () { if (s) glide(s.getBoundingClientRect().top + window.scrollY - h - 8); });
     }
-    else if (t === "book") { closeSheets(); if (window.LumevinaBooking && window.LumevinaBooking.open) window.LumevinaBooking.open(); }
-    else if (t === "me") { closeSheets(); if (window.LumevinaAccount && window.LumevinaAccount.open) window.LumevinaAccount.open(); }
-    else if (t === "chat") { closeSheets(); if (window.LumevinaAsk && window.LumevinaAsk.open) window.LumevinaAsk.open(""); }
+    else if (open[t]) { closeSheets(); open[t](); }
+    setTimeout(light, 60); setTimeout(light, 500);
+  });
+
+  /* The app leaves out the page's Contact section (the Chat tab is that), so a link to it opens Chat instead of
+     scrolling to nothing. Links another script already handles are left alone. */
+  var ROUTE = { "#contact": "chat" };
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button) return;
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    var t = a && ROUTE[a.getAttribute("href")];
+    if (!t) return;
+    e.preventDefault();
+    if (t !== sheet()) { closeSheets(); open[t](); }
     setTimeout(light, 60); setTimeout(light, 500);
   });
 

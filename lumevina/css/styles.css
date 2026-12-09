@@ -8463,3 +8463,17 @@ html.has-tabs .mem-nudge, html.has-tabs .preview-note { bottom: calc(76px + env(
   html.has-tabs .app-bar { left: 50%; right: auto; width: min(36rem, 100%); transform: translateX(-50%); border: 1px solid var(--panel-edge-soft); border-bottom: 0; border-radius: 18px 18px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { .app-bar-tab { transition: none; } }
+
+/* ─── The client app, tidied (Dec 9 2026): the tab bar stays on top of open sheets so every tab works from anywhere;
+       sheets, the cart and the chat end above it; Contact (the Chat tab is that) and About Evelyn are left out, and the
+       sections sit closer together. Book and My Profile stay: the first-visit list, the FAQ and Glow Points land in them.
+       The regular website is unchanged. ─── */
+html.has-tabs { --app-bar-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
+html.has-tabs .app-bar { z-index: 92; }
+html.has-tabs .booking-modal, html.has-tabs .account-modal, html.has-tabs .checkout-modal, html.has-tabs .member-modal,
+html.has-tabs .rewards-modal, html.has-tabs .svc-sheet { bottom: var(--app-bar-h); }
+html.has-tabs .cart-drawer { bottom: var(--app-bar-h); }
+html.has-tabs .ask-panel { bottom: calc(var(--app-bar-h) + 0.75rem); height: min(36rem, calc(100dvh - var(--app-bar-h) - 2.5rem)); }
+html.has-tabs #contact, html.has-tabs #about { display: none; }
+html.has-tabs a[href="#about"], html.has-tabs .nav-links a[href="#contact"], html.has-tabs .mm-links a[href="#contact"] { display: none; }
+html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--space-5); }
