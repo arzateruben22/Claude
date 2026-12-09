@@ -5,21 +5,26 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Live servers: the design is delivered, waiting on the owner (2026-12-09 ~12:45 PM PT; branch `claude/top-speed-ultra-servers-tl35ze`)
+## Live rooms, slice 1: built, passes locally, waiting on the owner's accounts (2026-12-09 ~1:32 PM PT; branch `claude/top-speed-ultra-servers-tl35ze`)
 
-- Asked (owner, 2026-12-09 ~11:00 AM PT): how to make the game playable on a live server. The Fable prompt "live
-  servers" below was run for its design half.
-- Done: `PROJECT_OC_MULTIPLAYER.md` (hosting and costs, rooms and caps, what syncs, accounts, 13+ safety, anti-cheat,
-  privacy and the App Store label, the honest labels, three slices and slice 1's proof). Nothing built, bought or
-  deployed; the game's words are unchanged.
-- Branch: `claude/top-speed-ultra-servers-tl35ze` = `main` + `claude/pursuit-one` (9f860ca) merged + the document.
-  Slice 1 should be built on this branch or on `claude/pursuit-one` with the document cherry-picked.
-- **Waiting on the owner:** the eight decisions in the document's section 10 ("yes to all" approves them), then a
-  Cloudflare account (Workers Paid, $5 a month) and steps 1 to 3 of `server/README.md` (Supabase project, migration,
-  sign-in email sender and a domain). Keys through the services' own forms only.
-- Left after approval: slice 1 (the room Worker in `server/rooms/`, the `blocks` / `reports` / `bans` migration,
-  `src/net/onlineTransport.ts`, player avatars in V&V, invite and rules screens, the suite's new `online` group run
-  against the local room server). First check: whether the hosted test build (not the claude.ai preview) connects.
+- Asked (owner, 2026-12-09): how to make the game playable on a live server; then "Approve all" to the eight decisions
+  in `PROJECT_OC_MULTIPLAYER.md` section 10 (`owner-refs/DECISIONS.md`).
+- Done: the design, and slice 1 (text chat and player avatars in V&V, friends by invite code). Files and results in
+  PROGRESS (same date) and the design's section 11. `npm test -- --only=chat,online`: 79/79 against a room server
+  run on this machine with a stand-in for Supabase. Shots in `control/online/slice1/`.
+- Branch: `main` + `claude/pursuit-one` (9f860ca) merged + this work. Not merged anywhere else; not published.
+- Nothing is deployed and the game's public words are unchanged. Online shows only in a build made with
+  `VITE_ROOMS_URL` set.
+- **Waiting on the owner** (steps in `server/rooms/README.md`; keys through the services' own forms only):
+  1. A Cloudflare account (the free plan is enough to start).
+  2. Steps 1 to 3 of `server/README.md` (Supabase project, migrations including `0003_rooms.sql`, the sign-in email
+     sender).
+  3. Then a session deploys the Worker, makes an invite code, builds the test page with the room address and puts it
+     on Cloudflare Pages.
+- Left: the first run on real Cloudflare and Supabase; the two-phone check; the hate-term list uploaded to the
+  server; emote buttons; a kick button; guests that match on every screen; the full suite before any release.
+  Slices 2 (Free Drive presence) and 3 (voice) are not started.
+- To run the checks: `cd server/rooms && npm install`, then `npm run build && npm test -- --only=online`.
 
 ## V&V loading screen, passport off the HUD, 1st/3rd toggle, NPC through the wall (owner, 2026-12-09 ~7:55 AM PT; done; branch `claude/pursuit-one`; not published)
 

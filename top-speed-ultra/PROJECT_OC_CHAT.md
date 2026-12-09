@@ -12,6 +12,10 @@ players it exists.
   chat with AI NPCs" (the owner's 1-10 filter wording).
 - Branch `claude/proximity-chat` (from `claude/pursuit-one`), not merged.
 
+> 2026-12-09: the server transport now exists for Vega & Vinnie's (`src/net/onlineTransport.ts`, the room server in
+> `server/rooms/`), checked locally only and not deployed. See `PROJECT_OC_MULTIPLAYER.md` section 11. The Free Drive
+> chat test below is unchanged and still uses `LocalTransport`.
+
 ## How the owner tries it
 
 1. Open the owner-test build (the preview link opens with owner mode on), or any test build with `#owner`.

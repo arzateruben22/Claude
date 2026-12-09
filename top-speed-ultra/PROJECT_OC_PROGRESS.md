@@ -4,6 +4,36 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~1:32 PM PT: live rooms, slice 1: built and checked against a room server on this machine; nothing deployed (branch claude/top-speed-ultra-servers-tl35ze)
+
+Owner, 2026-12-09 ~1:00 PM PT: "Approve all" (the eight decisions in `PROJECT_OC_MULTIPLAYER.md` section 10).
+Built: text chat and other players' avatars in Vega & Vinnie's, friends by invite code.
+
+- **Nothing is live.** No account was opened, nothing was bought or deployed. The default build, the published
+  preview and the app offer no Online and open no link. Multiplayer is still "Roadmap only" in the roadmap.
+- **What was built:** the room server `server/rooms/` (Cloudflare Worker, one Durable Object per room; its README has
+  the owner's deploy steps); `server/supabase/migrations/0003_rooms.sql` (blocks, reports, bans, invite uses);
+  `src/net/roomProtocol.ts`, `src/net/onlineTransport.ts`; `src/onfoot/venues/sportsbar/online.ts` (join panel with
+  the rules and 13+, the label chip, player avatars with name tags, Block and Report); `crowd.ts` now follows
+  `crowdTarget(players)`; `tools/rooms-export-venue.mjs` (the floor and seats the server checks against);
+  `tests/online.mjs` and the suite group `online`. Design section 11 lists the limits.
+- **Results (measured, this container, headless Chromium, `npm run build && npm test -- --only=chat,online`):
+  79/79.** `chat` 13/13 (unchanged). `online` 66/66, against `wrangler dev` on this machine with a stand-in for
+  Supabase:
+  - Two browsers join one room, each sees the other walk (68 positions seen), sit in that seat, and reads the
+    other's line under their name.
+  - NPCs drop as players join: guest target 60, 59, 58 on both pages; back to 60 after leaving.
+  - A blocked player's text never arrives, checked at the wire in both directions and in the browsers.
+  - Also at the wire: expired, reused and forged tickets refused; under-13, banned, signed-out and bad-code joins
+    refused; the cap refuses the next join; a teleport is moved back; a taken seat is refused; the server filters and
+    rate-limits when the client skips both; a report holds the server's copy of the lines.
+- **Shots:** `control/online/slice1/` (`b-reads-a.png`: the label, "● Ana" over a seated player, the bubble
+  "hello from Ana").
+- **Not checked:** real Cloudflare or real Supabase; the migration on a real Postgres; two phones; a room with more
+  than four players; a long session; frame rate with many player avatars; whether the claude.ai preview can reach a
+  server (the test build is meant for a real web address). The full suite was not run (only `chat` and `online`).
+- **Found while building:** the friends test can start on Cloudflare's free plan (by web search; not metered).
+
 ## 2026-12-09 ~12:45 PM PT: live servers: the design is written, nothing is built (branch claude/top-speed-ultra-servers-tl35ze)
 
 Owner, 2026-12-09 ~11:00 AM PT ("how do I make this playable on a live server"); the Fable prompt "live servers" in

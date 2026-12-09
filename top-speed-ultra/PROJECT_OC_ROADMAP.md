@@ -80,7 +80,7 @@ stay over 100mph game mode"): Free Drive and Speed Survival.** Races and Time Tr
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Multiplayer | Roadmap only | It doesn't exist and isn't claimed. It needs a server, accounts and anti-cheat. The design is written (`PROJECT_OC_MULTIPLAYER.md`, 2026-12-09) and waits for the owner's approval and a hosting account; nothing is built. |
+| Multiplayer | Roadmap only | It doesn't exist and isn't claimed. It needs a server, accounts and anti-cheat. The design is approved (`PROJECT_OC_MULTIPLAYER.md`, 2026-12-09). Slice 1 (text chat and player avatars in Vega & Vinnie's, friends by invite code) is built and passes its checks against a room server run on the build machine only; nothing is deployed, no hosting account exists, and no build the public sees offers Online. |
 | Arcade track | Coming soon (shown) | A "Coming soon" card in the menu links to the Loop Lab preview: loop-the-loop, banking, boost pads. |
 | Housing, commercial features | Roadmap | Not started. Payments stay out entirely. |
 | LA County and beyond | Stopped (owner, 2026-10-20) | The map is Orange County only, done deeply (decision 11 in PROJECT_OC_DECISIONS.md). The OC freeway gaps to add: I-605 at Seal Beach and Los Alamitos, and the SR-90 Imperial Highway expressway. |
