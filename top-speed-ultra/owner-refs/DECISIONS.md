@@ -730,6 +730,7 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
   - a white-and-red angel-wings mural beside the door;
   - a dark wood pergola patio with string lights, tall pyramid and mushroom patio heaters, dark slat fence, a shrub;
   - an A-frame chalkboard with a beer mug, a big terracotta pot with a red-leaf shrub, a green hedge wall reading "WINES · COLD BEER", a rust-red planter box, rust bollards, a concrete walk.
+- Answer (AskUserQuestion, ~6:30 PM PT): "Door beside patio": the main door moves out of the patio onto the building wall just past the patio's west end, with the big lettering above it and the mural, hedge wall, planters and chalkboard beside it; the patio keeps its own gate (this replaces "walk through the patio a little").
 - The mural in the ref carries a real MLB team's name and logo; we don't use real teams' marks, so ours is an original wings mural with our own words.
 
 ## Open (the owner decides)
