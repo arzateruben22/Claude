@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
           balance_paid_cents: b.balance_paid_cents, tip_cents: b.tip_cents, checkout: b.checkout ? { method: b.checkout.method, charged_cents: b.checkout.charged_cents } : null,
           link_pending: !!b.checkout?.pending,
         };
-      }) });
+      }), features: { tap_app: true } });   // Checkout offers Tap to Pay only once this server understands it
     }
 
     case "move": {

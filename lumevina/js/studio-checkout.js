@@ -149,7 +149,7 @@
   var load = function () {
     if (!LIVE) { sample = false; rows = demoRows(); loaded = true; if (view === "list") paintList(); return; }
     if (!studioKey()) { rows = []; loaded = true; notice = { t: "Sign in to Studio (on Home) and your guests show up here." }; if (view === "list") paintList(); return; }
-    listCall().then(function (j) { rows = j.bookings || []; notice = null; loaded = true; if (view === "list") paintList(); },
+    listCall().then(function (j) { rows = j.bookings || []; TAP_OK = !!(j.features && j.features.tap_app); notice = null; loaded = true; if (view === "list") paintList(); },
       function (e) { loaded = true; notice = { t: e && e.reason === "studio_key" ? "Studio signed you out. Open Home and sign in again." : "Couldn’t load your guests. Check the connection.", bad: true }; if (view === "list") paintList(); });
   };
 
@@ -330,7 +330,10 @@
     cash: { name: "Cash", icon: "cash", sub: "Record it" },
     other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, Apple Cash or anything else" }
   };
-  var PAY_ORDER = ["card", "tap_app", "tap", "link", "cash", "other"];
+  /* Tap to Pay shows once the server says it knows it (studio-book list → features.tap_app); an older server would book it as cash */
+  var tapOk = function () { return !LIVE || TAP_OK; };
+  var TAP_OK = false;
+  var payOrder = function () { return ["card", "tap_app", "tap", "link", "cash", "other"].filter(function (k) { return k !== "tap_app" || tapOk(); }); };
   var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
   var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
@@ -409,7 +412,7 @@
       '<button type="button" class="rowlink" data-sheet="promos"><span class="rl-i">' + I.tag + '</span><span class="rl-t">' + (r.walkin ? "Discounts" : "Promos, gift cards &amp; discounts") + (promoSummary() ? "<small>" + esc(promoSummary()) + "</small>" : "") + "</span>" + I.go + "</button>" +
       '<ul class="sum">' + sum + "</ul>" +
       '<h2 class="sec"><span>How they’re paying</span></h2><div class="pills wrap paypills" role="group" aria-label="How they’re paying">' +
-        PAY_ORDER.map(function (k) {
+        payOrder().map(function (k) {
           var Mk = METHODS[k], off = k === "card" && !r.card;
           var sub = k === "card" ? (r.card || "None saved") : k === "tap_app" ? "In the Stripe app" : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo, Apple Cash or anything else";
           return '<button type="button" class="pill" data-pm="' + k + '" aria-pressed="' + (st.method === k) + '"' + (off ? " disabled" : "") + ">" + esc(Mk.name) + "<small>" + esc(sub) + "</small></button>";
@@ -814,7 +817,7 @@
       return '<li><button type="button" class="menu-r pm" data-pm="' + key + '"' + (disabled ? " disabled" : "") + (st.method === key ? ' aria-current="true"' : "") + '><span class="rl-i">' + I[M.icon] + '</span><span class="rl-t">' + esc(M.name) + '<small>' + esc(sub) + "</small></span>" + (st.method === key ? '<span class="chip ok">Selected</span>' : I.go) + "</button></li>";
     };
     openSheet('<div class="sheet-h"><h2>Select payment method</h2><button type="button" class="done-btn" data-close="1">Close</button></div><div class="sheet-body"><p class="pm-big num pm-amt">' + money(totalNow()) + '</p><ul class="menu">' +
-      PAY_ORDER.map(row).join("") + "</ul></div>");
+      payOrder().map(row).join("") + "</ul></div>");
   };
   var addProduct = function (id, by) {
     var it = itemOf(id); if (!it) return;
