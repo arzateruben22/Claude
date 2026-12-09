@@ -87,12 +87,14 @@
   var load = function (force) {
     if (!LIVE) return paint(SAMPLE(), true);
     if (busy || !key() || (!force && loadedFor === days)) return;
-    busy = true; card.hidden = false; $(".pm-msg").textContent = "Checking Stripe…";
+    busy = true; $(".pm-msg").textContent = "Checking Stripe…";
     fetch(base + "/functions/v1/studio", { method: "POST", headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + SHOP.key, "x-studio-key": key() },
       body: JSON.stringify({ action: "stripe_payments", days: days }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (o) {
         busy = false;
+        /* the server not updated yet: keep the section out of the way rather than blame Stripe */
+        if (o.j && o.j.error === "unknown action") { card.hidden = true; return; }
         if (!o.ok || !Array.isArray(o.j.payments)) { $(".pm-msg").textContent = "Couldn't reach Stripe just now. Pick a range above to try again."; return; }
         loadedFor = days; paint(o.j, false);
       }, function () { busy = false; $(".pm-msg").textContent = "Couldn't reach Stripe just now. Pick a range above to try again."; });
