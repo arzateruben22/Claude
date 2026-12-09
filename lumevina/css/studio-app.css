@@ -245,3 +245,11 @@ html.app main.app-push { animation: app-push 0.22s ease both; }
 /* More: the preview hub's pill becomes a row at the bottom, so nothing floats over the content */
 html.app.has-hubback .hub-back { display: none !important; }
 #app-feat-foot .app-row { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 18px; padding: 0.6rem 1rem; margin: 1.5rem 0 0; }
+
+/* Home: Sale and Check out, side by side under the date (Dec 9 2026) */
+.app-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0 0 1.4rem; }
+.app-act { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.1rem; border-radius: 999px; border: 1px solid var(--app-cocoa, #2B2118);
+  color: var(--app-cocoa, #2B2118); background: transparent; font: 500 1rem/1 var(--font-b, inherit); text-decoration: none; }
+.app-act svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.app-act.is-main { background: var(--app-cocoa, #2B2118); color: #fff; }
+.app-act:active { transform: scale(0.98); }

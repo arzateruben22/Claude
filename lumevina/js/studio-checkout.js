@@ -31,7 +31,15 @@
  * takes the payment, takes the stock off and sends the receipt. DEMO: this browser's bookings (with sample
  * guests until there are real ones); the sale is kept in this browser and the stock comes off the local shelf.
  * Booking on the website (v3, v4, or ?preview=v3) is what gives this page its guests; in v2 booking is on
- * GlossGenius and the dashboard's Clients list does the walk-in sale. */
+ * GlossGenius and the dashboard's Clients list does the walk-in sale.
+ *
+ * New sale (Dec 9 2026, like GlossGenius's Sale button): someone at the studio who isn't checking out a booking. She
+ * picks a client (search, or add a new one with a name and email for the receipt), then the same cart: services,
+ * products, a custom charge (her own line and price), discounts, and how they pay. It goes through functions/studio →
+ * sale (_shared/sales.ts), an order like a web order: stock comes off, the receipt goes out, Glow Points land. A pay
+ * link or tap to pay is watched (studio → order_status) and closes by itself when it's paid. Gift certificates and
+ * Glow Points are for a booked visit's checkout; a sale takes discounts. Opened from here, Home's Sale button
+ * (checkout.html#sale) and the menu's New sale tile. */
 (function () {
   "use strict";
 
@@ -179,7 +187,8 @@
     document.getElementById("paybar").hidden = true;
     tabsEl.hidden = false;
     var date = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    var html = '<div class="view"><p class="kicker">' + esc(date) + '</p><h1 class="title">Check out</h1>';
+    var html = '<div class="view"><p class="kicker">' + esc(date) + '</p><h1 class="title">Check out</h1>' +
+      (ON ? '<button type="button" class="btn btn-solid btn-wide newsale" data-sale="1">' + I.plus + " New sale</button>" : "");
     if (!ON) {
       html += '<p class="lede">Guests appear here once booking moves to Lumevina. Until then, sell to someone at the studio from your Clients list.</p>' +
         '<div class="empty" style="padding-top:2rem"><a class="btn btn-solid" href="dashboard.html#clients">Open your Clients</a></div></div>';
@@ -194,7 +203,7 @@
       html += '<p class="lede">Tap a guest to close out their visit.</p><h2 class="sec"><span>Waiting</span><b class="num">' + waiting.length + '</b></h2><ul class="guests">' + waiting.map(function (r) { return guestHtml(r, false); }).join("") + "</ul>";
     } else if (!notice) {
       html += '<div class="empty"><h2>All checked out</h2><p>Nobody is waiting. Guests booked for today show up here when it’s time to close out their visit.</p>' +
-        '<a class="btn btn-line" href="dashboard.html#clients">Sell to someone at the studio</a></div>';
+        '<p class="f-n">Selling to someone without a booking? Tap <strong>New sale</strong> above.</p></div>';
     }
     if (done.length) html += '<h2 class="sec"><span>Done today</span><b class="num">' + done.length + '</b></h2><ul class="guests">' + done.map(function (r) { return guestHtml(r, true); }).join("") + "</ul>";
     if (sample && waiting.length) html += '<p class="demo">Sample guests, until real bookings arrive.</p>';
@@ -247,8 +256,11 @@
     var t = 0;
     st.services.forEach(function (id) { t += svcCents(id); });
     st.products.forEach(function (p) { t += unitCents("p", p.id) * p.qty; });
+    (st.custom || []).forEach(function (c) { t += c.cents * c.qty; });
     return t;
   };
+  /* custom charges marked as a product are taxed like one */
+  var taxedCustom = function () { var t = 0; (st.custom || []).forEach(function (c) { if (c.taxable) t += c.cents * c.qty; }); return t; };
   var cartDisc = function () {
     var g = st.gdisc; if (!g || !(g.v > 0)) return 0;
     var base = Math.max(0, subtotal() - lineDiscTotal());
@@ -259,6 +271,7 @@
   var productDiscCents = function () {
     var own = 0, prod = 0;
     st.products.forEach(function (p) { own += perItemDisc("p", p.id) * p.qty; prod += unitCents("p", p.id) * p.qty; });
+    prod += taxedCustom();
     var base = Math.max(0, subtotal() - lineDiscTotal());
     var share = base > 0 ? Math.round(cartDisc() * Math.max(0, prod - own) / base) : 0;
     return Math.min(prod, own + share);
@@ -286,8 +299,23 @@
     return { lines: lines, due_cents: Math.max(0, due), points_balance: 0, card: r.card, gift: gift };
   };
   var input = function () {
-    return { services: st.services, products: st.products, discount_cents: discountCents(), product_discount_cents: productDiscCents(), points: st.points, gift_code: st.gift || undefined };
+    return { services: st.services, products: st.products, discount_cents: discountCents(), product_discount_cents: productDiscCents(), points: st.points, gift_code: st.gift || undefined,
+      custom: (st.custom || []).map(function (c) { return { label: c.label, cents: c.cents, qty: c.qty, taxable: !!c.taxable }; }) };
   };
+  /* a New sale's total: the same sums as functions/studio → sale (no deposit, no membership facial, no gift certificate) */
+  var saleQuote = function (inp) {
+    var lines = [], due = 0, taxBase = 0;
+    (inp.services || []).forEach(function (id) { lines.push({ label: svcName(id), cents: svcCents(id) }); due += svcCents(id); });
+    (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (!it) return; var c = Math.round(it.price * 100) * p.qty; lines.push({ label: it.name + " × " + p.qty, cents: c }); due += c; taxBase += c; });
+    (inp.custom || []).forEach(function (c) { var cc = c.cents * c.qty; lines.push({ label: c.label + (c.qty > 1 ? " × " + c.qty : ""), cents: cc }); due += cc; if (c.taxable) taxBase += cc; });
+    var gross = due;
+    var disc = Math.min(Math.max(0, due), Math.round(inp.discount_cents || 0));
+    if (disc) { lines.push({ label: "Discount", cents: -disc }); due -= disc; }
+    var T = window.LumevinaTax, tax = T && taxBase ? T.product(taxBase, gross, disc, inp.product_discount_cents) : 0;
+    if (tax) { lines.push({ label: "Sales tax (" + Math.round(T.rate() * 100000) / 1000 + "% on products)", cents: tax }); due += tax; }
+    return { lines: lines, due_cents: Math.max(0, due), points_balance: 0, card: cur && cur.card };
+  };
+  var hasLines = function () { return st.services.length + st.products.length + (st.custom || []).length > 0; };
   var METHODS = {
     card: { name: "Card on file", icon: "card" },
     tap: { name: "Tap to pay", icon: "tap", sub: "They pay with Apple Pay or Google Pay on their phone" },
@@ -296,6 +324,7 @@
     other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, anything else" }
   };
   var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
+  var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
     var total = money(totalNow());
     return st.method === "card" ? "Charge " + total : st.method === "tap" ? "Tap to pay · " + total : st.method === "link" ? "Pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total;
@@ -303,7 +332,7 @@
   var openCheckout = function (id) {
     var r = rowById(id); if (!r) return;
     cur = r; view = "co"; seq++; stopPoll();
-    st = { services: (r.services || []).slice(0, MAX_SERVICES), products: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
+    st = { services: (r.services || []).slice(0, MAX_SERVICES), products: [], custom: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
       method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "" };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
@@ -337,6 +366,10 @@
       (sub ? '<span class="cl-s">' + sub + "</span>" : "") + '</span><span class="cl-p num">' + money(unit * qty - off) + "</span>" + I.go + "</button>" +
       '<button type="button" class="cl-disc' + (off ? " on" : "") + '" data-edit="' + kind + ":" + esc(id) + '">' + (off ? "Discount: −" + money(off).replace("−", "") + " · change" : "Add a discount") + "</button></li>";
   };
+  var customLineHtml = function (c, i) {
+    return '<li><button type="button" class="cl" data-cedit="' + i + '"><span class="thumb thumb-s">' + I.tag + '</span><span class="cl-t"><span class="cl-n">' + esc(c.label) + "</span>" +
+      '<span class="cl-s">' + (c.qty > 1 ? c.qty + " × " + money(c.cents) + " · " : "") + (c.taxable ? "Custom charge · taxed" : "Custom charge") + '</span></span><span class="cl-p num">' + money(c.cents * c.qty) + "</span>" + I.go + "</button></li>";
+  };
   var promoSummary = function () {
     var bits = [], q = st.quote;
     var d = discountCents(); if (d) bits.push(money(d) + " off");
@@ -348,33 +381,36 @@
     var r = cur; if (!r) return;
     tabsEl.hidden = true;
     var q = st.quote;
-    var lines = svcGroups().map(function (g) { return lineHtml("s", g.id, g.qty); }).join("") + st.products.map(function (p) { return lineHtml("p", p.id, p.qty); }).join("");
+    var lines = svcGroups().map(function (g) { return lineHtml("s", g.id, g.qty); }).join("") + st.products.map(function (p) { return lineHtml("p", p.id, p.qty); }).join("") +
+      (st.custom || []).map(customLineHtml).join("");
+    if (!lines) lines = '<li class="none">Your cart is empty. Tap <strong>Add more</strong> for a service, a product or a custom charge.</li>';
     var sum = "";
     if (q) {
       sum = '<li><span>Subtotal</span><span>' + money(subtotal()) + "</span></li>" +
-        q.lines.filter(function (l) { return l.cents < 0; }).map(function (l) { return '<li class="' + (/deposit/i.test(l.label) ? "dep" : "") + '"><span>' + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("");
+        q.lines.filter(function (l) { return l.cents < 0 || /sales tax/i.test(l.label); }).map(function (l) { return '<li class="' + (/deposit/i.test(l.label) ? "dep" : "") + '"><span>' + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("");
       sum += '<li class="due"><span>Amount due</span><strong class="num">' + money(q.due_cents) + "</strong></li>";
     } else sum = '<li class="due"><span>Amount due</span><strong class="num">…</strong></li>';
     var M = METHODS[st.method] || METHODS.cash;
     var msg = st.msg ? esc(st.msg) : "";
     root.innerHTML = '<div class="view"><button type="button" class="back" data-back="1">' + I.chev + " Back</button>" +
-      '<div class="who"><span class="av" aria-hidden="true">' + esc(initials(r.name || r.email)) + '</span><div><h1>' + esc(r.name || r.email) + "</h1><p>" + esc(fmtTime(r.start_min)) + (dayWord(r.date) ? " · " + esc(dayWord(r.date)) : "") + "</p></div></div>" + chipsHtml(r) +
+      '<div class="who"><span class="av" aria-hidden="true">' + esc(initials(r.name || r.email)) + '</span><div><h1>' + esc(r.name || r.email) + "</h1><p>" + (r.walkin ? "New sale" + (r.name && r.email ? " · " + esc(r.email) : "") + ' · <button type="button" class="linkish" data-repick="1">Change client</button>' : esc(fmtTime(r.start_min)) + (dayWord(r.date) ? " · " + esc(dayWord(r.date)) : "")) + "</p></div></div>" + chipsHtml(r) +
       '<div class="sec cart-h"><span>Cart details</span><button type="button" class="addmore" data-sheet="addmore">' + I.plus + " Add more</button></div>" +
       '<ul class="lines">' + lines + "</ul>" + (INV ? quickHtml() : "") +
-      '<button type="button" class="rowlink" data-sheet="promos"><span class="rl-i">' + I.tag + '</span><span class="rl-t">Promos, gift cards &amp; discounts' + (promoSummary() ? "<small>" + esc(promoSummary()) + "</small>" : "") + "</span>" + I.go + "</button>" +
+      '<button type="button" class="rowlink" data-sheet="promos"><span class="rl-i">' + I.tag + '</span><span class="rl-t">' + (r.walkin ? "Discounts" : "Promos, gift cards &amp; discounts") + (promoSummary() ? "<small>" + esc(promoSummary()) + "</small>" : "") + "</span>" + I.go + "</button>" +
       '<ul class="sum">' + sum + "</ul>" +
       '<h2 class="sec"><span>Pay with</span></h2>' +
       '<button type="button" class="rowlink" data-sheet="paywith"><span class="rl-i">' + I[M.icon] + '</span><span class="rl-t">' + esc(M.name) + '</span><span class="rl-v">' + esc(st.method === "card" ? (r.card || "") : "Change") + "</span>" + I.go + "</button>" +
       '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p></div>";
     var pb = document.getElementById("paybar");
     pb.hidden = false;
-    pb.innerHTML = '<div class="paybar-in"><div class="tot"><span>Total</span><strong class="num">' + money(totalNow()) + '</strong></div><button type="button" class="btn btn-solid" data-go="1"' + (st.busy || !q ? " disabled" : "") + ">" + (st.busy ? "One moment…" : esc(goLabel())) + "</button></div>";
+    pb.innerHTML = '<div class="paybar-in"><div class="tot"><span>Total</span><strong class="num">' + money(totalNow()) + '</strong></div><button type="button" class="btn btn-solid" data-go="1"' + (st.busy || !q || emptySale() ? " disabled" : "") + ">" + (st.busy ? "One moment…" : emptySale() ? "Add something first" : esc(goLabel())) + "</button></div>";
   };
   var requote = function () {
     clearTimeout(timer);
     var mine = seq;
     timer = setTimeout(function () {
-      var got = LIVE && !cur.sample ? call("studio-book", Object.assign({ action: "quote", id: cur.id }, input())).then(function (j) { return j.quote; })
+      var got = cur.walkin ? Promise.resolve(saleQuote(input()))
+        : LIVE && !cur.sample ? call("studio-book", Object.assign({ action: "quote", id: cur.id }, input())).then(function (j) { return j.quote; })
         : Promise.resolve(demoQuote(cur, input()));
       got.then(function (quote) {
         if (mine !== seq || view !== "co") return;
@@ -395,6 +431,7 @@
 
   /* pay and record: live through the server; the demo records it in this browser's books */
   var finish = function (r, method, inp, confirmed) {
+    if (r.walkin) return finishSale(r, method, inp, confirmed);
     if (LIVE && !r.sample) {
       return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method === "tap" ? "link" : method }, inp)).then(function (j) {
         if (j.url) return { url: j.url };
@@ -416,11 +453,35 @@
     document.dispatchEvent(new Event("lumevina:books"));
     return Promise.resolve({ charged: quote.due_cents });
   };
+  /* a New sale: live through functions/studio → sale; the demo keeps it in this browser like the Clients list's sale does */
+  var finishSale = function (r, method, inp, confirmed) {
+    if (LIVE) {
+      return call("studio", { action: "sale", email: r.email, name: r.name, phone: r.phone, items: inp.products, services: inp.services, custom: inp.custom,
+        discount_cents: inp.discount_cents, product_discount_cents: inp.product_discount_cents, method: method === "tap" ? "link" : method,
+        returnUrl: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
+        if (j.url) { st.order = j.order && j.order.id; return { url: j.url }; }
+        if (INV && INV.refresh) INV.refresh();
+        document.dispatchEvent(new Event("lumevina:books"));
+        return { charged: j.order ? j.order.total_cents : totalNow(), points: j.points || 0 };
+      });
+    }
+    if ((method === "tap" || method === "link") && !confirmed) return Promise.resolve({ url: location.href.split("#")[0] + "#demo-pay" });
+    var q = saleQuote(inp), all = lget("lumevina_sales", []);
+    all.unshift({ id: "S-" + Date.now().toString(36).toUpperCase(), at: new Date().toISOString(), email: r.email, name: r.name,
+      items: (inp.products || []).map(function (p) { var it = itemOf(p.id); return { id: p.id, name: it ? it.name : p.id, qty: p.qty, price_cents: Math.round((it ? it.price : 0) * 100) }; })
+        .concat((inp.services || []).map(function (id) { return { id: id, name: svcName(id), qty: 1, price_cents: svcCents(id), kind: "service" }; }))
+        .concat((inp.custom || []).map(function (c) { return { id: "custom", name: c.label, qty: c.qty, price_cents: c.cents, kind: c.taxable ? "custom_tax" : "custom" }; })),
+      total_cents: q.due_cents, method: method === "tap" ? "link" : method, points: Math.round(q.due_cents / 100) });
+    lset("lumevina_sales", all.slice(0, 200));
+    (inp.products || []).forEach(function (p) { if (INV && INV.sell) INV.sell(p.id, p.qty); });
+    document.dispatchEvent(new Event("lumevina:books"));
+    return Promise.resolve({ charged: q.due_cents, points: Math.round(q.due_cents / 100) });
+  };
   var soldNow = function () {
     return st.products.map(function (p) { var it = itemOf(p.id); return { name: it ? it.name : p.id, qty: p.qty, left: it && stockOf(it) !== Infinity ? stockOf(it) - p.qty : null }; });
   };
   var pay = function () {
-    if (st.busy || !st.quote) return;
+    if (st.busy || !st.quote || emptySale()) return;
     st.busy = true; st.msg = st.method === "card" ? "Charging the card…" : "Saving…"; st.bad = false; keepScroll(paintCo);
     var inp = input(), r = cur, lines = st.quote.lines.slice(), sold = soldNow();
     finish(r, st.method, inp).then(function (res) {
@@ -432,10 +493,90 @@
       st.busy = false; st.bad = true;
       var reason = err && err.reason;
       st.msg = reason === "no_card" ? "There’s no card on file. Choose tap to pay, a pay link, cash, or ask them for a card."
+        : reason === "email" ? "Check the client’s email: the receipt goes there."
+        : reason === "custom" ? "Check the custom charge: it needs a name and a price."
+        : reason === "stock" ? "Only " + (err.left != null ? err.left : "a few") + " of " + (err.name || "that product") + " left on the shelf."
+        : reason === "unavailable" ? "One product isn’t on the shelf any more. Take it off and try again."
+        : reason === "studio_key" ? "Sign in to Studio again, then try once more."
         : /declin|insufficient|expired|authentication|card/.test(String(reason)) ? "The card didn’t go through (" + String(reason).replace(/_/g, " ") + "). Try tap to pay or a pay link: they pay on their phone."
         : "That didn’t go through. Check the connection and try again.";
       keepScroll(paintCo);
     });
+  };
+
+  /* ── New sale: who it's for ── */
+  var pick = { q: "", list: [], t: 0, seq: 0, msg: "" };
+  var openSale = function (c) {
+    cur = { id: "sale", walkin: true, name: c.name || "", email: String(c.email || "").toLowerCase(), phone: c.phone || "", card: c.card || "", services: [], paid_cents: 0, date: today, start_min: 0 };
+    view = "co"; seq++; stopPoll(); closeSheet();
+    st = { services: [], products: [], custom: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
+      method: cur.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", order: null };
+    paintCo(); requote(); window.scrollTo(0, 0);
+  };
+  var demoClients = function () {
+    var seen = {}, out = [];
+    rows.concat(lget("lumevina_sales", [])).forEach(function (r) { var e = String(r.email || "").toLowerCase(); if (e && !seen[e]) { seen[e] = 1; out.push({ name: r.name || "", email: e, phone: r.phone || "", card: r.card || "" }); } });
+    return out;
+  };
+  var drawPick = function () {
+    var box = document.getElementById("pick-list"); if (!box) return;
+    var msg = document.getElementById("pick-msg"); if (msg) msg.textContent = pick.msg;
+    box.innerHTML = pick.list.slice(0, 60).map(function (c, i) {
+      var sub = [c.email, c.phone].filter(Boolean).join(" · ");
+      return '<li><button type="button" class="guest" data-pick="' + i + '"><span class="av" aria-hidden="true">' + esc(initials(c.name || c.email)) + "</span>" +
+        '<span><span class="g-name">' + esc(c.name || c.email) + '</span><span class="g-what" style="display:block">' + esc(sub) + "</span>" +
+        (c.card ? '<span class="g-meta"><span class="ok">Card on file</span></span>' : "") + "</span><span></span></button></li>";
+    }).join("");
+  };
+  var searchPick = function () {
+    clearTimeout(pick.t);
+    var mine = ++pick.seq, q = pick.q.trim().toLowerCase();
+    pick.t = setTimeout(function () {
+      if (!LIVE) {
+        pick.list = demoClients().filter(function (c) { return !q || (c.name + " " + c.email + " " + c.phone).toLowerCase().indexOf(q) > -1; });
+        pick.msg = pick.list.length ? "" : q ? "No one matches. Add them as a new client." : "No clients yet. Add a new one.";
+        drawPick(); return;
+      }
+      if (!studioKey()) { pick.list = []; pick.msg = "Sign in to Studio to see your clients."; drawPick(); return; }
+      pick.msg = "Searching…"; drawPick();
+      call("studio", { action: "contacts", q: q }).then(function (j) {
+        if (mine !== pick.seq) return;
+        pick.list = (j.contacts || []).map(function (c) { return { name: c.name || "", email: c.email, phone: c.phone || "", card: c.card_label || "" }; });
+        pick.msg = pick.list.length ? "" : q ? "No one matches. Add them as a new client." : "No clients yet. Add a new one.";
+        drawPick();
+      }, function () { if (mine !== pick.seq) return; pick.msg = "Couldn’t load your clients. Check the connection."; drawPick(); });
+    }, q ? 250 : 0);
+  };
+  var paintPick = function () {
+    view = "pick"; cur = null; seq++; stopPoll(); closeSheet();
+    document.getElementById("paybar").hidden = true; tabsEl.hidden = true;
+    root.innerHTML = '<div class="view"><button type="button" class="back" data-back="1">' + I.chev + " Back</button>" +
+      '<p class="kicker">New sale</p><h1 class="title">Choose client</h1>' +
+      '<label class="sr" for="pick-q">Search your clients</label><input id="pick-q" type="search" placeholder="Search by name, phone, or email" autocomplete="off" value="' + esc(pick.q) + '">' +
+      '<button type="button" class="rowlink" data-newclient="1"><span class="rl-i">' + I.plus + '</span><span class="rl-t">Add new client<small>A name and an email for the receipt</small></span>' + I.go + "</button>" +
+      '<p class="msg" id="pick-msg" role="status"></p><ul class="guests" id="pick-list"></ul></div>';
+    window.scrollTo(0, 0);
+    drawPick(); searchPick();
+  };
+  var newClientSheet = function () {
+    var q = pick.q.trim(), isMail = /@/.test(q), isPhone = /^[\d\s()+.-]{7,}$/.test(q);
+    openSheet('<div class="sheet-h"><h2>New client</h2><button type="button" class="done-btn" data-close="1">Cancel</button></div><div class="sheet-body">' +
+      '<div class="field"><label class="f-l" for="nc-name">Name</label><input id="nc-name" type="text" autocomplete="off" autocapitalize="words" value="' + esc(!isMail && !isPhone ? q : "") + '"></div>' +
+      '<div class="field"><label class="f-l" for="nc-email">Email <span class="f-s">for the receipt</span></label><input id="nc-email" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" value="' + esc(isMail ? q : "") + '"></div>' +
+      '<div class="field"><label class="f-l" for="nc-phone">Phone <span class="f-s">optional, to text a pay link</span></label><input id="nc-phone" type="text" inputmode="tel" autocomplete="off" value="' + esc(isPhone ? q : "") + '"></div>' +
+      '<p class="f-t" id="nc-msg" role="status"></p><button type="button" class="btn btn-solid btn-wide" data-ncgo="1">Continue</button></div>', "#nc-name");
+  };
+  /* a custom charge: her own line and price (Dec 9 2026, like GlossGenius's Custom charges) */
+  var customSheet = function (i) {
+    var c = i >= 0 ? st.custom[i] : { label: "", cents: 0, qty: 1, taxable: false };
+    openSheet('<div class="sheet-h"><h2>' + (i >= 0 ? "Edit custom charge" : "Custom charge") + '</h2><button type="button" class="done-btn" data-close="1">Cancel</button></div><div class="sheet-body">' +
+      '<div class="field"><label class="f-l" for="cc-label">What it’s for</label><input id="cc-label" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Brow tint" value="' + esc(c.label) + '"></div>' +
+      '<div class="field"><label class="f-l" for="cc-price">Price ($)</label><input id="cc-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="' + (c.cents ? (c.cents / 100) : "") + '"></div>' +
+      '<div class="field row"><span><span class="f-l">Quantity</span><span class="f-v num" id="cc-qty">' + c.qty + '</span></span><span class="step"><button type="button" data-ccq="-1" aria-label="One fewer">−</button><output class="num" hidden></output><button type="button" data-ccq="1" aria-label="One more">+</button></span></div>' +
+      '<label class="field row" style="cursor:pointer"><span><span class="f-l" style="margin:0">Charge sales tax</span><span class="f-n">Turn on when it’s a product, not a service</span></span><input id="cc-tax" type="checkbox"' + (c.taxable ? " checked" : "") + ' style="width:1.4rem;height:1.4rem"></label>' +
+      '<p class="f-t" id="cc-msg" role="status"></p>' +
+      '<button type="button" class="btn btn-solid btn-wide" data-ccsave="' + i + '">' + (i >= 0 ? "Save" : "Add to cart") + "</button>" +
+      (i >= 0 ? '<button type="button" class="del" data-ccdel="' + i + '">' + I.x + " Remove from cart</button>" : "") + "</div>", "#cc-label");
   };
 
   /* ── 3 · paid ── */
@@ -443,11 +584,12 @@
     view = "done"; seq++; stopPoll(); closeSheet();
     document.getElementById("paybar").hidden = true; tabsEl.hidden = false;
     var low = sold.filter(function (s) { return s.left != null && s.left <= (INV ? INV.LOW : 3); });
-    root.innerHTML = '<div class="view done">' + I.ok + '<p class="kicker">Checked out</p><h1 class="title">' + esc(r.name || r.email) + '</h1><p class="amt num">' + money(res.charged) + "</p>" +
+    root.innerHTML = '<div class="view done">' + I.ok + '<p class="kicker">' + (r.walkin ? "Sold" : "Checked out") + '</p><h1 class="title">' + esc(r.name || r.email) + '</h1><p class="amt num">' + money(res.charged) + "</p>" +
       '<p class="lede">' + (LIVE && !r.sample ? "The receipt is on its way." : "Demo: nothing was charged.") + (res.points ? " " + res.points + " Glow Points earned." : "") + "</p>" +
       "<ul>" + lines.map(function (l) { return "<li><span>" + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("") + "</ul>" +
       (low.length ? '<p class="stock-note">' + low.map(function (s) { return esc(s.name) + (s.left <= 0 ? " is sold out." : ": " + s.left + " left."); }).join(" ") + " Time to reorder.</p>" : "") +
-      '<div class="acts"><button type="button" class="btn btn-solid btn-wide" data-next="1">Next guest</button></div></div>';
+      (r.walkin ? '<div class="acts"><button type="button" class="btn btn-solid btn-wide" data-sale="1">New sale</button><button type="button" class="btn btn-line btn-wide" data-next="1">Done</button></div></div>'
+        : '<div class="acts"><button type="button" class="btn btn-solid btn-wide" data-next="1">Next guest</button></div></div>');
     window.scrollTo(0, 0);
   };
 
@@ -460,6 +602,13 @@
     var until = Date.now() + 15 * 60 * 1000;
     pollT = setInterval(function () {
       if (Date.now() > until || view !== "co" || cur !== r) { stopPoll(); return; }
+      if (r.walkin) {
+        if (!st.order) return;
+        call("studio", { action: "order_status", id: st.order }).then(function (j) {
+          if (j && j.status === "paid") { if (INV && INV.refresh) INV.refresh(); document.dispatchEvent(new Event("lumevina:books")); paintDone(r, { charged: j.total_cents || totalNow() }, lines, sold); }
+        }, function () { /* try again next time */ });
+        return;
+      }
       listCall().then(function (j) {
         var row = (j.bookings || []).filter(function (b) { return String(b.id) === String(r.id); })[0];
         if (row && row.status === "completed") {
@@ -486,7 +635,7 @@
       (qr ? '<div class="qr" aria-label="Scan to pay">' + qr + "</div>" : "") +
       '<div class="linkacts">' +
       (navigator.share && !demo ? '<button type="button" class="btn btn-solid btn-wide" data-share="' + esc(url) + '">Share or AirDrop</button>' : "") +
-      (r.phone && !demo ? '<a class="btn btn-line btn-wide" href="sms:' + esc(String(r.phone).replace(/[^\d+]/g, "")) + "?&body=" + encodeURIComponent("Your Lumevina Aesthetics Spa visit: " + url) + '">Text it to ' + esc((r.name || "them").split(" ")[0]) + "</a>" : "") +
+      (r.phone && !demo ? '<a class="btn btn-line btn-wide" href="sms:' + esc(String(r.phone).replace(/[^\d+]/g, "")) + "?&body=" + encodeURIComponent((r.walkin ? "Your Lumevina Aesthetics Spa purchase: " : "Your Lumevina Aesthetics Spa visit: ") + url) + '">Text it to ' + esc((r.name || "them").split(" ")[0]) + "</a>" : "") +
       (demo ? '<button type="button" class="btn btn-solid btn-wide" data-demopaid="1">Mark as paid (demo)</button>' : '<button type="button" class="btn btn-line btn-wide" data-copy="' + esc(url) + '">Copy the link</button>') +
       "</div>" + (demo ? "" : '<p class="pm-wait"><span class="dot" aria-hidden="true"></span> Waiting for the payment. This closes by itself when it arrives.</p>') + "</div>");
     paySheetCtx = { inp: inp, lines: lines, sold: sold };
@@ -536,6 +685,7 @@
     openSheet('<div class="sheet-h"><h2>Add more</h2><button type="button" class="done-btn" data-close="1">Close</button></div><div class="sheet-body"><ul class="menu">' +
       '<li><button type="button" class="menu-r" data-sheet="services"><span class="rl-i">' + I.svc + '</span><span class="rl-t">Services</span>' + I.go + "</button></li>" +
       (INV ? '<li><button type="button" class="menu-r" data-sheet="products"><span class="rl-i">' + I.shelf + '</span><span class="rl-t">Products</span>' + I.go + "</button></li>" : "") +
+      (cur && cur.walkin ? '<li><button type="button" class="menu-r" data-sheet="custom"><span class="rl-i">' + I.tag + '</span><span class="rl-t">Custom charge<small>Your own line and price, e.g. a brow tint</small></span>' + I.go + "</button></li>" : "") +
       "</ul></div>");
   };
 
@@ -595,14 +745,16 @@
   };
   var promosSheet = function () {
     var g = st.gdisc;
-    openSheet('<div class="sheet-h"><h2>Promos &amp; discounts</h2><button type="button" class="done-btn" data-close="1">Done</button></div><div class="sheet-body">' +
+    openSheet('<div class="sheet-h"><h2>' + (cur && cur.walkin ? "Discounts" : "Promos &amp; discounts") + '</h2><button type="button" class="done-btn" data-close="1">Done</button></div><div class="sheet-body">' +
       itemDiscRows() +
       '<p class="f-l sec-l">Discount on the whole cart</p>' +
       '<div class="field row"><span class="f-l" style="margin:0">Applied after the item discounts</span>' + segHtml("data-gmode", g.mode) + "</div>" +
       '<div class="field"><label class="f-l" for="g-disc">' + (g.mode === "pct" ? "Percent off" : "Dollars off") + '</label><input id="g-disc" type="number" inputmode="decimal" min="0" step="' + (g.mode === "pct" ? "1" : "0.5") + '" placeholder="0" value="' + (g.v || "") + '"></div>' +
+      (cur && cur.walkin ? '<p class="f-n">Gift certificates and Glow Points are used when checking out a booked visit.</p>' : "" +
       '<div class="field"><label class="f-l" for="g-code">Gift certificate</label><div class="inline"><input id="g-code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="LUM-XXXX-XXXX" value="' + esc(st.gift) + '"><button type="button" class="btn btn-line" data-gapply="1">Apply</button></div></div>' +
       '<p class="f-t" id="gmsg">' + esc(giftNote()) + "</p>" +
       '<label class="field row" id="pts-row" hidden style="cursor:pointer"><span></span><input type="checkbox" data-pts="1"' + (st.points ? " checked" : "") + ' style="width:1.4rem;height:1.4rem"></label>' +
+      "") +
       "</div>");
     drawPromosMsg();
   };
@@ -632,7 +784,8 @@
     var k = edit.kind, id = edit.id;
     if (k === "s") {
       var n = svcQty(id), next = n + by;
-      if (next < 1) { toast("A visit needs at least one service. Use a discount if it’s on the house."); return; }
+      if (next < 1 && !cur.walkin) { toast("A visit needs at least one service. Use a discount if it’s on the house."); return; }
+      if (next < 1) { removeLine(); return; }
       if (st.services.length - n + next > MAX_SERVICES) { toast("That’s the most services for one visit."); return; }
       setSvcQty(id, next); requote(); keepScroll(paintCo); drawEdit();
     } else addProduct(id, by);
@@ -642,7 +795,7 @@
     var k = edit.kind, id = edit.id;
     if (k === "s") {
       var others = st.services.filter(function (x) { return x !== id; });
-      if (!others.length) { toast("A visit needs at least one service. Use a discount if it’s on the house."); return; }
+      if (!others.length && !cur.walkin) { toast("A visit needs at least one service. Use a discount if it’s on the house."); return; }
       setSvcQty(id, 0);
     } else setProdQty(id, 0);
     delete st.ldisc[k + ":" + id];
@@ -657,6 +810,31 @@
     if (d.closeq) { closeSheet(); return; }
     if (d.open) { openCheckout(d.open); return; }
     if (d.back) { paintList(); window.scrollTo(0, 0); return; }
+    if (d.sale) { pick.q = ""; paintPick(); return; }
+    if (d.repick) { paintPick(); return; }
+    if (d.newclient) { newClientSheet(); return; }
+    if (d.pick != null) { var pc = pick.list[+d.pick]; if (pc) openSale(pc); return; }
+    if (d.ncgo) {
+      var nn = (document.getElementById("nc-name") || {}).value || "", ne = ((document.getElementById("nc-email") || {}).value || "").trim().toLowerCase(), np = (document.getElementById("nc-phone") || {}).value || "";
+      var nm = document.getElementById("nc-msg");
+      if (nn.trim().length < 2) { nm.textContent = "Add their name."; nm.className = "f-t is-bad"; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ne)) { nm.textContent = "Add an email: the receipt goes there."; nm.className = "f-t is-bad"; return; }
+      openSale({ name: nn.trim(), email: ne, phone: np.trim(), card: "" }); return;
+    }
+    if (d.sheet === "custom") { customSheet(-1); return; }
+    if (d.cedit != null) { customSheet(+d.cedit); return; }
+    if (d.ccq) { var qe = document.getElementById("cc-qty"); if (qe) qe.textContent = String(Math.max(1, Math.min(20, (+qe.textContent || 1) + (+d.ccq)))); return; }
+    if (d.ccsave != null) {
+      var ci = +d.ccsave, lab = ((document.getElementById("cc-label") || {}).value || "").trim(), pr = Math.round((Number((document.getElementById("cc-price") || {}).value) || 0) * 100);
+      var qn = +((document.getElementById("cc-qty") || {}).textContent) || 1, tx = !!(document.getElementById("cc-tax") || {}).checked, cm = document.getElementById("cc-msg");
+      if (!lab) { cm.textContent = "Say what it’s for."; cm.className = "f-t is-bad"; return; }
+      if (!(pr > 0) || pr > 500000) { cm.textContent = "Add a price."; cm.className = "f-t is-bad"; return; }
+      var line = { label: lab.slice(0, 80), cents: pr, qty: qn, taxable: tx };
+      if (ci >= 0 && st.custom[ci]) st.custom[ci] = line;
+      else { if (st.custom.length >= 10) { toast("That’s the most custom charges for one sale."); return; } st.custom.push(line); }
+      closeSheet(); requote(); keepScroll(paintCo); return;
+    }
+    if (d.ccdel != null) { st.custom.splice(+d.ccdel, 1); closeSheet(); requote(); keepScroll(paintCo); return; }
     if (d.next) { paintList(); return; }
     if (d.sheet === "addmore") { addMoreSheet(); return; }
     if (d.sheet === "products") { productsSheet(); return; }
@@ -694,6 +872,7 @@
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "pq") { qSel = t.value; drawProducts(); }
+    else if (t.id === "pick-q") { pick.q = t.value; searchPick(); }
     else if (t.id === "e-disc" && edit) { var key = edit.kind + ":" + edit.id; var d0 = st.ldisc[key] || { mode: "usd", v: 0 }; st.ldisc[key] = { mode: d0.mode, v: Math.max(0, Number(t.value) || 0) }; var tot = layer.querySelector("#edit-total"); if (tot) tot.textContent = "Total discount: " + money(perItemDisc(edit.kind, edit.id) * (edit.kind === "s" ? svcQty(edit.id) : qtyOf(edit.id))); requote(); }
     else if (t.classList && t.classList.contains("l-disc") && t.dataset.lkey) {
       var lk2 = t.dataset.lkey, l1 = st.ldisc[lk2] || { mode: "usd", v: 0 };
@@ -707,8 +886,10 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && layer.firstChild) closeSheet(); });
 
   if (INV && INV.onChange) INV.onChange(function () { if (layer.querySelector("#plist")) drawProducts(); });
-  if (location.hash === "#new") location.replace("dashboard.html#clients");
+  var startSale = /^#(new|sale)$/.test(location.hash);
+  if (startSale && !ON) location.replace("dashboard.html#clients");
   paintList();
+  if (startSale && ON) { history.replaceState(null, "", location.pathname + location.search); paintPick(); }
   /* a booking made on the website (another tab, or before the swipe back to this page) shows up without a reload */
   window.addEventListener("storage", function (e) { if (!LIVE && /lumevina_bookings/.test(e.key || "")) load(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && view === "list") load(); });

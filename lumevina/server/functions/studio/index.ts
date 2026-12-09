@@ -41,6 +41,7 @@
 // POST { action: "review_reply", id, reply } / { action: "review_hide", id, hidden, reason }  (hide only for spam, abuse or private details)
 // POST { action: "openings_set", value }           This Week's Openings: on, banner and each opening (site_settings "openings")
 // POST { action: "fulfillment_set", value }        drop shipping by brand and product (site_settings "fulfillment")
+// POST { action: "order_status", id } → { status, total_cents, paid_at }   a studio sale paid by link: paid yet?
 // POST { action: "visits", days } → { days[], views, visitors, sources, devices, sections, pages, ... }   her Website visits card
 // POST { action: "product_requests" } → { requests }   the shop's Request a product form, newest first (her tally card)
 // POST { action: "product_request_set", id, status } → { ok }   new | replied | ordered | stocked | declined
@@ -267,6 +268,14 @@ Deno.serve(async (req) => {
       const r = await recordSale(db, body);
       if (!r.ok) return json({ reason: r.reason, id: (r as any).id, name: (r as any).name, left: (r as any).left }, r.reason === "failed" || r.reason === "payment_unavailable" ? 502 : 400);
       return json(r.url ? { url: r.url, order: r.order } : { order: r.order, points: Math.round((r.order?.subtotal_cents ?? 0) / 100) });
+    }
+    // the Checkout's New sale, paid by pay link or tap to pay: has the order been paid yet? (the screen asks every few seconds)
+    case "order_status": {
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ reason: "bad_request" }, 400);
+      const { data } = await db.from("orders").select("status, total_cents, paid_at").eq("id", id).maybeSingle();
+      if (!data) return json({ reason: "not_found" }, 404);
+      return json({ status: data.status, total_cents: data.total_cents, paid_at: data.paid_at });
     }
     case "client_orders": {
       const email = norm(body.email);

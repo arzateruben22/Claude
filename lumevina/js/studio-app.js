@@ -170,6 +170,11 @@
   var homeHead = el("header", "app-home app-only app-keep",
     '<p class="app-mark">Lumevina</p>' +
     '<h1 class="app-home-t" id="app-hello">Today at the studio</h1><p class="app-home-d" id="app-date"></p>' +
+    /* Sale and Check out, one tap from Home (Dec 9 2026, like GlossGenius's Sale button): a sale for someone without a booking */
+    '<div class="app-acts">' +
+      '<a class="app-act is-main" href="' + (hasCheckout ? "checkout.html#sale" : "#/clients") + '">' + svg("bag") + "<span>Sale</span></a>" +
+      '<a class="app-act" href="' + (hasCheckout ? "checkout.html" : "#/clients") + '">' + svg("card") + "<span>Check out</span></a>" +
+    "</div>" +
     '<div class="app-spot" id="app-spot" aria-live="polite"></div>' +
     '<h2 class="app-home-h">Studio overview</h2>' +
     '<nav class="app-over" aria-label="Studio overview">' +

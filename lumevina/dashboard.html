@@ -4312,9 +4312,11 @@
     scrim.addEventListener("click", function () { setMenu(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); toggle.focus(); } });
     window.addEventListener("resize", function () { if (!menu.hidden && getComputedStyle(toggle).display === "none") setMenu(false); }, { passive: true });
-    /* New sale (the menu's tile): to the client list with the sale for someone new already open */
+    /* New sale (the menu's tile): the Checkout's New sale (pick a client, then the cart) once booking is on the website;
+       before that, the client list with the sale for someone new already open */
     Array.prototype.forEach.call(document.querySelectorAll("[data-new-sale]"), function (b) {
       b.addEventListener("click", function () {
+        if (window.LumevinaFeatures && /^v[34]$/.test(window.LumevinaFeatures.version)) { location.href = "checkout.html#sale"; return; }
         document.getElementById("clients").scrollIntoView({ block: "start" });
         if (document.getElementById("crm-sale-top").hidden) document.getElementById("crm-sale-new").click();
       });

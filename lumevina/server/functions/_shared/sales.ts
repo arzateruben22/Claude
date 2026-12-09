@@ -18,6 +18,8 @@ import { productTax, taxRate } from "./tax.ts";
 export type SaleInput = {
   email?: string; name?: string; phone?: string;
   items?: { id: string; qty: number }[]; services?: string[];
+  // a custom charge (Dec 9 2026, like GlossGenius's): her own line and price, e.g. "Brow tint $15"; taxable when it's a product
+  custom?: { label: string; cents: number; qty?: number; taxable?: boolean }[];
   discount_cents?: number; tip_cents?: number; product_discount_cents?: number;
   method?: "card" | "cash" | "link" | "other";
   returnUrl?: string;
@@ -53,6 +55,12 @@ export async function recordSale(db: any, input: SaleInput) {
     const s = CATALOG[id];
     if (s) items.push({ id, name: s.name, qty: 1, price_cents: s.price_cents, kind: "service" });
   }
+  // custom charges: never touch the shelf (kind set), taxed only when she marks them as a product
+  for (const c of (Array.isArray(input.custom) ? input.custom : []).slice(0, 10)) {
+    const label = clip(c?.label, 80), cents = Math.round(Number(c?.cents)), qty = Math.round(Number(c?.qty) || 1);
+    if (!label || !(cents > 0 && cents <= 500000) || !(qty >= 1 && qty <= 20)) return { ok: false as const, reason: "custom" };
+    items.push({ id: "custom", name: label, qty, price_cents: cents, kind: c.taxable ? "custom_tax" : "custom" });
+  }
   if (!items.length) return { ok: false as const, reason: "empty" };
 
   const gross = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
@@ -60,7 +68,7 @@ export async function recordSale(db: any, input: SaleInput) {
   const tip = Math.max(0, Math.round(Number(input.tip_cents) || 0));
   if (discount) items.push({ id: "discount", name: "Discount", qty: 1, price_cents: -discount, kind: "adjust" });
   // sales tax on the products (treatments aren't taxed), at her rate, after the discount on them
-  const productCents = items.filter((i) => !i.kind).reduce((s, i) => s + i.price_cents * i.qty, 0);
+  const productCents = items.filter((i) => !i.kind || i.kind === "custom_tax").reduce((s, i) => s + i.price_cents * i.qty, 0);
   const rate = productCents > 0 ? await taxRate(db) : 0;
   const tax = productTax(rate, productCents, gross, discount, input.product_discount_cents);
   if (tip) items.push({ id: "tip", name: "Tip", qty: 1, price_cents: tip, kind: "adjust" });
