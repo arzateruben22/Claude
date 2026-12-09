@@ -187,6 +187,23 @@
     s.blocks[key] = list;
     write(s);
   };
+  /* several days at once (Dec 9 2026): one save, not one per day */
+  var setOffMany = function (days, on) {
+    var s = read();
+    days.forEach(function (d) { var key = keyOf(asDate(d)); if (on) { s.off[key] = true; delete s.extra[key]; } else delete s.off[key]; });
+    write(s);
+  };
+  var addBlockMany = function (days, start, end) {
+    if (!(end > start)) return;
+    var s = read();
+    days.forEach(function (d) {
+      var key = keyOf(asDate(d)), list = Array.isArray(s.blocks[key]) ? s.blocks[key] : [];
+      list.push([start, end]);
+      list.sort(function (a, b) { return a[0] - b[0]; });
+      s.blocks[key] = list;
+    });
+    write(s);
+  };
   var removeBlock = function (d, index) {
     var s = read(), key = keyOf(asDate(d));
     if (!Array.isArray(s.blocks[key])) return;
@@ -208,7 +225,7 @@
     blockDays: function () { var b = read().blocks; return Object.keys(b).sort().map(function (k) { return { key: k, list: b[k] }; }); },
     summary: summary, prose: prose, closedLabel: closedLabel, fmt: fmt, fmtShort: fmtShort,
     setWeekday: setWeekday, setOff: setOff, setExtra: setExtra,
-    addBlock: addBlock, removeBlock: removeBlock, reset: reset,
+    addBlock: addBlock, removeBlock: removeBlock, reset: reset, setOffMany: setOffMany, addBlockMany: addBlockMany,
     keyOf: keyOf, dateOf: dateOf, live: LIVE,
     saveStatus: function () { return saveStatus; },
     onChange: function (fn) { listeners.push(fn); }

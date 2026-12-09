@@ -606,10 +606,16 @@
     .stx-bar { display: flex; gap: 0.6rem; }
     .hc-cal { margin: 0.6rem 0 0.4rem; max-width: 26rem; }
     .hc-cal .apc-month { font-size: 1rem; }
-    .hc-quick { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: end; margin: 0.6rem 0; }
+    .hc-quick { display: grid; gap: 0.8rem; margin: 0.6rem 0 0.9rem; }
+    .hc-row { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: center; }
+    .hc-part { padding-top: 0.8rem; border-top: 1px dashed var(--edge); }
+    .hc-or { flex-basis: 100%; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-60, #6B625A); }
     .hc-quick label, .hc-day { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
     .hc-quick input, .hc-day input[type=time] { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.55rem; }
     .hc-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.35rem; }
+    .hc-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.2rem 0 0.6rem; padding: 0.55rem 0.8rem; border-radius: 12px; background: var(--panel); border: 1px solid var(--edge); font-size: 0.88rem; }
+    .hc-picked[hidden] { display: none; }
+    .hc-picked button { font: inherit; font-size: 0.85rem; background: none; border: 0; padding: 0.2rem 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; }
     .hc-list li { display: flex; justify-content: space-between; gap: 0.8rem; align-items: center; font-size: 0.88rem; padding: 0.45rem 0; border-top: 1px dashed var(--edge); }
     .hc-days { display: grid; gap: 0.45rem; margin-top: 0.5rem; }
     .hc-day b { width: 6.5rem; font-weight: 600; }
@@ -1650,17 +1656,20 @@
 
         <div class="card" id="hours-card">
           <h2>Hours, days off &amp; blocked times</h2>
-          <p class="sub">Close a whole day, block a few hours, or change your usual week. The website's booking calendar stops offering those times right away. Appointments already booked stay; move or cancel them from the calendar.</p>
+          <p class="sub">Close a whole day, block a few hours, or change your usual week. To do several days at once, tap each one on the calendar, or pick a date and a &ldquo;through&rdquo; date. The website's booking calendar stops offering those times right away. Appointments already booked stay; move or cancel them from the calendar.</p>
           <div class="hc-cal">
             <div class="apc-top"><button type="button" class="apc-nav hc-prev" aria-label="Previous month">‹</button><h3 class="apc-month hc-month"></h3><button type="button" class="apc-nav hc-next" aria-label="Next month">›</button></div>
             <div class="apc-grid hc-grid"></div>
           </div>
+          <p class="hc-picked" hidden></p>
           <div class="hc-quick">
-            <label>Date <input type="date" class="hc-date"></label>
-            <button type="button" class="bk-export hc-off">Close the whole day</button>
-            <label>From <input type="time" class="hc-from" value="12:00" step="900"></label>
-            <label>To <input type="time" class="hc-to" value="14:00" step="900"></label>
-            <button type="button" class="bk-export hc-block">Block these hours</button>
+            <div class="hc-row"><label>Date <input type="date" class="hc-date"></label>
+              <label>through <input type="date" class="hc-thru" aria-label="Through this date (optional, for several days)"></label></div>
+            <div class="hc-row"><button type="button" class="bk-export hc-off">Close the whole day</button></div>
+            <div class="hc-row hc-part"><span class="hc-or">Or block part of the day</span>
+              <label>From <input type="time" class="hc-from" value="12:00" step="900"></label>
+              <label>To <input type="time" class="hc-to" value="14:00" step="900"></label>
+              <button type="button" class="crm-plan-btn hc-block">Block these hours</button></div>
           </div>
           <ul class="hc-list"></ul>
           <details class="hc-week"><summary>Your usual week</summary><div class="hc-days"></div></details>
@@ -1777,8 +1786,8 @@
   <script src="js/giftcards.js"></script>
   <script src="js/save-file.js"></script>
   <script src="js/extra-days.js"></script>
-  <script src="js/hours.js"></script>
-  <script src="js/studio-hours.js"></script>
+  <script src="js/hours.js?v=20261209days"></script>
+  <script src="js/studio-hours.js?v=20261209days"></script>
   <script src="js/site-text.js"></script>
   <script src="js/studio-site-text.js"></script>
   <script src="js/site-photos.js"></script>
