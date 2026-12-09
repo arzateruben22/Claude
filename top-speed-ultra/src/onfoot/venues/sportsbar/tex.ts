@@ -38,17 +38,18 @@ export function dotText(g: CanvasRenderingContext2D, text: string, x: number, y:
 
 /** the wordmark texture holds two signs: the front's script wordmark in its top band and, under it, the board on the
  *  wall that faces the lot (owner, 2026-11-30: getting out of the car faced a blank wall). Canvas pixels, and their UVs */
-const WM = { w: 2048, h: 1236, band: 300 }, LOT = { x: 0, y: 316, w: 1600, h: 496 };
-/** (owner, 2026-12-08: a longer horizontal "Vega & Vinnie's" banner over the entrance) the patio gate's banner, under
- *  the lot board: 2048 x 400 px, for the 4.8 m x 0.94 m banner on the pergola's outer beam */
-const BANNER = { x: 0, y: 828, w: 2048, h: 400 };
+const WM = { w: 2048, h: 1396, band: 300 }, LOT = { x: 0, y: 316, w: 1600, h: 496 };
+/** (owner, 2026-12-08 ~6:25 PM PT: "the front needs to match more like this") the storefront's lettering, under the lot
+ *  board: 2048 x 560 px on a clear ground, for the 8.6 m x 2.35 m quad on the charcoal wall over the main door. It
+ *  replaces the patio gate's long banner (2048 x 400 here, 2026-12-08 to the storefront), which is gone */
+const STORE = { x: 0, y: 828, w: 2048, h: 560 };
 export const WORD_UV = {
   front: { u0: 0, v0: 1 - WM.band / WM.h, u1: 1, v1: 1 },
   lot: { u0: LOT.x / WM.w, v0: 1 - (LOT.y + LOT.h) / WM.h, u1: (LOT.x + LOT.w) / WM.w, v1: 1 - LOT.y / WM.h },
-  banner: { u0: BANNER.x / WM.w, v0: 1 - (BANNER.y + BANNER.h) / WM.h, u1: (BANNER.x + BANNER.w) / WM.w, v1: 1 - BANNER.y / WM.h },
+  store: { u0: STORE.x / WM.w, v0: 1 - (STORE.y + STORE.h) / WM.h, u1: (STORE.x + STORE.w) / WM.w, v1: 1 - STORE.y / WM.h },
 };
-/** the gate banner's width over its height */
-export const BANNER_ASPECT = BANNER.w / BANNER.h;
+/** the storefront lettering's width over its height */
+export const STORE_ASPECT = STORE.w / STORE.h;
 /** the lot board's width over its height */
 export const LOT_SIGN_ASPECT = LOT.w / LOT.h;
 /** text centred on (cx, y), stretched across to span w (the fonts differ by device, so the width is measured, and
@@ -140,18 +141,17 @@ export function wordmarkTex() {
     g.shadowBlur = 0; spanText(g, BAR_LINE.toUpperCase(), 1046, H - 70, 800, 0.8, 1.5);
     g.restore();
 
-    // the gate banner (2026-12-08): the lot board's look, long and low: black, a cream line round it, the script name
-    // large in the middle and the line under it, a short cream rule either side of the line
-    g.save(); g.translate(BANNER.x, BANNER.y);
-    { const W = BANNER.w, H = BANNER.h;
-      g.fillStyle = '#141315'; g.fillRect(0, 0, W, H);
-      rr(g, 14, 14, W - 28, H - 28, 26); g.lineWidth = 7; g.strokeStyle = PALETTE.cream; g.stroke();
+    // the storefront (2026-12-08, the owner's storefront ref): the script name large in cream and the line in serif
+    // capitals under it, on a clear ground (the charcoal wall shows through), a warm halo as on the front's band; a short
+    // cream rule either side of the line
+    g.save(); g.translate(STORE.x, STORE.y);
+    { const W = STORE.w, H = STORE.h;
+      g.clearRect(0, 0, W, H);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      scriptText(g, BAR_SIGN, W / 2, 232, 158, PALETTE.cream, 16);
-      g.font = `500 54px ${SERIF}`; g.fillStyle = PALETTE.cream;
-      g.shadowColor = 'rgba(255,214,150,0.8)'; g.shadowBlur = 10; spanText(g, BAR_LINE.toUpperCase(), W / 2, H - 46, 760, 0.8, 1.5);
-      g.shadowBlur = 0; spanText(g, BAR_LINE.toUpperCase(), W / 2, H - 46, 760, 0.8, 1.5);
-      g.globalAlpha = 0.75; g.fillRect(W / 2 - 700, H - 66, 230, 4); g.fillRect(W / 2 + 470, H - 66, 230, 4); g.globalAlpha = 1; }
+      scriptText(g, BAR_SIGN, W / 2, 270, 210, PALETTE.cream, 20);
+      g.font = `500 112px ${SERIF}`; g.fillStyle = PALETTE.cream;
+      g.shadowColor = 'rgba(255,214,150,0.8)'; g.shadowBlur = 12; spanText(g, BAR_LINE.toUpperCase(), W / 2, H - 40, 1480, 0.8, 1.4);
+      g.shadowBlur = 0; spanText(g, BAR_LINE.toUpperCase(), W / 2, H - 40, 1480, 0.8, 1.4); }
     g.restore();
   });
 }

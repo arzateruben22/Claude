@@ -4,6 +4,49 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~8:30 PM PT: Vega & Vinnie's storefront, the main door beside the patio (branch claude/pursuit-one; not published)
+
+- Owner ask (DECISIONS 2026-12-08 ~6:25 PM PT, "The front needs to match more like this", answered "Door beside
+  patio"; ref `owner-refs/images/vv-front-2026-12-08/front-should-match-this.png`).
+- What moved (frame u west, v north): the main door from u 10.3-12.1 (inside the patio) to u 20.75-22.55 on the south
+  wall, 1.27 m past the patio fence's west line (u 19.48); the old opening is glazing again (the patio keeps the gate
+  u 3.4-5.2 and the patio door u 16.2-18.0). Booths split round the way in: u 18.4, 22.75, 24.9 and 10.3 (where the old
+  door stood); 4 booths, **89 seats** (61 inside, 28 patio), unchanged. Host stand u 19.35-19.85 v 3.2-3.7, host at
+  (18.85, 3.45) facing the door; DOOR_START (21.65, 1.2). Guests coming by the main door now route via the walk
+  (21.65, -4.5); patio parties via the gate (crowd.ts). Closing shows you out to the walk at (21.65, -2.6). The door
+  pose, the camera's doorways and the cross hook follow `venue.doors` (unchanged code). lotfolk: unchanged (its walkers
+  use the back door by the lot). Door ids unchanged.
+- The storefront (venue.ts, tex.ts): charcoal 0x2a2724 solid wall from u 19.53 west, parapet raised to 6.3 m from
+  u 16.5 to the end; cream script "Vega & Vinnie's" and serif "SPORTS BAR & CANTINA" (new 2048 x 560 region of the
+  wordmark canvas, 8.6 m x 2.35 m, centred on the door, foot 3.55 m); black-tinted door leaves (instance colour, no new
+  mesh); the existing dark-wood surround; a wall lantern; ledgestone wainscot to 1.1 m; accessible-entrance sign (the
+  walk is level with the 0.15 m slab for 1.6 m, then 1:20 to grade: step-free); our wings mural "Take Flight" (no team
+  name or mark); hedge wall with WINES COLD BEER at the west end; corten planter; big terracotta pot with red-leaf
+  shrub; A-frame chalkboard with the beer mug; five rust bollards; a concrete walk u 20.0-23.4 from v -7.0 (0.50 m off
+  aisle 416's ribbon) to the wall, walkable (region) and raised to its easing's middle. The east front's mural, hedge
+  wall, corten box, big pot and A-frame moved to the storefront (not duplicated). **The gate's long banner is removed**
+  (the lettering replaces it; the pylon still names the bar by the gate). Mirrored from the ref: the patio is east of
+  the door on the site, so from the walk the patio is on the right and the hedge wall on the left. Patio pergola, string
+  lights, heaters, slat fence as they were (not retuned).
+- Draw calls at the front view (1280 x 720, HD, camera on the walk at (23.2, -9.5) toward the storefront; stats().pass;
+  before = the build at 4e3aa69): noon 162 calls / 400,346 tris before, 162 / 404,572 after (venue 41/66,562 ->
+  41/71,024); 16:18 168-169 calls both; 21:00 174 / 433,454 -> 174 / 437,584 (venue 42/66,564 -> 42/71,026). Overhead
+  219/528,604 -> 219/536,056. No new draw call; venue +~4.5k triangles. Budgets group not run (it fails 16/23 before).
+- Checks (headless Chromium, SwiftShader):
+  - `node tests/sportsbar.mjs --only=data,seats,vv --tag=front`: **31 of 31 pass** (the front-fits check now includes
+    the storefront walk, 0.50 m; seats 89 all seated from the new door, paths up to 26.56 m; the vv walk host stand ->
+    car: 453 frames, inside@0 outside@600 inside@626 outside@641, near-black at doors <= 5.0%, ended at the car door).
+  - `node tests/sportsbar.mjs --only=seamless,closed,honesty`: **17 of 17 pass** (killed after the summary).
+  - `node tests/sportsbar-s3b.mjs --only=talk,interactions`: **8 of 8 passed**.
+  - `tools/anaheim/sportsbar_zones.py` (updated to match): all pass (99 stand points and H reached at 25 offsets).
+  - `npx tsc --noEmit -p tsconfig.json`: clean.
+- Test changes: `cross`'s main-door point [11.2, 0.35] -> [21.65, 0.38] (not run); the data front-fits check adds the
+  storefront walk.
+- Shots `tests/out/vv-front/` (local only): storefront-front-day/-golden/-night.png (the head-on, 12:00, 16:18, 21:00;
+  17:30 is after sunset in December here, so golden hour is 16:18), storefront-overhead.png, storefront-door-inside.png,
+  storefront-walk-sign.png (from the pylon), storefront-walk-mid.png; before-front-day.png, before-overhead.png.
+- Not run: cross, walks, budgets. Not published (live is v51).
+
 ## 2026-12-08 ~6:20 PM PT: live v51 (owner: "Push them live") and the direct V&V link
 
 - Published `dist/artifact.html` built at 4b280bf (adds the security guard with Show ID and the free-text button,

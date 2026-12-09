@@ -98,6 +98,24 @@ Left:
   3 driving phone checks fail (cluster redraw, two Go to timeouts), driving code unchanged since v49; budgets 16/23.
   Ask the owner before the next publish.
 - TODO placeholders: none (`grep -rn TODO src/onfoot/venues/sportsbar/` is empty).
+- (owner, 2026-12-08 ~6:25 PM PT, "The front needs to match more like this", answered "Door beside patio"; ref
+  `owner-refs/images/vv-front-2026-12-08/front-should-match-this.png`; done ~8:30 PM PT, see PROGRESS) **the
+  storefront**: the main door moved out of the patio onto the south wall just past the patio's west end, `MAIN_DOOR`
+  u 20.75-22.55 (was 10.3-12.1; the old opening is glazing again). Booths split round the way in (`BOOTH_US` 18.4,
+  22.75, 24.9 and 10.3 where the old door was; 4 booths, seats still 89). Host stand u 19.35-19.85 v 3.2-3.7, host
+  (18.85, 3.45); `DOOR_START` (21.65, 1.2); `WALK` (u 20.0-23.4 to v -7.0, flush with the slab 1.6 m out, then 1:20 to
+  grade) and `MAIN_WALK` (21.65, -4.5) in layout.ts; guests come in by the walk (crowd.ts `viaMain`), patio parties
+  through the gate; closing shows you out to the walk (21.65, -2.6); new pose `storefront`. venue.ts: the south wall
+  from u 19.53 west is solid charcoal 0x2a2724 with a parapet to 6.3 m from u 16.5, the stone wainscot to 1.1 m, the
+  lettering (tex.ts `WORD_UV.store`, script + SPORTS BAR & CANTINA, 8.6 m wide, centred on the door), black-tinted
+  door leaves (instance colour), wall lantern, accessible-entrance sign, our "Take Flight" wings mural, hedge wall WINES
+  COLD BEER at the west end, corten planter, big pot, A-frame, rust bollards, the walk. The east front's mural, hedge
+  wall, corten box, big pot and A-frame moved here (the east front keeps its wordmark, kerb pots, bollards, bike rack,
+  awning). The gate's long banner is removed (its canvas space is the storefront lettering). The ref's order is mirrored
+  from the walk (patio right, hedge left) because the patio is east of the door on the site. No new draw call; venue
+  +~4.5k triangles at the front view. `tools/anaheim/sportsbar_zones.py` updated (all pass). Shots
+  `tests/out/vv-front/` (local only). Left: `cross`, `walks`, `budgets` not run for this change; not published (live
+  is still v51); the patio heaters' look was not retuned.
 
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
 

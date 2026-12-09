@@ -173,13 +173,14 @@ if (want('data')) {
     return `6 palms within ${worst.toFixed(3)} m of the script's spots, in ${v.trees.length} instanced meshes (${v.trees.map((m) => `${m.name} ${m.instances}`).join(', ')})`;
   });
   const lay = await H(page, 'window.__onfoot.layout()'); summary.layout = { fillBias: lay.fillBias, stalls: lay.stalls.length };
-  await check('data: the front fits: walk, ramp and flares, bikes, planters, patio and fence each 0.4 m or more from aisle 416\'s ribbon; the ribbon 3.5 m or more from building 61', async () => {
+  await check('data: the front fits: walk, ramp and flares, bikes, planters, patio and fence, the storefront\'s walk each 0.4 m or more from aisle 416\'s ribbon; the ribbon 3.5 m or more from building 61', async () => {
     const rib = lay.aisle416.ribbon, d = {};
     d.walk = polyDist(rectFD(0, 3.3, -0.5, 18.2), rib);
     d.ramp = polyDist(rectFD(1.5, 3.3, 7.55, 10.35), rib);
     d.bikes = polyDist(rectFD(1.9, 2.9, 12.5, 15.5), rib);
     d.planter1 = polyDist(rectFD(2.1, 2.7, 2.5, 3.7), rib); d.planter2 = polyDist(rectFD(2.1, 2.7, 16.4, 17.6), rib);
     d.patio = polyDist(boxR(1.95, 19.58, -5.55, 0.3), rib);   // (the patio ran to u 27 from 2026-11-16; to u 19.5 since 2026-12-08, 30% shorter)
+    d.storefrontWalk = polyDist(boxR(20.0, 23.4, -7.0, 0.3), rib);   // (2026-12-08, the storefront: the walk from the drive to the main door)
     d.building = polyDist(lay.building.host, rib);
     const bad = Object.entries(d).filter(([k, v]) => (k === 'building' ? v < 3.5 : v < 0.4));
     expect(!bad.length, JSON.stringify(d));
@@ -585,7 +586,7 @@ if (want('cross')) {
         const names = [];
         for (const sideIn of [true, false]) {
           await H(page, `(() => { const o = window.__onfoot; o.view('first'); o.setClock('Sat', ${hour}); const f = o.frame(), g = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]];
-            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [11.2, 0.35] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors; the main door at u 10.3 to 12.1 since the entrance moved west)
+            const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [21.65, 0.38] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors; the main door at u 10.3 to 12.1 since the entrance moved west; u 20.75 to 22.55 on the storefront since that evening)
             const k = ${sideIn ? -1.4 : 0.6}, p = g(c[0] + out[0] * k, c[1] + out[1] * k); o.go(p[0], p[1]);
             const yaw = Math.atan2(out[0] * f.A[0] + out[1] * f.B[0], out[0] * f.A[1] + out[1] * f.B[1]) * 180 / Math.PI; o.look(yaw, -4); })()`);
           await frames(page, 1);

@@ -7,7 +7,7 @@
 // pool tables, the dartboards and the shuffleboard playable against the house player; Watch pool waits for other
 // people's games (S3a's crowd), so it's in the catalogue but not offered yet (`later`).
 import type { Advert, SmartObjectType, SmartObject } from '../../engine/sim/objects';
-import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU, BAR, BAR_STOOLS_V, BAR_GAPS_V, BOOTHS, BOOTH_U0, STANDING_U, STANDING_V, WATER } from './layout';
+import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU, BAR, BAR_STOOLS_V, BAR_GAPS_V, BOOTHS, BOOTH_US, STANDING_U, STANDING_V, WATER } from './layout';
 import type { P2 } from '../../engine/venue-def';
 
 const W = 5;   // the scoring window (sim minutes)
@@ -55,7 +55,7 @@ export function placed(): SmartObject[] {
   // (2026-12-08) the bar across the west end, along v
   out.push(O('bar', 'bar-counter', 'The bar', [...BAR_STOOLS_V.map((_, k) => `bar stool ${k + 1}`), ...BAR_GAPS_V.map((_, k) => `bar gap ${k + 1}`)], [(BAR.edge + BAR.top) / 2, (BAR.v0 + BAR.v1) / 2], [BAR.top - BAR.edge, BAR.v1 - BAR.v0], [0, 1.25]));
   for (let b = 0; b < BOOTHS; b++) {
-    const u0 = BOOTH_U0 + 2.15 * b, ids = (['east', 'west'] as const).flatMap((side) => [1.15, 1.95].map((v) => `booth ${b + 1} ${side} ${v}`));
+    const u0 = BOOTH_US[b], ids = (['east', 'west'] as const).flatMap((side) => [1.15, 1.95].map((v) => `booth ${b + 1} ${side} ${v}`));
     out.push(O(`booth-${b + 1}`, 'booth', `Booth ${b + 1}`, ids, [u0 + 1.075, 1.55], [2.15, 1.6], [0, 1.2]));
   }
   HIGHTOPS.forEach((c, t) => out.push(O(`high-top-${t + 1}`, 'high-top', `High-top ${t + 1}`, ['w', 'e', 'n', 's'].map((s) => `high-top ${t + 1} ${s}`), c, [0.75, 0.75], [0, 1.15])));
@@ -80,7 +80,7 @@ export function placed(): SmartObject[] {
 export function surfaces(): { at: P2; y: number; object: string }[] {
   const out: { at: P2; y: number; object: string }[] = [];
   for (let k = 0; k < 22; k++) out.push({ at: [(BAR.edge + BAR.top) / 2 - 0.12, BAR.v0 + 0.25 + k * 0.52], y: 1.22, object: 'bar' });
-  for (let b = 0; b < BOOTHS; b++) for (const dv of [-0.18, 0.18]) out.push({ at: [BOOTH_U0 + 2.15 * b + 1.075, 1.55 + dv], y: 0.95, object: `booth-${b + 1}` });
+  for (let b = 0; b < BOOTHS; b++) for (const dv of [-0.18, 0.18]) out.push({ at: [BOOTH_US[b] + 1.075, 1.55 + dv], y: 0.95, object: `booth-${b + 1}` });
   HIGHTOPS.forEach(([u, v], t) => { for (const [du, dv] of [[0.12, 0.12], [-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12]]) out.push({ at: [u + du, v + dv], y: 1.17, object: `high-top-${t + 1}` }); });
   PATIO_TABLES.forEach(([u, v], k) => { for (const c of PT_CHAIRS) out.push({ at: [u + c.d[0] * 0.42, v + c.d[1] * 0.42], y: 0.93, object: `patio-table-${k + 1}` }); });
   for (const [du, dv] of [[0.14, 0.14], [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14]]) out.push({ at: [PATIO_HIGHTOP.at[0] + du, PATIO_HIGHTOP.at[1] + dv], y: 1.17, object: 'patio-high-top' });

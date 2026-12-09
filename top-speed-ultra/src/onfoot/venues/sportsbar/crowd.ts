@@ -39,7 +39,7 @@ import { DRINKS, FOODS, itemById, EMPTY } from './menu';
 import { Bartender, Server, Host, Barback, handPoint } from './crew';
 import { setHiddenCaster } from './visibility';
 import { Cards, SEATED, STANDING, CHEERING, CardPose, LOOKS } from './cards';
-import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT, BAR_SECTION, LANE_LEG, barC, PICKUP, SERVER_HOMES, BAR_STOOLS_V, BAR_GAPS_V } from './layout';
+import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT, MAIN_WALK, BAR_SECTION, LANE_LEG, barC, PICKUP, SERVER_HOMES, BAR_STOOLS_V, BAR_GAPS_V } from './layout';
 import type { BarLife } from './life';
 import { withFillRim } from './look';
 import { apartFromSkin } from './dress';
@@ -691,8 +691,9 @@ export class Crowd {
     while (party.members.length > slots.length) this.removeNpc(party.members[party.members.length - 1]);
     party.unit = unit?.id ?? null;
     const F = this.F, start: P2 = from === 'lot' ? F.toLocal(...EXIT_LOT[Math.floor(r() * EXIT_LOT.length)]) : F.fromFrame(...fd(4.6, 6 + r() * 6));
-    // (2026-12-08, two doors) most come in by the main door, through the patio gate by the sign (everyone off the
-    // drop-off, 60% of those from the lot); the rest by the shortest way, which from the lot is the back door
+    // (2026-12-08, two doors) most come in by the main door (everyone off the drop-off, 60% of those from the lot); the
+    // rest by the shortest way, which from the lot is the back door. (2026-12-08, the storefront) the main door's way is
+    // the walk to the storefront; a party for the patio comes in through the patio gate by the sign instead
     const viaMain = from === 'dropoff' || r() < 0.6;
     party.members.forEach((m, i) => {
       const id = slots[i], s = this.slots.get(id)!;
@@ -701,7 +702,7 @@ export class Crowd {
       m.x = f[0]; m.z = f[1]; m.y = 0; m.lastX = m.x; m.lastZ = m.z;
       m.act = { action: 'arrive', object: s.zone, slot: id, stage: 'walk', t0: this.T, dur: Infinity, continuous: false, tags: [], score: 0, screen: null, why: 'arriving' };
       this.walkToSlot(m, s);
-      if (viaMain) this.viaMain(m);
+      if (viaMain) this.viaMain(m, s.at[1] < 0.2 && s.at[0] < PATIO.u1);
     });
   }
   private leave(p: Party) {
@@ -713,15 +714,17 @@ export class Crowd {
       this.social.gone(m, false);
       this.releaseAll(m); m.slot = null; m.home = null; m.order.drink = m.order.food = false;
       m.act = { action: 'leave', object: 'door', slot: null, stage: 'walk', t0: this.T, dur: Infinity, continuous: false, tags: [], score: 0, screen: null, why: 'stay over' };
+      const [mu, mv] = this.F.toFrame(m.x, m.z);
       m.leavingTo = to; this.walkTo(m, to);
-      if (viaMain) this.viaMain(m);
+      if (viaMain) this.viaMain(m, mv < 0.3 && mu > PATIO.out.u0 && mu < PATIO.out.u1);
     }
   }
-  /** (2026-12-08, two doors) route a walk that's just been set (n.path to n.goal) by the main door: in or out through
-   *  the patio gate, the path's two legs joined at the gate's outside */
-  private viaMain(n: Npc) {
+  /** (2026-12-08, two doors) route a walk that's just been set (n.path to n.goal) by the main door, the path's two legs
+   *  joined outside it: (2026-12-08, the storefront) on the walk to the storefront's door, or for the patio at the patio
+   *  gate's outside */
+  private viaMain(n: Npc, patio = false) {
     const goal = n.goal; if (!goal) return;
-    const g = this.F.fromFrame(MAIN_GATE_OUT[0], MAIN_GATE_OUT[1]), a = this.c.grid.path(n.x, n.z, g[0], g[1]), b = a ? this.c.grid.path(g[0], g[1], goal[0], goal[1]) : null;
+    const w = patio ? MAIN_GATE_OUT : MAIN_WALK, g = this.F.fromFrame(w[0], w[1]), a = this.c.grid.path(n.x, n.z, g[0], g[1]), b = a ? this.c.grid.path(g[0], g[1], goal[0], goal[1]) : null;
     if (a && b) { n.path = [...a, g, ...b, goal]; n.pi = 0; }
   }
   /** the room's live count up to the cap from the fillers: whole units, nearest the camera first */

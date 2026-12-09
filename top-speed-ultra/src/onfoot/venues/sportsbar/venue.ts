@@ -14,14 +14,14 @@ import type { Seat } from '../../engine/venue-types';
 import type { SlotDef, Room } from '../../engine/venue-def';
 import type { BarMats } from './mats';
 import { HEX } from './brand';
-import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, BANNER_ASPECT } from './tex';
+import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, STORE_ASPECT } from './tex';
 import { lod } from './lod';
 import { sprayFountain } from './leaves';
 import {
   UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
-  BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_U0,
+  BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_US, WALK,
 } from './layout';
 
 /** the three doors since 2026-12-08: the main door (the south wall, by the sign, onto the patio), the patio door, the back
@@ -48,7 +48,7 @@ export interface BarVenue {
   insideLights: { x: number; y: number; z: number; kind: 'pool' | 'fill' | 'back' }[];
   /** the walk region's pieces (local rings): the front walk, the patio painted to 0.5 m past its fence, the interior
    *  painted to 0.5 m past the walls' inner faces; and what's cut out of it (the lane and the flap) */
-  region: { front: P2[]; patio: P2[]; interior: P2[]; cut: P2[][]; raised: P2[][]; rampLow: P2[] };
+  region: { front: P2[]; patio: P2[]; walk: P2[]; interior: P2[]; cut: P2[][]; raised: P2[][]; rampLow: P2[] };
   layout: Record<string, unknown>;
 }
 
@@ -220,6 +220,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   // (Vega & Vinnie's, 2026-11-16: the outer faces take the owner's front photo's black facade, lifted a step so a
   // sunlit wall reads as black paint, not a hole; the inside keeps S4's violet)
   const FACADE = 0x2c2a2b;
+  // (2026-12-08, the storefront ref) the storefront's charcoal, a warm dark grey; its parapet's top
+  const STORE_C = 0x2a2724, STORE_PARAPET = 6.3;
   const VIOLET = 0x3b3672, INSIDE = 0x2f2a44, STEEL = 0x141416, TOP = UNIT.roof, CEIL = UNIT.ceiling, FL = UNIT.floor;
   const walls: BarVenue['walls'] = {};
   const doorSpecs: { id: DoorId; centre: P2; t: P2; n: P2; s0: number; s1: number; at: (s: number, off: number, y: number) => number[]; rot: number; collider: Collider }[] = [];
@@ -244,15 +246,20 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const T = w.t;
     // segments along the wall: solid, glazed (front and south) and the door
     const runs: { s0: number; s1: number; kind: 'solid' | 'glass' | 'door'; id?: string }[] = [];
-    const doors = w.openings.filter((o) => o.kind === 'door');
+    // (in order along the wall: since 2026-12-08's storefront the main door lies past the patio door)
+    const doors = w.openings.filter((o) => o.kind === 'door').sort((x, y) => x.s0 - y.s0);
     let cursor = 0;
     // (2026-12-08, two doors) the front has no door now: its glazing runs to FRONT.glassTo, then the solid mural wall
-    const splits = w.id === 'front' ? [FRONT.glassTo] : [];
+    // (2026-12-08, the storefront) the south wall west of the patio (from the fence's outer line, u 19.53) is the solid
+    // charcoal storefront with the main door in it; the patio's stretch keeps its glazing
+    const sU = (u: number) => (u - w.a[0]) / t[0], sStore = w.id === 'south' ? sU(PATIO.out.u1) : Infinity;
+    const splits = w.id === 'front' ? [FRONT.glassTo] : w.id === 'south' ? [sStore] : [];
+    const outOf = (s0: number) => (s0 >= sStore - 0.01 ? STORE_C : outC);
     const pushRun = (s0: number, s1: number) => { let a = s0; for (const sp of splits) if (sp > a && sp < s1) { runs.push({ s0: a, s1: sp, kind: runKind(a) }); a = sp; } runs.push({ s0: a, s1, kind: runKind(a) }); };
     // (Vega & Vinnie's, the owner's front photo: north of the front door the facade is a solid black wall carrying the
     // wings mural, so that run is solid; the glazing south of the door, behind the covered front, keeps its storefront
     // over a stone-veneer wainscot to 1.1 m)
-    const runKind = (s0: number): 'solid' | 'glass' => (w.id === 'front' && s0 >= FRONT.glassTo - 0.01 ? 'solid' : w.glazed ? 'glass' : 'solid');
+    const runKind = (s0: number): 'solid' | 'glass' => ((w.id === 'front' && s0 >= FRONT.glassTo - 0.01) || s0 >= sStore - 0.01 ? 'solid' : w.glazed ? 'glass' : 'solid');
     for (const d of doors) { if (d.s0 > cursor) pushRun(cursor, d.s0); runs.push({ s0: d.s0, s1: d.s1, kind: 'door', id: d.id }); cursor = d.s1; }
     if (cursor < len) pushRun(cursor, len);
     const glassY = w.id === 'front' ? [1.1, 3.05] : [0.95 + FL, 2.75], doorY = 2.45;
@@ -260,14 +267,14 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     for (const r of runs) {
       const ends = w.id === 'south' || w.id === 'north' ? [r.s0 === 0 ? T : r.s0, r.s1] : [r.s0, r.s1];
       if (r.kind === 'solid') {
-        q(S.full, r.s0, r.s1, 0, 0, TOP, outC, -1); q(S.full, ends[0], ends[1], T, FL, CEIL, INSIDE, 1);
-        q(S.cut, r.s0, r.s1, 0, 0, 0.9, outC, -1); q(S.cut, ends[0], ends[1], T, FL, 0.9, INSIDE, 1);
+        q(S.full, r.s0, r.s1, 0, 0, TOP, outOf(r.s0), -1); q(S.full, ends[0], ends[1], T, FL, CEIL, INSIDE, 1);
+        q(S.cut, r.s0, r.s1, 0, 0, 0.9, outOf(r.s0), -1); q(S.cut, ends[0], ends[1], T, FL, 0.9, INSIDE, 1);
         continue;
       }
       const [g0, g1] = r.kind === 'door' ? [FL, doorY] : glassY;
       // below the glass (a kick panel or sill), above it (the header to the roof), the jambs at the ends
-      if (g0 > 0.05) { q(S.full, r.s0, r.s1, 0, 0, g0, outC, -1); q(S.full, ends[0], ends[1], T, FL, g0, INSIDE, 1); S.full.quadTo(at(r.s0, 0, g0), at(r.s1, 0, g0), at(r.s1, T, g0), at(r.s0, T, g0), UP, 0x1f1e20); }
-      q(S.full, r.s0, r.s1, 0, g1, TOP, outC, -1); q(S.full, ends[0], ends[1], T, g1, CEIL, INSIDE, 1);
+      if (g0 > 0.05) { q(S.full, r.s0, r.s1, 0, 0, g0, outOf(r.s0), -1); q(S.full, ends[0], ends[1], T, FL, g0, INSIDE, 1); S.full.quadTo(at(r.s0, 0, g0), at(r.s1, 0, g0), at(r.s1, T, g0), at(r.s0, T, g0), UP, 0x1f1e20); }
+      q(S.full, r.s0, r.s1, 0, g1, TOP, outOf(r.s0), -1); q(S.full, ends[0], ends[1], T, g1, CEIL, INSIDE, 1);
       S.full.quadTo(at(r.s0, T, g1), at(r.s1, T, g1), at(r.s1, 0, g1), at(r.s0, 0, g1), DOWN, 0x1f1e20);       // (the sill and the soffit black, not the inside's violet: they show from outside)
       // black-steel mullions about every 1.6 m in the glazing, and frames at the ends
       const nb = Math.max(1, Math.round((r.s1 - r.s0) / 1.6));
@@ -285,7 +292,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
         if (w.id === 'front') { const [x, z] = L(w.a[0] + t[0] * (r.s0 + r.s1) / 2 + n[0] * T * 0.5, w.a[1] + t[1] * (r.s0 + r.s1) / 2 + n[1] * T * 0.5); S.full.box(x, 2.6, z, r.s1 - r.s0, 0.07, T * 0.9, STEEL, wallRot); }
       }
       // the cut wall: solid to 0.9 m, open at the doors
-      if (r.kind !== 'door') { q(S.cut, r.s0, r.s1, 0, 0, 0.9, outC, -1); q(S.cut, ends[0], ends[1], T, FL, 0.9, INSIDE, 1); }
+      if (r.kind !== 'door') { q(S.cut, r.s0, r.s1, 0, 0, 0.9, outOf(r.s0), -1); q(S.cut, ends[0], ends[1], T, FL, 0.9, INSIDE, 1); }
     }
     // the wall's top (full: under the roof edge, the parapet band rises to 5.4 m on the front and on the courtyard
     // wall, which carries the lot board high, clear of the accessible stalls' sign posts in front of it (as the owner's
@@ -296,14 +303,25 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       // (2026-12-08, the building shortened) the band's end over the party line closed, facing west, so the new end
       // reads finished above the neighbour's lower parapet (north: its a end; south: its b end)
       const se = w.id === 'north' ? 0 : w.id === 'south' ? len : -1;
-      if (se >= 0) { const f = se === 0 ? -1 : 1; S.full.quadTo(at(se, 0, TOP), at(se, T, TOP), at(se, T, band), at(se, 0, band), [tl0[0] * f, 0, tl0[1] * f], FACADE); }
+      const seTop = w.id === 'south' ? STORE_PARAPET : band;
+      if (se >= 0) { const f = se === 0 ? -1 : 1; S.full.quadTo(at(se, 0, TOP), at(se, T, TOP), at(se, T, seTop), at(se, 0, seTop), [tl0[0] * f, 0, tl0[1] * f], w.id === 'south' ? STORE_C : FACADE); }
+    }
+    // (2026-12-08, the storefront) the raised parapet over the storefront and the patio's west end (from u 16.5), the
+    // lettering's wall: charcoal, capped, its east end closed
+    if (w.id === 'south') {
+      const sP = sU(16.5), y0 = band, y1 = STORE_PARAPET;
+      q(S.full, sP, len, 0, y0, y1, STORE_C, -1); q(S.full, sP, len, T, y0, y1, STORE_C, 1);
+      S.full.quadTo(at(sP, 0, y1), at(len, 0, y1), at(len, T, y1), at(sP, T, y1), UP, 0x1c1b1c);
+      S.full.quadTo(at(sP, 0, y0), at(sP, T, y0), at(sP, T, y1), at(sP, 0, y1), [-tl0[0], 0, -tl0[1]], STORE_C);
+      // a slim cap flashing along its top edge, a shade lighter, so the parapet's line reads against the sky
+      q(S.full, sP, len, -0.02, y1 - 0.12, y1, 0x3a3632, -1);
     }
     // the stone-veneer wainscot on the outer faces (the owner's front and lot photos: ledgestone in tans and browns
     // under the glazing and the black wall, to about 1.1 m on the front): one textured quad per 3.5 m or less, 3 cm proud
     // (2026-11-23: it was laid stone by stone, about 4k triangles; the atlas's ledgestone strip reads the same)
     if (w.id !== 'party') for (const r of runs) {
       if (r.kind === 'door') continue;
-      const top = w.id === 'front' ? 1.1 : r.kind === 'solid' ? 0.9 : glassY[0];
+      const top = w.id === 'front' || r.s0 >= sStore - 0.01 ? 1.1 : r.kind === 'solid' ? 0.9 : glassY[0];
       const n0 = Math.max(1, Math.ceil((r.s1 - r.s0) / 3.5)), V = ATLAS.veneer, vt = V.v0 + (V.v1 - V.v0) * Math.min(1, top / 1.1);
       for (let k = 0; k < n0; k++) {
         const s0 = r.s0 + ((r.s1 - r.s0) * k) / n0, s1 = r.s0 + ((r.s1 - r.s0) * (k + 1)) / n0, uw = V.u0 + (V.u1 - V.u0) * Math.min(1, (s1 - s0) / 3.5);
@@ -483,7 +501,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
 
   // ---------------------------------------------------------------- booths, high-tops, window rails
   for (let b = 0; b < BOOTHS; b++) {
-    const u0 = BOOTH_U0 + 2.15 * b, v0 = 0.75, v1 = 2.35;
+    const u0 = BOOTH_US[b], v0 = 0.75, v1 = 2.35;
     for (const [s0, s1, back] of [[u0 + 0.08, u0 + 0.62, u0], [u0 + 1.53, u0 + 2.07, u0 + 2.03]] as [number, number, number][]) {
       fbox(vinyl, s0, s1, v0 + 0.05, v1 - 0.05, FL, 0.62, HEX.coral);                          // the seat
       fbox(vinyl, back, back + 0.12, v0, v1, FL, 1.25, 0xe85a3c);                             // the backrest
@@ -775,18 +793,8 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       // a wood ledger on the wall that the rafters hang from
       fbox(pSteel, U0 - 0.05, U1 + 0.05, wallV(U0) - 0.1, wallV(U0) - 0.02, PH - 0.05, PH + 0.18, WOOD);
     }
-    // the gate banner (owner, 2026-12-08: a longer horizontal "Vega & Vinnie's" banner over the entrance, in place of the
-    // small square one): 4.8 m x 0.94 m, the lot board's look (tex.ts), on the pergola's outer beam over the gate,
-    // facing the sign and the frontage road, its back to the patio; a dark frame round it, two steel straps over the
-    // beam. Its foot 2.75 m up, clear of heads at the gate
-    {
-      const BW = 4.8, BH = BW / BANNER_ASPECT, cu = (G0 + G1) / 2 + 0.15, y0 = 2.75, y1 = y0 + BH, vf = V0 - 0.25, vb = V0 - 0.13;
-      fbox(paint, cu - BW / 2 - 0.05, cu + BW / 2 + 0.05, vf + 0.01, vb - 0.01, y0 - 0.05, y1 + 0.05, 0x141315);
-      word.uvQuad(P3(cu + BW / 2, vf, y0), P3(cu - BW / 2, vf, y0), P3(cu - BW / 2, vf, y1), P3(cu + BW / 2, vf, y1), WORD_UV.banner);
-      word.uvQuad(P3(cu - BW / 2, vb, y0), P3(cu + BW / 2, vb, y0), P3(cu + BW / 2, vb, y1), P3(cu - BW / 2, vb, y1), WORD_UV.banner);
-      for (const du of [-1.6, 1.6]) { fbox(pSteel, cu + du - 0.03, cu + du + 0.03, vf - 0.02, V0 + 0.09, y1 + 0.03, y1 + 0.07, STEEL); fbox(pSteel, cu + du - 0.03, cu + du + 0.03, V0 + 0.07, V0 + 0.11, PH - 0.26, y1 + 0.07, STEEL); }
-      light(cu, V0 - 1.4, y0 - 0.1, 4, 1, 7);
-    }
+    // (2026-12-08, the storefront) the gate's long banner is gone: the storefront's lettering over the main door
+    // replaces it (the pylon by the freeway still names the bar at the gate)
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every
     // post, and two runs down its length, sagging between their ends (warm amber bulbs in the neon batch)
     // (HD and Ultra: every swag, each bulb a socket and a glass bulb; Low: the outer beam's and the two long runs' swags
@@ -881,6 +889,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   steelLo.add(pSteel); steelHi.add(pSteel);
   { const [wLo, wHi] = lod(patioWood), [cLo, cHi] = lod(concrete); wLo.add(pWood); wHi.add(pWood); cLo.add(pConc); cHi.add(pConc); }
 
+  /** a terracotta pot of red-tipped shrub at frame (u, v) */
+  const pot = (u: number, v: number, r: number, h: number, seed: number) => {
+    fcyl(paint, u, v, FL, r * 0.74, r, h, 10, 0xc98a5a, false); fcyl(paint, u, v, FL + h, r * 1.04, r * 1.04, 0.07, 10, 0xb97a4c);
+    fcyl(paintHi, u, v, FL + h * 0.45, r * 0.9, r * 0.92, 0.04, 10, 0xb07448, false);
+    // a red-tipped photinia: at HD and Ultra (vv-look r3, the art review: the clumps read as a cactus column) a
+    // fountain of feathery leaf sprays, green below and red-pink new growth above, leaning out over the rim; at Low the
+    // single rounded clump
+    const [x, z] = L(u, v);
+    blob(plantsLo, x, FL + h + 0.02, z, r * 1.25, r * 2.3, 7, 0x3d5c2e, 0x9a3a22); sprayFountain(leaves, x, FL + h - 0.02, z, r * 2.1, r * 3.6, 42, seed);
+    col.push(circ(x, z, r + 0.04, 'planter', false));
+  };
   // ---------------------------------------------------------------- the front: walk, kerb ramp, planters, bike rack, signs
   const FS_D = fd;
   {
@@ -898,52 +917,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // planter spots by the kerb and a big one beside the door under the mural; against the black wall at the north end
     // the hedge wall ("WINES COLD BEER" on its face) rising out of a corten box, and a long low corten planter box under
     // the mural's right half (the wall items keep 1.3 m or more of the walk clear in front of the bike rack)
-    const pot = (s0: number, d0: number, r: number, h: number) => {
-      const c = FS_D(d0, s0);
-      fcyl(paint, c[0], c[1], FL, r * 0.74, r, h, 10, 0xc98a5a, false); fcyl(paint, c[0], c[1], FL + h, r * 1.04, r * 1.04, 0.07, 10, 0xb97a4c);
-      fcyl(paintHi, c[0], c[1], FL + h * 0.45, r * 0.9, r * 0.92, 0.04, 10, 0xb07448, false);
-      // a red-tipped photinia: at HD and Ultra (vv-look r3, the art review: the clumps read as a cactus column) a
-      // fountain of feathery leaf sprays, green below and red-pink new growth above, leaning out over the rim; at Low the
-      // single rounded clump
-      { const [x, z] = L(c[0], c[1]); blob(plantsLo, x, FL + h + 0.02, z, r * 1.25, r * 2.3, 7, 0x3d5c2e, 0x9a3a22); sprayFountain(leaves, x, FL + h - 0.02, z, r * 2.1, r * 3.6, 42, s0 * 7.3); }
-      const [x, z] = L(c[0], c[1]); col.push(circ(x, z, r + 0.04, 'planter', false));
-    };
-    for (const p of FRONT.planters) for (const sc of [p.s0 + 0.3, p.s1 - 0.3]) pot(sc, (p.d0 + p.d1) / 2, 0.29, 0.5);
-    pot(10.75, 0.55, 0.36, 0.6);
-    {
-      const corten = (s0: number, s1: number, d0: number, d1: number, h: number) => {
-        const r: P2[] = [FS_D(d0, s0), FS_D(d1, s0), FS_D(d1, s1), FS_D(d0, s1)];
-        concrete.cap(ring(r), FL + h, 0x3a2a20); concrete.walls(ring(r), FL, FL + h, 0x8a4126);
-        return r;
-      };
-      col.push(poly(ring(corten(14.0, 16.25, 0.05, 0.62, 0.62)), 'planter', false));
-      // the hedge wall: a clipped box of leaves 1.3 m along the wall, 0.5 m deep, to 2.6 m, out of its corten base
-      const H0 = 16.3, H1 = 17.6, D0 = 0.05, D1 = 0.6;
-      corten(H0, H1, D0, D1, 0.45);
-      const c = FS_D((D0 + D1) / 2, (H0 + H1) / 2), [x, z] = L(c[0], c[1]), [tx, tz] = F.dirToLocal(FRONT_S[0], FRONT_S[1]), hr = Math.atan2(-tz, tx);
-      plants.box(x, (FL + 0.45 + 2.6) / 2, z, H1 - H0 - 0.04, 2.6 - FL - 0.45, D1 - D0 - 0.06, 0x3f5a2e, hr);
-      // its leafy face (HD and Ultra: tufts on the face and the south end; Low: the clipped box alone)
-      // (small, many and jittered, so the face reads as clipped leaves, not blocks)
-      for (let k = 0; k < 9; k++) for (let y = FL + 0.6, j = 0; y < 2.52; y += 0.15, j++) {
-        const sk = H0 + 0.08 + k * 0.145 + 0.05 * Math.sin(y * 13 + k * 2.1);
-        if (Math.abs(sk - (H0 + H1) / 2) < 0.24 && y > 1.06 && y < 1.9) continue;                    // the plaque
-        const q = FS_D(D1 - 0.03 + 0.02 * Math.sin(k * 5 + j), sk), [qx, qz] = L(q[0], q[1]), hue = (k * 7 + j * 3) % 5;
-        blob(plantsHi, qx, y - 0.05, qz, 0.075, 0.13, 5, hue < 2 ? 0x3e5c2c : hue < 4 ? 0x4c6c36 : 0x5c7e40);
-      }
-      const pc = FS_D(D1 + 0.01, (H0 + H1) / 2); fpanel(signs, pc[0], pc[1], 1.47, 0.34, 0.76, FN_OUT, ATLAS.wines);
-      // tall: it hides the camera as a wall does, so the third-person camera never sits inside it
-      col.push(poly(ring([FS_D(D0, H0), FS_D(D1, H0), FS_D(D1, H1), FS_D(D0, H1)]), 'hedge', true));
-    }
+    for (const p of FRONT.planters) for (const sc of [p.s0 + 0.3, p.s1 - 0.3]) { const c = FS_D((p.d0 + p.d1) / 2, sc); pot(c[0], c[1], 0.29, 0.5, sc * 7.3); }
+    // (2026-12-08, the storefront) the big pot by the door, the corten planter box, the hedge wall ("WINES COLD BEER")
+    // and the A-frame moved from this east front (its door closed since 2026-12-08) to the storefront by the main door
     // (owner, 2026-12-08) the covered front patio (a wood pergola, a flame heater and a mushroom heater on the walk south
     // of the door, from 2026-11-23) moved to the patio by the freeway: its pergola is the patio's cover now
     // the red bollards along the kerb, clear of the ramp, the planters and the bike rack
     for (const sb of [0.4, 1.9, 5.0, 6.3, 11.3, 16.0]) { const c = FS_D(3.0, sb); fcyl(paint, c[0], c[1], FL, 0.11, 0.11, 0.92, 8, 0x8c3b26, false); fcyl(paint, c[0], c[1], FL + 0.92, 0.11, 0.02, 0.05, 8, 0x7a3220); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.14, 'pole', false)); }
-    // the chalkboard A-frame beside the door, in the furniture strip
-    {
-      const c = FS_D(1.82, 6.75), b0 = FS_D(1.62, 6.75), b1 = FS_D(2.02, 6.75);
-      fpanel(signs, b0[0], b0[1], FL + 0.48, 0.56, 0.84, FN_OUT, ATLAS.aframe); fpanel(signs, b1[0], b1[1], FL + 0.48, 0.56, 0.84, FS_IN, ATLAS.aframe);
-      const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.27, 'stand', false));
-    }
     // the four-hoop bike rack and two parked bikes
     const B = FRONT.bikes;
     for (let k = 0; k < 4; k++) {
@@ -961,9 +941,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const a = fd(0.03, 3.2), b = fd(0.03, 14.7);
     word.uvQuad(P3(a[0], a[1], 3.62), P3(b[0], b[1], 3.62), P3(b[0], b[1], 5.3), P3(a[0], a[1], 5.3), WORD_UV.front);
     light(fd(-1.2, FRONT.len / 2)[0], fd(-1.2, FRONT.len / 2)[1], 4.6, 10, 0, 9);
-    // the wings mural on the black wall beside the door, at eye height (ours: "Take Flight", no team's name or mark),
-    // 5.4 m x 2.0 m; the accessible-entrance sign on the other side of the door
-    { const mc = fd(0.02, 13.0); fpanel(signs, mc[0], mc[1], 2.17, 5.4, 2.0, FN_OUT, ATLAS.mural); }
+    // (2026-12-08, the storefront) the wings mural moved to the storefront beside the main door
     // (2026-12-08, two doors) the accessible-entrance sign went with the front door (the patio gate has its 0.15 m step)
     // two gooseneck lamps flanking the sign, lighting it after dark
     for (const sl of [2.45, 15.45]) {
@@ -994,6 +972,87 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     light(bs[0], bs[1], by, 6, 0, 6);
   }
 
+  // ---------------------------------------------------------------- the storefront (owner, 2026-12-08 ~6:25 PM PT)
+  // "The front needs to match more like this" (owner-refs/images/vv-front-2026-12-08/front-should-match-this.png),
+  // answered "Door beside patio": the main door on the south wall just past the patio's west end, on a charcoal
+  // storefront with a raised parapet (the wall loop above), our cream script name and the line over the door, a dark
+  // wood surround and a wall lantern, a stone wainscot, our own wings mural beside it, a hedge wall reading "WINES COLD
+  // BEER" at the building's west end, a rust planter box, a big terracotta pot with a red-leaf shrub, an A-frame
+  // chalkboard, rust bollards and a concrete walk from the drive to the door, step-free (flush at the threshold), so the
+  // accessible-entrance sign is honest. The ref's real team mark and slogan are never drawn: the mural is ours. Seen
+  // from the walk the ref's order runs mirrored (the patio on the right, the hedge wall on the left): the patio is east
+  // of the door here, as the site has it. Every piece in the existing batches and atlases (no new draw call)
+  {
+    const sw = southWallV, DC = (MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2;
+    /** a quad on the south wall's outer face, `off` metres out, u0 to u1 and y0 to y1, facing the walk (south) */
+    const sq = (b: Batch, u0: number, u1: number, y0: number, y1: number, uv: UV, off = 0.03) =>
+      b.uvQuad(P3(u1, sw(u1) - off, y0), P3(u0, sw(u0) - off, y0), P3(u0, sw(u0) - off, y1), P3(u1, sw(u1) - off, y1), uv);
+    // the lettering, centred over the door: 8.6 m x 2.35 m, its foot 3.55 m up (over the pergola's 3.2 m), under the
+    // 6.3 m parapet; lit from the walk after dark
+    { const SW = 8.6, SH = SW / STORE_ASPECT, y0 = 3.55; sq(word, DC - SW / 2, DC + SW / 2, y0, y0 + SH, WORD_UV.store, 0.035); light(DC, -2.2, 3.4, 10, 0, 9, 1.4); }
+    // the wings mural beside the door (ours: "Take Flight", no team's name or mark), 4.4 m x 1.65 m over the wainscot
+    sq(signs, 23.15, 27.55, 1.3, 2.95, ATLAS.mural, 0.025);
+    // the accessible-entrance sign beside the door (the walk is flush with the threshold: no step anywhere)
+    sq(signs, 19.98, 20.36, 1.3, 1.68, ATLAS.ada, 0.03);
+    // the wall lantern west of the door: a black bracket, a black cage round a warm glass body, a cap
+    {
+      const lu = MAIN_DOOR.u1 + 0.42, lv = sw(lu) - 0.2;
+      fbox(lamps, lu - 0.04, lu + 0.04, sw(lu) - 0.22, sw(lu) - 0.01, 2.62, 2.66, 0x141416);
+      fcyl(lamps, lu, lv, 2.28, 0.05, 0.05, 0.03, 6, 0x141416);
+      fcyl(neon, lu, lv, 2.31, 0.065, 0.075, 0.27, 6, 0xffbf70, false);
+      for (const [du, dv] of [[-0.075, -0.075], [0.075, -0.075], [0.075, 0.075], [-0.075, 0.075]] as P2[]) fbox(lampsHi, lu + du - 0.01, lu + du + 0.01, lv + dv - 0.01, lv + dv + 0.01, 2.29, 2.6, 0x141416);
+      fcyl(lamps, lu, lv, 2.58, 0.11, 0.03, 0.1, 6, 0x141416);
+      light(lu, lv - 0.3, 2.4, 4, 0, 5);
+    }
+    // the hedge wall at the building's west end, against the storefront: a clipped box of leaves from the ground to 3 m,
+    // 1.9 m along the wall and 0.45 m deep, its plaque reading WINES COLD BEER; HD and Ultra a leafy face of small tufts
+    {
+      const H0 = 28.0, H1 = 29.95, D = 0.45, Y1 = 3.0, wv = (u: number) => sw(u) - 0.01;
+      fbox(plants, H0, H1, wv(H0) - D, wv(H0), 0, Y1, 0x3f5a2e);
+      for (let k = 0; k < 13; k++) for (let y = 0.15, j = 0; y < Y1 - 0.08; y += 0.16, j++) {
+        const u = H0 + 0.08 + k * 0.145 + 0.05 * Math.sin(y * 13 + k * 2.1);
+        if (Math.abs(u - (H0 + H1) / 2) < 0.34 && y > 0.9 && y < 2.3) continue;                        // the plaque
+        const [qx, qz] = L(u, wv(u) - D - 0.02 * Math.sin(k * 5 + j) + 0.03), hue = (k * 7 + j * 3) % 5;
+        blob(plantsHi, qx, y - 0.05, qz, 0.08, 0.14, 5, hue < 2 ? 0x3e5c2c : hue < 4 ? 0x4c6c36 : 0x5c7e40);
+      }
+      const pu = (H0 + H1) / 2; fpanel(signs, pu, wv(pu) - D - 0.012, 1.6, 0.5, 1.12, [0, -1], ATLAS.wines);
+      col.push(poly(ring([[H0, wv(H0) - D], [H1, wv(H1) - D], [H1, wv(H1)], [H0, wv(H0)]]), 'hedge', true));
+    }
+    // the rust (corten) planter box under the mural's west half, low clipped shrubs in it
+    {
+      const P0 = 24.6, P1 = 27.85, D = 0.7, h = 0.72, r: P2[] = [[P0, sw(P0) - D], [P1, sw(P1) - D], [P1, sw(P1) - 0.02], [P0, sw(P0) - 0.02]];
+      concrete.cap(ring(r), FL + h, 0x3a2a20); concrete.walls(ring(r), 0, FL + h, 0x8a4126);
+      for (let u = P0 + 0.35; u < P1 - 0.2; u += 0.62) { const [x, z] = L(u, sw(u) - D / 2); blob(plants, x, FL + h - 0.04, z, 0.3, 0.42, 6, 0x3d5c2e, 0x557a3a); }
+      col.push(poly(ring(r), 'planter', false));
+    }
+    // the big terracotta pot with its red-leaf shrub in front of the mural, by the door
+    pot(23.75, sw(23.75) - 0.75, 0.42, 0.66, 173.2);
+    // the A-frame chalkboard (a beer mug in chalk) on the walk east of the door, by the patio's slat wall
+    {
+      const au = 20.45, av = -1.55;
+      fpanel(signs, au, av - 0.2, FL + 0.43, 0.56, 0.84, [0, -1], ATLAS.aframe); fpanel(signs, au, av + 0.2, FL + 0.43, 0.56, 0.84, [0, 1], ATLAS.aframe);
+      const [x, z] = L(au, av); col.push(circ(x, z, 0.3, 'stand', false));
+    }
+    // the concrete walk from the drive to the door: level with the slab (0.15 m) for WALK.flush m out from the wall, a
+    // flush threshold, then easing down to the ground over 3 m (1:20), then at grade to the drive's edge; rust bollards
+    // along its west edge and at its foot
+    {
+      const U0 = WALK.u0, U1 = WALK.u1, VF = -WALK.flush, VR = VF - 3.0, V0 = WALK.v0, Y0 = 0.012;
+      const W0: [number, number, number] = [U0, sw(U0), FL], W1: [number, number, number] = [U1, sw(U1), FL];
+      fquad(concrete, [W0, W1, [U1, VF, FL], [U0, VF, FL]], 0xd6d1c6);
+      fquad(concrete, [[U0, VF, FL], [U1, VF, FL], [U1, VR, Y0], [U0, VR, Y0]], 0xd0cbc0);
+      fquad(concrete, [[U0, VR, Y0], [U1, VR, Y0], [U1, V0, Y0], [U0, V0, Y0]], 0xd6d1c6);
+      // its west edge's face where it stands above the ground
+      const [wx, wz] = F.dirToLocal(1, 0), WEST = [wx, 0, wz];
+      concrete.quadTo(P3(U1, sw(U1), 0), P3(U1, VF, 0), P3(U1, VF, FL), P3(U1, sw(U1), FL), WEST, 0xc4bfb4);
+      concrete.tri(P3(U1, VF, 0), P3(U1, VR, Y0), P3(U1, VF, FL), 0xc4bfb4); concrete.tri(P3(U1, VF, 0), P3(U1, VF, FL), P3(U1, VR, Y0), 0xc4bfb4);
+      for (const [bu, bv] of [[U1 + 0.25, -2.6], [U1 + 0.25, -4.6], [U1 + 0.25, -6.6], [U0 + 0.2, V0 + 0.35], [U1 - 0.2, V0 + 0.35]] as P2[]) {
+        fcyl(paint, bu, bv, 0, 0.11, 0.11, 0.95, 8, 0x8a3a24, false); fcyl(paint, bu, bv, 0.95, 0.11, 0.03, 0.06, 8, 0x77311e);
+        const [x, z] = L(bu, bv); col.push(circ(x, z, 0.14, 'pole', false));
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- the doors: a double door in the front, glass doors to the patio
   const doors: BarVenue['doors'] = [];
   const leafGeo = doorLeafGeometry(0.88, 2.28);
@@ -1019,6 +1078,14 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     doors.push({ id: d.id, centre: d.centre, along: d.t, leaves: [k, k + 1], open: 0, collider: d.collider });
   }
   meshes.push(doorLeaves);
+  // (2026-12-08, the storefront) the main door's two leaves in black glass, as the ref's (the others keep their clear
+  // glass): the leaves' instance colour darkens the frame's and the pane's vertex colours
+  {
+    const c = new THREE.Color();
+    for (let i = 0; i < doorLeaves.count; i++) doorLeaves.setColorAt(i, c.setRGB(1, 1, 1));
+    for (const li of doors.find((d) => d.id === 'main')?.leaves ?? []) doorLeaves.setColorAt(li, c.setRGB(0.3, 0.3, 0.32));
+    if (doorLeaves.instanceColor) doorLeaves.instanceColor.needsUpdate = true;
+  }
 
   // ---------------------------------------------------------------- colliders (furniture) and slots
   for (const c of furniture()) {
@@ -1039,6 +1106,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const patioPaint: P2[] = [[PATIO.u0 - 0.5, PATIO.v0 - 0.5], [PATIO.u1 + 0.5, PATIO.v0 - 0.5], [PATIO.u1 + 0.5, southWallV(PATIO.u1 + 0.5) + 0.3], [PATIO.u0 - 0.5, southWallV(PATIO.u0 - 0.5) + 0.3]];
   const frontRing: P2[] = [fd(0, FRONT.walk.s0), fd(FRONT.walk.d1, FRONT.walk.s0), fd(FRONT.walk.d1, FRONT.walk.s1), fd(0, FRONT.walk.s1)];
   const lane: P2[][] = [[[BAR.top, BAR.backV0], [BAR.lane, BAR.backV0], [BAR.lane, BAR.v1], [BAR.top, BAR.v1]], [[BAR.edge + 0.05, BAR.flap[0]], [BAR.top, BAR.flap[0]], [BAR.top, BAR.flap[1]], [BAR.edge + 0.05, BAR.flap[1]]]];
+  // (2026-12-08, the storefront) the walk to the main door: walkable from the drive's edge to the wall, raised (the
+  // slab's 0.15 m) to the middle of its easing, as the front's kerb ramp is
+  const sw0 = southWallV, walkRing: P2[] = [[WALK.u0, WALK.v0], [WALK.u1, WALK.v0], [WALK.u1, sw0(WALK.u1) + 0.3], [WALK.u0, sw0(WALK.u0) + 0.3]];
+  const walkRaised: P2[] = [[WALK.u0, -WALK.flush - 1.5], [WALK.u1, -WALK.flush - 1.5], [WALK.u1, sw0(WALK.u1) + 0.01], [WALK.u0, sw0(WALK.u0) + 0.01]];
   const rampLow: P2[] = [fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s1 + FRONT.ramp.flare), fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s1 + FRONT.ramp.flare)];
   void hostOuterF;
   /** pose the door leaves: open 0..1 for each door; cut (overhead, that wall cut away) lowers the leaves to 0.9 m */
@@ -1064,13 +1135,13 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       (() => { const [x, z] = L(26.5, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.4, z, kind: 'fill' as const }; })(),
       (() => { const [x, z] = L(28.4, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.6, z, kind: 'back' as const }; })(),
     ],
-    region: { front: ring(frontRing), patio: ring(patioPaint), interior: ring(interior), cut: lane.map(ring), raised: [ring(frontRing), ring([[PATIO.out.u0, PATIO.out.v0], [PATIO.out.u1, PATIO.out.v0], [PATIO.out.u1, southWallV(PATIO.out.u1) + 0.01], [PATIO.out.u0, southWallV(PATIO.out.u0) + 0.01]]), ring(insetConvex(room.inner, -UNIT.wallT))], rampLow: ring(rampLow) },
-    layout: { frontRing, patioPaint, interior, lane, rampLow },
+    region: { front: ring(frontRing), patio: ring(patioPaint), walk: ring(walkRing), interior: ring(interior), cut: lane.map(ring), raised: [ring(frontRing), ring(walkRaised), ring([[PATIO.out.u0, PATIO.out.v0], [PATIO.out.u1, PATIO.out.v0], [PATIO.out.u1, southWallV(PATIO.out.u1) + 0.01], [PATIO.out.u0, southWallV(PATIO.out.u0) + 0.01]]), ring(insetConvex(room.inner, -UNIT.wallT))], rampLow: ring(rampLow) },
+    layout: { frontRing, patioPaint, walkRing, interior, lane, rampLow },
   };
 }
 
 /** into the room through the front wall, and along the front wall (s) */
-const FS_IN: P2 = [0.932, -0.362], FRONT_S: P2 = [0.362, 0.932], FN_OUT: P2 = [-0.932, 0.362];
+const FRONT_S: P2 = [0.362, 0.932], FN_OUT: P2 = [-0.932, 0.362];
 
 /** a convex ring grown (d < 0) or shrunk (d > 0) by d on every edge */
 function insetConvex(r: P2[], d: number): P2[] {

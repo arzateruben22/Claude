@@ -66,10 +66,10 @@ def front_u(v, d_in):                 # a point d_in metres in from the front wa
 
 ZONES = {                             # name: (u0, u1, v0, v1), layout.ts ZONES
     'darts': (8.75, 13.4, 11.5, 15.8), 'pool': (8.9, 17.4, 4.3, 9.5), 'shuffleboard': (3.2, 9.9, 1.15, 1.75),
-    'bar': (27.15, 29.8, 3.6, 15.9), 'pass': (27.15, 29.8, 2.6, 3.6), 'booths': (18.4, 27.0, 0.75, 2.35),
+    'bar': (27.15, 29.8, 3.6, 15.9), 'pass': (27.15, 29.8, 2.6, 3.6), 'booths a': (18.4, 20.55, 0.75, 2.35), 'booths b': (22.75, 27.05, 0.75, 2.35), 'booths c': (10.3, 12.45, 0.75, 2.35),
     'standing floor': (21.5, 25.0, 4.2, 8.6), 'high-tops a': (13.6, 24.0, 13.3, 15.75), 'high-tops b': (14.4, 24.2, 10.0, 12.6),
     'high-tops c': (18.0, 20.6, 5.3, 7.9), 'water station': (24.95, 25.65, 15.55, 16.0), 'jukebox': (14.6, 15.4, 0.55, 1.25),
-    'host stand': (12.7, 13.3, 2.4, 2.9),
+    'host stand': (19.35, 19.85, 3.2, 3.7),   # (2026-12-08, the storefront: the main door at u 20.75 to 22.55)
 }
 HT_IN = [(15.2, 14.2), (18.8, 14.2), (22.4, 14.2), (15.6, 11.4), (19.4, 11.2), (23.0, 11.2), (19.3, 6.6)]
 def ht_zone(t): return 'high-tops a' if t < 3 else 'high-tops b' if t < 6 else 'high-tops c'
@@ -81,7 +81,7 @@ CHAIRS = [(0.45, 0.45), (-0.45, 0.45), (-0.45, -0.45), (0.45, -0.45)]
 PT_R = 0.85
 HEATERS = [(2.6, -4.0), (9.75, -0.55), (18.9, -1.5)]
 HT, HT_STOOLS = (17.4, -3.1), [(16.85, -3.1), (17.95, -3.1), (17.4, -2.55), (17.4, -3.65)]
-PZONES = {'patio door': (16.2, 18.0, -1.5, 0.0), 'main door': (10.3, 12.1, -1.5, 0.0), 'patio gate': (3.4, 5.2, -5.45, -4.2),
+PZONES = {'patio door': (16.2, 18.0, -1.5, 0.0), 'patio gate': (3.4, 5.2, -5.45, -4.2),
           **{f'heater {k + 1}': (u - 0.3, u + 0.3, v - 0.3, v + 0.3) for k, (u, v) in enumerate(HEATERS)},
           'planter 1': (2.1, 2.9, -5.4, -4.4), 'planter 2': (17.0, 17.6, -5.45, -4.95), 'planter 3': (18.9, 19.4, -5.45, -4.95),
           **{f'patio table {k + 1}': (u - 0.95, u + 0.95, v - 0.95, v + 0.95) for k, (u, v) in enumerate(TABLES)},
@@ -95,16 +95,17 @@ for v in (2.9, 3.95, 5.0, 6.05, 10.6, 11.65, 12.7, 13.75):
 for t, (cu, cv) in enumerate(HT_IN):
     for du, dv in ((0.7, 0), (-0.7, 0), (0, 0.7), (0, -0.7)):
         SLOTS.append((f'high-top {t + 1}', ht_zone(t), f'ht{t}', cu + du, cv + dv, SEAT, (cu + 1.3 * du / 0.7, cv + 1.3 * dv / 0.7)))
-for b in range(4):                    # 4 booths 2.15 m apart from u 18.4: a bench each side of the table, 2 seats a bench
-    u0 = 18.4 + 2.15 * b
+BOOTH_US = [18.4, 22.75, 24.9, 10.3]  # (2026-12-08, the storefront) layout.ts BOOTH_US: round the main door's way in, the 4th where the old door was
+for b, u0 in enumerate(BOOTH_US):     # a bench each side of the table, 2 seats a bench
+    bz = 'booths a' if b == 0 else 'booths b' if b < 3 else 'booths c'
     for side, su in (('east', u0 + 0.35), ('west', u0 + 1.8)):
-        for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', 'booths', 'booth run', su, sv, SEAT, (su, 2.85)))
+        for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', bz, 'booth run', su, sv, SEAT, (su, 2.85)))
 SLOTS += [('shuffleboard thrower', 'shuffleboard', None, 2.7, 1.45, STAND, (2.7, 1.45)),
           ('shuffleboard side 1', 'shuffleboard', None, 5.0, 2.1, STAND, (5.0, 2.1)),
           ('shuffleboard side 2', 'shuffleboard', None, 7.0, 2.1, STAND, (7.0, 2.1)),
           ('water', 'water station', None, 25.3, 15.25, STAND, (25.3, 15.25)),
           ('pass server 1', 'pass', None, 28.45, 2.65, STAND, (28.45, 2.65)),
-          ('pass server 2', 'pass', None, 29.25, 2.65, STAND, (29.25, 2.65)), ('host', 'host stand', None, 13.8, 2.65, STAND, (13.8, 2.65))]
+          ('pass server 2', 'pass', None, 29.25, 2.65, STAND, (29.25, 2.65)), ('host', 'host stand', None, 18.85, 3.45, STAND, (18.85, 3.45))]
 PSLOTS = []
 for k, (u, v) in enumerate(TABLES):   # four chairs facing the table; you stand beside your chair, 1.25 m out along u
     for du, dv in CHAIRS:
@@ -141,7 +142,7 @@ def ci(u, v, r): return Point(u, v).buffer(r, quad_segs=16)
 COUNTER = [bx(27.15, 27.9, 4.5, 15.9), bx(29.05, 29.65, 3.7, 15.9)]   # the top, the back bar (2026-12-08, along v)
 GATE = bx(27.1, 27.2, 3.7, 4.5)                                # the staff flap's swing gate: blocks guests and the player
 SOLID = COUNTER + [GATE, bx(27.15, 29.8, 3.6, 3.7), bx(28.05, 29.55, 3.35, 3.6), bx(25.0, 25.6, 15.6, 16.0),
-         bx(8.75, 13.4, 15.75, 16.3), bx(3.2, 9.9, 1.15, 1.75), bx(18.4, 27.0, 0.75, 2.35), bx(12.7, 13.3, 2.4, 2.9),
+         bx(8.75, 13.4, 15.75, 16.3), bx(3.2, 9.9, 1.15, 1.75), *[bx(u0, u0 + 2.15, 0.75, 2.35) for u0 in BOOTH_US], bx(19.35, 19.85, 3.2, 3.7),
          bx(14.65, 15.35, 0.7, 1.2), bx(10.375, 11.625, 5.78, 8.02), bx(14.675, 15.925, 5.78, 8.02)]
 SOLID += [ci(26.7, v, 0.2) for v in STOOLS_V]
 for cu, cv in HT_IN:
@@ -152,10 +153,10 @@ for v0, v1 in ((2.5, 6.3), (10.0, 15.0)):                      # the window rail
 SOLID += [ci(u, v, PT_R) for u, v in TABLES] + [ci(u, v, 0.36) for u, v in HEATERS]   # a table and its chairs; the heaters
 SOLID += [ci(*HT, 0.4)] + [ci(u, v, 0.2) for u, v in HT_STOOLS]   # the patio's high-top and its stools
 SOLID += [box(*(lambda r: (r[0], r[2], r[1], r[3]))(PZONES[p])) for p in PZONES if p.startswith('planter')]
-WALK = unary_union([INNER, PATIO, bx(16.15, 18.05, -0.2, 0.8), bx(10.25, 12.15, -0.2, 0.8)])   # the room, the patio, the patio and main doors' openings
+WALK = unary_union([INNER, PATIO, bx(16.15, 18.05, -0.2, 0.8), bx(20.7, 22.6, -0.2, 0.8)])   # the room, the patio, the patio and main doors' openings
 EDGE, SOLIDS = WALK.boundary, unary_union(SOLID)
 LANE = bx(27.9, 29.05, 3.7, 15.9).union(bx(27.2, 27.9, 3.7, 4.5))
-H, START = (24.75, 4.1), (11.2, 1.2)
+H, START = (24.75, 4.1), (21.65, 1.2)
 
 # ------------------------------------------------------------------ the bartenders' lane path (staff only)
 TRACK = LineString([(28.475, 15.3), (28.475, 4.1), (27.15, 4.1), H])
