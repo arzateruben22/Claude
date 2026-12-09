@@ -5,6 +5,17 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Main menu style (owner, 2026-12-09 ~1:35 AM PT; built ~3:05 AM PT; branch `claude/pursuit-one`; not published)
+
+- Asked: "Apply these as the new styles" (two mockups). Brief `owner-refs/briefs/menu-style-2026-12-09.md`; refs
+  `owner-refs/images/menu-style-2026-12-09/`; DECISIONS 2026-12-09 ~1:35 AM.
+- Done: the Race tab restyled (route chip, the car's name as the hero, car strip with check and underline, slanted
+  mode cards with the Free Drive / Pursuit states, one Offline | Online switch, brushed-metal START RUN / START
+  PURSUIT, gear and profile = character top right with the pop-in). Checks and shots in PROGRESS (same date).
+- Left / for the owner: look at `tests/out/menu-style/side-by-side-*.png`; the live scene frames the car higher and
+  smaller than the mockup (a camera change in Game.ts would be a separate task); the ⋯ overflow stays beside the gear
+  (World Map, Lifestyle, Goals, Store, Feedback, Profile live there); full suite before a release.
+
 ## VV legs, passport pill, My car, Faster inside: 2026-12-09 PT (done; branch `claude/pursuit-one`; not published)
 
 Owner asked: "Fix the weird leg movement and the passport logo / banner"; move My car off the walk side; "Make walking

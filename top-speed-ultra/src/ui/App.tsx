@@ -13,7 +13,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { formatReport, copyText } from './feedback';
-import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, DENSITY, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -63,16 +63,6 @@ const TEST_BUILD = ownerTestBuild();
 // Proximity chat (test), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
 // "Proximity chat (test)" are on and a Free Drive runs (off: no chunk run, no channel opened)
 const ProximityChat = lazy(() => import('./ProximityChat'));
-// The menu's hero by tile (owner, 2026-11-18, "01 / Midnight Performance"; 2026-11-22: Free Drive and three difficulties): the
-// headline over the live car, and the chips under it. Free Drive has no clock, so none of the Fastest Minute copy is on it.
-// The three difficulties say one thing: your Fastest Minute is your best 60 s average speed; Easy forgives two crashes; a
-// crash ends Medium and Extreme. (A timed run goes on until it ends, so none of it says the run is 60 seconds long.)
-const HERO: Record<Tile, { eyebrow: string; l1: string; l2: string; sub: string; chips: string[] }> = {
-  free:    { eyebrow: 'Free Drive · offline', l1: 'Any interchange.', l2: 'Your own pace.', sub: 'All of Orange County\'s freeways with no clock. Chain slides for your Best drift.', chips: ['No clock', 'Drift tracked'] },
-  easy:    { eyebrow: 'Pursuit · Easy', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'Starts at Heat 1 in light traffic, simulated. The first two crashes are forgiven; slow down near a unit and you\'re busted.', chips: ['Heat 1 start', '2 crashes forgiven'] },
-  medium:  { eyebrow: 'Pursuit', l1: 'Coast Patrol is on you.', l2: 'Stay ahead.', sub: 'One run: it starts calm and the heat climbs every 30 s, more units, faster. A crash ends it, and so does driving too slow once a unit has caught you. Drive through a pickup on the road for Clear Path, Focus Time or Locked In.', chips: ['Heat climbs every 30 s', 'A crash ends it'] },
-  extreme: { eyebrow: 'Pursuit · Extreme', l1: 'Every unit.', l2: 'No lifting.', sub: 'Starts at Heat 3 in heavy traffic, simulated: aggressive drivers, faster cars. A crash ends it.', chips: ['Heat 3 start', 'A crash ends it'] },
-};
 // the line under the hero: what the score is (Free Drive has no clock)
 const FASTEST = 'The heat rises every 30 s: more units, faster, quicker to ram. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
@@ -96,6 +86,36 @@ function BadgeIcon() {
     <svg className="tile-ico badge" viewBox="0 0 64 40" width="64" height="40" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
       <path d="M32 2 46 7v12c0 9-6 15-14 19C24 34 18 28 18 19V7z" />
       <path d="M32 11.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+// The menu's route chip (owner, 2026-12-09, owner-refs/briefs/menu-style-2026-12-09.md): the start road's number on a
+// route marker we draw ourselves, generic: an interstate's red-and-blue shield for an I- road, a green state-route
+// spade for a CA- one. No real sign artwork, only the shapes and the number.
+function RouteShield({ road }: { road: string }) {
+  const m = /^(I|CA|SR)-?(\d+)/i.exec(road), inter = !m || m[1].toUpperCase() === 'I', num = m ? m[2] : '';
+  const fs = num.length >= 3 ? 10.5 : 12.5;
+  return inter ? (
+    <svg className="route-shield" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+      <path d="M16 1.5c4 1.8 8.5 2 12.5 0 1.6 2.4 2.2 5 2 8-.4 10-6.4 16.6-14.5 21-8.1-4.4-14.1-11-14.5-21-.2-3 .4-5.6 2-8 4 2 8.5 1.8 12.5 0z" fill="#fff" />
+      <path d="M16 3.4c3.6 1.6 7.7 1.8 11.4.3.9 1.6 1.3 3.4 1.4 5.3H3.2c.1-1.9.5-3.7 1.4-5.3 3.7 1.5 7.8 1.3 11.4-.3z" fill="#c8202c" />
+      <path d="M3.2 10.2h25.6c-.6 8.6-5.9 14.4-12.8 18.4C9.1 24.6 3.8 18.8 3.2 10.2z" fill="#1d4fa8" />
+      <text x="16" y="21.6" textAnchor="middle" fill="#fff" fontSize={fs} fontWeight="700" fontFamily="system-ui, sans-serif">{num}</text>
+    </svg>
+  ) : (
+    <svg className="route-shield" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+      <path d="M6 3h20c0 3 1.5 4.5 3.5 4.5-.3 9.5-5.5 17-13.5 22C8 24.5 2.8 17 2.5 7.5 4.5 7.5 6 6 6 3z" fill="#fff" />
+      <path d="M7.3 4.6h17.4c.4 2.6 1.9 4.1 3.6 4.5-.7 8.2-5.3 14.6-12.3 19-7-4.4-11.6-10.8-12.3-19 1.7-.4 3.2-1.9 3.6-4.5z" fill="#1f7a3e" />
+      <text x="16" y="20.5" textAnchor="middle" fill="#fff" fontSize={fs} fontWeight="700" fontFamily="system-ui, sans-serif">{num}</text>
+    </svg>
+  );
+}
+// the header's settings gear (the refs draw a toothed gear; Ico's settings mark is a sun-like cog, kept for the rest)
+function Gear() {
+  return (
+    <svg className="ico gear" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.3 2.8h3.4l.5 2.4 1.7.7 2-1.4 2.4 2.4-1.4 2 .7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.4 2-2.4 2.4-2-1.4-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2 1.4-2.4-2.4 1.4-2-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.4-2 2.4-2.4 2 1.4 1.7-.7z" />
+      <circle cx="12" cy="12" r="3.2" />
     </svg>
   );
 }
@@ -569,12 +589,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   };
   const pv = panelView();
 
-  // The main menu, "01 / Midnight Performance" (owner, 2026-11-18; the tiles are Free Drive and three difficulties since
-  // 2026-11-22): the hero over the game's own live car, the tile's run, the car line, FOUR tiles (FREE DRIVE with its Offline /
-  // Online switch, then EASY, MEDIUM and EXTREME, the timed runs), where the run starts, START RUN and your best. The rest of
-  // the menu (World Map, Lifestyle, the Store, Feedback, the driver) is in the overflow beside Settings; Garage, Bests and
-  // Profile (which holds the story's messages) are the top bar's (a tab bar on a phone).
-  const hero = HERO[tile];
+  // The main menu (owner, 2026-11-18 "01 / Midnight Performance"; restyled 2026-12-09, see `home` below). The rest of the
+  // menu (World Map, Lifestyle, the Store, Feedback, Profile) is in the overflow beside Settings; Garage and Bests are the
+  // top bar's on a desktop and the tab bar's on a phone; the character is the bar's profile button.
   const onUnleashed = !!car.race && mode === 'free';   // (the OC Hypercar and the Rossini Scarlatta: cars.ts hasRaceTune)
   const brd = onUnleashed ? 'unleashed' : 'open';
   const dbest = driftBest(brd), pbKind = tile === 'free' ? 'drift' : 'minute';
@@ -590,28 +607,23 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     e.currentTarget.querySelectorAll<HTMLElement>(':scope > .mode-cell > [role="radio"]')[toFree ? 0 : 1]?.focus();
   };
   const unreadN = game.current ? unreadCount(game.current.profile, levelOf(game.current.profile.p.xp)) : 0;
-  const traffic = tile === 'free' ? settings.density : DIFFICULTY[tile].density;
+  // The Race tab in the owner's style of 2026-12-09 (owner-refs/briefs/menu-style-2026-12-09.md, two refs): the route chip
+  // under the bar (a drawn route marker, the start road; it opens the start picker), the chosen car's name very large over
+  // the live scene (a tap opens the garage), the cars side by side with slashes between, the chosen one checked and
+  // underlined, two slanted mode cards, one Offline | Online switch under them, and a brushed-metal START RUN or START
+  // PURSUIT. The profile (the character) and the settings gear are in the bar. The lines that explain a run stay for
+  // screen readers (and on a desktop, the line under the modes).
+  const pursuitOn = tile !== 'free';
+  const roadLabel = myExit ? exitRoadOf : start.label;
   const home = (
-    <div className="mp-home">
+    <div className="mp-home" data-tile={pursuitOn ? 'pursuit' : 'free'}>
+      <button type="button" className="mp-loc" onClick={() => { setExitRoadState(null); roadNow.current = null; setPanel('start'); }} aria-label={`Start on ${myExit ? exitRoadOf + ' ' + myExit.text : start.label}. Change`}>
+        <RouteShield road={roadLabel} /><span><b>{roadLabel}</b><small>{myExit ? `${myExit.text} exit` : start.blurb}</small></span><em aria-hidden="true">›</em>
+      </button>
       <div className="mp-hero">
-        <p className="mp-eyebrow">{hero.eyebrow}</p>
-        <h2 className="mp-h"><span>{hero.l1}</span><span>{hero.l2}</span></h2>
-        <p className="mp-sub">{hero.sub}</p>
-        <div className="mp-row">
-          <div className="mp-chips" aria-label="This run">{(tile === 'free' ? [...hero.chips, `${DENSITY[traffic].label} traffic`] : hero.chips).map((c) => <span key={c}>{c}</span>)}</div>
-        </div>
+        {/* the chosen car's name, large; it is the way to the garage (paints, wheels, the car's numbers) */}
+        <h2 className="mp-h"><button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}><b>{car.name}</b></button></h2>
         <p className="mp-brief" id="run-brief">{TILE_BRIEF[tile]}</p>
-      </div>
-      <div className="mp-carrow">
-      <button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}>
-        <Ico name="garage" /><b>{car.name}</b><i aria-hidden="true" /><span>Garage</span><em aria-hidden="true">›</em>
-      </button>
-      {/* (owner, 2026-12-07: "make there be a new character display icon on the main menu") who drives, on the menu
-          itself: the character's portrait in a round frame with the name, beside the car line; a tap opens the picker */}
-      <button type="button" className="mp-who" onClick={() => setPanel('cast')} aria-label={`Character: ${castNow ? castNow.name : 'none chosen'}. Choose a character`}>
-        <span className="mp-who-face" aria-hidden="true">{castNow ? <img src={PORTRAITS[castNow.id]} alt="" width={44} height={44} /> : <Ico name="driver" />}</span>
-        <span className="mp-who-text"><small>Character</small><b>{castNow ? castNow.name : 'Choose'}</b></span>
-      </button>
       </div>
       {game.current && <section className="mp-carpick" aria-labelledby="mp-cars-h">
         <p className="mp-label" id="mp-cars-h">Choose your car</p>
@@ -629,31 +641,28 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 {t === 'free' ? <TileIcon id="free" /> : <BadgeIcon />}
                 <span className="mode-text"><i>{String(i + 1).padStart(2, '0')}</i><b>{t === 'free' ? 'Free Drive' : 'Pursuit'}</b>
                   <span>{t === 'free' ? `Best drift ${dbest > 0 ? dbest.toLocaleString('en-US') : '—'}` : 'Escape the cops'}</span></span>
+                {on && <svg className="mode-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}
               </button>
-              {t === 'free' ? (
-                // Free Drive's switch: Offline is the game; Online is the live-servers work, not built, so it says so and cannot be picked
-                <div className="net" role="group" aria-label="Free Drive connection">
-                  <button type="button" aria-pressed="true">Offline</button>
-                  {SHOW_COMING_SOON && <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online Free Drive: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>}
-                  {SHOW_COMING_SOON && <small>Online: {FREE_DRIVE_ONLINE.note}</small>}
-                </div>
-              ) : (
-                // (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01)
-                <p className="heat-one">Heat climbs every 30 s</p>
-              )}
+              {/* (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01) */}
+              {t === 'pursuit' && <p className="heat-one">Heat climbs every 30 s</p>}
             </div>
             );
           })}
         </div>
-        {/* Free Drive runs light traffic with no picker (owner, 2026-11-24; its "Light traffic" chip in the hero says so);
-            the timed runs say what theirs is */}
-        {tile !== 'free' && <div className="mp-brief mode-line" id="mode-line">{DIFFICULTY[tile as Difficulty].line}</div>}
+        {/* the connection, one switch under both modes (owner, 2026-12-09). Offline is the game; Online is the live-servers
+            work, not built in either mode, so it says so and cannot be picked (multiplayer is roadmap only) */}
+        <div className="mp-net">
+          <div className="net" role="group" aria-label={`${pursuitOn ? 'Pursuit' : 'Free Drive'} connection`}>
+            <button type="button" aria-pressed="true">Offline</button>
+            {SHOW_COMING_SOON && <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online ${pursuitOn ? 'Pursuit' : 'Free Drive'}: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>}
+            {SHOW_COMING_SOON && <small>Online: {FREE_DRIVE_ONLINE.note}</small>}
+          </div>
+        </div>
+        {/* Free Drive runs light traffic with no picker (owner, 2026-11-24); Pursuit says what its run is */}
+        {pursuitOn && <div className="mp-brief mode-line" id="mode-line">{DIFFICULTY[tile as Difficulty].line}</div>}
       </section>
       <div className="mp-go">
-        <button type="button" className="mp-loc" onClick={() => { setExitRoadState(null); roadNow.current = null; setPanel('start'); }} aria-label={`Start on ${myExit ? exitRoadOf + ' ' + myExit.text : start.label}. Change`}>
-          <Ico name="map" /><span><b>{myExit ? exitRoadOf : start.label}</b><small>{myExit ? `${myExit.text} exit` : start.blurb}</small></span>
-        </button>
-        <button type="button" className="btn primary go" onClick={() => drive()}>Start run</button>
+        <button type="button" className={'btn primary go' + (pursuitOn ? ' pursuit' : '')} onClick={() => drive()}><span>{pursuitOn ? 'Start pursuit' : 'Start run'}</span></button>
         <div className="mp-side">
           <button type="button" className="mp-pb" onClick={openBoard} aria-label={`${tile === 'free' ? 'Best drift' : 'Personal best'} ${pb > 0 ? fmtScore(pbKind, pb) : 'none yet'}. Open Bests`}>
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
@@ -790,13 +799,21 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <button type="button" className="mp-link" aria-current={panel === 'board' ? 'page' : undefined} onClick={() => (panel === 'board' ? setPanel(null) : openBoard())}>Bests</button>
               <button type="button" className="mp-link" aria-current={panel === 'profile' ? 'page' : undefined} onClick={() => (panel === 'profile' ? setPanel(null) : setPanel('profile'))}>Profile</button>
               <i className="mp-sep" aria-hidden="true" />
-              <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? setPanel(null) : setPanel('settings'))}><Ico name="settings" /></button>
               <div className="mp-more-wrap">
                 <button type="button" className="mp-ic" aria-label="More" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
                 </button>
                 {moreOpen && <div className="mp-more" aria-label="More">{moreItems.map((m) => <div key={m.key}>{m.node}</div>)}</div>}
               </div>
+              <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? setPanel(null) : setPanel('settings'))}><Gear /></button>
+              <i className="mp-sep mp-sep-who" aria-hidden="true" />
+              {/* the profile button is the character (owner, 2026-12-07 "a new character display icon on the main menu";
+                  2026-12-09 the new style puts it top right, and it pops in): the portrait, Tyrone by default; a tap opens
+                  the character picker */}
+              <button type="button" className="mp-who" onClick={() => setPanel('cast')} aria-current={panel === 'cast' ? 'page' : undefined} aria-label={`Character: ${castNow ? castNow.name : 'none chosen'}. Choose a character`}>
+                <span className="mp-who-face" aria-hidden="true">{castNow ? <img src={PORTRAITS[castNow.id]} alt="" width={44} height={44} /> : <Ico name="driver" />}</span>
+                <span className="mp-who-text"><small>Character</small><b>{castNow ? castNow.name : 'Choose'}</b></span>
+              </button>
             </nav>
           </header>
           <div className={'sheet ' + (pv ? 'sub' : 'home')}>
@@ -1153,7 +1170,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
               game.applyCarChoice(); onPick();
             }}>
             <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
-            <b>{c.name}</b>
+            <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its showroom still, built behind the
                 loading screen (App: stillsBoot) and kept for the session */}

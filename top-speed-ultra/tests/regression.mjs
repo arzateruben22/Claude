@@ -233,7 +233,8 @@ async function frames(page, n, timeout = FRAMES_MS) {
 async function drive(page, label, { intro = false } = {}) {
   if (/^(Speed Survival|Pursuit|Easy|Medium|Extreme)$/.test(label)) await page.locator('.mode-cell.pursuit > [role="radio"]').click();
   else await page.getByRole('radio', { name: new RegExp(label) }).click();
-  await page.getByRole('button', { name: 'Start run', exact: true }).click();
+  // (the menu's style of 2026-12-09: the start bar reads START RUN, or START PURSUIT with Pursuit picked)
+  await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
   if (!intro) await page.evaluate(() => window.__game.skipIntro?.());
 }
@@ -1170,12 +1171,16 @@ await group('boot', async (use) => {
     expect(!(await page.getByRole('button', { name: /^Controls$/ }).count()), 'a Controls button is back');
   });
   // (owner, 2026-12-07: "make there be a new character display icon on the main menu") the character's round portrait on
-  // the menu, clear of the car line, at least 44 px, and a tap opens the character picker
-  await check('menu: the character icon (a round portrait, clear of the car line; it opens the character picker)', async () => {
+  // the menu, clear of the car line, at least 44 px, and a tap opens the character picker. Since the menu's style of
+  // 2026-12-09 it is the bar's profile button, top right, and it pops in (owner, 2026-12-09, "make the character icon pop
+  // up"; reduced motion: no pop)
+  await check('menu: the character icon (the bar\'s profile button, top right: a round portrait that pops in, clear of the car line; it opens the character picker)', async () => {
     await page.waitForSelector('.mp-who');
     const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
-      return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth }; });
-    expect(/^Character: .+\. Choose a character$/.test(r.label) && r.face[0] >= 44 && r.face[1] >= 44 && r.apart && r.inside, `the character icon: ${JSON.stringify(r)}`);
+      return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth,
+        inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.left > innerWidth * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
+        pop: getComputedStyle(document.querySelector('.mp-who-face')).animationName }; });
+    expect(/^Character: .+\. Choose a character$/.test(r.label) && r.face[0] >= 44 && r.face[1] >= 44 && r.apart && r.inside && r.inBar && r.topRight && r.pop === 'mp-who-pop', `the character icon: ${JSON.stringify(r)}`);
     await page.locator('.mp-who').click();
     await page.waitForFunction(() => /Character/.test(document.querySelector('.panel h2')?.textContent ?? ''), null, { timeout: 30000 });
     await page.locator('.panel').getByRole('button', { name: 'Back', exact: true }).click();
@@ -2024,9 +2029,10 @@ await group('modes', async (use) => {
       heats: [...document.querySelectorAll('.heat-pick [role="radio"]')].map((b) => b.textContent),
       one: document.querySelector('.heat-one')?.textContent ?? '',
       runs: document.querySelectorAll('.runs').length,
-      net: [...document.querySelectorAll('.mode-cell.free .net button')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-disabled')]),
-      netNote: document.querySelector('.mode-cell.free .net small')?.textContent ?? '',
-      free: document.querySelector('.mode-cell.free .net') ? true : false,
+      // (the menu's style of 2026-12-09: one Offline | Online switch, centred under both modes, not inside Free Drive's tile)
+      net: [...document.querySelectorAll('.mp-modes > .mp-net .net button')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-disabled')]),
+      netNote: document.querySelector('.mp-modes > .mp-net .net small')?.textContent ?? '',
+      free: document.querySelectorAll('.mp-modes .net').length === 1 && !document.querySelector('.mode-cell .net'),
       text: document.querySelector('.overlay.menu')?.innerText ?? '',
     }));
     await page.screenshot({ path: path.join(OUT, 'modes-menu.png') });
@@ -2274,9 +2280,10 @@ await group('modes', async (use) => {
     const seen = [];
     await game(page, () => window.__updateSettings({ density: 'light' }));   // what a player has now (the suite's saves carry Moderate)
     await page.locator('.modes [role="radio"]', { hasText: 'Free Drive' }).click();
-    const picker = await game(page, () => ({ row: document.querySelectorAll('.fd-traffic').length, line: document.querySelector('.mode-line')?.textContent ?? null, chips: [...document.querySelectorAll('.mp-chips span')].map((c) => c.textContent),
+    // (the hero's chips, "Light traffic" among them, left with the menu's style of 2026-12-09: the hero is the car's name)
+    const picker = await game(page, () => ({ row: document.querySelectorAll('.fd-traffic').length, line: document.querySelector('.mode-line')?.textContent ?? null,
       buttons: [...document.querySelectorAll('.mp-home button')].map((b) => b.textContent.trim()).filter((t) => /^(Light|Moderate|Heavy|Expert)$/.test(t)) }));
-    expect(picker.row === 0 && picker.buttons.length === 0 && picker.line === null && picker.chips.includes('Light traffic'), `Free Drive's tile: ${JSON.stringify(picker)}`);
+    expect(picker.row === 0 && picker.buttons.length === 0 && picker.line === null, `Free Drive's tile: ${JSON.stringify(picker)}`);
     for (const [name, per, speed, forgive] of [['Medium', 5, 1, 0]]) {
       await drive(page, 'Pursuit');
       const r = await game(page, () => { const g = window.__game; g.setPaused(true); return { mode: g.mode, per: g.traffic.level.perKmLane, speed: g.traffic.level.speed, diff: g.bests.diff, saved: JSON.parse(localStorage.getItem('tsu.settings')).density, tile: JSON.parse(localStorage.getItem('tsu.settings')).tile, forgive: g.api.DIFFICULTY[g.bests.diff]?.forgive }; });
@@ -2290,7 +2297,7 @@ await group('modes', async (use) => {
     expect(f.mode === 'free' && f.per === 2.2 && f.diff === null && f.offline === 'light' && f.online === 'light' && !f.onlineAvail && /live servers/.test(f.note), `Free Drive: ${JSON.stringify(f)}`);
     await pauseToMenu(page);
     await game(page, () => window.__updateSettings({ density: 'moderate' }));   // back to the suite's traffic
-    return `no picker on Free Drive (chips ${picker.chips.join(' / ')}); ${seen.join('; ')}; Free Drive runs ${f.offline} (${f.per}), online would start ${f.online}; the saved traffic stayed light through Pursuit`;
+    return `no picker on Free Drive; ${seen.join('; ')}; Free Drive runs ${f.offline} (${f.per}), online would start ${f.online}; the saved traffic stayed light through Pursuit`;
   });
   await check('Easy forgives the first two real crashes (the run goes on; a crash still breaks the 60 s), the third ends it; Medium and Extreme end on the first', async () => {
     const r = await game(page, async () => {
@@ -2362,21 +2369,24 @@ await group('modes', async (use) => {
     expect(second >= 11990 && second <= 12100, `a chain banked by Restart: ${second}`);
     return `a 3 s slide read ${live.live} live, ${kept.best} kept after End drive ("${tile}" on the tile); Restart with a 12,000 chain kept ${second}; Share copied "${copied}"`;
   });
-  await check('the hero copy matches the tile: Free Drive says no clock and nothing of Fastest Minute; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
-    const read = () => game(page, () => ({ eyebrow: document.querySelector('.mp-eyebrow').textContent, hero: document.querySelector('.mp-hero').innerText.replace(/\s+/g, ' '), chips: [...document.querySelectorAll('.mp-chips span')].map((c) => c.textContent), brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '' }));   // (Free Drive has no line under the tiles since its traffic picker left, 2026-11-24)
+  // (the menu's style of 2026-12-09, owner-refs/briefs/menu-style-2026-12-09.md: the hero is the chosen car's name, the
+  // tagline and the chips are gone; the run's own lines stay, read with each mode, and the start bar names the run)
+  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
+    const read = () => game(page, () => ({ name: document.querySelector('.mp-hero .mp-carline b')?.textContent ?? '', car: document.querySelector('.mp-car[aria-checked="true"] b')?.textContent ?? '', tagline: !!document.querySelector('.mp-eyebrow, .mp-sub, .mp-chips'),
+      go: document.querySelector('.mp-go .btn.go')?.textContent ?? '', brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '',
+      described: document.querySelector('.mode-cell.on [role="radio"]')?.getAttribute('aria-describedby') ?? '' }));
     const out = {};
     await page.getByRole('radio', { name: /Free Drive/ }).click(); out['Free Drive'] = await read();
     await page.locator('.mode-cell.pursuit > [role="radio"]').click(); out.Medium = await read();
     const f = out['Free Drive'];
-    expect(!/60 ?s|fastest minute|no crashes|keep your average/i.test(f.hero) && /no clock/i.test(f.hero) && /no clock/i.test(f.brief), `Free Drive's hero: ${f.hero} / ${f.brief}`);
+    expect(f.name.length > 0 && f.name === f.car && !f.tagline && /^Start run$/i.test(f.go), `the hero and the start bar on Free Drive: ${JSON.stringify(f)}`);
+    expect(!/60 ?s|fastest minute|no crashes|keep your average/i.test(f.brief) && /no clock/i.test(f.brief) && f.described === 'run-brief', `Free Drive's line: ${f.brief}`);
     const rule = { Medium: /a crash ends the run/i };
-    const heroRule = { Medium: /a crash ends it/i };
     for (const n of ['Medium']) {
-      const all = [out[n].eyebrow, out[n].hero, out[n].chips.join(' '), out[n].brief, out[n].line].join(' | ');
-      expect(/^Pursuit$/i.test(out[n].eyebrow) && /every 30 s/i.test(out[n].hero) && !/60 ?sec|60 second|stay over 100|keep your average|speed survival|no clock/i.test(all), `${n}'s hero says what it should not: ${JSON.stringify(out[n])}`);
-      expect(/heat rises/i.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].line) && heroRule[n].test(out[n].hero) && rule[n].test(out[n].line), `${n}'s message: ${JSON.stringify(out[n])}`);
+      const all = [out[n].brief, out[n].line, out[n].go].join(' | ');
+      expect(/^Start pursuit$/i.test(out[n].go) && out[n].described === 'mode-line' && !/60 ?sec|60 second|stay over 100|keep your average|speed survival|no clock/i.test(all), `${n}'s copy says what it should not: ${JSON.stringify(out[n])}`);
+      expect(/heat rises/i.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].brief) && /Your Fastest Minute is your best 60 s average speed/.test(out[n].line) && rule[n].test(out[n].line), `${n}'s message: ${JSON.stringify(out[n])}`);
     }
-    expect(out.Medium.chips.includes('A crash ends it'), `crash chips: ${out.Medium.chips}`);
     // nowhere on the menu is a run called 60 seconds long
     const page60 = await game(page, () => document.body.innerText.match(/the 60 second run|60 sec\b|stay over 100/gi));
     expect(!page60, `the menu says: ${page60}`);
@@ -2393,7 +2403,7 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-light-tile-selected-1280.png') });
     await page.emulateMedia({ colorScheme: null }); await page.waitForTimeout(500);
     expect(c.alpha === 1 && c.title >= 4.5 && c.sub >= 4.5, `the light theme's selected tile: ${JSON.stringify(c)}`);
-    return `Free Drive: "${f.eyebrow}" / "${f.brief}"; Pursuit "${out.Medium.eyebrow}" chips ${out.Medium.chips.join(' | ')}; "${out.Medium.line}"; light selected tile solid (alpha ${c.alpha}), title ${c.title}:1, sub ${c.sub}:1`;
+    return `hero "${f.name}"; Free Drive: "${f.go}" / "${f.brief}"; Pursuit: "${out.Medium.go}" / "${out.Medium.line}"; light selected tile solid (alpha ${c.alpha}), title ${c.title}:1, sub ${c.sub}:1`;
   });
   await check('a real Pursuit drive: the 60 s meter fills, Fastest Minute is the best minute of the run, a toast on a new best, and the end card slides in with the rank, your best and a Share that copies the line', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));

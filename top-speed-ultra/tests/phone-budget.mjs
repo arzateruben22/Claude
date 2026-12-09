@@ -74,7 +74,7 @@ console.log(`\nboot to the menu: ${bootS.toFixed(0)} s here (software rendering 
 show('at the menu', menu);
 // Pursuit: start from the menu as a player does, past the intro, then wait for its music to be decoded and playing
 await page.locator('.mode-cell.pursuit > [role="radio"]').click();
-await page.getByRole('button', { name: 'Start run', exact: true }).click();
+await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
 await page.evaluate(() => window.__game.skipIntro?.());
 await page.waitForFunction(() => window.__audio.n >= 1, null, { timeout: 300000 }).catch(() => {});

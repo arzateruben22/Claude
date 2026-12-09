@@ -4,6 +4,44 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~3:05 AM PT: the main menu's Race tab in the owner's new style (branch claude/pursuit-one; not published)
+
+- Owner: "Apply these as the new styles" (DECISIONS 2026-12-09 ~1:35 AM PT); brief `owner-refs/briefs/menu-style-2026-12-09.md`;
+  refs `owner-refs/images/menu-style-2026-12-09/` (Free Drive and Pursuit selected).
+- `src/ui/App.tsx` (home): the route chip under the bar (`.mp-loc`: a drawn, generic route marker, `RouteShield`: red/blue
+  interstate shield for I- roads, green spade for CA- roads, plus the road and ›; opens the start picker); the hero is
+  the chosen car's name, very large italic heavy (`.mp-carline` inside `h2.mp-h`, a tap opens the garage; the tagline,
+  eyebrow and chips are gone); the car strip (`MenuCars`) with the picture over an italic name, slashes between, the
+  chosen one with a check and an ice underline (locked behaviour unchanged); two slanted mode cards (Free Drive picked:
+  ice top edge glow; Pursuit picked: red-to-blue border, light-bar glow, a check); ONE Offline | Online switch centred
+  under both modes (`.mp-net`; Online still disabled with the "coming soon: live servers" note and a toast naming the
+  mode; multiplayer stays roadmap); START RUN / START PURSUIT on a slanted brushed-metal bar with ice (or red and blue)
+  stripes. The bar: overflow (⋯), a toothed gear (Settings) and, after a divider, the profile button = the character
+  (`.mp-who` moved from the page into the bar; Tyrone by default, the pop-in from 55359c9 kept, none with reduced
+  motion). Run lines (`#run-brief`, `.heat-one`, the tile numbers) stay for screen readers; `#mode-line` shows under
+  the modes on a desktop. Bottom tabs: mixed-case labels, a glowing ice underline. Removed the unused HERO table.
+- `src/ui/styles.css`: removed the old hero/car-line/phone-mockup rules; a new block at the end (phone first, then a
+  desktop left column with best/Founders' Road at the bottom right); light theme fixed for the home (dark bar as the
+  template, tab bar and Founders' Road in the theme's ink, the name without its night shadow). The Montserrat display
+  type is from the existing Google Fonts link (synthesized italic); offline it falls back.
+- Shots (night setting, SwiftShader, 390x844 @2 and 1440x900): `tests/out/menu-style/` in the main checkout:
+  phone-390x844-free-drive.png, phone-390x844-pursuit.png, phone-390x844-light-theme.png, desktop-1440x900-free-drive.png,
+  desktop-1440x900-pursuit.png, side-by-side-free-drive.png, side-by-side-pursuit.png (ref left, game right).
+  The scene is the game's real render: the car sits higher and smaller than in the painted mockup (camera untouched).
+- Tests rewritten (they encoded the old menu): `drive()` helper clicks /^Start (run|pursuit)$/; boot "the character
+  icon" (now also: in the bar, top right, pop animation); modes "the menu offers FREE DRIVE ... and PURSUIT" (the switch
+  is `.mp-modes > .mp-net`, one for both); modes "the tiles map the difficulties" (no hero chips); modes "the hero copy
+  matches the tile" became "the menu's copy matches the tile" (hero = car name, START RUN / START PURSUIT, briefs and
+  the light-theme contrast kept). Also tests/phone-budget.mjs and tests/safe-area-tour.mjs start Pursuit with the new name.
+- Results: `--only=boot,pursuit` 38/38 (19 + 19). `--only=modes` 27/27 (rerun after a browser crash mid-group in the first
+  run; the crash took the rest of that run down). `--only=phone` 35/38 then the safe-area fix: the bar's profile ran
+  under a sideways phone's inset on the garage, and the car strip 2 px into the left inset; fixed, `--only=phone
+  --check="safe areas|menu"` 7/7. The two remaining phone failures (sleeves from the seat; sleeves under an overpass)
+  also fail on the build from before this change (`GAME_HTML=` the pre-change build, 1/3), so not from the menu (5a2a22d on the branch, which landed during this run, re-pins those checks to the archetype look).
+  `--only=cast` 10/12: the old-save check and the next one (the known pair from 55359c9, whose test fix rides with the
+  legs/passport commit).
+- Not run: the full suite; cast-pack groups; no real phone.
+
 ## 2026-12-09 PT: Vega & Vinnie's, the walk cycle, the passport pill, My car moved, Faster inside (branch claude/pursuit-one; not published)
 
 - Owner: "Fix the weird leg movement and the passport logo / banner" (`owner-refs/images/vv-legs-passport-2026-12-09/phone-back-door-legs-passport.png`);

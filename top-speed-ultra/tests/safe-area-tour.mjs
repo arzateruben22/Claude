@@ -71,7 +71,7 @@ export async function safeAreaTour(page, insets, log = () => {}) {
   await toMenu();
   // a Pursuit run, after its intro
   await page.locator('.mode-cell.pursuit > [role="radio"]').click();
-  await page.getByRole('button', { name: 'Start run', exact: true }).click();
+  await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
   await page.evaluate(() => { window.__game.skipIntro?.(); window.__game.fastForward?.(3); });
   await audit('HUD (Pursuit)');

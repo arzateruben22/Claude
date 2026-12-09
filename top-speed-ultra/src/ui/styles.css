@@ -526,50 +526,15 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @keyframes sheet-in { from { opacity: 0; transform: translateY(6px); } }
 .sheet.home .sheet-scroll { overflow: hidden; }
 .sheet.home .sheet-body { height: 100%; }
-.mp-home { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 440px) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "hero hero ." "car car ." "cars cars cars" ". . ." "modes modes modes" "loc start side" "credit credit credit"; column-gap: 18px; row-gap: 10px;
-  padding: 10px max(40px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); }
-.mp-home > * { min-width: 0; }
-.mp-hero { grid-area: hero; display: grid; justify-items: start; gap: 6px; max-width: 560px; animation: col-in 0.45s var(--ease) both; }
 @keyframes col-in { from { opacity: 0; transform: translateX(-14px); } }
-.mp-eyebrow { display: flex; align-items: center; gap: 14px; margin: 0; color: var(--ice-text); font: 600 13px/1.2 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; }
-.mp-eyebrow::after { content: ""; width: 56px; height: 1px; background: var(--ice); }
-.mp-h { margin: 0; display: grid; font: 800 clamp(36px, min(6.2vw, 9vh), 76px)/0.9 var(--f-display); font-style: italic; letter-spacing: 0.005em; text-transform: uppercase; color: var(--ink); text-shadow: 0 2px 24px var(--scrim-2); }
-.mp-sub { margin: 0; max-width: 52ch; color: var(--dim); font: 500 16px/1.4 var(--f-ui); }
-.mp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 6px; }
-.mp-chips { display: inline-flex; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--glass); transform: skewX(var(--skew)); }
-.mp-chips span { padding: 9px 20px; color: var(--ink); font: 700 14px/1 var(--f-display); font-style: italic; letter-spacing: 0.14em; text-transform: uppercase; transform: skewX(calc(-1 * var(--skew))); }
-.mp-chips span + span { color: var(--dim); box-shadow: inset 1px 0 0 var(--line-2); }
-.runs { display: inline-flex; gap: 0; box-shadow: inset 0 0 0 1px var(--line); }
-.runs button { min-height: 38px; padding: 0 16px; border: 0; cursor: pointer; background: none; color: var(--dim); font: 600 12px/1 var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; }
-.runs button[aria-checked="true"] { color: var(--ink); background: var(--cyan-wash); box-shadow: inset 0 -2px 0 var(--cyan); }
-.runs button:focus-visible { outline: 2px solid var(--ice); outline-offset: -3px; }
 .mp-brief { margin: 0; color: var(--faint); font: 500 12.5px/1.4 var(--f-ui); }
 .mp-hero .mp-brief { margin-top: 0; }
-/* the car line: which car, and the way to the garage */
-.mp-carline { grid-area: car; justify-self: start; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px; border: 0; cursor: pointer; background: none; color: var(--ink); text-align: left;
-  box-shadow: inset 3px 0 0 var(--ice); padding-left: 14px; }
-/* the character on the menu (owner, 2026-12-07): a round portrait and the name, in the car line's row, after it */
-.mp-carrow { grid-area: car; display: flex; align-items: center; gap: 22px; min-width: 0; }
-.mp-who { flex: none; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 10px 2px 2px; border: 0; border-radius: 999px; cursor: pointer; background: var(--glass-2); color: var(--ink); text-align: left; box-shadow: inset 0 0 0 1px var(--line-2); }
-.mp-who:hover { box-shadow: inset 0 0 0 1px var(--ice); }
-.mp-who:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 .mp-who-face { width: 44px; height: 44px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #d79a62, #8b5528); box-shadow: 0 0 0 2px var(--ice); }
 .mp-who-face { animation: mp-who-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both; }   /* (owner, 2026-12-09: "make the character icon pop up") */
 @keyframes mp-who-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mp-who-face { animation: none; } }
 .mp-who-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
 .mp-who-face .ico { width: 22px; height: 22px; color: rgba(0, 0, 0, 0.6); }
-.mp-who-text { display: grid; gap: 3px; }
-.mp-who-text small { color: var(--dim); font: 600 10px/1 var(--f-ui); letter-spacing: 0.18em; text-transform: uppercase; }
-.mp-who-text b { font: 700 14px/1 var(--f-display); font-style: italic; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.mp-carline b { font: 700 17px/1 var(--f-display); font-style: italic; letter-spacing: 0.14em; text-transform: uppercase; }
-.mp-carline i { width: 1px; height: 18px; background: var(--line-2); }
-.mp-carline span { color: var(--dim); font: 600 12px/1 var(--f-ui); letter-spacing: 0.18em; text-transform: uppercase; }
-.mp-carline em { color: var(--ice-text); font-style: normal; font-size: 20px; line-height: 1; }
-.mp-carline .ico { color: var(--dim); width: 20px; height: 20px; }
-@media (hover: hover) { .mp-carline:hover span { color: var(--ice-text); } }
-.mp-carline:focus-visible, .mp-loc:focus-visible, .mp-pb:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
 /* CHOOSE YOUR MODE: four tiles: Free Drive (with its Offline / Online switch) and the three difficulties */
 .mp-modes { grid-area: modes; display: grid; gap: 8px; }
 .mp-label { margin: 0; display: flex; align-items: center; gap: 10px; color: var(--ink); font: 700 14px/1 var(--f-display); font-style: italic; letter-spacing: 0.26em; text-transform: uppercase; }
@@ -759,46 +724,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .overlay.menu { background: linear-gradient(180deg, var(--scrim-0) 0, var(--scrim-0) 150px, var(--scrim) 196px, var(--scrim-2) 262px, var(--scrim-3) 100%), linear-gradient(180deg, var(--scrim-2) 0%, var(--scrim-0) 8%); }
   .sheet.home .sheet-scroll { overflow-y: auto; }
   .sheet.home .sheet-body { height: auto; min-height: 100%; }
-  .mp-home { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; row-gap: 10px; column-gap: 10px;
-    grid-template-areas: "hero hero" "car loc" "cars cars" "modes modes" "start start" "side side" "credit credit"; --ph: clamp(92px, 13.4vh, 150px); padding: var(--ph) 16px 10px; align-content: start; align-content: safe end; row-gap: 8px;
-    /* a backing that scrolls with the text: it is nearly solid from just above the eyebrow down, so the text never sits on the car however far the sheet is scrolled */
-    background: linear-gradient(180deg, var(--scrim-0) 0, var(--scrim-0) calc(var(--ph) - 24px), var(--scrim-2) calc(var(--ph) - 2px)); }   /* (safe: a short window scrolls instead of cropping the top) */
-  /* (the character on a phone: the round portrait alone, in the hero's top right corner, clear of its left-set text) */
-  .mp-carrow { display: contents; }
-  .mp-who { grid-area: hero; justify-self: end; align-self: start; padding: 2px; z-index: 1; }
-  .mp-who-text { display: none; }
-  .mp-eyebrow { font-size: 11px; }
-  .mp-hero { gap: 4px; }
-  .mp-h { font-size: clamp(34px, 10.4vw, 48px); }
-  .mp-sub { display: none; }   /* (the line under the tiles says it, and a phone's first view keeps START RUN above the tab bar) */
-  .mp-chips { display: none; }
   .runs { margin-top: 4px; }
   .runs button { min-height: 40px; padding: 0 12px; font-size: 11px; }
-  .mp-hero .mp-brief { display: none; }
-  .mp-carline { min-height: 48px; padding-left: 10px; gap: 8px; }
-  .mp-carline b { font-size: 14px; letter-spacing: 0.1em; }
-  /* (the car's name is in the row of cars under it: the line reads GARAGE >) */
-  .mp-carline b, .mp-carline i { display: none; }
-  .mp-carline span { display: inline; color: var(--ink); font: italic 800 14px/1 var(--f-display); letter-spacing: 0.1em; }
-  .mp-carline em { display: inline; }
-  .mp-loc { min-height: 48px; justify-self: end; }
-  .mp-loc b { font-size: 12px; letter-spacing: 0.12em; }
-  .mp-loc small { display: none; }
-  .mp-label { font-size: 12px; }
-  .modes { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .mode { min-height: 76px; gap: 2px; padding: 6px 6px; }
-  .net { padding: 0 8px 8px; } .net small { font-size: 9px; }
-  .mp-modes .mp-brief.mode-line { display: block; font-size: 11.5px; }
-
-  .tile-ico { width: 44px; height: 26px; }
-  .mode-text b { font-size: 18px; }
-  .mode-text > span { font-size: 9.5px; }
-  .mp-modes .mp-brief:not(.mode-line) { display: none; }
-  .btn.go { min-height: 58px; font-size: 22px; }
-  .mp-side { display: none; justify-self: stretch; }
-  .mp-side:has(.mp-slot:not(:empty)) { display: flex; }
-  .mp-pb { display: none; }   /* the Bests tab has it */
-  .mp-credit { font-size: 9.5px; }
   .mp-tabs { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
     background: var(--glass-2); box-shadow: 0 -1px 0 var(--line-2); }
   .mp-tabs button { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; border: 0; cursor: pointer; background: none; color: var(--dim); font: 600 11px/1 var(--f-ui); letter-spacing: 0.18em; text-transform: uppercase; }
@@ -2545,61 +2472,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-car:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 @media (hover: hover) { .mp-car:not(.on):hover { box-shadow: inset 0 0 0 1px var(--ice-line); } }
 
-/* ---------------------------------------------------------------------------------------- the menu on a phone, to the
-   owner's mockup (2026-12-06, owner-refs/images/menu-mockup-2026-12-06/): the night freeway and the car as the hero under
-   a clear bar; the line in a clean bold sans; GARAGE and the start in one band; three car cards with their pictures;
-   two brushed-metal mode tiles, the picked one outlined in blue; a brushed-silver START RUN; Founders' Road as a strip
-   across the page (it replaces the centred card of earlier the same day); the tab bar dark. Labels the picture leaves
-   out stay for screen readers. */
-.mp-car-img { display: none; }
+/* the menu on a phone (2026-12-06 mockup; restyled 2026-12-09, the block at the end of this file): Founders' Road as a
+   strip across the page, the tab bar dark */
 @media (max-width: 700px) {
-  .overlay.menu[data-panel="home"] .mp-bar { background: linear-gradient(180deg, rgba(3, 6, 12, 0.55), rgba(3, 6, 12, 0)); box-shadow: none; }
-  .mp-home { column-gap: 0; row-gap: 8px; }
-  .mp-home .mp-eyebrow { display: none; }
-  .mp-home .mp-h { font: 800 clamp(32px, 9.6vw, 42px)/1.04 "Montserrat", var(--f-ui); font-style: normal; letter-spacing: -0.015em; text-transform: none; color: #f6f8fb; }
-  .mp-home .mp-label, .mode-cell.free .mode-text > span, .mode-cell .mode-text i, .mode-cell .heat-one, .mode-cell .net small, .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note, .mp-slot .pg-open {
-    position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
-  /* the band: GARAGE >  |  I-405 NORTH */
-  .mp-home .mp-carline, .mp-home .mp-loc { justify-self: stretch; min-height: 50px; border-block: 1px solid rgba(255, 255, 255, 0.12); }
-  .mp-home .mp-carline { padding: 0 14px 0 6px; box-shadow: none; border-left: 0; }
-  .mp-home .mp-carline::before, .mp-home .mp-carline::after { display: none; }
-  .mp-home .mp-carline span { font: 600 15px/1 var(--f-ui); font-style: normal; letter-spacing: 0.2em; }
-  .mp-home .mp-carline .ico, .mp-home .mp-loc .ico { color: #c9d3df; width: 24px; height: 24px; }
-  .mp-home .mp-loc { justify-content: flex-end; padding: 0 6px 0 14px; position: relative; }
-  .mp-home .mp-loc::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: rgba(255, 255, 255, 0.16); }
-  .mp-home .mp-loc b { font: 600 15px/1 var(--f-ui); letter-spacing: 0.14em; }
-  /* the cars: three cards across, each with its car */
-  .mp-home .mp-cars { gap: 8px; padding: 2px 0 4px; margin: 0; }
-  .mp-home .mp-car { width: calc((100vw - 32px - 16px) / 3); min-height: 0; grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: start; row-gap: 4px; padding: 10px 10px 0; border-radius: 6px; clip-path: none;
-    background: linear-gradient(180deg, #151b25, #0b0f16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
-  .mp-home .mp-car .sw { display: none; }
-  .mp-home .mp-car b { grid-column: 1; font-size: 13px; letter-spacing: 0.06em; color: #f2f5f9; }
-  .mp-home .mp-car small { grid-column: 1; color: #aeb8c5; font-size: 10px; }
-  .mp-home .mp-car-img { grid-column: 1; display: block; position: relative; height: 54px; margin: 0 -10px; overflow: hidden; border-radius: 0 0 6px 6px;
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 6%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 6%, #000 80%, transparent); }
-  /* (the still is the showroom's whole frame: drawn larger and centred on the car, so the turntable's rim and the light
-     tubes fall outside the card, as the mockup's cars sit on a dark floor) */
-  .mp-home .mp-car-img canvas { position: absolute; display: block; width: 124%; height: 140%; left: -12%; top: -24%; }
-  .mp-home .mp-car.on { background: linear-gradient(180deg, #17212f, #0c121b); box-shadow: inset 0 0 0 2px #7cc4ff, 0 0 16px rgba(80, 170, 255, 0.45); }
-  /* the modes: brushed metal, the picked one outlined in blue */
-  .mp-home .modes { gap: 12px; }
-  .mp-home .mode-cell, :root .themed .mp-home .mode-cell.on { border-radius: 6px; clip-path: none; color: #f2f5f9;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 45%), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, rgba(0, 0, 0, 0) 1px 3px), #141a23;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
-  :root .themed .mp-home .mode-cell.on { box-shadow: inset 0 0 0 2px #7cc4ff, 0 0 22px rgba(80, 170, 255, 0.4); }
-  .mp-home .mode { min-height: 108px; gap: 6px; padding: 12px 8px 6px; }
-  .mp-home .tile-ico { width: 66px; height: 40px; color: #dfe6ee; }
-  .mp-home .mode-cell.on .tile-ico { color: #f4f8fc; }
-  .mp-home .mode-text b { font: 800 21px/1 "Montserrat", var(--f-ui); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
-  .mp-home .mode-text > span { color: #b8c3d0; font: 600 11px/1.2 var(--f-ui); letter-spacing: 0.22em; }
-  .mp-home .net { padding: 0 12px 12px; }
-  .mp-home .net button { min-height: 34px; border-radius: 3px; color: #b8c3d0; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
-  .mp-home .net button[aria-pressed="true"] { color: #0b1a2a; background: linear-gradient(180deg, #d6eeff, #8ccaf5); box-shadow: inset 0 0 0 1px #bfe3ff; }
-  /* START RUN in brushed silver */
-  .mp-home .btn.go { min-height: 60px; color: #10161f; font: 800 26px/1 var(--f-display); font-style: italic; letter-spacing: 0.24em; }
-  .mp-home .btn.go::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, rgba(0, 0, 0, 0) 1px 4px), linear-gradient(180deg, #f7f9fb 0%, #d2d9e1 42%, #aab4c0 58%, #e4e8ed 100%);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 26px rgba(80, 170, 255, 0.35), 0 2px 0 #7cc4ff; }
-  :root .themed .mp-home .btn.go.primary { color: #10161f; }
   /* Founders' Road: a strip across the page */
   .mp-home .mp-side, .mp-home .mp-side .mp-slot { justify-self: stretch; width: 100%; }
   .mp-home .mp-side .mp-slot { display: block; }
@@ -2642,3 +2517,196 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .credits .field > b { font: 700 12px/1.2 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); }
 .credits-list { margin: 4px 0 0; padding: 0 0 0 16px; display: grid; gap: 6px; font-size: 13px; color: var(--dim); }
 .credits a { color: var(--ice-text, var(--ink)); }
+
+/* ---------------------------------------------------------------------------------------- the Race tab, the owner's style
+   of 2026-12-09 (owner-refs/briefs/menu-style-2026-12-09.md; refs owner-refs/images/menu-style-2026-12-09/): the live
+   scene behind; the route chip (a drawn route marker and the start road) under the bar; the chosen car's name very large,
+   italic and heavy; the cars side by side with slashes between, the chosen one checked and underlined in ice blue; two
+   slanted glass mode cards (Free Drive picked: a glowing ice top edge; Pursuit picked: a red-to-blue border, a police
+   light-bar glow and a check); one Offline | Online switch centred under them; a slanted brushed-metal START RUN with two
+   ice stripes (START PURSUIT: red and blue). The bar holds the settings gear and the profile, which is the character. The
+   lines a picture leaves out stay for screen readers. Phone first (390 x 844), then a desktop's left column. */
+.mp-home { --ms-ice: #8fd3ff; --ms-ice-glow: rgba(143, 211, 255, 0.55); --ms-card: rgba(14, 20, 31, 0.8); --ms-card-on: rgba(22, 32, 48, 0.9); --ms-edge: rgba(255, 255, 255, 0.13);
+  --ms-red: #ff3b4e; --ms-blue: #3d86ff; --ms-type: "Montserrat", "Arial Black", var(--f-ui);
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-height: 100%; height: auto; }
+:root[data-theme="light"] .themed .mp-home { --ms-ice: var(--ice); --ms-ice-glow: var(--ice-glow); --ms-card: rgba(255, 252, 244, 0.94); --ms-card-on: #fff; --ms-edge: var(--line-2); }
+.mp-home > * { min-width: 0; }
+/* the lines kept for screen readers */
+.mp-home .mp-label, .mp-hero .mp-brief, .mode-cell .mode-text i, .mode-cell .mode-text > span, .mode-cell .heat-one, .mp-net .net small, .mp-loc small,
+.mp-who-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+
+/* the bar: the gear, the overflow and the profile (the character's portrait; it pops in, owner 2026-12-09) */
+.mp-bar .mp-ic .gear { width: 26px; height: 26px; }
+.mp-sep-who { display: block; width: 1px; height: 28px; margin: 0 6px 0 4px; background: var(--line-2); }
+.mp-who { flex: none; display: grid; place-items: center; min-width: 52px; min-height: 52px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: none; color: var(--ink); }
+.mp-who-face { box-shadow: 0 0 0 2px var(--ms-ice, #8fd3ff), 0 0 14px rgba(143, 211, 255, 0.35); }
+.mp-who[aria-current="page"] .mp-who-face { box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(143, 211, 255, 0.6); }
+.mp-who:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
+@media (hover: hover) { .mp-who:hover .mp-who-face { box-shadow: 0 0 0 2px #fff, 0 0 16px rgba(143, 211, 255, 0.6); } }
+
+/* the route chip: a slanted glass plate, the marker, the road, a chevron */
+.mp-home .mp-loc { align-self: flex-start; position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 22px 0 18px; border: 0; cursor: pointer;
+  color: var(--ink); background: none; text-align: left; isolation: isolate; }
+.mp-home .mp-loc::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); border-radius: 6px; background: var(--ms-card); box-shadow: inset 0 0 0 1px var(--ms-edge); }
+.mp-home .mp-loc .route-shield { flex: none; width: 30px; height: 30px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.mp-home .mp-loc span { display: grid; gap: 2px; }
+.mp-home .mp-loc b { font: italic 700 15px/1 var(--f-ui); letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
+.mp-home .mp-loc em { font: 400 24px/1 var(--f-ui); font-style: normal; color: var(--ink); margin-left: 4px; }
+.mp-home .mp-loc:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+@media (hover: hover) { .mp-home .mp-loc:hover::before { box-shadow: inset 0 0 0 1px var(--ms-ice); } }
+
+/* the car's name: very large, italic, heavy; it opens the garage */
+.mp-home .mp-hero { display: block; margin-top: auto; animation: col-in 0.45s var(--ease) both; }
+.mp-home .mp-h { margin: 0; display: block; font: inherit; text-shadow: none; }
+.mp-home .mp-carline { display: block; max-width: 100%; min-height: 44px; margin: 0; padding: 0 4px 0 0; border: 0; cursor: pointer; background: none; box-shadow: none; text-align: left; color: var(--ink); }
+.mp-home .mp-carline b { display: block; font: italic 800 clamp(40px, 12.4vw, 54px)/1 var(--ms-type); letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding-right: 0.12em; text-shadow: 0 2px 22px rgba(0, 0, 0, 0.55); }
+.mp-home .mp-carline:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+
+/* the cars: side by side, slashes between, the chosen one checked and underlined */
+.mp-home .mp-carpick { display: block; }
+.mp-home .mp-cars { display: flex; gap: 14px; padding: 2px 0 6px; margin: 0; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.mp-home .mp-car { position: relative; flex: none; width: calc((100% - 28px) / 3); min-height: 0; display: grid; grid-template-columns: 1fr; justify-items: center; align-content: start; row-gap: 2px; padding: 0 0 9px;
+  border: 0; border-radius: 0; clip-path: none; cursor: pointer; background: none; box-shadow: none; color: var(--ink); text-align: center; scroll-snap-align: start; }
+.mp-home .mp-car + .mp-car::before { content: ""; position: absolute; left: -8px; top: 52%; height: 30px; width: 1.5px; background: var(--line-2); transform: skewX(-22deg); }
+.mp-home .mp-car .sw { display: none; }
+.mp-home .mp-car-img { order: -1; grid-column: 1; display: block; position: relative; width: 100%; height: 58px; overflow: hidden;
+  -webkit-mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); }
+.mp-home .mp-car-img canvas { position: absolute; display: block; width: 140%; height: 162%; left: -20%; top: -34%; }
+.mp-home .mp-car b { grid-column: 1; display: inline-flex; align-items: center; gap: 6px; font: italic 600 15px/1.15 var(--ms-type); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--ink); }
+.mp-home .mp-car-check { color: var(--ms-ice); flex: none; }
+.mp-home .mp-car b, .mp-home .mp-car small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mp-home .mp-car small { grid-column: 1; justify-content: center; color: var(--dim); font: 600 10px/1 var(--f-mono); letter-spacing: 0.1em; }
+.mp-home .mp-car.locked b { color: var(--dim); }
+.mp-home .mp-car.on { background: none; box-shadow: none; }
+.mp-home .mp-car.on::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 0; height: 3px; border-radius: 2px; background: var(--ms-ice); box-shadow: 0 0 10px var(--ms-ice-glow); }
+.mp-home .mp-car:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+@media (hover: hover) { .mp-home .mp-car:not(.on):hover { box-shadow: none; } .mp-home .mp-car:not(.on):hover b { color: var(--ms-ice); } }
+
+/* the modes: two slanted glass cards */
+.mp-home .mp-modes { display: grid; gap: 12px; }
+.mp-home .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 10px; }
+.mp-home .mode-cell { position: relative; display: block; overflow: visible; clip-path: none; border: 2px solid transparent; border-radius: 10px; transform: skewX(-10deg); color: var(--dim);
+  background: linear-gradient(var(--ms-card), var(--ms-card)) padding-box, linear-gradient(180deg, var(--ms-edge), rgba(255, 255, 255, 0.04)) border-box; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); }
+.mp-home .mode { width: 100%; min-height: 100px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 12px 10px; border-radius: 8px; }
+.mp-home .mode > * { transform: skewX(10deg); }
+.mp-home .tile-ico { width: 56px; height: 36px; color: inherit; }
+.mp-home .mode-text b { font: italic 800 22px/1 var(--ms-type); letter-spacing: -0.005em; text-transform: none; color: inherit; white-space: nowrap; }
+.mp-home .mode-check { position: absolute; top: 9px; right: 14px; color: #fff; }
+.mp-home .mode-cell.free .mode-check { display: none; }
+/* Free Drive picked: brighter, an ice-blue glowing top edge */
+.mp-home .mode-cell.free.on { color: var(--ink); background: linear-gradient(180deg, rgba(143, 211, 255, 0.1), rgba(143, 211, 255, 0) 55%) padding-box, linear-gradient(var(--ms-card-on), var(--ms-card-on)) padding-box,
+  linear-gradient(180deg, var(--ms-ice), rgba(143, 211, 255, 0.18) 40%, rgba(255, 255, 255, 0.08)) border-box; box-shadow: 0 -6px 20px -6px var(--ms-ice-glow), 0 10px 24px rgba(0, 0, 0, 0.3); }
+.mp-home .mode-cell.free.on .tile-ico { color: var(--ink); }
+/* Pursuit picked: a red-to-blue glowing border, a police light-bar glow, a check */
+.mp-home .mode-cell.pursuit.on { color: #fff; background: linear-gradient(var(--ms-card-on), var(--ms-card-on)) padding-box, linear-gradient(90deg, var(--ms-red), #a557ff 50%, var(--ms-blue)) border-box;
+  box-shadow: -10px -4px 22px -8px rgba(255, 59, 78, 0.6), 10px -4px 22px -8px rgba(61, 134, 255, 0.65), 0 10px 24px rgba(0, 0, 0, 0.3); }
+.mp-home .mode-cell.pursuit.on::after { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
+  background: radial-gradient(60% 45% at 22% 100%, rgba(255, 59, 78, 0.34), transparent 70%), radial-gradient(60% 45% at 78% 100%, rgba(61, 134, 255, 0.38), transparent 70%); }
+.mp-home .mode-cell.pursuit.on .tile-ico { color: #fff; }
+.mp-home .mode:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+@media (hover: hover) { .mp-home .mode-cell:not(.on):hover { color: var(--ink); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); } }
+/* the light theme: the picked card solid (App's light rules colour it), the stripes kept */
+:root[data-theme="light"] .themed .mp-home .mode-cell.on { border-color: transparent; }
+:root[data-theme="light"] .themed .mp-home .mode-cell:not(.on) { color: var(--dim); }
+
+/* Offline | Online, centred under the modes */
+.mp-net { display: flex; justify-content: center; }
+.mp-net .net { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(310px, 80%); padding: 3px; gap: 0; border-radius: 999px; background: var(--ms-card); box-shadow: inset 0 0 0 1px var(--ms-edge); }
+.mp-net .net button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--dim); font: 600 16px/1 var(--f-ui); letter-spacing: 0.02em; text-transform: none; }
+.mp-net .net button[aria-pressed="true"] { color: #0b1a2a; background: linear-gradient(180deg, #cdeeff, #86c9f4); box-shadow: inset 0 0 0 1px #bfe6ff, 0 0 14px rgba(134, 201, 244, 0.35); }
+.mp-net .net button.soon { color: var(--dim); cursor: not-allowed; }
+.mp-net .net button:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.mp-modes .mp-brief.mode-line { margin: -2px 0 0; text-align: center; color: var(--dim); font: 500 12px/1.35 var(--f-ui); }
+
+/* START RUN / START PURSUIT: a slanted brushed-metal bar, the stripes at its left */
+.mp-home .mp-go { display: grid; gap: 10px; }
+.mp-home .mp-go > *, .mp-home > * { grid-area: auto; }
+.mp-home .btn.go { position: relative; width: calc(100% - 16px); justify-self: center; min-height: 64px; padding: 0 28px; display: flex; align-items: center; justify-content: center; gap: 14px;
+  color: #0d131c; font: italic 900 27px/1 var(--ms-type); letter-spacing: 0.01em; text-transform: uppercase; }
+.mp-home .btn.go::before { transform: skewX(-14deg); border-radius: 6px;
+  background: linear-gradient(100deg, transparent 0 7%, var(--ms-ice) 7% 9.4%, transparent 9.4% 11.4%, var(--ms-ice) 11.4% 13.8%, transparent 13.8%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 1px, rgba(0, 0, 0, 0) 1px 4px),
+    linear-gradient(180deg, #f4f6f8 0%, #d3d9e0 40%, #aeb7c2 60%, #e3e7ec 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75), 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(143, 211, 255, 0.18); }
+.mp-home .btn.go.pursuit::before {
+  background: linear-gradient(100deg, transparent 0 7%, var(--ms-red) 7% 9.4%, transparent 9.4% 11.4%, var(--ms-blue) 11.4% 13.8%, transparent 13.8%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 1px, rgba(0, 0, 0, 0) 1px 4px),
+    linear-gradient(180deg, #f4f6f8 0%, #d3d9e0 40%, #aeb7c2 60%, #e3e7ec 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75), 0 12px 28px rgba(0, 0, 0, 0.45), -14px 0 26px -10px rgba(255, 59, 78, 0.45), 14px 0 26px -10px rgba(61, 134, 255, 0.45); }
+.mp-home .btn.go::after { content: none; }
+.mp-home .btn.go span { display: inline-flex; align-items: center; gap: 16px; padding-left: 7%; }
+.mp-home .btn.go span::after { content: ""; width: 0; height: 0; border-block: 9px solid transparent; border-left: 13px solid currentColor; }
+:root .themed .mp-home .btn.go.primary, :root[data-theme="light"] .themed .mp-home .btn.go.primary { color: #0d131c; }
+@media (hover: hover) { .mp-home .btn.go:hover::before { filter: brightness(1.06); } }
+.mp-home .mp-pb:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+.mp-home .mp-credit { margin: 0; font-size: 9.5px; line-height: 1.4; color: var(--faint); }
+
+/* the tab bar: icon over label, the active one underlined in ice */
+@media (max-width: 700px) {
+  .overlay.menu[data-panel="home"] .mp-bar { background: linear-gradient(180deg, rgba(3, 6, 12, 0.6), rgba(3, 6, 12, 0)); box-shadow: none; }
+  .mp-bar .dock { gap: 0; }
+  .mp-bar .mp-sep-who { display: block; }
+  .mp-tabs button { gap: 6px; font: 600 15px/1 var(--f-ui); letter-spacing: 0.02em; text-transform: none; }
+  .mp-tabs button[aria-current="page"]::after { left: 24%; right: 24%; bottom: 5px; height: 3px; border-radius: 2px; background: var(--ms-ice, #8fd3ff); box-shadow: 0 0 10px rgba(143, 211, 255, 0.6); }
+  .overlay.menu[data-panel="home"] .mp-tabs button[aria-current="page"]::after { background: #8fd3ff; }
+  :root[data-theme="light"] .overlay.menu[data-panel="home"] .mp-tabs button[aria-current="page"]::after { background: var(--ice); }
+  .mp-tabs .ico, .mp-tabs svg { width: 26px; height: 26px; }
+  /* the page: the chip under the bar, the rest from the name down at the foot of the first view (the car shows above) */
+  .overlay.menu { background: linear-gradient(180deg, var(--scrim-0) 0, var(--scrim-0) 190px, var(--scrim) 250px, var(--scrim-2) 330px, var(--scrim-3) 100%), linear-gradient(180deg, var(--scrim-2) 0%, var(--scrim-0) 8%); }
+  .sheet.home .sheet-scroll { overflow-y: auto; }
+  .sheet.home .sheet-body { height: auto; min-height: 100%; display: flex; flex-direction: column; }
+  .mp-home { flex: 1 0 auto; padding: 6px 16px 12px; gap: 10px; }
+  .mp-home .mp-loc { margin-left: 6px; }
+  .mp-modes .mp-brief.mode-line { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+  .mp-home .mp-side { display: none; }
+  .mp-home .mp-side:has(.mp-slot:not(:empty)) { display: flex; }
+  .mp-home .mp-pb { display: none; }   /* the Bests tab has it */
+  .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note, .mp-slot .pg-open { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+}
+@media (max-width: 360px) {
+  .mp-home .mode-text b { font-size: 19px; }
+  .mp-home .btn.go { font-size: 23px; }
+}
+
+/* a desktop: the same column at the left over the live scene; the car stays in view at the right */
+@media (min-width: 701px) {
+  .sheet.home .sheet-body { display: flex; flex-direction: column; position: relative; }
+  .mp-home { flex: 1 0 auto; position: static; width: min(700px, 56vw); padding: 12px 0 max(14px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); gap: 12px; }
+  .mp-home .mp-carline b { font-size: clamp(56px, min(6vw, 10vh), 92px); }
+  .mp-home .mp-cars { flex-wrap: nowrap; }
+  .mp-home .mp-car { width: calc((100% - 70px) / 6); min-width: 96px; }
+  .mp-home .mp-car-img { height: 62px; }
+  .mp-home .mp-car b { font-size: 14px; }
+  .mp-home .mode { min-height: 116px; }
+  .mp-home .mode-text b { font-size: 26px; }
+  .mp-home .tile-ico { width: 64px; height: 40px; }
+  .mp-home .btn.go { min-height: 68px; font-size: 30px; }
+  /* your best and Founders' Road at the bottom right, clear of the column */
+  .mp-home .mp-side { position: absolute; right: max(40px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 18px; }
+}
+@media (min-width: 701px) and (max-height: 820px) {
+  .mp-home { gap: 9px; }
+  .mp-home .mp-carline b { font-size: clamp(48px, 8vh, 72px); }
+  .mp-home .mp-car-img { height: 48px; }
+  .mp-home .mode { min-height: 88px; }
+  .mp-home .btn.go { min-height: 58px; font-size: 26px; }
+  .mp-modes .mp-brief.mode-line { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mp-home .mp-hero { animation: none; } }
+/* the light theme (Velocity): the name without its night shadow; the bar stays dark as in the template; Founders' Road and
+   the tab bar take the theme's ink */
+:root[data-theme="light"] .themed .mp-home .mp-carline b { text-shadow: none; }
+@media (max-width: 700px) {
+  :root[data-theme="light"] .overlay.menu[data-panel="home"] .mp-bar { background: #0b0f1a; box-shadow: 0 2px 0 var(--ice); }
+  :root[data-theme="light"] .overlay.menu[data-panel="home"] .mp-tabs { background: var(--glass-2); box-shadow: 0 -1px 0 var(--line-2); }
+  :root[data-theme="light"] .themed .mp-slot .pg.hyper { border-top-color: var(--line-2); }
+  :root[data-theme="light"] .themed .mp-slot .pg.hyper :is(h3, .pg-big) { color: var(--ink); }
+  :root[data-theme="light"] .themed .mp-slot .pg.hyper .pg-chip { color: var(--ice-text); box-shadow: inset 0 0 0 1px var(--ice); }
+  :root[data-theme="light"] .themed .mp-slot .pg.hyper .pg-bar { background: var(--field); box-shadow: inset 0 0 0 1px var(--line-2); }
+}
+/* a narrow or short window on the garage or the bests: the bar names the screen, so the profile steps aside (the bar
+   would run under a sideways phone's side inset) */
+@media (max-width: 999px), (max-height: 599px) {
+  .overlay.menu:is([data-panel="garage"], [data-panel="board"]) :is(.mp-who, .mp-sep-who) { display: none; }
+}
