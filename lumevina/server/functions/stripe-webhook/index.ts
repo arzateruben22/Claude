@@ -29,6 +29,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cancelOrder, fulfillOrder } from "../_shared/orders.ts";
+import { syncRefunds } from "../_shared/refunds.ts";
 import { confirmBooking, names } from "../_shared/bookings.ts";
 import { money } from "../_shared/mail.ts";
 import { completeVisit } from "../_shared/visits.ts";
@@ -125,6 +126,8 @@ Deno.serve(async (req) => {
     await syncSubscription(db, o, event.type === "customer.subscription.deleted");
     return done();
   }
+  // a refund (made in Studio or in Stripe's dashboard): the order records it (../_shared/refunds.ts)
+  if (event.type === "charge.refunded") return done(await syncRefunds(db, o));
   if (!String(event.type).startsWith("checkout.session.")) return done("ignored");
 
   const kind = o.metadata?.kind ?? "";

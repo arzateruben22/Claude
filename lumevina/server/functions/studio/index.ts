@@ -70,6 +70,7 @@
 // Secrets: STUDIO_SIGNIN_EMAILS (or, before the sign-in is on, STUDIO_KEY), VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, OWNER_EMAIL (+ RESEND_API_KEY for replies)
 
 // deno-lint-ignore-file no-explicit-any
+import { refundOrder } from "../_shared/refunds.ts";
 import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanServiceSettings } from "../_shared/service-settings.ts";
@@ -171,7 +172,8 @@ Deno.serve(async (req) => {
       return json({ alerts: data ?? [] });
     }
     case "orders": {
-      const { data } = await db.from("orders").select("*").eq("status", "paid").order("paid_at", { ascending: false }).limit(limit);
+      // refunded ones stay in the list (marked), so she can see what happened (Dec 9 2026)
+      const { data } = await db.from("orders").select("*").in("status", ["paid", "refunded"]).order("paid_at", { ascending: false }).limit(limit);
       // the client's signature stays in the order (sign & tip); the list only says it's there, to keep it light
       const orders = (data ?? []).map((o: any) => ({ ...o, status_history: (o.status_history ?? []).map((h: any) => h?.signature ? { ...h, signature: undefined, signed: true } : h) }));
       return json({ orders });
@@ -505,6 +507,16 @@ Deno.serve(async (req) => {
       const value = cleanFulfillment(body.value);
       await db.from("site_settings").upsert({ key: "fulfillment", value, updated_at: new Date().toISOString() });
       return json({ value });
+    }
+    // her Refund button on an order: all of what's left by default, or { cents } for part (../_shared/refunds.ts)
+    case "order_refund": {
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ reason: "bad_request" }, 400);
+      const cents = body.cents == null ? undefined : Number(body.cents);
+      const r = await refundOrder(db, id, cents);
+      if (!r.ok) return json(r, r.reason === "not_found" ? 404 : 400);
+      const { data: after } = await db.from("orders").select("*").eq("id", id).maybeSingle();
+      return json({ ...r, order: after });
     }
     case "order_update": {
       const STEPS = ["new", "ready", "picked_up", "packed", "ordered", "shipped", "delivered", "cancelled"];

@@ -32,10 +32,12 @@
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var money = function (n) { n = Number(n) || 0; return "$" + (n % 1 ? n.toFixed(2) : n); };
   var when = function (t) { return t ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
-  var KIND = { pickup: "In-spa pickup", spa: "Ship from the spa", drop: "Drop ship" };
+  var KIND = { pickup: "In-spa pickup", spa: "Ship from the spa", drop: "Drop ship", digital: "Gift / online" };
   var STATUS = { "new": "New", signed: "Signed & tipped", ready: "Ready for pickup", picked_up: "Picked up", packed: "Packed", ordered: "Ordered from supplier",
-    shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
-  var DONE = { picked_up: 1, delivered: 1, cancelled: 1 };
+    shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", sent: "Sent by email" };
+  var DONE = { picked_up: 1, delivered: 1, cancelled: 1, sent: 1 };
+  /* finished: delivered, picked up, cancelled, or refunded in full */
+  var isDone = function (o) { return !!DONE[o.status] || !!o.fullyRefunded; };
 
   /* ── the orders, in one shape for both modes ── */
   var studioKey = function () { try { return localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { return ""; } };
@@ -46,9 +48,14 @@
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
   };
   var fromLive = function (o) {
+    var digital = o.delivery === "none";   /* gift certificates, an online consult: nothing to pack (shown so they can be refunded) */
+    var refunded = (o.status_history || []).reduce(function (s, h) { return s + (h && h.status === "refunded" ? Number(h.cents) || 0 : 0); }, 0);
     return { id: o.ref || o.id, key: o.id, at: o.paid_at || o.created_at, name: o.name || "", email: o.email, delivery: o.delivery,
-      items: (o.items || []).filter(function (i) { return !i.kind; }).map(function (i) { return { id: i.id, name: i.name, qty: i.qty, fulfill: i.fulfill || (o.delivery === "pickup" ? "pickup" : "spa") }; }),
-      fulfillment: o.fulfillment || (o.delivery === "pickup" ? "pickup" : "spa"), status: o.fulfill_status || "new",
+      items: (o.items || []).filter(function (i) { return !i.kind; }).map(function (i) { return { id: i.id, name: i.name, qty: i.qty, fulfill: digital ? "none" : i.fulfill || (o.delivery === "pickup" ? "pickup" : "spa") }; }),
+      gifts: (o.gifts || []).map(function (g) { return (g.label || "Gift certificate") + " " + money((Number(g.amount_cents) || 0) / 100) + (g.recipient_name ? " for " + g.recipient_name : ""); }),
+      card: !!o.stripe_payment_intent, refunded: refunded / 100, fullyRefunded: o.status === "refunded",
+      fulfillment: digital ? "digital" : o.fulfillment || (o.delivery === "pickup" ? "pickup" : "spa"),
+      status: digital ? (o.fulfill_status === "cancelled" ? "cancelled" : "sent") : o.fulfill_status || "new",
       tracking: o.tracking || "", carrier: o.carrier || "", address: o.address, total: (o.total_cents || 0) / 100, history: o.status_history || [],
       pickupDay: o.pickup_day || "", pickupWindow: o.pickup_window || "" };
   };
@@ -65,18 +72,19 @@
       return;
     }
     if (!studioKey()) { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Sign in to Studio to see website orders.")); return; }
-    studio({ action: "orders", limit: 100 }).then(function (j) { orders = (j.orders || []).filter(function (o) { return o.delivery !== "none"; }).map(fromLive); paint(); },
+    studio({ action: "orders", limit: 100 }).then(function (j) { orders = (j.orders || []).map(fromLive); paint(); },
       function () { listEl.textContent = ""; listEl.appendChild(el("li", "or-none", "Couldn't load orders. Check the connection.")); });
   };
 
   var kindsOf = function (o) {
+    if (o.fulfillment === "digital") return ["digital"];
     var k = []; o.items.forEach(function (i) { if (i.fulfill && i.fulfill !== "none" && k.indexOf(i.fulfill) === -1) k.push(i.fulfill); });
     return k.length ? k : [o.fulfillment === "mixed" ? "drop" : o.fulfillment];
   };
   /* the next steps from where it is now */
   var nextSteps = function (o) {
     var k = kindsOf(o), s = o.status;
-    if (DONE[s]) return [];
+    if (isDone(o)) return [];
     if (k.length === 1 && k[0] === "pickup") return s === "new" ? ["ready"] : s === "ready" ? ["picked_up"] : [];
     var drop = k.indexOf("drop") !== -1;
     if (s === "new") return drop ? ["ordered"] : ["packed", "shipped"];
@@ -111,6 +119,57 @@
         function (e) { msg.textContent = e && e.reason === "tracking" ? "Add the tracking number first." : "Didn't save. Check the connection and try again."; });
   };
 
+  /* Refund: everything that's left by default, or type a smaller amount; a second tap sends it through Stripe
+     (functions/studio → order_refund). The client is emailed; a full refund also stops the order if it hasn't gone
+     out, voids its unused gift certificates and takes its points back. */
+  var REFUND_WHY = { amount: "That's more than is left to refund.", already_refunded: "This order is already refunded in full.",
+    no_card: "This one wasn't paid by card through Stripe, so there's nothing to send back here.", not_paid: "This order isn't paid yet.",
+    stripe: "Couldn't reach Stripe. Try again in a minute.", charge_already_refunded: "Stripe says it's already refunded." };
+  var refundBtn = function (o, li) {
+    var wrap = el("div", "or-refund");
+    var open = el("button", "crm-plan-btn or-refund-open", "Refund"); open.type = "button";
+    wrap.appendChild(open);
+    open.addEventListener("click", function () {
+      if (wrap.querySelector("form")) return;
+      var left = Math.max(0, Math.round((o.total - o.refunded) * 100) / 100);
+      var f = el("form", "or-ship");
+      var amt = el("input"); amt.type = "text"; amt.inputMode = "decimal"; amt.value = left.toFixed(2);
+      amt.setAttribute("aria-label", "Amount to refund for " + o.id);
+      var go = el("button", "bk-export", "Refund $" + left.toFixed(2)); go.type = "submit";
+      var no = el("button", "crm-plan-btn", "Not now"); no.type = "button";
+      var note = el("p", "or-hist", "Full amount: the order is refunded and stopped, its points come back off, and any unused gift certificate from it stops working. Type less for part. " + (o.name || o.email) + " gets an email.");
+      var amount = function () { var n = Number(String(amt.value).replace(/[$,\s]/g, "")); return isFinite(n) ? Math.round(n * 100) : NaN; };
+      amt.addEventListener("input", function () { go.dataset.arm = ""; var c = amount(); go.textContent = c > 0 ? "Refund $" + (c / 100).toFixed(2) : "Refund"; });
+      no.addEventListener("click", function () { f.remove(); note.remove(); open.hidden = false; });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var c = amount();
+        if (!(c > 0)) { msg.textContent = "Type how much to refund."; amt.focus(); return; }
+        if (c > Math.round(left * 100)) { msg.textContent = "That's more than the $" + left.toFixed(2) + " left on this order."; amt.focus(); return; }
+        if (go.dataset.arm !== "1") { go.dataset.arm = "1"; go.textContent = "Tap again to refund $" + (c / 100).toFixed(2); return; }
+        go.disabled = true; amt.disabled = true; msg.textContent = "Refunding…";
+        studio({ action: "order_refund", id: o.key, cents: c }).then(function (j) {
+          var bits = ["Refunded " + money(j.refunded_cents / 100) + (j.full ? " (the whole order)" : "") + "."];
+          if (j.emailed) bits.push((o.name || o.email) + " was emailed.");
+          if (j.voided && j.voided.length) bits.push("Gift certificate " + j.voided.join(", ") + " no longer works.");
+          if (j.used && j.used.length) bits.push("Gift certificate " + j.used.join(", ") + " was already used, so it still works for what's left on it.");
+          if (j.points) bits.push(j.points + " points taken back.");
+          msg.textContent = bits.join(" ");
+          load();
+        }, function (e) {
+          go.disabled = false; amt.disabled = false; go.dataset.arm = "";
+          msg.textContent = (e && (REFUND_WHY[e.reason] || e.message)) || "The refund didn't go through. Nothing was sent; try again.";
+          go.textContent = "Refund $" + ((amount() || 0) / 100).toFixed(2);
+        });
+      });
+      f.append(amt, go, no);
+      open.hidden = true;
+      wrap.append(f, note);
+      amt.focus();
+    });
+    return wrap;
+  };
+
   var row = function (o) {
     var li = el("li", "or-order"), kinds = kindsOf(o);
     var head = el("div", "or-head");
@@ -120,7 +179,11 @@
     head.appendChild(t);
     var pills = el("div", "or-pills");
     kinds.forEach(function (k) { pills.appendChild(el("span", "or-kind is-" + k, KIND[k] || k)); });
-    pills.appendChild(el("span", "or-status is-" + o.status, STATUS[o.status] || o.status));
+    if (o.fullyRefunded) pills.appendChild(el("span", "or-status is-refunded", "Refunded"));
+    else {
+      pills.appendChild(el("span", "or-status is-" + o.status, STATUS[o.status] || o.status));
+      if (o.refunded > 0) pills.appendChild(el("span", "or-status is-refunded", "Refunded " + money(o.refunded)));
+    }
     head.appendChild(pills);
     li.appendChild(head);
 
@@ -131,6 +194,7 @@
       line.appendChild(el("span", "or-line-k is-" + i.fulfill, i.fulfill === "drop" ? "Supplier" + (p && p.brand ? ": " + p.brand : "") : i.fulfill === "pickup" ? "Pickup" : "From your shelf"));
       items.appendChild(line);
     });
+    (o.gifts || []).forEach(function (g) { items.appendChild(el("li", "", g)); });
     li.appendChild(items);
     /* the pickup time the client chose (or changed to): it's at the building's front desk by then */
     if (o.delivery === "pickup" && o.pickupDay) {
@@ -165,11 +229,13 @@
       b.type = "button"; b.addEventListener("click", function () { update(o, st); });
       acts.appendChild(b);
     });
-    if (o.status === "new" || o.status === "ready" || o.status === "packed" || o.status === "ordered") {
+    /* paid some other way (no card through Stripe): cancelling is all there is here */
+    if (!o.card && !o.fullyRefunded && (o.status === "new" || o.status === "ready" || o.status === "packed" || o.status === "ordered")) {
       var cx = el("button", "crm-plan-btn or-cancel", "Cancel"); cx.type = "button";
-      cx.addEventListener("click", function () { if (cx.dataset.arm !== "1") { cx.dataset.arm = "1"; cx.textContent = "Tap again (refund it in Stripe)"; return; } update(o, "cancelled"); });
+      cx.addEventListener("click", function () { if (cx.dataset.arm !== "1") { cx.dataset.arm = "1"; cx.textContent = "Tap again to cancel"; return; } update(o, "cancelled"); });
       acts.appendChild(cx);
     }
+    if (LIVE && o.card && !o.fullyRefunded) acts.appendChild(refundBtn(o, li));
     if (acts.children.length) li.appendChild(acts);
     /* what to order from each supplier */
     if (kinds.indexOf("drop") !== -1 && o.status === "new") {
@@ -181,7 +247,7 @@
       li.appendChild(el("p", "or-supplier", "To order: " + Object.keys(byBrand).map(function (b) { return b + " (" + byBrand[b].join(", ") + ")"; }).join("; ") + ". Have it sent to the address above."));
     }
     if (o.history && o.history.length > 1) {
-      li.appendChild(el("p", "or-hist", o.history.map(function (h) { return (STATUS[h.status] || h.status) + " " + when(h.at); }).join(" → ")));
+      li.appendChild(el("p", "or-hist", o.history.map(function (h) { return (h.status === "refunded" ? "Refunded " + money((Number(h.cents) || 0) / 100) + (h.by === "stripe" ? " (in Stripe)" : "") : STATUS[h.status] || h.status) + " " + when(h.at); }).join(" → ")));
     }
     return li;
   };
@@ -190,7 +256,7 @@
   var paint = function () {
     tabsEl.textContent = "";
     var count = function (k) {
-      return orders.filter(function (o) { return k === "open" ? !DONE[o.status] : k === "done" ? !!DONE[o.status] : !DONE[o.status] && kindsOf(o).indexOf(k) !== -1; }).length;
+      return orders.filter(function (o) { return k === "open" ? !isDone(o) : k === "done" ? isDone(o) : !isDone(o) && kindsOf(o).indexOf(k) !== -1; }).length;
     };
     TABS.forEach(function (t) {
       var b = el("button", "or-tab", t[1] + " · " + count(t[0])); b.type = "button";
@@ -200,7 +266,7 @@
     });
     listEl.textContent = "";
     var show = orders.filter(function (o) {
-      return tab === "open" ? !DONE[o.status] : tab === "done" ? !!DONE[o.status] : !DONE[o.status] && kindsOf(o).indexOf(tab) !== -1;
+      return tab === "open" ? !isDone(o) : tab === "done" ? isDone(o) : !isDone(o) && kindsOf(o).indexOf(tab) !== -1;
     });
     if (!show.length) { listEl.appendChild(el("li", "or-none", tab === "done" ? "Nothing finished yet." : "Nothing waiting here. New website orders show up as they're paid.")); return; }
     show.forEach(function (o) { listEl.appendChild(row(o)); });
