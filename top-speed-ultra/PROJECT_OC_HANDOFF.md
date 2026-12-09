@@ -117,6 +117,15 @@ Left:
   `tests/out/vv-front/` (local only). Left: `cross`, `walks`, `budgets` not run for this change; not published (live
   is still v51); the patio heaters' look was not retuned.
 
+- (owner, 2026-12-08 ~8:00 PM PT, DECISIONS "settings style, a steady crowd, a 1st/3rd person button"; ref
+  `owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png`; done ~9:10 PM PT, see PROGRESS) **the settings
+  sheet** in the ref's style (rows Camera & graphics, Game clock, Sound, Accessibility, People here, About this place;
+  a page each with "‹ Settings" back; Resume game), **the steady crowd** (`venues/sportsbar/steady.ts`:
+  `crowdTarget(players = 0) = max(15, 60 − players)`, the live-server rule as a comment only; no busy-by-hour curve,
+  no crowd level; closed still closed) and **the 1st | 3rd switch** at the foot (the top view moved to Camera &
+  graphics; V swaps, O the top view). New checks `sportsbar.mjs --only=vvsettings,steady`. Left: `s3a`, `cross`,
+  `walks`, `budgets` not run; no real phone; not published. Queued next (DECISIONS): the lot cars and lot size.
+
 ## State on 2026-12-08 ~9:15 AM PT (read this first; newer than the sections below)
 
 - **Branch:** `claude/pursuit-one`. **Live: v49** (db14d41), https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. The

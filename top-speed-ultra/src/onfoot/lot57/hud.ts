@@ -22,6 +22,8 @@ export class Hud {
   onQuality: (q: 'low' | 'hd' | 'ultra') => void = () => {};
   onClock: (c: { live: true } | { live: false; day: number; hour: number }) => void = () => {};
   onMotion: (reduced: boolean) => void = () => {};
+  /** Escape while paused: true if the page handled it (the bar's settings step back a page); Lot 57's sheet has none */
+  escapePause: () => boolean = () => false;
   /** P1b: a reply chip, an item on the order sheet, the sheet closed without ordering */
   onReply: (i: 0 | 1) => void = () => {};
   onOrderPick: (id: ItemId) => void = () => {};
@@ -54,7 +56,8 @@ export class Hud {
     $('day').addEventListener('change', setClock);
     $('hour').addEventListener('input', setClock);
     $('segMotion').addEventListener('click', (e) => { const m = (e.target as HTMLElement).dataset.m; if (m) this.onMotion(m === 'reduced'); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && (this.paused || $('about').classList.contains('on'))) { e.stopPropagation(); if (this.paused) this.pause(false); else this.sheet('about', false); } }, true);
+    // (a page with pages inside its pause sheet, the bar's settings, takes Escape first: back to the sheet's first page)
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && (this.paused || $('about').classList.contains('on'))) { e.stopPropagation(); if (this.paused && this.escapePause()) return; if (this.paused) this.pause(false); else this.sheet('about', false); } }, true);
     // the order sheet: an item button orders it; "Not now", the backdrop or Escape closes it; 1 to 5 on a keyboard
     const order = $('order');
     $('menuItems').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.item) this.onOrderPick(b.dataset.item as ItemId); });

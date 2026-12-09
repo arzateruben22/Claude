@@ -37,17 +37,14 @@ export const FRAME_TABLE = { O: [-6616.5, -9333.8] as P2, A: [-0.9098, -0.4151] 
     { name: "the bar's point", g: [-6621.5, -9342.6] as P2, f: [8.2, 5.9] as P2 }, { name: 'inner corner', g: [-6665.2, -9373.5] as P2, f: [60.8, 15.9] as P2 },
     { name: 'south-west end of the arm', g: [-6684.6, -9365.8] as P2, f: [75.2, 0.9] as P2 }] };
 
-/** the hours (ours): Mon-Thu 11-24, Fri 11-02, Sat 09-02, Sun 09-24, and the plan's crowd curve and events */
+/** the hours (ours): Mon-Thu 11-24, Fri 11-02, Sat 09-02, Sun 09-24 (the crowd is steady while open: steady.ts) */
 export const SCHEDULE: Schedule = {
   capacity: 130,
   hours: [[9, 24], [11, 24], [11, 24], [11, 24], [11, 24], [11, 26], [9, 26]],
-  bands: [
-    { from: 9, to: 11, share: [0, 0, 0.2, 0.25] }, { from: 11, to: 14, share: [0.25, 0.3, 0.35, 0.45] },
-    { from: 14, to: 17, share: [0.15, 0.25, 0.5, 0.6] }, { from: 17, to: 20, share: [0.45, 0.7, 0.8, 0.65] },
-    { from: 20, to: 23, share: [0.4, 0.9, 0.95, 0.35] }, { from: 23, to: 24, share: [0.2, 0.75, 0.8, 0.15] },
-    { from: 24, to: 26, share: [0, 0.45, 0.5, 0] },
-  ],
-  events: [{ day: 2, from: 19, to: 22, factor: 1.15, label: 'House darts league' }, { day: 3, from: 19, to: 22, factor: 1.1, label: 'Pool tournament' }],
+  // (owner, 2026-12-08 ~8 PM PT) no busy-by-hour curve and no event nights for the crowd any more: the room is steady
+  // while open (steady.ts, about 60 guests). The hours stay; engine/schedule.ts's bands are Lot 57's idea, unused here
+  bands: [],
+  events: [],
   weather: { rain: 0.95, fog: 0.95 },
   noiseSeed: 2,
 };

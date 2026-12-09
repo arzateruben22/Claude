@@ -13,6 +13,11 @@
 // My car and the view at the foot, the crowd and screens chips in Tonight's sheet, a person's menu as a bottom sheet
 // (View profile replaces the "i"), and a chat bubble over the head of each person near you that you could talk to
 // (pooled buttons in the HUD layer, placed as the sparks are).
+// The settings sheet (owner, 2026-12-08 ~8 PM PT, owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png): the
+// pause sheet is "Settings" with a row card for each page (Camera & graphics, Game clock, Sound, Accessibility; then
+// People here and About this place), each row's grey line the current values, each page with "‹ Settings" back.
+// Lot 57's Hud still binds the controls by id (segView, segQ, segClock, day, hour, segMotion), now on those pages. The
+// view at the foot is a 1st | 3rd switch: one tap each, the lit half aria-pressed; the top view is on the camera page.
 import { Hud } from '../../engine/hud';
 import type { BarView } from './views';
 import { SHOWN, ShownNeed, band, needWord, NEED_LABEL, MoodLabel } from '../../engine/sim/needs';
@@ -89,6 +94,13 @@ export class BarHud {
   onTalk: (id: number) => void = () => {};
   /** (owner, 2026-12-08: free text) the chat button at the foot */
   onChat: () => void = () => {};
+  /** (owner, 2026-12-08 ~8 PM PT) the 1st | 3rd switch at the foot: the view a half asks for */
+  onPersonView: (v: 'first' | 'third') => void = () => {};
+  /** the Accessibility page's Hints: on or off */
+  onHints: (on: boolean) => void = () => {};
+  /** the settings sheet's page now ('main', 'cam', 'clock', 'sound', 'a11y', 'about') */
+  settingsAt = 'main';
+  private settingsFrom: HTMLElement | null = null;
   private onPick: ((key: string) => void) | null = null;
   private onPerson: ((id: number) => void) | null = null;
   private sparkEls: HTMLElement[] = []; private sparkI = 0;
@@ -151,6 +163,16 @@ export class BarHud {
       talk.append(b); this.talkEls.push(b);
     }
     this.needsEl.addEventListener('click', () => this.onNeeds());
+    // the 1st | 3rd switch: a capture listener on the HUD takes the tap before Lot 57's own listener on #viewBtn (which
+    // steps through the views), so one tap is always the half tapped
+    hudEl.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, sw = $('viewBtn');
+      if (!sw.contains(t)) return;
+      e.stopPropagation();
+      const b = t.closest('button[data-pv]') as HTMLButtonElement | null;
+      if (b) this.onPersonView(b.dataset.pv as 'first' | 'third');
+    }, true);
+    this.settingsInit();
     $('tvchip').addEventListener('click', () => { quiet(); this.onGuide(); });
     $('cheer').addEventListener('click', () => this.onCheer());
     $('queue').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.id) this.onCancel(Number(b.dataset.id)); });
@@ -175,13 +197,75 @@ export class BarHud {
     }, true);
   }
   // ------------------------------------------------------------------------------------------------ S1's controls
-  /** Lot 57's setView for the person views; the bar sets the label and the three buttons itself for overhead */
+  /** the view: the 1st | 3rd switch's lit half (neither in the top view) and the camera page's three buttons */
   setView(v: BarView) {
-    if (v !== 'overhead') this.hud.setView(v);
     $('hud').classList.toggle('ovh', v === 'overhead');
-    $('viewLabel').textContent = v === 'first' ? '3rd' : v === 'third' ? 'Top' : '1st';
-    $('viewBtn').setAttribute('aria-label', v === 'first' ? 'Switch to third person' : v === 'third' ? 'Switch to the overhead view' : 'Switch to first person');
+    for (const b of $('viewBtn').querySelectorAll('button[data-pv]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.pv === v));
     for (const b of $('segView').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === v));
+  }
+  /** the crowd row in Tonight's sheet: who's here is simulated (no level by the hour any more: the room is steady) */
+  setCrowdOpen(open: boolean) { $('crowdText').textContent = open ? 'Simulated people' : 'Simulated people · Closed'; }
+  // ------------------------------------------------------------------------------------------------ the settings sheet
+  private settingsInit() {
+    const pause = $('pause');
+    // the sheet opens on its first page, with the grey lines up to date
+    const pause0 = this.hud.pause.bind(this.hud);
+    this.hud.pause = (on: boolean) => { if (on) this.settingsPage('main', false); pause0(on); if (on) this.refreshSettings(); };
+    this.hud.escapePause = () => { if (this.settingsAt === 'main') return false; this.settingsPage('main'); return true; };
+    pause.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const open = t.closest('[data-open]') as HTMLElement | null;
+      if (open) { this.settingsFrom = open; this.settingsPage(open.dataset.open!); return; }
+      if (t.closest('[data-back]')) this.settingsPage('main');
+      const h = (t.closest('[data-h]') as HTMLElement | null)?.dataset.h;
+      if (h) this.onHints(h === 'on');
+    });
+    // the grey lines and the sliders' fill follow every change (a button's aria-pressed, the day, the hour, a slider)
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.refreshSettings()).observe(pause, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'], childList: true, characterData: true });
+    pause.addEventListener('input', () => this.refreshSettings());
+    pause.addEventListener('change', () => this.refreshSettings());
+    this.refreshSettings();
+  }
+  /** show a page of the settings sheet; the focus goes to its back button (or, back on the first page, to the row that
+   *  opened the page) */
+  settingsPage(page: string, focus = true) {
+    const pause = $('pause');
+    let shown: HTMLElement | null = null;
+    for (const el of pause.querySelectorAll<HTMLElement>('.spage')) { const on = el.dataset.page === page; el.hidden = !on; if (on) shown = el; }
+    if (!shown) return;
+    this.settingsAt = page;
+    const h = shown.querySelector('h2'); if (h?.id) pause.setAttribute('aria-labelledby', h.id);
+    shown.scrollTop = 0;
+    if (!focus) return;
+    if (page === 'main') { const from = this.settingsFrom; this.settingsFrom = null; (from && !from.hidden ? from : shown.querySelector('button') as HTMLElement | null)?.focus(); }
+    else (shown.querySelector('[data-back]') as HTMLElement | null)?.focus();
+  }
+  /** the rows' grey lines from the controls' state, and each slider's percent and fill */
+  refreshSettings() {
+    const pressed = (id: string, attr: string) => ($(id).querySelector('button[aria-pressed="true"]') as HTMLElement | null)?.dataset[attr] ?? null;
+    const view = pressed('segView', 'v'), q = pressed('segQ', 'q');
+    const VIEW: Record<string, string> = { first: 'First person', third: 'Third person', overhead: 'Top view' }, Q: Record<string, string> = { low: 'Low', hd: 'HD', ultra: 'Ultra' };
+    const set = (id: string, t: string) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+    set('subCam', `${VIEW[view ?? ''] ?? 'First person'} · ${Q[q ?? ''] ?? 'Low'}`);
+    const day = $('day') as HTMLSelectElement, dayName = day.options[day.selectedIndex]?.text ?? '';
+    set('subClock', `${dayName} · ${$('hourOut').textContent || '—'}${pressed('segClock', 'c') === 'live' ? ' · this device' : ''}`);
+    const t = pressed('segText', 't'), m = pressed('segMotion', 'm');
+    set('subA11y', `${['Small', 'Medium', 'Large'][Number(t ?? 1)] ?? 'Medium'} text · ${m === 'reduced' ? 'Reduced' : 'Full'} motion`);
+    for (const el of $('pause').querySelectorAll<HTMLInputElement>('input[type=range]')) {
+      const lo = Number(el.min) || 0, hi = Number(el.max) || 100, f = hi > lo ? (Number(el.value) - lo) / (hi - lo) : 0;
+      const fill = `${(f * 100).toFixed(1)}%`; if (el.style.getPropertyValue('--fill') !== fill) el.style.setProperty('--fill', fill);
+      if (el.id.startsWith('mix-')) { set('mixv-' + el.id.slice(4), `${Math.round(Number(el.value))}%`); el.setAttribute('aria-valuetext', `${Math.round(Number(el.value))}%`); }
+      else if (el.id === 'hour') el.setAttribute('aria-valuetext', $('hourOut').textContent ?? '');
+    }
+  }
+  /** the Accessibility page's Hints buttons */
+  setHints(on: boolean) { for (const b of $('segHints').querySelectorAll('button')) b.setAttribute('aria-pressed', String(((b as HTMLElement).dataset.h === 'on') === on)); }
+  /** what the settings sheet shows (the hooks) */
+  settingsState() {
+    const rows = [...$('pause').querySelectorAll<HTMLElement>('.srow')].map((r) => { const b = r.getBoundingClientRect(); return { open: r.dataset.open ?? r.id, title: r.querySelector('.rtt')?.textContent ?? '', sub: r.querySelector('small')?.textContent ?? '', box: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)] }; });
+    const page = $('pause').querySelector<HTMLElement>('.spage:not([hidden])');
+    const resume = ($('pause').querySelector('.resume') as HTMLElement).getBoundingClientRect();
+    return { on: $('pause').classList.contains('on'), page: this.settingsAt, title: page?.querySelector('h2')?.textContent ?? '', back: !!page?.querySelector('[data-back]'), focus: (document.activeElement as HTMLElement | null)?.textContent?.trim().slice(0, 40) ?? '', rows, resume: [Math.round(resume.x), Math.round(resume.y), Math.round(resume.width), Math.round(resume.height)] };
   }
   /** the Ultra button: unlocked by the shared entitlement (S4 reads RS2's), owner mode or the test build */
   setUltra(unlocked: boolean) {

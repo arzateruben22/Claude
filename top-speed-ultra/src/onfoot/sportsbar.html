@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vega &amp; Vinnie&#39;s on Foot</title>
-<meta name="description" content="Vega &amp; Vinnie&#39;s, our own fictional sports bar on South Claudina Way in Anaheim, to walk on foot. The crowd and the matches are simulated from the time of day and the day of the week; nothing here is live.">
+<meta name="description" content="Vega &amp; Vinnie&#39;s, our own fictional sports bar on South Claudina Way in Anaheim, to walk on foot. Everyone in it is simulated and the matches follow the time of day; nothing here is live.">
 <meta name="theme-color" content="#1E1B3A">
 <style>
   :root {
@@ -356,19 +356,90 @@
   #idCard .idnote { margin: 10px 0 2px; text-align: center; font-size: calc(12px * var(--ts)); color: #F1D9A0; }
   #idCard .idbtns { display: flex; gap: 8px; }
   #idCard .idbtns button { flex: 1; }
+  /* (owner, 2026-12-08 ~8 PM PT: "go off this style for navigation menu", owner-refs/images/vv-settings-2026-12-08/
+     settings-menu-style.png) the settings sheet: a dark rounded sheet over the blurred game, a big title, row cards (an
+     icon, the title, the current values in grey, a chevron), a page for each with "‹ Settings" back, and a light-blue
+     "Resume game" kept in view at the foot. A phone held upright: the sheet rises from the bottom, the game above it;
+     sideways: centred, the rows in two columns. Every target 44 px or more; grey text 7:1 or better on the sheet */
+  #pause { background: rgba(8, 8, 12, 0.38); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); padding: calc(10px + var(--safe-t)) calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l)); }
+  #pause .spanel { display: flex; flex-direction: column; width: min(480px, 100%); max-height: 100%; overflow: hidden; padding: 0; border-radius: 28px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(24, 24, 30, 0.95); color: #F4F2EE; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
+  #pause .spage { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 22px 20px 8px; }
+  #pause .spage[hidden] { display: none; }
+  #pause .stitle { margin: 6px 4px 18px; font-family: var(--sans); font-weight: 800; letter-spacing: 0.005em; font-size: calc(34px * var(--ts)); line-height: 1.1; color: #F4F2EE; }
+  #pause .srows { display: flex; flex-direction: column; gap: 12px; }
+  #pause .srows.second { margin-top: 18px; gap: 10px; }
+  #pause .srow { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 68px; padding: 10px 14px 10px 18px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.035); color: #F4F2EE; text-align: left; }
+  #pause .srows.second .srow { min-height: 56px; }
+  #pause .srow:hover { background: rgba(255, 255, 255, 0.09); }
+  #pause .srow .sic { width: 30px; height: 30px; flex: none; }
+  #pause .srow .rt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  #pause .srow .rtt { font-size: calc(18px * var(--ts)); font-weight: 700; line-height: 1.2; }
+  #pause .srow small { font-size: calc(14.5px * var(--ts)); font-weight: 500; color: #BDBDC7; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pause .srow .chev { flex: none; display: inline-flex; width: 24px; height: 24px; opacity: 0.9; }
+  #pause .srow .chev svg { width: 24px; height: 24px; }
+  #pause .sback { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; margin: -4px 0 2px -6px; padding: 0 12px 0 4px; border: 0; border-radius: 12px; background: transparent; color: #E9E9EF; font-size: calc(17px * var(--ts)); font-weight: 600; }
+  #pause .sback svg { width: 22px; height: 22px; }
+  #pause .sback:hover { background: rgba(255, 255, 255, 0.08); }
+  #pause .sfield { display: flex; flex-direction: column; gap: 8px; margin: 0 2px 18px; }
+  #pause .sfield .fl, #pause .sfield label { font-size: calc(16px * var(--ts)); font-weight: 700; color: #F4F2EE; }
+  #pause .sfield.sl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin-bottom: 12px; }
+  #pause .sfield.sl input { grid-column: 1 / -1; }
+  #pause .sfield output { font-size: calc(16px * var(--ts)); font-weight: 600; color: #E9E9EF; font-variant-numeric: tabular-nums; }
+  #pause .seg { display: flex; width: 100%; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.22); overflow: hidden; }
+  #pause .seg button { flex: 1 1 0; min-height: 44px; padding: 0 8px; font-size: calc(15px * var(--ts)); font-weight: 600; color: #F4F2EE; }
+  #pause .seg button + button { border-left: 1px solid rgba(255, 255, 255, 0.16); }
+  #pause .seg button[aria-pressed="true"] { background: #B9D9F2; color: #0F1420; }
+  #pause select { min-height: 44px; width: 100%; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22); background: #2A2A32; color: #F4F2EE; padding: 0 10px; font-size: calc(16px * var(--ts)); }
+  #pause input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; accent-color: #8CCBF2; cursor: pointer; }
+  #pause input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #8CCBF2 var(--fill, 50%), rgba(255, 255, 255, 0.2) var(--fill, 50%)); }
+  #pause input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 2px solid #fff; background: #DCEFFC; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+  #pause input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); }
+  #pause input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: #8CCBF2; }
+  #pause input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: #DCEFFC; }
+  #pause .snote { margin: 4px 2px 14px; font-size: calc(14px * var(--ts)); line-height: 1.45; color: #BDBDC7; }
+  #pause #pauseCard { margin: 0 2px 14px; }
+  #pause .sfoot { flex: none; padding: 10px 20px calc(18px); background: linear-gradient(rgba(24, 24, 30, 0), rgba(24, 24, 30, 0.95) 30%); }
+  #pause .resume { width: 100%; min-height: 58px; border: 0; border-radius: 20px; background: #B9D9F2; color: #0F1420; font-size: calc(19px * var(--ts)); font-weight: 800; letter-spacing: 0.01em; }
+  #pause .resume:hover { background: #CFE5F7; }
+  #pause :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #pause .resume:focus-visible, #pause .seg button[aria-pressed="true"]:focus-visible { outline-color: #C3F23A; }
+  @media (max-width: 520px) { #pause { align-items: flex-end; } #pause .spanel { max-height: calc(100% - 70px); } }
+  @media (max-height: 480px) {
+    #pause { align-items: center; }
+    #pause .spanel { width: min(760px, 100%); max-height: 100%; border-radius: 22px; }
+    #pause .spage { padding: 12px 18px 4px; }
+    #pause .stitle { font-size: calc(26px * var(--ts)); margin: 2px 4px 10px; }
+    #pause .srows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #pause .srows.second { margin-top: 8px; }
+    #pause .srow, #pause .srows.second .srow { min-height: 56px; padding: 6px 10px 6px 14px; gap: 12px; }
+    #pause .srow .sic { width: 26px; height: 26px; }
+    #pause .sfield { margin-bottom: 10px; }
+    #pause #mixRow { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+    #pause .sfoot { padding: 6px 18px 10px; }
+    #pause .resume { min-height: 48px; }
+  }
+  /* (owner, 2026-12-08: "a 1st person and 3rd person button easy to click without having to go to the menu") the
+     view switch at the foot: two halves, one tap each, the current one lit (aria-pressed); the top view is in
+     Camera & graphics (O on a keyboard), where neither half is lit */
+  #viewBtn.vtog { padding: 2px; gap: 2px; }
+  #viewBtn.vtog button { min-width: 54px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-family: var(--sans); font-size: calc(16px * var(--ts)); font-weight: 700; }
+  #viewBtn.vtog button:hover { background: rgba(255, 255, 255, 0.12); }
+  #viewBtn.vtog button[aria-pressed="true"] { background: #B9D9F2; color: #0F1420; }
+  #viewBtn.vtog button:focus-visible { outline: 3px solid var(--lime); outline-offset: 1px; }
+  #viewBtn.vtog:hover { background: rgba(18, 16, 24, 0.78); }
 </style>
 </head>
 <body>
 <noscript><div style="padding:24px;font:16px/1.5 system-ui;color:#F1EFE7;background:#1E1B3A">Vega &amp; Vinnie&#39;s on foot is a 3D page: it needs JavaScript and WebGL. Vega &amp; Vinnie&#39;s is our own fictional sports bar on South Claudina Way in Anaheim. Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</div></noscript>
-<canvas id="view" tabindex="0" aria-label="Vega &amp; Vinnie&#39;s, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog outdoors, E for the action, V for the view, O for the overhead view, C for your car, Escape to pause."></canvas>
+<canvas id="view" tabindex="0" aria-label="Vega &amp; Vinnie&#39;s, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog outdoors, E for the action, V for first or third person, O for the top view, C for your car, Escape for settings."></canvas>
 <div id="hud" hidden>
   <div id="top">
     <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clock">—</span></button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
     <button id="needs" class="glass" aria-haspopup="dialog" aria-label="Your mood and needs (Tab)"></button>
-    <button id="menu" class="glass" aria-label="Pause and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+    <button id="menu" class="glass" aria-label="Settings (pause)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   </div>
   <button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button>
-  <button id="viewBtn" class="glass" aria-label="Switch to third person"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.6-2.2h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span>View: <span id="viewLabel">3rd</span></span></button>
+  <div id="viewBtn" class="glass vtog" role="group" aria-label="Camera: first or third person (V)"><button type="button" data-pv="first" aria-pressed="true" aria-label="First person">1st</button><button type="button" data-pv="third" aria-pressed="false" aria-label="Third person">3rd</button></div>
   <button id="chatBtn" class="glass" aria-label="Say something: type your own line" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/><path d="M8.5 10h7M8.5 13h4.5"/></svg></button>
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <button id="act2" aria-label="Second action"></button>
@@ -394,7 +465,7 @@
     <h2 id="tonightTitle">Tonight</h2>
     <p id="place"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="hours">—</span></p>
     <div class="trows">
-      <button id="crowd" class="trow" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="rt"><span id="crowdText">Simulated crowd</span><small>Who's here, and why it's simulated</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <button id="crowd" class="trow" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="rt"><span id="crowdText">Simulated people</span><small>Who's here, and why it's simulated</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="tvchip" class="trow" aria-haspopup="dialog"><span class="dot tv" aria-hidden="true"></span><span class="rt"><span id="tvText">Screens · simulated</span><small>What's on the screens · pick a side (G)</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="tonightPeople" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span>People here</span><small>Everyone here you've met</small></span><span class="chev" aria-hidden="true">›</span></button>
     </div>
@@ -405,35 +476,72 @@
 </div>
 <div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <div class="panel">
-    <h2 id="aboutTitle">Simulated crowd</h2>
-    <p>Vega &amp; Vinnie&#39;s is a fictional sports bar. The crowd, the matches on the screens and the people here are simulated from the time of day and the day of the week. Nothing here is live, and nobody here is a real person or another player.</p>
+    <h2 id="aboutTitle">Simulated people</h2>
+    <p>Vega &amp; Vinnie&#39;s is a fictional sports bar. Everyone here is simulated: while it&#39;s open the bar is always busy but never packed, about 60 guests coming and going, plus the staff. The matches on the screens follow the time of day and the day of the week. Nothing here is live, and nobody here is a real person or another player.</p>
     <p class="small">The name, the hours, the menu, the screens and the sign are ours. The streets are the real ones, as OpenStreetMap maps them.</p>
     <button class="go" data-close>Got it</button>
   </div>
 </div>
 <div id="pause" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-  <div class="panel">
-    <h2 id="pauseTitle">Paused</h2>
-    <div class="row"><span>View</span><div class="seg" id="segView"><button data-v="first">First person</button><button data-v="third">Third person</button><button data-v="overhead">Overhead</button></div></div>
-    <div class="row"><span>Graphics</span><div class="seg" id="segQ"><button data-q="low">Low</button><button data-q="hd">HD</button><button data-q="ultra">Ultra</button></div></div>
-    <div class="row"><span>Clock</span><div class="seg" id="segClock"><button data-c="live">This device</button><button data-c="set">Set</button></div></div>
-    <div class="row" id="clockSet"><span></span>
-      <select id="day" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
-      <input id="hour" type="range" min="0" max="23.75" step="0.25" aria-label="Hour"><output id="hourOut" for="hour"></output>
-    </div>
-    <div class="row"><span>Text</span><div class="seg" id="segText"><button data-t="0">Small</button><button data-t="1">Medium</button><button data-t="2">Large</button></div></div>
-    <div class="row" id="mixRow"><span>Sound</span>
-      <label class="mix">Room <input id="mix-room" type="range" min="0" max="100" step="5" aria-label="Room sound"></label>
-      <label class="mix">Screens <input id="mix-screens" type="range" min="0" max="100" step="5" aria-label="Screens' sound"></label>
-      <label class="mix">Music <input id="mix-music" type="range" min="0" max="100" step="5" aria-label="Music"></label>
-      <label class="mix">Effects <input id="mix-effects" type="range" min="0" max="100" step="5" aria-label="Effects"></label>
-    </div>
-    <div class="row"><span>Motion</span><div class="seg" id="segMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
-    <div class="panel" id="pauseCard" style="padding:10px 12px;margin:8px 0;background:rgba(241,239,231,0.06)"><p class="tokens" id="pauseTokens" hidden></p><p class="small" id="pauseTokenNote" hidden></p><p class="small"><b>Tonight's three</b></p><ol class="three" id="pauseThree"></ol><p class="small" id="pauseSave"></p></div>
-    <button class="alt" id="peopleBtn">People here</button>
-    <p class="small">The clock is simulated: it sets the sun and the bar's fictional hours and crowd. Reduced motion turns off the head bob, the camera moves and the transitions. Every sound is made in code, and the commentary has no words.</p>
-    <p class="small">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</p>
-    <button class="go" data-close>Resume</button>
+  <div class="panel spanel">
+    <!-- (owner, 2026-12-08 ~8 PM PT, owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png) the settings sheet:
+         a big title, a row card for each page (an icon, the title, the current values in grey, a chevron), each page with
+         "‹ Settings" back and its own big title; a light-blue "Resume game" at the foot -->
+    <section class="spage" id="sp-main" data-page="main" aria-labelledby="pauseTitle">
+      <h2 id="pauseTitle" class="stitle">Settings</h2>
+      <div class="srows">
+        <button type="button" class="srow" data-open="cam" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.6-2.2h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span class="rt"><span class="rtt">Camera &amp; graphics</span><small id="subCam">First person · Low</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="clock" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2.2"/></svg><span class="rt"><span class="rtt">Game clock</span><small id="subClock">Saturday · 21:00</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="sound" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="rt"><span class="rtt">Sound</span><small id="subSound">Room, TVs, music &amp; effects</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="a11y" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="1.8"/><path d="M5 8.4l7 1.6 7-1.6M12 10v4.5M12 14.5L8.5 21M12 14.5l3.5 6.5"/></svg><span class="rt"><span class="rtt">Accessibility</span><small id="subA11y">Medium text · Full motion</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+      </div>
+      <div class="srows second">
+        <button type="button" id="peopleBtn" class="srow"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span class="rtt">People here</span><small>Everyone here you&#39;ve met</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+        <button type="button" class="srow" data-open="about" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><span class="rt"><span class="rtt">About this place</span><small id="subAbout">Tonight&#39;s three · map credits</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
+      </div>
+    </section>
+    <section class="spage" id="sp-cam" data-page="cam" aria-labelledby="camTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="camTitle" class="stitle">Camera &amp; graphics</h2>
+      <div class="sfield"><span class="fl" id="lblView">View</span><div class="seg" id="segView" role="group" aria-labelledby="lblView"><button data-v="first">First person</button><button data-v="third">Third person</button><button data-v="overhead">Top view</button></div></div>
+      <div class="sfield"><span class="fl" id="lblQ">Graphics</span><div class="seg" id="segQ" role="group" aria-labelledby="lblQ"><button data-q="low">Low</button><button data-q="hd">HD</button><button data-q="ultra">Ultra</button></div></div>
+      <p class="snote">First and third person are also on the 1st | 3rd switch at the foot of the screen (V). Top view: O. Low suits most phones; HD and Ultra draw more people and light.</p>
+    </section>
+    <section class="spage" id="sp-clock" data-page="clock" aria-labelledby="clockTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="clockTitle" class="stitle">Game clock</h2>
+      <div class="sfield"><span class="fl" id="lblClock">Clock</span><div class="seg" id="segClock" role="group" aria-labelledby="lblClock"><button data-c="live">This device</button><button data-c="set">Set</button></div></div>
+      <div class="sfield" id="clockSet"><label class="fl" for="day">Day</label><select id="day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
+      <div class="sfield sl"><label for="hour">Time</label><output id="hourOut" for="hour"></output><input id="hour" type="range" min="0" max="23.75" step="0.25"></div>
+      <p class="snote">The clock is simulated: it sets the sun, the bar&#39;s fictional hours and what&#39;s on the screens. While the bar is open it&#39;s always busy, never packed.</p>
+    </section>
+    <section class="spage" id="sp-sound" data-page="sound" aria-labelledby="soundTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="soundTitle" class="stitle">Sound</h2>
+      <div id="mixRow">
+        <div class="sfield sl"><label for="mix-room">Room ambience</label><output id="mixv-room" for="mix-room">—</output><input id="mix-room" type="range" min="0" max="100" step="5"></div>
+        <div class="sfield sl"><label for="mix-screens">TV volume</label><output id="mixv-screens" for="mix-screens">—</output><input id="mix-screens" type="range" min="0" max="100" step="5"></div>
+        <div class="sfield sl"><label for="mix-music">Music</label><output id="mixv-music" for="mix-music">—</output><input id="mix-music" type="range" min="0" max="100" step="5"></div>
+        <div class="sfield sl"><label for="mix-effects">Sound effects</label><output id="mixv-effects" for="mix-effects">—</output><input id="mix-effects" type="range" min="0" max="100" step="5"></div>
+      </div>
+      <p class="snote">Every sound is made in code, and the commentary has no words.</p>
+    </section>
+    <section class="spage" id="sp-a11y" data-page="a11y" aria-labelledby="a11yTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="a11yTitle" class="stitle">Accessibility</h2>
+      <div class="sfield"><span class="fl" id="lblText">Text size</span><div class="seg" id="segText" role="group" aria-labelledby="lblText"><button data-t="0">Small</button><button data-t="1">Medium</button><button data-t="2">Large</button></div></div>
+      <div class="sfield"><span class="fl" id="lblMotion">Motion</span><div class="seg" id="segMotion" role="group" aria-labelledby="lblMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
+      <div class="sfield"><span class="fl" id="lblHints">Hints</span><div class="seg" id="segHints" role="group" aria-labelledby="lblHints"><button data-h="on">On</button><button data-h="off">Off</button></div></div>
+      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on.</p>
+    </section>
+    <section class="spage" id="sp-about" data-page="about" aria-labelledby="aboutPageTitle" hidden>
+      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <h2 id="aboutPageTitle" class="stitle">About this place</h2>
+      <div id="pauseCard"><p class="tokens" id="pauseTokens" hidden></p><p class="small" id="pauseTokenNote" hidden></p><p class="small"><b>Tonight&#39;s three</b> (optional, no timer)</p><ol class="three" id="pauseThree"></ol><p class="small" id="pauseSave"></p></div>
+      <p class="snote">Vega &amp; Vinnie&#39;s is our own fictional sports bar. Everyone here is simulated: nobody is a real person or another player.</p>
+      <p class="snote">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL), with a few street records from TomTom (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar; land cover from ESA WorldCover (CC BY 4.0); one location point from Overture places (CDLA Permissive 2.0).</p>
+    </section>
+    <div class="sfoot"><button type="button" class="resume" data-close>Resume game</button></div>
   </div>
 </div>
 <div id="card" class="sheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
@@ -521,7 +629,7 @@
 <div id="loading" role="status" aria-live="polite">
   <div class="board" aria-hidden="true">V&amp;V</div>
   <h1>VEGA &amp; VINNIE&#39;S<small>SPORTS BAR &amp; CANTINA · PATIO · GAMES</small></h1>
-  <p>Our own fictional sports bar on South Claudina Way, Anaheim. Built in code at load: the bar, the screens, the patio and the lot. The crowd and the matches are simulated.</p>
+  <p>Our own fictional sports bar on South Claudina Way, Anaheim. Built in code at load: the bar, the screens, the patio and the lot. The people and the matches are simulated.</p>
   <div id="bar"><i></i></div>
   <div id="status">Loading…</div>
 </div>

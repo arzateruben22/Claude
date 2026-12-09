@@ -2,7 +2,8 @@
 // The engine parts are pure and live in engine/sim/ (crowd.ts: the regulars, parties, stays, teams and the staff plan;
 // autonomy.ts: the utility AI; groups.ts: the talking groups; builds.ts: the time budget). This file turns them on for
 // the bar and draws the room:
-//   - the crowd: the target from the schedule (capacity x share), live guests up to the preset's cap (staff included),
+//   - the crowd: the steady target while open (steady.ts: about 60 guests, no busy-by-hour curve since 2026-12-08), live
+//     guests up to the preset's cap (staff included),
 //     parties arriving from the lot and the drop-off, stays and leaving, the regulars' pool, held guests and fillers;
 //   - autonomy over the objects' adverts and (S3b, social.ts) people's, reservations, the watchdog and the decision log;
 //   - the staff: two to four bartenders on the lane path by sections (the westmost one's flap trips at Low), one to
@@ -14,7 +15,7 @@
 //   - the background builds on the time budget and a change of graphics (the live count to the new cap, held guests,
 //     rebuilds at a new people quality);
 //   - moods on bodies (walk speed, a slump when Low, the clips) and the crowd's reactions to the screens.
-// Nothing here is live and nobody is a real person: the crowd is simulated from the clock and seeds.
+// Nothing here is live and nobody is a real person: the crowd is simulated (a steady room while open) from seeds.
 import * as THREE from 'three';
 import { buildPerson } from '../../people';
 import { crowdPerson, castOf, CROWD_CAST } from '../../cast';
@@ -38,6 +39,7 @@ import { TYPES, DANCE_SLOTS } from './objects';
 import { DRINKS, FOODS, itemById, EMPTY } from './menu';
 import { Bartender, Server, Host, Barback, handPoint } from './crew';
 import { setHiddenCaster } from './visibility';
+import { crowdTarget } from './steady';
 import { Cards, SEATED, STANDING, CHEERING, CardPose, LOOKS } from './cards';
 import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT, MAIN_WALK, BAR_SECTION, LANE_LEG, barC, PICKUP, SERVER_HOMES, BAR_STOOLS_V, BAR_GAPS_V } from './layout';
 import type { BarLife } from './life';
@@ -269,8 +271,9 @@ export class Crowd {
 
   // ------------------------------------------------------------------------------------------------ the target
   get cap() { return this.c.def.budgets[this.quality].live; }
-  /** the target guest count: the capacity x the crowd share (which includes the noise, the events and the featured x1.25) */
-  target() { const c = this.c.clock(); return c.open ? Math.round(this.c.def.schedule.capacity * c.share) : 0; }
+  /** the target guest count: steady while open (steady.ts, owner 2026-12-08: always busy, never packed; no players
+   *  today, so crowdTarget(0) = 60), nobody while closed */
+  target() { const c = this.c.clock(); return c.open ? crowdTarget(0) : 0; }
   get staffOn() { return this.staff.filter((s) => s.body.on).length; }
   get liveGuests() { let n = 0; for (const x of this.npcs) if (x.mode === 'live') n++; return n; }
   get heldGuests() { let n = 0; for (const x of this.npcs) if (x.mode === 'held') n++; return n; }

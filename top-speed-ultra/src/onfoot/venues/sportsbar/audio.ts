@@ -16,7 +16,7 @@
 // Space: a code-made impulse response (0.8 s of decaying, low-passed noise) inside; the patio is drier. Voices: at most
 // 12 at Low, 24 at HD and 32 at Ultra (the beds count; at the cap a sound takes a lower one's slot, the crowd's swell
 // first), HRTF panning at HD and Ultra, equal-power at Low. Mix: four
-// sliders in the pause sheet (the room, the screens, the music, effects), kept on this device.
+// sliders on the settings sheet's Sound page (Room ambience, TV volume, Music, Sound effects), kept on this device.
 // Not built (written up in the handoff): the fryer and the ice scoop, the substation's transformer hum, car doors in
 // the lot, the "ooh" and the menus' ticks.
 import * as THREE from 'three';
@@ -100,11 +100,13 @@ export class BarAudio {
     };
     this.go = go;
     addEventListener('pointerup', go); addEventListener('keydown', go);
-    // the pause sheet's four sliders
+    // the settings sheet's Sound page: Room ambience (room), TV volume (screens), Music (music), Sound effects (effects)
     for (const b of BUSES) {
       const el = document.getElementById('mix-' + b) as HTMLInputElement | null;
       if (!el) continue;
       el.value = String(Math.round(this.mix[b] * 100));
+      const out = document.getElementById('mixv-' + b); if (out) out.textContent = `${el.value}%`;
+      el.style.setProperty('--fill', `${el.value}%`);
       el.addEventListener('input', () => this.setMix(b, Number(el.value) / 100));
     }
   }
@@ -114,6 +116,9 @@ export class BarAudio {
     if (this.ctx) this.bus[b].gain.setTargetAtTime(this.mix[b], this.ctx.currentTime, 0.05);
     try { localStorage.setItem(MIX_KEY, JSON.stringify(this.mix)); } catch { /* a convenience */ }
     const el = document.getElementById('mix-' + b) as HTMLInputElement | null; if (el && el !== document.activeElement) el.value = String(Math.round(this.mix[b] * 100));
+    // the Sound page's percent beside each slider, and its fill (the settings sheet: hud.ts refreshes on input too)
+    const out = document.getElementById('mixv-' + b); if (out) out.textContent = `${Math.round(this.mix[b] * 100)}%`;
+    if (el) el.style.setProperty('--fill', `${Math.round(this.mix[b] * 100)}%`);
   }
 
   start() {

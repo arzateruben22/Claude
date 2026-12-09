@@ -292,13 +292,14 @@ if (want('clock') || want('fillers')) {
       });
     }
   }
-  await check('the crowd by clock: Tuesday 15:00 has fewer people than Saturday 21:00; closed hours have nobody inside; staff follow the share; Low never draws more than 5; the live count never passes the cap', async () => {
+  // (owner, 2026-12-08 ~8 PM PT) the steady crowd: no busy-by-hour curve, the same target (60) at every open hour
+  await check('the crowd by clock: Tuesday 15:00 and Saturday 21:00 have the same steady target (60); closed hours have nobody inside; Low never draws more than 5; the live count never passes the cap', async () => {
     const sat = counts['low-Sat'] ?? counts[`${PRESETS[0]}-Sat`], tue = counts['low-Tue'] ?? counts[`${PRESETS[0]}-Tue`];
     await H(page, "window.__onfoot.setClock('Mon', 4)");
     await H(page, 'window.__onfoot.fastForward(1)');
     const closed = await H(page, 'window.__onfoot.fillerCheck()'), pc = await H(page, 'window.__onfoot.peopleBrief()');
     const inside = (await H(page, 'window.__onfoot.npcs()')).filter((x) => x.mode === 'live' && x.indoor);
-    expect(tue.target + 0 < sat.target && tue.live + tue.held + tue.fillers < sat.live + sat.held + sat.fillers, `Tue ${JSON.stringify(tue)} vs Sat ${JSON.stringify(sat)}`);
+    expect(tue.target === 60 && sat.target === 60, `Tue ${JSON.stringify(tue)} vs Sat ${JSON.stringify(sat)}`);
     expect(closed.live === 0 && closed.fillers === 0 && inside.length === 0, `closed: ${JSON.stringify(closed)}, inside ${inside.length}`);
     expect(pc.audits.liveOver === 0, `the live count passed the cap ${pc.audits.liveOver} times`);
     expect(pc.audits.staffLowMax <= 5, `Low drew ${pc.audits.staffLowMax} staff`);

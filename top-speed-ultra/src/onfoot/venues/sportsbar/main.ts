@@ -2,7 +2,8 @@
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
 // rest of the block from OpenStreetMap through Overture (ODbL, credited on screen). You walk it as your driver from the
 // game, in first or third person or from overhead, by touch, keyboard or gamepad. The sky is the game's (the real sun
-// for the chosen hour); the crowd level is simulated from the time and day and labelled so; nothing here is live.
+// for the chosen hour); the crowd is a steady simulated room while open (steady.ts: no busy-by-hour curve since
+// 2026-12-08) and labelled simulated; nothing here is live.
 // This file follows Lot 57's main.ts structure for applyQuality and the loop:
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
@@ -58,6 +59,7 @@ import { BarLook, withFillRim, RIM_GAIN, FILL_GAIN } from './look';
 import { ultraEntitlement, asQuality } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
+import { crowdTarget } from './steady';
 
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -372,7 +374,7 @@ async function main() {
   let live = !(q.has('day') || q.has('hour'));
   let clock: C.ClockState = live ? C.liveClock() : { day: C.parseDay(q.get('day') ?? 'Sat'), hour: clamp(Number(q.get('hour') ?? 21), 0, 23.99) };
   let simDate = C.anaheimDate(clock.day, clock.hour);
-  let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0, bladeN = 3, bladeT = 0;
+  let open = false, night = 0, share = 0, level: 'Open' | 'Closed' = 'Closed', liveT = 0, bladeN = 3, bladeT = 0;
   let composer: EffectComposer | null = null, bloom: UnrealBloomPass | null = null, gtao: GTAOPass | null = null;
   // (2026-12-09) no silent black screen: a preset this device can't draw steps down one, with a toast (renderguard.ts)
   const guard = new RenderGuard(renderer, () => !!composer && !barLook.retroOn);
@@ -389,7 +391,9 @@ async function main() {
   const applyClock = (firstTime = false, tick = false) => {
     simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
     if (live) clock = C.liveClock();
-    open = Sch.isOpen(S, clock.day, clock.hour); share = Sch.crowdShare(S, clock.day, clock.hour, life.extra); level = Sch.crowdLevel(S, clock.day, clock.hour, life.extra);
+    // (owner, 2026-12-08 ~8 PM PT) the steady crowd: open or closed is all the clock decides for the room. The share (what
+    // the staff plan, the parked cars and the service read) is the steady target over the fictional capacity
+    open = Sch.isOpen(S, clock.day, clock.hour); share = open ? crowdTarget(0) / S.capacity : 0; level = open ? 'Open' : 'Closed';
     life.syncClock(!firstTime && !tick);
     // a set clock: what was on screen (a toast, a caption) belonged to the old time (the live clock's own minute
     // ticks don't count)
@@ -409,7 +413,7 @@ async function main() {
     lotFolk.setClock(open, night, parkedFill[1]);
     refreshDynamic();
     hud.setPlace(C.fmtClock(clock), open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
-    hud.setCrowd(level);
+    barHud.setCrowdOpen(open);
     hud.setClockMode(live, clock.day, clock.hour);
     // closed with you inside or on the patio: you're shown out to the walk outside the main door (the storefront's,
     // since 2026-12-08's evening; through the patio gate before that, and the front walk before that)
@@ -634,7 +638,9 @@ async function main() {
   };
   let preparingUltra = false;
   const setView = (v?: BarView | string) => {
-    const nv: BarView = (['first', 'third', 'overhead'].includes(String(v)) ? v : nextView(view)) as BarView;
+    // (owner, 2026-12-08 ~8 PM PT) no view given (V, the gamepad): first and third person swap; from the top view, back
+    // to the person view you had
+    const nv: BarView = (['first', 'third', 'overhead'].includes(String(v)) ? v : view === 'overhead' ? player.view : nextView(view)) as BarView;
     if (nv === 'overhead' && view !== 'overhead') { const t = new THREE.Vector3(player.x, 0.5, player.z); overhead.moveTo({ target: t }); }
     // S4's repair: a short dip covers the cut into or out of the overhead view (none under reduced motion)
     if ((nv === 'overhead') !== (view === 'overhead') && !reduced) { const f = document.getElementById('fade'); if (f) { f.classList.remove('dip'); void f.offsetWidth; f.classList.add('dip'); } }
@@ -649,6 +655,7 @@ async function main() {
   // (Show ID opens a modal card that takes the focus itself)
   hud.onAct = (w) => { if (doAction(w) !== 'show-id') canvas.focus(); };
   hud.onView = (v) => setView(v);
+  barHud.onPersonView = (v) => { setView(v); };
   const switchQuality = (qq: Quality) => {
     if (qq === quality) return;
     const rebuild = PRESET[qq].people !== PRESET[quality].people;
@@ -661,7 +668,7 @@ async function main() {
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; overhead.reducedMotion = rm; hud.setMotion(rm); };
-  hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; };
+  hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
   const tapMeshes = () => [...worldMeshes, ...streets.near.meshes].filter((m) => m.visible && (m as THREE.Mesh).isMesh && !((m as THREE.Mesh).material as THREE.Material).transparent && !/plants|signs|neon|screens|lamps|exit|wordmark|blade/.test(m.name));
   const tapScreen = (sx: number, sy: number, menus = true) => {
@@ -748,7 +755,17 @@ async function main() {
   if ((!firstVisit && !q.has('hint')) || q.get('hint') === '0') hud.hint(false);
   // (owner, 2026-12-08) the "Tap a person to interact" bubble under the nearest chat bubble: not with ?hint=0 (the checks' shots)
   if (q.get('hint') === '0') barHud.talkHintOff = true;
-  if (!coarse) { const el = document.getElementById('hint'); if (el) el.textContent = 'W A S D to walk · drag to look · click to go · E to act · V or O for the view'; }
+  // (owner, 2026-12-08 ~8 PM PT) the Accessibility page's Hints: off keeps the how-to bubble and "Tap a person to
+  // interact" down; kept on this device
+  const hintsKept = (() => { try { return localStorage.getItem('sportsbar.hints'); } catch { return null; } })();
+  if (hintsKept === 'off') { hud.hint(false); barHud.talkHintOff = true; }
+  barHud.setHints(hintsKept !== 'off' && q.get('hint') !== '0');
+  barHud.onHints = (on) => {
+    barHud.setHints(on); barHud.talkHintOff = !on;
+    if (!on && hud.hintVisible) hud.hint(false);
+    try { localStorage.setItem('sportsbar.hints', on ? 'on' : 'off'); } catch { /* a convenience */ }
+  };
+  if (!coarse) { const el = document.getElementById('hint'); if (el) el.textContent = 'W A S D to walk · drag to look · click to go · E to act · V for 1st or 3rd person'; }
   try { localStorage.setItem('sportsbar.seen', '1'); } catch { /* a convenience */ }
   const _follow = new THREE.Vector3(), _dir = new THREE.Vector3();
   const avFill = { value: new THREE.Color(0, 0, 0) };
@@ -1129,6 +1146,8 @@ async function main() {
     attribution: (slice as { attribution: string }).attribution,
     setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
     liveClock() { live = true; applyClock(); return hooks.clock(); },
+    /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
+    crowdTarget(players = 0) { return crowdTarget(players); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3), business: Sch.businessDay(S, clock.day, clock.hour) }; },
     setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
     stats() {
@@ -1173,6 +1192,8 @@ async function main() {
     act() { const did = doAction(1); return { did, now: [...available()] }; },
     actions() { return [...available()]; },
     view(v?: BarView) { return setView(v); },
+    /** (2026-12-08) the settings sheet: open or not, its page, the rows' titles and grey lines, Resume's box */
+    settings() { return { ...barHud.settingsState(), view, quality }; },
     look(yawDeg: number, pitchDeg: number) { levelLook = false; player.yaw = (yawDeg * Math.PI) / 180; player.pitch = (pitchDeg * Math.PI) / 180; if (!player.seat) player.heading = player.yaw; return true; },
     walk(sx: number, sy: number, seconds: number, run = false) { return simulate(Math.round(seconds / STEP), { x: sx, y: sy, run }); },
     sim(seconds: number, untilStop = false) { return simulate(Math.round(seconds / STEP), { x: 0, y: 0, run: false }, untilStop); },

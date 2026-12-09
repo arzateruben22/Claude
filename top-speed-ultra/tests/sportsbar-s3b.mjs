@@ -215,7 +215,10 @@ if (want('interactions')) {
     if (errs.length) throw new Error(`${kind} ${outcome}: ${errs.join('; ')}`);
     return r;
   };
-  const A = guests[0], B = guests.find((g) => g.party !== A.party && g.group !== A.group) ?? guests[1];
+  // (2026-12-08, the steady crowd) A is someone whose group no guest has bought a round for yet: a round bought for the
+  // group moments ago blocks yours for 10 sim minutes (the rule), and which group that is depends on who is in the room
+  const roundGroups = new Set((await H(page, "window.__onfoot.socialLogs('rounds', 50)")).map((x) => x.group));
+  const A = guests.find((g) => g.group === null || !roundGroups.has(g.group)) ?? guests[0], B = guests.find((g) => g.party !== A.party && g.group !== A.group) ?? guests.find((g) => g !== A);
   await check('interactions: Talk accepted (+6; social +12 both; you join their group; the reply chips: warm +2, quip +4 or -2), Talk not accepted (-3; social +2), each with its caption and beat', async () => {
     const r = await run(A.id, 'talk', 'accept');
     expect(r.group && r.group.includes(0) && r.group.includes(A.id), `you're not in ${A.name}'s group: ${JSON.stringify(r.group)}`);

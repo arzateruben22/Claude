@@ -9,7 +9,10 @@
 //                                                      hdsafe (2026-12-09: HD and Ultra on an emulated iPhone, the
 //                                                      render guard's step-down),
 //                                                      seamless (2026-12-08: the phone HUD, the chat bubbles, the
-//                                                      back door's guard and the ID card, free text)
+//                                                      back door's guard and the ID card, free text),
+//                                                      vvsettings (2026-12-08: the settings sheet, the 1st | 3rd
+//                                                      switch; shots in tests/out/vv-settings/), steady (the steady
+//                                                      crowd: 60 ± 8 over 30 sim minutes, crowdTarget's rule)
 //                                                      (vv: Vega & Vinnie's, 2026-11-16: the name, the patio's size,
 //                                                      the walk out to your car, the Car button, a lost context)
 //   node tests/sportsbar.mjs --walks=1000             how many random walks (default 1000)
@@ -466,7 +469,7 @@ if (want('closed')) {
     expect(r.doors.every((d) => d.locked), `doors: ${JSON.stringify(r.doors)}`);
     expect(!r.inPos.indoors, `got inside: ${JSON.stringify(r.inPos)}`);
     expect(r.lotTap && Math.hypot(r.lotPos.x - (await H(page, 'window.__onfoot.yourCar().door')).x, r.lotPos.z - (await H(page, 'window.__onfoot.yourCar().door')).z) < 0.8, `the lot walk: ${JSON.stringify(r.lotPos)}`);
-    expect(/Closed/.test(r.hud.place.text) && /Simulated crowd · Closed/.test(r.hud.crowd.text), JSON.stringify(r.hud));
+    expect(/Closed/.test(r.hud.place.text) && /Simulated people · Closed/.test(r.hud.crowd.text), JSON.stringify(r.hud));   // (2026-12-08: no crowd level any more, the steady crowd)
     await shot(page, png('s1-closed-640x360-tue0930'));
     return `all ${r.doors.length} doors locked (${r.doors.map((d) => d.id).join(', ')}); a tap inside from the front walk ${r.inTap ? `found a path that ended outside (${r.inPos.u}, ${r.inPos.v})` : 'had no path'}; the walk to your car arrived; "${r.hud.place.text.trim()}", "${r.hud.crowd.text.trim()}"`;
   });
@@ -533,15 +536,15 @@ if (want('honesty')) {
     expect(html.includes(bar.what), 'the bar slice\'s own description is missing');
     return `page ${(html.length / 1024).toFixed(0)} KB: no places file, no "${lot.what.slice(0, 30)}...", no ${nums.slice(0, 30)}...; has "${bar.what.slice(0, 40)}..."`;
   });
-  // (owner, 2026-12-08: the seamless HUD) the "Simulated crowd" chip is the first row of Tonight's sheet (the Tonight
-  // pill opens it); the credit stays on the HUD
+  // (owner, 2026-12-08: the seamless HUD) the "Simulated people" row (before the steady crowd of 2026-12-08 ~8 PM PT,
+  // "Simulated crowd · <level>") is the first row of Tonight's sheet (the Tonight pill opens it); the credit stays on the HUD
   await check('honesty: the chip (in Tonight\'s sheet) and the credit are on screen and readable at 1280x720 (Sat 21:00)', async () => {
     const n = await shot(page, png('s1-1280x720-spawn-night'));
     await H(page, `document.getElementById('tonight').click()`); await frames(page, 1);
     const h = await H(page, 'window.__onfoot.hud()'), vp = page.viewportSize();
     await H(page, 'window.__onfoot.closeSheets()');
     const inView = (r) => r && r.visible && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 1 && r.y + r.h <= vp.height + 1;
-    expect(inView(h.crowd) && /Simulated crowd/.test(h.crowd.text), JSON.stringify(h.crowd));
+    expect(inView(h.crowd) && /Simulated people/.test(h.crowd.text) && !/Quiet|Easy|Lively|Packed/.test(h.crowd.text), JSON.stringify(h.crowd));
     expect(inView(h.credit) && /OpenStreetMap/.test(h.credit.text) && /Overture/.test(h.credit.text) && /TomTom/.test(h.credit.text) && /WorldCover/.test(h.credit.text), JSON.stringify(h.credit));
     return `${n}: "${h.crowd.text.trim()}", credit ${Math.round(h.credit.w)} x ${Math.round(h.credit.h)} px`;
   });
@@ -865,15 +868,16 @@ if (want('seamless')) {
     const tonight = await H(page, `document.getElementById('tonight').textContent`), mood = await H(page, `[document.getElementById('needs').textContent, document.getElementById('needs').getAttribute('aria-label'), document.getElementById('moodDot').className]`);
     expect(/^Tonight›?\s*\w{3} \d\d:\d\d$/.test(tonight.replace(/\s+/g, ' ').trim()) || /Tonight/.test(tonight) && /Sat 21:/.test(tonight), tonight);
     expect(/^Mood · \w+$/.test(mood[0]) && /all your needs are good|is (fair|low)/.test(mood[1]) && /^(good|fair|low)$/.test(mood[2]), JSON.stringify(mood));
-    const view = await H(page, `[document.getElementById('viewBtn').textContent, document.getElementById('viewBtn').getAttribute('aria-label')]`);
-    expect(/^View: (1st|3rd|Top)$/.test(view[0]) && /^Switch to/.test(view[1]), JSON.stringify(view));
+    // (owner, 2026-12-08 ~8 PM PT) the view is a 1st | 3rd switch, the lit half pressed
+    const view = await H(page, `[document.getElementById('viewBtn').textContent, [...document.querySelectorAll('#viewBtn button[aria-pressed="true"]')].map((b) => b.textContent).join()]`);
+    expect(view[0] === '1st3rd' && /^(1st|3rd|)$/.test(view[1]), JSON.stringify(view));
     const texts = {};
     texts.hud = await seen();
     await H(page, 'window.__onfoot.openNeeds()'); await frames(page, 1); texts.needs = await seen(); await H(page, 'window.__onfoot.closeSheets()');
     await page.click('#tonight'); await frames(page, 1); texts.tonight = await seen();
     const tb = {}; for (const id of ['crowd', 'tvchip', 'tonightPeople']) tb[id] = await box('#' + id);
     expect(['crowd', 'tvchip', 'tonightPeople'].every((k) => inV(tb[k]) && tb[k].h >= 44), 'Tonight\'s rows: ' + JSON.stringify(tb));
-    expect(/Simulated crowd/.test(texts.tonight) && /VEGA & VINNIE'S/.test(texts.tonight) && /Tonight's three/.test(texts.tonight), texts.tonight.slice(0, 400));
+    expect(/Simulated people/.test(texts.tonight) && /VEGA & VINNIE'S/.test(texts.tonight) && /Tonight's three/.test(texts.tonight), texts.tonight.slice(0, 400));
     await page.click('#tvchip'); await frames(page, 1);
     const guide = await H(page, `[document.getElementById('guide').classList.contains('on'), document.getElementById('tonightSheet').classList.contains('on')]`);
     expect(guide[0] && !guide[1], 'the screens row did not open the guide: ' + guide);
@@ -1396,6 +1400,205 @@ if (want('hdsafe')) {
     } finally { await o2.ctx.close().catch(() => {}); }
   });
   await closeAll();
+}
+
+// ------------------------------------------------------------------------------------------------ the settings sheet
+// (owner, 2026-12-08 ~8 PM PT, owner-refs/DECISIONS.md "settings style, a steady crowd, a 1st/3rd person button"; style
+// ref owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png) the pause sheet as Settings: row cards with the
+// current values, a page for each with "‹ Settings" back, Resume game; the 1st | 3rd switch at the foot. Shots in
+// tests/out/vv-settings/
+if (want('vvsettings')) {
+  console.log('the settings sheet and the 1st | 3rd switch (a phone, 393 x 852, Saturday 21:00)');
+  const SOUT = path.join(ROOT, 'tests', 'out', 'vv-settings');
+  mkdirSync(SOUT, { recursive: true });
+  const sshot = async (page, name) => { await frames(page, 1); await page.screenshot({ path: path.join(SOUT, name), timeout: 900000 }); return path.join(SOUT, name); };
+  const { ctx, page, errors } = await open([393, 852], 'quality=low&day=Sat&hour=21&hint=0', true);
+  await check('vvsettings: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
+  const S = () => H(page, 'window.__onfoot.settings()');
+  const vp = page.viewportSize();
+  const inV = (b) => b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= vp.width + 0.5 && b[1] + b[3] <= vp.height + 0.5;
+  await check('vvsettings: the pause button opens "Settings": four row cards (Camera & graphics, Game clock, Sound, Accessibility) with the current values in grey, then People here and About this place, and Resume game; every row and Resume 44 px or more and on screen; the focus on the first row', async () => {
+    await H(page, `window.__onfoot.pose('door')`); await frames(page, 2);
+    await page.click('#menu'); await frames(page, 1);
+    const s = await S();
+    expect(s.on && s.page === 'main' && s.title === 'Settings', JSON.stringify(s));
+    const titles = s.rows.map((r) => r.title);
+    expect(titles.join('|') === 'Camera & graphics|Game clock|Sound|Accessibility|People here|About this place', titles.join('|'));
+    const sub = Object.fromEntries(s.rows.map((r) => [r.title, r.sub]));
+    expect(/^First person · Low$/.test(sub['Camera & graphics']), sub['Camera & graphics']);
+    expect(/^Saturday · 21:00$/.test(sub['Game clock']), sub['Game clock']);
+    expect(sub.Sound === 'Room, TVs, music & effects', sub.Sound);
+    expect(/^(Small|Medium|Large) text · (Full|Reduced) motion$/.test(sub.Accessibility), sub.Accessibility);
+    for (const r of s.rows) expect(r.box[3] >= 44 && inV(r.box), 'a row: ' + JSON.stringify(r));
+    expect(s.resume[3] >= 44 && inV(s.resume), 'Resume: ' + s.resume);
+    expect(/Camera & graphics/.test(s.focus), 'focus: ' + s.focus);
+    const n = await sshot(page, 'settings-main-393x852.png');
+    return `${s.rows.map((r) => `${r.title} "${r.sub}" (${r.box[3]} px)`).join('; ')}; Resume ${s.resume[2]}x${s.resume[3]} at y ${s.resume[1]}; focus "${s.focus}"; ${n}`;
+  });
+  const pages = [['cam', 'Camera & graphics', 'camera'], ['clock', 'Game clock', 'clock'], ['sound', 'Sound', 'sound'], ['a11y', 'Accessibility', 'accessibility'], ['about', 'About this place', 'about']];
+  await check('vvsettings: each row opens its own page with "‹ Settings" back (focused) and its big title; the page holds the controls that moved there; back (and Escape) returns to the first page with the focus on the row, Escape there closes the sheet', async () => {
+    const out = [];
+    for (const [id, title, shotName] of pages) {
+      await page.click(`#pause [data-open="${id}"]`); await frames(page, 1);
+      const s = await S();
+      expect(s.page === id && s.title === title && s.back && /Settings/.test(s.focus), `${id}: ` + JSON.stringify({ page: s.page, title: s.title, back: s.back, focus: s.focus }));
+      const has = await H(page, `(() => { const p = document.querySelector('#sp-${id}'); const q = (sel) => !!p.querySelector(sel); return { segView: q('#segView [data-v="overhead"]'), top: p.querySelector('#segView [data-v="overhead"]')?.textContent ?? null, segQ: q('#segQ'), segClock: q('#segClock'), day: q('#day'), hour: q('#hour'), sliders: [...p.querySelectorAll('input[type=range][id^="mix-"]')].map((e) => [p.querySelector('label[for="' + e.id + '"]').textContent, e.value, document.getElementById('mixv-' + e.id.slice(4)).textContent]), segText: q('#segText'), segMotion: q('#segMotion'), segHints: q('#segHints'), three: q('#pauseThree'), credit: /OpenStreetMap/.test(p.textContent), small: [...p.querySelectorAll('button, input, select')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height < 44; }).map((e) => e.id || e.textContent) }; })()`);
+      if (id === 'cam') expect(has.segView && has.top === 'Top view' && has.segQ, JSON.stringify(has));
+      if (id === 'clock') expect(has.segClock && has.day && has.hour, JSON.stringify(has));
+      if (id === 'sound') expect(has.sliders.map((x) => x[0]).join('|') === 'Room ambience|TV volume|Music|Sound effects' && has.sliders.every((x) => x[2] === `${x[1]}%`), JSON.stringify(has.sliders));
+      if (id === 'a11y') expect(has.segText && has.segMotion && has.segHints, JSON.stringify(has));
+      if (id === 'about') expect(has.three && has.credit, JSON.stringify(has));
+      expect(!has.small.length, `${id}: targets under 44 px: ${has.small.join(', ')}`);
+      const n = await sshot(page, `settings-${shotName}-393x852.png`);
+      if (id === 'sound') { await page.keyboard.press('Escape'); } else await page.click('#pause .spage:not([hidden]) [data-back]');
+      await frames(page, 1);
+      const b = await S();
+      expect(b.on && b.page === 'main' && b.focus.startsWith(title), `${id}: back: ` + JSON.stringify({ on: b.on, page: b.page, focus: b.focus }));
+      out.push(`${title} (${id === 'sound' ? has.sliders.map((x) => `${x[0]} ${x[2]}`).join(', ') + '; back by Escape' : 'back by ‹ Settings'}) ${path.basename(n)}`);
+    }
+    await page.keyboard.press('Escape'); await frames(page, 1);
+    const c = await S();
+    expect(!c.on, 'Escape on the first page left the sheet open');
+    return out.join('; ') + '; Escape on the first page closed it';
+  });
+  await check('vvsettings: the grey lines follow the controls (Third person, then Top view; Sunday 12:30; Large text, reduced motion); a Sound slider moves its % and the real bus gain; Top view from the camera page; Resume game closes the sheet and the game runs again', async () => {
+    await page.click('#menu'); await frames(page, 1);
+    await page.click('#pause [data-open="cam"]'); await page.click('#segView [data-v="third"]'); await frames(page, 1);
+    const v1 = await S();
+    await page.click('#segView [data-v="overhead"]'); await frames(page, 1);
+    const v2 = await S();
+    await page.click('#segView [data-v="first"]'); await frames(page, 1);
+    await page.click('#pause .spage:not([hidden]) [data-back]');
+    await page.click('#pause [data-open="clock"]');
+    await page.click('#segClock [data-c="set"]');
+    await page.selectOption('#day', '0');
+    await H(page, `(() => { const h = document.getElementById('hour'); h.value = '12.5'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`); await frames(page, 1);
+    await page.click('#pause .spage:not([hidden]) [data-back]');
+    await page.click('#pause [data-open="sound"]');
+    await H(page, `(() => { const h = document.getElementById('mix-room'); h.value = '75'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`); await frames(page, 1);
+    const pct = await H(page, `document.getElementById('mixv-room').textContent`), mix = await H(page, 'window.__onfoot.audio(false).mix');
+    await page.click('#pause .spage:not([hidden]) [data-back]');
+    await page.click('#pause [data-open="a11y"]');
+    await page.click('#segText [data-t="2"]'); await page.click('#segMotion [data-m="reduced"]'); await frames(page, 1);
+    await page.click('#pause .spage:not([hidden]) [data-back]'); await frames(page, 1);
+    const s = await S(), sub = Object.fromEntries(s.rows.map((r) => [r.title, r.sub]));
+    await page.click('#pause [data-open="a11y"]'); await page.click('#segText [data-t="1"]'); await page.click('#segMotion [data-m="full"]'); await page.click('#pause .spage:not([hidden]) [data-back]'); await frames(page, 1);
+    const s2 = await S(), sub2 = Object.fromEntries(s2.rows.map((r) => [r.title, r.sub]));
+    expect(/^Third person · /.test(v1.rows[0].sub) && v1.view === 'third' && v2.view === 'overhead' && /^Top view · /.test(v2.rows[0].sub), `views: ${v1.view} "${v1.rows[0].sub}", ${v2.view} "${v2.rows[0].sub}"`);
+    expect(sub['Game clock'] === 'Sunday · 12:30', sub['Game clock']);
+    expect(sub.Accessibility === 'Large text · Reduced motion' && sub2.Accessibility === 'Medium text · Full motion', `${sub.Accessibility} / ${sub2.Accessibility}`);
+    expect(pct === '75%' && Math.abs(mix.room - 0.75) < 0.001, `room ${pct}, mix ${JSON.stringify(mix)}`);
+    const f0 = await H(page, 'window.__onfoot.frames');
+    await page.click('#pause .resume'); await frames(page, 2);
+    const after = await S(), paused = await H(page, 'window.__onfoot.pos().paused');
+    expect(!after.on && !paused, `after Resume: on ${after.on}, paused ${paused}`);
+    await H(page, "window.__onfoot.setClock('Sat', 21)"); await H(page, "window.__onfoot.setMix('room', 0.8)");
+    return `"${v1.rows[0].sub}", then "${v2.rows[0].sub}"; "${sub['Game clock']}"; "${sub.Accessibility}" then "${sub2.Accessibility}"; Room ambience ${pct} (bus ${mix.room}); Resume closed it (frames ${f0} on)`;
+  });
+  await check('vvsettings: the 1st | 3rd switch at the foot: one tap on 3rd is third person, one on 1st is first; the lit half aria-pressed; both halves 44 px or more; V still swaps them; in the top view neither half is lit and a tap on 3rd leaves it', async () => {
+    // (the standing floor in front of the big screen, room behind you for the third-person camera: at the door pose the
+    // wall behind pulls it in to your head)
+    await H(page, `window.__onfoot.pose('tv-east')`); await H(page, 'window.__onfoot.view("first")'); await frames(page, 2);
+    const st = () => H(page, `(() => { const g = document.getElementById('viewBtn'); return { view: window.__onfoot.settings().view, pressed: [...g.querySelectorAll('button')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')), boxes: [...g.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }), role: g.getAttribute('role'), label: g.getAttribute('aria-label') }; })()`);
+    const a = await st();
+    const n1 = await sshot(page, 'hud-toggle-1st-393x852.png');
+    await page.tap('#viewBtn [data-pv="third"]'); await frames(page, 3);
+    const b = await st();
+    // (the third-person camera eases out behind you over about a second: the shot waits for it)
+    await page.waitForTimeout(2500); await frames(page, 20);
+    const n3 = await sshot(page, 'hud-toggle-3rd-393x852.png');
+    await page.tap('#viewBtn [data-pv="first"]'); await frames(page, 2);
+    const c = await st();
+    await page.focus('#view'); await page.keyboard.press('v'); await frames(page, 2);
+    const d = await st();
+    await page.keyboard.press('v'); await frames(page, 2);
+    const e = await st();
+    await H(page, 'window.__onfoot.view("overhead")'); await frames(page, 2);
+    const f = await st();
+    await page.tap('#viewBtn [data-pv="third"]'); await frames(page, 2);
+    const g = await st();
+    await H(page, 'window.__onfoot.view("first")');
+    expect(a.view === 'first' && a.pressed.join() === '1st:true,3rd:false', 'start: ' + JSON.stringify(a));
+    expect(b.view === 'third' && b.pressed.join() === '1st:false,3rd:true', 'one tap on 3rd: ' + JSON.stringify(b));
+    expect(c.view === 'first' && c.pressed.join() === '1st:true,3rd:false', 'one tap on 1st: ' + JSON.stringify(c));
+    expect(d.view === 'third' && e.view === 'first', `V: ${d.view}, then ${e.view}`);
+    expect(f.view === 'overhead' && f.pressed.join() === '1st:false,3rd:false' && g.view === 'third', `top view: ${JSON.stringify(f.pressed)}, then a tap on 3rd: ${g.view}`);
+    expect(a.boxes.every((x) => x[2] >= 44 && x[3] >= 44 && inV(x)) && a.role === 'group', JSON.stringify(a));
+    return `${a.pressed.join(' ')} -> tap 3rd -> ${b.view} (${b.pressed.join(' ')}) -> tap 1st -> ${c.view}; V: ${d.view}, ${e.view}; top view lit ${f.pressed.join(' ')}, a tap on 3rd -> ${g.view}; halves ${a.boxes.map((x) => `${x[2]}x${x[3]}`).join(', ')}; "${a.label}"; ${path.basename(n1)}, ${path.basename(n3)}`;
+  });
+  await check('vvsettings: no console errors after the settings and the switch', async () => { expect(!errors.length, errors.join(' | ')); });
+  await ctx.close().catch(() => {});
+  // a phone held sideways: the sheet centred, its rows in two columns, Resume in view
+  const L2 = await open([852, 393], 'quality=low&day=Sat&hour=21&hint=0', true);
+  await check('vvsettings: landscape 852 x 393: the settings sheet fits (rows and Resume on screen, 44 px or more); the Sound page\'s sliders and Resume fit too', async () => {
+    const vp2 = L2.page.viewportSize(), inV2 = (b) => b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= vp2.width + 0.5 && b[1] + b[3] <= vp2.height + 0.5;
+    await H(L2.page, `window.__onfoot.pose('door')`); await frames(L2.page, 2);
+    await L2.page.click('#menu'); await frames(L2.page, 1);
+    const s = await H(L2.page, 'window.__onfoot.settings()');
+    expect(s.on && s.rows.every((r) => r.box[3] >= 44 && inV2(r.box)) && inV2(s.resume) && s.resume[3] >= 44, JSON.stringify(s));
+    const n = await sshot(L2.page, 'settings-main-852x393.png');
+    await L2.page.click('#pause [data-open="sound"]'); await frames(L2.page, 1);
+    const snd = await H(L2.page, `[...document.querySelectorAll('#sp-sound input[type=range]')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; })`);
+    const s2 = await H(L2.page, 'window.__onfoot.settings()');
+    const n2 = await sshot(L2.page, 'settings-sound-852x393.png');
+    expect(snd.every((b) => inV2(b) && b[3] >= 44) && inV2(s2.resume), JSON.stringify({ snd, resume: s2.resume }));
+    expect(!L2.errors.length, L2.errors.join(' | '));
+    return `rows ${s.rows.map((r) => `${r.box[2]}x${r.box[3]}@${r.box[0]},${r.box[1]}`).join(' ')}; Resume ${s.resume.join(',')}; sliders all on screen; ${path.basename(n)}, ${path.basename(n2)}`;
+  });
+  await L2.ctx.close().catch(() => {});
+}
+
+// ------------------------------------------------------------------------------------------------ the steady crowd
+// (owner, 2026-12-08 ~8 PM PT) no crowd simulation by the hour: the bar is always busy, never packed, about 60 guests
+// while open (steady.ts: crowdTarget(players) = max(15, 60 − players), the rule for later live servers; roadmap only)
+if (want('steady')) {
+  console.log('the steady crowd (Low, 640 x 360): 30 sim minutes at several times of day');
+  const { ctx, page, errors } = await open([640, 360], 'quality=low&day=Sat&hour=21&hint=0');
+  await check('steady: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
+  await check('steady: crowdTarget(players) = max(15, 60 − players): 0 → 60, 1 → 59, 10 → 50, 45 → 15, 100 → 15', async () => {
+    const r = await H(page, '[0, 1, 10, 45, 100].map((n) => window.__onfoot.crowdTarget(n))');
+    expect(r.join() === '60,59,50,15,15', r.join());
+    return r.join(', ');
+  });
+  const times = [['Sat', 21], ['Tue', 15], ['Sun', 10], ['Fri', 23.5], ['Wed', 12]];
+  const rows = [];
+  await check('steady: open at Sat 21:00, Tue 15:00, Sun 10:00, Fri 23:30 and Wed 12:00, the guests (live + held + fillers) stay within 60 ± 8 every 5 sim minutes over 30; the target 60 at every hour; people still come and go', async () => {
+    for (const [d, h] of times) {
+      const c = await H(page, `window.__onfoot.setClock('${d}', ${h})`);
+      const keys0 = new Set((await H(page, 'window.__onfoot.npcs()')).map((n) => n.key));
+      const samples = [];
+      for (let k = 0; k <= 6; k++) {
+        if (k) await H(page, 'window.__onfoot.fastForward(5)');
+        const f = await H(page, 'window.__onfoot.fillerCheck()');
+        samples.push({ t: k * 5, target: f.target, guests: f.live + f.held + f.fillers, live: f.live, held: f.held, fillers: f.fillers, staff: f.staff });
+      }
+      const keys1 = new Set((await H(page, 'window.__onfoot.npcs()')).map((n) => n.key));
+      const left = [...keys0].filter((k) => !keys1.has(k)).length, came = [...keys1].filter((k) => !keys0.has(k)).length;
+      rows.push({ at: `${d} ${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`, open: c.open, level: c.level, samples, left, came });
+    }
+    summary.steady = rows;
+    for (const r of rows) {
+      expect(r.open && r.level === 'Open', `${r.at}: ${r.open} ${r.level}`);
+      for (const s of r.samples) expect(s.target === 60 && s.guests >= 52 && s.guests <= 68, `${r.at} +${s.t} min: ${JSON.stringify(s)}`);
+    }
+    expect(rows.some((r) => r.left > 0 && r.came > 0), 'nobody came or went: ' + rows.map((r) => `${r.at} left ${r.left} came ${r.came}`).join('; '));
+    return rows.map((r) => `${r.at}: ${r.samples.map((s) => s.guests).join(' ')} (live ${Math.min(...r.samples.map((s) => s.live))}-${Math.max(...r.samples.map((s) => s.live))}, staff ${r.samples[0].staff}); ${r.left} live guests left, ${r.came} came`).join('; ');
+  });
+  await check('steady: closed (Tue 09:30) still closed: nobody inside, the row says "Simulated people · Closed"; no crowd level label ("· Quiet", "· Easy", "· Lively", "· Packed", "Simulated crowd") and no "crowd level" anywhere in the page\'s text', async () => {
+    const c = await H(page, "window.__onfoot.setClock('Tue', 9.5)");
+    await H(page, 'window.__onfoot.fastForward(1)');
+    const f = await H(page, 'window.__onfoot.fillerCheck()'), inside = (await H(page, 'window.__onfoot.npcs()')).filter((x) => x.mode === 'live' && x.indoor).length;
+    const txt = await H(page, `document.getElementById('crowdText').textContent`), body = await H(page, 'document.body.textContent');
+    await H(page, "window.__onfoot.setClock('Sat', 21)");
+    const open = await H(page, `document.getElementById('crowdText').textContent`);
+    expect(!c.open && c.level === 'Closed' && f.target === 0 && f.live === 0 && f.fillers === 0 && inside === 0, JSON.stringify({ c, f, inside }));
+    expect(txt === 'Simulated people · Closed' && open === 'Simulated people', `${txt} / ${open}`);
+    // (a level label as the old row wrote it, "Simulated crowd · Lively"; the about sheet's own "never packed" is fine)
+    const bad = body.match(/Simulated crowd|·\s*(Quiet|Easy|Lively|Packed)\b|crowd level/i);
+    expect(!bad, 'a crowd level in the page: ' + (bad ? body.slice(Math.max(0, bad.index - 40), bad.index + 40) : ''));
+    return `closed: target ${f.target}, live ${f.live}, fillers ${f.fillers}, inside ${inside}; "${txt}", open "${open}"; no level words`;
+  });
+  await ctx.close().catch(() => {});
 }
 
 // ------------------------------------------------------------------------------------------------ Lot 57 unaffected

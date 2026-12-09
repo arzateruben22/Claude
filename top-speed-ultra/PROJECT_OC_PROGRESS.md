@@ -4,6 +4,60 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-08 ~9:10 PM PT: Vega & Vinnie's, the settings sheet in the owner's style, a steady crowd, a 1st | 3rd switch (branch claude/pursuit-one)
+
+Owner request: `owner-refs/DECISIONS.md` "2026-12-08 ~8:00 PM PT: settings style, a steady crowd, a 1st/3rd person
+button"; style ref `owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png`.
+
+- **Settings sheet** (`sportsbar.html` #pause, `venues/sportsbar/hud.ts`): a dark rounded sheet over the blurred game,
+  "Settings" title, row cards (icon, title, grey current values, chevron): Camera & graphics ("First person · Low"),
+  Game clock ("Saturday · 21:00", "· this device" when on the device clock), Sound ("Room, TVs, music & effects"),
+  Accessibility ("Medium text · Full motion"); then People here and About this place; a light-blue "Resume game" kept
+  in view at the foot. Each row opens its own page with "‹ Settings" back (focused) and a big title; Escape on a page
+  goes back a page (Lot 57's Hud got an `escapePause` hook, default off, so Lot 57's own page is unchanged), Escape on
+  the first page closes. Phone upright: the sheet rises from the bottom; sideways: centred, rows in two columns.
+  - What moved where: View (First person / Third person / **Top view**) and Graphics (Low / HD / Ultra, the Ultra lock
+    as before) to Camera & graphics; Clock (This device / Set), Day and the hour slider to Game clock (the simulated-
+    clock note with it); the four existing mix sliders to Sound as Room ambience (room bus), TV volume (screens bus),
+    Music (music bus), Sound effects (effects bus), each with its %, all real gain nodes (`audio.ts`); Text size and
+    Motion to Accessibility, plus a new Hints on/off (the how-to bubble and "Tap a person to interact"; kept on the
+    device as `sportsbar.hints`); People here is a row; tonight's three, the save note, the "everyone is simulated"
+    line and the map credit to About this place; Resume -> Resume game. Nothing removed; the pause had no exit or store
+    item (My car on the HUD is the way out, unchanged).
+- **Steady crowd** (`venues/sportsbar/steady.ts`, new): `crowdTarget(players = 0) = max(15, 60 − players)`, with the
+  rule for later live servers in its comment (roadmap only; every caller passes 0). `crowd.ts` target() is
+  crowdTarget(0) while open, 0 closed; `main.ts` no longer calls engine/schedule's crowdShare/crowdLevel; the share the
+  staff plan, parked cars and service read is 60/130; `def.ts` SCHEDULE bands and events emptied (the hours stay);
+  the featured match's x1.25 (`life.extra`) removed. Arrivals and leavers unchanged (they keep the room at the target).
+  Tonight's row says "Simulated people" (closed: "Simulated people · Closed"), no level; the about sheet, the meta
+  description and the loading card no longer say the crowd follows the time and day. `src/ui/progressVenue.ts`'s
+  "simulated crowd" left as is (it claims nothing live; Lot 57 shares it).
+- **1st | 3rd switch** (`#viewBtn` is now a two-button group, bottom right): one tap each, the lit half aria-pressed,
+  each 54x44; neither lit in the top view. V swaps first and third (from the top view back to your person view); O is
+  the top view. `views.ts` nextView is the swap.
+- **Tests.** New `sportsbar.mjs` groups `vvsettings` and `steady`. Updated: `closed`, `honesty`, `seamless` (the row's
+  words, the switch), `sportsbar-s3a.mjs` crowd-by-clock (same target 60 at Tue 15:00 and Sat 21:00; not run here),
+  `sportsbar-s3b.mjs` interactions (A is now a guest whose group no NPC has just bought a round for: with the new room,
+  seed 1's first guest's group had a round from a guest 1 sim s earlier, which blocks yours for 10 sim minutes by the
+  rule; on HEAD dea9a15 the same check passed 7/7 with its old pick).
+- **Results** (headless SwiftShader; builds `npx vite build --config src/onfoot/vite.sportsbar.config.ts`, `npx tsc
+  --noEmit -p tsconfig.json` clean, `npm run build`):
+  - `node tests/sportsbar.mjs --only=vvsettings,steady`: 11 of 11 pass (first run 10 of 11: my own level-word check
+    matched the about sheet's "never packed"; narrowed to level labels and re-run).
+  - Crowd measured at Low (live + held + fillers, every 5 sim minutes over 30): Sat 21:00, Tue 15:00, Sun 10:00,
+    Fri 23:30, Wed 12:00 all `60 60 60 60 60 60 60` (live 31-32, the rest fillers; staff 4-5); live guests left/came
+    over the 30 minutes: Sat 12/14, Tue 0/0, Sun 30/30, Fri 0/0, Wed 1/1. Closed Tue 09:30: target 0, live 0, fillers
+    0, inside 0. crowdTarget 0,1,10,45,100 -> 60,59,50,15,15.
+  - `node tests/sportsbar.mjs --only=seamless,closed,honesty,hdsafe`: 20 of 20 pass.
+  - `node tests/sportsbar.mjs --only=data,seats,vv --vv-nowalk`: 30 of 30 pass (89 seats all reached and seated).
+  - `node tests/sportsbar-s4.mjs --only=settings`: 5 of 5 passed. `node tests/sportsbar-s2b.mjs --only=controls`: 7 of
+    7 passed. `node tests/sportsbar-s3b.mjs --only=talk,interactions`: 6 of 8 passed before the pick fix (Buy a round
+    "isn't offered now", then Say goodbye not offered), 8 of 8 passed after.
+  - Full game: `npm test -- --only=venues`: 14/14 passed.
+- Shots (local only, tests/out is ignored): `tests/out/vv-settings/` settings-main, -camera, -clock, -sound,
+  -accessibility, -about (393x852), hud-toggle-1st/-3rd (393x852), settings-main and settings-sound (852x393).
+- Not done: no real phone; `s3a`, `cross`, `walks`, `budgets` not run for this change; not published (live is v51).
+
 ## 2026-12-08 ~8:50 PM PT: Vega & Vinnie's, HD drew the bar black on the owner's iPhone: the cause, the fix, a render guard (branch claude/pursuit-one)
 
 - **The bug** (owner, live v51, ~7:50 PM PT, `owner-refs/images/vv-lot-hd-2026-12-08/hd-black-screen-phone.png`): after

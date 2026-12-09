@@ -107,8 +107,7 @@ export class BarLife {
   private drift = 0; private clockKey = ''; timeScale = 1;
   /** the absolute sim minute now (engine/sim/tv.ts's scheme) */
   T = 0;
-  /** the crowd's extra factor for engine/schedule.ts: the featured match's x1.25 */
-  readonly extra = (day: number, hour: number) => this.tv.featuredFactor(this.weekNow(), day, hour);
+  // (2026-12-08) the featured match's x1.25 on the crowd went with the busy-by-hour curve: the room is steady (steady.ts)
   // ---- you
   needs: Needs = { ...AVERAGE_START } as Needs;
   traits: Traits = { ...AVERAGE };
@@ -1270,6 +1269,8 @@ export class BarLife {
     this.ctx.barHud.fillNeeds({ needs: this.needs, mood: m, moodlets: this.moodlets.report(this.T), tokens: this.save.tokens, tokenNote: TOKENS_LABEL, three: this.tonight.goals.map((g) => ({ text: GOALS[g], done: this.tonight.done.includes(g) })), save: SAVE_LABEL + (this.storage === 'blocked' ? ' (storage is off in this browser, so nothing is kept after you leave)' : '') });
   }
   openNeeds() { this.fillNeeds(); this.ctx.barHud.sheet('needsSheet', true); }
+  /** the settings sheet's About page (tonight's three, the save note): filled as the sheet opens */
+  fillSheets() { this.fillNeeds(); }
   /** Tonight's sheet: the bar's hours, the crowd, the screens, People here and tonight's three (filled as the needs are) */
   openTonight() { this.fillNeeds(); this.ctx.barHud.sheet('tonightSheet', true); }
   openGuide() {

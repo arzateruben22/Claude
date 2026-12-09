@@ -1,5 +1,6 @@
 // The bar's controls (the module map's input.ts row): one of Lot 57's Input, unchanged, plus the bar's own listeners.
-//   O overhead, Tab the needs panel, G the TV guide, 1 to 6 the radial menu's items, the wheel zooms the overhead view,
+//   V (Lot 57's view) swaps first and third person (2026-12-08), O the top view, Tab the needs panel, G the TV guide,
+//   1 to 6 the radial menu's items, the wheel zooms the overhead view,
 //   the gamepad's LB (button 4) opens the radial menu. E and Q still arrive as Lot 57's 'act' and 'act2'; in overhead
 //   the page treats them as rotate by 45 degrees. In overhead the bar sets input.enabled = false (Lot 57's stick and
 //   look stop) and handles pointers itself: one-finger pan, pinch zoom, two-finger twist, a quick tap.
