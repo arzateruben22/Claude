@@ -6094,6 +6094,7 @@ await group('phone', async (use) => {
     expect(fails.length === 0, fails.join('; ') + ' | ' + out.join(' | '));
     return out.join(' | ');
   });
+  // (2026-12-09: Tyrone became the default character, whose blocky arms differ; these checks pin character '' to keep testing the archetype sleeves)
   // the sleeves from the seat on a phone (owner, 2026-11-16, v18 on an iPhone: "The left arm still needs to be fixed",
   // the white shirt sleeve "one oversized, flat, untextured white slab"). The OC Hypercar's seat view at the iPhone's
   // 393 x 852, the Closer's white shirt, at speed (the +10 field of view and the speed's widening), paused, wheel straight
@@ -6120,7 +6121,7 @@ await group('phone', async (use) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await game(page, () => {
       const g = window.__game;
-      g.updateSettings({ ...g.settings, driver: 'closer', presentation: 'm' });
+      g.updateSettings({ ...g.settings, driver: 'closer', presentation: 'm', character: '' });
       g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit'); g.fastForward(6, {}, 79.6); g.setPaused(true);
     });
     await page.waitForFunction(() => window.__game.camBlend >= 1, null, { timeout: FRAMES_MS });
@@ -6160,7 +6161,7 @@ await group('phone', async (use) => {
       }
       out.push(`Ace ${name}: cabin ${r.cabin}; L mean ${r.L?.mean} (${(r.L?.mean / r.cabin).toFixed(2)} of it) spread ${r.L?.spread} detail ${r.L?.detail}; R mean ${r.R?.mean} (${(r.R?.mean / r.cabin).toFixed(2)}) spread ${r.R?.spread} detail ${r.R?.detail}`);
     }
-    await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, driver: 'closer', presentation: 'm' }); });
+    await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, driver: 'closer', presentation: 'm', character: '' }); });
     await game(page, () => { const g = window.__game; g.phys.delta = 0; g.setPaused(false); g.car.configure({ ...g.car.config, car: 'rossini-gt' }); g.setCam('chase'); });
     await page.setViewportSize({ width: 390, height: 844 });
     await frames(page, 2);
@@ -6182,7 +6183,7 @@ await group('phone', async (use) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await game(page, () => {
       const g = window.__game;
-      g.updateSettings({ ...g.settings, driver: 'closer', presentation: 'm' });
+      g.updateSettings({ ...g.settings, driver: 'closer', presentation: 'm', character: '' });
       g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit'); g.fastForward(6, {}, 45.15); g.setPaused(true);
     });
     await page.waitForFunction(() => window.__game.camBlend >= 1, null, { timeout: FRAMES_MS });
@@ -6215,7 +6216,7 @@ await group('phone', async (use) => {
     await page.setViewportSize({ width: 393, height: 852 });
     const spot = await game(page, () => {
       const g = window.__game, m = g.findMain('I-405 North'), sd = g.env.sunDir;
-      g.updateSettings({ ...g.settings, quality: 'high', driver: 'closer', presentation: 'm' });
+      g.updateSettings({ ...g.settings, quality: 'high', driver: 'closer', presentation: 'm', character: '' });
       g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit');
       // where the arms (about 1 m over the road) see a Jeffrey Road deck's middle toward the sun (the name has more
       // than one bridge; the one over this road is the one with a spot)
