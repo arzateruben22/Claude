@@ -9,10 +9,10 @@ import { baseBody, baseLook, defaultFace, HAIR_COLORS, IRIS_COLORS } from '../pe
 import type { PersonOptions, Garment, Accessories } from '../people';
 import { playable, castPerson, castById, CastId } from '../cast';
 
-// (owner, 2026-12-01, of the look a save has before a character is picked: "that npc is ugly switch it immediately to our
-// default chad for right now"): on foot, a save with no character, or one it may not play, walks as Chad. The driving
-// seat's arms keep their own default (drivers.ts), and the picker and the store are unchanged.
-export const DEFAULT_ON_FOOT: CastId = 'chad';
+// On foot, a save with no character, or one it may not play, walks as the default. Chad from 2026-12-01 ("switch it
+// immediately to our default chad for right now"); Tyrone since the owner, 2026-12-09: "choose Tyrone as default"
+// (settings.ts DEFAULT_CHARACTER; an old save still holding '' would otherwise have walked as Chad).
+export const DEFAULT_ON_FOOT: CastId = 'marcus-bell';
 import { packUnlocked } from '../../game/castPack';
 
 export interface DriverChoice { id: DriverId; pres: Presentation; skin: number; car: string; name: string; character: CastId | null }
