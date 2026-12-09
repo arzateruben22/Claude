@@ -4,6 +4,48 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~8:30 AM PT: Vega & Vinnie's parked cars: shaped grilles, front bumpers and tails (branch claude/pursuit-one; not published)
+
+- Owner (DECISIONS 2026-12-09 ~7:30 AM PT, "Yes and yes"): start on the parked cars' grilles and front bumpers (new
+  geometry; they read as flat panels up close). Done with the rear in the same pass.
+- `src/preview/traffic.ts`: a new `fascia` option on `trafficParts` ('full' | 'light'; sedan, coupe, SUV, pickup, van
+  only). Only the bar's parked cars pass it (`parked.ts`: 'full' for the nearest cars, 'light' for the rest); the
+  driving game's traffic, Lot 57 and the net cars pass nothing and build exactly as before. With it, in place of the
+  flat grille plane, the two flat bumper strips and the flat lamp cards:
+  - bumper covers front and back: a lofted shell standing 6-8 cm proud of the nose and tail, its face bowed a little in
+    plan, rounded corners wrapping back along the sides toward the arches, chamfered top and bottom; in the paint
+    (the pickup's are chrome); a dark lower lip/diffuser under each
+  - front: a recessed grille (dark opening, a surround 3 cm proud, horizontal blades or bars: 5 thin blades on the
+    sedan, bars plus a centre bar on the SUV and van, 2 heavy chrome bars on the pickup, gloss-black slats on the coupe)
+    and a plain oval badge (no brand); headlamp units (dark bezel, chrome reflector, two projector lenses, a light
+    strip, a 12 cm wrap onto the side); a lower intake with a bar across it; the plate on the bumper's face; fog lamp
+    pockets; amber corner lamps
+  - rear: tail lamp units standing proud (red lens, darker inner bar, white reversing segment); red reflectors in the
+    bumper corners; exhaust tips (two on sedan/coupe, one on the SUV); the boot/tailgate shut line (the van's door
+    seam, the pickup's tailgate handle); the plate over the bumper (the pickup's in its chrome bumper); the van's tail
+    lamps tall up the corners
+  - 'light' (far cars): the covers with fewer points, the grille surround and opening without blades, flat lamp units
+  - A first try wrapped the tail lamps onto the sides; it broke into a jagged shape on the tail's rounded corner
+    (seen in the HD rear shot) and was removed.
+- `tests/vv-lot-shoot.mjs`: `front` and `rear` views (the nearest car in the accessible row, 3.6 m ahead of / behind
+  it, 1.5 m off its centre line, 1.15 m up; 1280 x 720 @2).
+- Numbers (vv-lot-shoot; parked calls/tris; before = vv-lot3's after set (188407c/v56) and, for front/rear, 8406f0d
+  shot here; after = this): Low lot 19/45,536 -> 19/55,734; Low third 19/45,516 -> 19/55,588; Low night 13/28,942 ->
+  13/35,542; Low overhead and car 19/45,536 -> 19/55,734; Low front 16/41,798 -> 16/51,098; Low rear 16/44,314 ->
+  16/54,200; HD lot 22/129,960 -> 22/145,152; HD third 22/130,004 -> 22/145,322; HD night 16/98,708 -> 16/111,536; HD
+  car 22/129,988 -> 22/145,222; HD front 19/116,716 -> 19/130,280; HD rear 16/101,440 -> 16/113,874. Same draw calls
+  everywhere (the new parts ride in the existing paint and trim sets); about +10k triangles at Low and +15k at HD with
+  28 cars parked (~360 a far car at Low, ~1,000-1,300 a near car).
+- Shots `tests/out/vv-lot4/` (local, gitignored): after `{lot,third,night,overhead,car,front,rear}-{low,hd}-after.png`
+  (lot/third/night at 390 x 844), before `{front,rear}-{low,hd}-before.png`; numbers in `lot-shoot-{before,after}.json`.
+  The other befores are `tests/out/vv-lot3/`. Seen: the nose has a raised bumper with a real edge, a grille with
+  depth and blades, headlamp units; the tail a bumper, lamp units, a diffuser and tips; Low's toon keeps them clean.
+- Tests on a frozen copy of this build (BAR_HTML): `sportsbar.mjs --only=data,vv,hdsafe,budgets` 38 of 56: data,
+  vv (the walk included: 453 frames) and hdsafe all pass; budgets 5/23, the same 18 views failing as before this pass,
+  now a little higher (e.g. 390x844 low door 94 calls 157.4k, was 153.9k, budget 74/101.4k): pre-existing failures,
+  this pass adds triangles to them. `npm run build && npm test -- --only=venues` 15/15.
+- Not run: Ultra shots, the full suite, a real phone. Not published.
+
 ## 2026-12-09 ~6:45 AM PT: Vega & Vinnie's parked cars, second pass: they pop at Low and HD (branch claude/pursuit-one; not published)
 
 - Owner on v55 (via the coordinator): "keep fixing it"; the first pass read as subtle. Asked for a clear glossy read

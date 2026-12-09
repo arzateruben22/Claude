@@ -94,7 +94,7 @@ function plate(fr: Fr, x: number, y: number, z: number, back: boolean) {
 // cut lines as dark recessed strips, the door handles, the B-pillar and the rear door's divider across the glass,
 // wheel-arch liners, dark lower sills between the arches, blank licence plates front and back, and the third brake
 // light under the roof's back edge (not on the box truck or the semi: the rule exempts vehicles 80 in wide or wider).
-function bodyDetails(kind: TrafficKind, S: TrafficSpec, zA: [number, number], section: Section, nr: number, fr: Fr) {
+function bodyDetails(kind: TrafficKind, S: TrafficSpec, zA: [number, number], section: Section, nr: number, fr: Fr, plates?: { front: [number, number]; back: [number, number] }) {
   const zF = -S.len / 2, zR = S.len / 2, truck = !!S.rig || kind === 'boxTruck', tall = kind === 'van' || kind === 'boxTruck';
   const out: THREE.BufferGeometry[] = [];
   const f = { seam: new Faces(), sill: new Faces(), liner: new Faces(), handle: new Faces(), glass: new Faces() };
@@ -185,7 +185,9 @@ function bodyDetails(kind: TrafficKind, S: TrafficSpec, zA: [number, number], se
     const z0 = zA[0] + S.r + 0.08, z1 = zA[1] - S.r - 0.08;
     for (const sd of [1, -1] as const) strip(f.sill, (z0 + z1) / 2, sd, S.sill - 0.01, S.sill + (tall ? 0.12 : 0.09), 0, 0.006, z1, z0);
     // licence plates: the front one between the bumper and the grille, the back one low on the tail
-    out.push(...plate(fr, 0, S.sill + 0.22, zF - 0.016, false), ...plate(fr, 0, S.sill + (kind === 'boxTruck' ? 0.32 : 0.3), zR + 0.016, true));
+    // (o.fascia: on the bumper cover's face, and over the back one)
+    if (plates) out.push(...plate(fr, 0, plates.front[0], plates.front[1] - 0.002, false), ...plate(fr, 0, plates.back[0], plates.back[1] + 0.002, true));
+    else out.push(...plate(fr, 0, S.sill + 0.22, zF - 0.016, false), ...plate(fr, 0, S.sill + (kind === 'boxTruck' ? 0.32 : 0.3), zR + 0.016, true));
   }
   // the third brake light: centred under the roof's back edge, laid on the slope there
   if (!truck) {
@@ -197,6 +199,175 @@ function bodyDetails(kind: TrafficKind, S: TrafficSpec, zA: [number, number], se
   }
   for (const [k, fc] of Object.entries(f)) if (!fc.empty) out.push(fc.geo(DETAIL[k as keyof typeof f]));
   return out;
+}
+
+// ------------------------------------------------------------------------------------------------ front and rear fascia
+// (2026-12-09, the owner: the parked cars' grilles and front bumpers "read as flat panels up close") o.fascia, which
+// only the venues' parked cars pass (the driving game's traffic, Lot 57 and the net cars build exactly as before): in
+// place of the flat black grille plane, the flat bumper strips and the flat lamp cards, shaped parts with depth.
+//   - bumper covers front and back: a shell that stands proud of the nose (and the tail) and wraps back along the sides
+//     toward the wheel arches, chamfered top and bottom so the coat catches its edges, its face bowed a little in plan;
+//     in the paint (the pickup's are chrome); a dark lower lip under each
+//   - the front: a recessed grille (a dark opening set into the nose, a raised surround, horizontal blades or bars
+//     standing in it: five thin blades on the sedan, bars on the SUV and the van, two heavy chrome bars on the pickup,
+//     gloss-black slats on the coupe) with a plain oval badge (no brand); headlamp units (a dark bezel, a chrome
+//     reflector, two projector lenses and a light strip, wrapping round onto the side); a lower intake with a bar across
+//     it, the plate on the bumper's face, fog lamp pockets and amber corner lamps
+//   - the back: tail lamp units standing proud of the tail (a red lens, a darker inner bar, a white reversing
+//     segment), red reflectors in the bumper's corners, a dark diffuser, exhaust tips (two on the sedan and the coupe,
+//     one on the SUV), the boot or tailgate's shut line (the van's rear doors' seam, the pickup's tailgate handle)
+// 'light' (the far cars): the covers with fewer points, the grille's surround and opening without its blades, the
+// lamps as flat units without the wraps.
+const FASCIA: Record<'sedan' | 'coupe' | 'suv' | 'pickup' | 'van', { gw: number; blades: number; bh: number; frame: readonly number[]; blade: readonly number[]; tips: number; chromeBumper?: boolean }> = {
+  sedan: { gw: 0.5, blades: 5, bh: 0.012, frame: TRIM.chrome, blade: [0.16, 0.165, 0.17], tips: 2 },
+  coupe: { gw: 0.56, blades: 6, bh: 0.01, frame: TRIM.black, blade: TRIM.black, tips: 2 },
+  suv: { gw: 0.56, blades: 3, bh: 0.026, frame: TRIM.chrome, blade: [0.2, 0.205, 0.21], tips: 1 },
+  pickup: { gw: 0.62, blades: 2, bh: 0.05, frame: TRIM.chrome, blade: TRIM.chrome, tips: 0, chromeBumper: true },
+  van: { gw: 0.5, blades: 3, bh: 0.022, frame: TRIM.black, blade: TRIM.black, tips: 0 },
+};
+function fascia(kind: TrafficKind, S: TrafficSpec, zA: [number, number], section: (z: number) => { row: V3[]; yb: number }, nr: number, light: boolean) {
+  const F = FASCIA[kind as keyof typeof FASCIA];
+  const zF = -S.len / 2, zR = S.len / 2, W2 = S.wid / 2;
+  const paint: THREE.BufferGeometry[] = [], trim: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
+  // the body's half-width at (z, y) (its right side), from the loft's own section
+  const sideX = (z: number, y: number) => {
+    const { row } = section(Math.min(zR, Math.max(zF, z)));
+    if (y <= row[0].y) return row[0].x;
+    for (let j = 0; j < nr / 2; j++) { const a = row[j], b = row[j + 1]; if (y <= b.y) return a.x + (b.x - a.x) * ((y - a.y) / Math.max(1e-6, b.y - a.y)); }
+    return row[nr / 2].x;
+  };
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, c: readonly number[], out = trim) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); out.push(tint(b, c)); };
+  // a flat card facing out of the end (s = -1 the nose, +1 the tail) at z
+  const card = (w: number, h: number, x: number, y: number, z: number, c: readonly number[], s: number, out = trim) => { const p = new THREE.PlaneGeometry(w, h); if (s < 0) p.rotateY(Math.PI); p.translate(x, y, z); out.push(tint(p, c)); };
+  const ends = [{ s: -1, z0: zF, za: zA[0] }, { s: 1, z0: zR, za: zA[1] }] as const;
+  const covers: { s: number; y0: number; y1: number; face: (x: number) => number; xc: number }[] = [];
+  for (const { s, z0, za } of ends) {
+    // ---- the bumper cover: an outline in plan (right side's back end, forward round the corner, across, back down the
+    // left side), lofted through a profile of heights (closing in to the body at the top and bottom)
+    const hE = (s < 0 ? S.hood : S.deck) - S.sill;
+    const y0 = S.sill - 0.04, y1 = S.sill + Math.min(0.34, hE * (s < 0 ? 0.42 : 0.36)), ym = (y0 + y1) / 2;
+    const p = 0.06, bow = 0.02, wrap = Math.min(0.42, Math.abs(za - z0) - S.r - 0.06 - 0.05);
+    // (the nose's own cap at z0 is inset by the loft's end rounding; 3 cm back the body is at full width)
+    const xf = sideX(z0 - s * 0.03, ym) + 0.012, rx = 0.12, xc = xf - rx;
+    const face = (x: number) => z0 + s * (p + bow * (1 - Math.min(1, (x / xc) ** 2)));
+    type O = { x: number; z: number; ax: number; az: number };   // the point and where it meets the body
+    const half: O[] = [];
+    // (along the side it stands 12 mm proud, tapering into the skin at its back end)
+    const ts = light ? [wrap, 0.08, 0.03] : [wrap, wrap * 0.6, 0.2, 0.1, 0.05, 0.03];
+    for (const t of ts) { const z = z0 - s * t; half.push({ x: sideX(z, ym) + (t === wrap ? 0.003 : 0.012), z, ax: sideX(z, ym) - 0.012, az: z }); }
+    for (const a of light ? [0, 0.5] : [0, 0.2, 0.45, 0.7, 0.9]) {   // the corner: a quarter ellipse from the side to the face
+      const th = a * Math.PI / 2, x = xc + rx * Math.cos(th), z = z0 + s * p * Math.sin(th);
+      half.push({ x, z, ax: Math.min(x, sideX(z0, ym) - 0.012), az: z0 - s * 0.01 });
+    }
+    for (const u of light ? [0.5] : [0.75, 0.5, 0.25]) { const x = xc * u; half.push({ x, z: face(x), ax: x, az: z0 - s * 0.01 }); }
+    const ring: O[] = [...half, { x: 0, z: face(0), ax: 0, az: z0 - s * 0.01 }, ...half.slice().reverse().map((o) => ({ x: -o.x, z: o.z, ax: -o.ax, az: o.az }))];
+    // the profile: [height, how far in toward the body (0 the cover's face, 1 the body)] with the chamfers in metres
+    const prof: [number, number, number][] = light ? [[y0, 1, 0], [y0 + 0.02, 0, 0], [y1 - 0.025, 0, 0], [y1, 1, 0]]
+      : [[y0, 1, 0], [y0, 0, 0.02], [y0 + 0.03, 0, 0], [y1 - 0.04, 0, 0], [y1 - 0.008, 0, 0.025], [y1, 1, 0]];
+    const rows = prof.map(([y, k, ch]) => ring.map((o, i) => {
+      if (k) return v3(o.ax, y, o.az);
+      // the chamfer: in along the outline's own normal (from its neighbours)
+      const a = ring[Math.max(0, i - 1)], b = ring[Math.min(ring.length - 1, i + 1)];
+      let nx = b.z - a.z, nz = -(b.x - a.x); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+      if (nx * o.x + nz * (o.z - (z0 - s * 0.5)) < 0) { nx = -nx; nz = -nz; }
+      return v3(o.x - nx * ch, y, o.z - nz * ch);
+    }));
+    const g = gridGeo(rows);
+    // wind it to face out: the face's middle at mid height must point away from the body
+    const nn = g.attributes.normal, mid = 2 * ring.length + Math.floor(ring.length / 2);
+    if (nn.getZ(mid) * s < 0) { const I = g.index!.array as unknown as number[]; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.index!.needsUpdate = true; g.computeVertexNormals(); }
+    g.deleteAttribute('uv');
+    if (F.chromeBumper) trim.push(tint(g, TRIM.chrome)); else paint.push(g);
+    covers.push({ s, y0, y1, face, xc });
+    // the dark lower lip under it, and the diffuser's fins at the back
+    box(xc * 1.7, 0.035, 0.05, 0, y0 + 0.012, face(0) - s * 0.02, TRIM.black);
+  }
+  const [cf, cr] = covers;
+  // ---- the front
+  {
+    const faceTop = S.hood - 0.14, yg0 = cf.y1 + 0.03, yg1 = Math.max(yg0 + 0.12, Math.min(faceTop - 0.025, S.hood - 0.17)), gh = yg1 - yg0;
+    const gw = S.wid * F.gw, yc = (yg0 + yg1) / 2, fz = zF;
+    // the opening: a dark panel on the nose, a surround standing 3 cm proud
+    card(gw, gh, 0, yc, fz - 0.003, DETAIL.seam, -1);
+    const t = 0.028, d = 0.035;
+    box(gw + 2 * t, t, d, 0, yg1 + t / 2, fz - d / 2 + 0.006, F.frame); box(gw + 2 * t, t, d, 0, yg0 - t / 2, fz - d / 2 + 0.006, F.frame);
+    for (const sd of [1, -1]) box(t, gh, d, sd * (gw / 2 + t / 2), yc, fz - d / 2 + 0.006, F.frame);
+    if (!light) {
+      // the blades, evenly in the opening, set back a little from the surround's face
+      for (let k = 0; k < F.blades; k++) { const y = yg0 + (gh * (k + 1)) / (F.blades + 1); box(gw, F.bh, 0.022, 0, y, fz - 0.014, F.blade); }
+      // a vertical bar down the middle of the SUV's and the van's grille
+      if (kind === 'suv' || kind === 'van') box(0.02, gh, 0.022, 0, yc, fz - 0.014, F.blade);
+      // the badge: a plain oval
+      const b = new THREE.CircleGeometry(0.05, 14); b.scale(1.3, 0.75, 1); b.rotateY(Math.PI); b.translate(0, yc, fz - 0.03); trim.push(tint(b, TRIM.chrome));
+    }
+    // headlamps: from the grille's surround out to near the corner, at the top of the nose
+    const lx0 = gw / 2 + t + 0.03, lx1 = W2 - 0.035, lw = lx1 - lx0, lh = Math.min(0.12, gh * 0.7), ly = Math.min(yg1, S.hood - 0.115) - lh / 2 + 0.01;
+    for (const sd of [1, -1]) {
+      const lc = sd * (lx0 + lx1) / 2;
+      box(lw + 0.024, lh + 0.024, 0.05, lc, ly, fz - 0.012, TRIM.black);                  // the bezel
+      card(lw, lh, lc, ly, fz - 0.038, TRIM.chrome, -1, lamps);                          // the reflector
+      card(lw * 0.9, 0.014, lc, ly + lh / 2 - 0.016, fz - 0.04, TRIM.head, -1, lamps);    // the light strip
+      if (!light) for (const u of [0.28, 0.68]) {
+        const pr = new THREE.CircleGeometry(Math.min(0.032, lh * 0.3), 12); pr.rotateY(Math.PI); pr.translate(sd * (lx0 + lw * u), ly - 0.01, fz - 0.041); lamps.push(tint(pr, TRIM.head));
+      }
+      // amber corner lamps on the bumper's top corners, fog lamp pockets low in it
+      card(0.12, 0.03, sd * (cf.xc - 0.02), cf.y1 - 0.045, cf.face(cf.xc - 0.02) - 0.004, TRIM.amber, -1, lamps);
+      if (!light) {
+        card(0.13, 0.07, sd * cf.xc * 0.78, cf.y0 + 0.1, cf.face(cf.xc * 0.78) - 0.003, TRIM.black, -1);
+        const fg = new THREE.CircleGeometry(0.026, 10); fg.rotateY(Math.PI); fg.translate(sd * cf.xc * 0.78, cf.y0 + 0.1, cf.face(cf.xc * 0.78) - 0.006); lamps.push(tint(fg, TRIM.head));
+      }
+    }
+    // the wraps: the lamp's lens carried round onto the side for 12 cm
+    if (!light) {
+      const f = new Faces(), fs = new Faces();
+      for (const sd of [1, -1]) for (let k = 0; k < 3; k++) {
+        const za = fz + 0.015 + k * 0.04, zb = za + 0.04, ya = ly - lh / 2 + 0.01, yb = ly + lh / 2 - 0.01;
+        const P = (z: number, y: number, d: number) => v3(sd * (sideX(z, y) + d), y, z);
+        f.quad(P(za, ya, 0.005), P(zb, ya, 0.005), P(zb, yb, 0.005), P(za, yb, 0.005), v3(sd, 0, 0));
+        fs.quad(P(za, yb - 0.022, 0.008), P(zb, yb - 0.022, 0.008), P(zb, yb - 0.008, 0.008), P(za, yb - 0.008, 0.008), v3(sd, 0, 0));
+      }
+      lamps.push(f.geo(TRIM.chrome), fs.geo(TRIM.head));
+    }
+    // the lower intake across the bumper's face, a bar across it (the plate sits over its middle)
+    const iy = cf.y0 + 0.1, ih = 0.1, iw = cf.xc * 1.2;
+    const strip = (w: number, h: number, y: number, dz: number, c: readonly number[]) => {
+      const fcs = new Faces(), n = light ? 1 : 4;
+      for (let k = 0; k < n; k++) { const xa = -w / 2 + (w * k) / n, xb = xa + w / n; fcs.quad(v3(xa, y - h / 2, cf.face(xa) - dz), v3(xb, y - h / 2, cf.face(xb) - dz), v3(xb, y + h / 2, cf.face(xb) - dz), v3(xa, y + h / 2, cf.face(xa) - dz), v3(0, 0, -1)); }
+      trim.push(fcs.geo(c));
+    };
+    strip(iw, ih, iy, 0.002, DETAIL.seam);
+    if (!light) strip(iw, 0.018, iy, 0.006, TRIM.black);
+  }
+  // ---- the back
+  {
+    // (the van's lamps stand tall up the corners, the others' across the top of the tail)
+    const faceTop = S.deck - 0.12, rz = zR, van = kind === 'van';
+    const lh = van ? 0.5 : Math.min(0.16, faceTop - cr.y1 - 0.12), ly = van ? cr.y1 + 0.42 : faceTop - 0.03 - lh / 2;
+    const lw = S.wid * (van ? 0.08 : kind === 'pickup' ? 0.1 : 0.2), lx1 = W2 - 0.03;
+    for (const sd of [1, -1]) {
+      const lc = sd * (lx1 - lw / 2);
+      box(lw, lh, 0.04, lc, ly, rz - 0.005, TRIM.tail, lamps);                                      // the lens unit
+      if (!light) {
+        card(lw * 0.8, 0.022, lc, ly, rz + 0.0155, [0.3, 0.01, 0.012], 1, lamps);                     // the darker inner bar
+        card(lw * 0.3, lh * 0.3, sd * (lx1 - lw * 0.78), ly - lh * 0.22, rz + 0.0155, TRIM.head, 1, lamps);   // reversing
+      }
+      // reflectors in the bumper's corners
+      card(0.1, 0.025, sd * (cr.xc - 0.04), cr.y0 + 0.11, cr.face(cr.xc - 0.04) + 0.004, TRIM.tail, 1, lamps);
+    }
+    if (!light) {
+      // the shut line: across the tail just over the bumper (boot, tailgate), the van's doors' seam
+      if (kind !== 'van') card(S.wid * 0.62, 0.008, 0, cr.y1 + 0.03, rz + 0.004, DETAIL.seam, 1);
+      else card(0.01, faceTop - cr.y1 - 0.08, 0, (faceTop + cr.y1) / 2, rz + 0.004, DETAIL.seam, 1);
+      if (kind === 'pickup') box(0.2, 0.05, 0.02, 0, faceTop - 0.06, rz + 0.005, TRIM.black);
+      // exhaust tips poking out of the diffuser
+      for (let k = 0; k < F.tips; k++) {
+        const x = F.tips === 1 ? cr.xc * 0.6 : (k ? -1 : 1) * cr.xc * 0.62, zt = cr.face(Math.abs(x)) - 0.01;
+        const c = new THREE.CylinderGeometry(0.04, 0.04, 0.09, 10, 1, true); c.rotateX(Math.PI / 2); c.translate(x, cr.y0 + 0.035, zt); trim.push(tint(c, TRIM.chrome));
+        const e = new THREE.CircleGeometry(0.034, 10); e.translate(x, cr.y0 + 0.035, zt + 0.03); trim.push(tint(e, DETAIL.seam));
+      }
+    }
+  }
+  return { paint, trim, lamps, plate: { front: [covers[0].y1 - 0.11, covers[0].face(0)] as [number, number], back: kind === 'pickup' ? [(cr.y0 + cr.y1) / 2 + 0.03, cr.face(0)] as [number, number] : [cr.y1 + 0.13, zR] as [number, number] } };
 }
 
 export function trafficMaterials(paint: number, q: Quality) {
@@ -228,10 +399,13 @@ function mergePart(parts: THREE.BufferGeometry[]) {
  * o.lod 'far' (2026-12-09, the venues' parked cars past the nearest few): the same loft and details at fewer sections
  * (24 x 12 for 44 x 18) and plainer wheels (10-sided tyres, flat discs), about 1,100 triangles for the phone model's
  * 3,050. o.rims (the venues' parked cars up close): five-spoke rims with a dark barrel, a lip and a hub in place of
- * the flat disc. Neither changes anything the driving game builds (it passes neither).
+ * the flat disc. o.fascia (the same cars, 2026-12-09): shaped bumpers, grille and lamp units front and back in place of
+ * the flat planes ('full' up close, 'light' further off; the five car kinds only, see fascia() above). None of them
+ * changes anything the driving game builds (it passes none).
  */
-export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { wheels?: boolean; lod?: 'far'; rims?: boolean } = {}): TrafficParts {
+export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { wheels?: boolean; lod?: 'far'; rims?: boolean; fascia?: 'full' | 'light' } = {}): TrafficParts {
   const S = TRAFFIC_SPECS[kind], q = quality, far = o.lod === 'far';
+  const fx = o.fascia && kind in FASCIA ? o.fascia : undefined;
   const L2 = S.len / 2, W2 = S.wid / 2, zF = -L2, zR = L2;
   const tall = kind === 'van' || kind === 'boxTruck';
   // section squareness (sides, top) and how much the hood narrows ahead of the cab: a tractor is boxy with a narrow hood
@@ -283,14 +457,18 @@ export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { 
   if (S.bed !== undefined) { const b = new THREE.BoxGeometry(S.wid - 0.2, 0.06, zR - S.bl1 - 0.15); b.translate(0, S.belt - 0.45, (S.bl1 + zR) / 2); trim.push(tint(b, TRIM.black)); }
   // grille, bumpers, lamps, mirrors
   const fr = (w: number, h: number, x: number, y: number, z: number, c: readonly number[], back = false) => { const p = new THREE.PlaneGeometry(w, h); if (!back) p.rotateY(Math.PI); p.translate(x, y, z); return tint(p, c); };
-  trim.push(fr(S.wid * 0.5, (S.hood - S.sill) * 0.35, 0, S.sill + (S.hood - S.sill) * 0.6, zF - (S.rig ? 0.03 : 0.012), TRIM.black));
-  trim.push(fr(S.wid - 0.1, 0.12, 0, S.sill + 0.08, zF - 0.012, TRIM.black));
-  if (!S.rig) trim.push(fr(S.wid - 0.1, 0.12, 0, S.sill + 0.08, zR + 0.012, TRIM.black, true));
-  for (const sd of [1, -1]) {
-    lamps.push(fr(S.wid * 0.18, 0.09, sd * W2 * 0.7, S.hood - 0.12, zF - 0.014, TRIM.head));
-    if (!S.rig) lamps.push(fr(S.wid * 0.12, 0.16, sd * W2 * 0.78, (S.box ? 1.0 : S.deck - 0.14), zR + 0.014, TRIM.tail, true));
+  const fa = fx ? fascia(kind, S, zA, section, nr, fx === 'light') : null;
+  if (fa) { paintParts.push(...fa.paint); trim.push(...fa.trim); lamps.push(...fa.lamps); }
+  else {
+    trim.push(fr(S.wid * 0.5, (S.hood - S.sill) * 0.35, 0, S.sill + (S.hood - S.sill) * 0.6, zF - (S.rig ? 0.03 : 0.012), TRIM.black));
+    trim.push(fr(S.wid - 0.1, 0.12, 0, S.sill + 0.08, zF - 0.012, TRIM.black));
+    if (!S.rig) trim.push(fr(S.wid - 0.1, 0.12, 0, S.sill + 0.08, zR + 0.012, TRIM.black, true));
+    for (const sd of [1, -1]) {
+      lamps.push(fr(S.wid * 0.18, 0.09, sd * W2 * 0.7, S.hood - 0.12, zF - 0.014, TRIM.head));
+      if (!S.rig) lamps.push(fr(S.wid * 0.12, 0.16, sd * W2 * 0.78, (S.box ? 1.0 : S.deck - 0.14), zR + 0.014, TRIM.tail, true));
+    }
   }
-  trim.push(...bodyDetails(kind, S, zA, section, nr, fr));
+  trim.push(...bodyDetails(kind, S, zA, section, nr, fr, fa?.plate));
   for (const p of paintParts) if (p.attributes.color) p.deleteAttribute('color');
   if (S.rig) {
     const R = S.rig, [t0, t1] = R.trailer, [y0, y1] = R.trailerY, tw = S.wid + 0.1, tl = t1 - t0, tz = (t0 + t1) / 2;

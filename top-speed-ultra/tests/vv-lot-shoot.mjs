@@ -7,6 +7,7 @@
 //   overhead-<q>-<tag>.png     the lot from above, Sun 12:30 (1280 x 720)
 //   night-<q>-<tag>.png        the lot view at Sat 21:00 (393 x 852, DPR 2)
 //   car-<q>-<tag>.png          one parked car close up, Sun 12:30 (1280 x 720)
+//   front-/rear-<q>-<tag>.png  (2026-12-09) that car's nose and tail, 3.6 m out and 1.5 m off its centre line (1280 x 720)
 //   third-<q>-<tag>.png        (2026-12-09) you in the third-person view in the aisle beside a parked car, Sun 12:30,
 //                              the row of cars ahead (the owner's lot-mycar-button.png framing; the HUD hidden)
 //   lot-shoot-<tag>.json       per view: the parked cars' draw calls and triangles (breakdown()'s parked-* rows),
@@ -85,6 +86,16 @@ for (const q of QS) {
     const k = cs[0];
     o.camera([k.x + 2.6, 1.3, k.z + 4.3, k.x, 0.7, k.z]);
   } }, [1280, 720]);
+  // (2026-12-09, grilles and bumpers) the same car's nose and tail, from 3.6 m ahead of / behind it and 1.5 m off its
+  // centre line, at 1.15 m (its own heading from the collider: the cars face -z in their frame)
+  for (const [name, s] of [['front', 1], ['rear', -1]]) {
+    await shoot(name, `${name}-${q}-${TAG}.png`, { fn: (sg) => {
+      const o = window.__onfoot; o.setClock('Sun', 12.5); o.view('third');
+      const f = o.frame(), cs = o.parkedColliders().map((c) => ({ x: c.ax + f.O[0], z: c.az + f.O[1], c })).sort((a, b) => Math.hypot(a.x + 6616, a.z + 9369) - Math.hypot(b.x + 6616, b.z + 9369));
+      const k = cs[0], fx = -k.c.s * sg, fz = -k.c.c * sg, sx = -fz, sz = fx;
+      o.camera([k.x + fx * 3.6 + sx * 1.5, 1.15, k.z + fz * 3.6 + sz * 1.5, k.x + fx * 1.6, 0.55, k.z + fz * 1.6]);
+    }, arg: s }, [1280, 720]);
+  }
   log.views.filter((v) => v.q === q && ONLY.includes(v.name)).forEach((v) => { v.errors = errors.slice(); });
   await ctx.close();
 }

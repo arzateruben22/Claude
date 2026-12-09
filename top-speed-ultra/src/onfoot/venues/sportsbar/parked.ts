@@ -265,9 +265,9 @@ export class ParkedCars {
     };
     let wheels: [number, number][] = [];
     for (const { kind } of KINDS) {
-      const p = trafficParts(kind, quality, { wheels: true, rims: true });
+      const p = trafficParts(kind, quality, { wheels: true, rims: true, fascia: 'full' });
       const parts = build(p, Math.min(max, NEAR_CAP), `${kind}-`, true);
-      const far = build(trafficParts(kind, 'phone', { wheels: true, lod: farDetail === 'lod' ? 'far' : undefined }), max, `${kind}-far-`, false);
+      const far = build(trafficParts(kind, 'phone', { wheels: true, lod: farDetail === 'lod' ? 'far' : undefined, fascia: 'light' }), max, `${kind}-far-`, false);
       if (!wheels.length) wheels = p.spec.axles.flatMap((z) => [[-p.spec.track, z], [p.spec.track, z]] as [number, number][]);
       this.meshes.push({ kind, parts, far, len: p.spec.len, wid: p.spec.wid });
     }
