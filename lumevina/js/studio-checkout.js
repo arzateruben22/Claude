@@ -325,13 +325,13 @@
     tap: { name: "Scan to pay", icon: "tap", sub: "They scan a code and pay on their phone" },
     link: { name: "Pay link", icon: "link", sub: "Text or show it. They enter the card on Stripe’s secure page" },
     cash: { name: "Cash", icon: "cash", sub: "Record it" },
-    other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, anything else" }
+    other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, Apple Cash or anything else" }
   };
   var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
   var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
     var total = money(totalNow());
-    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid";
+    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid another way";
   };
   var openCheckout = function (id) {
     var r = rowById(id); if (!r) return;
@@ -407,7 +407,7 @@
       '<h2 class="sec"><span>How they’re paying</span></h2><div class="pills wrap paypills" role="group" aria-label="How they’re paying">' +
         ["card", "tap", "link", "cash", "other"].map(function (k) {
           var Mk = METHODS[k], off = k === "card" && !r.card;
-          var sub = k === "card" ? (r.card || "None saved") : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo…";
+          var sub = k === "card" ? (r.card || "None saved") : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo, Apple Cash or anything else";
           return '<button type="button" class="pill" data-pm="' + k + '" aria-pressed="' + (st.method === k) + '"' + (off ? " disabled" : "") + ">" + esc(Mk.name) + "<small>" + esc(sub) + "</small></button>";
         }).join("") + "</div>" +
       '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p></div>";

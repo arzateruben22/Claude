@@ -201,6 +201,9 @@
     .linkish { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; font-size: inherit; min-height: 2rem; }
     #pick-q { margin-top: 1rem; }
     .paypills { margin-bottom: 0.4rem; }
+    /* the last choice (Other) gets the whole row, so its words show in full; the small line wraps instead of cutting off */
+    .paypills .pill:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .paypills .pill small { white-space: normal; overflow-wrap: anywhere; }
     .pill:disabled { opacity: 0.45; cursor: not-allowed; }
     .pill:disabled:hover { border-color: var(--line); }
     .rl-t small { display: block; font-weight: 400; font-size: 0.82rem; color: var(--faint); }
@@ -268,6 +271,6 @@
   <script src="js/payments.js"></script>
   <script src="js/giftcards.js"></script>
   <script src="js/sales-tax.js"></script>
-  <script src="js/studio-checkout.js?v=20261209fix"></script>
+  <script src="js/studio-checkout.js?v=20261209oth"></script>
 </body>
 </html>
