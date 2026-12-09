@@ -997,6 +997,7 @@
     var ways = checkoutForm.querySelector(".co-pay"); if (ways) ways.hidden = false;
     lockDetails(false);
     if (LIVE) payLabel("Continue to payment");
+    if (typeof earlySoon === "function") earlySoon();
   };
   var paintShipChoices = function () {
     var box = payWrap && payWrap.querySelector(".co-ship-choices");
@@ -1066,10 +1067,8 @@
     });
   };
 
-  var liveCheckout = function () {
-    var payBtn = checkoutForm.querySelector(".checkout-pay");
-    if (payBox && INLINE()) { payInline(); return; }
-    var inline = INLINE();
+  /* what the server needs to start a payment (functions/create-checkout) */
+  var checkoutBody = function (embed, inline) {
     var items = [], gifts = [];
     var toMe = giftToMe.checked;
     Object.keys(cart).forEach(function (id) {
@@ -1085,6 +1084,86 @@
         });
       }
     });
+    return {
+        items: items, gifts: gifts, delivery: delivery(), reward: shopReward() ? shopReward().id : "",
+        save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
+        zip: zipNow(),
+        email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
+        returnUrl: location.href.split(/[?#]/)[0], embedded: embed, elements: inline,
+        pickup: delivery() === "pickup" ? pickupChoice() : null
+      };
+  };
+
+  /* ── Apple Pay / Google Pay on the first screen: once the email (and the address, when shipping) is in,
+     a payment is started quietly and the wallet button shows above "Ways to pay" ── */
+  var early = { key: "", secret: "", handle: null, seq: 0, t: 0 };
+  var earlyBox = null;
+  var earlyKill = function () {
+    early.seq++;
+    if (early.handle) { try { early.handle.destroy(); } catch (e) { /* gone */ } }
+    early.handle = null; early.secret = ""; early.key = "";
+    if (earlyBox) { earlyBox.hidden = true; earlyBox.querySelector(".co-express-btns").textContent = ""; }
+  };
+  var earlyReady = function () {
+    if (!INLINE() || payBox || (payWrap && !payWrap.hidden) || !window.LumevinaInline.mountExpress || !Object.keys(cart).length) return false;
+    var em = checkoutForm.elements.email;
+    if (!em.value.trim() || !em.checkValidity()) return false;
+    if (cartHasGift() && !giftToMe.checked && (!giftNameInput.value.trim() || !giftEmailInput.value.trim() || !giftEmailInput.checkValidity())) return false;
+    if (cartHasRetail() && delivery() === "ship") {
+      if (!window.LumevinaShip || window.LumevinaShip.readAddress(modal, "co").problems.length) return false;
+    }
+    return true;
+  };
+  var earlyTry = function () {
+    if (early.noWallet) return;          /* this phone/browser has no Apple Pay or Google Pay: don't keep starting payments */
+    if (!earlyReady()) { if (early.key) earlyKill(); return; }
+    var body = checkoutBody(false, true), key = JSON.stringify(body);
+    if (key === early.key) return;
+    earlyKill();
+    early.key = key;
+    var seq = early.seq;
+    if (!earlyBox) {
+      earlyBox = document.createElement("div"); earlyBox.className = "co-express co-early"; earlyBox.hidden = true;
+      earlyBox.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or">or pay another way</p>';
+      var ways = checkoutForm.querySelector(".co-pay");
+      ways.parentNode.insertBefore(earlyBox, ways);
+    }
+    fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
+      body: key
+    }).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
+      if (seq !== early.seq || !j || !j.inline || !j.client_secret) return;
+      early.secret = j.client_secret;
+      return window.LumevinaInline.mountExpress(j.client_secret, earlyBox.querySelector(".co-express-btns"), {
+        who: whoNow(),
+        onExpressError: function (e) { checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Try again, or pay by card below."; }
+      }).then(function (h) {
+        if (seq !== early.seq || payBox) { try { h.destroy(); } catch (e) { /* gone */ } return; }
+        early.handle = h; earlyBox.hidden = false;
+      });
+    }).catch(function (e) {
+      if (seq !== early.seq) return;
+      earlyBox.hidden = true;
+      if (e && e.message === "no wallet") early.noWallet = true;
+    });
+  };
+  var earlySoon = function () { clearTimeout(early.t); early.t = setTimeout(earlyTry, 900); };
+  checkoutForm.addEventListener("input", earlySoon);
+  checkoutForm.addEventListener("change", earlySoon);
+  var liveCheckout = function () {
+    var payBtn = checkoutForm.querySelector(".checkout-pay");
+    if (payBox && INLINE()) { payInline(); return; }
+    var inline = INLINE();
+    /* the payment already started for the wallet button above: use it, rather than start a second one */
+    if (inline && early.secret && early.key === JSON.stringify(checkoutBody(false, true))) {
+      var reuse = early.secret;
+      earlyKill();
+      payBtn.disabled = true;
+      openInline(reuse).catch(function () { checkoutForm.dataset.noInline = "1"; resetInline(); payBtn.disabled = false; payBtn.click(); });
+      return;
+    }
+    earlyKill();
     payBtn.disabled = true;
     checkoutStatus.textContent = "Opening the secure payment page…";
     var url = SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout";
@@ -1094,14 +1173,7 @@
       method: "POST",
       /* signed in: a member's shelf discount and free shipping are applied by the server too */
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
-      body: JSON.stringify({
-        items: items, gifts: gifts, delivery: delivery(), reward: shopReward() ? shopReward().id : "",
-        save_address: !!(modal.querySelector("#co-save-addr") && modal.querySelector("#co-save-addr").checked),
-        zip: zipNow(),
-        email: checkoutForm.elements.email.value.trim(), name: checkoutForm.elements.name.value.trim(),
-        returnUrl: location.href.split(/[?#]/)[0], embedded: embed, elements: inline,
-        pickup: delivery() === "pickup" ? pickupChoice() : null
-      })
+      body: JSON.stringify(checkoutBody(embed, inline))
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) { return { ok: res.ok, j: j }; });
     }).then(function (r) {

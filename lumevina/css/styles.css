@@ -8512,3 +8512,5 @@ html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--spac
 .bk-card-later .bnpl { margin-right: 0.4rem; }
 .svc-later .bnpl, .pay-row-t .bnpl { margin-top: 0.3rem; }
 .bk-card-later .bnpl { display: inline-flex; margin: 0 0 0.35rem; } .bk-card-later .bnpl-m { display: inline-flex; }
+/* the wallet button on the checkout's first screen (js/cart.js early express) */
+.co-early { margin: 0.4rem 0 1rem; }

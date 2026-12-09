@@ -81,6 +81,60 @@
     });
   };
 
+  var ECE_OPTS = {
+    buttonHeight: 52,
+    buttonType: { applePay: "plain", googlePay: "plain" },
+    buttonTheme: { applePay: "black", googlePay: "black" },
+    paymentMethods: { applePay: "always", googlePay: "always", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
+    layout: { maxColumns: 2, maxRows: 1, overflow: "never" }
+  };
+  var shipTo = function (actions, who) {
+    if (!who || !who.address) return Promise.resolve(null);
+    var a = who.address;
+    return Promise.resolve(actions.updateShippingAddress({ name: who.name, address: { line1: a.street, line2: a.apt || "", city: a.city, state: a.state, postal_code: a.zip, country: "US" } }))
+      .then(function (r) { return r && r.type === "error" ? (r.error || { message: "Check your address and try again." }) : null; });
+  };
+  var confirmExpress = function (actions, ev, opts) {
+    var go;
+    try { go = actions.confirm({ expressCheckoutConfirmEvent: ev }); } catch (e) { if (opts.onExpressError) opts.onExpressError(e); return; }
+    Promise.resolve(go).then(function (r) {
+      if (r && r.type === "error" && opts.onExpressError) opts.onExpressError(r.error || {});
+    }, function (e) { if (opts.onExpressError) opts.onExpressError(e); });
+  };
+
+  /* Just the Apple Pay / Google Pay buttons, on the checkout's first screen, before "Continue to payment" (Dec 9 2026).
+     Resolves once Stripe says a wallet is there to show; rejects when there's none, so the caller hides the space. */
+  var mountExpress = function (secret, container, opts) {
+    opts = opts || {};
+    if (!KEY || framed || !secret || !container) return Promise.reject(new Error("off"));
+    return load().then(function (Stripe) {
+      var checkout = Stripe(KEY).initCheckoutElementsSdk({ clientSecret: secret, elementsOptions: { appearance: appearance(), fonts: fonts() } });
+      if (typeof checkout.createExpressCheckoutElement !== "function") throw new Error("no express");
+      return checkout.loadActions().then(function (res) {
+        if (!res || res.type !== "success") throw new Error((res && res.error && res.error.message) || "load");
+        var actions = res.actions;
+        return shipTo(actions, opts.who).then(function (bad) {
+          if (bad) throw new Error(bad.message || "address");
+          container.textContent = "";
+          var ece = checkout.createExpressCheckoutElement(ECE_OPTS);
+          var handle = { destroy: function () { try { ece.destroy(); } catch (e) { /* gone */ } container.textContent = ""; } };
+          ece.on("confirm", function (ev) { confirmExpress(actions, ev, opts); });
+          return new Promise(function (ok, fail) {
+            var done = false;
+            ece.on("ready", function (ev) {
+              if (done) return; done = true;
+              var m = (ev && ev.availablePaymentMethods) || {};
+              if (m.applePay || m.googlePay) ok(handle); else { handle.destroy(); fail(new Error("no wallet")); }
+            });
+            ece.on("loaderror", function () { if (!done) { done = true; handle.destroy(); fail(new Error("loaderror")); } });
+            setTimeout(function () { if (!done) { done = true; handle.destroy(); fail(new Error("timeout")); } }, 20000);
+            ece.mount(container);
+          });
+        });
+      });
+    });
+  };
+
   var mount = function (secret, container, opts) {
     opts = opts || {};
     if (!KEY || framed || !secret || !container) return Promise.reject(new Error("off"));
@@ -103,13 +157,7 @@
         var ece = null;
         try {
           if (typeof checkout.createExpressCheckoutElement === "function") {
-            ece = checkout.createExpressCheckoutElement({
-              buttonHeight: 52,
-              buttonType: { applePay: "plain", googlePay: "plain" },
-              buttonTheme: { applePay: "black", googlePay: "black" },
-              paymentMethods: { applePay: "always", googlePay: "always", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
-              layout: { maxColumns: 2, maxRows: 1, overflow: "never" }
-            });
+            ece = checkout.createExpressCheckoutElement(ECE_OPTS);
             peOpts.wallets = { applePay: "never", googlePay: "never" };
           }
         } catch (e) { ece = null; }
@@ -121,13 +169,7 @@
             exp.hidden = !(m.applePay || m.googlePay);
           });
           ece.on("loaderror", function () { exp.hidden = true; });
-          ece.on("confirm", function (ev) {
-            var go;
-            try { go = actions.confirm({ expressCheckoutConfirmEvent: ev }); } catch (e) { if (opts.onExpressError) opts.onExpressError(e); return; }
-            Promise.resolve(go).then(function (r) {
-              if (r && r.type === "error" && opts.onExpressError) opts.onExpressError(r.error || {});
-            }, function (e) { if (opts.onExpressError) opts.onExpressError(e); });
-          });
+          ece.on("confirm", function (ev) { confirmExpress(actions, ev, opts); });
           ece.mount(exp.querySelector(".co-express-btns"));
         }
         var session = actions.getSession();
@@ -181,5 +223,5 @@
     });
   };
 
-  window.LumevinaInline = { on: function () { return !!KEY && !framed && SHOP.inlinePay === true; }, mount: mount };
+  window.LumevinaInline = { on: function () { return !!KEY && !framed && SHOP.inlinePay === true; }, mount: mount, mountExpress: mountExpress };
 })();
