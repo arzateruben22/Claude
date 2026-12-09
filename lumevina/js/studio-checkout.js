@@ -350,6 +350,20 @@
     return st.method === "tap" || st.method === "link" ? '<p class="note">They pay, then sign and add a tip on their phone.</p>'
       : tipHere() ? '<p class="note">After the payment, hand them your phone to sign and add a tip.</p>' : "";
   };
+  /* a pay link's expiry (Dec 9 2026): No expiry, 1, 3, 7 days or her own number; the last choice is remembered */
+  var LXK = "lumevina_link_days";
+  var linkDays = function () { var d = Math.round(Number(st.linkDays) || 0); return d > 0 ? Math.min(d, 365) : 0; };
+  var expWhen = function (d) { var x = new Date(Date.now() + d * 86400000); return x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + ", " + x.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
+  var expHtml = function () {
+    if (st.method !== "link") return "";
+    var d = linkDays(), preset = [0, 1, 3, 7].indexOf(d) >= 0 && !st.linkCustom;
+    return '<h2 class="sec"><span>Link expires</span></h2><div class="pills wrap exp-pills" role="group" aria-label="Link expires">' +
+      [[0, "No expiry"], [1, "1 day"], [3, "3 days"], [7, "7 days"]].map(function (o) {
+        return '<button type="button" class="pill" data-exp="' + o[0] + '" aria-pressed="' + (preset && d === o[0]) + '">' + o[1] + "</button>";
+      }).join("") + '<button type="button" class="pill" data-exp="custom" aria-pressed="' + !preset + '">Custom</button></div>' +
+      (!preset ? '<div class="exp-custom"><label for="lx-days">Days</label><input id="lx-days" type="number" inputmode="numeric" min="1" max="365" step="1" value="' + (d || "") + '" placeholder="e.g. 14"></div>' : "") +
+      '<p class="note" id="lx-note">' + (d ? "Stops taking payments " + esc(expWhen(d)) + "." : "Stays open until it’s paid or you close the visit.") + "</p>";
+  };
   var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
   var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
@@ -360,7 +374,7 @@
     var r = rowById(id); if (!r) return;
     cur = r; view = "co"; seq++; stopPoll();
     st = { services: (r.services || []).slice(0, MAX_SERVICES), products: [], custom: [], ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
-      method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "" };
+      method: r.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", linkDays: lget(LXK, 0), linkCustom: [0, 1, 3, 7].indexOf(lget(LXK, 0)) < 0 };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
   var chipsHtml = function (r) {
@@ -433,7 +447,7 @@
           var sub = k === "card" ? (r.card || "None saved") : k === "tap_app" ? "In the Stripe app" : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo, Apple Cash or anything else";
           return '<button type="button" class="pill" data-pm="' + k + '" aria-pressed="' + (st.method === k) + '"' + (off ? " disabled" : "") + ">" + esc(Mk.name) + "<small>" + esc(sub) + "</small></button>";
         }).join("") + "</div>" +
-      tipHtml() + (st.method === "tap_app" && !st.tapMiss && q && q.due_cents > 0 ? '<p class="note">First charge <strong class="num">' + money(totalNow()) + "</strong> in the Stripe app: tap <strong>+</strong>, then <strong>Tap to Pay</strong>. When it goes through, tap the button below and the sale is saved with " + esc(String(r.name || "the client").split(" ")[0]) + "’s details.</p>" : "") +
+      expHtml() + tipHtml() + (st.method === "tap_app" && !st.tapMiss && q && q.due_cents > 0 ? '<p class="note">First charge <strong class="num">' + money(totalNow()) + "</strong> in the Stripe app: tap <strong>+</strong>, then <strong>Tap to Pay</strong>. When it goes through, tap the button below and the sale is saved with " + esc(String(r.name || "the client").split(" ")[0]) + "’s details.</p>" : "") +
       '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p>" +
       (st.tapMiss ? '<button type="button" class="linkish" data-taplook="1">Look in Stripe again</button>' : "") + "</div>";
     var pb = document.getElementById("paybar");
@@ -472,7 +486,7 @@
   var finish = function (r, method, inp, confirmed) {
     if (r.walkin) return finishSale(r, method, inp, confirmed);
     if (LIVE && !r.sample) {
-      return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method === "tap" ? "link" : method, unmatched: method === "tap_app" && !!st.tapMiss }, inp)).then(function (j) {
+      return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method === "tap" ? "link" : method, unmatched: method === "tap_app" && !!st.tapMiss, expires_days: method === "link" ? linkDays() : 0 }, inp)).then(function (j) {
         if (j.url) return { url: j.url };
         if (INV && INV.refresh) INV.refresh();
         return { charged: j.quote ? j.quote.charge_cents : 0, points: j.points || 0, tap: j.tap || null };
@@ -496,7 +510,7 @@
   var finishSale = function (r, method, inp, confirmed) {
     if (LIVE) {
       return call("studio", { action: "sale", email: r.email, name: r.name, phone: r.phone, items: inp.products, services: inp.services, custom: inp.custom, prices: inp.prices,
-        discount_cents: inp.discount_cents, product_discount_cents: inp.product_discount_cents, tip_cents: inp.tip_cents || 0, method: method === "tap" ? "link" : method,
+        discount_cents: inp.discount_cents, product_discount_cents: inp.product_discount_cents, tip_cents: inp.tip_cents || 0, method: method === "tap" ? "link" : method, expires_days: method === "link" ? linkDays() : 0,
         unmatched: method === "tap_app" && !!st.tapMiss, returnUrl: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
         st.order = j.order && j.order.id;
         if (j.url) return { url: j.url };
@@ -565,7 +579,7 @@
     cur = { id: "sale", walkin: true, name: c.name || "", email: String(c.email || "").toLowerCase(), phone: c.phone || "", card: c.card || "", services: [], paid_cents: 0, date: today, start_min: 0 };
     view = "co"; seq++; stopPoll(); closeSheet();
     st = { services: [], products: [], custom: [], prices: {}, ldisc: {}, gdisc: { mode: "usd", v: 0 }, gift: "", giftTry: false, points: 0,
-      method: cur.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", order: null };
+      method: cur.card ? "card" : "cash", quote: null, busy: false, msg: "", bad: false, url: "", order: null, linkDays: lget(LXK, 0), linkCustom: [0, 1, 3, 7].indexOf(lget(LXK, 0)) < 0 };
     paintCo(); requote(); window.scrollTo(0, 0);
   };
   var demoClients = function () {
@@ -778,7 +792,7 @@
     var tapIt = st.method === "tap";
     openSheet('<div class="sheet-h"><h2>' + (tapIt ? "Scan to pay" : "Pay link") + '</h2><button type="button" class="done-btn" data-closeq="1">Close</button></div><div class="sheet-body">' +
       '<p class="pm-big num">' + total + "</p>" +
-      '<p class="lede" style="text-align:center">' + (demo ? "Demo: nothing is charged." : tapIt ? "Hold the code up. They scan it, pay with Apple Pay, Google Pay or a card, then sign and add a tip." : "Send it. They pay on Stripe’s secure page, then sign and add a tip.") + "</p>" +
+      '<p class="lede" style="text-align:center">' + (demo ? "Demo: nothing is charged." : !tapIt && linkDays() ? "Send it. It works until " + esc(expWhen(linkDays())) + ". They pay on Stripe’s secure page, then sign and add a tip." : tapIt ? "Hold the code up. They scan it, pay with Apple Pay, Google Pay or a card, then sign and add a tip." : "Send it. They pay on Stripe’s secure page, then sign and add a tip.") + "</p>" +
       (qr ? '<div class="qr" aria-label="Scan to pay">' + qr + "</div>" : "") +
       '<div class="linkacts">' +
       (navigator.share && !demo ? '<button type="button" class="btn btn-solid btn-wide" data-share="' + esc(url) + '">Share or AirDrop</button>' : "") +
@@ -966,6 +980,11 @@
   };
 
   /* ── one listener for everything ── */
+  document.addEventListener("input", function (e) {
+    if (!e.target || e.target.id !== "lx-days") return;
+    st.linkDays = Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0))); lset(LXK, st.linkDays);
+    var n = document.getElementById("lx-note"); if (n) n.textContent = st.linkDays ? "Stops taking payments " + expWhen(st.linkDays) + "." : "Stays open until it’s paid or you close the visit.";
+  });
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button, a, [data-close]"); if (!t) return;
     var d = t.dataset;
@@ -1020,6 +1039,11 @@
     if (d.pdec) { addProduct(d.pdec, -1); return; }
     if (d.cat != null && t.closest(".cats")) { catSel = d.cat; layer.querySelectorAll(".cats .pill").forEach(function (b) { b.setAttribute("aria-pressed", String(b === t)); }); drawProducts(); return; }
     if (d.pm) { st.method = d.pm; st.url = ""; st.msg = ""; st.bad = false; st.tapMiss = false; stopPoll(); closeSheet(); keepScroll(paintCo); return; }
+    if (d.exp != null) {
+      if (d.exp === "custom") { st.linkCustom = true; }
+      else { st.linkCustom = false; st.linkDays = Number(d.exp); lset(LXK, st.linkDays); }
+      keepScroll(paintCo); if (d.exp === "custom") { var li = document.getElementById("lx-days"); if (li) li.focus(); } return;
+    }
     if (d.taplook) { st.tapMiss = false; pay(); return; }
     if (d.go) { pay(); return; }
     if (d.demopaid && paySheetCtx) {

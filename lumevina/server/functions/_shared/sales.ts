@@ -12,7 +12,7 @@ import { CATALOG } from "./catalog.ts";
 import { EMAIL, getContact, norm, upsertContact } from "./contacts.ts";
 import { fulfillOrder } from "./orders.ts";
 import { chargeOnFile, claimTap, findTap, stripe } from "./stripe.ts";
-import { payUrl, saleSession } from "./paylink.ts";
+import { expiresAt, payUrl, saleSession } from "./paylink.ts";
 import { productTax, taxRate } from "./tax.ts";
 
 export type SaleInput = {
@@ -102,7 +102,7 @@ export async function recordSale(db: any, input: SaleInput) {
     const back = site() || String(input.returnUrl ?? "").split(/[?#]/)[0];
     /* Dec 9 2026: the client picks their own tip on pay.html first (_shared/paylink.ts); a tip Evelyn already put on goes straight to Stripe */
     if (!tip) {
-      const url = await payUrl("o", order.id, back);
+      const url = await payUrl("o", order.id, back, expiresAt((input as any).expires_days));
       if (url) return { ok: true as const, url, order, tip_page: true };
     }
     const s = await saleSession(order, back);

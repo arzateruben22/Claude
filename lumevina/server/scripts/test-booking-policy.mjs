@@ -285,6 +285,21 @@ await test("a tip on the pay page waits until Stripe says the visit is paid", as
   assert.equal(t.status, 409); assert.equal(t.j.reason, "processing");
   assert.equal((await call(payHandler, { action: "get", v: u.searchParams.get("v"), k: "0".repeat(32) })).status, 404, "a wrong signature opens nothing");
 });
+await test("a link Evelyn set to expire: open until then, refused after, and its date can't be edited", async () => {
+  const b = booking(slots.inTime()); fresh(b);
+  const r0 = await call(studioHandler, { action: "checkout", id: b.id, method: "link", expires_days: 3 });
+  const u = new URL(r0.j.url), v = u.searchParams.get("v"), k = u.searchParams.get("k"), x = Number(u.searchParams.get("x"));
+  assert.ok(Math.abs(x - (Date.now() / 1000 + 3 * 86400)) < 60, "x is three days out");
+  assert.equal((await call(payHandler, { action: "get", v, k, x })).status, 200, "open before it expires");
+  assert.equal((await call(payHandler, { action: "get", v, k, x: x + 86400 })).status, 404, "a later date on the link opens nothing");
+  assert.equal((await call(payHandler, { action: "get", v, k })).status, 404, "dropping the date opens nothing");
+  const P = await import("../functions/_shared/paylink.ts");
+  const old = new URL(await P.payUrl("v", b.id, "https://example.com", Math.floor(Date.now() / 1000) - 60));
+  const e = await call(payHandler, { action: "pay", v, k: old.searchParams.get("k"), x: old.searchParams.get("x") });
+  assert.equal(e.status, 410); assert.equal(e.j.reason, "expired");
+  const n = await call(studioHandler, { action: "checkout", id: b.id, method: "link" });
+  assert.ok(!new URL(n.j.url).searchParams.get("x"), "No expiry: no date on the link");
+});
 await test("PAY_LATER=off: the visit link is cards only and saves the card, as before", async () => {
   const b = booking(slots.inTime()); fresh(b); env.PAY_LATER = "off";
   try {

@@ -95,14 +95,14 @@
 (function () {
   "use strict";
   var cfg = (window.LUMEVINA_CONFIG || {}).shop || {};
-  var q = new URLSearchParams(location.search), v = q.get("v"), o = q.get("o"), k = q.get("k");
+  var q = new URLSearchParams(location.search), v = q.get("v"), o = q.get("o"), k = q.get("k"), x = q.get("x");
   var $ = function (id) { return document.getElementById(id); };
   var money = function (c) { return "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var show = function (id) { ["load", "pay", "sign", "thanks"].forEach(function (x) { $(x).hidden = x !== id; }); };
   var stop = function (text) { $("load").textContent = text; show("load"); };
   var call = function (body) {
-    body.k = k; if (v) body.v = v; else body.o = o;
+    body.k = k; if (x) body.x = x; if (v) body.v = v; else body.o = o;
     body.back = location.origin + location.pathname;
     return fetch(cfg.supabase.replace(/\/$/, "") + "/functions/v1/pay", { method: "POST",
       headers: { "Content-Type": "application/json", apikey: cfg.key, Authorization: "Bearer " + cfg.key }, body: JSON.stringify(body) })
@@ -114,7 +114,7 @@
   var base = 0, mode = "20", custom = 0;
   var tipCents = function () { return mode === "custom" ? Math.round(custom * 100) : Math.round(base * Number(mode) / 100); };
   var load = function (j) {
-    if (j.reason) return stop(j.reason === "closed" ? "This payment link is no longer open. Please ask Evelyn for a new one." : "We couldn’t find this payment. Please ask Evelyn for a new link.");
+    if (j.reason) return stop(j.reason === "expired" ? "This payment link has expired. Please ask Evelyn for a new one." : j.reason === "closed" ? "This payment link is no longer open. Please ask Evelyn for a new one." : "We couldn’t find this payment. Please ask Evelyn for a new link.");
     base = j.tip_base_cents || 0;
     if (j.state === "signed") { show("thanks"); return; }
     if (j.state === "paid" || q.get("paid")) { $("hi2").textContent = j.who ? ", " + j.who : ""; show("sign"); paint(); sizePad(); return; }

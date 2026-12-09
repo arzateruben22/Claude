@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const kind: "v" | "o" | "" = body.v ? "v" : body.o ? "o" : "";
   const id = String(kind === "v" ? body.v : body.o ?? "").slice(0, 80);
-  if (!kind || !id || !(await payTokenOk(kind, id, body.k))) return json({ reason: "not_found" }, 404);
+  const x = /^\d{9,11}$/.test(String(body.x ?? "")) ? Number(body.x) : 0;   // when the link stops taking payments (signed)
+  if (!kind || !id || !(await payTokenOk(kind, id, body.k, x))) return json({ reason: "not_found" }, 404);
+  const expired = x > 0 && Date.now() / 1000 > x;
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const back = site() || String(body.back ?? "").split(/[?#]/)[0].replace(/\/[^/]*$/, "");
   const after = await payUrl(kind, id, back);   // Stripe sends them back here to sign and tip
@@ -55,6 +57,7 @@ Deno.serve(async (req) => {
     }
     const state = b.status === "completed" ? (b.checkout?.signed_at ? "signed" : "paid") : "due";
     if (state === "due" && (!["held", "no_show"].includes(b.status) || !b.checkout?.pending)) return json({ reason: "closed" }, 409);
+    if (state === "due" && expired) return json({ reason: "expired" }, 410);
     const pending = { ...(b.checkout?.pending ?? {}), tip_cents: 0 };
     const q = await quoteVisit(db, b, pending);
     // the tip is on the whole visit, not just what's left after the deposit and any gift certificate
@@ -85,6 +88,7 @@ Deno.serve(async (req) => {
   const signed = (o.status_history ?? []).some((h: any) => h?.status === "signed");
   const state = o.status === "paid" ? (signed ? "signed" : "paid") : o.status === "pending" ? "due" : "";
   if (!state) return json({ reason: "closed" }, 409);
+  if (state === "due" && expired) return json({ reason: "expired" }, 410);
   const items = ((o.items ?? []) as any[]).filter((i) => i.id !== "tip");
   if (body.action === "get") {
     const lines = items.map((i) => ({ label: (i.qty > 1 ? i.qty + " × " : "") + i.name, cents: i.price_cents * (i.qty || 1) }));

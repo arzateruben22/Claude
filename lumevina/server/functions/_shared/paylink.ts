@@ -6,7 +6,10 @@
 // own page can't ask for a tip, so this step is ours. The links are signed, so nobody can open someone else's.
 //
 //   payUrl("v", bookingId) / payUrl("o", orderId)   the link Evelyn sends
-//   payToken(kind, id)                              its signature (checked by functions/pay)
+//   payToken(kind, id, x?)                          its signature (checked by functions/pay)
+//   expiresAt(days)                                 when a link stops taking payments: Evelyn picks No expiry, 1, 3, 7
+//                                                   days or her own number (x on the link, in the signature, so it
+//                                                   can't be changed); 0 = no expiry
 //   visitSession(db, b, q, back?)                   Stripe's page for a visit
 //   saleSession(order, back, after?)                Stripe's page for a studio sale, one line for the exact total
 // Sign & tip comes after (Dec 9 2026, _shared/tips.ts): these pages are cards only and save the card, so the tip
@@ -17,17 +20,23 @@ import { customerFor, stripe } from "./stripe.ts";
 import { getContact, norm } from "./contacts.ts";
 import { names, site } from "./bookings.ts";
 
-export async function payToken(kind: "v" | "o", id: string) {
+/** Unix seconds a link stops taking payments, from the days Evelyn picked (0 / nothing = never). */
+export function expiresAt(days: unknown) {
+  const d = Math.round(Number(days) || 0);
+  return d > 0 ? Math.floor(Date.now() / 1000) + Math.min(d, 365) * 86400 : 0;
+}
+
+export async function payToken(kind: "v" | "o", id: string, x = 0) {
   const secret = Deno.env.get("PREFS_SECRET") || Deno.env.get("STUDIO_KEY") || "";
   if (secret.length < 20) { console.error("payToken: set PREFS_SECRET (or STUDIO_KEY) to 20+ characters"); return ""; }
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`pay:${kind}:${id}`));
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(x ? `pay:${kind}:${id}:${x}` : `pay:${kind}:${id}`));
   return Array.from(new Uint8Array(mac)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Constant-time check of a token from the link. */
-export async function payTokenOk(kind: "v" | "o", id: string, k: unknown) {
-  const want = await payToken(kind, id), got = String(k ?? "");
+export async function payTokenOk(kind: "v" | "o", id: string, k: unknown, x = 0) {
+  const want = await payToken(kind, id, x), got = String(k ?? "");
   if (!want || got.length !== want.length) return false;
   let d = 0;
   for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ got.charCodeAt(i);
@@ -35,9 +44,9 @@ export async function payTokenOk(kind: "v" | "o", id: string, k: unknown) {
 }
 
 /** The link to send, or "" when there's no SITE_URL or secret (the caller then opens Stripe's page directly). */
-export async function payUrl(kind: "v" | "o", id: string, base = site()) {
-  const k = await payToken(kind, id);
-  return base && k ? `${base.replace(/\/$/, "")}/pay.html?${kind}=${encodeURIComponent(id)}&k=${k}` : "";
+export async function payUrl(kind: "v" | "o", id: string, base = site(), x = 0) {
+  const k = await payToken(kind, id, x);
+  return base && k ? `${base.replace(/\/$/, "")}/pay.html?${kind}=${encodeURIComponent(id)}${x ? "&x=" + x : ""}&k=${k}` : "";
 }
 
 /** A visit's Stripe page: the visit, then the tip on its own line. Saves the card for later unless one is already

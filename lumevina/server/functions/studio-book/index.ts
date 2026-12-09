@@ -36,7 +36,7 @@ import { chargeOnFile, claimTap, customerFor, findTap, stripe } from "../_shared
 import { cardOnly, payLaterOn } from "../_shared/paylater.ts";
 import { cancelBooking, cardFor, chargeFee, confirmBooking, fmtWhen, lateFeeCents, names, noShowFeeCents, priceVisit, sendBookingMessage, site } from "../_shared/bookings.ts";
 import { completeVisit, quoteVisit } from "../_shared/visits.ts";
-import { payUrl, visitSession } from "../_shared/paylink.ts";
+import { expiresAt, payUrl, visitSession } from "../_shared/paylink.ts";
 import { addVisitTip } from "../_shared/tips.ts";
 import { PLANS } from "../_shared/membership.ts";
 import { addBooking, removeBooking } from "../_shared/google.ts";
@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
         /* Dec 9 2026: the link opens pay.html: they pay on Stripe's page, then sign and add a tip (_shared/paylink.ts, tips.ts).
            A tip Evelyn already put on (an older Studio screen) goes straight to Stripe. */
         if (!q.tip_cents) {
-          const url = await payUrl("v", b.id);
+          const url = await payUrl("v", b.id, site(), expiresAt(body.expires_days));
           if (url) {
             await db.from("bookings").update({ checkout: { pending: input() } }).eq("id", b.id);
             return json({ url, quote: q, tip_page: true });
