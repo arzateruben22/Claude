@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { makeDb, makeNet } from "./test-policy/mock.mjs";
 
 const STUDIO = "test-studio-key-0123456789";   // only a stand-in: the tests never see a real key
-const env = { RESEND_API_KEY: "re_test", OWNER_EMAIL: "evelyn@example.com", SITE_URL: "https://example.com", STRIPE_SECRET_KEY: "sk_test_x", STUDIO_KEY: STUDIO };
+const env = { RESEND_API_KEY: "re_test", OWNER_EMAIL: "evelyn@example.com", SITE_URL: "https://example.com", STRIPE_SECRET_KEY: "sk_test_x", STUDIO_KEY: STUDIO, PREFS_SECRET: "test-prefs-secret-0123456789" };
 const handlers = [];
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (fn) => handlers.push(fn) };
 const net = makeNet();
@@ -22,7 +22,8 @@ const quiet = console.error; console.error = () => {};     // the code logs Stri
 const B = await import("../functions/_shared/bookings.ts");
 await import("../functions/book/index.ts");
 await import("../functions/studio-book/index.ts");
-const [bookHandler, studioHandler] = handlers;
+await import("../functions/pay/index.ts");
+const [bookHandler, studioHandler, payHandler] = handlers;
 
 let passed = 0, failed = 0;
 const test = async (name, fn) => {
@@ -251,7 +252,13 @@ await test("refunding a booking that has no fee does nothing", async () => {
 });
 
 console.log("\nPay over time");
-const visitLink = async (b) => { const r = await call(studioHandler, { action: "checkout", id: b.id, method: "link" }); const sent = net.stripe.find((x) => x.kind === "session"); return { r, sent: sent?.body ?? null }; };
+const visitLink = async (b) => {
+  const r0 = await call(studioHandler, { action: "checkout", id: b.id, method: "link" });
+  /* Dec 9 2026: the link is the client's tip page (pay.html); Stripe's page is made when they tap Pay there */
+  assert.ok(r0.j.tip_page && /\/pay\.html\?v=/.test(r0.j.url), "the link opens the tip page");
+  const u = new URL(r0.j.url);
+  const r = await call(payHandler, { action: "pay", v: u.searchParams.get("v"), k: u.searchParams.get("k"), tip_cents: 0 });
+  const sent = net.stripe.find((x) => x.kind === "session"); return { r, sent: sent?.body ?? null }; };
 await test("a client whose card is on file can pay the visit over time: the link no longer insists on saving a card", async () => {
   const b = booking(slots.inTime()); fresh(b);
   const { r, sent } = await visitLink(b);
@@ -259,6 +266,19 @@ await test("a client whose card is on file can pay the visit over time: the link
   assert.equal(sent["payment_intent_data[setup_future_usage]"], undefined, "nothing asks to save a card, so Stripe can show Klarna, Afterpay and Affirm");
   assert.equal(sent["payment_method_types[0]"], undefined, "no method is excluded");
   assert.equal(sent["payment_intent_data[metadata][booking_id]"], b.id);
+});
+await test("the client's own tip on the pay page goes to Stripe on its own line and onto the visit", async () => {
+  const b = booking(slots.inTime()); fresh(b);
+  const r0 = await call(studioHandler, { action: "checkout", id: b.id, method: "link" });
+  const u = new URL(r0.j.url), v = u.searchParams.get("v"), k = u.searchParams.get("k");
+  const g = await call(payHandler, { action: "get", v, k });
+  assert.equal(g.status, 200); assert.ok(g.j.due_cents > 0 && g.j.tip_base_cents >= g.j.due_cents);
+  assert.equal((await call(payHandler, { action: "get", v, k: "0".repeat(32) })).status, 404, "a wrong signature opens nothing");
+  const r = await call(payHandler, { action: "pay", v, k, tip_cents: 1500 });
+  assert.equal(r.status, 200); assert.ok(r.j.url);
+  const sent = net.stripe.filter((x) => x.kind === "session").pop().body;
+  assert.equal(sent["line_items[1][price_data][unit_amount]"], "1500");
+  assert.equal(sent["line_items[1][price_data][product_data][name]"], "Tip for Evelyn");
 });
 await test("a client with no card on file still has one saved by the visit link (the fee rule needs it)", async () => {
   const b = booking(slots.inTime(), { stripe_customer: null, payment_method: null, card_label: null }); fresh(b);

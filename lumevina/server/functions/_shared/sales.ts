@@ -12,7 +12,7 @@ import { CATALOG } from "./catalog.ts";
 import { EMAIL, getContact, norm, upsertContact } from "./contacts.ts";
 import { fulfillOrder } from "./orders.ts";
 import { chargeOnFile, claimTap, findTap, stripe } from "./stripe.ts";
-import { cardOnly } from "./paylater.ts";
+import { payUrl, saleSession } from "./paylink.ts";
 import { productTax, taxRate } from "./tax.ts";
 
 export type SaleInput = {
@@ -100,16 +100,12 @@ export async function recordSale(db: any, input: SaleInput) {
   // a pay link: Stripe's page on their phone; the webhook finishes the order when they pay
   if (method === "link") {
     const back = site() || String(input.returnUrl ?? "").split(/[?#]/)[0];
-    const s = await stripe("checkout/sessions", {
-      mode: "payment", customer_email: email,
-      success_url: `${back}/?paid=studio`, cancel_url: `${back}/?paid=cancelled`,
-      expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
-      metadata: { order_id: order.id }, payment_intent_data: { metadata: { order_id: order.id }, description: "Lumevina Aesthetics Spa, at the studio" },
-      // one line for the exact total: the discount and the tax are in it (listing each item at full price charged too much when there was a discount)
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: total, product_data: { name: "Lumevina Aesthetics Spa, at the studio",
-        description: items.filter((i) => i.kind !== "adjust").map((i) => (i.qty > 1 ? i.qty + " × " : "") + i.name).join(", ").slice(0, 300) || undefined } } }],
-      ...cardOnly(),
-    });
+    /* Dec 9 2026: the client picks their own tip on pay.html first (_shared/paylink.ts); a tip Evelyn already put on goes straight to Stripe */
+    if (!tip) {
+      const url = await payUrl("o", order.id, back);
+      if (url) return { ok: true as const, url, order, tip_page: true };
+    }
+    const s = await saleSession(order, back);
     if (!s.ok || !s.data?.url) {
       await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
       return { ok: false as const, reason: "payment_unavailable" };

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pay · Lumevina Aesthetics Spa</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<!-- The page behind Evelyn's pay link and "Scan to pay" code (Dec 9 2026): what they're paying for, a tip they pick
+     themselves, then Stripe's secure page for the total (functions/pay, _shared/paylink.ts). -->
+<style>
+  @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Jost"; font-style: normal; font-weight: 300; font-display: swap; src: url("fonts/jost-latin-300-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Jost"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/jost-latin-500-normal.woff2") format("woff2"); }
+  :root { --linen:#f6f4ef; --porcelain:#FBFAF7; --ink:#171717; --ink-60:rgba(64,61,57,.78); --ink-35:rgba(64,61,57,.55);
+    --edge:rgba(64,61,57,.16); --blush:#ECE7E0; --disp:"Cormorant Garamond",Georgia,serif; --body:"Jost","Avenir Next","Segoe UI",sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; background: var(--linen); color: var(--ink); font: 300 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1.1rem max(1.5rem, env(safe-area-inset-bottom)); }
+  .card { max-width: 28rem; margin: 0 auto; background: var(--porcelain); border: 1px solid var(--edge); border-radius: 22px; padding: 1.6rem 1.4rem; box-shadow: 0 24px 60px rgba(64,61,57,.10); }
+  .logo { display: block; height: 52px; width: auto; max-width: 100%; margin: 0 auto 1rem; }
+  h1 { font: 500 2rem/1.1 var(--disp); margin: 0 0 .25rem; text-align: center; }
+  .sub { margin: 0 0 1.2rem; text-align: center; color: var(--ink-60); font-size: .95rem; }
+  ul.lines { list-style: none; margin: 0 0 1.2rem; padding: 0; border-top: 1px solid var(--edge); }
+  ul.lines li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--edge); font-size: .95rem; }
+  ul.lines li.neg span:last-child { color: var(--ink-60); }
+  h2 { font: 500 .78rem/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-60); margin: 0 0 .7rem; }
+  .tips { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+  .tips button { appearance: none; border: 1px solid var(--edge); background: #fff; border-radius: 14px; padding: .7rem .2rem; font: 500 1rem/1.1 var(--body); color: var(--ink); cursor: pointer; }
+  .tips button small { display: block; font-weight: 300; font-size: .78rem; color: var(--ink-60); margin-top: .2rem; }
+  .tips button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tips button[aria-pressed="true"] small { color: rgba(255,255,255,.75); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+  .row2 button { appearance: none; border: 1px solid var(--edge); background: #fff; border-radius: 14px; padding: .75rem; font: 500 .95rem var(--body); color: var(--ink); cursor: pointer; }
+  .row2 button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .custom { margin-top: .6rem; display: flex; align-items: center; gap: .4rem; border: 1px solid var(--edge); border-radius: 14px; background: #fff; padding: 0 .9rem; }
+  .custom span { color: var(--ink-60); }
+  .custom input { flex: 1; border: 0; outline: 0; background: transparent; font: 400 1.1rem var(--body); padding: .8rem 0; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; margin: 1.3rem 0 1rem; font-size: 1rem; }
+  .total strong { font: 500 2rem/1 var(--disp); }
+  .go { width: 100%; appearance: none; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 500 1.05rem var(--body); padding: 1rem; cursor: pointer; }
+  .go:disabled { opacity: .55; }
+  .note { margin: .9rem 0 0; text-align: center; font-size: .82rem; color: var(--ink-60); }
+  .msg { text-align: center; padding: 1rem 0; }
+  .msg[data-bad] { color: #8A3B2E; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+  <img class="logo" src="img/logo-full.svg" alt="Lumevina Aesthetics Spa" width="2620" height="1880">
+  <div id="load" class="msg">Loading…</div>
+  <div id="pay" hidden>
+    <h1 id="hi">Your visit</h1>
+    <p class="sub">Thank you for coming in.</p>
+    <ul class="lines" id="lines"></ul>
+    <h2>Add a tip</h2>
+    <div class="tips" id="tips" role="group" aria-label="Tip"></div>
+    <div class="row2">
+      <button type="button" data-tip="custom" aria-pressed="false">Other amount</button>
+      <button type="button" data-tip="0" aria-pressed="false">No tip</button>
+    </div>
+    <label class="custom" id="customRow" hidden><span>$</span><input id="custom" type="number" inputmode="decimal" min="0" step="1" placeholder="Tip amount" aria-label="Tip in dollars"></label>
+    <div class="total"><span>Total</span><strong id="total">$0</strong></div>
+    <button type="button" class="go" id="go">Continue to payment</button>
+    <p class="note">You’ll pay on Stripe’s secure page: card, Apple Pay or Google Pay.</p>
+    <p class="msg" id="err" data-bad hidden></p>
+  </div>
+</main>
+<script src="js/site-config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var cfg = (window.LUMEVINA_CONFIG || {}).shop || {};
+  var q = new URLSearchParams(location.search), v = q.get("v"), o = q.get("o"), k = q.get("k");
+  var $ = function (id) { return document.getElementById(id); };
+  var money = function (c) { return "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var stop = function (text) { $("load").textContent = text; $("load").hidden = false; $("pay").hidden = true; };
+  var call = function (body) {
+    body.k = k; if (v) body.v = v; else body.o = o;
+    return fetch(cfg.supabase.replace(/\/$/, "") + "/functions/v1/pay", { method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key, Authorization: "Bearer " + cfg.key }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+  };
+  if (!(v || o) || !k || !cfg.supabase) { stop("This payment link isn’t complete. Please ask Evelyn for a new one."); return; }
+
+  var base = 0, due = 0, mode = "20", custom = 0;
+  var tipCents = function () { return mode === "custom" ? Math.round(custom * 100) : Math.round(base * Number(mode) / 100); };
+  var paint = function () {
+    $("tips").innerHTML = ["15", "20", "25"].map(function (p) {
+      return '<button type="button" data-tip="' + p + '" aria-pressed="' + (mode === p) + '">' + p + "%<small>" + money(Math.round(base * Number(p) / 100)) + "</small></button>";
+    }).join("") + "";
+    document.querySelectorAll(".row2 [data-tip]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tip") === mode)); });
+    $("customRow").hidden = mode !== "custom";
+    $("total").textContent = money(due + tipCents());
+  };
+  /* the 15/20/25 grid has 3 buttons; make it 3 columns */
+  $("tips").style.gridTemplateColumns = "repeat(3, 1fr)";
+
+  call({ action: "get" }).then(function (j) {
+    if (j.reason === "paid") return stop("This is already paid. Thank you!");
+    if (j.reason || j.error) return stop(j.reason === "closed" ? "This payment link is no longer open. Please ask Evelyn for a new one." : "We couldn’t find this payment. Please ask Evelyn for a new link.");
+    base = j.tip_base_cents || 0; due = j.due_cents || 0;
+    $("hi").textContent = j.who ? "Thank you, " + j.who : "Your visit";
+    $("lines").innerHTML = (j.lines || []).map(function (l) {
+      return '<li class="' + (l.cents < 0 ? "neg" : "") + '"><span>' + esc(l.label) + "</span><span>" + (l.cents < 0 ? "−" : "") + money(Math.abs(l.cents)) + "</span></li>";
+    }).join("") + '<li><span><strong>Due</strong></span><span><strong>' + money(due) + "</strong></span></li>";
+    $("load").hidden = true; $("pay").hidden = false; paint();
+  }, function () { stop("We couldn’t load this payment. Check your connection and try again."); });
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-tip]");
+    if (!b) return;
+    mode = b.getAttribute("data-tip"); paint();
+    if (mode === "custom") $("custom").focus();
+  });
+  $("custom").addEventListener("input", function () { custom = Math.max(0, Number($("custom").value) || 0); paint(); });
+  $("go").addEventListener("click", function () {
+    var go = $("go"); go.disabled = true; go.textContent = "Opening secure payment…"; $("err").hidden = true;
+    call({ action: "pay", tip_cents: tipCents(), back: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
+      if (j.url) { location.href = j.url; return; }
+      go.disabled = false; go.textContent = "Continue to payment";
+      $("err").textContent = j.reason === "paid" ? "This is already paid. Thank you!" : "Payment isn’t available just now. Please try again, or ask Evelyn.";
+      $("err").hidden = false;
+    }, function () { go.disabled = false; go.textContent = "Continue to payment"; $("err").textContent = "Check your connection and try again."; $("err").hidden = false; });
+  });
+})();
+</script>
+</body>
+</html>
