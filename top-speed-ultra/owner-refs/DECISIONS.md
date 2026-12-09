@@ -791,6 +791,17 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - A faster walk (jog/run) the player can choose, available inside the bar as well as outside. Easy to reach on a phone (no menu dive). Handed to the legs/passport/My car pass since it shares the gait code.
 
+### 2026-12-09 ~1:35 AM PT: "Apply these as the new styles" (two main-menu designs)
+
+- Refs: `images/menu-style-2026-12-09/menu-pursuit-selected.png` and `menu-free-drive-selected.png`. The new main menu style.
+- Header: OC ULTRA logo top left; settings gear and profile icon top right. Route chip under it (I-405 shield + "I-405 NORTH ›").
+- Hero: the chosen car from behind on a night freeway; the car's name huge in italic display type ("ROSSINI GT").
+- Car strip: three cars, name under each, the chosen one with a check and an ice-blue underline; slashes between.
+- Modes: two slanted (parallelogram) cards, Free Drive and Pursuit. Selected Free Drive: ice-blue top edge glow. Selected Pursuit: red-to-blue glowing border, police light bar, a check top right.
+- Offline | Online segmented switch under the modes.
+- Start button: slanted brushed-metal bar; "START RUN ›" with ice-blue stripes for Free Drive, "START PURSUIT ›" with red/blue stripes for Pursuit.
+- Bottom tabs Race / Garage / Bests. The old tagline ("Any interchange. Your own pace.") goes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

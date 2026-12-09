@@ -4,6 +4,17 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~1:30 AM PT: Tyrone is the default character; the menu's character icon pops in (55359c9)
+
+- Owner: "make the character icon pop up and choose Tyrone as default". `settings.ts` DEFAULT_CHARACTER = 'marcus-bell'
+  (Tyrone): new players, and saves with no character picked (the old empty default; the picker never offered "none").
+  Relocking the pack in test falls back to Tyrone. `.mp-who-face` scales in on the menu (none with reduced motion) and
+  shows Tyrone's portrait instead of the blank icon.
+- Tests (built in a clean worktree of 55359c9): `npm test -- --only=cast,cast-pack,cast-venues` 22/24; both failures were
+  the old-save check (it expected the archetype look and Kate as closest) and the next check, which needed its picker
+  open. Rewrote that check for Tyrone; `--only=cast` then 12/12. The test edit rides with the legs/passport commit.
+- Not run: the full suite; no real phone.
+
 ## 2026-12-09 PT: Vega & Vinnie's, the storefront mirrored: the patio to the left (branch claude/pursuit-one; not published)
 
 - Owner ask (DECISIONS 2026-12-08 ~9:20 PM PT, "okay just make it the other side and the patio to the left"); brief
