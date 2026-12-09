@@ -835,6 +835,15 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Asked for the plan for live servers (multiplayer) and the App Store. Answered in chat; the server design is Fable-class and is queued in `PROJECT_OC_HANDOFF.md` ("Fable prompt: live servers"); the App Store steps are `PROJECT_OC_APP_STORE.md` parts B and C.
 
+### 2026-12-09 ~12:00 PM PT: the live-servers prompt, pasted into a Fable session
+
+- The owner pasted the "live servers" Fable prompt: design first, deliver `PROJECT_OC_MULTIPLAYER.md`, build slice 1
+  only after the owner approves the design and the hosting account; "Don't build, buy or claim anything live before
+  the owner approves".
+- Delivered ~12:45 PM PT. Eight decisions wait for the owner in its section 10 (hosting on Cloudflare at $5 a month,
+  no guests online, caps of 45 and 16 in Vega & Vinnie's, the filter's floor online, voice later and adults only,
+  where the test build is hosted, who reviews reports, a lawyer's read before public rooms). None is decided yet.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

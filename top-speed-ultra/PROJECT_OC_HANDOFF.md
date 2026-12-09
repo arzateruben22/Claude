@@ -5,6 +5,22 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Live servers: the design is delivered, waiting on the owner (2026-12-09 ~12:45 PM PT; branch `claude/top-speed-ultra-servers-tl35ze`)
+
+- Asked (owner, 2026-12-09 ~11:00 AM PT): how to make the game playable on a live server. The Fable prompt "live
+  servers" below was run for its design half.
+- Done: `PROJECT_OC_MULTIPLAYER.md` (hosting and costs, rooms and caps, what syncs, accounts, 13+ safety, anti-cheat,
+  privacy and the App Store label, the honest labels, three slices and slice 1's proof). Nothing built, bought or
+  deployed; the game's words are unchanged.
+- Branch: `claude/top-speed-ultra-servers-tl35ze` = `main` + `claude/pursuit-one` (9f860ca) merged + the document.
+  Slice 1 should be built on this branch or on `claude/pursuit-one` with the document cherry-picked.
+- **Waiting on the owner:** the eight decisions in the document's section 10 ("yes to all" approves them), then a
+  Cloudflare account (Workers Paid, $5 a month) and steps 1 to 3 of `server/README.md` (Supabase project, migration,
+  sign-in email sender and a domain). Keys through the services' own forms only.
+- Left after approval: slice 1 (the room Worker in `server/rooms/`, the `blocks` / `reports` / `bans` migration,
+  `src/net/onlineTransport.ts`, player avatars in V&V, invite and rules screens, the suite's new `online` group run
+  against the local room server). First check: whether the hosted test build (not the claude.ai preview) connects.
+
 ## V&V loading screen, passport off the HUD, 1st/3rd toggle, NPC through the wall (owner, 2026-12-09 ~7:55 AM PT; done; branch `claude/pursuit-one`; not published)
 
 - Asked: remove the Passport pill from V&V's HUD; the NPC walking through the wall by the patio window (and the
@@ -612,6 +628,9 @@ architecture, map heights, the people rigs); the routine parts are being built o
 > PROJECT_OC_PROGRESS.md (never invent one); update this handoff. Don't publish; the owner says when.
 
 ### Fable prompt: live servers, V&V and Free Drive together (owner, 2026-12-09: "how do I make this playable on a live server")
+
+**Design half done 2026-12-09 (`PROJECT_OC_MULTIPLAYER.md`); the build half waits for the owner's approval and the
+hosting account. See the section at the top of this file.**
 
 Supersedes the design half of the proximity-chat prompt below (fold it in). Paste into a Fable 5.1 session on
 `arzateruben22/claude`, branch `claude/pursuit-one`:

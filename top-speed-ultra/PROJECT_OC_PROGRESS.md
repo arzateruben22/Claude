@@ -4,6 +4,26 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~12:45 PM PT: live servers: the design is written, nothing is built (branch claude/top-speed-ultra-servers-tl35ze)
+
+Owner, 2026-12-09 ~11:00 AM PT ("how do I make this playable on a live server"); the Fable prompt "live servers" in
+the handoff. Delivered: `PROJECT_OC_MULTIPLAYER.md`.
+
+- **A design only.** No code, no account, no purchase, no deployment, no change to what the game says. Multiplayer
+  is still roadmap only. No build and no suite run: no file under `src/`, `server/` or `tests/` changed.
+- **Recommended:** Cloudflare Durable Objects (one object per room) for the rooms, Supabase kept for accounts,
+  blocks, reports, bans and invite codes; no guest play online; slice 1 is Vega & Vinnie's with friends by invite
+  code. Eight decisions wait for the owner (the document's section 10).
+- **Costs are estimates from web search on 2026-12-09** (results quoting the vendors' pages; the pages were not read
+  whole, no account was opened, nothing was metered): about $5 / $10 to $25 / $90 to $100 a month at 10 / 100 / 1,000
+  players at once on Durable Objects. Supabase Realtime came out dearest at every size and has no server-side checks;
+  whether it counts a message once or once per receiver was not confirmed (hence its wide range).
+- **Not checked** (listed in the document): whether the claude.ai preview can reach an outside server (probably
+  not, so the online test build needs its own web address), a room's real message ceiling, any phone's frame rate with
+  player avatars, Supabase's session check from a Worker, Apple's current age-rating questions for chat.
+- **Branch.** This session's branch was cut from `main`, which has no game; `claude/pursuit-one` (9f860ca) was merged
+  into it, and the document sits on top.
+
 ## 2026-12-09 ~9:25 AM PT: Vega & Vinnie's: the loading screen, the passport off the HUD, a one-tap 1st/3rd, the NPC through the wall (branch claude/pursuit-one; not published)
 
 Owner, 2026-12-09 ~7:55 AM PT (DECISIONS; brief `owner-refs/briefs/vv-loading-hud-2026-12-09.md`; refs
