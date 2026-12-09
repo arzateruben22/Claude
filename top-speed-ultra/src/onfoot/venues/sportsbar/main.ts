@@ -56,6 +56,7 @@ import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { BarLife } from './life';
 import { BarLook, withFillRim, RIM_GAIN, FILL_GAIN } from './look';
 import { ultraEntitlement, asQuality } from './ultra';
+import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 
 let q = new URLSearchParams(location.search);
@@ -373,6 +374,8 @@ async function main() {
   let simDate = C.anaheimDate(clock.day, clock.hour);
   let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0, bladeN = 3, bladeT = 0;
   let composer: EffectComposer | null = null, bloom: UnrealBloomPass | null = null, gtao: GTAOPass | null = null;
+  // (2026-12-09) no silent black screen: a preset this device can't draw steps down one, with a toast (renderguard.ts)
+  const guard = new RenderGuard(renderer, () => !!composer && !barLook.retroOn);
   const tuneBloom = () => { if (!bloom) return; bloom.threshold = lerp(4.5, 0.88, night); bloom.strength = lerp(0.12, 0.34, night); };
   const hud = track(() => new Hud());
   const barHud = track(() => new BarHud(hud));
@@ -527,7 +530,9 @@ async function main() {
       if (!barLook.disposed) c.addPass(barLook.grade);                         // S4: the grade, in display space (look.ts)
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
       composer = c;
+      guard.checkTarget(c.renderTarget1);
     }
+    guard.soon();
     makeLights(qq); lightLevels();
     setBarNight(mats, night, open, qq !== 'low');           // (VV pass 4: the interior's day level follows the shadow map)
     if (rebuildPeople) {
@@ -923,8 +928,21 @@ async function main() {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     render();
+    if (!preparingUltra) {
+      guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
+      const bad = guard.take(); if (bad) stepDown(bad);
+    }
     frameMs = performance.now() - tf;
     frames++;
+  };
+  /** (2026-12-09) the render guard saw this preset fail here: one preset down (Ultra to HD, HD to Low), said in a toast */
+  const stepDown = (why: GuardReason) => {
+    if (quality === 'low') { console.warn('render guard at Low:', why); return; }
+    const from = quality, next: Quality = quality === 'ultra' ? 'hd' : 'low';
+    guard.log.steps.push({ from, reason: why, t: Math.round(performance.now()) });
+    console.warn(`render guard: ${LABEL[from]} failed (${why}); switching to ${LABEL[next]}`);
+    switchQuality(next);
+    hud.toast(`${LABEL[from]} graphics couldn't draw on this device (${REASON_TEXT[why]}), so we switched to ${LABEL[next]}.`, 6);
   };
   const handleAction = (a: BarAction) => {
     if (a === 'pause') { hud.pause(!hud.paused); return; }
@@ -1191,6 +1209,28 @@ async function main() {
     context() { return ctxInfo(); },
     /** draw one frame now and read it back (mean luma, near-black share, spread) */
     readFrame() { render(); return readFrame(); },
+    /** (2026-12-09) the render guard: what it checked and saw, the step-downs, the toast, the quality now */
+    renderHealth() { return { quality, ...guard.log, steps: [...guard.log.steps], toast: hud.toastText, floatTargets: guard.floatTargets() }; },
+    /** (test hook) a small quad at the middle of the view that writes NaN into the HDR frame (as the cones did on the
+     *  owner's iPhone), to prove the guard catches a black frame; false takes it away */
+    poisonFrame(on = true) {
+      const old = scene.getObjectByName('nan-poison'); if (old) { scene.remove(old); (old as THREE.Mesh).geometry.dispose(); ((old as THREE.Mesh).material as THREE.Material).dispose(); }
+      if (!on) return false;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.04), new THREE.ShaderMaterial({ uniforms: { uNeg: { value: -1 } }, vertexShader: 'void main() { gl_Position = vec4( position.xy * 2.0, 0.0, 1.0 ); }', fragmentShader: 'uniform float uNeg; void main() { gl_FragColor = vec4( vec3( sqrt( uNeg ) ), 1.0 ); }', depthTest: false, toneMapped: false }));
+      const q0 = quality; m.onBeforeRender = () => { (m.material as THREE.ShaderMaterial).uniforms.uNeg.value = quality === q0 ? -1 : 1; };   // (only at the preset it was put in: the step-down is the cure)
+      m.name = 'nan-poison'; m.frustumCulled = false; m.renderOrder = 99; scene.add(m); guard.soon(); return true;
+    },
+    /** (2026-12-09) the view drawn once into a half-float target and read back: non-finite pixels (NaN, Inf), pixels over
+     *  100, the brightest value and the box the non-finite ones lie in (a NaN there is what bloom spreads to black) */
+    hdrProbe() {
+      const s = renderer.getDrawingBufferSize(new THREE.Vector2()), rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType });
+      renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled; renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      const buf = new Uint16Array(s.x * s.y * 4); renderer.readRenderTargetPixels(rt, 0, 0, s.x, s.y, buf); renderer.setRenderTarget(null); rt.dispose();
+      let nan = 0, inf = 0, big = 0, max = 0; const box = [1e9, 1e9, -1, -1];
+      for (let i = 0; i < buf.length; i++) { if (i % 4 === 3) continue; const e = (buf[i] >> 10) & 31, m = buf[i] & 1023; const v = THREE.DataUtils.fromHalfFloat(buf[i]);
+        if (e === 31) { if (m) nan++; else inf++; const p = (i >> 2), x = p % s.x, y = (p / s.x) | 0; box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); } else { if (v > 100) big++; if (v > max) max = v; } }
+      return { w: s.x, h: s.y, nan, inf, big, max, box };
+    },
     /** the walk from the host stand to your car as the Car button makes it: you stand by the host stand facing the
      *  door, the page's own loop is held, and the Car button's action runs (walkStep advances it) */
     walkBegin(o: { view?: 'first' | 'third'; from?: [number, number]; faceDoor?: boolean } = {}) {
@@ -1526,6 +1566,8 @@ async function main() {
       renderer.shadowMap.needsUpdate = true;
       for (const l of poolSpots) if (l) l.shadow.needsUpdate = true;
     } catch (err) { console.warn('context restore', err); }
+    // (2026-12-09) a context lost at HD or Ultra (on a phone, usually memory): one preset down, with a toast
+    if (quality !== 'low') guard.flag('context');
   };
   let ctxLost = 0, ctxRestored = 0;
   if (embed) { embed.listen(canvas, 'webglcontextlost', onLost); embed.listen(canvas, 'webglcontextrestored', onRestored); }
