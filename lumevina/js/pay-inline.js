@@ -91,10 +91,45 @@
         if (!res || res.type !== "success") throw new Error((res && res.error && res.error.message) || "load");
         var actions = res.actions;
         container.textContent = "";
+        /* Apple Pay and Google Pay as big buttons on top ("Express checkout"), the way most shops show them, rather than
+           a row inside the list with Stripe's "Another step will appear…" line (Dec 9 2026). If those buttons can't
+           load, the wallets go back into the list below so nobody loses Apple Pay. */
+        var exp = document.createElement("div"); exp.className = "co-express"; exp.hidden = true;
+        exp.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or"><span>or pay another way</span></p>';
+        container.appendChild(exp);
         var pe = document.createElement("div"); pe.className = "co-pe";
         container.appendChild(pe);
-        var element = checkout.createPaymentElement({ layout: { type: "accordion", defaultCollapsed: false, radios: "always", spacedAccordionItems: true } });
+        var peOpts = { layout: { type: "accordion", defaultCollapsed: false, radios: "always", spacedAccordionItems: true } };
+        var ece = null;
+        try {
+          if (typeof checkout.createExpressCheckoutElement === "function") {
+            ece = checkout.createExpressCheckoutElement({
+              buttonHeight: 52,
+              buttonType: { applePay: "plain", googlePay: "plain" },
+              buttonTheme: { applePay: "black", googlePay: "black" },
+              paymentMethods: { applePay: "always", googlePay: "always", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
+              layout: { maxColumns: 2, maxRows: 1, overflow: "never" }
+            });
+            peOpts.wallets = { applePay: "never", googlePay: "never" };
+          }
+        } catch (e) { ece = null; }
+        var element = checkout.createPaymentElement(peOpts);
         element.mount(pe);
+        if (ece) {
+          ece.on("ready", function (ev) {
+            var m = (ev && ev.availablePaymentMethods) || {};
+            exp.hidden = !(m.applePay || m.googlePay);
+          });
+          ece.on("loaderror", function () { exp.hidden = true; });
+          ece.on("confirm", function (ev) {
+            var go;
+            try { go = actions.confirm({ expressCheckoutConfirmEvent: ev }); } catch (e) { if (opts.onExpressError) opts.onExpressError(e); return; }
+            Promise.resolve(go).then(function (r) {
+              if (r && r.type === "error" && opts.onExpressError) opts.onExpressError(r.error || {});
+            }, function (e) { if (opts.onExpressError) opts.onExpressError(e); });
+          });
+          ece.mount(exp.querySelector(".co-express-btns"));
+        }
         var session = actions.getSession();
         var handle = {
           session: function () { return session; },
@@ -127,7 +162,7 @@
               return c && c.type === "error" ? (c.error || { message: "That payment didn't go through." }) : new Promise(function () {});
             }, function (e) { return { message: (e && e.message) || "That payment didn't go through." }; });
           },
-          destroy: function () { try { element.destroy(); } catch (e) { /* gone */ } container.textContent = ""; }
+          destroy: function () { try { element.destroy(); } catch (e) { /* gone */ } try { if (ece) ece.destroy(); } catch (e) { /* gone */ } container.textContent = ""; }
         };
         checkout.on("change", function (s) { session = s; if (opts.onChange) opts.onChange(handle); });
         /* Pay only works once Stripe says the box is ready (else confirm() throws "Please ensure that the Payment

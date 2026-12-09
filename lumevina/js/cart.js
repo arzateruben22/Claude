@@ -1030,7 +1030,8 @@
     lockDetails(true);
     checkoutStatus.textContent = "Loading secure payment…";
     return window.LumevinaInline.mount(secret, payWrap.querySelector(".co-pe-wrap"), {
-      onChange: function (h) { if (payBox === h) { payLabel("Pay " + h.total()); paintShipChoices(); } }
+      onChange: function (h) { if (payBox === h) { payLabel("Pay " + h.total()); paintShipChoices(); } },
+      onExpressError: function (e) { checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Try again, or pay by card below."; }
     }).then(function (h) {
       payBox = h;
       checkoutForm.querySelector(".co-pay").hidden = true;

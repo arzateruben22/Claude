@@ -8364,6 +8364,13 @@ html.pe-open, html.pe-open body { overflow: hidden; }
 .co-paybox { display: grid; gap: 0.75rem; margin: 0.4rem 0 0.9rem; }
 .co-paybox[hidden] { display: none; }
 .co-pe-wrap { min-height: 3rem; }
+/* Express checkout: Apple Pay / Google Pay as big black buttons above the other ways to pay */
+.co-express { display: grid; gap: 0.6rem; margin-bottom: 0.9rem; }
+.co-express[hidden] { display: none; }
+.co-express-h { margin: 0; text-align: center; font-size: 0.86rem; color: var(--ink-60); }
+.co-express-btns { min-height: 52px; }
+.co-express-or { display: flex; align-items: center; gap: 0.8rem; margin: 0.3rem 0 0; font-size: 0.8rem; color: var(--ink-60); }
+.co-express-or::before, .co-express-or::after { content: ""; flex: 1; height: 1px; background: var(--panel-edge-soft); }
 .co-ship-choices { display: grid; gap: 0.45rem; }
 .co-ship-choices[hidden] { display: none; }
 .co-ship-choice { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.9rem; border: 1px solid var(--panel-edge-soft); border-radius: 14px; background: #fff; font-size: 0.92rem; cursor: pointer; }
