@@ -25,7 +25,9 @@ const want = (g) => !only.length || only.includes(g);
 // a phone-sized page with an empty profile (and, for the first group, owner mode and the pack's TEST unlock saved before)
 async function open({ w = 393, h = 852, settings = { quality: 'low', adaptive: false }, hash = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
-  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('ab')) { sessionStorage.setItem('ab', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s)); } }, settings);
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('ab')) { sessionStorage.setItem('ab', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s));
+    // (the ads' one-time tracking pre-prompt answered, so it does not cover the menu here; the `ads` group tests it)
+    localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false })); } }, settings);
   // (record what the page asks the browser to open, without opening it)
   await ctx.addInitScript(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; }; });
   const page = await ctx.newPage(); page.setDefaultTimeout(600000);
@@ -167,6 +169,7 @@ if (want('store')) {
   const fake = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await fake.addInitScript(() => {
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', adaptive: false }));
+    localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false }));   // (the ads' pre-prompt answered)
     const owned = JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]');
     window.__iapCalls = [];
     window.Capacitor = { Plugins: { OcStore: {
@@ -222,6 +225,338 @@ if (want('credits')) {
   });
   await check('no page errors (credits)', () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); });
   await ctx.close();
+}
+
+
+// ADS (CLAUDE.md "Ads (owner, 2026-12-09)", PROJECT_OC_ADS.md): the app build's billboards, the tracking pre-prompt, Pursuit's
+// opt-in continue, Remove ads. Shots go to tests/out/ads/. With --web=<a web build's page>, also checks that page carries
+// none of the ad code (the byte-for-byte check against a build from before is tests/web-build-diff.py).
+if (want('ads')) {
+  const fs = await import('node:fs');
+  const SHOTS = path.join(ROOT, 'tests', 'out', 'ads');
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.jpg'), type: 'jpeg', quality: 72 });
+  const AD_MARKS = ['ads-root', 'ocu.ads.consent', 'Watch an ad to continue the chase', 'remove-ads', 'Test ad', 'continueChase', 'ad-board-faces'];
+  await check('the app build carries the ad code; a web build carries none of it', () => {
+    const missing = AD_MARKS.filter((m) => !html.includes(m));
+    expect(!missing.length, `the app build lacks ${missing.join(', ')}`);
+    const web = (process.argv.find((a) => a.startsWith('--web=')) ?? '').slice(6);
+    if (!web) return 'app build: all marks present (no --web= page given)';
+    const w = fs.readFileSync(path.resolve(web), 'utf8'), found = AD_MARKS.filter((m) => w.includes(m));
+    expect(!found.length, `the web page has ${found.join(', ')}`);
+    return `app build: all ${AD_MARKS.length} marks; ${path.basename(web)}: none`;
+  });
+  const CONSENTED = { tracking: 'unavailable', personalized: false, umpRequired: false, at: '2026-12-09T00:00:00Z' };
+  // a page for the ads: optionally with the tracking answer saved (so the pre-prompt is not up) and a StoreKit fake
+  async function openAds({ w = 390, h = 844, quality = 'low', consent = true, storeKit = false } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    await ctx.addInitScript(({ quality, consent, c, SV }) => {
+      if (sessionStorage.getItem('ads')) return;
+      sessionStorage.setItem('ads', '1');
+      localStorage.setItem('tsu.settings', JSON.stringify(quality === 'low' ? { quality, adaptive: false } : { v: SV, quality, style: 'standard', qualityChosen: true, adaptive: false }));
+      if (consent) localStorage.setItem('ocu.ads.consent', JSON.stringify(c));
+    }, { quality, consent, c: CONSENTED, SV: 6 });
+    if (storeKit) await ctx.addInitScript(() => {
+      window.Capacitor = { Plugins: { OcStore: {
+        products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: '$2.99' })) }),
+        purchase: async ({ id }) => { const o = JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]'), t = { productId: id, transactionId: '3000' + o.length, purchaseDate: new Date().toISOString() }; o.push(t); sessionStorage.setItem('fake.owned', JSON.stringify(o)); return { status: 'purchased', transaction: t }; },
+        currentEntitlements: async () => ({ transactions: JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]') }),
+        sync: async () => {},
+      } } };
+    });
+    const page = await ctx.newPage(); page.setDefaultTimeout(600000);
+    const errors = [], requests = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('request', (r) => { if (!r.url().startsWith('data:') && !r.url().startsWith('file:') && !r.url().startsWith('blob:')) requests.push(r.url()); });
+    await page.goto(pathToFileURL(file).href);
+    await page.waitForFunction(() => window.__game?.net && window.__ads && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { timeout: 600000 });
+    return { ctx, page, errors, requests };
+  }
+  const toMenuFromResults = async (page) => {
+    await page.waitForSelector('.result', { timeout: 30000 });
+    await page.locator('.result').getByRole('button', { name: 'Main menu' }).click();
+    await page.waitForFunction(() => document.querySelector('.overlay.menu') && window.__game.inAttract, null, { timeout: 120000 });
+  };
+  const startRun = async (page, pursuit) => {
+    if (pursuit) await page.locator('.mode-cell.pursuit > [role="radio"]').click(); else await page.getByRole('radio', { name: /Free Drive/ }).click();
+    await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
+    await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
+    await page.evaluate(() => window.__game.skipIntro?.());
+  };
+  // park the car `back` metres before a board of that kind on I-405 North (the run's freeway), traffic cleared, and let it draw
+  const parkBefore = (page, kind, back, cam = 'chase') => page.evaluate(async ({ kind, back, cam }) => {
+    const g = window.__game, b = window.__ads.boards().filter((x) => x.path.label === 'I-405 North' && x.kind === kind && x.s > 3000)[0];
+    g.setCam(cam); g.placeCar(b.path, b.s - back, Math.max(0, b.path.lanes - 2), 0); g.traffic.clear();
+    await new Promise((r) => setTimeout(r, 2500));
+    return { id: b.id, kind: b.kind, near: window.__ads.near().some((x) => x.id === b.id), visible: window.__ads.group()?.visible, view: window.__ads.view(b) };
+  }, { kind, back, cam });
+
+  // -- the tracking pre-prompt, once
+  {
+    const { ctx, page, errors, requests } = await openAds({ consent: false });
+    await check('the tracking pre-prompt: once, on the menu, before any ad; Continue asks for tracking and saves the answer (non-personalized without it)', async () => {
+      await page.waitForSelector('.ad-ask', { timeout: 10000 });
+      const text = await page.locator('.ad-ask').innerText();
+      await shot(page, 'preprompt-390');
+      expect(/Allow/.test(text) && /Ask App Not to Track/.test(text) && /changes nothing in the game/.test(text) && /No pop-up ads/.test(text), text.slice(0, 200));
+      await page.locator('.ad-ask').getByRole('button', { name: 'Continue' }).click();
+      await page.waitForSelector('.ad-ask', { state: 'detached' });
+      const c = await page.evaluate(() => window.__ads.consent());
+      expect(c && c.tracking === 'unavailable' && c.personalized === false, JSON.stringify(c));
+      await page.reload();
+      await page.waitForFunction(() => window.__ads && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { timeout: 600000 });
+      await page.waitForTimeout(1500);
+      const again = await page.evaluate(() => !!document.querySelector('.ad-ask'));
+      expect(!again, 'the pre-prompt came back after a reload');
+      return `answer kept: tracking ${c.tracking}, personalized ${c.personalized}; not shown again`;
+    });
+    await check('no page errors and no request leaves the device (pre-prompt; the test provider)', () => { expect(!errors.length && !requests.length, JSON.stringify({ errors: errors.slice(0, 2), requests: requests.slice(0, 3) })); });
+    await ctx.close();
+  }
+
+  // -- the boards: placement rules, look, cost, impressions
+  {
+    const { ctx, page, errors, requests } = await openAds();
+    await check('placement: freeway carriageways only, the outer side, clear of sign gantries (200 m), exit signs (100 m before, 250 m after), junctions (250 m) and other roads (14 m), 450 m apart or more', async () => {
+      const r = await page.evaluate(() => {
+        const net = window.__game.net, bs = window.__ads.boards(), bad = [];
+        let gaps = [], prev = new Map();
+        for (const b of bs) {
+          if (!b.path.main) bad.push(`${b.id} not on a freeway`);
+          for (const g of net.signs) if (g.path === b.path && ((b.s > g.s - 100 && b.s < g.s + 250) || Math.abs(b.s - (g.s - 800)) < 200 || Math.abs(b.s - (g.s - 260)) < 200)) { bad.push(`${b.id} by a sign or its gantry`); break; }
+          for (const j of [...b.path.out, ...b.path.inc]) if (Math.abs(j.s - b.s) < 250) { bad.push(`${b.id} by a junction`); break; }
+          for (const h of net.near(b.x, b.z, 14)) if (h.path !== b.path) { bad.push(`${b.id} by ${h.path.label}`); break; }
+          const pr = b.path.project(b.x, b.z, b.s);
+          if (pr.d <= b.path.paveR) bad.push(`${b.id} not outside the right shoulder (d ${pr.d.toFixed(1)})`);
+          const p0 = prev.get(b.path); if (p0 !== undefined) gaps.push(b.s - p0); prev.set(b.path, b.s);
+        }
+        gaps.sort((a, b) => a - b);
+        const len = net.mains.reduce((n, p) => n + p.len, 0) / 1000;
+        return { n: bs.length, pole: bs.filter((b) => b.kind === 'pole').length, wall: bs.filter((b) => b.kind === 'wall').length, bad: bad.slice(0, 5), nBad: bad.length, median: gaps[gaps.length >> 1], min: gaps[0], km: len, ms: window.__ads.placeMs };
+      });
+      expect(r.n > 50 && r.nBad === 0 && r.min >= 450, JSON.stringify(r));
+      const perMin = (31.3 * 60) / r.median;
+      return `${r.n} boards (${r.pole} pole, ${r.wall} wall) on ${r.km.toFixed(0)} km of freeway carriageway (one per ${(r.km * 1000 / r.n / 1000).toFixed(2)} km: ${((31.3 * 60 * r.n) / (r.km * 1000)).toFixed(1)} a minute at 70 mph on average); spacing median ${Math.round(r.median)} m, min ${Math.round(r.min)} m; placed in ${Math.round(r.ms)} ms`;
+    });
+    await startRun(page, false);
+    await check('Free Drive: a pole board ahead shows a creative labelled "Test ad" (Low, 390 x 844, chase and cockpit)', async () => {
+      const a = await parkBefore(page, 'pole', 90, 'chase');
+      await shot(page, 'board-pole-low-390-chase');
+      const c = await parkBefore(page, 'pole', 110, 'cockpit');
+      await shot(page, 'board-pole-low-390-cockpit');
+      const lab = await page.evaluate(() => ({ prov: window.__ads.provider, label: window.__ads.label, slots: window.__ads.slots() }));
+      expect(a.near && a.visible && c.near && lab.prov === 'test' && lab.label === 'Test ad' && lab.slots.every((k) => k === 'house'), JSON.stringify({ a, c, lab }));
+      return `chase at 90 m: ${(a.view.screen * 100).toFixed(2)} % of the screen; cockpit at 110 m: ${(c.view.screen * 100).toFixed(2)} %`;
+    });
+    await check('the wall board, sideways (844 x 390)', async () => {
+      await page.setViewportSize({ width: 844, height: 390 });
+      const a = await parkBefore(page, 'wall', 45, 'chase');
+      await shot(page, 'board-wall-low-844-chase');
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(a.near && a.visible, JSON.stringify(a));
+      return `at 45 m: ${(a.view.screen * 100).toFixed(2)} % of the screen, ${Math.round(a.view.angle)} degrees off its face`;
+    });
+    await check('budget: every board near the player in two draw calls (frames, faces), no shadow pass, one atlas', async () => {
+      const r = await page.evaluate(() => {
+        const grp = window.__ads.group(), meshes = []; grp.traverse((o) => { if (o.isMesh) meshes.push(o); });
+        const tri = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position?.count ?? 0) / 3;
+        const img = meshes[1].material.map.image;
+        const b = window.__ads.near(), t0 = performance.now();
+        const bb = window.__ads.group(); void bb;
+        return { meshes: meshes.length, shadows: meshes.filter((m) => m.castShadow).length, near: b.length, frameTri: Math.round(tri(meshes[0])), faceTri: Math.round(tri(meshes[1])), atlas: `${img.width} x ${img.height}`, atlasMB: (img.width * img.height * 4 * 4 / 3 / 1048576).toFixed(1), full: window.__ads.budget() };
+      });
+      expect(r.meshes === 2 && r.shadows === 0 && r.near <= 24 && r.full.boards === 24, JSON.stringify(r));
+      const f = r.full;
+      return `now ${r.near} board(s) near: 2 meshes (2 draw calls), ${r.frameTri + r.faceTri} triangles; a full set of ${f.boards} boards (Low detail): still 2 draw calls, ${Math.round(f.frameTri + f.faceTri)} triangles (${Math.round(f.frameTri)} frames, ${Math.round(f.faceTri)} faces), ${f.verts} vertices, merged in ${f.rebuildMs.toFixed(1)} ms; atlas ${r.atlas} (${r.atlasMB} MB with mipmaps); no shadows`;
+    });
+    await check('impressions (IAB/MRC in-game rule: 50 % in view, 1.5 % of the screen, 55 degrees, 1 s continuous): a parked view at 40 m counts once; a far board never; nothing counted while paused', async () => {
+      const r = await page.evaluate(async () => {
+        const g = window.__game, before = window.__ads.log().total;
+        const b = window.__ads.boards().filter((x) => x.path.label === 'I-405 North' && x.kind === 'pole' && x.s > 3000)[1];
+        g.setCam('chase'); g.placeCar(b.path, b.s - 250, Math.max(0, b.path.lanes - 2), 0); g.traffic.clear();
+        await new Promise((r) => setTimeout(r, 2500));
+        const far = { total: window.__ads.log().total - before, view: window.__ads.view(b) };
+        g.placeCar(b.path, b.s - 40, Math.max(0, b.path.lanes - 2), 0); g.traffic.clear(); g.setPaused(true);
+        await new Promise((r) => setTimeout(r, 2500));
+        const paused = window.__ads.log().total - before;
+        g.setPaused(false);
+        await new Promise((r) => setTimeout(r, 3500));
+        const v = window.__ads.view(b), once = window.__ads.log().total - before;
+        await new Promise((r) => setTimeout(r, 2000));
+        return { far, paused, once, again: window.__ads.log().total - before, v, by: window.__ads.log().byCreative };
+      });
+      expect(r.far.total === 0 && r.paused === 0 && r.once === 1 && r.again === 1, JSON.stringify(r));
+      return `250 m: ${(r.far.view.screen * 100).toFixed(2)} % of the screen, not counted; paused: 0; at 40 m (${(r.v.screen * 100).toFixed(1)} %, ${Math.round(r.v.angle)} deg): 1, and still 1 two seconds later; log ${JSON.stringify(r.by)}`;
+    });
+    for (const [w, h] of [[844, 390], [390, 844]]) await check(`a minute at 65 mph (Auto-drive's steering) on I-405 North (${w} x ${h}, cockpit): boards passed and impressions counted`, async () => {
+      await page.setViewportSize({ width: w, height: h });
+      const r = await page.evaluate(async () => {
+        const g = window.__game, before = window.__ads.log().total, m = g.findMain('I-405 North');
+        g.setCam('cockpit'); g.placeCar(m, 3000, Math.max(0, m.lanes - 2), 29); g.traffic.clear();
+        g.apLane = Math.max(0, m.lanes - 2); g.autoCruise = 29; g.autoDrive = true;   // (Auto-drive's own steering at 65 mph, without a destination)
+        const s0 = g.phys.s, path = g.path, t0 = performance.now();
+        await new Promise((r) => setTimeout(r, 60000));
+        g.autoDrive = false;
+        const s1 = g.path === path ? g.phys.s : s0 + g.distance;
+        const passed = window.__ads.boards().filter((b) => b.path === path && b.s > s0 && b.s < s1).length;
+        return { secs: (performance.now() - t0) / 1000, km: (s1 - s0) / 1000, passed, counted: window.__ads.log().total - before, fps: g.fps };
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(r.km > 0.2, JSON.stringify(r));
+      return `${r.km.toFixed(2)} km in ${r.secs.toFixed(0)} s (test browser ${r.fps} fps): ${r.passed} boards passed, ${r.counted} impressions counted`;
+    });
+    await check('no boards in Pursuit or on the menu\'s drive', async () => {
+      await page.evaluate(() => window.__game.endDrive());
+      await toMenuFromResults(page);
+      await page.waitForTimeout(1500);
+      const menu = await page.evaluate(() => window.__ads.group()?.visible);
+      expect(menu === false, `menu: ${menu}`);
+      await startRun(page, true);
+      await page.waitForTimeout(1500);
+      const pur = await page.evaluate(() => window.__ads.group()?.visible);
+      expect(pur === false, `pursuit: ${pur}`);
+      return 'hidden on the menu and in Pursuit';
+    });
+    await check('no page errors and no request leaves the device (boards)', () => { expect(!errors.length && !requests.length, JSON.stringify({ errors: errors.slice(0, 2), requests: requests.slice(0, 3) })); });
+    await ctx.close();
+  }
+
+  // -- the boards at High (the owner's "HD graphics")
+  {
+    const { ctx, page, errors } = await openAds({ quality: 'ultra' });
+    await startRun(page, false);
+    await check('Ultra graphics (the owner\'s "HD"): the boards draw from the 2048 x 1280 atlas (390 x 844, chase)', async () => {
+      const a = await parkBefore(page, 'pole', 80, 'chase');
+      const q = await page.evaluate(() => window.__game.settings.quality);
+      await shot(page, 'board-pole-hd-390-chase');
+      const at = await page.evaluate(() => { const m = []; window.__ads.group().traverse((o) => { if (o.isMesh) m.push(o); }); const i = m[1].material.map.image; return `${i.width} x ${i.height}`; });
+      expect(q === 'ultra' && a.near && a.visible && at === '2048 x 1280', JSON.stringify({ q, a, at }));
+      return `preset ${q}, atlas ${at}`;
+    });
+    await check('no page errors (Ultra)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
+    await ctx.close();
+  }
+
+  // -- Pursuit's opt-in continue
+  // bust the run now: a unit on the bumper and the car under the pace, held until the meter is full
+  const bust = (page) => page.evaluate(() => {
+    const g = window.__game, m = g.findMain('I-405 North');
+    g.placeCar(m, m.len * 0.3, 1, 20); g.traffic.clear(); Object.assign(g.pur, { t: 30, heat: 1, bust: 0, spawnT: 99, warnT: 0 });
+    g.traffic.spawnCop(g.view(), 15);
+    g.fastForward(6, {}, 20);
+    return { over: g.over, held: !!document.querySelector('.ad-card') || g.pur.bust >= 3 };
+  });
+  const snapshot = (page) => page.evaluate(() => ({ xp: window.__game.profile.p.xp, credits: window.__game.profile.p.credits, runs: localStorage.getItem('tsu.runs.v1'), bests: localStorage.getItem('tsu.bests.v2') ?? '' }));
+  {
+    const { ctx, page, errors, requests } = await openAds();
+    await startRun(page, true);
+    await check('a bust in Pursuit: the game holds and the card offers "Watch an ad to continue the chase", labelled, with No thanks and the terms', async () => {
+      const b = await bust(page);
+      await page.waitForSelector('.ad-card[data-phase="offer"]', { timeout: 10000 });
+      const r = await page.evaluate(() => ({ text: document.querySelector('.ad-card').innerText, tag: document.querySelector('.ad-card .ad-tag').textContent, over: window.__game.over }));
+      await shot(page, 'continue-card-390');
+      expect(!b.over && !r.over && r.tag === 'Test ad' && /Watch an ad to continue the chase/.test(r.text) && /No thanks/i.test(r.text) && /no leaderboard/.test(r.text) && /no best/.test(r.text) && /Once per run/.test(r.text), JSON.stringify(r));
+      return r.text.replace(/\s+/g, ' ').slice(0, 220);
+    });
+    let s0;
+    await check('Watch ad: the test ad plays (labelled "Test ad", a 5 s count, Skip before it); a full view continues the chase from before the bust, heat as it was', async () => {
+      await page.evaluate(() => { window.__adsTest = { seconds: 2 }; });
+      const heat = await page.evaluate(() => window.__game.pur.heat);
+      await page.locator('.ad-card').getByRole('button', { name: 'Watch ad' }).click();
+      await page.waitForSelector('.ad-full', { timeout: 10000 });
+      const tag = await page.locator('.ad-full .ad-tag').textContent();
+      await shot(page, 'test-rewarded-390');
+      await page.locator('.ad-full [data-close]').waitFor({ state: 'visible', timeout: 10000 });
+      s0 = await snapshot(page);
+      await page.locator('.ad-full [data-close]').click();
+      await page.waitForTimeout(800);
+      const r = await page.evaluate(() => ({ over: window.__game.over, bust: window.__game.pur.bust, heat: window.__game.pur.heat, card: !!document.querySelector('.ad-card'), mph: Math.round(window.__game.phys.vx * 2.236936) }));
+      expect(tag === 'Test ad' && !r.over && r.bust === 0 && r.heat === heat && !r.card, JSON.stringify({ tag, r }));
+      return `resumed at ${r.mph} mph, heat ${r.heat}, meter empty`;
+    });
+    await check('the continued run earns nothing more, gets no second card, ends on no leaderboard and no best; the results say so', async () => {
+      const r1 = await page.evaluate(() => { const g = window.__game; g.traffic.clear(); g.pur.spawnT = 99; g.fastForward(12, {}, 34); return { over: g.over }; });
+      const mid = await snapshot(page);
+      const b = await bust(page);
+      await page.waitForSelector('.result h2', { timeout: 30000 });
+      const r = await page.evaluate(() => ({ h2: document.querySelector('.result h2').textContent, text: document.querySelector('.result').innerText, card: !!document.querySelector('.ad-card') }));
+      const end = await snapshot(page);
+      await shot(page, 'continued-results-390');
+      expect(!r1.over && b.over !== undefined && !r.card && /continued with an ad/.test(r.h2) && /not on the leaderboard/.test(r.text) && end.runs === s0.runs && end.bests === s0.bests && mid.xp === s0.xp && mid.credits === s0.credits && end.credits === s0.credits, JSON.stringify({ r: { h2: r.h2, card: r.card }, s0: { xp: s0.xp, credits: s0.credits }, mid: { xp: mid.xp, credits: mid.credits }, end: { xp: end.xp, credits: end.credits }, runsSame: end.runs === s0.runs, bestsSame: end.bests === s0.bests }));
+      return `"${r.h2}"; XP ${s0.xp} and credits ${s0.credits} unchanged after 12 s at 76 mph; leaderboard and bests unchanged`;
+    });
+    await toMenuFromResults(page);
+    await startRun(page, true);
+    await check('No thanks: the run ends Busted as it stood and goes on the leaderboard as usual', async () => {
+      const before = await snapshot(page);
+      await bust(page);
+      await page.waitForSelector('.ad-card[data-phase="offer"]', { timeout: 10000 });
+      await page.locator('.ad-card').getByRole('button', { name: 'No thanks' }).click();
+      await page.waitForSelector('.result h2', { timeout: 30000 });
+      const h2 = await page.locator('.result h2').textContent(), after = await snapshot(page);
+      await shot(page, 'declined-results-390');
+      expect(h2.trim() === 'Busted' && after.runs !== before.runs, JSON.stringify({ h2, changed: after.runs !== before.runs }));
+      return `"${h2.trim()}", on the board`;
+    });
+    await toMenuFromResults(page);
+    await startRun(page, true);
+    await check('no ad available: the card says so, nothing is lost, the run ends Busted on the board', async () => {
+      await page.evaluate(() => { window.__adsTest = { noFill: true }; });
+      await bust(page);
+      await page.waitForSelector('.ad-card[data-phase="offer"]', { timeout: 10000 });
+      await page.locator('.ad-card').getByRole('button', { name: 'Watch ad' }).click();
+      await page.waitForSelector('.ad-card[data-phase="nofill"]', { timeout: 10000 });
+      const t = await page.locator('.ad-card').innerText();
+      await shot(page, 'nofill-390');
+      await page.locator('.ad-card').getByRole('button', { name: 'See results' }).click();
+      await page.waitForSelector('.result h2', { timeout: 30000 });
+      const h2 = await page.locator('.result h2').textContent();
+      expect(/No ad is available/.test(t) && /Nothing is lost/.test(t) && h2.trim() === 'Busted', JSON.stringify({ t, h2 }));
+      await page.evaluate(() => { window.__adsTest = {}; });
+      return t.replace(/\s+/g, ' ').slice(0, 120);
+    });
+    await check('no page errors and no request leaves the device (continue)', () => { expect(!errors.length && !requests.length, JSON.stringify({ errors: errors.slice(0, 2), requests: requests.slice(0, 3) })); });
+    await ctx.close();
+  }
+
+  // -- Remove ads (a test purchase through a StoreKit fake to iap.ts's contract)
+  {
+    const { ctx, page, errors } = await openAds({ storeKit: true });
+    await check('Remove ads is in the app\'s store (In-App Purchase, $2.99 from the App Store), and buying it turns the ads off: the boards show the game\'s own art with no label, no continue card', async () => {
+      await openStore(page);
+      const card = await page.locator('.store-panel [data-sku="remove-ads"]').innerText();
+      await page.locator('.store-panel [data-sku="remove-ads"] .store-act button').click();
+      await page.waitForSelector('.store-sheet');
+      if (await page.locator('.store-sheet select').count()) {
+        await page.locator('.store-sheet select').selectOption('6');
+        await page.locator('.store-sheet input[placeholder="YYYY"]').fill('1990');
+        await page.locator('.store-sheet').getByRole('button', { name: 'Continue' }).click();
+      }
+      await page.locator('.store-sheet .store-check input').check();
+      await page.locator('#store-iap-buy').click();
+      await page.waitForFunction(() => /It's yours/i.test(document.querySelector('.store-sheet')?.innerText ?? ''));
+      await page.locator('.store-sheet').getByRole('button', { name: 'Done' }).click();
+      await closeStore(page);
+      await page.waitForFunction(() => window.__ads.noAds(), null, { timeout: 5000 });
+      await startRun(page, false);
+      const a = await parkBefore(page, 'pole', 90, 'chase');
+      await shot(page, 'removed-ads-board-390');
+      const before = await page.evaluate(() => window.__ads.log().total);
+      await page.evaluate(async () => { const g = window.__game, b = window.__ads.boards().find((x) => x.id === window.__ads.near()[0].id); g.placeCar(b.path, b.s - 40, Math.max(0, b.path.lanes - 2), 0); await new Promise((r) => setTimeout(r, 3000)); });
+      const counted = (await page.evaluate(() => window.__ads.log().total)) - before;
+      const slots = await page.evaluate(() => window.__ads.slots());
+      await page.evaluate(() => window.__game.endDrive());
+      await toMenuFromResults(page);
+      await startRun(page, true);
+      await bust(page);
+      await page.waitForSelector('.result h2', { timeout: 30000 });
+      const card2 = await page.evaluate(() => !!document.querySelector('.ad-card'));
+      expect(/Remove ads/i.test(card) && /\$2\.99/.test(card) && a.visible && counted === 0 && !card2 && slots.every((k) => k === 'art'), JSON.stringify({ card: card.slice(0, 160), a, counted, card2, slots }));
+      return `${card.replace(/\s+/g, ' ').slice(0, 90)}…; boards: the game's own art; impressions 0; bust: no card`;
+    });
+    await check('no page errors (Remove ads)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
+    await ctx.close();
+  }
 }
 
 // the safe areas at the 6.9" iPhone's size, upright and sideways (the regression suite's phone group does 393 x 852)

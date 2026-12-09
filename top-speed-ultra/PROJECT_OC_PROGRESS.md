@@ -4,6 +4,63 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~3:05 PM PT: ads in the iPhone app: billboards, the rewarded continue, Remove ads, tracking (branch claude/pursuit-one; not published)
+
+Owner, 2026-12-09 ~11:10 / 11:15 AM PT (DECISIONS; CLAUDE.md "Ads (owner, 2026-12-09)"; brief
+`owner-refs/briefs/ads-2026-12-09.md`). The design, the research and the earnings ranges: `PROJECT_OC_ADS.md`.
+
+- **The seam** (`src/ads/`): `AdProvider` (consent, tracking, init, rewarded load/show) like the payments seam; a test
+  provider labelled "Test ad" (house creatives, no network, a 5 s "ad" with Skip); the AdMob provider as a stub for
+  `@capacitor-community/admob` 8.5.1 (not installed: needs the owner's account and a Mac). Everything behind
+  `IOS_APP`; the ad layer is a lazy chunk mounted from `App.tsx`, its CSS inlined.
+- **Free Drive billboards** (`billboards.ts`, `creatives.ts`): 14.6 x 4.6 m monopole bulletins and 9.6 x 3 m boards
+  over the sound wall, placed by rule (outer side, clear of gantries, exit signs, junctions, other roads; 450 m apart or
+  more); house creatives, every face labelled by the compositor; one atlas (1024 x 640 Low/Medium, 2048 x 1280
+  High/Ultra); boards within reach merged into two meshes; lit at night; no shadows. Hidden on the menu and in Pursuit.
+- **Impressions**: IAB/MRC in-game rule (50 % in view, 1.5 % of the screen, 55 degrees, 1 continuous second), once per
+  pass, only in a Free Drive under control and not paused; on the device (`ocu.ads.impressions`).
+- **Pursuit continue** (`AdLayer.tsx`, `Game.ts` IOS_APP blocks): after a bust, once per run, opt-in card with
+  No thanks; a full view resumes from a snapshot before the bust with the heat as it was and an 8 s grace; the run then
+  earns nothing (XP, credits, miles, jobs), goes on no leaderboard and no best; results "Busted · continued with an ad".
+  No ad available: says so and ends the run as usual.
+- **Remove ads** (`catalog-app.ts`, app-only; `iap.ts` `com.topspeedoc.ultra.remove_ads`), $2.99 proposed (TODO
+  owner): boards show the game's own art unlabelled, no impressions, no card (no free continue).
+- **Tracking**: our pre-prompt once before any ad request, then the provider's consent (UMP) and ATT; non-personalized
+  without it. Info.plist: `NSUserTrackingUsageDescription`, `GADApplicationIdentifier` (Google's sample id, TODO),
+  `SKAdNetworkItems` (Google's). Paperwork: privacy policy Ads section, privacy label (test ads / AdMob states), age
+  rating (advertising yes), listing, products, App Store checklist A18-A21, B7-B9, C6, `ios-app/README.md` step 10.
+
+Checked (headless Chromium, SwiftShader; builds saved to the scratchpad):
+- `tests/app-build.mjs --only=ads` (new group) on the iOS build: **22/22 passed**. Measured: 383 boards (210 pole, 173
+  wall) on 746 km of freeway carriageway, one per 1.95 km, spacing median 1,107 m, min 450 m, placed in 124 ms; pole
+  board 0.43 % of the screen at 90 m (chase), 0.38 % at 110 m (cockpit, 390 x 844); wall board 0.30 % at 45 m (844 x
+  390); budget: one board near = 2 draw calls, 50 triangles; a full set of 24 (Low) = 2 draw calls, 1,616 triangles
+  (1,568 frames, 48 faces), 4,800 vertices, merged in 3.3 ms; atlas 1024 x 640, 3.3 MB with mipmaps; Ultra 2048 x
+  1280; impressions: 250 m 0.06 % not counted, paused 0, parked at 40 m (1.7 %, 14 deg) counted once; a minute of
+  Auto-drive at 65 mph on I-405 North (test browser ~10 fps, 1.28 / 1.31 km) passed 1 board and counted **0**
+  impressions in both orientations; continue resumed at 66 mph, heat 2; XP and credits unchanged after 12 s of a
+  continued run; leaderboard and bests unchanged; No thanks and no-fill end on the board; Remove ads $2.99 in test mode
+  turns everything off; no page errors, no network request. An earlier run (18/22) found boards 261 m apart and too
+  near gantries, the HD check on a migrated Low setting, and two case-only text checks; fixed, then 22/22.
+- Web builds unchanged: `tests/web-build-diff.py` against builds from before the change: default, public and artifact
+  builds: registry, entry and all 10 chunks the same; no ad strings in any of them. iOS build reproducible (byte-equal
+  rebuild).
+- `tests/app-build.mjs --only=app,store,credits,safe` on the iOS build: the first run had 7 FAILs, all the new
+  tracking pre-prompt covering the menu (the existing checks open the app fresh); the suite's page helper, the StoreKit
+  bridge check and `tests/store-screenshots.mjs` now start with the pre-prompt answered (the `ads` group tests it).
+  Then 21/22 (the bridge check, its own context, still unanswered), fixed; `--only=store` again: **8/8**. So app 8/8,
+  store 8/8, credits 2/2, safe 4/4.
+- `npm test -- --only=pursuit,phone` on the new web build (GAME_HTML): **56/57**; the FAIL was "Pursuit's music:
+  ... cross-fades as a patrol car closes in" (`waitForFunction` 240 s timeout); `--only=pursuit` again: **19/19**. The
+  same groups were 57/57 on the pre-change build; the web build's JavaScript is identical, so a timing flake.
+- `node ios-app/scripts/check-shell.mjs`: 16/17 (the one FAIL is `www/index.html` missing: generated by `npm run web`,
+  gitignored, not built in this checkout; Info.plist checks pass). `npm run store:check`: ok (catalog.json unchanged).
+- Shots (`tests/out/ads/`, 11 jpg, 420 KB): preprompt-390, board-pole-low-390-chase, board-pole-low-390-cockpit,
+  board-wall-low-844-chase, board-pole-hd-390-chase, continue-card-390, test-rewarded-390, continued-results-390,
+  declined-results-390, nofill-390, removed-ads-board-390.
+- Not run: anything on a Mac or phone (the AdMob plugin, ATT, UMP, a real or Google test ad, StoreKit); the full suite;
+  frame rate on a real phone with boards; impressions in slow traffic.
+
 ## 2026-12-09 ~9:25 AM PT: Vega & Vinnie's: the loading screen, the passport off the HUD, a one-tap 1st/3rd, the NPC through the wall (branch claude/pursuit-one; not published)
 
 Owner, 2026-12-09 ~7:55 AM PT (DECISIONS; brief `owner-refs/briefs/vv-loading-hud-2026-12-09.md`; refs

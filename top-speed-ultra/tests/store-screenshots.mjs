@@ -88,7 +88,7 @@ for (const size of SIZES) for (const orient of ORIENT) {
     const t0 = Date.now(), file = path.join(OUT, size, `${orient}-${n}-${name}.png`);
     const ctx = await browser.newContext({ viewport: { width: cw, height: ch }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
     const settings = { ...base, ...sc.settings };
-    await ctx.addInitScript((s) => { if (!sessionStorage.getItem('ss')) { sessionStorage.setItem('ss', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-12-08', rounds: [] })); } }, settings);
+    await ctx.addInitScript((s) => { if (!sessionStorage.getItem('ss')) { sessionStorage.setItem('ss', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-12-08', rounds: [] })); localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false })); } }, settings);   // (the ads' tracking pre-prompt answered: not in the screenshots)
     const page = await ctx.newPage(); page.setDefaultTimeout(900000);
     const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
     try {

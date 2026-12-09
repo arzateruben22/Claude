@@ -1,46 +1,68 @@
-# The App Privacy label: our answers (A11)
+# The App Privacy label: our answers (A11, updated for ads 2026-12-09)
 
 App Store Connect > the app > App Privacy. Written from the code of the app build, not from intentions. Apple's
 question is about data **collected**: sent off the device to us or to a third party in a way we or they can read it
-and keep it longer than needed to serve the request. Data kept only on the device is not "collected".
+and keep it longer than needed to serve the request. Data kept only on the device is not "collected". Third-party
+SDKs count: what Google's AdMob SDK collects goes on OUR label.
 
-## The answer: **Data Not Collected**
+There are two states. Submit the one that matches the build being submitted.
 
-"Do you or your third-party partners collect data from this app?" **No.**
+## State 1: the app build today (test ads, no AdMob plugin): **Data Not Collected**
 
-## Why, from the code
+The ads are the built-in test provider (`src/ads/test-provider.ts`, labelled "Test ad"): no SDK, no network.
+`tests/app-build.mjs` group `ads` checks that no request leaves the page in the pre-prompt, the Free Drive boards, the
+continue card and the test ad. The tracking pre-prompt still runs, but with no plugin there is nothing to ask: the
+answer saved is "unavailable" and nothing is personalized. If version 1 ships like this, the answer is **No, we don't
+collect data** and "Does this app track?" is **No** (then take `NSUserTrackingUsageDescription` and the AdMob keys out of
+`Info.plist`, or Apple may ask why they are there).
+
+## State 2: with Google AdMob wired (PROJECT_OC_ADS.md part 5): the answers
+
+Source: Google's "App Store data disclosure" page for the Google Mobile Ads SDK on iOS
+(developers.google.com/admob/ios/privacy/data-disclosure). That page could not be opened from this session (network
+blocked); the data types below are what Google lists as found by search on 2026-12-09 (IP address, crash logs,
+performance data, device ID, advertising data, product interaction). **Re-read Google's page and the SDK's privacy
+manifest (`PrivacyInfo.xcprivacy`, in the SDK since 11.2.0) on the day of submission and copy them exactly**; Google
+says the app developer is responsible for the label.
+
+"Do you or your third-party partners collect data from this app?" **Yes.**
+
+| Apple's data type | Collected by | Linked to the user? | Used for tracking? | Purposes to tick |
+| --- | --- | --- | --- | --- |
+| Location > Coarse Location (from the IP address) | Google Mobile Ads SDK | No | **Yes** | Third-Party Advertising, Analytics |
+| Identifiers > Device ID (the IDFA, only with tracking allowed; also the IDFV) | Google Mobile Ads SDK | No | **Yes** | Third-Party Advertising, Analytics |
+| Usage Data > Product Interaction (taps, how the ad was watched) | Google Mobile Ads SDK | No | **Yes** | Third-Party Advertising, Analytics |
+| Usage Data > Advertising Data (which ads were shown) | Google Mobile Ads SDK | No | **Yes** | Third-Party Advertising, Analytics |
+| Diagnostics > Crash Data | Google Mobile Ads SDK | No | No | Analytics, App Functionality |
+| Diagnostics > Performance Data | Google Mobile Ads SDK | No | No | Analytics, App Functionality |
+| Diagnostics > Other Diagnostic Data | Google Mobile Ads SDK | No | No | Analytics, App Functionality |
+
+"Linked to the user": we have no account, so nothing is linked by us; Google may link data to the advertising ID it
+gets with tracking allowed. If Google's page says "linked", follow Google's page.
+
+"Does this app track?" **Yes** (data used for third-party advertising with tracking allowed). So the app must ask with
+App Tracking Transparency before the first ad request: it does (`src/ads/AdLayer.tsx`, our pre-prompt then
+`requestTrackingAuthorization()`), and `Info.plist` carries `NSUserTrackingUsageDescription`. Anyone who declines gets
+non-personalized ad requests (`npa: true`, `src/ads/admob.ts`).
+
+What does **not** change: the billboards. They show our own house creatives (or a local sponsor's picture we put in
+the app); their impression count stays on the phone (`ocu.ads.impressions`). If a sponsor's report is ever sent to a
+server, add **Usage Data > Advertising Data** (App Functionality / Analytics, not linked, not tracking) for it.
+An intrinsic in-game ad network (Anzu, Admix, Frameplay) would bring its own SDK and its own list: re-do this table.
+
+## The rest, unchanged from A11 (from the code)
 
 | Where in the code | What it does | Leaves the device? |
 | --- | --- | --- |
-| Every `fetch` in `src/` | `src/game/audio/Score.ts` fetches Pursuit's music, which is a `data:` URI inside the page. The others are in `src/store/` (`account.ts`, `payments.ts`, `entitlements.ts`) and run only in a web build in live mode. | **No.** The app build never calls them: no email sign-in, checkout goes to Apple only (`src/store/iap.ts`), and the store skips the server in the app (`Store.tsx`, `!IOS_APP && CONFIG.live`). `tests/app-build.mjs` checks that no request leaves the page at start, in the store, on Buy and on Restore. |
-| Fonts | Inside the page (`ios-app/fonts`, `scripts/single-file.mjs`) | **No** (the web build's Google Fonts link is not in the app build) |
-| `src/store/account.ts` | The age answer, kept as "13 or over" or not (never the date) | No: `localStorage` on the device |
-| `src/store/entitlements.ts`, `src/store/iap.ts` | What the Apple ID owns, as StoreKit reports it, cached on the device | No (StoreKit talks to Apple; see below) |
-| `src/game/profile.ts`, settings, bests, runs, progress | The game save, the driver name the player types, bests and run history, settings | No: `localStorage` on the device |
-| `src/ui/feedback.ts` | A feedback report: device model and OS (user agent), screen, GPU, graphics settings, frame rate, the drive | No: shown on screen; the player copies or shares it themselves. If a player emails it, that is the player sending us an email, not the app collecting. |
-| `src/net/` (proximity chat, voice) | A test between tabs on one device, owner mode only | No: owner mode can't be turned on in the app build, so it never loads; it would use the microphone only on a test build, and even there sends nothing off the device |
-| Analytics, crash reporting, ads, tracking SDKs | None in the game or the shell (Capacitor core and iOS only: `ios-app/package.json`) | — |
-| Location | The game never asks for the phone's location; the map is OpenStreetMap data inside the app | — |
+| Every `fetch` in `src/` | Pursuit's music is a `data:` URI inside the page; the store's fetches run only in a web build in live mode | **No** |
+| Fonts | Inside the page | **No** |
+| `src/store/account.ts` | The age answer, kept as "13 or over" or not (never the date) | No |
+| `src/store/entitlements.ts`, `src/store/iap.ts` | What the Apple ID owns (Remove ads included), as StoreKit reports it | No |
+| `src/game/profile.ts`, settings, bests, runs, progress | The game save | No |
+| `src/ads/` | The tracking answer (`ocu.ads.consent`), the boards' impression count (`ocu.ads.impressions`) | No (the AdMob SDK's own collection is the table above) |
+| `src/ui/feedback.ts` | A feedback report the player copies or shares themselves | No |
+| `src/net/` | Owner-mode test only; never loads in the app build | No |
+| Location | The game never asks for the phone's location | — |
 
-## Purchases
-
-In-App Purchase is processed by Apple. Apple's own collection is covered by Apple, not by our label. StoreKit tells
-the app which product ids the Apple ID owns; the app keeps that on the device and sends it nowhere. So purchases do
-not change the answer ("Purchase History" would apply only if we sent it to our own server).
-
-## Tracking
-
-"Does this app track?" **No.** No data is linked to the user or shared with data brokers or ad networks. No App
-Tracking Transparency prompt is needed.
-
-## When this label must change (TODO, the owner's later decisions)
-
-- An account shared between the web and the app (Supabase): then **Contact Info: Email Address** (App Functionality,
-  linked to the user) and **Purchases: Purchase History** (App Functionality, linked) at least.
-- The Founders roll name typed in the app and sent to the owner: **User Content: Other User Content** (App
-  Functionality, linked).
-- Server numbering of App Store Founder Edition sales: **Purchases: Purchase History** and an **Identifier** (the
-  App Store transaction id).
-- Online play or chat (roadmap only): **User Content**, **Identifiers**, possibly **Audio Data** for voice.
-- Any crash reporting or analytics SDK: **Diagnostics** and possibly **Usage Data**.
-The privacy policy (`../pages/privacy.html`) says the same and must change with it.
+Purchases (Remove ads and the rest) are processed by Apple and kept on the device: no "Purchase History" unless we send
+it to our own server. The privacy policy (`../pages/privacy.html`) says the same and must change with this file.

@@ -17,7 +17,7 @@ The game wrapped as an iPhone app with [Capacitor](https://capacitorjs.com) 8.6.
 | `fonts/` | The game's four font families (SIL Open Font License, Latin subsets), put inside the app build's page so it starts with no network |
 | `ios/` | The Xcode project, made by `npx cap add ios` **on Linux** (Capacitor 8 uses Swift Package Manager, so no CocoaPods was needed). `ios/App/App/public/` (the copied game) is not committed: `cap sync` writes it |
 | `store/` | The App Store Connect paperwork: products, privacy label, age rating, listing, name check, screenshots |
-| `pages/` | The privacy policy and support page, ready to host |
+| `pages/` | The privacy policy and support page, ready to host (the policy has an Ads section since 2026-12-09) |
 | `PERF.md` | What the app build costs a phone, measured in the test browser, and where to cut |
 
 What the app build changes from the web game (`../src/platform.ts`): owner mode can't be turned on and there are no
@@ -87,6 +87,12 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    false: the app has no encryption of its own; live mode's HTTPS calls are exempt).
 9. **Submit** (checklist C5) once TestFlight is clean: the screenshots (`store/screenshots/`), the words
    (`store/listing.md`), the review notes in that file, then Add for Review.
+
+10. **Ads** (checklist C6, after the owner's AdMob account, B7): `npm install @capacitor-community/admob@8.5.1 &&
+    npx cap sync ios` here (the 8.x line matches Capacitor 8.6.2; 9.x needs Capacitor 9). Then the owner's AdMob app id in
+    `ios/App/App/Info.plist` (`GADApplicationIdentifier`, now Google's sample id), Google's full SKAdNetwork list there,
+    and the rewarded unit id in `../src/ads/admob.ts`. Test with Google's test unit first (`USE_GOOGLE_TEST_UNIT`).
+    The whole list, and what to check on the phone, is `../PROJECT_OC_ADS.md` part 5. Not run here: no Mac.
 
 To update the app after a change to the game: `npm run sync` again, raise the Build number, archive, upload.
 

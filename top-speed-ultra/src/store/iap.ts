@@ -28,6 +28,7 @@ export const IAP_PRODUCTS: Record<string, string> = {
   'hypercar-founder': `${BUNDLE_ID}.hypercar_founder`,
   'founders-package': `${BUNDLE_ID}.founders_package`,
   'cast-pack-duo': `${BUNDLE_ID}.chad_pack`,
+  'remove-ads': `${BUNDLE_ID}.remove_ads`,          // the app's own item (catalog-app.ts; PROJECT_OC_ADS.md)
 };
 // (a function, not a table built at load: a web build must not keep any of this file)
 const skuOf = (productId: string): string | undefined => Object.keys(IAP_PRODUCTS).find((s) => IAP_PRODUCTS[s] === productId);

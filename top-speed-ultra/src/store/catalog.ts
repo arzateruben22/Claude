@@ -7,13 +7,17 @@ import cosmeticsJson from './cosmetics.json';
 import founderJson from './founder.json';
 import { storeOrder } from './store-order';
 import { carById } from '../game/cars';
+// the iPhone app's own items (only Remove ads today; PROJECT_OC_ADS.md): added to the catalog in the app build only, so a
+// web build, its store and the server's copy never see them (the app sells them through In-App Purchase, iap.ts)
+import { APP_ITEMS } from './catalog-app';
+import { IOS_APP } from '../platform';
 
 // The one founder window (src/store/founder.json): the Founder Pack and the OC Hypercar Founder Edition are sold until
 // the last second of December 31, 2026, Pacific time. catalog.json's founder items name it ("FOUNDER_UNTIL"); the
 // server's copy and the checker read the same file.
 export const FOUNDER_UNTIL: string = founderJson.FOUNDER_UNTIL;
 
-export type Kind = 'pack' | 'livery' | 'kit' | 'style' | 'tip' | 'club';
+export type Kind = 'pack' | 'livery' | 'kit' | 'style' | 'tip' | 'club' | 'app';   // app: an iPhone app item (catalog-app.ts)
 export type Status = 'ready' | 'hook' | 'build';
 export type FinishName = 'gloss' | 'metallic' | 'satin' | 'pearl';
 
@@ -80,6 +84,7 @@ interface Cosmetics {
 }
 
 export const CATALOG = (catalogJson as unknown as Sku[]).map((s) => (s.window?.until === 'FOUNDER_UNTIL' ? { ...s, window: { until: FOUNDER_UNTIL } } : s));
+if (IOS_APP) CATALOG.push(...APP_ITEMS);
 export const COSMETICS = cosmeticsJson as unknown as Cosmetics;
 const ENTS = new Map(COSMETICS.entitlements.map((e) => [e.id, e]));
 const SKUS = new Map(CATALOG.map((s) => [s.sku, s]));

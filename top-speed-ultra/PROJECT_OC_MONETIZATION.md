@@ -292,7 +292,7 @@ and has been checked in renders (§9).
   Vela E owners and reword "Earn the Vela E by driving to buy it" (TODO, owner).
 - **A tip, not a "VIP"**: some people want to pay for a free local game. Pay-what-you-want lets them. One badge at
   any amount, so there's no ladder to climb.
-- **No subscription, battle pass or ads in the first 90 days.** Each of them needs a steady flow of new content, or
+- **No subscription or battle pass in the first 90 days** (ads: the owner's rule of 2026-12-09 replaced "no ads"; rule 8 and `PROJECT_OC_ADS.md`). Each of them needs a steady flow of new content, or
   a large audience, and we have neither yet (§4).
 
 ## 4. Later, and only once each thing exists

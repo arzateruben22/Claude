@@ -27,7 +27,7 @@ from the facts in the "Why" column.
 | Unrestricted web access | **No** | The game has no browser. The few links (the credits' licences) open in Safari, outside the app. |
 | User-generated content | **No** | The only thing a player types is their own driver name, shown on their own run cards on their own phone; nothing is shared. (Proximity chat is a test in owner mode only, which the app build cannot turn on, so it never loads.) |
 | Messaging and chat | **No** | Same: no chat in the app build. |
-| Advertising | **No** | No ads (CLAUDE.md: no ads at launch). |
+| Advertising | **Yes** (from 2026-12-09; owner's rule in CLAUDE.md "Ads") | Freeway billboards in Free Drive (our own house ads today, labelled "Ad" / "Test ad") and an opt-in rewarded ad to continue a Pursuit run after a bust. No interstitials. Ad requests set **max ad content rating Teen** (`src/ads/admob.ts` `maxAdContentRating: 'Teen'`), not child-directed. See "Ads and the rating" below. |
 | In-app purchases | **Yes** (if any product ships in v1: see `products.md`) | Non-consumable cosmetics and one founder car. Apple asks this separately from the rating. |
 | Parental controls / age assurance (if asked) | **No parental controls of our own; the store asks the player's birth month and year before any purchase and refuses under 13** | The age question is neutral and keeps only "13 or over" (`src/store/account.ts`). Under 18, the store asks for a parent's or guardian's yes. |
 
@@ -41,6 +41,15 @@ from the facts in the "Why" column.
   nothing in the pack is adult content as Apple defines it), or the 18+ rule is the store's own rule on top of the
   rating, kept by the age question. Decide with the owner before the pack ships (B5); it may also need a lawyer's word
   on why the pack is 18+ in the first place.
+- **Ads and the rating (2026-12-09).** Apple's rating covers the app's own content; ads are answered as "Advertising:
+  Yes" and must suit the rating. So: AdMob's max ad content rating **Teen (T)** in code, and in the AdMob console
+  (Blocking controls > Sensitive categories) **block**: Gambling and betting (incl. social casino), Dating, Alcohol,
+  Drugs and supplements, Sexual and reproductive health, Weight loss, Get-rich-quick, Religion, Politics, References to
+  sex, Tobacco/vaping. **Decision on alcohol** (the brief asked): block alcohol ads even though Vega & Vinnie's is a
+  bar in the game. Our own V&V house ad advertises the bar as "Sports Bar & Cantina · Patio · Games" and shows no
+  drink; a paid alcohol ad to a 13+ audience is a different thing (in the US most alcohol ad codes require a mostly
+  21+ audience, which a 13+ game can't promise). The owner can reverse it in the AdMob console; say so in DECISIONS.
+  Rewarded ads also go through AdMob's general category review; keep "General categories" open.
 - **The police chase** is the theme a reviewer is most likely to look at. Nothing in it rewards hurting anyone: you
   escape, you don't fight.
 - Setting the rating higher than the answers give is possible in App Store Connect (an "age rating override"); not

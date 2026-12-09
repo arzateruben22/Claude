@@ -47,7 +47,11 @@ import * as P from './road/props';
 import { Radio } from './audio/Radio';
 import { RouteChevrons } from './road/chevrons';
 import { clamp, damp, lerp, smoothstep, MPH } from './util';
-import { Leaderboard, Run, recordRun } from './records';
+import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
+// the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
+// the constant in the web build), so a web build folds them away and keeps none of src/ads/
+import { IOS_APP } from '../platform';
+import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
@@ -239,6 +243,7 @@ export interface Result {
   // what the run added to the miles, Road Points and cash (progress.ts), and where Founders' Road stands
   progress?: { miles: number; points: number; cash: number; founders: string; badges: string[] };
   pursuit?: { heat: number; time: number };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
+  adContinued?: boolean;                         // the app build: continued with an ad after a bust (no board, no bests)
 }
 export interface GameEvents {
   hud: (h: Hud) => void;
@@ -548,6 +553,30 @@ export class Game {
     this.onResize();
     this.input.attach();
     this.startAttract();
+    // (the app build: what the ad chunk may see and do; src/ads/hooks.ts)
+    if (IOS_APP) adHooks.game = {
+      camera: this.camera, net: this.net,
+      adopt: (o, on) => this.adopt(o, on),
+      run: () => (this.attract || this.over || this.foot ? null : this.mode === 'survival' ? 'pursuit' : 'free'),
+      paused: () => this.paused || adHooks.run.hold,
+      daylight: () => this.env.daylight,
+      quality: () => this.settings.quality,
+      player: () => ({ x: this.phys.x, z: this.phys.z }),
+      continueChase: () => {
+        const r = adHooks.run, P = this.pur;
+        if (!r.hold || this.over) return;
+        r.hold = false; r.continued = true;
+        // back to where the car last was clear of the Busted meter, at the speed it had there; the units drop back
+        // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
+        const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
+        this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : PACE_MPH[P.heat] / MPH);
+        this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
+        P.bust = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
+        this.audio.resume(); this.last = performance.now(); this.acc = 0;
+        this.ev.toast('Chase continued · this run is off the leaderboard', 'info');
+      },
+      endBusted: () => { const r = adHooks.run; if (!r.hold || this.over) return; r.hold = false; this.audio.resume(); this.endRun('Busted'); },
+    };
     const warm = this.warmNeeded();
     await this.prebuild('Building the freeway', 0, warm ? 0.6 : 1);
     await this.warmUp('Building the freeway', 0.6, 1);           // High and Ultra: the menu's drive ready before it shows
@@ -850,6 +879,7 @@ export class Game {
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     this.traffic.fill(this.view());
     this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0 };
+    if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
     this.progress.runStart();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
@@ -2344,7 +2374,7 @@ export class Game {
       if (path !== this.lastMain && !this.attract) {
         this.ev.toast(path.label + (path.name ? ' · ' + path.name : ''), 'info');
         const crossed = this.lastMain && this.lastMain.route !== path.route ? 1 : 0;
-        this.earned(this.profile.add({ freeway: path.label, interchange: crossed }));
+        if (!(IOS_APP ? adHooks.run.continued : false)) this.earned(this.profile.add({ freeway: path.label, interchange: crossed }));
       }
       this.lastMain = path;
     }
@@ -2525,7 +2555,7 @@ export class Game {
     this.adapt(interval);
     this.actions();
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
-    else if (!this.paused) {
+    else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
       else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
@@ -2554,6 +2584,7 @@ export class Game {
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear);
     this.updateCamera(dt);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
+    if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
     this.weatherTick(dt);
@@ -2831,7 +2862,7 @@ export class Game {
       this.overtakes++;
       this.comboT = 4;
       if (ps.close) this.nearMisses++;
-      this.earned(this.profile.add(ps.close ? { nearMiss: 1, runNearMisses: this.nearMisses, cashMult: this.cashMult } : { cleanPass: 1, cashMult: this.cashMult }));
+      if (!(IOS_APP ? adHooks.run.continued : false)) this.earned(this.profile.add(ps.close ? { nearMiss: 1, runNearMisses: this.nearMisses, cashMult: this.cashMult } : { cleanPass: 1, cashMult: this.cashMult }));
       const pts = Math.round((ps.close ? 250 : 100) * this.combo);
       this.score += pts;
       this.ev.toast(ps.close ? `Near miss +${pts}` : `Clean pass +${pts}`, 'good');
@@ -2847,6 +2878,7 @@ export class Game {
       // (the distance that pays is capped at the race tune's pace while the hypercar runs Unleashed)
       this.prof.t += dt; if (!this.wrongWay) { this.prof.dist += fwd; this.prof.paid += this.earnCap > 0 ? Math.min(fwd, this.earnCap * dt) : fwd; }
       this.prof.flush -= dt;
+      if (IOS_APP ? adHooks.run.continued : false) { this.prof.t = 0; this.prof.dist = 0; this.prof.paid = 0; }   // (a continued run earns nothing)
       if (this.prof.flush <= 0) {
         this.prof.flush = 0.5;
         this.earned(this.profile.add({ time: this.prof.t, distance: this.prof.dist, paid: this.prof.paid, speed: Math.abs(p.vx), streak: this.bestStreak, runNearMisses: this.nearMisses, cashMult: this.cashMult }));
@@ -2860,7 +2892,7 @@ export class Game {
       const v = Math.max(0, view.v);
       const pin = this.pin;                                       // one object reused every step: nothing allocated on the drive path
       pin.mps = v; pin.paid = this.earnCap > 0 ? Math.min(v, this.earnCap) : undefined; pin.driving = playing; pin.auto = this.autoDrive; pin.wrongWay = this.wrongWay; pin.controls = c; pin.tier = this.trafficTier;
-      this.progress.tick(dt, pin);
+      if (!(IOS_APP ? adHooks.run.continued : false)) this.progress.tick(dt, pin);
     }
     if (playing) this.scoreStep(dt);
     if (playing) {
@@ -2897,13 +2929,20 @@ export class Game {
     P.tail = tail <= 150 ? tail : -1;
     // the pace: under it with a unit on you, the Busted meter fills (from just under the pace in BUST_S, at a standstill
     // in half that); over it, or clear of the unit, it drains
-    const pace = PACE_MPH[P.heat] / MPH, v = Math.abs(p.vx), slow = near < BUST_M && v < pace && P.t > BUST_GRACE;
+    const pace = PACE_MPH[P.heat] / MPH, v = Math.abs(p.vx), slow = near < BUST_M && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
+    // (the app build: where the car last was clear of the meter, for a continue after a bust)
+    if (IOS_APP && P.bust <= 0 && !slow && this.path === view.path) { const sn = adHooks.run.snap; sn.path = this.path; sn.s = p.s; sn.d = p.d; sn.v = p.vx; sn.ok = true; }
     P.warnT -= dt;
     if (slow) {
       if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(`Too slow: a unit is on you. Over ${PACE_MPH[P.heat]} mph or you're busted`, 'bad'); }
       P.bust += dt * (1 + (pace - v) / pace);
     } else P.bust = Math.max(0, P.bust - dt * 1.5);
-    if (P.bust >= BUST_S) { P.bust = BUST_S; this.endRun('Busted'); return; }
+    if (P.bust >= BUST_S) {
+      P.bust = BUST_S;
+      // the app build: the opt-in continue card, once per run (src/ads/AdLayer.tsx); the game holds until it is answered
+      if (IOS_APP && !adHooks.run.offered && adHooks.bust?.()) { adHooks.run.offered = true; adHooks.run.hold = true; this.audio.suspend(); return; }
+      this.endRun('Busted'); return;
+    }
     // the music: the second track while a unit is within 60 m or the meter is up; back to the first once clear of 110 m
     this.scoreHot = P.bust > 0 || (this.scoreHot ? near < 110 : near < 60);
     this.soundtrack.setIntensity(this.scoreHot ? 1 : 0);
@@ -2956,17 +2995,20 @@ export class Game {
     this.soundtrack.stop(1.5);
     this.profile.endRun();
     const score = Math.round(this.score);
-    const best = loadBest(this.mode), newBest = score > best;
+    // the app build: a run continued with an ad goes on no board and counts for no best (CLAUDE.md "Ads")
+    const cont = IOS_APP ? adHooks.run.continued : false;
+    const best = loadBest(this.mode), newBest = !cont && score > best;
     if (newBest) saveBest(this.mode, score);
     const run: Run = { mode: this.mode, score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.lastMain?.label ?? '' };
     const rc = this.runCar(); if (rc.tune) { run.tune = rc.tune; run.car = carById(rc.car).name; }   // a two-tune car's runs carry their tune and its name (the board marks Unleashed)
-    const board = recordRun(run);
-    const bests = this.finishScores();
-    const jobs = this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road, errands: this.errand?.done ? [this.errand.job.key] : [] });
+    const board = cont ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
+    const bests: RunBests = cont ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
+    if (cont) this.bests.banked = true;
+    const jobs = cont ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road, errands: this.errand?.done ? [this.errand.job.key] : [] });
     this.errand = null;
     this.progress.save();
     const pd = this.progress.runDelta(), fnd = this.progress.founders();
-    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...(this.pur.on ? { pursuit: { heat: this.pur.heat, time: this.pur.t } } : {}), ...this.runCar() }), 1200);
+    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...(this.pur.on ? { pursuit: { heat: this.pur.heat, time: this.pur.t } } : {}), ...(cont ? { adContinued: true } : {}), ...this.runCar() }), 1200);
   }
 
   // ------------------------------------------------------------------------------------------ the run's scores (bests.ts)
@@ -3015,7 +3057,7 @@ export class Game {
   // Adaptive quality eased the traffic, the same rule the end card applies. A run that ended already banked itself (finishScores).
   private bankRun() {
     const b = this.bests;
-    if (b.banked || this.attract) return;
+    if (b.banked || this.attract || (IOS_APP ? adHooks.run.continued : false)) return;
     b.banked = true;
     if (b.diff) {
       const v = round1(b.minute.best);
@@ -3842,6 +3884,7 @@ export class Game {
     Object.assign(this.input.c, c);
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {
+      if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
       if (cruise > 0) this.autopilot(this.input.c, cruise);
       else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, gas);
       this.simulate(DT);

@@ -63,6 +63,9 @@ const TEST_BUILD = ownerTestBuild();
 // Proximity chat (test), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
 // "Proximity chat (test)" are on and a Free Drive runs (off: no chunk run, no channel opened)
 const ProximityChat = lazy(() => import('./ProximityChat'));
+// the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): their own lazy chunk and React root beside this App; a web build has
+// neither (a module-level statement here rather than in main.tsx: main.tsx's own dynamic import reordered the web build's modules)
+if (IOS_APP) void import('../ads/mount').then((m) => m.mountAds());
 // the line under the hero: what the score is (Free Drive has no clock)
 const FASTEST = 'The heat rises every 30 s: more units, faster, quicker to ram. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
@@ -878,7 +881,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <div className="overlay center">
           <div className="panel narrow result">
             <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
-            <h2>{result.reason}</h2>
+            <h2>{IOS_APP && result.adContinued ? `${result.reason} · continued with an ad` : result.reason}</h2>
             {/* the score that counts comes first (its value, rank and gap), above the points and the numbers, so the sticky button row never covers it */}
             {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>

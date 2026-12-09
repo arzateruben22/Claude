@@ -22,6 +22,21 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>GADApplicationIdentifier</key>
+	<!-- TODO (owner): the AdMob app id (AdMob > Apps > App settings). This is Google's published SAMPLE app id, a
+	     placeholder so the plugin can start in a test build; replace it before any release (PROJECT_OC_ADS.md part 5). -->
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allowing tracking lets the ads in OC Ultra be picked for you. Ask App Not to Track and you still see ads, just not personalized ones. Nothing in the game changes either way.</string>
+	<key>SKAdNetworkItems</key>
+	<!-- Google's own SKAdNetwork id. Google publishes a longer list of third-party buyers' ids for AdMob: paste it in
+	     from Google's iOS quick-start page on the Mac (PROJECT_OC_ADS.md part 5); not fetched here. -->
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

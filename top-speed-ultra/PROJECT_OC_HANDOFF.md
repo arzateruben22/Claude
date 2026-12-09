@@ -5,6 +5,21 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Ads in the iPhone app (owner, 2026-12-09 ~11:10 AM PT; built; branch `claude/pursuit-one`; not published)
+
+- Asked: ads in Free Drive and Pursuit to earn on the side; answers: billboards + opt-in rewarded continue, Remove ads,
+  no pop-ups, Apple's tracking prompt (DECISIONS 2026-12-09 ~11:15 AM PT; CLAUDE.md "Ads"; brief
+  `owner-refs/briefs/ads-2026-12-09.md`). Design, research, earnings: `PROJECT_OC_ADS.md`.
+- Done (PROGRESS, 2026-12-09 "ads in the iPhone app"): `src/ads/` seam, test provider ("Test ad"), AdMob stub,
+  billboards with honest IAB/MRC impression counting, the Pursuit continue (once per run, off the board, earns nothing),
+  Remove ads, the pre-prompt + ATT/UMP plumbing, Info.plist keys, privacy policy/label, age rating, listing, products,
+  App Store checklist A18-A21 / B7-B9 / C6. App build only; web builds byte-for-byte unchanged in JS. Suite group `ads`.
+- Waiting on the owner: AdMob account, payments, app and rewarded unit (B7); `app-ads.txt` (B8); Remove ads price,
+  local sponsors, alcohol block (B9).
+- Left: the Mac step C6 (install the plugin, real ids, test ATT/UMP/ads on a phone); a real-phone frame-rate look with
+  boards; an intrinsic network (Anzu/Admix/Frameplay) only if the owner wants to apply; a review of the consent and
+  privacy wording (Fable-class per the triage rule: privacy/business rules) before submission.
+
 ## V&V loading screen, passport off the HUD, 1st/3rd toggle, NPC through the wall (owner, 2026-12-09 ~7:55 AM PT; done; branch `claude/pursuit-one`; not published)
 
 - Asked: remove the Passport pill from V&V's HUD; the NPC walking through the wall by the patio window (and the
@@ -571,6 +586,18 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt: review the ads' consent, privacy and earning rules (queued 2026-12-09 ~3:05 PM PT by the ads session)
+
+> Adversarial review of the iPhone app's ads on `claude/pursuit-one` (CLAUDE.md "Ads (owner, 2026-12-09)";
+> `PROJECT_OC_ADS.md`; brief `owner-refs/briefs/ads-2026-12-09.md`). Read `src/ads/` (AdLayer.tsx, admob.ts,
+> billboards.ts), the IOS_APP blocks in `src/game/Game.ts`, `ios-app/pages/privacy.html`,
+> `ios-app/store/privacy-label.md`, `age-rating.md`. Check: (1) no ad request before the pre-prompt, ATT and UMP
+> order and `npa` for anyone without consent; (2) a continued Pursuit run can never earn XP, credits, miles, a best
+> or a leaderboard place (look for any path that banks it); (3) the privacy policy and label match what AdMob
+> collects (App Store "state 2"), and the 13+ / Teen rating holds; (4) the web builds still carry none of it
+> (`tests/web-build-diff.py`). Proof: `node tests/app-build.mjs <ios build> --only=ads,app,store`; log findings in
+> PROJECT_OC_PROGRESS.md; fix only what is wrong.
 
 ### In flight: proximity chat, step 1, on the device (owner, 2026-12-06 ~8:00 PM PT)
 

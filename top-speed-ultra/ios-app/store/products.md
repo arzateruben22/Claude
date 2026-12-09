@@ -38,6 +38,22 @@ are unlikely to finish in three weeks. If the app reaches the store after Decemb
 So: **version 1's products are the two founder items only if the app can be approved and live before December 31,
 2026; otherwise none.** The owner decides (TODO).
 
+## Remove ads (added 2026-12-09; PROJECT_OC_ADS.md)
+
+| Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
+| --- | --- | --- | --- | --- | --- | --- |
+| `remove-ads` (`src/store/catalog-app.ts`, the app's own items; not in `catalog.json`, not on the web) | `com.topspeedoc.ultra.remove_ads` | Non-Consumable | Remove Ads | not sold on the web (the web has no ads) | **$2.99 proposed, TODO (owner decides)** | **Yes, if version 1 has ads**: it does not depend on the founder window |
+
+- Display name (10): `Remove Ads`
+- Description (44): `Turns off billboard ads and the ad continue`
+- Review note: "Turns off the app's ads: Free Drive's billboards show the game's own art instead of ads, and Pursuit's
+  optional watch-an-ad-to-continue card no longer appears (so there is no continue at all; nothing is given instead).
+  Changes nothing about driving or scoring; gives no in-game currency."
+- Why no free continue with it: a continue you could buy would be selling power (CLAUDE.md). With Remove ads the card
+  is simply gone.
+- Restore Purchases brings it back (it is a non-consumable like the rest: `iap.ts` maps the product to the `no-ads`
+  grant).
+
 ## What to type in App Store Connect for each
 
 Apple's limits: display name up to 30 characters, description up to 45 characters. Each needs a review screenshot of

@@ -47,12 +47,18 @@ before each submission. Character counts are measured (Apple's limits in bracket
     • Plays offline: everything is inside the app.
     • Touch controls built for a phone, upright or sideways.
     • Graphics presets from a light retro look to Ultra, with a built-in check that suggests one for your phone.
-    • No ads. No account needed. Your progress stays on your phone.
+    • No pop-up ads, ever. A few freeway billboards in Free Drive carry ads, and after a bust in Pursuit you can
+      choose to watch one to keep the chase going. Remove ads with one purchase.
+    • No account needed. Your progress stays on your phone.
 
     Traffic and weather are simulated, not live. Everything in the game today is free to play; optional cosmetic items
     may be offered in the store.
 
     Map data © OpenStreetMap contributors, via Overture Maps, ODbL.
+
+**Ads (2026-12-09):** App Store Connect asks "Does your app contain ads?" in the app's information: answer **Yes** once
+AdMob or any ad is live (the house ads on the billboards count as ads too). The wording above says what the app does;
+don't call the billboards "real" ads while they carry only our own house ads.
 
 **Check before submitting (TODO):** each feature named above against the build on the phone: the twelve starts are
 `src/game/settings.ts` STARTS; Auto-drive needs a destination (`Game.setAutoDrive`); the earnable cars are
@@ -98,6 +104,13 @@ Marketing URL optional.
     with Restore Purchases in the Store. The app has no other way to pay and links to no web store.
 
     The store asks the player's birth month and year before any purchase and is for players 13 and over.
+
+    Ads: the app contains ads (Google AdMob). Some freeway billboards in Free Drive show ads (in this build our own
+    house ads, labelled "Ad"); after being busted in Pursuit the player may choose to watch a rewarded ad to continue
+    the chase once per run ("No thanks" ends the run as usual; a continued run is not ranked). There are no
+    interstitial ads. Before the first ad request the app explains tracking and shows the App Tracking Transparency
+    prompt; anyone who declines gets non-personalized ads. "Remove ads" (non-consumable) turns ads off.
+    To see the rewarded ad: choose Pursuit, Start run, slow down with a patrol car behind you until "Busted".
 
     Contact for review: TODO (owner: name, phone, email in App Store Connect's App Review Information).
 

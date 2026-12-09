@@ -27,6 +27,10 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | A15 | A name check: other apps and trademarks called "Top Speed" | done 2026-12-07 (some hosts blocked; a lawyer's search still needed) | `ios-app/store/name-check.md` |
 | A16 | A memory and size budget for a phone: what loads at start, what Pursuit's music costs, where to cut | done 2026-12-07 (measured in the test browser only; `tests/phone-budget.mjs`) | `ios-app/PERF.md` |
 | A17 | Step-by-step for the Mac: open, sign, run on a phone, upload to TestFlight | written 2026-12-07 (not yet run on a Mac) | `ios-app/README.md` |
+| A18 | Ads (owner, 2026-12-09): the ad seam (`AdProvider`), a test provider labelled "Test ad", the AdMob slot (stub) | done 2026-12-09 (`tests/app-build.mjs` group `ads`; the web builds unchanged) | `src/ads/`, `PROJECT_OC_ADS.md` |
+| A19 | Free Drive billboards with house ads and honest impression counting; Pursuit's opt-in rewarded continue (once per run, off the leaderboard) | done 2026-12-09 (test provider only) | `src/ads/`, `src/game/Game.ts` |
+| A20 | "Remove ads" non-consumable (`com.topspeedoc.ultra.remove_ads`), restorable | done 2026-12-09 (price TODO: $2.99 proposed) | `src/store/catalog-app.ts`, `iap.ts`, `store/products.md` |
+| A21 | Tracking: our pre-prompt, Google's consent (UMP) and Apple's ATT through the plugin; `NSUserTrackingUsageDescription`, `GADApplicationIdentifier` (sample id, TODO), `SKAdNetworkItems`; privacy label, policy, age rating and listing updated | done 2026-12-09 (plumbing only: ATT/UMP run once the plugin is on the Mac) | `Info.plist`, `store/`, `pages/privacy.html` |
 
 ## B. Needs the owner
 
@@ -38,6 +42,9 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | B4 | Where the privacy policy and support page are hosted (a public address) | owner |
 | B5 | Decide: does the Chad Pack ship in version 1 or stay hidden | owner |
 | B6 | Keep the ElevenLabs plan's terms or receipt for the two tracks | owner |
+| B7 | AdMob account, payments profile (tax form, bank), the iOS app and one Rewarded ad unit; blocking controls (Teen, sensitive categories) and the consent messages (`PROJECT_OC_ADS.md` part 5) | owner |
+| B8 | `app-ads.txt` on the root of the developer website named in App Store Connect | owner |
+| B9 | Decide: the Remove ads price ($2.99 proposed); whether to sell billboards to local sponsors; whether alcohol ads stay blocked | owner |
 
 ## C. Needs a Mac and the account
 
@@ -48,9 +55,12 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | C3 | Apple's In-App Purchase wired to the seam (A5) and tested in the sandbox | needs a Mac |
 | C4 | TestFlight round with the owner and friends | needs a Mac |
 | C5 | Submit for review | needs a Mac |
+| C6 | Install `@capacitor-community/admob@8.5.1`, set the app id and rewarded unit id, Google's SKAdNetwork list; test ATT, UMP and a test rewarded ad on the phone; App Privacy "state 2" and "Contains ads" in App Store Connect | needs a Mac (and B7) |
 
 ## Rules that hold here
 
 - The store stays in test mode until the owner says live. Nothing is sold before it exists in the game.
 - Never sell power, credits or random rewards. Purchases are 13+; the Chad Pack is 18+.
+- Ads (owner, 2026-12-09): the app only; billboards in Free Drive, an opt-in rewarded continue in Pursuit, Remove ads, no
+  pop-ups; ads never give credits, XP, score or driving. `PROJECT_OC_ADS.md`.
 - Our own brands only. No claim the game cannot back (no live weather, no multiplayer).
