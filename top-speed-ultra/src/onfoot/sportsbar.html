@@ -53,6 +53,36 @@
   #bar { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: rgba(241, 239, 231, 0.2); overflow: hidden; }
   #bar i { display: block; height: 100%; width: 0%; background: var(--lime); transition: width 0.2s; }
   #status { font-size: calc(13px * var(--ts)); opacity: 0.85; min-height: 18px; }
+  /* (owner, 2026-12-09) the loading screen from the owner's image: the art at the top (the full width on a phone, its
+     foot fading into the near-black), the OC mark top left, the words and the slanted bar over the dark at the foot */
+  #loading.vvl { display: block; padding: 0; gap: 0; text-align: left; background: #05070c; overflow: hidden; }
+  .vvl-art { position: absolute; left: 0; right: 0; top: 0; height: min(100%, calc(100vw * 1.4375)); background: #0b1020 center 30% / cover no-repeat; }
+  .vvl-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 12, 0.25) 0%, rgba(5, 7, 12, 0) 14%, rgba(5, 7, 12, 0) 52%, rgba(5, 7, 12, 0.72) 80%, #05070c 100%); }
+  .vvl-mark { position: absolute; left: calc(20px + var(--safe-l)); top: calc(18px + var(--safe-t)); display: flex; align-items: flex-end; gap: 7px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+  .vvl-mark svg { display: block; width: 92px; height: auto; transform: skewX(-6deg); }
+  .vvl-mark span { font: italic 900 15px/1 var(--wide); letter-spacing: 0.18em; color: #eef1f5; margin-bottom: 3px; }
+  .vvl-foot { position: absolute; left: calc(22px + var(--safe-l)); right: calc(22px + var(--safe-r)); bottom: calc(30px + var(--safe-b)); max-width: 620px; }
+  #loading.vvl .vvl-where { margin: 0 0 6px; max-width: none; color: #7fd3ff; font: italic 700 calc(13px * var(--ts, 1))/1.2 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+  #loading.vvl h1 { margin: 0; transform: skewX(-9deg); transform-origin: left bottom; font: italic 900 clamp(28px, 9.8vw, 76px)/0.98 var(--wide); letter-spacing: 0; white-space: nowrap; color: #f4f6f9;
+    background: linear-gradient(180deg, #ffffff 0%, #e4e8ee 46%, #a3aab5 56%, #f1f3f6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7)); }
+  #loading.vvl h1 small { display: block; margin-top: 9px; transform: none; font: italic 500 calc(15px * var(--ts, 1))/1.25 var(--sans); letter-spacing: 0.05em; color: #e9edf3; -webkit-text-fill-color: #e9edf3; background: none; white-space: normal; }
+  #loading.vvl #bar { display: flex; align-items: center; gap: 4px; width: 100%; height: 12px; margin: 20px 0 10px; border-radius: 0; background: none; overflow: visible; }
+  #loading.vvl #bar b { flex: none; width: 6px; height: 12px; background: #7fd3ff; transform: skewX(-32deg); box-shadow: 0 0 8px rgba(127, 211, 255, 0.7); }
+  #loading.vvl #bar .vvl-track { flex: 1; height: 5px; margin-left: 5px; background: rgba(205, 214, 228, 0.3); transform: skewX(-32deg); overflow: hidden; }
+  #loading.vvl #bar .vvl-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4fbfff, #a6e6ff); box-shadow: 0 0 10px rgba(127, 211, 255, 0.85); transition: width 0.25s ease-out; }
+  .vvl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: italic 500 calc(15px * var(--ts, 1))/1.3 var(--sans); color: #e6ebf2; }
+  #loading.vvl #status { min-height: 0; opacity: 1; font-size: inherit; }
+  #pct { font-variant-numeric: tabular-nums; }
+  #loading.vvl .vvl-note { margin: 16px 0 0; max-width: none; font-size: calc(11.5px * var(--ts, 1)); line-height: 1.4; opacity: 0.6; }
+  #loading.vvl-rm #bar .vvl-track i { transition: none; }
+  /* a phone held sideways (or any wide, short window): the art fills the screen, darkened at the left and the foot */
+  @media (orientation: landscape) {
+    .vvl-art { height: 100%; background-position: center 38%; }
+    .vvl-art::after { background: linear-gradient(90deg, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.35) 55%, rgba(5, 7, 12, 0) 80%), linear-gradient(180deg, rgba(5, 7, 12, 0) 45%, rgba(5, 7, 12, 0.8) 100%); }
+    .vvl-foot { bottom: calc(18px + var(--safe-b)); max-width: min(560px, 62vw); }
+    #loading.vvl h1 { font-size: clamp(26px, 5.4vw, 64px); }
+    #loading.vvl .vvl-note { display: none; }
+  }
   .sheet { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10, 9, 22, 0.58); z-index: 4; padding: 16px; }
   .sheet.on { display: flex; }
   .sheet .panel { width: min(470px, 100%); max-height: calc(100% - 20px); overflow: auto; padding: 18px 18px 14px; }
@@ -427,12 +457,19 @@
   /* (owner, 2026-12-08: "a 1st person and 3rd person button easy to click without having to go to the menu") the
      view switch at the foot: two halves, one tap each, the current one lit (aria-pressed); the top view is in
      Camera & graphics (O on a keyboard), where neither half is lit */
-  #viewBtn.vtog { padding: 2px; gap: 2px; }
-  #viewBtn.vtog button { min-width: 54px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-family: var(--sans); font-size: calc(16px * var(--ts)); font-weight: 700; }
-  #viewBtn.vtog button:hover { background: rgba(255, 255, 255, 0.12); }
-  #viewBtn.vtog button[aria-pressed="true"] { background: #B9D9F2; color: #0F1420; }
-  #viewBtn.vtog button:focus-visible { outline: 3px solid var(--lime); outline-offset: 1px; }
-  #viewBtn.vtog:hover { background: rgba(18, 16, 24, 0.78); }
+  /* (owner, 2026-12-09: "make 1st/3rd a one-tap toggle that shows the view it switched to") one button: a tap anywhere
+     flips first and third person; the light-blue knob slides to the view it switched to (no slide under reduced motion)
+     and #viewTag shows "1st person" / "3rd person" for a moment. In the top view the knob is off */
+  #viewBtn.vtog { padding: 2px; gap: 0; cursor: pointer; }
+  #viewBtn.vtog > span[data-pv] { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 58px; min-height: 44px; color: #fff; font-family: var(--sans); font-size: calc(16px * var(--ts)); font-weight: 700; transition: color 0.2s; }
+  #viewBtn.vtog > span[data-on="true"] { color: #0F1420; }
+  #viewBtn.vtog .vknob { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 58px; border-radius: 999px; background: #B9D9F2; transition: transform 0.22s ease-out, opacity 0.2s; }
+  #viewBtn.vtog[data-view="third"] .vknob { transform: translateX(58px); }
+  #viewBtn.vtog[data-view="overhead"] .vknob { opacity: 0; }
+  #viewBtn.vtog:hover { background: rgba(40, 38, 52, 0.84); }
+  #viewBtn.vtog:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  #viewTag { position: absolute; left: 50%; bottom: calc(84px + var(--safe-b)); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(18, 16, 24, 0.86); border: 1px solid rgba(185, 217, 242, 0.55); color: #fff; font-family: var(--sans); font-size: calc(14px * var(--ts)); font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  #viewTag.on { opacity: 1; transition: none; }   /* (shown at once; it fades out) */
 </style>
 </head>
 <body>
@@ -444,7 +481,10 @@
     <button id="needs" class="glass" aria-haspopup="dialog" aria-label="Your mood and needs (Tab)"></button>
     <button id="menu" class="glass" aria-label="Settings (pause)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   </div>
-  <div id="viewBtn" class="glass vtog" role="group" aria-label="Camera: first or third person (V)"><button type="button" data-pv="first" aria-pressed="true" aria-label="First person">1st</button><button type="button" data-pv="third" aria-pressed="false" aria-label="Third person">3rd</button></div>
+  <!-- (owner, 2026-12-09: "1st/3rd as one tap toggle") one button: a tap anywhere on it flips the view; the lit half
+       slides to the view it switched to, and #viewTag says it for a moment -->
+  <button id="viewBtn" type="button" class="glass vtog" data-view="first" aria-label="Camera: first person. Tap for third person (V)"><span class="vknob" aria-hidden="true"></span><span data-pv="first" data-on="true" aria-hidden="true">1st</span><span data-pv="third" data-on="false" aria-hidden="true">3rd</span></button>
+  <div id="viewTag" role="status" aria-live="polite"></div>
   <button id="chatBtn" class="glass" aria-label="Say something: type your own line" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/><path d="M8.5 10h7M8.5 13h4.5"/></svg></button>
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <button id="act2" aria-label="Second action"></button>
@@ -632,12 +672,19 @@
 </div>
 <div id="busy" role="status" aria-live="polite"></div>
 <div id="fade" aria-hidden="true"></div>
-<div id="loading" role="status" aria-live="polite">
-  <div class="board" aria-hidden="true">V&amp;V</div>
-  <h1>VEGA &amp; VINNIE&#39;S<small>SPORTS BAR &amp; CANTINA · PATIO · GAMES</small></h1>
-  <p>Our own fictional sports bar on South Claudina Way, Anaheim. Built in code at load: the bar, the screens, the patio and the lot. The people and the matches are simulated.</p>
-  <div id="bar"><i></i></div>
-  <div id="status">Loading…</div>
+<!-- (owner, 2026-12-09, owner-refs/images/vv-loading-2026-12-09/loading-screen-ref.png) the loading screen: the owner's
+     art behind (venues/sportsbar/loadscreen.ts paints it and the OC mark), the street, the name, the line under it, a
+     slanted bar driven by the real build steps, the step and the percent -->
+<div id="loading" class="vvl" role="status" aria-live="polite">
+  <div class="vvl-art" aria-hidden="true"></div>
+  <div class="vvl-mark" aria-hidden="true"></div>
+  <div class="vvl-foot">
+    <p class="vvl-where">South Claudina Way · Anaheim</p>
+    <h1>VEGA &amp; VINNIE&#39;S<small>Sports Bar &amp; Cantina · Patio · Games</small></h1>
+    <div id="bar" role="progressbar" aria-label="Loading Vega &amp; Vinnie&#39;s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b><b></b><span class="vvl-track"><i></i></span></div>
+    <div class="vvl-row"><span id="status">Loading…</span><span id="pct">0%</span></div>
+    <p class="vvl-note">Our own fictional sports bar. The people and the matches are simulated.</p>
+  </div>
 </div>
 <script type="module" src="./venues/sportsbar/main.ts"></script>
 </body>

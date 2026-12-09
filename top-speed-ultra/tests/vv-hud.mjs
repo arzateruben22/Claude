@@ -30,7 +30,7 @@ for (const [tag, vw, vh] of [['portrait', 393, 852], ['landscape', 852, 393]]) {
   await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: 2400000, polling: 500 });
   await frames(page, 4);
   // a pose puts the camera back in first person: tap the view button until it offers the next mode (third person on)
-  const third = async () => { for (let k = 0; THIRD && k < 3 && /third/i.test(await page.getAttribute('#viewBtn', 'aria-label') ?? ''); k++) { await page.click('#viewBtn'); await frames(page, 8); } };
+  const third = async () => { for (let k = 0; THIRD && k < 3 && /Tap for third|Switch to third/i.test(await page.getAttribute('#viewBtn', 'aria-label') ?? ''); k++) { await page.click('#viewBtn'); await frames(page, 8); } };
   await third();
   const shot = async (n, name, note) => { const f = `${tag}-${n}-${name}.png`; await page.screenshot({ path: path.join(OUT, f) }); out.shots.push({ file: f, note, hud: await labels(page) }); console.log(f); };
   if (tag === 'portrait') await shot(1, 'arrive-lot', 'arriving in the lot, Saturday 9 PM');

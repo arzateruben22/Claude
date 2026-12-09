@@ -168,13 +168,13 @@ export class BarHud {
     }
     this.needsEl.addEventListener('click', () => this.onNeeds());
     // the 1st | 3rd switch: a capture listener on the HUD takes the tap before Lot 57's own listener on #viewBtn (which
-    // steps through the views), so one tap is always the half tapped
+    // steps through the views). (owner, 2026-12-09: "1st/3rd as one tap toggle") one tap anywhere on it flips first and
+    // third person; from the top view it goes back to the person view you had (as V does)
     hudEl.addEventListener('click', (e) => {
       const t = e.target as HTMLElement, sw = $('viewBtn');
       if (!sw.contains(t)) return;
       e.stopPropagation();
-      const b = t.closest('button[data-pv]') as HTMLButtonElement | null;
-      if (b) this.onPersonView(b.dataset.pv as 'first' | 'third');
+      this.onPersonView(this.viewNow === 'overhead' ? this.personView : this.viewNow === 'first' ? 'third' : 'first');
     }, true);
     this.settingsInit();
     $('tvchip').addEventListener('click', () => { quiet(); this.onGuide(); });
@@ -203,11 +203,30 @@ export class BarHud {
   }
   // ------------------------------------------------------------------------------------------------ S1's controls
   /** the view: the 1st | 3rd switch's lit half (neither in the top view) and the camera page's three buttons */
+  /** the view the switch shows, and the person view to go back to from the top view */
+  viewNow: BarView = 'first'; personView: 'first' | 'third' = 'first';
+  private viewTagT = 0; private viewSet = false;
   setView(v: BarView) {
     $('hud').classList.toggle('ovh', v === 'overhead');
-    for (const b of $('viewBtn').querySelectorAll('button[data-pv]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.pv === v));
+    const sw = $('viewBtn'), changed = this.viewSet && v !== this.viewNow;
+    this.viewNow = v; if (v !== 'overhead') this.personView = v; this.viewSet = true;
+    sw.dataset.view = v;
+    for (const b of sw.querySelectorAll<HTMLElement>('[data-pv]')) b.dataset.on = String(b.dataset.pv === v);
+    const name = (x: BarView) => (x === 'first' ? 'first person' : x === 'third' ? 'third person' : 'the top view');
+    const next: BarView = v === 'overhead' ? this.personView : v === 'first' ? 'third' : 'first';
+    sw.setAttribute('aria-label', `Camera: ${name(v)}. Tap for ${name(next)} (V)`);
     for (const b of $('segView').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === v));
+    // the view it switched to, for a moment (not on the page's first setting)
+    if (changed) {
+      const tag = $('viewTag');
+      tag.textContent = v === 'first' ? '1st person' : v === 'third' ? '3rd person' : 'Top view';
+      tag.dataset.n = String(Number(tag.dataset.n ?? 0) + 1);   // (how many times it has shown: the checks, whose frames outlast it)
+      tag.classList.add('on'); clearTimeout(this.viewTagT);
+      this.viewTagT = window.setTimeout(() => tag.classList.remove('on'), 1400);
+    }
   }
+  /** the view tag's words while it shows (the checks) */
+  get viewTagText() { const t = $('viewTag'); return t.classList.contains('on') ? t.textContent ?? '' : ''; }
   /** the crowd row in Tonight's sheet: who's here is simulated (no level by the hour any more: the room is steady) */
   setCrowdOpen(open: boolean) { $('crowdText').textContent = open ? 'Simulated people' : 'Simulated people · Closed'; }
   // ------------------------------------------------------------------------------------------------ the settings sheet

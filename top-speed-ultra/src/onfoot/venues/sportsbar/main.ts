@@ -25,7 +25,8 @@ import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
 import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
-import { Hud, loading, doneLoading } from '../../engine/hud';
+import { Hud, doneLoading } from '../../engine/hud';
+import { paintLoadScreen, loadStep } from './loadscreen';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
 import { yourCar, yourCarId } from '../../engine/lot';
 import { ParkedCars } from './parked';
@@ -143,8 +144,13 @@ async function main() {
   const dimEnvGround = () => { if (!envGround) return; (envGround.material as THREE.MeshBasicMaterial).color.setHex(envGroundHex).multiplyScalar(0.03 + 0.97 * env.daylight ** 1.5); envInternals.envDirty = true; envInternals.envT = 0; };
 
   // ------------------------------------------------------------------------------------------ build the world
-  const steps: [string, number][] = [['Reading the map', 0.06], ['Painting the textures', 0.12], ['Laying out Claudina Way and the I-5', 0.3], [`Building ${BAR_NAME}`, 0.5], ['Striping the lot', 0.58], ['Baking the lights', 0.68], ['Mapping where you can walk', 0.78], ['Your driver', 0.86], ["Building your driver's close-up", 0.92], ['Parking cars', 0.96]];
-  let si = 0; const stage = async (skipTo?: number) => { if (skipTo !== undefined) si = skipTo; loading(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
+  // (owner, 2026-12-09, the new loading screen: loadscreen.ts) each step's words name the real work that follows it:
+  // reading the map, the textures, the streets, the bar itself (its counter and taps), the lot, the lights (the patio's
+  // string lights and the room's baked light), the walk grid, your driver and the close-up, the parked cars and the
+  // clock, then the crowd (life.attach seats the room before the first frame)
+  const steps: [string, number][] = [['Finding South Claudina Way', 0.05], ['Painting the walls', 0.1], ['Laying out Claudina Way and the I-5', 0.24], ['Pouring the taps', 0.42], ['Striping the lot', 0.5], ['Lighting the patio', 0.6], ['Clearing a path to the bar', 0.7], ['Your driver', 0.77], ["Your driver's close-up", 0.82], ['Parking the cars', 0.86], ['Seating the crowd', 0.92]];
+  paintLoadScreen(reduced);
+  let si = 0; const stage = async (skipTo?: number) => { if (skipTo !== undefined) si = skipTo; loadStep(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
   const t0 = performance.now();
   await stage();
   const site = await loadSite();
@@ -983,6 +989,7 @@ async function main() {
   };
   // the clock as the life layer reads it, one object filled in place (it's read several times a frame)
   const lifeClock = { day: 0, hour: 0, live: false, open: false, night: 0, share: 0 };
+  await stage();
   // (in the game the games' pointer listeners on window are tracked, so they come off with the venue)
   track(() => life.attach({ scene, camera, F, def, venue, mats, grid, set, player, hud, barHud, person: () => person, view: () => view, quality: () => quality, reduced: () => reduced,
     you: { name: choice.name, opts: personOpts }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
@@ -1647,7 +1654,7 @@ async function main() {
   else { canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored); }
   ctxInfo = () => ({ lost: ctxLost, restored: ctxRestored, isLost: renderer.getContext().isContextLost() });
   hud.show();
-  loading(1, 'Ready');
+  loadStep(1, 'Ready');
   hooks.buildMs = Math.round(performance.now() - t0);
   doneLoading(reduced);
   canvas.focus();

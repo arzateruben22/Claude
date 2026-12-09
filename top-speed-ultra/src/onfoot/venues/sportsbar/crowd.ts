@@ -57,6 +57,12 @@ const SECS = 60;
 const withFill = withFillRim;
 const WALK = 1.25;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+/** (2026-12-09) do the open segments a-b and c-d cross (touching at an end doesn't count) */
+function segsCross(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number) {
+  const o = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+  const d1 = o(cx, cz, dx, dz, ax, az), d2 = o(cx, cz, dx, dz, bx, bz), d3 = o(ax, az, bx, bz, cx, cz), d4 = o(ax, az, bx, bz, dx, dz);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
 type Slot = { id: string; zone: string; group?: string; kind: 'seat' | 'stand' | 'staff'; at: P2; face: P2; y: number; stand: P2; r: number; x: number; z: number; sx: number; sz: number; seatId?: number };
 type DrawMode = 'lod1' | 'lod2' | 'card' | 'off';
 /** (cast repair, 2026-11-16) people nearer the camera than this (m) get their LOD 1 built before anyone else's */
@@ -89,6 +95,8 @@ export interface Npc {
   clip: ClipName | null; clipUntil: number; cheerCardUntil: number;
   hiddenUntil: number;
   stuckT: number; maxStuck: number; rescues: number; lastX: number; lastZ: number;
+  /** (2026-12-09) where the wall audit last saw this guest (NaN: not yet, or just placed) */
+  wx: number; wz: number;
   teamMomentAt?: number; teamLostAt?: number;
   draw: DrawMode; caster: number; dist: number; speedK: number; mood: number; label: string; emotion: Emotion;
   seatedSince: number; walkedM: number;
@@ -149,7 +157,7 @@ export class Crowd {
   private reactions: Record<string, unknown>[] = [];
   private dances: Record<string, unknown>[] = [];
   private switches: Record<string, unknown>[] = [];
-  private audits = { overCap: 0, laneHits: 0, playerLane: 0, liveMax: 0, liveOver: 0, staffLowMax: 0, minGap: Infinity, steps: 0 };
+  private audits = { overCap: 0, laneHits: 0, playerLane: 0, liveMax: 0, liveOver: 0, staffLowMax: 0, minGap: Infinity, steps: 0, wallCross: 0 };
   private plan: StaffPlan = { bartender: 0, server: 0, host: 0, barback: 0, house: 0 };
   private deficitT = 0;
   private quality: Quality = 'low';
@@ -362,7 +370,7 @@ export class Crowd {
       act: null, decideAt: o.t + r() * 20, leavingTo: null,
       hand: { drink: null, food: null }, order: { drink: false, food: false }, orderT: 0,
       clip: null, clipUntil: 0, cheerCardUntil: 0, hiddenUntil: 0,
-      stuckT: 0, maxStuck: 0, rescues: 0, lastX: 0, lastZ: 0,
+      stuckT: 0, maxStuck: 0, rescues: 0, lastX: 0, lastZ: 0, wx: NaN, wz: NaN,
       draw: 'card', caster: 0, dist: 0, speedK: 1, mood: 50, label: 'Fine', emotion: 'Fine', seatedSince: o.t, walkedM: 0,
       grp: null, faceYaw: null, onArrive: null,
     };
@@ -727,9 +735,33 @@ export class Crowd {
    *  gate's outside */
   private viaMain(n: Npc, patio = false) {
     const goal = n.goal; if (!goal) return;
-    const w = patio ? MAIN_GATE_OUT : MAIN_WALK, g = this.F.fromFrame(w[0], w[1]), a = this.c.grid.path(n.x, n.z, g[0], g[1]), b = a ? this.c.grid.path(g[0], g[1], goal[0], goal[1]) : null;
-    if (a && b) { n.path = [...a, g, ...b, goal]; n.pi = 0; }
+    const from = this.startLeg(n), end = this.endLeg(goal), s0 = from ?? [n.x, n.z];
+    const w = patio ? MAIN_GATE_OUT : MAIN_WALK, g = this.F.fromFrame(w[0], w[1]), a = this.c.grid.path(s0[0], s0[1], g[0], g[1]), b = a ? this.c.grid.path(g[0], g[1], end[0], end[1]) : null;
+    if (a && b) { n.path = [...(from ? [from] : []), ...a, g, ...b, ...(end !== goal ? [end] : []), goal]; n.pi = 0; }
   }
+  /** (2026-12-09) the walls' centrelines (the walls, the windows, the patio fence), for the walks and the audit */
+  private walls() {
+    if (!this.wallSegs) this.wallSegs = this.c.set.all.filter((c) => c.k === 'seg' && (c.tag === 'wall' || c.tag === 'glass' || c.tag === 'fence')).map((c) => ({ ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, tag: c.tag }));
+    return this.wallSegs;
+  }
+  private crossesWall(ax: number, az: number, bx: number, bz: number) { for (const w of this.walls()) if (segsCross(ax, az, bx, bz, w.ax, w.az, w.bx, w.bz)) return true; return false; }
+  /** the nearest free point to (x, z) that a straight step reaches without crossing a wall (rings of 16 out to 3 m) */
+  private freeSameSide(x: number, z: number): P2 | null {
+    const g = this.c.grid;
+    for (let r = 0.2; r <= 3.01; r += 0.2) for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (g.isFree(px, pz) && !this.crossesWall(x, z, px, pz)) return [px, pz];
+    }
+    return null;
+  }
+  /** where a walk from where the guest is starts: a seat's own approach point when they sit (or sat) on one, else the
+   *  nearest free point on this side of the walls when they stand off the grid; null when they're on a free cell */
+  private startLeg(n: Npc): P2 | null {
+    for (const st of this.c.venue.seats) if (Math.abs(st.x - n.x) < 0.3 && Math.abs(st.z - n.z) < 0.3) return Math.hypot(st.ax - n.x, st.az - n.z) > 0.01 && !this.crossesWall(n.x, n.z, st.ax, st.az) ? [st.ax, st.az] : null;
+    return this.c.grid.isFree(n.x, n.z) ? null : this.freeSameSide(n.x, n.z);
+  }
+  /** where the grid's walk to `to` ends: `to` itself when it's free, else the nearest free point on its side of the walls */
+  private endLeg(to: P2): P2 { return this.c.grid.isFree(to[0], to[1]) ? to : this.freeSameSide(to[0], to[1]) ?? to; }
   /** the room's live count up to the cap from the fillers: whole units, nearest the camera first */
   topUp() {
     const want = Math.min(this.guestCap(), this.target() - this.heldGuests);
@@ -823,7 +855,8 @@ export class Crowd {
     return d;
   }
   private rescue(n: Npc) {
-    const f = this.c.grid.nearestFree(n.x, n.z, 6);
+    // (2026-12-09) on this side of the walls first: the nearest free cell can be across a window
+    const f = this.freeSameSide(n.x, n.z) ?? this.c.grid.nearestFree(n.x, n.z, 6);
     if (f) { n.x = f[0]; n.z = f[1]; }
     n.rescues++; n.stuckT = 0;
     this.logDecision({ t: +(this.T / SECS).toFixed(3), npc: n.key, name: n.name, watchdog: true, why: 'no progress for 30 sim s: moved to the nearest free cell, planning again' });
@@ -831,8 +864,13 @@ export class Crowd {
     if (goal) this.walkTo(n, goal); else this.finish(n, 'watchdog');
   }
   walkTo(n: Npc, to: P2) {
-    const p = this.c.grid.path(n.x, n.z, to[0], to[1]);
-    n.path = p && p.length ? [...p, to] : [to]; n.pi = 0; n.goal = to; n.lastX = n.x; n.lastZ = n.z;
+    // (owner, 2026-12-09: an NPC walked through the wall with the window onto the patio) both ends of the grid's walk are
+    // kept on this side of every wall: a seat's cell isn't free, and the grid snapped a booth seat against the south
+    // wall to its nearest free cell, which since the storefront mirror is across the glass on the patio, so the first
+    // leg went straight through the window (and a goal that isn't free the same way, for the last leg)
+    const from = this.startLeg(n), end = this.endLeg(to);
+    const a = from ?? [n.x, n.z], p = this.c.grid.path(a[0], a[1], end[0], end[1]);
+    n.path = p && p.length ? [...(from ? [from] : []), ...p, ...(end !== to ? [end] : []), to] : from ? [from, to] : [to]; n.pi = 0; n.goal = to; n.lastX = n.x; n.lastZ = n.z;
     // standing up from a seat
     if (n.slot && n.slot !== n.home) { this.life.res.release(n.slot, n.key); }
     n.slot = null;
@@ -1211,7 +1249,33 @@ export class Crowd {
     this.audits.liveMax = Math.max(this.audits.liveMax, live);
     if (live > this.cap) this.audits.liveOver++;
     if (this.quality === 'low') this.audits.staffLowMax = Math.max(this.audits.staffLowMax, this.staffOn);
+    this.auditWalls();
   }
+  /** (owner, 2026-12-09: an NPC walked through the wall with the window onto the patio) every live guest's move since the
+   *  last step, tested against the walls', the windows' and the patio fence's centrelines: a move that crosses one is
+   *  counted and logged (the checks read wallReport()). A watchdog rescue is a jump, logged as one */
+  private wallSegs: { ax: number; az: number; bx: number; bz: number; tag: string }[] | null = null;
+  wallLog: { t: number; npc: string; tag: string; from: [number, number]; to: [number, number]; act: string; why: string; path: boolean; rescues: number; pathU: [number, number][] | null }[] = [];
+  private auditWalls() {
+    const W = this.walls();
+    for (const n of this.npcs) {
+      if (n.mode !== 'live' || n.hiddenUntil) { n.wx = NaN; continue; }
+      const ax = n.wx, az = n.wz; n.wx = n.x; n.wz = n.z;
+      if (!Number.isFinite(ax) || (ax === n.x && az === n.z)) continue;
+      for (const w of W) {
+        if (!segsCross(ax, az, n.x, n.z, w.ax, w.az, w.bx, w.bz)) continue;
+        this.audits.wallCross++;
+        if (this.wallLog.length < 40) {
+          const fu = (x: number, z: number) => this.F.toFrame(x, z).map((k) => +k.toFixed(2)) as [number, number];
+          this.wallLog.push({ t: +(this.T / SECS).toFixed(3), npc: n.key, tag: w.tag, from: fu(ax, az), to: fu(n.x, n.z), act: n.act?.action ?? '-', why: n.act?.why ?? '', path: !!n.path, rescues: n.rescues, pathU: n.path ? n.path.map((p) => fu(p[0], p[1])) : null });
+        }
+        break;
+      }
+    }
+  }
+  wallReport() { return { crossings: this.audits.wallCross, steps: this.audits.steps, walls: this.wallSegs?.length ?? 0, log: this.wallLog.slice() }; }
+  /** the audit's own test (the checks: a made-up step through a wall must be caught), from (u0, v0) to (u1, v1) in the frame */
+  wallTest(u0: number, v0: number, u1: number, v1: number) { const a = this.F.fromFrame(u0, v0), b = this.F.fromFrame(u1, v1); return this.crossesWall(a[0], a[1], b[0], b[1]); }
 
   // ------------------------------------------------------------------------------------------------ a change of graphics
   /** the live count moves to the new cap on the switch frame, holding or bringing back guests; at a new people quality
@@ -1786,7 +1850,7 @@ export class Crowd {
       stepMs: +this.stepMs.toFixed(3), frameMs: +this.frameMs.toFixed(3),
     };
   }
-  resetAudits() { this.audits = { overCap: 0, laneHits: 0, playerLane: 0, liveMax: 0, liveOver: 0, staffLowMax: 0, minGap: Infinity, steps: 0 }; for (const n of this.npcs) { n.maxStuck = 0; n.rescues = 0; } for (const s of this.staff) s.maxStuck = 0; for (const b of this.bartenders) { b.served.clear(); b.trips = []; } this.reactions = []; this.dances = []; this.clipLog = []; this.laughs = []; return true; }
+  resetAudits() { this.audits = { overCap: 0, laneHits: 0, playerLane: 0, liveMax: 0, liveOver: 0, staffLowMax: 0, minGap: Infinity, steps: 0, wallCross: 0 }; this.wallLog = []; for (const n of this.npcs) { n.wx = NaN; n.wz = NaN; } for (const n of this.npcs) { n.maxStuck = 0; n.rescues = 0; } for (const s of this.staff) s.maxStuck = 0; for (const b of this.bartenders) { b.served.clear(); b.trips = []; } this.reactions = []; this.dances = []; this.clipLog = []; this.laughs = []; return true; }
   list() {
     const F = this.F;
     return [

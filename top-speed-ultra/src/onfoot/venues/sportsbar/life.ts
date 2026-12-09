@@ -1683,6 +1683,9 @@ export class BarLife {
       staffReport() { return self.crowd.staffReport(); },
       serveAll() { return self.crowd.serveAll(); },
       resetAudits() { return self.crowd.resetAudits(); },
+      /** (2026-12-09) the wall audit: live guests' moves that crossed a wall, a window or the patio fence (crowd.ts) */
+      wallReport() { return self.crowd.wallReport(); },
+      wallTest(u0: number, v0: number, u1: number, v1: number) { return self.crowd.wallTest(u0, v0, u1, v1); },
       /** a seeded moment on a channel now, for the reactions check (the crowd and you react as to the screens' own) */
       fireMoment(kind: 'goal' | 'final' | 'bigChance', team: string, channel: 1 | 2 = 1) {
         const fx = self.tv.inPlay(channel, self.T) ?? self.tv.featured(self.now().week, self.now().day);

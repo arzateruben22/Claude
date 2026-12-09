@@ -4,6 +4,69 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~9:25 AM PT: Vega & Vinnie's: the loading screen, the passport off the HUD, a one-tap 1st/3rd, the NPC through the wall (branch claude/pursuit-one; not published)
+
+Owner, 2026-12-09 ~7:55 AM PT (DECISIONS; brief `owner-refs/briefs/vv-loading-hud-2026-12-09.md`; refs
+`owner-refs/images/vv-loading-2026-12-09/`).
+
+- **Passport pill off V&V's HUD** (`src/ui/progressVenue.ts`). Where the venue page has a Tonight sheet (V&V) the pill
+  is hidden and the card opens from a new "Passport · <rung> / N of M stamps · saved on this device" row in Tonight's
+  sheet (closes Tonight through its own Close, opens the card at the top left with a Close button; Escape closes).
+  Progress keeps counting; the stamp messages still show. Lot 57 has no Tonight sheet, so it keeps its pill (same code
+  path, decided by the sheet's presence).
+- **The NPC through the wall: found and fixed** (`venues/sportsbar/crowd.ts`). Cause: a guest standing up from a booth
+  seat on the south wall (booths at u 18.4-27, v 1.15) started the grid walk from the grid's nearest free cell to the
+  seat; seat cells aren't free, and since the storefront mirror (77035b0) put the patio right outside that wall the
+  nearest free cell was across the glass on the patio (v about -0.1), so the first leg went straight through the window
+  (leaving, going to watch the freeway, to a game, to talk). `walkTo` and `viaMain` now start at the seat's own approach
+  point (or, off the grid, the nearest free point reachable without crossing a wall) and end on the goal's side of the
+  walls; the watchdog rescue prefers the same side. New audit `auditWalls()`: every live guest's move each sim step
+  (one sim second in a fast-forward, a frame in play) tested against the walls', windows' and patio fence's
+  centrelines; hooks `wallReport()`, `wallTest()`.
+  - Measured with the audit (probe, Sat 18:00, Low): before the fix 13 crossings in 2 sim hours (all "glass", from
+    (20.9|23.1|25.25, 1.15) to the patio); after: 0 in 6 h from 18:00, 0 in 10 h from 12:00.
+- **The yellow rectangles**: the room's string-light bulbs at Low (`venue.ts`): each was two crossed flat 6.8 x 9 cm
+  amber quads, which on a phone read as yellow cards hanging in the air under the black wire. Now a round-shouldered
+  globe silhouette per plane, 6 cm across (6 triangles a plane; +40 a span, +480 at Low in all). HD/Ultra unchanged.
+  The patio's Low bulbs (also crossed quads, 6 x 8 cm) were left as they are.
+- **1st/3rd one-tap toggle** (`sportsbar.html`, `venues/sportsbar/hud.ts`). `#viewBtn` is one button: a tap anywhere
+  flips first and third person (from the top view, back to the person view you had, as V does); a light-blue knob
+  slides to the view it switched to (no slide under reduced motion); `#viewTag` shows "1st person" / "3rd person" for
+  1.4 s; aria-label "Camera: first person. Tap for third person (V)"; halves 58 x 44 px; the settings sheet's camera
+  row follows (setView).
+- **New loading screen** (`sportsbar.html` markup and CSS, `venues/sportsbar/loadscreen.ts`, `vv-loading-bg.webp`). The
+  owner's image cropped to the storefront (no baked text or bar), 480 x 690 webp, 33.8 KB, inlined by both builds; the
+  art at full width on a phone fading to near-black; the OC mark top left (an SVG from the traced mask,
+  `src/preview/oc-mark.ts`, plus ULTRA: no image); "SOUTH CLAUDINA WAY · ANAHEIM" ice-blue italic caps; "VEGA &
+  VINNIE'S" heavy italic chrome; "Sports Bar & Cantina · Patio · Games"; a slanted ice-blue bar with two slashes,
+  driven by the real build steps; the step on the left and the percent on the right; a small "fictional, simulated"
+  line. Step words name the real work: Finding South Claudina Way (map), Painting the walls (textures), Laying out
+  Claudina Way and the I-5, Pouring the taps (the bar), Striping the lot, Lighting the patio (lights), Clearing a path
+  to the bar (walk grid), Your driver, Your driver's close-up, Parking the cars (and the clock), Seating the crowd (a new
+  step before life.attach). Fades out (0.5 s) as before; reduced motion: no fade, the bar jumps. Readable without JS.
+  Landscape: the art fills the screen, darkened left and foot.
+- **Tests.**
+  - `npx vite build --config src/onfoot/vite.sportsbar.config.ts`; `node tests/sportsbar.mjs
+    --only=data,seats,vv,seamless,walks,closed,vvsettings` on a saved copy (BAR_HTML): **57 of 59**: data 20/20,
+    walks 6/6, seats 3/3, closed 4/4, vv 10/10, vvsettings 7/7, seamless 7/9. Failures: "seamless: free text" (the
+    known flake: only the guest's bubble on screen) and "seamless: a Talk in third person ... not settled after 61
+    samples: 0". Whether the Talk check also fails before this change is not known: a seamless-only run on a copy of origin/claude/pursuit-one hit its 50-minute cap without printing a result.
+  - New checks (walks group): "the audit catches a made-up step through the south window, the front wall and the patio
+    fence, and none along the floor" and "over a simulated night (Sat 18:00 to past the close) no guest's move crosses
+    a wall, a window or the patio fence": 32,416 sim steps (9 h), up to 32 live guests, 21 lines, **0 crossings**.
+  - Rewritten: "vvsettings: the 1st | 3rd switch is one tap toggle ..." (a tap on the lit half, on the other half and
+    at the centre each flip; the tag; V; the camera page; from the top view).
+  - `tests/regression.mjs` venues phone check: at V&V no pill, the card from Tonight's Passport row; Lot 57 as before.
+    `npm run build && npm test -- --only=venues`: **15 of 15** (after making the card's Close one persistent button: the first run failed 14/15 because the per-second redraw replaced the Close under the click)
+  - `tests/vv-loading-shoot.mjs` (new): `--part=bar` and `--part=game` shots at 390 x 844. For the toggle shots the
+    tag's 1.4 s hide timer is not started (a SwiftShader frame outlasts it); the suite check reads it live.
+- **Shots** (main checkout, `tests/out/vv-loading/`, not committed): `loading-390x844.png` (bar page, 42%, "Pouring the
+  taps…"), `game-loading-390x844.png` (Get out in the game, 60%, "Lighting the patio…"), `game-hud-arrive-no-passport-390x844.png`,
+  `game-hud-inside-no-passport-390x844.png`, `game-tonight-passport-row-390x844.png`,
+  `game-passport-card-390x844.png`, `toggle-before-1st-390x844.png`, `toggle-after-3rd-390x844.png` ("3rd person"
+  tag), `toggle-back-1st-390x844.png`; `bar.json`, `game.json`.
+- Not run: the full suite; the budgets group (Low's +480 venue triangles); a real phone.
+
 ## 2026-12-09 ~8:30 AM PT: Vega & Vinnie's parked cars: shaped grilles, front bumpers and tails (branch claude/pursuit-one; not published)
 
 - Owner (DECISIONS 2026-12-09 ~7:30 AM PT, "Yes and yes"): start on the parked cars' grilles and front bumpers (new

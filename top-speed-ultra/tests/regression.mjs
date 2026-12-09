@@ -8418,7 +8418,9 @@ async function venuesPhone(page) {
   // car, the view, chat, the action, the top row), nothing to tap in the left lower third where the walk stick starts
   // (a thumb there starts the stick, its ring drawn over nothing), each HUD button's centre is the button itself (the
   // pill never takes a My car tap: an earlier fix did), the pill opens its card on a tap, and steps aside under a sheet
-  await check('venues phone: on foot, the passport pill at the top left clear of My car, the view, chat and the walk stick\'s corner; My car takes its own taps; a thumb in the corner starts the stick', async () => {
+  // (owner, 2026-12-09: the passport pill off Vega & Vinnie's HUD, owner-refs/briefs/vv-loading-hud-2026-12-09.md) at
+  // Vega & Vinnie's no pill: the card opens from a Passport row in Tonight's sheet; Lot 57 keeps its pill
+  await check('venues phone: on foot, no passport pill at Vega & Vinnie\'s (its card from Tonight\'s Passport row), Lot 57\'s pill at the top left clear of My car, the view, chat and the walk stick\'s corner; My car takes its own taps; a thumb in the corner starts the stick', async () => {
     const res = {};
     for (const [name, pathId, s, side] of [['vv', 124, 200, 0], ['lot57', 1142, 120, 8]]) {
       await game(page, ({ pathId, s, side }) => { const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); g.placeCar(g.net.paths[pathId], s, 0, side); window.__arr = g.arriveVenue(); }, { pathId, s, side });
@@ -8436,7 +8438,7 @@ async function venuesPhone(page) {
         // (Lot 57's top centre column: its name and hours, the crowd chip; each a box of its own)
         [...host.querySelectorAll('#tc > *')].forEach((e, i) => { const b = box(e); if (b) hud['tc' + i] = b; });
         const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-        const hits = Object.entries(hud).filter(([id, b]) => !['top'].includes(id) && over(pill, b)).map(([id]) => id);
+        const hits = Object.entries(hud).filter(([id, b]) => !['top'].includes(id) && !!pill && over(pill, b)).map(([id]) => id);
         // what a tap at each button's centre lands on
         const own = Object.entries(hud).filter(([id]) => ['car', 'viewBtn', 'chatBtn', 'menu', 'needs'].includes(id)).map(([id, b]) => { const e = document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2); return [id, !!e && !!e.closest('#' + id)]; }).filter(([, ok]) => !ok).map(([id]) => id);
         // the walk stick's corner: nothing to tap there (above the map credit's line at the very foot)
@@ -8445,17 +8447,30 @@ async function venuesPhone(page) {
         const under = document.elementFromPoint(zone.w / 2, zone.y + zone.h / 2);
         return { vw, vh, pill, hud, hits, own, inZone, under: under ? under.id || under.tagName : null };
       });
-      // a tap on the pill opens its card; a sheet over the venue hides the pill
-      await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(500);
-      const opened = await game(page, () => getComputedStyle(document.querySelector('[data-passport-panel]')).display !== 'none');
-      await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(300);
+      // a tap on the pill opens its card (at Vega & Vinnie's: Tonight's Passport row does, and its Close shuts it); a
+      // sheet over the venue hides the pill
+      let opened, rowText = null;
+      if (name === 'vv') {
+        await page.locator('#onfoot-host #tonight').click(); await page.waitForTimeout(500);
+        rowText = await game(page, () => document.querySelector('[data-passport-row]')?.textContent ?? null);
+        await page.locator('[data-passport-row]').click(); await page.waitForTimeout(500);
+        opened = await game(page, () => getComputedStyle(document.querySelector('[data-passport-panel]')).display !== 'none' && !document.getElementById('tonightSheet').classList.contains('on'));
+        await page.locator('[data-passport-close]').click(); await page.waitForTimeout(300);
+      } else {
+        await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(500);
+        opened = await game(page, () => getComputedStyle(document.querySelector('[data-passport-panel]')).display !== 'none');
+        await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(300);
+      }
       await game(page, () => document.querySelector('#onfoot-host #menu, #onfoot-host #pause, #onfoot-host [aria-label^="Settings"]')?.click()); await page.waitForTimeout(800);
       const hidden = await game(page, () => { const sh = [...document.querySelectorAll('#onfoot-host .sheet')].some((e) => getComputedStyle(e).display !== 'none'); return { sheet: sh, pill: getComputedStyle(document.querySelector('[data-passport]')).visibility }; });
       await game(page, () => { for (const b of document.querySelectorAll('#onfoot-host [data-close], #onfoot-host .resume')) if (b.offsetParent) { b.click(); break; } });
       await page.screenshot({ path: path.join(OUT, `venues-phone-passport-${name}.png`) });
-      res[name] = { ...r, opened, hidden };
-      expect(r.pill && r.pill.y + r.pill.h < r.vh / 3 && r.pill.x < r.vw / 2 && r.pill.h >= 32, `${name}: the pill at ${JSON.stringify(r.pill)} (not at the top left)`);
-      expect(!r.hits.length, `${name}: the pill overlaps ${r.hits.join(', ')}: ${JSON.stringify({ pill: r.pill, hud: r.hud })}`);
+      res[name] = { ...r, opened, hidden, rowText };
+      if (name === 'vv') expect(!r.pill && /^Passport · .+\d+ of \d+ stamps/.test(rowText ?? ''), `vv: the pill ${JSON.stringify(r.pill)} (should be off the HUD); Tonight's row "${rowText}"`);
+      else {
+        expect(r.pill && r.pill.y + r.pill.h < r.vh / 3 && r.pill.x < r.vw / 2 && r.pill.h >= 32, `${name}: the pill at ${JSON.stringify(r.pill)} (not at the top left)`);
+        expect(!r.hits.length, `${name}: the pill overlaps ${r.hits.join(', ')}: ${JSON.stringify({ pill: r.pill, hud: r.hud })}`);
+      }
       expect(!r.own.length, `${name}: a tap at the centre of ${r.own.join(', ')} lands on something else`);
       expect(!r.inZone.length && r.under === 'view', `${name}: in the walk stick's corner: ${r.inZone.join(', ')}; under the thumb: ${r.under}`);
       expect(opened, `${name}: the pill's tap did not open the card`);
@@ -8463,7 +8478,7 @@ async function venuesPhone(page) {
       await driveBack(page);
       await page.waitForFunction(() => !window.__game.venue() && !window.__onfoot, null, { timeout: VENUE_MS, polling: 500 });
     }
-    return Object.entries(res).map(([k, r]) => `${k}: pill ${Math.round(r.pill.w)}x${Math.round(r.pill.h)} at (${Math.round(r.pill.x)}, ${Math.round(r.pill.y)}), clear of ${Object.keys(r.hud).filter((i) => i !== 'top').join('/')}; the stick's corner empty; opens; ${r.hidden.sheet ? 'hidden under a sheet' : 'no sheet opened'}`).join(' | ');
+    return Object.entries(res).map(([k, r]) => `${k}: ${r.pill ? `pill ${Math.round(r.pill.w)}x${Math.round(r.pill.h)} at (${Math.round(r.pill.x)}, ${Math.round(r.pill.y)})` : `no pill; Tonight's row "${r.rowText}"`}, clear of ${Object.keys(r.hud).filter((i) => i !== 'top').join('/')}; the stick's corner empty; opens; ${r.hidden.sheet ? 'hidden under a sheet' : 'no sheet opened'}`).join(' | ');
   });
 }
 

@@ -438,9 +438,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
           fcyl(neonHi, u, w, y - 0.08, 0.006, 0.033, 0.042, 4, BULB, false); fcyl(neonHi, u, w, y - 0.038, 0.033, 0.011, 0.038, 4, BULB, false);
         }
         for (let k = 0; k < 3; k++) ftube(steelLo, at(k / 3), at((k + 1) / 3), 0.008, 3, WIRE);
+        // (owner, 2026-12-09, the phone shot: "small yellow rectangles floating in the room") Low's bulbs were two crossed
+        // flat 6.8 x 9 cm quads, which on a phone read as yellow cards hanging in the air; each is now a round-shouldered
+        // globe silhouette in each plane (a hexagon, wider at its shoulder than at its neck), 6 cm across, 6 triangles a
+        // plane (40 more triangles a span at Low, 480 in all)
         for (let k = 1; k < 6; k++) {
-          const [u, w, y] = at(k / 6), c = P3(u, w, y - 0.045);
-          for (const [dx, dz] of [[0.034, 0], [0, 0.034]]) neonLo.quad([c[0] - dx, c[1] - 0.045, c[2] - dz], [c[0] + dx, c[1] - 0.045, c[2] + dz], [c[0] + dx, c[1] + 0.045, c[2] + dz], [c[0] - dx, c[1] + 0.045, c[2] - dz], BULB);
+          const [u, w, y] = at(k / 6), c = P3(u, w, y - 0.05);
+          for (const [ex, ez] of [[1, 0], [0, 1]]) {
+            const pt = (a: number, h: number) => [c[0] + ex * a, c[1] + h, c[2] + ez * a];
+            const top = pt(0, 0.04), tr = pt(0.016, 0.03), r = pt(0.03, -0.005), br = pt(0.018, -0.032), bl = pt(-0.018, -0.032), l = pt(-0.03, -0.005), tl = pt(-0.016, 0.03), bot = pt(0, -0.04);
+            neonLo.quad(tl, l, r, tr, BULB); neonLo.quad(l, bl, br, r, BULB); neonLo.tri(tl, tr, top, BULB); neonLo.tri(bl, bot, br, BULB);
+          }
         }
       }
     }

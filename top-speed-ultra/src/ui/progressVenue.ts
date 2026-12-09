@@ -26,6 +26,13 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
   (pill as HTMLButtonElement).type = 'button'; pill.setAttribute('aria-expanded', 'false'); pill.dataset.passportPill = '';
   const panel = mk('div', { pointerEvents: 'auto', display: 'none', marginTop: '6px', padding: '12px', overflowY: 'auto', maxHeight: 'calc(100vh - 140px)', border: '1px solid rgba(160,200,255,.35)', borderRadius: '12px', background: 'rgba(8,14,28,.9)', backdropFilter: 'blur(8px)', font: `400 12.5px/1.45 ${font}` });
   panel.dataset.passportPanel = '';
+  // (owner, 2026-12-09: "take the passport off" in Vega & Vinnie's, owner-refs/briefs/vv-loading-hud-2026-12-09.md) where
+  // the venue's page has a Tonight sheet (Vega & Vinnie's; Lot 57 has none, so its pill stays) the pill is off the HUD
+  // and the card opens from a "Passport" row in that sheet instead; progress keeps counting and the stamp messages still
+  // show under the top-left group
+  const tonightRows = host.querySelector<HTMLElement>('#tonightSheet .trows');
+  if (tonightRows) pill.style.display = 'none';
+  let row: HTMLButtonElement | null = null, rowText: HTMLElement | null = null, rowSub: HTMLElement | null = null;
   const msg = mk('div', { pointerEvents: 'none', marginTop: '6px', padding: '7px 11px', borderRadius: '10px', background: 'rgba(30,111,216,.92)', color: '#fff', font: `600 12.5px/1.35 ${font}`, display: 'none' });
   msg.dataset.passportMsg = ''; msg.setAttribute('role', 'status');
   root.append(pill, msg, panel);
@@ -54,6 +61,16 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
   for (const t of ['pointerdown', 'pointerup', 'touchstart', 'mousedown', 'click', 'keydown']) root.addEventListener(t, (e) => e.stopPropagation());
   let open = false, idle = false, msgT = 0;
   pill.onclick = () => { open = !open; render(); };
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { open = false; render(); } });
+  let close: HTMLButtonElement | null = null;
+  if (tonightRows) {
+    row = document.createElement('button'); row.type = 'button'; row.className = 'trow'; row.dataset.passportRow = ''; row.setAttribute('aria-haspopup', 'dialog');
+    row.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8.5 16.5h7"/></svg><span class="rt"><span></span><small></small></span><span class="chev" aria-hidden="true">›</span>';
+    rowText = row.querySelector('.rt > span'); rowSub = row.querySelector('.rt > small');
+    tonightRows.append(row);
+    // the Tonight sheet down (through its own Close, so the venue knows), then the card at the top left
+    row.addEventListener('click', () => { (host.querySelector<HTMLElement>('#tonightSheet [data-close]'))?.click(); open = true; place(); render(); close?.focus(); });
+  }
 
   function render() {
     const p = pr.pass(id), st = pr.stampList(id), rung = p.rung;
@@ -62,6 +79,7 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
     const dot = mk('span', { width: '9px', height: '9px', borderRadius: '50%', background: idle ? '#8a96aa' : '#5eb8ff', boxShadow: idle ? 'none' : '0 0 8px #5eb8ff' });
     pill.append(dot, mk('span', {}, `Passport · ${LADDER[rung]}`), mk('span', { opacity: '.75', fontWeight: '500' }, `${found}/${total}`));
     pill.setAttribute('aria-expanded', String(open));
+    if (rowText && rowSub) { rowText.textContent = `Passport · ${LADDER[rung]}`; rowSub.textContent = `${found} of ${total} stamps · saved on this device`; }
     panel.style.display = open ? 'block' : 'none';
     if (!open) return;
     panel.textContent = '';
@@ -89,11 +107,21 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
     if (id === 'stoppage' && pr.hasAccess('stoppage')) panel.append(mk('div', { opacity: '.85' }, `Marketer cash today: ${Math.floor(t.cash)} / ${MARKETER.perDay}`));
     if (MEMBERSHIPS[id] && !pr.hasAccess(id)) panel.append(mk('div', { opacity: '.85' }, 'Not a member yet'));
     panel.append(mk('div', { opacity: '.6', marginTop: '8px', fontSize: '11.5px' }, 'Only active time counts: walking, sitting, ordering, talking. Paused or idle time does not. Saved on this device.'));
+    // opened from Tonight's row (no pill to tap again): a Close of its own
+    // (made once and moved back in, so the button the player is pressing is never swapped out by the per-second redraw)
+    if (row) {
+      if (!close) {
+        close = mk('button', { display: 'block', width: '100%', minHeight: '44px', marginTop: '10px', border: '0', borderRadius: '10px', background: '#eaf2ff', color: '#0a1222', font: `700 14px/1 ${font}`, cursor: 'pointer' }, 'Close') as HTMLButtonElement;
+        close.type = 'button'; close.dataset.passportClose = '';
+        close.onclick = () => { open = false; render(); };
+      }
+      panel.append(close);
+    }
   }
   render();
   return {
     update(active) { if (idle === !active && !open) return; idle = !active; render(); },
     say(text) { msg.textContent = text; msg.style.display = 'block'; clearTimeout(msgT); msgT = window.setTimeout(() => { msg.style.display = 'none'; }, 4200); render(); },
-    dispose() { clearTimeout(msgT); clearInterval(placeT); removeEventListener('resize', place); root.remove(); },
+    dispose() { clearTimeout(msgT); clearInterval(placeT); removeEventListener('resize', place); root.remove(); row?.remove(); },
   };
 }

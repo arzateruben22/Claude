@@ -443,9 +443,33 @@ if (want('walks')) {
   summary.walks = { tapWalks, stickWalks, noPath, arrived, blocked, lost: lost.length, points, steps, metres: Math.round(metres), colliders: cols.length, fails: fails.length };
   await check(`walks: ${WALKS} random walks never end inside a collider or cross a wall, the patio fence or the party wall`, async () => {
     expect(!fails.length, `${fails.length} failures: ${fails.slice(0, 6).join(' | ')}`);
-    return `${tapWalks} tap-to-go + ${stickWalks} stick walks, ${points} positions over ${Math.round(metres)} m against ${cols.length} colliders and the region (${noPath} taps had no path; ${arrived} arrived; ${lost.length} lost)`;
+    return `${tapWalks} tap-to-go + ${stickWalks} stick walks, ${points} positions over ${Math.round(metres)} m against ${cols.length} colliders and the region (${noPath} taps had no path; ${arrived}arrived; ${lost.length} lost)`;
   });
   await ctx.close().catch(() => {});
+  // (owner, 2026-12-09, owner-refs/images/vv-loading-2026-12-09/phone-inside-passport-npc-through-wall.png: an NPC walked
+  // through the wall with the window onto the patio) the crowd's own walks over a simulated night: from 18:00 to the
+  // close, every live guest's move each sim step (one sim second in a fast-forward, a frame in play) is tested against
+  // the walls', the windows' and the patio fence's centrelines (crowd.ts auditWalls). Before the repair a guest standing
+  // up from a booth on the south wall started at the grid's nearest free cell, across the glass on the patio
+  {
+    const W = await open([640, 360], 'quality=low&day=Sat&hour=18&hint=0');
+    await check('walks: the audit catches a made-up step through the south window, the front wall and the patio fence, and none along the floor', async () => {
+      const t = await H(W.page, `[window.__onfoot.wallTest(23.1, 1.15, 23.7, 0.06), window.__onfoot.wallTest(1.8, 7.0, 4.3, 7.0), window.__onfoot.wallTest(11.7, -4.0, 13.2, -4.0), window.__onfoot.wallTest(20, 4, 24, 6)]`);
+      expect(t[0] && t[1] && t[2] && !t[3], JSON.stringify(t));
+      return `window ${t[0]}, front wall ${t[1]}, patio fence ${t[2]}, the floor ${t[3]}`;
+    });
+    await check('walks: over a simulated night (Sat 18:00 to past the close) no guest\'s move crosses a wall, a window or the patio fence', async () => {
+      await H(W.page, 'window.__onfoot.resetAudits()');
+      let r = null, peak = 0;
+      for (let k = 0; k < 18; k++) { await H(W.page, 'window.__onfoot.fastForward(30)'); r = await H(W.page, 'window.__onfoot.wallReport()'); peak = Math.max(peak, (await H(W.page, 'window.__onfoot.peopleBrief()')).liveGuests ?? 0); }
+      summary.wallAudit = { crossings: r.crossings, steps: r.steps, walls: r.walls };
+      expect(r.walls >= 10 && r.steps >= 30000, `the audit saw ${r.walls} walls over ${r.steps} steps`);
+      expect(r.crossings === 0, `${r.crossings} crossings: ${JSON.stringify(r.log.slice(0, 4))}`);
+      return `${r.steps} sim steps (9 h), up to ${peak} live guests, ${r.walls} wall, window and fence lines: ${r.crossings} crossings`;
+    });
+    await check('walks: no console errors over the night', async () => { expect(!W.errors.length, W.errors.join(' | ')); });
+    await W.ctx.close().catch(() => {});
+  }
 }
 
 // ------------------------------------------------------------------------------------------------ seats and closed hours
@@ -895,7 +919,7 @@ if (want('seamless')) {
     expect(/^Tonight›?\s*\w{3} \d\d:\d\d$/.test(tonight.replace(/\s+/g, ' ').trim()) || /Tonight/.test(tonight) && /Sat 21:/.test(tonight), tonight);
     expect(/^Mood · \w+$/.test(mood[0]) && /all your needs are good|is (fair|low)/.test(mood[1]) && /^(good|fair|low)$/.test(mood[2]), JSON.stringify(mood));
     // (owner, 2026-12-08 ~8 PM PT) the view is a 1st | 3rd switch, the lit half pressed
-    const view = await H(page, `[document.getElementById('viewBtn').textContent, [...document.querySelectorAll('#viewBtn button[aria-pressed="true"]')].map((b) => b.textContent).join()]`);
+    const view = await H(page, `[document.getElementById('viewBtn').textContent, [...document.querySelectorAll('#viewBtn [data-pv][data-on="true"]')].map((b) => b.textContent).join()]`);
     expect(view[0] === '1st3rd' && /^(1st|3rd|)$/.test(view[1]), JSON.stringify(view));
     const texts = {};
     texts.hud = await seen();
@@ -1627,20 +1651,25 @@ if (want('vvsettings')) {
     await H(page, "window.__onfoot.setClock('Sat', 21)"); await H(page, "window.__onfoot.setMix('room', 0.8)");
     return `"${v1.rows[0].sub}", then "${v2.rows[0].sub}"; "${sub['Game clock']}"; "${sub.Accessibility}" then "${sub2.Accessibility}"; Room ambience ${pct} (bus ${mix.room}); Resume closed it (frames ${f0} on)`;
   });
-  await check('vvsettings: the 1st | 3rd switch at the foot: one tap on 3rd is third person, one on 1st is first; the lit half aria-pressed; both halves 44 px or more; V still swaps them; in the top view neither half is lit and a tap on 3rd leaves it', async () => {
+  // (owner, 2026-12-09: "1st/3rd as one tap toggle", owner-refs/briefs/vv-loading-hud-2026-12-09.md) one button: a tap
+  // anywhere on it flips the view; the lit half moves to the view it switched to and #viewTag says it for a moment
+  await check('vvsettings: the 1st | 3rd switch is one tap toggle: a tap anywhere on it (either half, or its centre) flips first and third person; the lit half follows; the tag says the view it switched to; 44 px or more; V still swaps; the camera page in sync; from the top view a tap goes back to the person view you had', async () => {
     // (the standing floor in front of the big screen, room behind you for the third-person camera: at the door pose the
     // wall behind pulls it in to your head)
     await H(page, `window.__onfoot.pose('tv-east')`); await H(page, 'window.__onfoot.view("first")'); await frames(page, 2);
-    const st = () => H(page, `(() => { const g = document.getElementById('viewBtn'); return { view: window.__onfoot.settings().view, pressed: [...g.querySelectorAll('button')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')), boxes: [...g.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }), role: g.getAttribute('role'), label: g.getAttribute('aria-label') }; })()`);
-    const a = await st();
+    const st = () => H(page, `(() => { const g = document.getElementById('viewBtn'), r0 = g.getBoundingClientRect(), t = document.getElementById('viewTag'); return { view: window.__onfoot.settings().view, lit: [...g.querySelectorAll('[data-pv]')].map((b) => b.textContent + ':' + b.dataset.on), knob: getComputedStyle(g.querySelector('.vknob')).transform, box: [r0.x, r0.y, r0.width, r0.height].map(Math.round), halves: [...g.querySelectorAll('[data-pv]')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }), tag: (t.dataset.n ?? '0') + ':' + t.textContent, seg: [...document.querySelectorAll('#segView button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.v).join(), tagName: g.tagName, label: g.getAttribute('aria-label') }; })()`);
+    const a = await st(), n0 = Number(a.tag.split(':')[0]);
     const n1 = await sshot(page, 'hud-toggle-1st-393x852.png');
-    await page.tap('#viewBtn [data-pv="third"]'); await frames(page, 3);
+    await page.tap('#viewBtn [data-pv="first"]'); await frames(page, 3);   // the lit half itself: one tap still flips
     const b = await st();
-    // (the third-person camera eases out behind you over about a second: the shot waits for it)
+    // (the third-person camera eases out behind you over about a second: the shot waits for it, then a tap brings the tag back)
     await page.waitForTimeout(2500); await frames(page, 20);
-    const n3 = await sshot(page, 'hud-toggle-3rd-393x852.png');
-    await page.tap('#viewBtn [data-pv="first"]'); await frames(page, 2);
+    await page.tap('#viewBtn [data-pv="third"]'); await frames(page, 2);
     const c = await st();
+    await page.tap('#viewBtn'); await frames(page, 2);                     // the centre
+    const c2 = await st();
+    const n3 = await sshot(page, 'hud-toggle-3rd-393x852.png');
+    await page.tap('#viewBtn'); await frames(page, 2);
     await page.focus('#view'); await page.keyboard.press('v'); await frames(page, 2);
     const d = await st();
     await page.keyboard.press('v'); await frames(page, 2);
@@ -1650,13 +1679,15 @@ if (want('vvsettings')) {
     await page.tap('#viewBtn [data-pv="third"]'); await frames(page, 2);
     const g = await st();
     await H(page, 'window.__onfoot.view("first")');
-    expect(a.view === 'first' && a.pressed.join() === '1st:true,3rd:false', 'start: ' + JSON.stringify(a));
-    expect(b.view === 'third' && b.pressed.join() === '1st:false,3rd:true', 'one tap on 3rd: ' + JSON.stringify(b));
-    expect(c.view === 'first' && c.pressed.join() === '1st:true,3rd:false', 'one tap on 1st: ' + JSON.stringify(c));
+    expect(a.view === 'first' && a.lit.join() === '1st:true,3rd:false' && a.seg === 'first' && a.tagName === 'BUTTON', 'start: ' + JSON.stringify(a));
+    expect(b.view === 'third' && b.lit.join() === '1st:false,3rd:true' && b.tag === `${n0 + 1}:3rd person` && b.seg === 'third', 'a tap on the lit 1st: ' + JSON.stringify(b));
+    expect(c.view === 'first' && c.lit.join() === '1st:true,3rd:false' && c.tag === `${n0 + 2}:1st person` && c.seg === 'first', 'a tap on 3rd: ' + JSON.stringify(c));
+    expect(c2.view === 'third' && c2.tag === `${n0 + 3}:3rd person` && c2.knob !== a.knob, 'a tap at the centre: ' + JSON.stringify(c2));
     expect(d.view === 'third' && e.view === 'first', `V: ${d.view}, then ${e.view}`);
-    expect(f.view === 'overhead' && f.pressed.join() === '1st:false,3rd:false' && g.view === 'third', `top view: ${JSON.stringify(f.pressed)}, then a tap on 3rd: ${g.view}`);
-    expect(a.boxes.every((x) => x[2] >= 44 && x[3] >= 44 && inV(x)) && a.role === 'group', JSON.stringify(a));
-    return `${a.pressed.join(' ')} -> tap 3rd -> ${b.view} (${b.pressed.join(' ')}) -> tap 1st -> ${c.view}; V: ${d.view}, ${e.view}; top view lit ${f.pressed.join(' ')}, a tap on 3rd -> ${g.view}; halves ${a.boxes.map((x) => `${x[2]}x${x[3]}`).join(', ')}; "${a.label}"; ${path.basename(n1)}, ${path.basename(n3)}`;
+    expect(f.view === 'overhead' && f.lit.join() === '1st:false,3rd:false' && g.view === 'first', `top view: ${JSON.stringify(f.lit)}, then a tap: ${g.view}`);
+    expect(a.box[3] >= 44 && a.halves.every((x) => x[2] >= 44 && x[3] >= 44 && inV(x)), JSON.stringify(a));
+    expect(/first person/.test(a.label) && /Tap for third person/.test(a.label), a.label);
+    return `${a.lit.join(' ')} -> tap 1st -> ${b.view} "${b.tag}" -> tap 3rd -> ${c.view} "${c.tag}" -> tap centre -> ${c2.view}; V: ${d.view}, ${e.view}; top view lit ${f.lit.join(' ')}, a tap -> ${g.view}; camera page "${b.seg}" with the switch; button ${a.box[2]}x${a.box[3]}, halves ${a.halves.map((x) => `${x[2]}x${x[3]}`).join(', ')}; "${a.label}"; ${path.basename(n1)}, ${path.basename(n3)}`;
   });
   await check('vvsettings: no console errors after the settings and the switch', async () => { expect(!errors.length, errors.join(' | ')); });
   await ctx.close().catch(() => {});

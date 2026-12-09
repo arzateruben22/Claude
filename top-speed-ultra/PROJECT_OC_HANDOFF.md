@@ -5,6 +5,20 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## V&V loading screen, passport off the HUD, 1st/3rd toggle, NPC through the wall (owner, 2026-12-09 ~7:55 AM PT; done; branch `claude/pursuit-one`; not published)
+
+- Asked: remove the Passport pill from V&V's HUD; the NPC walking through the wall by the patio window (and the
+  floating yellow rectangles); 1st/3rd as one tap that shows the view it switched to; a new V&V loading screen from the
+  owner's image. Brief `owner-refs/briefs/vv-loading-hud-2026-12-09.md`; refs `owner-refs/images/vv-loading-2026-12-09/`.
+- Done (details, test results and shot paths in PROGRESS, 2026-12-09 "the loading screen, the passport off the HUD"):
+  the pill hidden where a Tonight sheet exists, the card from a Passport row in Tonight; booth guests no longer start
+  their walk on the patio side of the south glass (`crowd.ts`), with a wall-crossing audit and two `walks` checks; the
+  yellow rectangles were the Low string-light bulbs (now globes); `#viewBtn` one toggle with a "1st person / 3rd
+  person" tag; the new loading screen (`loadscreen.ts`, `vv-loading-bg.webp`) driven by the real build steps.
+- Left: the full suite; the budgets group (+480 triangles at Low); a real-phone look; the "seamless: a Talk in third
+  person" check fails on this branch (a baseline run to compare hit its time cap; not known whether it predates this change); the patio's Low bulbs are
+  still crossed quads.
+
 ## Main menu style (owner, 2026-12-09 ~1:35 AM PT; built ~3:05 AM PT; branch `claude/pursuit-one`; not published)
 
 - Asked: "Apply these as the new styles" (two mockups). Brief `owner-refs/briefs/menu-style-2026-12-09.md`; refs
