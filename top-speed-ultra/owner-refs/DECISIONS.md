@@ -740,6 +740,20 @@ chat folded, the pavement's tones, the repaired checks). Covers that build only,
 - Bug: HD graphics on the owner's phone renders a black scene inside the bar. Fix first; it's on the live link.
 - Order: the HD black-screen bug now (in its own worktree, alongside the storefront); the lot cars and the lot shrink after the storefront, since both change the outside.
 
+### 2026-12-08 ~8:00 PM PT: settings style, a steady crowd, a 1st/3rd person button
+
+Owner's words: "Go off this style for navigation menu and take off the crowd simulation - we'll just always make it crowded but not overly crowded and we'll adjust accordingly when live severs are implemented and we'll make a rule too accommodate crowd level. Figure out what's the best amount to have at capacity for Vega and vinnies and be Servers with players there will remove npcs the more are there" / "Also make a 1st person and 3rd person button easy to click without having to go to them menu".
+
+- Style ref: `images/vv-settings-2026-12-08/settings-menu-style.png`.
+  - The pause/settings menu is a dark rounded sheet over the blurred game, with a big "Settings" title.
+  - It has row cards with an icon, a title and a grey subtitle showing the current value, plus a chevron: Camera & graphics ("First person · Low"), Game clock ("Sunday · 12:30"), Sound ("Room, TVs, music & effects"), Accessibility ("Medium text · Full motion").
+  - Each row opens its own page with "‹ Settings" back. Sound has sliders with percentages: Room ambience, TV volume, Music, Sound effects.
+  - A big light-blue "Resume game" button sits at the bottom.
+- Crowd: no more crowd simulation by day and hour. The bar is always busy but not packed. Session's recommendation for capacity: about 60 guests at any time (two thirds of the 89 seats plus people standing at the bar and the TVs), plus the staff.
+- The rule for later live servers (roadmap only; nothing claims multiplayer exists): each real player there takes one guest's place. Guests = max(15, 60 − players), so a full room never goes past about 60 people plus staff, and a room of real people still has a few guests about.
+- A 1st / 3rd person toggle on the HUD, one tap, without the menu (the top-down view moves into Camera & graphics).
+- Queued after the storefront and the HD black-screen fix; then the lot cars and lot size.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
