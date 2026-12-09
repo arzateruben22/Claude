@@ -835,6 +835,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Asked for the plan for live servers (multiplayer) and the App Store. Answered in chat; the server design is Fable-class and is queued in `PROJECT_OC_HANDOFF.md` ("Fable prompt: live servers"); the App Store steps are `PROJECT_OC_APP_STORE.md` parts B and C.
 
+### 2026-12-09 ~11:10 AM PT: "Can we also work on ad implementation for both Free drive and pursuit whatever feels the most appropriate while us having the potential of earning money for me on the side"
+
+- Asks for ads in Free Drive and Pursuit, in whatever form fits best, to earn on the side. This conflicts with the standing rule "no ads at launch" (CLAUDE.md, PROJECT_OC_MONETIZATION.md rule 8); asked the owner to confirm it replaces that rule and which formats, before building.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
