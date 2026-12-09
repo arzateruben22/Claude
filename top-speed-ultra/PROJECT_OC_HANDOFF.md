@@ -114,7 +114,8 @@ Left:
 - The layout (bar west, building shortened, door moved, long banner) left: the s3b "on-screen guests' pool match"
   check fails, flaky (it failed on b927e92 too); the s2a and s2b clipshot positions were moved to the new standing floor but
   the clipshots/s2a groups were not run; `cross`/`walks` not run.
-- **Live is v55** (2026-12-09 ~6:41 AM PT, owner "Yes and keep fixing it"): built from ae22db9, the V&V parked cars shaped at Low/HD on top of v54. Direct V&V link republished from the same commit. Next: a second lot-cars pass (more pop).
+- **Live is v56** (2026-12-09 ~7:50 AM PT, owner "Yes and yes"): built from 188407c, the lot cars' second pass on top of v55. Direct V&V link republished from the same commit. Next: parked cars' grilles and front bumpers (new geometry).
+- Was v55 (2026-12-09 ~6:41 AM PT, owner "Yes and keep fixing it"): built from ae22db9, the V&V parked cars shaped at Low/HD on top of v54. Direct V&V link republished from the same commit. Next: a second lot-cars pass (more pop).
 - Was v54 (2026-12-09 ~3:09 AM PT, owner "Yes push it to live menu"): built from 0e43cde, the new main-menu style on top of v53. Direct V&V link republished from the same commit.
 - Was v53 (2026-12-09 ~2:48 AM PT, owner "yes publish when it's done"): built from 5a2a22d. The blocky figures' natural walk, the passport pill and My car top left, Faster inside, Tyrone the default character. Direct V&V link republished from the same commit. Phone group on 5a2a22d: 35/38, the 3 known driving fails only. The new menu (owner: publish when done) is next.
 - Was v52 (2026-12-08 ~11:00 PM PT, owner "publish when it finishes"): built from 77035b0. Mirrored storefront (patio left), HD parked cars, lot 30% smaller, settings sheet, steady crowd, 1st|3rd switch, HD black-screen guard. Direct V&V link (Q59BNdN3wyUYQiRRjMUrdd) republished from the same commit with VITE_START_VENUE=stoppage. Ask the owner before the next publish.
