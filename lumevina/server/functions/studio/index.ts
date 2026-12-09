@@ -266,8 +266,9 @@ Deno.serve(async (req) => {
     }
     case "sale": {
       const r = await recordSale(db, body);
-      if (!r.ok) return json({ reason: r.reason, id: (r as any).id, name: (r as any).name, left: (r as any).left }, r.reason === "failed" || r.reason === "payment_unavailable" ? 502 : 400);
-      return json(r.url ? { url: r.url, order: r.order } : { order: r.order, points: Math.round((r.order?.subtotal_cents ?? 0) / 100) });
+      if (!r.ok) return json({ reason: r.reason, id: (r as any).id, name: (r as any).name, left: (r as any).left, cents: (r as any).cents, checked: (r as any).checked },
+        r.reason === "failed" || r.reason === "payment_unavailable" ? 502 : r.reason === "tap_not_found" ? 409 : 400);
+      return json(r.url ? { url: r.url, order: r.order } : { order: r.order, points: Math.round((r.order?.subtotal_cents ?? 0) / 100), tap: (r as any).tap ?? null });
     }
     // the Checkout's New sale, paid by pay link or tap to pay: has the order been paid yet? (the screen asks every few seconds)
     case "order_status": {

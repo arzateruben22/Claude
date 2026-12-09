@@ -94,6 +94,7 @@
     site: P('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.2 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.2-3.4-8.5s1-6.1 3.4-8.5z"/>'),
     svc: P('<path d="M12 3.5c-2.5 3-5.5 4.6-5.5 8.2a5.5 5.5 0 0 0 11 0C17.5 8.1 14.5 6.5 12 3.5z"/>'),
     card: P('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>'),
+    nfc: P('<path d="M7 8.5c1.9 2 1.9 5 0 7M10.5 6c3.2 3.3 3.2 8.7 0 12M14 3.5c4.6 4.7 4.6 12.3 0 17"/>'),
     tap: P('<rect x="7.5" y="3.5" width="9" height="17" rx="2.2"/><path d="M10.8 17.2h2.4M4 9.5c-1 1.6-1 3.4 0 5M20 9.5c1 1.6 1 3.4 0 5"/>'),
     link: P('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
     cash: P('<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 10v4M17.5 10v4"/>'),
@@ -321,17 +322,20 @@
   var hasLines = function () { return st.services.length + st.products.length + (st.custom || []).length > 0; };
   var METHODS = {
     card: { name: "Card on file", icon: "card" },
+    /* Dec 9 2026: she charges it in the Stripe app (+ → Tap to Pay), then records it here; the server finds that payment and puts the client on it */
+    tap_app: { name: "Tap to Pay", icon: "nfc", sub: "Charged in the Stripe app" },
     /* not a card tapped on her phone (that needs a native iPhone app): a code they scan to pay on their own phone */
     tap: { name: "Scan to pay", icon: "tap", sub: "They scan a code and pay on their phone" },
     link: { name: "Pay link", icon: "link", sub: "Text or show it. They enter the card on Stripe’s secure page" },
     cash: { name: "Cash", icon: "cash", sub: "Record it" },
     other: { name: "Other", icon: "tag", sub: "Zelle, Venmo, Apple Cash or anything else" }
   };
+  var PAY_ORDER = ["card", "tap_app", "tap", "link", "cash", "other"];
   var totalNow = function () { return st.quote ? st.quote.due_cents : 0; };
   var emptySale = function () { return cur && cur.walkin && !hasLines(); };
   var goLabel = function () {
     var total = money(totalNow());
-    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid another way";
+    return st.method === "card" ? "Charge " + total + (cur && cur.card ? " to " + cur.card : "") : st.method === "tap_app" ? (st.tapMiss ? "Record it anyway · " : "Paid with Tap to Pay · ") + total : st.method === "tap" ? "Show the pay code · " + total : st.method === "link" ? "Send a pay link · " + total : st.method === "cash" ? "Record " + total + " cash" : "Record " + total + " paid another way";
   };
   var openCheckout = function (id) {
     var r = rowById(id); if (!r) return;
@@ -405,12 +409,14 @@
       '<button type="button" class="rowlink" data-sheet="promos"><span class="rl-i">' + I.tag + '</span><span class="rl-t">' + (r.walkin ? "Discounts" : "Promos, gift cards &amp; discounts") + (promoSummary() ? "<small>" + esc(promoSummary()) + "</small>" : "") + "</span>" + I.go + "</button>" +
       '<ul class="sum">' + sum + "</ul>" +
       '<h2 class="sec"><span>How they’re paying</span></h2><div class="pills wrap paypills" role="group" aria-label="How they’re paying">' +
-        ["card", "tap", "link", "cash", "other"].map(function (k) {
+        PAY_ORDER.map(function (k) {
           var Mk = METHODS[k], off = k === "card" && !r.card;
-          var sub = k === "card" ? (r.card || "None saved") : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo, Apple Cash or anything else";
+          var sub = k === "card" ? (r.card || "None saved") : k === "tap_app" ? "In the Stripe app" : k === "tap" ? "Code on your screen" : k === "link" ? "Text or copy it" : k === "cash" ? "Record it" : "Zelle, Venmo, Apple Cash or anything else";
           return '<button type="button" class="pill" data-pm="' + k + '" aria-pressed="' + (st.method === k) + '"' + (off ? " disabled" : "") + ">" + esc(Mk.name) + "<small>" + esc(sub) + "</small></button>";
         }).join("") + "</div>" +
-      '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p></div>";
+      (st.method === "tap_app" && !st.tapMiss && q && q.due_cents > 0 ? '<p class="note">First charge <strong class="num">' + money(q.due_cents) + "</strong> in the Stripe app: tap <strong>+</strong>, then <strong>Tap to Pay</strong>. When it goes through, tap the button below and the sale is saved with " + esc(String(r.name || "the client").split(" ")[0]) + "’s details.</p>" : "") +
+      '<p class="msg' + (st.bad ? " is-bad" : "") + '" role="status">' + msg + "</p>" +
+      (st.tapMiss ? '<button type="button" class="linkish" data-taplook="1">Look in Stripe again</button>' : "") + "</div>";
     var pb = document.getElementById("paybar");
     pb.hidden = false;
     pb.innerHTML = '<div class="paybar-in"><div class="tot"><span>Total</span><strong class="num">' + money(totalNow()) + '</strong></div><button type="button" class="btn btn-solid" data-go="1"' + (st.busy || !q || emptySale() ? " disabled" : "") + ">" + (st.busy ? "One moment…" : emptySale() ? "Add something first" : esc(goLabel())) + "</button></div>";
@@ -424,7 +430,7 @@
         : Promise.resolve(demoQuote(cur, input()));
       got.then(function (quote) {
         if (mine !== seq || view !== "co") return;
-        st.quote = quote; st.bad = false; st.msg = "";
+        st.quote = quote; st.bad = false; st.msg = ""; st.tapMiss = false;
         /* one discount per visit: the client already has one, so hers isn't added (the server decides) */
         if (quote && quote.discount_refused) { st.msg = "One discount per visit: " + (cur.name || "this client") + " already has " + quote.discount_refused + ", so your discount isn’t added."; st.bad = true; }
         keepScroll(paintCo); drawPromosMsg();
@@ -447,10 +453,10 @@
   var finish = function (r, method, inp, confirmed) {
     if (r.walkin) return finishSale(r, method, inp, confirmed);
     if (LIVE && !r.sample) {
-      return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method === "tap" ? "link" : method }, inp)).then(function (j) {
+      return call("studio-book", Object.assign({ action: "checkout", id: r.id, method: method === "tap" ? "link" : method, unmatched: method === "tap_app" && !!st.tapMiss }, inp)).then(function (j) {
         if (j.url) return { url: j.url };
         if (INV && INV.refresh) INV.refresh();
-        return { charged: j.quote ? j.quote.charge_cents : 0, points: j.points || 0 };
+        return { charged: j.quote ? j.quote.charge_cents : 0, points: j.points || 0, tap: j.tap || null };
       });
     }
     /* demo: a pay code or link has no payment behind it, so it waits for "Mark as paid" */
@@ -459,7 +465,7 @@
     if (r.sample) { r.status = "completed"; r.balance_paid_cents = quote.due_cents; }
     else {
       var settle = lget(SETTLE, {});
-      settle[r.id] = { status: "paid", method: method === "card" ? "card" : method === "cash" ? "cash" : "other", at: new Date().toISOString(), paid: quote.due_cents / 100, products: inp.products };
+      settle[r.id] = { status: "paid", method: method === "card" || method === "tap_app" ? "card" : method === "cash" ? "cash" : "other", at: new Date().toISOString(), paid: quote.due_cents / 100, products: inp.products };
       lset(SETTLE, settle);
     }
     (inp.products || []).forEach(function (p) { if (INV && INV.sell) INV.sell(p.id, p.qty); });
@@ -472,11 +478,11 @@
     if (LIVE) {
       return call("studio", { action: "sale", email: r.email, name: r.name, phone: r.phone, items: inp.products, services: inp.services, custom: inp.custom, prices: inp.prices,
         discount_cents: inp.discount_cents, product_discount_cents: inp.product_discount_cents, method: method === "tap" ? "link" : method,
-        returnUrl: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
+        unmatched: method === "tap_app" && !!st.tapMiss, returnUrl: location.origin + location.pathname.replace(/[^/]*$/, "") }).then(function (j) {
         if (j.url) { st.order = j.order && j.order.id; return { url: j.url }; }
         if (INV && INV.refresh) INV.refresh();
         document.dispatchEvent(new Event("lumevina:books"));
-        return { charged: j.order ? j.order.total_cents : totalNow(), points: j.points || 0 };
+        return { charged: j.order ? j.order.total_cents : totalNow(), points: j.points || 0, tap: j.tap || null };
       });
     }
     if ((method === "tap" || method === "link") && !confirmed) return Promise.resolve({ url: location.href.split("#")[0] + "#demo-pay" });
@@ -496,7 +502,7 @@
   };
   var pay = function () {
     if (st.busy || !st.quote || emptySale()) return;
-    st.busy = true; st.msg = st.method === "card" ? "Charging the card…" : "Saving…"; st.bad = false; keepScroll(paintCo);
+    st.busy = true; st.msg = st.method === "card" ? "Charging the card…" : st.method === "tap_app" && !st.tapMiss ? "Finding the payment in Stripe…" : "Saving…"; st.bad = false; keepScroll(paintCo);
     var inp = input(), r = cur, lines = st.quote.lines.slice(), sold = soldNow();
     finish(r, st.method, inp).then(function (res) {
       st.busy = false;
@@ -506,13 +512,20 @@
     }, function (err) {
       st.busy = false; st.bad = true;
       var reason = err && err.reason;
-      st.msg = reason === "no_card" ? "There’s no card on file. Choose tap to pay, a pay link, cash, or ask them for a card."
+      if (reason === "tap_not_found") {
+        st.tapMiss = true;
+        st.msg = (err.checked === false ? "Stripe didn’t answer, so I couldn’t find the payment. "
+          : "There’s no " + money(err.cents || totalNow()) + " Tap to Pay in Stripe from the last 30 minutes. Check the amount in the Stripe app. ") +
+          "If it went through, record it anyway.";
+        keepScroll(paintCo); return;
+      }
+      st.msg = reason === "no_card" ? "There’s no card on file. Choose Tap to Pay, Scan to pay, a pay link or cash, or ask them for a card."
         : reason === "email" ? "Check the client’s email: the receipt goes there."
         : reason === "custom" ? "Check the custom charge: it needs a name and a price."
         : reason === "stock" ? "Only " + (err.left != null ? err.left : "a few") + " of " + (err.name || "that product") + " left on the shelf."
         : reason === "unavailable" ? "One product isn’t on the shelf any more. Take it off and try again."
         : reason === "studio_key" ? "Sign in to Studio again, then try once more."
-        : /declin|insufficient|expired|authentication|card/.test(String(reason)) ? "The card didn’t go through (" + String(reason).replace(/_/g, " ") + "). Try tap to pay or a pay link: they pay on their phone."
+        : /declin|insufficient|expired|authentication|card/.test(String(reason)) ? "The card didn’t go through (" + String(reason).replace(/_/g, " ") + "). Try Tap to Pay, Scan to pay or a pay link."
         : "That didn’t go through. Check the connection and try again.";
       keepScroll(paintCo);
     });
@@ -602,7 +615,7 @@
     document.getElementById("paybar").hidden = true; tabsEl.hidden = false;
     var low = sold.filter(function (s) { return s.left != null && s.left <= (INV ? INV.LOW : 3); });
     root.innerHTML = '<div class="view done">' + I.ok + '<p class="kicker">' + (r.walkin ? "Sold" : "Checked out") + '</p><h1 class="title">' + esc(r.name || r.email) + '</h1><p class="amt num">' + money(res.charged) + "</p>" +
-      '<p class="lede">' + (LIVE && !r.sample ? "The receipt is on its way." : "Demo: nothing was charged.") + (res.points ? " " + res.points + " Glow Points earned." : "") + "</p>" +
+      '<p class="lede">' + (res.tap ? "Matched to the Tap to Pay in Stripe" + (res.tap.card ? " (" + esc(res.tap.card) + ")" : "") + ". " : "") + (LIVE && !r.sample ? "The receipt is on its way." : "Demo: nothing was charged.") + (res.points ? " " + res.points + " Glow Points earned." : "") + "</p>" +
       "<ul>" + lines.map(function (l) { return "<li><span>" + esc(l.label) + "</span><span>" + money(l.cents) + "</span></li>"; }).join("") + "</ul>" +
       (low.length ? '<p class="stock-note">' + low.map(function (s) { return esc(s.name) + (s.left <= 0 ? " is sold out." : ": " + s.left + " left."); }).join(" ") + " Time to reorder.</p>" : "") +
       (r.walkin ? '<div class="acts"><button type="button" class="btn btn-solid btn-wide" data-sale="1">New sale</button><button type="button" class="btn btn-line btn-wide" data-next="1">Done</button></div></div>'
@@ -801,7 +814,7 @@
       return '<li><button type="button" class="menu-r pm" data-pm="' + key + '"' + (disabled ? " disabled" : "") + (st.method === key ? ' aria-current="true"' : "") + '><span class="rl-i">' + I[M.icon] + '</span><span class="rl-t">' + esc(M.name) + '<small>' + esc(sub) + "</small></span>" + (st.method === key ? '<span class="chip ok">Selected</span>' : I.go) + "</button></li>";
     };
     openSheet('<div class="sheet-h"><h2>Select payment method</h2><button type="button" class="done-btn" data-close="1">Close</button></div><div class="sheet-body"><p class="pm-big num pm-amt">' + money(totalNow()) + '</p><ul class="menu">' +
-      ["card", "tap", "link", "cash", "other"].map(row).join("") + "</ul></div>");
+      PAY_ORDER.map(row).join("") + "</ul></div>");
   };
   var addProduct = function (id, by) {
     var it = itemOf(id); if (!it) return;
@@ -889,7 +902,8 @@
     if (d.padd) { addProduct(d.padd, 1); return; }
     if (d.pdec) { addProduct(d.pdec, -1); return; }
     if (d.cat != null && t.closest(".cats")) { catSel = d.cat; layer.querySelectorAll(".cats .pill").forEach(function (b) { b.setAttribute("aria-pressed", String(b === t)); }); drawProducts(); return; }
-    if (d.pm) { st.method = d.pm; st.url = ""; st.msg = ""; stopPoll(); closeSheet(); keepScroll(paintCo); return; }
+    if (d.pm) { st.method = d.pm; st.url = ""; st.msg = ""; st.bad = false; st.tapMiss = false; stopPoll(); closeSheet(); keepScroll(paintCo); return; }
+    if (d.taplook) { st.tapMiss = false; pay(); return; }
     if (d.go) { pay(); return; }
     if (d.demopaid && paySheetCtx) {
       var ctx = paySheetCtx, r0 = cur;

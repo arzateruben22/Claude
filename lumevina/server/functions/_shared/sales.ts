@@ -1,7 +1,7 @@
 // Lumevina — a sale at the studio (functions/studio → sale). Evelyn picks a client (or types a
 // name and email for someone new), adds what they're taking home from the shelf and any
 // treatment done without a booking, a discount, a tip, and how they paid: their card on file,
-// cash, a pay link they open on their phone, or something else. It becomes an order like a
+// cash, a pay link they open on their phone, Tap to Pay in the Stripe app, or something else. It becomes an order like a
 // web order (orders, source "studio"), so the same finish runs: stock comes off, the receipt
 // goes out, Glow Points land, the products show under Buy again, and Evelyn's books see it.
 //
@@ -11,7 +11,7 @@
 import { CATALOG } from "./catalog.ts";
 import { EMAIL, getContact, norm, upsertContact } from "./contacts.ts";
 import { fulfillOrder } from "./orders.ts";
-import { chargeOnFile, stripe } from "./stripe.ts";
+import { chargeOnFile, claimTap, findTap, stripe } from "./stripe.ts";
 import { cardOnly } from "./paylater.ts";
 import { productTax, taxRate } from "./tax.ts";
 
@@ -23,7 +23,9 @@ export type SaleInput = {
   // the price she typed for a line (Dec 9 2026): { "p:<product id>": cents, "s:<service id>": cents }; otherwise the menu's
   prices?: Record<string, number>;
   discount_cents?: number; tip_cents?: number; product_discount_cents?: number;
-  method?: "card" | "cash" | "link" | "other";
+  method?: "card" | "cash" | "link" | "tap_app" | "other";
+  // Tap to Pay (Dec 9 2026): she already charged it in the Stripe app; true records it even when that payment isn't found
+  unmatched?: boolean;
   returnUrl?: string;
 };
 
@@ -34,7 +36,7 @@ export async function recordSale(db: any, input: SaleInput) {
   const email = norm(input.email ?? "");
   if (!EMAIL.test(email)) return { ok: false as const, reason: "email" };
   const name = clip(input.name, 120);
-  const method = ["card", "cash", "link", "other"].includes(String(input.method)) ? input.method! : "other";
+  const method = ["card", "cash", "link", "tap_app", "other"].includes(String(input.method)) ? input.method! : "other";
 
   // what they're taking: priced from the products table, never from the dashboard
   const want = new Map<string, number>();
@@ -81,6 +83,13 @@ export async function recordSale(db: any, input: SaleInput) {
   const subtotal = gross - discount;
   const total = subtotal + tax + tip;
 
+  // Tap to Pay in the Stripe app: the client already paid there, so find that payment before anything is saved
+  let tap: Awaited<ReturnType<typeof findTap>> | null = null;
+  if (method === "tap_app" && total > 0) {
+    tap = await findTap(total);
+    if (!tap.found && !input.unmatched) return { ok: false as const, reason: "tap_not_found", cents: total, checked: tap.checked };
+  }
+
   const contact = await upsertContact(db, { email, name: name || undefined, phone: clip(input.phone, 40) || undefined, source: "studio" }).catch(() => null) ?? await getContact(db, email);
   const { data: order, error } = await db.from("orders").insert({
     email, name: name || contact?.name || null, items, gifts: [], delivery: "none", source: "studio",
@@ -120,8 +129,13 @@ export async function recordSale(db: any, input: SaleInput) {
       pi = r.id;
     }
   }
-  // cash or other: paid, as of now
+  if (tap?.found) {
+    pi = tap.id;
+    await claimTap(tap.id, { description: `Lumevina Aesthetics Spa, at the studio: ${name || contact?.name || email} · ${items.filter((i) => i.kind !== "adjust").map((i) => i.name).join(", ") || "sale"}`,
+      metadata: { kind: "sale", order_id: order.id, client: (name || contact?.name || "").slice(0, 120), email } });
+  }
+  // cash, other or Tap to Pay: paid, as of now
   const done = await fulfillOrder(db, { metadata: { order_id: order.id }, amount_total: total, payment_intent: pi, customer_details: { name: name || contact?.name || "" }, total_details: { amount_shipping: 0, amount_tax: tax }, paid_how: method });
   const { data: fresh } = await db.from("orders").select("*").eq("id", order.id).maybeSingle();
-  return { ok: true as const, order: fresh ?? order, result: done };
+  return { ok: true as const, order: fresh ?? order, result: done, tap: tap?.found ? { card: tap.card } : null };
 }

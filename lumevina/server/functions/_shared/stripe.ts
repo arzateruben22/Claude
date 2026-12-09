@@ -82,3 +82,31 @@ export async function chargeOnFile(o: { customer: string; paymentMethod: string;
   const err = r.data?.error ?? {};
   return { ok: false as const, reason: String(err.decline_code ?? err.code ?? r.data?.status ?? "failed") };
 }
+
+/**
+ * Tap to Pay in the Stripe app (Dec 9 2026). Evelyn charges the client in Stripe's own app (+ → Tap to Pay), then
+ * taps "Paid with Tap to Pay" in Studio's Checkout. This finds that payment: an in-person payment (a card or phone
+ * tapped, so a "_present" method) of exactly this amount, from the last 30 minutes, that no order or visit has
+ * claimed yet (web payments and charges to a card on file carry an order or booking id, so they never match).
+ * Resolves { found, id, card } | { found: false, checked } (checked false: Stripe couldn't be reached).
+ */
+export async function findTap(cents: number) {
+  const since = Math.floor(Date.now() / 1000) - 30 * 60;
+  const r = await stripe("payment_intents", { "created[gte]": since, limit: 100, "expand[]": "data.latest_charge" }, { method: "GET" });
+  if (!r.ok || !Array.isArray(r.data?.data)) return { found: false as const, checked: false };
+  const p = r.data.data.find((x: any) => x?.status === "succeeded" && Number(x.amount_received ?? x.amount) === cents &&
+    (x.payment_method_types ?? []).some((t: string) => /_present$/.test(String(t))) &&
+    !x.invoice && !x.metadata?.order_id && !x.metadata?.booking_id && !x.metadata?.kind);
+  if (!p) return { found: false as const, checked: true };
+  const d = p.latest_charge?.payment_method_details ?? {};
+  const c = d.card_present ?? d.interac_present ?? d.card ?? null;
+  const brand = String(c?.brand ?? "card").replace(/^\w/, (x: string) => x.toUpperCase());
+  return { found: true as const, id: String(p.id), card: c?.last4 ? `${brand} •••• ${c.last4}` : "" };
+}
+
+/** Puts who paid and for what on that Stripe payment, so Stripe's app and Studio say the same thing (best effort). */
+export async function claimTap(id: string, o: { description: string; metadata: Record<string, string> }) {
+  const r = await stripe(`payment_intents/${id}`, { description: o.description.slice(0, 900), metadata: o.metadata });
+  if (!r.ok) console.error("claimTap", id, r.data?.error?.message ?? r.status);
+  return r.ok;
+}

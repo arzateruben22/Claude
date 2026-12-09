@@ -169,7 +169,7 @@
     /* Dec 8 2026: answers they gave for the appointment itself (robe size, quiet or chat) and flagged answers to review */
     if (r.to_review) facts.push('<span class="ap-warn">⚑ ' + r.to_review + " form answer" + (r.to_review === 1 ? "" : "s") + " to review</span>");
     var state = "", acts = [];
-    if (r.status === "completed") state = "Done" + (r.balance_paid_cents != null ? " · " + money(r.balance_paid_cents) : "") + (r.tip_cents ? " + " + money(r.tip_cents) + " tip" : "") + (r.checkout && r.checkout.method ? " · " + r.checkout.method : "");
+    if (r.status === "completed") state = "Done" + (r.balance_paid_cents != null ? " · " + money(r.balance_paid_cents) : "") + (r.tip_cents ? " + " + money(r.tip_cents) + " tip" : "") + (r.checkout && r.checkout.method ? " · " + ({ tap_app: "Tap to Pay", link: "pay link" }[r.checkout.method] || r.checkout.method) : "");
     else if (r.status === "no_show") state = "No-show" + (r.fee_cents ? " · fee " + money(r.fee_cents) + (r.fee_waived ? " refunded" : " charged") : "");
     else if (r.status === "cancelled") state = (r.cancel_kind === "late" ? "Late cancellation" : r.cancel_kind === "evelyn" ? "You cancelled it" : "Cancelled") + (r.fee_cents ? " · fee " + money(r.fee_cents) + (r.fee_waived ? " refunded" : " charged") : "");
     if (r.status === "held" && r.date <= today) acts.push('<button type="button" class="bk-export" data-ap="checkout">Check out</button>');

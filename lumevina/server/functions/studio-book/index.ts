@@ -7,7 +7,9 @@
 //                                           pre-visit form, membership and points
 // POST { action: "quote", id, services?, products?, tip_cents?, discount_cents?, gift_code?, points? }
 //                                         → { quote }  what's due, line by line, before charging
-// POST { action: "checkout", id, method: "card" | "cash" | "other" | "link", ...the same }
+// POST { action: "checkout", id, method: "card" | "cash" | "other" | "link" | "tap_app", unmatched?, ...the same }
+//   tap_app (Dec 9 2026): Evelyn already charged the client with Tap to Pay in the Stripe app; that payment is found by its
+//   amount and gets the client's name, or { reason: "tap_not_found" } until she says to record it anyway (unmatched: true)
 //   card: charged to the card on file now. link: a Stripe page the client pays on
 //   their phone (→ { url }); the webhook finishes it. cash / other: recorded.
 //   → { ok, quote, points } or { reason } (a declined card: try the link instead)
@@ -30,7 +32,7 @@ import { loadServiceSettings } from "../_shared/service-settings.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { studioGate } from "../_shared/studio.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
-import { chargeOnFile, customerFor, stripe } from "../_shared/stripe.ts";
+import { chargeOnFile, claimTap, customerFor, findTap, stripe } from "../_shared/stripe.ts";
 import { cardOnly, payLaterOn } from "../_shared/paylater.ts";
 import { cancelBooking, cardFor, chargeFee, confirmBooking, fmtWhen, lateFeeCents, names, noShowFeeCents, priceVisit, sendBookingMessage, site } from "../_shared/bookings.ts";
 import { completeVisit, quoteVisit } from "../_shared/visits.ts";
@@ -147,8 +149,19 @@ Deno.serve(async (req) => {
       const b = await one();
       if (!b) return json({ reason: "not_found" }, 404);
       if (!["held", "no_show"].includes(b.status)) return json({ reason: "status" }, 409);
-      const method = ["card", "cash", "other", "link"].includes(body.method) ? body.method : "cash";
+      const method = ["card", "cash", "other", "link", "tap_app"].includes(body.method) ? body.method : "cash";
       const q = await quoteVisit(db, b, input());
+      if (method === "tap_app") {
+        if (q.charge_cents <= 0) return json(await completeVisit(db, b, input(), { method: "other", charged_cents: 0 }));
+        const tap = await findTap(q.charge_cents);
+        if (!tap.found) {
+          if (body.unmatched !== true) return json({ reason: "tap_not_found", cents: q.charge_cents, checked: tap.checked }, 409);
+          return json(await completeVisit(db, b, input(), { method, charged_cents: q.charge_cents }));
+        }
+        await claimTap(tap.id, { description: `Visit · ${b.guest_name || b.guest_email} · ${names(q.services)}`,
+          metadata: { kind: "visit", booking_id: String(b.id), client: String(b.guest_name ?? "").slice(0, 120), email: norm(b.guest_email) } });
+        return json({ ...(await completeVisit(db, b, input(), { method, charge_id: tap.id, charged_cents: q.charge_cents })), tap: { card: tap.card } });
+      }
       if (method === "card") {
         const card = await cardOf(b);
         if (!card) return json({ reason: "no_card" }, 409);

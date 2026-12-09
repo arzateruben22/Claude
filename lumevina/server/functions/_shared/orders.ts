@@ -154,7 +154,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     lines.map(([a, b]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #EDE5DA;vertical-align:top">${esc(a)}</td><td style="padding:10px 0;border-bottom:1px solid #EDE5DA;text-align:right;white-space:nowrap;vertical-align:top">${esc(b)}</td></tr>`).join("") +
     `<tr><td style="padding:14px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px">Total</td><td style="padding:14px 0 0;text-align:right;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;white-space:nowrap">${money(total)}</td></tr></table>`;
   const studio = order.source === "studio";
-  const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : ""}.`
+  const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : session.paid_how === "tap_app" ? ", paid with Tap to Pay" : ""}.`
     : order.delivery === "ship" ? (dropped.length && dropped.length < shelf.length ? "Part of it ships from the spa by " + bizDay(2) + ", most arriving between " + bizDay(4) + " and " + bizDay(7) + " (an estimate), and part straight from the supplier; each tracking number comes by email."
       : dropped.length ? "It ships straight to you from the supplier, and the tracking number comes by email as soon as it's on its way."
       : shipEstimate())
