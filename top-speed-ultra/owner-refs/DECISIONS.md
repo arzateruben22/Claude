@@ -810,6 +810,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Publish the parked-car fix (ae22db9) to both links now, and keep improving the lot's parked cars (more pop: shinier paint, brighter highlights, crisper shape).
 
+### 2026-12-09 ~7:30 AM PT: "Yes and yes"
+
+- Publish the lot cars' second pass (188407c) to both links, and start on the parked cars' grilles and front bumpers (new geometry; they read as flat panels up close).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
