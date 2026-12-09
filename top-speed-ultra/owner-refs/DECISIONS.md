@@ -787,6 +787,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Move "My car" off the bottom-left (that thumb is the walk joystick) so the left side is free to walk.
 - Keep improving the parked cars' graphics in the lot (in the shot the dark cars still read as near-black blocks, and the white car has a black patch on its side).
 
+### 2026-12-09 ~1:05 AM PT: "Make walking faster an option while inside too"
+
+- A faster walk (jog/run) the player can choose, available inside the bar as well as outside. Easy to reach on a phone (no menu dive). Handed to the legs/passport/My car pass since it shares the gait code.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
