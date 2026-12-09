@@ -567,6 +567,54 @@
   });
 
   /* ── book for a client ── */
+  /* type a name (or phone or email) and her clients come up; tap one and their email and mobile fill in
+     (Dec 9 2026: "I look up their name and it comes up instead of me having to put it") */
+  var lookUp = function (f) {
+    var nameIn = f.elements.name, label = nameIn.parentNode, seq = 0, tmr = 0;
+    label.classList.add("ap-name");
+    var sug = document.createElement("ul"); sug.className = "ap-sug"; sug.hidden = true; sug.setAttribute("role", "listbox");
+    label.appendChild(sug);
+    var hide = function () { sug.hidden = true; };
+    var demo = function (q) {
+      var seen = {}, out = [];
+      lget("lumevina_bookings", []).concat(lget("lumevina_sales", [])).forEach(function (r) {
+        var e = String(r.email || "").toLowerCase();
+        if (e && !seen[e] && (r.name + " " + e + " " + (r.phone || "")).toLowerCase().indexOf(q) > -1) { seen[e] = 1; out.push({ name: r.name || "", email: e, phone: r.phone || "" }); }
+      });
+      return out;
+    };
+    var show = function (list) {
+      sug.innerHTML = "";
+      if (!list.length) { hide(); return; }
+      list.slice(0, 6).forEach(function (c) {
+        var li = document.createElement("li"), b = document.createElement("button");
+        b.type = "button"; b.setAttribute("role", "option");
+        b.innerHTML = "<strong>" + esc(c.name || c.email) + "</strong><small>" + esc([c.email, fmtPhone(c.phone)].filter(Boolean).join(" · ")) + "</small>";
+        b.addEventListener("pointerdown", function (e) { e.preventDefault(); });   /* keep the name field from closing the list first */
+        b.addEventListener("click", function () {
+          nameIn.value = c.name || nameIn.value;
+          f.elements.email.value = c.email || "";
+          f.elements.phone.value = fmtPhone(c.phone);
+          hide();
+          f.elements.svc.focus();
+        });
+        li.appendChild(b); sug.appendChild(li);
+      });
+      sug.hidden = false;
+    };
+    nameIn.addEventListener("input", function () {
+      var q = nameIn.value.trim().toLowerCase();
+      clearTimeout(tmr);
+      if (q.length < 2) { seq++; hide(); return; }
+      tmr = setTimeout(function () {
+        var mine = ++seq;
+        var got = LIVE && studioKey() ? call("studio", { action: "contacts", q: q }).then(function (j) { return j.contacts || []; }) : Promise.resolve(LIVE ? [] : demo(q));
+        got.then(function (list) { if (mine === seq && document.activeElement === nameIn) show(list); }, hide);
+      }, 200);
+    });
+    nameIn.addEventListener("blur", function () { setTimeout(hide, 150); });
+    nameIn.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
+  };
   var toggleNew = function () {
     var f = $("ap-new");
     if (!f.hidden) { f.hidden = true; return; }
@@ -587,6 +635,7 @@
       '<label class="ap-check"><input type="checkbox" name="card" checked> Email them a link to put a card on file (if there isn’t one)</label>' +
       '<div class="ap-co-go"><button class="bk-export" type="submit">Book it</button><button type="button" class="settle-btn" data-close-new>Close</button></div>';
     f.hidden = false;
+    lookUp(f);
     f.querySelector("[name=name]").focus();
     f.querySelector("[data-close-new]").addEventListener("click", function () { f.hidden = true; });
   };

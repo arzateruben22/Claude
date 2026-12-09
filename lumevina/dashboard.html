@@ -301,6 +301,14 @@
     .ap-co-msg a { color: var(--mauve); }
     .ap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.7rem; }
     .ap-grid label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.72rem; color: var(--ink-45); }
+    /* Book for a client: her clients come up under the name as she types */
+    .ap-grid label.ap-name { position: relative; }
+    .ap-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 0.25rem 0 0; padding: 0.3rem; list-style: none; background: #fff; border: 1px solid rgba(64,61,57,.14); border-radius: 14px; box-shadow: 0 14px 34px -18px rgba(0,0,0,.35); max-height: 18rem; overflow-y: auto; }
+    .ap-sug[hidden] { display: none; }
+    .ap-sug button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; width: 100%; padding: 0.6rem 0.7rem; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
+    .ap-sug button:hover, .ap-sug button:focus-visible { background: var(--linen, #F6F4EF); }
+    .ap-sug strong { font-size: 0.95rem; font-weight: 500; }
+    .ap-sug small { font-size: 0.78rem; color: var(--ink-45); }
     .ap-wide { grid-column: 1 / -1; }
     .ap-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--ink-70); }
     .ap-check input, .ap-pts input { accent-color: var(--mauve); }
@@ -1782,7 +1790,7 @@
   <script src="js/services.js"></script>
   <script src="js/service-settings.js"></script>
   <script src="js/payments.js"></script>
-  <script src="js/studio-appointments.js"></script>
+  <script src="js/studio-appointments.js?v=20261209lookup"></script>
   <script src="js/studio-sale.js"></script>
   <script src="js/studio-learn.js"></script>
   <script src="js/sales-tax.js"></script>
