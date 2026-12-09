@@ -633,7 +633,7 @@
     giftDetails.hidden = !cartHasGift();
     shipDetails.hidden = !cartHasRetail();
     /* Apple Pay / Google Pay at the top as soon as the checkout opens */
-    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 0);
+    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 700);
     if (shipDetails.hidden === false) { setupDelivery(); syncShip(); }
     /* one "Payment" heading: the last section shown carries it */
     var gp = giftDetails.querySelector(".checkout-subhead--pay");
@@ -1109,6 +1109,10 @@
     d.textContent += (d.textContent ? "\n" : "") + new Date().toTimeString().slice(0, 8) + " " + t;
   };
   window.__payDbg = function (t) { dbg(t); };
+  if (DBG) {
+    window.addEventListener("error", function (e) { dbg("page error: " + (e.message || e.type)); });
+    window.addEventListener("unhandledrejection", function (e) { dbg("promise error: " + ((e.reason && e.reason.message) || e.reason)); });
+  }
   var earlyKill = function () {
     early.seq++;
     if (early.handle) { try { early.handle.destroy(); } catch (e) { /* gone */ } }
@@ -1134,6 +1138,7 @@
     if (!earlyReady()) { if (early.key) earlyKill(); return; }
     var key = JSON.stringify(earlyBody());
     if (key === early.key) return;
+    if (DBG && early.key) { var a = JSON.parse(early.key), b = JSON.parse(key); dbg("restart, changed: " + Object.keys(b).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); }).map(function (k) { return k + " " + JSON.stringify(a[k]) + "→" + JSON.stringify(b[k]); }).join("; ")); }
     earlyKill();
     early.key = key;
     var seq = early.seq;

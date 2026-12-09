@@ -108,6 +108,7 @@
     opts = opts || {};
     if (!KEY || framed || !secret || !container) return Promise.reject(new Error("off"));
     return load().then(function (Stripe) {
+      if (window.__payDbg) window.__payDbg("applepay on this phone: " + (window.ApplePaySession ? (function () { try { return ApplePaySession.canMakePayments(); } catch (e) { return "err " + e.message; } })() : "no ApplePaySession"));
       var checkout = Stripe(KEY).initCheckoutElementsSdk({ clientSecret: secret, elementsOptions: { appearance: appearance(), fonts: fonts() } });
       if (typeof checkout.createExpressCheckoutElement !== "function") throw new Error("no express");
       return checkout.loadActions().then(function (res) {
@@ -129,7 +130,7 @@
               if (m.applePay || m.googlePay) ok(handle); else { handle.destroy(); fail(new Error("no wallet")); }
             });
             ece.on("loaderror", function (ev) { if (window.__payDbg) window.__payDbg("stripe loaderror: " + (ev && ev.error && ev.error.message)); if (!done) { done = true; handle.destroy(); fail(new Error("loaderror")); } });
-            setTimeout(function () { if (!done) { done = true; handle.destroy(); fail(new Error("timeout")); } }, 20000);
+            setTimeout(function () { if (!done) { if (window.__payDbg) window.__payDbg("no answer from Stripe after 20s"); done = true; handle.destroy(); fail(new Error("timeout")); } }, 20000);
             if (window.__payDbg) window.__payDbg("mounting buttons, w=" + container.getBoundingClientRect().width);
             ece.mount(container);
           });
@@ -170,6 +171,7 @@
         element.mount(pe);
         if (ece) {
           ece.on("ready", function (ev) {
+            if (window.__payDbg) window.__payDbg("payment box: stripe ready " + JSON.stringify(ev && ev.availablePaymentMethods));
             var m = (ev && ev.availablePaymentMethods) || {};
             exp.classList.remove("co-wait");
             exp.hidden = !(m.applePay || m.googlePay);
