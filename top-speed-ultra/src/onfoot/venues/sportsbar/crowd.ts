@@ -281,7 +281,38 @@ export class Crowd {
   get cap() { return this.c.def.budgets[this.quality].live; }
   /** the target guest count: steady while open (steady.ts, owner 2026-12-08: always busy, never packed; no players
    *  today, so crowdTarget(0) = 60), nobody while closed */
-  target() { const c = this.c.clock(); return c.open ? crowdTarget(0) : 0; }
+  target() { const c = this.c.clock(); return c.open ? crowdTarget(this.players) : 0; }
+  /** live rooms (online.ts): the real players in this room, you included; 0 offline. Each takes one guest's place
+   *  (steady.ts, the owner's rule) */
+  players = 0;
+  setPlayers(n: number) {
+    n = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+    if (n === this.players) return;
+    this.players = n;
+    if (!this.c.clock().open) return;
+    // fewer guests wanted: the stand-ins first, then guests kept off screen, then the farthest parties (as settle does)
+    this.relayFillers();
+    const pl = this.c.player;
+    for (let guard = 0; guard < 200 && this.guestsNow > this.target(); guard++) {
+      const held = this.npcs.find((x) => x.mode === 'held' && !x.party.yours);
+      if (held) { this.removeNpc(held); continue; }
+      const far = this.parties.filter((p) => !p.yours && p.members.length).sort((a, b) => this.partyDist(b, pl) - this.partyDist(a, pl))[0];
+      if (!far) break;
+      this.removeNpc(far.members[far.members.length - 1]);
+    }
+  }
+  /** every guest in the room now: live, kept off screen, and the far stand-ins */
+  get guestsNow() { return this.liveGuests + this.heldGuests + this.fillers.size; }
+  /** live rooms: another player took a seat (who: their id) or left it (null). The room server decides seats, so a
+   *  guest or stand-in there makes way at once */
+  playerSeat(seatId: number, who: string | null, was: string) {
+    const id = this.seatSlot.get(seatId); if (!id) return;
+    const h = this.life.res.holder(id);
+    if (who === null) { if (h === 'net:' + was) this.life.res.release(id, h); return; }
+    if (this.fillers.has(id)) this.clearFillersAt([id]);
+    if (h && h !== 'net:' + who) { const n = this.npcs.find((x) => x.key === h); if (n) this.removeNpc(n); else this.life.res.release(id, h); }
+    this.life.res.use(id, 'net:' + who);
+  }
   get staffOn() { return this.staff.filter((s) => s.body.on).length; }
   get liveGuests() { let n = 0; for (const x of this.npcs) if (x.mode === 'live') n++; return n; }
   get heldGuests() { let n = 0; for (const x of this.npcs) if (x.mode === 'held') n++; return n; }

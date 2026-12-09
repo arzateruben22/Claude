@@ -62,6 +62,10 @@ import { ultraEntitlement, asQuality } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 import { crowdTarget } from './steady';
+import { ONLINE_OFFERED, BarOnline } from './online';
+import { accessToken } from '../../../store/account';
+import { CELL } from '../../engine/walkgrid';
+import { JOG } from '../../lot57/player';
 
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -603,9 +607,11 @@ async function main() {
     }
     dots.instanceMatrix.needsUpdate = true;
   };
+  /** live rooms (slice 1; set up further down): the other players' link, null until this page asks for it */
+  let online: BarOnline | null = null;
   const nearSeat = () => {
     let best: Seat | null = null, bd = 1.4;
-    for (const s of venue.seats) { if (player.seat === s || life.crowd?.seatTaken(s.id)) continue; const d = Math.min(Math.hypot(s.ax - player.x, s.az - player.z), Math.hypot(s.x - player.x, s.z - player.z) + 0.2); if (d < bd) { bd = d; best = s; } }
+    for (const s of venue.seats) { if (player.seat === s || life.crowd?.seatTaken(s.id) || online?.seatTaken(s.id)) continue; const d = Math.min(Math.hypot(s.ax - player.x, s.az - player.z), Math.hypot(s.x - player.x, s.z - player.z) + 0.2); if (d < bd) { bd = d; best = s; } }
     return best;
   };
   const nearCar = () => Math.hypot(lot.door.x - player.x, lot.door.z - player.z) < 2.6;
@@ -942,6 +948,7 @@ async function main() {
     updateDoors(dt);
     const hide = placeCamera(dt);
     updateAvatar(dt, hide);
+    online?.frame(dt);                                                        // live rooms: the other players (online.ts)
     life.update(dt, hide);
     lotFolk.update(hud.paused ? 0 : dt, camera.position.x, camera.position.z);
     // what's drawn: the state from the camera (the rule runs once a frame, after the camera moves)
@@ -1168,7 +1175,57 @@ async function main() {
     }
     return { j: out, x: +g.position.x.toFixed(4), y: +g.position.y.toFixed(4), z: +g.position.z.toFixed(4), heading: +g.rotation.y.toFixed(4), speed: +speed.toFixed(3) };
   };
+  // ------------------------------------------------------------------------------------------ live rooms (slice 1)
+  // (PROJECT_OC_MULTIPLAYER.md) Only a build that names a room server offers it; nothing of it is made until the
+  // first use, so every other build builds none of it and opens no connection. (Imported, not loaded on demand: this
+  // page is one file, and its build cannot load a chunk.)
+  /** the tests' own sign-in for the room server (never set in play) */
+  let netToken: string | null = null;
+  const ensureOnline = async () => {
+    if (online) return online;
+    online = new BarOnline({ scene, camera, canvas, player, seats: venue.seats, life, quality: () => quality, peopleQuality: () => PRESET[quality].people, height: (x, z) => grid.height(x, z),
+      toast: (t, s2) => hud.toast(t, s2), topBottom: () => barHud.topBottom, input, closePause: () => { if (hud.paused) hud.pause(false); }, you: { name: choice.name, ch: choice.character ?? 'marcus-bell' },
+      token: async () => netToken ?? accessToken() });
+    return online;
+  };
+  if (ONLINE_OFFERED) {
+    const rows = document.querySelector('#sp-main .srows.second');
+    if (rows) {
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'onlineBtn'; b.className = 'srow';
+      b.innerHTML = '<svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="st"><b>Online</b><small>Friends test · invite only</small></span>';
+      b.addEventListener('click', () => { void ensureOnline().then((o) => o.show()); });
+      rows.prepend(b);
+    }
+  }
+  /** what the room server needs to know of the venue (tools/rooms-export-venue.mjs writes it to server/rooms/data/) */
+  const netData = () => {
+    const n = grid.nx * grid.nz, bits = new Uint8Array(Math.ceil(n / 8));
+    for (let k = 0; k < n; k++) if (grid.region[k]) bits[k >> 3] |= 1 << (k & 7);
+    let bin = ''; for (let i = 0; i < bits.length; i++) bin += String.fromCharCode(bits[i]);
+    const r2 = (v: number) => Math.round(v * 100) / 100, out = L(MAIN_OUT[0], -2.6);
+    return { cell: CELL, x0: grid.x0, z0: grid.z0, nx: grid.nx, nz: grid.nz, region: btoa(bin),
+      seats: venue.seats.map((s) => ({ id: s.id, x: r2(s.x), z: r2(s.z), ax: r2(s.ax), az: r2(s.az) })),
+      anchors: [{ x: r2(lot.spawn.x), z: r2(lot.spawn.z) }, { x: r2(out[0]), z: r2(out[1]) }, { x: r2(lot.door.x), z: r2(lot.door.z) }], jog: JOG };
+  };
   const hooks = {
+    // live rooms (slice 1): the venue for the room server, and the page's own link (the suite's `online` group)
+    netData,
+    net: {
+      offered: ONLINE_OFFERED,
+      state() { return online ? online.state() : null; },
+      async join(code: string, handle: string, token?: string) { if (token) netToken = token; return (await ensureOnline()).join(code, handle); },
+      leave() { online?.leave(); return true; },
+      say(text: string) { return life.sayLine(text); },
+      block(sid: string) { online?.block(sid); return true; },
+      report(sid: string, why: string) { online?.report(sid, why); return true; },
+      unblock(ref: string) { online?.t?.unblock(ref); return true; },
+      async show() { (await ensureOnline()).show(); return true; },
+      sit(id: number) { const s2 = venue.seats[id]; if (!s2) return false; player.sit(s2, false); return true; },
+      stand() { if (player.seat) player.stand(false); return true; },
+      /** turn to a point in the page's own metres (the suite's screenshots of another player) */
+      lookAt(lx: number, y: number, lz: number) { lookAtPoint(lx, y, lz); return true; },
+      guests() { return life.crowd ? { now: life.crowd.guestsNow, target: life.crowd.target(), players: life.crowd.players } : null; },
+    },
     ready: false, frames: 0, buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)

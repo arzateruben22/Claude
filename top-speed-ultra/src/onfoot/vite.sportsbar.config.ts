@@ -53,6 +53,8 @@ export function trimSlice(): Plugin {
 
 export default defineConfig({
   root: here,
+  // (live rooms) the game folder's .env files and VITE_ variables apply here too: VITE_ROOMS_URL, the store's settings
+  envDir: game,
   base: './',
   json: { stringify: true },
   plugins: [trimSlice(), singleFile()],

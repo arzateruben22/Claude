@@ -22,6 +22,11 @@ export interface Presence {
   voice: boolean;          // voice is on (the microphone was granted and the player has not turned it off)
   talking: boolean;        // push-to-talk is held
   t: number;               // the sender's clock (ms), for ordering; never compared across devices
+  // on foot in a venue (live rooms, slice 1: PROJECT_OC_MULTIPLAYER.md). Absent for a car
+  kind?: 'car' | 'foot';
+  ch?: string;             // character id (cast.ts)
+  seat?: number | null;    // the seat sat in (the room grants or refuses it)
+  anim?: 'idle' | 'walk' | 'sit';
 }
 
 /** one line of text. Delivered only to players within TEXT_RADIUS of `at` (the sender's position when sent): each reader

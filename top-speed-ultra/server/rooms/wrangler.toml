@@ -1,0 +1,21 @@
+# The room server (PROJECT_OC_MULTIPLAYER.md). Local: `npx wrangler dev` (reads .dev.vars). Deploy: README.md.
+name = "oc-ultra-rooms"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomObject"]   # the kind the Workers Free plan allows too
+
+# The hate-term list (README.md, step 4): uncomment once the namespace exists.
+# [[kv_namespaces]]
+# binding = "MOD"
+# id = "<the namespace id>"
+
+[vars]
+FRIENDS_CAP = "16"
+TICKET_TTL_S = "60"

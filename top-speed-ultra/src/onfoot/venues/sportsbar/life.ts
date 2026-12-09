@@ -1416,10 +1416,14 @@ export class BarLife {
     if (g?.on && !youIn) { const d = g.dist(p.x, p.z); if (d < bd && front(g.x, g.z, d)) { bd = d; best = { kind: 'guard', name: GUARD_NAME }; } }
     return best;
   }
+  /** live rooms (online.ts): while you are in a room, your free text goes to the room server instead (true: it took
+   *  the line). The server filters it and sends it back, and that is the bubble shown; no simulated guest answers */
+  net: ((text: string) => boolean) | null = null;
   /** your own line (free text): masked, rate limited, up as your bubble; someone near answers after 0.8 s */
   sayLine(raw: string, to: number | 'guard' | null = null) {
     const now = performance.now() / 1000, text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
     if (!text) return { shown: false, why: 'empty', reply: null };
+    if (this.net && this.net(text)) { this.lastSaid = now; return { shown: true, online: true, reply: null }; }
     if (now - this.lastSaid < CHAT_COOLDOWN_S) { this.tell('One sec · you just said something', 1.5); return { shown: false, why: 'cooldown', cooldown: true, wait: +(CHAT_COOLDOWN_S - (now - this.lastSaid)).toFixed(2), reply: null }; }
     this.lastSaid = now;
     const m = maskLine(text);

@@ -7,7 +7,8 @@
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
-//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
+//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone,
+//                                         online: live rooms slice 1, a local room server and two browsers: tests/online.mjs)
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -10617,6 +10618,23 @@ await group('chat', async () => {
     }
   }
   await vb.close();
+});
+
+// Live rooms, slice 1 (PROJECT_OC_MULTIPLAYER.md): tests/online.mjs, in its own process. The room server runs under
+// Cloudflare's local runner and Supabase is stood in for by the test, so nothing leaves this machine. It needs the
+// runner installed once (cd server/rooms && npm install); without it the group is skipped unless asked for by name.
+await group('online', async () => {
+  const haveRunner = existsSync(path.join(ROOT, 'server/rooms/node_modules/wrangler'));
+  if (!haveRunner && !only.includes('online')) { console.log('  skipped: the local room-server runner is not installed (cd server/rooms && npm install)'); return; }
+  if (!haveRunner) { results.push({ name: 'online: the local runner is installed', ok: false, note: 'cd server/rooms && npm install' }); return; }
+  const vite = path.join(ROOT, 'node_modules/vite/bin/vite.js'), cfg = path.join(ROOT, 'src/onfoot/vite.sportsbar.config.ts');
+  execFileSync(process.execPath, [vite, 'build', '--config', cfg, '--logLevel', 'warn'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, [vite, 'build', '--config', cfg, '--outDir', path.join(ROOT, 'dist/sportsbar-online'), '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_ROOMS_URL: 'http://127.0.0.1:8787' }, stdio: 'pipe' });
+  try { execFileSync(process.execPath, [path.join(ROOT, 'tests/online.mjs')], { cwd: ROOT, stdio: 'pipe', timeout: 3600000 }); } catch { /* its checks say what failed */ }
+  const file = path.join(ROOT, 'tests/out/online/online-checks.json');
+  const list = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+  if (!list.length) results.push({ name: 'online: the group ran', ok: false, note: 'no checks were written (tests/out/online/wrangler.log)' });
+  for (const r of list) { results.push({ name: 'online: ' + r.name, ok: r.ok, note: r.note }); console.log(`  ${r.ok ? 'ok  ' : 'FAIL'}  online: ${r.name}${r.note ? '  · ' + r.note : ''}`); }
 });
 
 await browser.close();
