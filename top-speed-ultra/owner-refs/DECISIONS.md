@@ -844,6 +844,13 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   no guests online, caps of 45 and 16 in Vega & Vinnie's, the filter's floor online, voice later and adults only,
   where the test build is hosted, who reviews reports, a lawyer's read before public rooms). None is decided yet.
 
+### 2026-12-09 ~12:55 PM PT: "ETA As well too"
+
+- Asked for the ETA of the live-servers work. Answered in chat: slice 1 about two days of sessions after approval
+  (testable on this machine by the evening of the day after approval, PT); two browsers over the internet the same
+  day the Cloudflare and Supabase accounts exist; slice 2 about two more days; voice about three, after its own
+  design. Estimates, not promises. The eight decisions are still open.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
