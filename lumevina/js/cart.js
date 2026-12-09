@@ -1129,7 +1129,8 @@
     if (!earlyBox) {
       earlyBox = document.createElement("div"); earlyBox.className = "co-express co-early"; earlyBox.hidden = true;
       earlyBox.innerHTML = '<p class="co-express-h">Express checkout</p><div class="co-express-btns"></div><p class="co-express-or">or pay another way</p>';
-      checkoutForm.insertBefore(earlyBox, checkoutForm.firstChild);
+      var ways = checkoutForm.querySelector(".co-pay");          /* right above "Ways to pay" */
+      ways.parentNode.insertBefore(earlyBox, ways);
     }
     fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
       method: "POST",
