@@ -776,9 +776,9 @@
     var r = cur, demo = !LIVE || r.sample, total = money(totalNow());
     var qr = demo ? "" : qrSvg(url);
     var tapIt = st.method === "tap";
-    openSheet('<div class="sheet-h"><h2>' + (tapIt ? "Tap to pay" : "Pay link") + '</h2><button type="button" class="done-btn" data-closeq="1">Close</button></div><div class="sheet-body">' +
+    openSheet('<div class="sheet-h"><h2>' + (tapIt ? "Scan to pay" : "Pay link") + '</h2><button type="button" class="done-btn" data-closeq="1">Close</button></div><div class="sheet-body">' +
       '<p class="pm-big num">' + total + "</p>" +
-      '<p class="lede" style="text-align:center">' + (demo ? "Demo: nothing is charged." : tapIt ? "Hold the code up. They scan it and pay with Apple Pay, Google Pay or a card." : "Send it. They pay on Stripe’s secure page, then sign and add a tip.") + "</p>" +
+      '<p class="lede" style="text-align:center">' + (demo ? "Demo: nothing is charged." : tapIt ? "Hold the code up. They scan it, pay with Apple Pay, Google Pay or a card, then sign and add a tip." : "Send it. They pay on Stripe’s secure page, then sign and add a tip.") + "</p>" +
       (qr ? '<div class="qr" aria-label="Scan to pay">' + qr + "</div>" : "") +
       '<div class="linkacts">' +
       (navigator.share && !demo ? '<button type="button" class="btn btn-solid btn-wide" data-share="' + esc(url) + '">Share or AirDrop</button>' : "") +
