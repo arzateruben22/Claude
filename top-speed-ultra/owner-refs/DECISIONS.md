@@ -844,6 +844,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - "Billboards + opt-in (Recommended)": this replaces "no ads at launch". Free Drive: real ads on freeway billboards, no interruptions. Pursuit: an optional "watch an ad to continue the chase once" after a bust; a continued run leaves the leaderboard. A "Remove ads" purchase. No pop-up (interstitial) ads. Ads run in the iPhone app only.
 - Tracking: "Ask to track": show Apple's "Allow tracking?" prompt; personalized ads for those who allow it, non-personal for the rest. The App Store privacy label and the privacy policy change to match.
 
+### 2026-12-10 PT: "Okay let's focus on launching this on a website for right now and then start the process to enroll in the Apple play store"
+
+- Priority now: the game live on its own public website (LAUNCH_90 F4: its own GitHub Pages site away from the client site, or Cloudflare Pages), then Apple Developer Program enrollment (APP_STORE B1). The site also hosts the privacy policy, support page and later app-ads.txt that the App Store and AdMob need.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
