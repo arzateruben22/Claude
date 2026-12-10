@@ -33,7 +33,10 @@
   };
   /* warm it up early so the form opens fast */
   if (KEY && !framed) {
-    var warm = function () { loadStripe().catch(function () {}); };
+    var warm = function () {
+      var I = window.LumevinaInline, first = I && I.warm ? I.warm() : Promise.resolve();
+      first.then(function () { loadStripe().catch(function () {}); });
+    };
     if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
   }
 
