@@ -16,7 +16,10 @@
     "test:progress": "node --experimental-strip-types --no-warnings tests/progress.mjs",
     "test:story": "node --experimental-strip-types --no-warnings tests/story.mjs",
     "build:public": "VITE_OWNER_TEST_BUILD=false VITE_PUBLIC_BUILD=true npm run build",
-    "build:ios": "VITE_OWNER_TEST_BUILD=false VITE_PUBLIC_BUILD=true VITE_IOS_APP=true npm run build"
+    "build:ios": "VITE_OWNER_TEST_BUILD=false VITE_PUBLIC_BUILD=true VITE_IOS_APP=true npm run build",
+    "site": "node scripts/build-site.mjs",
+    "site:deploy": "node scripts/deploy-site.mjs",
+    "test:site": "node tests/site.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

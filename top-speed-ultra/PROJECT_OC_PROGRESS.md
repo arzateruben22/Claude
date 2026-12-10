@@ -4,6 +4,44 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-09 ~5:45 PM PT: the public website kit: `npm run site`, the deploy script, privacy and support pages (branch claude/pursuit-one; nothing hosted yet)
+
+Owner, DECISIONS "launch on a website now, then Apple enrollment"; LAUNCH_90 F4 and B9's second host and rollback.
+Owner steps and the file list: `PROJECT_OC_WEBSITE.md`.
+
+- **`npm run site`** (`scripts/build-site.mjs`): `npm run build:public` with `VITE_SITE_LINKS=true`, then `dist/site/`:
+  `index.html` (the game with a new head: title "OC Ultra", Open Graph/Twitter card, manifest, icons; the Google Fonts
+  link replaced by the same 12 woff2 files the app uses, served from `fonts/`), `privacy.html` and `support.html`
+  (new `site/` pages for the web game and the app, from `ios-app/pages`; TODO: date, support email, legal name and
+  country), `404.html`, `robots.txt`, `manifest.webmanifest`, `.nojekyll`, `build.json` (which source is live), the
+  share image and icons (`site/`, made by `scripts/site-images.py` from the App Store drive shot and the app icon).
+  `CNAME` only with `--domain`, `app-ads.txt` only with a real `--admob-pub=pub-<16 digits>` (left out: no id yet).
+  Refuses a live-payments build and a non-site `dist/`. Prints sizes against the host limits.
+- **Sizes** (measured): 28 files, 12.63 MiB; `index.html` 12.25 MiB (7.3 MiB gzipped), 49% of Cloudflare Pages'
+  25 MiB per file; GitHub Pages' 1 GB / 100 MB per file far off.
+- **`npm run site:deploy -- <checkout>`** (`scripts/deploy-site.mjs`): replaces a deploy-repo checkout's tree with
+  `dist/site` (keeps `.git` and a Pages-set `CNAME`), commits, prints the push; `--rollback` makes a revert commit.
+  Refuses the source repo, a dirty checkout, the wrong branch. Tried against a throwaway local bare repo: deploy,
+  push, second deploy, rollback (the tree's `build.json` went back to the first build), and the refusals (the source
+  repo, a missing path, a plain folder). The throwaway repo was deleted.
+- **Settings' foot links Privacy and Support** on the site build only (`src/ui/Settings.tsx`, `styles.css`; 44 px
+  targets, open in a new tab). Other builds carry the code but render nothing.
+- **The public store said "test mode"** (found by the new test): the preview's prices still carried "Test mode ·
+  nothing is charged" and the foot said "This store build is in test mode… your email stays on this device". Now the
+  preview (`CONFIG.preview`) shows no test tag under a "Coming soon" price and says "Nothing can be bought yet: no
+  payment is taken and no card is asked for." The test-mode store (artifact) is unchanged. `tests/public-build.mjs`'s
+  text check is now case-insensitive (it had missed the upper-case tag).
+- **Verified**: `npm run test:site` (new `tests/site.mjs`; a local static server that serves `404.html` like Pages)
+  **14/14**: boots to the menu at 390x844 (9.6 s) and 1440x900 (9.4 s), no console errors, no request off the origin
+  (fonts included: 10 woff2 from `/fonts/`), share card/manifest/icons all 200, the Settings links open the privacy
+  page, the store a preview with no Buy, card form or test-mode text, privacy/support load at 390 and 1440 with no
+  sideways scroll, a missing path gets 404.html with status 404. `node tests/public-build.mjs` 6/6 on the site build.
+  `npm test -- --only=store,launch` on the normal build 30/30. `tsc -p tsconfig.game.json` clean.
+  Shots: `tests/out/site/` (site-game-390x844, site-game-1440x900, site-settings-links-390x844 and -1440x900,
+  site-store-390x844, site-privacy-390 and -1440, site-support-390, site-404-390).
+- Not measured: a real phone, cellular, a real GitHub Pages or Cloudflare host (no account yet). The full regression
+  suite was not run (lean rule 5: targeted groups).
+
 ## 2026-12-09 ~3:05 PM PT: ads in the iPhone app: billboards, the rewarded continue, Remove ads, tracking (branch claude/pursuit-one; not published)
 
 Owner, 2026-12-09 ~11:10 / 11:15 AM PT (DECISIONS; CLAUDE.md "Ads (owner, 2026-12-09)"; brief

@@ -5,6 +5,23 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Public website (owner, DECISIONS "launch on a website now, then Apple enrollment"; kit built 2026-12-09 ~5:45 PM PT; branch `claude/pursuit-one`; nothing hosted yet)
+
+- Asked: the game live on its own public site (LAUNCH_90 F4; GitHub Pages in a PUBLIC repo away from the client site,
+  fallback Cloudflare Pages), hosting the privacy policy, support page and later `app-ads.txt`; then Apple enrollment
+  (APP_STORE B1).
+- Done: `npm run site` (`scripts/build-site.mjs` → `dist/site/`), `npm run site:deploy` (`scripts/deploy-site.mjs`,
+  with `--rollback`), `site/` (privacy, support, share image, icons; `scripts/site-images.py`), Settings' Privacy and
+  Support links (site build only), the public store's leftover test-mode text removed, `npm run test:site`
+  (`tests/site.mjs`, 14/14). Owner steps, sizes, TODOs and the F4 checklist: `PROJECT_OC_WEBSITE.md`.
+- Waiting on the owner: create the free GitHub org (or use their account) and a PUBLIC repo (recommended name
+  `<org>.github.io`, so `app-ads.txt` can sit at the root), tell Claude its name, turn Pages on (main, root); fill the
+  TODOs (support email, legal name and country, the "Last updated" date); later a domain (~$11/yr) and the AdMob
+  publisher id; decide the More menu's Loop Lab link (a claude.ai artifact) on the public site.
+- Next for Claude once the repo exists: `add_repo` with push access, clone it, `npm run site -- --url=<address>`,
+  `npm run test:site`, `npm run site:deploy -- <clone>`, push; then the owner's F4 phone check over cellular; B9's
+  second host (Cloudflare connected to the same repo) and the rollback drill.
+
 ## Ads in the iPhone app (owner, 2026-12-09 ~11:10 AM PT; built; branch `claude/pursuit-one`; not published)
 
 - Asked: ads in Free Drive and Pursuit to earn on the side; answers: billboards + opt-in rewarded continue, Remove ads,

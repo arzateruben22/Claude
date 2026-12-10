@@ -39,11 +39,11 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | B1 | Apple Developer account ($99 a year; a company account needs a D-U-N-S number) | owner |
 | B2 | Tax and bank forms in App Store Connect (needed to sell anything) | owner |
 | B3 | A Mac with Xcode, or a session attached to one | owner |
-| B4 | Where the privacy policy and support page are hosted (a public address) | owner |
+| B4 | Where the privacy policy and support page are hosted (a public address) | owner: the site kit is ready (2026-12-09 PT, `PROJECT_OC_WEBSITE.md`; the pages are `site/privacy.html` and `site/support.html`, web + app); create the public repo and turn Pages on |
 | B5 | Decide: does the Chad Pack ship in version 1 or stay hidden | owner |
 | B6 | Keep the ElevenLabs plan's terms or receipt for the two tracks | owner |
 | B7 | AdMob account, payments profile (tax form, bank), the iOS app and one Rewarded ad unit; blocking controls (Teen, sensitive categories) and the consent messages (`PROJECT_OC_ADS.md` part 5) | owner |
-| B8 | `app-ads.txt` on the root of the developer website named in App Store Connect | owner |
+| B8 | `app-ads.txt` on the root of the developer website named in App Store Connect | owner: needs the AdMob publisher id, then `npm run site -- --admob-pub=pub-…` (`PROJECT_OC_WEBSITE.md`); a domain root only |
 | B9 | Decide: the Remove ads price ($2.99 proposed); whether to sell billboards to local sponsors; whether alcohol ads stay blocked | owner |
 
 ## C. Needs a Mac and the account

@@ -39,7 +39,7 @@ await check('the store is a "coming soon" preview: no Buy, no card form, no test
   const r = await page.evaluate(() => {
     const p = document.querySelector('.store-panel'), t = p.innerText;
     return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', buy: [...p.querySelectorAll('button')].filter((b) => /^(Buy|Join|Choose an amount)/.test(b.textContent.trim())).length,
-      soon: p.querySelectorAll('.store-soon').length, test: /4242|Test mode/.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
+      soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
   expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
   await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();

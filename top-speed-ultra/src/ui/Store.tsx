@@ -143,7 +143,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
           {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_SKU ? hyperCard() : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
-          {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
+          {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
           <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
         </div>
       </div>
@@ -167,7 +167,8 @@ function Price({ item, small = false, soon = false }: { item: Sku; small?: boole
   return (
     <div className="store-pricebox">
       <p className={'store-price' + (small ? ' small' : '')}>{IOS_APP ? iapPrice(item.sku) ?? priceLine(item) : priceLine(item)}</p>
-      {!CONFIG.live && !soon && <p className="store-test-tag">{TEST_TAG}</p>}
+      {/* the public preview (CONFIG.preview) sells nothing: every item is "Coming soon", so no price carries the test tag */}
+      {!CONFIG.live && !CONFIG.preview && !soon && <p className="store-test-tag">{TEST_TAG}</p>}
     </div>
   );
 }
