@@ -102,6 +102,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
     } catch (err) { /* private mode: cart just won't persist */ }
     carryCart();
+    if (typeof preStart === "function" && drawer.classList.contains("open")) preStart();   /* a quantity changed in the open cart */
   };
 
   var load = function () {
@@ -457,6 +458,7 @@
     overlay.hidden = false;
     document.body.style.overflow = "hidden";
     drawer.focus();
+    if (typeof preStart === "function") preStart();
   };
 
   var closeDrawer = function () {
@@ -1165,16 +1167,8 @@
     earlyBox.hidden = false; dbg("starting payment…");
     if (window.LumevinaInline.warm) window.LumevinaInline.warm();
     /* on an iPhone, iPad or Mac with Apple Pay: a soft placeholder where the button lands, so nothing jumps */
-    var applePay = false; try { applePay = !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { /* not Safari */ }
-    earlyBox.classList.toggle("is-loading", applePay);
-    fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
-      body: key
-    }).then(function (res) {
-      dbg("server " + res.status);
-      return res.json().catch(function () { return null; }).then(function (j) { if (!res.ok) dbg("server said " + JSON.stringify(j)); return res.ok ? j : null; });
-    }).then(function (j) {
+    earlyBox.classList.toggle("is-loading", applePayHere());
+    takeStart(key).then(function (j) {
       if (seq !== early.seq) return;
       if (!j || !j.inline || !j.client_secret) throw new Error("start");
       dbg("payment started, loading Stripe buttons…");
@@ -1195,6 +1189,41 @@
     });
   };
   var earlySoon = function () { clearTimeout(early.t); early.t = setTimeout(earlyTry, 900); };
+
+  /* ── Started ahead (Dec 10 2026): on a phone or Mac with Apple Pay or Google Pay, the payment for the button is
+     started while the cart is open, so tapping Checkout only has to draw it. Same request the checkout makes; if
+     anything changed by then (another product, pickup), the checkout starts a fresh one and this one expires unused
+     (an unpaid pending order and Stripe session, nobody charged). ── */
+  var applePayHere = function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } };
+  var walletLikely = function () { return applePayHere() || (/Android/.test(navigator.userAgent) && "PaymentRequest" in window); };
+  var serverStart = function (key) {
+    return fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
+      body: key
+    }).then(function (res) {
+      dbg("server " + res.status);
+      return res.json().catch(function () { return null; }).then(function (j) { if (!res.ok) dbg("server said " + JSON.stringify(j)); return res.ok ? j : null; });
+    });
+  };
+  var pre = { key: "", at: 0, p: null, t: 0 };
+  var takeStart = function (key) {
+    var p = pre.p, fresh = p && pre.key === key && Date.now() - pre.at < 600000;
+    pre.p = null; pre.key = "";
+    if (!fresh) return serverStart(key);
+    dbg("using the payment started while the cart was open");
+    return p.then(function (j) { return j || serverStart(key); });
+  };
+  var preStart = function () {
+    clearTimeout(pre.t);
+    pre.t = setTimeout(function () {
+      if (!drawer.classList.contains("open") || early.noWallet || !walletLikely() || !earlyReady()) return;
+      var key = JSON.stringify(earlyBody());
+      if ((pre.p && pre.key === key) || key === early.key) return;
+      pre.key = key; pre.at = Date.now();
+      pre.p = serverStart(key).catch(function () { return null; });
+    }, 800);
+  };
   checkoutForm.addEventListener("input", earlySoon);
   checkoutForm.addEventListener("change", earlySoon);
   var liveCheckout = function () {
