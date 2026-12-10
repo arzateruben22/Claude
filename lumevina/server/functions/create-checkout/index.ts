@@ -91,36 +91,47 @@ async function handle(req: Request): Promise<Response> {
   }
   let noEmail = email === EXPRESS_EMAIL;
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  await loadServiceSettings(db).catch(() => null);   // a facial certificate is priced at her current price
-  // each call opens a Stripe page and a pending order: a handful per person is plenty
-  if (await tooMany(db, req, "checkout", express ? 40 : 20, 15, noEmail ? null : email)) return json({ reason: "slow_down" }, 429);
-
-  // a signed-in member buying for themselves: their plan's shelf discount, free shipping
-  let rate = 0, signedIn = "";
-  const jwt = req.headers.get("Authorization")?.replace("Bearer ", "");
-  if (jwt && jwt !== Deno.env.get("SUPABASE_ANON_KEY")) {
-    const { data } = await db.auth.getUser(jwt);
-    signedIn = String(data.user?.email ?? "").toLowerCase();
-    if (noEmail && EMAIL.test(signedIn)) { email = signedIn; noEmail = false; }   // signed in: the express order is theirs
-    const m = signedIn === email ? await memberFor(db, email) : null;
-    if (isLive(m)) rate = PLANS[m.plan]?.retail ?? 0;
-  }
-  // the member's skincare discount is the order's one discount: a reward picked instead turns it off
-  if (rate && (body.reward === "welcome" || body.reward === "birthday")) rate = 0;
-
-  // ── what's in the cart, priced by the server ──
+  // the lookups below don't depend on each other: they run at the same time, not one after another, so the
+  // Apple Pay button at checkout waits less (Dec 10 2026)
   const want = new Map<string, number>();
   for (const it of Array.isArray(body.items) ? body.items.slice(0, 50) : []) {
     const id = clip(it?.id, 80), qty = Math.round(Number(it?.qty));
     if (id && qty > 0 && qty <= 20) want.set(id, (want.get(id) ?? 0) + qty);
   }
+  const jwt = req.headers.get("Authorization")?.replace("Bearer ", "");
+  // a signed-in member buying for themselves: their plan's shelf discount, free shipping
+  const signedInP = jwt && jwt !== Deno.env.get("SUPABASE_ANON_KEY")
+    ? db.auth.getUser(jwt).then(async ({ data }) => {
+        const who = String(data.user?.email ?? "").toLowerCase();
+        const mail = noEmail && EMAIL.test(who) ? who : email;   // signed in: the express order is theirs
+        return { who, member: who === mail ? await memberFor(db, mail) : null };
+      })
+    : Promise.resolve(null);
+  const [, limited, signin, fulfillment, rowsRes] = await Promise.all([
+    loadServiceSettings(db).catch(() => null),   // a facial certificate is priced at her current price
+    // each call opens a Stripe page and a pending order: a handful per person is plenty
+    tooMany(db, req, "checkout", express ? 40 : 20, 15, noEmail ? null : email),
+    signedInP,
+    loadFulfillment(db),
+    want.size ? db.from("products").select("id, name, brand, category, weight_oz, price_cents, stock, hidden, kind, consult").in("id", [...want.keys()]) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  if (limited) return json({ reason: "slow_down" }, 429);
+  let rate = 0, signedIn = "";
+  if (signin) {
+    signedIn = signin.who;
+    if (noEmail && EMAIL.test(signedIn)) { email = signedIn; noEmail = false; }
+    if (isLive(signin.member)) rate = PLANS[signin.member.plan]?.retail ?? 0;
+  }
+  // the member's skincare discount is the order's one discount: a reward picked instead turns it off
+  if (rate && (body.reward === "welcome" || body.reward === "birthday")) rate = 0;
+
+  // ── what's in the cart, priced by the server ──
   const items: { id: string; name: string; qty: number; price_cents: number; fulfill?: string }[] = [];
   const canDrop = new Set<string>();   // products the supplier can send
-  const fulfillment = await loadFulfillment(db);
   const services = new Set<string>();
   const shipInfo = new Map<string, { category: string | null; weight_oz: number | null }>();   // for the live shipping price
   if (want.size) {
-    const { data: rows } = await db.from("products").select("id, name, brand, category, weight_oz, price_cents, stock, hidden, kind, consult").in("id", [...want.keys()]);
+    const rows = rowsRes.data;
     const gated = (rows ?? []).filter((r: any) => r.consult && want.has(r.id));
     const approval = gated.length ? await approvedFor(db, email) : null;
     for (const [id, qty] of want) {
