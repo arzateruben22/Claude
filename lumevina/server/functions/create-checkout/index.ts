@@ -61,7 +61,7 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 // the Stripe API version the in-form payment box (js/pay-inline.js) is built for; Stripe.js loads the same one
 const INLINE_STRIPE_VERSION = "2026-11-18.endive";
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Max-Age": "86400" };
 
 // anything that throws reaches Evelyn as an alert, and the page gets { reason: "failed" } instead of a bare error (Dec 9 2026)
 Deno.serve(async (req) => {

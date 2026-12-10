@@ -236,5 +236,11 @@
     });
   };
 
-  window.LumevinaInline = { on: function () { return !!KEY && !framed && SHOP.inlinePay === true; }, mount: mount, mountExpress: mountExpress };
+  var on = function () { return !!KEY && !framed && SHOP.inlinePay === true; };
+  /* Stripe's code (about 1.2 MB) downloaded ahead, so the Apple Pay button doesn't wait for it at checkout (Dec 10 2026) */
+  var warm = function () { return on() ? load().catch(function () { return null; }) : Promise.resolve(null); };
+  window.LumevinaInline = { on: on, mount: mount, mountExpress: mountExpress, warm: warm };
+  if (on()) {
+    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 2000);
+  }
 })();

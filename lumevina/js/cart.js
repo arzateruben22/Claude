@@ -586,11 +586,23 @@
     open: openDrawer
   };
 
+  /* ── Ready ahead: something in the cart wakes the payment server and fetches Stripe's code, so at checkout the
+     Apple Pay button only waits for the payment itself. Nothing is started or charged (Dec 10 2026). ── */
+  var warmedAt = 0;
+  var warmCheckout = function () {
+    if (!INLINE() || Date.now() - warmedAt < 120000) return;
+    warmedAt = Date.now();
+    if (window.LumevinaInline && window.LumevinaInline.warm) window.LumevinaInline.warm();
+    try { fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", { method: "OPTIONS" }).catch(function () {}); } catch (e) { /* old browser */ }
+  };
+  if (Object.keys(cart).length) setTimeout(warmCheckout, 1500);
+
   /* ── Add-to-cart (delegated, so JS-rendered retail buttons work too) ── */
   document.addEventListener("click", function (e) {
     var btn = e.target.closest && e.target.closest(".add-to-cart");
     if (!btn || btn.disabled) return;
     addItem(btn.dataset.id, btn.dataset.name, Number(btn.dataset.price));
+    warmCheckout();
     navCart.classList.remove("bump");
     /* restart the bump animation */
     void navCart.offsetWidth;
@@ -632,9 +644,10 @@
 
     giftDetails.hidden = !cartHasGift();
     shipDetails.hidden = !cartHasRetail();
-    /* Apple Pay / Google Pay at the top as soon as the checkout opens */
-    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 1500);
     if (shipDetails.hidden === false) { setupDelivery(); syncShip(); }
+    /* Apple Pay / Google Pay at the top as soon as the checkout opens: right after the delivery choice above is
+       settled (a client with a visit coming up gets pickup), so the payment starts once, with the right choice */
+    setTimeout(function () { if (typeof earlyTry === "function") earlyTry(); }, 0);
     /* one "Payment" heading: the last section shown carries it */
     var gp = giftDetails.querySelector(".checkout-subhead--pay");
     if (gp) gp.hidden = cartHasRetail();
@@ -1117,7 +1130,7 @@
     early.seq++;
     if (early.handle) { try { early.handle.destroy(); } catch (e) { /* gone */ } }
     early.handle = null; early.secret = ""; early.key = "";
-    if (earlyBox) { earlyBox.hidden = true; earlyBox.classList.remove("co-wait"); earlyBox.querySelector(".co-express-btns").textContent = ""; }
+    if (earlyBox) { earlyBox.hidden = true; earlyBox.classList.remove("co-wait", "is-loading"); earlyBox.querySelector(".co-express-btns").textContent = ""; }
   };
   var earlyReady = function () {
     if (!INLINE() || payBox || (payWrap && !payWrap.hidden) || !window.LumevinaInline.mountExpress || !Object.keys(cart).length) return false;
@@ -1150,6 +1163,10 @@
     }
     /* shown full size while Stripe loads: Stripe draws the buttons only into a visible box with width */
     earlyBox.hidden = false; dbg("starting payment…");
+    if (window.LumevinaInline.warm) window.LumevinaInline.warm();
+    /* on an iPhone, iPad or Mac with Apple Pay: a soft placeholder where the button lands, so nothing jumps */
+    var applePay = false; try { applePay = !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { /* not Safari */ }
+    earlyBox.classList.toggle("is-loading", applePay);
     fetch(SHOP.supabase.replace(/\/$/, "") + "/functions/v1/create-checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SHOP.key, Authorization: "Bearer " + ((window.LumevinaAccount && window.LumevinaAccount.token && window.LumevinaAccount.token()) || SHOP.key) },
@@ -1167,12 +1184,12 @@
         onExpressError: function (e) { checkoutStatus.textContent = (e && e.message) || "That payment didn't go through. Try again, or pay by card below."; }
       }).then(function (h) {
         if (seq !== early.seq || payBox) { try { h.destroy(); } catch (e) { /* gone */ } return; }
-        early.handle = h; earlyBox.classList.remove("co-wait"); earlyBox.hidden = false; dbg("buttons ready");
+        early.handle = h; earlyBox.classList.remove("co-wait", "is-loading"); earlyBox.hidden = false; dbg("buttons ready");
       });
     }).catch(function (e) {
       if (seq !== early.seq) return;
       dbg("failed: " + (e && e.message));
-      earlyBox.hidden = !DBG; earlyBox.classList.remove("co-wait");
+      earlyBox.hidden = !DBG; earlyBox.classList.remove("co-wait", "is-loading");
       if (e && e.message === "no wallet") early.noWallet = true;
       else early.key = "";              /* a hiccup (network, busy): try again on the next change or the next open */
     });

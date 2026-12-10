@@ -8520,5 +8520,9 @@ html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--spac
 .bk-card-later .bnpl { display: inline-flex; margin: 0 0 0.35rem; } .bk-card-later .bnpl-m { display: inline-flex; }
 /* the wallet button on the checkout's first screen (js/cart.js early express) */
 .co-early { margin: 0.4rem 0 1.2rem; }
+/* while the Apple Pay button loads: a soft placeholder the size of the button */
+.co-early.is-loading .co-express-btns { min-height: 48px; border-radius: 10px; background: linear-gradient(90deg, rgba(23,23,23,0.06) 0%, rgba(23,23,23,0.12) 50%, rgba(23,23,23,0.06) 100%); background-size: 200% 100%; animation: co-shimmer 1.2s ease-in-out infinite; }
+@keyframes co-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .co-early.is-loading .co-express-btns { animation: none; } }
 /* Stripe's Apple Pay / Google Pay buttons loading: full width (Stripe sizes them to it) but collapsed out of sight */
 .co-express.co-wait { height: 0; min-height: 0; margin: 0; overflow: hidden; }
