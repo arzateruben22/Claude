@@ -85,12 +85,15 @@ create table if not exists bookings (
 -- This is what localStorage could not do — one calendar for everyone.
 alter table bookings add column if not exists pre_min int not null default 0 check (pre_min between 0 and 120);
 alter table bookings add column if not exists post_min int not null default 30 check (post_min between 0 and 120);
+-- "Book anyway" (Dec 11 2026): Evelyn can knowingly double-book from Studio → Book for a client. That booking
+-- is left out of the guard (overlap_ok); the website still treats its time as taken (functions/_shared/taken.ts).
+alter table bookings add column if not exists overlap_ok boolean not null default false;
 alter table bookings drop constraint if exists no_overlap;
 alter table bookings add constraint no_overlap
   exclude using gist (
     date with =,
     int4range(start_min - pre_min, start_min + dur_min + post_min) with &&
-  ) where (status in ('pending', 'held', 'completed'));
+  ) where (status in ('pending', 'held', 'completed') and not overlap_ok);
 
 create index if not exists bookings_by_day on bookings (date) where status in ('pending', 'held');
 create index if not exists bookings_by_email on bookings (lower(guest_email));
