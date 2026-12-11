@@ -91,7 +91,7 @@
     var pr = prod(s.id);
     return '<li class="pe2-step' + (s.how ? "" : " no-how") + '" data-i="' + i + '"><span class="pe2-num">' + (i + 1) + "</span>" +
       '<button type="button" class="pe2-prod" data-pick="' + i + '">' + (pr && pr.photo ? '<img src="' + esc(pr.photo) + '" alt="" width="48" height="48">' : '<span class="ch-noimg"></span>') +
-        '<span>' + (s.name ? "<b>" + esc(pr ? pr.name : s.name) + "</b><small>" + esc(pr ? pr.brand + " · " + pr.cat : "Not on the shelf") + "</small>" : '<b class="pe2-ph">Choose a product</b><small>Search the shelf</small>') + "</span></button>" +
+        '<span>' + (s.name ? "<b>" + esc(pr ? pr.name : s.name) + "</b><small>" + esc(pr ? pr.brand + " · " + pr.cat : "Your own product (not on the website)") + "</small>" : '<b class="pe2-ph">Choose a product</b><small>Search the shelf, or add your own</small>') + "</span></button>" +
       '<div class="pe2-how"><input type="text" data-how="' + i + '" value="' + esc(s.how) + '" placeholder="How to use it" aria-label="How to use it">' +
         '<div class="pe2-quick">' + HOW[part].map(function (h) { return '<button type="button" data-q="' + i + '" data-v="' + esc(h) + '">' + esc(h) + "</button>"; }).join("") + "</div></div>" +
       '<div class="pe2-move"><button type="button" data-up="' + i + '" aria-label="Move up"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-down="' + i + '" aria-label="Move down"' + (i < n - 1 ? "" : " disabled") + '>↓</button><button type="button" data-rm="' + i + '" aria-label="Remove step">×</button></div></li>';
@@ -166,7 +166,9 @@
     var box = sheet.querySelector(".pe2-pick");
     if (!box) { box = document.createElement("div"); box.className = "pe2-pick"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Choose a product"); sheet.appendChild(box); }
     box.innerHTML = '<div class="pe2-pick-in"><div class="pe2-pick-h"><input type="search" placeholder="Search products, brands or types" aria-label="Search products"><button type="button" data-pe="pickclose" aria-label="Close">×</button></div><ul class="pe2-pick-l" role="listbox"></ul>' +
-      '<button type="button" class="pe2-own" data-own>Not on the shelf? Use “<span></span>”</button></div>';
+      /* Dec 11 2026: any product, not just what's on her website: always here, not only after a search */
+      '<div class="pe2-own-box"><label for="pe2-own-in"><b>Not on your website?</b> Add your own product</label><div class="pe2-own-row">' +
+      '<input id="pe2-own-in" type="text" maxlength="80" autocomplete="off" placeholder="Brand and product, e.g. CeraVe Hydrating Cleanser"><button type="button" class="pe2-own" data-own>Use it</button></div></div></div>';
     box.classList.add("on");
     var input = box.querySelector("input");
     var draw = function () {
@@ -179,9 +181,13 @@
           return '<li><button type="button" role="option" data-use="' + esc(x.id) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" width="44" height="44" loading="lazy">' : '<span class="ch-noimg"></span>') +
             "<span><b>" + esc(x.name) + "</b><small>" + esc(x.brand) + "</small></span></button></li>"; }).join("");
       }).join("") || '<li class="pe2-pg">No match on the shelf</li>';
-      var own = box.querySelector("[data-own]"); own.hidden = !q; own.querySelector("span").textContent = input.value.trim();
+      var ownIn = box.querySelector("#pe2-own-in"); if (!ownIn.dataset.typed) ownIn.value = input.value.trim();
     };
     input.addEventListener("input", draw);
+    var ownIn = box.querySelector("#pe2-own-in");
+    ownIn.addEventListener("input", function () { ownIn.dataset.typed = ownIn.value ? "1" : ""; });
+    ownIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); box.querySelector("[data-own]").click(); } });
+    var cur = p[part][i]; if (cur && cur.name && !cur.id) { ownIn.value = cur.name; ownIn.dataset.typed = "1"; }
     draw(); setTimeout(function () { input.focus(); }, 30);
   };
   var closePick = function () { var b = sheet.querySelector(".pe2-pick"); if (b) b.classList.remove("on"); pickFor = -1; };
@@ -224,7 +230,11 @@
     if (b.hasAttribute("data-use") || b.hasAttribute("data-own")) {
       var st = p[part][pickFor]; if (!st) return closePick();
       if (b.hasAttribute("data-use")) { var pr = prod(b.getAttribute("data-use")); st.id = pr.id; st.name = pr.name; }
-      else { st.id = ""; st.name = sheet.querySelector(".pe2-pick input").value.trim(); }
+      else {
+        var own = sheet.querySelector("#pe2-own-in").value.replace(/\s+/g, " ").trim().slice(0, 80);
+        if (!own) { sheet.querySelector("#pe2-own-in").focus(); return; }
+        st.id = ""; st.name = own;
+      }
       closePick(); paintRoutine(); refreshChange();
       var how = sheet.querySelector('[data-how="' + p[part].indexOf(st) + '"]'); if (how && !how.value) how.focus();
       return;

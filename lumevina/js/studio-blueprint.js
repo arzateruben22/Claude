@@ -185,8 +185,12 @@
       '<span class="bpe-step-t"><b>' + esc(p ? p.name : s.name || "New step") + "</b>" + (s.how ? "<small>" + esc(s.how) + "</small>" : "") + "</span>" +
       '<button type="button" class="bpe-ic" data-edit-step="' + i + '" aria-expanded="' + open + '" aria-label="Edit step ' + (i + 1) + '">' + ico("pen") + "</button></div>";
     if (open) {
-      var opts = '<option value="">' + (s.id || !s.name ? "Choose a product" : esc(s.name)) + "</option>" + cat().filter(function (x) { return !x.draft; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.brand + " " + x.name) + "</option>"; }).join("");
-      row += '<div class="bpe-step-edit"><label>Product<select data-step-id="' + i + '">' + opts + '</select></label><label>How and how often<input data-step-how="' + i + '" value="' + esc(s.how) + '" placeholder="e.g. A pea-size amount, every night"></label>' +
+      /* Dec 11 2026: "Your own product" for anything not on her website, typed in */
+      var own = !s.id && (!!s.name || !!s.own);
+      var opts = '<option value="">Choose a product</option>' + cat().filter(function (x) { return !x.draft; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.brand + " " + x.name) + "</option>"; }).join("") +
+        '<option value="__own"' + (own ? " selected" : "") + ">Your own product (not on the website)…</option>";
+      row += '<div class="bpe-step-edit"><label>Product<select data-step-id="' + i + '">' + opts + '</select></label>' +
+        (own ? '<label>Product name<input data-step-own="' + i + '" maxlength="80" value="' + esc(s.name) + '" placeholder="Brand and product, e.g. CeraVe Hydrating Cleanser"></label>' : "") + '<label>How and how often<input data-step-how="' + i + '" value="' + esc(s.how) + '" placeholder="e.g. A pea-size amount, every night"></label>' +
         '<div class="bpe-step-act"><button type="button" class="bpe-mini" data-up="' + i + '"' + (i ? "" : " disabled") + '>Move up</button><button type="button" class="bpe-mini" data-down="' + i + '"' + (i < n - 1 ? "" : " disabled") + '>Move down</button>' +
         '<button type="button" class="bpe-mini danger" data-rm="' + i + '">Remove</button><button type="button" class="bpe-mini solid" data-edit-step="' + i + '">Done</button></div></div>';
     }
@@ -273,7 +277,14 @@
     if (t.hasAttribute("data-f")) setPath(t.getAttribute("data-f"), t.value);
     else if (t.hasAttribute("data-on")) { d[t.getAttribute("data-on")].on = t.checked; if (e.type === "change") paint(); }
     else if (t.hasAttribute("data-step-how")) d.routine[st.part][+t.getAttribute("data-step-how")].how = t.value;
-    else if (t.hasAttribute("data-step-id") && e.type === "change") { var s = d.routine[st.part][+t.getAttribute("data-step-id")], p = prod(t.value); if (p) { s.id = p.id; s.name = p.name; } paint(); }
+    else if (t.hasAttribute("data-step-id") && e.type === "change") {
+      var si = +t.getAttribute("data-step-id"), s = d.routine[st.part][si], p = prod(t.value);
+      if (p) { s.id = p.id; s.name = p.name; delete s.own; }
+      else if (t.value === "__own") { if (s.id) s.name = ""; s.id = ""; s.own = true; }
+      paint();
+      if (t.value === "__own") { var oi = document.querySelector('[data-step-own="' + si + '"]'); if (oi) oi.focus(); }
+    }
+    else if (t.hasAttribute("data-step-own")) { var so = d.routine[st.part][+t.getAttribute("data-step-own")]; so.id = ""; so.name = t.value.slice(0, 80); }
     else if (t.hasAttribute("data-sch")) { var r = d.schedule.rows[+t.getAttribute("data-sch")], k = t.getAttribute("data-k"); r[k] = k === "what" ? t.value : Math.max(0, parseInt(t.value, 10) || 0); }
     else if (t.hasAttribute("data-gon")) { if (e.type !== "change") return; ref(t.getAttribute("data-gon")).on = t.checked; st.dirty = true; paint(); return; }
     else if (t.hasAttribute("data-gnote")) ref(t.getAttribute("data-gnote")).note = t.value;
