@@ -101,6 +101,7 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
 }
 .jr-buy-pic .sh-label { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; }
 .jr-buy-pic .sh-big { font-size: 2.2rem; }
+.jr-buy-pic .sh-brand { display: none; }   /* the brand is written right beside the picture; on a phone the tag covered it */
 .jr-buy-info p { margin: 0; }
 .jr-buy-brand { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-60); }
 .jr-buy-name { font-weight: 600; font-size: 1.05rem; line-height: 1.25; }

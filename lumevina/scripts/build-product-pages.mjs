@@ -70,7 +70,7 @@ const frameHead = (o) => {
   swap(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(o.image)}">`, "og:image");
   h = h.replace(/\n\s*<meta property="og:image:width" content="[^"]*">\n\s*<meta property="og:image:height" content="[^"]*">/, "");
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
-    `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
+    `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr2">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
 const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
