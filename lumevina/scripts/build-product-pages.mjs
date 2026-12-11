@@ -212,6 +212,13 @@ const buyBox = (p) => `<aside class="jr-buy" aria-label="${esc(full(p))}">
     </aside>`;
 const byline = (a) => `<p class="jr-by">By <a href="./#about">${esc(AUTHOR.name)}</a>, ${esc(AUTHOR.title.toLowerCase())} · ${esc(AUTHOR.where)}<br>
         <time datetime="${a.updated || a.published}">${a.updated ? "Updated " + longDate(a.updated) : longDate(a.published)}</time> · ${Math.max(1, Math.round(words(a) / 220))} min read</p>`;
+// the guide's photos, in the slots its body marks; credited the way the photo's licence asks
+const withPhotos = (a) => a.body.replace(/<!--photo:(\d)-->/g, (_, i) => {
+  const ph = (a.photos || [])[+i];
+  if (!ph) return "";
+  return `<figure class="jr-fig"><img src="${esc(ph.src)}" alt="${esc(ph.alt)}" width="${ph.w || 1600}" height="${ph.h || 1067}" loading="lazy" decoding="async">` +
+    `<figcaption>Photo: <a href="${esc(ph.byUrl)}" rel="noopener">${esc(ph.by)}</a> on <a href="${esc(ph.url)}" rel="noopener">Unsplash</a></figcaption></figure>`;
+});
 const articlePage = (a) => {
   const url = `${site}/journal/${a.slug}/`, main = byId(a.products[0]);
   const image = main && main.photo ? `${site}/${main.photo}` : `${site}/img/share.jpg`;
@@ -240,7 +247,7 @@ const articlePage = (a) => {
       <p class="jr-hook">${esc(a.hook)}</p>
       <p class="jr-lede">${esc(a.lede)}</p>
       ${main ? buyBox(main) : ""}
-      <div class="jr-body">${a.body}</div>
+      <div class="jr-body">${withPhotos(a)}</div>
       ${extra.length ? `<p class="jr-also">Also in this guide: ${extra.map((p) => `<a class="inline-link" href="shop/${slugOf(p)}/">${esc(full(p))}</a>`).join(", ")}.</p>` : ""}
       <section class="jr-faq" aria-labelledby="jr-faq-h"><h2 id="jr-faq-h">Questions</h2>
         ${a.faq.map(([q, ans]) => `<details class="pd-acc jr-q"><summary>${esc(q)}</summary><p>${esc(ans)}</p></details>`).join("\n        ")}
