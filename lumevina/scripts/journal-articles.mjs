@@ -19,7 +19,7 @@ export const AUTHOR = {
 // title stays the plain words people search for: it is the page's <title> and Google's headline.
 // Rewritten Dec 11 2026 against Evelyn's playbook answers (knowledge/routine.md, client-questions/, concerns/,
 // hard-lines.md) and her product guide: nothing here may contradict them, promise results or call a reaction normal.
-// photos: up to two { src, alt, by, byUrl, url } that fill the <!--photo:0--> and <!--photo:1--> slots in body
+// photos: up to two { src, alt, w, h, by, byUrl, url, unsplashId } that fill the <!--photo:0--> and <!--photo:1--> slots in body
 // (free-license stock, credited under each). A slot with no photo is left out.
 // Where she hasn't decided yet (mandelic morning or night; where patches go), the guide sends the reader to her.
 
@@ -35,6 +35,12 @@ export const ARTICLES = [
     lede: "You've just washed your face. You smile at the mirror and your cheeks pull a little. If that feels like a normal morning, I'd take a look at the wash by your sink.",
     products: ["fr-ultra-gentle-cleanser", "fr-barrier-cream-cleanser"],
     published: "2026-12-11",
+    photos: [
+      { src: "https://images.unsplash.com/photo-1560752683-ebd21f87048b?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYwfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "A white bathroom sink in soft daylight", w: 1600, h: 1067,
+        by: "Annie Spratt", byUrl: "https://unsplash.com/@anniespratt?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "3gB3_HgJQOg" },
+      { src: "https://images.unsplash.com/photo-1760722974657-f64bce2f9cc5?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYwfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "A stack of clean white towels", w: 1600, h: 1067,
+        by: "Mads Leif Hansen", byUrl: "https://unsplash.com/@mads_leif_hansen?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "qPNgpYUCW0c" },
+    ],
     body: `
 <h2>Is tight the same as clean?</h2>
 <p>A lot of my clients tell me they like that squeaky, tight feeling after washing because it means their face is really clean. It usually means something else: the wash took off more than dirt and oil. It also took some of the oils and water your skin keeps for itself.</p>
@@ -90,6 +96,12 @@ export const ARTICLES = [
     lede: "You've stuck with the 5% serum. Your skin feels calm, but the bumps on your chin are still there. Here's how I decide when it's time for 8%.",
     products: ["fr-8pct-mandelic-serum", "fr-5pct-mandelic-serum"],
     published: "2026-12-11",
+    photos: [
+      { src: "https://images.unsplash.com/photo-1515521761069-02158f96cac7?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "Sheer white curtains with warm sun coming through", w: 1600, h: 1067,
+        by: "Tycho Atsma", byUrl: "https://unsplash.com/@tychoa?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "Zw7RTlb43xc" },
+      { src: "https://images.unsplash.com/photo-1589137081110-aa454195e447?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "A small desk calendar on white linen", w: 1600, h: 1067,
+        by: "Syh", byUrl: "https://unsplash.com/@sarch?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "wxSH2vo0si8" },
+    ],
     body: `
 <h2>What is mandelic acid?</h2>
 <p>Mandelic acid is an alpha hydroxy acid (an AHA), like glycolic acid, but with a bigger molecule. Because it's bigger, it works its way into skin more slowly, so it tends to be gentler. That's why I like it for acne-prone skin.</p>
@@ -156,6 +168,12 @@ export const ARTICLES = [
     lede: "Face wash off. Face cream on. Done? Not in my routines. Here's why a toner always comes right after you wash.",
     products: ["fr-moisture-balance-toner", "fr-soothing-radiance-toner"],
     published: "2026-12-11",
+    photos: [
+      { src: "https://images.unsplash.com/photo-1592296429945-93008c7e5a59?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "Green leaves with water droplets on a white surface", w: 1600, h: 1067,
+        by: "okeykat", byUrl: "https://unsplash.com/@okeykat?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "tgxqpsVG-0A" },
+      { src: "https://images.unsplash.com/photo-1626436628995-6d12a6fb115b?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "A glass of water and an apple on linen", w: 1600, h: 1067,
+        by: "Camille Brodard", byUrl: "https://unsplash.com/@kmile_ch?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "BnDFlf6Mbj4" },
+    ],
     body: `
 <h2>Aren't toners the stinging stuff?</h2>
 <p>A lot of people remember toner as the alcohol-heavy liquid you wiped on after washing. The toners I use are the opposite: thin, watery layers that put hydration back in before the rest of your routine.</p>
@@ -207,6 +225,12 @@ export const ARTICLES = [
     lede: "One spot. Three trips past the mirror. If it has a white tip and your fingers keep finding it, I'd put a patch on it and call it a night.",
     products: ["fr-invisiclear"],
     published: "2026-12-11",
+    photos: [
+      { src: "https://images.unsplash.com/photo-1564019472017-b51398323027?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "Soft white pillows on an unmade bed", w: 1600, h: 1067,
+        by: "Priscilla Du Preez", byUrl: "https://unsplash.com/@priscilladupreez?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "LpZMZXXpRcM" },
+      { src: "https://images.unsplash.com/photo-1611668190893-5131136df0a8?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "A warm bedside lamp beside white pillows at night", w: 1600, h: 1067,
+        by: "samira sadeqi", byUrl: "https://unsplash.com/@samisa?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "ur4desGm6vY" },
+    ],
     body: `
 <h2>What does a pimple patch do?</h2>
 <p>Most pimple patches are made of hydrocolloid, a material first used to cover wounds. It soaks up fluid and keeps the spot covered. On a pimple, that means it can help draw out what's near the surface and help it flatten, and it keeps your fingers, your pillowcase and the day's dirt off it.</p>
@@ -263,6 +287,12 @@ export const ARTICLES = [
     lede: "You meant to be out for ten minutes. Now you're picking a table outside. That's the sort of day I'd put sunscreen on before the first stop.",
     products: ["fr-powdermineral-spf-50", "fr-brilliant-defense-50", "mx-spf-50-mineral-spf"],
     published: "2026-12-11",
+    photos: [
+      { src: "https://images.unsplash.com/photo-1772550835513-6dce280e7f3f?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "Café chairs and a table in bright sunlight", w: 1600, h: 1067,
+        by: "Zhen Yao", byUrl: "https://unsplash.com/@rex_filmer?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "BQ58QRplx9U" },
+      { src: "https://images.unsplash.com/photo-1718909603336-62fb533e6027?ixid=M3wxMTU5NTAwfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTY3NzYxfA&w=1600&h=1067&fit=crop&q=80&auto=format", alt: "A straw hat resting on a bed", w: 1600, h: 1067,
+        by: "Michael Schofield", byUrl: "https://unsplash.com/@coachpotatoes?utm_source=lumevina&utm_medium=referral", url: "https://unsplash.com/?utm_source=lumevina&utm_medium=referral", unsplashId: "6Tiy9BBCRKM" },
+    ],
     body: `
 <h2>Why does sunscreen matter more with acne?</h2>
 <p>It's the one product that protects everything else we're doing. Every active makes you burn more easily, and sun is what brings dark spots back.</p>
