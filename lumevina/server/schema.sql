@@ -1095,3 +1095,15 @@ alter table questions add constraint questions_kind_check
 alter table studio_alerts drop constraint if exists studio_alerts_kind_check;
 alter table studio_alerts add constraint studio_alerts_kind_check
   check (kind in ('order', 'question', 'low_stock', 'gift', 'test', 'booking', 'cancel', 'member', 'waitlist', 'consult', 'error'));
+
+-- Dec 11 2026: why Evelyn closed a day or blocked some hours ("Gym", "Lash appointment", her own words), from
+-- Studio → Calendar. Private: her hours live in site_settings, which the website reads, so the reasons sit here,
+-- read and written only by functions/studio (service role). No policies: the website can't see them.
+create table if not exists studio_day_notes (
+  date date not null,
+  slot text not null check (slot = 'day' or slot ~ '^\d{1,4}-\d{1,4}$'),   -- 'day' (the whole day) or '600-690' (a block)
+  reason text not null check (length(reason) between 1 and 80),
+  updated_at timestamptz not null default now(),
+  primary key (date, slot)
+);
+alter table studio_day_notes enable row level security;

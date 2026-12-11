@@ -598,7 +598,14 @@
     .apc-day.is-closed:not(.is-on) { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.05) 6px 12px); }
     .apc-day.is-past { opacity: 0.5; }
     .apc-n { font-size: 0.68rem; min-width: 1.2rem; padding: 0 0.3rem; border-radius: 999px; background: #6b625a; color: #fff; }
-    .apc-tag { font-size: 0.6rem; letter-spacing: 0.02em; }
+    .apc-tag { font-size: 0.6rem; letter-spacing: 0.02em; max-width: 100%; padding: 0 3px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .apc-why { display: grid; gap: 0.4rem; font-size: 0.85rem; }
+    .apc-why label { display: grid; gap: 0.25rem; }
+    .apc-why select, .apc-why input { font: inherit; font-size: 0.95rem; padding: 0.5rem 0.6rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; }
+    .apc-why input[hidden] { display: none; }
+    .apc-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+    .apc-block[hidden] { display: none; }
+    .apc-block .apc-why { flex: 1 1 100%; }
     .apc-msg { min-height: 1.2em; font-size: 0.85rem; margin: 0.6rem 0 0; }
     .apc-msg.is-bad { color: #a33; }
     .apc-h { margin: 0.8rem 0 0.2rem; font-size: 1.05rem; }
@@ -1800,7 +1807,7 @@
   <script src="js/services.js"></script>
   <script src="js/service-settings.js"></script>
   <script src="js/payments.js"></script>
-  <script src="js/studio-appointments.js?v=20261211anyway"></script>
+  <script src="js/studio-appointments.js?v=20261211reasons"></script>
   <script src="js/studio-sale.js"></script>
   <script src="js/studio-learn.js"></script>
   <script src="js/sales-tax.js"></script>

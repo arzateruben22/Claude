@@ -395,6 +395,67 @@
     calDay = date; load(); calSay("Moved (demo).");
     return Promise.resolve();
   };
+  /* Why she closed a day or blocked some hours (Dec 11 2026): "Gym", "Lash appointment", or her own words. Only Studio sees
+     them (functions/studio → studio_day_notes); her hours themselves are public, so the reasons are kept apart from them.
+     Kept in this browser too, so they show at once (and in the demo). Keys: "2026-12-23|day" or "2026-12-23|600-690". */
+  var NOTES = "lumevina_day_notes";
+  var notes = lget(NOTES, {});
+  var REASONS = ["Lash appointment", "Nail appointment", "Hair appointment", "Waxing", "Gym", "Doctor or dentist", "Personal", "Family", "Errand", "Class or training", "Vacation", "Holiday"];
+  var noteOf = function (day, slot) { return notes[day + "|" + slot] || ""; };
+  var setNote = function (day, slot, reason) {
+    var k = day + "|" + slot;
+    reason = String(reason || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (reason === (notes[k] || "")) return;
+    if (reason) notes[k] = reason; else delete notes[k];
+    lset(NOTES, notes);
+    if (LIVE) call("studio", { action: "day_note_set", date: day, slot: slot, reason: reason }).catch(function (j) {
+      calSay(j && j.reason === "needs_setup" ? "The reason is saved on this device only for now (the server needs a one-time update)." : "The reason didn’t save to the server. Check the connection.", true);
+    });
+  };
+  var notesLoaded = false;
+  var loadNotes = function () {
+    if (!LIVE || notesLoaded) return;
+    var t = new Date();
+    call("studio", { action: "day_notes_get", from: dayKey(new Date(t.getFullYear(), t.getMonth() - 3, 1)), to: dayKey(new Date(t.getFullYear() + 1, t.getMonth() + 1, 0)) }).then(function (j) {
+      notesLoaded = true;
+      var n = {};
+      (j.notes || []).forEach(function (x) { n[x.date + "|" + x.slot] = x.reason; });
+      notes = n; lset(NOTES, notes); paintCal();
+    }, function () { /* not set up yet, or offline: what this browser has */ });
+  };
+  /* the reason picker: her usual reasons in a menu, or "Other" to type one */
+  var reasonPicker = function (current, label) {
+    var w = document.createElement("div"); w.className = "apc-why";
+    var known = REASONS.indexOf(current) >= 0;
+    w.innerHTML = '<label>' + esc(label || "Reason") + ' <span class="apc-sub">(only you see this)</span><select class="apc-why-sel"><option value="">No reason</option>' +
+      REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + "</option>"; }).join("") +
+      '<option value="__other">Other (type it)…</option></select></label><input class="apc-why-txt" maxlength="80" autocomplete="off" placeholder="Type the reason" aria-label="Type the reason" hidden>';
+    var sel = w.querySelector("select"), txt = w.querySelector("input");
+    sel.value = current ? (known ? current : "__other") : "";
+    if (current && !known) { txt.value = current; txt.hidden = false; }
+    sel.addEventListener("change", function () { txt.hidden = sel.value !== "__other"; if (!txt.hidden) txt.focus(); });
+    w.reason = function () { return sel.value === "__other" ? txt.value.trim() : sel.value; };
+    return w;
+  };
+  /* a closed day or a block, with its reason and a way to change it */
+  var noteLine = function (text, day, slot, extra) {
+    var t = document.createElement("div"); t.className = "apc-appt apc-blocked";
+    var why = noteOf(day, slot);
+    t.innerHTML = "<div>" + esc(text) + (why ? ' · <b class="apc-why-is">' + esc(why) + "</b>" : "") + "</div>";
+    var btns = document.createElement("div"); btns.className = "apc-btns";
+    var ed = document.createElement("button"); ed.type = "button"; ed.className = "settle-btn"; ed.textContent = why ? "Edit reason" : "Add reason";
+    btns.appendChild(ed);
+    if (extra) btns.appendChild(extra);
+    t.appendChild(btns);
+    var form = document.createElement("div"); form.className = "apc-block"; form.hidden = true;
+    var pick = reasonPicker(why), save = document.createElement("button");
+    save.type = "button"; save.className = "bk-export"; save.textContent = "Save reason";
+    save.addEventListener("click", function () { setNote(day, slot, pick.reason()); paintCal(); });
+    form.appendChild(pick); form.appendChild(save);
+    ed.addEventListener("click", function () { form.hidden = !form.hidden; });
+    var box = document.createDocumentFragment(); box.appendChild(t); box.appendChild(form);
+    return box;
+  };
   var paintCal = function () {
     if (!calOverlay || calOverlay.hidden) return;
     var grid = calOverlay.querySelector(".apc-grid"), head = calOverlay.querySelector(".apc-month");
@@ -406,11 +467,12 @@
     for (var d = 1; d <= days; d++) {
       var key = dayKey(new Date(calMonth.getFullYear(), calMonth.getMonth(), d)), n = held(key).length;
       var closed = H && !H.hoursFor(key), blocked = H && H.blocksFor(key).length;
+      var why = closed ? noteOf(key, "day") : blocked ? H.blocksFor(key).map(function (x) { return noteOf(key, x[0] + "-" + x[1]); }).filter(Boolean)[0] || "" : "";
       var b = document.createElement("button");
       b.type = "button"; b.className = "apc-day" + (key === today ? " is-today" : "") + (key === calDay ? " is-on" : "") + (closed ? " is-closed" : "") + (key < today ? " is-past" : "");
       b.dataset.day = key;
-      b.innerHTML = "<b>" + d + "</b>" + (n ? '<span class="apc-n">' + n + "</span>" : "") + (closed ? '<span class="apc-tag">Closed</span>' : blocked ? '<span class="apc-tag">Blocked</span>' : "");
-      b.setAttribute("aria-label", keyDate(key).toDateString() + (n ? ", " + n + " booked" : "") + (closed ? ", closed" : ""));
+      b.innerHTML = "<b>" + d + "</b>" + (n ? '<span class="apc-n">' + n + "</span>" : "") + (closed ? '<span class="apc-tag">' + esc(why || "Closed") + "</span>" : blocked ? '<span class="apc-tag">' + esc(why || "Blocked") + "</span>" : "");
+      b.setAttribute("aria-label", keyDate(key).toDateString() + (n ? ", " + n + " booked" : "") + (closed ? ", closed" : blocked ? ", hours blocked" : "") + (why ? ": " + why : ""));
       grid.appendChild(b);
     }
     paintDay();
@@ -451,30 +513,41 @@
     var tools = document.createElement("div"); tools.className = "apc-tools";
     var off = document.createElement("button"); off.type = "button"; off.className = "settle-btn";
     var isOff = H.isOff(calDay), isExtra = H.isExtra(calDay), usual = !isOff && !hrs;   /* usual: a day she's normally closed */
+    /* the reason for closing the day or blocking hours, picked before she taps either */
+    var pick = null;
+    if (!isOff && hrs) { pick = reasonPicker("", "Why? (optional)"); tools.appendChild(pick); }
     off.textContent = isOff ? "Open this day again" : usual ? "Open this day (extra day)" : isExtra ? "Close it again" : "Close the whole day";
     off.addEventListener("click", function () {
       if (usual) { H.setExtra(calDay, H.STANDARD); calSay("Open " + H.fmt(H.STANDARD.open) + "–" + H.fmt(H.STANDARD.close) + ". Clients can book it now."); return; }
       if (isExtra) { H.setExtra(calDay, null); calSay("Closed again."); return; }
+      var why = !isOff && pick ? pick.reason() : "";
+      setNote(calDay, "day", why);
       H.setOff(calDay, !isOff);
-      calSay(isOff ? "Open again." : "Closed. The website stops offering this day now." + (list.length ? " The " + list.length + " booked stay: move or cancel them." : ""));
+      calSay(isOff ? "Open again." : "Closed" + (why ? " (" + why + ")" : "") + ". The website stops offering this day now." + (list.length ? " The " + list.length + " booked stay: move or cancel them." : ""));
     });
-    tools.appendChild(off);
+    if (isOff) tools.appendChild(noteLine("Closed all day", calDay, "day", off));
+    else tools.appendChild(off);
     if (hrs) {
       var blk = document.createElement("div"); blk.className = "apc-block";
       blk.innerHTML = '<label>From <input type="time" class="apc-bf" step="900" value="12:00"></label><label>To <input type="time" class="apc-bt" step="900" value="13:00"></label><button type="button" class="settle-btn apc-bgo">Block these hours</button>';
       blk.querySelector(".apc-bgo").addEventListener("click", function () {
         var a = minsOf(blk.querySelector(".apc-bf").value), z = minsOf(blk.querySelector(".apc-bt").value);
         if (a == null || z == null || z <= a) { calSay("The end time has to be after the start time.", true); return; }
-        H.addBlock(calDay, a, z); calSay("Blocked " + H.fmt(a) + "–" + H.fmt(z) + ".");
+        var why = pick ? pick.reason() : "";
+        setNote(calDay, a + "-" + z, why);
+        H.addBlock(calDay, a, z); calSay("Blocked " + H.fmt(a) + "–" + H.fmt(z) + (why ? " (" + why + ")" : "") + ".");
       });
       tools.appendChild(blk);
     }
     blocks.forEach(function (r, i) {
-      var t = document.createElement("div"); t.className = "apc-appt";
-      t.innerHTML = '<div>Blocked ' + esc(H.fmt(r[0])) + "–" + esc(H.fmt(r[1])) + "</div>";
       var un = document.createElement("button"); un.type = "button"; un.className = "settle-btn"; un.textContent = "Open again";
-      un.addEventListener("click", function () { H.removeBlock(calDay, i); });
-      t.appendChild(un); tools.appendChild(t);
+      un.addEventListener("click", function () {
+        var day = calDay, slot = r[0] + "-" + r[1];
+        /* the reason goes only when no other block on the day has the same times */
+        if (H.blocksFor(day).filter(function (x) { return x[0] === r[0] && x[1] === r[1]; }).length < 2) setNote(day, slot, "");
+        H.removeBlock(day, i);
+      });
+      tools.appendChild(noteLine("Blocked " + H.fmt(r[0]) + "–" + H.fmt(r[1]), calDay, r[0] + "-" + r[1], un));
     });
     box.appendChild(tools);
   };
@@ -507,6 +580,7 @@
     calOverlay.hidden = false;
     document.body.style.overflow = "hidden";
     paintCal();
+    loadNotes();
   };
   var closeCal = function () { calOverlay.hidden = true; document.body.style.overflow = ""; };
 
