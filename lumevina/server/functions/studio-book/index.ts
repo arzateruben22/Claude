@@ -109,6 +109,7 @@ Deno.serve(async (req) => {
           name: b.guest_name, email: e, phone: b.phone || c?.phone || null, note: b.note, status: b.status, source: b.source,
           deposit_cents: b.deposit_cents, paid_cents: b.paid_cents ?? 0, total_cents: b.total_cents,
           deposit_outside: (b.paid_cents ?? 0) > 0 && !b.stripe_payment_intent,
+          overlap_ok: !!b.overlap_ok,
           card: b.card_label || c?.card_label || null, member: m ? { plan: PLANS[m.plan]?.name, credits: m.credits } : null,
           membership_facial: !!b.membership_id, intake: !!by(forms, e) || (rs ?? []).some((x: any) => x.email === e), notes: c?.notes ?? null, visits: c?.visits ?? 0,
           prefs: prefsOf(e), to_review: toReview(e),
@@ -128,7 +129,7 @@ Deno.serve(async (req) => {
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
       if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 15) return json({ reason: "time" }, 400);
       const from = fmtWhen(b.date, b.start_min);
-      const { data: moved, error } = await db.from("bookings").update({ date, start_min: start, google_event_id: null }).eq("id", b.id).eq("status", "held").select("*").single();
+      const { data: moved, error } = await db.from("bookings").update({ date, start_min: start, google_event_id: null, ...(b.overlap_ok ? { overlap_ok: false } : {}) }).eq("id", b.id).eq("status", "held").select("*").single();
       if (error) {
         const taken = String(error.message ?? "").includes("no_overlap") || error.code === "23P01";
         return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
@@ -274,9 +275,13 @@ Deno.serve(async (req) => {
         guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok, note: clip(body.note, 500) || null,
         date, start_min: start, dur_min: price.dur_min, pre_min: price.pre_min, post_min: price.post_min, services: price.services, total_cents: price.total_cents, deposit_cents: before,
         source: "admin", membership_id: m?.id ?? null,
+        // "Book anyway": she chose to double-book over another appointment (only sent when she taps it)
+        ...(body.overlap_ok === true ? { overlap_ok: true } : {}),
       }).select("*").single();
       if (error) {
         const taken = String(error.message ?? "").includes("no_overlap") || error.code === "23P01";
+        // the overlap_ok column isn't in the database yet (schema.sql not re-run)
+        if (body.overlap_ok === true && String(error.message ?? "").includes("overlap_ok")) return json({ reason: "needs_setup" }, 500);
         return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
       }
       const onFile = m?.payment_method ? { customer: m.stripe_customer_id, payment_method: m.payment_method, card_label: m.card_label }
