@@ -1,0 +1,392 @@
+/* Lumevina — the skin guides (journal/ and journal/<guide>/), built by scripts/build-product-pages.mjs.
+   Only these pages load this file. A guide is set like a feature in a printed magazine: paper and ink, one spot
+   colour, a text serif to read in. Everything here is scoped to .jr-main: the site's header, menu, cart, buttons
+   and footer are the home page's own, untouched.
+
+   Type     Cormorant Garamond (the site's display face): headline, section heads, pull quote, drop cap
+            Newsreader (self-hosted, SIL OFL, fonts/newsreader-latin-wght-*.woff2): everything you read
+            Jost (the site's text face): labels, byline, captions, the table
+   Colour   paper #FBFAF7, tint #F2EFE9, ink #171717 / #403D39 / #6B625A, rule #D8D4CD,
+            and one accent, bottle blue #245A6B (the Face Reality tube), with its tint #E3ECED */
+
+@font-face {
+  font-family: "Newsreader"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("../fonts/newsreader-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader"; font-style: italic; font-weight: 200 800; font-display: swap;
+  src: url("../fonts/newsreader-latin-wght-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── the page: paper, ink, and the columns everything hangs on ── */
+.jr-main {
+  --jr-paper: #FBFAF7;
+  --jr-tint: #F2EFE9;
+  --jr-ink: #171717;
+  --jr-ink-2: #403D39;
+  --jr-ink-3: #6B625A;
+  --jr-rule: #D8D4CD;
+  --jr-accent: #245A6B;
+  --jr-accent-tint: #E3ECED;
+  --jr-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --jr-display: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  --jr-sans: var(--font-body, "Jost", system-ui, sans-serif);
+  --jr-gutter: 1.375rem;   /* the page margin on a phone */
+  --jr-measure: 28em;      /* the reading column: about 66 characters of the body size */
+  --jr-out: calc((70rem - var(--jr-measure)) / 2);   /* how far the opener and photos step outside it, each side */
+  /* full (edge to edge) > wide (the opener, photos) > text (the reading column) */
+  --jr-cols: [full-start] minmax(var(--jr-gutter), 1fr) [wide-start] minmax(0, var(--jr-out))
+    [text-start] min(var(--jr-measure), 100% - 2 * var(--jr-gutter)) [text-end]
+    minmax(0, var(--jr-out)) [wide-end] minmax(var(--jr-gutter), 1fr) [full-end];
+
+  padding: calc(5.6rem + env(safe-area-inset-top, 0px)) 0 4.5rem;
+  background: var(--jr-paper); color: var(--jr-ink);
+  font-family: var(--jr-serif); font-size: 1.125rem; line-height: 1.6; letter-spacing: 0;
+  font-feature-settings: normal; font-kerning: normal;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+html.in-app .jr-main { padding-top: calc(8.6rem + env(safe-area-inset-top, 0px)); }
+.jr-main em { font-style: italic; }
+.jr-main strong { font-weight: 600; }
+.jr-main [id] { scroll-margin-top: 6.5rem; }
+.jr-main :focus-visible { outline: 2px solid var(--jr-accent); outline-offset: 3px; }
+.jr-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.jr, .jr-open, .jr-body { display: grid; grid-template-columns: var(--jr-cols); }
+.jr > *, .jr-open > *, .jr-body > * { grid-column: text; min-width: 0; }
+.jr > .jr-open, .jr > .jr-body { grid-column: full; }
+
+/* ── the opener: where you are, the headline in two voices, the standfirst, who wrote it, the photo ── */
+.jr-crumbs {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.55rem; margin: 0;
+  font-family: var(--jr-sans); font-size: 0.7rem; font-weight: 500; line-height: 1.5;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-ink-3);
+}
+.jr-crumbs a { padding-block: 0.4rem; color: inherit; text-decoration: none; }
+.jr-crumbs a:hover { color: var(--jr-ink); text-decoration: underline; text-underline-offset: 0.3em; }
+.jr-crumbs > span[aria-hidden] { opacity: 0.55; }
+.jr-kicker { color: var(--jr-accent); }
+
+.jr-h {
+  margin: 1.1rem 0 0; font-family: var(--jr-display); font-weight: 500; font-size: clamp(2.7rem, 12.6vw, 3.3rem); line-height: 0.97;
+  color: var(--jr-ink); font-variant-numeric: lining-nums;
+}
+.jr-h[data-len="s"] { font-size: clamp(3rem, 14.2vw, 3.75rem); line-height: 0.94; }   /* a short hook ("Hands Off") can shout */
+.jr-h[data-len="l"] { font-size: clamp(2.15rem, 9.8vw, 2.6rem); line-height: 1.02; }   /* a long one, or a headline with no colon */
+.jr-h-main { display: block; letter-spacing: -0.014em; text-wrap: balance; }
+.jr-h-sub {
+  display: block; margin-top: 0.7rem; font-style: italic; font-size: clamp(1.5rem, 6.8vw, 1.8rem);
+  line-height: 1.1; letter-spacing: -0.004em; color: var(--jr-ink-2); text-wrap: balance;
+}
+.jr-dek { margin: 1.3rem 0 0; font-size: 1.2rem; line-height: 1.42; color: var(--jr-ink-2); text-wrap: pretty; }
+
+.jr-by {
+  margin: 1.45rem 0 0; padding-top: 0.95rem; border-top: 1px solid var(--jr-rule);
+  font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.5; letter-spacing: 0.005em; color: var(--jr-ink-3);
+}
+.jr-by p { margin: 0; }
+.jr-by-who { font-size: 0.97rem; font-weight: 500; color: var(--jr-ink); }
+.jr-by-who a { color: inherit; text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.jr-by-who a:hover { color: var(--jr-accent); }
+.jr-by-when { margin-top: 0.2rem; }
+
+.jr-lead, .jr-fig, .jr-ix-fig { margin: 0; }
+.jr-lead img, .jr-fig img, .jr-ix-fig img { display: block; width: 100%; height: auto; background: var(--jr-tint); }
+.jr-main figcaption {
+  margin: 0.5rem var(--jr-gutter) 0; font-family: var(--jr-sans); font-size: 0.72rem; line-height: 1.4;
+  letter-spacing: 0.015em; color: var(--jr-ink-3);
+}
+.jr-main figcaption a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.jr-main figcaption a:hover { color: var(--jr-ink); }
+.jr-open > .jr-lead { grid-column: full; margin-top: 1.7rem; }
+.jr-lead img { aspect-ratio: 5 / 4; object-fit: cover; }
+
+/* ── the opening paragraph, with its drop cap ── */
+.jr-lede { display: flow-root; margin: 1.9rem 0 0; font-size: 1.25rem; line-height: 1.5; text-wrap: pretty; }
+/* three lines deep: the cap's top meets the first line's capitals, its foot sits on the third baseline
+   (worked out from the two fonts' own cap heights at line-height 1.5; keep that if you change the size) */
+.jr-lede::first-letter {
+  float: left; margin: 0.02em 0.07em 0 0; font-family: var(--jr-display); font-weight: 600;
+  font-size: 5.87em; line-height: 0.68; color: var(--jr-accent);
+}
+@supports (-moz-appearance: none) { .jr-lede::first-letter { margin-top: 0.054em; } }   /* Firefox boxes the letter by its ink */
+
+/* ── "The short answer": the question, the answer in three or four lines, and who says so. Made to be screenshotted. ── */
+.jr-short { margin: 2.2rem 0 0; padding: 1.1rem 1.25rem 0.95rem; background: var(--jr-tint); border-top: 3px solid var(--jr-accent); }
+.jr-short-q { margin: 0; font-family: var(--jr-sans); font-size: 0.8rem; line-height: 1.4; letter-spacing: 0.01em; color: var(--jr-ink-3); }
+.jr-short-h { margin: 0.15rem 0 0; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 2.05rem; line-height: 1.05; letter-spacing: -0.006em; color: var(--jr-ink); }
+.jr-short-list { list-style: none; margin: 0.85rem 0 0; padding: 0; }
+.jr-short-list li { padding: 0.7rem 0 0.72rem; border-top: 1px solid rgba(23, 23, 23, 0.16); font-size: 1.06rem; font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.jr-short-by {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1rem; margin: 0; padding-top: 0.7rem;
+  border-top: 1px solid var(--jr-ink); font-family: var(--jr-sans); font-size: 0.74rem; line-height: 1.4; letter-spacing: 0.015em; color: var(--jr-ink-3);
+}
+
+/* ── the body ── */
+.jr-body { margin-top: 2.7rem; }
+.jr-body > * { margin: 1.05em 0 0; }
+.jr-body > :first-child { margin-top: 0; }
+.jr-body p { text-wrap: pretty; }
+.jr-body > h2, .jr-sec-h {
+  font-family: var(--jr-display); font-weight: 600; font-size: 1.85rem; line-height: 1.08; letter-spacing: -0.008em;
+  color: var(--jr-ink); font-variant-numeric: lining-nums; text-wrap: balance;
+}
+.jr-body > h2 { margin-top: 2.7rem; }
+.jr-body > h2 + * { margin-top: 0.75rem; }
+.jr-body > h3 { margin-top: 1.8rem; font-family: var(--jr-serif); font-weight: 600; font-size: 1.1em; line-height: 1.3; letter-spacing: 0; }
+.jr-body > h3 + * { margin-top: 0.4rem; }
+.jr-body ul, .jr-body ol { padding-left: 1.3em; }
+.jr-body li { margin: 0.5em 0 0; padding-left: 0.15em; }
+.jr-body li:first-child { margin-top: 0; }
+.jr-body ul > li::marker { color: var(--jr-accent); }
+.jr-body ol > li::marker { font-family: var(--jr-sans); font-weight: 500; font-size: 0.86em; font-variant-numeric: lining-nums tabular-nums; color: var(--jr-accent); }
+.jr-body a, .jr-q a {
+  color: inherit; text-decoration: underline; text-decoration-color: var(--jr-accent);
+  text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+}
+.jr-body a:hover, .jr-q a:hover { color: var(--jr-accent); text-decoration-thickness: 2px; }
+.jr-cite { position: relative; top: -0.55em; vertical-align: baseline; font-family: var(--jr-sans); font-size: 0.66em; font-weight: 500; line-height: 0; font-variant-numeric: lining-nums; }
+.jr-body .jr-cite a { padding: 0.5em 0.2em; color: var(--jr-accent); text-decoration: none; }
+.jr-body .jr-cite a:hover { text-decoration: underline; }
+/* the end mark: where the story stops, as a magazine sets it */
+.jr-body > p:last-child::after { content: ""; display: inline-block; width: 0.46em; height: 0.46em; margin-left: 0.4em; background: var(--jr-accent); }
+
+/* a photo in the story: edge to edge on a phone */
+.jr-body > .jr-fig { grid-column: full; margin-top: 2.4rem; }
+.jr-body > :where(.jr-fig) + * { margin-top: 2.3rem; }
+
+/* the pull quote */
+.jr-pull { margin-top: 2.6rem; padding: 0; border: 0; text-align: center; }
+.jr-pull::before { content: ""; display: block; width: 2.75rem; height: 2px; margin: 0 auto 1.15rem; background: var(--jr-accent); }
+.jr-pull p { margin: 0; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.95rem; line-height: 1.13; letter-spacing: -0.005em; text-wrap: balance; }
+.jr-body > :where(.jr-pull) + * { margin-top: 2.6rem; }
+
+/* callouts, by weight: a tip is open (hairlines, an italic label), "ask me" is tinted, "see a doctor" is solid ink */
+.jr-callout { margin-top: 1.7rem; padding: 0.9rem 0 1rem; border-block: 1px solid var(--jr-rule); font-size: 0.96em; line-height: 1.5; }
+.jr-callout > * { margin: 0.45rem 0 0; }
+.jr-callout > :first-child { margin-top: 0; }
+.jr-callout li { margin-top: 0.3em; }
+.jr-callout-k { font-family: var(--jr-sans); font-size: 0.84rem; font-weight: 500; line-height: 1.3; letter-spacing: 0.02em; color: var(--jr-ink); }
+.jr-callout:not([data-kind="ask"], [data-kind="doctor"]) .jr-callout-k { font-family: var(--jr-display); font-style: italic; font-size: 1.35rem; line-height: 1.1; letter-spacing: 0; }
+.jr-callout[data-kind="ask"] { padding: 1rem 1.2rem 1.1rem; border: 0; background: var(--jr-accent-tint); }
+.jr-callout[data-kind="ask"] .jr-callout-k { color: var(--jr-accent); }
+.jr-callout[data-kind="doctor"] { padding: 1rem 1.2rem 1.1rem; border: 0; background: var(--jr-ink); color: var(--jr-paper); }
+.jr-callout[data-kind="doctor"] .jr-callout-k { color: var(--jr-paper); }
+.jr-callout[data-kind="doctor"] li::marker { color: var(--jr-paper); }
+.jr-callout[data-kind="doctor"] a { text-decoration-color: currentColor; }
+.jr-callout[data-kind="doctor"] a:hover { color: inherit; }
+.jr-callout[data-kind="doctor"] :focus-visible { outline-color: var(--jr-paper); }
+.jr-body > :where(.jr-callout) + * { margin-top: 1.5rem; }
+
+/* the comparison table: ruled like a printed one; it fits a phone, and its frame scrolls if a cell ever can't */
+.jr-table-wrap { margin-top: 1.7rem; overflow-x: auto; -webkit-overflow-scrolling: touch; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.jr-table { width: 100%; border-collapse: collapse; font-family: var(--jr-sans); font-size: 0.95rem; line-height: 1.4; letter-spacing: 0; font-variant-numeric: lining-nums tabular-nums; }
+.jr-table th, .jr-table td { padding: 0.7rem 0.9rem 0.72rem 0; text-align: left; vertical-align: top; }
+.jr-table th:last-child, .jr-table td:last-child { padding-right: 0; }
+.jr-table thead th { padding-block: 0.5rem; border-bottom: 1px solid var(--jr-ink); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+.jr-table tbody tr + tr > * { border-top: 1px solid var(--jr-rule); }
+.jr-table tbody tr > :first-child { font-weight: 500; }
+.jr-body > :where(.jr-table-wrap) + * { margin-top: 1.3rem; }
+
+/* "On my shelf": what the guide uses, as a note in the story */
+.jr-shelf { margin-top: 1.9rem; border-block: 1px solid var(--jr-ink); }
+.jr-shelf-h { margin: 0; padding: 0.75rem 0 0.7rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.1; color: var(--jr-ink); }
+.jr-body .jr-shelf-list { list-style: none; margin: 0; padding: 0; }
+.jr-body .jr-shelf-item {
+  display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); column-gap: 1rem; align-items: center;
+  margin: 0; padding: 0.9rem 0; border-top: 1px solid var(--jr-rule);
+}
+.jr-body > :where(.jr-shelf) + * { margin-top: 1.9rem; }
+.jr-shelf-pic { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: block; aspect-ratio: 1 / 1; background: var(--jr-tint); }
+.jr-shelf-pic img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.jr-shelf-info { grid-column: 2; }
+.jr-shelf-info p { margin: 0; }
+.jr-shelf-brand { font-family: var(--jr-sans); font-size: 0.76rem; line-height: 1.3; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+.jr-shelf-name { margin-top: 0.1rem; font-size: 1.05rem; font-weight: 600; line-height: 1.25; }
+.jr-body .jr-shelf-name a { text-decoration: none; }
+.jr-body .jr-shelf-name a:hover { color: inherit; text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; }
+.jr-shelf-size { font-style: italic; font-size: 0.92rem; line-height: 1.35; color: var(--jr-ink-3); }
+.jr-shelf-act { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.1rem; margin: 0.6rem 0 0; font-family: var(--jr-sans); font-size: 0.86rem; line-height: 1; }
+.jr-shelf-add {
+  -webkit-appearance: none; appearance: none; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--jr-ink); border-radius: 999px;
+  background: transparent; color: var(--jr-ink); font: inherit; font-weight: 500; letter-spacing: 0.005em; cursor: pointer;
+}
+.jr-shelf-add:hover { background: var(--jr-ink); color: var(--jr-paper); }
+.jr-body .jr-shelf-more { padding-block: 0.7rem; color: var(--jr-ink-2); text-decoration-color: currentColor; }
+
+/* ── questions ── */
+.jr-faq { margin: 3.2rem 0 0; }
+.jr-sec-h { margin: 0 0 0.85rem; }
+.jr-q { border-top: 1px solid var(--jr-rule); }
+.jr-q:first-of-type { border-top-color: var(--jr-ink); }
+.jr-q:last-of-type { border-bottom: 1px solid var(--jr-rule); }
+.jr-q summary { position: relative; display: block; padding: 0.95rem 2.4rem 0.95rem 0; list-style: none; cursor: pointer; font-weight: 600; line-height: 1.35; }
+.jr-q summary::-webkit-details-marker { display: none; }
+.jr-q summary::after { content: "+"; position: absolute; top: 0.78rem; right: 0; font-family: var(--jr-sans); font-weight: 300; font-size: 1.5rem; line-height: 1; color: var(--jr-accent); }
+.jr-q[open] summary::after { content: "\2212"; }
+.jr-q summary:hover > span { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.jr-q > p { margin: -0.15rem 0 0; padding: 0 2.4rem 1.15rem 0; text-wrap: pretty; }
+
+/* ── sources ── */
+.jr-src { margin: 2.6rem 0 0; font-family: var(--jr-sans); font-size: 0.86rem; line-height: 1.5; letter-spacing: 0.005em; color: var(--jr-ink-2); }
+.jr-src-h { margin: 0; font-family: var(--jr-sans); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+.jr-src ol { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.jr-src li { margin: 0.3rem 0 0; padding-left: 0.2rem; }
+.jr-src li::marker { font-weight: 500; color: var(--jr-accent); }
+.jr-src li:target { background: var(--jr-accent-tint); box-shadow: 0 0 0 0.3rem var(--jr-accent-tint); }
+.jr-src a { color: var(--jr-ink); text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.jr-src a:hover { color: var(--jr-accent); }
+
+/* ── the close: who wrote it, where to take a question, and the small print ── */
+.jr-end { margin: 3rem 0 0; padding-top: 1.2rem; border-top: 2px solid var(--jr-ink); }
+.jr-end p { margin: 0; }
+.jr-end-k { font-family: var(--jr-sans); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+.jr-end .jr-end-bio { margin-top: 0.45rem; font-size: 0.97em; line-height: 1.55; }
+.jr-end .jr-end-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
+.jr-end .jr-note { margin-top: 1.5rem; padding-top: 0.9rem; border-top: 1px solid var(--jr-rule); font-family: var(--jr-sans); font-size: 0.8rem; line-height: 1.5; letter-spacing: 0.005em; color: var(--jr-ink-3); }
+
+/* ── more guides: a contents list, in type ── */
+.jr-more { width: min(70rem, 100% - 2 * var(--jr-gutter)); margin: 4rem auto 0; }
+.jr-more-h { margin: 0; font-family: var(--jr-display); font-weight: 600; font-size: 1.85rem; line-height: 1.08; letter-spacing: -0.008em; }
+.jr-more-list { list-style: none; margin: 1rem 0 0; padding: 0; border-bottom: 1px solid var(--jr-rule); }
+.jr-more-list a { display: block; padding: 1rem 0 1.05rem; border-top: 1px solid var(--jr-rule); color: inherit; text-decoration: none; }
+.jr-more-list li:first-child a { border-top-color: var(--jr-ink); }
+.jr-more-k { display: block; font-family: var(--jr-sans); font-size: 0.68rem; font-weight: 500; line-height: 1.5; letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-accent); }
+.jr-more-t { display: block; margin-top: 0.3rem; }
+.jr-more-main { display: block; font-family: var(--jr-display); font-weight: 500; font-size: 1.7rem; line-height: 1.02; letter-spacing: -0.01em; }
+.jr-more-sub { display: block; margin-top: 0.25rem; font-style: italic; font-size: 1rem; line-height: 1.3; color: var(--jr-ink-2); }
+.jr-more-list a:hover .jr-more-main { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+.jr-more-all { margin: 1.2rem 0 0; font-family: var(--jr-sans); font-size: 0.9rem; font-weight: 500; }
+.jr-more-all a { color: var(--jr-ink); text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.jr-more-all a:hover { color: var(--jr-accent); }
+
+/* ── the guides index (journal/) ── */
+.jr-ix-head, .jr-ix-note { margin: 0 var(--jr-gutter); }
+.jr-ix-h { margin: 0.9rem 0 0; font-family: var(--jr-display); font-weight: 500; font-size: clamp(3.7rem, 18vw, 4.6rem); line-height: 0.9; letter-spacing: -0.02em; color: var(--jr-ink); }
+.jr-ix-dek { margin: 1.2rem 0 0; max-width: 35rem; font-size: 1.2rem; line-height: 1.42; color: var(--jr-ink-2); text-wrap: pretty; }
+/* Evelyn's note: closes the list on a phone, sits beside the title on a laptop */
+.jr-ix-note { margin-top: 3rem; padding-top: 1.3rem; border-top: 2px solid var(--jr-ink); }
+.jr-ix-note p { margin: 0; }
+.jr-ix-intro { max-width: 35rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.22; color: var(--jr-ink); text-wrap: pretty; }
+.jr-ix-note .jr-ix-sig { margin-top: 0.9rem; font-family: var(--jr-sans); font-size: 0.84rem; letter-spacing: 0.01em; color: var(--jr-ink-3); }
+.jr-ix { list-style: none; margin: 2.4rem 0 0; padding: 0; display: grid; row-gap: 2.6rem; }
+.jr-ix-card { position: relative; }
+.jr-ix-fig img { aspect-ratio: 3 / 2; object-fit: cover; }
+.jr-ix-fig figcaption { position: relative; z-index: 1; display: table; }   /* above the card's link, and only as wide as its words */
+.jr-ix-text { margin: 1rem var(--jr-gutter) 0; }
+.jr-ix-text p { margin: 0; }
+.jr-ix-k { font-family: var(--jr-sans); font-size: 0.7rem; font-weight: 500; line-height: 1.5; letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-ink-3); }
+.jr-ix-t { margin: 0.45rem 0 0; font-family: var(--jr-display); font-weight: 500; color: var(--jr-ink); font-variant-numeric: lining-nums; }
+.jr-ix-t a { color: inherit; text-decoration: none; }
+.jr-ix-t a::after { content: ""; position: absolute; inset: 0; }   /* the whole card opens the guide */
+.jr-ix-main { display: block; font-size: 2.15rem; line-height: 0.98; letter-spacing: -0.012em; text-wrap: balance; }
+.jr-ix-sub { display: block; margin-top: 0.4rem; font-style: italic; font-size: 1.36rem; line-height: 1.12; color: var(--jr-ink-2); text-wrap: balance; }
+.jr-ix-text .jr-ix-d { margin-top: 0.7rem; font-size: 1.02rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.jr-ix-item--first .jr-ix-main { font-size: clamp(2.7rem, 12.6vw, 3.3rem); line-height: 0.97; }
+.jr-ix-item--first .jr-ix-sub { font-size: 1.6rem; }
+.jr-ix-item--first .jr-ix-fig img { aspect-ratio: 5 / 4; }
+.jr-ix-card:hover .jr-ix-main { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.12em; }
+.jr-ix-card:has(.jr-ix-t a:focus-visible) { outline: 2px solid var(--jr-accent); outline-offset: -2px; }   /* inside: the card runs edge to edge on a phone */
+.jr-ix-card:has(.jr-ix-t a:focus-visible) .jr-ix-t a { outline: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jr-shelf-add { transition: background-color 160ms ease, color 160ms ease; }
+  .jr-main a { transition: color 160ms ease; }
+}
+
+/* ── a tablet: the photos sit inside the margins ── */
+@media (min-width: 44em) {
+  .jr-main { --jr-gutter: 2rem; }
+  .jr-open > .jr-lead, .jr-body > .jr-fig { grid-column: wide; }
+  .jr-body > .jr-fig { justify-self: center; width: 100%; max-width: 50rem; }
+  .jr-lead img { aspect-ratio: 3 / 2; }
+  .jr-main figcaption { margin-inline: 0; }
+  .jr-short { padding: 1.3rem 1.6rem 1.1rem; }
+  .jr-callout[data-kind="ask"], .jr-callout[data-kind="doctor"] { padding: 1.15rem 1.5rem 1.25rem; }
+  .jr-body .jr-shelf-item { grid-template-columns: 5.5rem minmax(0, 1fr) auto; column-gap: 1.25rem; }
+  .jr-shelf-pic { grid-row: 1; }
+  .jr-shelf-act { grid-column: 3; grid-row: 1; margin: 0; }
+  .jr-more-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; border-top: 1px solid var(--jr-ink); }
+  .jr-more-list a { height: 100%; border-top: 0; border-bottom: 1px solid var(--jr-rule); }
+  .jr-more-list { border-bottom: 0; }
+
+  .jr-ix-wrap { width: min(70rem, 100% - 2 * var(--jr-gutter)); margin-inline: auto; }
+  .jr-ix-head, .jr-ix-note { margin-inline: 0; }
+  .jr-ix { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 2.25rem; }
+  .jr-ix-item--first { grid-column: 1 / -1; }
+  .jr-ix-item--first .jr-ix-fig img { aspect-ratio: 3 / 2; }
+  .jr-ix-card:has(.jr-ix-t a:focus-visible) { outline-offset: 5px; }
+  .jr-ix-text { margin-inline: 0; }
+}
+
+/* ── a laptop: the opener becomes a spread (words left, photo right), then one reading column ── */
+@media (min-width: 60em) {
+  .jr-main { font-size: 1.25rem; padding-top: calc(7.4rem + env(safe-area-inset-top, 0px)); padding-bottom: 6rem; }
+  .jr > .jr-open--photo { grid-column: wide; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2.5rem, 5vw, 4.5rem); align-items: center; }
+  .jr-open--photo > .jr-head, .jr-open--photo > .jr-lead { grid-column: auto; margin-top: 0; }
+  /* the words run the height of the photo: where you are at its top edge, the byline at its foot */
+  .jr-open--photo > .jr-head { align-self: stretch; display: flex; flex-direction: column; }
+  .jr-open--photo .jr-crumbs { margin-top: -0.4rem; }
+  .jr-open--photo .jr-by { margin-top: auto; }
+  .jr-open--photo .jr-dek { margin-bottom: 1.9rem; }
+  .jr-open--photo .jr-lead img { aspect-ratio: 1 / 1; }
+  .jr-open--photo .jr-lead figcaption { text-align: right; }
+  .jr-h { margin-top: 1.5rem; }
+  .jr-h { font-size: 5rem; }
+  .jr-h[data-len="s"] { font-size: 5.5rem; }
+  .jr-h[data-len="l"] { font-size: 3.7rem; }
+  .jr-h-sub { margin-top: 1rem; font-size: 2.35rem; }
+  .jr-dek { margin-top: 1.7rem; font-size: 1.3rem; line-height: 1.45; }
+  .jr-by { margin-top: 1.9rem; padding-top: 1.1rem; font-size: 0.88rem; }
+  .jr-by-who { font-size: 1rem; }
+
+  .jr-lede { margin-top: 4rem; font-size: 1.44rem; }
+  .jr-open--photo + .jr-lede { margin-top: 4.5rem; }
+  .jr-short { margin-top: 2.8rem; padding: 1.5rem 2rem 1.2rem; }
+  .jr-short-q { font-size: 0.86rem; }
+  .jr-short-h { font-size: 2.5rem; }
+  .jr-short-list li { padding-block: 0.8rem; font-size: 1.1rem; }
+  .jr-short-by { font-size: 0.78rem; }
+
+  .jr-body { margin-top: 3.4rem; }
+  .jr-body > h2, .jr-sec-h, .jr-more-h { font-size: 2.3rem; }
+  .jr-body > h2 { margin-top: 3.4rem; }
+  .jr-body > h2 + * { margin-top: 0.9rem; }
+  .jr-body > .jr-fig { margin-top: 3.2rem; }
+  .jr-body > :where(.jr-fig) + * { margin-top: 3rem; }
+  .jr-pull { grid-column: wide; justify-self: center; max-width: 50rem; margin-top: 3.4rem; }
+  .jr-pull::before { margin-bottom: 1.5rem; }
+  .jr-pull p { font-size: 3rem; line-height: 1.08; }
+  .jr-body > :where(.jr-pull) + * { margin-top: 3.4rem; }
+  .jr-table { font-size: 1rem; }
+  .jr-table th, .jr-table td { padding-right: 1.5rem; }
+  .jr-table thead th { font-size: 0.84rem; }
+  .jr-shelf-h { font-size: 1.7rem; padding-top: 0.9rem; }
+  .jr-shelf-name { font-size: 1.1rem; }
+  .jr-faq { margin-top: 4.2rem; }
+  .jr-end { margin-top: 3.6rem; }
+
+  .jr-more { margin-top: 5.5rem; }
+  .jr-more-list { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0; }
+  .jr-more-list a { padding: 1.2rem 1.5rem 1.4rem; border-bottom: 0; border-left: 1px solid var(--jr-rule); }
+  .jr-more-list li:first-child a { padding-left: 0; border-left: 0; }
+  .jr-more-main { font-size: 1.9rem; }
+
+  .jr-ix-wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 4.5rem; }
+  .jr-ix-head { grid-column: 1; grid-row: 1; }
+  .jr-ix-note { grid-column: 2; grid-row: 1; align-self: end; margin: 0; padding: 0 0 0.3rem 2rem; border-top: 0; border-left: 1px solid var(--jr-rule); }
+  .jr-ix-h { font-size: 8.5rem; line-height: 0.86; }
+  .jr-ix-dek { margin-top: 1.8rem; font-size: 1.36rem; }
+  .jr-ix-intro { font-size: 1.62rem; }
+  .jr-ix { grid-column: 1 / -1; grid-row: 2; margin-top: 2.6rem; padding-top: 3rem; border-top: 2px solid var(--jr-ink); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3.5rem 2rem; }
+  .jr-ix-item--first .jr-ix-card { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 3.5rem; align-items: center; padding-bottom: 3.2rem; border-bottom: 1px solid var(--jr-rule); }
+  .jr-ix-item--first .jr-ix-text { margin-top: 0; }
+  .jr-ix-item--first .jr-ix-main { font-size: 4.4rem; }
+  .jr-ix-item--first .jr-ix-sub { margin-top: 0.8rem; font-size: 2.1rem; }
+  .jr-ix-item--first .jr-ix-d { margin-top: 1.3rem; font-size: 1.2rem; }
+  .jr-ix-main { font-size: 2rem; }
+  .jr-ix-sub { font-size: 1.3rem; }
+  .jr-ix-text .jr-ix-d { font-size: 1rem; }
+}

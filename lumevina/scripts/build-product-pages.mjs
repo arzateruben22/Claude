@@ -69,8 +69,12 @@ const frameHead = (o) => {
   swap(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(o.description)}">`, "og:description");
   swap(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(o.image)}">`, "og:image");
   h = h.replace(/\n\s*<meta property="og:image:width" content="[^"]*">\n\s*<meta property="og:image:height" content="[^"]*">/, "");
+  // a skin guide loads its own stylesheet (css/journal.css) and its reading face early; every other page is as it was
+  const sheet = o.journal
+    ? `  <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n  <link rel="stylesheet" href="css/journal.css?v=20261211mag1">\n`
+    : `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr1">\n`;
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
-    `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr1">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
+    sheet + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
 const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
@@ -202,30 +206,68 @@ const byId = (id) => live.find((p) => p.id === id);
 const longDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const stripTags = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const words = (a) => stripTags(a.lede + " " + a.body + " " + a.faq.flat().join(" ")).split(" ").length;
-const buyBox = (p) => `<aside class="jr-buy" aria-label="${esc(full(p))}">
-      <a class="jr-buy-pic" href="shop/${slugOf(p)}/" tabindex="-1" aria-hidden="true">${picture(p, true)}</a>
-      <div class="jr-buy-info"><p class="jr-buy-brand">${esc(p.brand)}</p><p class="jr-buy-name"><a href="shop/${slugOf(p)}/">${esc(p.name)}</a></p>
-        ${p.size ? `<p class="jr-buy-size">${esc(p.size)}</p>` : ""}
-        <div class="jr-buy-row">${availability(p) === "out" ? `<a class="btn btn-ghost" href="shop/${slugOf(p)}/">See the product</a>`
-          : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart">Add to cart</button>`}</div>
-        <p class="jr-buy-more"><a class="inline-link" href="shop/${slugOf(p)}/">Full details and ingredients</a></p></div>
-    </aside>`;
-const byline = (a) => `<p class="jr-by">By <a href="./#about">${esc(AUTHOR.name)}</a>, ${esc(AUTHOR.title.toLowerCase())} · ${esc(AUTHOR.where)}<br>
-        <time datetime="${a.updated || a.published}">${a.updated ? "Updated " + longDate(a.updated) : longDate(a.published)}</time> · ${Math.max(1, Math.round(words(a) / 220))} min read</p>`;
-// the guide's photos, in the slots its body marks; credited the way the photo's licence asks
-const withPhotos = (a) => a.body.replace(/<!--photo:(\d)-->/g, (_, i) => {
-  const ph = (a.photos || [])[+i];
-  if (!ph) return "";
-  return `<figure class="jr-fig"><img src="${esc(ph.src)}" alt="${esc(ph.alt)}" width="${ph.w || 1600}" height="${ph.h || 1067}" loading="lazy" decoding="async">` +
-    `<figcaption>Photo: <a href="${esc(ph.byUrl)}" rel="noopener">${esc(ph.by)}</a> on <a href="${esc(ph.url)}" rel="noopener">Unsplash</a></figcaption></figure>`;
-});
+const minutes = (a) => Math.max(1, Math.round(words(a) / 220));
+// what is set in type gets typographer's quotes (the data, the <title> and the structured data keep plain ones):
+// Isn't → Isn’t, "clean" → “clean”. tx() is for plain text, txHtml() for the body's text between its tags.
+const curl = (s) => String(s ?? "").replace(/(^|[\s(\[{])"/g, "$1“").replace(/"/g, "”").replace(/([\s(\[{])'/g, "$1‘").replace(/'/g, "’");
+const tx = (s) => esc(curl(s));
+const txHtml = (h) => h.replace(/>([^<]+)</g, (_, t) => ">" + curl(t) + "<");
+const host = site.replace(/^https:\/\//, "");
+// "Squeaky Clean Isn't Clean: Why Your Face Feels Tight After Washing": the hook is set large and the plain half
+// under it, still one heading (the colon stays in the text for screen readers and for copying). No colon, one line.
+const headParts = (a) => { const h = a.headline || a.title, m = /^(.{2,40}?):\s+(\S.*)$/.exec(h); return m ? [m[1], m[2]] : [h, ""]; };
+const headSize = (a) => { const n = headParts(a)[0].length; return n <= 14 ? "s" : n <= 28 ? "m" : "l"; };
+const headSpans = (a, c) => { const [hook, rest] = headParts(a);
+  return `<span class="${c}-main">${tx(hook)}${rest ? `<span class="jr-vh">:</span>` : ""}</span>${rest ? ` <span class="${c}-sub">${tx(rest)}</span>` : ""}`; };
+// a photo: the same crop at three widths (Unsplash sizes it by the address), so a phone never downloads the laptop's
+// file; width and height are written in, so nothing jumps while it loads; credited the way the photo's licence asks
+// (no decoding="async": Chrome then paints the frame before the photo, and a full-page capture or a print catches it blank)
+const photoSet = (ph) => {
+  const w0 = ph.w || 1600, h0 = ph.h || 1067;
+  if (!/^https:\/\/images\.unsplash\.com\//.test(ph.src) || !/[?&]w=\d+/.test(ph.src)) return "";
+  const at = (w) => ph.src.replace(/([?&])w=\d+/, `$1w=${w}`).replace(/([?&])h=\d+/, `$1h=${Math.round((w * h0) / w0)}`);
+  return [800, 1200, 1600].filter((w) => w < w0).map((w) => `${at(w)} ${w}w`).concat(`${ph.src} ${w0}w`).join(", ");
+};
+const credit = (ph) => `Photo: <a href="${esc(ph.byUrl)}" rel="noopener">${esc(ph.by)}</a> on <a href="${esc(ph.url)}" rel="noopener">Unsplash</a>`;
+const photo = (ph, cls, sizes, lead) => { const set = photoSet(ph);
+  return `<figure class="${cls}"><img src="${esc(ph.src)}"${set ? ` srcset="${esc(set)}" sizes="${sizes}"` : ""} alt="${esc(ph.alt)}" width="${ph.w || 1600}" height="${ph.h || 1067}"` +
+    `${lead ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"'}><figcaption>${credit(ph)}</figcaption></figure>`; };
+// new guides open on photos[0] under the header; the older ones still place it themselves with <!--photo:0-->
+const leadPhoto = (a) => (/<!--photo:0-->/.test(a.body) ? null : (a.photos || [])[0] || null);
+// "On my shelf": the products a guide talks about, as a quiet note in the story (the cart listens for .add-to-cart)
+const shelfItem = (p) => `<li class="jr-shelf-item">
+          ${p.photo ? `<a class="jr-shelf-pic" href="shop/${slugOf(p)}/" tabindex="-1" aria-hidden="true"><img src="${esc(p.photo)}" alt="" width="1000" height="1000" loading="lazy"></a>` : ""}
+          <div class="jr-shelf-info"><p class="jr-shelf-brand">${esc(p.brand)}</p>
+            <p class="jr-shelf-name"><a href="shop/${slugOf(p)}/">${esc(p.name)}</a></p>
+            ${p.size ? `<p class="jr-shelf-size">${esc(p.size)}</p>` : ""}</div>
+          <p class="jr-shelf-act">${availability(p) === "out" ? "" : `<button class="jr-shelf-add add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart">Add to cart</button>`}
+            <a class="jr-shelf-more" href="shop/${slugOf(p)}/" aria-label="${esc(p.name)}: details and ingredients">Details</a></p>
+        </li>`;
+const shelf = (a) => { const on = a.products.map(byId).filter(Boolean);
+  return on.length ? `<aside class="jr-shelf" aria-labelledby="jr-shelf-h">
+        <p class="jr-shelf-h" id="jr-shelf-h">On my shelf</p>
+        <ul class="jr-shelf-list" role="list">${on.map(shelfItem).join("\n        ")}</ul>
+      </aside>` : ""; };
+const byline = (a) => `<div class="jr-by">
+          <p class="jr-by-who">By <a href="./#about">${esc(AUTHOR.name)}</a></p>
+          <p class="jr-by-role">${esc(AUTHOR.title)}, ${esc(AUTHOR.where)}</p>
+          <p class="jr-by-when"><time datetime="${a.updated || a.published}">${a.updated ? "Updated " + longDate(a.updated) : longDate(a.published)}</time><span aria-hidden="true"> · </span>${minutes(a)} min read</p>
+        </div>`;
+// the body: its photo slots filled, and the shelf where the guide marks it (an older guide has no mark: after the body)
+const bodyHtml = (a) => {
+  const lead = leadPhoto(a);
+  let h = txHtml(a.body).replace(/<!--photo:(\d)-->/g, (_, i) => { const ph = (a.photos || [])[+i];
+    return !ph || (lead && +i === 0) ? "" : photo(ph, "jr-fig", "(min-width: 60em) 50rem, 100vw", false); });
+  return /<!--products-->/.test(h) ? h.replace("<!--products-->", shelf(a)).replace(/<!--products-->/g, "") : h + shelf(a);
+};
 const articlePage = (a) => {
   const url = `${site}/journal/${a.slug}/`, main = byId(a.products[0]);
-  const image = main && main.photo ? `${site}/${main.photo}` : `${site}/img/share.jpg`;
+  const shot = main && main.photo ? `${site}/${main.photo}` : `${site}/img/share.jpg`;
+  const first = (a.photos || [])[0], lead = leadPhoto(a), image = first ? first.src : shot;
   const others = ARTICLES.filter((x) => x.slug !== a.slug);
   const ld = [
-    { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.description, image: [image],
-      datePublished: a.published, dateModified: a.updated || a.published, mainEntityOfPage: url,
+    { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.description, image: first ? [first.src, shot] : [shot],
+      datePublished: a.published, dateModified: a.updated || a.published, mainEntityOfPage: url, articleSection: a.kicker, wordCount: words(a), inLanguage: "en-US",
       author: { "@type": "Person", name: AUTHOR.name, jobTitle: AUTHOR.title, url: `${site}/#about`, worksFor: { "@type": "Organization", name: "Lumevina Aesthetics Spa" } },
       publisher: { "@type": "Organization", name: "Lumevina Aesthetics Spa", logo: { "@type": "ImageObject", url: `${site}/img/logo-full.png` } } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: a.faq.map(([q, ans]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: ans } })) },
@@ -234,49 +276,76 @@ const articlePage = (a) => {
       { "@type": "ListItem", position: 2, name: "Skin guides", item: `${site}/journal/` },
       { "@type": "ListItem", position: 3, name: a.short, item: url }] },
   ];
-  const extra = a.products.slice(1).map(byId).filter(Boolean);
+  const dek = a.dek ? `<p class="jr-dek">${tx(a.dek)}</p>` : a.hook ? `<p class="jr-dek jr-dek--hook">${tx(a.hook)}</p>` : "";
+  const takeaways = (a.takeaways || []).filter(Boolean), sources = (a.sources || []).filter((s) => s && s.title);
   const body = `
-  <main class="pp-main jr-main">
-    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="journal/">Skin guides</a><span aria-hidden="true">/</span><span aria-current="page">${esc(a.kicker)}</span></nav>
+  <main class="jr-main">
     <article class="jr">
-      <header class="jr-head">
-        <p class="jr-kicker">${esc(a.kicker)}</p>
-        <h1 class="jr-h">${esc(a.headline || a.title)}</h1>
-        ${byline(a)}
-      </header>
-      <p class="jr-hook">${esc(a.hook)}</p>
-      <p class="jr-lede">${esc(a.lede)}</p>
-      ${main ? buyBox(main) : ""}
-      <div class="jr-body">${withPhotos(a)}</div>
-      ${extra.length ? `<p class="jr-also">Also in this guide: ${extra.map((p) => `<a class="inline-link" href="shop/${slugOf(p)}/">${esc(full(p))}</a>`).join(", ")}.</p>` : ""}
-      <section class="jr-faq" aria-labelledby="jr-faq-h"><h2 id="jr-faq-h">Questions</h2>
-        ${a.faq.map(([q, ans]) => `<details class="pd-acc jr-q"><summary>${esc(q)}</summary><p>${esc(ans)}</p></details>`).join("\n        ")}
-      </section>
-      <aside class="jr-about">
-        <p><strong>${esc(AUTHOR.name)}</strong> is a licensed esthetician and acne specialist, and the founder of Lumevina Aesthetics Spa in Woodland Hills. She builds home routines for acne-prone skin around what she sees in her clients' skin at every visit.</p>
-        <p class="jr-about-cta"><a class="btn btn-solid" href="./#services">Book a visit</a> <a class="btn btn-ghost" href="./#contact">Ask Evelyn a question</a></p>
+      <div class="jr-open${lead ? " jr-open--photo" : ""}">
+        <header class="jr-head">
+          <nav class="jr-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="journal/">Skin guides</a><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">${esc(a.kicker)}</span></nav>
+          <h1 class="jr-h" data-len="${headSize(a)}">${headSpans(a, "jr-h")}</h1>
+          ${dek}
+          ${byline(a)}
+        </header>
+        ${lead ? photo(lead, "jr-lead", "(min-width: 60em) 50rem, 120vw", true) : ""}
+      </div>
+      ${a.lede ? `<p class="jr-lede">${tx(a.lede)}</p>` : ""}
+      ${takeaways.length ? `<section class="jr-short" aria-labelledby="jr-short-h">
+        <p class="jr-short-q">${tx(a.short || a.title)}</p>
+        <h2 class="jr-short-h" id="jr-short-h">The short answer</h2>
+        <ul class="jr-short-list" role="list">${takeaways.map((t) => `<li>${tx(t)}</li>`).join("")}</ul>
+        <p class="jr-short-by"><span>${esc(AUTHOR.name)}, licensed esthetician</span> <span>${esc(host)}</span></p>
+      </section>` : ""}
+      <div class="jr-body">${bodyHtml(a)}</div>
+      ${a.faq.length ? `<section class="jr-faq" aria-labelledby="jr-faq-h"><h2 class="jr-sec-h" id="jr-faq-h">Questions</h2>
+        ${a.faq.map(([q, ans], i) => `<details class="jr-q"${i ? "" : " open"}><summary><span>${tx(q)}</span></summary><p>${tx(ans)}</p></details>`).join("\n        ")}
+      </section>` : ""}
+      ${sources.length ? `<section class="jr-src" aria-labelledby="jr-src-h"><h2 class="jr-src-h" id="jr-src-h">Sources</h2>
+        <ol>${sources.map((s, i) => `<li id="src-${i + 1}">${s.url ? `<a href="${esc(s.url)}" rel="noopener">${tx(s.title)}</a>` : tx(s.title)}${s.publisher ? `, <span class="jr-src-pub">${tx(s.publisher)}</span>` : ""}</li>`).join("")}</ol>
+      </section>` : ""}
+      <footer class="jr-end">
+        <p class="jr-end-k">About the author</p>
+        <p class="jr-end-bio"><strong>${esc(AUTHOR.name)}</strong> is a licensed esthetician and acne specialist, and the founder of Lumevina Aesthetics Spa in Woodland Hills. She builds home routines for acne-prone skin around what she sees in her clients’ skin at every visit.</p>
+        <p class="jr-end-cta"><a class="btn btn-solid" href="./#services">Book a visit</a> <a class="btn btn-ghost" href="./#contact">Ask Evelyn a question</a></p>
         <p class="jr-note">This guide is general skincare information, not medical advice. For painful, scarring or sudden breakouts, see a dermatologist.</p>
-      </aside>
+      </footer>
     </article>
-    <section class="pp-more" aria-labelledby="jr-more-h">
-      <h2 class="pp-more-h" id="jr-more-h">More skin guides</h2>
-      <ul class="jr-list" role="list">${others.map((x) => `<li><a class="jr-card" href="journal/${x.slug}/"><span class="jr-card-k">${esc(x.kicker)}</span><span class="jr-card-t">${esc(x.headline || x.title)}</span></a></li>`).join("")}</ul>
-    </section>
+    <nav class="jr-more" aria-labelledby="jr-more-h">
+      <h2 class="jr-more-h" id="jr-more-h">More skin guides</h2>
+      <ul class="jr-more-list" role="list">${others.map((x) => `<li><a href="journal/${x.slug}/"><span class="jr-more-k">${esc(x.kicker)}</span> <span class="jr-more-t">${headSpans(x, "jr-more")}</span></a></li>`).join("")}</ul>
+      <p class="jr-more-all"><a href="journal/">All skin guides <span aria-hidden="true">&rarr;</span></a></p>
+    </nav>
   </main>`;
-  return frameHead({ title: `${a.title} | Lumevina`, description: a.description, image, url, ogType: "article", ld, css: true }) + body + frameTail();
+  return frameHead({ title: `${a.title} | Lumevina`, description: a.description, image, url, ogType: "article", ld, journal: true }) + body + frameTail();
 };
 const journalPage = () => {
   const url = `${site}/journal/`;
   const ld = [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: ARTICLES.map((a, i) => ({ "@type": "ListItem", position: i + 1, url: `${site}/journal/${a.slug}/`, name: a.title })) }];
+  // each guide by its opening photo; the whole card opens the guide, and the photo credit under it keeps its own links
+  const card = (a, i) => { const ph = (a.photos || [])[0];
+    return `<li class="jr-ix-item${i ? "" : " jr-ix-item--first"}"><article class="jr-ix-card">
+        ${ph ? photo(ph, "jr-ix-fig", i ? "(min-width: 60em) 17rem, (min-width: 44em) 50vw, 100vw" : "(min-width: 60em) 40rem, 100vw", !i) : ""}
+        <div class="jr-ix-text"><p class="jr-ix-k"><span class="jr-kicker">${esc(a.kicker)}</span><span aria-hidden="true"> · </span>${minutes(a)} min read</p>
+          <h2 class="jr-ix-t"><a href="journal/${a.slug}/">${headSpans(a, "jr-ix")}</a></h2>
+          <p class="jr-ix-d">${tx(a.dek || a.description)}</p></div>
+      </article></li>`; };
   const body = `
-  <main class="pp-main jr-main">
-    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Skin guides</span></nav>
-    <header class="pp-shop-head"><h1 class="pp-shop-h">Skin guides</h1>
-      <p class="pp-shop-sub">Straight answers about caring for acne-prone skin at home, from ${esc(AUTHOR.name)}, licensed esthetician and acne specialist in Woodland Hills.</p>
-      <p class="jr-intro">Healthy skin isn't about a perfect routine. It's about knowing what each step does, sticking with it, and asking when something doesn't feel right. These are the questions my clients ask me most, answered the way I answer them in the treatment room.</p></header>
-    <ul class="jr-list jr-list--index" role="list">${ARTICLES.map((a) => { const p = byId(a.products[0]); return `<li><a class="jr-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="jr-card-k">${esc(a.kicker)}</span><span class="jr-card-m">${esc(AUTHOR.name)} · ${longDate(a.updated || a.published)}</span><span class="jr-card-t">${esc(a.headline || a.title)}</span><span class="jr-card-d">${esc(a.description)}</span><span class="jr-card-go">Read the guide <span aria-hidden="true">&rarr;</span></span></a></li>`; }).join("")}</ul>
+  <main class="jr-main jr-main--index">
+    <div class="jr-ix-wrap">
+      <header class="jr-ix-head">
+        <nav class="jr-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">Skin guides</span></nav>
+        <h1 class="jr-ix-h">Skin guides</h1>
+        <p class="jr-ix-dek">Straight answers about caring for acne-prone skin at home, from ${esc(AUTHOR.name)}, licensed esthetician and acne specialist in Woodland Hills.</p>
+      </header>
+      <ul class="jr-ix" role="list">${ARTICLES.map(card).join("\n        ")}</ul>
+      <aside class="jr-ix-note" aria-label="A note from ${esc(AUTHOR.name.split(" ")[0])}">
+        <p class="jr-ix-intro">Healthy skin isn’t about a perfect routine. It’s about knowing what each step does, sticking with it, and asking when something doesn’t feel right. These are the questions my clients ask me most, answered the way I answer them in the treatment room.</p>
+        <p class="jr-ix-sig">${esc(AUTHOR.name)}</p>
+      </aside>
+    </div>
   </main>`;
-  return frameHead({ title: "Skin guides for acne-prone skin | Lumevina Aesthetics Spa, Woodland Hills", description: `Straight answers about acne-prone skin at home, from ${AUTHOR.name}, licensed esthetician in Woodland Hills: face wash, mandelic acid, toner, pimple patches and sunscreen.`, image: `${site}/img/share.jpg`, url, ld, css: true }) + body + frameTail();
+  return frameHead({ title: "Skin guides for acne-prone skin | Lumevina Aesthetics Spa, Woodland Hills", description: `Straight answers about acne-prone skin at home, from ${AUTHOR.name}, licensed esthetician in Woodland Hills: face wash, mandelic acid, toner, pimple patches and sunscreen.`, image: `${site}/img/share.jpg`, url, ld, journal: true }) + body + frameTail();
 };
 // ── the home page's "Skin guides" strip, between the shop and the services: rewritten between its markers each run ──
 const homeGuides = () => `<!-- guides:start -->
