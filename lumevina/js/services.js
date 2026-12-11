@@ -217,7 +217,9 @@
 
   /* flat list of what can be booked (each option on its own), with the
      calendar's 30-minute block for each */
-  var block = function (min) { return min > 0 ? Math.ceil(min / 30) * 30 : 0; };
+  /* Dec 11 2026: her real minutes (65 stays 65). Rounding up to half hours hid real openings: a 10:00 facial of 65 minutes
+     with 45 of clean-up looked busy until 12:15 instead of 11:50. */
+  var block = function (min) { return min > 0 ? Math.round(min) : 0; };
   var all = [];
   MENU.forEach(function (g) {
     (g.subs || [{ group: g.group, items: g.items }]).forEach(function (sg) {

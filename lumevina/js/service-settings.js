@@ -206,7 +206,7 @@
         var g = SV.menu.filter(function (x) { return x.key === a.sector; })[0];
         if (g) { s.sector = g.key; s.sectorName = g.group; }
       }
-      s.name = a.name; s.price = a.price; s.min = a.min; s.desc = a.desc; s.about = a.desc; s.block = Math.max(30, Math.ceil(a.min / 30) * 30);
+      s.name = a.name; s.price = a.price; s.min = a.min; s.desc = a.desc; s.about = a.desc; s.block = Math.max(5, Math.round(a.min));
       MENU_DEP[a.id] = a.deposit; MENU[a.id] = { price: a.price, min: a.min };
       ENTRIES[a.id] = s; TXT[a.id] = { name: a.name, desc: a.desc, about: a.desc };
       if (document.querySelector('.wax-row[data-service="' + a.id + '"]')) return;
@@ -259,7 +259,7 @@
       var s = SV.get(id);
       b.dataset.deposit = String(depositOf(id, st));
       b.dataset.price = String(s.price);
-      if (s.min) b.dataset.dur = String(Math.max(30, Math.ceil(s.min / 30) * 30));
+      if (s.min) b.dataset.dur = String(Math.max(5, Math.round(s.min)));
     });
     document.querySelectorAll(".wax-row[data-service]").forEach(function (row) {
       var id = row.getAttribute("data-service");

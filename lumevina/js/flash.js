@@ -152,7 +152,7 @@
   /* the minutes an opening takes on her day: its longest treatment in half hours, and her 30 minutes of cleaning after */
   var spanOf = function (o) {
     var d = 30;
-    o.services.forEach(function (id) { var s = svc(id); if (s && s.min) d = Math.max(d, Math.ceil(s.min / 30) * 30); });
+    o.services.forEach(function (id) { var s = svc(id); if (s && s.min) d = Math.max(d, s.min); });
     return d + 30;
   };
   /* is this stretch of a day (an existing appointment being moved) on an opening that's still free? It can't be moved into one */
@@ -366,7 +366,7 @@
       if (slot % 5) { msg.textContent = "Use a time on the five minutes (1:15, 1:20, 1:25…)."; time.focus(); return; }
       var at = dateOf(day.value); at.setMinutes(slot);
       if (at.getTime() < Date.now() + LEAD * 60000) { msg.textContent = "That's less than two hours from now, and clients can't book online that close. Pick a later time."; time.focus(); return; }
-      var dur = Math.max(30, Math.ceil((Number(s.min) || 60) / 30) * 30);
+      var dur = Math.max(5, Math.round(Number(s.min) || 60));
       var bad = hoursProblem(day.value, slot, dur);
       if (bad) { msg.textContent = bad; return; }
       if (read().offers.some(function (o) { return o.dayKey === day.value && o.slot === slot && o.services.indexOf(id) !== -1 && !o.claimed; })) { msg.textContent = "You already have this opening."; return; }
