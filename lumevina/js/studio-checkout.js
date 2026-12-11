@@ -297,7 +297,7 @@
     var T = window.LumevinaTax, tax = T ? T.product(prodCents, gross, disc, inp.product_discount_cents) : 0;
     if (tax) { lines.push({ label: "Sales tax (" + Math.round(T.rate() * 100000) / 1000 + "% on products)", cents: tax }); due += tax; }
     var dep = Math.min(Math.max(0, due), r.paid_cents || 0);
-    if (dep) { lines.push({ label: "Deposit, paid when booking", cents: -dep }); due -= dep; }
+    if (dep) { lines.push({ label: "Deposit already paid", cents: -dep }); due -= dep; }
     var code = String(inp.gift_code || "").trim().toUpperCase();
     if (code && GC && due > 0) {
       var cov = Math.round(GC.quote(code, due / 100) * 100);

@@ -101,7 +101,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   const tax = productTax(rateNow, shelf, Math.max(0, svc) + shelf, discount, discount ? input.product_discount_cents : 0);
   if (tax) { lines.push({ label: `Sales tax (${Math.round(rateNow * 100000) / 1000}% on products)`, cents: tax }); due += tax; }
   const deposit = Math.min(due, b.deposit_cents ?? 0);
-  if (deposit) { lines.push({ label: "Deposit, paid when booking", cents: -deposit }); due -= deposit; }
+  if (deposit) { lines.push({ label: "Deposit already paid", cents: -deposit }); due -= deposit; }
 
   // a gift certificate: the one used when booking, or one shown at the visit
   let gift: { code: string; cents: number; kind: string } | null = null;

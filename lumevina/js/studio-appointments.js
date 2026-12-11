@@ -98,7 +98,7 @@
         id: key, idx: i, date: b.date, start_min: b.time, dur_min: b.dur || 60, services: b.services || [],
         names: (b.services || []).map(svcName).join(" + "), name: b.name, email: b.email, phone: b.phone || "",
         note: b.note || "", source: b.source || "web", status: b.cancelled ? "cancelled" : s.status === "paid" ? "completed" : s.status === "no-show" ? "no_show" : "held",
-        deposit_cents: Math.round((b.deposit || 0) * 100), paid_cents: Math.round((b.paid || 0) * 100), total_cents: Math.round((b.total || 0) * 100),
+        deposit_cents: Math.round((b.deposit || 0) * 100), paid_cents: Math.round((b.paid || 0) * 100), total_cents: Math.round((b.total || 0) * 100), deposit_outside: !!b.depositOutside,
         card: demoCard(b.email), membership_facial: !!b.memberCredit, member: b.memberCredit ? { plan: b.memberCredit } : null,
         intake: !!(lget("lumevina_intake", {})[String(b.email || "").toLowerCase()]), cancel_kind: b.cancelKind || null,
         fee_cents: s.fee ? Math.round(s.fee * 100) : null, fee_waived: !!s.feeWaived, balance_paid_cents: s.paid != null ? Math.round(s.paid * 100) : null,
@@ -164,7 +164,7 @@
     facts.push(r.card ? "Card: " + esc(r.card) : '<span class="ap-warn">No card on file</span>');
     facts.push(r.intake ? "Form ✓" : '<span class="ap-warn">No pre-visit form</span>');
     if (r.membership_facial) facts.push("Membership facial");
-    else if (r.paid_cents) facts.push("Deposit " + money(r.paid_cents));
+    else if (r.paid_cents) facts.push("Deposit " + money(r.paid_cents) + (r.deposit_outside ? " (paid before, outside the website)" : ""));
     if (r.phone) facts.push('<a href="tel:' + esc(String(r.phone).replace(/[^\d+]/g, "")) + '">' + esc(fmtPhone(r.phone)) + "</a>");
     /* Dec 8 2026: answers they gave for the appointment itself (robe size, quiet or chat) and flagged answers to review */
     if (r.to_review) facts.push('<span class="ap-warn">⚑ ' + r.to_review + " form answer" + (r.to_review === 1 ? "" : "s") + " to review</span>");
@@ -180,6 +180,8 @@
     if (feeDue && feeCents(r) >= 100 && r.card) acts.push('<button type="button" class="settle-btn" data-ap="fee">Charge the ' + money(feeCents(r)) + " fee</button>");
     if (r.fee_cents && !r.fee_waived) acts.push('<button type="button" class="settle-btn" data-ap="waive">Refund the ' + money(r.fee_cents) + " fee</button>");
     if (r.status === "held" && !r.card) acts.push('<button type="button" class="settle-btn" data-ap="cardlink">Ask for a card</button>');
+    /* Dec 11 2026: a deposit paid somewhere else (GlossGenius): add it or change it */
+    if (r.status === "held" && !r.membership_facial && (r.deposit_outside || !r.paid_cents)) acts.push('<button type="button" class="settle-btn" data-ap="deposit">' + (r.paid_cents ? "Edit deposit" : "Deposit already paid?") + "</button>");
     if (r.status === "held") acts.push('<button type="button" class="settle-btn" data-ap="cancel">Cancel</button>');
     if (r.status === "held" && r.email) acts.push('<button type="button" class="settle-btn ap-forms" data-email="' + esc(r.email) + '" data-name="' + esc(r.name || "") + '" data-services="' + esc((r.services || []).join(",")) + '" data-date="' + esc(r.date || "") + '" data-phone="' + esc(r.phone || "") + '" data-booking="' + esc(r.sample ? "" : r.id || "") + '">Forms</button>');
     return '<li class="ap-row is-' + esc(r.status) + '" data-id="' + esc(r.id) + '">' +
@@ -238,7 +240,7 @@
     var disc = Math.min(Math.max(0, due), Math.round(input.discount_cents || 0));
     if (disc) { lines.push({ label: "Discount", cents: -disc }); due -= disc; }
     var dep = Math.min(Math.max(0, due), r.paid_cents || 0);
-    if (dep) { lines.push({ label: "Deposit, paid when booking", cents: -dep }); due -= dep; }
+    if (dep) { lines.push({ label: "Deposit already paid", cents: -dep }); due -= dep; }
     due = Math.max(0, due);
     return { lines: lines, due_cents: due, tip_cents: 0, charge_cents: due, points_balance: 0, card: r.card };
   };
@@ -550,8 +552,33 @@
         paint(); say("Demo: the " + money(r.fee_cents) + " fee would be refunded to " + (r.card || "their card") + ".");
       }
     });
-    if (act === "cancel") two(r.paid_cents ? "Tap again: cancel and refund " + money(r.paid_cents) : "Tap again: cancel it", function () {
-      if (LIVE && !r.sample) call("studio-book", { action: "cancel", id: r.id }).then(function () { done("Cancelled. " + (r.name || "They") + " is emailed" + (r.paid_cents ? ", and the deposit is refunded" : "") + "."); }, fail);
+    if (act === "deposit") {
+      var panel = li.querySelector(".ap-panel");
+      if (!panel.hidden && panel.dataset.kind === "deposit") { panel.hidden = true; return; }
+      panel.dataset.kind = "deposit";
+      panel.innerHTML = '<form class="ap-dep"><label>Deposit they already paid (GlossGenius or elsewhere)<span class="ap-dep-row">$<input name="amt" type="number" min="0" step="0.01" inputmode="decimal" value="' + (r.paid_cents ? (r.paid_cents / 100) : "") + '" placeholder="50"></span></label>' +
+        '<p class="ap-dep-hint">It comes off what they pay at checkout. Type 0 to take it off.</p>' +
+        '<div class="ap-co-go"><button class="bk-export" type="submit">Save</button><button type="button" class="settle-btn" data-dep-close>Close</button></div></form>';
+      panel.hidden = false;
+      panel.querySelector("[name=amt]").focus();
+      panel.querySelector("[data-dep-close]").addEventListener("click", function () { panel.hidden = true; });
+      panel.querySelector("form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var cents = Math.round(parseFloat(panel.querySelector("[name=amt]").value || "0") * 100);
+        if (!(cents >= 0)) { say("Type the amount they paid, like 50.", true); return; }
+        var saved = function () { say(cents ? "Saved: " + money(cents) + " deposit already paid. It comes off at checkout." : "Deposit taken off."); };
+        if (LIVE && !r.sample) call("studio-book", { action: "deposit_set", id: r.id, cents: cents }).then(function () { saved(); load(); },
+          function (err) { say(err && err.reason === "amount" ? "That's more than the appointment costs." : err && err.reason === "paid_here" ? "This deposit was paid on the website, so it can't be changed here." : "That didn't save. Try again.", true); });
+        else {
+          r.paid_cents = cents; r.deposit_cents = cents; r.deposit_outside = cents > 0;
+          if (!r.sample) { var all0 = lget("lumevina_bookings", []); if (all0[r.idx]) { all0[r.idx].paid = cents / 100; all0[r.idx].deposit = cents / 100; all0[r.idx].depositOutside = cents > 0; lset("lumevina_bookings", all0); } }
+          paint(); saved();
+        }
+      });
+      return;
+    }
+    if (act === "cancel") two(r.paid_cents && !r.deposit_outside ? "Tap again: cancel and refund " + money(r.paid_cents) : "Tap again: cancel it", function () {
+      if (LIVE && !r.sample) call("studio-book", { action: "cancel", id: r.id }).then(function () { done("Cancelled. " + (r.name || "They") + " is emailed" + (r.paid_cents && !r.deposit_outside ? ", and the deposit is refunded" : r.deposit_outside ? ". Their " + money(r.paid_cents) + " deposit was paid outside the website: refund it there if you want to" : "") + "."); }, fail);
       else {
         if (r.sample) { r.status = "cancelled"; r.cancel_kind = "evelyn"; paint(); return; }
         var all = lget("lumevina_bookings", []);
@@ -633,8 +660,12 @@
       "</div>" +
       '<label class="ap-check"><input type="checkbox" name="sms"> Text them a reminder the day before</label>' +
       '<label class="ap-check"><input type="checkbox" name="card" checked> Email them a link to put a card on file (if there isn’t one)</label>' +
+      '<label class="ap-check"><input type="checkbox" name="paid"> They already paid a deposit (GlossGenius or elsewhere)</label>' +
+      '<label class="ap-dep-new" hidden>Amount they paid<span class="ap-dep-row">$<input name="paidamt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="50"></span></label>' +
       '<div class="ap-co-go"><button class="bk-export" type="submit">Book it</button><button type="button" class="settle-btn" data-close-new>Close</button></div>';
     f.hidden = false;
+    var paidBox = f.elements.paid, paidRow = f.querySelector(".ap-dep-new");
+    paidBox.addEventListener("change", function () { paidRow.hidden = !paidBox.checked; if (paidBox.checked) f.elements.paidamt.focus(); });
     lookUp(f);
     f.querySelector("[name=name]").focus();
     f.querySelector("[data-close-new]").addEventListener("click", function () { f.hidden = true; });
@@ -646,14 +677,16 @@
     var hm = v("time").split(":"), start = (+hm[0]) * 60 + (+hm[1] || 0);
     if (!v("name") || !f.elements.email.checkValidity() || !v("email") || !v("date") || isNaN(start)) { say("Add their name, email, the day and the time.", true); return; }
     start = Math.round(start / 30) * 30;
+    var paidCents = f.elements.paid.checked ? Math.round(parseFloat(f.elements.paidamt.value || "0") * 100) : 0;
+    if (f.elements.paid.checked && !(paidCents > 0)) { say("Type the deposit they already paid, like 50.", true); f.elements.paidamt.focus(); return; }
     var btn = f.querySelector("[type=submit]");
     btn.disabled = true;
     var body = { action: "book", services: services, date: v("date"), start_min: start, name: v("name"), email: v("email"), phone: v("phone"),
-      sms_ok: f.elements.sms.checked, note: v("note"), request_card: f.elements.card.checked };
+      sms_ok: f.elements.sms.checked, note: v("note"), request_card: f.elements.card.checked, deposit_paid_cents: paidCents };
     var ok = function (msg) { btn.disabled = false; f.hidden = true; say(msg); load(); };
     if (LIVE) {
       call("studio-book", body).then(function (j) {
-        ok("Booked " + body.name + " for " + svcName(services[0]) + ", " + dayTitle(body.date) + " at " + fmtTime(start) + ". " +
+        ok("Booked " + body.name + " for " + svcName(services[0]) + ", " + dayTitle(body.date) + " at " + fmtTime(start) + ". " + (paidCents ? money(paidCents) + " deposit already paid: it comes off at checkout. " : "") +
           (j.card ? "Their " + j.card + " holds it." : j.card_link_sent ? "They’re emailed the confirmation and a link to add a card." : "They’re emailed the confirmation."));
       }, function (err) { btn.disabled = false; say(err && err.reason === "slot_taken" ? "That time runs into another appointment or the prep and clean-up time around it. Pick another." : "That didn’t book. Check the details and try again.", true); });
       return;
@@ -666,7 +699,7 @@
       return start - mine.pre < b.time + b.dur + o.post && b.time - o.pre < start + dur + mine.post; });
     if (clash) { btn.disabled = false; say("That time runs into another appointment or the prep and clean-up time around it. Pick another.", true); return; }
     all.push({ order: "LUM-STUDIO-" + Date.now().toString(36).toUpperCase(), source: "admin", date: body.date, time: start, dur: dur, services: services,
-      name: body.name, email: body.email, phone: body.phone, sms: body.sms_ok, note: body.note, deposit: 0, paid: 0,
+      name: body.name, email: body.email, phone: body.phone, sms: body.sms_ok, note: body.note, deposit: paidCents / 100, paid: paidCents / 100, depositOutside: paidCents > 0,
       total: services.reduce(function (a, id) { return a + svcCents(id) / 100; }, 0) });
     lset("lumevina_bookings", all);
     ok("Booked " + body.name + " (demo: on this browser’s calendar; live, they get the confirmation" + (body.request_card ? " and a card link" : "") + ").");

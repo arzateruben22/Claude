@@ -20,7 +20,9 @@
 // POST { action: "cancel", id, refund? }  Evelyn cancels: the deposit is refunded (unless refund: false),
 //                                          a membership facial comes back, the client is told
 // POST { action: "book", services, date, start_min, name, email, phone?, sms_ok?, note?,
-//        use_membership?, request_card? }  she books for a client (any time, her hours don't apply)
+//        use_membership?, request_card?, deposit_paid_cents? }  she books for a client (any time, her hours don't apply);
+//   deposit_paid_cents (Dec 11 2026): a deposit the client already paid somewhere else (GlossGenius), taken off at checkout
+// POST { action: "deposit_set", id, cents }   change that deposit (0 takes it off); only one paid outside the website
 // POST { action: "card_link", id }      emails the client a page to put a card on file
 // POST { action: "waitlist" }           → { waitlist } upcoming days
 // POST { action: "waitlist_remove", id }
@@ -106,6 +108,7 @@ Deno.serve(async (req) => {
           id: b.id, date: b.date, start_min: b.start_min, dur_min: b.dur_min, services: b.services, names: names(b.services),
           name: b.guest_name, email: e, phone: b.phone || c?.phone || null, note: b.note, status: b.status, source: b.source,
           deposit_cents: b.deposit_cents, paid_cents: b.paid_cents ?? 0, total_cents: b.total_cents,
+          deposit_outside: (b.paid_cents ?? 0) > 0 && !b.stripe_payment_intent,
           card: b.card_label || c?.card_label || null, member: m ? { plan: PLANS[m.plan]?.name, credits: m.credits } : null,
           membership_facial: !!b.membership_id, intake: !!by(forms, e) || (rs ?? []).some((x: any) => x.email === e), notes: c?.notes ?? null, visits: c?.visits ?? 0,
           prefs: prefsOf(e), to_review: toReview(e),
@@ -264,9 +267,12 @@ Deno.serve(async (req) => {
       if (!price.ok) return json({ reason: price.reason }, 400);
       const c = await upsertContact(db, { email, name, phone: clip(body.phone, 40), sms_ok: !!body.sms_ok, source: "studio" });
       const m = price.covered ? price.member : null;
+      // a deposit they already paid outside the website (moving clients over from GlossGenius): counted like one paid here,
+      // at checkout and toward a late-cancellation fee, but never refunded from here (there's no Stripe payment to refund)
+      const before = Math.max(0, Math.min(Math.round(Number(body.deposit_paid_cents) || 0), price.total_cents, 500000));
       const { data: b, error } = await db.from("bookings").insert({
         guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok, note: clip(body.note, 500) || null,
-        date, start_min: start, dur_min: price.dur_min, pre_min: price.pre_min, post_min: price.post_min, services: price.services, total_cents: price.total_cents, deposit_cents: 0,
+        date, start_min: start, dur_min: price.dur_min, pre_min: price.pre_min, post_min: price.post_min, services: price.services, total_cents: price.total_cents, deposit_cents: before,
         source: "admin", membership_id: m?.id ?? null,
       }).select("*").single();
       if (error) {
@@ -275,10 +281,20 @@ Deno.serve(async (req) => {
       }
       const onFile = m?.payment_method ? { customer: m.stripe_customer_id, payment_method: m.payment_method, card_label: m.card_label }
         : c?.payment_method ? { customer: c.stripe_customer, payment_method: c.payment_method, card_label: c.card_label } : {};
-      const done = await confirmBooking(db, b.id, { ...onFile, paid_cents: 0 }, { firstBooking: false, quiet: true });
+      const done = await confirmBooking(db, b.id, { ...onFile, paid_cents: before }, { firstBooking: false, quiet: true });
       let cardUrl: string | null = null;
       if (done.ok && !("payment_method" in onFile) && body.request_card) cardUrl = await cardLink(db, done.booking);
       return json({ ok: done.ok, id: b.id, card: (onFile as any).card_label ?? null, card_link_sent: !!cardUrl });
+    }
+
+    case "deposit_set": {
+      const b = await one();
+      if (!b || b.status !== "held") return json({ reason: "status" }, 409);
+      if (b.stripe_payment_intent) return json({ reason: "paid_here" }, 409);   // paid on the website: Stripe's record stands
+      const cents = Math.round(Number(body.cents));
+      if (!(cents >= 0 && cents <= Math.min(b.total_cents ?? 500000, 500000))) return json({ reason: "amount" }, 400);
+      await db.from("bookings").update({ deposit_cents: cents, paid_cents: cents }).eq("id", b.id);
+      return json({ ok: true, cents });
     }
 
     case "card_link": {
