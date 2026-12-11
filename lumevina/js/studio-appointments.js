@@ -180,6 +180,7 @@
     else if (feeDue && r.status === "cancelled") state += " · the late-cancellation charge (50%) wasn’t charged" + (r.card ? "" : " (no card on file)");
     if (feeDue && feeCents(r) >= 100 && r.card) acts.push('<button type="button" class="settle-btn" data-ap="fee">Charge the ' + money(feeCents(r)) + " fee</button>");
     if (r.fee_cents && !r.fee_waived) acts.push('<button type="button" class="settle-btn" data-ap="waive">Refund the ' + money(r.fee_cents) + " fee</button>");
+    if (r.status === "held") acts.push('<button type="button" class="settle-btn" data-ap="edit">Edit</button>');
     if (r.status === "held" && !r.card) acts.push('<button type="button" class="settle-btn" data-ap="cardlink">Ask for a card</button>');
     /* Dec 11 2026: a deposit paid somewhere else (GlossGenius): add it or change it */
     if (r.status === "held" && !r.membership_facial && (r.deposit_outside || !r.paid_cents)) acts.push('<button type="button" class="settle-btn" data-ap="deposit">' + (r.paid_cents ? "Edit deposit" : "Deposit already paid?") + "</button>");
@@ -627,6 +628,89 @@
         paint(); say("Demo: the " + money(r.fee_cents) + " fee would be refunded to " + (r.card || "their card") + ".");
       }
     });
+    /* Dec 11 2026: change the whole appointment: day, time, treatments, add-ons, name, mobile, note */
+    if (act === "edit") {
+      var ep = li.querySelector(".ap-panel");
+      if (!ep.hidden && ep.dataset.kind === "edit") { ep.hidden = true; return; }
+      ep.dataset.kind = "edit";
+      var live = SV.all.filter(function (s) { return !s.deleted; });
+      var isAdd = function (id) { var s = SV.get(id); return !!(s && s.addon); };
+      var mains = (r.services || []).filter(function (id) { return !isAdd(id); }), adds = (r.services || []).filter(isAdd);
+      var optsFor = function (pick, blank) {
+        var list = live.filter(function (s) { return !s.addon; });
+        var h = blank ? '<option value="">(nothing else)</option>' : "";
+        if (pick && !list.some(function (s) { return s.id === pick; })) h += '<option value="' + esc(pick) + '">' + esc(svcName(pick)) + "</option>";
+        return h + list.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === pick ? " selected" : "") + ">" + esc(s.name) + " · " + s.min + " min · $" + s.price + "</option>"; }).join("");
+      };
+      var addList = live.filter(function (s) { return s.addon; });
+      adds.forEach(function (id) { if (!addList.some(function (s) { return s.id === id; })) addList.push({ id: id, name: svcName(id), price: "" }); });
+      var member = !!r.membership_facial;
+      ep.innerHTML = '<form class="ap-edit">' +
+        '<div class="ap-grid">' +
+        '<label>Day<input name="date" type="date" required value="' + esc(r.date) + '"></label>' +
+        '<label>Time<input name="time" type="time" required step="900" value="' + hhmm(r.start_min) + '"></label>' +
+        '<label>Treatment<select name="svc" required' + (member ? " disabled" : "") + ">" + optsFor(mains[0] || "", false) + "</select></label>" +
+        '<label>And<select name="svc2">' + optsFor(mains[1] || "", true) + "</select></label>" +
+        "</div>" +
+        (member ? '<p class="ap-dep-hint">A membership facial: the facial stays; add-ons and the time can change.</p>' : "") +
+        (addList.length ? '<fieldset class="ap-adds"><legend>Add-ons</legend>' + addList.map(function (s) {
+          return '<label class="ap-check"><input type="checkbox" name="add" value="' + esc(s.id) + '"' + (adds.indexOf(s.id) >= 0 ? " checked" : "") + "> " + esc(s.name) + (s.price !== "" ? " · $" + s.price : "") + "</label>"; }).join("") + "</fieldset>" : "") +
+        '<div class="ap-grid">' +
+        '<label>Name<input name="name" required autocomplete="off" value="' + esc(r.name || "") + '"></label>' +
+        '<label>Mobile<input name="phone" type="tel" autocomplete="off" value="' + esc(fmtPhone(r.phone || "")) + '"></label>' +
+        '<label class="ap-wide">Note (they see it in their emails)<input name="note" autocomplete="off" value="' + esc(r.note || "") + '"></label>' +
+        "</div>" +
+        '<label class="ap-check"><input type="checkbox" name="tell" checked> Email them if the day, time or treatment changes</label>' +
+        '<div class="ap-co-go"><button class="bk-export" type="submit">Save changes</button><button type="button" class="settle-btn" data-ed-anyway hidden>Save anyway</button><button type="button" class="settle-btn" data-ed-close>Close</button></div></form>';
+      ep.hidden = false;
+      var ef = ep.querySelector("form"), anyway2 = ef.querySelector("[data-ed-anyway]");
+      ef.querySelector("[data-ed-close]").addEventListener("click", function () { ep.hidden = true; });
+      ["date", "time", "svc", "svc2"].forEach(function (n) { ef.elements[n].addEventListener("change", function () { anyway2.hidden = true; }); });
+      Array.prototype.forEach.call(ef.querySelectorAll("[name=add]"), function (c) { c.addEventListener("change", function () { anyway2.hidden = true; }); });
+      var saveEdit = function (force) {
+        var ev2 = function (n) { return ef.elements[n].value.trim(); };
+        var hm2 = ev2("time").split(":"), st2 = (+hm2[0]) * 60 + (+hm2[1] || 0);
+        if (!ev2("date") || isNaN(st2) || !ev2("name")) { say("Add the day, the time and their name.", true); return; }
+        var main1 = member ? (mains[0] || ev2("svc")) : ev2("svc");
+        var svcs = [main1].concat(ev2("svc2") && ev2("svc2") !== main1 ? [ev2("svc2")] : [])
+          .concat(Array.prototype.filter.call(ef.querySelectorAll("[name=add]"), function (c) { return c.checked; }).map(function (c) { return c.value; }));
+        var btn2 = ef.querySelector("[type=submit]"); btn2.disabled = true;
+        var clash2 = function () { btn2.disabled = false; say("That time runs into another appointment or the prep and clean-up time around it. Pick another time, or tap “Save anyway” to double-book.", true); anyway2.hidden = false; anyway2.focus(); };
+        var body2 = { action: "edit", id: r.id, date: ev2("date"), start_min: st2, services: svcs, name: ev2("name"), phone: ev2("phone"), note: ev2("note"), tell: ef.elements.tell.checked };
+        if (force) body2.overlap_ok = true;
+        if (LIVE && !r.sample) {
+          call("studio-book", body2).then(function (j) {
+            btn2.disabled = false; ep.hidden = true;
+            say("Saved: " + body2.name + ", " + dayTitle(body2.date) + " at " + fmtTime(st2) + " · " + (j.booking && j.booking.names || svcs.map(svcName).join(" + ")) + "." + (j.told ? " They’re emailed the change." : ""));
+            load();
+          }, function (err) {
+            if (err && err.reason === "slot_taken") { clash2(); return; }
+            btn2.disabled = false;
+            say(err && err.reason === "member" ? "A membership facial keeps its facial. Change the add-ons or the time instead." : err && err.reason === "not_found" ? "That appointment isn’t open anymore (checked out or cancelled)." : "That didn’t save. Check the details and try again.", true);
+          });
+          return;
+        }
+        /* demo */
+        var dur2 = svcs.reduce(function (a, id) { return a + svcMin(id); }, 0);
+        if (r.sample) { r.date = body2.date; r.start_min = st2; r.services = svcs; r.names = svcs.map(svcName).join(" + "); r.name = body2.name; r.phone = body2.phone; r.note = body2.note; r.dur_min = dur2; paint(); say("Saved (demo)."); return; }
+        var all2 = lget("lumevina_bookings", []);
+        var ST2 = window.LumevinaServiceSettings, buf2 = function (ids) { return ST2 && ST2.buffers ? ST2.buffers(ids || []) : { pre: 0, post: 30 }; }, mine2 = buf2(svcs);
+        var hit = all2.some(function (b, i) { if (i === r.idx || b.cancelled || b.date !== body2.date) return false; var o = buf2(b.services);
+          return st2 - mine2.pre < b.time + b.dur + o.post && b.time - o.pre < st2 + dur2 + mine2.post; });
+        if (hit && !force) { clash2(); return; }
+        var row = all2[r.idx];
+        if (row) {
+          row.date = body2.date; row.time = st2; row.dur = dur2; row.services = svcs; row.name = body2.name; row.phone = body2.phone; row.note = body2.note;
+          row.total = svcs.reduce(function (a, id) { return a + svcCents(id) / 100; }, 0); row.overlapOk = !!(force && hit);
+          lset("lumevina_bookings", all2);
+        }
+        btn2.disabled = false; ep.hidden = true; say("Saved (demo: live, they’re emailed the change)."); load();
+      };
+      ef.addEventListener("submit", function (ev) { ev.preventDefault(); saveEdit(false); });
+      anyway2.addEventListener("click", function () { anyway2.hidden = true; saveEdit(true); });
+      ef.elements.date.focus();
+      return;
+    }
     if (act === "deposit") {
       var panel = li.querySelector(".ap-panel");
       if (!panel.hidden && panel.dataset.kind === "deposit") { panel.hidden = true; return; }

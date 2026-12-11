@@ -381,7 +381,7 @@ const button = (href: string, label: string) =>
 
 const ACTIVES_TXT = "please pause your actives (retinol, acids and similar) at least 3 days before your visit, or longer if I've instructed you to.";
 
-export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "reminder" | "form_reminder" | "cancelled" | "moved" | "card", extra: any = {}) {
+export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "reminder" | "form_reminder" | "cancelled" | "moved" | "updated" | "card", extra: any = {}) {
   const email = norm(b.guest_email);
   if (!email) return false;
   const first = String(b.guest_name ?? "").split(" ")[0];
@@ -448,6 +448,12 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
     body = `<p style="font-size:15px;line-height:1.55">It's now ${esc(when)}.${extra.from ? ` (It was ${esc(extra.from)}.)` : ""}</p>` + moveFee +
       (movesLeft(b) === 0 ? `<p style="font-size:14px;line-height:1.5">That was your one online move. To change it again, reply to this email and I'll help.</p>` : "") + details + manage + policy;
     sms = `Lumevina Aesthetics Spa: your appointment moved to ${when}.`;
+  } else if (kind === "updated") {
+    // Evelyn changed the treatments (Studio → Edit); the time is the same
+    subject = `Updated: ${svc}, ${when}`;
+    title = "Your appointment was updated.";
+    body = `<p style="font-size:15px;line-height:1.55">Same time, ${esc(when)}. Here's what's booked now:</p>` + details + manage + policy;
+    sms = `Lumevina Aesthetics Spa: your ${when} appointment is updated: ${svc}.`;
   } else {
     subject = "One step to hold your Lumevina Aesthetics Spa appointment";
     title = `Almost done${first ? ", " + first : ""}.`;
