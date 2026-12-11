@@ -70,7 +70,7 @@ const frameHead = (o) => {
   swap(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(o.image)}">`, "og:image");
   h = h.replace(/\n\s*<meta property="og:image:width" content="[^"]*">\n\s*<meta property="og:image:height" content="[^"]*">/, "");
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
-    `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr2">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
+    `  <link rel="stylesheet" href="css/product-page.css?v=20261211lux6">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
 const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
@@ -156,10 +156,10 @@ const productPage = (p) => {
           ${p.size ? `<p class="pd-size">${esc(p.size)}</p>` : ""}
           ${p.about && !D.desc ? `<p class="pd-about">${esc(p.about)}</p>` : ""}
           <div class="pd-facts">${facts(p)}</div>
-          <div class="pd-buy"><span class="pd-price">${money(p.price)}</span><span class="pd-stock sh-stock is-${s}">${STOCK_TEXT[s]}</span></div>
+          <div class="pd-cta"><div class="pd-buy"><span class="pd-price">${money(p.price)}</span><span class="pd-stock sh-stock is-${s}">${STOCK_TEXT[s]}</span></div>
           <div class="pd-action">${s === "out"
             ? `<a class="btn btn-ghost" href="./?product=${esc(p.id)}#shop">Request this product</a>`
-            : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart, ${money(p.price)}">Add to cart</button>`}</div>
+            : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart, ${money(p.price)}">Add to cart</button>`}</div></div>
           <p class="pd-how"${HOW[s] ? "" : " hidden"}>${esc(HOW[s])}</p>
           <div class="pd-more">${p.ingredients ? `<details class="pd-acc"><summary>Ingredients</summary><p class="pd-block-t">${esc(p.ingredients)}</p></details>` : ""}</div>
           <ul class="pd-notes" role="list">
