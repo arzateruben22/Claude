@@ -28,6 +28,7 @@ globalThis.window = {};
 await import(path.join(root, "js/catalog.js"));
 await import(path.join(root, "js/product-details.js"));
 const CAT = globalThis.window.LUMEVINA_CATALOG;
+const { ARTICLES, AUTHOR } = await import("./journal-articles.mjs");
 const DETAILS = globalThis.window.LUMEVINA_PRODUCT_DETAILS || {};
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -69,10 +70,13 @@ const frameHead = (o) => {
   swap(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(o.image)}">`, "og:image");
   h = h.replace(/\n\s*<meta property="og:image:width" content="[^"]*">\n\s*<meta property="og:image:height" content="[^"]*">/, "");
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
-    `  <link rel="stylesheet" href="css/product-page.css?v=20261209pp">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
+    `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
 const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
+
+// the Journal's guides that talk about a product (its page links to them)
+const guidesFor = (p) => ARTICLES.filter((a) => a.products.includes(p.id));
 
 // ── one product ──
 const picture = (p, eager) => {
@@ -160,6 +164,7 @@ const productPage = (p) => {
           <div class="pd-more">${p.ingredients ? `<details class="pd-acc"><summary>Ingredients</summary><p class="pd-block-t">${esc(p.ingredients)}</p></details>` : ""}</div>
           <ul class="pd-notes" role="list">
             <li class="pd-consult" hidden>I check this one with you first: a two-minute note about your skin, and I unlock it for you, usually within a day.</li>
+            ${guidesFor(p).map((a) => `<li class="pp-guide">Read my guide: <a class="inline-link" href="journal/${a.slug}/">${esc(a.short)}</a></li>`).join("")}
             <li>Not sure it suits your skin? <a class="inline-link" href="./#contact">Ask me</a> or <a class="inline-link" href="./#services">book a visit</a>.</li>
             <li><button class="linklike pp-share" type="button">Share this product</button></li>
           </ul>
@@ -192,6 +197,81 @@ const shopPage = () => {
   return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail();
 };
 
+// ── the Journal: guides that answer what people search, each leading to its products (scripts/journal-articles.mjs) ──
+const byId = (id) => live.find((p) => p.id === id);
+const longDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const stripTags = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const words = (a) => stripTags(a.lede + " " + a.body + " " + a.faq.flat().join(" ")).split(" ").length;
+const buyBox = (p) => `<aside class="jr-buy" aria-label="${esc(full(p))}">
+      <a class="jr-buy-pic" href="shop/${slugOf(p)}/" tabindex="-1" aria-hidden="true">${picture(p, true)}</a>
+      <div class="jr-buy-info"><p class="jr-buy-brand">${esc(p.brand)}</p><p class="jr-buy-name"><a href="shop/${slugOf(p)}/">${esc(p.name)}</a></p>
+        ${p.size ? `<p class="jr-buy-size">${esc(p.size)}</p>` : ""}
+        <div class="jr-buy-row"><span class="jr-buy-price">${money(p.price)}</span>${availability(p) === "out" ? `<a class="btn btn-ghost" href="shop/${slugOf(p)}/">See the product</a>`
+          : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart, ${money(p.price)}">Add to cart</button>`}</div>
+        <p class="jr-buy-more"><a class="inline-link" href="shop/${slugOf(p)}/">Full details and ingredients</a></p></div>
+    </aside>`;
+const byline = (a) => `<p class="jr-by">By <a href="./#about">${esc(AUTHOR.name)}</a>, ${esc(AUTHOR.title.toLowerCase())} · ${esc(AUTHOR.where)}<br>
+        <time datetime="${a.updated || a.published}">${a.updated ? "Updated " + longDate(a.updated) : longDate(a.published)}</time> · ${Math.max(1, Math.round(words(a) / 220))} min read</p>`;
+const articlePage = (a) => {
+  const url = `${site}/journal/${a.slug}/`, main = byId(a.products[0]);
+  const image = main && main.photo ? `${site}/${main.photo}` : `${site}/img/share.jpg`;
+  const others = ARTICLES.filter((x) => x.slug !== a.slug);
+  const ld = [
+    { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.description, image: [image],
+      datePublished: a.published, dateModified: a.updated || a.published, mainEntityOfPage: url,
+      author: { "@type": "Person", name: AUTHOR.name, jobTitle: AUTHOR.title, url: `${site}/#about`, worksFor: { "@type": "Organization", name: "Lumevina Aesthetics Spa" } },
+      publisher: { "@type": "Organization", name: "Lumevina Aesthetics Spa", logo: { "@type": "ImageObject", url: `${site}/img/logo-full.png` } } },
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: a.faq.map(([q, ans]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: ans } })) },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${site}/` },
+      { "@type": "ListItem", position: 2, name: "Skin guides", item: `${site}/journal/` },
+      { "@type": "ListItem", position: 3, name: a.short, item: url }] },
+  ];
+  const extra = a.products.slice(1).map(byId).filter(Boolean);
+  const body = `
+  <main class="pp-main jr-main">
+    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="journal/">Skin guides</a><span aria-hidden="true">/</span><span aria-current="page">${esc(a.kicker)}</span></nav>
+    <article class="jr">
+      <header class="jr-head">
+        <p class="jr-kicker">${esc(a.kicker)}</p>
+        <h1 class="jr-h">${esc(a.title)}</h1>
+        ${byline(a)}
+      </header>
+      <p class="jr-hook">${esc(a.hook)}</p>
+      <p class="jr-lede">${esc(a.lede)}</p>
+      ${main ? buyBox(main) : ""}
+      <div class="jr-body">${a.body}</div>
+      ${extra.length ? `<p class="jr-also">Also in this guide: ${extra.map((p) => `<a class="inline-link" href="shop/${slugOf(p)}/">${esc(full(p))}</a> (${money(p.price)})`).join(", ")}.</p>` : ""}
+      <section class="jr-faq" aria-labelledby="jr-faq-h"><h2 id="jr-faq-h">Questions</h2>
+        ${a.faq.map(([q, ans]) => `<details class="pd-acc jr-q"><summary>${esc(q)}</summary><p>${esc(ans)}</p></details>`).join("\n        ")}
+      </section>
+      <aside class="jr-about">
+        <p><strong>${esc(AUTHOR.name)}</strong> is a licensed esthetician and acne specialist, and the founder of Lumevina Aesthetics Spa in Woodland Hills. She builds home routines for acne-prone skin around what she sees in her clients' skin at every visit.</p>
+        <p class="jr-about-cta"><a class="btn btn-solid" href="./#services">Book a visit</a> <a class="btn btn-ghost" href="./#contact">Ask Evelyn a question</a></p>
+        <p class="jr-note">This guide is general skincare information, not medical advice. For painful, scarring or sudden breakouts, see a dermatologist.</p>
+      </aside>
+    </article>
+    <section class="pp-more" aria-labelledby="jr-more-h">
+      <h2 class="pp-more-h" id="jr-more-h">More skin guides</h2>
+      <ul class="jr-list" role="list">${others.map((x) => `<li><a class="jr-card" href="journal/${x.slug}/"><span class="jr-card-k">${esc(x.kicker)}</span><span class="jr-card-t">${esc(x.title)}</span></a></li>`).join("")}</ul>
+    </section>
+  </main>`;
+  return frameHead({ title: `${a.title} | Lumevina`, description: a.description, image, url, ogType: "article", ld, css: true }) + body + frameTail();
+};
+const journalPage = () => {
+  const url = `${site}/journal/`;
+  const ld = [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: ARTICLES.map((a, i) => ({ "@type": "ListItem", position: i + 1, url: `${site}/journal/${a.slug}/`, name: a.title })) }];
+  const body = `
+  <main class="pp-main jr-main">
+    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Skin guides</span></nav>
+    <header class="pp-shop-head"><h1 class="pp-shop-h">Skin guides</h1>
+      <p class="pp-shop-sub">Straight answers about caring for acne-prone skin at home, from ${esc(AUTHOR.name)}, licensed esthetician and acne specialist in Woodland Hills.</p></header>
+    <ul class="jr-list jr-list--index" role="list">${ARTICLES.map((a) => { const p = byId(a.products[0]); return `<li><a class="jr-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="jr-card-k">${esc(a.kicker)}</span><span class="jr-card-t">${esc(a.title)}</span><span class="jr-card-d">${esc(a.description)}</span></a></li>`; }).join("")}</ul>
+  </main>`;
+  return frameHead({ title: "Skin guides for acne-prone skin | Lumevina Aesthetics Spa, Woodland Hills", description: `Straight answers about acne-prone skin at home, from ${AUTHOR.name}, licensed esthetician in Woodland Hills: face wash, mandelic acid, toner, pimple patches and sunscreen.`, image: `${site}/img/share.jpg`, url, ld, css: true }) + body + frameTail();
+};
+for (const a of ARTICLES) for (const id of a.products) if (!byId(id)) { console.error(`journal: ${a.slug} names ${id}, which isn't on the shelf`); process.exit(1); }
+
 // ── write: the old shop/ folder goes first, so a renamed or removed product leaves no stale page behind ──
 const out = path.join(root, "shop");
 fs.rmSync(out, { recursive: true, force: true });
@@ -202,9 +282,17 @@ for (const p of live) {
   fs.writeFileSync(path.join(out, slugOf(p), "index.html"), productPage(p));
 }
 const today = new Date().toISOString().slice(0, 10);
-const urls = [`${site}/`, `${site}/shop/`, ...live.map((p) => `${site}/shop/${slugOf(p)}/`)];
+const jout = path.join(root, "journal");
+fs.rmSync(jout, { recursive: true, force: true });
+fs.mkdirSync(jout, { recursive: true });
+fs.writeFileSync(path.join(jout, "index.html"), journalPage());
+for (const a of ARTICLES) {
+  fs.mkdirSync(path.join(jout, a.slug), { recursive: true });
+  fs.writeFileSync(path.join(jout, a.slug, "index.html"), articlePage(a));
+}
+const urls = [`${site}/`, `${site}/shop/`, ...live.map((p) => `${site}/shop/${slugOf(p)}/`), `${site}/journal/`, ...ARTICLES.map((a) => `${site}/journal/${a.slug}/`)];
 fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   urls.map((u) => `  <url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join("\n") + `\n</urlset>\n`);
 // the id → page map js/product-page.js and the shop read (old ?product= links can offer the page)
 fs.writeFileSync(path.join(root, "js/product-pages.js"), `/* generated by scripts/build-product-pages.mjs: each product's own page */\nwindow.LUMEVINA_PRODUCT_PAGES = ${JSON.stringify(Object.fromEntries(live.map((p) => [p.id, `shop/${slugOf(p)}/`])))};\n`);
-console.log(`${live.length} product pages, the shop page and sitemap.xml (${urls.length} addresses)`);
+console.log(`${live.length} product pages, the shop page, ${ARTICLES.length} skin guides and sitemap.xml (${urls.length} addresses)`);

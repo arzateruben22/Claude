@@ -67,3 +67,74 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
   .pp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
   .pp-card .sh-big { font-size: 2rem; }
 }
+
+/* ── Skin guides (journal/, Dec 11 2026): an article in Evelyn's words, its product beside it ── */
+.jr-main { width: min(46rem, calc(100% - 2rem)); }
+.jr { color: var(--ink); }
+.jr-kicker { margin: 0 0 0.6rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mauve); }
+.jr-h {
+  margin: 0; font-family: var(--font-display); font-weight: 500; color: var(--plum);
+  font-size: clamp(2.1rem, 5.4vw, 3.2rem); line-height: 1.04; text-wrap: balance;
+}
+.jr-by { margin: 1rem 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-60); }
+.jr-by a { color: var(--ink); text-underline-offset: 3px; }
+.jr-hook {
+  margin: 2.2rem 0 0.4rem; font-family: var(--font-display); font-style: italic;
+  font-size: clamp(1.5rem, 3.4vw, 1.9rem); line-height: 1.15; color: var(--ink);
+}
+.jr-lede { margin: 0 0 1.6rem; font-size: 1.12rem; line-height: 1.6; }
+.jr-body { font-size: 1.04rem; line-height: 1.7; }
+.jr-body h2, .jr-faq h2 {
+  margin: 2.4rem 0 0.6rem; font-family: var(--font-display); font-weight: 500; color: var(--plum);
+  font-size: clamp(1.5rem, 3vw, 1.9rem); line-height: 1.15;
+}
+.jr-body p { margin: 0 0 1rem; }
+.jr-body ul, .jr-body ol { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.jr-body li { margin: 0 0 0.45rem; }
+.jr-body li::marker { color: var(--mauve); }
+
+/* the product, right after the opening */
+.jr-buy {
+  display: grid; grid-template-columns: 8.5rem 1fr; gap: 1.1rem; align-items: center;
+  margin: 0 0 1.6rem; padding: 1rem; border-radius: 20px;
+  background: var(--porcelain); border: 1px solid var(--panel-edge-soft);
+}
+.jr-buy-pic .sh-label { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; }
+.jr-buy-pic .sh-big { font-size: 2.2rem; }
+.jr-buy-info p { margin: 0; }
+.jr-buy-brand { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-60); }
+.jr-buy-name { font-weight: 600; font-size: 1.05rem; line-height: 1.25; }
+.jr-buy-name a { color: inherit; text-decoration: none; }
+.jr-buy-name a:hover, .jr-buy-name a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.jr-buy-size { font-size: 0.85rem; color: var(--ink-60); }
+.jr-buy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0.7rem 0 0.4rem; }
+.jr-buy-price { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.jr-buy-more { font-size: 0.86rem; }
+@media (max-width: 480px) { .jr-buy { grid-template-columns: 6rem 1fr; gap: 0.8rem; } }
+
+.jr-also { margin: 1.4rem 0 0; font-size: 0.95rem; }
+.jr-faq { margin-top: 1rem; }
+.jr-q p { margin: 0 0 1rem; line-height: 1.6; }
+.jr-about {
+  margin: 2.6rem 0 0; padding: 1.3rem 1.4rem; border-radius: 20px;
+  background: var(--porcelain); border: 1px solid var(--panel-edge-soft); font-size: 0.98rem; line-height: 1.6;
+}
+.jr-about p { margin: 0 0 0.8rem; }
+.jr-about-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.jr-note { font-size: 0.82rem; color: var(--ink-60); margin: 0.4rem 0 0 !important; }
+
+/* the list of guides */
+.jr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.jr-list--index { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; margin-top: 1.4rem; }
+.jr-card {
+  display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem 1.1rem;
+  border-radius: 18px; background: var(--porcelain); border: 1px solid var(--panel-edge-soft);
+  color: inherit; text-decoration: none;
+}
+.jr-card .sh-label { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; margin-bottom: 0.5rem; }
+.jr-card-k { font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mauve); font-weight: 600; }
+.jr-card-t { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; color: var(--plum); }
+.jr-card-d { font-size: 0.9rem; line-height: 1.45; color: var(--ink-60); }
+.jr-card:hover .jr-card-t, .jr-card:focus-visible .jr-card-t { text-decoration: underline; text-underline-offset: 4px; }
+.jr-card:focus-visible { outline: 2px solid var(--mauve); outline-offset: 3px; }
+.pp-guide { font-weight: 600; }
