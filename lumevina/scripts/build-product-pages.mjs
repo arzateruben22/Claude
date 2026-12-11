@@ -206,8 +206,8 @@ const buyBox = (p) => `<aside class="jr-buy" aria-label="${esc(full(p))}">
       <a class="jr-buy-pic" href="shop/${slugOf(p)}/" tabindex="-1" aria-hidden="true">${picture(p, true)}</a>
       <div class="jr-buy-info"><p class="jr-buy-brand">${esc(p.brand)}</p><p class="jr-buy-name"><a href="shop/${slugOf(p)}/">${esc(p.name)}</a></p>
         ${p.size ? `<p class="jr-buy-size">${esc(p.size)}</p>` : ""}
-        <div class="jr-buy-row"><span class="jr-buy-price">${money(p.price)}</span>${availability(p) === "out" ? `<a class="btn btn-ghost" href="shop/${slugOf(p)}/">See the product</a>`
-          : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart, ${money(p.price)}">Add to cart</button>`}</div>
+        <div class="jr-buy-row">${availability(p) === "out" ? `<a class="btn btn-ghost" href="shop/${slugOf(p)}/">See the product</a>`
+          : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart">Add to cart</button>`}</div>
         <p class="jr-buy-more"><a class="inline-link" href="shop/${slugOf(p)}/">Full details and ingredients</a></p></div>
     </aside>`;
 const byline = (a) => `<p class="jr-by">By <a href="./#about">${esc(AUTHOR.name)}</a>, ${esc(AUTHOR.title.toLowerCase())} · ${esc(AUTHOR.where)}<br>
@@ -241,7 +241,7 @@ const articlePage = (a) => {
       <p class="jr-lede">${esc(a.lede)}</p>
       ${main ? buyBox(main) : ""}
       <div class="jr-body">${a.body}</div>
-      ${extra.length ? `<p class="jr-also">Also in this guide: ${extra.map((p) => `<a class="inline-link" href="shop/${slugOf(p)}/">${esc(full(p))}</a> (${money(p.price)})`).join(", ")}.</p>` : ""}
+      ${extra.length ? `<p class="jr-also">Also in this guide: ${extra.map((p) => `<a class="inline-link" href="shop/${slugOf(p)}/">${esc(full(p))}</a>`).join(", ")}.</p>` : ""}
       <section class="jr-faq" aria-labelledby="jr-faq-h"><h2 id="jr-faq-h">Questions</h2>
         ${a.faq.map(([q, ans]) => `<details class="pd-acc jr-q"><summary>${esc(q)}</summary><p>${esc(ans)}</p></details>`).join("\n        ")}
       </section>
