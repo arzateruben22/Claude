@@ -54,8 +54,8 @@ export const ARTICLES = [
 <p>This is the cleanser I keep coming back to for acne-prone skin. It's a sulfate-free antioxidant gel that removes makeup and the day's oil without that tight feeling afterward, and it's acne-safe. It works morning and night, and it's gentle enough to use as the first wash at night.</p>
 <p>It doesn't treat breakouts on its own, and it isn't supposed to. It gets your skin clean and calm so the products that do treat breakouts, like a mandelic serum, can do their job without your skin already being irritated.</p>
 
-<h2>Is it worth $33?</h2>
-<p>I'd pay $33 if I wanted a gentle wash I could reach for every day. The 6 oz bottle lasts a while when you use a nickel-size amount twice a day. If your face already feels good after you wash it, finish the bottle you have. There's no reason to switch something that's working.</p>
+<h2>What it gives you</h2>
+<p>A face that feels clean and comfortable, not tight, every time you wash. That matters more than it sounds: skin that isn't stripped twice a day stays calmer, handles your treatment products better and is less likely to swing into dry, flaky patches. A nickel-size amount is all you need, so one bottle goes a long way. If your face already feels good after you wash it, finish the bottle you have. There's no reason to switch something that's working.</p>
 
 <h2>When it's more than your cleanser</h2>
 <p>If your skin still feels tight or stings after switching to a gentle wash, the cause may be something else in your routine, like a strong exfoliant, a retinoid, or too many active products at once. That's a good thing to bring to a visit. I look at the whole routine, not just one bottle.</p>
@@ -113,8 +113,8 @@ export const ARTICLES = [
   <li><strong>Broken or sunburned skin.</strong> Don't apply it over open spots, cuts or a sunburn.</li>
 </ul>
 
-<h2>Is it worth $44?</h2>
-<p>I'd spend $44 if 5% felt fine and I still had bumps I wanted to work on. If 5% is doing the job, I'd stick with it. Stronger isn't automatically better. The right strength is the one your skin handles every day.</p>
+<h2>What moving up gives you</h2>
+<p>Smoother skin and fewer of those stubborn little bumps, without starting over with something harsher. Mandelic acid keeps working on clogged pores and on the marks old breakouts leave behind, so the skin you see in a few months is clearer and more even. If 5% is already doing the job, stick with it. Stronger isn't automatically better. The right strength is the one your skin handles every day.</p>
 
 <h2>When to get help</h2>
 <p>Deep, painful bumps, cysts, or breakouts that leave scars need more than a stronger serum. That's when a visit makes sense, so we can look at your skin together and build a plan, and sometimes that plan includes a dermatologist.</p>
@@ -152,7 +152,7 @@ export const ARTICLES = [
 </ul>
 
 <h2>When you can skip it</h2>
-<p>If your skin feels comfortable after your moisturizer and stays that way, you don't need a toner. Keep your routine short and save the money.</p>
+<p>If your skin feels comfortable after your moisturizer and stays that way, you don't need a toner. A short routine you actually follow beats a long one.</p>
 
 <h2>How to use it</h2>
 <ol>
@@ -165,8 +165,8 @@ export const ARTICLES = [
 <h2>The one I use: Face Reality Moisture Balance Toner</h2>
 <p>It's a skin-conditioning toner made to replenish hydration, help hold in moisture and soothe dry skin. It works for oily and combination skin too, which is exactly who tends to get dehydrated from acne products. It comes in a 6 oz bottle, and a 2 oz size if you want to try it first.</p>
 
-<h2>Is it worth $34?</h2>
-<p>I'd spend $34 if I wanted a little more moisture without giving up a cream I like. If my skin already feels good, I'd save the money.</p>
+<h2>What it gives you</h2>
+<p>Skin that feels comfortable and looks fresh instead of tight, dull or flaky, while you keep the moisturizer you already like. Well-hydrated skin also tends to put up with acne treatments better, which means fewer breaks from the products that are clearing you up. If your skin already feels good, you don't need it.</p>
 
 <h2>If dryness doesn't improve</h2>
 <p>If your skin is still dry, red or flaking after adding hydration, your treatment products may be too strong or used too often. That's worth a conversation before you add anything else.</p>
@@ -221,8 +221,8 @@ export const ARTICLES = [
 <h2>The ones I keep on hand: Face Reality invisiClear</h2>
 <p>These are professional-grade, transparent hydrocolloid patches. They help drain and flatten pimples, protect spots from dirt, and are clear enough to wear during the day. There are 24 in a pack.</p>
 
-<h2>Is it worth $10?</h2>
-<p>For $10, you get 24 patches. I'd keep a pack handy for spots I'm tempted to pick. For deep, sore bumps that keep coming back, talk with a skin doctor.</p>
+<h2>What they give you</h2>
+<p>A spot that heals faster and flatter, and hands that stay off it. Picking is what turns a pimple into a mark that lingers for weeks, so a patch on a spot you're tempted to touch is really protecting the skin you'll have next month. There are 24 in a pack, so keep one handy. For deep, sore bumps that keep coming back, talk with a skin doctor.</p>
 `,
     faq: [
       ["Do pimple patches actually work?", "They work best on spots with a white head, where they absorb fluid and help the spot flatten. They also stop picking, which helps prevent marks. They don't do much for deep, painful bumps."],
@@ -274,8 +274,8 @@ export const ARTICLES = [
 <h2>The one I recommend: Face Reality Daily SPF 30 Plus</h2>
 <p>It's a lightweight, broad-spectrum SPF 30 made for acne-prone skin, with ingredients that add acne-clearing support. It's acne-safe, and it's the last step of every morning routine I put together for clients. It comes in a 2 oz tube.</p>
 
-<h2>Is it worth $36?</h2>
-<p>I'd pay $36 for a sunscreen I like enough to wear each day. If the price makes you save it for the beach, pick one you'll use on a regular Tuesday. A sunscreen you wear every day does more than an expensive one in the drawer.</p>
+<h2>What it gives you</h2>
+<p>The skin you'll have in ten years. Daily sun is the biggest reason skin ages early: fine lines, uneven tone and dark spots. For acne-prone skin it also keeps the marks old breakouts leave from darkening and sticking around. Wearing sunscreen every morning is one of the simplest ways to keep looking like yourself, just younger for longer. The best one is the one you like enough to wear on a regular Tuesday, not only at the beach.</p>
 `,
     faq: [
       ["How much sunscreen should I put on my face?", "About a quarter teaspoon for the face, or two finger-lengths for the face and neck."],
