@@ -52,6 +52,11 @@
 // POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
 //                                                    picked_up, packed, ordered, shipped (needs tracking), delivered, cancelled;
 //                                                    the client is emailed at ready, shipped and delivered
+// POST { action: "shipments" } → { shipments }   her Shipping card: to pack, and the last 60 days shipped
+// POST { action: "shipment_set", id, package?, weight_oz? } / { action: "shipment_cost", id, postage_cents, supplies_cents? }
+// POST { action: "shipment_ship", id, tracking, postage_cents?, supplies_cents? } → { shipment, emailed }  the order is
+//                                                    marked shipped and the client emailed, as on Online orders
+// POST { action: "shipment_unship", id }           marked shipped by mistake: back to To pack
 // POST { action: "form_responses", email?, limit? } → { responses }  what clients filled in and signed
 // POST { action: "extra_mondays_set", every: 0 | 1 | 2 }  extra Mondays (site_settings → js/extra-days.js)
 // POST { action: "members" }                       → { members }  every membership with its facials and billing
@@ -527,31 +532,87 @@ Deno.serve(async (req) => {
       const tracking = String(body.tracking ?? "").replace(/\s+/g, "").slice(0, 60);
       const carrier = ["USPS", "UPS", "FedEx", "Other"].includes(body.carrier) ? body.carrier : null;
       if (status === "shipped" && !tracking && !o.tracking) return json({ reason: "tracking" }, 400);
-      const history = [...(o.status_history ?? []), { status, at: new Date().toISOString(), ...(tracking ? { tracking, carrier } : {}) }];
-      const patch: any = { fulfill_status: status, status_history: history };
-      if (tracking) { patch.tracking = tracking; patch.carrier = carrier; }
-      const { data: after } = await db.from("orders").update(patch).eq("id", o.id).select("*").single();
-      // her packing list follows when it ships from the spa
-      if (status === "shipped" && tracking) await db.from("shipments").update({ tracking, carrier: carrier === "UPS" ? "UPS" : "USPS" }).eq("order_ref", o.stripe_payment_intent ?? o.id);
-      // the client hears at the moments that matter to them
-      let emailed = false;
-      const first = String(o.name ?? "").split(" ")[0];
-      const trackUrl = (t: string) => carrier === "UPS" ? `https://www.ups.com/track?tracknum=${encodeURIComponent(t)}` : carrier === "FedEx" ? `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(t)}` : `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(t)}`;
-      const t = tracking || o.tracking;
-      // ready for pickup: it's at the building's front desk; when and where, in Evelyn's words (../_shared/pickup.ts)
-      let readyBody = "";
-      if (status === "ready") {
-        const block = pickupBlock(o);
-        readyBody = `<p style="font-size:15px;line-height:1.55;margin:0">Your order is bagged with your name and waiting at the building's front desk.</p>` +
-          (block || infoBox("Pickup", `<p style="margin:0">21515 Vanowen St, Canoga Park, CA 91303. Give your name at the front desk and ask for your Lumevina order.</p>`));
+      return json(await stepOrder(db, o, status, tracking, carrier));
+    }
+    // ── Shipping (dashboard → Shipping, Dec 11 2026): what she packs from her shelf, from the shipments table the paid
+    // order fills (_shared/orders.ts). Mark shipped there is the same step as on Online orders: the client's email.
+    case "shipments": {                           // → { shipments }  everything to pack, and the last 60 days shipped
+      const since = new Date(Date.now() - 60 * 864e5).toISOString();
+      const [open, done] = await Promise.all([
+        db.from("shipments").select("*").eq("status", "to_ship").order("ship_by").limit(300),
+        db.from("shipments").select("*").neq("status", "to_ship").gte("shipped_at", since).order("shipped_at", { ascending: false }).limit(300),
+      ]);
+      const rows: any[] = [...(open.data ?? []), ...(done.data ?? [])];
+      const refs = [...new Set(rows.map((r) => String(r.order_ref)))];
+      const isId = (r: string) => /^[0-9a-f-]{36}$/i.test(r);
+      const cols = "id, ref, stripe_payment_intent, fulfill_status, status, status_history";
+      const [byPi, byId] = await Promise.all([
+        refs.some((r) => !isId(r)) ? db.from("orders").select(cols).in("stripe_payment_intent", refs.filter((r) => !isId(r))) : Promise.resolve({ data: [] as any[] }),
+        refs.some(isId) ? db.from("orders").select(cols).in("id", refs.filter(isId)) : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const orderOf = new Map<string, any>();
+      for (const o of byPi.data ?? []) orderOf.set(String(o.stripe_payment_intent), o);
+      for (const o of byId.data ?? []) orderOf.set(String(o.id), o);
+      const out = [];
+      for (const r of rows) {
+        const o = orderOf.get(String(r.order_ref));
+        // cancelled or refunded in full before it went out: nothing to pack
+        if (r.status === "to_ship" && o && (o.fulfill_status === "cancelled" || o.status === "refunded")) continue;
+        // marked shipped on Online orders before Shipping followed along: shipped here too
+        if (r.status === "to_ship" && o && (o.fulfill_status === "shipped" || o.fulfill_status === "delivered")) {
+          const h = [...(o.status_history ?? [])].reverse().find((x: any) => x?.status === "shipped");
+          r.status = "shipped"; r.shipped_at = h?.at ?? new Date().toISOString();
+          await db.from("shipments").update({ status: "shipped", shipped_at: r.shipped_at }).eq("id", r.id);
+        }
+        out.push({ ...r, order_id: o?.id ?? null, order_no: o?.ref ?? null });
       }
-      const mail: Record<string, [string, string, string]> = {
-        ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, readyBody],
-        shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? button(trackUrl(t), "Track your package") : "")],
-        delivered: [`Your order ${o.ref} was delivered`, `Delivered${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shows as delivered. Anything missing or damaged? Reply to this email and Evelyn will make it right.</p>`],
-      };
-      if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#6B625A">Order number <strong style="color:#171717">${esc(o.ref)}</strong></p>` + mail[status][2]));
-      return json({ order: after, emailed });
+      return json({ shipments: out });
+    }
+    case "shipment_set": {                        // { id, package?, weight_oz? }  a different package or weight before it ships
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ reason: "id" }, 400);
+      const patch: any = {};
+      if (["mailer", "small", "medium"].includes(body.package)) patch.package = body.package;
+      const oz = Math.ceil(Number(body.weight_oz));
+      if (oz > 0 && oz <= 1200) patch.weight_oz = oz;
+      if (!Object.keys(patch).length) return json({ reason: "nothing" }, 400);
+      const { data } = await db.from("shipments").update(patch).eq("id", id).select("*").maybeSingle();
+      return data ? json({ shipment: data }) : json({ reason: "not_found" }, 404);
+    }
+    case "shipment_ship":                         // { id, tracking, postage_cents?, supplies_cents? } → { shipment, emailed }
+    case "shipment_cost":                         // { id, postage_cents, supplies_cents? }  the label's price, later
+    case "shipment_unship": {                     // { id }  marked shipped by mistake: back to To pack
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ reason: "id" }, 400);
+      const { data: sh } = await db.from("shipments").select("*").eq("id", id).maybeSingle();
+      if (!sh) return json({ reason: "not_found" }, 404);
+      const cents = (v: unknown) => { const n = Math.round(Number(v)); return v != null && v !== "" && Number.isFinite(n) && n >= 0 && n < 100000 ? n : null; };
+      const ref = String(sh.order_ref);
+      const { data: o } = await db.from("orders").select("*").eq(/^[0-9a-f-]{36}$/i.test(ref) ? "id" : "stripe_payment_intent", ref).maybeSingle();
+      if (body.action === "shipment_cost") {
+        const postage = cents(body.postage_cents);
+        if (postage == null) return json({ reason: "postage" }, 400);
+        const { data } = await db.from("shipments").update({ postage_cents: postage, supplies_cents: cents(body.supplies_cents) ?? sh.supplies_cents }).eq("id", id).select("*").single();
+        return json({ shipment: data });
+      }
+      if (body.action === "shipment_unship") {
+        const { data } = await db.from("shipments").update({ status: "to_ship", shipped_at: null, tracking: null, carrier: null, postage_cents: null, supplies_cents: null }).eq("id", id).select("*").single();
+        if (o && (o.fulfill_status === "shipped" || o.fulfill_status === "delivered")) {
+          await db.from("orders").update({ fulfill_status: "packed", tracking: null, carrier: null,
+            status_history: [...(o.status_history ?? []), { status: "packed", at: new Date().toISOString(), note: "shipping undone" }] }).eq("id", o.id);
+        }
+        return json({ shipment: data });
+      }
+      const tracking = String(body.tracking ?? "").replace(/\s+/g, "").slice(0, 60);
+      if (!tracking) return json({ reason: "tracking" }, 400);
+      const carrier = /^1Z/i.test(tracking) ? "UPS" : "USPS";
+      const { data } = await db.from("shipments").update({ status: "shipped", shipped_at: new Date().toISOString(), tracking, carrier,
+        postage_cents: cents(body.postage_cents), supplies_cents: cents(body.supplies_cents) }).eq("id", id).select("*").single();
+      // the order moves to Shipped and the client gets the Lumevina email with the tracking (same as Online orders)
+      let emailed = false;
+      if (o && o.fulfill_status !== "shipped" && o.fulfill_status !== "delivered") emailed = (await stepOrder(db, o, "shipped", tracking, carrier)).emailed;
+      else if (o) await db.from("orders").update({ tracking, carrier }).eq("id", o.id);
+      return json({ shipment: data, emailed });
     }
     // ── Send a form from a client's chart (../_shared/form-requests.ts) ──
     case "form_request": {                        // { email, name, form_ids: [...] (or form_id), note? } → { requests, emailed, link }
@@ -805,3 +866,40 @@ Deno.serve(async (req) => {
       return json({ error: "unknown action" }, 400);
   }
 });
+
+// An order's next step (her Online orders card, and Shipping's Mark shipped): the order's status and history, the
+// Shipping list in step, and the client's email at ready, shipped and delivered. → { order, emailed }
+// deno-lint-ignore no-explicit-any
+async function stepOrder(db: any, o: any, status: string, tracking: string, carrier: string | null) {
+  const history = [...(o.status_history ?? []), { status, at: new Date().toISOString(), ...(tracking ? { tracking, carrier } : {}) }];
+  const patch: any = { fulfill_status: status, status_history: history };
+  if (tracking) { patch.tracking = tracking; patch.carrier = carrier; }
+  const { data: after } = await db.from("orders").update(patch).eq("id", o.id).select("*").single();
+  // her packing list (Shipping) follows: shipped or delivered there too (Dec 11 2026)
+  const ref = o.stripe_payment_intent ?? o.id, when = new Date().toISOString();
+  if (status === "shipped") {
+    const t0 = tracking || o.tracking;
+    await db.from("shipments").update({ status: "shipped", shipped_at: when, ...(t0 ? { tracking: t0, carrier: carrier === "UPS" ? "UPS" : "USPS" } : {}) }).eq("order_ref", ref).eq("status", "to_ship");
+    if (tracking) await db.from("shipments").update({ tracking, carrier: carrier === "UPS" ? "UPS" : "USPS" }).eq("order_ref", ref);
+  }
+  if (status === "delivered") await db.from("shipments").update({ status: "delivered" }).eq("order_ref", ref).in("status", ["to_ship", "shipped"]);
+  // the client hears at the moments that matter to them
+  let emailed = false;
+  const first = String(o.name ?? "").split(" ")[0];
+  const trackUrl = (t: string) => carrier === "UPS" ? `https://www.ups.com/track?tracknum=${encodeURIComponent(t)}` : carrier === "FedEx" ? `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(t)}` : `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(t)}`;
+  const t = tracking || o.tracking;
+  // ready for pickup: it's at the building's front desk; when and where, in Evelyn's words (../_shared/pickup.ts)
+  let readyBody = "";
+  if (status === "ready") {
+    const block = pickupBlock(o);
+    readyBody = `<p style="font-size:15px;line-height:1.55;margin:0">Your order is bagged with your name and waiting at the building's front desk.</p>` +
+      (block || infoBox("Pickup", `<p style="margin:0">21515 Vanowen St, Canoga Park, CA 91303. Give your name at the front desk and ask for your Lumevina order.</p>`));
+  }
+  const mail: Record<string, [string, string, string]> = {
+    ready: [`Your order ${o.ref} is ready for pickup`, `Ready for you${first ? ", " + esc(first) : ""}`, readyBody],
+    shipped: [`Your order ${o.ref} has shipped`, `It's on its way${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shipped${carrier && carrier !== "Other" ? " by " + carrier : ""}. Tracking number: <strong>${esc(t ?? "")}</strong></p>` + (t && carrier !== "Other" ? button(trackUrl(t), "Track your package") : "")],
+    delivered: [`Your order ${o.ref} was delivered`, `Delivered${first ? ", " + esc(first) : ""}`, `<p style="font-size:15px;line-height:1.55">Your order shows as delivered. Anything missing or damaged? Reply to this email and Evelyn will make it right.</p>`],
+  };
+  if (mail[status]) emailed = await sendEmail(o.email, mail[status][0], page(mail[status][1], `<p style="margin:0 0 12px;font-size:13px;color:#6B625A">Order number <strong style="color:#171717">${esc(o.ref)}</strong></p>` + mail[status][2]));
+  return { order: after, emailed };
+}

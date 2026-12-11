@@ -1317,9 +1317,11 @@
           <div class="crm-head">
             <div>
               <h2>Shipping</h2>
-              <p class="sub">Shelf orders, Glow Routine boxes and Skin School kits going out by mail. Pack each one
-              in the package shown, make the labels in Pirate Ship from the download, then mark it shipped with
-              the tracking number and what the label cost. The books then use the real postage.</p>
+              <p class="sub">Every website order you ship from your shelf, as it comes in. 1. Pack each one in the
+              package shown (Packing slips prints them all). 2. <strong>Download for Pirate Ship</strong>, then in Pirate
+              Ship: Import, Upload a spreadsheet, buy and print the labels. 3. <strong>Mark shipped</strong> with the
+              tracking number and the label's price: the client gets the Lumevina email with their tracking, and
+              Online orders shows it shipped too.</p>
             </div>
             <div class="bk-actions">
               <button class="bk-export bk-export--ghost" id="sh-slips" type="button">Packing slips</button>
@@ -1822,7 +1824,7 @@
   <script src="js/studio-visits.js"></script>
   <script src="js/studio-reviews.js"></script>
   <script src="js/react-bits.js?v=20261209look"></script>
-  <script src="js/shipping.js?v=20261209look"></script>
+  <script src="js/shipping.js?v=20261211live"></script>
   <script>
   /* Anything a client typed (a name, an email) is escaped before it is printed into this page. */
   window.escH = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -3956,8 +3958,44 @@
     };
 
     var list = [], sample = false;
+
+    /* ── Live (Dec 11 2026): the real orders to pack, from the server (functions/studio → shipments). Mark shipped
+       there sends the client the Lumevina email with the tracking, and Online orders moves to Shipped too. ── */
+    var SHOPC = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+    var LIVE = /^https:\/\//.test(SHOPC.supabase || "") && !!SHOPC.key;
+    var skey = function () { try { return localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { return ""; } };
+    var studio = function (body) {
+      return fetch(SHOPC.supabase.replace(/\/$/, "") + "/functions/v1/studio", {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: SHOPC.key, Authorization: "Bearer " + SHOPC.key, "x-studio-key": skey() },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw j; return j; }); });
+    };
+    var live = null;                 /* the server's list once loaded; null = not loaded (or not signed in) */
+    var fromLive = function (x) {
+      var c = function (v) { return v == null ? null : Math.round(Number(v)) / 100; };
+      var r = { id: x.id, live: true, orderId: x.order_id, order: x.order_no || String(x.order_ref || "").slice(-8), source: x.source,
+        at: x.created_at, due: x.ship_by, name: x.name || x.email || "", email: x.email || "",
+        address: { street: x.street, apt: x.apt || "", city: x.city, state: x.state, zip: x.zip },
+        items: x.items || [], pack: x.package, oz: x.weight_oz, charged: c(x.charged_cents) || 0,
+        status: x.status === "to_ship" ? "to-ship" : "shipped", shippedAt: x.shipped_at || x.created_at,
+        tracking: x.tracking || "", carrier: x.carrier || "", postage: c(x.postage_cents),
+        supplies: x.supplies_cents != null ? c(x.supplies_cents) : (SH.PACKS[x.package] || SH.PACKS.mailer).supplies };
+      r.est = SH.estimate(r).total;
+      return r;
+    };
+    var pull = function () {
+      if (!LIVE || !skey()) return;
+      studio({ action: "shipments" }).then(function (j) { live = (j.shipments || []).map(fromLive); paint(); },
+        function () { if (live == null) say("Couldn't load the orders to ship. Check the connection; the list below may be out of date."); });
+    };
+    /* the same change on the server; the screen already shows it, and a failure puts back what the server has */
+    var send = function (body, ok) {
+      return studio(body).then(function (j) { if (ok) ok(j); pull(); return j; },
+        function (e) { say(e && e.reason === "tracking" ? "Add the tracking number first." : "Didn't save. Check the connection and try again."); pull(); });
+    };
+    var cents = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/[$,\s]/g, "")); return isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
     var load = function () {
-      var real = SH.list();
+      var real = live != null ? live : SH.list();
       sample = !real.length;
       list = sample ? (list.length && list[0].sample ? list : samples()) : real;
     };
@@ -4064,6 +4102,16 @@
        books re-read so the real postage shows up in profit straight away) */
     var change = function (how, r, arg) {
       if (r.sample) { SH.apply[how](r, arg); return r; }
+      if (r.live) {
+        SH.apply[how](r, arg);
+        var first = (r.name || "").split(" ")[0];
+        if (how === "update") send({ action: "shipment_set", id: r.id, package: r.pack, weight_oz: r.oz });
+        else if (how === "cost") send({ action: "shipment_cost", id: r.id, postage_cents: cents(arg && arg.postage), supplies_cents: cents(r.supplies) });
+        else if (how === "unship") send({ action: "shipment_unship", id: r.id });
+        else if (how === "ship") send({ action: "shipment_ship", id: r.id, tracking: r.tracking, postage_cents: cents(arg && arg.postage), supplies_cents: cents(r.supplies) },
+          function (j) { if (j.emailed) say(first + "'s package is marked shipped and " + first + " was emailed the tracking" + (r.postage != null ? ". Label " + money(r.postage) + "." : ". Add the label cost under Shipped when you have it.")); });
+        return r;
+      }
       var fresh = { ship: SH.markShipped, unship: SH.unship, update: SH.update, cost: SH.setLabelCost }[how](r.id, arg);
       if (fresh) Object.assign(r, fresh);
       document.dispatchEvent(new Event("lumevina:books"));
@@ -4160,9 +4208,10 @@
       if (form.classList.contains("sh-cost")) {
         change("cost", r, { postage: form.elements.postage.value });
         paint();
-        say(r.postage != null ? first + "'s label: " + money(r.postage) + ", now in the books." : "Type the label's price, like 6.93.");
+        say(r.postage != null ? first + "'s label: " + money(r.postage) + (r.live ? ", saved." : ", now in the books.") : "Type the label's price, like 6.93.");
         return;
       }
+      if (r.live && !form.elements.tracking.value.trim()) { say("Paste the tracking number from Pirate Ship first: " + first + " gets it by email."); form.elements.tracking.focus(); return; }
       change("ship", r, { tracking: form.elements.tracking.value, postage: form.elements.postage.value });
       paint();
       say(first + "'s package is marked shipped" + (r.postage != null ? ", " + money(r.postage) + " label." :
@@ -4197,7 +4246,12 @@
     $("sh-slips").addEventListener("click", function () { openSlips(waiting()); });
 
     paint();
-    window.addEventListener("storage", function (e) { if (e.key === SH.KEY) paint(); });
+    pull();
+    /* new orders come in while it's open: look again when she comes back to it, and every few minutes */
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) pull(); });
+    setInterval(function () { if (!document.hidden) pull(); }, 180000);
+    /* signed in after the page opened */
+    window.addEventListener("storage", function (e) { if (e.key === SH.KEY) paint(); if (e.key === "lumevina_studio_key") pull(); });
   })();
   </script>
   <script>
