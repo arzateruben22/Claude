@@ -229,6 +229,11 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 .pe2-pick-l small { color: var(--ch-faint); font-size: 0.8rem; }
 .pe2-own { font: inherit; font-weight: 600; padding: 0.85rem; border: 0; border-top: 1px solid var(--ch-line); background: #FBF9F6; cursor: pointer; text-align: left; }
 .pe2-own[hidden] { display: none; }
+.pe2-own-box { border-top: 1px solid var(--ch-line); background: #FBF9F6; padding: 0.75rem 0.8rem 0.85rem; display: grid; gap: 0.45rem; }
+.pe2-own-box label { font-size: 0.88rem; color: var(--ch-ink); }
+.pe2-own-row { display: flex; gap: 0.5rem; }
+.pe2-own-row input { flex: 1; min-width: 0; font: inherit; padding: 0.6rem 0.75rem; border: 1px solid var(--ch-line); border-radius: 12px; background: #fff; }
+.pe2-own-box .pe2-own { border: 0; border-radius: 12px; padding: 0.6rem 1rem; background: var(--ch-ink, #171717); color: #fff; }
 /* the save bar */
 .pe2-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border-top: 1px solid var(--ch-line); }
 .pe2-bar-in { max-width: 72rem; margin: 0 auto; display: grid; grid-template-columns: 1fr auto; gap: 0.6rem 1rem; align-items: center; }
