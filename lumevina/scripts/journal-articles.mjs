@@ -19,6 +19,8 @@ export const AUTHOR = {
 // title stays the plain words people search for: it is the page's <title> and Google's headline.
 // Rewritten Dec 11 2026 against Evelyn's playbook answers (knowledge/routine.md, client-questions/, concerns/,
 // hard-lines.md) and her product guide: nothing here may contradict them, promise results or call a reaction normal.
+// photos: up to two { src, alt, by, byUrl, url } that fill the <!--photo:0--> and <!--photo:1--> slots in body
+// (free-license stock, credited under each). A slot with no photo is left out.
 // Where she hasn't decided yet (mandelic morning or night; where patches go), the guide sends the reader to her.
 
 export const ARTICLES = [
@@ -38,6 +40,7 @@ export const ARTICLES = [
 <p>A lot of my clients tell me they like that squeaky, tight feeling after washing because it means their face is really clean. It usually means something else: the wash took off more than dirt and oil. It also took some of the oils and water your skin keeps for itself.</p>
 <p>When that happens twice a day, skin can feel dry and oily at the same time: tight after you wash, shiny by lunch. For acne-prone skin that's a frustrating loop, and it makes the products that actually treat breakouts harder to put up with.</p>
 
+<!--photo:0-->
 <h2>What makes a wash too harsh?</h2>
 <ul>
   <li><strong>Strong foaming cleansers.</strong> Lots of foam can feel thorough, but many high-foam washes use stronger cleansing ingredients (sulfates are the best-known) that can leave skin stripped.</li>
@@ -64,6 +67,7 @@ export const ARTICLES = [
 <h2>When is it more than your cleanser?</h2>
 <p>If your skin still feels tight, or it burns or stings after you switch, message me right away. It's usually something else in your routine, like an exfoliant or too many active products at once, and I'd rather change it now than have you wait for your next visit. I look at the whole routine, not just one bottle.</p>
 
+<!--photo:1-->
 <h2>So… is switching worth it?</h2>
 <p>If your face pulls every time you smile, yes. A gentle wash should leave you clean, without the tug. And if your face already feels good after you wash it, keep the wash you have. There's no reason to switch something that's working.</p>
 `,
@@ -91,6 +95,7 @@ export const ARTICLES = [
 <p>Mandelic acid is an alpha hydroxy acid (an AHA), like glycolic acid, but with a bigger molecule. Because it's bigger, it works its way into skin more slowly, so it tends to be gentler. That's why I like it for acne-prone skin.</p>
 <p>It helps loosen the dead skin cells that build up and clog pores, and it can help reduce the red and brown marks breakouts leave behind.</p>
 
+<!--photo:0-->
 <h2>Which strength do you start on?</h2>
 <p>I start you on the strength that fits your skin, usually the lowest. For dry or normal skin that's often 5%. Oily and combination skin may start higher, depending on how your skin handles it.</p>
 
@@ -127,6 +132,7 @@ export const ARTICLES = [
   <li>Have deep, painful bumps or breakouts that scar. Those need a plan, not a stronger serum, so let's look at your skin together. Sometimes that plan includes a dermatologist.</li>
 </ul>
 
+<!--photo:1-->
 <h2>So… is moving up worth it?</h2>
 <p>When your skin is ready, it can be. When it isn't, more exfoliation doesn't mean faster results. I tell everyone to give a routine 90 days to start seeing real results, and it depends on your skin and how consistent you are. The right strength is the one your skin handles every day.</p>
 `,
@@ -154,6 +160,7 @@ export const ARTICLES = [
 <h2>Aren't toners the stinging stuff?</h2>
 <p>A lot of people remember toner as the alcohol-heavy liquid you wiped on after washing. The toners I use are the opposite: thin, watery layers that put hydration back in before the rest of your routine.</p>
 
+<!--photo:0-->
 <h2>Why is it in every routine I build?</h2>
 <p>Acne products work, but many of them dry skin out. Mandelic and other acids, acne meds and retinoids can leave skin feeling tight or dull, even when it's oily. That's dehydration: skin short on water, not necessarily on oil.</p>
 <p>A hydrating toner puts that water back right after you wash, so your serum and moisturizer go on comfortable skin. That's why, morning and night, my routines go: cleanser, toner, then everything else.</p>
@@ -177,6 +184,7 @@ export const ARTICLES = [
 </ul>
 <p>Dryness like that can mean a product is too strong or used too often. A toner isn't the fix for that, and I'd rather adjust your routine first.</p>
 
+<!--photo:1-->
 <h2>So… is a toner worth it?</h2>
 <p>In my routines, yes. It's a small step, but hydrated skin is usually more comfortable with acne treatments, which makes it easier to stay consistent. And consistency is what gets results.</p>
 `,
@@ -204,6 +212,7 @@ export const ARTICLES = [
 <p>Most pimple patches are made of hydrocolloid, a material first used to cover wounds. It soaks up fluid and keeps the spot covered. On a pimple, that means it can help draw out what's near the surface and help it flatten, and it keeps your fingers, your pillowcase and the day's dirt off it.</p>
 <p>Honestly, that second part matters just as much. Never pick, squeeze or pop: picking is what turns a pimple into a mark that sticks around. A patch makes it much harder to pick.</p>
 
+<!--photo:0-->
 <h2>When do patches work best?</h2>
 <ul>
   <li><strong>Spots with a white or yellow head.</strong> There's fluid near the surface for the patch to absorb.</li>
@@ -231,6 +240,7 @@ export const ARTICLES = [
 <h2>Which patches do I keep on hand?</h2>
 <p><strong>Face Reality invisiClear</strong>: professional-grade, transparent hydrocolloid patches that help drain and visibly flatten pimples and protect them from dirt. They're clear enough to wear during the day, and there are 24 in a pack.</p>
 
+<!--photo:1-->
 <h2>So… are pimple patches worth it?</h2>
 <p>For the right spot, yes. They help a spot with a head flatten, and they keep your hands off it, which protects your skin from the marks picking leaves. Keep a pack in your bag for the spot you can't stop touching.</p>
 `,
@@ -262,6 +272,7 @@ export const ARTICLES = [
 </ul>
 <p>Here in the Valley, that's most days of the year.</p>
 
+<!--photo:0-->
 <h2>How much do you need?</h2>
 <p>More than most people use: about two thin fingers' worth for your face and neck. Squeeze it along your index and middle fingers. Using less gives you less protection than the number on the bottle. Used properly, a 2 oz sunscreen on the face lasts about a month.</p>
 
@@ -284,6 +295,7 @@ export const ARTICLES = [
 <h2>Which ones do I use?</h2>
 <p>The SPFs in my routines are <strong>Face Reality PowerMineral SPF 50</strong>, <strong>Brilliant Defense SPF 50</strong> and the <strong>Mixi Skincare Mineral SPF 50</strong>. The ones I carry are the ones I trust, so ask me which fits you.</p>
 
+<!--photo:1-->
 <h2>So… is daily sunscreen worth it?</h2>
 <p>Every single morning, yes. It protects your skin while your treatments work, and it helps keep the marks old breakouts leave from getting darker. Pick the one you like enough to wear on a regular Tuesday, not only at the beach.</p>
 `,

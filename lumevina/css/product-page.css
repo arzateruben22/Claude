@@ -226,3 +226,10 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
 @media (max-width: 700px) and (prefers-reduced-transparency: reduce) {
   .pp .pd-cta { background: var(--porcelain); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* a photo inside a skin guide: full width of the text, rounded like the shop's frames */
+.jr-fig { margin: 1.8rem 0 2rem; }
+.jr-fig img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 22px; background: var(--linen-2, #efe9e2); }
+.jr-fig figcaption { margin-top: 0.55rem; font-size: 0.72rem; letter-spacing: 0.04em; color: var(--ink-60); }
+.jr-fig figcaption a { color: inherit; text-underline-offset: 3px; }
+@media (max-width: 700px) { .jr-fig { margin-inline: -0.25rem; } .jr-fig img { border-radius: 18px; aspect-ratio: 4 / 3; } }
