@@ -270,6 +270,30 @@ const journalPage = () => {
   </main>`;
   return frameHead({ title: "Skin guides for acne-prone skin | Lumevina Aesthetics Spa, Woodland Hills", description: `Straight answers about acne-prone skin at home, from ${AUTHOR.name}, licensed esthetician in Woodland Hills: face wash, mandelic acid, toner, pimple patches and sunscreen.`, image: `${site}/img/share.jpg`, url, ld, css: true }) + body + frameTail();
 };
+// ── the home page's "Skin guides" strip, between the shop and the services: rewritten between its markers each run ──
+const homeGuides = () => `<!-- guides:start -->
+    <section class="section section-guides" id="guides" aria-labelledby="hg-h">
+      <div class="section-inner">
+        <div class="hg-head" data-reveal>
+          <p class="hg-k">From the treatment room</p>
+          <h2 class="display" id="hg-h">Skin <em>guides</em></h2>
+          <p class="hg-sub">Straight answers for acne-prone skin, from ${esc(AUTHOR.name.split(" ")[0])}.</p>
+        </div>
+        <ul class="hg-list" role="list">${ARTICLES.map((a, i) => { const p = byId(a.products[0]); return `
+          <li><a class="hg-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="hg-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="hg-card-k">${esc(a.kicker)}</span><span class="hg-card-t">${esc(a.title)}</span><span class="hg-card-go">Read the guide <span aria-hidden="true">&rarr;</span></span></a></li>`; }).join("")}
+        </ul>
+        <p class="hg-all"><a class="hg-all-a" href="journal/">All skin guides <span aria-hidden="true">&rarr;</span></a></p>
+      </div>
+    </section>
+    <!-- guides:end -->`;
+{
+  const hp = path.join(root, "index.html"), cur = fs.readFileSync(hp, "utf8");
+  const re = /<!-- guides:start -->[\s\S]*?<!-- guides:end -->/;
+  if (!re.test(cur)) { console.error("index.html: the <!-- guides:start --> marker is missing"); process.exit(1); }
+  const next = cur.replace(re, homeGuides());
+  if (next !== cur) fs.writeFileSync(hp, next);
+}
+
 for (const a of ARTICLES) for (const id of a.products) if (!byId(id)) { console.error(`journal: ${a.slug} names ${id}, which isn't on the shelf`); process.exit(1); }
 
 // ── write: the old shop/ folder goes first, so a renamed or removed product leaves no stale page behind ──
