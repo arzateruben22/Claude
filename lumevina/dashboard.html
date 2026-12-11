@@ -281,7 +281,7 @@
     .ap-chip button { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: none; color: var(--ink-45);
       font: inherit; line-height: 1; cursor: pointer; }
     .ap-chip button:hover { background: var(--edge); color: var(--ink); }
-    .ap-co select, .ap-co input[type=number], .ap-new input:not([type=checkbox]), .ap-new select {
+    .ap-co select, .ap-co input[type=number], .ap-new input:not([type=checkbox]), .ap-new select, .ap-edit input:not([type=checkbox]), .ap-edit select {
       font: inherit; font-size: 0.85rem; padding: 0.45rem 0.6rem; border: 1px solid var(--edge); border-radius: 8px;
       background: #FFFFFF; color: var(--ink); min-width: 0; }
     .ap-co input[type=number] { width: 7rem; }
@@ -598,6 +598,9 @@
     .apc-day.is-closed:not(.is-on) { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.05) 6px 12px); }
     .apc-day.is-past { opacity: 0.5; }
     .apc-n { font-size: 0.68rem; min-width: 1.2rem; padding: 0 0.3rem; border-radius: 999px; background: #6b625a; color: #fff; }
+    .ap-edit { display: grid; gap: 0.6rem; padding-top: 0.4rem; }
+    .ap-adds { border: 1px solid var(--edge); border-radius: 12px; padding: 0.4rem 0.8rem 0.6rem; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.1rem 1rem; }
+    .ap-adds legend { font-size: 0.8rem; color: var(--ink-60); padding: 0 0.3rem; }
     .apc-tag { font-size: 0.6rem; letter-spacing: 0.02em; max-width: 100%; padding: 0 3px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .apc-why { display: grid; gap: 0.4rem; font-size: 0.85rem; }
     .apc-why label { display: grid; gap: 0.25rem; }
@@ -1807,7 +1810,7 @@
   <script src="js/services.js"></script>
   <script src="js/service-settings.js"></script>
   <script src="js/payments.js"></script>
-  <script src="js/studio-appointments.js?v=20261211reasons"></script>
+  <script src="js/studio-appointments.js?v=20261211edit"></script>
   <script src="js/studio-sale.js"></script>
   <script src="js/studio-learn.js"></script>
   <script src="js/sales-tax.js"></script>

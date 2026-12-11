@@ -30,7 +30,8 @@
 // Deploy:  supabase functions deploy studio-book --no-verify-jwt
 
 // deno-lint-ignore-file no-explicit-any
-import { loadServiceSettings } from "../_shared/service-settings.ts";
+import { buffersFor, loadServiceSettings } from "../_shared/service-settings.ts";
+import { CATALOG } from "../_shared/catalog.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { studioGate } from "../_shared/studio.ts";
 import { EMAIL, getContact, norm, upsertContact } from "../_shared/contacts.ts";
@@ -141,6 +142,60 @@ Deno.serve(async (req) => {
       } catch (e) { console.error("google", String(e)); }
       if (body.tell !== false) await sendBookingMessage(db, moved, "moved", { from }).catch((e) => console.error("moved email", String(e)));
       return json({ ok: true, booking: { id: moved.id, date: moved.date, start_min: moved.start_min } });
+    }
+
+    case "edit": {
+      // Evelyn changes an appointment (Studio → Calendar → Edit, Dec 11 2026): day, time, treatments and add-ons, the client's
+      // name, mobile and note. Her hours don't bind her; another booking does, unless she taps "Save anyway" (overlap_ok).
+      // Any discount already on it (a reward, an opening's price, a membership) stays: the total moves only by the
+      // difference in list prices. Checkout prices the treatments that are on it then. A deposit already paid stays as it is.
+      const b = await one();
+      if (!b || b.status !== "held") return json({ reason: "not_found" }, 404);
+      const date = body.date === undefined ? b.date : String(body.date);
+      const start = body.start_min === undefined ? b.start_min : Math.round(Number(body.start_min));
+      if (!DAY.test(date) || !(start >= 0 && start < 1440)) return json({ reason: "time" }, 400);
+      let services: string[] = b.services ?? [];
+      if (Array.isArray(body.services)) {
+        services = body.services.map(String).filter((id: string, i: number, a: string[]) => a.indexOf(id) === i).slice(0, 6);
+        if (!services.length || services.some((id) => !CATALOG[id])) return json({ reason: "services" }, 400);
+        // a membership facial keeps the facial the membership paid for; add-ons around it can change
+        if (b.membership_id && (b.services ?? []).length && !services.includes(b.services[0])) return json({ reason: "member" }, 400);
+      }
+      const list = (ids: string[]) => ids.reduce((a, id) => a + (CATALOG[id]?.price_cents ?? 0), 0);
+      const sameSvc = services.length === (b.services ?? []).length && services.every((id, i) => id === b.services[i]);
+      const settings = await loadServiceSettings(db);
+      const dur = sameSvc ? b.dur_min : Math.max(30, Math.ceil(services.reduce((a, id) => a + (CATALOG[id]?.dur_min ?? 0), 0) / 30) * 30);
+      const buf = sameSvc ? { pre: b.pre_min, post: b.post_min } : buffersFor(settings, services);
+      const timeChanged = date !== b.date || start !== b.start_min || dur !== b.dur_min || buf.pre !== b.pre_min || buf.post !== b.post_min;
+      const patch: Record<string, unknown> = {
+        date, start_min: start, services, dur_min: dur, pre_min: buf.pre, post_min: buf.post,
+        total_cents: sameSvc ? b.total_cents : Math.max(0, (b.total_cents ?? 0) + list(services) - list(b.services ?? [])),
+      };
+      if (body.name !== undefined) { const n = clip(body.name, 120); if (!n) return json({ reason: "name" }, 400); patch.guest_name = n; }
+      if (body.phone !== undefined) patch.phone = clip(body.phone, 40) || null;
+      if (body.note !== undefined) patch.note = clip(body.note, 500) || null;
+      // "Save anyway" double-books on purpose; a double-booked one moved to a new time goes back under the usual rule
+      if (body.overlap_ok === true) patch.overlap_ok = true;
+      else if (b.overlap_ok && timeChanged) patch.overlap_ok = false;
+      if (timeChanged) patch.google_event_id = null;
+      const { data: e, error } = await db.from("bookings").update(patch).eq("id", b.id).eq("status", "held").select("*").single();
+      if (error) {
+        const taken = String(error.message ?? "").includes("no_overlap") || error.code === "23P01";
+        return json({ reason: taken ? "slot_taken" : "failed" }, taken ? 409 : 500);
+      }
+      if (timeChanged || !sameSvc || patch.guest_name !== undefined) {
+        try {
+          if (b.google_event_id) await removeBooking(b.google_event_id);
+          const gid = await addBooking({ id: e.id, date: e.date, start_min: e.start_min, dur_min: e.dur_min, title: `${names(e.services)} · ${e.guest_name}`, note: e.note ?? "" });
+          if (gid) await db.from("bookings").update({ google_event_id: gid }).eq("id", e.id);
+        } catch (err) { console.error("google", String(err)); }
+      }
+      const moved = date !== b.date || start !== b.start_min;
+      let told = false;
+      if (body.tell !== false && (moved || !sameSvc)) {
+        told = await sendBookingMessage(db, e, moved ? "moved" : "updated", moved ? { from: fmtWhen(b.date, b.start_min) } : {}).catch((x) => { console.error("edit email", String(x)); return false; });
+      }
+      return json({ ok: true, told, booking: { id: e.id, date: e.date, start_min: e.start_min, dur_min: e.dur_min, services: e.services, names: names(e.services), total_cents: e.total_cents } });
     }
 
     case "quote": {
