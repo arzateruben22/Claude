@@ -1,0 +1,48 @@
+TYPE: Compaction batch — one email per inspector-shift, one log # per client notice, each with its own time.
+Compaction emails NEVER use the "REVISED:" prefix. Later compactions for the same inspector/day are
+appended into the SAME checklist row (stacked in the cells), not a new row.
+SOURCE: real email sent 7/28/2026 by Michael Diaz (9 FMJV notices #561–569 batched)
+
+Subject: 105 Freeway / 07-314524 - Compactions - 07/29/2026 - 9:00 AM to 1:00 PM
+
+Hello,
+
+Your testing request has been assigned to Inspector, Carlos Viramontes, his cell number is 562-837-7377.
+
+Subgrade inside Gore Area @ CR4 Line Sta 19+38 to 20+74
+Log #:
+9:00 AM: 072926-ID563-Subgrade-CR4-231-1
+
+Subgrade inside Gore Area @ CR5 Line Sta 15+61 to 19+90
+Log #:
+9:15 AM: 072926-ID564-Subgrade-CR5-231-1
+
+Subgrade inside Gore Area @ CR6 Line Sta 53+75 to 55+49
+Log #:
+9:30 AM: 072926-ID565-Subgrade-CR6-231-1
+
+Subgrade inside Gore Area @ CR1 Line Sta 52+46 to 53+55
+Log #:
+10:00 AM: 072926-ID566-Subgrade-CR1-231-1
+
+Subgrade @ DS 29 Sta 400+63 to 401+01 (RETEST ID#367)
+Log #:
+10:00 AM: 072926-ID561-DS29-RetestID367-231-1
+
+Finish Base @ RW 1212 Sta 212+50 to 214+00 (RETEST ID#231-01)
+Log #:
+10:30 AM: 072926-ID562-RW1212-RetestID231-01-231-1
+
+Subgrade inside Gore Area @ CR4 Line Sta 19+38 to 20+74
+Log #:
+12:30 PM: 072926-ID567-Subgrade-CR4-231-1
+
+Subgrade inside Gore Area @ CR5 Line Sta 15+61 to 19+90
+Log #:
+12:45 PM: 072926-ID568-Subgrade-CR5-231-1
+
+Subgrade inside Gore Area @ CR6 Line Sta 53+75 to 55+49
+Log #:
+1:00 PM: 072926-ID569-Subgrade-CR6-231-1
+
+[fixed closing]

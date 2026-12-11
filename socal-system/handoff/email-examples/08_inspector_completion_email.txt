@@ -1,0 +1,20 @@
+INSPECTOR COMPLETION EMAIL (what comes back after the work)
+Subject only, no body:  YY-MMDD_<Log#>_Project-105_07-314524_<Duty>_Mix#<mix>_<Initials>
+Real example: 26-0729_072926-ID845-DS6-1_Project-105_07-314524_PI_Cylinders-Mix#55723740_FC
+(the real one actually said ID846-DS9 in the subject while all 14 attachments said ID845-DS6 — a typo the check caught)
+
+Typical attachments (~14): Mix design PDF, MPQP cert, Weighmaster cert, the request form xlsx,
+Batch Ticket PDF, COC PDF, Cylinder Location docx, Aggregate Sampling docx, Batch Check xlsx,
+Concrete Testing xlsm, Cylinder Break sheet xlsx, Daily PCC Record xlsx, TL-0101 xlsm,
+<Inspector>_LA-105-_Field__Daily Log_<date>.xlsx
+
+The DISPATCH duty line decides what must be in the package:
+  "Concrete Plant Inspection" only        -> batch check / PCC record / aggregates; NO fabrication docs
+  "Plant Inspection & Cylinder Fabrication" -> fabrication docs + cylinder/beam log entries expected
+  Split job                               -> judge each inspector only on their own half
+
+DAILY LOG ("Materials Engineering Staff Daily Report", sheet "Daily Report"):
+  E4 contract, E5 EA, E6 date, E7 tester; time rows from row 11: A category (Field/Lab/Lunch),
+  F start, J stop, N description; Vehicle (~row 34): A begin odometer, F end, K miles, P itinerary;
+  Hours Worked grid (~rows 41-44): PW Reg / PW 1.5 / PW 2.0 / PWSS Reg / PWSS 1.5 / PWSS 2.0; group nearby.
+  D8 version is a PDF form with Task Order, EA "08-1C08U3", Group 1 / Group 2 rows in the hours grid.

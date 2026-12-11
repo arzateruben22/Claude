@@ -24,6 +24,11 @@ cylinder/beam logs → invoice.
   splits, lunch compliance, odometer miles and the cross-shift day ledger
   live as time is entered; manager review + CSV import-sheet export.
 
+- `handoff/` — **start here in a new session**: `HANDOFF_PROMPT.md` (paste as the
+  first message), `SoCal_Reference_Formats.xlsx` (request-form cell/checkbox map,
+  checklist and log columns with examples), `email-examples/` (real dispatch,
+  FMJV notice and completion-email formats).
+
 ## Workflow with Claude
 
 1. Drop dispatch/client emails (.msg straight from Outlook) and the current

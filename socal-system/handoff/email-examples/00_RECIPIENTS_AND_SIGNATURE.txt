@@ -1,0 +1,38 @@
+DISPATCH EMAIL — FIXED PARTS (identical on every 105 dispatch)
+
+FROM:  <dispatcher> on behalf of SoCal Dispatch   (dispatchers: Michael Diaz, Ruben Arzate)
+TO:    SoCal Dispatch; Vosoughi, Payam (Consultant); <ASSIGNED INSPECTOR>   <- the only variable
+CC:    riverajo@metro.net; lopezr16@metro.net; avilas3@metro.net; billc@metro.net;
+       wilsonm3@metro.net; greeneaa@metro.net; estradar4@metro.net; Hong, John (Consultant);
+       MaksimosM@metro.net; PatelPr@metro.net; James Joo, Huidon; salgarcia@hntb.com; Ramez Mikhil
+
+ATTACHMENTS (pour jobs): LA-105 Approved Batching Plants AA Plant Contacts.docx,
+       Mix#<mix>_<log#>.pdf, Field Testing Request Form_105 Project-<log#>_Mix#<mix>-PCC.xlsx
+ATTACHMENTS (compaction): one Field Testing Request Form per log # (…-CT231.xlsx)
+
+OPENING:
+Hello,
+
+Your testing request has been assigned to Inspector, <Name>, his cell number is <cell from CONTACTS.md>.
+
+CLOSING (verbatim):
+***Regarding any changes to the operation reach out in the order below***
+1. Foreman Listed on concrete request log
+2. METRO Field Inspector that is assigned to the pour
+3. Assistant Structures Rep (Michael Maksimos)
+4. Quality Engineer (Payam Vosoughi @ 515-708-7585)
+
+Note: If there is a Delay or Cancelation, etc. reply to All in this Email and Teams SoCal Dispatch Chat.
+
+Thank you,
+
+SoCal Dispatch
+ATLAS
+12409 Slauson Ave, Suite #I
+Whittier, CA 90606
+C: 707.583.5090 | C: 951.836.0397 | C: 707.318.2295
+OneAtlas.com | LinkedIn | Facebook | Twitter
+
+FORMATTING IN OUTLOOK: scope/location line highlighted cyan; duty line + pick-up line
+bold on yellow highlight; spec bullets on yellow; "Log #:" bold yellow with the log number
+in red; inspector name and cell in bold blue; "Note:" yellow + note text cyan.

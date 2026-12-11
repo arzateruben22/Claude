@@ -1,0 +1,35 @@
+INBOUND CLIENT NOTICES (FMJV105 Noreply, subject starts "[EXTERNAL]"). The notice number
+becomes the dispatch ID in the log #. Requested time is advisory; dispatch sets the real schedule.
+Notices can contradict themselves (CPN #833 said JPCP placement with an LCB mix block) — sanity-check.
+
+--- COMPACTION NOTICE (real, #570) ---
+Subject: [EXTERNAL] FMJV105 COMPACTION REQUEST# ID: 570 - 07/30/2026- Subgrade inside Gore Area @ CR5 Line Sta 15+61 to 19+90
+Compaction Notice #570:
+Compaction Date: 7/30/2026 10:00 AM
+Package: EA 07-314524 (PKG1)
+Title: Subgrade inside Gore Area @ CR5 Line Sta 15+61 to 19+90
+Inspection Request: New Request            <- re-sends say "Revised Detail"
+Compaction Requirement:95%
+Site Access Details: 120 St to EB Crenshaw Onramp on left shoulder
+Test By: QA ONLY
+Source Material: Native-Subgrade
+Contact: Daniel Arellano & 909-668-2529
+This item was last revised on :2026-07-29T21:39:00Z & ID: 570
+
+--- CONCRETE POUR NOTICE (real, CPN #852) ---
+Subject: [EXTERNAL] New Request - FMJV105 CPN# ID: 852 - 07/30/2026- Drainage Structures - System 34
+         (revisions: "[EXTERNAL] Revise Detail - FMJV105 CPN# ID: …")
+Concrete Pour Notice #852:
+Approved Mix Design: 55723740 - 675lb Structures Mix 4000PSI
+APPROVED MIX APPLICATION: Structural Concrete: … Drainage Structures
+Concrete Pour Date: 7/30/2026 7:00 AM
+Location: EB I-105 - Access site for DS 34
+Package: EA 07-314524 (PKG1)
+Description of Placement: Drainage Structures - System 34
+Estimated Quantity (CY) : 20
+Batch Plant: A&A Ready Mix — Gardena (134 W. Redondo Beach Blvd)
+Design Strength: 4000 · Course Aggregate 1.0" · Slump 4.0" ±1.00"
+Admixtures: A/F YES, B YES, C NO, D/G YES
+QTY of Samples (Standard 6 cylinders for every 150 CY):6   <- Atlas standard spec overrides this boilerplate
+Concrete Washout Details: Washout located near DS 34
+Field Contact Name & Phone Number: Victor Acosta - 562-217-9626
