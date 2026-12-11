@@ -297,7 +297,7 @@
      in one go. These headings are its own field names, so it matches the
      columns by itself; the first time, it asks to confirm and then
      remembers. The order number prints in the label's corner (a "rubber
-     stamp"), and the email lets Pirate Ship send the client their tracking. */
+     stamp"). */
   var cell = function (v) {
     v = v == null ? "" : String(v);
     return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
@@ -306,11 +306,13 @@
     return rec.items.map(function (it) { return (it.qty > 1 ? it.qty + "× " : "") + it.name; }).join(", ");
   };
   var csv = function (list) {
+    /* no Email column (Dec 11 2026): the client's tracking email comes from Lumevina when she marks it shipped in
+       Studio, so Pirate Ship never sends a second one */
     var head = ["Order ID", "Name", "Company", "Address", "Address Line 2", "City", "State", "Zipcode", "Country",
-      "Email", "Ounces", "Length", "Width", "Height", "Rubber Stamp 1", "Rubber Stamp 2"];
+      "Ounces", "Length", "Width", "Height", "Rubber Stamp 1", "Rubber Stamp 2"];
     var rows = list.map(function (r) {
       var a = r.address, d = (PACKS[r.pack] || PACKS.mailer).dims;
-      return [r.order || r.id, r.name, "", a.street, a.apt, a.city, a.state, a.zip, "US", r.email, r.oz,
+      return [r.order || r.id, r.name, "", a.street, a.apt, a.city, a.state, a.zip, "US", r.oz,
         d[0], d[1], d[2], r.order || r.id, itemsShort(r).slice(0, 40)];
     });
     return [head].concat(rows).map(function (row) { return row.map(cell).join(","); }).join("\r\n") + "\r\n";
