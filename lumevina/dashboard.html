@@ -312,6 +312,11 @@
     .ap-wide { grid-column: 1 / -1; }
     .ap-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--ink-70); }
     .ap-check input, .ap-pts input { accent-color: var(--mauve); }
+    .ap-dep, .ap-dep-new { display: grid; gap: 0.35rem; font-size: 0.85rem; color: var(--ink-70); }
+    .ap-dep-new[hidden] { display: none; }
+    .ap-dep-row { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .ap-dep-row input, .ap-new .ap-dep-row input { width: 6.5rem; }
+    .ap-dep-hint { margin: 0; font-size: 0.8rem; color: var(--ink-70); }
     .ap-wl li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.65rem 0;
       border-top: 1px solid var(--edge); font-size: 0.86rem; color: var(--ink-70); }
     .ap-wl li:first-child { border-top: none; }
@@ -1795,7 +1800,7 @@
   <script src="js/services.js"></script>
   <script src="js/service-settings.js"></script>
   <script src="js/payments.js"></script>
-  <script src="js/studio-appointments.js?v=20261209lookup"></script>
+  <script src="js/studio-appointments.js?v=20261211deposit"></script>
   <script src="js/studio-sale.js"></script>
   <script src="js/studio-learn.js"></script>
   <script src="js/sales-tax.js"></script>
