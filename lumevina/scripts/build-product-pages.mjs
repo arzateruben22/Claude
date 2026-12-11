@@ -70,7 +70,7 @@ const frameHead = (o) => {
   swap(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(o.image)}">`, "og:image");
   h = h.replace(/\n\s*<meta property="og:image:width" content="[^"]*">\n\s*<meta property="og:image:height" content="[^"]*">/, "");
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
-    `  <link rel="stylesheet" href="css/product-page.css?v=20261211lux6">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
+    `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr1">\n` + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
 const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
@@ -234,7 +234,7 @@ const articlePage = (a) => {
     <article class="jr">
       <header class="jr-head">
         <p class="jr-kicker">${esc(a.kicker)}</p>
-        <h1 class="jr-h">${esc(a.title)}</h1>
+        <h1 class="jr-h">${esc(a.headline || a.title)}</h1>
         ${byline(a)}
       </header>
       <p class="jr-hook">${esc(a.hook)}</p>
@@ -253,7 +253,7 @@ const articlePage = (a) => {
     </article>
     <section class="pp-more" aria-labelledby="jr-more-h">
       <h2 class="pp-more-h" id="jr-more-h">More skin guides</h2>
-      <ul class="jr-list" role="list">${others.map((x) => `<li><a class="jr-card" href="journal/${x.slug}/"><span class="jr-card-k">${esc(x.kicker)}</span><span class="jr-card-t">${esc(x.title)}</span></a></li>`).join("")}</ul>
+      <ul class="jr-list" role="list">${others.map((x) => `<li><a class="jr-card" href="journal/${x.slug}/"><span class="jr-card-k">${esc(x.kicker)}</span><span class="jr-card-t">${esc(x.headline || x.title)}</span></a></li>`).join("")}</ul>
     </section>
   </main>`;
   return frameHead({ title: `${a.title} | Lumevina`, description: a.description, image, url, ogType: "article", ld, css: true }) + body + frameTail();
@@ -265,8 +265,9 @@ const journalPage = () => {
   <main class="pp-main jr-main">
     <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Skin guides</span></nav>
     <header class="pp-shop-head"><h1 class="pp-shop-h">Skin guides</h1>
-      <p class="pp-shop-sub">Straight answers about caring for acne-prone skin at home, from ${esc(AUTHOR.name)}, licensed esthetician and acne specialist in Woodland Hills.</p></header>
-    <ul class="jr-list jr-list--index" role="list">${ARTICLES.map((a) => { const p = byId(a.products[0]); return `<li><a class="jr-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="jr-card-k">${esc(a.kicker)}</span><span class="jr-card-t">${esc(a.title)}</span><span class="jr-card-d">${esc(a.description)}</span></a></li>`; }).join("")}</ul>
+      <p class="pp-shop-sub">Straight answers about caring for acne-prone skin at home, from ${esc(AUTHOR.name)}, licensed esthetician and acne specialist in Woodland Hills.</p>
+      <p class="jr-intro">Healthy skin isn't about a perfect routine. It's about knowing what each step does, sticking with it, and asking when something doesn't feel right. These are the questions my clients ask me most, answered the way I answer them in the treatment room.</p></header>
+    <ul class="jr-list jr-list--index" role="list">${ARTICLES.map((a) => { const p = byId(a.products[0]); return `<li><a class="jr-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="jr-card-k">${esc(a.kicker)}</span><span class="jr-card-m">${esc(AUTHOR.name)} · ${longDate(a.updated || a.published)}</span><span class="jr-card-t">${esc(a.headline || a.title)}</span><span class="jr-card-d">${esc(a.description)}</span><span class="jr-card-go">Read the guide <span aria-hidden="true">&rarr;</span></span></a></li>`; }).join("")}</ul>
   </main>`;
   return frameHead({ title: "Skin guides for acne-prone skin | Lumevina Aesthetics Spa, Woodland Hills", description: `Straight answers about acne-prone skin at home, from ${AUTHOR.name}, licensed esthetician in Woodland Hills: face wash, mandelic acid, toner, pimple patches and sunscreen.`, image: `${site}/img/share.jpg`, url, ld, css: true }) + body + frameTail();
 };
@@ -280,7 +281,7 @@ const homeGuides = () => `<!-- guides:start -->
           <p class="hg-sub">Straight answers for acne-prone skin, from ${esc(AUTHOR.name.split(" ")[0])}.</p>
         </div>
         <ul class="hg-list" role="list">${ARTICLES.map((a, i) => { const p = byId(a.products[0]); return `
-          <li><a class="hg-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="hg-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="hg-card-k">${esc(a.kicker)}</span><span class="hg-card-t">${esc(a.title)}</span><span class="hg-card-go">Read the guide <span aria-hidden="true">&rarr;</span></span></a></li>`; }).join("")}
+          <li><a class="hg-card" href="journal/${a.slug}/">${p ? picture(p, false) : ""}<span class="hg-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="hg-card-k">${esc(a.kicker)}</span><span class="hg-card-t">${esc(a.headline || a.title)}</span><span class="hg-card-go">Read the guide <span aria-hidden="true">&rarr;</span></span></a></li>`; }).join("")}
         </ul>
         <p class="hg-all"><a class="hg-all-a" href="journal/">All skin guides <span aria-hidden="true">&rarr;</span></a></p>
       </div>

@@ -137,6 +137,9 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
 .jr-card-k { font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mauve); font-weight: 600; }
 .jr-card-t { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; color: var(--plum); }
 .jr-card-d { font-size: 0.9rem; line-height: 1.45; color: var(--ink-60); }
+.jr-card-m { font-size: 0.72rem; letter-spacing: 0.04em; color: var(--ink-60); }
+.jr-card-go { margin-top: 0.3rem; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); }
+.jr-intro { max-width: 40rem; margin: 0.9rem 0 0; font-family: var(--font-display); font-style: italic; font-size: 1.2rem; line-height: 1.45; color: var(--ink-60); }
 .jr-card:hover .jr-card-t, .jr-card:focus-visible .jr-card-t { text-decoration: underline; text-underline-offset: 4px; }
 .jr-card:focus-visible { outline: 2px solid var(--mauve); outline-offset: 3px; }
 .pp-guide { font-weight: 600; }

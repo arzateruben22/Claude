@@ -15,274 +15,284 @@ export const AUTHOR = {
   where: "Lumevina Aesthetics Spa, Woodland Hills",
 };
 
+// headline: the guide's own title on the page and its cards, in the journal's voice ("Squeaky Clean Isn't Clean").
+// title stays the plain words people search for: it is the page's <title> and Google's headline.
+// Rewritten Dec 11 2026 against Evelyn's playbook answers (knowledge/routine.md, client-questions/, concerns/,
+// hard-lines.md) and her product guide: nothing here may contradict them, promise results or call a reaction normal.
+// Where she hasn't decided yet (mandelic morning or night; where patches go), the guide sends the reader to her.
+
 export const ARTICLES = [
   {
     slug: "face-feels-tight-after-washing",
+    headline: "Squeaky Clean Isn't Clean: Why Your Face Feels Tight After Washing",
     title: "Why your face feels tight after washing (and the gentle cleanser I use for acne-prone skin)",
     short: "Why your face feels tight after washing",
-    description: "That tight, squeaky feeling after washing isn't “clean.” Why it happens, how to wash acne-prone skin gently, and what to look for in a face wash.",
+    description: "That tight, squeaky feeling after washing isn't “clean.” Why it happens, how to wash acne-prone skin gently, and the cleanser I use in my routines.",
     kicker: "Face wash",
     hook: "That tug when you smile",
     lede: "You've just washed your face. You smile at the mirror and your cheeks pull a little. If that feels like a normal morning, I'd take a look at the wash by your sink.",
-    products: ["fr-ultra-gentle-cleanser"],
+    products: ["fr-ultra-gentle-cleanser", "fr-barrier-cream-cleanser"],
     published: "2026-12-11",
     body: `
-<h2>Tight isn't the same as clean</h2>
+<h2>Is tight the same as clean?</h2>
 <p>A lot of my clients tell me they like that squeaky, tight feeling after washing because it means their face is really clean. It usually means something else: the wash took off more than dirt and oil. It also took some of the oils and water your skin keeps for itself.</p>
-<p>When that happens twice a day, skin can feel dry and oily at the same time. It's tight after you wash, then shiny by lunch. For acne-prone skin that's a frustrating loop, and it makes the products that actually treat breakouts harder to put up with.</p>
+<p>When that happens twice a day, skin can feel dry and oily at the same time: tight after you wash, shiny by lunch. For acne-prone skin that's a frustrating loop, and it makes the products that actually treat breakouts harder to put up with.</p>
 
-<h2>What usually makes a wash too harsh</h2>
+<h2>What makes a wash too harsh?</h2>
 <ul>
-  <li><strong>Strong foaming cleansers.</strong> Lots of foam can feel thorough, but many high-foam washes are made with stronger cleansing ingredients (sulfates are the best-known) that can leave skin stripped.</li>
+  <li><strong>Strong foaming cleansers.</strong> Lots of foam can feel thorough, but many high-foam washes use stronger cleansing ingredients (sulfates are the best-known) that can leave skin stripped.</li>
   <li><strong>Hot water.</strong> It feels nice, but it pulls more oil off than lukewarm water does.</li>
   <li><strong>Scrubbing.</strong> Washcloths, brushes and gritty scrubs add friction on skin that's already irritated by breakouts.</li>
-  <li><strong>Washing too often.</strong> Morning and night is plenty for most people. After a workout, a quick rinse or a gentle wash is enough.</li>
-  <li><strong>Treating your wash like a treatment.</strong> If your serum or spot treatment does the heavy lifting, your cleanser doesn't need to.</li>
+  <li><strong>Washing too often.</strong> Morning and night is plenty. Wash after a workout, but don't over-cleanse.</li>
+  <li><strong>Asking your wash to treat your acne.</strong> Unless I've given you an active wash on purpose, your cleanser's job is to clean. Your treatment products do the rest.</li>
 </ul>
 
-<h2>How I'd wash acne-prone skin</h2>
+<h2>How do I wash acne-prone skin?</h2>
 <ol>
   <li>Wet your face with lukewarm water.</li>
-  <li>Use a small amount of a gentle gel wash, about the size of a nickel.</li>
-  <li>Massage it in with your fingertips for 30 to 60 seconds, including around the hairline and jaw where breakouts like to hide.</li>
+  <li>Use a nickel-size amount of your cleanser.</li>
+  <li>Massage it in with your fingertips, including around the hairline and jaw where breakouts like to hide.</li>
   <li>Rinse well, then pat dry with a clean towel. Don't rub.</li>
-  <li>Go straight on to the rest of your routine while your skin is still a little damp.</li>
+  <li>Go straight on to your toner and the rest of your routine.</li>
 </ol>
-<p>If you wear makeup or sunscreen, wash twice at night: the first wash breaks down makeup and sunscreen, the second one cleans your skin.</p>
+<p>At night, double cleanse if you wore makeup or SPF: the first wash takes them off, the second one cleans your skin.</p>
 
-<h2>The wash I reach for: Face Reality Ultra Gentle Gel Cleanser</h2>
-<p>This is the cleanser I keep coming back to for acne-prone skin. It's a sulfate-free antioxidant gel that removes makeup and the day's oil without that tight feeling afterward, and it's acne-safe. It works morning and night, and it's gentle enough to use as the first wash at night.</p>
-<p>It doesn't treat breakouts on its own, and it isn't supposed to. It gets your skin clean and calm so the products that do treat breakouts, like a mandelic serum, can do their job without your skin already being irritated.</p>
+<h2>Which cleanser do I use?</h2>
+<p>For oily and combination skin, the <strong>Face Reality Ultra Gentle Gel Cleanser</strong> is the one in my routines. It's a sulfate-free antioxidant gel that's acne-safe, takes off makeup and the day's oil, and works morning and night. My tip: you can use it as your first cleanse to remove makeup.</p>
+<p>If your skin runs dry or normal, I usually use the <strong>Barrier Balance Creamy Cleanser</strong> instead. Either way, a 6 oz cleanser lasts about 3 to 4 months.</p>
 
-<h2>What it gives you</h2>
-<p>A face that feels clean and comfortable, not tight, every time you wash. That matters more than it sounds: skin that isn't stripped twice a day stays calmer, handles your treatment products better and is less likely to swing into dry, flaky patches. A nickel-size amount is all you need, so one bottle goes a long way. If your face already feels good after you wash it, finish the bottle you have. There's no reason to switch something that's working.</p>
+<h2>When is it more than your cleanser?</h2>
+<p>If your skin still feels tight, or it burns or stings after you switch, message me right away. It's usually something else in your routine, like an exfoliant or too many active products at once, and I'd rather change it now than have you wait for your next visit. I look at the whole routine, not just one bottle.</p>
 
-<h2>When it's more than your cleanser</h2>
-<p>If your skin still feels tight or stings after switching to a gentle wash, the cause may be something else in your routine, like a strong exfoliant, a retinoid, or too many active products at once. That's a good thing to bring to a visit. I look at the whole routine, not just one bottle.</p>
+<h2>So… is switching worth it?</h2>
+<p>If your face pulls every time you smile, yes. A gentle wash should leave you clean, without the tug. And if your face already feels good after you wash it, keep the wash you have. There's no reason to switch something that's working.</p>
 `,
     faq: [
-      ["Is it bad if my face feels tight after washing?", "It's a sign the wash is taking off more of your skin's own oils than it needs to. It isn't dangerous, but over time it can leave skin dry, irritated and sometimes oilier. A gentler wash and lukewarm water usually fix it."],
+      ["Is it bad if my face feels tight after washing?", "It's a sign the wash is taking off more of your skin's own oils than it needs to. A gentler wash and lukewarm water are the first things I'd change. If it burns or stings, message me."],
       ["Can a gentle cleanser clean acne-prone skin well enough?", "Yes. A face wash only needs to remove oil, sweat, makeup and sunscreen. Treating breakouts is the job of the products you use after it."],
-      ["How often should I wash my face if I have acne?", "Morning and night is enough for most people, plus a rinse or gentle wash after a workout. Washing more often tends to irritate skin rather than clear it."],
-      ["Does Face Reality Ultra Gentle Gel Cleanser remove makeup?", "Yes. It removes makeup and impurities, and it works well as the first wash at night before a second cleanse."],
+      ["How often should I wash my face if I have acne?", "Morning and night, plus after a workout. Washing more often than that tends to irritate skin rather than clear it."],
+      ["Does Face Reality Ultra Gentle Gel Cleanser remove makeup?", "Yes. It removes makeup, and it works well as the first cleanse at night."],
     ],
   },
 
   {
     slug: "mandelic-acid-5-vs-8",
+    headline: "Moving On Up: 5% vs 8% Mandelic Acid",
     title: "5% vs 8% mandelic acid: when to move up",
     short: "5% vs 8% mandelic acid",
-    description: "Started with 5% mandelic serum and still have bumps? How to tell when you're ready for 8%, how to use it, and what to avoid while you step up.",
+    description: "On 5% mandelic serum and wondering about 8%? What mandelic acid does, how I decide when you move up, how to use it, and what not to mix with it.",
     kicker: "Serum",
     hook: "Those little chin bumps. Still.",
-    lede: "You've stuck with the 5% serum. Your skin feels calm, but the bumps on your chin are still there. That's when I'd talk about trying 8%.",
+    lede: "You've stuck with the 5% serum. Your skin feels calm, but the bumps on your chin are still there. Here's how I decide when it's time for 8%.",
     products: ["fr-8pct-mandelic-serum", "fr-5pct-mandelic-serum"],
     published: "2026-12-11",
     body: `
-<h2>What mandelic acid does</h2>
-<p>Mandelic acid is an alpha hydroxy acid (an AHA), like glycolic acid, but with a bigger molecule. Because it's bigger, it works its way into skin more slowly, so it tends to be gentler. That's why I like it for acne-prone and sensitive skin, and for deeper skin tones that are more likely to get dark marks after irritation.</p>
-<p>It helps loosen the dead skin cells that build up and clog pores. Over time that can mean fewer of those small, rough bumps, smoother texture, and help with the red or brown marks old breakouts leave behind.</p>
+<h2>What is mandelic acid?</h2>
+<p>Mandelic acid is an alpha hydroxy acid (an AHA), like glycolic acid, but with a bigger molecule. Because it's bigger, it works its way into skin more slowly, so it tends to be gentler. That's why I like it for acne-prone skin.</p>
+<p>It helps loosen the dead skin cells that build up and clog pores, and it can help reduce the red and brown marks breakouts leave behind.</p>
 
-<h2>Why start with 5%</h2>
-<p>Almost everyone I work with starts at 5%. It gives your skin time to get used to an exfoliating acid without the peeling, stinging or extra breakouts that come from doing too much too fast. Many people do well at 5% for a long time.</p>
+<h2>Which strength do you start on?</h2>
+<p>I start you on the strength that fits your skin, usually the lowest. For dry or normal skin that's often 5%. Oily and combination skin may start higher, depending on how your skin handles it.</p>
 
-<h2>Signs you may be ready for 8%</h2>
-<p>I'd think about moving up when all of these are true:</p>
+<h2>When do you move up to 8%?</h2>
+<p>Moving up a strength is my call, and here's what I look for:</p>
 <ul>
-  <li>You've used the 5% consistently for at least a few weeks.</li>
-  <li>It no longer stings, and your skin isn't peeling, red or flaky.</li>
-  <li>You're seeing some improvement, but it's stalled, and the bumps or clogged pores are still there.</li>
-  <li>The rest of your routine is gentle: a mild wash, a moisturizer, and sunscreen every day.</li>
+  <li>You've used your serum consistently for a few weeks.</li>
+  <li>No stinging, and no flaking.</li>
+  <li>The rest of your routine is gentle: your cleanser, toner, moisturizer and SPF every morning.</li>
 </ul>
-<p>If 5% is still stinging or your skin feels raw, stay where you are. Moving up won't fix irritation. It adds to it.</p>
+<p>If that sounds like you, bring it up at your next visit or message me, and we'll decide together.</p>
 
-<h2>How to use the 8% serum</h2>
+<h2>How do you use it?</h2>
 <ol>
-  <li>Wash with a gentle cleanser and pat dry.</li>
-  <li>Apply a thin layer as the label directs. Face Reality's mandelic serums are made for the morning routine.</li>
-  <li>Follow with your moisturizer.</li>
-  <li>Finish with sunscreen. AHAs make skin more sensitive to the sun, so this step isn't optional.</li>
+  <li>Wash and pat dry, then your toner.</li>
+  <li>Apply your mandelic serum at the step we set for your routine. Not sure whether yours is a morning or a night step? Message me and I'll tell you exactly where it goes.</li>
+  <li>Then eye gel and moisturizer.</li>
+  <li>In the morning, finish with SPF. Every active makes you burn more easily, so this step isn't optional.</li>
 </ol>
-<p>When you first switch, it's normal to feel a little tingle. Stinging that lasts, peeling, or redness means your skin needs a break: go back to every other day, or back to 5% for a while.</p>
+<p>Start a few days a week and build up as your skin allows. If it ever burns or stings, or your skin feels sensitive, stop and message me.</p>
 
-<h2>What to avoid while you step up</h2>
+<h2>What shouldn't you mix it with?</h2>
 <ul>
-  <li><strong>Doubling up on exfoliants.</strong> Skip scrubs, peel pads and other acids while your skin adjusts.</li>
-  <li><strong>Retinoids at the same time.</strong> If you also use a retinol or prescription retinoid, ask before combining them. Many people can use both, but not on the same night at first.</li>
-  <li><strong>Waxing on treated areas.</strong> Pause the serum for a few days before facial waxing, and tell your esthetician you use it.</li>
-  <li><strong>Broken or sunburned skin.</strong> Don't apply it over open spots, cuts or a sunburn.</li>
+  <li><strong>Retinol or retinal.</strong> Never on the same night as an acid. If you're on a prescription retinoid, message me before you start mandelic.</li>
+  <li><strong>Other exfoliants.</strong> Two exfoliants don't go on the same night, and that includes scrubs and peel pads.</li>
+  <li><strong>Before a facial.</strong> Pause it 3 to 5 days before your facial. Afterward, wait 2 or 3 days before going back to it, and about a week after a peel, dermaplaning or microchanneling.</li>
+  <li><strong>Freshly treated or waxed skin.</strong> Nothing active goes on skin that was just treated or waxed.</li>
 </ul>
 
-<h2>What moving up gives you</h2>
-<p>Smoother skin and fewer of those stubborn little bumps, without starting over with something harsher. Mandelic acid keeps working on clogged pores and on the marks old breakouts leave behind, so the skin you see in a few months is clearer and more even. If 5% is already doing the job, stick with it. Stronger isn't automatically better. The right strength is the one your skin handles every day.</p>
+<h2>This may not be the right time for 8% if you:</h2>
+<ul>
+  <li>Still feel any stinging or see flaking on your current strength.</li>
+  <li>Just started a new product, or just had a facial or peel.</li>
+  <li>Have deep, painful bumps or breakouts that scar. Those need a plan, not a stronger serum, so let's look at your skin together. Sometimes that plan includes a dermatologist.</li>
+</ul>
 
-<h2>When to get help</h2>
-<p>Deep, painful bumps, cysts, or breakouts that leave scars need more than a stronger serum. That's when a visit makes sense, so we can look at your skin together and build a plan, and sometimes that plan includes a dermatologist.</p>
+<h2>So… is moving up worth it?</h2>
+<p>When your skin is ready, it can be. When it isn't, more exfoliation doesn't mean faster results. I tell everyone to give a routine 90 days to start seeing real results, and it depends on your skin and how consistent you are. The right strength is the one your skin handles every day.</p>
 `,
     faq: [
-      ["Is 8% mandelic acid stronger than 5%?", "Yes. It has more mandelic acid, so it exfoliates more. Most people start at 5% and move up once their skin handles it comfortably."],
-      ["How long should I use 5% mandelic acid before 8%?", "At least a few weeks of consistent use, with no stinging, peeling or redness. If 5% still irritates your skin, stay at 5%."],
-      ["Can I use mandelic acid every day?", "Many people use it daily once their skin is used to it. Start slowly, and cut back if your skin stings, peels or turns red."],
-      ["Do I need sunscreen with mandelic acid?", "Yes. Exfoliating acids make skin more sensitive to the sun, so wear sunscreen every morning while you use it."],
-      ["Is mandelic acid good for darker skin tones?", "It's often a good choice, because it works more gently than many other acids, and irritation is what tends to cause dark marks. Start at a low strength either way."],
+      ["Is 8% mandelic acid stronger than 5%?", "Yes. It has more mandelic acid, so it exfoliates more. I move clients up after a few weeks with no stinging or flaking."],
+      ["How long should I use 5% mandelic acid before 8%?", "At least a few weeks of consistent use, with no stinging or flaking. Moving up is something we decide together."],
+      ["Can I use mandelic acid every day?", "Start a few days a week and build up as your skin allows. If it burns, stings or your skin feels sensitive, stop and message me."],
+      ["Do I need sunscreen with mandelic acid?", "Yes. SPF 30 or higher every morning: acids make your skin burn more easily."],
+      ["Can I use mandelic acid with retinol?", "Not on the same night. Never put a retinol or retinal on the same night as an acid. If you're on a prescription retinoid, message me first."],
     ],
   },
 
   {
     slug: "hydrating-toner-acne-prone-skin",
+    headline: "The Thirst Is Real: Why Every Routine I Build Has a Toner",
     title: "Do you need a hydrating toner? When acne-prone skin feels dry",
     short: "Do you need a hydrating toner?",
-    description: "Most routines don't need a toner. When acne treatments leave skin dry, a hydrating toner can help. Here's when to use one and how.",
+    description: "Why I put a hydrating toner in every acne routine, how to use it, and which one fits oily, combination or dry skin.",
     kicker: "Toner",
     hook: "Does your face cream need a hand?",
-    lede: "Face wash off. Face cream on. Done? Most days, that may be all you need. If your skin still feels dry, here's where I'd think about a toner.",
-    products: ["fr-moisture-balance-toner"],
+    lede: "Face wash off. Face cream on. Done? Not in my routines. Here's why a toner always comes right after you wash.",
+    products: ["fr-moisture-balance-toner", "fr-soothing-radiance-toner"],
     published: "2026-12-11",
     body: `
-<h2>Toners aren't what they used to be</h2>
-<p>A lot of people remember toner as the stinging, alcohol-heavy liquid you wiped on after washing. Many toners today are the opposite: thin, watery layers that add hydration before your moisturizer. They're not a required step. But they can help in one common situation.</p>
+<h2>Aren't toners the stinging stuff?</h2>
+<p>A lot of people remember toner as the alcohol-heavy liquid you wiped on after washing. The toners I use are the opposite: thin, watery layers that put hydration back in before the rest of your routine.</p>
 
-<h2>When a hydrating toner helps</h2>
-<p>Acne treatments work, but many of them dry skin out. Mandelic and other acids, benzoyl peroxide and retinoids can all leave skin feeling tight or flaky, even if it's oily. That's dehydration: skin short on water, not necessarily on oil.</p>
-<p>A hydrating toner puts water back in before your moisturizer seals it in. I'd consider one if:</p>
-<ul>
-  <li>Your skin feels tight or looks dull even though it gets oily during the day.</li>
-  <li>Your acne products leave dry or flaky patches.</li>
-  <li>You'd rather not switch to a heavier cream that might feel greasy.</li>
-</ul>
+<h2>Why is it in every routine I build?</h2>
+<p>Acne products work, but many of them dry skin out. Mandelic and other acids, acne meds and retinoids can leave skin feeling tight or dull, even when it's oily. That's dehydration: skin short on water, not necessarily on oil.</p>
+<p>A hydrating toner puts that water back right after you wash, so your serum and moisturizer go on comfortable skin. That's why, morning and night, my routines go: cleanser, toner, then everything else.</p>
 
-<h2>When you can skip it</h2>
-<p>If your skin feels comfortable after your moisturizer and stays that way, you don't need a toner. A short routine you actually follow beats a long one.</p>
+<h2>Which toner fits your skin?</h2>
+<p>For oily and combination skin, it's usually the <strong>Face Reality Moisture Balance Toner</strong>. It's made to replenish hydration and help hold in moisture, and my tip is to use it on dehydrated skin to fight the dryness from your acne products.</p>
+<p>For dry or normal skin, I usually use the <strong>Soothing Radiance Toner</strong> instead.</p>
 
-<h2>How to use it</h2>
+<h2>How do you use it?</h2>
 <ol>
   <li>Wash and pat your face until it's just damp.</li>
-  <li>Apply the toner as the label directs. I like to press it in with clean hands instead of wiping it on with cotton, so less ends up on the pad.</li>
-  <li>Follow with your serum, if you use one, then your moisturizer.</li>
+  <li>Apply the toner as the label directs. Pressing it in with clean hands wastes less than a cotton pad.</li>
+  <li>Follow with your serum, eye gel and moisturizer, thin to thick, and SPF in the morning.</li>
 </ol>
-<p>You can use it morning and night. On days your skin is especially dry, a second layer before moisturizer is fine.</p>
 
-<h2>The one I use: Face Reality Moisture Balance Toner</h2>
-<p>It's a skin-conditioning toner made to replenish hydration, help hold in moisture and soothe dry skin. It works for oily and combination skin too, which is exactly who tends to get dehydrated from acne products. It comes in a 6 oz bottle, and a 2 oz size if you want to try it first.</p>
+<h2>Message me first if:</h2>
+<ul>
+  <li>Your acne products are leaving you flaky, red or peeling.</li>
+  <li>Anything burns or stings.</li>
+  <li>Your skin is still dry after you add hydration.</li>
+</ul>
+<p>Dryness like that can mean a product is too strong or used too often. A toner isn't the fix for that, and I'd rather adjust your routine first.</p>
 
-<h2>What it gives you</h2>
-<p>Skin that feels comfortable and looks fresh instead of tight, dull or flaky, while you keep the moisturizer you already like. Well-hydrated skin also tends to put up with acne treatments better, which means fewer breaks from the products that are clearing you up. If your skin already feels good, you don't need it.</p>
-
-<h2>If dryness doesn't improve</h2>
-<p>If your skin is still dry, red or flaking after adding hydration, your treatment products may be too strong or used too often. That's worth a conversation before you add anything else.</p>
+<h2>So… is a toner worth it?</h2>
+<p>In my routines, yes. It's a small step, but hydrated skin is usually more comfortable with acne treatments, which makes it easier to stay consistent. And consistency is what gets results.</p>
 `,
     faq: [
-      ["Do I need a toner if I have acne?", "Not necessarily. A toner is optional. A hydrating toner helps most when acne treatments leave your skin dry or tight."],
+      ["Do I need a toner if I have acne?", "In every routine I build, a toner comes right after you wash. A hydrating one helps with the dryness acne products can cause."],
       ["Can oily skin be dehydrated?", "Yes. Oil and water are different things. Skin can make plenty of oil and still be short on water, especially when you use drying acne products."],
-      ["When do I apply toner in my routine?", "Right after washing, while your skin is still a little damp, before serum and moisturizer."],
-      ["Should I use a cotton pad for toner?", "You can, but pressing a hydrating toner in with clean hands wastes less product."],
+      ["When do I apply toner in my routine?", "Right after washing, morning and night, before your serum and moisturizer."],
+      ["Which toner is right for my skin?", "For oily or combination skin I usually use the Moisture Balance Toner, and for dry or normal skin the Soothing Radiance Toner. Ask me if you're not sure."],
     ],
   },
 
   {
     slug: "how-to-use-pimple-patches",
+    headline: "Hands Off: How to Use Pimple Patches (and When to Skip Them)",
     title: "How to use pimple patches (and when they don't help)",
     short: "How to use pimple patches",
-    description: "Hydrocolloid pimple patches work best on spots with a white head. How to put them on so they stick, how long to leave them, and when to skip them.",
+    description: "Hydrocolloid pimple patches work best on spots with a white head. How to put them on, how long to leave them, and when to message me instead.",
     kicker: "Spot patches",
     hook: "Step away from the mirror",
     lede: "One spot. Three trips past the mirror. If it has a white tip and your fingers keep finding it, I'd put a patch on it and call it a night.",
     products: ["fr-invisiclear"],
     published: "2026-12-11",
     body: `
-<h2>What a pimple patch does</h2>
-<p>Most pimple patches are made of hydrocolloid, a material first used to cover wounds. It soaks up fluid and keeps the spot covered. On a pimple, that means it can draw out some of what's inside and help it flatten, and it keeps your fingers, your pillowcase and the day's dirt off it.</p>
-<p>Honestly, that second part may matter just as much. A lot of the marks my clients worry about come from picking, not from the pimple itself. A patch makes it much harder to pick.</p>
+<h2>What does a pimple patch do?</h2>
+<p>Most pimple patches are made of hydrocolloid, a material first used to cover wounds. It soaks up fluid and keeps the spot covered. On a pimple, that means it can help draw out what's near the surface and help it flatten, and it keeps your fingers, your pillowcase and the day's dirt off it.</p>
+<p>Honestly, that second part matters just as much. Never pick, squeeze or pop: picking is what turns a pimple into a mark that sticks around. A patch makes it much harder to pick.</p>
 
-<h2>When patches work best</h2>
+<h2>When do patches work best?</h2>
 <ul>
   <li><strong>Spots with a white or yellow head.</strong> There's fluid near the surface for the patch to absorb.</li>
-  <li><strong>A spot that's already opened.</strong> A patch keeps it covered and protected while it heals.</li>
   <li><strong>Spots you can't stop touching.</strong> Even if it doesn't come to a head, it keeps your hands off.</li>
 </ul>
 
-<h2>When they don't help much</h2>
-<ul>
-  <li><strong>Deep, sore bumps with no head.</strong> Cysts and nodules sit too deep for a surface patch to reach.</li>
-  <li><strong>Blackheads and tiny closed bumps.</strong> Those respond better to steady exfoliation, like a mandelic serum.</li>
-  <li><strong>Breakouts all over.</strong> Patches are for a few spots. Lots of breakouts need a routine, not more stickers.</li>
-</ul>
-
-<h2>How to put one on so it sticks</h2>
+<h2>How do you put one on?</h2>
 <ol>
   <li>Wash your face and dry the spot completely.</li>
-  <li>Put the patch on before any serum, moisturizer or sunscreen, so it sticks to bare skin.</li>
+  <li>A spot treatment goes on last, only on the spot. Keep moisturizer off that one spot so the patch can stick.</li>
   <li>Press it down for a few seconds, especially the edges.</li>
-  <li>Leave it on for several hours or overnight. Check the pack for exact timing.</li>
-  <li>When it turns white or cloudy, it's absorbed what it can. Peel it off slowly and use a fresh one if you need to.</li>
+  <li>Leave it on as the pack directs, usually several hours or overnight.</li>
+  <li>When it turns white or cloudy, peel it off slowly and use a fresh one if you need to.</li>
 </ol>
-<p>Don't squeeze the spot before you patch it. If it opens on its own, clean it gently, let it dry, then patch it.</p>
 
-<h2>The ones I keep on hand: Face Reality invisiClear</h2>
-<p>These are professional-grade, transparent hydrocolloid patches. They help drain and flatten pimples, protect spots from dirt, and are clear enough to wear during the day. There are 24 in a pack.</p>
+<h2>Skip the patch and message me if:</h2>
+<ul>
+  <li>The bump is deep and sore with no head. Patches can't reach that deep.</li>
+  <li>It's hot, painful or spreading. Send me a photo.</li>
+  <li>You're breaking out all over. That needs a routine, not more patches.</li>
+  <li>The same deep bumps keep coming back. We'll plan it together, and I'll bring in a dermatologist when it needs one.</li>
+</ul>
+<p>Blackheads and tiny closed bumps don't respond to patches either. They need the right exfoliant, and I'll pick that for you.</p>
 
-<h2>What they give you</h2>
-<p>A spot that heals faster and flatter, and hands that stay off it. Picking is what turns a pimple into a mark that lingers for weeks, so a patch on a spot you're tempted to touch is really protecting the skin you'll have next month. There are 24 in a pack, so keep one handy. For deep, sore bumps that keep coming back, talk with a skin doctor.</p>
+<h2>Which patches do I keep on hand?</h2>
+<p><strong>Face Reality invisiClear</strong>: professional-grade, transparent hydrocolloid patches that help drain and visibly flatten pimples and protect them from dirt. They're clear enough to wear during the day, and there are 24 in a pack.</p>
+
+<h2>So… are pimple patches worth it?</h2>
+<p>For the right spot, yes. They help a spot with a head flatten, and they keep your hands off it, which protects your skin from the marks picking leaves. Keep a pack in your bag for the spot you can't stop touching.</p>
 `,
     faq: [
-      ["Do pimple patches actually work?", "They work best on spots with a white head, where they absorb fluid and help the spot flatten. They also stop picking, which helps prevent marks. They don't do much for deep, painful bumps."],
-      ["How long should I leave a pimple patch on?", "Several hours or overnight, until it turns white or cloudy. Check your pack's directions for exact timing."],
-      ["Can I put a pimple patch on a popped pimple?", "Yes. Clean the spot gently, let it dry, then patch it to keep it covered while it heals."],
-      ["Should I put a pimple patch on before or after moisturizer?", "Before. Patches stick best to clean, dry, bare skin."],
-      ["Do pimple patches help cystic acne?", "Not much. Cysts are too deep for a surface patch. Deep, painful or recurring bumps are a reason to see a professional."],
+      ["Do pimple patches actually work?", "They work best on spots with a white head, where they absorb fluid and help the spot flatten. They also stop picking. They don't reach deep, painful bumps."],
+      ["How long should I leave a pimple patch on?", "As the pack directs, usually several hours or overnight, until it turns white or cloudy."],
+      ["When does a pimple patch go on in my routine?", "Last, and only on the spot. Keep moisturizer off that spot so the patch sticks."],
+      ["Do pimple patches help cystic acne?", "No. Cysts are too deep for a surface patch. If a bump is deep, painful or keeps coming back, message me."],
     ],
   },
 
   {
     slug: "sunscreen-for-acne-prone-skin",
+    headline: "Rain or Shine: Sunscreen for Acne-Prone Skin",
     title: "Sunscreen for acne-prone skin: how much and when",
     short: "Sunscreen for acne-prone skin",
-    description: "How much sunscreen your face needs, when to put it on and reapply, and why it matters for acne marks. From a licensed esthetician in Woodland Hills.",
+    description: "How much sunscreen your face needs, when to put it on and reapply, and which ones I use for acne-prone skin. From a licensed esthetician in Woodland Hills.",
     kicker: "Sunscreen",
     hook: "The quick coffee that turned into lunch",
     lede: "You meant to be out for ten minutes. Now you're picking a table outside. That's the sort of day I'd put sunscreen on before the first stop.",
-    products: ["fr-daily-spf-30"],
+    products: ["fr-powdermineral-spf-50", "fr-brilliant-defense-50", "mx-spf-50-mineral-spf"],
     published: "2026-12-11",
     body: `
-<h2>Why sunscreen matters more when you have acne</h2>
-<p>Sunscreen isn't only for beach days. If you have acne, it does two jobs that matter every day:</p>
+<h2>Why does sunscreen matter more with acne?</h2>
+<p>It's the one product that protects everything else we're doing. Every active makes you burn more easily, and sun is what brings dark spots back.</p>
 <ul>
-  <li><strong>It helps keep acne marks from getting darker.</strong> The red, pink or brown marks a breakout leaves behind tend to darken and last longer in the sun.</li>
-  <li><strong>It protects skin that's using acne treatments.</strong> Exfoliating acids like mandelic acid, and retinoids, make skin more sensitive to sunlight.</li>
+  <li><strong>It helps keep acne marks from getting darker.</strong> The red and brown marks a breakout leaves behind darken in the sun.</li>
+  <li><strong>It protects skin that's using acne treatments.</strong> Acids like mandelic, and retinoids, make skin more sensitive to sunlight.</li>
 </ul>
 <p>Here in the Valley, that's most days of the year.</p>
 
-<h2>How much to use</h2>
-<p>Most people use far too little. A good rule for the face is about a quarter teaspoon. Another way to measure: two finger-lengths, squeezed along your index and middle fingers, covers your face and neck. Using less than that gives you less protection than the number on the bottle.</p>
+<h2>How much do you need?</h2>
+<p>More than most people use: about two thin fingers' worth for your face and neck. Squeeze it along your index and middle fingers. Using less gives you less protection than the number on the bottle. Used properly, a 2 oz sunscreen on the face lasts about a month.</p>
 
-<h2>When to put it on</h2>
+<h2>When do you put it on?</h2>
 <ol>
-  <li>Make it the last step of your morning routine, after moisturizer.</li>
-  <li>Put it on about 15 minutes before you go outside.</li>
+  <li>Every morning, rain or shine, as the last step of your routine.</li>
   <li>Don't forget your ears, neck and hairline.</li>
-  <li>Reapply every two hours while you're outside, and after swimming, sweating or towel-drying. Follow the label for water resistance.</li>
+  <li>Reapply every two hours while you're outside, and after swimming or sweating.</li>
+  <li>Sitting by a sunny window counts too: reapply if you're in a room with windows.</li>
 </ol>
-<p>Sitting by a sunny window or driving counts too. UVA light comes through glass.</p>
+<p>At night, wash it off. Double cleanse if you wore SPF.</p>
 
-<h2>What to look for if you break out easily</h2>
+<h2>What should you look for?</h2>
 <ul>
   <li><strong>Broad spectrum, SPF 30 or higher.</strong> “Broad spectrum” means it protects against both UVA and UVB.</li>
-  <li><strong>Made for acne-prone skin.</strong> Look for formulas labeled as not clogging pores or acne-safe.</li>
-  <li><strong>A texture you'll actually wear.</strong> The best sunscreen is the one you put on every morning. If it feels heavy or greasy, you'll skip it.</li>
+  <li><strong>Mineral if your skin is sensitive, acne-prone or freshly treated.</strong></li>
+  <li><strong>One you'll actually wear.</strong> The best sunscreen is the one you put on every single morning.</li>
 </ul>
 
-<h2>The one I recommend: Face Reality Daily SPF 30 Plus</h2>
-<p>It's a lightweight, broad-spectrum SPF 30 made for acne-prone skin, with ingredients that add acne-clearing support. It's acne-safe, and it's the last step of every morning routine I put together for clients. It comes in a 2 oz tube.</p>
+<h2>Which ones do I use?</h2>
+<p>The SPFs in my routines are <strong>Face Reality PowerMineral SPF 50</strong>, <strong>Brilliant Defense SPF 50</strong> and the <strong>Mixi Skincare Mineral SPF 50</strong>. The ones I carry are the ones I trust, so ask me which fits you.</p>
 
-<h2>What it gives you</h2>
-<p>The skin you'll have in ten years. Daily sun is the biggest reason skin ages early: fine lines, uneven tone and dark spots. For acne-prone skin it also keeps the marks old breakouts leave from darkening and sticking around. Wearing sunscreen every morning is one of the simplest ways to keep looking like yourself, just younger for longer. The best one is the one you like enough to wear on a regular Tuesday, not only at the beach.</p>
+<h2>So… is daily sunscreen worth it?</h2>
+<p>Every single morning, yes. It protects your skin while your treatments work, and it helps keep the marks old breakouts leave from getting darker. Pick the one you like enough to wear on a regular Tuesday, not only at the beach.</p>
 `,
     faq: [
-      ["How much sunscreen should I put on my face?", "About a quarter teaspoon for the face, or two finger-lengths for the face and neck."],
-      ["Does sunscreen cause breakouts?", "Some can, especially heavy formulas. Choose a broad-spectrum sunscreen made for acne-prone skin, and wash it off fully at night."],
-      ["Do I need sunscreen if I'm inside all day?", "If you sit near windows or drive, yes. UVA light passes through glass, and it can darken acne marks."],
-      ["How often should I reapply sunscreen?", "Every two hours while you're outside, and after swimming, sweating or towel-drying."],
-      ["Does sunscreen help acne scars?", "It helps keep the red and brown marks from breakouts from getting darker, so they fade sooner. Raised or pitted scars need professional treatment."],
+      ["How much sunscreen should I put on my face?", "About two thin fingers' worth for the face and neck."],
+      ["Does sunscreen cause breakouts?", "Some heavy formulas can. If your skin is acne-prone or sensitive, I lean mineral, and wash it off fully at night."],
+      ["Do I need sunscreen if I'm inside all day?", "If you're in a room with windows, yes, and reapply. Light through glass can still darken acne marks."],
+      ["How often should I reapply sunscreen?", "Every two hours while you're outside, and after swimming or sweating."],
+      ["Does sunscreen help acne marks?", "It helps keep the red and brown marks from breakouts from getting darker. Raised or pitted scars need professional treatment, so ask me."],
     ],
   },
 ];
