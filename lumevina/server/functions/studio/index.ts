@@ -37,6 +37,8 @@
 //                                                    to imported clients who haven't booked here or been invited
 // POST { action: "sales_tax_set", rate_pct }        sales tax on studio product sales (site_settings "sales_tax"); 0 turns it off
 // POST { action: "hours_get" } / { action: "hours_set", value }   her hours (site_settings → js/hours.js)
+// POST { action: "day_notes_get", from, to } / { action: "day_note_set", date, slot, reason }   why a day is closed or hours
+//                                                    are blocked (studio_day_notes, private); an empty reason removes it
 // POST { action: "service_settings_set", value, base? }   her deposits per service and her forms (site_settings →
 //                                                    js/service-settings.js; functions/book charges the deposits).
 //                                                    base: the `at` of the saved copy this change started from; when the
@@ -438,6 +440,24 @@ Deno.serve(async (req) => {
       const value = cleanHours(body.value);
       await db.from("site_settings").upsert({ key: "hours", value, updated_at: new Date().toISOString() });
       return json({ value });
+    }
+    case "day_notes_get": {
+      const DAY = /^\d{4}-\d{2}-\d{2}$/;
+      const from = String(body.from ?? ""), to = String(body.to ?? "");
+      if (!DAY.test(from) || !DAY.test(to)) return json({ reason: "date" }, 400);
+      const { data, error } = await db.from("studio_day_notes").select("date, slot, reason").gte("date", from).lte("date", to).limit(2000);
+      if (error) return json({ reason: "needs_setup" }, 500);   // the table isn't there yet (schema.sql not re-run)
+      return json({ notes: (data ?? []).map((n: any) => ({ date: String(n.date).slice(0, 10), slot: n.slot, reason: n.reason })) });
+    }
+    case "day_note_set": {
+      const date = String(body.date ?? ""), slot = String(body.slot ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(slot === "day" || /^\d{1,4}-\d{1,4}$/.test(slot))) return json({ reason: "slot" }, 400);
+      const reason = String(body.reason ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+      const { error } = reason
+        ? await db.from("studio_day_notes").upsert({ date, slot, reason, updated_at: new Date().toISOString() })
+        : await db.from("studio_day_notes").delete().eq("date", date).eq("slot", slot);
+      if (error) return json({ reason: "needs_setup" }, 500);
+      return json({ ok: true, reason });
     }
     case "photo_set":
     case "photo_reset": {
