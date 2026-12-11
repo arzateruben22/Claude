@@ -118,7 +118,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     list += s.price_cents; dur += s.dur_min; deposit += depositCents(settings, id);
     if (excluded(id)) { procellDeposit += depositCents(settings, id); procellCents += s.price_cents; }   // ProCell and the medium-depth peels keep their deposit and price for members
   }
-  dur = Math.max(30, Math.ceil(dur / 30) * 30);
+  dur = Math.max(15, Math.round(dur));   // her real minutes, added up (Dec 11 2026: rounding up to half hours hid real openings)
   const buf = buffersFor(settings, services);   // her prep and clean-up time around it (not part of the visit, never shown)
 
   // a member's facial: only when they're signed in, so nobody spends someone else's

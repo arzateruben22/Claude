@@ -814,7 +814,7 @@
       '<label>Treatment<select name="svc" required>' + opts + "</select></label>" +
       '<label>And<select name="svc2"><option value="">(nothing else)</option>' + opts + "</select></label>" +
       '<label>Day<input name="date" type="date" required value="' + dayKey(t) + '"></label>' +
-      '<label>Time<input name="time" type="time" required step="1800" value="12:00"></label>' +
+      '<label>Time<input name="time" type="time" required step="900" value="12:00"></label>' +
       '<label class="ap-wide">Note (they see it in their confirmation)<input name="note" autocomplete="off" placeholder="Booked by phone"></label>' +
       "</div>" +
       '<label class="ap-check"><input type="checkbox" name="sms"> Text them a reminder the day before</label>' +
@@ -839,7 +839,7 @@
     var services = [v("svc")].concat(v("svc2") ? [v("svc2")] : []);
     var hm = v("time").split(":"), start = (+hm[0]) * 60 + (+hm[1] || 0);
     if (!v("name") || !f.elements.email.checkValidity() || !v("email") || !v("date") || isNaN(start)) { say("Add their name, email, the day and the time.", true); return; }
-    start = Math.round(start / 30) * 30;
+    start = Math.round(start / 15) * 15;   // quarter hours (Dec 11 2026)
     var paidCents = f.elements.paid.checked ? Math.round(parseFloat(f.elements.paidamt.value || "0") * 100) : 0;
     if (f.elements.paid.checked && !(paidCents > 0)) { say("Type the deposit they already paid, like 50.", true); f.elements.paidamt.focus(); return; }
     var btn = f.querySelector("[type=submit]");

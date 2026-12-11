@@ -192,7 +192,7 @@ export function applyServiceEdits(s: ServiceSettings) {
   for (const a of s.added ?? []) {
     const e = s.services?.[a.id] ?? {};
     (CATALOG as any)[a.id] = {
-      name: e.name || a.name, price_cents: Math.round((e.price ?? a.price) * 100), dur_min: Math.max(30, Math.ceil((e.min ?? a.min) / 30) * 30),
+      name: e.name || a.name, price_cents: Math.round((e.price ?? a.price) * 100), dur_min: Math.max(5, Math.round(e.min ?? a.min)),   // her real minutes (Dec 11 2026: no more rounding up to half hours)
       deposit_cents: Math.round(a.deposit * 100), offered: !e.hidden && !e.deleted,
     };
     ADDED.add(a.id);
@@ -200,7 +200,7 @@ export function applyServiceEdits(s: ServiceSettings) {
   for (const [k, b] of Object.entries(BASE)) {
     const c = CATALOG[k], e = s.services?.[k] ?? {};
     c.price_cents = e.price != null ? Math.round(e.price * 100) : b.price_cents;
-    c.dur_min = e.min != null ? Math.max(30, Math.ceil(e.min / 30) * 30) : b.dur_min;
+    c.dur_min = e.min != null ? Math.max(5, Math.round(e.min)) : b.dur_min;
     c.offered = b.offered && !e.hidden && !e.deleted;
     c.name = e.name || b.name;
   }

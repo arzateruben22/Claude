@@ -79,6 +79,28 @@ Deno.serve(async (req) => {
       const { data } = await db.from("bookings").select("*").gte("date", from).lte("date", to)
         .in("status", ["held", "completed", "no_show", "cancelled"]).order("date").order("start_min").limit(400);
       const rows = data ?? [];
+      // Dec 11 2026: lengths used to be rounded up to half hours (a 65-minute facial was kept as 90), which hid real openings.
+      // Upcoming appointments saved that way shrink to her real minutes, once, here; their Google Calendar copy follows
+      // (the website skips that copy only when its times match the booking). Never made longer.
+      const today = new Date().toISOString().slice(0, 10);
+      let fixed = 0;
+      for (const b of rows) {
+        if (fixed >= 25 || b.status !== "held" || b.date < today || b.dur_min % 30) continue;
+        const ids: string[] = b.services ?? [];
+        if (!ids.length || ids.some((id) => !CATALOG[id])) continue;
+        const real = Math.max(15, ids.reduce((a, id) => a + CATALOG[id].dur_min, 0));
+        if (!(real < b.dur_min)) continue;
+        const { error } = await db.from("bookings").update({ dur_min: real }).eq("id", b.id).eq("status", "held");
+        if (error) { console.error("length fix", b.id, error.message); continue; }
+        fixed++;
+        b.dur_min = real;
+        try {
+          if (b.google_event_id) await removeBooking(b.google_event_id);
+          const gid = await addBooking({ id: b.id, date: b.date, start_min: b.start_min, dur_min: real, title: `${names(ids)} · ${b.guest_name}`, note: b.note ?? "" });
+          await db.from("bookings").update({ google_event_id: gid ?? null }).eq("id", b.id);
+          b.google_event_id = gid ?? null;
+        } catch (e) { console.error("google", String(e)); }
+      }
       const emails = [...new Set(rows.map((b: any) => norm(b.guest_email)).filter(Boolean))];
       const [{ data: cs }, { data: forms }, { data: ms }, { data: rs }] = await Promise.all([
         db.from("contacts").select("email, phone, notes, card_label, visits, last_visit, source").in("email", emails),
@@ -164,7 +186,7 @@ Deno.serve(async (req) => {
       const list = (ids: string[]) => ids.reduce((a, id) => a + (CATALOG[id]?.price_cents ?? 0), 0);
       const sameSvc = services.length === (b.services ?? []).length && services.every((id, i) => id === b.services[i]);
       const settings = await loadServiceSettings(db);
-      const dur = sameSvc ? b.dur_min : Math.max(30, Math.ceil(services.reduce((a, id) => a + (CATALOG[id]?.dur_min ?? 0), 0) / 30) * 30);
+      const dur = sameSvc ? b.dur_min : Math.max(15, services.reduce((a, id) => a + (CATALOG[id]?.dur_min ?? 0), 0));
       const buf = sameSvc ? { pre: b.pre_min, post: b.post_min } : buffersFor(settings, services);
       const timeChanged = date !== b.date || start !== b.start_min || dur !== b.dur_min || buf.pre !== b.pre_min || buf.post !== b.post_min;
       const patch: Record<string, unknown> = {

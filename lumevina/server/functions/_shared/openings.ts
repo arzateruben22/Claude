@@ -103,10 +103,10 @@ export async function usableOffer(db: any, id: string, date: string, start: numb
   return r.ok ? r.offer : null;
 }
 
-/** The minutes an opening would take on her day: its longest treatment, in half hours (a booking's own length), not counting the cleaning after. */
+/** The minutes an opening would take on her day: its longest treatment (a booking's own length, in her real minutes), not counting the cleaning after. */
 const spanOf = (o: Offer) => {
   let d = 30;
-  for (const id of o.services) { const s = CATALOG[id]; if (s) d = Math.max(d, Math.ceil(s.dur_min / 30) * 30); }
+  for (const id of o.services) { const s = CATALOG[id]; if (s) d = Math.max(d, s.dur_min); }
   return d;
 };
 

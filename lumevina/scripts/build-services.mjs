@@ -238,7 +238,7 @@ const ts = `// Lumevina — server-side service catalog
 // menu, ${S.asOf}). Don't edit: change js/services.js and run the script.
 //
 // price_cents  the price ("from" prices are the lowest option)
-// dur_min      the calendar block, in 30-minute steps
+// dur_min      her real minutes for it (Dec 11 2026: no longer rounded up to half hours)
 // deposit_cents  due when booking online (her GlossGenius deposit); 0 = none
 // offered      false = not bookable online (retired, or "message Evelyn first");
 //              kept so older bookings still show their names
