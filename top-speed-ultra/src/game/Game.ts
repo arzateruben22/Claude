@@ -383,7 +383,7 @@ export class Game {
     if (v?.visible) {
       this.traffic.cars=v.depart(this.traffic.cars);
       v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=0;
-      city.stream(p.x,p.z,1);
+      city.stream(v.anchor.x,v.anchor.z,1);
     } else {
       this.clearDeparture(); city.dispose();
       this.stream(60); this.traffic.fill(this.view());
@@ -411,6 +411,9 @@ export class Game {
     const ready=left<20 || (roads<n && tiles<n);
     this.roads.group.visible=this.terrain.group.visible=ready;
     if (!ready) return;
+    // Fill the trailing edge before clipping. A tile border can be less
+    // than a metre from the handoff (Chapman Avenue, ramp 1055).
+    city.stream(a.x,a.z,25);
     v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
     const local=this.traffic.cars;
     this.traffic.fill(this.view());
@@ -3011,7 +3014,9 @@ export class Game {
     const p = this.phys, h = p.psi, sx = Math.sin(h), cz = Math.cos(h);
     if (this.city) {
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
-      this.city.stream(p.x,p.z,budget);
+      // Keep the window fixed across the cut, including the chase camera.
+      const centre=this.departure?.anchor ?? p;
+      this.city.stream(centre.x,centre.z,budget);
       if (this.approach) {
         const a = this.approach.anchor;
         if (Math.hypot(p.x-a.x,p.z-a.z)>9) this.clearApproach();
