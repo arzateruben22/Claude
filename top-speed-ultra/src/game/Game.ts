@@ -2789,17 +2789,24 @@ export class Game {
     const now = performance.now(), key = sx + 'x' + sy;
     if (now - this.rearAt < 500 && key === this.rearKey && this.rearRect.w > 0) return this.rearRect;
     this.rearAt = now; this.rearKey = key;
-    const w = Math.round(portrait ? Math.min(200, sx * 0.52) : Math.min(230, sx * 0.28)), h = Math.round(w * 0.42), x = portrait ? 14 : Math.round((sx - w) / 2) - 30;   // (sideways: a little left of centre, clear of the road sign's place)
+    // On desktop the road sign, 60 s board and heat meter share a 262 px
+    // column. Leave it clear even on the frame before the HUD fades in.
+    // Fit the mirror to the right of it, clear of the 156 px button rail.
+    const desk = !portrait && sx >= 960 && !!document.querySelector('.app[data-hud="desk"]');
+    const w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
+    const h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
     const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
     const boxes: { l: number; r: number; t: number; b: number }[] = [];
     try {
-      for (const el of Array.from(document.querySelectorAll('.hud-plate, .tbtn, .hud-card, .hud-compass, .hud-road, .hud-heat, .hud-chips'))) {
+      for (const el of Array.from(document.querySelectorAll('.hud-plate, .tbtn, .hud-card, .hud-compass, .hud-road, .hud-heat, .hud-bests, .hud-chips'))) {
         const e = el as HTMLElement; if (e.hidden || e.closest('[hidden]')) continue;
         const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) continue;
         const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.opacity === '0') continue;   // (laid out but not shown: the map and the road sign in Pursuit)
         boxes.push({ l: q.left - cv.left, r: q.right - cv.left, t: q.top - cv.top, b: q.bottom - cv.top });
       }
     } catch { /* no page (a test without one): the corner */ }
+    // Do not cache a measurement made while changing screens.
+    if (!boxes.length) this.rearAt = -1e9;
     let top = 10;
     for (let k = 0; k < 8; k++) {
       const hit = boxes.filter((q) => q.l < x + w + G && q.r > x - G && q.t < top + h + G && q.b > top - G);

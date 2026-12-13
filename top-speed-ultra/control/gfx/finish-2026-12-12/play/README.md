@@ -47,3 +47,11 @@ flock "$proof/short.lock" node tests/out/pursuit/run.mjs tests/out/pursuit/final
 node --experimental-strip-types tests/run-highlights.mjs
 GAME_HTML=tests/out/pursuit/final/top-speed-ultra.html npm test -- --only=survival
 ```
+
+## Combined replay
+
+![Chase view from the 405. Earlier mirror above and final mirror below](mirror.webp)
+
+The desktop mirror now sits next to the 262 px score and heat column. Both images use the same 1280 × 720 I-405 North chase camera with a unit about 35 m behind. The settled rectangle moved from (495, 143) to (780, 10), remaining 230 × 97 px. A prior transient placement at (495, 10) could cover the route sign as the HUD appeared. The corrected placement reserves that column during the fade. See `tests/out/finish/{final,mirror}-mirror.png`.
+
+After integration, the patrol spawn distance moved to the same random number generator as the rest of traffic. With that change, the scripted driver was busted at 45.3 s on seed 7 and 129.5 s on seed 11. Seed 17 ran to the test limit of 151.3 s. Changing the generator changes the sequence of traffic. The seed numbers describe separate reproducible cases within the final build. See `tests/out/finish/pursuit/integrated.log`. The earlier tunnel error disappeared when the web build started loading the fonts locally. The final survival group passed 8/8.

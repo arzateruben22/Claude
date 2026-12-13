@@ -1727,7 +1727,7 @@ await group('pursuit', async (use) => {
   });
   await check('Pursuit: a unit on your tail opens the rear view (a strip under the top bar); with none behind it stays shut', async () => {
     // (the owner, 2026-12-01: "I want the cop cars to be displayed chasing me")
-    const r = await game(page, async () => {
+    const r = await game(page, async (timeout) => {
       const g = window.__game;
       if (g.over) await g.start('survival', g.settings.start, 'medium');
       g.setPaused(true);
@@ -1735,14 +1735,23 @@ await group('pursuit', async (use) => {
       g.traffic.clear(); Object.assign(g.pur, { t: 0, heat: 2, bust: 0, spawnT: 99 });
       const ok = g.traffic.spawnCop(g.view(), 35);
       g.fastForward(0.3, {}, 30);
-      const wait = () => new Promise((res) => setTimeout(res, 1500));
+      // Keep the full 1.5 s observation window on both sides. At very
+      // low software-renderer frame rates it can contain no frames.
+      const wait = async () => {
+        const target = g.frames + 2, start = performance.now();
+        await new Promise(res => setTimeout(res, 1500));
+        while (g.frames < target) {
+          if (performance.now() - start > timeout) throw Error('No two frames during the rear-view check');
+          await new Promise(res => setTimeout(res, 100));
+        }
+      };
       g.setPaused(false); const n0 = g.rearDraws; await wait(); g.setPaused(true);
       const q0 = g.rearRect, clear = [...document.querySelectorAll('.hud-plate, .tbtn, .hud-card, .hud-compass, .hud-road, .hud-heat')].every((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return e.hidden || e.closest('[hidden]') || cs.visibility === 'hidden' || cs.opacity === '0' || b.width < 2 || b.right <= q0.x || b.left >= q0.x + q0.w || b.bottom <= q0.top || b.top >= q0.top + q0.h; });
       const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0, rect: { ...g.rearRect }, vw: innerWidth, vh: innerHeight, clear };
       g.traffic.clear(); g.fastForward(0.3, {}, 30);
       g.setPaused(false); const n1 = g.rearDraws; await wait(); g.setPaused(true);
       return { ok, on, off: { tail: g.pur.tail, draws: g.rearDraws - n1 } };
-    });
+    }, FRAMES_MS);
     expect(r.ok && r.on.tail >= 0 && r.on.draws > 0, `the rear view didn't open with a unit behind: ${JSON.stringify(r)}`);
     expect(r.off.tail < 0 && r.off.draws === 0, `the rear view drew with no unit behind: ${JSON.stringify(r)}`);
     // (owner, 2026-12-07: "It shouldn't block the driver when it shows the police": a small mirror in the top band, off the road ahead)
@@ -1784,6 +1793,7 @@ await group('pursuit', async (use) => {
     return `at ${Math.round(r.fast.mph)} mph with a unit ${Math.round(r.fast.near)} m back: meter 0; at ${Math.round(r.slow.mph)} mph: ${r.slow.bust.toFixed(2)} of 3 after 2 s (HUD: pace ${r.slow.hud.pace} mph), draining to ${r.drain.to.toFixed(2)} a second after speeding up; nothing in a run's first 8 s; held slow: "${why}"`;
   });
   await check('Pursuit: stopping with a unit on you gets you busted, twice as fast as just under the pace (the end card says so)', async () => {
+    const previous = await game(page, () => window.__results.length);
     const r = await game(page, async () => {
       const g = window.__game;
       if (g.over) await g.start('survival', g.settings.start, 'medium');
@@ -1797,9 +1807,11 @@ await group('pursuit', async (use) => {
       return { ok, over: g.over, bust: g.pur.bust, near: g.pur.near, b1, over1 };
     });
     expect(r.ok && r.over && r.bust >= 3 && !r.over1 && r.b1 > 1.6 && r.b1 <= 2.05, JSON.stringify(r));
-    // (this run's card, which comes 1.2 s after the run ends: an earlier check's card can still be up until then. Read
-    // at once, the check passed or failed on which card it met: 2026-12-07, "Escaped 0:22 at Heat 1" from the run before)
-    await page.waitForFunction(() => /at Heat 2/i.test(document.querySelector('.result')?.innerText ?? ''), null, { timeout: 30000 }).catch(() => {});
+    // Match the new result event and the current run's Escaped field.
+    // A previous card or a leaderboard entry can also mention Heat 2.
+    await page.waitForFunction(n => window.__results.length > n &&
+      [...document.querySelectorAll('.result dd')].some(e => /at Heat 2/i.test(e.innerText)),
+      previous, { timeout: 30000 });
     await page.waitForSelector('.result h2', { timeout: 30000 });
     const why = await page.locator('.result h2').textContent();
     expect(/Busted/.test(why), `the end card says "${why}"`);
