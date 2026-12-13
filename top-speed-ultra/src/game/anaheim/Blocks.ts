@@ -4,8 +4,13 @@ import { clamp } from '../util';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
 // canopies, the arena shell and the roadside planting are original and deterministic.
-const walls = [0xe0d2ba,0xbaa795,0xb7b6ab,0xd7c5a5,0xa8b7b6,0xb79581];
-const glass = [0x406278,0x557282,0x3f5357,0x67838a];
+// Downtown masonry, resort plaster and the concrete industrial district.
+const walls = [
+  [0xb57959,0xcc986d,0xa46551,0xd9c2a1,0xbd8566,0xe3bd8e],
+  [0xe6d6bd,0xe2bd99,0xe5d5bf,0xd2c0a6,0xe3ca9c,0xc49b80],
+  [0xaaa99d,0xc2b9a5,0xafbabb,0xd3c8ae,0x9aa5a8,0xc3ac94],
+];
+const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
 function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   for (const road of graph.near(x,z)) {
     if (road === omit) continue;
@@ -22,35 +27,111 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
   // Exclude the corners and centre of each facade too. A rectangular approximation
   // must never close the street in front of the original, irregular footprint.
   for (const dx of [-w/2,0,w/2]) for (const dz of [-d/2,0,d/2]) {
+    if (dx===0 && dz===0) continue; // already checked with the larger pad above
     if (!clear(g,x+dx*c+dz*s,z-dx*s+dz*c,1.2)) return;
   }
   const seed = Math.abs((X*57+Z*13)|0);
   const resort = x < -7090 && z > -10970 && z < -8150;
+  const downtown = z < -11871; // southern boundary of the downtown slice
   const tall = H > 100 || (resort && w > 33 && d > 20);
+  const wide = w > 22 && d > 12;
   const height = clamp(H/10,4,40);
-  const paint = walls[seed%walls.length];
-  // Foundation shadow and a narrow roof coping.
+  const district = downtown ? 0 : resort ? 1 : 2;
+  const paint = walls[district][seed%6], trim = glass[district][seed%3];
+  const coping = downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4;
+  const accent = downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a;
+  const industrial = !downtown && !resort && !tall;
+  // The shell ends at the old parapet. Spend the hidden tops of window
+  // bands and internal faces of the piers on the visible street frontage.
   b.pad(x,z,w+3,d+3,angle,0x656457);
-  b.box(x,height/2-0.07,z,w,height+0.08,d,angle,paint);
-  b.box(x,height,z,w+0.55,0.36,d+0.55,angle,0xd2cabe);
+  b.box(x,height/2+0.035,z,w,height+0.29,d,angle,paint);
   if (w*d > 650) b.box(x,height+0.8,z,Math.min(12,w/3),1.5,Math.min(6,d/3),angle,0x938e80);
-  // Hotel gallery and dark glass bands, or clerestory windows on low industrial units.
+
+  // Footprints have no door data. Put the fullest treatment on the side
+  // facing a nearby mapped road. Both ends of a long block still get glass.
+  let front = seed%4, nearest = Infinity;
+  for (const road of g.near(x,z)) {
+    const p = road.path(), q = p.project(x,z,p.len/2);
+    const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
+    const dist = dx*dx+dz*dz;
+    if (dist >= nearest) continue;
+    nearest = dist;
+    const u = dx*c-dz*s, v = dx*s+dz*c;
+    front = Math.abs(u)-w/2 > Math.abs(v)-d/2 ? (u>0 ? 1 : 3) : (v>0 ? 0 : 2);
+  }
   const floors = tall ? Math.max(1,Math.floor(height/3.65)) : 1;
-  for (let i=0;i<floors;i++) {
-    const y = tall ? (i+0.55)*height/floors : height*0.65;
-    const shade = glass[(seed+i%2)%glass.length];
-    b.box(x,y,z,w+0.14,tall ? 1.8 : 1.05,d+0.14,angle,(seed+i)%4 ? shade : -shade);
-  }
-  if (tall) for (let j=-1; j<=1; j+=2) {
-    for (const fraction of [-0.41,-0.12,0.22,0.44]) {
-      const u = fraction*w, v = j*d/2;
-      b.box(x+u*c+v*s,height/2,z-u*s+v*c,0.52,height,0.58,angle,paint);
+  const step = height/floors;
+  for (let j=0;j<4;j++) {
+    const main = j===front, end = j%2===1;
+    const half = (end ? d : w)/2, depth = (end ? w : d)/2;
+    const sign = j<2 ? 1 : -1;
+    const nx = sign*(end ? c : s), nz = sign*(end ? -s : c);
+    const cx = x+depth*nx, cz = z+depth*nz;
+    // Local horizontal and vertical spans, with separate depths for the
+    // lower and upper edges of a sloped awning or a bevel under the coping.
+    const panel = (l:number,r:number,lo:number,hi:number,color:number,a=0.06,aTop=a) => {
+      const ax=cx+nx*a, az=cz+nz*a, bx=cx+nx*aTop, bz=cz+nz*aTop;
+      b.quad(color,ax+l*nz,lo,az-l*nx,ax+r*nz,lo,az-r*nx,
+        bx+r*nz,hi,bz-r*nx,bx+l*nz,hi,bz-l*nx);
+    };
+    const span = half-Math.min(half*0.16,0.92);
+    const lit = (seed+j)%4===0;
+    const entry = Math.min(2.8,span*0.36);
+    // Brick shopfronts, plaster hotel galleries and metal clerestories.
+    // Leave a solid return at each corner, even on a narrow lot.
+    panel(-half,half,height-0.33,height+0.18,coping,0.02,0.2);
+    for (let i=0;i<floors;i++) {
+      const base = i*step;
+      const lo = industrial ? height*0.6 : base+(i ? 0.88 : 0.43);
+      const hi = industrial ? lo+0.98 : base+Math.min(step-0.68,i ? 2.85 : 3.05);
+      const tint = glass[district][(seed+j+i)%3];
+      if (tall && main) {
+        const split = span*((seed+i)%3-1)*0.4;
+        panel(-span,split-0.18,lo,hi,(i+seed)%3===0 ? -tint : tint);
+        panel(split+0.18,span,lo,hi,(i+seed)%3===1 ? -trim : trim);
+      } else panel(-span,span,lo,hi,(lit && i%2===0) ? -tint : tint);
     }
-  }
-  if (!tall && w > 22 && d > 12) {
-    for (let i=-1;i<=1;i++) {
-      const u = w*i/4, v = d/2;
-      b.box(x+u*c+v*s,1.45,z-u*s+v*c,4.3,3,0.22,angle,0x747880);
+    if (!tall && !wide) {
+      if (main) {
+        panel(-entry,entry,-0.08,2.48,0x26363b,0.11);
+        panel(-span,span,2.5,2.97,accent,0.27,0.08);
+      }
+      continue;
+    }
+    // Shadow line below the cornice, plus inset window piers. The sill
+    // colour and projecting canvas distinguish the shops from loading bays.
+    panel(-half,half,height-0.53,height-0.33,trim,0.075);
+    if (tall || main) {
+      const count = main && span>19 ? 5 : 4;
+      for (let i=1;i<count;i++) {
+        const u = span*(2*i/count-1);
+        panel(u-0.27,u+0.27,0.12,height-0.55,i===count/2 ? accent : paint,0.1);
+      }
+    }
+    if (industrial) {
+      if (main) for (const u of [-span*0.5,span*0.5]) {
+        panel(u-2.5,u+2.5,-0.08,2.94,0x34434c,0.13);
+        panel(u-2.26,u+2.26,-0.08,2.65,0x818c90,0.16);
+        panel(u-2.6,u+2.6,2.94,3.19,0xb57040,0.26,0.08);
+      }
+    } else if (main || tall) {
+      panel(-entry,entry,-0.08,2.73,0x243a43,0.135);
+      panel(-0.09,0.09,-0.08,2.64,coping,0.16);
+      const cover = downtown ? span : Math.min(span,6.6);
+      panel(-cover,cover,2.7,2.94,accent,0.27);
+      panel(-cover,cover,2.94,3.22,downtown ? accent : coping,0.27,0.03);
+      if (tall) {
+        panel(-cover,cover,2.59,2.7,main ? -0xd9b784 : trim,0.03,0.27);
+        // On the lower galleries use the trim panel as a high window.
+        if (floors===1 && height>=5.5) panel(-span,span,height-2.04,height-0.93,trim);
+        else panel(-span,span,3.22,3.41,trim,0.08);
+      } else if (height>=5.5) {
+        // Three upper panes over the deep storefront, with masonry returns.
+        for (let i=-1;i<=1;i++) {
+          const u = span*i*0.61;
+          panel(u-span*0.17,u+span*0.17,height-2.04,height-0.93,i===0 && lit ? -trim : trim);
+        }
+      }
     }
   }
 }
