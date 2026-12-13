@@ -114,7 +114,9 @@ export const sbU = (u: number) => u - 3.2 + SHUFFLE_U0;
  *  the second, the fourth by the shuffleboard where the old main door was; 4 booths, 16 seats, as before */
 // (2026-12-09, the mirror) the fourth booth (u 10.3 to 12.45, where the mirrored main door's way in runs now) moved into
 // the storefront door's old gap, u 20.55 to 22.7, between booths 1 and 2: the four in one run, 16 seats as before
-export const BOOTH_US = [18.4, 22.75, 24.9, 20.55], BOOTHS = BOOTH_US.length;
+// Shift the run 20 cm toward the patio door. Otherwise the corner by the
+// partition cuts off the servers' passage on some 0.5 m walk-grid alignments.
+export const BOOTH_US = [18.2, 22.55, 24.7, 20.35], BOOTHS = BOOTH_US.length;
 
 export const ZONES: Zone[] = ([
   ['darts', DARTS.u0, DARTS.u1, 11.5, 15.8], ['pool', 8.9, 17.4, 4.3, 9.5], ['shuffleboard', SHUFFLE_U0, SHUFFLE_U0 + 6.7, 1.15, 1.75],
