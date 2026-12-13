@@ -425,7 +425,9 @@ export class Animator {
     this.rotPost(B.neck, [0, 1, 0], this.yaw * 0.35); this.rotPost(B.head, [0, 1, 0], this.yaw * (this.lookTarget ? 0.6 : 0.45));
     this.rotPost(B.neck, [1, 0, 0], -this.pitch * 0.3); this.rotPost(B.head, [1, 0, 0], -this.pitch * 0.6);
     this.legs(rest);
-    if (this.highSeat && (this.sitW || this.trans)) this.restHands(rest);
+    // The crowd releases the seat before the hands finish lifting off it.
+    group.userData.tableHandsActive = this.highSeat && (this.sitW > 0 || this.trans !== 0);
+    if (group.userData.tableHandsActive) this.restHands(rest);
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     // the drawn body's place, as an offset on the root bone (zero unless a sit, a stand or a turn is in progress)
     const gy = group.rotation.y, c = Math.cos(gy), s = Math.sin(gy), ex = this.vx - group.position.x, ez = this.vz - group.position.z;

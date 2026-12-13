@@ -15,6 +15,9 @@ await build({
     export { makeSkeleton } from './src/onfoot/people/skeleton';
     export { Animator } from './src/onfoot/people/anim';
     export { BENCH_TREAD, BENCH_SECONDS, benchTread, STOOL_TREAD, stoolTread, MOUNT_SECONDS } from './src/onfoot/people/furniture';
+    export { Crowd } from './src/onfoot/venues/sportsbar/crowd';
+    export { ClipLayer } from './src/onfoot/engine/sim/clips';
+    export { buildBlocky } from './src/onfoot/blocky/person';
     export { Player } from './src/onfoot/lot57/player';
     export { PATIO_HIGHTOP, slots, frontU } from './src/onfoot/venues/sportsbar/layout';
     export { surfaces } from './src/onfoot/venues/sportsbar/objects';
@@ -25,7 +28,7 @@ await build({
   format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.webp': 'empty' },
 });
 const { Group, Vector3, PerspectiveCamera, makeSkeleton, Animator, BENCH_TREAD, BENCH_SECONDS, benchTread, STOOL_TREAD, stoolTread, MOUNT_SECONDS,
-  Player, PATIO_HIGHTOP, slots, frontU, surfaces, castPerson, CROWD_CAST, LOOKS, blockyRig, layout, buildFigure } = await import(pathToFileURL(out).href);
+  Player, Crowd, ClipLayer, buildBlocky, PATIO_HIGHTOP, slots, frontU, surfaces, castPerson, CROWD_CAST, LOOKS, blockyRig, layout, buildFigure } = await import(pathToFileURL(out).href);
 
 // The simplest figures have sharp corners at the knees, sleeves and shoes.
 const figures = [1, 2].flatMap(lod => CROWD_CAST.map(({ id }) => {
@@ -187,3 +190,54 @@ for (const face of [0, 1.17, -Math.PI / 2]) for (const stepOver of [false, true]
   p.stand(true); assert.equal(p.gliding, false);
 }
 console.log('PASS first-person stool and bench transitions at three angles, reduced motion');
+
+// The crowd releases the seat as soon as a walk starts. A guest feeling Low
+// must keep their hands clear until the visual dismount catches up. Run the
+// actual crowd pose layers with one guest, no lighting or background cards.
+for (const windowSeat of [true, false]) {
+  const floor = 0.15, tableY = windowSeat ? floor + 1.10 : PATIO_HIGHTOP.top;
+  const seat = { id: 0, x: 0, z: 0, ax: windowSeat ? railX : 0, az: windowSeat ? railZ : -0.55,
+    kind: windowSeat ? 'stool' : 'hightop', tableY };
+  const noop = () => {};
+  const crowd = Object.assign(Object.create(Crowd.prototype), {
+    life: { T: 0, clips: new ClipLayer(), res: { release: noop }, ctxRef: {
+      clock: () => ({ night: 0 }), venue: { seats: [seat] }, set: { all: [] },
+      grid: { height: () => floor, isFree: () => true, path: () => [] },
+    } },
+    slots: new Map([['chair', { seatId: 0 }]]), staff: [], fillers: new Map(), pendingClips: [],
+    cards: { begin: noop, blob: noop, end: noop }, social: { heldByYou: () => false },
+    boneCache: new WeakMap(), applyBody: noop, indoorAt: noop, setFill: noop,
+  });
+  let depth = 0, exits = 0;
+  for (const { id, opts, unique, lod } of figures) for (const fps of [30, 60]) {
+    const p = buildBlocky({ ...opts, lod }, id);
+    const n = { p, key: id, slot: 'chair', label: 'Low', draw: 'lod' + lod, heading: 0, x: 0, z: 0, y: floor + 0.31 };
+    crowd.npcs = [n];
+    const { bones } = p.group.getObjectByName(n.draw).skeleton;
+    const point = new Vector3(), hands = [...unique.values()].filter(({ b }) => /^(hand|fing|thumb|fore)/.test(bones[b].name));
+    crowd.drawBodies(0.25); // start seated
+    crowd.walkTo(n, [5 * seat.ax, 5 * seat.az]);
+    assert.equal(n.slot, null);
+    // Walk straight out through the seat's approach point at Low mood speed.
+    const [ax, az] = n.path[0], step = (1.25 * 0.9) / (fps * Math.hypot(ax, az));
+    n.y = floor; n.heading = Math.atan2(ax, az);
+    for (let frame = 0; frame < 2 * fps; frame++) {
+      n.x += ax * step; n.z += az * step;
+      crowd.drawBodies(1 / fps);
+      p.group.updateMatrixWorld(true);
+      for (const { b, v } of hands) {
+        const { x, y, z } = point.copy(v).applyMatrix4(bones[b].matrixWorld);
+        const edge = windowSeat ? Math.min(z - 0.30, 0.60 - z) : 0.40 - Math.max(Math.abs(x), Math.abs(z - patioDist));
+        depth = Math.max(depth, Math.min(edge, tableY - y, y - tableY + (windowSeat ? 0.04 : 0.075)));
+      }
+    }
+    // The normal walking slump should return once the hands are free.
+    const chest = p.group.getObjectByName('chest'), slumped = chest.quaternion.clone();
+    p.update(0);
+    assert.ok(Math.abs(chest.quaternion.angleTo(slumped) - 0.12) < 1e-5);
+    p.dispose();
+    exits++;
+  }
+  console.log('Low mood', windowSeat ? 'window' : 'patio', exits, 'exits, maximum hand intrusion mm', (depth * 1000).toFixed(2));
+  assert.ok(depth < 0.001);
+}
