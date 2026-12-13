@@ -14,12 +14,13 @@ export async function startClub(html, now = Date.now) {
 
 // Never mix synthetic provision() credentials or preassigned scores into a
 // signed room. Membership, aliases and invite codes are private server data.
-export async function startVerifiedClub(html, { issuer, publicKey, members, database, now = Date.now }) {
+export async function startVerifiedClub(html, { issuer, publicKey, members, database, timedMile = false, now = Date.now }) {
   const auth = admissions(issuer,publicKey);
-  return listen(html,now,auth,members,database);
+  const mile = timedMile === true ? await (await import('./mile.mjs')).course() : null;
+  return listen(html,now,auth,members,database,mile);
 }
 
-async function listen(html, now, auth, members, database) {
+async function listen(html, now, auth, members, database, mile) {
   const accounts = new Map(), tickets = new Map(), sessions = new Map();
   const active = account => account?.allowed13Plus === true && !state.suspended(account.id);
   const blocked = (a,b) => state.blocked(a.id,b.id);
@@ -52,11 +53,12 @@ async function listen(html, now, auth, members, database) {
       }
       const outgoing = state.requested(a.id,b.id), incoming = state.requested(b.id,a.id);
       const peer = sessions.get(b.session);
-      if (!peer && !incoming && !outgoing && !b.verifiedMileMs) continue;
+      const mileMs = mile ? state.best(b.id,mile.version) : b.verifiedMileMs;
+      if (!peer && !incoming && !outgoing && !mileMs) continue;
       // Even a reconnecting friend gets a new opaque identifier for each viewer session.
       if (!s.ids.has(b)) s.ids.set(b, randomUUID());
       const sid = s.ids.get(b), alias = b.alias;
-      rows.push({ sid, alias, incoming, outgoing, mutual:incoming && outgoing, mileMs:b.verifiedMileMs });
+      rows.push({ sid, alias, incoming, outgoing, mutual:incoming && outgoing, mileMs });
       if (peer) present.push({ sid, alias, bay:peer.bay });
     }
     const lines = [];
@@ -102,6 +104,23 @@ async function listen(html, now, auth, members, database) {
       if (!Number.isInteger(body.bay) || !BAYS[body.bay]) return;
       s.bay = body.bay;
       return snapshot(s);
+    }
+    if (mile && action === 'mile-start') {
+      if (!body || Array.isArray(body) || typeof body !== 'object' || Object.keys(body).length ||
+          (s.race && t < s.race.due) || t < a.nextStart) return;
+      a.nextStart = t+2000;
+      s.race = mile.begin(t);
+      return {run:s.race.run, version:mile.version, tick:0};
+    }
+    if (mile && action === 'mile-input') {
+      if (!s.race || body?.run !== s.race.run) return;
+      const race = s.race;
+      s.race = null; // Invalid, repeated or stale inputs end this run.
+      const result = race.advance(body,t);
+      if (!result) return;
+      if (result.ms) state.finish(a.id,mile.version,result.tick);
+      else s.race = race;
+      return result;
     }
     if (action === 'text') {
       const text = body.text;

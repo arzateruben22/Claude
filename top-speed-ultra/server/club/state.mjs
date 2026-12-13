@@ -26,6 +26,10 @@ export function openState(file = ':memory:') {
     ) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS open_cases ON cases(reporter,subject,why) WHERE status='open';
     CREATE INDEX IF NOT EXISTS cases_subject ON cases(subject,at);
+    CREATE TABLE IF NOT EXISTS bests (
+      account TEXT NOT NULL, course TEXT NOT NULL, ticks INTEGER NOT NULL CHECK(ticks BETWEEN 1800 AND 14400),
+      PRIMARY KEY(account,course)
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS restrictions (
       subject TEXT PRIMARY KEY, mutedUntil INTEGER NOT NULL DEFAULT 0, suspended INTEGER NOT NULL DEFAULT 0
     ) STRICT;
@@ -62,6 +66,15 @@ export function openState(file = ':memory:') {
         SELECT ?,?,?,? WHERE (SELECT count(*) FROM admissions WHERE account=? AND seen>?)<6
         ON CONFLICT(nonce) DO NOTHING`).run(nonce,subject,now,Math.max(until,now+60000),subject,now-60000);
       return row.changes === 1;
+    },
+    finish(account,course,ticks) {
+      sql(`INSERT INTO bests(account,course,ticks) VALUES(?,?,?)
+        ON CONFLICT(account,course) DO UPDATE SET ticks=excluded.ticks WHERE excluded.ticks<bests.ticks`)
+        .run(account,course,ticks);
+    },
+    best(account,course) {
+      const row = sql('SELECT ticks FROM bests WHERE account=? AND course=?').get(account,course);
+      return row ? Math.round(row.ticks*1000/120) : undefined;
     },
     blocked(a,b) {
       return !!sql("SELECT 1 FROM contacts WHERE kind='block' AND ((actor=? AND peer=?) OR (actor=? AND peer=?))").get(a,b,b,a);
