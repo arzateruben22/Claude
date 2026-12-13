@@ -35,7 +35,7 @@ export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'Ea
 const CELL = 50;
 // the version of the height passes: bump it when bridgeSags(), levelSantaAna(), levelReturns(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 11;
+export const LEVELS = 12;
 interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -329,6 +329,24 @@ export class Network {
         return -drop * (1 - t * t * (3 - 2 * t));
       });
     }
+
+    // After its loop, the ramp onto the 73 North climbed at 14% and then
+    // crossed the mainline surface twice. Start climbing earlier. Round the
+    // crest before the shoulders meet and follow the freeway to the merge.
+    const ramp = this.paths[794], north = this.paths[12], join = ramp?.out.find(j => j.to === north);
+    if (!join || ramp.next !== north || ramp.main || north?.label !== 'CA-73 North' ||
+        ramp.label !== north.label || Math.abs(join.s - 1016.66) > 2) return;
+    const start = 912, a = ramp.at(start, 0), pr = north.project(a.x, a.z, join.toS);
+    const road = north.sample(pr.s);
+    this.fitGrade(ramp, [
+      [660, ramp.height(660), ramp.sample(660).slope], [735, 114.3, 0.01],
+      [847, 119.8, 0.051], [878, 120.72, 0], [start, road.y, road.slope],
+    ]);
+    this.adjustGrade(ramp, (s, i) => {
+      if (s < start) return 0;
+      north.project(ramp.xs[i], ramp.zs[i], pr.s, pr);
+      return north.height(pr.s) - ramp.ys[i];
+    });
   }
 
   // The 241 crest was sampled 1.3 km apart in the two directions, putting one deck
