@@ -1,0 +1,27 @@
+e64bc86, original sweep plus the signed diagonal
+car 101538 samples, rms mm 1.33 -> 0.40 under deck 7 -> 0
+post 101538 samples, rms mm 18.28 -> 1.45 under deck 1990 -> 0
+arm 101538 samples, rms mm 34.26 -> 0.72 under deck 6043 -> 0
+post (other light angles) 507690 samples, rms mm 17.80 -> 1.67 under deck 8063 -> 8
+arm (other light angles) 507690 samples, rms mm 33.60 -> 0.81 under deck 24923 -> 0
+post (backward sun, signed diagonal) 304614 samples, rms mm 18.08 -> 1.46 under deck 4857 -> 0
+yaw -60 degrees, maximum corner error 0 mm
+yaw -30 degrees, maximum corner error 0 mm
+yaw 0 degrees, maximum corner error 0 mm
+yaw 30 degrees, maximum corner error 0 mm
+yaw 60 degrees, maximum corner error 0 mm
+Projection geometry passed
+
+Revised, same sampling
+car 101538 samples, rms mm 1.33 -> 0.40 under deck 7 -> 0
+post 101538 samples, rms mm 18.28 -> 1.37 under deck 1990 -> 0
+arm 101538 samples, rms mm 34.26 -> 0.30 under deck 6043 -> 0
+post (other light angles) 507690 samples, rms mm 17.80 -> 1.38 under deck 8063 -> 0
+arm (other light angles) 507690 samples, rms mm 33.60 -> 0.28 under deck 24923 -> 0
+post (backward sun, signed diagonal) 304614 samples, rms mm 18.08 -> 1.41 under deck 4857 -> 0
+yaw -60 degrees, maximum corner error 0 mm
+yaw -30 degrees, maximum corner error 0 mm
+yaw 0 degrees, maximum corner error 0 mm
+yaw 30 degrees, maximum corner error 0 mm
+yaw 60 degrees, maximum corner error 0 mm
+Projection geometry passed
