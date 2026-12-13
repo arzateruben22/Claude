@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { VehicleShadows } from './render/vehicleShadows';
 import { ProbeDetails } from './render/probeDetails';
 import { ReflectionProbe } from './render/probe';
 import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor } from './settings';
@@ -364,6 +365,7 @@ export class Game {
     if (this.lampsOff || !this.composer || this.style) return 0;
     return !this.dev.phone && this.live.ao ? 4 : 2;
   }
+  private shadows?: VehicleShadows;
   private reflected?: ProbeDetails;
   private probeDetails = (centre: THREE.Vector3, refresh: boolean) => {
     const d = this.reflected ??= new ProbeDetails();
@@ -387,6 +389,7 @@ export class Game {
     // ground and the buildings stay.
     const hide = this.probeHide; hide.length = 0;
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
+    if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
       const im = o as THREE.InstancedMesh;
@@ -2664,6 +2667,10 @@ export class Game {
       this.perfCalls = 0; this.perfTris = 0;
       return;
     }
+    if (this.live.ao && !this.style) {
+      if (!this.shadows) { this.shadows = new VehicleShadows(); this.scene.add(this.shadows.mesh); }
+      this.shadows.update(this.env, this.roads, this.traffic, this.car.root, 2 * SPEC.halfW, 2 * SPEC.halfL, this.phys.airborne);
+    } else if (this.shadows) this.shadows.mesh.visible = false;
     this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat);
@@ -3943,6 +3950,7 @@ export class Game {
     cv.removeEventListener('webglcontextrestored', this.onContextRestore);
     this.restorers.clear();
     this.style?.detach(); this.style = null;
+    this.shadows?.dispose();
     this.reflected?.dispose();
     this.renderer.dispose();
   }
