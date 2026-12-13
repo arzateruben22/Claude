@@ -12,6 +12,7 @@ import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } fr
 import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
+import { PhotoMode } from './PhotoMode';
 import { formatReport, copyText } from './feedback';
 import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
@@ -850,6 +851,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         // is the menu's own component (SettingsPanel), over this paused drive.
         return (
           <div className="overlay center themed pause-ov">
+            {game.current && <PhotoMode game={game.current} />}
             <div className="panel narrow paused" role="dialog" aria-labelledby="pause-title">
               <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{tile === 'free' ? 'Free Drive' : DIFFICULTY[tile].label}</p></div>
               <h2 id="pause-title">Paused</h2>

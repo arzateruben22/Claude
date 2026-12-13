@@ -2,6 +2,7 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import * as THREE from 'three';
+import { PhotoRig } from './photo';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -1089,11 +1090,24 @@ export class Game {
     if (this.attract && on) return;
     if (this.paused === on) return;
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
+    if (!on) this.photoMode(false);
     this.paused = on;
     if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); } else { this.audio.resume(); this.last = performance.now(); }
     this.ev.pause(on);
   }
   get isPaused() { return this.paused; }
+  private photo: PhotoRig | null = null;
+  photoMode(on: boolean) {
+    if (on && this.paused) return this.photo ??= new PhotoRig(this.camera);
+    this.photo?.restore(); this.photo = null;
+    return null;
+  }
+  // Read immediately after drawing so the normal swap chain can stay discardable.
+  photoFrame() {
+    if (!this.paused || !this.photo) throw new Error('Photo mode closed');
+    this.updateCamera(0); this.draw(performance.now(), 0);
+    return this.renderer.domElement;
+  }
   // The cars only the store gives, into the garage outside the slot count (entitlements.ts storeCars, profile
   // setStoreCars): the OC Hypercar Founder Edition while its grant is owned, and the Rossini Scarlatta while the pack's
   // car is unlocked (castPack.ts: its grant, or a test-mode build's TEST switch). One that is no longer held leaves the
@@ -2609,7 +2623,7 @@ export class Game {
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
     this.draw(now, dt);
-    this.renderCorner(dt);
+    if (!this.photo) this.renderCorner(dt);
     if (!this.attract) {
       this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free' });
       const h = this.hyper;
@@ -2648,7 +2662,7 @@ export class Game {
       this.perfCalls = 0; this.perfTris = 0;
       return;
     }
-    this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
+    if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
@@ -2672,6 +2686,7 @@ export class Game {
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;
     this.env.renderFlare();
+    if (this.photo) return;
     this.renderRearView();
     this.renderSkyDirect();                             // the sky camera's fallback, over the finished frame
   }
@@ -3109,11 +3124,12 @@ export class Game {
   // ----------------------------------------------------------------------------------------- cameras
   private tmpQ = new THREE.Quaternion(); private tmpE = new THREE.Euler(0, 0, 0, 'YXZ'); private tmpV = new THREE.Vector3(); private wantP = new THREE.Vector3(); private wantQ = new THREE.Quaternion();
   // the camera actually in use: the menu's attract drive is filmed cinematically, a run uses the player's choice
-  private view3(): CamMode { return this.attract ? 'cinematic' : this.cam; }
+  private view3(): CamMode { return this.photo ? 'chase' : this.attract ? 'cinematic' : this.cam; }
   // the sun and sky as the cabin's daylight takes them (cabin-light.ts setCabinDay; the cockpit interiors pass, 2026-12-07)
   private cabinSunO = { dir: null as unknown as THREE.Vector3, color: null as unknown as THREE.Color, intensity: 0, sky: null as unknown as THREE.Color, skyIntensity: 0 };
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   private updateCamera(dt: number) {
+    if (this.photo) return this.photo.frame(this.camera, this.car.root.position, this.phys.psi);
     const c = this.input.c, p = this.phys, portrait = this.camera.aspect < 0.95, view = this.view3();
     const speedK = clamp(Math.abs(p.vx) / 90, 0, 1);
     let fov = 60;
