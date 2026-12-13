@@ -4,6 +4,110 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 12:42 PM PT · Driving back from Anaheim · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) into `claude/pursuit-one` (`489b286`,
+2026-12-13 02:04:42 +0000). [Matched frames, scores, evidence and reproduction](control/gfx/return-2026-12-13/README.md).
+The control for this pass is the previous PR head `e64bc86`. Below, `out` means `tests/out/return/` and
+`crew(NAME)` means `tests/out/crew/NAME/top-speed-ultra/tests/out/return/`. The builds were frozen separately.
+All game browser evidence uses Playwright Chromium with SwiftShader. Tests are automated. No iPhone, human
+driver, production identity, moderation team or live hosting was used.
+
+### Free Drive and the visual comparison
+
+- 22 signed, directed returns now join five freeway directions. Follow a green map spur. Choosing a
+  destination explicitly still places the car. The two CA-22 gaps at 339 and 1016 still use transfers.
+  The [source and geometry checks](control/gfx/return-2026-12-13/entrances/README.md) passed, including
+  the 36 ramp hops, three starts, all 22 street approaches, seven known shared edges and all 15 drivable
+  inbound joins. Nine more candidate entrances lacked the required road classification.
+- `anaheim-entries` passed all 17 inbound cases. `anaheim-approach` passed all 15 mapped joins, retaining
+  all 376 local drivers, all 252 on render lists, both transfer exclusions, abort, Pursuit and route isolation.
+  `anaheim-return` initially failed because attract throttle carried over and a 9 m placement jumped a tile.
+  With the pedals released and streamed approach, 1055 still showed 24/25 tiles. Anchoring its last window
+  at the cut fixed that. All 22 then passed with 25 tiles, 1,908/1,908 drivers retained across the trials,
+  zero position, heading or speed reset and at most 1.39 mm vertical travel over the whole 120 Hz tick.
+  See `out/check-v1.log`, `out/combined-anaheim-return.log` and `out/final-anaheim-return.log`.
+- The 70 s steering trial reached two of three mainlines. Ramp 472 needed another 1.83 m. Giving each
+  run up to 90 s passed 3/3. Ramps 321, 355 and 472 reached the correct I-5 directions after 434, 816
+  and 797 m with no further placement. See `out/drive.log` and `out/drive90.log`.
+- At ramp 124 the share of pixels changing by at least 24 mean RGB levels across 4 cm went from
+  10.18% to 5.17% by day and 6.26% to 1.07% by night. At 209 it went from 10.67% to 6.37% and
+  at 149 from 12.59% to 9.69%. The new 472 return measured 0.81%. The first shoulder created
+  a divider inside a merge. A level-aware clearance check removed it. See
+  `tests/out/followup/now-low-124-{day,night}-{-0.02,0.02}.png` (same frozen HTML),
+  `out/polish-low-124-{day,night}-{-0.02,0.02}.png` and `out/{original,polish}-low-472-{0,32,69.98,70.02}-day.png`.
+  The original had no road at the intended outbound coordinates. The first camera experiment with a stale
+  car orientation was discarded and repeated with the car snapshot synced on both builds.
+- GPT-6.3 Astra scored the blinded pairs 5.00 → 6.75/10, weighted roads 50% (4 → 7), cockpit 25%
+  (7 → 7) and seated poses 25% (5 → 6). This is a location-specific visual judgement. The reviewer
+  preferred the older 124 shoulder and still noticed the seam, foreground barrier and sparse scenery.
+
+### Controls, poses and private Club
+
+- [Cockpit and shadows](control/gfx/return-2026-12-13/cockpit/README.md). Both runs passed 32 saved-lens
+  poses. Worst hub and turn-distance coverage was 118 and 31 px, then zero and zero. The full dial still
+  has some overlap. The first elbow placement obscured more text. Exact camera equality failed by
+  0.0185 mm. The two render pairs have 387 calls and 1,222,341 triangles each, with varying clouds.
+  See `crew(visuals)/jas-{base,after}-{left,right}.png`. Phone selection 4/4, zero failures. Both
+  shadow suites passed. Revised projection cleared 1,624,608 samples. The earlier eight misses were
+  on the mirrored diagonal, with zero on the actual backward shaft before and after.
+- [Furniture](control/gfx/return-2026-12-13/furniture/README.md). Measured window hand overlap went
+  from 20.00 to 0 mm, patio lower body from 37.50 to 0 mm. A 21 cm shift blocked two paths. A 12 cm
+  shift and 5 cm higher surface passed 99 positions and service at 25 offsets. Passed 98 cycles, four
+  drink heights, 28 booth cycles, 21/21 directions, 10/10 walkers, 32/32 simulation, 17/17 crowd,
+  seating 3/3 before and after (89 seats), and Low touch actions 6/6. Build and typecheck passed.
+  See `crew(motion)/{before,after}-window-jas-cruz-118.png` and `{before,after}-patio-marcus-bell-79.png`.
+  Studio blocks isolate seat contact. Hand hover, held cups, cheering and neighbours need live inspection.
+- [Pursuit](control/gfx/return-2026-12-13/pursuit/README.md). The assisted city stop can apply up to
+  21 m/s² correction in an emergency. The first target changed routine stops, so we corrected it.
+  All 230 ordinary variations matched. Both 40-stop runs passed with no crossings or collisions.
+  Abrupt guards fell from 20 to 12, all remaining at 10–20 m. Worst loss in a 35 m stop fell from
+  23.308 to 0.175 m/s per tick. The two initial fixture problems involved shared distance and signal
+  grace. Street-chase tests passed. 12/12 drives on each build and 18/18 more by difficulty finished.
+  Pressure rose on higher settings. Tuning remains unchanged pending human trials. The dynamics
+  exporter initially missed two control dependencies. Fixed export passed 2,984/2,984 against
+  `e64bc86` and 30/30 on the older control smoke check. No car spec changed.
+- [Club](control/gfx/return-2026-12-13/club/README.md). The private instrument view accepts real controls.
+  A trusted sign-out revokes outstanding access across restart. Six local suites recorded 15 PASS lines
+  before and after. Revocation 2/2, ghost data 1/1, browser exclusions 4/4, signed viewer 2/2,
+  preflight 1/1, paired component and full-build pilots 3/3 each. Integrated mile suite passed 3/3.
+  Two signed views agreed on 25,675 ms. The real-clock component retry recorded 25,575 ms. One early
+  real-time drive was lost, a diagnostic timed out, a full pilot stalled and the first paired driver
+  sampled too early. See `out/club-{before,after,ready,driving,finish}.png`. No bot-resistance or
+  hosting claim. The isolated ordinary HTML matched the previous build exactly. Test store and ads remain unchanged.
+
+### Integration and budgets
+
+- Web builds passed, including a byte-identical clean rebuild of the reviewed HTML (`8226af7a9c02`).
+  Frozen baseline `784556492b07`, first combined `fd5a5c980f24`, pinned window `faab373adc59`.
+  Vite's large chunk warning remains. The item-specific groups above ran on the corresponding frozen builds.
+- Standard phone GPU selection 2/2 on the combined build. Low 97.7 MB, Ultra peaks 284.3 and 284.6 MB,
+  Low returns 97.4 and 95.4 MB. The initial outbound preset cycle failed the 12 MB recovery check,
+  105.7 → 285.6 → 149.7 MB. Taking the previous texture inventory before removing the freeway fixed
+  the leak. The revised outbound test passed 115.9 → 290.7 → 118.4 MB with no lost context.
+  See `out/combined-{phone,outbound}.log` and `out/polish-outbound.log`.
+- `npm test -- --only=pursuit,modes` targeted selection passed 11/11 on the combined build, including
+  patrol, rolling blocks, mirrors, pace, bust, Free Drive pickups, the 60 s meter, end card and share text.
+  See `out/combined-routes.log`. These targeted checks did not run every group in the full suite.
+- High timing includes SwiftShader pixel readback. The original 24 paired samples averaged 2.67% less
+  time after the visual changes but two positions had slower medians. The final build (`7d68b66637fd`)
+  culls remote freeway cars only in the overlap while retaining the full simulation. Its complete
+  `anaheim-approach` and `anaheim-return` checks both passed again. The new 24 pairs averaged 3.85%
+  less time and had a 2.81% lower median, with the 12 m position 3.06% slower by median (six pairs).
+  A reversed-order rerun at +12 m brought that position to 38 pairs, median 3.07% slower. The combined
+  median over those 56 pairs was 0.43% slower, so we kept working on the High camera.
+- High Free Drive in the last build (`6fca625ac084`) culls distant cars behind the active camera.
+  The 70 m margin retains close shadow casters. Forward and rear lists covered all 29 local drivers
+  (16 front, 18 rear). The simulation, Pursuit and freeway isolation checks passed. Both crossing
+  suites passed again, 15 in and 22 out. Compare `out/high-trim/after-high-124-day-*.png` and
+  `out/after-high-124-day-*.png`. All four frames matched pixel-for-pixel before and after the
+  camera optimisation. Against the original frozen build, six measured pairs per position gave
+  median changes −10.94%, −8.74%, −1.70% and −2.44% at −16, −0.02, +0.02 and +12 m.
+  Over 24 pairs, median time fell 8.19% and mean time fell 3.54%. The slowest single sample rose
+  from 3,717 to 3,996 ms. These software-render times include readback. Physical phone timing,
+  memory, temperature and battery remain open. See `out/camera-{high,visibility}.log` and the
+  [raw observations](control/gfx/return-2026-12-13/observations.json).
+
 ## 2026-12-13 9:58 AM PT · Eight-item follow-up · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) into `claude/pursuit-one` (`489b286`, 2026-12-13

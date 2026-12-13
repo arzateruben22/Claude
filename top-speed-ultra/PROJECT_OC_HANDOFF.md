@@ -8,8 +8,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
 ## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` at `489b286`. It includes
-the five historical Anaheim slices, the two previous polish passes and this follow-up. Start with the
-[latest results](PROJECT_OC_PROGRESS.md) and [evidence](control/gfx/followup-2026-12-13/README.md).
+the historical Anaheim work, the earlier polish passes and the signed on-ramps. Start with the
+[latest results](PROJECT_OC_PROGRESS.md) and [matched evidence](control/gfx/return-2026-12-13/README.md).
 Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads in test mode.
 
 1. **Physical iPhone.** Follow [the device procedure](ios-app/PERF.md) on the oldest target iPhone. Use the
@@ -21,31 +21,33 @@ Treat older queues below as historical. Do not reapply #13–#17. Keep Club off,
    network. Use [the bounds and offline checker](control/gfx/followup-2026-12-13/ca22/README.md) with a
    licensed, directed extract covering 339 and 1016 through the overlap. Verify attribution, both directions,
    real connector IDs, heights, grade and all entries before removing the transfer exceptions. No inferred roads.
-3. **Street transitions.** Review every short approach and the rear camera on device. Look for skyline changes
-   when the window first opens, the changing shoulder, the Ultra-only rear strip and repeated preset switches.
-   A true reverse trip still needs mapped on-ramps and joins. Build one verified entrance first. Carry the same
-   drivers back across it, test with traffic both ways and budget the two layers before expanding. Explicit
-   freeway navigation still places the player. Preserve the previously classified 25 freeway wall flags and the
-   lower-road clearance margin. Run the ordered interchanges suite when changing those roads.
-4. **Cockpit and shadows.** Check grip, wrists, near wheel and tach markings in every cabin on device. The
-   Rossini pivot is clear at both stops. Some dial area is still naturally behind a hand. Inspect the eight
-   residual lamp-shaft samples below the surface in the alternate sun sweep and the moving probe on banks.
-   Keep static buildings on the sun map. Preserve the single projected draw.
-5. **Pursuit.** Run the two street challenges with human drivers plus the six freeway seeds. Compare new and
-   returning players, escapes, curb-lane busts, early brake feel and the next patrol after short links.
-   The 32 m/s, 35 m late-start fixture still needs the emergency guard. Retain signal grace, board exclusions
-   and the one rewarded continue. The scripted runs establish repeatability. Human difficulty remains open.
-6. **On foot.** Inspect the new seat transitions in a busy staffed bar and at Lot 57 on touch hardware,
-   including interrupted approaches, table edges, simultaneous patrons and the first-person camera. Keep the
-   separate booth, bar, tall table, bench, picnic and lawn poses. Review any remaining loose-furniture or
-   multi-person interaction as its own animation. A simplified angled window ledge still showed up to 20 mm
-   of hand overlap. Recheck the actual edge, patio knees, drinks and cheering before extending these poses.
+3. **Street transitions.** Free Drive includes 22 signed on-ramps back to five directed freeways or
+   carriageways. Follow a green spur, for instance from The City Drive toward I-5. The explicit destination
+   shortcut still places the player. Review every turn at normal speed, especially short ramps 102 and 899,
+   paired ramps 355 and 472, and the tile boundary on 1055. Check camera occlusion by the gantries and
+   repeat preset changes in both directions. The terrain, skyline, shoulder tones and traffic behind the car
+   can still change when the short overlap ends. A shared scenery layer and intersection-by-intersection
+   validation are separate work. Audit the remaining nine candidates against classified one-way links before
+   adding them. Preserve the freeway clearance survey and keep street Pursuit isolated.
+4. **Cockpit and shadows.** The tested Rossini hub and turn distance are clear at full lock. Hands still
+   cover part of the dial. Inspect other fields of view and the stylised grips on device. Sweep banked
+   roads in motion under the nearest lamp and reflection probe. Neither shadow diagonal failed in the
+   revised sweep. Preserve the single projected draw and the existing sun map for buildings.
+5. **Pursuit.** Run [the human playtest](control/gfx/return-2026-12-13/pursuit/README.md) on the two
+   streets and the six freeway seeds. Keep the current difficulty values until drivers can judge lane
+   choice, curb-lane busts, and pressure. The 35 m assisted stops passed. At 10–20 m the last guard
+   still intervened 12 times. Review earlier warnings and phase prediction before changing braking
+   or limits. Keep signal grace, leaderboard exclusions, the two tunes and the one rewarded continue.
+6. **On foot.** All tested body rigs cleared the window and patio surfaces. Check slight hand hover,
+   relaxed wrist posture, seat interruptions, raised drinks, cheering, simultaneous patrons, staff
+   and first-person views at both venues. Studio measurements cover seats with surrounding space.
 7. **Sharing.** Build and sign in Xcode, then use the [native checklist](ios-app/README.md) on a physical
    iPhone. Share, cancel, re-open and verify the exported photo, driver card, run card and ghost in a receiving
    app. Check backgrounding, cleanup and low-memory handling. The Swift implementation has no Apple build here.
 8. **Club.** The signed private service is a single local host. Follow [the service notes](control/chat/club-rooms.md).
-   Connect the real server auth client, a trusted eligibility policy and short-lived renewal. Wire a human race
-   to the server input protocol. Add persistent shared storage, moderator access and appeals, retention operations,
+   The [local instrument trial](control/gfx/return-2026-12-13/club/README.md) accepts touch input and the
+   host clocks the run. Connect the real issuer, trusted eligibility and revocation hooks. Validate the actual
+   in-car race on real networks. Add shared storage, moderator access and appeals, retention operations,
    network/load and anti-bot testing, secure hosting and an approved release plan before considering deployment.
    Never derive eligibility from the writable store profile or accept an uploaded time as a verified score.
 

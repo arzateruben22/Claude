@@ -58,6 +58,21 @@ Three independent simulated drivers reached the I-5 carriageways. Ramps 321 and 
 
 The first boundary test inadvertently carried demo throttle and jumped nine metres. The corrected setup exposed a genuine missing edge tile on 1055. Pinning the city window to the crossing fixed that failure. The initial wall geometry also crossed an adjacent ramp. We now check each side against actual nearby carriageways at deck height. The two models still differ in pavement colour, elevation outside the lane, roadside props and skyline. Brief changes are possible as the preview appears and the rear view retires.
 
+## High and phone checks
+
+The first Low → Ultra → Low return test failed the 12 MB recovery allowance. Its 105.7 → 285.6 → 149.7 MB readings exposed retained freeway maps. The old preset is now inventoried before removing the preview. The second run passed at 115.9 → 290.7 → 118.4 MB, with no lost WebGL context. The separate phone regression passed two cycles, peaking at 284.6 MB. Both used 393 × 852 at device scale 3. Physical phone measurements remain open.
+
+High now excludes freeway cars beyond the overlap's visibility range. Once in town, the High Free Drive camera omits drivers over 70 m behind it. All 29 remained in simulation and appeared in the union of forward and rear views. This final camera change kept all four captured frames pixel-identical to the preceding build. The final high-quality timing results compare the new output against the original PR head.
+
+| Ramp 124 position | Median readback time before | After | Change |
+| --- | ---: | ---: | ---: |
+| −16 m | 3,012.5 ms | 2,683.0 ms | −10.94% |
+| −0.02 m | 1,545.5 ms | 1,410.5 ms | −8.74% |
+| +0.02 m | 1,090.5 ms | 1,072.0 ms | −1.70% |
+| +12 m | 1,087.0 ms | 1,060.5 ms | −2.44% |
+
+This is a relative software-render comparison. The runs alternate build order and exclude the first two warm-up pairs. Over 24 measured pairs, median time fell 8.19% and mean time fell 3.54%. The single worst sample rose from 3,717 to 3,996 ms. The earlier build showed a 3.07% median regression at +12 m over 38 pairs, prompting the camera change. Full timing arrays are in [observations.json](observations.json), always in baseline then revised order. The last run is labelled `camera-high`.
+
 ## Other evidence
 
 - [Cockpit masks, lamp fit and camera tolerances](cockpit/README.md)
@@ -67,7 +82,7 @@ The first boundary test inadvertently carried demo throttle and jumped nine metr
 
 ## Reproduction
 
-Use an unmodified baseline and a separate copy of the current build. Run these from the game directory. The retained inbound baseline in `tests/out/followup/now-low-*.png` comes from the previous run. Its verified HTML is byte-identical to the freshly frozen baseline. For a fresh comparison, run the approach script on the original as well and supply those frames to the measurement script.
+Use the frozen baseline in `base`. For a fresh run, save the new build to both `polish` and `camera` under `tests/out/return/`. The original comparison used those names for the visual pass and the final High optimisation. Run these from the game directory. The retained inbound baseline in `tests/out/followup/now-low-*.png` comes from the previous run. Its verified HTML is byte-identical to the freshly frozen baseline. For a fresh comparison, run the approach script on the original as well and supply those frames to the measurement script.
 
 ```sh
 z=tests/out/return
@@ -84,5 +99,6 @@ node "$d/return.mjs" "$z/polish/top-speed-ultra.html" polish
 node "$d/approach.mjs" "$z/polish/top-speed-ultra.html" polish
 python3 "$d/measure.py"
 node tests/anaheim-overlap-budget.mjs "$z/polish/top-speed-ultra.html" --outbound
-node "$d/approach.mjs" "$z/base/top-speed-ultra.html" original high "$z/polish/top-speed-ultra.html"
+node "$d/approach.mjs" "$z/base/top-speed-ultra.html" original high "$z/camera/top-speed-ultra.html"
+node tests/anaheim-visibility.mjs "$z/camera/top-speed-ultra.html"
 ```
