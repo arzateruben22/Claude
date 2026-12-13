@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { smoothstep } from '../util';
 import type { Traffic } from '../traffic/Traffic';
 import type { Environment } from '../env/Environment';
+import { ORIGIN, type Path } from '../world/Path';
 import type { Roads } from '../world/Roads';
 
 const LIMIT = 128, FAR = 210;
@@ -12,6 +13,8 @@ export class VehicleShadows {
   private readonly shape = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT * 4), 4);
   private readonly alpha = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT), 1);
   private readonly base = new THREE.Matrix4();
+  private readonly counts: number[] = [];
+  private readonly road = { x: 0, y: 0, z: 0, h: 0, slope: 0, k: 0 };
   private readonly point = new THREE.Vector3();
   readonly mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
@@ -78,7 +81,58 @@ export class VehicleShadows {
     }
   }
 
-  update(env: Environment, roads: Roads, traffic: Traffic, player: THREE.Object3D, w: number, l: number, airborne: boolean) {
+  // Pitch belongs to the road. A car sliding across a grade pitches along a different
+  // axis, cutting one corner of its shadow into the deck. Express the road tangent in
+  // both footprint axes. Outer lanes travel farther for the same change in altitude.
+  private onRoad(path: Path, s: number, d: number) {
+    const r = path.sample(s, this.road), e = this.base.elements;
+    const slope = r.slope / Math.max(0.5, 1 + r.k * d);
+    const x = Math.sin(r.h) * slope, z = Math.cos(r.h) * slope;
+    e[1] = x * e[0] + z * e[2];
+    e[9] = x * e[8] + z * e[10];
+  }
+
+  // Use the two ends of the same soft footprint for a standard's shaft and arm.
+  // Clip to the carriageway. A pole on the far side of the sun casts away from the
+  // lanes, and must not leave a dark stripe hanging off an elevated deck.
+  private standards(roads: Roads, env: Environment, at: THREE.Vector3, sunlight: number) {
+    const sun = env.sunDir, { point, base } = this;
+    for (const chunk of roads.lampChunks) {
+      const L = chunk.lamps, path = chunk.desc.path;
+      if (!L || !path) continue;
+      for (let i = 0; i < L.length; i += 6) {
+        if (this.mesh.count >= LIMIT) return;
+        point.set(L[i] - ORIGIN.x, L[i + 1] - 0.03, L[i + 2] - ORIGIN.z);
+        const d2 = point.distanceToSquared(at);
+        if (d2 > FAR ** 2) continue;
+        const edge = env.shadowEdge(point);
+        if (edge < -7) continue;
+        const side = L[i + 5], grade = -Math.tan(L[i + 4]);
+        base.makeRotationY(L[i + 3]);
+        const e = base.elements;
+        e[9] = grade;
+        const along = -sun.x * e[8] - sun.z * e[10];
+        const reach = 12.3 / Math.max(0.48, sun.y + grade * along);
+        const across = -side * (sun.x * e[0] + sun.z * e[2]) * reach;
+        if (across <= 1) continue;
+        const end = Math.min(across, path.wallR - path.wallL + 0.6);
+        const alpha = sunlight * smoothstep(-7, 2, edge) * (1 - smoothstep(140, FAR, Math.sqrt(d2)));
+        const z = along * reach / across;
+        // The light is 3.45 m in from the pole and the barrier is 0.9 m in.
+        const dx = side * e[0], dz = side * e[2];
+        base.setPosition(point.x - dx * 2.45 + e[8] * z, point.y + grade * z, point.z - dz * 2.45 + e[10] * z);
+        this.add(0.31, 0.31, (dx + e[8] * z) * (end - 1), (dz + e[10] * z) * (end - 1), alpha);
+        const arm = Math.min(3.45, path.wallR - path.wallL + 0.6 - end);
+        if (arm <= 0) continue;
+        base.setPosition(point.x + dx * (end - 3.45) + e[8] * z * end, point.y + grade * z * end,
+          point.z + dz * (end - 3.45) + e[10] * z * end);
+        this.add(0.22, 0.22, dx * arm, dz * arm, alpha * 0.8);
+      }
+    }
+  }
+
+  update(env: Environment, roads: Roads, traffic: Traffic, player: THREE.Object3D, w: number, l: number,
+    airborne: boolean, path: Path, s: number, d: number) {
     const { mesh, base, point } = this, sun = env.sunDir, at = player.position;
     mesh.count = 0;
     const sunlight = 0.42 * Math.min(1, env.sun.intensity / 1.8) * smoothstep(0.06, 0.3, env.daylight);
@@ -86,27 +140,33 @@ export class VehicleShadows {
     if (lamps && !airborne) {
       player.updateMatrix();
       base.copy(player.matrix);
+      this.onRoad(path, s, d);
       point.copy(at);
       this.lamp(roads, w, l, 1.25);
     }
-    for (let k = 0; k < traffic.classes.length; k++) {
-      const body = traffic.bodyInstances(k), cl = traffic.classes[k];
-      for (let i = 0; i < body.count && mesh.count < LIMIT; i++) {
-        body.getMatrixAt(i, base);
-        point.setFromMatrixPosition(base);
-        const d2 = point.distanceToSquared(at);
-        if (d2 > FAR ** 2 || !base.elements[5]) continue;
-        if (lamps) this.lamp(roads, cl.wid, cl.len, cl.height);
-        if (sunlight < 0.01) continue;
-        // Overlap the shadow map by a few metres. Its actual border is in light space,
-        // so the start moves with the sun and the camera instead of following a radius.
-        const edge = env.shadowEdge(point);
-        if (edge < -7) continue;
-        const strength = sunlight * smoothstep(-7, 2, edge) * (1 - smoothstep(140, FAR, Math.sqrt(d2)));
-        const reach = cl.height * 0.82 / Math.max(0.38, sun.y);
-        this.add(cl.wid, cl.len, -sun.x * reach, -sun.z * reach, strength);
-      }
+    this.counts.length = traffic.classes.length;
+    this.counts.fill(0);
+    for (const c of traffic.renderOrder) {
+      if (mesh.count >= LIMIT) break;
+      const k = c.cls, i = this.counts[k]++, body = traffic.bodyInstances(k);
+      if (i >= body.count) continue;
+      body.getMatrixAt(i, base);
+      point.setFromMatrixPosition(base);
+      const d2 = point.distanceToSquared(at);
+      if (d2 > FAR ** 2 || !base.elements[5]) continue;
+      const cl = traffic.classes[k];
+      this.onRoad(c.path, c.s, c.d);
+      if (lamps) this.lamp(roads, cl.wid, cl.len, cl.height);
+      if (sunlight < 0.01) continue;
+      // Overlap the shadow map by a few metres. Its actual border is in light space,
+      // so the start moves with the sun and the camera instead of following a radius.
+      const edge = env.shadowEdge(point);
+      if (edge < -7) continue;
+      const strength = sunlight * smoothstep(-7, 2, edge) * (1 - smoothstep(140, FAR, Math.sqrt(d2)));
+      const reach = cl.height * 0.82 / Math.max(0.38, sun.y);
+      this.add(cl.wid, cl.len, -sun.x * reach, -sun.z * reach, strength);
     }
+    if (sunlight > 0.01 && mesh.count < LIMIT) this.standards(roads, env, at, sunlight);
     mesh.visible = mesh.count > 0;
     if (mesh.visible) this.shape.needsUpdate = this.alpha.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
   }

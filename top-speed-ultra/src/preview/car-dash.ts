@@ -42,6 +42,8 @@ export interface DashReadout {
   turn: DashTurn; nextMi: number; navTo: string; dest: string; destMi: number; road: string;
   // the body's acceleration in g: gx to the right, gy forward
   gx: number; gy: number;
+  // Which Rossini display the driver's wrist crosses near full lock (left -1, right 1).
+  wrist?: number;
   // the redline lit: the cockpit sets it with the wheel's red shift lights (the same test, the same flash)
   redline: boolean;
 }
@@ -436,42 +438,43 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
       return p;
     };
     const left = side((g, r, low, shown) => {
-      const prof = profileWord(r.profile);
-      text(g, 'TOP', 444, 230, 30, accent, 800, 'center', 54);
-      text(g, String(Math.round(r.topMph)), 425, 274, 54, RO.TXT, 700, 'center', 94, 44);
+      const prof = profileWord(r.profile), shifted = r.wrist === -1;
+      text(g, 'TOP', shifted ? 384 : 444, shifted ? 190 : 230, 30, accent, 800, 'center', shifted ? 72 : 54);
+      text(g, String(Math.round(r.topMph)), shifted ? 350 : 425, shifted ? 248 : 274, 54, RO.TXT, 700, 'center', 94, 44);
       text(g, 'MPH', 426, 128, 32, RO.DIM, 700, 'center', 92);
       text(g, prof, 24, 48, 32, accent, 800, 'left', 164);
       chip(g, 194, 24, 76, 44, 'TCS', r.tcs, accent, 26, low);
       chip(g, 280, 24, 76, 44, 'ABS', r.abs, accent, 26, low);
       gMeter(g, 106, 192, 75, r.gx, r.gy, RO.FAINT, accent, low);
       text(g, 'G', 24, 112, 22, RO.DIM);
-      text(g, 'TRIP mi', 340, 155, 25, RO.DIM, 700, 'right');
-      text(g, r.tripMi.toFixed(1), 340, 205, 44, RO.TXT, 700, 'right', 138);
+      text(g, 'TRIP mi', shifted ? 300 : 340, 155, 25, RO.DIM, 700, 'right');
+      text(g, r.tripMi.toFixed(1), shifted ? 300 : 340, 205, 44, RO.TXT, 700, 'right', 138);
       shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
-    }, (r, k, low) => { k[0] = r.profile; k[1] = ON(r.tcs); k[2] = ON(r.abs); k[3] = Math.round(r.tripMi * 10); k[4] = Math.round(r.topMph); k[5] = low ? 0 : Math.round(r.gx * 10); k[6] = low ? 0 : Math.round(r.gy * 10); }, 7);
+    }, (r, k, low) => { k[0] = r.profile; k[1] = ON(r.tcs); k[2] = ON(r.abs); k[3] = Math.round(r.tripMi * 10); k[4] = Math.round(r.topMph); k[5] = low ? 0 : Math.round(r.gx * 10); k[6] = low ? 0 : Math.round(r.gy * 10); k[7] = ON(r.wrist === -1); }, 8);
     const right = side((g, r, _low, shown) => {
       let navLine = '';
+      const shifted = r.wrist === 1, x = shifted ? 164 : 90, y = shifted ? 248 : 274, outer = shifted ? 262 : 207;
       if (r.dest) {
-        turnArrow(g, 57, 224, 39, r.turn, accent);
+        turnArrow(g, shifted ? 107 : 57, shifted ? 190 : 224, shifted ? 44 : 39, r.turn, accent);
         navLine = miles(r.nextMi);
         const [number, unit] = navLine.split(' ');
-        text(g, number, 90, 274, 54, RO.TXT, 700, 'center', 94, 42);
-        text(g, unit, 89, 236, 28, accent, 700, 'center', 32);
+        text(g, number, x, y, 54, RO.TXT, 700, 'center', 94, 42);
+        text(g, unit, shifted ? 151 : 96, shifted ? 200 : 230, 37, accent, 700, 'center', 44);
         if (r.navTo) text(g, r.navTo, 207, 56, 28, RO.DIM, 600, 'left', 280, 18);
         name2(g, r.dest, 207, 108, 32, RO.TXT, 272, 38);
-        text(g, miles(r.destMi), 207, 197, 34, accent, 700, 'left', 270);
+        text(g, miles(r.destMi), outer, 197, 34, accent, 700, 'left', 477 - outer);
       } else {
         const freeway = /^(I|CA|US)[- ](\d+)\s+(North|South|East|West)$/i.exec(r.road);
         if (freeway) {
           text(g, freeway[1], 90, 128, 32, RO.DIM, 700, 'center');
-          text(g, freeway[2], 90, 274, 54, RO.TXT, 700, 'center', 94, 42);
-          text(g, freeway[3][0].toUpperCase(), 68, 229, 35, accent, 700, 'center');
-        } else if (r.road) name2(g, r.road, 44, 228, 34, RO.TXT, 94, 45);
+          text(g, freeway[2], x, y, 54, RO.TXT, 700, 'center', 94, 42);
+          text(g, freeway[3][0].toUpperCase(), shifted ? 130 : 68, shifted ? 190 : 229, 39, accent, 700, 'center');
+        } else if (r.road) name2(g, r.road, shifted ? 110 : 44, shifted ? 199 : 228, 34, RO.TXT, 94, 45);
         text(g, 'NO ROUTE', 207, 110, 30, RO.DIM, 700, 'left');
       }
-      text(g, `${Math.round(r.tempF)}°F sim`, 207, 262, 28, RO.DIM, 700, 'left');
+      text(g, `${Math.round(r.tempF)}°F sim`, outer, 262, 28, RO.DIM, 700, 'left');
       shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.temp = `${Math.round(r.tempF)}`;
-    }, (r, k) => { k[0] = r.dest ? r.turn : ''; k[1] = navQ(r); k[2] = r.dest; k[3] = r.dest ? qMi(r.destMi) : 0; k[4] = r.dest ? r.navTo : r.road; k[5] = Math.round(r.tempF); }, 6);
+    }, (r, k) => { k[0] = r.dest ? r.turn : ''; k[1] = navQ(r); k[2] = r.dest; k[3] = r.dest ? qMi(r.destMi) : 0; k[4] = r.dest ? r.navTo : r.road; k[5] = Math.round(r.tempF); k[6] = ON(r.wrist === 1); }, 7);
     const d0 = Object.assign(dashReadout(), { mph: 64, gear: '6' });
     win.update(d0, low0); left.update(d0, low0); right.update(d0, low0);
     return { window: win, left, right };

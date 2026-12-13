@@ -204,6 +204,8 @@ export class Roads {
       l.intensity = this.lampLevel * on * clamp((edge - d) / LAMP_FADE, 0, 1) * (1 - smoothstep(LAMP_REACH * 0.75, LAMP_REACH, d));
     }
   }
+  /** Streamed standards, including unlit ones. Each pool stores x, y, z, heading, pitch, lane side. */
+  get lampChunks() { return this.built.values(); }
   get activeLamps(): readonly THREE.PointLight[] { return this.lampLights; }
   /** (tests) the lamp lights now: how many are in the scene, their levels and where each is */
   get lampLightState() { return this.lampLights.filter((l) => l.visible).map((l) => ({ i: +l.intensity.toFixed(2), x: +(l.position.x + ORIGIN.x).toFixed(1), y: +l.position.y.toFixed(1), z: +(l.position.z + ORIGIN.z).toFixed(1) })); }

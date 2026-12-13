@@ -503,6 +503,8 @@ export class Traffic {
   private nearCount: number[] = [];
   private fullCount: number[] = [];
   private order: TrafficCar[] = [];
+  /** The last render's cars in instance order within each class, including any intro ghost. */
+  get renderOrder(): readonly TrafficCar[] { return this.order; }
   // the AO's normal pass: the instances to just the near ones (on), and back (off)
   aoNear(on: boolean) {
     this.meshes.forEach((m, k) => {
