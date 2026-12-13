@@ -427,7 +427,9 @@ export class Roads {
     // which detail, is under it): the back goes this far down and the ground hides what it doesn't need. 0 where
     // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
     // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
+    let room = STEP;
     const fillDepth = (row: Row, d: number, sg: number, refine = false) => {
+      room = STEP;
       if (row.y - net.ground(row.ax, row.az) > 4.5) return refine ? 0 : FILL_MIN;
       const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
       let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
@@ -444,12 +446,14 @@ export class Roads {
         const end = refine ? STEP + 0.2 : 0.6;
         if (yq > y - 0.05 || h.s < -end || h.s > q.len + end) continue;
         const margin = refine ? 0.08 + end * Math.abs(Math.sin(a.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)])) : end;
-        if (h.d >= q.paveL - margin && h.d <= q.paveR + margin)
-          pavement = Math.max(pavement, yq);
+        if (h.d < q.paveL - margin || h.d > q.paveR + margin) continue;
+        const gap = Math.max(q.paveL - h.d, h.d - q.paveR, -h.s, h.s - q.len);
+        if (refine && gap > 0.08) room = Math.min(room, (gap - 0.05) * 0.95);
+        else pavement = Math.max(pavement, yq);
       }
       // keepUnder can lower the opposite corner of a 12 m terrain cell
       // at a downhill grade. Allow for the cell diagonal and sample spacing.
-      const depth = clamp(y - low + 2, FILL_MIN, FILL_MAX);
+      const depth = clamp(y - low + 3.8, 3.5, FILL_MAX);
       if (pavement >= y - depth - CLEAR) return 0;
       return depth;
     };
@@ -860,7 +864,9 @@ export class Roads {
           // them, a hillside) the back's 1.4 m didn't reach it, and from the lower road the barrier hung in the sky with
           // the sky under it (the road's surface isn't drawn from below): 80 km of edges, 40 km on the carriageways.
           // Looked at every 4th row (8 m), each row taking the deeper of the looks either side.
+          let stripRows = rowsOf;
           {
+            const ends: [number, number, number][] = [];
             const last = rowsOf.length - 1, look = new Float32Array(rowsOf.length);
             if (kd !== 2) {
               for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
@@ -873,19 +879,44 @@ export class Roads {
               // clear. Check the actual row before leaving a short back.
               const f = look[a] && look[b] ? (i === a ? look[a] : Math.max(look[a], look[b]))
                 : fillDepth(rowsOf[i], w + 0.6 * sg, sg, true);
-              if (f > bd[i]) bd[i] = f;
+              if (f <= bd[i]) continue;
+              if ((!look[a] || !look[b]) && room < STEP) ends.push([i, room, bd[i]]);
+              bd[i] = f;
+            }
+            // A crossing can be closer than one 2 m strip segment. Return
+            // the back to its shallow profile before it reaches the other
+            // pavement. The face follows the same line as the collision wall.
+            if (ends.length) {
+              const depth = bd.slice();
+              stripRows = rowsOf.slice();
+              for (let k = ends.length - 1; k >= 0; k--) {
+                const [i, safe, shallow] = ends[k], row = rowsOf[i];
+                for (const sign of [1, -1]) {
+                  const next = rowsOf[i + sign];
+                  if (!next || depth[i + sign] > FILL_MIN || Math.abs(next.s - row.s) <= safe) continue;
+                  const t = Math.min(0.95, safe / Math.abs(next.s - row.s));
+                  const lerp = (a: number, b: number) => a + (b - a) * t;
+                  const at = sign > 0 ? i + 1 : i;
+                  stripRows.splice(at, 0, {
+                    x: lerp(row.x, next.x), y: lerp(row.y, next.y), z: lerp(row.z, next.z),
+                    ax: lerp(row.ax, next.ax), az: lerp(row.az, next.az), s: lerp(row.s, next.s),
+                    h: row.h + Math.atan2(Math.sin(next.h - row.h), Math.cos(next.h - row.h)) * t,
+                  });
+                  bd.splice(at, 0, shallow);
+                }
+              }
             }
           }
           // (the textures run up the face by its height: the wall's whole 4.6 m, the barrier's 0.82 m; the back takes the top's)
           const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % 1;
-          let g = this.strip(rowsOf, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
+          let g = this.strip(stripRows, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
           // (freeway pass 4) a sound wall's ends closed: the strip was open there, and where a wall gave way to a Jersey
           // (under a road) or its run ended, its end stood as a hollow shell, the face and the back 0.6 m apart down to
           // its foot (the wall material is two-sided). Each end a block-faced cap across its profile.
           if (g && tall) {
             const caps: number[] = [], cuv: number[] = [], cidx: number[] = [];
-            for (const i of [0, rowsOf.length - 1]) {
-              const row = rowsOf[i], c = Math.cos(row.h), sn = Math.sin(row.h), base = caps.length / 3;
+            for (const i of [0, stripRows.length - 1]) {
+              const row = stripRows[i], c = Math.cos(row.h), sn = Math.sin(row.h), base = caps.length / 3;
               pr.forEach(([d, dy]) => {
                 const y = dy === back ? -bd[i] : dy;
                 caps.push(row.x - c * d, row.y + y, row.z + sn * d);
