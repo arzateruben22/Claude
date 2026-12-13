@@ -11,15 +11,19 @@ export function clubIssuer({ issuer, privateKey, auth, policy, now = Date.now })
   return async function issue(accessToken) {
     if (typeof accessToken !== 'string' || !accessToken.trim()) return null;
     try {
+      // A sign-out during either lookup must invalidate this request too.
+      // The host rejects grants issued at or before the revocation cutoff.
+      const iat = now();
       const {data,error} = await auth.getUser(accessToken);
       const user = data?.user;
       if (error || user?.is_anonymous !== false || typeof user.id !== 'string' ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(user.id)) return null;
       const decision = await policy(user.id);
-      const iat = now();
+      const checked = now();
       if (decision?.subject !== user.id || decision?.allowed13Plus !== true ||
           decision?.lot57 !== true || decision?.suspended !== false ||
-          !Number.isSafeInteger(decision?.until) || decision.until <= iat) return null;
+          !Number.isSafeInteger(iat) || !Number.isSafeInteger(checked) || checked < iat ||
+          checked >= iat+300000 || !Number.isSafeInteger(decision?.until) || decision.until <= checked) return null;
       const payload = {
         iss:issuer, aud:'oc-ultra/lot57', sub:user.id, allowed13Plus:true,
         iat, exp:Math.min(iat+300000,decision.until), jti:randomUUID(),
