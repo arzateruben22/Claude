@@ -84,7 +84,7 @@ export class Roads {
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
     // (2026-12-08, Next work 6: the pavement's repeat) every slab, or every patch of asphalt, its own tone, in the shader
-    pavementVariation(this.m.pcc, 'slab'); pavementVariation(this.m.asphalt, 'patch');
+    pavementVariation(this.m.pcc, 'slab', q.ao); pavementVariation(this.m.asphalt, 'patch', q.ao);
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
     // (freeway pass 3: at night the Retro style keeps this share of its near light on the lanes, the shoulders and the
@@ -1404,7 +1404,7 @@ const soundWall = (x: number, z: number) => fbm2(x * 0.0021, z * 0.0021, 2, 13) 
 // replacement slab (and one in twenty a darker, stained one), stepped at its joints as real slabs are (the transverse joint's skew, textures.ts pcc, followed).
 // Asphalt: a soft variation over two lanes by three tiles, no steps. Off on the Retro style (its toon twin runs this
 // hook, which leaves a toon shader alone: Retro's lanes stay two flat tones).
-function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch') {
+function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch', detail: boolean) {
   const hash = 'float pvH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }';
   const body = kind === 'slab'
     ? `vec2 pvC = mod( vec2( floor( vMapUv.x ), floor( vMapUv.y + 0.06 * fract( vMapUv.x ) ) ), 251.0 );
@@ -1416,10 +1416,25 @@ function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch') {
 		diffuseColor.rgb *= 1.0 + ( pvN - 0.5 ) * 0.24;`;
   m.onBeforeCompile = (sh) => {
     if (sh.fragmentShader.includes('lights_toon_pars_fragment')) return;      // the Retro style's toon twin: as it was
+    // Ultra: shift the grain, cracks and stains *along* each tile, keeping the bands down the tyre tracks.
+    // t²(1−t)² has zero value and slope at both edges, so even the skewed joints and their mip levels join.
+    // Peak shift 0.26 tile. The slope of the shifted V stays positive (at least 1 − 0.26 × 3.08).
+    const shift = detail ? `vec2 pvTile = vMapUv;
+        ${kind === 'slab' ? 'pvTile.y += 0.06 * fract( pvTile.x );' : ''}
+        vec2 pvT = fract( pvTile );
+        vec2 pvW = 4.0 * pvT * ( 1.0 - pvT );
+        float pvK = pvW.x * pvW.y;
+        vec2 pvUv = vMapUv;
+        pvUv.y += ( pvH( mod( floor( pvTile ), 251.0 ) ) - 0.5 ) * 0.52 * pvK * pvK;\n` : '';
+    // The three maps are co-registered. Leave the original UVs in the tint and tangent basis calculations.
+    const sample = (chunk: 'map_fragment' | 'normal_fragment_maps' | 'roughnessmap_fragment') =>
+      detail ? THREE.ShaderChunk[chunk].replace(/v(Map|NormalMap|RoughnessMap)Uv/g, 'pvUv') : `#include <${chunk}>`;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${hash}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\n#ifdef USE_MAP\n\t{\n\t\t${body}\n\t}\n#endif`);
+      .replace('#include <map_fragment>', `${shift}${sample('map_fragment')}\n#ifdef USE_MAP\n\t{\n\t\t${body}\n\t}\n#endif`)
+      .replace('#include <normal_fragment_maps>', sample('normal_fragment_maps'))
+      .replace('#include <roughnessmap_fragment>', sample('roughnessmap_fragment'));
   };
-  m.customProgramCacheKey = () => 'pave-' + kind;
+  m.customProgramCacheKey = () => 'pave-' + kind + (detail ? '-grain' : '');
 }
 // A guide sign's face (freeway pass 2): by day the sheeting as it was (its faint glow, 0x0b2a18); at night lit by the
 // floodlights under it, its own colours given back as light, SIGN_LIT.value of them at the foot and under half that at
