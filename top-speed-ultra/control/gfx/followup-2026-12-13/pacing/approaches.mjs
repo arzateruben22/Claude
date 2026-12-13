@@ -30,11 +30,13 @@ function approach(street,speed,phase,grip=1) {
   car.placeAt(path,line+(harbor ? path.len : 0)-105,path.laneCenter(1),speed);
   for (let i=0; i<=120*13; i++) {
     district.time = phase+i/120;
-    const vx = car.vx, brake = chase.brake(path,car.s,vx);
+    const vx = car.vx, brake = chase.brake(path,car.s,vx,1/120,car.ax);
     if (brake && !first) first = gap();
     car.hold = !!brake;
     car.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},path,graph);
     car.hold = false;
+    // Newer builds spread a confirmed emergency stop across the approach.
+    car.vx = Math.min(car.vx,chase.stopSpeed ?? Infinity);
     const q = graph.locate(car.x,car.z,car.psi,path);
     // Same last-resort guard as Game.simulate. Count moving interventions.
     if (chase.stopAt>=0 && q.path===path && q.s>chase.stopAt) {

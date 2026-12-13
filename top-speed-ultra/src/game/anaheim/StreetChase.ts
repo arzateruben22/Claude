@@ -51,7 +51,7 @@ export class StreetChase {
     }
   }
 
-  brake(path:Path, s:number, v:number, dt=1/120) {
+  brake(path:Path, s:number, v:number, dt=1/120, ax=0) {
     if (this.path !== path) this.readSignal(path);
     const {time} = this.district;
     this.stopAt = this.brakingFor = -1;
@@ -73,7 +73,14 @@ export class StreetChase {
       } else {
         // A green that will change before arrival can request the pedal,
         // never the hard guard or a free pass on the bust timer.
-        if (v < 8 || canDrive(heading,time+Math.min(3.5,gap/v))) continue;
+        if (v < 8) continue;
+        // A driver lifting off or braking may arrive later than gap/v.
+        // Use the mean speed until the line, within the same 3.5 s horizon.
+        // Don't rely on acceleration to beat the light.
+        const arrival = Math.sqrt(Math.max(0,v*v+2*Math.min(0,ax)*gap));
+        const eta = arrival > 0 ? 2*gap/(v+arrival) : Infinity;
+        if (canDrive(heading,time+Math.min(3.5,eta))) continue;
+        if (gap <= 3.5*v) this.brakingFor = line;
       }
       if (v < 0) return 0;
       const target = Math.sqrt(10 * Math.max(0,gap-0.5));
