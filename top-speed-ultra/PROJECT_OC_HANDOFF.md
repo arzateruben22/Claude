@@ -5,6 +5,44 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Freeway geometry and parking turns · December 12, 2026 PT · `codex/polish-freeway`
+
+The owner asked for a measured polish pass in priority order. The supplied
+[briefs](owner-refs/briefs/OC-Ultra-Codex-prompts-2026-12-12.zip) contain separate tasks.
+This branch takes the polish brief only. Base `claude/pursuit-one` at `7c442a3`.
+See [matched views and reproduction steps](control/gfx/freeway-polish-2026-12-12/README.md)
+and the December 12 progress entry for checks and limitations.
+
+- Fixed the vertical profiles of CA-241 ramps 743, 188 and 638, the wall blocking the lower
+  ramp under I-405 North and the exposed CA-91 West start. Parking turns now scrub less at
+  the rear. No change to car specs, tunes, store, ads or deployment.
+- **Next on CA-241** — Ramp 140 shares the northbound profile for about 1.5 km. The two
+  carriageways (paths 16 and 17) separate vertically by up to about 74 m here. The connector
+  still has a 72% grade over 10 m. Solve both carriageways and 140 together, pin the junctions
+  and check vertical clearance at 844 and 739 before baking. Recheck the grade, junction,
+  cut-edge and lane sweeps and shoot both directions. A local flattening of 140 risks a step
+  at the split. The steep terrain cuts and vegetation on their sides also need a separate pass.
+- **Barrier backs** — The final full scan has 446 exposed runs (2,746 m), 184 on mainlines
+  (1,274 m). Inspect I-5 South at 60,448 and 30,432 m, path 12 at 28,456 m and ramp 1021
+  at 344 m. Keep lower lanes clear. Ramp 221 has 26 m flagged, up from 22 m where the wall
+  previously crossed the roadway. Reuse the clean-edges `scripts/backs.mjs` on a frozen build.
+- **Gores** — The older 365 open edges are a different survey. Rescan with the new map heights.
+  Start with ramp 1067. Distinguish drivable overlaps from drops by sampling the adjacent
+  pavement and ground on the outside of each edge. Check the swept travel lanes, the gore nose
+  and barrier collisions before adding any guard geometry.
+- **Still queued** — Pavement repeat, far and lamp shadows, the reflection probe, other handling
+  and camera work, Pursuit and Free Drive, phone HUD and menu checks, dance feet and other
+  animation work. The separate Anaheim, social and Pursuit briefs were not started.
+- **Dynamics** — Investigate why the harness includes pack car `rossini-scarlatta` in the earnable
+  comparison. Reproduce the ABS-off, held-drift and power-over failures before changing any tuning.
+  All 11 failures also occur on the starting physics. Keep the two-tune rule in monetization §3a.
+- **Phone** — `8f76cf9` drops unfinished menu car renders at run start. The GPU switch test passed
+  at 316.7 MB worst peak after measuring 360 MB on the base. Check an early Start run tap and
+  a return to Garage on the oldest supported iPhone. The software model cannot measure WebKit's
+  total or device frame pacing. Other open test issues are the pre-existing repeat-pass check in
+  Survival and the console resource tunnel failure. Recheck the latter on a network that can load
+  the external fonts. The isolated road timing rerun passed.
+
 ## Public website (owner, DECISIONS "launch on a website now, then Apple enrollment"; kit built 2026-12-09 ~5:45 PM PT; branch `claude/pursuit-one`; nothing hosted yet)
 
 - Asked: the game live on its own public site (LAUNCH_90 F4; GitHub Pages in a PUBLIC repo away from the client site,
@@ -290,8 +328,8 @@ Left:
 2. App Store A14: screenshots at Apple's sizes from `npm run build:ios`. Then C1 to C5 need a Mac.
 3. Phone memory: stream the music instead of decoding it whole (`ios-app/PERF.md`, the first cut).
 4. Pursuit's intro: the patrol car vanishes at control; the camera passes through the car's tail; cars small upright.
-5. Freeway, left: the CA-241 ramps on walls of earth (heights), 3.7 km of barrier short of the ground, 365 open
-   edges at gores, the CA-91 West's start in mid-air (`control/gfx/freeway-clean-edges-2026-12-07/README.md`).
+5. Freeway remaining on `codex/polish-freeway` — CA-241 ramp 140 and both carriageways, 2.75 km of
+   barrier backs and the earlier gore list. See the December 12 handoff above before using the December 7 counts.
 6. Graphics, left: far shadows, the pavement's repeat (a second texture), traffic and trees in the reflection
    probe, lamp shadows, the probe in the cabins (`control/gfx/max-graphics-2-2026-12-07/README.md`).
 7. Small: the phone chat panel collapsed to a button; the animation pass's leftovers
@@ -632,6 +670,9 @@ tabs of the hosted preview (not checked: nothing was published); the online vers
 chat on foot in Vega & Vinnie's.
 
 ### Fable prompt: freeway geometry, far and lamp shadows, the probe's contents, dance feet (queued 2026-12-08 ~8:20 AM PT)
+
+**December 12 update** — For item 1 use the remaining work in the freeway handoff at the top of this file.
+The original scope below predates the fixes to 743, 188, 638, the crossing walls and the CA-91 West start.
 
 The owner said "Do everything" to Next work 4 to 7 (owner-refs/DECISIONS.md). These parts are Fable-class (rendering
 architecture, map heights, the people rigs); the routine parts are being built on Opus in `claude/pursuit-one`.

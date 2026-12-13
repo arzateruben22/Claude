@@ -4,6 +4,98 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-12 7:17 PM PT · Freeway crossings, CA-241 grades and parking turns · `codex/polish-freeway`
+
+Started at `claude/pursuit-one` commit `7c442a3`, dated `2026-12-13 01:37:12 +0000`.
+[Before and after gallery, camera script and complete barrier scans](control/gfx/freeway-polish-2026-12-12/README.md).
+All paths below are relative to `tests/out/polish/` unless stated otherwise. The screenshots are actual game
+canvases in headless Chromium with Playwright and `--use-angle=swiftshader`. Standard Low, clear day, 844 × 390,
+DPR 1, fixed stations and camera offsets, no moving traffic. Kept each `npm run build` output outside `dist/`.
+
+- **Crossings** (`3f7c801`). Refine mixed barrier clearance samples from 8 m to 2 m. Check a loop ramp's
+  own lower leg for clearance. The wall that crossed the lower ramp at I-405 North 18.834 km is gone.
+  The scan of the adjacent I-405 edge went from 10 exposed samples to 2. See
+  `{base,wall}-low-{405-edge,5-crossing}.png`. The wall change alone took the full survey from 3,676 m
+  of exposed runs to 3,116 m with exactly the same triangle count.
+- **CA-241** (`64ba7fd`). The new height pass precedes overlap and grade constraints. Rebuilt the level
+  data at version 5. Peak height differences to the adjacent lanes fell from 86.13 to 0.034 m on ramp
+  743 and 44.31 to 0.043 m on 188. The steepest 10 m grades fell from 106.61% to 6.14% and 53.04% to
+  5.67%. On ramp 638 from 600 to 1,550 m the difference to 765 fell from 23.66 to 2.30 m and peak
+  grade went from 7.68% to 7.88%. See `{base,grade}-low-{241-ramp,241-north,241-south,241-638}.png`
+  and `measure-{base,grade}.log`. A tighter initial heading test missed 188's entry. Using the existing
+  overlap angle picked up the whole lane. Steep hillside cuts remain visible. Ramp 140 still needs both
+  mainline profiles solved together.
+- **CA-91 West** (`6667775`). Reuse the start wall as a 25.6 m wide abutment. The first 0.6 m thick
+  version left pier caps visible. Extending it 4 m back covers them. The bottom is 2.27 m beneath nominal
+  ground. See `{grade,final,supported}-low-91-west.png` for before, first try and finished support.
+  Both endpoints drew 237 calls and 226,957 triangles.
+- **Final network**. All 9,144 chunks scanned on `base` and `drive` using the clean-edges barrier survey
+  against built terrain. Exposed samples fell from 1,675 of 1,112,952 to 1,286 of 1,113,841. The script
+  groups samples within 12 m, so the estimated run length includes short gaps. 473 runs totalling
+  3,676 m fell to 446 totalling 2,746 m. On mainlines, 1,718 → 1,274 m. The scan counted
+  26,206,720 → 26,197,366 road triangles. See `{base,wall,drive}-backs.log` and `{base,wall,drive}.json`.
+- **Parking turns** (`5902c48`). At low speed, ease the velocity toward rolling at the rear axle.
+  Handbrake behaviour and the 6 m/s-and-up model are unchanged. For a one-second coast with 60% steering
+  both ways at 120 Hz, averaged over six cars and three handling profiles, rear lateral travel fell from
+  28.36 to 1.68 cm at 1.5 m/s, 32.95 to 4.29 cm at 3 m/s and 25.13 to 1.55 cm in reverse at 2 m/s.
+  Unchanged at 7 m/s. See `crawl-{base,new}.log`. No specs, tune selection or store settings changed.
+- **Menu pictures**. The first drive can start before the menu has finished rendering every car card.
+  Cancel outstanding requests and release the active showroom after compilation. A return to the menu
+  reuses cached pictures and requests missing ones. The fixed start test had 7 of 7 pending jobs carry
+  into the drive on `drive` (failed) and 0 of 8 on `menu` (passed). The active stage was disposed once
+  and the requested image was lit and cached on return. See `{drive,menu}-stills.log`.
+
+### Checks and exceptions
+
+- `npm run build` succeeded for the base and each accepted change, including type checking and the
+  single-file build. The single-file HTML grew from 12,843,012 bytes to 12,847,109.
+  After incorporating the updated target branch through `489b286` (Anaheim data and prompts), the
+  new build passed and `cmp` confirmed the `menu` and `merged` copies of `top-speed-ultra.html`
+  were byte-identical. The owner archive in `owner-refs/briefs/` matches the one in that update.
+- `node tests/dynamics.mjs` before **1,964 passed / 11 failed**, after **2,004 passed / 11 failed**.
+  All 40 new checks passed at 120 and 240 Hz. The 40 printed acceleration/top speed rows matched.
+  The same 11 failures appear in `dyn-{base,after}.md`. They cover the Corsa earnable ordering at
+  all five profiles with `rossini-scarlatta` in the comparison, that car's ABS-off lock time at 0.15,
+  held drift at 0.5, and 40 and 70 mph power-over at both 0.9 and 1.0.
+- `GAME_HTML=<frozen file> npm test -- --only=...` summaries include each group's page-error check.
+  Chromium reported `net::ERR_TUNNEL_CONNECTION_FAILED` on both builds. The HTML links an external
+  font stylesheet. The resource error was left visible. The initial combined baseline run was stopped
+  during menu coverage after 15 passes. Its log shows three interrupted checks (character icon,
+  FOV, Retro Low) and the boot page-error failure. Subsequent results are targeted runs.
+- `boot` road and map checks on the first support build (`final-boot.log`) **14 passed / 1 failed**.
+  Only the page-error check failed. The checks covered 20 carriageways, 28 Go To ramps, all 1,256
+  junctions within 0.30 m, 130,186 grade intervals, cut edges, rebaking and the three CA-241 profiles.
+- `interchanges,survival` on the finished geometry (`supported-interchanges,survival.log`)
+  **16 passed / 3 failed**. The autopilot reached CA-55 North, CA-91 East and CA-241 South. Both new
+  crossing and support checks passed. Two page-error checks and the repeat-pass check failed.
+  `survival` alone on both `base` and `drive` was **6 passed / 2 failed each**. Both saw the player
+  fall back and pass again but counted zero repeat passes. Both had the same resource failure.
+- `render,perf` filtered to clear daylight, road build times and governor checks on `supported`
+  **11 passed / 3 failed**. All ten governor checks passed. Two page-error failures and a timing
+  failure under concurrent browser load (median 6.1 ms, p95 24.2 ms). Isolated `render` retries on
+  `base` and `drive` each **2 passed / 1 failed**, only the resource error. Across 1,307 chunks the
+  median was 3.3 ms on both and p95 went from 10.2 to 10.7 ms (limits 6 and 19.5 ms).
+  See `supported-render,perf.log` and `{base,drive}-quiet-render.log`.
+- High, `{before,after}-high-241-{south,north}.png` and `quiet-high.log`. The south view fell from
+  521 calls and 1,241,376 triangles to 506 and 1,234,696. North went from 511 and 1,759,936 to 502
+  and 1,756,046. On an otherwise idle machine the median of eight alternating draws per view,
+  including pixel readback, went from 3,076.5 to 2,873 ms south and 2,480 to 2,216 ms north.
+  The first run with concurrent browsers was mixed (15,240 → 16,687 ms south and 6,688.5 → 6,034 ms
+  north in `timing.log`). These are held views on `base` and `drive` in software. The menu-job fix
+  applies at run start. No phone hardware timings were measured.
+- `phone --check="GPU memory budget"` at 393 × 852, DPR 3, two Retro Low → Ultra → Retro Low rounds.
+  The concurrent runs each **0 passed / 2 failed**, one timeout and the resource error. In separate
+  runs the unmodified game and the freeway + handling build each **0 passed / 2 failed** for memory
+  and the resource error. The original game started at 119.2 MB, peaked at 360 and 340.3 MB, then
+  returned to 142.6 and 138 MB. The freeway + handling build started at 122.8 MB, peaked at 360 and
+  340.4 MB, then returned to 142.6 and 138.1 MB. See `{base,drive}-quiet-phone.log`. The baseline
+  rerun also logged texture allocation snapshots at switches in `base-gpu.ndjson`.
+  The final `menu` build scored **1 passed / 1 failed**. The GPU test **passed** with the original
+  350 MB peak and +12 MB return limits. Retro Low started at 109.5 MB. The two Ultra peaks were
+  316.3 and 316.7 MB, and Retro Low returned to 115.4 and 114.0 MB (+5.9 and +4.5). The only failure
+  was the same console resource error. See `menu-quiet-phone.log`. The test models WebGL allocations.
+  No graphics setting or memory limit was changed.
+
 ## 2026-12-12 ~6:15 PM PT: Anaheim driving-district data for Free Drive (owner: "Do this and give me the new prompt")
 
 - Built `src/data/anaheim/resort-slice.json` (1.97 MB; 4,649 segment pieces, 4,651 buildings) and
