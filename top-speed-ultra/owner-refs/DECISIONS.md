@@ -872,6 +872,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner: "give me a master prompt to have chat keep rendering the graphics and make any improvements necessary with the hud menu, actual gameplay, driving dynamics, freeway graphics, etc. everythig and anything you hoestly feel chatgpt can do better with it highest operating model". Answer: `CODEX_MASTER_PROMPT.md` (priorities: freeway, dynamics, gameplay, HUD/menus, on foot; before/after proof, targeted tests, phone budget, rules, PR into claude/pursuit-one, no publishing).
 
+- 2026-12-13: Owner: "Also give me a master prompt to have ChatGPT focus on actual streets in Anaheim like platinum triangle, harbor blvd, near Disney, etc, when on the free drive mode both offline and offline. Also improve any aspects of the pursuit game mode to make the game very engaging with players playing and keep entertaining them. Also any additional social aspects to implement". Answer: `CODEX_ANAHEIM_PURSUIT_SOCIAL_PROMPT.md`, three tracks (A Anaheim streets from Overture/OSM only, no Disney or other brands; B Pursuit; C social, offline now, online behind an off flag as Coming soon).
+
+- 2026-12-13: Owner: "Do this and give me the new prompt" (I offered to fetch the Anaheim data here instead of opening Codex's network). Done: `resort-slice.json` and `downtown-slice.json` built from Overture 2026-11-18.0, theme-park interiors emptied (`tools/anaheim/district.py`); the Codex prompt now uses the committed data and needs no network. Open for the owner: show brand-like real street names (Disney Way, Disneyland Dr, Magic Way) on in-game signs or not.
+
+- 2026-12-13: Owner: "Give me a zip folder or something to give to chat or a copy button". Done: `codex-prompts/` (six .txt prompts, index.html with Copy buttons), published privately as https://claude.ai/artifact/BP4TtBAcfg4838qPyfGnxd, and a zip sent in chat.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

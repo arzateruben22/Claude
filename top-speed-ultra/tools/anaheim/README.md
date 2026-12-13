@@ -383,3 +383,35 @@ I-5 ramps sit where the checks say.
   are real street names. Whether to show them on screen is the game team's call.
 - The building names in Overture (the stadium, a hotel, a tower) are not written out. Only footprints, heights and
   classes are.
+
+## Driving districts for Free Drive (2026-12-13)
+
+The owner asked for Free Drive on Anaheim's real streets: the Platinum Triangle, Harbor Blvd and the resort district,
+downtown. The Platinum Triangle is already covered by `slice.json` (Lot 57's 3 km box) and `sportsbar-slice.json`.
+Two more slices, same format, built from **Overture release `2026-11-18.0`** (the 2026-09-23.1 release is no longer
+online; Overture keeps the last two, so `ana.py` reads `OVERTURE_RELEASE`):
+
+| File | Box | Contents |
+| --- | --- | --- |
+| `resort-slice.json` (1.97 MB) | 3 km x 3 km round 33.8075 N, 117.9135 W: Ball Rd to south of Katella, West St to the I-5 | 4,649 segment pieces, 4,651 buildings, land use, water, infrastructure |
+| `downtown-slice.json` (0.49 MB) | 1.8 km x 1.8 km round 33.8355 N, 117.912 W: Lincoln Ave and Anaheim Blvd | 1,215 segment pieces, 3,830 buildings |
+
+`district.py point <key>` writes the fixed centre (no venue lookup); `district.py clean <key>`, run after
+`build_slice.py`, empties the theme parks: inside theme-park land use (869,000 m2) it removed 1,138 buildings, 2,098
+walkway and backstage segments, 123 water features, 3,455 infrastructure shapes and 4,430 infrastructure points, so no
+attraction's shape ships. Only the through roads (motorway to tertiary) stay inside. The parks' outlines stay in
+`landuse` (class `theme_park`) for a generic wall. The counts are in each file's `district` block.
+
+```bash
+export OVERTURE_RELEASE=2026-11-18.0 REQUESTS_CA_BUNDLE=...   # behind a TLS-inspecting proxy
+for t in "transportation segment" "transportation connector" "buildings building" "buildings building_part" \
+         "places place" "base land_use" "base water" "base infrastructure" "base land_cover"; do python3 scan.py $t; done
+for k in resort downtown; do python3 district.py point $k; python3 fetch_slice.py $k; python3 build_slice.py $k; python3 district.py clean $k; done
+```
+
+Overview renders: `tests/out/anaheim-districts/resort.png`, `downtown.png` (looked at: the I-5, Harbor Blvd, Katella,
+Ball Rd and the emptied park sit where they should). No freeway link yet for these two (`link.py` is venue-based).
+
+Brand-like street names in these slices are real public street names (Disney Way, Disneyland Drive, Magic Way and a
+few others). Whether to show them on screen is the owner's call; until then the game shows them only on the map data,
+not on signs.

@@ -1,0 +1,17 @@
+You are a senior game developer continuing **Top Speed OC: Ultra**, a phone-first, first-person driving game on Orange County's real roads (three.js + React + Vite, single-file build), in `top-speed-ultra/` on branch `claude/pursuit-one`.
+
+**Setup:** `git fetch origin claude/pursuit-one && git checkout -B claude/pursuit-one FETCH_HEAD`; `git log -1 --format=%ci` must be 2026-12-13 or later (else stop and tell me). Branch `codex/<track>-<topic>`. Never touch `main` or anything outside `top-speed-ultra/` (the repo root is a client's website).
+
+**Read first:** `AGENTS.md`, `CLAUDE.md` (rules), `PROJECT_OC_MASTER_PROMPT.md`, `PROJECT_OC_ROADMAP.md`, `PROJECT_OC_TECHNICAL_NOTES.md`, `PROJECT_OC_STYLE_GUIDE.md`, `tools/oc-network/README.md`, the tops of `PROJECT_OC_PROGRESS.md` and `PROJECT_OC_HANDOFF.md` (including its Fable prompts "live servers" and "live proximity chat"), and `src/game/` (Game.ts, world/, traffic/, the Pursuit code) and `src/net/`.
+
+## Track B: make Pursuit more engaging
+Study the current Pursuit (intro, cops, roadblocks, sirens, bust, end card, the rewarded continue) and improve what keeps a player coming back, for example: heat levels that escalate (more units, spike strips, a helicopter spotlight at night), close-call and near-miss scoring with combos, evasion zones (lose them under overpasses, in tunnels or traffic), daily and weekly challenges with fixed seeds, short goals per run ("escape in under 3 min", "no damage"), personal bests and ghost replays of your best run, clearer HUD for heat, cops' positions and the escape meter, better end card with the run's highlights, and Pursuit routes through the new Anaheim streets. Rules: rewards are earned credits/XP/cosmetics by driving only; nothing sold that helps in Pursuit; no loot boxes; the rewarded continue stays as in CLAUDE.md (once, run leaves the leaderboard). Proof: `--only=pursuit,modes` and screenshots of each new piece; play balance notes (how long a run lasts at each heat level) in PROGRESS.
+
+## Every track, how to work
+- One slice at a time; say in one line what you'll change before you start.
+- Before/after from frozen builds (`npm run build` empties `dist/`: copy it aside first); Playwright headless Chromium with `--use-angle=swiftshader`.
+- Targeted tests only for what you touched. A test that failed before you is pre-existing: note it; never skip or disable a test.
+- Rules from CLAUDE.md: our own car brands only, original or licensed audio, store in test mode, never sell power or credits, no premium currency, purchases 13+, honest claims.
+- **Before you stop:** dated entry (Pacific time) at the top of `PROJECT_OC_PROGRESS.md` with changes, proof paths and exact test results (never invent one); what's left in `PROJECT_OC_HANDOFF.md`; commit, push, open a pull request into `claude/pursuit-one`, and tell me the branch name, a plain-English list of what changed, and what didn't work. Don't publish anything.
+
+**This run: Track B.**
