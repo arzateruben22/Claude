@@ -239,7 +239,11 @@ export class Animator {
     // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
     const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg;
     if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
-    const stanceLen = spd * duty * Tc, lead = this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    // On a tight walking turn the inside leg can pull the pelvis down in a single frame.
+    // Place the shoe closer to the hip and let the planted foot step off sooner, at the same walking speed.
+    const turn = this.blocky ? sm((Math.abs(this.yawRate) - 0.5) / 2.5) * (1 - this.runW) : 0;
+    const stanceLen = (1 - 0.3 * turn) * spd * duty * Tc;
+    const lead = this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
