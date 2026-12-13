@@ -31,6 +31,7 @@ import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './worl
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
+import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
@@ -162,7 +163,7 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; block: number; lane: number; tail: number; goal: string; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
+  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -250,6 +251,7 @@ export interface Result {
   jobs?: { from: string; job: string; credits: number }[];   // story jobs this run completed (story.ts), already paid
   // what the run added to the miles, Road Points and cash (progress.ts), and where Founders' Road stands
   progress?: { miles: number; points: number; cash: number; founders: string; badges: string[] };
+  streetGoal?: number;
   bestClean?: number;
   pursuit?: { heat: number; time: number; goals: number; combo: number; evaded: number; goal: string };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
   adContinued?: boolean;                         // the app build: continued with an ad after a bust (no board, no bests)
@@ -302,6 +304,7 @@ export class Game {
   private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
+  private streetChase?: StreetChase;
   private city: District | null = null;
   private enterCity(at: StreetStart, ramp?: number) {
     const p = this.phys;
@@ -626,7 +629,7 @@ export class Game {
         // back to where the car last was clear of the Busted meter, at the speed it had there; the units drop back
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
-        this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : PACE_MPH[P.heat] / MPH);
+        if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : PACE_MPH[P.heat] / MPH);
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
@@ -886,6 +889,7 @@ export class Game {
   }
 
   private startAttract() {
+    this.streetChase = undefined;
     this.leaveCity();
     this.soundtrack?.stop(); this.soundtrack?.free();
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
@@ -939,8 +943,11 @@ export class Game {
     // "start at your exit": on that exit's carriageway, 450 m before its sign, so the first thing you see is your exit
     if (opts.explicitStart) this.pendingErrand = null;
     const exit = opts.explicitStart ? null : this.resolveExit(this.settings.exit);
-    const district = mode === 'free' && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined;
+    // A saved Free Drive street must never opt a normal Pursuit into an unranked run.
+    const challenge = mode === 'survival' && opts.explicitStart ? STREET_CHASES.find(r => r.label === startLabel) : undefined;
+    const district = (mode === 'free' || challenge) && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined;
     const street = district && this.enterCity(district);
+    this.streetChase = challenge && this.city ? new StreetChase(this.city, challenge) : undefined;
     const m = street ? street.path : exit ? exit.path : this.findMain(st.label);
     const s0 = street ? street.s : exit ? clamp(exit.s - 450, 40, Math.max(40, m.len - 200)) : m.len * st.at;
     if (!street) this.placeCar(m, s0, Math.min(1, m.lanes - 1), mode === 'survival' ? 30 : 0);
@@ -956,14 +963,15 @@ export class Game {
     this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0 };
     if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
+    this.streetChase?.patrol(this.traffic, this.view(), this.pur.heat, true);
     this.progress.runStart();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
     this.streak = 0; this.bestStreak = 0; this.nearMisses = 0; this.collisions = 0;
     this.beginScores();
     this.endAbility(); this.held = null;
-    this.pickups.reset(mode === 'survival');   // Pursuit's pickups; Free Drive has none
+    this.pickups.reset(mode === 'survival' && !challenge);   // Pursuit's pickups; Free Drive has none
     this.input.recenter();
-    const run = this.starts, intro = this.introPlan(mode, !!opts.intro);
+    const run = this.starts, intro = this.introPlan(mode, !challenge && !!opts.intro);
     this.introPrewarm(intro);
     const warm = this.warmNeeded();
     await this.prebuild(district ? district.label : 'Merging onto ' + m.label, 0, warm ? 0.5 : 1);
@@ -973,7 +981,8 @@ export class Game {
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
-    if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
+    if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
+    else if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
     else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
     if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
     if (run === this.starts && this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
@@ -1158,7 +1167,10 @@ export class Game {
     const dragTop = Math.cbrt((SPEC.power * 0.9) / (0.5 * 1.225 * SPEC.CdA));
     return Math.min(wheelTop, dragTop);
   }
-  restart() { void this.start(this.mode); }
+  restart() {
+    if (this.streetChase) void this.start(this.mode, this.streetChase.route.label, this.runDiff, { explicitStart: true });
+    else void this.start(this.mode);
+  }
 
   setPaused(on: boolean) {
     if (this.attract && on) return;
@@ -1775,7 +1787,7 @@ export class Game {
   // navigation: head for a freeway (by label), or clear it
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
-    if (this.venueState) return false;                          // parked or on foot: you're there
+    if (this.venueState || this.streetChase) return false;      // parked or on foot: you're there
     if (this.city) {
       // Go to starts on a real nearby on-ramp, preferring the requested direction.
       let best: Path | undefined, distance = Infinity;
@@ -2928,13 +2940,19 @@ export class Game {
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
-    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : controls, this.path, this.city?.graph ?? this.net);
+    const assist = this.streetChase?.brake(this.path, p.s, p.vx) ?? 0;
+    if (assist) p.hold = true; // assisted braking must never engage reverse
+    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
+    if (assist) p.hold = false;
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
       this.city.time += dt * this.worldScale;
       if (!p.airborne) {
         const q = this.city.graph.locate(p.x,p.z,p.psi,this.path);
-        this.path = q.path; p.s = q.s; p.d = q.d;
+        // Last guard for a late amber when even full braking would cross the line.
+        const stop = this.streetChase?.stopAt ?? -1;
+        if (stop >= 0 && q.path === this.path && q.s > stop) p.placeAt(q.path, stop, q.d, 0);
+        else { this.path = q.path; p.s = q.s; p.d = q.d; }
       }
     } else {
       if (!p.airborne) this.trackPath();
@@ -3056,6 +3074,10 @@ export class Game {
       pin.mps = v; pin.paid = this.earnCap > 0 ? Math.min(v, this.earnCap) : undefined; pin.driving = playing; pin.auto = this.autoDrive; pin.wrongWay = this.wrongWay; pin.controls = c; pin.tier = this.trafficTier;
       if (!(IOS_APP ? adHooks.run.continued : false)) this.progress.tick(dt, pin);
     }
+    if (playing && this.streetChase) {
+      if (!this.over && this.distance >= this.streetChase.route.metres) this.endRun('Escaped in Anaheim');
+      return;
+    }
     if (playing) this.scoreStep(dt);
     if (playing) {
       if (this.mode === 'survival') {
@@ -3079,16 +3101,21 @@ export class Game {
     const h = this.pur.heat;
     this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
   }
+  private get pursuitPace() { return this.streetChase ? 4 + this.pur.heat : PACE_MPH[this.pur.heat]; }
   private pursuitTick(dt: number, view: PlayerView) {
-    const P = this.pur, p = this.phys;
+    const P = this.pur, p = this.phys, street = this.streetChase;
     P.t += dt;
     const h = Math.min(5, HEAT_START[this.runDiff ?? 'medium'] + Math.floor(P.t / HEAT_STEP));
-    if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(`Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
+    if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(street ? `Heat ${h} · Keep moving above ${this.pursuitPace} mph` : `Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
     const cops = this.traffic.cops;
     P.spawnT -= dt;
     // From the second wave, one new unit can form a rolling roadblock. If the stretch isn't suitable, send
     // the usual tail instead. Never increase the unit count or defer a wave waiting for a roadblock.
-    if (cops.length < P.heat && P.spawnT <= 0) {
+    if (street) {
+      const spawn = P.spawnT <= 0 && !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
+      street.patrol(this.traffic, view, P.heat, spawn);
+      if (spawn) P.spawnT = 2;
+    } else if (cops.length < P.heat && P.spawnT <= 0) {
       if (P.t >= HEAT_STEP && P.blockHeat < P.heat && cops.length && !P.bust && this.traffic.spawnBlock(view, this.pickups.list)) {
         P.blockHeat = P.heat; P.spawnT = 5;
         this.ev.toast('Rolling roadblock in your lane', 'bad');
@@ -3113,12 +3140,12 @@ export class Game {
     P.tail = tail <= 150 ? tail : -1;
     // the pace: under it with a unit on you, the Busted meter fills (from just under the pace in BUST_S, at a standstill
     // in half that); over it, or clear of the unit, it drains
-    const pace = PACE_MPH[P.heat] / MPH, v = Math.abs(p.vx), slow = near < BUST_M && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
+    const pace = this.pursuitPace / MPH, v = Math.abs(p.vx), slow = !street?.waiting && near < (street ? 16 : BUST_M) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
     // (the app build: where the car last was clear of the meter, for a continue after a bust)
     if (IOS_APP && P.bust <= 0 && !slow && this.path === view.path) { const sn = adHooks.run.snap; sn.path = this.path; sn.s = p.s; sn.d = p.d; sn.v = p.vx; sn.ok = true; }
     P.warnT -= dt;
     if (slow) {
-      if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(`Too slow: a unit is on you. Over ${PACE_MPH[P.heat]} mph or you're busted`, 'bad'); }
+      if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(`Too slow: a unit is on you. Over ${this.pursuitPace} mph or you're busted`, 'bad'); }
       const rate = 1 + (pace - v) / pace;
       P.bust += dt * rate;
       P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed
@@ -3135,6 +3162,7 @@ export class Game {
     // the music: the second track while a unit is within 60 m or the meter is up; back to the first once clear of 110 m
     this.scoreHot = P.bust > 0 || (this.scoreHot ? near < 110 : near < 60);
     this.soundtrack.setIntensity(this.scoreHot ? 1 : 0);
+    if (street) return;
     this.score += dt * 8 * P.heat;
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
@@ -3189,14 +3217,16 @@ export class Game {
     const score = Math.round(this.score);
     // the app build: a run continued with an ad goes on no board and counts for no best (CLAUDE.md "Ads")
     const cont = IOS_APP ? adHooks.run.continued : false;
-    const best = loadBest(this.mode), newBest = !cont && score > best;
+    const streetGoal = this.streetChase?.route.metres;
+    const unranked = cont || !!streetGoal;
+    const best = loadBest(this.mode), newBest = !unranked && score > best;
     if (newBest) saveBest(this.mode, score);
     const run: Run = { mode: this.mode, score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.runRoad };
     const rc = this.runCar(); if (rc.tune) { run.tune = rc.tune; run.car = carById(rc.car).name; }   // a two-tune car's runs carry their tune and its name (the board marks Unleashed)
-    const board = cont ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
-    const bests: RunBests = cont ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
-    if (cont) this.bests.banked = true;
-    const jobs = cont ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road, errands: this.errand?.done ? [this.errand.job.key] : [] });
+    const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
+    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
+    if (unranked) this.bests.banked = true;
+    const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road, errands: this.errand?.done ? [this.errand.job.key] : [] });
     this.errand = null;
     this.progress.save();
     const pd = this.progress.runDelta(), fnd = this.progress.founders();
@@ -3211,7 +3241,7 @@ export class Game {
       mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top,
       reason, road: run.road, best: Math.max(best, score), newBest, time: this.time,
       nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions,
-      board, jobs, bests,
+      board, jobs, bests, streetGoal,
       progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() },
       ...highlights, ...(cont ? { adContinued: true } : {}), ...this.runCar(),
     };
@@ -3266,7 +3296,7 @@ export class Game {
   // Adaptive quality eased the traffic, the same rule the end card applies. A run that ended already banked itself (finishScores).
   private bankRun() {
     const b = this.bests;
-    if (b.banked || this.attract || (IOS_APP ? adHooks.run.continued : false)) return;
+    if (b.banked || this.streetChase || this.attract || (IOS_APP ? adHooks.run.continued : false)) return;
     b.banked = true;
     if (b.diff) {
       const v = round1(b.minute.best);
@@ -3792,7 +3822,7 @@ export class Game {
   private hudBests(): BestsHud {
     const b = this.bests, m = b.minute, d = b.drift, on = !this.attract && !this.over;
     return {
-      kind: on ? (b.diff ? 'minute' : 'drift') : '', board: b.board, diff: b.diff ?? '', avg: m.avg, t: m.t, full: m.full, runBest: m.best,
+      kind: on && !this.streetChase ? (b.diff ? 'minute' : 'drift') : '', board: b.board, diff: b.diff ?? '', avg: m.avg, t: m.t, full: m.full, runBest: m.best,
       cleanMiles: this.highlights.cleanMiles,
       angle: d.angle, chain: d.points, chainT: d.chainT, chainBest: d.best, best: b.stored, counts: !b.eased,
     };
@@ -3839,7 +3869,8 @@ export class Game {
       hop: this.hopState(),
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
-      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, goal: this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: PACE_MPH[this.pur.heat] } : null,
+      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, street: !!this.streetChase,
+        goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace } : null,
     };
     this.ev.hud(h);
     // the car's own cluster shows the same facts (cockpit.ts / car-dash.ts): one object, filled in place

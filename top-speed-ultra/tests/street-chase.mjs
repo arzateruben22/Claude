@@ -1,0 +1,137 @@
+// Exercise the same baked map and city objects as the browser, without WebGL.
+import { build } from 'esbuild';
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const result = await build({
+  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export * from './src/game/anaheim/StreetChase'; export { Traffic } from './src/game/traffic/Traffic'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
+  define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
+  plugins: [{ name: 'raw', setup(b) {
+    b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
+  } }],
+});
+const { District, CarPhysics, Traffic, StreetChase, STREET_CHASES, CITY_STARTS, STOP, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const district = new District();
+const traffic = new Traffic({},48);
+const { graph } = district;
+const viewAt = (path,s,lane,v=0) => {
+  const d = path.laneCenter(lane);
+  const pt = path.at(s,d);
+  return {path,s,d,v,psi:pt.h,rel:0,...pt};
+};
+for (const route of STREET_CHASES) {
+  const city = new District();
+  traffic.reseed(405);
+  const chase = new StreetChase(city,route);
+  const {path,s,lane} = city.start(CITY_STARTS.find(start=>start.label === route.label));
+  const player = viewAt(path,s,lane);
+  chase.patrol(traffic,player,1,false);
+  assert.equal(traffic.cops.length,0);
+  chase.patrol(traffic,player,1,true);
+  const unit = traffic.cops[0];
+  assert.equal(traffic.cops.length,1);
+  assert.equal(unit.path,path);
+  assert.equal(s-unit.s,60);
+  assert.equal(unit.lane,lane);
+  assert.ok(unit.s>=30 && path.len-unit.s>=35);
+  let closest=Infinity;
+  for (let i=0;i<15*120;i++) {
+    city.traffic.step(1/120,i/120,traffic.cars,player.x,player.z,5);
+    closest=Math.min(closest,Math.hypot(unit.x-player.x,unit.z-player.z));
+  }
+  console.log(route.name, 'closest patrol gap',closest.toFixed(3),'m');
+  assert(traffic.cars.length<=32);
+  city.dispose();
+  assert(closest>5 && closest<16);
+}
+
+// On northbound State College, take a left onto East Katella. The officer turns
+// with the player instead of continuing straight through the divided junction.
+const chase = new StreetChase(district,STREET_CHASES[0]);
+const approach = graph.links[667], path = approach.path(), turn = graph.links[668].path();
+assert.match(path.label,/State College/);
+assert.match(turn.label,/Katella/);
+assert(approaches(graph,approach).some(a=>a.path===path));
+const leader = viewAt(path,145,0);
+traffic.reseed(24);
+chase.patrol(traffic,leader,2,true);
+const unit = traffic.cops[0];
+const target = viewAt(turn,80,0);
+const line = path.len-STOP-2.5;
+let worst=0, reached=false, stopped=false;
+for (let i=0;i<45*120;i++) {
+  const time = district.time = 18+i/120;
+  chase.patrol(traffic,target,2,false);
+  const {x,z} = unit;
+  district.traffic.step(1/120,time,traffic.cars,target.x,target.z,0);
+  worst = Math.max(worst,Math.hypot(unit.x-x,unit.z-z));
+  if (time<36) {
+    assert.equal(unit.path,path);
+    assert(unit.s <= line+1e-5);
+    stopped ||= Math.abs(unit.s-line)<0.1 && unit.v<0.1;
+  }
+  if (unit.path===turn) { reached=true; break; }
+}
+console.log('Katella turn, max displacement',worst.toFixed(3),'m per 120 Hz step');
+assert(reached && stopped && worst<0.25);
+
+// Red grants a breather. Passing the line commits the player to clearing it.
+district.time=21;
+assert(chase.brake(path,line-10,16)>0 && chase.waiting && chase.stopAt===line);
+assert.equal(chase.brake(path,line+1,14),0);
+assert.equal(chase.stopAt,-1);
+district.time=35.9;
+assert.equal(chase.brake(path,line,0),1);
+district.time=36.1;
+assert.equal(chase.brake(path,line,0),0);
+assert(chase.waiting);
+district.time=41;
+chase.brake(path,line,0);
+assert(!chase.waiting);
+assert.equal(chase.goal(225,0),'775 m left');
+
+// A patrol whose exit is streamed out must not leave a stale HUD unit. Only
+// respawn if the camera faces forward, the link is long enough and a lane is clear.
+traffic.cars.length=0;
+chase.patrol(traffic,target,2,false);
+assert.equal(traffic.cops.length,0);
+chase.patrol(traffic,viewAt(path,60,1),2,true);
+assert.equal(traffic.cops.length,0);
+chase.patrol(traffic,{...leader,psi:leader.psi+Math.PI},2,true);
+assert.equal(traffic.cops.length,0);
+for (const back of [60,85,110]) traffic.cars.push({...unit,...viewAt(path,leader.s-back,1),cop:false});
+chase.patrol(traffic,leader,2,true);
+assert.equal(traffic.cops.length,0);
+traffic.cars.length=0;
+chase.patrol(traffic,leader,2,true);
+assert.equal(traffic.cops.length,1);
+assert.equal(traffic.cops[0].blockFor,0);
+console.log('Passed signal grace, stop line, safe replacement and stale HUD checks.');
+
+// Apply the same brake request to the real tyre and drivetrain model. The last
+// case deliberately enters too fast to stop by tyre grip alone.
+for (const speed of [12,16,21,32]) {
+  const p = new CarPhysics();
+  const light = new StreetChase(district,STREET_CHASES[0]);
+  let guards = 0;
+  p.placeAt(path,line-35,path.laneCenter(1),speed);
+  for (let i=0;i<=19.5*120;i++) {
+    district.time = 18 + i/120;
+    const brake = light.brake(path,p.s,p.vx);
+    p.hold = !!brake;
+    p.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},path,graph);
+    p.hold = false;
+    const q = graph.locate(p.x,p.z,p.psi,path);
+    assert.equal(q.path,path);
+    if (light.stopAt >= 0 && q.s > light.stopAt) {
+      p.placeAt(path,light.stopAt,q.d,0);
+      guards++;
+    } else { p.s = q.s; p.d = q.d; }
+    if (i===11*120) {
+      console.log(speed,'m/s approach, stopped',(line-p.s).toFixed(3),'m short, guard uses',guards);
+      assert(line-p.s >= -0.01 && line-p.s < 1 && Math.abs(p.vx)<0.1);
+      if (speed<=21) assert.equal(guards,0);
+    }
+  }
+  assert(p.s>line && p.vx>1 && p.gear>0, 'must move off on green');
+}
+district.dispose();

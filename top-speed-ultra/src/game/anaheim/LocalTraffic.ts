@@ -1,9 +1,19 @@
 import * as THREE from 'three';
-import { Path } from '../world/Path';
+import { Path, STEP, type RoadPoint } from '../world/Path';
 import type { TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
 import { STOP, approaches, canDrive } from './Signals';
+
+// Path stores an exact endpoint even when the final sample covers less than
+// STEP. Consume that partial sample fully before the patrol rejoins its lane.
+class PatrolTurn extends Path {
+  override sample(s:number, out?:RoadPoint) {
+    const start = (this.n-2)*STEP;
+    if (s > start && this.len > start) s = start + STEP*(s-start)/(this.len-start);
+    return super.sample(s,out);
+  }
+}
 
 interface Driver {
   street: Link;
@@ -26,11 +36,9 @@ export class LocalTraffic {
   turns = 0;
   constructor(private readonly graph:StreetGraph) {}
 
-  private plan(c:TrafficCar, street:Link) {
-    const path = c.path, node = path.id % 2 === 0 ? street.from : street.to;
+  private turnsFrom(path:Path, street:Link) {
+    const node = path.id % 2 === 0 ? street.from : street.to;
     const h = path.heading(path.len);
-    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === path)?.phaseHeading };
-    this.drivers.set(c,driver);
     const choices = [];
     for (const edge of this.graph.nodes.get(node) ?? []) {
       if (edge === street || edge.label === 'Lot 57' || (edge.from !== node && !edge.twoWay)) continue;
@@ -41,7 +49,45 @@ export class LocalTraffic {
       choices.push({ path:p, street:edge, lane:inLane(edge), begin:path.len-Math.min(radius,path.len*0.35), end:Math.min(radius,p.len*0.35), angle });
     }
     choices.sort((a,b)=>Math.abs(a.angle)-Math.abs(b.angle));
-    driver.turn = choices.length > 1 && this.random() < 0.35 ? choices[1] : choices[0];
+    return choices;
+  }
+
+  // Search only the local chase. Each state is a directed path, so the same rules
+  // for one-way links, turns and parking lots apply at every junction in the route.
+  private target?: Path;
+  private intercept(path:Path, choices:ReturnType<LocalTraffic['turnsFrom']>) {
+    if (path === this.target || choices.length < 2) return choices[0];
+    const queue = choices.map(turn=>({turn,first:turn}));
+    const seen = new Set([path]);
+    for (let i=0; i<queue.length && i<64; i++) {
+      const {turn,first} = queue[i];
+      if (turn.path === this.target) return first;
+      if (seen.has(turn.path)) continue;
+      seen.add(turn.path);
+      for (const next of this.turnsFrom(turn.path,turn.street)) {
+        if (!seen.has(next.path)) queue.push({turn:next,first});
+      }
+    }
+    return choices[0]; // no legal intercept nearby, carry on straight
+  }
+
+  private plan(c:TrafficCar, street:Link) {
+    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
+    this.drivers.set(c,driver);
+    const choices = this.turnsFrom(c.path,street);
+    driver.turn = c.cop ? this.intercept(c.path,choices)
+      : choices.length > 1 && this.random() < 0.35 ? choices[1] : choices[0];
+  }
+
+  pursue(c:TrafficCar, target:Path) {
+    const driver = this.drivers.get(c);
+    if (driver && this.target === target) return;
+    this.target = target;
+    // Commit to the lane arc for the final eight metres. transfer plans the next
+    // turn against the latest destination once the car is out of the junction.
+    if (!driver || (!driver.crossing && c.path.len-c.s > 8)) {
+      this.plan(c,driver?.street ?? this.graph.links[Math.floor((-c.path.id-1)/2)]);
+    }
   }
 
   private transfer(c:TrafficCar, driver:Driver) {
@@ -51,7 +97,8 @@ export class LocalTraffic {
       const a = c.path.at(q.begin,c.d), b = q.path.at(q.end,q.path.laneCenter(q.lane));
       const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
       if (lead > 0.15) {
-        c.path = new Path(-1,'m',1,new Float64Array([
+        const Turn = c.cop ? PatrolTurn : Path;
+        c.path = new Turn(-1,'m',1,new Float64Array([
           a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
           b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
         ]));
@@ -100,7 +147,7 @@ export class LocalTraffic {
     if (decide) this.nextDecision = time + 0.1;
     for (let i=cars.length-1;i>=0;i--) {
       const c = cars[i], driver = this.drivers.get(c);
-      if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || !density) { cars.splice(i,1); continue; }
+      if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || (!density && !c.cop)) { cars.splice(i,1); continue; }
       if (!driver) { c.v = 0; continue; } // parked
       c.ps = c.s; c.pd = c.d;
       const left = c.path.len - c.s;
@@ -123,7 +170,10 @@ export class LocalTraffic {
           if (o === c) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
           const gap = sn*dx + cs*dz - 6;
-          if (gap < -4 || gap > 27 || Math.abs(cs*dx-sn*dz)>2) continue;
+          if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;
+          // Leave enough room to brake behind a stopped driver even at the
+          // patrol's higher cruise speed. Follow the same signals as local cars.
+          if (c.cop) target = Math.min(target,Math.sqrt(9*Math.max(0,gap)));
           target = Math.min(target,Math.max(0,gap*0.82));
         }
         c.acc = clamp((target-c.v)*4,-6.5,2.2);
