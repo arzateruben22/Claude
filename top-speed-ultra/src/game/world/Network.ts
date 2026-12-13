@@ -33,10 +33,10 @@ export const ROUTE_LABEL: Record<string, string> = {
 export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'East', W: 'West' };
 
 const CELL = 50;
-// the version of the height passes: bump it when bridgeSags(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
+// the version of the height passes: bump it when bridgeSags(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 5;
-interface Baked { version: number; sig: number; runs: [number, number, number][]; data: string; ends?: [number, number][] }
+export const LEVELS = 7;
+interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
 // them (a barrier with its back cut short, in Roads): leaving the surface out cut holes in ramps under anyone driving
@@ -159,7 +159,7 @@ export class Network {
     return net;
   }
 
-  // The map's heights changed at load: bridgeSags(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
+  // The map's heights changed at load: bridgeSags(), levelRidge(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
   // src/data/oc-levels.json (scripts/levels.mjs), which is used when it was made from this data with this version of the
   // passes. The passes took 0.2 to 0.5 s of a desktop's boot here (four or five times that on a phone); the baked heights
   // take a few milliseconds.
@@ -172,9 +172,9 @@ export class Network {
       const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
       const d = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
       let k = 0;
-      for (const [id, i0, count] of b.runs) {
+      for (const [id, i0, count, origin] of b.runs) {
         const p = this.paths[id], dy = new Float32Array(p.n);
-        for (let i = i0, acc = 0; i < i0 + count; i++) { acc += d[k++]; dy[i] = acc / 1e3; }
+        for (let i = i0, acc = origin; i < i0 + count; i++) { acc += d[k++]; dy[i] = acc / 1e3; }
         p.lift(dy);
       }
       // and where the roads cut back off a carriageway's lanes end (trimEnds, 19 to 231 ms of a boot when it ran there)
@@ -183,6 +183,7 @@ export class Network {
       this.loadMs.baked = performance.now() - t0;
     } else {
       this.bridgeSags();
+      this.levelRidge();
       this.levelTollLanes();
       this.loadMs.sags = performance.now() - t0;
       const t1 = performance.now();
@@ -257,6 +258,50 @@ export class Network {
       for (let c = 0; c < t.nx; c++) { acc += d[r * t.nx + c]; h[r * t.nx + c] = acc * t.q; }
     }
     this.heights = h;
+  }
+
+  // The 241 crest was sampled 1.3 km apart in the two directions, putting one deck
+  // up to 74 m above the other. The 91 East connector followed the high deck to the
+  // fork and then fell at a 72% grade. Fit one vertical alignment in northbound
+  // station metres, meeting the existing rise, southbound descent and 91 overpass.
+  private levelRidge() {
+    const north = this.paths[16], south = this.paths[17], link = this.paths[140];
+    const split = link?.inc.find(j => j.to === north);
+    if (north?.label !== 'CA-241 North' || south?.label !== 'CA-241 South' ||
+        link?.label !== 'CA-91 East' || !split || Math.abs(split.toS - 36643) > 2) return;
+    const adjust = (path: Path, change: (s: number, i: number) => number) => {
+      if (!this.mapYs!.has(path)) this.mapYs!.set(path, path.ys.slice());
+      path.lift(Float32Array.from(path.ys, (_, i) => change(i * STEP, i)));
+    };
+    // Station, elevation and tangent. Preserve the end elevations and round the
+    // crest and valley, then let limitProfile enforce the usual grade and g limits.
+    const end = north.len, controls = [
+      [34200, north.height(34200), 0.055], [34400, 359.3, 0], [34600, 354, -0.055],
+      [36000, 276.5, -0.055], [37000, 222, -0.048], [37500, 211.5, -0.024],
+      [38200, 179.5, -0.05], [39000, 141, -0.047], [39500, 120.5, -0.03],
+      [end, north.height(end), -0.005],
+    ];
+    let k = 1;
+    adjust(north, (s, i) => {
+      if (s <= controls[0][0] || s >= end) return 0;
+      while (s > controls[k][0]) k++;
+      const [a, ya, ma] = controls[k - 1], [b, yb, mb] = controls[k];
+      const t = (s - a) / (b - a), u = 1 - t;
+      return ya + (yb - ya) * t * t * (3 - 2 * t) + (b - a) * t * u * (ma * u - mb * t) - north.ys[i];
+    });
+    const follow = (p: Path, origin: number, weight: (s: number) => number) => {
+      const pr = { s: origin, d: 0 };
+      adjust(p, (s, i) => {
+        const t = clamp(weight(s), 0, 1);
+        if (t === 0) return 0;
+        north.project(p.xs[i], p.zs[i], pr.s, pr);
+        return (north.height(pr.s) - p.ys[i]) * t * t * (3 - 2 * t);
+      });
+    };
+    // Leave the opposite entry from the 91 and the crossings over 844 and 739
+    // downstream of the fork at their own mapped elevations.
+    follow(south, 38190, s => Math.min(s / 400, (7200 - s) / 1800));
+    follow(link, split.toS, s => (1920 - s) / 340);
   }
 
   // The CA-241 toll lanes were sampled up the ridge beside the freeway. Two leave and rejoin

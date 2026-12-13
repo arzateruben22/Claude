@@ -1058,10 +1058,35 @@ await group('boot', async (use) => {
     expect(r.free.length + r.ends.length === 0, `${r.free.length} free-standing sides (such as ${r.free.slice(0, 4).join('; ')}), ${r.ends.length} roads ending over a carriageway's lanes (such as ${r.ends.slice(0, 4).join('; ')})`);
     return `${r.chunks.toLocaleString()} chunks: ${r.feet.toLocaleString()} cut-side feet, every one on another road's pavement; no road ends over a carriageway's lanes (${r.trimmed} cut back off them)`;
   });
-  // the network moves roads' heights at load (a road lying on a better-ranked one along it takes its heights; a bridge
-  // the map brought down to the road under it is spanned), and every road meeting at a junction has to stay level with
-  // the others there: the first version left ramp pieces up to 2.8 m above or below the piece they carry on from, a step
-  // across the lanes. The map's own heights at its 1,256 junctions are within 0.3 m.
+  await check('CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, n = net.paths[16], south = net.paths[17], c = net.paths[140];
+      function gap(p, q, from, to, station) {
+        const hit = { s: station, d: 0 };
+        let worst = 0;
+        for (let s = from; s <= to; s += 2) {
+          const a = p.at(s, 0);
+          q.project(a.x, a.z, hit.s, hit);
+          worst = Math.max(worst, Math.abs(a.y - q.height(hit.s)));
+        }
+        return worst;
+      }
+      let grade = 0;
+      const clearance = [739, 844, 1258].map(id => {
+        let min = Infinity;
+        for (let s = 2100; s <= 2550; s += 2) {
+          const a = c.at(s, 0);
+          for (const h of net.near(a.x, a.z, 0)) if (h.path.id === id && h.s >= 0 && h.s <= h.path.len)
+            min = Math.min(min, a.y - h.path.height(h.s));
+        }
+        return min;
+      });
+      for (let i = 5; i < c.n; i++) grade = Math.max(grade, Math.abs(c.ys[i] - c.ys[i - 5]) / 10);
+      return { grade, along: gap(c, n, 0, 1550, 36643), opposite: gap(n, south, 33000, 37800, 5100), clearance };
+    });
+    expect(r.grade <= 0.09 && r.along < 0.1 && r.opposite < 0.25 && r.clearance.every(x => Number.isFinite(x) && x >= 6.9), JSON.stringify(r));
+    return `ramp 140 max grade ${fmt(100 * r.grade)}%, adjacent gap ${fmt(r.along)} m, opposite ${fmt(r.opposite)} m, minimum clearance ${fmt(Math.min(...r.clearance))} m`;
+  });
   await check('CA-241 parallel ramps stay close to the adjacent grade through the ridge', async () => {
     const results = await game(page, () => {
       const paths = window.__game.net.paths;
@@ -1081,6 +1106,10 @@ await group('boot', async (use) => {
     for (const r of results) expect(r.gap < (r.id === 638 ? 2.5 : 0.1) && r.grade < 0.09, JSON.stringify(r));
     return results.map(r => `${r.id}: ${fmt(r.gap)} m max difference, ${fmt(r.grade * 100)}% max grade`).join(', ');
   });
+  // the network moves roads' heights at load (a road lying on a better-ranked one along it takes its heights; a bridge
+  // the map brought down to the road under it is spanned), and every road meeting at a junction has to stay level with
+  // the others there: the first version left ramp pieces up to 2.8 m above or below the piece they carry on from, a step
+  // across the lanes. The map's own heights at its 1,256 junctions are within 0.3 m.
   await check('roads meet level at every junction', async () => {
     const r = await game(page, () => {
       const net = window.__game.net, ex = [];
