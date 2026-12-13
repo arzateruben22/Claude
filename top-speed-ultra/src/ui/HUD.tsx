@@ -142,7 +142,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       attr(R, 'data-live-cluster', h.liveCluster);
       if (big.current) { data(big.current, 'mode', h.mode); attr(big.current, 'data-errand', h.mode === 'free' && !!h.errand); }
       if (h.mode === 'survival') {
-        slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? ` ×${h.combo}` : ''));
+        if (h.pursuit?.street) slot(k1.current, v1.current, 1, 'Distance', '', miles(h.distance));
+        else slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? ` ×${h.combo}` : ''));
         const pt = Math.floor(h.pursuit?.time ?? 0);
         slot(k2.current, v2.current, 2, 'Ahead', '', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`);
         slot(k3.current, v3.current, 3, 'Near misses', 'Near', String(h.nearMisses));
@@ -165,7 +166,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
           const units = `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`;
           const close = pu.near >= 0 && pu.near < 100;
-          const info = pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
+          const info = pu.street ? pu.goal : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `${pu.cops} • Tail ${Math.ceil(pu.tail)}m`
             : close ? `${units} ${Math.round(pu.near)}m` : pu.goal;
           put(heatT.current, 'heatT', info);
