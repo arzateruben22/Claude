@@ -1093,6 +1093,33 @@ await group('boot', async (use) => {
     expect(r.rise < 0.095 && Number.isFinite(r.lower) && r.lower > 6 && r.merge < 0.3, JSON.stringify(r));
     return `peak grade ${fmt(100 * r.rise)}%, minimum crossing gap ${fmt(r.lower)} m, maximum merge difference ${fmt(r.merge)} m`;
   });
+  await check('I-5 South connectors clear both flyovers and West Main, with the right edge protected', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, p = net.paths[970], upper = net.paths[349], north = net.paths[630];
+      const gap = (q, start, end, guess) => {
+        let distance = Infinity, samples = 0;
+        for (let s = start; s <= end; s += 2) {
+          for (const d of [p.wallL - 0.6, 0, p.wallR + 0.6]) {
+            const a = p.at(s, d), b = q.project(a.x, a.z, s + guess);
+            if (b.d < q.wallL - 0.6 || b.d > q.wallR + 0.6) continue;
+            samples++;
+            distance = Math.min(distance, q.height(b.s) - a.y);
+          }
+        }
+        return samples ? distance : 0;
+      };
+      let grade = 0, openings = 0, main = Infinity;
+      for (const q of [north, upper]) for (let s = 10; s <= q.len; s += 2)
+        grade = Math.max(grade, Math.abs(q.height(s) - q.height(s - 10)) / 10);
+      for (let s = 320; s <= 350; s += 2) if (!net.hasWall(p, s / 2, 'R')) openings++;
+      for (let s = 382; s <= 402; s += 2) main = Math.min(main, upper.height(s) - net.overpasses[80].y);
+      return { south: gap(upper, 260, 460, 414), north: gap(north, 40, 200, 262), main, grade, openings };
+    });
+    const scan = await game(page, LANES_SCAN, [349, 630, 970]);
+    expect(r.south >= 7 && r.north >= 7 && r.main >= 7 && r.grade < 0.08 && !r.openings && !scan.found.length,
+      JSON.stringify({ ...r, obstructions: scan.found.slice(0, 6) }));
+    return `${[r.south, r.north, r.main].map(v => fmt(v)).join('/')} m gaps, peak grade ${fmt(100 * r.grade)}%, ${scan.tris.toLocaleString()} triangles clear`;
+  });
   await check('CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear', async () => {
     const r = await game(page, () => {
       const net = window.__game.net, n = net.paths[16], south = net.paths[17], c = net.paths[140];

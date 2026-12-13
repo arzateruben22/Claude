@@ -33,9 +33,9 @@ export const ROUTE_LABEL: Record<string, string> = {
 export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'East', W: 'West' };
 
 const CELL = 50;
-// the version of the height passes: bump it when bridgeSags(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
+// the version of the height passes: bump it when bridgeSags(), levelSantaAna(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 9;
+export const LEVELS = 10;
 interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -159,7 +159,7 @@ export class Network {
     return net;
   }
 
-  // The map's heights changed at load: bridgeSags(), levelRidge(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
+  // The map's heights changed at load: bridgeSags(), levelSantaAna(), levelRidge(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
   // src/data/oc-levels.json (scripts/levels.mjs), which is used when it was made from this data with this version of the
   // passes. The passes took 0.2 to 0.5 s of a desktop's boot here (four or five times that on a phone); the baked heights
   // take a few milliseconds.
@@ -183,6 +183,7 @@ export class Network {
       this.loadMs.baked = performance.now() - t0;
     } else {
       this.bridgeSags();
+      this.levelSantaAna();
       this.levelRidge();
       this.levelTollLanes();
       this.loadMs.sags = performance.now() - t0;
@@ -260,6 +261,46 @@ export class Network {
     this.heights = h;
   }
 
+  private adjustGrade(path: Path, change: (s: number, i: number) => number) {
+    if (!this.mapYs!.has(path)) this.mapYs!.set(path, path.ys.slice());
+    path.lift(Float32Array.from(path.ys, (_, i) => change(i * STEP, i)));
+  }
+  // Station, elevation and tangent. Preserve the end elevations and round the
+  // crest and valley, then let limitProfile enforce the usual grade and g limits.
+  private fitGrade(p: Path, controls: [number, number, number][]) {
+    let k = 1;
+    this.adjustGrade(p, (s, i) => {
+      if (s <= controls[0][0] || s >= controls[controls.length - 1][0]) return 0;
+      while (s > controls[k][0]) k++;
+      const [a, ya, ma] = controls[k - 1], [b, yb, mb] = controls[k];
+      const t = (s - a) / (b - a), u = 1 - t;
+      return ya + (yb - ya) * t * t * (3 - 2 * t) + (b - a) * t * u * (ma * u - mb * t) - p.ys[i];
+    });
+  }
+
+  // The two connectors onto I-5 South cross, then run side by side before
+  // separating. The upper deck used to descend through the lower lanes,
+  // leaving only 2.52 m between surfaces at station 345 on the lower ramp.
+  // Cross West Main above the parapets, and delay the descent until the
+  // ramps separate. levelOverlaps grades the lower approach to the mainline.
+  // The northbound connector crosses it first. Bring its climb forward to
+  // clear both shoulders, rounding off the old 22% rise over the mainline.
+  private levelSantaAna() {
+    const upper = this.paths[349], lower = this.paths[970], north = this.paths[630];
+    if (upper?.label !== 'I-5 South' || lower?.label !== upper.label ||
+        upper.next?.id !== 241 || lower.next?.id !== 1 || north?.label !== 'I-5 North' ||
+        north.next?.id !== 0 || this.overpasses[80]?.name !== 'West Main Street') return;
+    this.fitGrade(upper, [
+      [80, upper.height(80), 0.005], [230, 47.2, 0.065], [393, 55, 0.006],
+      [535, 54.5, -0.01], [650, 49.8, -0.017], [760, 48.1, -0.012],
+      [855, 47.0, -0.018], [950, 42.2, -0.061], [1030, upper.height(1030), -0.004],
+    ]);
+    this.fitGrade(north, [
+      [140, north.height(140), 0.01], [330, 44.6, 0.042], [450, 47.9, 0.045],
+      [580, 55.3, 0.01], [680, 52, -0.064], [860, north.height(860), -0.006],
+    ]);
+  }
+
   // The 241 crest was sampled 1.3 km apart in the two directions, putting one deck
   // up to 74 m above the other. The 91 East connector followed the high deck to the
   // fork and then fell at a 72% grade. Fit one vertical alignment in northbound
@@ -269,23 +310,7 @@ export class Network {
     const split = link?.inc.find(j => j.to === north);
     if (north?.label !== 'CA-241 North' || south?.label !== 'CA-241 South' ||
         link?.label !== 'CA-91 East' || !split || Math.abs(split.toS - 36643) > 2) return;
-    const adjust = (path: Path, change: (s: number, i: number) => number) => {
-      if (!this.mapYs!.has(path)) this.mapYs!.set(path, path.ys.slice());
-      path.lift(Float32Array.from(path.ys, (_, i) => change(i * STEP, i)));
-    };
-    // Station, elevation and tangent. Preserve the end elevations and round the
-    // crest and valley, then let limitProfile enforce the usual grade and g limits.
-    const fit = (p: Path, controls: number[][]) => {
-      let k = 1;
-      adjust(p, (s, i) => {
-        if (s <= controls[0][0] || s >= p.len) return 0;
-        while (s > controls[k][0]) k++;
-        const [a, ya, ma] = controls[k - 1], [b, yb, mb] = controls[k];
-        const t = (s - a) / (b - a), u = 1 - t;
-        return ya + (yb - ya) * t * t * (3 - 2 * t) + (b - a) * t * u * (ma * u - mb * t) - p.ys[i];
-      });
-    };
-    fit(north, [
+    this.fitGrade(north, [
       [34200, north.height(34200), 0.055], [34400, 359.3, 0], [34600, 354, -0.055],
       [36000, 276.5, -0.055], [37000, 222, -0.048], [37500, 211.5, -0.024],
       [38200, 179.5, -0.05], [39000, 141, -0.047], [39500, 117, -0.037],
@@ -296,7 +321,7 @@ export class Network {
     ]);
     const follow = (p: Path, origin: number, weight: (s: number) => number) => {
       const pr = { s: origin, d: 0 };
-      adjust(p, (s, i) => {
+      this.adjustGrade(p, (s, i) => {
         const t = clamp(weight(s), 0, 1);
         if (t === 0) return 0;
         north.project(p.xs[i], p.zs[i], pr.s, pr);
@@ -312,14 +337,14 @@ export class Network {
     // the 91. Meet the eastbound ramp on one curve for their last 160 m.
     const west = this.paths[1072], east = this.paths[311];
     if (west?.next !== south || east?.next !== south) return;
-    const merge = (p: Path) => [
+    const merge = (p: Path): [number, number, number][] => [
       [p.len - 160, 177.2, 0.063], [p.len - 60, 184.5, 0.079], [p.len, south.height(0), 0],
     ];
-    fit(west, [
+    this.fitGrade(west, [
       [1000, west.height(1000), -0.001], [1100, 129.9, 0.084],
       [1550, 166.9, 0.079], [1680, 174, 0.021], [1760, 174.5, 0.006], ...merge(west),
     ]);
-    fit(east, [
+    this.fitGrade(east, [
       [810, east.height(810), 0.005], [960, 121.5, 0.091], [1500, 170.2, 0.088], ...merge(east),
     ]);
   }
