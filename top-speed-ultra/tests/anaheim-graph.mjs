@@ -46,4 +46,19 @@ for (const road of graph.links) {
 assert(signals > 100);
 console.log(signals,'signal approaches');
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
+const roads = [], start = CITY_STARTS[1];
+const stopped = new Set(), departed = new Set(), parked = new Set();
+for (let i=0; i<120*90; i++) {
+  const time = i/120;
+  city.traffic.step(1/120,time,roads,start.x,start.z,3);
+  assert(roads.length<=32);
+  if (!(i%12)) for (const c of roads) {
+    assert([c.x,c.z,c.v,c.h,c.d,c.s].every(Number.isFinite));
+    if (c.v0 === 0) parked.add(c.id);
+    if (c.v0 > 0 && c.v < 0.2 && Math.abs(c.path.len-c.s-20.5)<0.9 && !canDrive(c.h,time)) stopped.add(c.id);
+    if (c.v > 1 && stopped.has(c.id)) departed.add(c.id);
+  }
+}
+console.log('90 s:',city.traffic.turns,'turns,',stopped.size,'red-light stops,',departed.size,'restarts,',parked.size,'parked');
+assert(city.traffic.turns && stopped.size && departed.size && parked.size);
 city.dispose();
