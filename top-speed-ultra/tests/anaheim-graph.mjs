@@ -3,13 +3,13 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const result = await build({
-  stdin: { contents: "export * from './src/game/anaheim/District'; export { Network } from './src/game/world/Network'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/anaheim/District'; export { Network } from './src/game/world/Network'; export { Batch } from './src/game/anaheim/StreetMesh'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) {
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const { Network, District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { Network, Batch, District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const city = new District();
 const {graph} = city;
 let maxBytes = 0, maxFaces = 0;
@@ -90,15 +90,18 @@ assert(high-low>10 && maxGrade < 0.005);
 console.log('Street elevations',low.toFixed(2),'to',high.toFixed(2),'m, maximum grade', (maxGrade*100).toFixed(3)+'%');
 assert(signals > 100);
 let crossPairs = 0, throughPairs = 0;
-for (const apps of groups.values()) for (const [i,a] of apps.entries()) for (const b of apps.slice(i+1)) {
-  const angle = a.path.heading(a.path.len-11) - b.path.heading(b.path.len-11);
-  const same = canDrive(a.phaseHeading,0)===canDrive(b.phaseHeading,0);
-  if (Math.abs(Math.cos(angle))<0.57) {
-    assert(!same,'overlapping cross greens on '+a.path.label); crossPairs++;
-  } else if (Math.abs(Math.cos(angle))>0.9) {
-    assert(same,'split phases on '+a.path.label); throughPairs++;
+function checkPhases(apps) {
+  for (const [i,a] of apps.entries()) for (const b of apps.slice(i+1)) {
+    const angle = a.path.heading(a.path.len-11) - b.path.heading(b.path.len-11);
+    const same = canDrive(a.phaseHeading,0)===canDrive(b.phaseHeading,0);
+    if (Math.abs(Math.cos(angle))<0.57) {
+      assert(!same,'overlapping cross greens on '+a.path.label); crossPairs++;
+    } else if (Math.abs(Math.cos(angle))>0.9) {
+      assert(same,'split phases on '+a.path.label); throughPairs++;
+    }
   }
 }
+for (const apps of groups.values()) checkPhases(apps);
 console.log(signals,'signal approaches,',crossPairs,'cross pairs,',throughPairs,'through pairs');
 assert(crossPairs>100 && throughPairs>10);
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
@@ -147,7 +150,18 @@ city.dispose();
 
 // The two signed CA-22 transfers cross the extract boundary. On all other
 // exits the switch must land on a connected, graded strip under every lane.
+// Collect just the rendered edge stripes, not the dashed lane dividers.
+class Edges extends Batch {
+  lines = [];
+  strip(p,a,b,l,r,y) {
+    if (y!==0.014 || Math.abs(r-l-0.13)>0.002) return;
+    this.lines.push({path:p,u:p.at(a,(l+r)/2),v:p.at(b,(l+r)/2)});
+  }
+}
+const side = (p,a,b) => (a.x-p.x)*(b.z-p.z)-(b.x-p.x)*(a.z-p.z);
+const crosses = (a,b) => side(a.u,b.u,b.v)*side(a.v,b.u,b.v)<0 && side(b.u,a.u,a.v)*side(b.v,a.u,a.v)<0;
 const net = await Network.load();
+crossPairs = throughPairs = 0;
 let joins = 0, transfers = 0, worstGap = 0, worstHeading = 0, worstStep = 0;
 for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
   const ramp = net.paths[id], s = Math.min(ramp.end,end)-30;
@@ -161,6 +175,15 @@ for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
   assert(link && link.lanes === ramp.lanes, id);
   const entry = link.path();
   assert(g.nodes.get(link.to).some(other => other!==link && (other.from===link.to || other.twoWay)), id);
+  checkPhases(g.nodes.get(link.to).flatMap(road => approaches(g,road)
+    .filter(a => (a.path.id%2===0 ? road.from : road.to) === link.to)));
+  const edges = new Edges();
+  for (const road of g.nodes.get(link.to)) for (const [tile,links] of g.cells) {
+    if (links.includes(road)) edges.road(road,tile,g);
+  }
+  const stripes = edges.lines.filter(line=>line.path===entry);
+  const street = edges.lines.filter(line=>line.path!==entry);
+  assert(stripes.length && street.length && !stripes.some(a=>street.some(b=>crosses(a,b))), 'crossed stripes on '+id);
   const terminal = entry.sample(entry.len);
   assert(Math.hypot(terminal.x-x/10,terminal.z-z/10)<0.5, id);
   for (let lane=0; lane<ramp.lanes; lane++) {
@@ -184,5 +207,6 @@ for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
 }
 console.log(joins,'continuous entries,',transfers,'transfers, worst projected gap',worstGap.toFixed(4),
   'm, yaw',worstHeading.toFixed(2),'degrees, vertical step',worstStep.toFixed(4),'m');
+console.log('Active entry terminals:',crossPairs,'cross pairs,',throughPairs,'through pairs');
 assert.equal(joins,15); assert.equal(transfers,2);
 assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);

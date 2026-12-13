@@ -40,6 +40,10 @@ export class Batch {
   }
   road(road:Link, id:number, graph:StreetGraph) {
     const p = road.path(), w = road.width;
+    const entry = graph.entry;
+    const mouth = entry && (road.from === entry.to || road.to === entry.to)
+      ? graph.nodes.get(entry.to)?.filter(other => other !== road && (other === entry || road === entry))
+      : undefined;
     const start = (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
     const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
     for (let a = 0; a < p.len; a += 8) {
@@ -58,7 +62,23 @@ export class Batch {
       const u = Math.max(a,start), v = Math.min(b,end);
       for (const side of [-1,1]) {
         const line = side * (w - 0.38);
-        this.strip(p,u,v,line-0.065,line+0.065,0.014,side === -1 && !road.twoWay ? 0xe2b041 : 0xe8e5d9);
+        // At a shallow merge the two inner edges meet well before the normal
+        // intersection cut. End each stripe where it enters the other pavement.
+        let from = u, to = v;
+        if (entry && mouth && (road.from === entry.to ? u : p.len-v) < 70) {
+          for (const other of mouth) {
+            const path = other.path();
+            const gap = (s:number) => {
+              const pt = p.at(s,line), q = path.project(pt.x,pt.z,other.from === entry.to ? 0 : path.len);
+              return Math.hypot(q.d,Math.max(0,-q.s,q.s-path.len)) - other.width;
+            };
+            const left = gap(from), right = gap(to);
+            if (left <= 0 && right <= 0) { to = from; break; }
+            if (left < 0) from += (to-from)*left/(left-right);
+            else if (right < 0) to -= (to-from)*right/(right-left);
+          }
+        }
+        if (to-from>0.05) this.strip(p,from,to,line-0.065,line+0.065,0.014,side === -1 && !road.twoWay ? 0xe2b041 : 0xe8e5d9);
       }
       for (let lane=1;lane<p.lanes;lane++) {
         const offset = p.edgeL + lane * LANE_W;
