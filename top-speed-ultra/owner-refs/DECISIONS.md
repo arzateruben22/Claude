@@ -854,6 +854,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner sent a screenshot of Codex's "Create a cloud environment" dialog (repo picker), saved as `owner-refs/images/codex-setup-2026-12-13/create-environment.png`. Answer: tick only `arzateruben22/Claude`, then Get started; setup per CODEX_HANDOFF.md.
 
+- 2026-12-13: Owner sent a screenshot of Codex's "Cloud environment setup" running onboarding on environment OC Ultra (repo arzateruben22/Claude, package managers on, private), saved as `owner-refs/images/codex-setup-2026-12-13/onboarding-running.png`. Answer: let it finish; tell it the game is in `top-speed-ultra/` and the repo root is the Los Güeros site (don't change it).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
