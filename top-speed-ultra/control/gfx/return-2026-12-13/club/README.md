@@ -38,3 +38,7 @@ Only the opt-in test client and signed loopback host changed. In the isolated co
 Captures are under `tests/out/return/` in the isolated worktree. The component pilot writes `club-component-ready.png`, `club-component-driving.png` and `club-component-finish.png`. The separate real-time check wrote `realtime-driving.png` and `realtime-finish.png`. The frozen menu comparison uses a signed test account at 375 × 812, I-405 North, Low, standard, clear day and light traffic.
 
 The signed viewer captures are `club-before.png` and `club-after.png`. Their empty boards are `club-before-empty.png` and `club-after-empty.png`. The after comparison preceded the final **Other drivers** heading. The component pilot was rerun with the heading and again matched at 25,675 ms.
+
+The full signed HTML pilot then passed all three checks with the final heading at 375 × 812. The automated player used Gas by touch and steered in both directions using the displayed guide. The finish and the second signed viewer agreed at 25,675 ms under paired test clocks.
+
+[Ready](club-ready.png) · [Driving](club-driving.png) · [Finish](club-finish.png)
