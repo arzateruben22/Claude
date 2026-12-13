@@ -20,6 +20,7 @@ export class VehicleShadows {
   private readonly base = new THREE.Matrix4();
   private readonly counts: number[] = [];
   private readonly road = { x: 0, y: 0, z: 0, h: 0, slope: 0, k: 0 };
+  private readonly row = { ...this.road };
   private readonly point = new THREE.Vector3();
   readonly mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
@@ -69,11 +70,16 @@ export class VehicleShadows {
 
   // Bend the three rows to the deck. Only add the departure from the tangent so
   // each row keeps its lateral slope, including when the vehicle is in a slide.
-  private correction(t: number) {
-    return this.path ? this.path.height(this.station + t) - this.road.y - this.road.slope * t : 0;
+  private correction(t: number, lateral: number) {
+    if (!this.path) return 0;
+    const row = this.path.sample(this.station + t, this.row);
+    // On a bend, a lamp shadow is off the centreline. Project the lateral
+    // offset onto the row's tangent and follow the grade for that distance.
+    const ds = lateral ? lateral * Math.sin(this.road.h - row.h) : 0;
+    return row.y + row.slope * ds - this.road.y - this.road.slope * t;
   }
 
-  private add(w: number, l: number, dx: number, dz: number, amount: number, offset = 0) {
+  private add(w: number, l: number, dx: number, dz: number, amount: number, offset = 0, lateral = 0) {
     const n = this.mesh.count, e = this.base.elements;
     if (amount < 0.007 || n >= LIMIT) return;
     this.mesh.setMatrixAt(n, this.base);
@@ -81,13 +87,13 @@ export class VehicleShadows {
     this.shape.setXYZW(n, w * 0.48, l * 0.46, x, z);
     const mid = offset + 0.5 * (x * this.axisX + z * this.axisZ);
     const span = (l * 0.46 + Math.abs(z) * 0.5 + 0.4) * this.axisZ;
-    let first = this.correction(mid - span), centre = this.correction(mid), last = this.correction(mid + span);
+    let first = this.correction(mid - span, lateral), centre = this.correction(mid, lateral), last = this.correction(mid + span, lateral);
     if (Math.abs(span) > 4) {
       // A long shaft can still cut through a crest between rows. A parabolic arc's
       // average height above the chord is 2/3 of the midpoint gap. Favour the
       // higher of the two fits at the shared row, keeping half the 35 mm clearance.
-      const a = Math.max(-0.0175, (2 * this.correction(mid - span * 0.5) - first - centre) / 3);
-      const b = Math.max(-0.0175, (2 * this.correction(mid + span * 0.5) - last - centre) / 3);
+      const a = Math.max(-0.0175, (2 * this.correction(mid - span * 0.5, lateral) - first - centre) / 3);
+      const b = Math.max(-0.0175, (2 * this.correction(mid + span * 0.5, lateral) - last - centre) / 3);
       first += a; centre += Math.max(a, b); last += b;
     }
     this.lift.setXYZ(n, first, centre, last);
@@ -156,16 +162,20 @@ export class VehicleShadows {
         this.station = chunk.lampStations?.[i / 6] ?? 0;
         this.axisX = 0;
         this.axisZ = 1;
+        this.road.h = L[i + 3];
         this.road.y = point.y;
         this.road.slope = grade;
         const dx = side * e[0], dz = side * e[2];
         base.setPosition(point.x - dx * 2.45 + e[8] * z, point.y + grade * z, point.z - dz * 2.45 + e[10] * z);
-        this.add(0.31, 0.31, (dx + e[8] * z) * (end - 1), (dz + e[10] * z) * (end - 1), alpha, z);
+        // Each shadow has one elevation per row. Use its midpoint across the
+        // road, measured from the pole to the shaft (1 m to end) or the arm.
+        const pole = path.wallR + 0.9;
+        this.add(0.31, 0.31, (dx + e[8] * z) * (end - 1), (dz + e[10] * z) * (end - 1), alpha, z, pole - (1 + end) * 0.5);
         const arm = Math.min(3.45, path.wallR - path.wallL + 0.6 - end);
         if (arm <= 0) continue;
         base.setPosition(point.x + dx * (end - 3.45) + e[8] * z * end, point.y + grade * z * end,
           point.z + dz * (end - 3.45) + e[10] * z * end);
-        this.add(0.22, 0.22, dx * arm, dz * arm, alpha * 0.8, z * end);
+        this.add(0.22, 0.22, dx * arm, dz * arm, alpha * 0.8, z * end, pole - end - arm * 0.5);
       }
     }
   }
