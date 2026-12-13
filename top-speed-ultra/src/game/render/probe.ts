@@ -17,6 +17,11 @@ export interface ProbeStats {
   calls: number[]; tris: number[]; ms: number[]; lead: number;
 }
 
+interface ProbeView {
+  far: number; skyFar: number; sky: THREE.Object3D[]; hide: THREE.Object3D[]; key: string;
+  details?: (centre: THREE.Vector3, refresh: boolean) => THREE.Group;
+}
+
 const FACES = 6;
 // the order the faces are drawn in: down and back first, the sides, then ahead and up last (the freshest when the map
 // is swapped in: the deck overhead and the road ahead are what the bonnet and the glass show). Indices are the cube's
@@ -59,7 +64,7 @@ export class ReflectionProbe {
    * @param sky the sky's layers (drawn first, on their own, to skyFar); hide what the map must not hold (the car)
    * @param key what the map depends on besides the place (the hour, the weather): a change redraws it at a standstill
    */
-  update(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, vel: THREE.Vector3, psi: number, o: { every: number; far: number; skyFar: number; sky: THREE.Object3D[]; hide: THREE.Object3D[]; key: string; dt: number }) {
+  update(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, vel: THREE.Vector3, psi: number, o: ProbeView & { every: number; dt: number }) {
     this.frameCalls = 0; this.frameTris = 0;
     this.stats.on = true; this.stats.every = o.every; this.stats.size = this.size;
     this.frames++;
@@ -75,7 +80,7 @@ export class ReflectionProbe {
   }
 
   /** a whole cycle now (the warm-up, a placement, a proof frame): six faces and the filter in this call */
-  flush(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, psi: number, o: { far: number; skyFar: number; sky: THREE.Object3D[]; hide: THREE.Object3D[]; key: string }) {
+  flush(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, psi: number, o: ProbeView) {
     this.step = 0;
     const zero = new THREE.Vector3();
     for (let k = 0; k <= FACES; k++) this.doStep(r, scene, at, zero, psi, { ...o, every: 1 });
@@ -104,7 +109,7 @@ export class ReflectionProbe {
     s[4] = SIDE[best]; s[5] = 2;
   }
 
-  private doStep(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, vel: THREE.Vector3, psi: number, o: { every: number; far: number; skyFar: number; sky: THREE.Object3D[]; hide: THREE.Object3D[]; key: string }) {
+  private doStep(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, vel: THREE.Vector3, psi: number, o: ProbeView & { every: number }) {
     if (!this.cube) this.make(r);
     const cube = this.cube!, rig = this.rig!, t0 = performance.now();
     const info = r.info, auto = info.autoReset;
@@ -149,9 +154,14 @@ export class ReflectionProbe {
         r.clearDepth();
         cam.far = o.far; cam.updateProjectionMatrix();
         scene.background = null;
-        try { r.render(scene, cam); } finally { scene.background = bg; }
-        for (const h of hidden) h.visible = true;
-        hidden.length = 0;
+        const details = o.details?.(this.centre, this.step === 0);
+        if (details) scene.add(details);
+        try { r.render(scene, cam); } finally {
+          if (details) scene.remove(details);
+          scene.background = bg;
+          for (const h of hidden) h.visible = true;
+          hidden.length = 0;
+        }
         calls = info.render.calls; tris = info.render.triangles;
       } else {
         info.reset();
@@ -176,7 +186,7 @@ export class ReflectionProbe {
     } else this.step++;
   }
 
-  /** the materials that take the map (the car's outside), found again after the car is rebuilt or repainted */
+  /** the materials that take the map (the car and selected trim), found again after the car is rebuilt or repainted */
   setMaterials(list: Iterable<THREE.Material>) {
     const was = this.applied;
     if (was) this.apply(false);

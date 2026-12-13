@@ -49,6 +49,12 @@ export class Traffic {
   cars: TrafficCar[] = [];
   brakeLevel = 3.2;                  // a braking car's tail lamps against its running lamps' 1 (the instance colour; through the bloom on High and Ultra)
   private meshes: { body: THREE.InstancedMesh; glass: THREE.InstancedMesh; tail: THREE.InstancedMesh; head: THREE.InstancedMesh; wheels: THREE.InstancedMesh; blink: THREE.InstancedMesh; trim: THREE.InstancedMesh | null }[] = [];
+  /** The interpolated instances used for the current frame, in rebased world coordinates. */
+  bodyInstances(k: number) { return this.meshes[k].body; }
+  probeMaterials(out: Set<THREE.Material>) {
+    // All classes share the paint and glass.
+    for (const m of [this.meshes[0].body.material, this.meshes[0].glass.material]) if (!Array.isArray(m)) out.add(m);
+  }
   private r = rng(91);
   private nextId = 1;
   level: TrafficLevel = { perKmLane: 5, bold: 0 };
