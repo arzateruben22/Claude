@@ -350,7 +350,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0,
     ...(hyper ? { transparent: true, opacity: 0, depthWrite: false } : {}) })));
   [mats.led, mats.ledA, mats.ledR] = shiftLeds;
-  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before: with the roof's cut, cabin-light.ts, the blades read as dark satin metal, not sky-blue plates; the dotted hairline along the right blade's top edge is not this and is still there)
+  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before: with the roof's cut, cabin-light.ts, the blades read as dark satin metal)
   // the default sport wheel's spokes (wheel-sport addDefaultSpokes): brushed graphite (metal: its colour is what it
   // reflects, so a mid tone reads as satin metal against the dark dash without outshining the badge)
   mats.spokeW = M.brushed(q, 0x9097a0, { key: 'spokeW', env: 0.9 });
@@ -921,7 +921,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     for (const sd of scar ? [] : [-1, 1]) {
       const s = new THREE.Shape();
       s.moveTo(0, -0.024); s.lineTo(0.098, -0.034); s.quadraticCurveTo(0.142, -0.02, 0.138, 0.012); s.quadraticCurveTo(0.13, 0.05, 0.09, 0.046); s.lineTo(0, 0.026); s.closePath();
-      const p = extrude(s, 0.006, 0.0018, 16);
+      // Keep the stock paddles' thin upper edge square. The two bevel facets
+      // were narrower than one pixel, picking up isolated flashes of sun.
+      const p = extrude(s, 0.006, hyper ? 0.0018 : 0, 16);
       // (the hypercar's a lighter silver and 38 % slimmer, as the owner's interior reference's: the full blades covered
       // the cluster's lower corners through the rim)
       // (the cockpit repair, 2026-11-23: the hypercar's set further out and swung up toward half past two and half past nine, so the brushed
@@ -1619,6 +1621,13 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const update = (dt: number) => {
     flutter += dt;
     if (dials && (wd.t += dt) >= 0.1) { wd.t = 0; dials.set(dash.profile, dash.gear, dash.tcs, dash.tank, dash.mode); }
+    if (rossini) {
+      // The inside wrist crosses one screen near full lock. Move that reading
+      // into the clear outer wedge. Hysteresis avoids redraws near the threshold.
+      const angle = wheelMount.rotation.z;
+      if (Math.abs(angle) > 0.86) dash.wrist = Math.sign(angle);
+      else if (Math.abs(angle) < 0.73) dash.wrist = 0;
+    }
     const f = dash.rpmFrac, flash = f >= 0.985 && Math.sin(flutter * 50) < 0;
     dash.redline = f >= 0.88 && !flash;
     if (leds) {
