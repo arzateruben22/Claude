@@ -40,6 +40,30 @@ export class Batch {
       this.light.push(c < 0 ? 255 : 0);
     }
   }
+  // Reuse the spare paving coordinate on glass. Give the lintel a cool
+  // reflection and the sill a dark return. Whole bays fit between the jambs.
+  glazing(width:number,seed:number) {
+    const bays=Math.min(26,Math.max(1,Math.round(width/3.35)));
+    const offset=1+seed%4, start=this.light.length-4;
+    const lit=this.light[start]>0;
+    for(let i=0;i<4;i++) {
+      const j=start+i, k=j*3;
+      this.paving[j*2+1]=(offset+(i===1 || i===2 ? bays : 0))*1024;
+      this.light[j]=lit ? (i<2 ? 78 : 182) : (i<2 ? 4 : 16);
+      if(i<2) {
+        this.rgb[k]*=0.39;this.rgb[k+1]*=0.46;this.rgb[k+2]*=0.55;
+      } else {
+        this.rgb[k]+=0.09;this.rgb[k+1]+=0.14;this.rgb[k+2]+=0.18;
+      }
+    }
+  }
+  // Landscape uplights fall away along the shaft. Use the existing four
+  // corners per side so the palm does not acquire another draw or buffer.
+  uplight(base:number,top:number) {
+    const last=this.light.length;
+    this.light.fill(base,last-4,last-2);
+    this.light.fill(top,last-2);
+  }
   // Flush foundation shadows and planting beds need no underground sides.
   pad(x:number,z:number,w:number,d:number,angle:number,color:number) {
     const u=Math.cos(angle)*w/2, v=-Math.sin(angle)*w/2;
@@ -290,11 +314,12 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
       #endif`);
     shader.fragmentShader = 'uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;\n' + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
+      float glow = street.w;
       if (street.x > 0.) {
         // Vary the two polished paths in each lane without changing the paint.
         float wheel = abs(fract(street.y)-0.5);
         float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
-        diffuseColor.rgb *= 0.88 + 0.15 * tracks;
+        diffuseColor.rgb *= 0.915 + 0.105 * tracks;
         if (urbanDetail) {
           vec2 cell = floor(street.xy * vec2(19.,70.));
           vec3 p = fract(cell.xyx * 0.1031);
@@ -303,6 +328,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
           diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32;
         }
+      } else if (street.x == 0. && street.y > 0.) {
+        // Glazing uses no texture. Fade the mullions as they become subpixel.
+        float aa = min(0.5, fwidth(street.y)*0.55);
+        float pane = abs(fract(street.y)-0.5);
+        float frame = smoothstep(0.43-aa,0.48+aa,pane)*(1.-2.*aa);
+        float blind = fract(floor(street.y)*0.618);
+        diffuseColor.rgb *= (1.05 - 0.78*frame) * (0.84 + 0.3*blind);
+        glow *= mix((0.12 + 0.88*smoothstep(0.3,0.65,blind))*(1.-frame),0.55,2.*aa);
       } else if (street.x < 0. && street.x > -4095.) {
         // Cast concrete joints, pale lip and a narrow dark score behind the curb.
         float edge = 1. - abs(street.y);
@@ -312,8 +345,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
         float score = 1.-smoothstep(0.001,0.007,abs(edge-0.026));
         diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
       }`).replace('#include <opaque_fragment>', `
-      outgoingLight += urbanNight * (street.w * vec3(0.65,0.43,0.22)
-        + diffuseColor.rgb * vec3(0.014,0.019,0.032));
+      outgoingLight += urbanNight * (glow * vec3(0.65,0.43,0.22)
+        + diffuseColor.rgb * (street.x == 0. ? vec3(0.05,0.068,0.096) : vec3(0.014,0.019,0.032)));
       #include <opaque_fragment>`);
   };
   return mat;

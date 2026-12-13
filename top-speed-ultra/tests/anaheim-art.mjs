@@ -39,11 +39,20 @@ const positions=[
 for(const [name,x,z] of positions){
   city.stream(x,z,25);
   assert.equal(city.active.size,25);
-  let bowls=0,bytes=0,tris=0;
+  let bowls=0,bytes=0,tris=0,windows=0;
   for(const [id,m] of city.active) {
     const {index,attributes:a}=m.geometry;
     assert(a.color.normalized && a.normal.normalized);
     assert(a.paving.count===a.position.count && a.paving.itemSize===2);
+    // Screen-space frames use the spare coordinate on architectural glass.
+    // A wrapped span would be mistaken for ordinary construction or a kerb.
+    for(let i=0;i<a.paving.count;i++){
+      if(a.paving.getX(i)!==0 || !a.paving.getY(i)) continue;
+      const u=a.paving.getY(i)/1024;
+      assert(Number.isInteger(u)&&u>=1&&u<=30);
+      assert(a.position.getY(i)>0);
+      windows++;
+    }
     if(a.paving.array.includes(-32768)) bowls++;
     bytes+=index.array.byteLength;tris+=index.count/3;
     for(const v of Object.values(a)) bytes+=v.array.byteLength;
@@ -57,7 +66,11 @@ for(const [name,x,z] of positions){
   prev=new Set(city.active.values());peak=Math.max(peak,bytes);peakTri=Math.max(peakTri,tris);
   assert([...city.banners.keys()].every(key=>city.active.has(key)));
   const flags=[...city.banners.values()].flat();
-  if(name==='Resort'||name==='Harbor') assert(flags.some(f=>!f.ballpark));
+  assert.equal(windows%4,0,name+' incomplete glazing');
+  if(name==='Resort'||name==='Harbor') {
+    assert(flags.some(f=>!f.ballpark));
+    assert(windows>0);
+  }
   if(name==='Gene Autry'||name==='State College') assert(flags.some(f=>f.ballpark));
   const panels=[],coords=[];
   bannerPanels(flags,panels,coords);

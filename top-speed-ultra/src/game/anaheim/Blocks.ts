@@ -92,8 +92,13 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
       if (tall && main) {
         const split = span*((seed+i)%3-1)*0.4;
         panel(-span,split-0.18,lo,hi,(i+seed)%3===0 ? -tint : tint);
+        b.glazing(span+split-0.18,seed+i);
         panel(split+0.18,span,lo,hi,(i+seed)%3===1 ? -trim : trim);
-      } else panel(-span,span,lo,hi,(lit && i%2===0) ? -tint : tint);
+        b.glazing(span-split-0.18,seed+i+1);
+      } else {
+        panel(-span,span,lo,hi,(lit && i%2===0) ? -tint : tint);
+        if (!industrial) b.glazing(span*2,seed+j+i);
+      }
     }
     if (!tall && !wide) {
       if (main) {
@@ -140,7 +145,7 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
   }
 }
 
-function palm(b:Batch,x:number,z:number,h:number,seed:number) {
+function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false) {
   // A dark soil inset in a warm stone surround, just above the -5 cm walk.
   // The base flares into the bed. Vary the lean of the narrower shaft.
   const u=Math.cos(seed), v=Math.sin(seed);
@@ -155,7 +160,9 @@ function palm(b:Batch,x:number,z:number,h:number,seed:number) {
   for (let i=0;i<4;i++) {
     const j=(i+1)%4;
     b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
+    if (resort) b.uplight(66,29);
     b.quad(seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
+    if (resort) b.uplight(29,1);
   }
   // One folded kite per frond. The two wide corners form the hinge of
   // the arch. Dry leaves hang below the fans, then younger spears rise.
@@ -263,14 +270,14 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       verge(b,graph,road,id,side,s,i+road.id);
       if (!road.twoWay) verge(b,graph,road,id,-1,s,i+road.id+3);
       if (key(pt.x,pt.z) !== id) continue;
+      const resort=pt.x>-8760 && pt.x<-7040 && pt.z>-10970 && pt.z<-8380 &&
+        (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
       if (i%3 !== 1) {
         if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
-        palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i);
+        palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i,resort);
       } else {
         // The existing mast carries a fabric panel on the main resort
         // streets and stadium approaches. Leave minor roads unadorned.
-        const resort=pt.x>-8760 && pt.x<-7040 && pt.z>-10970 && pt.z<-8380 &&
-          (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
         const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
           /Katella|Gene Autry|State College|Orangewood/.test(road.label);
         if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
