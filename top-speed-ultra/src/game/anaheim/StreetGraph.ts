@@ -56,9 +56,13 @@ export class Link {
     this.openRight=occupied(ramp.wallR);
   }
   // Signed distance to the same strip and round end caps used by wallsNear.
-  gap(x:number,z:number) {
+  gap(x:number,z:number,apron=false) {
     const p=this.path(), q=p.project(x,z,p.len/2);
-    return Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.width;
+    const gap=Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.width;
+    if (!apron || !this.arrival) return gap;
+    const {ramp,station}=this.arrival;
+    const edge=q.d<0 ? -ramp.wallL : ramp.wallR;
+    return gap-(edge-this.width)*clamp((station+9-q.s)/9,0,1);
   }
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;

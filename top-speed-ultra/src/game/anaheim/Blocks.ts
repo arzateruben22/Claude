@@ -30,7 +30,7 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
   const height = clamp(H/10,4,40);
   const paint = walls[seed%walls.length];
   // Foundation shadow and a narrow roof coping.
-  b.box(x,-0.114,z,w+3,0.06,d+3,angle,0x656457);
+  b.pad(x,z,w+3,d+3,angle,0x656457);
   b.box(x,height/2-0.07,z,w,height+0.08,d,angle,paint);
   b.box(x,height,z,w+0.55,0.36,d+0.55,angle,0xd2cabe);
   if (w*d > 650) b.box(x,height+0.8,z,Math.min(12,w/3),1.5,Math.min(6,d/3),angle,0x938e80);
@@ -96,6 +96,55 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     b.quad(n%3 ? 0x546d36 : 0x415935,...a,...btm,...v,...u);
     b.triangle(0x6a8040,...u,...v,pt.x+0.32,h+1.85,pt.z);
     b.triangle(0x3e512e,...btm,...a,pt.x,h-1.43,pt.z);
+  }
+}
+
+// Every mapped footprint has a half-diagonal under 125 m. A 160 m tile
+// and its immediate neighbours cover it and the planting clearance.
+function nearBuilding(graph:StreetGraph,id:number,x:number,z:number) {
+  for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++) {
+    for (const [X,Z,w,d] of graph.lots.get(id+i+j*1000) ?? []) {
+      const dx=X/10-x, dz=Z/10-z;
+      if (dx*dx+dz*dz < (Math.hypot(w,d)/20+4)**2) return true;
+    }
+  }
+  return false;
+}
+
+// The connector has no building frontage. Keep a cluster of low shrubs
+// behind the sidewalk, leaving the sight triangle at the junction open.
+export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
+  const join=road.arrival ?? road.departure;
+  if (!join) return;
+  const p=road.path();
+  for (const side of [-1,1]) {
+    for (let step=0; step<(road.arrival ? 2 : 3); step++) {
+      const seed=join.ramp.id+3*side+step*7;
+      const s=join.station+(road.arrival ? 1 : -1)*(10+step*14+seed%4);
+      if (s<12 || s>p.len-5) continue;
+      const q=p.at(s,side*(road.width+7+seed%4));
+      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,6.5)) continue;
+      if (graph.plantingEdge && Math.abs(graph.plantingEdge(q.x,q.z))<5) continue;
+      // No planting through mapped footprints, including the next tile.
+      if (nearBuilding(graph,id,q.x,q.z)) continue;
+      b.pad(q.x,q.z,3.8,9.6,q.h,0x676342);
+      if (step===0 || seed%3===0) palm(b,q.x,q.z,7+seed%5,seed);
+      for (let i=-1; i<=1; i++) {
+        const x=q.x+2.8*i*Math.sin(q.h), z=q.z+2.8*i*Math.cos(q.h);
+        const h=0.8+((seed+i)%4)*0.22;
+        // Stagger the crown heights so adjacent shrubs do not form a wall.
+        const colour=[0x637b48,0x476338,0x728547][(seed+i)%3];
+        for (let j=0; j<6; j++) {
+          const u=q.h+j*Math.PI/3, v=q.h+(j+1)*Math.PI/3;
+          const ax=x+Math.sin(u)*1.31, az=z+Math.cos(u)*1.31;
+          const bx=x+Math.sin(v)*1.31, bz=z+Math.cos(v)*1.31;
+          const y=h*0.73;
+          b.quad(colour,x+1.64*Math.sin(u),-0.09,z+1.64*Math.cos(u),
+            x+1.64*Math.sin(v),-0.09,z+1.64*Math.cos(v),bx,y,bz,ax,y,az);
+          b.triangle(colour,ax,y,az,bx,y,bz,x+0.23*i,h,z);
+        }
+      }
+    }
   }
 }
 

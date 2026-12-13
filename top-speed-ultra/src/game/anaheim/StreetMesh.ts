@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { blocks, streetside } from './Blocks';
+import { blocks, rampGarden, streetside } from './Blocks';
 import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
@@ -35,6 +35,12 @@ export class Batch {
       this.light.push(c < 0 ? 255 : 0);
     }
   }
+  // Flush foundation shadows and planting beds need no underground sides.
+  pad(x:number,z:number,w:number,d:number,angle:number,color:number) {
+    const u=Math.cos(angle)*w/2, v=-Math.sin(angle)*w/2;
+    const a=Math.sin(angle)*d/2, b=Math.cos(angle)*d/2, y=-0.084;
+    this.quad(color,x-u-a,y,z-v-b,x-u+a,y,z-v+b,x+u+a,y,z+v+b,x+u-a,y,z+v-b);
+  }
   box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number) {
     const u = Math.cos(angle)*w/2, v = -Math.sin(angle)*w/2;
     const a = Math.sin(angle)*d/2, b = Math.cos(angle)*d/2;
@@ -52,7 +58,7 @@ export class Batch {
     for (let i=0; i<4; i++) {
       const scale=i===0 || i===3 ? first : last;
       const j=this.rgb.length-12+i*3;
-      this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=scale;
+      this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=1+0.78*(scale-1);
     }
   }
   strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link) {
@@ -64,7 +70,7 @@ export class Batch {
   // rounding a bend. Ease to the darker street mix over the next two slabs.
   private grade(road:Link,s:number) {
     const d=road.arrival ? s-road.arrival.station : road.departure!.station-s;
-    return 1+0.95*Math.max(0,Math.min(1,(18-d)/14));
+    return 1+0.61*Math.max(0,Math.min(1,(18-d)/14));
   }
   // Continue the existing shoulder through the camera cut. Fade the barrier
   // to street level before the junction, in the same batch as the asphalt.
@@ -110,19 +116,21 @@ export class Batch {
   // too: an entire narrow ramp can be inside one 8 m street segment.
   private paint(p:Path,a:number,b:number,line:number,half:number,color:number,others:Link[]) {
     for (const other of others) {
-      const q=other.path(), margin=other.width+5;
+      const q=other.path(), margin=other.width+8;
       const mid=p.at((a+b)/2,line);
       if (mid.x<q.minX-margin || mid.x>q.maxX+margin || mid.z<q.minZ-margin || mid.z>q.maxZ+margin) continue;
       const gap=(s:number)=>{
         const pt=p.at(s,line);
-        return other.gap(pt.x,pt.z)-half;
+        return other.gap(pt.x,pt.z,true)-half;
       };
       const first=gap(a), last=gap(b);
       if (first<=0 && last<=0) return;
       if (first<0) a+=(b-a)*first/(first-last);
       else if (last<0) b-=(b-a)*last/(last-first);
-      else if (other.gap(mid.x,mid.z)<half) return;
-      if (b-a<=0.05) return;
+      else if (other.gap(mid.x,mid.z,true)<half) return;
+      // The linear estimate is conservative on a straight, less so at
+      // a rounded cap or a bend. Stop short if it still falls on pavement.
+      if (b-a<=0.05 || (first<0 && gap(a)<-0.12) || (last<0 && gap(b)<-0.12)) return;
     }
     this.strip(p,a,b,line-half,line+half,0.014,color);
   }
@@ -156,7 +164,11 @@ export class Batch {
         const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(w-0.38);
         const half = join ? side<0 ? 0.09 : 0.10 : 0.065;
         const paint = join ? side<0 ? 0xffdd68 : 0xfffdf4 : side<0 && !road.twoWay ? 0xe2b041 : 0xe8e5d9;
-        this.paint(p,u,v,line,half,paint,crossing);
+        // An overlapping street can run behind a closed concrete side
+        // before the end of the apron. Continue this edge to the opening.
+        const enclosed=road.arrival && v<=road.arrival.station+12 && (side<0 ? !road.openLeft : !road.openRight);
+        if (enclosed) this.strip(p,u,v,line-half,line+half,0.014,paint);
+        else this.paint(p,u,v,line,half,paint,crossing);
       }
       for (let lane=1;lane<p.lanes;lane++) {
         const offset = p.edgeL + lane * LANE_W;
@@ -207,11 +219,16 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
   for (const road of graph.cells.get(id) ?? []) {
     b.road(road,id,graph);
+    if (road.departure || road.arrival) rampGarden(b,road,id,graph);
     if (road.departure) {
       if (!road.sign) continue;
       const {s,offset}=road.sign;
       const p = road.path(), q = p.sample(s);
+      // One warm downlight under the board, baked just like the lamps on
+      // the cross street. Feed the pool to both tiles on a boundary.
+      b.lamps.push(q);
       if (key(q.x,q.z) === id) {
+        b.box(q.x,4.99,q.z,1.6,0.07,0.17,q.h,-0xffe4b0);
         const pole=p.at(s,offset);
         b.box(pole.x,3,pole.z,0.2,6.2,0.2,q.h,0x777e80);
         b.box(q.x,5.8,q.z,Math.abs(offset)*2,1.56,0.18,q.h,0x4d5858);

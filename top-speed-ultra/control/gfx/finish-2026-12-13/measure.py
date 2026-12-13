@@ -11,9 +11,19 @@ def jump(a,b):
 out=Path('tests/out/finish')
 for ramp,time in ((124,'day'),(124,'night'),(209,'day'),(149,'day')):
     name=f'low-{ramp}-{time}'
-    for root,label in [(out,'control'),(out,'blend'),(out,'review')]:
+    for root,label in [(out,'control'),(out,'review')]:
         frames=[root/f'{label}-{name}-{step}.png' for step in ('-0.02','0.02')]
         if all(p.exists() for p in frames): print(name,label,round(jump(*frames),2))
-for tag in ('control','blend','review'):
+for tag in ('control','review'):
     frames=[out/f'{tag}-low-472-{s}-day.png' for s in ('69.98','70.02')]
     if all(p.exists() for p in frames): print('472 return',tag,round(jump(*frames),2))
+
+# Same 79 by 16 pixel strip inside the right shoulder on every day frame.
+for ramp in (124,209,149):
+    for tag in ('control','review'):
+        rgb=[]
+        for step in ('-0.02','0.02'):
+            with Image.open(out/f'{tag}-low-{ramp}-day-{step}.png') as frame:
+                pixels=[frame.getpixel((x,y))[:3] for x in range(423,502) for y in range(268,284)]
+                rgb.append([mean(channel) for channel in zip(*pixels)])
+        print('shoulder',ramp,tag,round(mean(abs(a-b) for a,b in zip(*rgb)),2))
