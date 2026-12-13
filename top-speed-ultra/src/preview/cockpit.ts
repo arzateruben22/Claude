@@ -919,17 +919,29 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (the Scarlatta's paddles are its own: scarlatta-wheel.ts)
     if (scar) addScarlattaPaddles(kit, wheelM, { high });
     for (const sd of scar ? [] : [-1, 1]) {
-      const s = new THREE.Shape();
-      s.moveTo(0, -0.024); s.lineTo(0.098, -0.034); s.quadraticCurveTo(0.142, -0.02, 0.138, 0.012); s.quadraticCurveTo(0.13, 0.05, 0.09, 0.046); s.lineTo(0, 0.026); s.closePath();
-      // Keep the stock paddles' thin upper edge square. The two bevel facets
-      // were narrower than one pixel, picking up isolated flashes of sun.
+      // Mirror the stock blade's profile before extrusion so both pull faces point
+      // toward the driver. The luxury blade keeps its own bevel and separate tip.
+      const s = new THREE.Shape(), side = hyper ? 1 : sd;
+      s.moveTo(0, -0.024); s.lineTo(side * 0.098, -0.034);
+      s.quadraticCurveTo(side * 0.142, -0.02, side * 0.138, 0.012);
+      s.quadraticCurveTo(side * 0.13, 0.05, side * 0.09, 0.046);
+      s.lineTo(0, 0.026); s.closePath();
       const p = extrude(s, 0.006, hyper ? 0.0018 : 0, 16);
+      if (!hyper) {
+        // Recess the back perimeter by about 3 mm. The exposed top edge was
+        // thinner than one pixel and caught the sun in isolated white dots.
+        const v = p.attributes.position;
+        for (let i = 0; i < v.count; i++) if (v.getZ(i) < 0.003) {
+          v.setXY(i, 0.96 * v.getX(i) + sd * 0.0028, 0.92 * v.getY(i) + 0.0004);
+        }
+        p.computeVertexNormals();
+      }
       // (the hypercar's a lighter silver and 38 % slimmer, as the owner's interior reference's: the full blades covered
       // the cluster's lower corners through the rim)
       // (the cockpit repair, 2026-11-23: the hypercar's set further out and swung up toward half past two and half past nine, so the brushed
       // blades show inside the rim beside the cluster as the reference's, not hidden behind the spokes)
       const PK = hyper ? 0.86 : 1, PY = hyper ? 0.02 : 0.028, PH = hyper ? 0.52 : 1, PX = hyper ? 0.075 : 0.045;
-      p.applyMatrix4(new THREE.Matrix4().makeScale(sd < 0 ? -PK : PK, PK * PH, 1));
+      p.applyMatrix4(new THREE.Matrix4().makeScale(hyper ? sd * PK : PK, PK * PH, 1));
       p.translate(sd * PX, PY, -0.052);
       const bu = p.attributes.uv as THREE.BufferAttribute, bp = p.attributes.position; for (let i = 0; i < bu.count; i++) bu.setXY(i, bp.getX(i) / 0.12, bp.getY(i) / 0.12);
       const pm = wheelM.clone().multiply(mat(0, 0, 0, 0, 0, sd * (hyper ? 0.36 : 0.1)));
