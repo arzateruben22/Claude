@@ -1076,6 +1076,23 @@ await group('boot', async (use) => {
     expect(r.free.length + r.ends.length === 0, `${r.free.length} free-standing sides (such as ${r.free.slice(0, 4).join('; ')}), ${r.ends.length} roads ending over a carriageway's lanes (such as ${r.ends.slice(0, 4).join('; ')})`);
     return `${r.chunks.toLocaleString()} chunks: ${r.feet.toLocaleString()} cut-side feet, every one on another road's pavement; no road ends over a carriageway's lanes (${r.trimmed} cut back off them)`;
   });
+  await check('both CA-241 South approaches climb steadily and clear the northbound deck', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, west = net.paths[1072], east = net.paths[311];
+      let rise = 0, lower = Infinity, merge = 0;
+      for (const p of [west, east]) for (let i = 5; i < p.n; i++)
+        rise = Math.max(rise, Math.abs(p.ys[i] - p.ys[i - 5]) / 10);
+      for (let s = 1600; s <= 1700; s += 2) {
+        const a = west.at(s, 0);
+        for (const h of net.near(a.x, a.z, 0)) if (h.path.id === 16)
+          lower = Math.min(lower, a.y - h.path.height(h.s));
+      }
+      for (let k = 0; k < 100; k += 2) merge = Math.max(merge, Math.abs(east.height(east.len - k) - west.height(west.len - k)));
+      return { rise, lower, merge };
+    });
+    expect(r.rise < 0.095 && Number.isFinite(r.lower) && r.lower > 6 && r.merge < 0.3, JSON.stringify(r));
+    return `peak grade ${fmt(100 * r.rise)}%, minimum crossing gap ${fmt(r.lower)} m, maximum merge difference ${fmt(r.merge)} m`;
+  });
   await check('CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear', async () => {
     const r = await game(page, () => {
       const net = window.__game.net, n = net.paths[16], south = net.paths[17], c = net.paths[140];

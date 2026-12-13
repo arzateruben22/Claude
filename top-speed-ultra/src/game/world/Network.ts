@@ -35,7 +35,7 @@ export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'Ea
 const CELL = 50;
 // the version of the height passes: bump it when bridgeSags(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 7;
+export const LEVELS = 8;
 interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -275,20 +275,22 @@ export class Network {
     };
     // Station, elevation and tangent. Preserve the end elevations and round the
     // crest and valley, then let limitProfile enforce the usual grade and g limits.
-    const end = north.len, controls = [
+    const fit = (p: Path, controls: number[][]) => {
+      let k = 1;
+      adjust(p, (s, i) => {
+        if (s <= controls[0][0] || s >= p.len) return 0;
+        while (s > controls[k][0]) k++;
+        const [a, ya, ma] = controls[k - 1], [b, yb, mb] = controls[k];
+        const t = (s - a) / (b - a), u = 1 - t;
+        return ya + (yb - ya) * t * t * (3 - 2 * t) + (b - a) * t * u * (ma * u - mb * t) - p.ys[i];
+      });
+    };
+    fit(north, [
       [34200, north.height(34200), 0.055], [34400, 359.3, 0], [34600, 354, -0.055],
       [36000, 276.5, -0.055], [37000, 222, -0.048], [37500, 211.5, -0.024],
       [38200, 179.5, -0.05], [39000, 141, -0.047], [39500, 120.5, -0.03],
-      [end, north.height(end), -0.005],
-    ];
-    let k = 1;
-    adjust(north, (s, i) => {
-      if (s <= controls[0][0] || s >= end) return 0;
-      while (s > controls[k][0]) k++;
-      const [a, ya, ma] = controls[k - 1], [b, yb, mb] = controls[k];
-      const t = (s - a) / (b - a), u = 1 - t;
-      return ya + (yb - ya) * t * t * (3 - 2 * t) + (b - a) * t * u * (ma * u - mb * t) - north.ys[i];
-    });
+      [north.len, north.height(north.len), -0.005],
+    ]);
     const follow = (p: Path, origin: number, weight: (s: number) => number) => {
       const pr = { s: origin, d: 0 };
       adjust(p, (s, i) => {
@@ -302,6 +304,21 @@ export class Network {
     // downstream of the fork at their own mapped elevations.
     follow(south, 38190, s => Math.min(s / 400, (7200 - s) / 1800));
     follow(link, split.toS, s => (1920 - s) / 340);
+    // The returning ramp from the 91 West rose by 63 m over the ground
+    // to cross northbound at a 94% grade. Begin its climb before crossing
+    // the 91. Meet the eastbound ramp on one curve for their last 160 m.
+    const west = this.paths[1072], east = this.paths[311];
+    if (west?.next !== south || east?.next !== south) return;
+    const merge = (p: Path) => [
+      [p.len - 160, 177.2, 0.063], [p.len - 60, 184.5, 0.079], [p.len, south.height(0), 0],
+    ];
+    fit(west, [
+      [1000, west.height(1000), -0.001], [1100, 129.9, 0.084],
+      [1550, 166.9, 0.079], [1680, 174, 0.021], [1760, 174.5, 0.006], ...merge(west),
+    ]);
+    fit(east, [
+      [810, east.height(810), 0.005], [960, 121.5, 0.091], [1500, 170.2, 0.088], ...merge(east),
+    ]);
   }
 
   // The CA-241 toll lanes were sampled up the ridge beside the freeway. Two leave and rejoin
