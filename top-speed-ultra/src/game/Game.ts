@@ -3,6 +3,9 @@
 
 import * as THREE from 'three';
 import { RunHighlights } from './runHighlights';
+import { PhotoRig } from './photo';
+import { MILE_CAR, MILE_START, MileRun } from './mileRun';
+import type { Ghost } from './ghostFile';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -837,7 +840,10 @@ export class Game {
     return best;
   }
 
+  private ghostRun: MileRun | null = null;
+  private stopMile() { this.ghostRun?.dispose(); this.ghostRun = null; }
   private placeCar(path: Path, s: number, lane: number, speed: number) {
+    this.stopMile();
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
     this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
     this.path = path;
@@ -888,7 +894,7 @@ export class Game {
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
   // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
   // (introPlan). A start without it (the suite's, restart()) has none.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean } = {}) {
+  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; clubStart?: boolean; ghost?: Ghost | null } = {}) {
     mode = modeOf(mode);
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
@@ -916,13 +922,17 @@ export class Game {
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
     const st = STARTS.find((x) => x.label === startLabel) ?? STARTS[0];
     // "start at your exit": on that exit's carriageway, 450 m before its sign, so the first thing you see is your exit
-    const exit = this.resolveExit(this.settings.exit);
+    if (opts.clubStart) this.pendingErrand = null;
+    const exit = opts.clubStart ? null : this.resolveExit(this.settings.exit);
     const district = mode === 'free' && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined;
     const street = district && this.enterCity(district);
     const m = street ? street.path : exit ? exit.path : this.findMain(st.label);
     const s0 = street ? street.s : exit ? clamp(exit.s - 450, 40, Math.max(40, m.len - 200)) : m.len * st.at;
     if (!street) this.placeCar(m, s0, Math.min(1, m.lanes - 1), mode === 'survival' ? 30 : 0);
-    if (mode === 'free' && !street) this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
+    if (opts.ghost !== undefined && mode === 'free' && !exit && m.label === MILE_START && this.driving === MILE_CAR) {
+      this.ghostRun = new MileRun(m, s0, this.phys.d, opts.ghost, (o, on) => this.adopt(o, on));
+    }
+    if (mode === 'free' && !street && !opts.clubStart) this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
     if (!street) this.earned(this.profile.add({ freeway: m.label }));
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
@@ -948,7 +958,8 @@ export class Game {
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
-    this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
+    if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
+    else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
     if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
     if (run === this.starts && this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
   }
@@ -1138,11 +1149,24 @@ export class Game {
     if (this.attract && on) return;
     if (this.paused === on) return;
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
+    if (!on) this.photoMode(false);
     this.paused = on;
     if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); } else { this.audio.resume(); this.last = performance.now(); }
     this.ev.pause(on);
   }
   get isPaused() { return this.paused; }
+  private photo: PhotoRig | null = null;
+  photoMode(on: boolean) {
+    if (on && this.paused) return this.photo ??= new PhotoRig(this.camera);
+    this.photo?.restore(); this.photo = null;
+    return null;
+  }
+  // Read immediately after drawing so the normal swap chain can stay discardable.
+  photoFrame() {
+    if (!this.paused || !this.photo) throw new Error('Photo mode closed');
+    this.updateCamera(0); this.draw(performance.now(), 0);
+    return this.renderer.domElement;
+  }
   // The cars only the store gives, into the garage outside the slot count (entitlements.ts storeCars, profile
   // setStoreCars): the OC Hypercar Founder Edition while its grant is owned, and the Rossini Scarlatta while the pack's
   // car is unlocked (castPack.ts: its grant, or a test-mode build's TEST switch). One that is no longer held leaves the
@@ -2661,6 +2685,7 @@ export class Game {
     if (!this.paused) this.soundtrack.update(dt);
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear);
     this.updateCamera(dt);
+    this.ghostRun?.frame(this.phys.s, this.phys.d);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
@@ -2671,7 +2696,7 @@ export class Game {
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
     this.draw(now, dt);
-    this.renderCorner(dt);
+    if (!this.photo) this.renderCorner(dt);
     if (!this.attract) {
       this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free' });
       const h = this.hyper;
@@ -2721,7 +2746,7 @@ export class Game {
       if (!this.shadows) { this.shadows = new VehicleShadows(); this.scene.add(this.shadows.mesh); }
       this.shadows.update(this.env, this.roads, this.traffic, this.car.root, 2 * SPEC.halfW, 2 * SPEC.halfL, this.phys.airborne);
     } else if (this.shadows) this.shadows.mesh.visible = false;
-    this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
+    if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
@@ -2745,6 +2770,7 @@ export class Game {
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;
     this.env.renderFlare();
+    if (this.photo) return;
     this.renderRearView();
     this.renderSkyDirect();                             // the sky camera's fallback, over the finished frame
   }
@@ -2890,6 +2916,7 @@ export class Game {
       }
     } else {
       if (!p.airborne) this.trackPath();
+      if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
       // A routed visit parks as before. Pass the optional Park prompt to drive the street.
       const district = this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[this.path.id];
       if (this.venueAllowed && (this.routeVenue || !district)) {
@@ -3128,6 +3155,7 @@ export class Game {
   }
 
   private endRun(reason: string) {
+    this.stopMile();
     this.over = true; this.autoDrive = false;
     this.soundtrack.stop(1.5);
     this.profile.endRun();
@@ -3234,11 +3262,12 @@ export class Game {
   // ----------------------------------------------------------------------------------------- cameras
   private tmpQ = new THREE.Quaternion(); private tmpE = new THREE.Euler(0, 0, 0, 'YXZ'); private tmpV = new THREE.Vector3(); private wantP = new THREE.Vector3(); private wantQ = new THREE.Quaternion();
   // the camera actually in use: the menu's attract drive is filmed cinematically, a run uses the player's choice
-  private view3(): CamMode { return this.attract ? 'cinematic' : this.cam; }
+  private view3(): CamMode { return this.photo ? 'chase' : this.attract ? 'cinematic' : this.cam; }
   // the sun and sky as the cabin's daylight takes them (cabin-light.ts setCabinDay; the cockpit interiors pass, 2026-12-07)
   private cabinSunO = { dir: null as unknown as THREE.Vector3, color: null as unknown as THREE.Color, intensity: 0, sky: null as unknown as THREE.Color, skyIntensity: 0 };
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   private updateCamera(dt: number) {
+    if (this.photo) return this.photo.frame(this.camera, this.car.root.position, this.phys.psi);
     const c = this.input.c, p = this.phys, portrait = this.camera.aspect < 0.95, view = this.view3();
     // Give the middle of the speed range more movement and ease into the
     // existing field-of-view stops at rest and at 90 m/s.
@@ -4065,6 +4094,7 @@ export class Game {
 
   dispose() {
     this.leaveCity();
+    this.stopMile();
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);

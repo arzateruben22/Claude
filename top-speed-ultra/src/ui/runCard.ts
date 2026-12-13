@@ -223,12 +223,19 @@ interface HostRuntime { use?: (name: 'downloads') => Promise<HostDownloads | nul
 // share the card through the device's share sheet, the host's save prompt, or a download; says which happened
 export async function shareRunCard(r: Result, name: string): Promise<'shared' | 'saved' | 'declined' | 'failed'> {
   const c = drawRunCard(r, name, await loadMark());
+  return shareImage(c, `oc-ultra-${r.mode}-${Math.round(r.score)}.png`);
+}
+
+export async function shareImage(c: HTMLCanvasElement, name: string) {
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
   if (!blob) return 'failed';
-  const file = new File([blob], `oc-ultra-${r.mode}-${Math.round(r.score)}.png`, { type: 'image/png' });
+  return shareFile(new File([blob], name, { type: 'image/png' }));
+}
+
+export async function shareFile(file: File): Promise<'shared' | 'saved' | 'declined' | 'failed'> {
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean; share?: (d: ShareData) => Promise<void> };
   if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-    try { await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra' }); return 'shared'; } catch { /* cancelled or refused: save it instead */ }
+    try { await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra' }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'declined'; }
   }
   const host = (window as unknown as { claude?: HostRuntime }).claude;
   // inside the claude.ai viewer a plain <a download> is blocked (it warns and saves nothing), so the save prompt is the
@@ -236,11 +243,11 @@ export async function shareRunCard(r: Result, name: string): Promise<'shared' | 
   if (host?.use) {
     const dl = await host.use('downloads').catch(() => null);
     if (!dl) return 'failed';
-    try { await dl.save({ filename: file.name, data: blob }); return 'saved'; } catch (e) {
+    try { await dl.save({ filename: file.name, data: file }); return 'saved'; } catch (e) {
       return (e as { code?: string })?.code === 'declined' ? 'declined' : 'failed';
     }
   }
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(file);
   const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   return 'saved';

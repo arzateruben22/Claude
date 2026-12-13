@@ -12,6 +12,9 @@ import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } fr
 import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
+import { PhotoMode } from './PhotoMode';
+import { Club, type ClubDrive } from './Club';
+import { raceAlias } from '../game/clubProfile';
 import { formatReport, copyText } from './feedback';
 import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, CITY_STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
@@ -399,10 +402,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => removeEventListener('pointerdown', f, true);
   }, [moreOpen]);
 
-  const drive = (t: Tile = tile) => {
+  // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
+  const clubTrip = useRef<ClubDrive>();
+  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current) => {
+    clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
-    void game.current?.start(t === 'free' ? 'free' : 'survival', settings.start, t === 'free' ? null : t, { intro: true });
+    if (club) game.current?.setErrand(null);
+    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, clubStart: !!club, ghost: club?.ghost });
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
@@ -418,7 +425,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   };
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);
@@ -560,7 +567,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           </div>
         </>,
       };
-      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
+      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
         // a story job: set the tile (and the freeway) up on the menu, ready to Start run
         if (j.kind === 'drive' || j.kind === 'errand') update({ start: j.road, exit: '', tile: 'free' });
         else update({ tile: j.kind === 'survival' ? 'medium' : 'free' });
@@ -853,6 +860,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         // is the menu's own component (SettingsPanel), over this paused drive.
         return (
           <div className="overlay center themed pause-ov">
+            {game.current && <PhotoMode game={game.current} />}
             <div className="panel narrow paused" role="dialog" aria-labelledby="pause-title">
               <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{tile === 'free' ? 'Free Drive' : DIFFICULTY[tile].label}</p></div>
               <h2 id="pause-title">Paused</h2>
@@ -915,7 +923,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />
             <div className="row">
               <button className="btn primary" onClick={() => drive(result.bests?.diff ?? 'free')}>Drive again</button>
-              <button className="btn" onClick={() => void shareRunCard(result, game.current?.profile.p.username ?? 'Driver').then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>
+              <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>
               <button className="btn" onClick={toMenu}>Main menu</button>
             </div>
           </div>
@@ -1513,10 +1521,10 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
 }
 
 // your profile: who you are, how far you've come, what you've driven
-function ProfilePanel({ game, onClose, onJob, onGoals }: { game: Game; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
+function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
   const book = game.profile;
   const [, bump] = useState(0);
-  const [tab, setTab] = useState<'profile' | 'messages'>('profile');
+  const [tab, setTab] = useState<'profile' | 'messages' | 'club'>('profile');
   const p = book.p, level = levelOf(p.xp), lo = xpFor(level), hi = xpFor(level + 1);
   const routes = new Set(p.freeways.map((f) => f.replace(/\s+(North|South|East|West)$/, '')));
   const av = AVATARS[p.avatar];
@@ -1539,11 +1547,12 @@ function ProfilePanel({ game, onClose, onJob, onGoals }: { game: Game; onClose: 
     </div>
     {/* the Phone's story messages and contacts, moved here when the phone left the pause screen (owner, 2026-11-22) */}
     {(() => { const fresh = unreadCount(book, level); return (
-      <div className="seg" role="group" aria-label="Profile or messages" data-n={2} style={{ '--n': 2 } as CSSProperties}>
+      <div className="seg club-tabs" role="group" aria-label="Profile, messages and club" data-n={3} style={{ '--n': 3 } as CSSProperties}>
         <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
         <button type="button" aria-pressed={tab === 'messages'} onClick={() => setTab('messages')}>Messages{fresh > 0 && <em className="msg-badge" aria-label={`${fresh} unread`}>{fresh}</em>}</button>
+        <button type="button" className="club-tab" aria-pressed={tab === 'club'} onClick={() => setTab('club')}>Club</button>
       </div>); })()}
-    {tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
+    {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>
