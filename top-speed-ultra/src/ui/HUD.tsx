@@ -167,7 +167,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const close = pu.near >= 0 && pu.near < 100;
           const info = pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `${pu.cops} • Tail ${Math.ceil(pu.tail)}m`
-            : close ? `${units} ${Math.round(pu.near)}m` : units;
+            : close ? `${units} ${Math.round(pu.near)}m` : pu.goal;
           put(heatT.current, 'heatT', info);
           attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', pu.bust > 0.05);
@@ -268,6 +268,15 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             put(bmBest.current, 'bmBest', best > 0 ? `Best ${best.toFixed(1)}` : 'No best yet');
             attr(bm.current, 'data-up', m.full && best > 0 && m.avg >= best);
             const f = (m.t / 60).toFixed(3); if (bmFill.current && last.bmFill !== f) { last.bmFill = f; bmFill.current.style.transform = `scaleX(${f})`; }
+          } else if (m.cleanMiles > 0.02 && !m.chain && !m.chainBest && !h.errand) {
+            // A quiet drive has its own target. A live drift or a banked chain always takes this space back.
+            const target = Math.floor(m.cleanMiles) + 1;
+            put(bmKey.current, 'bmKey', 'Clean'); put(bmVal.current, 'bmVal', (Math.floor(m.cleanMiles * 100) / 100).toFixed(2));
+            put(bmSub.current, 'bmSub', '');
+            put(bmBest.current, 'bmBest', `Goal ${target} mi`);
+            attr(bm.current, 'data-up', target > 1);
+            const f = (m.cleanMiles % 1).toFixed(3);
+            if (bmFill.current && last.bmFill !== f) { last.bmFill = f; bmFill.current.style.transform = `scaleX(${f})`; }
           } else {
             const best = Math.max(m.best, m.chainBest, m.chain);
             put(bmKey.current, 'bmKey', 'Drift'); put(bmVal.current, 'bmVal', Math.round(m.chain).toLocaleString('en-US'));
