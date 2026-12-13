@@ -17,7 +17,7 @@ activate the emergency limit and the five seconds of pull-away protection.
 [Before](signals-before.csv) and [after](signals-after.csv) use the built
 game in headless Chromium with SwiftShader, 375 × 812, Standard Low,
 clear day, Medium difficulty. Single-file SHA-256 prefixes are
-`6fca625ac084` at `cd27304` and `55befc3e01a7` at `40a5073`.
+`6fca625ac084` at `cd27304` and `55befc3e01a7` on the isolated pursuit branch (change `b42e3a1` here).
 
 Each approach starts 105 m from the assisted target, 2.5 m before the
 line. The player coasts or holds 10% or 20% brake at an initial 28, 32
