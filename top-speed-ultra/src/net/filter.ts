@@ -151,7 +151,8 @@ export class RateLimit {
   private tokens = RateLimit.BURST;
   private last = -1e9;
   private filled = 0;
-  constructor(private now: () => number = () => performance.now()) { this.filled = now(); }
+  private now: () => number;
+  constructor(now: () => number = () => performance.now()) { this.now = now; this.filled = now(); }
   /** 0 when a line may go now (and it is counted), otherwise how many ms to wait */
   take(): number {
     const t = this.now();

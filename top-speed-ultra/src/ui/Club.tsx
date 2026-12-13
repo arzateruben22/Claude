@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
 import { bestGhost, encodeGhost, ghostTime, GHOST_LIMIT, parseGhost, type Ghost } from '../game/ghostFile';
 import { MILE_CAR, MILE_START } from '../game/mileRun';
@@ -6,6 +6,11 @@ import { shareFile } from './runCard';
 import { DriverCard } from './DriverCard';
 import { CITY_STARTS } from '../game/settings';
 import './club.css';
+
+// Eliminate the entire test client (including its filter import) from regular builds.
+const PrivateClub = import.meta.env.VITE_CLUB_ROOMS === 'true' &&
+  import.meta.env.VITE_PUBLIC_BUILD !== 'true' && import.meta.env.VITE_IOS_APP !== 'true' &&
+  import.meta.env.VITE_PAYMENTS_LIVE !== 'true' ? lazy(()=>import('./PrivateClub')) : null;
 
 const lot = CITY_STARTS.find(s=>s.label === 'Anaheim: Lot 57');
 
@@ -60,6 +65,8 @@ export function Club({game, drive}: ClubProps) {
       <p>Start a solo drive in the Lot 57 parking aisle. Park for a club photo.</p>
       <button type="button" onClick={()=>drive({start:lot.label})}>Drive at Lot 57</button>
     </div>}
+    {PrivateClub && location.hostname === '127.0.0.1' && location.protocol === 'http:' &&
+      <Suspense fallback={null}><PrivateClub/></Suspense>}
     <div className="club-roadmap">
       <h3>Coming soon</h3>
       <p>Friends, shared leaderboards, live meet-ups and proximity chat are planned. Club runs are offline.</p>

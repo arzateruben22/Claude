@@ -1,23 +1,19 @@
-// Deliberately off. The live-rooms branch's OnlineTransport supplies open/report
-// alongside ChatTransport. No endpoint, credential, socket or microphone here.
-// A future service must resolve short-lived session IDs to accounts server-side,
-// enforce mutual approval and blocks, and supply verified GT standing-mile times.
-// There is intentionally no upload path from a local ghost or personal best.
+// No score upload path from local saves, exported ghosts or personal bests.
+// Both the in-process mock and private loopback adapter use this boundary.
+import { ROOM, CAP, RADIUS, PHRASES, REASONS, type Entry, type Report } from './clubRules';
+export type { Report } from './clubRules';
 import { ALIASES, clubProfile } from '../game/clubProfile';
 import { RateLimit, sanitise, mask } from './filter';
 import type { ChatTransport, Presence } from './transport';
 
 export const CLUB_ONLINE = import.meta.env.VITE_CLUB_ROOMS === 'true';
-const ROOM = 'lot57', CAP = 16, RADIUS = 20;
-const phrases = ['Hello!', 'Nice car!', 'Meet at the lot?', 'Good race!', 'See you later!'];
-export type Report = 'abuse' | 'safety' | 'spam';
 export interface ClubTransport extends ChatTransport {
   open(options: { token: string; venue: string; code: string; handle: string; ch: string }): Promise<string>;
   report(sid: string, why: string): void;
 }
 export interface Directory {
   // IDs used in views are opaque, scoped to this session and shared with the room.
-  entries(): Promise<{ sid: string; alias: number; mutual: boolean; mileMs?: number }[]>;
+  entries(): Promise<Entry[]>;
   request(sid: string): Promise<void>;
   remove(sid: string): Promise<void>;
   block(sid: string): Promise<void>;
@@ -29,7 +25,7 @@ type Services = () => { room: ClubTransport; directory: Directory };
 
 function safe(text: string) {
   const line = sanitise(text);
-  return !line.blocked && !line.cut && !line.removed.length && phrases.includes(line.text) && mask(line.text,10) === line.text ? line.text : '';
+  return !line.blocked && !line.cut && !line.removed.length && PHRASES.includes(line.text) && mask(line.text,10) === line.text ? line.text : '';
 }
 
 export async function joinClub(auth: Credentials, place: Location, service: Services) {
@@ -50,7 +46,7 @@ export async function joinClub(auth: Credentials, place: Location, service: Serv
   const near = (p: Presence) => { const a=me(); return Math.hypot(a.x-p.x,a.z-p.z) <= RADIUS; };
   function player(id: string, alias: string) {
     return {
-      alias: ALIASES.includes(alias) ? alias : 'Driver',
+      sid:id, alias: ALIASES.includes(alias) ? alias : 'Driver',
       request: () => visible(id) && directory.request(id),
       remove: () => visible(id) && directory.remove(id),
       block: () => {
@@ -60,7 +56,7 @@ export async function joinClub(auth: Credentials, place: Location, service: Serv
         return directory.block(id);
       },
       report: (why: Report) => {
-        if (left || !['safety','spam','abuse'].includes(why)) return;
+        if (left || !REASONS.includes(why)) return;
         room.report(id,why);
         return directory.report(id,why);
       },
@@ -80,13 +76,15 @@ export async function joinClub(auth: Credentials, place: Location, service: Serv
   });
   room.join(ROOM,me);
   return {
-    people: () => peers().map(p=>player(p.id,p.handle)),
+    people: () => peers().map(p=>({ ...player(p.id,p.handle), nearby:near(p) })),
     messages: () => lines.filter(m=>visible(m.sid)).map(m=>({ ...player(m.sid,m.alias), text:m.text })),
     async lists() {
       const rows = (await directory.entries()).filter(r=>visible(r.sid));
       const show = (r: typeof rows[number]) => player(r.sid, ALIASES[r.alias]);
       return {
         friends:rows.filter(r=>r.mutual === true).map(show),
+        incoming:rows.filter(r=>r.incoming && !r.mutual).map(show),
+        outgoing:rows.filter(r=>r.outgoing && !r.mutual).map(show),
         board:rows.filter(r=>Number.isInteger(r.mileMs) && r.mileMs! >= 15000 && r.mileMs! <= 120000)
           .sort((a,b)=>a.mileMs! - b.mileMs!).slice(0,50).map(r=>({...show(r),ms:r.mileMs!})),
       };

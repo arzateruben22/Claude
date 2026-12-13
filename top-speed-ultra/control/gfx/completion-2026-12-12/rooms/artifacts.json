@@ -1,0 +1,32 @@
+[
+  {
+    "build": "before",
+    "bytes": 13525451,
+    "sha256": "455fab0b73a1c32351b5c4f663c4a4b708d7f420d4a8db49a785339df905923d",
+    "offline": true,
+    "testControl": false,
+    "fixture": false,
+    "route": false,
+    "testChunk": false
+  },
+  {
+    "build": "test",
+    "bytes": 13534974,
+    "sha256": "bb7304f8dc9cfe1011fba5a7db016002ffe521980fcf806a580042de8b0b3a66",
+    "offline": true,
+    "testControl": true,
+    "fixture": true,
+    "route": true,
+    "testChunk": true
+  },
+  {
+    "build": "default",
+    "bytes": 13525462,
+    "sha256": "f10ddd6e138794395cbe38fca39cb40c4e895f57aab2251496804e0cbef6cd39",
+    "offline": true,
+    "testControl": false,
+    "fixture": false,
+    "route": false,
+    "testChunk": false
+  }
+]
