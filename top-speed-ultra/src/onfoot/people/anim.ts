@@ -754,11 +754,13 @@ export class Animator {
       // Tuck the hands while passing the seat, then let them settle over the lap.
       const overSeat = this.trans === 2 ? 1 - this.tT / this.tD : this.tT / this.tD;
       const tuck = this.highSeat && this.trans ? 1 - sm((overSeat - 0.74) / 0.25) : 0;
-      const arm = (this.booth ? 20 : this.highSeat || this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
+      // Pull the elbow back during the step to clear the thick patio top.
+      const highTable = this.highSeat === 'hightop';
+      const arm = (this.booth ? 20 : highTable ? mix(1, -8, tuck) : this.highSeat || this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
       R(B.armL, [1, 0, 0], -arm); R(B.armR, [1, 0, 0], -arm);
       // High-top edges are closer than the bar. Clear them with the hands
       // against the chest, then lower the forearms over the tabletop.
-      const elbow = this.highSeat === 'hightop' ? mix(82, 125, tuck) : mix(52, 94, tuck);
+      const elbow = highTable ? mix(82, 134, tuck) : mix(52, 94, tuck);
       const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? elbow : this.blocky ? 42 : 72) * DEG;
       R(B.foreL, this.armFlexL, -forearm); R(B.foreR, this.armFlexR, -forearm);
       if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
