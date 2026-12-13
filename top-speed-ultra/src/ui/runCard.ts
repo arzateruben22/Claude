@@ -4,6 +4,7 @@
 // The header is the game's lockup, as on the menus: the OC sunset wordmark (the 480 px cut-out), the chromed ULTRA
 // beside it and TOP SPEED under (the game is "OC Ultra", owner 2026-10-16); its colours follow the atmosphere on screen.
 import type { Result } from '../game/Game';
+import { IOS_APP } from '../platform';
 import { MODES } from '../game/settings';
 import { OC_LOGO_480 } from './Mark';
 import { has } from '../store/entitlements';
@@ -233,10 +234,39 @@ export async function shareImage(c: HTMLCanvasElement, name: string) {
 }
 
 export async function shareFile(file: File): Promise<'shared' | 'saved' | 'declined' | 'failed'> {
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean; share?: (d: ShareData) => Promise<void> };
-  if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-    try { await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra' }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'declined'; }
+  if (IOS_APP) {
+    type Bridge = { postMessage(message: { kind: string; base64: string }): Promise<unknown> };
+    const sheet = (window as unknown as { webkit?: { messageHandlers?: { ocShare?: Bridge } } }).webkit?.messageHandlers?.ocShare;
+    if (sheet) {
+      // Send bytes only after the player requests a share. Native code chooses
+      // the temporary filename and reports the actual share-sheet outcome.
+      const kind = file.type === 'application/json' && file.name === 'oc-ultra-mile.json' ? 'mile'
+        : file.type !== 'image/png' ? null
+        : file.name === 'oc-ultra-driver.png' ? 'driver'
+        : file.name === 'oc-ultra-photo.png' ? 'photo'
+        : /^oc-ultra-(free|survival)-[0-9]+\.png$/.test(file.name) ? 'run' : null;
+      if (!kind || !file.size || file.size > (kind === 'mile' ? 32768 : 8 * 1024 * 1024)) return 'failed';
+      try {
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = reader.onabort = () => reject();
+          reader.readAsDataURL(file);
+        });
+        const result = await sheet.postMessage({ kind, base64 });
+        return result === 'shared' || result === 'declined' ? result : 'failed';
+      } catch { return 'failed'; }
+    }
   }
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean; share?: (d: ShareData) => Promise<void> };
+  try {
+    if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+      await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra' });
+      return 'shared';
+    }
+  } catch (e) { if ((e as Error)?.name === 'AbortError') return 'declined'; }
+  // A synthetic download click cannot confirm a save inside WKWebView.
+  if (IOS_APP) return 'failed';
   const host = (window as unknown as { claude?: HostRuntime }).claude;
   // inside the claude.ai viewer a plain <a download> is blocked (it warns and saves nothing), so the save prompt is the
   // only way: no prompt in this view, or the save refused, reads as "could not save", never a silent dead link
