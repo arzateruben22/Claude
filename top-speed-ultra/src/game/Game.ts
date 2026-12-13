@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { PhotoRig } from './photo';
+import { MILE_CAR, MILE_START, MileRun } from './mileRun';
+import type { Ghost } from './ghostFile';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -794,7 +796,10 @@ export class Game {
     return best;
   }
 
+  private ghostRun: MileRun | null = null;
+  private stopMile() { this.ghostRun?.dispose(); this.ghostRun = null; }
   private placeCar(path: Path, s: number, lane: number, speed: number) {
+    this.stopMile();
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
     this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
     this.path = path;
@@ -843,7 +848,7 @@ export class Game {
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
   // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
   // (introPlan). A start without it (the suite's, restart()) has none.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean } = {}) {
+  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; clubStart?: boolean; ghost?: Ghost | null } = {}) {
     mode = modeOf(mode);
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
@@ -871,10 +876,13 @@ export class Game {
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
     const st = STARTS.find((x) => x.label === startLabel) ?? STARTS[0];
     // "start at your exit": on that exit's carriageway, 450 m before its sign, so the first thing you see is your exit
-    const exit = this.resolveExit(this.settings.exit);
+    const exit = opts.clubStart ? null : this.resolveExit(this.settings.exit);
     const m = exit ? exit.path : this.findMain(st.label);
     const s0 = exit ? clamp(exit.s - 450, 40, Math.max(40, m.len - 200)) : m.len * st.at;
     this.placeCar(m, s0, Math.min(1, m.lanes - 1), mode === 'survival' ? 30 : 0);
+    if (opts.ghost !== undefined && mode === 'free' && !exit && m.label === MILE_START && this.driving === MILE_CAR) {
+      this.ghostRun = new MileRun(m, s0, this.phys.d, opts.ghost, (o, on) => this.adopt(o, on));
+    }
     if (mode === 'free') this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
     this.earned(this.profile.add({ freeway: m.label }));
     this.setRoute(null);
@@ -900,7 +908,8 @@ export class Game {
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
-    this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
+    if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
+    else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
     if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
     if (run === this.starts && this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
   }
@@ -2613,6 +2622,7 @@ export class Game {
     if (!this.paused) this.soundtrack.update(dt);
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear);
     this.updateCamera(dt);
+    this.ghostRun?.frame(this.phys.s, this.phys.d);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
@@ -2819,6 +2829,7 @@ export class Game {
     p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : c, this.path, this.net);
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (!p.airborne) this.trackPath();                            // a hop always lands on the road it left
+    if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
     // a venue's exit ramp, ARRIVE_M before it meets the street: the fade parks you there (street driving isn't built)
     if (this.venueAllowed) { const vr = this.vramps().get(this.path); if (vr && toStreet(this.vramps(), vr, p.s) <= ARRIVE_M) { this.arriveVenue(vr); return; } }
     // the end of the road: turned around or put back on, and the route planned again from there
@@ -3022,6 +3033,7 @@ export class Game {
   }
 
   private endRun(reason: string) {
+    this.stopMile();
     this.over = true; this.autoDrive = false;
     this.soundtrack.stop(1.5);
     this.profile.endRun();
@@ -3930,6 +3942,7 @@ export class Game {
   }
 
   dispose() {
+    this.stopMile();
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);

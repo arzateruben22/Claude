@@ -64,5 +64,43 @@ try {
   }
   await profile(); await shot('profile');
   console.log('Profile',await p.evaluate(()=>[...document.querySelectorAll('.panel.profile .seg button')].map(b=>b.textContent)));
+  if (tag==='mile'||tag==='after') {
+    const club=async()=>{
+      await click('.club-tab');
+      await p.waitForSelector('.mile');
+      await p.locator('.mile').scrollIntoViewIfNeeded();
+    };
+    await club(); await shot('mile');
+    assert.equal(await p.locator('.mile .club-go').textContent(),'Run the mile');
+    await click('.mile .club-go'); await ready();
+    const run = await p.evaluate(()=>{
+      const g=window.__game;
+      const armed=!!g.ghostRun;
+      g.traffic.reseed(77); g.traffic.fill(g.view());
+      g.fastForward(65,{},38);
+      return {armed, stored:localStorage.getItem('tsu.OC-405N-GT-1')?.length, route:g.path.label};
+    });
+    console.log('Mile',run); assert.ok(run.armed && run.stored>0);
+    await p.evaluate(()=>window.__game.endDrive()); await p.waitForSelector('.panel.result');
+    await click('.panel.result button:text("Main menu")'); await profile(); await club();
+    const data=await download('.mile button:text("Share best")','json');
+    const input=p.locator('.mile input[type="file"]');
+    await input.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+    await p.waitForFunction(()=>document.querySelector('.mile [role="status"]').innerText.includes('32 KB'));
+    await input.setInputFiles({name:'run.json',mimeType:'application/json',buffer:data});
+    await p.waitForFunction(()=>document.querySelector('.mile .club-go').innerText.toLowerCase()==='race friend');
+    await shot('friend');
+    await click('.mile .club-go'); await ready();
+    const replay=await p.evaluate(()=>{
+      const g=window.__game;
+      g.fastForward(8,{},24); g.ghostRun?.frame(g.phys.s,g.phys.d);
+      const mesh=g.ghostRun?.car;
+      const result={visible:mesh?.visible, triangles:mesh?.geometry.index.count/3};
+      g.car.update(0,1,g.phys,false,g.time,g.path);g.updateCamera(.5);g.draw(1000,0);
+      return result;
+    });
+    console.log('Race',replay);assert.ok(replay.visible && replay.triangles>0);await shot('race');
+    assert.equal(await p.evaluate(()=>{const g=window.__game;g.resetCar();return g.ghostRun===null}),true);
+  }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

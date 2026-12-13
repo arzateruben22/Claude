@@ -1,0 +1,11 @@
+.panel.profile .seg.club-tabs { display: grid; grid-template-columns: 1fr 1.25fr .72fr; }
+.panel.profile .seg.club-tabs button { min-height: 44px; padding-inline: 4px; letter-spacing: .04em; }
+.club { display: grid; gap: 20px; color: var(--ink); }
+.club > div { display: grid; gap: 10px; }
+.club h3 { color: var(--ink); font: italic 800 25px/1.15 var(--f-display); text-transform: uppercase; letter-spacing: .045em; margin: 0; }
+.club p { color: var(--ink); font: 500 14px/1.35 var(--f-ui); margin: 0; }
+.club .mile-times { display: flex; align-items: center; justify-content: space-between; font-family: var(--f-mono); }
+.club button { min-height: 44px; padding-inline: 10px; color: var(--ink); font: 700 14px/1.15 var(--f-ui); cursor: pointer; background: var(--cell); border: 1px solid var(--line-2); }
+.club button:disabled { opacity: .68; cursor: default; }
+.club button.club-go { background: #a3ddff; color: #061127; text-transform: uppercase; letter-spacing: .11em; }
+.club .club-actions { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }

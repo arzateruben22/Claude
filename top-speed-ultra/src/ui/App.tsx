@@ -13,6 +13,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { PhotoMode } from './PhotoMode';
+import { Club, type ClubDrive } from './Club';
 import { formatReport, copyText } from './feedback';
 import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
@@ -399,10 +400,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => removeEventListener('pointerdown', f, true);
   }, [moreOpen]);
 
-  const drive = (t: Tile = tile) => {
+  const drive = (t: Tile = tile, club?: ClubDrive) => {
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
-    void game.current?.start(t === 'free' ? 'free' : 'survival', settings.start, t === 'free' ? null : t, { intro: true });
+    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, clubStart: !!club, ghost: club?.ghost });
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
@@ -558,7 +559,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           </div>
         </>,
       };
-      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
+      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
         // a story job: set the tile (and the freeway) up on the menu, ready to Start run
         if (j.kind === 'drive' || j.kind === 'errand') update({ start: j.road, exit: '', tile: 'free' });
         else update({ tile: j.kind === 'survival' ? 'medium' : 'free' });
@@ -1505,10 +1506,10 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
 }
 
 // your profile: who you are, how far you've come, what you've driven
-function ProfilePanel({ game, onClose, onJob, onGoals }: { game: Game; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
+function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
   const book = game.profile;
   const [, bump] = useState(0);
-  const [tab, setTab] = useState<'profile' | 'messages'>('profile');
+  const [tab, setTab] = useState<'profile' | 'messages' | 'club'>('profile');
   const p = book.p, level = levelOf(p.xp), lo = xpFor(level), hi = xpFor(level + 1);
   const routes = new Set(p.freeways.map((f) => f.replace(/\s+(North|South|East|West)$/, '')));
   const av = AVATARS[p.avatar];
@@ -1531,11 +1532,12 @@ function ProfilePanel({ game, onClose, onJob, onGoals }: { game: Game; onClose: 
     </div>
     {/* the Phone's story messages and contacts, moved here when the phone left the pause screen (owner, 2026-11-22) */}
     {(() => { const fresh = unreadCount(book, level); return (
-      <div className="seg" role="group" aria-label="Profile or messages" data-n={2} style={{ '--n': 2 } as CSSProperties}>
+      <div className="seg club-tabs" role="group" aria-label="Profile, messages and club" data-n={3} style={{ '--n': 3 } as CSSProperties}>
         <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
         <button type="button" aria-pressed={tab === 'messages'} onClick={() => setTab('messages')}>Messages{fresh > 0 && <em className="msg-badge" aria-label={`${fresh} unread`}>{fresh}</em>}</button>
+        <button type="button" className="club-tab" aria-pressed={tab === 'club'} onClick={() => setTab('club')}>Club</button>
       </div>); })()}
-    {tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
+    {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>
