@@ -406,7 +406,20 @@ export class CarPhysics {
     this.r += (Mz / SPEC.Iz) * dt;
     const rKin = (this.vx * Math.tan(delta)) / L;
     this.r = lerp(rKin, this.r, Math.pow(lowSpeed, dt * 120));
-    this.vy *= lerp(Math.exp(-dt * 8), 1, lowSpeed);
+    // When the tyres fade into parking steering, the rear axle rolls straight along
+    // the body, so the centre of mass moves sideways at b * yaw rate. Damping vy
+    // to zero made the rear skate out of even a slow turn. Project onto the rolling
+    // direction instead. Removing the perpendicular component cannot add energy.
+    if (lowSpeed < 1) {
+      // Keep the old damping for a locked rear, a sideways slide or a car coming to rest.
+      const rollGrip = c.handbrake ? 0 : smoothstep(0, 0.6, v) * (1 - smoothstep(2, 6, this.speed));
+      this.vy *= lerp(Math.exp(-dt * 8 * (1 - rollGrip)), 1, lowSpeed);
+      const k = SPEC.b * Math.tan(delta) / L;
+      const slip = (this.vy - k * this.vx) / (1 + k * k);
+      const correction = slip * (1 - Math.exp(-dt * 32 * rollGrip));
+      this.vx += k * correction;
+      this.vy -= correction;
+    }
     // stability control. Arcade: always on, pulling yaw toward what the wheels ask for and bleeding off sideways
     // slide. Sim keeps a light race-mode version that only steps in once the car is really sliding (past ~5°).
     // Both back off while the driver holds the slide. Hands straight or turned into the slide, as in a lift or a

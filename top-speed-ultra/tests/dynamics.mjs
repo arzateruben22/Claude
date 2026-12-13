@@ -211,6 +211,30 @@ function driftMatrix(M, hz, store, withChecks) {
 }
 if (ONLY.includes('drift')) driftMatrix(CUR, HZ, drift, true);
 
+// A rolling rear wheel should not scrub sideways through an ordinary parking turn.
+// Integrate lateral travel at the rear axle, including the steering transient.
+if (ONLY.includes('drift')) {
+  const road = LIB.makeStraight(CUR.Path, 1);
+  for (const car of cars) for (const h of PROFILES) {
+    let worst = 0, fastest = 0;
+    for (const hz of [HZ, 240]) for (const speed of [1.5, 3, -2]) for (const steer of [-0.6, 0.6]) {
+      const p = LIB.setup(CUR, car, h), c = LIB.ctl();
+      p.placeAt(road, 100, 0, speed);
+      if (speed < 0) p.gear = -1;
+      c.steer = steer;
+      let scrub = 0;
+      for (let i = 0; i < hz; i++) {
+        p.step(1 / hz, c, road, LIB.net);
+        scrub += Math.abs(p.vy - CUR.SPEC.b * p.r) / hz;
+        fastest = Math.max(fastest, p.speed - Math.abs(speed));
+      }
+      worst = Math.max(worst, scrub);
+    }
+    check(`parking ${short(car.id)} h=${h}`, 'rear scrub under 7 cm in 1 s, no speed gain while coasting',
+      worst < 0.07 && fastest < 0.001, `scrub ${f(worst * 100)} cm, speed gain ${f(fastest, 4)} m/s`);
+  }
+}
+
 // ------------------------------------------------------------------------------------------------------- stability
 const stabRows = [];
 function stabMatrix(M, hz, store, withChecks) {
