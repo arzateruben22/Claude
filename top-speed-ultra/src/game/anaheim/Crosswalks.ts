@@ -17,12 +17,12 @@ export class Crosswalks {
   }
   update(corners:Map<number,Approach[]>,time:number,x:number,z:number) {
     this.mesh.count = 0;
-    for (const apps of corners.values()) for (const {path:p} of apps) {
+    for (const apps of corners.values()) for (const {path:p,phaseHeading} of apps) {
       if (this.mesh.count >= 20*8) break;
       const pt = p.sample(p.len-14.5);
       if (Math.abs(pt.x-x)>130 || Math.abs(pt.z-z)>130) continue;
       const dir = p.id%2 === 0 ? -1 : 1, pace = 1.8;
-      const span = p.edgeR + 1.35, seconds = signalPhase(p.heading(p.len-11),time) - 18;
+      const span = p.edgeR + 1.35, seconds = signalPhase(phaseHeading,time) - 18;
       const offset = dir * (Math.min(2*span,Math.max(0,seconds*pace))-span);
       const h = pt.h - dir*Math.PI/2, sn = Math.sin(h), cs = Math.cos(h);
       const px = pt.x - Math.cos(pt.h)*offset, pz = pt.z + Math.sin(pt.h)*offset;

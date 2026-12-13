@@ -61,6 +61,7 @@ for (const at of CITY_STARTS.slice(0,2)) {
 }
 const heights = [];
 let maxGrade = 0;
+const groups = new Map();
 let km = 0, signals = 0;
 for (const road of graph.links) {
   const p = road.path();
@@ -73,14 +74,33 @@ for (const road of graph.links) {
     assert(Math.abs(p.ys[i]-meshY)<0.001, 'road/tile grade disagreement');
   }
   km += p.len/1000;
-  signals += approaches(graph,road).length;
+  for (const approach of approaches(graph,road)) {
+    const {path,stopLeft} = approach;
+    assert(path.len>=25 && road.label!=='Lot 57','driveway or short signal');
+    assert.equal(stopLeft,road.twoWay ? 0 : path.edgeL);
+    const node = path.id%2===0 ? road.from : road.to;
+    if (!groups.has(node)) groups.set(node,[]);
+    groups.get(node).push(approach);
+    signals++;
+  }
   assert.ok(graph.near(p.xs[0],p.zs[0]).includes(road));
 }
 const low = heights.reduce((a,b)=>Math.min(a,b)), high = heights.reduce((a,b)=>Math.max(a,b));
 assert(high-low>10 && maxGrade < 0.005);
 console.log('Street elevations',low.toFixed(2),'to',high.toFixed(2),'m, maximum grade', (maxGrade*100).toFixed(3)+'%');
 assert(signals > 100);
-console.log(signals,'signal approaches');
+let crossPairs = 0, throughPairs = 0;
+for (const apps of groups.values()) for (const [i,a] of apps.entries()) for (const b of apps.slice(i+1)) {
+  const angle = a.path.heading(a.path.len-11) - b.path.heading(b.path.len-11);
+  const same = canDrive(a.phaseHeading,0)===canDrive(b.phaseHeading,0);
+  if (Math.abs(Math.cos(angle))<0.57) {
+    assert(!same,'overlapping cross greens on '+a.path.label); crossPairs++;
+  } else if (Math.abs(Math.cos(angle))>0.9) {
+    assert(same,'split phases on '+a.path.label); throughPairs++;
+  }
+}
+console.log(signals,'signal approaches,',crossPairs,'cross pairs,',throughPairs,'through pairs');
+assert(crossPairs>100 && throughPairs>10);
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
 // Traverse every legal direction from each menu start. An undirected graph can
 // appear connected while leaving a player trapped beside an outbound carriageway.
@@ -112,7 +132,11 @@ for (let i=0; i<120*90; i++) {
   if (!(i%12)) for (const c of roads) {
     assert([c.x,c.z,c.v,c.h,c.d,c.s].every(Number.isFinite));
     assert(Math.abs(c.y-c.path.height(c.s))<0.001, 'traffic floating off its lane');
-    if (c.v0 === 0) parked.add(c.id);
+    if (c.v0 === 0) {
+      const link = graph.links[Math.floor((-c.path.id-1)/2)];
+      assert((link.twoWay ? link.lanes/2 : link.lanes)>=2,'parked in only through lane');
+      parked.add(c.id);
+    }
     if (c.v0 > 0 && c.v < 0.2 && Math.abs(c.path.len-c.s-20.5)<0.9 && !canDrive(c.h,time)) stopped.add(c.id);
     if (c.v > 1 && stopped.has(c.id)) departed.add(c.id);
   }
