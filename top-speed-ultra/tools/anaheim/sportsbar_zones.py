@@ -99,7 +99,7 @@ BOOTH_US = [18.4, 22.75, 24.9, 20.55]  # (2026-12-09, the mirror: the 4th in the
 for b, u0 in enumerate(BOOTH_US):     # a bench each side of the table, 2 seats a bench
     bz = 'booths'
     for side, su in (('east', u0 + 0.35), ('west', u0 + 1.8)):
-        for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', bz, 'booth run', su, sv, SEAT, (su, 2.85)))
+        for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', bz, 'booth run', su + (0.16 if side == 'east' else -0.16), sv, SEAT, (su, 2.85)))
 SLOTS += [('shuffleboard thrower', 'shuffleboard', None, 2.7, 1.45, STAND, (2.7, 1.45)),
           ('shuffleboard side 1', 'shuffleboard', None, 5.0, 2.1, STAND, (5.0, 2.1)),
           ('shuffleboard side 2', 'shuffleboard', None, 7.0, 2.1, STAND, (7.0, 2.1)),
